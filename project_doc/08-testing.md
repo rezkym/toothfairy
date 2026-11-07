@@ -48,7 +48,9 @@ Aturan:
 ### 2.1 Konfigurasi
 
 - `phpunit.xml`: `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `BCRYPT_ROUNDS=4`.
-- Konfigurasi bawaan kit yang memakai SQLite in-memory (bila ada) diganti ke MySQL [VERIFIKASI isi `phpunit.xml` kit].
+- Konfigurasi bawaan kit yang memakai SQLite in-memory diganti ke MySQL. Hasil VERIFIKASI (MT-T0.4-01, 7 Nov 2026): `phpunit.xml` kit memuat testsuite `Unit` dan `Feature` saja, serta `<env>` `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, `DB_URL=""`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `BCRYPT_ROUNDS=4`, `MAIL_MAILER=array` (dan beberapa lainnya). Yang diubah hanya `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, ditambah testsuite `Concurrency` dan `Browser`; nilai lain sudah sesuai. Host, user, dan password database test diambil dari `.env`.
+- Testsuite kosong: PHPUnit 13 berhenti dengan galat `Test directory ".../tests/Concurrency" not found` (exit 2) bila foldernya tidak ada, sehingga `tests/Concurrency/.gitkeep` dan `tests/Browser/.gitkeep` dibuat. Selama folder masih kosong, `php artisan test` tetap hijau (exit 0); `php artisan test --testsuite=Concurrency` atau `--testsuite=Browser` menampilkan "No tests found." dengan exit 1; `./vendor/bin/pest tests/Browser` menampilkan "No tests found." dengan exit 0.
+- Catatan: nilai `<env>` di `phpunit.xml` kalah oleh variabel yang sudah di-export di shell (Laravel membaca `$_SERVER` lebih dulu; atribut `force="true"` tidak menolong). Jangan export `DB_DATABASE`/`DB_CONNECTION` di shell saat menjalankan test.
 - `tests/Pest.php`: `pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Browser');` folder `Concurrency` memakai `DatabaseTruncation`.
 - Integrasi WhatsApp di test memakai `Http::fake()` untuk `WHATSAPP_SERVICE_URL`; tidak ada pesan WhatsApp sungguhan.
 - Pest Browser butuh Playwright: `npm install playwright@latest && npx playwright install` [VERIFIKASI langkah instal sesuai dokumentasi plugin].
