@@ -1,0 +1,48 @@
+<?php
+
+/*
+| Aturan bisnis tetap klinik (bukan setting UI). Daftar dan nilainya mengikuti
+| tabel project_doc/05-backend-schema.md §4.12; menambah key wajib update tabel itu.
+*/
+
+return [
+
+    'booking_horizon_months' => 12,
+
+    'self_cancellation_cutoff_minutes' => 60,
+
+    'otp_valid_minutes' => 5,
+
+    'otp_max_attempts' => 5,
+
+    'otp_resend_seconds' => 60,
+
+    // Berlaku per nomor dan per IP.
+    'otp_requests_per_hour' => 5,
+
+    'otp_reset_token_valid_minutes' => 15,
+
+    'manual_reset_valid_minutes' => 15,
+
+    'manual_reset_max_attempts' => 5,
+
+    // Per IP + nomor, halaman auth/reset-code.
+    'manual_reset_code_requests_per_minute' => 5,
+
+    'medical_file_max_kilobytes' => 10240,
+
+    'invite_valid_days_default' => 7,
+
+    'invite_valid_days_min' => 1,
+
+    'invite_valid_days_max' => 30,
+
+    'invite_max_uses' => 1,
+
+    'alternative_sessions_max' => 5,
+
+    'notification_panel_limit' => 20,
+
+    'polling_requests_per_minute' => 120,
+
+];
