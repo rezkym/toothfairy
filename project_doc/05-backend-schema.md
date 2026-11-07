@@ -525,7 +525,7 @@ Index: `(user_id, used_at)`, `code_hash`. Kode berlaku bila `used_at` dan `revok
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
-| `key` | `string(100)` **primary** | |
+| `key` | `string(100)` **primary** | Model memakai key string non-incrementing tanpa cast enum karena Laravel melarang cast primary key; validasi lewat `SystemSettingKey` dilakukan di fitur pengaturan [D-52] |
 | `value` | `json` | |
 | `updated_by_user_id` | `foreignId` → `users`, nullable | |
 | timestamps | | |
