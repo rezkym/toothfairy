@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Env;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -32,6 +33,7 @@ it('menyediakan aturan bisnis tetap klinik', function (string $key, int $value) 
 
 it('hanya berisi key yang tercantum di tabel schema', function () {
     expect(array_keys(config('clinic')))->toEqualCanonicalizing([
+        'pilot_branch_name',
         'booking_horizon_months',
         'self_cancellation_cutoff_minutes',
         'otp_valid_minutes',
@@ -51,4 +53,23 @@ it('hanya berisi key yang tercantum di tabel schema', function () {
         'notification_panel_limit',
         'polling_requests_per_minute',
     ]);
+});
+
+it('D-53: nama cabang pilot berasal dari env dengan default Cabang Utama', function () {
+    $environment = Env::getRepository();
+    $previousName = $environment->get('CLINIC_PILOT_BRANCH_NAME');
+
+    try {
+        $environment->clear('CLINIC_PILOT_BRANCH_NAME');
+        expect((require base_path('config/clinic.php'))['pilot_branch_name'])->toBe('Cabang Utama');
+
+        $environment->set('CLINIC_PILOT_BRANCH_NAME', 'Cabang Uji');
+        expect((require base_path('config/clinic.php'))['pilot_branch_name'])->toBe('Cabang Uji');
+    } finally {
+        if ($previousName === null) {
+            $environment->clear('CLINIC_PILOT_BRANCH_NAME');
+        } else {
+            $environment->set('CLINIC_PILOT_BRANCH_NAME', $previousName);
+        }
+    }
 });

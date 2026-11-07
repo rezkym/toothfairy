@@ -177,7 +177,7 @@ Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [D
 | `CACHE_STORE` | `database` | |
 | `WHATSAPP_SERVICE_URL` | `http://127.0.0.1:3001` | PRD §8.5 |
 | `WHATSAPP_SERVICE_SECRET` | acak 64 hex | Kunci HMAC, sama di `whatsapp-service/.env` [DL-23] |
-| `CLINIC_PILOT_BRANCH_NAME` | `Cabang Utama` | Seeder |
+| `CLINIC_PILOT_BRANCH_NAME` | `Cabang Utama` | Seeder melalui `config('clinic.pilot_branch_name')` [D-53] |
 
 Test memakai database `toothfairy_poli_gigi_testing` (dibuat oleh `docker/mysql/init/01-create-testing-database.sql`) lewat `phpunit.xml` `<env name="DB_DATABASE" value="toothfairy_poli_gigi_testing"/>` — **bukan** SQLite, karena test konkurensi butuh `SELECT … FOR UPDATE` MySQL [DL-08].
 
