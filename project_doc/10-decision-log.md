@@ -8,7 +8,7 @@
 
 Status: **Disetujui** (oleh user) · **Diusulkan** (menunggu user) · **Ditolak** · **Diganti** (oleh entri lain).
 
-Ringkasan status saat ini: D-01..D-44 Disetujui · DL-01..DL-45 Disetujui (D-10), kecuali DL-39 **Diganti** oleh D-24 · DL-46..DL-52 Disetujui (D-18) · DL-53 Disetujui (D-31) · DL-54 Disetujui (D-32) · DL-55 Disetujui (user, 2026-11-07) · DL-56 Disetujui (user, 2026-11-07). Tidak ada usulan yang menunggu. Usulan baru berikutnya dimulai dari **DL-57** dengan status Diusulkan; pertanyaan terbuka baru dari **OQ-24**.
+Ringkasan status saat ini: D-01..D-45 Disetujui · DL-01..DL-45 Disetujui (D-10), kecuali DL-39 **Diganti** oleh D-24 · DL-46..DL-52 Disetujui (D-18) · DL-53 Disetujui (D-31) · DL-54 Disetujui (D-32) · DL-55 Disetujui (user, 2026-11-07) · DL-56 Disetujui (user, 2026-11-07). Tidak ada usulan yang menunggu. Usulan baru berikutnya dimulai dari **DL-57** dengan status Diusulkan; pertanyaan terbuka baru dari **OQ-24**.
 
 ## 1. Keputusan user (Disetujui)
 
@@ -58,6 +58,7 @@ Ringkasan status saat ini: D-01..D-44 Disetujui · DL-01..DL-45 Disetujui (D-10)
 | D-42 | 2026-11-07 | Keputusan user: dokumen proyek (`project_doc/**`, `*.md`, `docker-compose.yml`) dikecualikan dari formatter `vp check`; batas memori PHPStan belum dinaikkan (phpstan crash pada `memory_limit` 128M, dengan 1G = 0 error) — dinaikkan nanti saat dibutuhkan atas izin user | Microtask MT-T0.3-01 |
 | D-43 | 2026-11-07 | Langkah instal resmi plugin browser Pest (<https://pestphp.com/docs/browser-testing>, bagian "Getting Started") meminta folder `tests/Browser/Screenshots` dan `tests/Browser/Traces` diabaikan git; ditambahkan ke `.gitignore` sebagai bagian instal MT-T0.4-02; `playwright` tetap di `dependencies` karena perintah resmi tanpa `-D`; diputuskan orchestrator (pedoman user: ikuti rekomendasi yang masuk akal, dicatat agar tidak diam-diam) | Microtask MT-T0.4-02; Testing §2.1 |
 | D-44 | 2026-11-07 | Grep bukti selesai T0.5 boleh menyisakan file test ketiadaan fitur (test yang memastikan route/kolom/tabel 2FA, passkeys, verifikasi email, reset email sudah tidak ada); hasil grep selain file itu wajib kosong; diputuskan orchestrator (pedoman user: ikuti rekomendasi yang masuk akal, dicatat agar tidak diam-diam) | Microtask MT-T0.5-01 (file test ketiadaan: `tests/Feature/Auth/RemovedKitFeaturesTest.php`) |
+| D-45 | 2026-11-07 | Keputusan user: halaman welcome kit dihapus; GET / mengalihkan tamu ke login dan pengguna login ke dashboard (sementara; tujuan per role disesuaikan saat T4.9/T5.7). Pelaksanaan: `HomeController` (satu aksi, tanpa closure route sesuai `06-code-style.md` B2) di route `/` dengan nama `home` tetap (dipakai link logo layout auth dan redirect logout Fortify); `resources/js/pages/welcome.tsx` dan test kit `tests/Feature/ExampleTest.php` (mengharapkan `/` = 200) dihapus. Sekaligus: warna bar loading Inertia = `var(--muted-foreground)` (nilai sama dengan hex kit `#4B5563`) | Microtask MT-T0.9-02 (`tests/Feature/HomeRedirectTest.php`) |
 
 ## 2. Usulan tim (Disetujui seluruhnya — D-10, 2026-11-06)
 
