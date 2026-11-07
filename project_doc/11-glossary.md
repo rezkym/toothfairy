@@ -132,6 +132,7 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 - "Memakai kuota" juga dipakai sebagai definisi **pendaftaran aktif** untuk aturan satu pasien satu sesi [PRD BOOK-03, BR-01]. Satu method: `AppointmentStatus::consumesCapacity(): bool`.
 - `no_show` tetap memakai kuota karena aturan pelepasan setelah sesi berjalan belum disepakati [PRD §7.2]. **Jangan** membuka kuota otomatis.
 - Transisi yang sah: lihat `03-system-design.md` §5.3 [D-30].
+- Bentuk method [D-48]: `allowedTransitions()` (instance) mengembalikan `list<self>` tujuan sah, status akhir `[]`; `ensureCanTransitionTo(self $target)` melempar `ValidationException` key `status` dengan pesan `Status pendaftaran tidak dapat diubah dari "<label asal>" ke "<label tujuan>".`
 
 ### 5.2 `AppointmentSource` — `appointments.source`
 
