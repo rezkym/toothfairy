@@ -107,7 +107,15 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | Tampilan (appearance light/dark) | **Dihapus**: halaman `settings/appearance`, toggle tema, blok `.dark` dan kelas `dark:` | Hanya mode terang [D-17]; menggantikan keputusan awal "dipakai apa adanya" |
 | Layout sidebar, komponen `ui/*` | **Dipakai** | |
 
-Penghapusan fitur kit dilakukan dengan menghapus kode & test terkait sampai bersih (tidak ada dead code). Kit menyertakan `laravel/chisel` dengan penanda `@chisel-2fa`, `@chisel-passkeys`, `@chisel-email-verification` [KIT]; gunakan alat itu bila tersedia, lalu verifikasi tidak ada sisa referensi dengan `grep` [VERIFIKASI cara pakai chisel].
+Penghapusan fitur kit dilakukan dengan menghapus kode & test terkait sampai bersih (tidak ada dead code). Kit menyertakan `laravel/chisel` dengan penanda `@chisel-2fa`, `@chisel-passkeys`, `@chisel-email-verification` [KIT]; gunakan alat itu bila tersedia, lalu verifikasi tidak ada sisa referensi dengan `grep`.
+
+Hasil VERIFIKASI cara pakai chisel (MT-T0.5-01, 7 Nov 2026):
+
+- Sumber: README resmi <https://github.com/laravel/chisel/blob/v0.1.1/README.md> (versi terpasang `laravel/chisel` v0.1.1) dan skrip resmi kit <https://github.com/laravel/react-starter-kit/blob/main/chisel.php> + `chisel-paths.php`.
+- Chisel adalah pustaka untuk **skrip pasca-instal**: kit membawa `chisel.php` yang mendefinisikan pertanyaan fitur auth dan mutasi file. Skrip ini dijalankan oleh Laravel installer saat `laravel new` (lewat command kit `install:features`), bukan perintah artisan yang tersedia setelahnya. Penanda `/* @chisel-xxx */ … /* @end-chisel-xxx */` dibuang isinya (`removeSection`) bila fitur tidak dipilih, atau hanya penandanya (`removeSectionMarkers`) bila fitur dipilih; di akhir skrip, `chisel.php`, `chisel-paths.php`, dan `app/Console/Commands/InstallFeaturesCommand.php` dihapus.
+- Di proyek ini skrip itu **sudah berjalan** saat scaffold T0.1 (non-interaktif → semua fitur default dipilih): `grep -rn "@chisel" app resources routes tests database config` kosong dan ketiga file skrip tidak ada. Jadi chisel **tidak bisa dipakai lagi** untuk menghapus fitur; tidak ada perintah chisel yang dijalankan.
+- Penghapusan 2FA dan passkeys dikerjakan manual mengikuti daftar file dan mutasi cabang `else` di `chisel.php` resmi (fitur `2fa`, `passkeys`, `2fa-or-passkeys`), lalu `php artisan wayfinder:generate --with-form --no-interaction` (langkah akhir skrip resmi). Tambahan di luar daftar resmi: `resources/js/components/alert-error.tsx` dan `resources/js/hooks/use-clipboard.ts` dihapus karena hanya dipakai komponen 2FA (aturan dead code `06-code-style.md` A2).
+- Paket yang dicopot: npm `@laravel/passkeys` dan `input-otp` (keduanya dicopot juga oleh skrip resmi). Paket Composer `laravel/passkeys` **tetap terpasang** karena merupakan dependensi wajib `laravel/fortify` (`composer why laravel/passkeys` → `laravel/fortify v1.41.0 requires laravel/passkeys (^0.2.0)`); route dan migration-nya tidak aktif karena Fortify memanggil `Passkeys::ignoreRoutes()` dan migration paket hanya bisa di-publish. `laravel/chisel` masih tercantum di `composer.json` kit.
 
 ## 4. Kebutuhan runtime aplikasi
 
