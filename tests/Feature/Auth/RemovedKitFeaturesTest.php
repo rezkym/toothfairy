@@ -165,3 +165,18 @@ it('DL-01: halaman profil tidak mengirim data verifikasi email (TRD §3)', funct
             ->missing('status'),
         );
 });
+
+it('DL-01: route hapus akun sendiri tidak terdaftar (TRD §3)', function () {
+    expect(Route::has('profile.destroy'))->toBeFalse();
+});
+
+it('DL-01: permintaan hapus akun sendiri tidak menghapus akun (PRD §9.3)', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->delete('/settings/profile', ['password' => 'password'])
+        ->assertMethodNotAllowed();
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->fresh())->not->toBeNull();
+});
