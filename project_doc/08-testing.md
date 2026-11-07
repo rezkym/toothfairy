@@ -53,7 +53,15 @@ Aturan:
 - Catatan: nilai `<env>` di `phpunit.xml` kalah oleh variabel yang sudah di-export di shell (Laravel membaca `$_SERVER` lebih dulu; atribut `force="true"` tidak menolong). Jangan export `DB_DATABASE`/`DB_CONNECTION` di shell saat menjalankan test.
 - `tests/Pest.php`: `pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Browser');` folder `Concurrency` memakai `DatabaseTruncation`.
 - Integrasi WhatsApp di test memakai `Http::fake()` untuk `WHATSAPP_SERVICE_URL`; tidak ada pesan WhatsApp sungguhan.
-- Pest Browser butuh Playwright: `npm install playwright@latest && npx playwright install` [VERIFIKASI langkah instal sesuai dokumentasi plugin].
+- Pest Browser butuh Playwright. Hasil VERIFIKASI (MT-T0.4-02, 7 Nov 2026) dari dokumentasi resmi <https://pestphp.com/docs/browser-testing> bagian "Getting Started":
+  ```bash
+  composer require pestphp/pest-plugin-browser --dev
+  npm install playwright@latest
+  npx playwright install
+  ```
+  Terpasang: `pestphp/pest-plugin-browser` v5.2.0 (`require-dev`, `^5.2`), `playwright` 1.65.0. Perintah npm resmi tanpa `-D`, jadi `playwright` tercatat di `dependencies` (bukan `devDependencies`) di `package.json`. `npx playwright install` mengunduh browser ke cache Playwright di mesin (di luar repo); wajib dijalankan sekali per mesin. Perintah ini mengunduh Chromium, Chromium headless shell, Firefox, WebKit, dan FFmpeg; bila koneksi putus di tengah, jalankan ulang perintah yang sama (yang sudah terunduh dilewati).
+  - Pest inti sudah punya fungsi `visit()` sebagai stub: bila plugin belum terpasang, fungsi itu menampilkan petunjuk instal lalu berhenti — jadi keberadaan `visit()` bukan tanda plugin sudah ada.
+  - Dokumentasi resmi juga meminta `tests/Browser/Screenshots` dan `tests/Browser/Traces` ditambahkan ke `.gitignore`; belum dikerjakan di MT-T0.4-02 karena `.gitignore` di luar file yang boleh diubah (dilaporkan ke user).
 
 ### 2.2 Test konkurensi (nyata, bukan simulasi)
 
