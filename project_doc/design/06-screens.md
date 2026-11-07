@@ -27,7 +27,13 @@ Format setiap entri:
 
 ## 1. Auth & persetujuan (kerangka auth)
 
-Kerangka: kartu putih 440px di tengah layar mint, logo + nama klinik di atas kartu, `h1` 20–24px di dalam kartu.
+Kerangka: kartu putih 440px di tengah layar mint, logo + nama klinik di atas kartu, `h1` 20–24px di dalam kartu. Rincian [D-47]:
+
+- Latar layar `--background` (mint); blok merek + kartu di tengah layar (horizontal dan vertikal); gutter layar 16px di semua lebar.
+- Merek di atas kartu, rata tengah: teks "Poli Gigi" 16px/600 + "Klinik Dr. Edrizal Anis" 12px/500 `--muted-foreground` [D-46], berupa link ke beranda, **tanpa ikon/logo gambar** sampai user memberi file logo. Jarak merek → kartu 24px.
+- Kartu: `--card`, lebar maksimal 440px (ponsel: selebar layar dikurangi gutter), radius `--radius-card` 16px (`rounded-2xl`), border 1px `--border`, **tanpa bayangan**; padding 20px (ponsel <768px 16px).
+- Di dalam kartu: `h1` 24px (ponsel <768px 20px)/600 + deskripsi 14px `--muted-foreground`, rata tengah; jarak ke isi form 24px.
+- Implementasi: `resources/js/layouts/auth/auth-card-layout.tsx`, dipakai `resources/js/layouts/auth-layout.tsx` untuk semua halaman `auth/*` (MT-T0.9-07). Layout kit `auth-simple-layout` dan `auth-split-layout` tidak dipakai lagi tetapi belum dihapus.
 
 | Halaman | Tujuan | Komposisi | Aksi utama | Kosong / catatan |
 |---|---|---|---|---|

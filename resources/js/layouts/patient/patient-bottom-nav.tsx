@@ -1,0 +1,63 @@
+import { Link } from '@inertiajs/react';
+import { CircleUserRound } from 'lucide-react';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import { cn } from '@/lib/utils';
+import { edit as profile } from '@/routes/profile';
+import type { NavItem } from '@/types';
+
+/**
+ * Tujuan bottom nav pasien (design/03 §3, DL-49): Beranda, Daftar, Keluarga, Riwayat, Akun.
+ * Hanya tujuan yang halamannya sudah ada yang ditampilkan (D-47 butir 1); tujuan lain
+ * ditambahkan di tiket yang membuat halamannya, dengan urutan tetap seperti di atas.
+ */
+const patientNavItems: NavItem[] = [
+    { title: 'Akun', href: profile(), icon: CircleUserRound },
+];
+
+/**
+ * Bar menempel di bawah (D-47 butir 3): latar --card, garis atas --border, tanpa bayangan,
+ * tinggi 56px di atas safe-area. Item ≥ 56×48px, ikon 20px + label 12px/500.
+ */
+export function PatientBottomNav() {
+    const { isCurrentUrl } = useCurrentUrl();
+
+    return (
+        <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
+            <ul className="flex h-14 items-stretch justify-around">
+                {patientNavItems.map((item) => {
+                    const isActive = isCurrentUrl(item.href);
+
+                    return (
+                        <li key={item.title} className="flex">
+                            <Link
+                                href={item.href}
+                                prefetch
+                                aria-current={isActive ? 'page' : undefined}
+                                className={cn(
+                                    'relative flex min-h-12 min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                                    isActive
+                                        ? 'text-primary'
+                                        : 'text-muted-foreground',
+                                )}
+                            >
+                                {isActive && (
+                                    <span
+                                        aria-hidden
+                                        data-test="bottom-nav-active-marker"
+                                        className="absolute top-0 h-0.5 w-5 rounded-full bg-primary"
+                                    />
+                                )}
+                                {item.icon && (
+                                    <item.icon aria-hidden className="size-5" />
+                                )}
+                                <span className="text-xs font-medium">
+                                    {item.title}
+                                </span>
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
+    );
+}

@@ -309,7 +309,8 @@ Catatan milestone:
 - **Pekerjaan:**
   1. Tulis test lebih dulu [08 §0]: Browser test halaman ini (`tests/Browser/<Halaman>Test.php`, nama ikuti 08 §3) yang memeriksa isi baris `design/06` halaman ini — `h1`, tombol utama, teks state kosong, dialog/sheet, dan alur keyboard; tambah Feature test `assertInertia` bila microtask ini menambah props. Jalankan → merah.
   2. Daftar baris anggota (inisial, nama, hubungan, No. RM badge neutral, tanggal lahir bila ada); menu baris "Lengkapi identitas" (form di sheet, field opsional bertanda "(opsional)"); tombol utama "Tambah anggota"; state kosong sesuai design/06.
-- **File boleh diubah/dibuat:** `resources/js/pages/patient/family-members/index.tsx`, komponen terkait, test terkait (`tests/Feature/*`, `tests/Browser/*`)
+  3. Halaman pasien pertama [D-47]: pasang `PatientLayout` (`resources/js/layouts/patient-layout.tsx`, design/03 §3.1) untuk halaman `patient/*` di `resources/js/app.tsx`, tambah item "Keluarga" di `resources/js/layouts/patient/patient-bottom-nav.tsx` (urutan design/03 §3), dan tambah asersi browser bottom nav di `tests/Browser/PatientShellTest.php` (test dulu): tampil di 390 dan 768px, hilang di ≥ 1024px (uji 1440), tinggi bar 56px, item ≥ 56×48px, padding bawah safe-area, item aktif `aria-current="page"`.
+- **File boleh diubah/dibuat:** `resources/js/pages/patient/family-members/index.tsx`, komponen terkait, `resources/js/app.tsx`, `resources/js/layouts/patient/patient-bottom-nav.tsx`, test terkait (`tests/Feature/*`, `tests/Browser/*`)
 - **Bergantung pada:** MT-T1.9-01
 - **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README).
 - **Blokir:** Siap

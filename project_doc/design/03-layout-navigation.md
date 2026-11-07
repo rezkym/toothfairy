@@ -136,18 +136,29 @@
 | Riwayat | `patient/visits/index` |
 | Akun | `settings/profile` |
 
-- Item aktif: ikon dan label `--primary` + garis/penanda 2px di atas ikon.
+- Bar menempel di bawah layar (`fixed`), latar `--card` + garis atas 1px `--border`, **tanpa bayangan**; tinggi 56px di atas `env(safe-area-inset-bottom)` [D-47].
+- Item tidak aktif: ikon dan label `--muted-foreground` [D-47].
+- Item aktif: ikon dan label `--primary` + garis/penanda 2px `--primary` selebar ikon (20px) di atas ikon; `aria-current="page"` [D-47].
 - Target sentuh tiap item ≥ 56×48px.
-- Bar menghormati `env(safe-area-inset-bottom)`.
+- Fokus keyboard: cincin `--ring` 2px [D-47].
+- Bar menghormati `env(safe-area-inset-bottom)`. Isi halaman diberi ruang bawah setinggi bar + safe-area agar tidak tertutup.
+- Hanya tujuan yang halamannya sudah ada yang ditampilkan; tujuan lain ditambahkan di tiket yang membuat halamannya, urutan tetap seperti tabel di atas [D-47].
 
 **Akses ke halaman lain:**
 
 - "Kontrol" (`patient/follow-ups/index`) dicapai dari tab di halaman Riwayat (`Kunjungan | Kontrol`) dan dari kartu pengingat di Beranda.
 - Notifikasi dibuka dari lonceng di top bar sebagai panel di tempat (`04-components.md` §8.3).
 
-Top bar ponsel memuat logo kecil + **h1 nama halaman** 20px + lonceng + avatar (membuka menu akun). Halaman detail menampilkan tombol kembali (chevron) di kiri, menggantikan logo.
+Top bar ponsel 56px berlatar `--background` memuat **h1 nama halaman** 20px/600 (judul breadcrumb terakhir [D-46]) + lonceng (T5.6) + avatar (membuka menu akun). **Tanpa merek/logo** di top bar ponsel pasien [D-47]. Halaman detail menampilkan tombol kembali (chevron) di kiri h1.
 
 Pada layar ≥1024px pasien memakai kerangka aplikasi §2 dengan grup menu "Pasien".
+
+### 3.1 Implementasi (MT-T0.9-07, 7 Nov 2026) [D-47]
+
+- `resources/js/layouts/patient-layout.tsx` (`PatientLayout`): memilih `layouts/patient/patient-mobile-layout.tsx` saat `useIsMobile()` benar (<1024px), selain itu `AppSidebarLayout` (§2). Komponen: `layouts/patient/patient-top-bar.tsx`, `layouts/patient/patient-bottom-nav.tsx`.
+- **Belum dipasang ke halaman mana pun**: role pasien belum ada (T1.3) dan belum ada halaman `patient/*`. Microtask halaman pasien pertama (MT-T1.9-02) memasangnya untuk halaman `patient/*` dan menambah asersi browser bottom nav. Penentuan kerangka untuk `settings/*` bagi pasien menunggu role (T1.3).
+- Isi bottom nav saat ini: hanya "Akun" (`settings/profile`), karena empat halaman tujuan lain belum ada. Ikon: lucide `CircleUserRound`.
+- Struktur diuji Vitest (`resources/js/layouts/patient-layout.test.tsx`, `resources/js/layouts/patient/patient-bottom-nav.test.tsx`).
 
 ## 4. Petugas/Admin di ponsel dan tablet (<1024px)
 

@@ -1,0 +1,114 @@
+<?php
+
+/**
+ * Kerangka auth: design/06 §1 dan keputusan D-47 butir (4) — kartu putih maks 440px di tengah
+ * layar mint, merek teks D-46 di atas kartu (tanpa ikon), radius 16px, border, tanpa bayangan,
+ * padding 20px (ponsel <768px 16px), h1 24px (ponsel 20px)/600, gutter layar 16px.
+ * Nilai warna dari design/02 §2 (--background #F0F9F8, --card #FFFFFF, --border #E3EAE9).
+ *
+ * Kerangka pasien ponsel (bottom nav, design/03 §3) belum dipasang ke halaman mana pun (D-47 butir 1):
+ * strukturnya diuji Vitest di resources/js/layouts/patient/*.test.tsx; asersi browser bottom nav
+ * (tampil di 390/768, hilang di ≥1024, tinggi 56px, target sentuh, safe-area) ditambahkan di
+ * microtask halaman pasien pertama (MT-T1.9-02).
+ */
+const AUTH_SHELL = '[data-test="auth-shell"]';
+const AUTH_CARD = '[data-test="auth-card"]';
+const AUTH_BRAND = '[data-test="auth-brand"]';
+
+function authShellHexOf(string $selector, string $property): string
+{
+    return <<<JS
+        () => {
+            const color = getComputedStyle(document.querySelector('{$selector}')).{$property};
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+            return '#' + [red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+        }
+        JS;
+}
+
+function authShellBox(string $selector, string $property): string
+{
+    return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
+}
+
+function authShellStyle(string $selector, string $property): string
+{
+    return "() => getComputedStyle(document.querySelector('{$selector}')).{$property}";
+}
+
+function visitLoginAt(int $width, int $height = 900): mixed
+{
+    return visit('/login')->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+}
+
+it('DL-49: kerangka auth berlatar mint dengan kartu putih 440px di tengah layar (design/06 §1)', function () {
+    $page = visitLoginAt(1440);
+
+    expect($page->script(authShellHexOf(AUTH_SHELL, 'backgroundColor')))->toBe('#F0F9F8')
+        ->and($page->script(authShellHexOf(AUTH_CARD, 'backgroundColor')))->toBe('#FFFFFF')
+        ->and($page->script(authShellBox(AUTH_CARD, 'width')))->toBe(440);
+
+    $cardCenter = $page->script("() => { const box = document.querySelector('".AUTH_CARD."').getBoundingClientRect(); return box.left + box.width / 2; }");
+    expect(abs($cardCenter - 720))->toBeLessThanOrEqual(1);
+
+    // Blok merek + kartu berada di tengah tinggi layar.
+    $verticalOffset = $page->script("() => { const block = document.querySelector('".AUTH_BRAND."').parentElement.getBoundingClientRect(); return Math.abs(block.top - (window.innerHeight - block.bottom)); }");
+    expect($verticalOffset)->toBeLessThanOrEqual(1);
+});
+
+it('DL-49: kartu auth radius 16px, border 1px --border, tanpa bayangan, padding 20px (D-47)', function () {
+    $page = visitLoginAt(1440);
+
+    expect($page->script(authShellStyle(AUTH_CARD, 'borderTopLeftRadius')))->toBe('16px')
+        ->and($page->script(authShellStyle(AUTH_CARD, 'borderTopWidth')))->toBe('1px')
+        ->and($page->script(authShellHexOf(AUTH_CARD, 'borderTopColor')))->toBe('#E3EAE9')
+        ->and($page->script(authShellStyle(AUTH_CARD, 'boxShadow')))->toBe('none')
+        ->and($page->script(authShellStyle(AUTH_CARD, 'paddingTop')))->toBe('20px')
+        ->and($page->script(authShellStyle(AUTH_CARD, 'paddingLeft')))->toBe('20px');
+});
+
+it('DL-49: merek teks D-46 tampil di atas kartu tanpa ikon gambar', function () {
+    $page = visitLoginAt(1440);
+
+    $page->assertSeeIn(AUTH_BRAND, 'Poli Gigi')
+        ->assertSeeIn(AUTH_BRAND, 'Klinik Dr. Edrizal Anis')
+        ->assertMissing(AUTH_BRAND.' svg')
+        ->assertMissing(AUTH_BRAND.' img');
+
+    expect($page->script(authShellBox(AUTH_BRAND, 'bottom')))
+        ->toBeLessThanOrEqual($page->script(authShellBox(AUTH_CARD, 'top')));
+});
+
+it('DL-49: h1 di dalam kartu 24px/600 dan form login kit tampil di kartu', function () {
+    $page = visitLoginAt(1440);
+
+    $page->assertPresent(AUTH_CARD.' h1')
+        ->assertPresent(AUTH_CARD.' form')
+        ->assertPresent(AUTH_CARD.' [data-test="login-button"]');
+
+    expect($page->script(authShellStyle(AUTH_CARD.' h1', 'fontSize')))->toBe('24px')
+        ->and($page->script(authShellStyle(AUTH_CARD.' h1', 'fontWeight')))->toBe('600')
+        ->and($page->script("() => document.querySelectorAll('h1').length"))->toBe(1);
+});
+
+it('DL-49: di tablet 768px kartu tetap 440px dengan padding 20px', function () {
+    $page = visitLoginAt(768);
+
+    expect($page->script(authShellBox(AUTH_CARD, 'width')))->toBe(440)
+        ->and($page->script(authShellStyle(AUTH_CARD, 'paddingTop')))->toBe('20px');
+});
+
+it('DL-49: di ponsel 390px kartu selebar layar dikurangi gutter 16px, padding 16px, h1 20px', function () {
+    $page = visitLoginAt(390);
+
+    expect($page->script(authShellBox(AUTH_CARD, 'left')))->toBe(16)
+        ->and($page->script(authShellBox(AUTH_CARD, 'width')))->toBe(358)
+        ->and($page->script(authShellStyle(AUTH_CARD, 'paddingTop')))->toBe('16px')
+        ->and($page->script(authShellStyle(AUTH_CARD, 'paddingLeft')))->toBe('16px')
+        ->and($page->script(authShellStyle(AUTH_CARD.' h1', 'fontSize')))->toBe('20px')
+        ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+});
