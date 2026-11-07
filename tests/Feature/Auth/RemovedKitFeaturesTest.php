@@ -140,7 +140,6 @@ it('DL-01: route dashboard dan pengaturan tidak memakai middleware verifikasi em
     'dashboard',
     'security.edit',
     'user-password.update',
-    'appearance.edit',
 ]);
 
 it('DL-01: halaman login tidak mengirim data reset password lewat email (TRD §3)', function () {
