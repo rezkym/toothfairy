@@ -583,6 +583,8 @@ Karena baris sesi dikunci, semua penulis pada sesi yang sama berjalan berurutan 
 
 No. RM, referensi pendaftaran: `ReserveNextNumber` dalam transaksi yang sama dengan insert. Nomor antrean: `max(queue_number) + 1` pada sesi yang sudah dikunci (§5.1).
 
+Kontrak `ReserveNextNumber::handle(string $key): int` [D-55]: wajib dipanggil dalam transaksi pemanggil (tanpa transaksi baru di Action), menolak pemanggilan di luar transaksi dengan `LogicException('ReserveNextNumber must be called within a transaction.')` sebelum query/tulisan, membuat baris awal `last_number = 0` beserta timestamps melalui `insertOrIgnore`, lalu membaca key dengan `lockForUpdate`, menaikkan `last_number`, dan mengembalikan angka baru (mulai 1).
+
 ### 5.3 Perubahan kapasitas [PRD SCHED-09, OQ-06]
 
 Kapasitas baru < jumlah appointment yang memakai kuota → **ditolak** (HTTP 422) dengan pesan jumlah pendaftar saat ini. Tidak ada penghapusan otomatis.
