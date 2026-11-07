@@ -6,6 +6,7 @@ use App\Actions\Patients\CreatePatient;
 use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
 use App\Models\User;
+use App\Support\TemporaryPassword;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -40,7 +41,10 @@ class UserFactory extends Factory
 
     public function temporaryAccount(): static
     {
-        return $this->state(fn (array $attributes): array => ['must_change_password' => true]);
+        return $this->state(fn (array $attributes): array => [
+            'password' => Hash::make(TemporaryPassword::VALUE),
+            'must_change_password' => true,
+        ]);
     }
 
     public function patientWithSelfProfile(): static

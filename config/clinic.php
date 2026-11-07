@@ -15,6 +15,8 @@ return [
 
     'self_cancellation_cutoff_minutes' => 60,
 
+    'temporary_password_changes_per_minute' => 5,
+
     'otp_valid_minutes' => 5,
 
     'otp_max_attempts' => 5,

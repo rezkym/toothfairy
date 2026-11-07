@@ -544,6 +544,7 @@ Aturan bisnis yang **tetap** (bukan setting UI) ada di `config/clinic.php` [D-36
 | `timezone` | `Asia/Jakarta` (tetap, tanpa env) | D-56; zona waktu klinik untuk tahun No. RM |
 | `booking_horizon_months` | 12 | PRD Q46 |
 | `self_cancellation_cutoff_minutes` | 60 | PRD BR-04 |
+| `temporary_password_changes_per_minute` | 5 (POST ganti password sementara, per user) | D-62; security §2.1 |
 | `otp_valid_minutes` | 5 | PRD AUTH-11, security §3 |
 | `otp_max_attempts` | 5 | security §3 |
 | `otp_resend_seconds` | 60 | security §3 |

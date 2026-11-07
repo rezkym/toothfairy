@@ -46,6 +46,8 @@ Kontrol minimal yang **wajib** ada (PRD §12.2 butir 1–4):
 
 Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai "aman".
 
+**Hasil VERIFIKASI MT-T1.7-01 bagian A (8 Nov 2026, D-62):** konstanta `TemporaryPassword::VALUE` sudah dibuat dan factory `temporaryAccount()` memakai hash dari konstanta tersebut; pencarian teks di `app/` hanya menemukan satu file `app/Support/TemporaryPassword.php`. `TemporaryPasswordGateTest` mencakup 45 kasus gerbang (termasuk route settings/Fortify dan route web baru), prioritas `auth` sebelum gerbang, pengecualian nama persis (termasuk dua nama consent yang baru dibuat pada MT-T1.7-02), penolakan password sementara, validasi kit, pembatasan POST 5/menit per akun beserta sisa waktu, audit login pertama/perubahan, dan invalidasi sesi lain dengan sesi aktif tetap login. Akun tanpa flag tidak dapat memakai endpoint ini untuk melewati password saat ini: GET redirect dashboard, POST 403, Action menolak dengan `AuthorizationException`. Login pertama tetap memakai audit D-60; perubahan password memakai description `change_password` dan properties persis `user_id`, `result = success`, `method = temporary_password`, tanpa kredensial. Pemeriksaan F2 lulus: Pest 715/715 (2.247 assertion), Pint, PHPStan 0 error tanpa menaikkan memori, pemeriksaan frontend/TypeScript, dan Vitest 50/50. Halaman baru dan Browser test **belum dibuat** pada bagian A; penyesuaian satu test kontrak Inertia yang disetujui dan kewajiban bagian B tercatat di `03-system-design.md` §2.2. Gerbang persetujuan belum diterapkan (MT-T1.7-02).
+
 ### 2.2 Aksi sensitif [PRD AUTH-14]
 
 | Aksi | Kontrol |
