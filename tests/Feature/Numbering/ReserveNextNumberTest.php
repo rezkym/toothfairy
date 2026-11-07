@@ -72,7 +72,7 @@ it('DL-15: memisahkan urutan menurut key', function () {
     $this->assertDatabaseCount('number_sequences', 3);
 });
 
-it('DL-15, D-55: mengunci pembacaan pada level transaksi pemanggil', function () {
+it('DL-15, D-57: mengunci lewat upsert pada level transaksi pemanggil', function () {
     $queries = [];
     $callerLevel = DB::transactionLevel() + 1;
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
@@ -85,7 +85,7 @@ it('DL-15, D-55: mengunci pembacaan pada level transaksi pemanggil', function ()
         expect(DB::transactionLevel())->toBe($callerLevel);
     });
 
-    $lockingQueries = array_filter($queries, fn (array $query): bool => str_contains($query[0], 'for update'));
+    $lockingQueries = array_filter($queries, fn (array $query): bool => str_contains($query[0], 'on duplicate key update'));
     expect($lockingQueries)->not->toBeEmpty();
     foreach ($queries as [$sql, $level]) {
         expect($level)->toBe($callerLevel);

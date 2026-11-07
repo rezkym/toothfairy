@@ -241,6 +241,8 @@ Tanggal pemeriksaan, nama dokter, dan jadwal kontrol (`follow_ups`) selalu terli
 | Nomor antrean | bilangan bulat | `3` | Per sesi, mulai 1, urutan persetujuan [PRD Q61] |
 | Nomor HP tersimpan | `62` + digit | `6281234567890` | Hasil normalisasi [DL-14] |
 
+Tahun No. RM mengikuti jam klinik WIB (`config('clinic.timezone') = 'Asia/Jakarta'`); pergantian tahun terjadi pada 31 Desember pukul 17.00 UTC [D-56].
+
 ## 9. Label UI status antrean yang wajib konsisten [PRD §11.5]
 
 Menunggu Persetujuan · Ditolak · Terdaftar · Menunggu · Sedang Diperiksa · Selesai · Terlambat · Tidak Hadir · Dibatalkan

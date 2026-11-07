@@ -9,6 +9,8 @@ return [
 
     'pilot_branch_name' => env('CLINIC_PILOT_BRANCH_NAME', 'Cabang Utama'),
 
+    'timezone' => 'Asia/Jakarta',
+
     'booking_horizon_months' => 12,
 
     'self_cancellation_cutoff_minutes' => 60,
