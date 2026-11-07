@@ -141,6 +141,8 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 
 `App\Support\ClinicClock`: satu-satunya tempat konversi waktu UTC ↔ zona cabang dan perhitungan "sesi berjalan/selesai", agar logika waktu tidak tersebar (DRY).
 
+Method static [D-50]: `toBranchTimezone(CarbonImmutable $utc, string $timezone): CarbonImmutable` (zona eksplisit dari `branches.timezone`, tanpa default), `toUtc(CarbonImmutable $local): CarbonImmutable`, `isSessionRunning(CarbonImmutable $startsAt, CarbonImmutable $endsAt): bool`, dan `isSessionFinished(CarbonImmutable $endsAt): bool`; perbandingan memakai waktu saat ini (`now()`) dalam UTC, dengan batas berjalan/selesai sesuai glossary §5.3.
+
 ### 2.3 Frontend React
 
 ```
