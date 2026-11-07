@@ -39,6 +39,10 @@ export default defineConfig({
             ],
         },
     },
+    test: {
+        environment: 'jsdom',
+        include: ['resources/js/**/*.test.tsx'],
+    },
     lint: {
         ignorePatterns: [
             'vendor/**',
