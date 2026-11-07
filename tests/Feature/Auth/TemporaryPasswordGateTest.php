@@ -92,12 +92,10 @@ it('AUTH-07, D-62: route ganti password memerlukan login', function (string $met
 it('AUTH-07, D-62: halaman ganti password menampilkan kontrak Inertia tanpa password akun', function () {
     $user = User::factory()->temporaryAccount()->create();
 
-    // Bagian A disetujui: bagian B wajib menghapus withoutVite dan false setelah halaman/build tersedia.
-    $this->withoutVite();
     $this->actingAs($user)->get('/password/change-temporary')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/change-temporary-password', false)
+            ->component('auth/change-temporary-password')
             ->where('passwordRules', 'minlength: 8;')
             ->missing('password')
             ->missing('auth.user.password')
