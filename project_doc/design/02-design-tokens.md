@@ -145,7 +145,14 @@ Radius bertingkat turun dari wadah ke isi:
 | `--radius-control` | 10px | Tombol, input, select, item sidebar, kotak ikon netral |
 | `--radius-chip` | 9999px | Badge, chip dokter, tab *pill*, avatar |
 
-shadcn memakai satu variabel dasar `--radius`. Set `--radius: 10px` (= kontrol). Turunan `sm/md/lg/xl` mengikuti rumus kit [VERIFIKASI rumus di `app.css` kit]. Kartu dan lembar memakai kelas radius eksplisit (`rounded-2xl` = 16px, `rounded-3xl` = 24px).
+shadcn memakai satu variabel dasar `--radius`. Set `--radius: 10px` (= kontrol). Turunan mengikuti rumus kit. Kartu dan lembar memakai kelas radius eksplisit (`rounded-2xl` = 16px, `rounded-3xl` = 24px).
+
+Hasil VERIFIKASI rumus radius (MT-T0.9-02, 7 Nov 2026):
+
+- `@theme` kit hanya menurunkan tiga ukuran: `--radius-lg: var(--radius)`, `--radius-md: calc(var(--radius) - 2px)`, `--radius-sm: calc(var(--radius) - 4px)`. Dengan `--radius: 10px` hasilnya `rounded-lg` = 10px, `rounded-md` = 8px, `rounded-sm` = 6px.
+- `xl`, `2xl`, `3xl` **tidak** diturunkan kit, jadi memakai bawaan Tailwind v4: `rounded-xl` = 12px, `rounded-2xl` = 16px, `rounded-3xl` = 24px.
+- Nilai `--radius` kit sebelumnya `0.625rem`, yang sama dengan 10px. Jadi ukuran sudut tidak berubah, hanya ditulis dalam px.
+- Catatan untuk microtask komponen berikutnya (tidak diubah di MT-T0.9-02): komponen kit masih memakai `rounded-md` (8px) di tombol dan `rounded-xl` (12px) di `Card`. Nilai itu berbeda dari `--radius-control` (10px) dan `--radius-card` (16px).
 
 ## 8. Border, bayangan, permukaan
 
@@ -200,5 +207,21 @@ Tiga lebar uji wajib: **390px, 768px, 1440px** (`08-testing.md`).
 
    Token tambahan memakai nama di file ini (`--brand-pink`, `--primary-soft`, `--info-soft`, dst.) dan didaftarkan di `@theme` agar menjadi kelas Tailwind (`bg-info-soft`, `text-info-foreground`).
 2. **Hapus blok `.dark`** dan semua kelas `dark:` di komponen kit [D-17].
-3. Format nilai warna (hex atau oklch) mengikuti format yang sudah dipakai kit [VERIFIKASI]. Bila dikonversi ke oklch, cek ulang kontras dengan nilai hex di file ini sebagai acuan.
+3. Format nilai warna (hex atau oklch) mengikuti format yang sudah dipakai kit. Bila dikonversi ke oklch, cek ulang kontras dengan nilai hex di file ini sebagai acuan.
+
+   Hasil VERIFIKASI (MT-T0.9-02, 7 Nov 2026):
+
+   - Kit menulis semua warna `:root` dalam **oklch**, jadi token ditulis dalam oklch (L dan C 4 desimal, hue 2 desimal). Hex acuan dicantumkan sebagai komentar di samping tiap nilai.
+   - Kontras: ke-34 nilai oklch dikonversi balik ke sRGB 8-bit dan **semuanya menghasilkan hex yang persis sama** dengan tabel §2–§5. Selisih terbesar 0.10 dari satu angka byte, jauh di bawah batas pembulatan 0.5. Karena warna hasil akhirnya identik, angka kontras di file ini tetap berlaku.
+   - Bukti di browser: `tests/Browser/DesignTokenTest.php` membaca warna hasil hitung browser lewat canvas lalu membandingkannya dengan hex di file ini.
+   - Pemetaan yang tidak tertulis di tabel, mengikuti peran token:
+     - `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground` = `--foreground`;
+     - `--primary-foreground` = putih (§2 "teks putih");
+     - `--destructive-foreground` = `--destructive`, sama dengan hubungan di kit. Dipakai kit sebagai warna teks merah di `alert` dan `dropdown-menu`; `#DC2626` di atas putih = 4.83 ✔;
+     - `--sidebar` = `--brand-mint`, `--sidebar-accent` = `--sidebar-hover`, `--sidebar-primary` = `--primary`, `--sidebar-border` = `--border`, `--sidebar-ring` = `--ring`, foreground sidebar = `--foreground`.
+   - Alias: `--primary` dan `--ring` = `var(--brand-teal)`, `--background` = `var(--brand-mint)`, `--destructive` = `var(--danger-solid)`.
+   - Kelas Tailwind: token tambahan didaftarkan di `@theme` sebagai `--color-*` (`bg-info-soft`, `text-danger-foreground`, `bg-brand-pink`, `bg-primary-soft`, `bg-tab-active`, `text-placeholder`, `border-rule`, `bg-sidebar-hover`, dst.). `--brand-teal` dan `--brand-mint` tidak dibuat kelas sendiri, karena kelasnya sudah ada sebagai `primary` dan `background`.
+   - `--shadow-float` ditulis langsung di `@theme`, sehingga menjadi variabel CSS sekaligus kelas `shadow-float`.
+   - Variabel `--chart-1..5` kit dihapus. Variabel itu tidak ada di file ini dan tidak dipakai di `resources/`.
+   - Latar `html` di `resources/views/app.blade.php` memakai `var(--background)`. Bar loading Inertia memakai `var(--muted-foreground)` [D-45].
 4. Daftarkan font §6.1 sebagai `--font-sans`.
