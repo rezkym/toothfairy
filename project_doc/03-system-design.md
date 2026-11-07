@@ -203,7 +203,12 @@ Aturan:
 1. Middleware grup terautentikasi: `auth`, `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent` (urutan ini). Selama `must_change_password = true`, semua route selain ganti password, persetujuan, dan logout diarahkan ke halaman ganti password [PRD AUTH-07].
 2. Pelanggaran aturan bisnis yang bisa diperbaiki pengguna (kuota penuh, sudah terdaftar, lewat cutoff) dilempar sebagai `ValidationException::withMessages([...])` → HTTP 422 dan tampil di dekat field via Inertia [DL-35]. 403 untuk tidak berizin, 404 untuk data di luar scope.
 3. Semua data ke frontend lewat **API Resource** (whitelist kolom). Model Eloquent tidak pernah dikirim langsung ke `Inertia::render` [DL-32].
-4. Hasil aksi ditampilkan lewat flash `toast` (`type`: `success|info|warning|error`, `message`, opsional `description`) → toast `sonner` lewat hook kit `use-flash-toast` yang diperluas ke 4 jenis [KIT, DL-48]. Bentuk flash mengikuti mekanisme kit [VERIFIKASI saat M0]. Aturan tampilan dan kapan memakai toast: `design/04-components.md` §9.
+4. Hasil aksi ditampilkan lewat flash `toast` (`type`: `success|info|warning|error`, `message`, opsional `description`) → toast `sonner` lewat hook kit `use-flash-toast` yang diperluas ke 4 jenis [KIT, DL-48]. Bentuk flash mengikuti mekanisme kit. Aturan tampilan dan kapan memakai toast: `design/04-components.md` §9.
+   Hasil VERIFIKASI (MT-T0.9-04, 7 Nov 2026), dicek di kode terpasang `inertiajs/inertia-laravel` v3.7.0 (`src/ResponseFactory.php` `flash()`, `src/Response.php` `resolveFlashData()`) dan `@inertiajs/react` v3:
+   - Controller memanggil `Inertia::flash('toast', ['type' => 'success', 'message' => '…', 'description' => '…'])` lalu redirect (contoh kit: `ProfileController`, `SecurityController`). Data disimpan di session dan ikut **satu** respons Inertia berikutnya.
+   - Flash dikirim di kunci **`page.flash`** (sejajar `props`), **bukan** di `page.props`, dan tidak disimpan di riwayat browser. Jadi `HandleInertiaRequests` tidak perlu membagikan flash.
+   - Frontend menerima flash lewat event router `flash` (`router.on('flash', e => e.detail.flash)`) di hook `use-flash-toast`; tipe `FlashToast` di `resources/js/types/ui.ts` (`type`, `message`, `description?`).
+   - Test Laravel memakai `assertInertia(fn ($page) => $page->hasFlash('toast', [...]))` / `missingFlash(...)` atau `assertInertiaFlash()`. Bukti: `tests/Feature/Ui/FlashToastTest.php`.
 
 ## 4. Otorisasi berlapis [PRD §4.2, ACCESS-07]
 
