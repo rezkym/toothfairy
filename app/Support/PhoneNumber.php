@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Validation\ValidationException;
+
+class PhoneNumber
+{
+    private const NORMALIZED_PATTERN = '/^62\d{8,13}$/D';
+
+    public static function normalize(string $phone): string
+    {
+        $withoutSeparators = str_replace([' ', '-', '(', ')'], '', $phone);
+
+        $normalized = match (true) {
+            str_starts_with($withoutSeparators, '+62') => substr($withoutSeparators, 1),
+            str_starts_with($withoutSeparators, '0') => '62'.substr($withoutSeparators, 1),
+            str_starts_with($withoutSeparators, '8') => '62'.$withoutSeparators,
+            default => $withoutSeparators,
+        };
+
+        if (preg_match(self::NORMALIZED_PATTERN, $normalized) !== 1) {
+            throw ValidationException::withMessages([
+                'phone' => 'Nomor HP tidak valid. Contoh: 0812 3456 7890.',
+            ]);
+        }
+
+        return $normalized;
+    }
+}
