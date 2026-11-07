@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('security page is displayed', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
 
     $this->actingAs($user)
         ->withSession(['auth.password_confirmed_at' => time()])
@@ -18,7 +18,7 @@ test('security page is displayed', function () {
 });
 
 test('security page requires password confirmation', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
 
     $response = $this->actingAs($user)
         ->get(route('security.edit'));
@@ -27,7 +27,7 @@ test('security page requires password confirmation', function () {
 });
 
 test('password can be updated', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
 
     $response = $this
         ->actingAs($user)
@@ -46,7 +46,7 @@ test('password can be updated', function () {
 });
 
 test('correct password must be provided to update password', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
 
     $response = $this
         ->actingAs($user)

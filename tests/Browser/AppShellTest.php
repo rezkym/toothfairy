@@ -38,7 +38,7 @@ const APP_SHELL_DASHBOARD_ITEM = '[data-sidebar="menu-button"][data-test="nav-da
 
 function visitDashboardAt(int $width, int $height = 900): mixed
 {
-    test()->actingAs(User::factory()->create(['name' => 'Siti Aminah']));
+    test()->actingAs(User::factory()->withCurrentConsent()->create(['name' => 'Siti Aminah']));
 
     return visit('/dashboard')->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }

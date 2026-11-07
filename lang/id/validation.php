@@ -194,6 +194,7 @@ return [
         'password' => 'password',
         'password_confirmation' => 'konfirmasi password',
         'consent_accepted' => 'persetujuan penyimpanan dan pemrosesan data',
+        'consent_text_id' => 'teks persetujuan',
     ],
 
 ];
