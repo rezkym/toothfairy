@@ -1,9 +1,13 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Fortify\Features;
 
 it('DL-01: route two-factor authentication dan passkeys kit tidak terdaftar', function (string $routeName) {
     expect(Route::has($routeName))->toBeFalse();
@@ -78,5 +82,86 @@ it('DL-01: halaman pengaturan keamanan tidak mengirim data two-factor authentica
             ->missing('requiresConfirmation')
             ->missing('canManagePasskeys')
             ->missing('passkeys'),
+        );
+});
+
+it('DL-01: fitur Fortify verifikasi email dan reset password lewat email tidak aktif (TRD §3)', function () {
+    expect(Features::enabled(Features::emailVerification()))->toBeFalse()
+        ->and(Features::enabled(Features::resetPasswords()))->toBeFalse();
+});
+
+it('DL-01: model User tidak memakai verifikasi email (TRD §3)', function () {
+    expect(new User)->not->toBeInstanceOf(MustVerifyEmail::class);
+});
+
+it('DL-01: route verifikasi email dan reset password lewat email kit tidak terdaftar', function (string $routeName) {
+    expect(Route::has($routeName))->toBeFalse();
+})->with([
+    'verification.notice',
+    'verification.verify',
+    'verification.send',
+    'password.email',
+    'password.reset',
+]);
+
+it('DL-01: alamat verifikasi email dan link reset password email kit menjawab 404', function (string $method, string $uri) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->json($method, $uri)
+        ->assertNotFound();
+})->with([
+    ['GET', '/email/verify'],
+    ['GET', '/email/verify/1/contoh-hash'],
+    ['POST', '/email/verification-notification'],
+    ['GET', '/reset-password/contoh-token'],
+]);
+
+it('DL-01: link reset password tidak dikirim lewat email (PRD §5.7)', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $this->post('/forgot-password', ['email' => $user->email]);
+
+    Notification::assertNotSentTo($user, ResetPassword::class);
+});
+
+it('DL-01: kolom email_verified_at tidak ada di tabel users (schema §3.1)', function () {
+    expect(Schema::hasColumn('users', 'email_verified_at'))->toBeFalse();
+});
+
+it('DL-01: tabel password_reset_tokens tidak ada (schema §2)', function () {
+    expect(Schema::hasTable('password_reset_tokens'))->toBeFalse();
+});
+
+it('DL-01: route dashboard dan pengaturan tidak memakai middleware verifikasi email', function (string $routeName) {
+    expect(Route::getRoutes()->getByName($routeName)->gatherMiddleware())->not->toContain('verified');
+})->with([
+    'dashboard',
+    'security.edit',
+    'user-password.update',
+    'appearance.edit',
+]);
+
+it('DL-01: halaman login tidak mengirim data reset password lewat email (TRD §3)', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/login')
+            ->missing('canResetPassword')
+            ->missing('status'),
+        );
+});
+
+it('DL-01: halaman profil tidak mengirim data verifikasi email (TRD §3)', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('settings/profile')
+            ->missing('mustVerifyEmail')
+            ->missing('status'),
         );
 });
