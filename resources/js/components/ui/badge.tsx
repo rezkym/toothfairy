@@ -18,6 +18,16 @@ const badgeVariants = cva(
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
       },
+      // Latar / teks tiap tone = design/04-components.md §5.
+      tone: {
+        neutral: "border-transparent bg-muted text-neutral-foreground",
+        info: "border-transparent bg-info-soft text-info-foreground",
+        success: "border-transparent bg-success-soft text-success-foreground",
+        warning: "border-transparent bg-warning-soft text-warning-foreground",
+        danger: "border-transparent bg-danger-soft text-danger-foreground",
+        brand: "border-transparent bg-primary-soft text-foreground",
+        "brand-solid": "border-transparent bg-primary text-primary-foreground",
+      },
     },
     defaultVariants: {
       variant: "default",
@@ -25,9 +35,12 @@ const badgeVariants = cva(
   }
 )
 
+type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>
+
 function Badge({
   className,
   variant,
+  tone,
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &
@@ -37,10 +50,14 @@ function Badge({
   return (
     <Comp
       data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
+      className={cn(
+        // Bila tone dipakai, varian bawaan kit dimatikan (null) agar kelasnya tidak bercampur.
+        badgeVariants({ variant: tone ? null : variant, tone }),
+        className
+      )}
       {...props}
     />
   )
 }
 
-export { Badge, badgeVariants }
+export { Badge, badgeVariants, type BadgeTone }
