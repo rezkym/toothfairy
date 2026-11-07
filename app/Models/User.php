@@ -15,7 +15,6 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * @property int $id
  * @property string $name
- * @property string|null $email
  * @property string $phone
  * @property string $password
  * @property bool $must_change_password
@@ -25,7 +24,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'must_change_password', 'account_status', 'last_login_at'])]
+#[Fillable(['name', 'phone', 'password', 'must_change_password', 'account_status', 'last_login_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

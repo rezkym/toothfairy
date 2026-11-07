@@ -55,7 +55,7 @@
 | `remember_token` | `rememberToken()` | ✓ | | |
 | timestamps | | | | |
 
-- Kolom `email`, `email_verified_at`, `two_factor_*` dihapus [DL-01]. Keadaan antara: di T1.2 kolom `email` dibuat nullable (bila kit NOT NULL), lalu dihapus di T1.6 [D-29, D-34].
+- Kolom `email`, `email_verified_at`, `two_factor_*` dihapus [DL-01]. Riwayat: MT-T1.2-01 membuat `email` nullable [D-34], lalu MT-T1.6-01 menghapusnya beserta unique index melalui migration baru `2026_11_08_000000_drop_email_from_users_table.php` [D-29, D-60]; migration kit dan migration transisi tetap utuh. `down()` mengembalikan kolom nullable dan unique index, tanpa mengembalikan nilai lama.
 - `phone` unique global (termasuk akun nonaktif). Bila nomor perlu dipakai ulang, Superadmin mengganti nomor akun nonaktif terlebih dahulu (aksi sensitif, diaudit) [DL-20].
 
 ### 3.2 `clinics`

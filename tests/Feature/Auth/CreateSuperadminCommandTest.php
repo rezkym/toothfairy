@@ -32,7 +32,6 @@ it('ACCESS-02, PRD §4.1, D-54: membuat superadmin aktif dengan HP ternormalisas
         ->and(Hash::check('SandiFiktif!927', $user->password))->toBeTrue()
         ->and($user->must_change_password)->toBeTrue()
         ->and($user->account_status)->toBe(AccountStatus::Active)
-        ->and($user->email)->toBeNull()
         ->and($user->last_login_at)->toBeNull()
         ->and($user->getRoleNames()->all())->toBe(['superadmin'])
         ->and($user->hasPermissionTo('users.manage'))->toBeTrue()

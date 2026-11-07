@@ -26,12 +26,14 @@
 | Normalisasi HP | Hapus spasi/`-`/`(`/`)`; `+62…` → `62…`; `0…` → `62…`; `8…` → `628…`; hasil harus `^62\d{8,13}$` [DL-14]. Method `public static function normalize(string $phone): string`; input tidak valid melempar `ValidationException::withMessages(['phone' => 'Nomor HP tidak valid. Contoh: 0812 3456 7890.'])` [D-49] |
 | Hash password | Bawaan Laravel (cast `hashed`, driver default `bcrypt`) — tidak ada enkripsi reversibel |
 | Aturan password | Mengikuti `PasswordValidationRules` kit [KIT]; minimal 8 karakter; password baru **tidak boleh** `12345678` |
-| Rate limit login | Limiter Fortify `login`: 5 percobaan/menit per kombinasi phone+IP [KIT, nilai VERIFIKASI] |
+| Rate limit login | Limiter bernama `login` dari kit: `Limit::perMinute(5)`, per kombinasi HP **ternormalisasi** + IP; request keenam diblokir sampai 60 detik sejak request pertama. Terverifikasi di MT-T1.6-01 (8 Nov 2026), `LoginTest` [D-60] |
 | Sesi | Driver `database`; regenerate session ID saat login; saat reset/ganti password hapus semua baris tabel `sessions` milik user tersebut kecuali sesi yang sedang dipakai (satu Action `InvalidateOtherSessions`) |
 | CSRF | Bawaan middleware `web` + Inertia |
 | Cookie | `SESSION_SECURE_COOKIE=true` saat HTTPS aktif; `http_only` true, `same_site` `lax` |
 | Logout | Fortify logout menghapus sesi |
 | Pesan gagal login | Netral: "Nomor HP atau password salah." |
+
+**Hasil VERIFIKASI MT-T1.6-01 (8 Nov 2026):** Fortify 1.41.0 memakai `config('fortify.limiters.login') = 'login'`; route `login.store` otomatis diberi middleware `throttle:login`. Provider kit memang menetapkan 5 request/menit, tetapi sebelumnya key memakai username mentah; sekarang key `PhoneNumber::normalize(phone) + '|' + IP`, sehingga variasi `0…`/`+62…`/`8…`/`62…` berbagi batas. Middleware menghitung request sebelum pipeline autentikasi, sehingga semua request yang mencapai limiter terhitung, bukan hanya password salah. `LoginTest` membuktikan lima kegagalan masih memakai pesan netral, request keenam terkunci walau password benar, sisa 43 detik setelah 17 detik, batas pulih tepat detik ke-60, serta bucket berbeda untuk nomor/IP berbeda. Respons kustom melempar `ValidationException`: error `throttle` dengan pesan `Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.` (sisa detik dari middleware), berbeda dari error kredensial `phone`; form/Inertia menerima redirect + error sesi, JSON menerima 422. Kontrak frontend lengkap di `03-system-design.md` §2.2 [D-60]. Rujukan: [Fortify authentication throttling](https://laravel.com/docs/13.x/fortify#customizing-the-authentication-pipeline), [Laravel rate limiter response](https://laravel.com/docs/13.x/routing#rate-limiting).
 
 ### 2.1 Akun sementara `12345678` — risiko R-01 diterima klinik [PRD §12.2, Q53]
 
