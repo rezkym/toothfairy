@@ -2,27 +2,48 @@ import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 
+/**
+ * Kontrak login [D-60, 03-system-design §2.2]: `errors.phone` = kredensial salah (pesan netral)
+ * atau nomor tidak valid; `errors.throttle` = terkunci rate limit (sisa detik sudah di dalam pesan).
+ */
 export default function Login() {
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Masuk" />
 
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
+                disableWhileProcessing
                 className="flex flex-col gap-6"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
+                        <div className="grid gap-4">
+                            {errors.throttle ? (
+                                <Alert variant="warning">
+                                    <AlertDescription>
+                                        {errors.throttle}
+                                    </AlertDescription>
+                                </Alert>
+                            ) : (
+                                errors.phone && (
+                                    <Alert variant="danger">
+                                        <AlertDescription>
+                                            {errors.phone}
+                                        </AlertDescription>
+                                    </Alert>
+                                )
+                            )}
+
                             <div className="grid gap-2">
                                 <Label htmlFor="phone">Nomor HP</Label>
                                 <Input
@@ -31,11 +52,12 @@ export default function Login() {
                                     name="phone"
                                     required
                                     autoFocus
-                                    tabIndex={1}
-                                    autoComplete="tel"
                                     inputMode="tel"
+                                    autoComplete="tel"
+                                    aria-invalid={
+                                        errors.phone ? true : undefined
+                                    }
                                 />
-                                <InputError message={errors.phone} />
                             </div>
 
                             <div className="grid gap-2">
@@ -44,39 +66,36 @@ export default function Login() {
                                     id="password"
                                     name="password"
                                     required
-                                    tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    aria-invalid={
+                                        errors.phone ? true : undefined
+                                    }
+                                    aria-describedby={
+                                        errors.password
+                                            ? 'password-error'
+                                            : undefined
+                                    }
                                 />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
+                                <InputError
+                                    id="password-error"
+                                    message={errors.password}
                                 />
-                                <Label htmlFor="remember">Remember me</Label>
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
+                                className="mt-2 w-full"
                                 disabled={processing}
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Log in
+                                Masuk
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
-                            <TextLink href={register()} tabIndex={5}>
-                                Sign up
-                            </TextLink>
+                            Belum punya akun?{' '}
+                            <TextLink href={register()}>Daftar</TextLink>
                         </div>
                     </>
                 )}
@@ -86,6 +105,6 @@ export default function Login() {
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your phone number and password below to log in',
+    title: 'Masuk',
+    description: 'Masukkan nomor HP dan password Anda.',
 };
