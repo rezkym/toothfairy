@@ -9,6 +9,7 @@ uses(TestCase::class);
 dataset('aturan bisnis klinik', [
     'booking_horizon_months' => ['booking_horizon_months', 12],
     'self_cancellation_cutoff_minutes' => ['self_cancellation_cutoff_minutes', 60],
+    'temporary_password_changes_per_minute' => ['temporary_password_changes_per_minute', 5],
     'otp_valid_minutes' => ['otp_valid_minutes', 5],
     'otp_max_attempts' => ['otp_max_attempts', 5],
     'otp_resend_seconds' => ['otp_resend_seconds', 60],
@@ -37,6 +38,7 @@ it('hanya berisi key yang tercantum di tabel schema', function () {
         'timezone',
         'booking_horizon_months',
         'self_cancellation_cutoff_minutes',
+        'temporary_password_changes_per_minute',
         'otp_valid_minutes',
         'otp_max_attempts',
         'otp_resend_seconds',

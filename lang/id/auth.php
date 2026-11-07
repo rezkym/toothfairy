@@ -3,4 +3,7 @@
 return [
     'failed' => 'Nomor HP atau password salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.',
+    'temporary_password_rejected' => 'Buat password baru yang berbeda dari password sementara.',
+    'temporary_password_throttle' => 'Terlalu banyak percobaan mengganti password. Coba lagi dalam :seconds detik.',
+    'password_changed' => 'Password Anda berhasil diubah.',
 ];

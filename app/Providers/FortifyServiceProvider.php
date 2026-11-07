@@ -111,6 +111,16 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        RateLimiter::for('temporary-password', function (Request $request): Limit {
+            return Limit::perMinute(config('clinic.temporary_password_changes_per_minute'))
+                ->by((string) $request->user()?->getAuthIdentifier())
+                ->response(function (Request $request, array $headers): never {
+                    throw ValidationException::withMessages([
+                        'throttle' => trans('auth.temporary_password_throttle', ['seconds' => $headers['Retry-After']]),
+                    ]);
+                });
+        });
+
         RateLimiter::for('login', function (Request $request): Limit {
             $phone = $request->input('phone');
             $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';
