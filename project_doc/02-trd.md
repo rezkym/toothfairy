@@ -37,8 +37,8 @@ Label: `[PRD …]` dari PRD · `[D-xx]` keputusan user · `[KIT]` fakta isi star
 | CSS | Tailwind CSS v4 (`@tailwindcss/vite`) | `^4.0` | [KIT] |
 | Build & lint/format JS | Vite+ (`vp dev`, `vp build`, `vp check`) + React Compiler (babel) | `vite-plus 1.4.0` | [KIT] |
 | Lint/format PHP | Laravel Pint (preset `laravel`), Larastan level 7 | sesuai kit | [KIT] |
-| Testing | Pest + Pest Browser Testing (Playwright) | dipilih saat `laravel new` | [D-04, D-07] [VERIFIKASI] versi plugin browser |
-| Test komponen React | Vitest + `@testing-library/react` + `jsdom` (paket dev npm), file `resources/js/**/*.test.tsx` | versi terbaru saat T0.4, dicatat di §2.4 | [D-37] [VERIFIKASI] apakah Vite+ kit sudah membawa Vitest (`vp test`) |
+| Testing | Pest + Pest Browser Testing (Playwright) | dipilih saat `laravel new` | [D-04, D-07] Hasil VERIFIKASI: `pestphp/pest-plugin-browser` v5.2.0 + `playwright` 1.65.0, dipasang di MT-T0.4-02 (§2.4; `08-testing.md` §2.1) |
+| Test komponen React | Vitest + `@testing-library/react` + `jsdom` (paket dev npm), file `resources/js/**/*.test.tsx` | versi terbaru saat T0.4, dicatat di §2.4 | [D-37] Hasil VERIFIKASI (MT-T0.4-03): Vite+ kit sudah membawa Vitest 5.0.5; dipakai lewat `vp test` (`npm run test`), `vitest` tidak dipasang terpisah — hanya `@testing-library/react` dan `jsdom` (§2.4; `08-testing.md` §2.1) |
 | Database | MySQL 8.4 | | [D-06] |
 
 TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikkan ke TS 7 secara manual, agar kompatibel dengan tooling kit [DL-29].
@@ -79,17 +79,31 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 
 | Paket | Versi terkunci |
 |---|---|
-| laravel/framework | _(isi saat scaffold)_ |
-| inertiajs/inertia-laravel | _(isi saat scaffold)_ |
-| @inertiajs/react | _(isi saat scaffold)_ |
-| react | _(isi saat scaffold)_ |
-| pestphp/pest | _(isi saat scaffold)_ |
-| pestphp/pest-plugin-browser | _(isi saat scaffold)_ |
-| spatie/* , maatwebsite/excel, barryvdh/laravel-dompdf | _(isi saat instalasi)_ |
+| laravel/framework | v13.40.0 |
+| laravel/fortify | v1.41.0 |
+| inertiajs/inertia-laravel | v3.7.0 |
+| @inertiajs/react | 3.11.0 |
+| react / react-dom | 19.3.1 |
+| typescript | 5.9.3 |
+| pestphp/pest | v5.3.5 |
+| pestphp/pest-plugin-browser (dev) | v5.2.0 |
+| playwright (npm, `dependencies`) | 1.65.0 |
+| spatie/laravel-permission | 8.5.0 |
+| spatie/laravel-activitylog | 5.1.4 |
+| spatie/laravel-medialibrary | 11.23.12 |
+| maatwebsite/excel | 4.0.6 (menarik phpoffice/phpspreadsheet 5.10.0) |
+| barryvdh/laravel-dompdf | v3.1.2 (menarik dompdf/dompdf v3.1.6) |
+| laravel/chisel | v0.1.1 — masih tercantum di `composer.json` kit, tetapi tidak terpakai (skrip `chisel.php` sudah terhapus, lihat §3) |
 | @whiskeysockets/baileys | 7.0.0-rc14 |
 | vitest (bawaan `vite-plus` 1.4.0, dipanggil lewat `vp test`; tidak dipasang langsung) [D-37] | 5.0.5 |
 | @testing-library/react (dev) [D-37] | 16.3.3 |
 | jsdom (dev) [D-37] | 31.0.0 |
+
+Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
+
+- Perbedaan dengan "versi terbaru" di §2.2: `spatie/laravel-permission` 8.5.0 (bukan 8.4.0), `spatie/laravel-activitylog` 5.1.4 (bukan 5.1.3), dan `maatwebsite/excel` **4.0.6 — major baru**, bukan 3.1.x. Semua dipasang dengan `composer require <paket>` tanpa constraint manual (aturan §2.2); versi di atas adalah pilihan Composer sendiri (constraint yang tertulis di `composer.json`: `^8.5`, `^5.1`, `^4.0`).
+- `@whiskeysockets/baileys` belum terpasang (folder `whatsapp-service/` belum ada); nilainya adalah versi exact yang diputuskan [D-03], bukan hasil baca lock file.
+- `@fontsource-variable/plus-jakarta-sans` belum terpasang; dicatat di sini saat dipasang.
 
 ## 3. Penyesuaian starter kit [DL-01, DL-02]
 
@@ -115,7 +129,7 @@ Hasil VERIFIKASI cara pakai chisel (MT-T0.5-01, 7 Nov 2026):
 - Chisel adalah pustaka untuk **skrip pasca-instal**: kit membawa `chisel.php` yang mendefinisikan pertanyaan fitur auth dan mutasi file. Skrip ini dijalankan oleh Laravel installer saat `laravel new` (lewat command kit `install:features`), bukan perintah artisan yang tersedia setelahnya. Penanda `/* @chisel-xxx */ … /* @end-chisel-xxx */` dibuang isinya (`removeSection`) bila fitur tidak dipilih, atau hanya penandanya (`removeSectionMarkers`) bila fitur dipilih; di akhir skrip, `chisel.php`, `chisel-paths.php`, dan `app/Console/Commands/InstallFeaturesCommand.php` dihapus.
 - Di proyek ini skrip itu **sudah berjalan** saat scaffold T0.1 (non-interaktif → semua fitur default dipilih): `grep -rn "@chisel" app resources routes tests database config` kosong dan ketiga file skrip tidak ada. Jadi chisel **tidak bisa dipakai lagi** untuk menghapus fitur; tidak ada perintah chisel yang dijalankan.
 - Penghapusan 2FA dan passkeys dikerjakan manual mengikuti daftar file dan mutasi cabang `else` di `chisel.php` resmi (fitur `2fa`, `passkeys`, `2fa-or-passkeys`), lalu `php artisan wayfinder:generate --with-form --no-interaction` (langkah akhir skrip resmi). Tambahan di luar daftar resmi: `resources/js/components/alert-error.tsx` dan `resources/js/hooks/use-clipboard.ts` dihapus karena hanya dipakai komponen 2FA (aturan dead code `06-code-style.md` A2).
-- Paket yang dicopot: npm `@laravel/passkeys` dan `input-otp` (keduanya dicopot juga oleh skrip resmi). Paket Composer `laravel/passkeys` **tetap terpasang** karena merupakan dependensi wajib `laravel/fortify` (`composer why laravel/passkeys` → `laravel/fortify v1.41.0 requires laravel/passkeys (^0.2.0)`); route dan migration-nya tidak aktif karena Fortify memanggil `Passkeys::ignoreRoutes()` dan migration paket hanya bisa di-publish. `laravel/chisel` masih tercantum di `composer.json` kit.
+- Paket yang dicopot: npm `@laravel/passkeys` dan `input-otp` (keduanya dicopot juga oleh skrip resmi). Paket Composer `laravel/passkeys` **tetap terpasang** karena merupakan dependensi wajib `laravel/fortify` (`composer why laravel/passkeys` → `laravel/fortify v1.41.0 requires laravel/passkeys (^0.2.0)`); route dan migration-nya tidak aktif karena Fortify memanggil `Passkeys::ignoreRoutes()` dan migration paket hanya bisa di-publish. `laravel/chisel` masih tercantum di `composer.json` kit (`^0.1.0`, terkunci v0.1.1), tetapi **tidak terpakai** karena skrip yang memakainya sudah terhapus; paket tidak dicopot (dicek ulang MT-T0.8-01).
 - Verifikasi email dan reset password lewat email (MT-T0.5-02, 7 Nov 2026): `@chisel-email-verification` juga tidak bisa dipakai (alasan sama). Verifikasi email dihapus manual mengikuti cabang `else` fitur `email-verification` di `chisel.php` resmi: `MustVerifyEmail` dicopot dari `User`; `Features::emailVerification()` dan `Fortify::verifyEmailView` dihapus; bagian verifikasi di `settings/profile.tsx` dibuang; `auth/verify-email.tsx`, `EmailVerificationTest.php`, `VerificationNotificationTest.php` dihapus (`app/Http/Responses/VerifyEmailResponse.php` di daftar resmi tidak ada di proyek). `chisel.php` **tidak punya** pilihan untuk reset password, jadi reset lewat email dihapus manual: `Features::resetPasswords()`, `Fortify::resetUserPasswordsUsing`, `resetPasswordView`, `requestPasswordResetLinkView`, `app/Actions/Fortify/ResetUserPassword.php`, `auth/forgot-password.tsx`, `auth/reset-password.tsx`, `PasswordResetTest.php`, link "Forgot your password?" dan prop `canResetPassword` di `auth/login` (link "Lupa password?" dipasang lagi di MT-T7.3-03). Tambahan di luar daftar resmi (aturan dead code `06-code-style.md` A2): kolom `email_verified_at` dan tabel `password_reset_tokens` dibuang dari migration `users` kit (schema §2, §3.1; proyek belum punya data); middleware `verified` dicopot dari route `dashboard` dan pengaturan (tanpa `MustVerifyEmail` middleware itu tidak berbuat apa-apa) sehingga dua grup route pengaturan bergabung menjadi satu grup `auth`; prop `mustVerifyEmail` dan `status` di `settings/profile`, serta prop `status` dan pesannya di `auth/login` (hanya diisi oleh alur reset/verifikasi Fortify), dihapus; state `unverified()` dan `email_verified_at` di `UserFactory` dihapus. Halaman `auth/forgot-password` dan `auth/reset-password` dibuat ulang untuk alur OTP/kode reset di M7. Konfigurasi broker `passwords` di `config/auth.php` dan `config/fortify.php` dibiarkan: Laravel menggabungkan `auth.passwords` dengan default framework (`LoadConfiguration::mergeableOptions`), jadi menghapusnya tidak membuang broker itu, dan tanpa route reset broker tidak dipakai.
 - Hapus akun sendiri (MT-T0.5-03, 7 Nov 2026): kit tidak punya penanda chisel untuk fitur ini, jadi dihapus manual: `ProfileDeleteRequest`, method `ProfileController::destroy`, route `profile.destroy` (`DELETE settings/profile`), komponen `delete-user.tsx` beserta pemakaiannya di `settings/profile.tsx`, dan dua test hapus akun di `ProfileUpdateTest.php`. `DELETE settings/profile` kini menjawab 405 karena alamat yang sama masih dipakai `GET`/`PATCH`. Grep akhir T0.5 (`grep -ri "two.factor\|passkey\|verify-email\|email_verified" app resources routes tests database config`) hanya menyisakan `tests/Feature/Auth/RemovedKitFeaturesTest.php` [D-44].
 
@@ -123,13 +137,20 @@ Hasil VERIFIKASI cara pakai chisel (MT-T0.5-01, 7 Nov 2026):
 
 | Proses | Perintah lokal | Fungsi |
 |---|---|---|
-| Web server + Vite + queue + log | `composer run dev` (menjalankan `php artisan dev`) [KIT] [VERIFIKASI isi proses] | Development |
+| Web server + Vite + queue + log + scheduler | `composer run dev` (menjalankan `php artisan dev`) [KIT, DL-56] — isi proses terverifikasi, lihat catatan di bawah tabel | Development |
 | Queue worker | `php artisan queue:work --queue=otp,default` | Kirim OTP, ekspor |
 | Scheduler | `php artisan schedule:work` | Tugas berkala (§6) |
 | WhatsApp service | `npm --prefix whatsapp-service run start` | OTP |
 | MySQL | `docker compose up -d` | Database |
 
-Bila `composer run dev` belum menjalankan scheduler, tambahkan ke skrip `dev` di `composer.json` — catat di decision log.
+Scheduler ikut dijalankan `composer run dev` dengan cara Laravel 13: `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()` [DL-56] (dokumentasi resmi <https://laravel.com/docs/13.x/artisan#customizing-dev-processes>). Skrip `dev` di `composer.json` tidak diubah. Daftar proses bisa dilihat dengan `php artisan dev:list`.
+
+Hasil VERIFIKASI isi proses (MT-T0.8-01, 7 Nov 2026):
+
+- Skrip `dev` di `composer.json`: `Composer\Config::disableProcessTimeout` lalu `@php artisan dev`.
+- `php artisan dev` (Laravel 13, `Illuminate\Foundation\Console\DevCommand`) menjalankan perintah yang terdaftar di `Illuminate\Foundation\DevCommands`. Bawaan framework (`DevCommands::registerDefaults()`): `server` → `php artisan serve`; `queue` → `php artisan queue:listen --tries=1 --timeout=0`; `logs` → `php artisan pail --timeout=0` (hanya bila ekstensi `pcntl` ada dan Pail terpasang); `vite` → `npm run dev` (= `vp dev`). Sebelum DL-56 daftarnya persis empat itu (tanpa scheduler); tidak ada paket yang mendaftarkan perintah tambahan.
+- Setelah DL-56, `php artisan dev:list` menampilkan lima proses: `scheduler` (`php artisan schedule:work`, dari `AppServiceProvider@boot`), `server`, `queue`, `logs`, `vite`. Test: `tests/Feature/AppServiceProviderTest.php` (DL-56).
+- Proses `queue` bawaan belum memakai `--queue=otp,default` seperti baris "Queue worker" di atas; diatur di M7 [DL-56].
 
 **Alat load test k6 [D-13, D-34]:** dipakai di T9.2 (`tests/Load/`). Per 7 Nov 2026 belum terpasang di mesin developer (`which k6` → `k6 not found`). Dipasang **setelah izin user** saat T9.2 [D-28]. Cara instal resmi untuk macOS: [VERIFIKASI] — ditulis di sini oleh MT-T9.2-01 setelah dicek.
 
