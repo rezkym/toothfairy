@@ -23,7 +23,7 @@
 | Kontrol | Implementasi |
 |---|---|
 | Identitas login | Nomor HP ternormalisasi (`App\Support\PhoneNumber::normalize`) + password; Fortify `username = phone` [DL-02] |
-| Normalisasi HP | Hapus spasi/`-`/`(`/`)`; `+62…` → `62…`; `0…` → `62…`; `8…` → `628…`; hasil harus `^62\d{8,13}$` [DL-14] |
+| Normalisasi HP | Hapus spasi/`-`/`(`/`)`; `+62…` → `62…`; `0…` → `62…`; `8…` → `628…`; hasil harus `^62\d{8,13}$` [DL-14]. Method `public static function normalize(string $phone): string`; input tidak valid melempar `ValidationException::withMessages(['phone' => 'Nomor HP tidak valid. Contoh: 0812 3456 7890.'])` [D-49] |
 | Hash password | Bawaan Laravel (cast `hashed`, driver default `bcrypt`) — tidak ada enkripsi reversibel |
 | Aturan password | Mengikuti `PasswordValidationRules` kit [KIT]; minimal 8 karakter; password baru **tidak boleh** `12345678` |
 | Rate limit login | Limiter Fortify `login`: 5 percobaan/menit per kombinasi phone+IP [KIT, nilai VERIFIKASI] |
