@@ -87,6 +87,9 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | pestphp/pest-plugin-browser | _(isi saat scaffold)_ |
 | spatie/* , maatwebsite/excel, barryvdh/laravel-dompdf | _(isi saat instalasi)_ |
 | @whiskeysockets/baileys | 7.0.0-rc14 |
+| vitest (bawaan `vite-plus` 1.4.0, dipanggil lewat `vp test`; tidak dipasang langsung) [D-37] | 5.0.5 |
+| @testing-library/react (dev) [D-37] | 16.3.3 |
+| jsdom (dev) [D-37] | 31.0.0 |
 
 ## 3. Penyesuaian starter kit [DL-01, DL-02]
 

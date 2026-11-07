@@ -8,7 +8,7 @@
 
 Status: **Disetujui** (oleh user) · **Diusulkan** (menunggu user) · **Ditolak** · **Diganti** (oleh entri lain).
 
-Ringkasan status saat ini: D-01..D-42 Disetujui · DL-01..DL-45 Disetujui (D-10), kecuali DL-39 **Diganti** oleh D-24 · DL-46..DL-52 Disetujui (D-18) · DL-53 Disetujui (D-31) · DL-54 Disetujui (D-32). Tidak ada usulan yang menunggu. Usulan baru berikutnya dimulai dari **DL-55** dengan status Diusulkan; pertanyaan terbuka baru dari **OQ-24**.
+Ringkasan status saat ini: D-01..D-43 Disetujui · DL-01..DL-45 Disetujui (D-10), kecuali DL-39 **Diganti** oleh D-24 · DL-46..DL-52 Disetujui (D-18) · DL-53 Disetujui (D-31) · DL-54 Disetujui (D-32) · DL-55 Disetujui (user, 2026-11-07). Tidak ada usulan yang menunggu. Usulan baru berikutnya dimulai dari **DL-56** dengan status Diusulkan; pertanyaan terbuka baru dari **OQ-24**.
 
 ## 1. Keputusan user (Disetujui)
 
@@ -56,6 +56,7 @@ Ringkasan status saat ini: D-01..D-42 Disetujui · DL-01..DL-45 Disetujui (D-10)
 | D-40 | 2026-11-07 | `.gitignore` kit memuat `/AGENTS.md` dan `/CLAUDE.md`; kedua baris tidak dipakai saat gabung `.gitignore` T0.1 karena file itu bagian repo (D-14, DL-51). Baris kit lain (termasuk `/.claude`, `/.agents`, `/boost.json`) tetap, ditambah `.env`, `whatsapp-service/storage/`, `whatsapp-service/node_modules/`. Diputuskan orchestrator (pedoman user: ikuti rekomendasi yang masuk akal, dicatat agar tidak diam-diam) | Plan T0.1, microtask MT-T0.1-03 |
 | D-41 | 2026-11-07 | 12 file test bawaan kit gagal `pint --test` (`single_blank_line_at_eof`, sisa `pest --drift`); commit awal T0.2 dibiarkan murni, perapian format dikerjakan sebagai commit terpisah di awal branch T0.3 agar F2 bisa hijau; diputuskan orchestrator (pedoman user: ikuti rekomendasi yang masuk akal, dicatat agar tidak diam-diam) | Microtask MT-T0.3-01 |
 | D-42 | 2026-11-07 | Keputusan user: dokumen proyek (`project_doc/**`, `*.md`, `docker-compose.yml`) dikecualikan dari formatter `vp check`; batas memori PHPStan belum dinaikkan (phpstan crash pada `memory_limit` 128M, dengan 1G = 0 error) — dinaikkan nanti saat dibutuhkan atas izin user | Microtask MT-T0.3-01 |
+| D-43 | 2026-11-07 | Langkah instal resmi plugin browser Pest (<https://pestphp.com/docs/browser-testing>, bagian "Getting Started") meminta folder `tests/Browser/Screenshots` dan `tests/Browser/Traces` diabaikan git; ditambahkan ke `.gitignore` sebagai bagian instal MT-T0.4-02; `playwright` tetap di `dependencies` karena perintah resmi tanpa `-D`; diputuskan orchestrator (pedoman user: ikuti rekomendasi yang masuk akal, dicatat agar tidak diam-diam) | Microtask MT-T0.4-02; Testing §2.1 |
 
 ## 2. Usulan tim (Disetujui seluruhnya — D-10, 2026-11-06)
 
@@ -125,6 +126,7 @@ Ringkasan status saat ini: D-01..D-42 Disetujui · DL-01..DL-45 Disetujui (D-10)
 |---|---|---|---|---|---|
 | DL-53 | **Disetujui** (D-31, dengan catatan kerapian panel) | Cara teknis panel notifikasi (D-19):<br>• isi panel = prop Inertia opsional `notifications` (20 terbaru) yang dimuat hanya saat panel dibuka;<br>• tandai dibaca lewat `POST /notifications/{id}/read` dan `POST /notifications/read-all` (`NotificationController`);<br>• panel **tidak** punya paginasi / "lihat semua": notifikasi lebih lama dari 20 terbaru tidak tampil, karena isinya tetap ada di halaman objek masing-masing | Memakai mekanisme Inertia yang sudah ada tanpa API JSON baru; panel tetap ringan | Perlu endpoint JSON daftar notifikasi dan/atau paginasi di panel | System design §9, Design 04 §8.3, Plan T5.6 |
 | DL-54 | **Disetujui** (D-32; rincian di D-32) | Asisten dapat **mengajukan permintaan izin edit (delegasi)** ke dokter → dokter mendapat notifikasi → dokter menyetujui atau menolak | Saat ini delegasi hanya bisa dimulai oleh dokter [PRD §4.4]; asisten tidak punya cara resmi meminta izin | Asisten meminta izin di luar aplikasi; dokter tetap memberi delegasi lewat `staff/delegations/index` | Plan T6.3a, system design §5.4a, schema §4.8.4a |
+| DL-55 | **Disetujui** (user, 2026-11-07) | Pengaman database test: `phpunit.xml` memuat `<server name="DB_CONNECTION" value="mysql"/>` dan `<server name="DB_DATABASE" value="toothfairy_poli_gigi_testing"/>` di blok `<php>` yang sama dengan `<env>` | Temuan MT-T0.4-01: nilai `<env>` kalah oleh variabel `DB_*` yang ter-export di shell, sehingga test (dengan `RefreshDatabase`) bisa mengenai database development | Test bisa menghapus/mengisi ulang database development bila `DB_*` ter-export di shell | Testing §2.1 |
 
 ## 3. `[USUL TEKNIS]` PRD yang diadopsi apa adanya
 

@@ -50,7 +50,12 @@ Aturan:
 - `phpunit.xml`: `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `BCRYPT_ROUNDS=4`.
 - Konfigurasi bawaan kit yang memakai SQLite in-memory diganti ke MySQL. Hasil VERIFIKASI (MT-T0.4-01, 7 Nov 2026): `phpunit.xml` kit memuat testsuite `Unit` dan `Feature` saja, serta `<env>` `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, `DB_URL=""`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `BCRYPT_ROUNDS=4`, `MAIL_MAILER=array` (dan beberapa lainnya). Yang diubah hanya `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, ditambah testsuite `Concurrency` dan `Browser`; nilai lain sudah sesuai. Host, user, dan password database test diambil dari `.env`.
 - Testsuite kosong: PHPUnit 13 berhenti dengan galat `Test directory ".../tests/Concurrency" not found` (exit 2) bila foldernya tidak ada, sehingga `tests/Concurrency/.gitkeep` dan `tests/Browser/.gitkeep` dibuat. Selama folder masih kosong, `php artisan test` tetap hijau (exit 0); `php artisan test --testsuite=Concurrency` atau `--testsuite=Browser` menampilkan "No tests found." dengan exit 1; `./vendor/bin/pest tests/Browser` menampilkan "No tests found." dengan exit 0.
-- Catatan: nilai `<env>` di `phpunit.xml` kalah oleh variabel yang sudah di-export di shell (Laravel membaca `$_SERVER` lebih dulu; atribut `force="true"` tidak menolong). Jangan export `DB_DATABASE`/`DB_CONNECTION` di shell saat menjalankan test.
+- Pengaman database test [DL-55]: nilai `<env>` di `phpunit.xml` kalah oleh variabel yang sudah di-export di shell (Laravel membaca `$_SERVER` lebih dulu; atribut `force="true"` tidak menolong). Karena itu `phpunit.xml` juga memuat `<server name="DB_CONNECTION" value="mysql"/>` dan `<server name="DB_DATABASE" value="toothfairy_poli_gigi_testing"/>`. Dicek 7 Nov 2026: dengan `DB_DATABASE=toothfairy_poli_gigi` di-export di shell, test tetap memakai `toothfairy_poli_gigi_testing` (sebelum baris `<server>` ditambahkan, test membaca `toothfairy_poli_gigi`).
+- Vitest [D-37]. Hasil VERIFIKASI (MT-T0.4-03, 7 Nov 2026): Vite+ kit (`vite-plus` 1.4.0) sudah membawa Vitest 5.0.5 sebagai dependensinya; `vp test` menjalankan Vitest bawaan itu dan API test diimpor dari `vite-plus/test` (dokumentasi Vite+ `node_modules/vite-plus/docs/guide/test.md`). Karena itu `vitest` **tidak** dipasang terpisah; yang dipasang sebagai paket dev hanya `@testing-library/react` 16.3.3 dan `jsdom` 31.0.0. `@testing-library/dom` (peer dependency `@testing-library/react`) sudah ada di pohon paket lewat `vite-plus`, jadi tidak ditambahkan ke `package.json`.
+  - Konfigurasi di blok `test` pada `vite.config.ts` (Vite+ tidak menganjurkan `vitest.config.ts`): `environment: 'jsdom'`, `include: ['resources/js/**/*.test.tsx']`. `include` dibatasi karena tanpa itu Vitest ikut menjalankan file contoh di `vendor/pestphp/pest-plugin-browser/tests-examples/`.
+  - Script `package.json`: `"test": "vp test"`, dijalankan dengan `npm run test` (sekali jalan, tidak masuk mode watch).
+  - Tanpa `globals`, cleanup React Testing Library tidak berjalan otomatis; panggil `cleanup()` di `afterEach` (contoh: `resources/js/components/ui/button.test.tsx`).
+  - `resources/js/components/ui/*` dikecualikan dari lint dan format `vp check` oleh konfigurasi kit, jadi file test di folder itu tidak ikut diperiksa `vp check` (tetap diperiksa `tsc`).
 - `tests/Pest.php`: `pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Browser');` folder `Concurrency` memakai `DatabaseTruncation`.
 - Integrasi WhatsApp di test memakai `Http::fake()` untuk `WHATSAPP_SERVICE_URL`; tidak ada pesan WhatsApp sungguhan.
 - Pest Browser butuh Playwright. Hasil VERIFIKASI (MT-T0.4-02, 7 Nov 2026) dari dokumentasi resmi <https://pestphp.com/docs/browser-testing> bagian "Getting Started":
@@ -61,7 +66,7 @@ Aturan:
   ```
   Terpasang: `pestphp/pest-plugin-browser` v5.2.0 (`require-dev`, `^5.2`), `playwright` 1.65.0. Perintah npm resmi tanpa `-D`, jadi `playwright` tercatat di `dependencies` (bukan `devDependencies`) di `package.json`. `npx playwright install` mengunduh browser ke cache Playwright di mesin (di luar repo); wajib dijalankan sekali per mesin. Perintah ini mengunduh Chromium, Chromium headless shell, Firefox, WebKit, dan FFmpeg; bila koneksi putus di tengah, jalankan ulang perintah yang sama (yang sudah terunduh dilewati).
   - Pest inti sudah punya fungsi `visit()` sebagai stub: bila plugin belum terpasang, fungsi itu menampilkan petunjuk instal lalu berhenti — jadi keberadaan `visit()` bukan tanda plugin sudah ada.
-  - Dokumentasi resmi juga meminta `tests/Browser/Screenshots` dan `tests/Browser/Traces` ditambahkan ke `.gitignore`; belum dikerjakan di MT-T0.4-02 karena `.gitignore` di luar file yang boleh diubah (dilaporkan ke user).
+  - Dokumentasi resmi juga meminta `tests/Browser/Screenshots` dan `tests/Browser/Traces` ditambahkan ke `.gitignore`; sudah ditambahkan [D-43].
 
 ### 2.2 Test konkurensi (nyata, bukan simulasi)
 
@@ -199,7 +204,7 @@ php artisan test --testsuite=Unit
 php artisan test tests/Feature/Appointments
 php artisan test --parallel                # TIDAK untuk folder Concurrency (berbagi DB)
 ./vendor/bin/pest tests/Browser            # browser test (butuh Playwright)
-npm run test                               # Vitest komponen React [D-37] (nama script [VERIFIKASI] saat T0.4)
+npm run test                               # Vitest komponen React [D-37] (script "test": "vp test", diverifikasi MT-T0.4-03)
 npm --prefix whatsapp-service test         # test Node service
 ```
 
