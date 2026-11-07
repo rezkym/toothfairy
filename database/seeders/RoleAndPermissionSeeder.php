@@ -1,0 +1,55 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+class RoleAndPermissionSeeder extends Seeder
+{
+    public function run(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach (['patient', 'assistant', 'doctor', 'admin', 'superadmin'] as $roleName) {
+            Role::findOrCreate($roleName, 'web');
+        }
+
+        $rolesByPermission = [
+            'appointments.book-own' => ['patient'],
+            'appointments.manage' => ['assistant', 'doctor', 'superadmin'],
+            'patients.manage' => ['assistant', 'doctor', 'superadmin'],
+            'patients.move-account' => ['assistant', 'doctor', 'superadmin'],
+            'schedules.manage' => ['assistant', 'doctor', 'superadmin'],
+            'queue.manage' => ['assistant', 'doctor', 'superadmin'],
+            'medical-records.view' => ['assistant', 'doctor'],
+            'medical-records.edit' => ['doctor'],
+            'medical-records.request-change' => ['assistant'],
+            'medical-files.manage' => ['assistant', 'doctor'],
+            'assistants.manage' => ['doctor'],
+            'reports.view' => ['assistant', 'doctor', 'superadmin'],
+            'reports.export' => ['assistant', 'doctor', 'superadmin'],
+            'users.manage' => ['superadmin'],
+            'branches.manage' => ['superadmin'],
+            'settings.manage' => ['superadmin'],
+            'consent-texts.manage' => ['superadmin'],
+            'audit-log.view' => ['superadmin'],
+            'whatsapp.manage' => ['superadmin'],
+        ];
+
+        foreach (array_keys($rolesByPermission) as $permissionName) {
+            Permission::findOrCreate($permissionName, 'web');
+        }
+
+        // DatabaseSeeder kit menonaktifkan model events, sehingga cache harus dibersihkan sebelum pemberian izin.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach ($rolesByPermission as $permissionName => $roleNames) {
+            foreach ($roleNames as $roleName) {
+                Role::findByName($roleName, 'web')->givePermissionTo($permissionName);
+            }
+        }
+    }
+}
