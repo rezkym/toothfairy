@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,6 +23,10 @@ pest()->extend(TestCase::class)
 pest()->extend(TestCase::class)
     ->use(DatabaseTruncation::class)
     ->in('Concurrency');
+
+pest()->beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+})->in('Feature', 'Browser', 'Concurrency');
 
 /*
 |--------------------------------------------------------------------------

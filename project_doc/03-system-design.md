@@ -143,6 +143,8 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 
 Method static [D-50]: `toBranchTimezone(CarbonImmutable $utc, string $timezone): CarbonImmutable` (zona eksplisit dari `branches.timezone`, tanpa default), `toUtc(CarbonImmutable $local): CarbonImmutable`, `isSessionRunning(CarbonImmutable $startsAt, CarbonImmutable $endsAt): bool`, dan `isSessionFinished(CarbonImmutable $endsAt): bool`; perbandingan memakai waktu saat ini (`now()`) dalam UTC, dengan batas berjalan/selesai sesuai glossary §5.3.
 
+Registrasi [D-58]: `RegisterPatientAccount::handle(array $attributes, ?string $ipAddress): User` menerima data tervalidasi dari adaptor Fortify dan membuat akun, role, pasien `self` melalui `CreatePatient`, serta persetujuan dalam satu transaksi; `AcceptConsent::handle(User $user, ConsentText $consentText, ?string $ipAddress): Consent` menyimpan bukti penerimaan pertama per akun/versi.
+
 ### 2.3 Frontend React
 
 ```
