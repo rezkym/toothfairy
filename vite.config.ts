@@ -68,6 +68,9 @@ export default defineConfig({
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
+            'project_doc/**',
+            '*.md',
+            'docker-compose.yml',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

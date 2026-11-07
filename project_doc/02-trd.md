@@ -131,8 +131,8 @@ Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [D
 | `APP_NAME` | `"Poli Gigi Dr. Edrizal"` | |
 | `APP_ENV` | `local` | PRD §8.5 |
 | `APP_URL` | `http://localhost:8000` | PRD §8.5 |
-| `APP_TIMEZONE` | `UTC` | PRD §9.3 [VERIFIKASI apakah Laravel 13 membaca variabel ini; jika tidak, set di `config/app.php`] |
-| `APP_LOCALE` | `id` | UI bahasa Indonesia |
+| `APP_TIMEZONE` | — (tidak dipakai) | PRD §9.3. Hasil VERIFIKASI (MT-T0.3-01, 7 Nov 2026): Laravel 13 **tidak** membaca `APP_TIMEZONE` — `config/app.php` kit dan `vendor/laravel/framework/config/app.php` menulis `'timezone' => 'UTC'` langsung tanpa `env()`, dan `.env`/`.env.example` kit tidak memuat variabel ini. Timezone diatur di `config/app.php` (`UTC`); variabel tidak ditambahkan ke `.env` |
+| `APP_LOCALE` | `id` | UI bahasa Indonesia; `config/app.php` `env('APP_LOCALE', 'id')`, `.env`/`.env.example` diubah dari `en` (MT-T0.3-01). `APP_FALLBACK_LOCALE` tetap `en` |
 | `DB_CONNECTION` | `mysql` | |
 | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | D-06 |
 | `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | dari `.env` yang sudah ada | |
