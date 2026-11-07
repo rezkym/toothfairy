@@ -10,7 +10,7 @@
 
 | Kerangka | Dipakai oleh | Layout kit yang diubah [KIT] |
 |---|---|---|
-| **Kerangka aplikasi** | Petugas (asisten, dokter), Admin, Superadmin, dan pasien di layar ≥1024px | Layout sidebar kit (`AppSidebarLayout`) [VERIFIKASI nama file] |
+| **Kerangka aplikasi** | Petugas (asisten, dokter), Admin, Superadmin, dan pasien di layar ≥1024px | Layout sidebar kit `AppSidebarLayout` di `resources/js/layouts/app/app-sidebar-layout.tsx` (hasil VERIFIKASI §2.4) |
 | **Kerangka pasien ponsel** | Pasien di layar <1024px | Layout yang sama, sidebar diganti top bar + bottom nav [DL-49] |
 | **Kerangka auth** | Login, daftar akun, lupa password/OTP, kode reset dari klinik [D-36], ganti password sementara, persetujuan data | Layout auth kit (kartu di tengah) dengan token baru |
 | **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | Top bar sederhana (logo + "Masuk" + "Daftar akun") + lembar konten |
@@ -38,8 +38,8 @@
 **Ukuran dan tampilan**
 
 - Lebar **248px** saat terbuka, **72px** saat diciutkan (ikon saja, seperti PNG P2).
-- Tombol ciutkan ada di bawah logo.
-- Status buka/ciut disimpan per perangkat (fitur bawaan sidebar shadcn kit, cookie [VERIFIKASI]).
+- Tombol ciutkan ada di bawah logo: tombol ikon 40×40px di atas grup menu, `aria-label` + tooltip "Ciutkan menu" saat terbuka dan "Lebarkan menu" saat diciutkan [D-46].
+- Status buka/ciut disimpan per perangkat (fitur bawaan sidebar shadcn kit, cookie `sidebar_state`; hasil VERIFIKASI §2.4).
 - Latar sama dengan halaman (`--background`), **tanpa** garis pemisah. Sidebar tidak boleh gelap atau berwarna [TASTE §3.2].
 
 **Item menu**
@@ -86,7 +86,7 @@
 ### 2.2 Top bar
 
 - Tinggi 64px, latar `--background`, tanpa garis.
-- Kiri: logo + nama produk ("Poli Gigi" + nama klinik kecil di bawahnya).
+- Kiri: logo + nama produk ("Poli Gigi" + nama klinik kecil di bawahnya). Logo berupa **teks saja**: "Poli Gigi" (16px/600) + "Klinik Dr. Edrizal Anis" (12px/500 `--muted-foreground`); belum ada logo gambar [D-46].
 - Kanan, dengan jarak 8px antarelemen:
   1. **Lonceng notifikasi**:
      - tombol ikon bulat 40px berlatar putih;
@@ -102,6 +102,13 @@
 - Menempel ke kanan dan bawah jendela dengan gutter 24px.
 - Lembar **ikut bergulir** bersama halaman; tidak ada scroll di dalam scroll, kecuali tabel lebar (§6).
 - Lebar isi: tabel dan daftar memakai lebar penuh lembar. **Form** dibatasi maks 720px agar baris isian tidak terlalu panjang. Teks panjang dibatasi `max-w-prose`.
+
+### 2.4 Hasil VERIFIKASI (MT-T0.9-06, 7 Nov 2026)
+
+- **Nama layout kit:** file `resources/js/layouts/app/app-sidebar-layout.tsx`, default export `AppSidebarLayout`. Dipakai lewat `resources/js/layouts/app-layout.tsx` (impor `AppLayoutTemplate`), yang dipasang `resources/js/app.tsx` untuk semua halaman selain `auth/*`. Komponen kerangka: `app-shell` (SidebarProvider), `app-top-bar` (top bar), `app-sidebar` + `nav-main` + `nav-account` (sidebar), `app-content` (SidebarInset).
+- **Cookie sidebar shadcn:** `components/ui/sidebar.tsx` menulis cookie `sidebar_state` (`true`/`false`, `path=/`, umur 7 hari) setiap kali sidebar desktop dibuka/diciutkan. `HandleInertiaRequests` mengirim prop `sidebarOpen` dari cookie itu, dan `bootstrap/app.php` mengecualikannya dari enkripsi cookie. Jadi status bertahan setelah halaman dimuat ulang (dibuktikan `AppShellTest`). Pintasan keyboard bawaan: Ctrl/Cmd + B.
+- **Sheet ponsel/tablet:** saat `useIsMobile()` benar, sidebar shadcn dirender sebagai `Sheet` (Radix Dialog) dari kiri dengan state `openMobile`; dibuka lewat `SidebarTrigger`. Batas `useIsMobile` bawaan kit 768px; diubah ke **1024px** (`MOBILE_BREAKPOINT` di `resources/js/hooks/use-mobile.tsx`) sesuai §4 [D-46].
+- **Penyesuaian perilaku sheet** (temuan saat test): Radix melewati link saat memilih fokus awal sehingga fokus jatuh ke "Keluar"; fokus awal dipindah ke item menu teratas. Sheet tidak memakai `Dialog.Trigger`, sehingga saat ditutup fokus jatuh ke `<body>`; fokus dikembalikan manual ke tombol "Buka menu". Tooltip item menu hanya dipasang saat sidebar diciutkan, karena tooltip tersembunyi menangkap Esc pertama (sheet butuh dua kali Esc).
 
 ## 3. Kerangka pasien ponsel (<1024px) [DL-49]
 
@@ -144,8 +151,8 @@ Pada layar ≥1024px pasien memakai kerangka aplikasi §2 dengan grup menu "Pasi
 
 ## 4. Petugas/Admin di ponsel dan tablet (<1024px)
 
-- Sidebar menjadi **sheet dari kiri**, dibuka tombol menu (ikon tiga garis) di top bar. Perilaku ini bawaan sidebar shadcn kit [VERIFIKASI].
-- Top bar 56px: tombol menu, h1 nama halaman, lonceng, avatar.
+- Sidebar menjadi **sheet dari kiri** selebar 248px [D-46], dibuka tombol menu (ikon tiga garis, `aria-label` + tooltip "Buka menu") di top bar. Judul sheet tersembunyi untuk pembaca layar: "Menu" [D-46]. Perilaku ini bawaan sidebar shadcn kit (hasil VERIFIKASI §2.4).
+- Top bar 56px: tombol menu, h1 nama halaman (20px/600 = judul breadcrumb terakhir yang dikirim halaman ke layout [D-46]), lonceng, avatar.
 - Ponsel bukan perangkat utama petugas, tetapi **semua halaman tetap bisa dipakai** di 390px:
   - tidak ada scroll horizontal halaman;
   - tabel menjadi daftar (§6);
