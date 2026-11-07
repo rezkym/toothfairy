@@ -145,6 +145,17 @@ Method static [D-50]: `toBranchTimezone(CarbonImmutable $utc, string $timezone):
 
 Registrasi [D-58]: `RegisterPatientAccount::handle(array $attributes, ?string $ipAddress): User` menerima data tervalidasi dari adaptor Fortify dan membuat akun, role, pasien `self` melalui `CreatePatient`, serta persetujuan dalam satu transaksi; `AcceptConsent::handle(User $user, ConsentText $consentText, ?string $ipAddress): Consent` menyimpan bukti penerimaan pertama per akun/versi.
 
+**Kontrak login Fortify [D-60, MT-T1.6-01]:**
+
+- `POST /login` (`login.store`) menerima `phone`, `password`, dan `remember` opsional. `phone` dinormalisasi melalui pipeline resmi `Fortify::authenticateThrough` sebelum autentikasi; limiter bernama `login` juga memakai nomor ternormalisasi + IP.
+- Sukses: Fortify membuat sesi dengan ID baru, memperbarui `users.last_login_at` (UTC), lalu mengalihkan ke `/dashboard` sesuai config kit. Gerbang wajib ganti password baru diterapkan di T1.7.
+- Kredensial salah: `ValidationException` pada key **`phone`**, pesan **`Nomor HP atau password salah.`**; tampilan menggunakan alert danger. Nomor berformat tidak valid memakai pesan D-49 pada key `phone`.
+- Percobaan keenam dalam 60 detik: respons limiter kustom melempar `ValidationException` pada key **`throttle`**, pesan **`Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.`**; tampilan menggunakan alert warning. `:seconds` diganti sisa detik dari `Retry-After` yang dihitung middleware Laravel (mis. 43 setelah 17 detik berlalu), bukan waktu tunggu tetap atau field terpisah. Key `phone` tidak dipakai untuk keadaan terkunci.
+- Request form/Inertia mendapat redirect kembali beserta error sesi; halaman membaca `errors.phone` / `errors.throttle` (string). Request JSON mendapat HTTP **422** dengan `errors.phone` / `errors.throttle` (array pesan). Pembatasan ini tidak mengembalikan halaman HTTP 429 bawaan yang tidak dapat dibaca form Inertia.
+- Audit login password memakai `log_name = auth`, description `login`, properties persis `{ user_id: ID|null, result: success|failed, method: phone_password }`; sukses memiliki causer user dan gagal anonim. Listener hanya berlaku pada `login.store`; registrasi tidak dianggap sebagai login password.
+
+Rujukan resmi: [Fortify authentication pipeline](https://laravel.com/docs/13.x/fortify#customizing-the-authentication-pipeline), [respons rate limiter Laravel](https://laravel.com/docs/13.x/routing#rate-limiting), [respons validasi Laravel](https://laravel.com/docs/13.x/validation#validation-error-response-format).
+
 ### 2.3 Frontend React
 
 ```

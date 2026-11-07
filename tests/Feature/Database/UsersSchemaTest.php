@@ -7,7 +7,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
-it('DL-20, D-34: menyimpan kolom users persis schema §1 dan §3.1 selama transisi email', function () {
+it('DL-20, D-29: menyimpan kolom users persis schema §1 dan §3.1', function () {
     $columns = collect(Schema::getColumns('users'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -15,7 +15,6 @@ it('DL-20, D-34: menyimpan kolom users persis schema §1 dan §3.1 selama transi
     expect($columns)->toEqual([
         'id' => ['bigint unsigned', false, null, true],
         'name' => ['varchar(150)', false, null, false],
-        'email' => ['varchar(255)', true, null, false],
         'phone' => ['varchar(20)', false, null, false],
         'password' => ['varchar(255)', false, null, false],
         'must_change_password' => ['tinyint(1)', false, '0', false],
@@ -27,7 +26,7 @@ it('DL-20, D-34: menyimpan kolom users persis schema §1 dan §3.1 selama transi
     ]);
 });
 
-it('DL-20, D-29: memberi primary key dan unique phone tanpa menghapus unique email kit', function () {
+it('DL-20, D-29: memberi primary key dan unique phone sesuai schema §3.1', function () {
     $indexes = collect(Schema::getIndexes('users'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -35,7 +34,6 @@ it('DL-20, D-29: memberi primary key dan unique phone tanpa menghapus unique ema
     $this->assertEqualsCanonicalizing([
         ['columns' => ['id'], 'unique' => true, 'primary' => true],
         ['columns' => ['phone'], 'unique' => true, 'primary' => false],
-        ['columns' => ['email'], 'unique' => true, 'primary' => false],
     ], $indexes);
     expect(Schema::getForeignKeys('users'))->toBe([]);
 });
@@ -47,15 +45,14 @@ it('DL-20: menolak nomor HP yang sama termasuk milik akun nonaktif', function ()
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('D-34, AUTH-06: membuat akun tanpa email dengan default status aktif dan password tersimpan sebagai hash', function () {
+it('DL-20, AUTH-06: membuat akun dengan default status aktif dan password tersimpan sebagai hash', function () {
     $user = User::query()->create([
         'name' => 'Pasien Uji',
         'phone' => '6281234567890',
         'password' => 'password-uji',
     ])->refresh();
 
-    expect($user->email)->toBeNull()
-        ->and($user->account_status)->toBe(AccountStatus::Active)
+    expect($user->account_status)->toBe(AccountStatus::Active)
         ->and($user->must_change_password)->toBeFalse()
         ->and($user->last_login_at)->toBeNull()
         ->and(Hash::check('password-uji', $user->password))->toBeTrue()

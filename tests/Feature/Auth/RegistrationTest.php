@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Mockery\MockInterface;
+use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-07 10:00:00', 'UTC'));
@@ -42,10 +43,11 @@ it('TC-06, AUTH-01, AUTH-04, AUTH-17: membuat akun pasien dan profil self dengan
     $this->assertAuthenticatedAs($user);
     expect($user->name)->toBe('Pasien Fiktif')
         ->and($user->phone)->toBe('6281234567890')
-        ->and($user->email)->toBeNull()
         ->and($user->account_status)->toBe(AccountStatus::Active)
         ->and($user->must_change_password)->toBeFalse()
         ->and($user->getRoleNames()->all())->toBe(['patient']);
+    expect($user->last_login_at)->toBeNull();
+    expect(Activity::query()->where('log_name', 'auth')->count())->toBe(0);
     $this->assertDatabaseCount('patients', 1);
     $this->assertDatabaseHas('patients', [
         'account_user_id' => $user->id,

@@ -5,13 +5,21 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Enums\ConsentType;
 use App\Models\ConsentText;
+use App\Models\User;
+use App\Support\PhoneNumber;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Actions\AttemptToAuthenticate;
+use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -40,6 +48,40 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Fortify::authenticateThrough(function (Request $request): array {
+            $request->merge(['phone' => PhoneNumber::normalize($request->string('phone')->toString())]);
+
+            return [AttemptToAuthenticate::class, PrepareAuthenticatedSession::class];
+        });
+
+        Event::listen(Login::class, function (Login $event): void {
+            $user = $event->user;
+            if (! request()->routeIs('login.store') || ! $user instanceof User) {
+                return;
+            }
+
+            DB::transaction(function () use ($user): void {
+                $user->update(['last_login_at' => now()]);
+                activity('auth')->causedBy($user)->withProperties([
+                    'user_id' => $user->id,
+                    'result' => 'success',
+                    'method' => 'phone_password',
+                ])->log('login');
+            });
+        });
+
+        Event::listen(Failed::class, function (Failed $event): void {
+            if (! request()->routeIs('login.store')) {
+                return;
+            }
+
+            activity('auth')->causedByAnonymous()->withProperties([
+                'user_id' => $event->user?->getAuthIdentifier(),
+                'result' => 'failed',
+                'method' => 'phone_password',
+            ])->log('login');
+        });
     }
 
     /**
@@ -69,10 +111,16 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+        RateLimiter::for('login', function (Request $request): Limit {
+            $phone = $request->input('phone');
+            $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';
+            $throttleKey = $normalizedPhone.'|'.$request->ip();
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return Limit::perMinute(5)->by($throttleKey)->response(function (Request $request, array $headers): never {
+                throw ValidationException::withMessages([
+                    'throttle' => trans('auth.throttle', ['seconds' => $headers['Retry-After']]),
+                ]);
+            });
         });
     }
 }
