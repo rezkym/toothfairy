@@ -40,7 +40,7 @@ M7 dikerjakan **setelah M6**, tidak paralel [D-36]: halaman yang dipakai M7 (are
 |---|---|---|
 | T0.2 (git) | langsung setelah T0.1 | Commit awal harus berisi scaffold murni |
 | Konstanta `App\Support\TemporaryPassword::VALUE` (`12345678`) | dibuat di T1.7 [D-36] | Dipakai pertama kali oleh aturan "password baru tidak boleh `12345678`" (T1.7), lalu T2.2 dan T4.5; satu konstanta untuk semua akun sementara |
-| Penghapusan kolom `users.email` | di T1.6 (bukan T1.2); di T1.2 kolom dibuat **nullable** bila kolom kit NOT NULL [D-34] | Login HP baru ada di T1.6; test kit tidak merah di antara T1.2–T1.6; registrasi HP di T1.5 tanpa email tidak gagal [D-34] |
+| Penghapusan kolom `users.email` | di T1.6 (bukan T1.2); di T1.2 kolom dibuat **nullable** bila kolom kit NOT NULL [D-34] | Login HP baru ada di T1.6; email tetap tersedia untuk autentikasi kit; registrasi HP di T1.5 tanpa email tidak gagal [D-34]. Pengecualian D-51: test registrasi kit dibiarkan merah dari T1.2 sampai MT-T1.5-01 karena `phone` langsung wajib; jangan skip atau mengubah harapan test. Semua test lain wajib hijau |
 | Bukti "superadmin login" T1.3 | dicek di T1.6 | Login HP baru ada di T1.6 |
 | `User::ownsPatient` | di T1.9 (bukan T2.3) | T1.9 sudah membutuhkannya |
 | T2.5 (onboarding) dan tampilan T2.6 (tab toleransi) | setelah T3.1 | Form jadwal dan halaman `staff/schedules/index` dibuat di T3.1 |
@@ -76,7 +76,7 @@ Requirement: AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH
 | Tiket | Pekerjaan | Test |
 |---|---|---|
 | T1.1 | Enum dasar (`11-glossary.md` §5) + `PhoneNumber`, `ClinicClock`, `FdiTooth` | Unit: `PhoneNumberTest`, `ClinicClockTest`, `FdiToothTest`, enum test |
-| T1.2 | Migration `users` (ubah; kolom `email` dibuat **nullable** bila kolom kit NOT NULL [D-34] [VERIFIKASI isi migration `users` kit]; kolom **belum** dihapus — dipindah ke T1.6 [D-29]), `clinics`, `branches`, `number_sequences`, `patients`, `consent_texts`, `consents`, `system_settings`; model + factory | Migration fresh sukses |
+| T1.2 | Migration `users` (ubah melalui migration baru; hasil VERIFIKASI MT-T1.2-01, 7 Nov 2026: migration kit `0001_01_01_000000_create_users_table.php` memuat `string('email')->unique()` **NOT NULL**, sehingga migration baru `2026_11_07_151910_update_users_table.php` membuatnya **nullable** [D-34]; kolom **belum** dihapus — dipindah ke T1.6 [D-29]), `clinics`, `branches`, `number_sequences`, `patients`, `consent_texts`, `consents`, `system_settings`; model + factory | Migration fresh sukses; pengecualian test registrasi kit sesuai D-51 |
 | T1.3 | `RoleAndPermissionSeeder`, `ClinicSeeder`, `ConsentTextSeeder` (draf PRD §12.7), `SystemSettingSeeder`; command `app:create-superadmin` | Seeder idempoten; superadmin login (dicek di T1.6 [D-29]) |
 | T1.4 | `ReserveNextNumber` + pembuatan No. RM `RM-YYYY-NNNNN` | TC-49 (Concurrency) |
 | T1.5 | Registrasi Fortify: nama, HP, password, centang persetujuan → user + role `patient` + pasien pertama (`self`) + No. RM + consent | TC-06, TC-07, TC-47, TC-05 (bagian hash password: `Feature/Security/PasswordHashingTest.php`) [D-36] |

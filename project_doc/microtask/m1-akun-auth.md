@@ -4,7 +4,8 @@ Sumber tiket: [`09-implementation-plan.md`](../09-implementation-plan.md) bagian
 
 Catatan milestone:
 
-- Kolom `email` **tidak** dihapus di T1.2; penghapusannya dipindah ke T1.6 bersama login nomor HP [D-29], agar test kit tidak merah di tengah. Di T1.2 kolom itu dibuat **nullable** (bila di kit NOT NULL), supaya registrasi HP di T1.5 tanpa email tidak gagal [D-34].
+- Kolom `email` **tidak** dihapus di T1.2; penghapusannya dipindah ke T1.6 bersama login nomor HP [D-29], agar email tetap tersedia untuk autentikasi kit. Di T1.2 kolom itu dibuat **nullable** (bila di kit NOT NULL), supaya registrasi HP di T1.5 tanpa email tidak gagal [D-34].
+- Pengecualian user D-51: `users.phone` langsung NOT NULL dan unique tanpa default sementara. Test registrasi kit `new users can register` (dan test lain yang gagal hanya karena `phone` wajib) dibiarkan merah dari T1.2 sampai MT-T1.5-01; jangan skip, mengubah harapannya, atau menyentuh `CreateNewUser` di T1.2. Semua test lain wajib hijau.
 - `User::ownsPatient` dibuat di T1.9 [D-29] (MT-T1.9-01).
 - Bukti "superadmin login" T1.3 dicek di T1.6 [D-29] (MT-T1.6-01).
 
@@ -71,7 +72,7 @@ Catatan milestone:
 - **Baca dulu:** [`05-backend-schema.md`](../05-backend-schema.md) §1, §3.1–§3.3; [`04-erd.md`](../04-erd.md) §1; [`06-code-style.md`](../06-code-style.md) B7, B10; [`08-testing.md`](../08-testing.md) §2.3
 - **Pekerjaan:**
   1. Tulis test skema lebih dulu [08 §0] (`tests/Feature/Database/<Tabel>SchemaTest.php`, nama ikuti 08 §3): kolom, nullable, default, unique/index, FK, dan cast enum **persis** tabel `05-backend-schema.md` (nilai harapan diambil dari dokumen schema, bukan dari migration yang ditulis); factory membuat baris valid. Jalankan → merah.
-  2. Ubah tabel `users` sesuai schema §3.1 (tambah `phone` unique, `must_change_password`, `account_status`, `last_login_at`). Kolom `email` **belum** dihapus — dikerjakan di MT-T1.6-01 [D-29]. Cek isi migration `users` kit [VERIFIKASI]: bila `email` NOT NULL, ubah menjadi **nullable** agar registrasi HP di T1.5 tanpa email tidak gagal [D-34]; laporkan hasil cek ke orchestrator.
+  2. Ubah tabel `users` sesuai schema §3.1 (tambah `phone` unique, `must_change_password`, `account_status`, `last_login_at`) melalui migration baru, tanpa mengedit migration kit [D-51]. Kolom `email` **belum** dihapus — dikerjakan di MT-T1.6-01 [D-29]. Hasil VERIFIKASI (7 Nov 2026): migration kit `0001_01_01_000000_create_users_table.php` memuat `string('email')->unique()` **NOT NULL**; migration baru `2026_11_07_151910_update_users_table.php` membuatnya **nullable** agar registrasi HP di T1.5 tanpa email tidak gagal [D-34].
   3. Buat migration `clinics` dan `branches` (§3.2–§3.3), satu migration satu tabel.
   4. Model + cast enum + factory (state `UserFactory::temporaryAccount()` dari 08 §2.3 dengan `must_change_password = true`; password state ini diarahkan ke konstanta `App\Support\TemporaryPassword::VALUE` di MT-T1.7-01 [D-36]; state lain ditambah saat modelnya ada).
 - **File boleh diubah/dibuat:** `database/migrations/*`, `app/Models/{User,Clinic,Branch}.php`, `database/factories/*`, test terkait (`tests/Feature/*`, `tests/Browser/*`)
