@@ -21,7 +21,6 @@ vi.mock('@inertiajs/react', () => ({
                 user: {
                     id: 1,
                     name: 'Siti Aminah',
-                    email: 'siti@example.com',
                 },
             },
         },
