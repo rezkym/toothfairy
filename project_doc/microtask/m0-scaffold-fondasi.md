@@ -391,7 +391,7 @@ Catatan milestone:
 - **Requirement / TC:** DL-49; NFR-01
 - **Baca dulu:** [`design/03-layout-navigation.md`](../design/03-layout-navigation.md) §1, §3, §8; [`design/06-screens.md`](../design/06-screens.md) §1 (kerangka auth)
 - **Pekerjaan:**
-  1. Tulis test lebih dulu [08 §0]: Browser test kerangka pasien & auth (`tests/Browser/PatientShellTest.php`, nama ikuti 08 §3): bottom nav tampil di 390px dan hilang di ≥ 768px; kerangka auth berupa kartu di tengah. Jalankan → merah.
+  1. Tulis test lebih dulu [08 §0]: Browser test kerangka pasien & auth (`tests/Browser/PatientShellTest.php`, nama ikuti 08 §3): bottom nav tampil di 390px dan 768px, hilang di ≥ 1024px (design/03 §1, §3; DL-49 — dikoreksi D-47); kerangka auth berupa kartu di tengah. Jalankan → merah. Catatan D-47: kerangka pasien belum dipasang ke halaman mana pun, jadi bagian pasien diuji Vitest dan asersi browser bottom nav dipindah ke MT-T1.9-02.
   2. Kerangka pasien <1024px: top bar 56px + bottom nav 5 tujuan (Beranda, Daftar, Keluarga, Riwayat, Akun) dengan aturan aktif, target sentuh, dan safe-area (§3).
   3. Kerangka auth: kartu putih 440px di tengah layar mint, logo + nama klinik (design/06 §1), memakai layout auth kit dengan token baru.
   4. Tujuan bottom nav yang halamannya belum ada: ikuti aturan yang sama dengan MT-T0.9-06 butir 3 (tanyakan ke orchestrator bila ragu).
