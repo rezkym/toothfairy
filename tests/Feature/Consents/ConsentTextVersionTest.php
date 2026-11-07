@@ -89,9 +89,9 @@ it('TC-53, D-64, design/06 §1: halaman mengirim teks aktif dan penanda persetuj
         'body' => "Isi **fiktif**.\n\n1. Persetujuan data.", 'published_at' => $publishedAt,
     ]);
 
-    $this->withoutVite()->actingAs($user)->get('/consent')->assertOk()
+    $this->actingAs($user)->get('/consent')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/accept-consent', false)
+            ->component('auth/accept-consent')
             ->where('consentText', [
                 'id' => $active->id, 'title' => $active->title, 'body' => $active->body,
                 'version' => 2, 'published_at' => $publishedAt === null ? null : '2026-11-07T09:00:00.000000Z',
@@ -106,8 +106,8 @@ it('AUTH-15, D-64: versi dua tanpa riwayat penerimaan tetap merupakan persetujua
     ConsentText::factory()->create(['version' => 2, 'is_active' => true]);
     Consent::factory()->create(['consent_text_id' => ConsentText::factory()->create(['version' => 1])->id]);
 
-    $this->withoutVite()->actingAs(User::factory()->create())->get('/consent')
-        ->assertInertia(fn (Assert $page) => $page->component('auth/accept-consent', false)
+    $this->actingAs(User::factory()->create())->get('/consent')
+        ->assertInertia(fn (Assert $page) => $page->component('auth/accept-consent')
             ->where('hasPreviousConsent', false));
 });
 
@@ -176,7 +176,7 @@ it('D-64: id teks wajib bilangan bulat dan versi aktif harus dibaca', function (
 it('TC-53, D-64: versi yang berubah sesudah halaman dibaca harus dibaca ulang sebelum disetujui', function () {
     $user = User::factory()->create();
     $old = ConsentText::factory()->create(['version' => 1, 'is_active' => true]);
-    $this->withoutVite()->actingAs($user)->get('/consent')->assertOk();
+    $this->actingAs($user)->get('/consent')->assertOk();
     $old->update(['is_active' => false]);
     ConsentText::factory()->create(['version' => 2, 'is_active' => true]);
 
@@ -225,7 +225,7 @@ it('AUTH-15, TC-08, D-64: akun buatan petugas mengganti password dahulu lalu men
         'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
     ])->assertSessionHasNoErrors()->assertRedirect('/dashboard');
     $this->get('/dashboard')->assertRedirect('/consent');
-    $this->withoutVite()->get('/consent')->assertOk();
+    $this->get('/consent')->assertOk();
     $this->post('/consent', ['consent_text_id' => $active->id, 'consent_accepted' => true])
         ->assertSessionHasNoErrors()->assertRedirect('/dashboard');
     $this->get('/dashboard')->assertOk();
