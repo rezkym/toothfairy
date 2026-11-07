@@ -37,6 +37,7 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 | Masuk/keluar | Masuk · Keluar | Login, Logout, Sign in |
 | Ekspor | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV | Download |
 | Menutup sheet/toast | Tutup (ikon ×, `aria-label="Tutup"`) | — |
+| Sidebar (tombol ikon, `aria-label` + tooltip) [D-46] | Desktop: Ciutkan menu · Lebarkan menu. Ponsel/tablet: Buka menu (judul sheet tersembunyi: "Menu") | Toggle sidebar |
 
 Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Batalkan pendaftaran", bukan "Ya").
 

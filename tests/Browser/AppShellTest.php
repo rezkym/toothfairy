@@ -1,0 +1,187 @@
+<?php
+
+use App\Models\User;
+
+/**
+ * Harapan diambil dari project_doc/design/03-layout-navigation.md §2 (kerangka desktop ≥1024px),
+ * §4 (sheet <1024px), keputusan D-46, dan nilai token design/02 (§2, §4, §7.2, §7.3, §9).
+ */
+function appShellHexOf(string $elementExpression, string $property): string
+{
+    return <<<JS
+        () => {
+            const element = {$elementExpression};
+            const color = getComputedStyle(element).{$property};
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+            return '#' + [red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+        }
+        JS;
+}
+
+function appShellBox(string $selector, string $property): string
+{
+    return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
+}
+
+function appShellStyle(string $selector, string $property): string
+{
+    return "() => getComputedStyle(document.querySelector('{$selector}')).{$property}";
+}
+
+const APP_SHELL_SIDEBAR = '[data-sidebar="sidebar"]';
+const APP_SHELL_TOP_BAR = '[data-test="app-top-bar"]';
+const APP_SHELL_DASHBOARD_ITEM = '[data-sidebar="menu-button"][data-test="nav-dashboard"]';
+
+function visitDashboardAt(int $width, int $height = 900): mixed
+{
+    test()->actingAs(User::factory()->create(['name' => 'Siti Aminah']));
+
+    return visit('/dashboard')->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+}
+
+it('D-16: html memakai lang="id" (design/07 §5)', function () {
+    $page = visitDashboardAt(1440);
+
+    expect($page->script("() => document.documentElement.getAttribute('lang')"))->toBe('id');
+});
+
+it('D-16: top bar desktop 64px berlatar --background dengan nama produk dan menu user (design/03 §2.2, D-46)', function () {
+    $page = visitDashboardAt(1440);
+
+    $page->assertSeeIn(APP_SHELL_TOP_BAR, 'Poli Gigi')
+        ->assertSeeIn(APP_SHELL_TOP_BAR, 'Klinik Dr. Edrizal Anis')
+        ->assertSeeIn(APP_SHELL_TOP_BAR, 'Siti Aminah');
+
+    expect($page->script(appShellBox(APP_SHELL_TOP_BAR, 'height')))->toBe(64)
+        ->and($page->script(appShellHexOf("document.querySelector('".APP_SHELL_TOP_BAR."')", 'backgroundColor')))->toBe('#F0F9F8')
+        ->and($page->script(appShellStyle(APP_SHELL_TOP_BAR, 'borderBottomWidth')))->toBe('0px');
+});
+
+it('D-16: menu user berisi "Pengaturan akun" dan "Keluar" (design/03 §2.2)', function () {
+    $page = visitDashboardAt(1440);
+
+    $page->keys('[data-test="user-menu-trigger"]', 'Enter')
+        ->assertSeeIn('[role="menu"]', 'Pengaturan akun')
+        ->assertSeeIn('[role="menu"]', 'Keluar')
+        ->assertDontSeeIn('[role="menu"]', 'Settings')
+        ->assertDontSeeIn('[role="menu"]', 'Log out');
+});
+
+it('D-16: sidebar desktop 248px berlatar --background tanpa garis pemisah (design/03 §2.1)', function () {
+    $page = visitDashboardAt(1440);
+
+    expect($page->script(appShellBox(APP_SHELL_SIDEBAR, 'width')))->toBe(248)
+        ->and($page->script(appShellHexOf("document.querySelector('".APP_SHELL_SIDEBAR."')", 'backgroundColor')))->toBe('#F0F9F8')
+        ->and($page->script(appShellStyle(APP_SHELL_SIDEBAR, 'borderRightWidth')))->toBe('0px')
+        ->and($page->script(appShellStyle('[data-slot="sidebar-container"]', 'borderRightWidth')))->toBe('0px');
+});
+
+it('D-16: menu hanya berisi item yang halamannya ada, grup "Hari ini", bawah "Pengaturan akun" dan "Keluar" (design/03 §2.1)', function () {
+    $page = visitDashboardAt(1440);
+
+    $page->assertSeeIn(APP_SHELL_SIDEBAR, 'Hari ini')
+        ->assertSeeIn(APP_SHELL_SIDEBAR, 'Dashboard')
+        ->assertSeeIn(APP_SHELL_SIDEBAR, 'Pengaturan akun')
+        ->assertSeeIn(APP_SHELL_SIDEBAR, 'Keluar')
+        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Repository')
+        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Documentation')
+        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Platform');
+});
+
+it('D-16: item aktif berlatar --card, ikon --primary, label 600, tinggi 40px, ikon 20px (design/03 §2.1, design/02 §9)', function () {
+    $page = visitDashboardAt(1440);
+    $item = "document.querySelector('".APP_SHELL_DASHBOARD_ITEM."')";
+
+    expect($page->script(appShellHexOf($item, 'backgroundColor')))->toBe('#FFFFFF')
+        ->and($page->script(appShellHexOf($item.".querySelector('svg')", 'color')))->toBe('#007599')
+        ->and($page->script(appShellHexOf($item, 'color')))->toBe('#111827')
+        ->and($page->script("() => getComputedStyle({$item}).fontWeight"))->toBe('600')
+        ->and($page->script("() => getComputedStyle({$item}).borderTopWidth"))->toBe('1px')
+        ->and($page->script(appShellHexOf($item, 'borderTopColor')))->toBe('#E3EAE9')
+        ->and($page->script("() => getComputedStyle({$item}).borderTopLeftRadius"))->toBe('10px')
+        ->and($page->script(appShellBox(APP_SHELL_DASHBOARD_ITEM, 'height')))->toBe(40)
+        ->and($page->script("() => Math.round({$item}.querySelector('svg').getBoundingClientRect().width)"))->toBe(20);
+});
+
+it('D-16: sidebar diciutkan ke 72px dan dibuka lagi ke 248px dengan keyboard (design/03 §2.1, D-46)', function () {
+    $page = visitDashboardAt(1440);
+
+    $page->keys('[aria-label="Ciutkan menu"]', 'Enter')->wait(0.5);
+
+    expect($page->script(appShellBox(APP_SHELL_SIDEBAR, 'width')))->toBe(72);
+    $page->assertPresent('[aria-label="Lebarkan menu"]');
+
+    $page->keys('[aria-label="Lebarkan menu"]', 'Enter')->wait(0.5);
+
+    expect($page->script(appShellBox(APP_SHELL_SIDEBAR, 'width')))->toBe(248);
+    $page->assertPresent('[aria-label="Ciutkan menu"]');
+});
+
+it('D-16: saat diciutkan setiap ikon menu punya aria-label dan tooltip (design/03 §2.1)', function () {
+    $page = visitDashboardAt(1440);
+
+    $page->keys('[aria-label="Ciutkan menu"]', 'Enter')->wait(0.5);
+
+    $page->assertAttribute(APP_SHELL_DASHBOARD_ITEM, 'aria-label', 'Dashboard')
+        ->assertAttribute('[data-test="nav-account-settings"]', 'aria-label', 'Pengaturan akun')
+        ->assertAttribute('[data-test="nav-logout"]', 'aria-label', 'Keluar');
+
+    $page->hover(APP_SHELL_DASHBOARD_ITEM)->wait(0.3)
+        ->assertSeeIn('[data-slot="tooltip-content"]', 'Dashboard');
+});
+
+it('D-16: status ciut disimpan per perangkat (cookie sidebar shadcn) setelah halaman dimuat ulang (design/03 §2.1)', function () {
+    $page = visitDashboardAt(1440);
+
+    $page->keys('[aria-label="Ciutkan menu"]', 'Enter')->wait(0.5);
+    $page->refresh()->wait(0.5);
+
+    expect($page->script(appShellBox(APP_SHELL_SIDEBAR, 'width')))->toBe(72);
+});
+
+it('D-16: lembar konten putih radius 24px dengan border --border (design/03 §2.3)', function () {
+    $page = visitDashboardAt(1440);
+    $sheet = "document.querySelector('[data-test=content-sheet]')";
+
+    expect($page->script(appShellHexOf($sheet, 'backgroundColor')))->toBe('#FFFFFF')
+        ->and($page->script("() => getComputedStyle({$sheet}).borderTopLeftRadius"))->toBe('24px')
+        ->and($page->script("() => getComputedStyle({$sheet}).borderTopWidth"))->toBe('1px')
+        ->and($page->script(appShellHexOf($sheet, 'borderTopColor')))->toBe('#E3EAE9')
+        ->and($page->script("() => getComputedStyle({$sheet}).boxShadow"))->toBe('none');
+});
+
+it('D-16: di bawah 1024px sidebar menjadi sheet dari kiri 248px, top bar 56px dengan tombol "Buka menu" dan h1 nama halaman (design/03 §4, D-46)', function (int $width) {
+    $page = visitDashboardAt($width);
+
+    $page->assertMissing('[aria-label="Ciutkan menu"]')
+        ->assertSeeIn(APP_SHELL_TOP_BAR.' h1', 'Dashboard');
+
+    expect($page->script(appShellBox(APP_SHELL_TOP_BAR, 'height')))->toBe(56)
+        ->and($page->script("() => document.querySelectorAll('".APP_SHELL_SIDEBAR."').length"))->toBe(0);
+
+    $page->keys('[aria-label="Buka menu"]', 'Enter')->wait(0.7);
+
+    $page->assertPresent('[role="dialog"]'.APP_SHELL_SIDEBAR)
+        ->assertSeeIn('[role="dialog"]', 'Dashboard')
+        ->assertSeeIn('[role="dialog"]', 'Keluar');
+
+    expect($page->script(appShellBox(APP_SHELL_SIDEBAR, 'width')))->toBe(248)
+        ->and($page->script(appShellBox(APP_SHELL_SIDEBAR, 'left')))->toBe(0)
+        ->and($page->script("() => document.querySelector('[role=dialog] h2')?.textContent"))->toBe('Menu');
+})->with([390, 768, 1023]);
+
+it('D-16: saat sheet dibuka fokus pertama di item menu paling atas, bukan "Keluar" (design/07 §5 urutan fokus)', function () {
+    $page = visitDashboardAt(390);
+
+    $page->keys('[aria-label="Buka menu"]', 'Enter')->wait(0.7);
+
+    expect($page->script("() => document.activeElement.getAttribute('data-test')"))->toBe('nav-dashboard');
+
+    $page->keys('[data-test="nav-dashboard"]', 'Escape')->wait(0.5);
+
+    expect($page->script("() => document.activeElement.getAttribute('aria-label')"))->toBe('Buka menu');
+});
