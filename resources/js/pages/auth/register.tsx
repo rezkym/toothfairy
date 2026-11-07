@@ -1,8 +1,21 @@
 import { Form, Head } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import ConsentTextBody from '@/components/consents/consent-text-body';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -11,12 +24,60 @@ import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
+    consentText: {
+        title: string;
+        body: string;
+        version: number;
+    };
 };
 
-export default function Register({ passwordRules }: Props) {
+/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04 §2.1). */
+const FIELD_ORDER = [
+    'name',
+    'phone',
+    'password',
+    'password_confirmation',
+    'consent_accepted',
+] as const;
+
+function describedBy(...ids: Array<string | false | undefined>) {
+    const value = ids.filter(Boolean).join(' ');
+
+    return value === '' ? undefined : value;
+}
+
+/**
+ * Setelah submit gagal, fokus pindah ke field error pertama (design/04 §2.1).
+ * Dijalankan setelah form selesai memproses karena form `inert` selama memproses.
+ */
+function FocusFirstError({
+    errors,
+    processing,
+}: {
+    errors: Partial<Record<string, string>>;
+    processing: boolean;
+}) {
+    useEffect(() => {
+        if (processing) {
+            return;
+        }
+
+        const field = FIELD_ORDER.find((name) => errors[name]);
+
+        if (field) {
+            document.getElementById(field)?.focus();
+        }
+    }, [errors, processing]);
+
+    return null;
+}
+
+export default function Register({ passwordRules, consentText }: Props) {
+    const [consentAccepted, setConsentAccepted] = useState(false);
+
     return (
         <>
-            <Head title="Register" />
+            <Head title="Daftar akun" />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -25,87 +86,212 @@ export default function Register({ passwordRules }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
+                        <FocusFirstError
+                            errors={errors}
+                            processing={processing}
+                        />
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">Nama lengkap</Label>
                                 <Input
                                     id="name"
                                     type="text"
+                                    name="name"
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
+                                    aria-invalid={
+                                        errors.name ? true : undefined
+                                    }
+                                    aria-describedby={describedBy(
+                                        errors.name && 'name-error',
+                                    )}
                                 />
                                 <InputError
+                                    id="name-error"
                                     message={errors.name}
-                                    className="mt-2"
                                 />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="phone">Nomor HP</Label>
                                 <Input
-                                    id="email"
-                                    type="email"
+                                    id="phone"
+                                    type="tel"
+                                    name="phone"
                                     required
-                                    tabIndex={2}
-                                    autoComplete="email"
-                                    name="email"
-                                    placeholder="email@example.com"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    aria-invalid={
+                                        errors.phone ? true : undefined
+                                    }
+                                    aria-describedby={describedBy(
+                                        errors.phone && 'phone-error',
+                                        'phone-help',
+                                    )}
                                 />
-                                <InputError message={errors.email} />
+                                <InputError
+                                    id="phone-error"
+                                    message={errors.phone}
+                                />
+                                <p
+                                    id="phone-help"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    Contoh: 0812 3456 7890
+                                </p>
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Password</Label>
                                 <PasswordInput
                                     id="password"
-                                    required
-                                    tabIndex={3}
-                                    autoComplete="new-password"
                                     name="password"
-                                    placeholder="Password"
+                                    required
+                                    autoComplete="new-password"
                                     passwordrules={passwordRules}
+                                    aria-invalid={
+                                        errors.password ? true : undefined
+                                    }
+                                    aria-describedby={describedBy(
+                                        errors.password && 'password-error',
+                                    )}
                                 />
-                                <InputError message={errors.password} />
+                                <InputError
+                                    id="password-error"
+                                    message={errors.password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    Ulangi password
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
-                                    required
-                                    tabIndex={4}
-                                    autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Confirm password"
+                                    required
+                                    autoComplete="new-password"
                                     passwordrules={passwordRules}
+                                    aria-invalid={
+                                        errors.password_confirmation
+                                            ? true
+                                            : undefined
+                                    }
+                                    aria-describedby={describedBy(
+                                        errors.password_confirmation &&
+                                            'password_confirmation-error',
+                                    )}
                                 />
                                 <InputError
+                                    id="password_confirmation-error"
                                     message={errors.password_confirmation}
                                 />
                             </div>
 
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
+                            <div className="grid gap-2">
+                                <div className="flex items-start gap-3">
+                                    <Checkbox
+                                        id="consent_accepted"
+                                        name="consent_accepted"
+                                        value="1"
+                                        checked={consentAccepted}
+                                        onCheckedChange={(checked) =>
+                                            setConsentAccepted(checked === true)
+                                        }
+                                        className="mt-0.5"
+                                        aria-invalid={
+                                            errors.consent_accepted
+                                                ? true
+                                                : undefined
+                                        }
+                                        aria-describedby={describedBy(
+                                            errors.consent_accepted &&
+                                                'consent_accepted-error',
+                                        )}
+                                    />
+                                    <div className="grid gap-1 text-sm">
+                                        <Label
+                                            htmlFor="consent_accepted"
+                                            className="block leading-normal font-normal"
+                                        >
+                                            Saya telah membaca dan menyetujui{' '}
+                                            <strong className="font-semibold">
+                                                {consentText.title}
+                                            </strong>{' '}
+                                            Poli Gigi Klinik Dr. Edrizal Anis.
+                                        </Label>
+                                        <Dialog>
+                                            <DialogTrigger asChild>
+                                                <button
+                                                    type="button"
+                                                    className="justify-self-start rounded-sm font-medium text-primary underline underline-offset-4 outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                                >
+                                                    Baca selengkapnya
+                                                </button>
+                                            </DialogTrigger>
+                                            <DialogContent>
+                                                <DialogHeader>
+                                                    <DialogTitle className="pr-6">
+                                                        {consentText.title}
+                                                    </DialogTitle>
+                                                    <DialogDescription>
+                                                        Versi{' '}
+                                                        {consentText.version}
+                                                    </DialogDescription>
+                                                </DialogHeader>
+                                                <div className="max-h-96 overflow-y-auto">
+                                                    <ConsentTextBody
+                                                        body={consentText.body}
+                                                        className="max-w-prose text-base text-foreground"
+                                                    />
+                                                </div>
+                                                <DialogFooter>
+                                                    <DialogClose asChild>
+                                                        <Button variant="outline">
+                                                            Kembali
+                                                        </Button>
+                                                    </DialogClose>
+                                                </DialogFooter>
+                                            </DialogContent>
+                                        </Dialog>
+                                    </div>
+                                </div>
+                                <InputError
+                                    id="consent_accepted-error"
+                                    message={errors.consent_accepted}
+                                />
+                            </div>
+
+                            <div className="mt-2 grid gap-2">
+                                <Button
+                                    type="submit"
+                                    className="w-full"
+                                    disabled={!consentAccepted || processing}
+                                    aria-describedby={describedBy(
+                                        !consentAccepted &&
+                                            'register-submit-help',
+                                    )}
+                                    data-test="register-user-button"
+                                >
+                                    {processing && <Spinner />}
+                                    Daftar akun
+                                </Button>
+                                {!consentAccepted && (
+                                    <p
+                                        id="register-submit-help"
+                                        className="text-center text-sm text-muted-foreground"
+                                    >
+                                        Centang persetujuan di atas untuk
+                                        melanjutkan.
+                                    </p>
+                                )}
+                            </div>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
-                                Log in
-                            </TextLink>
+                            Sudah punya akun?{' '}
+                            <TextLink href={login()}>Masuk</TextLink>
                         </div>
                     </>
                 )}
@@ -115,6 +301,6 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Daftar akun',
+    description: 'Isi data berikut untuk membuat akun pasien.',
 };
