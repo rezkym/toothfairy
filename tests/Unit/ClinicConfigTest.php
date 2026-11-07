@@ -34,6 +34,7 @@ it('menyediakan aturan bisnis tetap klinik', function (string $key, int $value) 
 it('hanya berisi key yang tercantum di tabel schema', function () {
     expect(array_keys(config('clinic')))->toEqualCanonicalizing([
         'pilot_branch_name',
+        'timezone',
         'booking_horizon_months',
         'self_cancellation_cutoff_minutes',
         'otp_valid_minutes',
@@ -53,6 +54,10 @@ it('hanya berisi key yang tercantum di tabel schema', function () {
         'notification_panel_limit',
         'polling_requests_per_minute',
     ]);
+});
+
+it('D-56: memakai zona waktu klinik Asia/Jakarta untuk tahun No. RM', function () {
+    expect(config('clinic.timezone'))->toBe('Asia/Jakarta');
 });
 
 it('D-53: nama cabang pilot berasal dari env dengan default Cabang Utama', function () {

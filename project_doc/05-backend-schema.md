@@ -244,7 +244,7 @@ Tanpa `timestamps()` (cukup `occurred_at`; baris tidak pernah di-update). Index:
 | `last_number` | `unsignedInteger` | |
 | timestamps | | |
 
-Satu Action `App\Actions\Numbering\ReserveNextNumber` mengunci baris (`lockForUpdate`) di dalam transaksi pemanggil, membuat baris bila belum ada, menaikkan `last_number`, dan mengembalikan angka. Dipakai untuk No. RM dan referensi pendaftaran (DRY). Menggantikan `medical_record_number_sequences` PRD.
+Satu Action `App\Actions\Numbering\ReserveNextNumber` mengambil kunci eksklusif melalui upsert MySQL di dalam transaksi pemanggil, membuat baris bernomor 1 bila belum ada atau menaikkan `last_number`, lalu membaca dan mengembalikan angka [D-57]. Dipakai untuk No. RM dan referensi pendaftaran (DRY). Menggantikan `medical_record_number_sequences` PRD.
 
 ### 4.7 `patients` [PRD §9.1, AUTH-16..19]
 
@@ -541,6 +541,7 @@ Aturan bisnis yang **tetap** (bukan setting UI) ada di `config/clinic.php` [D-36
 | Key `config('clinic.…')` | Nilai | Sumber |
 |---|---|---|
 | `pilot_branch_name` | env `CLINIC_PILOT_BRANCH_NAME`, default `Cabang Utama` | TRD §5, D-53; nama cabang pilot untuk seeder |
+| `timezone` | `Asia/Jakarta` (tetap, tanpa env) | D-56; zona waktu klinik untuk tahun No. RM |
 | `booking_horizon_months` | 12 | PRD Q46 |
 | `self_cancellation_cutoff_minutes` | 60 | PRD BR-04 |
 | `otp_valid_minutes` | 5 | PRD AUTH-11, security §3 |
@@ -583,7 +584,9 @@ Karena baris sesi dikunci, semua penulis pada sesi yang sama berjalan berurutan 
 
 No. RM, referensi pendaftaran: `ReserveNextNumber` dalam transaksi yang sama dengan insert. Nomor antrean: `max(queue_number) + 1` pada sesi yang sudah dikunci (§5.1).
 
-Kontrak `ReserveNextNumber::handle(string $key): int` [D-55]: wajib dipanggil dalam transaksi pemanggil (tanpa transaksi baru di Action), menolak pemanggilan di luar transaksi dengan `LogicException('ReserveNextNumber must be called within a transaction.')` sebelum query/tulisan, membuat baris awal `last_number = 0` beserta timestamps melalui `insertOrIgnore`, lalu membaca key dengan `lockForUpdate`, menaikkan `last_number`, dan mengembalikan angka baru (mulai 1).
+Kontrak `ReserveNextNumber::handle(string $key): int` [D-55, diubah D-57]: wajib dipanggil dalam transaksi pemanggil (tanpa transaksi baru di Action), menolak pemanggilan di luar transaksi dengan `LogicException('ReserveNextNumber must be called within a transaction.')` sebelum query/tulisan. Satu upsert MySQL membuat baris awal `last_number = 1` beserta timestamps atau menjalankan `last_number = last_number + 1` dan memperbarui `updated_at`, lalu membaca dan mengembalikan angka pada baris itu dalam transaksi yang sama. `INSERT ... ON DUPLICATE KEY UPDATE` mengambil kunci eksklusif pada duplikat, menghindari deadlock peningkatan shared lock dari algoritme `insertOrIgnore` + `lockForUpdate` sebelumnya; `CreatePatient` tidak memakai retry [D-57].
+
+`App\Actions\Patients\CreatePatient::handle(array $attributes): Patient` menerima atribut pasien tervalidasi dan menjalankan reservasi serta insert pasien dalam satu `DB::transaction` [D-56]. Tahun dihitung dari jam klinik WIB melalui `ClinicClock::toBranchTimezone(now(), config('clinic.timezone'))->year`, key urutan `medical_record:YYYY`, dan No. RM `RM-YYYY-NNNNN` (minimal lima digit urut, bertambah bila terlampaui). No. RM masukan selalu diganti hasil generator; kegagalan insert membatalkan reservasi nomor.
 
 ### 5.3 Perubahan kapasitas [PRD SCHED-09, OQ-06]
 
