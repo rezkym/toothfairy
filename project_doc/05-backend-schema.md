@@ -540,6 +540,7 @@ Aturan bisnis yang **tetap** (bukan setting UI) ada di `config/clinic.php` [D-36
 
 | Key `config('clinic.…')` | Nilai | Sumber |
 |---|---|---|
+| `pilot_branch_name` | env `CLINIC_PILOT_BRANCH_NAME`, default `Cabang Utama` | TRD §5, D-53; nama cabang pilot untuk seeder |
 | `booking_horizon_months` | 12 | PRD Q46 |
 | `self_cancellation_cutoff_minutes` | 60 | PRD BR-04 |
 | `otp_valid_minutes` | 5 | PRD AUTH-11, security §3 |
