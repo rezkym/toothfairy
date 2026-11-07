@@ -302,7 +302,7 @@ Paket: **`sonner`** (sudah dibawa kit, komponen `ui/sonner` + hook kit `use-flas
 
 | Opsi | Nilai | Alasan |
 |---|---|---|
-| Posisi | `top-right` | Tidak menutupi bottom nav pasien dan tombol utama di bawah form. Di layar sempit Sonner melebarkan toast selebar layar [VERIFIKASI perilaku versi terpasang] |
+| Posisi | `top-right` | Tidak menutupi bottom nav pasien dan tombol utama di bawah form. Di layar sempit (≤ 600px) Sonner melebarkan toast selebar layar dengan tepi 16px (hasil VERIFIKASI di bawah) |
 | Toast terlihat sekaligus | 3 | Tumpukan tidak menutupi konten |
 | Tombol tutup | Selalu tampil (`closeButton`) | Pengguna bisa menutup sendiri |
 | Warna | **Tidak** memakai `richColors` bawaan Sonner; gaya per jenis lewat `toastOptions.classNames` yang memakai token `02-design-tokens.md` §5 | Satu sumber warna |
@@ -310,6 +310,22 @@ Paket: **`sonner`** (sudah dibawa kit, komponen `ui/sonner` + hook kit `use-flas
 | Durasi | success 4 dtk · info 5 dtk · warning 6 dtk · **error tidak hilang otomatis** (sampai ditutup) | Pesan gagal tidak boleh terlewat |
 | Jeda saat disentuh/hover | Ya (bawaan Sonner) | |
 | Aksesibilitas | Sonner memakai region `aria-live` [VERIFIKASI]; error diumumkan tegas (`assertive`), lainnya sopan (`polite`) | |
+
+Hasil VERIFIKASI (MT-T0.9-04, 7 Nov 2026) — sumber: kode terpasang `node_modules/sonner` **2.0.8** (`dist/index.mjs`, CSS yang disisipkan Sonner):
+
+- **Layar sempit:** pada lebar ≤ 600px Sonner membuat wadah toast selebar layar dengan jarak tepi 16px kiri-kanan (`MOBILE_VIEWPORT_OFFSET = '16px'`, toast `width: calc(100% - 2 × 16px)`). Di atas 600px lebar toast 356px dengan jarak tepi 24px. Posisi tetap di atas.
+- **`aria-live`:** Sonner hanya punya **satu** region `<section aria-live="polite" aria-relevant="additions text" aria-atomic="false">` untuk semua jenis; tidak ada opsi `assertive` per jenis. Keputusan orchestrator: **semua jenis memakai `polite`** (termasuk error), karena versi terpasang tidak mendukung `assertive`. Baris "error diumumkan tegas" di atas tidak berlaku untuk Sonner 2.0.8.
+- Bawaan Sonner: maks toast terlihat 3 (`VISIBLE_TOASTS_AMOUNT`), durasi 4000ms, jeda saat hover/disentuh. `duration: Infinity` membuat toast tidak hilang otomatis.
+- Label bawaan Sonner berbahasa Inggris: region `aria-label="Notifications alt+T"` dan tombol tutup `aria-label="Close toast"` (bisa diganti lewat `containerAriaLabel` dan `toastOptions.closeButtonAriaLabel`; belum diganti karena teks Indonesianya belum ditetapkan dokumen).
+- Tombol tutup bawaan Sonner berukuran 20×20px di sudut kiri atas toast (bukan 40/44px seperti tombol ikon §7.2 design/02); dibiarkan bawaan.
+
+Penerapan (MT-T0.9-04):
+
+- `resources/js/components/ui/sonner.tsx`: `position="top-right"`, `visibleToasts={3}`, `closeButton`, `richColors={false}`; latar lewat variabel Sonner `--normal-bg: var(--card)`, `--normal-text: var(--card-foreground)`, `--normal-border: var(--border)`; `toastOptions.classNames`: toast `rounded-2xl` (= `--radius-card` 16px, design/02 §7.3) + `shadow-float`, border per jenis `border-{success|info|warning|danger}-border`, judul `text-sm font-semibold`, deskripsi `text-sm text-muted-foreground`. Ikon lucide 20px (`size-5`) berwarna `-solid`, nama ikon sama dengan alert §4: success `circle-check`, info `info`, warning `triangle-alert`, error `circle-alert`.
+- CSS Sonner disisipkan tanpa `@layer`, sehingga mengalahkan utilitas Tailwind berlapis. Karena itu kelas di atas memakai pengubah `!` (important) Tailwind v4, dan wadah diberi `font-sans!` (Sonner memaksa font sistem).
+- Durasi per jenis diatur di hook `use-flash-toast` (Sonner tidak punya durasi per jenis di `<Toaster />`): success 4000, info 5000, warning 6000, error `Infinity`. Toast dari klien (§9.3 butir 2) harus memberi durasi yang sama saat memanggil `toast.*`.
+- `<Toaster />` tetap dipasang sekali di `resources/js/app.tsx` (`withApp`), seperti kit.
+- Bukti: `resources/js/components/ui/sonner.test.tsx`, `resources/js/hooks/use-flash-toast.test.tsx` (Vitest).
 
 ### 9.2 Empat jenis
 
@@ -325,7 +341,7 @@ Paket: **`sonner`** (sudah dibawa kit, komponen `ui/sonner` + hook kit `use-flas
 1. **Flash dari Laravel (utama):**
    - Controller mengirim flash `toast` berisi `type` (`success|info|warning|error`), `message`, dan opsional `description`.
    - Hook `use-flash-toast` kit diperluas dari satu jenis menjadi empat jenis [DL-48].
-   - Bentuk data flash mengikuti mekanisme kit [VERIFIKASI saat M0] dan dicatat di `03-system-design.md` §3.
+   - Bentuk data flash mengikuti mekanisme kit (`Inertia::flash`, dikirim di `page.flash`) — hasil VERIFIKASI di `03-system-design.md` §3.
 2. **Dari klien:** hanya untuk kejadian yang tidak melewati server. Contoh: polling mendeteksi status booking sendiri berubah menjadi Disetujui → `toast.success`.
 3. **Aksi di toast** (opsional, maks satu): mis. "Lihat booking". Tidak untuk "Undo" (tidak ada fitur undo di PRD).
 
