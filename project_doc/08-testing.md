@@ -187,11 +187,11 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 
 | Kontrol | Test |
 |---|---|
-| Tidak ada scroll horizontal di 390, 768, 1440px pada halaman utama tiap role (login, Beranda pasien, booking, dashboard petugas, antrean) | `Browser/ResponsiveLayoutTest.php` — atur ukuran layar, assert lebar dokumen ≤ lebar layar [VERIFIKASI API ukuran layar Pest Browser]. Dibuat di T0.9 (MT-T0.9-06: login, dashboard kosong); **diperluas di microtask tiap halaman** (Beranda pasien T4.9, booking T4.2, antrean T5.1, dashboard petugas T5.7) [D-36] |
+| Tidak ada scroll horizontal di 390, 768, 1440px pada halaman utama tiap role (login, Beranda pasien, booking, dashboard petugas, antrean) | `Browser/ResponsiveLayoutTest.php` — atur ukuran layar, assert lebar dokumen ≤ lebar layar. Hasil VERIFIKASI API ukuran layar Pest Browser (MT-T0.9-08, 7 Nov 2026; dokumentasi resmi https://pestphp.com/docs/browser-testing, docs Pest 5.x; dicocokkan dengan kode terpasang `vendor/pestphp/pest-plugin-browser`): `$page->resize(lebar, tinggi)` (bagian "Element Interactions" → `resize`, contoh `$page->resize(1280, 720)`; `Api/Concerns/InteractsWithViewPort.php`) mengatur ukuran layar ke lebar mana pun dan dipakai untuk 390/768/1440; `visit(...)->on()->mobile()` atau perangkat bernama seperti `->on()->iPhone14Pro()` (bagian "Using Other Devices"; `Api/On.php`) memilih viewport perangkat siap pakai; tanpa `on()`, `visit()` memakai viewport desktop. Dibuat di T0.9 (MT-T0.9-06: login, dashboard kosong); **diperluas di microtask tiap halaman** (Beranda pasien T4.9, booking T4.2, antrean T5.1, dashboard petugas T5.7) [D-36] |
 | Alur booking bisa diselesaikan dengan keyboard saja; fokus terlihat | `Browser/PatientBookingFlowTest.php` (skenario keyboard) |
 | Error validasi tampil di bawah field dan terhubung `aria-describedby` | `Browser/RegistrationFlowTest.php` |
 | Polling tidak memindah fokus/scroll | `Browser/QueuePollingTest.php` — fokus pada elemen, tunggu ≥ 2 siklus polling, assert fokus tetap |
-| Flash `toast` 4 jenis terkirim ke props | `Feature/Ui/FlashToastTest.php` |
+| Flash `toast` 4 jenis terkirim lewat `page.flash.toast` (`03-system-design.md` §3) | `Feature/Ui/FlashToastTest.php` |
 | Lonceng membuka panel notifikasi **di tempat** (URL tidak berubah), tandai dibaca memperbarui badge, Esc menutup panel dan fokus kembali ke lonceng | `Browser/NotificationPanelTest.php` |
 | Tidak ada kelas `dark:` dan hex mentah di komponen | Pemeriksaan `grep` di checklist review (`06-code-style.md` F3), bukan test otomatis |
 
