@@ -1,0 +1,206 @@
+# 08 — Testing Strategy
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026; TDD dan penempatan test diperbarui D-36 (7 November 2026) |
+| Sumber | PRD §14 (TC-01..TC-54), §13 (NFR), §19 (DoD); D-04 (Pest), D-07 (Pest Browser Testing) |
+| Database test | MySQL `toothfairy_poli_gigi_testing` di container `toothfairy-mysql` [DL-08] |
+
+## 0. Alur TDD (wajib) [D-36]
+
+Setiap tiket/microtask mengikuti siklus **merah → hijau → rapikan**:
+
+1. **Merah:** tulis test lebih dulu, sebelum kode fiturnya. Jalankan, pastikan **gagal karena fiturnya belum ada** (bukan karena salah ketik/konfigurasi). Laporkan bahwa test sempat merah.
+2. **Hijau:** tulis kode secukupnya sampai test lulus.
+3. **Rapikan:** perbaiki struktur kode tanpa mengubah perilaku; test tetap hijau.
+
+Aturan:
+
+- Test ditulis **di tiket yang membuat fiturnya**. Tidak ada test yang dijadwalkan di tiket sebelum fiturnya dibuat. TC yang mencakup beberapa fitur dipecah per bagian, dan tiap bagian ditulis di tiket fiturnya (kolom Test plan menyebut "bagian …").
+- **Harapan test berasal dari spesifikasi**, bukan dari kode: PRD (requirement, acceptance criteria, TC), decision log, dan dokumen `project_doc/`. Setiap `it()` menyebut ID sumbernya (§3).
+- **Dilarang** mengubah harapan test (nilai, status, pesan, akses) agar cocok dengan kode. Bila test gagal: perbaiki kodenya. Bila spesifikasinya keliru, tidak jelas, atau bertentangan: berhenti dan lapor user; test baru diubah setelah dokumen diperbarui.
+- Dilarang menyalin output kode yang sedang berjalan menjadi nilai harapan (snapshot dari perilaku kode) tanpa dicocokkan dengan dokumen.
+- Test yang lulus sebelum kode fiturnya ditulis = test yang tidak menguji apa-apa → perbaiki test-nya.
+- Jenis test merah per jenis pekerjaan: **migration** → test skema dari tabel `05-backend-schema.md`; **backend** → Feature test (HTTP/Action/Policy); **komponen/hook React** → Vitest + React Testing Library [D-37]; **halaman** → Browser test isi baris `design/06` + Feature `assertInertia` untuk props.
+- **Tidak ada pengecualian TDD** [D-37]: komponen dasar tanpa halaman pemakai (mis. `ui/badge` tone, `date-strip`, `usePolling`) diuji lebih dulu dengan Vitest.
+- Langkah persiapan alat (memasang paket, konfigurasi) bukan kode fitur dan boleh mendahului test.
+
+## 1. Prinsip
+
+1. **Tidak ada fitur selesai tanpa test** yang membuktikan requirement-nya [PRD §19.1].
+2. Test membuktikan perilaku dari luar (HTTP/Action), bukan detail implementasi privat.
+3. Setiap aturan bisnis diuji untuk jalur **sukses, gagal, batas (boundary), dan otorisasi**.
+4. Test harus deterministik: waktu dibekukan (`$this->travelTo()`), tanpa `sleep`, tanpa ketergantungan urutan test.
+5. Hasil test PDF/SRS lama **tidak** dianggap bukti; semua TC dijalankan ulang pada build ini [PRD §14.1].
+
+## 2. Level test
+
+| Level | Alat | Lokasi | Database | Isi |
+|---|---|---|---|---|
+| Unit | Pest | `tests/Unit/` | tidak perlu | Enum (transisi, kuota), `PhoneNumber`, `FdiTooth`, `ClinicClock`, perhitungan batas terlambat |
+| Unit JS (komponen & hook React) | Vitest + React Testing Library + `jsdom` [D-37] | `resources/js/**/*.test.tsx` (di samping file komponennya) | tidak perlu | Varian badge `tone`, `date-strip`, `doctor-chip`, `usePolling`, `freshness-indicator`, komponen lain tanpa server |
+| Feature | Pest + `RefreshDatabase` | `tests/Feature/<Modul>/` | MySQL testing (transaksi di-rollback per test) | HTTP endpoint, Policy, Action, validasi, Resource (tidak bocor), notifikasi, command |
+| Concurrency | Pest + `DatabaseTruncation` + `Process::pool` | `tests/Concurrency/` | MySQL testing (commit nyata) | Booking paralel, penomoran No. RM paralel |
+| Browser (e2e) | Pest Browser Testing (Playwright) | `tests/Browser/` | MySQL testing | Alur kritis ujung-ke-ujung di browser |
+| Performa | k6 [D-13] | `tests/Load/` (skrip JS, di luar suite Pest) | lingkungan uji yang dicatat | NFR-04, NFR-06, NFR-08 |
+| Manual/UAT | Checklist | `project_doc/uat/` (dibuat tahap I) | data fiktif | PRD §14.3 |
+
+### 2.1 Konfigurasi
+
+- `phpunit.xml`: `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `BCRYPT_ROUNDS=4`.
+- Konfigurasi bawaan kit yang memakai SQLite in-memory (bila ada) diganti ke MySQL [VERIFIKASI isi `phpunit.xml` kit].
+- `tests/Pest.php`: `pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Browser');` folder `Concurrency` memakai `DatabaseTruncation`.
+- Integrasi WhatsApp di test memakai `Http::fake()` untuk `WHATSAPP_SERVICE_URL`; tidak ada pesan WhatsApp sungguhan.
+- Pest Browser butuh Playwright: `npm install playwright@latest && npx playwright install` [VERIFIKASI langkah instal sesuai dokumentasi plugin].
+
+### 2.2 Test konkurensi (nyata, bukan simulasi)
+
+Request paralel tidak bisa dibuktikan di dalam satu proses PHP. Pola yang dipakai:
+1. Test menyiapkan data dan **commit** (karena `DatabaseTruncation`, bukan transaksi).
+2. `Process::pool` menjalankan N proses `php tests/Support/attempt-booking.php <sessionId> <patientId>`; skrip ini mem-bootstrap Laravel (env testing) dan memanggil Action yang sama dengan controller.
+3. Test menghitung hasil di database: jumlah appointment aktif ≤ kapasitas, tanpa duplikat, nomor unik.
+Skrip pendukung hanya ada di `tests/Support/` (tidak ikut kode produksi).
+
+### 2.3 Factory & data
+
+- Setiap model punya factory dengan state bermakna: `AppointmentFactory::pendingApproval()`, `->registered()`, `->late()`; `AppointmentSessionFactory::running()`, `->finished()`, `->withCapacity(1)`; `UserFactory::temporaryAccount()`, `->patientWithSelfProfile()` (dibuat di T1.5), `->doctor()`, `->assistantOf($doctor, $branch)`.
+- Data **fiktif** saja (Faker locale `id_ID`).
+- Tidak ada ID hardcode; tidak bergantung seeder kecuali `RoleAndPermissionSeeder` dan `ToothConditionSeeder` yang dijalankan di `beforeEach` global.
+
+## 3. Konvensi penulisan
+
+```php
+// tests/Feature/Appointments/CreateOnlineAppointmentTest.php
+it('BOOK-04: menolak pendaftaran ketika kuota sesi sudah penuh', function () {
+    $session = AppointmentSession::factory()->withCapacity(1)->create();
+    Appointment::factory()->registered()->for($session, 'session')->create();
+    $owner = User::factory()->patientWithSelfProfile()->create();
+
+    $response = $this->actingAs($owner)->post(route('patient.appointments.store'), [
+        'patient_id' => $owner->patients->first()->id,
+        'appointment_session_id' => $session->id,
+    ]);
+
+    $response->assertSessionHasErrors('appointment_session_id');
+    expect($session->appointments()->consumingCapacity()->count())->toBe(1);
+});
+```
+
+- Satu file test per Action/fitur; nama file `<NamaFitur>Test.php`.
+- Deskripsi `it()` bahasa Indonesia, diawali ID requirement/TC bila ada.
+- Assertion terhadap **database dan response**, bukan hanya status code.
+- Test otorisasi memakai dataset Pest untuk role/scope berbeda (`->with([...])`).
+
+## 4. Pemetaan TC PRD → test
+
+Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa, M = Manual/UAT.
+
+| TC | Skenario (ringkas) | Level | File test (rencana) |
+|---|---|---|---|
+| TC-01 | Pilih dokter → sesi → konfirmasi ≤ 4 menit | B + M | `Browser/PatientBookingFlowTest.php` (alur), durasi diukur saat UAT |
+| TC-02 | Pasien ke-6 ditolak pada kapasitas 5 | F | `Feature/Appointments/CreateOnlineAppointmentTest.php` |
+| TC-03 | Ganda ditolak; batal > 1 jam boleh, < 1 jam ditolak | F | `Feature/Appointments/CreateOnlineAppointmentTest.php`, `CancelAppointmentTest.php` |
+| TC-04 | Rekap harian otomatis ≤ 5 dtk | F + P | `Feature/Reports/OperationalReportTest.php` (ketepatan angka) |
+| TC-05 | HTTPS/TLS, hash password, akses role | F + M | `Feature/Security/PasswordHashingTest.php` (ditulis di T1.5 [D-36]), `Feature/Access/*`; TLS dicek manual saat deployment/T9.3 |
+| TC-06 | Registrasi 3 field + login HP | F + B | `Feature/Auth/RegistrationTest.php`, `Feature/Auth/LoginTest.php`, `Browser/RegistrationFlowTest.php` |
+| TC-07 | Variasi format HP tidak membuat akun ganda | U + F | `Unit/Support/PhoneNumberTest.php`, `Feature/Auth/RegistrationTest.php` |
+| TC-08 | Akun petugas password `12345678`, akses dibatasi | F | `Feature/Auth/TemporaryPasswordGateTest.php` (T1.7: gerbang akses, akun dari factory `temporaryAccount()`); akun dokter/asisten buatan Superadmin di `Feature/Admin/*` (T2.2); `Feature/Patients/CreateTemporaryAccountTest.php` (T4.5, lengkap). Semua memakai konstanta tunggal `App\Support\TemporaryPassword::VALUE` = `12345678` [D-35, D-36] |
+| TC-09 | Penyerang tahu HP + password sementara | F | `Feature/Auth/TemporaryPasswordGateTest.php` (menu terkunci, rate limit, audit) |
+| TC-10 | Booking pasien tanpa akun | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |
+| TC-11 | Banyak dokter & cabang, tidak bocor | F | `Feature/Access/PracticeScopeTest.php` — bagian scope `canOperatePractice` di T2.3, bagian jadwal terpisah per dokter/cabang di T3.1 [D-36] |
+| TC-12 | Invite dokter → asisten menerima | F | `Feature/Assistants/AssistantInviteTest.php` (termasuk: masa berlaku pilihan dokter 1–30 hari, bawaan 7, di luar rentang ditolak; kode sekali pakai — pemakaian kedua ditolak [D-23]) |
+| TC-13 | Onboarding tanpa toleransi/jadwal ditolak | F | `Feature/Assistants/AssignmentOnboardingTest.php` |
+| TC-14 | Asisten A 15 mnt, asisten B ubah ke 30 | F | `Feature/Schedules/DoctorLateToleranceTest.php` |
+| TC-15 | Jadwal rutin + pengecualian + sesi otomatis + edit manual | U + F | `Feature/Schedules/GenerateSessionsTest.php`, `UpdateSessionTest.php` |
+| TC-16 | Ubah kapasitas 5 → lain | F | `Feature/Schedules/UpdateSessionTest.php` |
+| TC-17 | Puluhan request paralel ke 1 slot tersisa | C | `Concurrency/ParallelBookingTest.php` |
+| TC-18 | Dua request pasien sama | C + F | `Concurrency/ParallelBookingTest.php` |
+| TC-19 | Batal tepat 60 mnt & sesudahnya | F | `Feature/Appointments/CancelAppointmentTest.php` (dataset batas waktu) |
+| TC-20 | Reschedule saat target hampir penuh | F | `Feature/Appointments/RescheduleAppointmentTest.php` |
+| TC-21 | Reorder & nomor dilayani tampil di pasien tanpa reload | F + B | `Feature/Queue/ReorderQueueTest.php`, `Feature/Polling/MyAppointmentStatusTest.php`, `Browser/QueuePollingTest.php` |
+| TC-22 | Pasien tidak hadir saat dipanggil, antrean lanjut | F | `Feature/Queue/MarkNoShowTest.php` |
+| TC-23 | Pasien terlambat dipulihkan | F | `Feature/Queue/RestoreAppointmentToQueueTest.php` |
+| TC-24 | Lewat toleransi → Terlambat + rekomendasi, tanpa auto Tidak Hadir | U + F | `Unit/Support/LateDeadlineTest.php`, `Feature/Queue/MarkLateAppointmentsTest.php` |
+| TC-25 | Asisten edit diagnosis tanpa delegasi → request | F | `Feature/MedicalRecords/RequestMedicalRecordChangeTest.php` |
+| TC-26 | Dokter approve/reject usulan sekali saja | F | `Feature/MedicalRecords/ReviewMedicalChangeRequestTest.php` |
+| TC-27 | Dokter edit langsung, versi & audit | F | `Feature/MedicalRecords/SaveMedicalRecordTest.php` |
+| TC-28 | Delegasi diberi & dicabut | F | `Feature/Assistants/MedicalEditDelegationTest.php` (termasuk: tanpa `valid_until` atau waktu lampau ditolak; lewat `valid_until` → delegasi tidak berlaku [D-38]) |
+| TC-29 | Upload JPG/PNG/PDF ≤ 10 MB & file tidak valid | F | `Feature/MedicalFiles/UploadMedicalFileTest.php` |
+| TC-30 | Pasien minta file/catatan tersembunyi / milik orang lain | F | `Feature/MedicalFiles/DownloadMedicalFileTest.php`, `Feature/Patient/VisitHistoryPrivacyTest.php` (bagian Resource di T6.6, bagian HTTP portal di T6.9 [D-36]); siapa yang boleh mengatur visibilitas (dokter, asisten dengan delegasi `can_manage_visibility`, asisten tanpa izin ditolak; odontogram tersembunyi default dan tampil di portal hanya bila ditandai terlihat [PRD ODONTO-07]) [D-25, D-36] di `Feature/MedicalRecords/UpdateMedicalRecordVisibilityTest.php` |
+| TC-31 | Polling 2 dtk, ≤ 3 dtk | F + B + P | `Feature/Polling/SessionSummaryTest.php`, `Browser/QueuePollingTest.php`, `tests/Load/queue-polling.js` (k6) |
+| TC-32 | Baileys disconnected | F | `Feature/Otp/SendPasswordResetOtpJobTest.php` (Http::fake error), `Feature/Admin/WhatsappConnectionTest.php` |
+| TC-33 | OTP expired, percobaan ke-6, resend terlalu cepat | F | `Feature/Otp/PasswordResetOtpTest.php` |
+| TC-34 | Reset manual oleh asisten | F | `Feature/Auth/ManualPasswordResetTest.php` (dokter/asisten/Superadmin mereset pasien; akun dokter/asisten hanya oleh Superadmin; isian "cara verifikasi" + "alasan" wajib dan tercatat di audit; kode reset 8 karakter tersimpan SHA-256 di `manual_password_resets`, berlaku 15 menit, sekali pakai, salah ke-6 ditolak, kode baru membatalkan kode lama; batas 5 percobaan/menit per IP + nomor di `auth/reset-code` [D-37]; pemilik akun memasukkan HP + kode lalu password baru; sesi lain dihapus; notifikasi `ManualPasswordResetIssued` ke pemilik akun; kode tidak ada di log/activitylog) [D-24, D-36] |
+| TC-35 | Laporan filter & ekspor konsisten | F | `Feature/Reports/OperationalReportTest.php`, `ReportExportTest.php` |
+| TC-36 | Ubah ID di URL di luar scope | F | `Feature/Access/IdorTest.php` (dataset semua route berparameter) — kerangka di T2.3; setiap tiket yang menambah route berparameter menambah datasetnya lebih dulu (TDD); kelengkapan dicek di T9.3 [D-36] |
+| TC-37 | **Dihapus (D-26)** — nomor tidak dipakai ulang | — | — |
+| TC-38 | Load test 50 pengguna | P | `tests/Load/schedule-page.js` (k6, 50 virtual user) |
+| TC-39 | 2 anggota keluarga + pemilik daftar sesi sama | F | `Feature/Appointments/FamilyBookingTest.php` |
+| TC-40 | Daftar beberapa sesi sekaligus | F | `Feature/Appointments/CreateOnlineAppointmentTest.php` |
+| TC-41 | Petugas setujui & tolak | F | `Feature/Appointments/ApproveAppointmentTest.php`, `RejectAppointmentTest.php` |
+| TC-42 | Pending saat sesi mulai → masih bisa setujui; selesai → otomatis batal | F | `Feature/Appointments/CancelUndecidedAppointmentsTest.php`, `ApproveAppointmentTest.php` |
+| TC-43 | Disetujui saat sesi berjalan → batas terlambat dari waktu persetujuan | U + F | `Unit/Support/LateDeadlineTest.php`, `Feature/Queue/MarkLateAppointmentsTest.php` |
+| TC-44 | Tandai Tidak Hadir sebelum batas toleransi | F | `Feature/Queue/MarkNoShowTest.php` |
+| TC-45 | Walk-in kuota penuh → sesi alternatif | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |
+| TC-46 | Booking 12 bulan ke depan & lebih | F | `Feature/Appointments/CreateOnlineAppointmentTest.php` |
+| TC-47 | Registrasi tanpa centang persetujuan | F | `Feature/Auth/RegistrationTest.php` |
+| TC-48 | Odontogram per gigi/permukaan, kondisi terakhir, tersembunyi default | U + F | `Unit/Support/FdiToothTest.php`, `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php` |
+| TC-49 | No. RM paralel tanpa ganda, format benar | C + U | `Concurrency/ParallelMedicalRecordNumberTest.php` |
+| TC-50 | Dokter tanpa asisten menjalankan semua alur | F | `Feature/Access/DoctorWithoutAssistantTest.php` — bagian jadwal di T3.1, persetujuan di T4.3, antrean di T5.1 [D-36] |
+| TC-51 | Dokter membaca riwayat dokter lain, tidak bisa ubah, tercatat | F | `Feature/MedicalRecords/CrossDoctorHistoryTest.php` |
+| TC-52 | Pindah anak dari akun ibu | F | `Feature/Patients/MovePatientToAccountTest.php` |
+| TC-53 | Superadmin ubah teks persetujuan, persetujuan ulang | F | `Feature/Consents/ConsentTextVersionTest.php` |
+| TC-54 | Pendaftaran oleh petugas langsung Terdaftar + nomor | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |
+
+## 5. Test keamanan wajib (di luar TC) [07-security.md]
+
+| Kontrol | Test |
+|---|---|
+| `internal_note` tidak pernah di respons pasien | `Feature/Patient/VisitHistoryPrivacyTest.php` — assert JSON/props tidak mengandung key & nilai |
+| Pasien tidak melihat identitas pasien lain di antrean | `Feature/Polling/MyAppointmentStatusTest.php` |
+| Kode reset manual tidak ada di log/activitylog/DB plaintext; hanya tampil sekali di respons pembuatan [D-36] | `Feature/Auth/ManualPasswordResetTest.php` |
+| OTP tidak ada di log/DB plaintext | `Feature/Otp/PasswordResetOtpTest.php` — cek `otp_challenges`, `activity_log`, `whatsapp_delivery_attempts` |
+| Respons netral nomor tidak terdaftar | `Feature/Otp/PasswordResetOtpTest.php` |
+| Signature HMAC & timestamp di service | Test unit Node (`node --test`) di `whatsapp-service/test/signature.test.ts` |
+| File tidak dapat diakses dari URL publik | `Feature/MedicalFiles/DownloadMedicalFileTest.php` |
+| Superadmin tidak bisa membaca catatan medis tanpa izin klinis | `Feature/Access/SuperadminMedicalAccessTest.php` (dibuat di tiket T6.6 [D-28]) |
+| Assignment dicabut langsung kehilangan akses | `Feature/Assistants/RevokeAssignmentTest.php` |
+| Tidak bisa menandai notifikasi milik user lain (404) | `Feature/Notifications/MarkNotificationReadTest.php` |
+| Permintaan delegasi [D-32, D-36]: asisten hanya ke dokter dengan assignment aktif; `internal_note` tidak boleh diminta/didelegasikan; field boleh kosong hanya bila meminta izin tampilan (`can_manage_visibility`); hanya dokter yang diminta yang memutuskan, sekali saja; disetujui membuat delegasi persis isi permintaan; ditolak tidak membuat delegasi; notifikasi & audit `access` | `Feature/Assistants/MedicalEditDelegationRequestTest.php` |
+
+## 5A. Test tampilan & aksesibilitas wajib (di luar TC) [design/07 §5]
+
+| Kontrol | Test |
+|---|---|
+| Tidak ada scroll horizontal di 390, 768, 1440px pada halaman utama tiap role (login, Beranda pasien, booking, dashboard petugas, antrean) | `Browser/ResponsiveLayoutTest.php` — atur ukuran layar, assert lebar dokumen ≤ lebar layar [VERIFIKASI API ukuran layar Pest Browser]. Dibuat di T0.9 (MT-T0.9-06: login, dashboard kosong); **diperluas di microtask tiap halaman** (Beranda pasien T4.9, booking T4.2, antrean T5.1, dashboard petugas T5.7) [D-36] |
+| Alur booking bisa diselesaikan dengan keyboard saja; fokus terlihat | `Browser/PatientBookingFlowTest.php` (skenario keyboard) |
+| Error validasi tampil di bawah field dan terhubung `aria-describedby` | `Browser/RegistrationFlowTest.php` |
+| Polling tidak memindah fokus/scroll | `Browser/QueuePollingTest.php` — fokus pada elemen, tunggu ≥ 2 siklus polling, assert fokus tetap |
+| Flash `toast` 4 jenis terkirim ke props | `Feature/Ui/FlashToastTest.php` |
+| Lonceng membuka panel notifikasi **di tempat** (URL tidak berubah), tandai dibaca memperbarui badge, Esc menutup panel dan fokus kembali ke lonceng | `Browser/NotificationPanelTest.php` |
+| Tidak ada kelas `dark:` dan hex mentah di komponen | Pemeriksaan `grep` di checklist review (`06-code-style.md` F3), bukan test otomatis |
+
+## 6. Menjalankan test
+
+```bash
+docker compose up -d                       # pastikan MySQL healthy
+php artisan test                           # semua test Pest (Unit + Feature + Concurrency)
+php artisan test --testsuite=Unit
+php artisan test tests/Feature/Appointments
+php artisan test --parallel                # TIDAK untuk folder Concurrency (berbagi DB)
+./vendor/bin/pest tests/Browser            # browser test (butuh Playwright)
+npm run test                               # Vitest komponen React [D-37] (nama script [VERIFIKASI] saat T0.4)
+npm --prefix whatsapp-service test         # test Node service
+```
+
+Nama testsuite `Concurrency` dan `Browser` ditambahkan ke `phpunit.xml` saat tahap M0.
+
+## 7. Kriteria lulus per tiket
+
+- Test baru ditulis lebih dulu dan sempat merah (§0); semua test baru & lama hijau; tidak ada test yang di-skip tanpa alasan tertulis.
+- Semua perintah `06-code-style.md` §F2 bersih.
+- Untuk fitur dengan TC terkait: TC tersebut sudah ada di suite dan lulus.
+
+## 8. UAT [PRD §14.3]
+
+UAT dilakukan bersama klinik (dokter PIC + asisten) memakai data fiktif. Bukti minimum: skenario, langkah, hasil aktual, tanggal, penguji, perangkat, versi build, bug tersisa, berita acara. Template disusun pada tahap I (`09-implementation-plan.md` M9). Jangan menulis "UAT lulus" sebelum bukti ada.

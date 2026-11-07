@@ -1,0 +1,182 @@
+# 07 — Security, Privacy & Audit
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Sumber | PRD §12, §16.1, ER-3.2; referensi SRS: OWASP ASVS, UU No. 27/2022 (PDP), Permenkes No. 24/2022 — **sebagai baseline kebutuhan, bukan bukti kepatuhan** [PRD §12.6] |
+| Aturan | Setiap kontrol di sini wajib punya test (lihat `08-testing.md` §5). Kontrol yang belum diterapkan tidak boleh diklaim ada. |
+
+## 1. Model ancaman ringkas
+
+| Aset | Ancaman utama | Kontrol utama |
+|---|---|---|
+| Rekam medis, odontogram, lampiran | IDOR, kebocoran lewat serialisasi/ekspor, URL file publik | Policy + scope, API Resource whitelist, disk privat, log unduhan |
+| Akun pasien | Pengambilalihan akun (password sementara `12345678`, tanpa verifikasi HP), brute force | Wajib ganti password, menu terkunci, rate limit, audit (R-01 diterima klinik) |
+| Akun dokter/asisten baru (buatan Superadmin) | Pengambilalihan akun sebelum login pertama (password sementara `12345678`) [D-35] | Sama dengan akun pasien sementara (§2.1): wajib ganti password, menu terkunci, rate limit, audit |
+| Kuota & antrean | Race condition, manipulasi status lewat request langsung | Kunci baris sesi, transisi status di server, Policy |
+| OTP | Brute force, enumerasi nomor, kebocoran kode di log | Hash, 5 menit, maks 5 percobaan, respons netral, log tanpa kode |
+| WhatsApp service | Akses tidak sah ke API internal, kebocoran sesi Baileys | Bind `127.0.0.1`, HMAC + timestamp, folder sesi privat |
+| Data persetujuan | Persetujuan tidak terbukti | `consents` terikat versi teks, waktu, IP |
+
+## 2. Autentikasi [PRD §12.1, AUTH-*]
+
+| Kontrol | Implementasi |
+|---|---|
+| Identitas login | Nomor HP ternormalisasi (`App\Support\PhoneNumber::normalize`) + password; Fortify `username = phone` [DL-02] |
+| Normalisasi HP | Hapus spasi/`-`/`(`/`)`; `+62…` → `62…`; `0…` → `62…`; `8…` → `628…`; hasil harus `^62\d{8,13}$` [DL-14] |
+| Hash password | Bawaan Laravel (cast `hashed`, driver default `bcrypt`) — tidak ada enkripsi reversibel |
+| Aturan password | Mengikuti `PasswordValidationRules` kit [KIT]; minimal 8 karakter; password baru **tidak boleh** `12345678` |
+| Rate limit login | Limiter Fortify `login`: 5 percobaan/menit per kombinasi phone+IP [KIT, nilai VERIFIKASI] |
+| Sesi | Driver `database`; regenerate session ID saat login; saat reset/ganti password hapus semua baris tabel `sessions` milik user tersebut kecuali sesi yang sedang dipakai (satu Action `InvalidateOtherSessions`) |
+| CSRF | Bawaan middleware `web` + Inertia |
+| Cookie | `SESSION_SECURE_COOKIE=true` saat HTTPS aktif; `http_only` true, `same_site` `lax` |
+| Logout | Fortify logout menghapus sesi |
+| Pesan gagal login | Netral: "Nomor HP atau password salah." |
+
+### 2.1 Akun sementara `12345678` — risiko R-01 diterima klinik [PRD §12.2, Q53]
+
+Kontrol minimal yang **wajib** ada (PRD §12.2 butir 1–4):
+1. Disimpan sebagai hash; nilai `12345678` hanya ada di **satu** konstanta `App\Support\TemporaryPassword::VALUE` (dibuat di T1.7) [D-36], tidak pernah dicetak di log/laporan/respons. Konstanta yang sama dipakai untuk akun pasien buatan petugas (`CreateTemporaryAccount`, T4.5), akun dokter/asisten buatan Superadmin (T2.2), dan aturan "password baru tidak boleh `12345678`" (T1.7); kontrol butir 2–4 juga berlaku untuk akun itu, dengan aktor audit Superadmin [D-35].
+2. `must_change_password = true` → middleware `EnsurePasswordIsChanged` mengunci **semua** route kecuali: halaman ganti password sementara, persetujuan data, logout. Data medis, file, riwayat **tidak** bisa diakses sebelum ganti.
+3. Rate limit login + throttle khusus halaman ganti password (5/menit).
+4. Audit: pembuatan akun sementara (aktor petugas), login pertama, ganti password.
+5. UI petugas setelah membuat akun menampilkan pesan: "Minta pasien login dan mengganti password sekarang di klinik." [PRD §12.2 usul teknis].
+
+Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai "aman".
+
+### 2.2 Aksi sensitif [PRD AUTH-14]
+
+| Aksi | Kontrol |
+|---|---|
+| Ubah nomor HP sendiri | Konfirmasi password (fitur confirm password kit) + audit |
+| Reset password manual [D-24, mengganti DL-39] | Password pasien: dokter, asisten (permission `patients.manage`, pasien dalam scope), Superadmin. Password dokter/asisten: hanya Superadmin (Superadmin boleh mereset semua akun). Tanpa SOP dan tanpa config pengunci; **setiap** reset manual (termasuk oleh Superadmin) wajib isi teks bebas singkat "cara verifikasi" + "alasan", keduanya tercatat di activitylog `auth`; menghasilkan kode reset (§3a) yang diserahkan langsung ke pemilik akun; notifikasi in-app `ManualPasswordResetIssued` ke pemilik akun [D-36] |
+| Ubah identitas pasien oleh petugas [PRD AUTH-18] | Permission `patients.manage` + scope; audit before/after di log `patients` (halaman `staff/patients/show`, tiket T4.10) [D-28] |
+| Pindah pasien ke akun lain | Permission `patients.move-account` + alasan wajib + audit before/after `account_user_id` |
+| Tautkan pasien offline ke akun | Petugas memverifikasi identitas; tidak otomatis berdasarkan kesamaan HP [PRD AUTH-12] |
+
+## 3. OTP WhatsApp [PRD §5.7, AUTH-11, §8.4]
+
+| Parameter | Nilai | Lokasi |
+|---|---|---|
+| Panjang kode | 6 digit, `random_int` | [DL-34] |
+| Masa berlaku | 5 menit | `config('clinic.otp_valid_minutes')` |
+| Percobaan salah | maks 5, lalu `locked` | `config('clinic.otp_max_attempts')` |
+| Jeda kirim ulang | ≥ 60 detik per nomor | `config('clinic.otp_resend_seconds')` |
+| Retry otomatis kirim | maks 2, hanya kegagalan sementara | Job `SendPasswordResetOtp` (`tries = 3`) |
+| Batas permintaan | 5 per jam per nomor dan per IP | RateLimiter `otp-request` [DL-28], nilai `config('clinic.otp_requests_per_hour')` [D-36] |
+| Token reset | 64 hex acak, disimpan SHA-256, 15 menit, sekali pakai | `otp_challenges.reset_token_hash`, masa berlaku `config('clinic.otp_reset_token_valid_minutes')` [D-36] |
+
+- Respons permintaan OTP **selalu sama** apakah nomor terdaftar atau tidak [PRD §5.7 butir 7].
+- Kode OTP **tidak pernah** masuk log, activitylog, respons API, `whatsapp_delivery_attempts`, atau exception message. Job menyimpan kode hanya di payload terenkripsi (implement `ShouldBeEncrypted`) [DL-28].
+- Status pengiriman tidak pernah ditampilkan sebagai "terkirim/delivered"; hanya `accepted_by_client` [PRD §8.4].
+
+## 3a. Kode reset manual [D-24, D-36]
+
+| Parameter | Nilai | Lokasi |
+|---|---|---|
+| Bentuk | 8 karakter huruf besar + angka tanpa karakter mirip (`0/O`, `1/I/L`), `random_int` | `IssueManualPasswordReset` |
+| Penyimpanan | SHA-256; kode asli tidak disimpan | `manual_password_resets.code_hash` |
+| Masa berlaku | 15 menit | `config('clinic.manual_reset_valid_minutes')` |
+| Percobaan salah | maks 5 per kode, lalu kode tidak berlaku | `config('clinic.manual_reset_max_attempts')` |
+| Pemakaian | sekali pakai; kode baru untuk akun yang sama membatalkan kode lama (`revoked_at`) | `manual_password_resets` |
+| Batas permintaan halaman | 5 per menit per IP + nomor | RateLimiter `manual-reset-code`, nilai `config('clinic.manual_reset_code_requests_per_minute')` [D-37] |
+
+- Kode tampil **sekali** di dialog yang mereset, lalu diserahkan langsung ke pemilik akun setelah identitas diperiksa. Kode tidak dikirim lewat WhatsApp/notifikasi.
+- Kode **tidak pernah** masuk log, activitylog, notifikasi, props halaman berikutnya, atau exception message.
+- Respons gagal di `auth/reset-code` selalu netral ("Kode tidak valid atau sudah tidak berlaku"), tidak membedakan nomor tidak terdaftar, kode salah, atau kedaluwarsa.
+- Setelah password baru disimpan: sesi lain dihapus, session dirotasi, audit `auth`.
+
+## 4. Otorisasi [PRD §4.2, ACCESS-07, NFR-12]
+
+1. Setiap route terautentikasi melewati Policy (lewat FormRequest `authorize()` atau `$this->authorize()` / `Gate`). Tidak ada aksi tulis tanpa Policy.
+2. Route model binding + Policy → mengubah ID di URL tidak membuka data di luar scope (403/404) [PRD TC-36].
+3. Pemeriksaan scope (`canOperatePractice`, `ownsPatient`) di server, **bukan** hanya menyembunyikan tombol [PRD §4.4 butir 6].
+4. Assignment yang dicabut langsung kehilangan akses karena Policy membaca status assignment setiap request (tanpa cache izin per-assignment) [PRD ACCESS-06].
+5. Cache permission Spatie di-reset setelah perubahan role/permission (`app()[PermissionRegistrar::class]->forgetCachedPermissions()` — bawaan paket saat memakai method paket).
+6. Superadmin: operasional & konfigurasi, **bukan** konten klinis [PRD §11.4].
+7. Notifikasi: prop panel dan aksi tandai dibaca hanya menyentuh notifikasi milik user login; ID notifikasi milik orang lain → 404 [D-19, DL-53].
+8. Permintaan delegasi [D-32]: asisten hanya bisa meminta ke dokter yang punya assignment aktif dengannya (cabang assignment itu); hanya dokter yang diminta yang bisa menyetujui/menolak, sekali saja; persetujuan membuat delegasi persis isi permintaan.
+
+## 5. Privasi data pasien [PRD §12.4, MED-08/09, BR-12]
+
+| Kontrol | Implementasi |
+|---|---|
+| Whitelist output | Semua data ke frontend lewat API Resource; resource pasien tidak punya field `internal_note` sama sekali [DL-32] |
+| Visibilitas field | `PatientVisitResource` hanya menyertakan field yang visible (§glossary 7), termasuk odontogram yang tersembunyi secara default dan hanya dikirim bila ditandai terlihat [PRD ODONTO-07]. Yang boleh mengubah: dokter kunjungan atau asisten dengan delegasi aktif `can_manage_visibility` [D-25]; asisten tanpa izin hanya bisa mengajukan permintaan izin ke dokter [D-36]; lampiran lewat `medical-files.manage` |
+| Data pasien lain di antrean | Pasien hanya menerima `current_queue_number` & `queue_number` miliknya — tanpa nama/ID pasien lain [PRD QUEUE-03] |
+| Akun keluarga | Pemilik akun hanya melihat pasien dengan `account_user_id = user.id`; setelah dipindah, akses hilang seketika [PRD Q62] |
+| Notifikasi | Tanpa isi klinis [PRD §12.1] |
+| Ekspor | Ekspor operasional tidak menyertakan kolom klinis; setiap unduhan dicatat [PRD REPORT-10] |
+| Data lokal | Hanya data fiktif (`DemoDataSeeder`) [PRD NFR-18] |
+| NIK | Disimpan plaintext agar dapat dicari petugas [DL-41]; tidak dienkripsi [D-11] |
+
+## 6. File medis [PRD FILE-*, §12.4]
+
+| Kontrol | Implementasi |
+|---|---|
+| Lokasi | Disk `medical` → `storage/app/private/medical`, tidak di `public/`, tidak ada `storage:link` untuk disk ini |
+| Tipe | `mimes:jpg,jpeg,png,pdf` **dan** `mimetypes:image/jpeg,image/png,application/pdf` (cek isi, bukan ekstensi saja) [PRD FILE-08] |
+| Ukuran | `max:10240` (KB) |
+| Nama file | Disimpan dengan nama acak oleh medialibrary; nama asli hanya metadata, disanitasi |
+| Unduh | Hanya lewat route `GET /files/{media}/download` → Policy (scope + visibilitas) → `response()->download()` / stream; header `Content-Disposition: attachment` untuk non-gambar, `X-Content-Type-Options: nosniff` |
+| Audit | Upload, ubah visibilitas, unduh, hapus → activitylog log `medical-files` |
+| Hapus | Tidak ada hard delete oleh asisten/dokter; penggantian file = unggah baru + sembunyikan yang lama (tercatat) [PRD FILE-07] |
+
+## 7. Audit trail [PRD §12.5, OPS-05]
+
+Menggunakan `spatie/laravel-activitylog`. `log_name` per domain agar akses audit bisa dibatasi:
+
+| `log_name` | Peristiwa | Properti minimal |
+|---|---|---|
+| `auth` | login berhasil/gagal, ganti password, reset (OTP/manual), pembuatan akun sementara | user, hasil, metode — **tanpa** password/OTP/token; reset manual juga mencatat pelaku, "cara verifikasi", "alasan" [D-24]; kode reset manual tidak pernah dicatat [D-36] |
+| `access` | undang/terima/cabut asisten, delegasi beri/cabut (termasuk `can_manage_visibility` [D-25]), permintaan delegasi diajukan/disetujui/ditolak [D-32], ubah role/permission | pemberi, penerima, scope, before/after |
+| `schedules` | buat/ubah jadwal, pengecualian, sesi, kapasitas | before/after |
+| `doctor-settings` | ubah `late_after_minutes` | nilai lama/baru, aktor [PRD TC-14] |
+| `appointments` | booking/cancel/reschedule/override | sumber, sesi lama/baru, alasan |
+| (`appointment_events`) | transisi status & reorder antrean | tabel khusus, bukan activitylog [DL-09] |
+| `medical-records` | ubah catatan/odontogram/visibilitas, ubah tindak lanjut (riwayat versi MED-10 [D-28]), approval request, baca riwayat lintas dokter, cetak PDF ringkasan kunjungan (T6.10) [D-28] | field berubah, versi, metode (direct/delegation/approval); untuk cetak: kunjungan & pencetak |
+| `medical-files` | upload/unduh/visibilitas | file, kunjungan |
+| `patients` | ubah identitas oleh petugas, pindah akun, tautkan akun | before/after |
+| `reports` | ekspor | filter, format |
+| `consents` | publikasi versi teks | versi |
+
+Akses halaman audit hanya `audit-log.view` (Superadmin). Log `medical-records` hanya ditampilkan ke pengguna yang juga punya akses klinis — superadmin melihat metadata (siapa/kapan/apa) tanpa isi nilai klinis [PRD §12.5 usul teknis].
+
+Log aplikasi (`storage/logs`) tidak boleh berisi isi rekam medis, password, OTP, token, atau nomor HP lengkap.
+
+## 8. Secret & konfigurasi
+
+- `.env` tidak di-commit (`.gitignore`) dan nilainya tidak disalin ke dokumen; membaca `.env` boleh selama pengembangan [D-21]. `.env.example` tanpa nilai rahasia.
+- `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `WHATSAPP_SERVICE_SECRET` dibangkitkan acak per lingkungan.
+- Superadmin awal dibuat via `php artisan app:create-superadmin` (input interaktif), tidak ada kredensial di seeder/kode [PRD §4.1].
+- Folder sesi Baileys `whatsapp-service/storage/auth/` gitignored, permission 700.
+- MySQL container hanya listen `127.0.0.1` [D-06].
+
+## 9. Transport & deployment (sebelum data nyata) [PRD NFR-10, §8.5]
+
+- Lokal boleh HTTP. Sebelum pengguna nyata: HTTPS TLS ≥ 1.2, `APP_ENV=production`, `APP_DEBUG=false`, cookie secure, HSTS.
+- Lingkungan hosting belum dipilih [PRD §3.3, OQ-14] — checklist deployment ditulis saat hosting diputuskan.
+
+## 10. (Dihapus — D-26)
+
+Nomor bagian dipertahankan agar rujukan lama tidak bergeser.
+
+## 11. Checklist minimum (diturunkan dari OWASP ASVS — bukan klaim kepatuhan penuh)
+
+| Area | Cek |
+|---|---|
+| V2 Authentication | Hash password, rate limit login & OTP, pesan gagal netral, reset sekali pakai |
+| V3 Session | Regenerasi session saat login, invalidasi saat reset, cookie flags |
+| V4 Access Control | Policy di setiap aksi, test IDOR lintas dokter/cabang/pasien |
+| V5 Validation | FormRequest di setiap input, binding query, validasi file berbasis isi |
+| V7 Error & Logging | Tidak ada data sensitif di log, audit untuk aksi sensitif |
+| V8 Data Protection | Resource whitelist, internal note tidak pernah ke pasien, file privat |
+| V12 Files | Tipe & ukuran dibatasi, tidak dieksekusi, unduh lewat otorisasi |
+| V13 API | Endpoint polling terotorisasi & di-throttle; API internal HMAC |
+
+## 12. Hal terbuka yang memengaruhi keamanan
+
+| ID | Topik | Dampak sampai diputuskan |
+|---|---|---|
+| OQ-10 | Retensi & penghapusan data | Tidak ada fitur hapus data medis |
+| OQ-14 | Hosting, retensi log, biaya | Hanya lokal |

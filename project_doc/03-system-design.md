@@ -1,0 +1,455 @@
+# 03 — System Design
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Sumber | PRD §5, §7, §8, §10, §11; `02-trd.md`; `05-backend-schema.md`; usulan DL-xx |
+| Aturan | Struktur folder, alur request, dan transisi status di sini **mengikat**. Kode yang menyimpang harus memperbarui dokumen ini + decision log lebih dulu. |
+
+## 1. Arsitektur
+
+```mermaid
+flowchart TB
+    Browser["Browser (Pasien / Asisten / Dokter / Superadmin)"]
+    subgraph Laravel["Aplikasi Laravel 13 (root repo)"]
+        Inertia["Inertia 3 + React 19 (halaman)"]
+        Polling["Endpoint JSON polling (/polling/*)"]
+        Http["Controller → FormRequest → Policy → Action"]
+        Queue["Queue worker (database)"]
+        Scheduler["Scheduler"]
+    end
+    MySQL[("MySQL 8.4 — container toothfairy-mysql")]
+    Storage[("storage/app/private/medical")]
+    WA["whatsapp-service (Node 24 + Baileys 7 RC)"]
+    WhatsApp(("WhatsApp"))
+
+    Browser -->|"Inertia visit / form"| Inertia --> Http
+    Browser -->|"fetch tiap 2 dtk / 10 dtk"| Polling --> Http
+    Http --> MySQL
+    Http --> Storage
+    Http -->|"dispatch job OTP"| Queue
+    Queue -->|"HTTP + HMAC"| WA --> WhatsApp
+    Scheduler --> Http
+```
+
+Pembagian tanggung jawab [PRD §8.2]:
+
+| Bagian | Tanggung jawab | Tidak boleh |
+|---|---|---|
+| React (halaman/komponen) | Menampilkan data, form, polling, state UI | Menghitung kuota/aturan bisnis sendiri; menyembunyikan tombol sebagai satu-satunya proteksi |
+| Controller | Menerima request, memanggil Action, mengembalikan Inertia page / redirect / JSON | Berisi logika bisnis; query kompleks |
+| FormRequest | Validasi input + `authorize()` sederhana | Menulis ke database |
+| Policy | Izin per model: permission Spatie **+** scope dokter/cabang/pasien | Mengubah data |
+| Action | Satu aksi bisnis, satu method publik `handle()`, transaksi & kunci | Mengakses `request()` global, mengembalikan response HTTP |
+| Model | Relasi, cast, scope query, helper kecil yang murni | Logika lintas banyak model, HTTP |
+| Job / Command | Pekerjaan asinkron / terjadwal; memanggil Action | Duplikasi logika Action |
+| whatsapp-service | Kirim pesan OTP, kelola koneksi/QR | Menyimpan data pasien/rekam medis |
+
+Tidak ada lapisan Repository atau Service generik [DL-03]. Bila satu Action butuh langkah dari Action lain, inject Action tersebut lewat constructor.
+
+## 2. Struktur folder
+
+### 2.1 Root repo [D-05]
+
+```
+toothfairy/
+├── app/  bootstrap/  config/  database/  public/  resources/  routes/  storage/  tests/   (Laravel)
+├── whatsapp-service/        Node.js + Baileys (OTP)
+├── docker/mysql/init/       SQL inisialisasi container (database testing)
+├── docker-compose.yml       Hanya MySQL
+├── project_doc/             Dokumen proyek (folder ini)
+├── reference/               Bahan referensi (bukan kode aplikasi)
+└── .env                     Dipakai Docker + Laravel (tidak di-commit)
+```
+
+### 2.2 Backend Laravel
+
+```
+app/
+├── Actions/
+│   ├── Appointments/      CreateOnlineAppointment, CreateStaffAppointment, ApproveAppointment,
+│   │                      RejectAppointment, CancelAppointment, RescheduleAppointment,
+│   │                      CancelUndecidedAppointments, RecordAppointmentEvent
+│   ├── Queue/             CheckInAppointment, StartAppointmentService, CompleteAppointment,
+│   │                      MarkAppointmentNoShow, RestoreAppointmentToQueue, ReorderQueue,
+│   │                      MarkLateAppointments
+│   ├── Schedules/         SavePracticeSchedule, SaveScheduleException, GenerateSessions,
+│   │                      CreateManualSession, UpdateSession, UpdateDoctorLateTolerance
+│   ├── Patients/          RegisterPatientAccount, CreateTemporaryAccount, CreatePatient,
+│   │                      AddFamilyMember, UpdatePatientIdentity, MovePatientToAccount, LinkPatientToAccount
+│   ├── Assistants/        CreateAssistantInvite, AcceptAssistantInvite, CompleteAssignmentOnboarding,
+│   │                      RevokeAssignment, GrantMedicalEditDelegation, RevokeMedicalEditDelegation,
+│   │                      RequestMedicalEditDelegation, ApproveMedicalEditDelegationRequest,
+│   │                      RejectMedicalEditDelegationRequest [D-32]
+│   ├── MedicalRecords/    SaveMedicalRecord, RequestMedicalRecordChange, ApproveMedicalChangeRequest,
+│   │                      RejectMedicalChangeRequest, UpdateMedicalRecordVisibility, SaveOdontogram,
+│   │                      SaveFollowUp
+│   ├── MedicalFiles/      UploadMedicalFile, UpdateMedicalFileVisibility
+│   ├── Otp/               RequestPasswordResetOtp, VerifyPasswordResetOtp, ResetPasswordWithToken
+│   ├── Auth/              ChangeTemporaryPassword, InvalidateOtherSessions, IssueManualPasswordReset,
+│   │                      VerifyManualResetCode, ResetPasswordWithManualCode [D-36]
+│   ├── Consents/          AcceptConsent, PublishConsentText
+│   ├── Reports/           BuildOperationalReport
+│   └── Numbering/         ReserveNextNumber
+├── Console/Commands/      GenerateSessionsCommand, MarkLateAppointmentsCommand,
+│                          CancelUndecidedAppointmentsCommand, CreateSuperadminCommand
+├── Enums/                 (lihat 11-glossary.md §5)
+├── Exports/               OperationalReportExport (maatwebsite)
+├── Http/
+│   ├── Controllers/
+│   │   ├── Auth/          OtpPasswordResetController, TemporaryPasswordController, ConsentController,
+│   │   │                  ManualResetCodeController [D-36]
+│   │   ├── Patient/       DashboardController, BookingController, AppointmentController,
+│   │   │                  FamilyMemberController, VisitHistoryController, FollowUpController
+│   │   ├── Staff/         DashboardController, AppointmentApprovalController, AppointmentController [D-28],
+│   │   │                  WalkInController, PatientPasswordResetController [D-36],
+│   │   │                  QueueController, PracticeScheduleController, SessionController,
+│   │   │                  DoctorSettingController, PatientController, VisitController,
+│   │   │                  MedicalRecordController, OdontogramController, MedicalFileController,
+│   │   │                  MedicalChangeRequestController, AssistantInviteController,
+│   │   │                  AssignmentOnboardingController, DelegationController,
+│   │   │                  DelegationRequestController [D-32], ReportController
+│   │   ├── Admin/         UserController, UserPasswordResetController [D-36], BranchController,
+│   │   │                  DoctorController, SystemSettingController,
+│   │   │                  ToothConditionController, ConsentTextController, AuditLogController,
+│   │   │                  WhatsappConnectionController
+│   │   ├── Polling/       SessionSummaryController, MyAppointmentStatusController,
+│   │   │                  StaffQueueController, NotificationCountController
+│   │   ├── NotificationController.php   tandai dibaca (satu / semua), semua role [D-19, DL-53]
+│   │   └── PublicScheduleController.php
+│   ├── Middleware/        EnsurePasswordIsChanged, EnsureConsentIsCurrent (+ bawaan kit)
+│   ├── Requests/{Patient,Staff,Admin,Auth}/   satu FormRequest per aksi tulis
+│   └── Resources/         API Resource untuk SEMUA data yang dikirim ke frontend [DL-32]
+├── Integrations/          WhatsappServiceClient (HTTP + HMAC ke whatsapp-service)
+├── Jobs/                  SendPasswordResetOtp
+├── Models/
+├── Notifications/         (lihat §9)
+├── Policies/
+└── Support/               PhoneNumber, FdiTooth, ClinicClock, TemporaryPassword [D-36]
+routes/
+├── web.php                publik, auth, portal pasien; me-require staff.php, admin.php, polling.php
+├── staff.php              prefix /staff, name staff.*
+├── admin.php              prefix /admin, name admin.*
+├── polling.php            prefix /polling, name polling.*
+├── settings.php           (bawaan kit)
+└── console.php            jadwal scheduler
+```
+
+Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php` [KIT, DL-21].
+
+`App\Support\TemporaryPassword`: satu-satunya tempat nilai password sementara `12345678` (konstanta `VALUE`) untuk semua akun yang dibuat petugas/Superadmin; dibuat di T1.7 [D-36, `07-security.md` §2.1].
+
+`App\Support\ClinicClock`: satu-satunya tempat konversi waktu UTC ↔ zona cabang dan perhitungan "sesi berjalan/selesai", agar logika waktu tidak tersebar (DRY).
+
+### 2.3 Frontend React
+
+```
+resources/js/
+├── pages/                 1 file = 1 halaman Inertia, kebab-case
+│   ├── auth/              login, register, forgot-password (OTP), verify-otp, reset-code (kode reset manual [D-36]), reset-password,
+│   │                      change-temporary-password, accept-consent
+│   ├── public/            schedule (jadwal & kuota tanpa login)
+│   ├── patient/           dashboard, booking/create, appointments/show, family-members/index,
+│   │                      visits/index, visits/show, follow-ups/index
+│   │                      (tanpa halaman notifikasi: daftar = panel lonceng [D-19])
+│   ├── staff/             dashboard, approvals/index, appointments/show [D-28], walk-in/create, queue/show, schedules/index,
+│   │                      sessions/index, patients/index, patients/show, visits/show,
+│   │                      change-requests/index, assistants/index, onboarding/show,
+│   │                      delegations/index, reports/index
+│   ├── admin/             users, branches, doctors, settings, tooth-conditions, consent-texts,
+│   │                      audit-log, whatsapp
+│   └── settings/          (bawaan kit: profile, security; appearance dihapus [D-17])
+├── components/
+│   ├── ui/                shadcn — dihasilkan generator, jangan diedit manual kecuali perlu
+│   ├── appointments/      appointment-status-badge, session-picker, remaining-capacity
+│   ├── booking/           date-strip, doctor-chip, session-card, booking-checklist,
+│   │                      booking-summary-sheet (design/05)
+│   ├── live/              freshness-indicator (design/04 §6)
+│   ├── notifications/     notification-bell (lonceng + panel, design/04 §8.3)
+│   ├── queue/             queue-table, now-serving-number, late-recommendation
+│   ├── odontogram/        odontogram-chart, tooth-button, tooth-condition-dialog
+│   └── …                  dikelompokkan per domain, bukan per jenis
+├── hooks/                 use-polling.ts (+ bawaan kit)
+├── layouts/               (bawaan kit)
+├── lib/                   utils.ts (kit), format-date.ts
+├── types/                 models.ts (tipe data dari Resource), index.ts (kit)
+├── routes/, actions/      DIHASILKAN Wayfinder — jangan diedit
+```
+
+## 3. Alur request standar
+
+```mermaid
+sequenceDiagram
+    participant UI as React page
+    participant R as Route (middleware auth, password, consent)
+    participant C as Controller
+    participant FR as FormRequest
+    participant P as Policy
+    participant A as Action
+    participant DB as MySQL
+    UI->>R: POST (Inertia useForm / Wayfinder)
+    R->>C: request lolos middleware
+    C->>FR: validasi + authorize()
+    FR->>P: Gate / can()
+    P-->>FR: boleh / 403
+    FR-->>C: data tervalidasi
+    C->>A: handle(data tervalidasi, actor)
+    A->>DB: transaksi + lockForUpdate bila perlu
+    A-->>C: model hasil
+    C-->>UI: redirect()->back() + flash / Inertia::render(Resource)
+```
+
+Aturan:
+1. Middleware grup terautentikasi: `auth`, `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent` (urutan ini). Selama `must_change_password = true`, semua route selain ganti password, persetujuan, dan logout diarahkan ke halaman ganti password [PRD AUTH-07].
+2. Pelanggaran aturan bisnis yang bisa diperbaiki pengguna (kuota penuh, sudah terdaftar, lewat cutoff) dilempar sebagai `ValidationException::withMessages([...])` → HTTP 422 dan tampil di dekat field via Inertia [DL-35]. 403 untuk tidak berizin, 404 untuk data di luar scope.
+3. Semua data ke frontend lewat **API Resource** (whitelist kolom). Model Eloquent tidak pernah dikirim langsung ke `Inertia::render` [DL-32].
+4. Hasil aksi ditampilkan lewat flash `toast` (`type`: `success|info|warning|error`, `message`, opsional `description`) → toast `sonner` lewat hook kit `use-flash-toast` yang diperluas ke 4 jenis [KIT, DL-48]. Bentuk flash mengikuti mekanisme kit [VERIFIKASI saat M0]. Aturan tampilan dan kapan memakai toast: `design/04-components.md` §9.
+
+## 4. Otorisasi berlapis [PRD §4.2, ACCESS-07]
+
+1. **Role & permission (Spatie)** — `11-glossary.md` §3–4.
+2. **Scope praktik** — method di `User`:
+   - `canOperatePractice(Doctor $doctor, Branch $branch): bool` → `true` bila user adalah dokter itu dan praktik di cabang itu, **atau** asisten dengan assignment `active` untuk `(doctor, branch)`, **atau** superadmin (operasional saja, bukan medis).
+   - `ownsPatient(Patient $patient): bool` → `patient.account_user_id === user.id`.
+3. **Policy** menggabungkan keduanya. Contoh `AppointmentPolicy::approve`: `can('appointments.manage') && canOperatePractice(session.doctor, session.branch)`.
+4. **Medis**: dokter boleh **membaca** riwayat pasien mana pun yang pernah ia tangani **dan** riwayat dari dokter lain untuk pasien itu [PRD Q54]; **mengedit** hanya rekam medis kunjungan miliknya. Asisten membaca medis hanya untuk kunjungan dalam scope praktiknya. Setiap pembacaan riwayat lintas dokter dicatat activitylog [PRD ACCESS-12]. **Visibilitas field untuk pasien** (termasuk `odontogram`, tersembunyi secara default [PRD ODONTO-07]) diatur dokter kunjungan atau asisten dengan delegasi aktif `can_manage_visibility = true` dari dokter itu di cabang itu (semua field kecuali `internal_note`) [D-25]; asisten tanpa izin dapat meminta izin itu lewat permintaan delegasi §5.4a [D-36]; visibilitas lampiran tetap lewat permission `medical-files.manage` [DL-05].
+5. Assignment `pending_configuration` hanya boleh mengakses halaman onboarding dokter terkait [PRD ACCESS-05].
+
+## 5. Alur utama
+
+### 5.1 Pendaftaran online & persetujuan [PRD §5.3]
+
+```mermaid
+sequenceDiagram
+    participant P as Pemilik akun
+    participant S as Laravel
+    participant DB as MySQL
+    participant T as Petugas
+    P->>S: POST booking (patient_id, session_id)
+    S->>DB: BEGIN, lock sesi FOR UPDATE
+    S->>DB: cek state/waktu, ≤12 bln, kuota, duplikat pasien
+    S->>DB: insert appointment pending_approval + ref BK-… + event
+    S->>DB: queue_version+1, COMMIT
+    S-->>P: "Menunggu Persetujuan"
+    T->>S: POST approve
+    S->>DB: BEGIN, lock sesi, status masih pending?
+    S->>DB: registered, queue_number = max+1, sort_order, approved_at
+    S->>DB: bila reschedule: booking lama → cancelled, COMMIT
+    S-->>P: notifikasi in-app "Disetujui, nomor antrean N"
+```
+
+Validasi booking (urut, berhenti di pelanggaran pertama):
+1. Pasien milik akun (online) / dalam scope (petugas).
+2. Sesi `state = open` dan `now < ends_at` [PRD BOOK-12].
+3. `starts_at ≤ now + 12 bulan` [PRD Q46].
+4. Pasien belum punya appointment yang memakai kuota di sesi ini [PRD BOOK-03].
+5. Jumlah appointment memakai kuota < `capacity` [PRD BOOK-04].
+Petugas (offline): langsung `registered` + nomor antrean dalam transaksi yang sama [PRD Q61]. Jika kuota penuh, respons menyertakan daftar sesi alternatif terdekat yang masih ada kuota (dokter & cabang sama, maks `config('clinic.alternative_sessions_max')` = 5 sesi) [PRD BOOK-18, DL-42].
+
+### 5.2 Pembatalan & reschedule [PRD §5.4]
+
+| Kasus | Aturan |
+|---|---|
+| Pasien menarik `pending_approval` | Boleh kapan saja sebelum `ends_at` [PRD Q61] |
+| Pasien membatalkan `registered` | Boleh bila `now ≤ starts_at − 60 menit` (tepat 60 menit diizinkan) [PRD BR-04] |
+| Petugas membatalkan | Kapan saja, wajib `cancellation_reason` [PRD BOOK-10] |
+| Reschedule oleh pasien | Hanya dari `registered` [DL-31]; membuat booking baru `pending_approval` dengan `rescheduled_from_appointment_id`; booking lama **tetap** sampai booking baru disetujui; bila ditolak booking lama tidak berubah [PRD Q61]. Batas waktu reschedule mandiri = [TERBUKA OQ-05] → sementara pakai cutoff 60 menit yang sama (key config `clinic.self_cancellation_cutoff_minutes`) dan ditandai di UI sebagai aturan sementara [DL-45] |
+| Reschedule oleh petugas | Booking baru langsung `registered`; booking lama `cancelled` dalam transaksi yang sama (kunci kedua sesi urut `id`) |
+
+### 5.3 Antrean
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending_approval: online
+    [*] --> registered: petugas
+    pending_approval --> registered: setujui
+    pending_approval --> rejected: tolak
+    pending_approval --> cancelled: ditarik pasien / sesi selesai (sistem)
+    registered --> waiting: check-in
+    registered --> late: sistem (lewat toleransi)
+    registered --> no_show: petugas (override)
+    registered --> cancelled: pasien ≥60 mnt / petugas
+    late --> waiting: pasien datang (check-in)
+    late --> no_show: petugas konfirmasi rekomendasi
+    late --> cancelled: petugas
+    waiting --> in_service: panggil
+    waiting --> no_show: petugas
+    waiting --> cancelled: petugas
+    no_show --> waiting: petugas pulihkan
+    in_service --> completed: selesai
+    rejected --> [*]
+    cancelled --> [*]
+    completed --> [*]
+```
+
+Transisi didefinisikan **satu kali** di `AppointmentStatus::allowedTransitions(): array` dan diperiksa oleh setiap Action sebelum menulis (transisi ilegal → 422) [PRD QUEUE-04].
+
+Aturan antrean:
+- **Terlambat** [PRD §7.5]: berlaku untuk status `registered` saat `now ≥ starts_at` dan `now > max(starts_at, approved_at) + doctor.late_after_minutes`. **Batas waktunya** dihitung, tidak disimpan di kolom tersendiri [DL-16]; status `late` tetap ditulis oleh `MarkLateAppointments` (command tiap menit + evaluasi saat baca).
+- **Rekomendasi Tidak Hadir**: tampil di UI petugas untuk setiap appointment `late`; status hanya berubah setelah petugas klik konfirmasi [PRD Q44].
+- **Panggil** (`StartAppointmentService`): hanya dari `waiting`; membuat `visits` (`started_at`), set `appointment_sessions.current_appointment_id`. Hanya satu `in_service` per sesi; memanggil pasien berikutnya mensyaratkan pasien sebelumnya `completed` [DL-36].
+- **Selesai**: `completed`, `visits.finished_at`, `current_appointment_id = null`.
+- **Pulihkan** (`RestoreAppointmentToQueue`): `late`/`no_show` → `waiting`, `sort_order` = posisi pilihan petugas (default paling akhir) [PRD QUEUE-08].
+- **Reorder**: ubah `sort_order` beberapa appointment `registered/waiting/late` sekaligus + `reason` wajib → event `reordered` per appointment yang berubah [PRD QUEUE-02].
+- Setiap perubahan → `appointment_events` + `queue_version + 1`.
+
+### 5.4 Catatan medis & approval [PRD §7.4]
+
+| Aktor | Kondisi | Hasil |
+|---|---|---|
+| Dokter kunjungan | — | `SaveMedicalRecord` langsung, `version + 1`, activitylog old/new |
+| Asisten | Delegasi aktif mencakup **semua** field yang diubah, belum lewat `valid_until` | Langsung tersimpan seperti dokter, activitylog menyebut delegasi |
+| Asisten | Tanpa delegasi / sebagian field di luar delegasi | `RequestMedicalRecordChange` → `pending` dengan `base_version` |
+| Dokter menyetujui | `medical_records.version == base_version` | Terapkan atomik, `approved` |
+| Dokter menyetujui | versi berbeda | Status `conflict`, tidak diterapkan, asisten diminta mengajukan ulang |
+
+Odontogram mengikuti aturan yang sama dengan field `odontogram` [PRD ODONTO-06]. Simpan odontogram = mengganti seluruh entri kunjungan tersebut dalam satu transaksi.
+
+### 5.4a Permintaan delegasi oleh asisten [D-32, DL-54]
+
+1. Asisten (`medical-records.request-change`) mengisi permintaan di `staff/delegations/index`: dokter + cabang dari assignment **aktif**-nya, field yang diminta (`MedicalRecordField`, tanpa `internal_note`; boleh kosong bila hanya meminta izin tampilan `can_manage_visibility` [D-36]), `valid_until` **wajib** dan di masa depan [D-38], `can_manage_visibility`, alasan (wajib) → `RequestMedicalEditDelegation` → baris `medical_edit_delegation_requests` berstatus `pending` + notifikasi `DelegationRequestSubmitted` ke dokter.
+2. Dokter itu (`assistants.manage`) memutuskan, **tanpa mengubah isi**:
+   - **Setujui** (`ApproveMedicalEditDelegationRequest`): dalam satu transaksi buat `medical_edit_delegations` dengan isi persis permintaan, isi `medical_edit_delegation_id`, status `approved`.
+   - **Tolak** (`RejectMedicalEditDelegationRequest`): status `rejected` + `review_note`.
+   - Keduanya mengirim `DelegationRequestReviewed` ke asisten dan tercatat activitylog `access`.
+   - **Permintaan izin tampilan** [D-36]: asisten tanpa izin visibilitas membuka form yang sama dari tab Visibilitas `staff/visits/show` (tombol "Minta izin ke dokter"); dokter + cabang terisi dari kunjungan itu, centang `can_manage_visibility` sudah tercentang.
+3. Hanya permintaan `pending` yang bisa diputuskan, sekali saja (seperti permintaan perubahan medis, §5.4). Assignment aktif diperiksa saat mengajukan **dan** saat menyetujui.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: asisten mengajukan
+    pending --> approved: dokter setujui (delegasi terbentuk)
+    pending --> rejected: dokter tolak (+ catatan)
+    approved --> [*]
+    rejected --> [*]
+```
+
+### 5.5 Onboarding asisten [PRD §4.3]
+
+1. Dokter membuat invite → kode acak 8 karakter (huruf besar + angka tanpa karakter ambigu) ditampilkan **sekali**; disimpan sebagai SHA-256 [DL-37]. Dokter memilih masa berlaku 1–30 hari (bawaan 7 hari) → `expires_at`; satu kode sekali pakai (`max_uses = 1`) [D-23].
+2. Asisten (sudah punya akun ber-role `assistant`, dibuat Superadmin) memasukkan kode → assignment `pending_configuration`; undangan menjadi `accepted` dan tidak bisa dipakai lagi [D-23].
+3. Halaman onboarding: isi/konfirmasi `late_after_minutes` dokter **dan** minimal satu jadwal praktik aktif dokter di cabang itu (buat baru atau konfirmasi yang ada) → `configured_at`, status `active`.
+Pembuatan akun asisten oleh Superadmin = [DL-38] (PRD tidak menyebut cara asisten mendapat akun).
+
+### 5.6 Pemulihan password OTP [PRD §5.7, §8.4]
+
+```mermaid
+sequenceDiagram
+    participant U as Pengguna
+    participant L as Laravel
+    participant Q as Queue (otp)
+    participant W as whatsapp-service
+    U->>L: POST /forgot-password (phone)
+    L->>L: rate limit, nomor terdaftar & jeda ≥60 dtk?
+    L->>L: buat otp_challenges (hash, +5 mnt), challenge lama → expired
+    L->>Q: SendPasswordResetOtp(challenge, request_id)
+    L-->>U: respons netral "Jika nomor terdaftar, kode dikirim"
+    Q->>W: POST /internal/messages/send-otp (HMAC)
+    W-->>Q: accepted_by_client / error terklasifikasi
+    Q->>Q: retry maks 2 bila sementara (backoff 10 dtk, 30 dtk)
+    U->>L: POST /verify-otp (phone, code)
+    L->>L: cek hash, expired, attempt ≤5 → token reset (15 mnt)
+    U->>L: POST /reset-password (token, password)
+    L->>L: hash password, status used, rotasi session, audit
+```
+
+- OTP 6 digit angka [DL-34].
+- Isi pesan (draf, dapat diubah): "Kode pemulihan akun Poli Gigi Klinik Dr. Edrizal Anis: {kode}. Berlaku 5 menit. Jangan berikan kode ini kepada siapa pun." [DL-34]
+- Kegagalan permanen (`needs_pairing`, nomor tidak valid) tidak di-retry [PRD §8.4].
+- Bila service mati: halaman menampilkan arahan "hubungi asisten klinik" [PRD OPS-08].
+- **Reset manual** [D-24, mengganti DL-39]: password pasien boleh direset dokter, asisten (menu "Lainnya" di `staff/patients/show`, permission `patients.manage`), dan Superadmin (`admin/users`); password dokter/asisten hanya oleh Superadmin. Tanpa SOP; setiap reset manual wajib mengisi teks bebas "cara verifikasi" + "alasan" (keduanya masuk activitylog `auth`), lalu menghasilkan kode reset dan notifikasi in-app ke pemilik akun. Tidak ada config pengunci. Rincian token [D-36]:
+  1. **Membuat kode** (`IssueManualPasswordReset`, controller `Staff/PatientPasswordResetController` atau `Admin/UserPasswordResetController`): validasi isian, batalkan kode lama akun itu yang belum dipakai (`revoked_at`), buat kode 8 karakter (alfabet tanpa karakter mirip, `random_int`), simpan SHA-256 di `manual_password_resets` (`expires_at` = +`config('clinic.manual_reset_valid_minutes')`), activitylog `auth` (aktor, target, cara verifikasi, alasan — tanpa kode), notifikasi `ManualPasswordResetIssued`. Kode dikembalikan **sekali** lewat flash untuk dialog; tidak disimpan di props halaman berikutnya.
+  2. **Menyerahkan kode:** yang mereset menyerahkan kode langsung ke pemilik akun (tatap muka atau telepon) setelah memeriksa identitas. Kode tidak dikirim lewat WhatsApp.
+  3. **Memakai kode** (`VerifyManualResetCode`, `Auth/ManualResetCodeController`, halaman `auth/reset-code`): pemilik akun mengisi Nomor HP + kode. Respons gagal selalu netral ("Kode tidak valid atau sudah tidak berlaku"); setiap kode salah untuk nomor itu menaikkan `attempt_count`; throttle `config('clinic.manual_reset_code_requests_per_minute')` = 5/menit per IP + nomor [D-37]. Berhasil → id reset disimpan di session → halaman `auth/reset-password`.
+  4. **Password baru** (`ResetPasswordWithManualCode`): cek ulang kode masih berlaku, simpan hash password, `must_change_password = false`, `used_at`, hapus sesi lain (`InvalidateOtherSessions`), rotasi session, activitylog `auth`, lalu login + toast success.
+
+## 6. Pembuatan sesi otomatis [PRD SCHED-05, DL-25]
+
+Untuk setiap `practice_schedules` aktif, setiap tanggal dari hari ini sampai `today + 12 bulan` yang `dayOfWeekIso` cocok dan tidak ada `schedule_exceptions`:
+- potong rentang `start_time–end_time` menjadi blok `session_duration_minutes`; sisa waktu yang lebih pendek dari durasi **tidak** dijadikan sesi;
+- insert bila `(doctor_id, starts_at)` belum ada (`insertOrIgnore`), `capacity = default_capacity`.
+Perubahan jadwal rutin **tidak** mengubah sesi yang sudah terbit dan sudah punya pendaftar; sesi tersebut ditampilkan sebagai "terdampak" agar ditangani manual [PRD SCHED-12, OQ-07]. Sesi tanpa pendaftar di masa depan boleh dihapus dan diterbitkan ulang oleh generator.
+
+## 7. Polling (tanpa reload halaman) [PRD §8.3, LIVE-02..06]
+
+| Endpoint (GET) | Interval | Pengguna | Respons |
+|---|---|---|---|
+| `/polling/sessions/{session}/summary` | 2 dtk | publik & semua role | `session_id, queue_version, capacity, remaining_capacity, current_queue_number, server_time` |
+| `/polling/my-appointments/{appointment}` | 2 dtk | pemilik akun | ditambah `status, status_label, queue_number` |
+| `/polling/staff/sessions/{session}/queue` | 2 dtk | petugas dalam scope | daftar antrean + rekomendasi tidak hadir |
+| `/polling/notifications/unread-count` | 10 dtk | login | `unread_count` |
+
+Prefix `/polling` (bukan `/api` seperti contoh PRD §10) karena endpoint memakai sesi web, bukan API token [DL-33]. Didefinisikan di `routes/polling.php`, middleware `web` + `auth` (kecuali summary publik [DL-43]), `throttle:polling` (`config('clinic.polling_requests_per_minute')` = 120 req/menit/pengguna).
+
+Hook `resources/js/hooks/use-polling.ts`:
+- `usePolling<T>(url, intervalMs)` → `{ data, isStale, lastUpdatedAt, error }`.
+- Tidak mengirim request baru selama request sebelumnya belum selesai.
+- Mengabaikan respons dengan `queue_version` lebih kecil dari yang sudah ditampilkan [PRD LIVE-05].
+- Saat tab tersembunyi (`document.hidden`) polling berhenti; saat kembali aktif langsung fetch sekali [PRD §8.3 butir 6].
+- `isStale = true` bila gagal ≥ 2 kali berturut-turut atau data > 3× interval → UI menampilkan "Data belum diperbarui sejak HH:mm" [PRD LIVE-06].
+Setelah aksi pengguna sendiri, halaman memakai data dari respons Inertia (tidak menunggu polling) [PRD LIVE-04].
+
+## 8. Kontrak internal Laravel ↔ whatsapp-service [PRD §10.5, DL-23]
+
+| Endpoint | Request | Respons |
+|---|---|---|
+| `POST /internal/messages/send-otp` | JSON `{ "request_id": "uuid", "phone": "6281…", "message": "…" }` | `200 { "request_id", "state": "accepted_by_client" }` atau `4xx/5xx { "request_id", "state": "failed" \| "connection_disconnected", "error_code": "…" }` |
+| `GET /internal/health` | — | `200 { "connection": "connected" \| "disconnected" \| "needs_pairing" }` |
+| `GET /internal/pairing-qr` | — | `200 { "qr": "data:image/png;base64,… \| null" }` — gambar QR dibuat service dari string QR Baileys dengan paket `qrcode` [D-36]; hanya diteruskan ke halaman Superadmin |
+
+Keamanan:
+- Header `X-Timestamp` (detik UNIX) dan `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`). Tolak bila selisih waktu > 300 dtk atau signature salah (`crypto.timingSafeEqual`).
+- Service hanya listen di `127.0.0.1:3001`.
+- Idempotensi: service menyimpan `request_id` yang sudah diterima (Map in-memory, TTL 10 menit); request ulang dengan `request_id` sama tidak mengirim pesan kedua.
+- Log service tidak pernah mencetak `message` atau nomor lengkap (masking `6281****7890`).
+
+Struktur `whatsapp-service/`:
+```
+whatsapp-service/
+├── package.json         "type": "module", script start/typecheck/test; dependensi `@whiskeysockets/baileys`, `qrcode`; dev `typescript`, `@types/node` [D-36]
+├── tsconfig.json        strict, noEmit, erasableSyntaxOnly
+├── .env.example         PORT, WHATSAPP_SERVICE_SECRET
+├── src/
+│   ├── server.ts        node:http, routing 3 endpoint
+│   ├── signature.ts     verifikasi HMAC
+│   ├── whatsapp-connection.ts   inisialisasi Baileys, status koneksi, QR terakhir
+│   └── mask-phone.ts
+├── test/                test `node --test` (mis. `signature.test.ts`) [08-testing §5]
+└── storage/auth/        sesi Baileys (gitignored)
+```
+
+## 9. Notifikasi in-app [PRD LIVE-01]
+
+Channel `database` saja. Penerima: akun pemilik pasien (online) atau petugas terkait. Setiap pesan menyebut **nama pasien** [PRD §11.5].
+
+| Class | Pemicu | Penerima |
+|---|---|---|
+| `AppointmentApproved` | Disetujui | Pemilik akun |
+| `AppointmentRejected` | Ditolak (+ alasan) | Pemilik akun |
+| `AppointmentCancelledBySystem` | Otomatis batal di akhir sesi | Pemilik akun |
+| `AppointmentCancelledByStaff` | Dibatalkan petugas | Pemilik akun |
+| `AppointmentRescheduled` | Booking pindah sesi disetujui | Pemilik akun |
+| `SessionChanged` | Jam/status sesi berubah saat ada pendaftar | Pemilik akun terdampak |
+| `FollowUpScheduled` | Jadwal kontrol dibuat/diubah (yang terlihat pasien) | Pemilik akun |
+| `MedicalChangeRequestSubmitted` | Asisten mengajukan perubahan | Dokter kunjungan |
+| `MedicalChangeRequestReviewed` | Disetujui/ditolak/konflik | Asisten pengaju |
+| `DelegationRequestSubmitted` | Asisten meminta delegasi [D-32] | Dokter yang diminta |
+| `DelegationRequestReviewed` | Permintaan delegasi disetujui/ditolak [D-32] | Asisten pengaju |
+| `ManualPasswordResetIssued` | Kode reset manual dibuat untuk akun ini (menyebut waktu dan peran pembuat, tanpa kode) [D-24, D-36] | Pemilik akun |
+| `PendingApprovalsReminder` | Tidak dikirim sebagai notifikasi; ditampilkan sebagai kartu di dashboard petugas [PRD BOOK-17] | — |
+
+Notifikasi tidak memuat isi klinis (diagnosis dll.) [PRD §12.1].
+
+**Tampilan untuk semua role [D-19, DL-53]:** daftar notifikasi tampil di **panel yang terbuka langsung di bawah lonceng** (top bar), tidak ada halaman notifikasi tersendiri.
+
+- Jumlah belum dibaca: `/polling/notifications/unread-count` tiap 10 dtk (§7).
+- Isi panel: shared prop Inertia **opsional** `notifications` di `HandleInertiaRequests` (`config('clinic.notification_panel_limit')` = 20 notifikasi terbaru milik user login, lewat `NotificationResource`). Prop ini **tidak** ikut di setiap request; dimuat hanya saat panel dibuka dengan partial reload `router.reload({ only: ['notifications'] })` [VERIFIKASI nama API prop opsional di Inertia 3 saat T5.6].
+- Tandai dibaca: `POST /notifications/{notification}/read` (`notifications.read`) dan `POST /notifications/read-all` (`notifications.read-all`) di `routes/web.php` grup `auth`, `NotificationController`. Hanya notifikasi milik user login (selain itu 404). Dipanggil dengan `preserveScroll` + `preserveState` agar halaman yang sedang dibuka tidak berubah.
+- Klik satu notifikasi = tandai dibaca + buka objek terkait (mis. detail pendaftaran). Notifikasi tanpa objek tujuan hanya ditandai dibaca.
+- Panel hanya memuat 20 terbaru (tanpa paginasi). Informasi lengkap tetap ada di halaman objeknya (pendaftaran, kunjungan, permintaan perubahan).
+
+## 10. Laporan [PRD §6.8]
+
+- `BuildOperationalReport` menerima filter (`date_from`, `date_to`, `period` day/week/month, `branch_id`, `doctor_id`, `status`, `source`) dan scope pengguna; semua agregasi via SQL.
+- Metrik [DL-44]: jumlah per status (terdaftar, selesai, dibatalkan, tidak hadir), jumlah "pernah terlambat" (dari `appointment_events` `to_status = late`), pasien baru (kunjungan `completed` pertama pasien dalam rentang), pasien kunjungan ulang (sudah punya kunjungan `completed` sebelum rentang), kunjungan per dokter/cabang, tindakan terbanyak (dari `medical_records.treatment` non-kosong — teks bebas, valid hanya bila katalog tindakan ada [TERBUKA OQ-13]).
+- Ekspor: PDF (dompdf), XLSX & CSV (maatwebsite) **sinkron** — tanpa tabel `export_jobs` [DL-19]; tiap unduhan dicatat activitylog (`reports`, filter, format) [PRD REPORT-10].

@@ -1,0 +1,247 @@
+# 11 — Glossary (Kamus Istilah & Penamaan)
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Sumber utama | `01-prd.md` v1.3, `10-decision-log.md` |
+| Aturan | **Satu-satunya sumber nama** untuk enum, role, permission, dan label UI. Bila kode/dokumen lain berbeda, dokumen ini yang benar; perubahan nama wajib lewat decision log. |
+
+Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usulan tim (lihat `10-decision-log.md`, status bisa *Diusulkan*).
+
+## 1. Aturan bahasa [D-01]
+
+| Lapisan | Bahasa | Contoh |
+|---|---|---|
+| Dokumen proyek | Indonesia | dokumen ini |
+| Nama di kode (class, function, variabel, tabel, kolom, enum, route name, permission) | **Inggris** | `ApproveAppointment`, `pending_approval`, `appointments.approve` |
+| Teks yang tampil di layar (label, pesan error, notifikasi) | Indonesia | "Menunggu Persetujuan" |
+| Komentar kode | Indonesia atau Inggris, konsisten per file; hanya untuk menjelaskan **mengapa** | — |
+
+## 2. Istilah domain
+
+| Istilah (UI / dokumen) | Nama di kode | Arti |
+|---|---|---|
+| Akun | `User` / tabel `users` | Identitas login: nomor HP + password. Satu nomor HP = satu akun [PRD §5.1A] |
+| Pasien | `Patient` / `patients` | Orang yang diperiksa. Satu akun boleh punya banyak pasien (akun keluarga) |
+| Pemilik akun | `accountUser` (relasi `Patient::accountUser()`) | Akun yang mengelola pasien tersebut |
+| Akun keluarga | — (konsep) | Satu akun dengan lebih dari satu pasien [PRD Q48] |
+| Pasien offline | `Patient` dengan `account_user_id = null` | Pasien yang didaftarkan petugas tanpa akun [PRD §5.2] |
+| Nomor Rekam Medis (No. RM) | `medical_record_number` | Format `RM-YYYY-NNNNN` [PRD §6.6B] |
+| Klinik | `Clinic` / `clinics` | Satu organisasi (pilot satu baris) |
+| Cabang | `Branch` / `branches` | Lokasi praktik |
+| Dokter | `Doctor` / `doctors` | Profil dokter, terhubung ke satu `User` |
+| Asisten (asisten dokter) | `User` ber-role `assistant` | Terhubung ke dokter lewat assignment |
+| Petugas | — (konsep) | Asisten **atau** dokter yang menjalankan tugas operasional [PRD Q60] |
+| Undangan / kode join | `DoctorAssistantInvite` | Dibuat dokter untuk mengajak asisten; masa berlaku dipilih dokter 1–30 hari (bawaan 7), sekali pakai [D-23] |
+| Assignment | `DoctorAssistantAssignment` | Relasi aktif dokter–asisten per cabang (many-to-many) |
+| Toleransi keterlambatan | `doctors.late_after_minutes` | Satu nilai per dokter, dalam menit [PRD Q42] |
+| Jadwal praktik (rutin) | `PracticeSchedule` | Pola mingguan: hari, jam, durasi sesi, kapasitas default |
+| Pengecualian jadwal / libur | `ScheduleException` | Tanggal ketika sesi tidak diterbitkan |
+| Jadwal khusus | `AppointmentSession` dengan `practice_schedule_id = null` | Sesi yang dibuat manual [DL-12] |
+| Sesi | `AppointmentSession` / `appointment_sessions` | Unit waktu yang dapat dipesan, punya kapasitas |
+| Kuota / kapasitas | `appointment_sessions.capacity` | Jumlah maksimum pendaftaran yang memakai kuota |
+| Sisa kuota | `remainingCapacity` (dihitung, tidak disimpan) | `capacity − jumlah appointment yang memakai kuota` [PRD §7.2] |
+| Pendaftaran / booking | `Appointment` / `appointments` | Pendaftaran satu pasien ke satu sesi |
+| Nomor referensi pendaftaran | `reference_number` | Format `BK-YYYYMMDD-NNNN` [PRD §6.6B] |
+| Nomor antrean | `queue_number` | Angka 1, 2, 3… per sesi, diberikan saat disetujui [PRD Q61] |
+| Urutan antrean | `sort_order` | Posisi panggil; dapat diubah petugas tanpa mengubah `queue_number` |
+| Nomor sedang dilayani | `appointment_sessions.current_appointment_id` | Appointment yang sedang `in_service` [DL-10] |
+| Kunjungan | `Visit` / `visits` | Pelayanan nyata, dibuat saat pasien mulai diperiksa |
+| Catatan medis | `MedicalRecord` / `medical_records` | Isi klinis satu kunjungan |
+| Catatan internal | `medical_records.internal_note` | **Tidak pernah** dikirim ke pasien [PRD MED-09] |
+| Odontogram | `OdontogramEntry` / `odontogram_entries` | Kondisi gigi per kunjungan, penomoran FDI |
+| Kondisi gigi | `ToothCondition` / `tooth_conditions` | Daftar baku yang dapat diatur [PRD ODONTO-02] |
+| Lampiran medis | Spatie `Media`, collection `medical_files` | File JPG/JPEG/PNG/PDF ≤ 10 MB, privat |
+| Tindak lanjut / kontrol | `FollowUp` / `follow_ups` | Saran dan tanggal kontrol berikutnya |
+| Permintaan perubahan medis | `MedicalChangeRequest` | Usulan edit dari asisten, menunggu keputusan dokter |
+| Permintaan delegasi | `MedicalEditDelegationRequest` / `medical_edit_delegation_requests` | Permintaan izin edit dari asisten ke dokter; disetujui apa adanya atau ditolak [D-32] |
+| Delegasi | `MedicalEditDelegation` | Izin dokter untuk asisten mengedit field klinis tertentu, dan (bila `can_manage_visibility`) mengatur field yang terlihat pasien [D-25] |
+| Persetujuan data | `Consent` / `consents` | Bukti pengguna menyetujui teks versi tertentu |
+| Teks persetujuan | `ConsentText` / `consent_texts` | Teks berversi, dikelola Superadmin [PRD Q64] |
+| OTP | `OtpChallenge` | Kode pemulihan password via WhatsApp |
+| Kode reset (dari klinik) | `ManualPasswordReset` / `manual_password_resets` | Kode 8 karakter sekali pakai, 15 menit, dibuat petugas/Superadmin saat reset password manual dan diserahkan langsung ke pemilik akun [D-24, D-36] |
+| Password sementara | `App\Support\TemporaryPassword::VALUE` | `12345678` untuk semua akun yang dibuat petugas/Superadmin; wajib diganti saat login pertama [PRD AUTH-06, D-35, D-36] |
+| Permintaan izin tampilan | permintaan delegasi dengan `can_manage_visibility = true` | Asisten meminta izin dokter untuk mengatur apa yang dilihat pasien (termasuk odontogram); tombol "Minta izin ke dokter" di tab Visibilitas [D-36] |
+| Service WhatsApp | folder `whatsapp-service/` | Node.js + Baileys, hanya kirim OTP [D-05] |
+
+## 3. Role (Spatie) [PRD §4.1]
+
+| Label UI | Nama role di kode | Catatan |
+|---|---|---|
+| Pasien | `patient` | Diberikan otomatis saat registrasi / akun dibuat petugas |
+| Asisten | `assistant` | |
+| Dokter | `doctor` | |
+| Admin | `admin` | Opsional; role dibuat oleh seeder tetapi tanpa akun [PRD ACCESS-02] |
+| Superadmin | `superadmin` | Wajib di-seed |
+
+## 4. Permission (Spatie) [DL-05]
+
+Format: `resource.action`, huruf kecil, kebab-case untuk kata majemuk. Permission **hanya menjawab "boleh melakukan jenis aksi ini?"**; batas dokter/cabang/pasien tetap diperiksa di Policy [PRD §4.2 aturan penerapan].
+
+| Permission | Arti | patient | assistant | doctor | superadmin |
+|---|---|:-:|:-:|:-:|:-:|
+| `appointments.book-own` | Mendaftar untuk pasien dalam akun sendiri | ✓ | | | |
+| `appointments.manage` | Membuat pendaftaran untuk pasien lain, menyetujui/menolak, override batal/reschedule | | ✓ | ✓ | ✓ |
+| `patients.manage` | Cari/buat pasien, akun sementara, anggota keluarga, data identitas, tautkan akun, reset password manual akun pasien [D-24] | | ✓ | ✓ | ✓ |
+| `patients.move-account` | Pindahkan pasien ke akun lain [PRD Q62] | | ✓ | ✓ | ✓ |
+| `schedules.manage` | Jadwal rutin, pengecualian, sesi, kuota, durasi, toleransi | | ✓ | ✓ | ✓ |
+| `queue.manage` | Check-in, panggil, status, reorder, tidak hadir, restore | | ✓ | ✓ | ✓ |
+| `medical-records.view` | Membaca catatan medis (dalam scope) | | ✓ | ✓ | |
+| `medical-records.edit` | Edit langsung catatan medis & odontogram | | | ✓ | |
+| `medical-records.request-change` | Mengajukan perubahan medis dan permintaan delegasi [D-32] | | ✓ | | |
+| `medical-files.manage` | Upload, atur visibilitas, unduh lampiran | | ✓ | ✓ | |
+| `assistants.manage` | Undang asisten, cabut assignment, kelola delegasi, setujui/tolak permintaan delegasi [D-32] | | | ✓ | |
+| `reports.view` | Melihat dashboard laporan (dalam scope) | | ✓ | ✓ | ✓ |
+| `reports.export` | Ekspor PDF/CSV/XLSX | | ✓ | ✓ | ✓ |
+| `users.manage` | Kelola akun, role, permission, reset password manual semua akun [D-24] | | | | ✓ |
+| `branches.manage` | Kelola klinik & cabang, dokter | | | | ✓ |
+| `settings.manage` | Pengaturan sistem, kondisi gigi | | | | ✓ |
+| `consent-texts.manage` | Kelola teks persetujuan [PRD OPS-09] | | | | ✓ |
+| `audit-log.view` | Melihat audit log | | | | ✓ |
+| `whatsapp.manage` | Status & re-pairing Baileys [PRD OPS-04] | | | | ✓ |
+
+Catatan:
+- Superadmin **tidak** diberi permission `medical-records.*` secara default [PRD §4.2 "default tidak tanpa dasar akses klinis"].
+- Asisten yang punya delegasi aktif boleh edit field tertentu tanpa permission `medical-records.edit`; pemeriksaannya di Policy lewat tabel `medical_edit_delegations` [PRD ACCESS-10].
+- Asisten dengan delegasi aktif `can_manage_visibility = true` boleh mengatur field yang terlihat pasien (kecuali `internal_note`) untuk kunjungan dokter pemberi di cabang delegasi; dicek di Policy, bukan permission baru [D-25]. Asisten tanpa izin ini dapat mengajukan permintaan izin ke dokter (permintaan delegasi) [D-36]. Visibilitas lampiran tetap lewat `medical-files.manage`.
+- `internal_note` tidak pernah bisa didelegasikan atau diminta (`allowed_fields`/`requested_fields`) [D-36].
+- Role `admin` tidak diberi permission bawaan; Superadmin memberinya lewat UI bila diaktifkan [PRD ACCESS-09].
+
+## 5. Enum (PHP backed enum, nilai `string`) [DL-04]
+
+Semua enum ada di `app/Enums/`. Nilai di database = kolom `kolom` pada tabel. Label UI berasal dari method `label()` pada enum agar tidak tersebar di banyak tempat (DRY).
+
+### 5.1 `AppointmentStatus` — `appointments.status` [PRD §7.3, §11.5, DL-30]
+
+Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
+
+| Nilai | Label UI | Memakai kuota? | Terminal? |
+|---|---|:-:|:-:|
+| `pending_approval` | Menunggu Persetujuan | ya | tidak |
+| `rejected` | Ditolak | tidak | ya |
+| `registered` | Terdaftar | ya | tidak |
+| `waiting` | Menunggu | ya | tidak |
+| `in_service` | Sedang Diperiksa | ya | tidak |
+| `completed` | Selesai | ya | ya |
+| `late` | Terlambat | ya | tidak |
+| `no_show` | Tidak Hadir | ya | tidak (bisa dipulihkan manual) |
+| `cancelled` | Dibatalkan | tidak | ya |
+
+- `waiting` = pasien **sudah check-in** dan menunggu dipanggil (waktu check-in di `checked_in_at`). Status `checked_in` terpisah dari PRD §7.3 digabung ke sini, sesuai catatan PRD §7.3 yang menyebut kondisi UI "Check-in/Menunggu" sebagai satu [DL-30].
+- Reschedule bukan status: booking lama menjadi `cancelled` dengan `cancellation_reason` "Dipindahkan ke BK-…", booking baru menyimpan `rescheduled_from_appointment_id` — opsi yang diizinkan PRD §7.3 ("`rescheduled` boleh menjadi event historis") [DL-30].
+- "Memakai kuota" juga dipakai sebagai definisi **pendaftaran aktif** untuk aturan satu pasien satu sesi [PRD BOOK-03, BR-01]. Satu method: `AppointmentStatus::consumesCapacity(): bool`.
+- `no_show` tetap memakai kuota karena aturan pelepasan setelah sesi berjalan belum disepakati [PRD §7.2]. **Jangan** membuka kuota otomatis.
+- Transisi yang sah: lihat `03-system-design.md` §5.3 [D-30].
+
+### 5.2 `AppointmentSource` — `appointments.source`
+
+| Nilai | Label UI | Arti |
+|---|---|---|
+| `online` | Online | Dibuat pemilik akun lewat portal pasien → status awal `pending_approval` |
+| `offline` | Langsung (petugas) | Dibuat petugas → langsung `registered` [PRD Q61] |
+
+### 5.3 `SessionState` — `appointment_sessions.state` [DL-11]
+
+| Nilai | Label UI | Arti |
+|---|---|---|
+| `open` | Dibuka | Bisa menerima pendaftaran selama kuota ada dan `ends_at` belum lewat |
+| `closed` | Ditutup | Ditutup manual petugas; tidak menerima pendaftaran baru |
+| `cancelled` | Dibatalkan | Sesi dibatalkan; booking terdampak ditangani eksplisit [PRD SCHED-12] |
+
+"Sesi berjalan" dan "sesi selesai" **tidak** disimpan sebagai state; dihitung dari waktu: berjalan = `starts_at ≤ now < ends_at`, selesai = `now ≥ ends_at`.
+
+### 5.4 Enum lain
+
+| Enum | Kolom | Nilai → Label UI |
+|---|---|---|
+| `AccountStatus` | `users.account_status` | `active` → Aktif, `inactive` → Nonaktif |
+| `Gender` | `patients.gender` | `male` → Laki-laki, `female` → Perempuan |
+| `FamilyRelationship` | `patients.relationship_to_account` | `self` → Diri sendiri, `child` → Anak, `spouse` → Pasangan, `parent` → Orang tua, `other` → Lainnya |
+| `InviteStatus` | `doctor_assistant_invites.status` | `pending` → Menunggu, `accepted` → Diterima, `expired` → Kedaluwarsa, `revoked` → Dicabut |
+| `AssignmentStatus` | `doctor_assistant_assignments.status` | `pending_configuration` → Perlu Konfigurasi, `active` → Aktif, `revoked` → Dicabut |
+| `DelegationStatus` | `medical_edit_delegations.status` | `active` → Aktif, `revoked` → Dicabut (kedaluwarsa dihitung dari `valid_until`) |
+| `DelegationRequestStatus` | `medical_edit_delegation_requests.status` | `pending` → Menunggu, `approved` → Disetujui, `rejected` → Ditolak [D-32] |
+| `ChangeRequestStatus` | `medical_change_requests.status` | `pending` → Menunggu, `approved` → Disetujui, `rejected` → Ditolak, `conflict` → Konflik [PRD §7.4] |
+| `FollowUpStatus` | `follow_ups.status` | `scheduled` → Terjadwal, `completed` → Selesai, `cancelled` → Dibatalkan [DL-13] |
+| `OtpStatus` | `otp_challenges.status` | `pending` → Menunggu, `verified` → Terverifikasi, `used` → Terpakai, `expired` → Kedaluwarsa, `locked` → Terkunci |
+| `WhatsappConnectionState` | respons `GET /internal/health` (tidak disimpan di database) | `connected` → Terhubung, `disconnected` → Terputus, `needs_pairing` → Perlu pairing [D-36] |
+| `WhatsappDeliveryState` | `whatsapp_delivery_attempts.delivery_state` | `queued` → Dalam antrean, `attempted` → Sedang dikirim, `accepted_by_client` → Diterima layanan WhatsApp, `failed` → Gagal, `connection_disconnected` → WhatsApp terputus [PRD §8.4, D-20]. **Jangan** memakai label "Terkirim"/"Sampai": sistem tidak punya bukti pesan sampai ke penerima [07-security §3] |
+| `AppointmentEventType` | `appointment_events.event_type` | `status_changed` → Status berubah, `reordered` → Urutan diubah [DL-09] |
+| `ConsentType` | `consent_texts.consent_type` (tabel `consents` tidak punya kolom ini; versi & jenis diikat lewat FK `consent_text_id`, `05-backend-schema.md` §4.9) [D-30] | `privacy_notice` → Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi |
+| `ToothSurface` | `odontogram_entries.surface` | lihat §6 |
+| `MedicalRecordField` | `medical_record_visibilities.field_key`, `medical_edit_delegations.allowed_fields`, `medical_edit_delegation_requests.requested_fields` (dua kolom terakhir tanpa `internal_note` [D-36]) | lihat §7 |
+
+## 6. Odontogram [PRD §6.6A]
+
+### 6.1 Permukaan gigi — enum `ToothSurface`
+
+| Nilai | Label UI |
+|---|---|
+| `mesial` | Mesial |
+| `distal` | Distal |
+| `occlusal` | Oklusal/Insisal |
+| `buccal` | Bukal/Labial |
+| `lingual` | Lingual/Palatal |
+
+`surface = null` berarti kondisi berlaku untuk **seluruh gigi** (mis. Gigi hilang).
+
+### 6.2 Kondisi gigi — seed tabel `tooth_conditions` [PRD Q63]
+
+Daftar ini data (bukan enum) karena dapat diubah lewat pengaturan tanpa mengubah kode [PRD ODONTO-02]. Kolom `code` dipakai stabil di kode/test; `label` boleh diubah.
+
+| `code` | `label` |
+|---|---|
+| `healthy` | Sehat/normal |
+| `caries` | Karies (berlubang) |
+| `filling` | Tambalan |
+| `temporary_filling` | Tambalan sementara |
+| `root_remnant` | Sisa akar |
+| `missing` | Gigi hilang |
+| `extracted` | Dicabut (pada kunjungan ini) |
+| `crown` | Mahkota/crown |
+| `bridge` | Jembatan/bridge |
+| `root_canal_treatment` | Perawatan saluran akar |
+| `denture` | Gigi tiruan |
+| `implant` | Implan |
+| `unerupted_impacted` | Belum erupsi/impaksi |
+| `mobile` | Goyang |
+| `fracture` | Fraktur |
+
+Simbol dan warna diisi **klinik lewat halaman pengaturan** [D-12] → kolom `symbol` dan `color` nullable. Selama kosong, UI menampilkan label teks kondisi. Jangan mengarang simbol/warna di kode atau seeder.
+
+### 6.3 Nomor gigi FDI [PRD ODONTO-01]
+
+- Permanen (32): 11–18, 21–28, 31–38, 41–48.
+- Susu (20): 51–55, 61–65, 71–75, 81–85.
+- Disimpan di `odontogram_entries.tooth_number` sebagai `unsigned tinyint`. Daftar nomor valid disimpan sebagai konstanta di satu tempat: `App\Support\FdiTooth` (method `permanentNumbers()`, `primaryNumbers()`, `isValid(int $number)`).
+
+## 7. Field catatan medis — enum `MedicalRecordField`
+
+| Nilai (`field_key`) | Label UI | Default terlihat pasien | Sumber default |
+|---|---|:-:|---|
+| `complaint` | Keluhan | tidak | prinsip "data sensitif tertutup default" [PRD §1.1] — tidak disebut di tabel Q34 |
+| `findings` | Hasil pemeriksaan | tidak | idem |
+| `diagnosis` | Diagnosis | tidak | [PRD Q34] |
+| `treatment` | Tindakan | tidak | prinsip tertutup default [PRD §1.1] |
+| `medication` | Obat/resep | tidak | idem |
+| `summary` | Ringkasan pemeriksaan | **ya** | [PRD Q34] |
+| `recommendation` | Rekomendasi perawatan | **ya** | [PRD Q34] |
+| `odontogram` | Odontogram | tidak (dokter atau asisten berizin dapat menampilkannya [PRD ODONTO-07, D-25, D-36]) | [PRD Q61] |
+| `internal_note` | Catatan internal | **tidak pernah** (tidak bisa diubah) | [PRD MED-09] |
+
+Tanggal pemeriksaan, nama dokter, dan jadwal kontrol (`follow_ups`) selalu terlihat [PRD Q34]. Lampiran: per file, default tersembunyi [PRD FILE-05].
+
+## 8. Format nomor
+
+| Nomor | Format | Contoh | Aturan |
+|---|---|---|---|
+| No. RM | `RM-YYYY-NNNNN` | `RM-2026-00001` | Unik seluruh klinik, tidak berubah; urut bertambah digit bila > 99.999 [PRD §6.6B] |
+| Referensi pendaftaran | `BK-YYYYMMDD-NNNN` | `BK-20261120-0003` | `YYYYMMDD` = tanggal sesi (zona cabang); urut per tanggal; bertambah digit bila > 9.999 [PRD §6.6B] |
+| Nomor antrean | bilangan bulat | `3` | Per sesi, mulai 1, urutan persetujuan [PRD Q61] |
+| Nomor HP tersimpan | `62` + digit | `6281234567890` | Hasil normalisasi [DL-14] |
+
+## 9. Label UI status antrean yang wajib konsisten [PRD §11.5]
+
+Menunggu Persetujuan · Ditolak · Terdaftar · Menunggu · Sedang Diperiksa · Selesai · Terlambat · Tidak Hadir · Dibatalkan
+
+Status selalu ditampilkan sebagai **teks** (boleh ditambah warna), bukan warna saja.

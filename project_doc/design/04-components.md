@@ -1,0 +1,401 @@
+# Design 04 — Komponen
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Sumber | `[PNG]`, `[MP4]`, komponen shadcn/ui kit `[KIT]`, tasteskill *app screens* `[TASTE]`, `[PRD §11.5]`, `[DL-47]`, `[DL-48]` |
+| Prinsip | Pakai komponen shadcn yang sudah ada di `resources/js/components/ui/` [KIT]; ubah **lewat token** (`02`), bukan dengan menulis ulang komponen. Komponen domain baru hanya bila dipakai ≥ 2 tempat atau logikanya khusus domain (YAGNI). |
+
+Setiap komponen interaktif wajib punya state: **default, hover, fokus-keyboard, ditekan, nonaktif, memuat** (bila memicu request).
+
+Aturan fokus berlaku untuk semua komponen:
+
+- Fokus keyboard = cincin `--ring` 2px dengan jarak 2px (`focus-visible`).
+- Fokus tidak boleh dihilangkan.
+
+## 1. Tombol (`ui/button`)
+
+| Varian | Tampilan | Kapan |
+|---|---|---|
+| `default` (utama) | Isi `--primary`, teks putih 14px/500; hover `--primary-hover`; tekan `--primary-active` | **Satu per layar/panel**: aksi yang paling mungkin dilakukan (Daftar, Setujui, Simpan) |
+| `outline` (sekunder) | Latar putih, border `--input`, teks `--foreground`; hover `--accent` | Aksi alternatif (Batal, Daftar lagi, Ekspor) |
+| `ghost` (tersier) | Tanpa latar, teks `--foreground`; hover `--accent` | Aksi kecil di baris/daftar (Lihat, Ubah) |
+| `destructive` | Isi `--danger-solid`, teks putih | Aksi merusak/menolak **di dalam dialog konfirmasi** (Batalkan pendaftaran, Tolak, Cabut). Di halaman biasa, pemicunya berupa `outline` bertuliskan merah `--danger-foreground` |
+| `link` | Teks `--primary`, tanpa garis bawah; garis bawah saat hover | Tautan di dalam kalimat |
+
+- **Ukuran:** default 40px (ponsel 44px), `sm` 32px hanya di dalam baris tabel desktop, `icon` 40×40.
+- **Radius:** `--radius-control`.
+- **Ikon:** 16px, jarak 8px ke teks. Panah "→" di tombol utama seperti PNG **hanya** untuk aksi yang berpindah halaman.
+- **Memuat:** label tetap, ikon spinner 16px menggantikan ikon kiri, tombol nonaktif, lebar tidak berubah.
+- **Nonaktif:**
+  - latar `--muted`, teks `--muted-foreground` (tetap terbaca 6.95:1, **bukan** abu pudar tak terbaca [TASTE §8.1]);
+  - alasan nonaktif harus terlihat di dekatnya (alert/teks bantuan), seperti tombol "Book appointment" di MP4.
+- Tombol berwarna oranye/gradasi seperti PNG/MP4 **tidak** dipakai.
+
+## 2. Form
+
+### 2.1 Field (`ui/input`, `ui/select`, `ui/textarea`, `ui/checkbox`, `ui/radio-group`, `ui/label`, `input-error` kit)
+
+- **Label di atas field**, 14px/500 `--foreground`, jarak 8px. Placeholder **bukan** pengganti label.
+- **Isian:**
+  - latar putih, border `--input`, radius kontrol, tinggi 40px (ponsel 44px);
+  - teks 16px (wajib 16px di ponsel [DL-52]), placeholder `--placeholder`.
+- **Teks bantuan** (opsional) di bawah field: 14px `--muted-foreground`.
+- **Error:**
+  - border `--danger-solid`;
+  - pesan di **bawah field** 14px `--danger-foreground` dengan ikon 16px;
+  - field diberi `aria-invalid` dan `aria-describedby` ke pesan [PRD §11.5];
+  - setelah submit gagal, fokus pindah ke field error pertama.
+- **Wajib vs opsional:** tandai yang **opsional** dengan "(opsional)" di label. Field wajib tanpa tanda, karena kebanyakan field wajib. Contoh: identitas pasien tambahan bersifat opsional [PRD §9.4].
+- **Nonaktif/hanya-baca:** latar `--muted`, teks `--foreground`.
+- **Nomor HP:**
+  - `inputmode="tel"`, `autocomplete="tel"`;
+  - contoh format di teks bantuan ("Contoh: 0812 3456 7890");
+  - normalisasi di server [DL-14].
+- **Password:** tombol tampil/sembunyikan berikon mata dengan `aria-label`.
+- **OTP 6 digit:** satu input `inputmode="numeric"`, `autocomplete="one-time-code"`, huruf 24px `tabular-nums`, jarak huruf lebar. Bukan 6 kotak terpisah (lebih sederhana dan mendukung tempel).
+
+### 2.2 Tata letak form
+
+- Satu kolom. Di desktop, field pendek yang berpasangan boleh dua kolom (mis. jam mulai + jam selesai).
+- Jarak antarfield 16px. Jarak dari judul/deskripsi ke field pertama 24px.
+- Tombol aksi di bawah form, rata kanan di desktop (utama paling kanan), penuh lebar dan bertumpuk di ponsel (utama paling atas).
+- **Satu model simpan per halaman**: satu tombol Simpan per form. Tidak dicampur dengan simpan-otomatis [TASTE §8.2].
+
+## 3. Kartu
+
+| Komponen | Asal | Spesifikasi | Dipakai untuk |
+|---|---|---|---|
+| **Kartu dasar** (`ui/card`) | PNG P5/P11 | Putih, border `--border`, radius 16, padding 20 (ponsel 16), **tanpa bayangan** | Wadah seksi |
+| **Kartu info** | PNG P11 | Kotak ikon netral 40px + judul 16px/600 + deskripsi 14px abu, satu baris; grid 2 kolom (desktop) / 1 kolom (ponsel); semua kartu dalam satu baris sama tinggi | Ringkasan identitas pasien, info sesi (dokter, cabang, jam), info cabang |
+| **Kartu angka** | PNG P12 | Latar `--muted`, tanpa border, radius 16, padding 16. Label 14px abu di kiri atas, angka 24px/700 `tabular-nums` di kanan atau di bawah label; garis `--rule`; baris kaki label + nilai 12–14px. **Tanpa** ikon berwarna, **tanpa** sparkline, **tanpa** persen hijau otomatis [TASTE §5] | Dashboard petugas (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai), laporan |
+| **Sumur key-value** | MP4 detik 7 | Latar `--muted`, radius 10, baris 32–40px: ikon 16px + label abu di kiri, nilai `--foreground` di kanan | Ringkasan booking di sheet sukses, detail booking |
+
+Aturan grid kartu:
+
+- Jumlah kolom dipilih dari **jumlah item**: 4 angka = 4 kolom (desktop) / 2×2 (ponsel), bukan 3 kolom dengan satu yatim [TASTE §4.2].
+- Kartu dalam satu baris punya tepi bawah yang sama.
+
+## 4. Alert inline (`ui/alert`)
+
+| Varian | Latar / teks / ikon | Pakai untuk |
+|---|---|---|
+| `info` | `--info-soft` / `--info-foreground` / ikon `info` | Penjelasan aturan (mis. "Aturan sementara: ubah jadwal paling lambat 60 menit sebelum sesi" [DL-45]) |
+| `success` | `--success-soft` / `--success-foreground` / `circle-check` | Konfirmasi yang harus tetap terlihat di halaman (jarang; umumnya pakai toast) |
+| `warning` | `--warning-soft` / `--warning-foreground` / `triangle-alert` | Perlu perhatian, tidak memblokir (pendaftaran menunggu untuk sesi hari ini [PRD BOOK-17], data belum segar) |
+| `danger` | `--danger-soft` / `--danger-foreground` / `circle-alert` | Memblokir aksi: kuota penuh, sudah terdaftar, sesi ditutup |
+
+- Struktur:
+  - border 1px `-border` sewarna, radius 10, padding 12–16;
+  - judul 14px/600 + satu kalimat 14px yang menyebut **apa yang terjadi dan apa yang bisa dilakukan**;
+  - opsional: tombol/daftar pilihan di dalamnya (seperti "Open times that fit" di MP4).
+- Alert ditempatkan **di dekat sumber masalah**. Bukan banner di atas halaman, kecuali masalah tingkat halaman (koneksi polling gagal).
+- Alert danger memakai `role="alert"`; lainnya `role="status"`.
+
+## 5. Badge status (`ui/badge` + `components/appointments/appointment-status-badge`)
+
+Spesifikasi umum [TASTE §7.6]:
+
+- *Pill* 24px, teks 12px/500, padding 8–10px, `white-space: nowrap` (tidak pernah terpotong).
+- Opsional titik 6px berwarna `-solid` di kiri teks.
+- **Teks label selalu ada** dan berasal dari server (`status_label`) [06-code-style C2]. Warna hanya pelengkap [PRD §11.5].
+- Satu badge status per baris.
+
+**Nada** (`tone`):
+
+| Tone | Latar / teks |
+|---|---|
+| `neutral` | `--muted` / `--neutral-foreground` |
+| `info` | `--info-soft` / `--info-foreground` |
+| `success` | `--success-soft` / `--success-foreground` |
+| `warning` | `--warning-soft` / `--warning-foreground` |
+| `danger` | `--danger-soft` / `--danger-foreground` |
+| `brand` | `--primary-soft` / `--foreground` |
+| `brand-solid` | `--primary` / putih — **khusus "Sedang Diperiksa"**, karena hanya satu pasien per sesi [DL-36], sehingga tidak menjadi deretan blok tebal |
+
+### 5.1 `AppointmentStatus` (11-glossary §5.1)
+
+| Nilai | Label | Tone | Alasan |
+|---|---|---|---|
+| `pending_approval` | Menunggu Persetujuan | `warning` | Perlu tindakan petugas |
+| `rejected` | Ditolak | `danger` | Hasil negatif yang harus dibaca pasien |
+| `registered` | Terdaftar | `info` | Pasti, belum datang |
+| `waiting` | Menunggu | `brand` | Sudah check-in |
+| `in_service` | Sedang Diperiksa | `brand-solid` | Satu-satunya yang sedang dilayani |
+| `completed` | Selesai | `success` | |
+| `late` | Terlambat | `warning` | Perlu perhatian; bersama label "Rekomendasi: Tidak Hadir" untuk petugas [PRD Q44] |
+| `no_show` | Tidak Hadir | `danger` | |
+| `cancelled` | Dibatalkan | `neutral` | Selesai tanpa perlu tindakan |
+
+`pending_approval` dan `late` sama-sama `warning`; keduanya dibedakan oleh **teks**.
+
+### 5.2 Status lain (11-glossary §5.3–5.4)
+
+| Enum | Nilai → tone |
+|---|---|
+| `SessionState` | `open` → success · `closed` → neutral · `cancelled` → danger. Tambahan hitungan (bukan enum): "Penuh" → neutral, "Sedang berjalan" → brand, "Selesai" → neutral |
+| `AccountStatus` | `active` → success · `inactive` → neutral |
+| `InviteStatus` | `pending` → warning · `accepted` → success · `expired` → neutral · `revoked` → neutral |
+| `AssignmentStatus` | `pending_configuration` → warning · `active` → success · `revoked` → neutral |
+| `DelegationStatus` | `active` → success · `revoked` → neutral · kedaluwarsa (dihitung dari `valid_until`) → neutral |
+| `ChangeRequestStatus` | `pending` → warning · `approved` → success · `rejected` → danger · `conflict` → danger |
+| `DelegationRequestStatus` | `pending` → warning · `approved` → success · `rejected` → danger [D-32, D-36] |
+| `FollowUpStatus` | `scheduled` → info · `completed` → success · `cancelled` → neutral |
+| `OtpStatus` | Tidak ditampilkan ke pengguna akhir; di audit log: `pending` → warning · `verified` → info · `used` → neutral · `expired` → neutral · `locked` → danger |
+| `WhatsappConnectionState` (status koneksi di `admin/whatsapp`) | `connected` (Terhubung) → success · `disconnected` (Terputus) → danger · `needs_pairing` (Perlu pairing) → warning [D-36] |
+| `WhatsappDeliveryState` | `queued` (Dalam antrean) → neutral · `attempted` (Sedang dikirim) → info · `accepted_by_client` (Diterima layanan WhatsApp) → success · `failed` (Gagal) → danger · `connection_disconnected` (WhatsApp terputus) → danger [D-20] |
+| `AppointmentSource` | Bukan badge status: teks kecil "Online" / "Langsung (petugas)" di baris kedua |
+
+## 6. Indikator kesegaran data (`components/live/freshness-indicator`) [PRD §11.5, LIVE-06]
+
+Dipakai pada setiap blok yang di-poll: sisa kuota, nomor sedang dilayani, status booking, antrean petugas. Kondisinya mengikuti `isStale` dari hook polling (`03-system-design.md` §7).
+
+| Keadaan | Tampilan |
+|---|---|
+| Segar | Teks 12px `--muted-foreground`: "Diperbarui 14.32.05" + titik 6px `--success-solid` |
+| Basi (gagal ≥ 2 kali atau data > 3× interval) | Alert `warning` kecil di dalam blok: "Data belum diperbarui sejak 14.31. Periksa koneksi internet." + tombol ghost "Muat ulang". Angka lama tetap tampil (tidak dikosongkan) |
+| Memuat pertama | Skeleton (§10) |
+
+Tidak boleh ada klaim "real-time/langsung" bila data basi.
+
+## 7. Tabel (`ui/table`) dan daftar baris
+
+### 7.1 Tabel
+
+- **Header:**
+  - 14px/500 `--muted-foreground`, huruf biasa;
+  - tanpa latar pita, tanpa garis tebal;
+  - tinggi 40px;
+  - menempel di atas saat tabel panjang digulir.
+- **Baris:**
+  - 48px, teks 14px;
+  - pemisah `--rule` 1px;
+  - **tanpa zebra**;
+  - hover `--accent`.
+- **Kolom:**
+  - Kolom identitas (nama pasien) paling lebar dan tidak pernah terpotong lebih dulu.
+  - Angka **rata kanan** `tabular-nums`.
+  - Tanggal ditulis lengkap dalam zona cabang (`07-ux-writing-accessibility.md` §3).
+- **Isi sel:** hanya identitas dan angka kunci yang berwarna `--foreground`; sisanya abu. Nilai kosong = "—" abu.
+- **Aksi baris:**
+  - satu aksi yang paling sering → tombol `ghost`/`outline` `sm` di kolom paling kanan dengan posisi tetap;
+  - aksi lain → menu titik tiga.
+
+  Tidak ada deretan 4 tombol per baris.
+- **Daftar penuh:**
+  - total di atas tabel ("32 pendaftaran");
+  - paginasi di bawah dengan rentang ("1–20 dari 32").
+- **Ringkasan di dashboard:** maks 5 baris + link "Lihat semua" di header kartu, tanpa paginasi [TASTE §7.8] — **hanya bila halaman tujuan "Lihat semua" ada** di `design/06`. Pengecualian: "Pendaftaran mendatang" di Beranda pasien menampilkan semua baris tanpa link, karena tidak ada halaman daftar pendaftaran pasien [D-36].
+- Checkbox per baris hanya bila ada aksi massal. Tidak ada aksi massal di PRD → tidak ada checkbox.
+
+### 7.2 Daftar baris (PNG P13)
+
+- Baris 64–72px:
+  - kotak ikon netral 40px (atau avatar inisial);
+  - jarak 12px;
+  - judul 16px/600 + deskripsi 14px abu;
+  - kanan: badge/nilai/aksi.
+- Pemisah `--rule` dari tepi teks sampai tepi kanan.
+- Dipakai untuk: lampiran, riwayat kunjungan, tindak lanjut, anggota keluarga, dan baris di panel notifikasi (§8.3).
+
+### 7.3 Baris antrean (komponen domain `components/queue/queue-table`)
+
+- **Kolom:**
+  - nomor antrean (24px/700 `tabular-nums`, lebar tetap);
+  - nama pasien + No. RM (baris 2);
+  - status badge;
+  - waktu check-in/approve;
+  - aksi utama sesuai status:
+
+| Status | Aksi utama |
+|---|---|
+| `registered` | Check-in |
+| `waiting` | Panggil |
+| `in_service` | Selesai |
+| `late` | Check-in + rekomendasi |
+
+- Baris `in_service` berlatar `--primary-soft`.
+- **Rekomendasi Tidak Hadir:** alert `warning` kecil di bawah baris `late`: "Belum check-in 15 menit setelah batas. Tandai tidak hadir?" + tombol `outline` "Tandai Tidak Hadir" (membuka dialog konfirmasi) [PRD Q44].
+- **Reorder:** mode "Atur urutan" dengan tombol naik/turun per baris (bisa keyboard) + kolom alasan wajib sebelum simpan [PRD QUEUE-02]. Seret-lepas (drag-and-drop) **tidak** wajib (YAGNI); bila ditambah kelak, tetap harus bisa dengan keyboard.
+
+## 8. Dialog konfirmasi (`ui/dialog`) dan sheet samping (`ui/sheet`)
+
+### 8.1 Dialog — untuk aksi kritis [PRD §11.5]
+
+Aksi yang wajib memakai dialog konfirmasi:
+
+- batal/pindah jadwal;
+- tolak pendaftaran;
+- tandai tidak hadir;
+- cabut delegasi/assignment;
+- pindah pasien ke akun lain;
+- aktifkan teks persetujuan baru.
+
+Spesifikasi:
+
+- Lebar maks 480px, radius 16, bayangan `--shadow-float`, overlay polos.
+- **Judul menyebut objek:** "Batalkan pendaftaran Siti Aminah?" — bukan "Apakah Anda yakin?".
+- **Isi:** satu kalimat akibat ("Kuota sesi akan dibuka untuk pasien lain."). Field alasan bila wajib (tolak, batal oleh petugas, reorder).
+- **Tombol:**
+  - kiri "Kembali" (`outline`), kanan aksi (`destructive` untuk merusak, `default` untuk lainnya);
+  - teks tombol = kata kerja aksi ("Batalkan pendaftaran"), bukan "Ya/OK".
+- **Fokus:** awal pada tombol "Kembali" untuk aksi merusak. Esc menutup. Fokus kembali ke pemicu setelah tutup.
+
+### 8.2 Sheet samping (MP4 detik 6–12)
+
+- Masuk dari kanan, lebar 440px (ponsel: penuh layar dari bawah), radius 16 di sisi dalam.
+- Header: ikon status 20px + judul 20px/600 + cap waktu 12px abu + tombol tutup (×) berlabel "Tutup".
+- Isi bergulir; footer tombol menempel di bawah.
+- Dipakai untuk:
+  - konfirmasi sukses booking (`05-booking-flow.md`);
+  - detail cepat pendaftaran di halaman persetujuan, tanpa meninggalkan daftar.
+
+### 8.3 Panel notifikasi (lonceng) [D-19, DL-53, D-31]
+
+Klik lonceng di top bar membuka **panel langsung di bawah lonceng**. Tidak berpindah halaman dan tidak membuka widget/halaman lain. Berlaku untuk semua role. Komponen: `components/notifications/notification-bell` (tombol + panel), memakai `ui/popover` shadcn [VERIFIKASI tersedia di kit; bila belum, tambahkan lewat generator shadcn].
+
+**Tampilan desktop/tablet**
+
+- Panel 380px lebar, tinggi maks 480px (isi bergulir di dalam panel), radius 16, bayangan `--shadow-float`.
+- Rata kanan dengan lonceng, jarak 8px di bawahnya.
+- **Kerapian wajib [D-31]:** padding dan jarak di dalam panel hanya dari token spasi `02-design-tokens.md` §7.1 (tanpa angka piksel baru); panel menempel rapi di bawah lonceng dan **tidak keluar layar** di lebar mana pun; dicek di 390 / 768 / 1440px.
+
+**Tampilan ponsel**
+
+- Panel selebar layar (margin 8px), tepat di bawah top bar.
+- Tinggi maks 70% layar.
+- Tetap panel di tempat, bukan halaman baru.
+
+**Isi panel, dari atas**
+
+1. **Header:** judul "Notifikasi" 16px/600 + jumlah belum dibaca (badge neutral). Di kanan: tombol ghost `sm` "Tandai semua dibaca" (tampil hanya bila ada yang belum dibaca).
+2. **Daftar** 20 notifikasi terbaru, baris dua tingkat 64px:
+   - titik `--brand-pink` 8px di kiri untuk yang belum dibaca (+ teks tersembunyi "Belum dibaca" untuk pembaca layar; pengecualian kontras titik [D-36], daftar "Batas" kontras di awal `02-design-tokens.md` (sebelum §1));
+   - judul 14px — 600 bila belum dibaca, 400 bila sudah — selalu menyebut **nama pasien** [PRD §11.5];
+   - satu kalimat 14px abu;
+   - waktu relatif 12px abu di kanan ("Hari ini, 14.32").
+   - Hover `--accent`. Klik = tandai dibaca + buka objek terkait. Notifikasi tanpa objek tujuan hanya ditandai dibaca, panel tetap terbuka.
+3. **Tanpa footer "Lihat semua"**: tidak ada halaman notifikasi [D-19].
+
+**State**
+
+| Keadaan | Tampilan |
+|---|---|
+| Memuat (saat panel dibuka) | 3 baris skeleton setinggi baris asli |
+| Kosong | "Belum ada notifikasi." di tengah panel |
+| Gagal memuat | "Gagal memuat notifikasi." + tombol ghost "Coba lagi" di dalam panel |
+
+**Perilaku**
+
+- Lonceng: `aria-haspopup="dialog"`, `aria-expanded`, `aria-label` menyebut jumlah belum dibaca.
+- Panel dibuka → fokus ke judul panel.
+- Esc atau klik di luar → panel tertutup, fokus kembali ke lonceng.
+- Tab bergerak di dalam panel.
+- Badge belum dibaca di lonceng langsung diperbarui dari respons server setelah tandai dibaca (tidak menunggu polling 10 dtk [PRD LIVE-04]).
+- Notifikasi baru tidak memunculkan toast. Cukup titik dan angka di lonceng, agar layar kerja petugas tidak terganggu.
+
+## 9. Toast — Sonner [KIT, DL-48]
+
+Paket: **`sonner`** (sudah dibawa kit, komponen `ui/sonner` + hook kit `use-flash-toast` [KIT]). Ini paket toast resmi shadcn/ui. **Tidak** menambah paket toast lain.
+
+### 9.1 Konfigurasi `<Toaster />` (satu kali di layout akar)
+
+| Opsi | Nilai | Alasan |
+|---|---|---|
+| Posisi | `top-right` | Tidak menutupi bottom nav pasien dan tombol utama di bawah form. Di layar sempit Sonner melebarkan toast selebar layar [VERIFIKASI perilaku versi terpasang] |
+| Toast terlihat sekaligus | 3 | Tumpukan tidak menutupi konten |
+| Tombol tutup | Selalu tampil (`closeButton`) | Pengguna bisa menutup sendiri |
+| Warna | **Tidak** memakai `richColors` bawaan Sonner; gaya per jenis lewat `toastOptions.classNames` yang memakai token `02-design-tokens.md` §5 | Satu sumber warna |
+| Tampilan | Latar `--card`, border `-border` status, radius 16, bayangan `--shadow-float`, ikon status 20px berwarna `-solid`, judul 14px/600, deskripsi 14px `--muted-foreground` | |
+| Durasi | success 4 dtk · info 5 dtk · warning 6 dtk · **error tidak hilang otomatis** (sampai ditutup) | Pesan gagal tidak boleh terlewat |
+| Jeda saat disentuh/hover | Ya (bawaan Sonner) | |
+| Aksesibilitas | Sonner memakai region `aria-live` [VERIFIKASI]; error diumumkan tegas (`assertive`), lainnya sopan (`polite`) | |
+
+### 9.2 Empat jenis
+
+| Jenis | Fungsi Sonner | Contoh |
+|---|---|---|
+| success | `toast.success` | "Pendaftaran disetujui. Nomor antrean 7 untuk Siti Aminah." |
+| info | `toast.info` | "Jadwal sesi Selasa diperbarui petugas." |
+| warning | `toast.warning` | "Kuota sesi ini tinggal 1." |
+| error | `toast.error` | "Gagal menyimpan. Periksa koneksi lalu coba lagi." |
+
+### 9.3 Sumber toast
+
+1. **Flash dari Laravel (utama):**
+   - Controller mengirim flash `toast` berisi `type` (`success|info|warning|error`), `message`, dan opsional `description`.
+   - Hook `use-flash-toast` kit diperluas dari satu jenis menjadi empat jenis [DL-48].
+   - Bentuk data flash mengikuti mekanisme kit [VERIFIKASI saat M0] dan dicatat di `03-system-design.md` §3.
+2. **Dari klien:** hanya untuk kejadian yang tidak melewati server. Contoh: polling mendeteksi status booking sendiri berubah menjadi Disetujui → `toast.success`.
+3. **Aksi di toast** (opsional, maks satu): mis. "Lihat booking". Tidak untuk "Undo" (tidak ada fitur undo di PRD).
+
+### 9.4 Kapan toast, alert, atau dialog
+
+| Situasi | Pakai |
+|---|---|
+| Hasil aksi yang sudah selesai (tersimpan, disetujui, dibatalkan) | **Toast** |
+| Kesalahan validasi field | **Pesan di bawah field** (bukan toast) |
+| Aturan bisnis yang memblokir dan perlu diperbaiki di tempat (kuota penuh, sudah terdaftar) | **Alert inline** danger dekat sumbernya, + toast error **tidak** perlu (jangan dobel) |
+| Kesalahan server/koneksi saat aksi | **Toast error** (tetap tampil) |
+| Data polling basi | **Indikator kesegaran** di blok (§6), bukan toast berulang |
+| Konfirmasi sebelum aksi kritis | **Dialog** (§8.1) |
+
+Teks toast selalu menyebut **nama pasien** bila menyangkut pasien tertentu, agar tidak tertukar antar-anggota keluarga [PRD §11.5].
+
+## 10. Memuat, kosong, galat [TASTE §11, PRD §11.5]
+
+| Keadaan | Tampilan |
+|---|---|
+| **Memuat pertama** | Skeleton: layout akhir dengan setiap nilai diganti balok abu `--muted` seukuran nilainya (angka 24px → balok 24px, baris tabel tetap 48px). Label dan judul langsung tampil. Tanpa animasi kilau bergradasi (boleh denyut opacity pelan). Tidak ada lompatan layout saat data datang |
+| **Memuat ulang** (polling, filter) | Nilai lama tetap tampil; tidak ada skeleton ulang; tidak memindah scroll/fokus |
+| **Kosong** | Bingkai dan judul kartu tetap; satu kalimat yang menjelaskan dan, bila ada, satu aksi. Contoh: "Belum ada pendaftaran yang menunggu persetujuan." / "Belum ada anggota keluarga. [Tambah anggota]". Tanpa ilustrasi dan emoji |
+| **Nol yang nyata** | Ditulis "0" normal, bukan "—" |
+| **Galat memuat blok** | Di dalam blok yang gagal: ikon 16px `--danger-solid` + "Gagal memuat antrean. Terakhir berhasil 14.31." + tombol ghost "Coba lagi". Bukan halaman galat penuh |
+
+## 11. Komponen domain booking
+
+Spesifikasi detail di `05-booking-flow.md`. Komponen yang dibuat di folder `resources/js/components/booking/`:
+
+| Komponen | Fungsi |
+|---|---|
+| `date-strip` | Strip 7 tanggal + panah + pemilih bulan |
+| `doctor-chip` | Chip dokter terpilih/alternatif |
+| `session-card` | Kartu sesi dengan sisa kuota |
+| `booking-checklist` | Daftar "Sebelum mendaftar" |
+| `booking-summary-sheet` | Sheet sukses |
+
+Komponen yang sudah direncanakan di `03-system-design.md` §2.3 dipakai ulang: `appointment-status-badge`, `remaining-capacity`, dan `session-picker` (komposisi `date-strip` + `doctor-chip` + daftar `session-card`).
+
+## 12. Odontogram (`components/odontogram/*`) [PRD §6.6A, D-12]
+
+Dokumen ini hanya mengatur **tata letak dan state**, bukan simbol/warna kondisi.
+
+**Tata letak**
+
+- Empat kuadran FDI dalam dua baris (rahang atas 18→11 | 21→28, rahang bawah 48→41 | 31→38).
+- Pengalih "Permanen / Susu / Campuran" berupa segmented control kecil [PRD ODONTO-01].
+- Nomor gigi 12px di atas/bawah tiap gigi.
+
+**Tombol gigi** (`tooth-button`):
+
+- minimal 40×40px (desktop/tablet);
+- fokus keyboard dengan panah kiri/kanan;
+- `aria-label` = "Gigi 36, Karies, permukaan oklusal".
+
+**Kondisi**
+
+- Warna dan simbol kondisi berasal dari **pengaturan klinik** (`tooth_conditions.color/symbol`).
+- **Selama kosong**, gigi menampilkan **singkatan label teks** dan legenda di bawah grafik memuat label lengkap [D-12].
+- Warna tidak pernah berdiri sendiri: legenda teks selalu ada.
+
+**Ukuran layar**
+
+- **Ponsel:** grafik bergulir horizontal di dalam bingkainya sendiri, minimal **dapat dibaca** [PRD ODONTO-08]. Pengeditan diutamakan di desktop/tablet.
+
+**Edit dan riwayat**
+
+- Klik gigi membuka `tooth-condition-dialog`: pilih kondisi, permukaan (`ToothSurface`) atau "seluruh gigi", catatan.
+- Tombol simpan mengikuti hak edit:
+  - dokter: "Simpan";
+  - asisten tanpa delegasi: "Ajukan perubahan" [PRD ODONTO-06].
+- Riwayat per kunjungan berupa daftar baris (§7.2).

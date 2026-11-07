@@ -1,0 +1,258 @@
+# 09 — Implementation Plan
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026; disesuaikan D-21..D-38 (6–7 November 2026) |
+| Sumber | PRD §15 (tahap A–J), §19 (DoD), seluruh requirement PRD §6 |
+| Cara pakai | Kerjakan **berurutan** per milestone. Satu tiket = satu sesi kerja AI yang bisa diverifikasi. Jangan memulai tiket yang dependensinya belum selesai. |
+
+## 0. Aturan eksekusi tiket (wajib untuk AI/vibe coding)
+
+1. Baca tiket, requirement ID terkait di `01-prd.md`, dan bagian dokumen yang dirujuk.
+2. Cek `10-decision-log.md`: usulan berstatus **Diusulkan** yang menyentuh tiket ini harus disetujui user dulu; bila belum, tanyakan.
+3. **TDD wajib [D-36]:** tulis test **lebih dulu**, jalankan dan pastikan **merah**, baru implementasi sampai hijau, lalu rapikan. Test ditulis di tiket yang membuat fiturnya — tidak ada test yang dijadwalkan di tiket sebelum fiturnya dibuat. Harapan test (nilai, status, pesan, akses) diturunkan dari PRD, acceptance criteria, TC, dan dokumen ini, **bukan** dari perilaku kode yang sudah ditulis. Dilarang mengubah harapan test agar cocok dengan kode; bila kode berbeda dari dokumen, kode yang diperbaiki; bila dokumen yang keliru atau tidak jelas, berhenti dan lapor user. File test TC: `08-testing.md` §4; aturan lengkap: `08-testing.md` §0.
+4. Implementasi mengikuti `06-code-style.md`; nama dari `11-glossary.md`; schema dari `05-backend-schema.md`. Tiket yang membuat/mengubah halaman mengikuti `DESIGN.md` + `design/06-screens.md` (halaman terkait) dan hanya memakai token `design/02`.
+5. Jalankan seluruh pemeriksaan `06-code-style.md` F2. Semua harus hijau.
+6. Perbarui dokumen bila kontrak berubah (schema, route, enum).
+7. Laporkan ke user: apa yang dibuat, hasil test, usulan/penyimpangan (bila ada). **Tidak ada improve diam-diam.**
+8. Definition of Done per tiket = PRD §19.1.
+
+Dependensi milestone:
+
+```mermaid
+flowchart LR
+    M0[M0 Scaffold] --> M1[M1 Akun & Auth]
+    M1 --> M2[M2 Organisasi & Akses]
+    M2 --> M3[M3 Jadwal & Sesi]
+    M3 --> M4[M4 Pendaftaran]
+    M4 --> M5[M5 Antrean & Polling]
+    M5 --> M6[M6 Klinis]
+    M6 --> M7[M7 OTP & WhatsApp]
+    M7 --> M8[M8 Laporan, Admin, Audit]
+    M8 --> M9[M9 QA, UAT, Serah terima]
+```
+
+M7 dikerjakan **setelah M6**, tidak paralel [D-36]: halaman yang dipakai M7 (area admin T2.2, `staff/patients/show` T4.10, notifikasi T3.4/T5.6) harus selesai lebih dulu. PRD §15.2 mengizinkan paralel; user memilih berurutan.
+
+**Catatan urutan antartiket [D-29]** (tiket tetap di milestone-nya, tetapi dikerjakan pada titik berikut):
+
+| Pekerjaan | Dikerjakan | Alasan |
+|---|---|---|
+| T0.2 (git) | langsung setelah T0.1 | Commit awal harus berisi scaffold murni |
+| Konstanta `App\Support\TemporaryPassword::VALUE` (`12345678`) | dibuat di T1.7 [D-36] | Dipakai pertama kali oleh aturan "password baru tidak boleh `12345678`" (T1.7), lalu T2.2 dan T4.5; satu konstanta untuk semua akun sementara |
+| Penghapusan kolom `users.email` | di T1.6 (bukan T1.2); di T1.2 kolom dibuat **nullable** bila kolom kit NOT NULL [D-34] | Login HP baru ada di T1.6; test kit tidak merah di antara T1.2–T1.6; registrasi HP di T1.5 tanpa email tidak gagal [D-34] |
+| Bukti "superadmin login" T1.3 | dicek di T1.6 | Login HP baru ada di T1.6 |
+| `User::ownsPatient` | di T1.9 (bukan T2.3) | T1.9 sudah membutuhkannya |
+| T2.5 (onboarding) dan tampilan T2.6 (tab toleransi) | setelah T3.1 | Form jadwal dan halaman `staff/schedules/index` dibuat di T3.1 |
+| T2.8 `DemoDataSeeder` | setelah T2.7 | Butuh tabel dokter, asisten, pasien |
+| Migration `appointments`, `appointment_events`, FK `current_appointment_id` (bagian T4.1) | setelah T3.1, sebelum T3.2 [D-34] | T3.2 (test "sesi berpendaftar tidak diubah") dan T3.3–T3.5 butuh tabel `appointments`; semua FK-nya (`patients` T1.2, `users`, `appointment_sessions` T3.1) sudah ada setelah T3.1 |
+| T4.10 (halaman pasien petugas) | sebelum T4.8 | Menu aksi T4.8 ada di `staff/patients/show` |
+| Tampilan pasien T4.6 dan T4.7 | setelah T4.9 | Tombolnya ada di `patient/appointments/show` (T4.9) |
+| Migration `visits` | awal T5.1 (dipindah dari T6.1) | "Panggil" membuat baris `visits` |
+| T6.3a (permintaan delegasi) | langsung setelah T6.3 | Memakai delegasi & halaman `staff/delegations/index` dari T6.3 |
+| T5.7 (isi penuh `staff/dashboard`) | setelah T5.5 | Butuh data persetujuan (T4.3) dan antrean (T5.1) |
+| M7 (OTP & WhatsApp, termasuk T7.5 reset manual) | setelah M6 selesai [D-36] | T7.4 butuh area admin (T2.2); T7.5 butuh `staff/patients/show` (T4.10), `admin/users` (T2.2), tabel `notifications` (T3.4) |
+
+---
+
+## M0 — Scaffold & fondasi (PRD tahap B)
+
+| Tiket | Pekerjaan | Selesai bila |
+|---|---|---|
+| T0.1 | Cek `laravel new --help` untuk memastikan opsi React starter kit & Pest [VERIFIKASI]. Scaffold ke folder sementara di luar root (root sudah berisi `project_doc/`, `reference/`, `docker/`, `.env`), mis. `laravel new toothfairy-scaffold --react --pest --no-interaction` di folder induk, lalu pindahkan isinya ke root **tanpa menimpa** `project_doc/`, `reference/`, `docker/`, `docker-compose.yml`, `SOUL.md`, `AGENTS.md`, `DESIGN.md`, `CLAUDE.md`, `HANDOFF.md` (bila scaffold membawa file bernama sama, laporkan ke user dulu). Gabungkan `.gitignore` (tambahkan `.env`, `whatsapp-service/storage/`, `whatsapp-service/node_modules/`). Gabungkan `.env`: ambil `.env` hasil scaffold, set nilai `DB_*` dari `.env` yang sudah ada (membaca `.env` boleh [D-21]; nilainya tidak disalin ke dokumen/laporan), pertahankan `DB_ROOT_PASSWORD`. Gabungkan `.env.example` [D-30]: pakai `.env.example` scaffold sebagai dasar, set nama & nilai contoh `DB_*` mengikuti `.env.example` lama (termasuk `DB_ROOT_PASSWORD` tanpa nilai rahasia), dan baris komentar lama "Salin ke .env lalu isi password. Jangan commit .env." dipertahankan [D-35], lihat `02-trd.md` §5. Hapus folder sementara | `php artisan --version` = Laravel 13.x; `.env` berisi `DB_*` lama; `.env.example` berisi `DB_*` contoh tanpa nilai rahasia; folder dokumen utuh |
+| T0.2 | Inisialisasi git [D-22], **langsung setelah T0.1**; commit awal hasil scaffold murni. Setiap commit **hanya atas nama user** (`git config` user); **dilarang** trailer `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor. Branch utama bernama `main` [VERIFIKASI nama branch awal hasil `git init`; bila `master`, langsung ganti menjadi `main` — `git branch -m master main` (D-36); nama lain → tanya user]; setelah commit awal buat branch tetap `staging` dari `main`; tiket berikutnya dikerjakan di branch sendiri dari `staging` lalu di-merge ke `staging` (boleh langsung) (`06-code-style.md` §F5); push dilarang, merge ke `main` hanya atas izin user [D-35] | Riwayat git dimulai dari kit asli; `git branch` memuat `main` dan `staging`; `git log --format='%an <%ae>%n%b'` hanya berisi identitas user, tanpa trailer Claude/AI |
+| T0.3 | Atur `config/app.php` timezone `UTC`, locale `id`; buat `lang/id/validation.php`; `config/clinic.php` (semua key di schema §4.12, termasuk `invite_*` [D-23]) | Test unit membaca config |
+| T0.4 | `phpunit.xml` ke MySQL testing, testsuite `Concurrency` & `Browser`; pasang Pest Browser plugin + Playwright [VERIFIKASI nama paket & langkah]; pasang Vitest + React Testing Library + `jsdom` untuk test komponen React [D-37] | `php artisan test` hijau dengan test bawaan kit; `npm run test` (Vitest) bisa dijalankan |
+| T0.5 | Hapus fitur kit yang ditolak (2FA, passkeys, verifikasi email, reset password email, hapus akun) beserta test, route, komponen, migration/kolom [DL-01]; cek `grep -ri "two.factor\|passkey\|verify-email\|email_verified" app resources routes tests database config` kosong | Semua pemeriksaan F2 hijau |
+| T0.6 | `AppServiceProvider`: `Model::preventLazyLoading(! app()->isProduction())`, `Date::use(CarbonImmutable::class)` [DL-40] | Test lazy-loading melempar exception di testing |
+| T0.7 | Pasang paket satu per satu: permission, activitylog, medialibrary, excel, dompdf (publish migration/config seperlunya) | Composer sukses tanpa memaksa platform; isi `02-trd.md` §2.4 |
+| T0.8 | Isi `02-trd.md` §2.4 versi terkunci; catat hasil VERIFIKASI (`strict_types`, `phpunit.xml`, chisel, `composer run dev`) di dokumen terkait | Dokumen ter-update |
+| T0.9 | **Fondasi tampilan** (`design/02` §12, `design/03`, `design/04` §9):<br>• hapus appearance, toggle tema, blok `.dark` dan kelas `dark:` [D-17];<br>• isi token warna/radius/bayangan di `resources/css/app.css`;<br>• pasang font Plus Jakarta Sans + uji `tabular-nums` (gagal → Inter, perbarui DL-46) [DL-46];<br>• `<Toaster />` + flash `toast` 4 jenis [DL-48];<br>• varian `tone` di `ui/badge`;<br>• kerangka aplikasi (sidebar ikon+tulisan bisa diciutkan, top bar), kerangka pasien ponsel (bottom nav) [DL-49], kerangka auth;<br>• `<html lang="id">`.<br>Catat hasil VERIFIKASI design (nama layout kit, rumus radius, format warna, perilaku Sonner) di dokumen design | Browser: login & dashboard kosong tampil di 390/768/1440 tanpa scroll horizontal, fokus keyboard terlihat; Feature: flash 4 jenis terkirim ke props; `grep -r "dark:" resources/js` kosong |
+
+## M1 — Akun, registrasi, login, persetujuan (PRD tahap C)
+
+Requirement: AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-13, AUTH-14 (ubah HP, T1.8), AUTH-15, AUTH-16, AUTH-17, AUTH-18, OPS-09 (bagian model), ACCESS-01, ACCESS-02.
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T1.1 | Enum dasar (`11-glossary.md` §5) + `PhoneNumber`, `ClinicClock`, `FdiTooth` | Unit: `PhoneNumberTest`, `ClinicClockTest`, `FdiToothTest`, enum test |
+| T1.2 | Migration `users` (ubah; kolom `email` dibuat **nullable** bila kolom kit NOT NULL [D-34] [VERIFIKASI isi migration `users` kit]; kolom **belum** dihapus — dipindah ke T1.6 [D-29]), `clinics`, `branches`, `number_sequences`, `patients`, `consent_texts`, `consents`, `system_settings`; model + factory | Migration fresh sukses |
+| T1.3 | `RoleAndPermissionSeeder`, `ClinicSeeder`, `ConsentTextSeeder` (draf PRD §12.7), `SystemSettingSeeder`; command `app:create-superadmin` | Seeder idempoten; superadmin login (dicek di T1.6 [D-29]) |
+| T1.4 | `ReserveNextNumber` + pembuatan No. RM `RM-YYYY-NNNNN` | TC-49 (Concurrency) |
+| T1.5 | Registrasi Fortify: nama, HP, password, centang persetujuan → user + role `patient` + pasien pertama (`self`) + No. RM + consent | TC-06, TC-07, TC-47, TC-05 (bagian hash password: `Feature/Security/PasswordHashingTest.php`) [D-36] |
+| T1.6 | Login HP + password, rate limit, `last_login_at`, audit log `auth`; hapus kolom `users.email` (sejak T1.2 nullable [D-34]) beserta pemakaiannya di kit [D-29, DL-20] | TC-06, AUTH-13; superadmin hasil `app:create-superadmin` (T1.3) bisa login |
+| T1.7 | Konstanta tunggal password sementara `App\Support\TemporaryPassword::VALUE` = `12345678` [D-36]; middleware `EnsurePasswordIsChanged` + halaman ganti password sementara (password baru tidak boleh sama dengan konstanta itu); `EnsureConsentIsCurrent` + halaman persetujuan (juga untuk akun buatan petugas) | TC-09, TC-08 (bagian gerbang akses, akun dari factory `temporaryAccount()`; pembuatan akun oleh petugas diuji di T4.5), TC-53 (bagian persetujuan ulang) |
+| T1.8 | Profil pemilik akun (tanpa email), ubah password, ubah HP dengan confirm password | AUTH-05, AUTH-14 |
+| T1.9 | `User::ownsPatient` [D-29]; anggota keluarga: daftar, tambah, lengkapi identitas opsional | TC-39 (bagian data), AUTH-16, AUTH-18 |
+
+## M2 — Organisasi, dokter, asisten, akses (PRD tahap C)
+
+Requirement: ACCESS-03, ACCESS-04, ACCESS-05, ACCESS-06, ACCESS-07, ACCESS-08 (bagian kelola akun), ACCESS-09, ACCESS-10 (model delegasi), ACCESS-11, SCHED-01, SCHED-02, SCHED-14.
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T2.1 | Migration `doctors`, `doctor_branches`, `doctor_assistant_invites`, `doctor_assistant_assignments`, `medical_edit_delegations` + model/factory | — |
+| T2.2 | Admin: kelola cabang, akun dokter (user + profil dokter + cabang), akun asisten [DL-38]. Akun dokter/asisten memakai **password sementara `12345678`** dari konstanta tunggal `App\Support\TemporaryPassword::VALUE` (T1.7) [D-36] (tidak dicetak di log/laporan/respons, `07-security.md` §2.1) + wajib ganti saat login pertama (`must_change_password`, middleware `EnsurePasswordIsChanged` T1.7) [D-28, D-35] | `Feature/Admin/*` |
+| T2.3 | `User::canOperatePractice`; kerangka Policy (`ownsPatient` sudah dibuat di T1.9 [D-29]) | TC-11 (bagian scope `canOperatePractice` per dokter/cabang), TC-36 (kerangka `IdorTest` + route berparameter yang sudah ada). Bagian jadwal TC-11 dan TC-50 **tidak** di sini — fiturnya belum ada [D-36] |
+| T2.4 | Invite: buat kode (tampil sekali) dengan masa berlaku pilihan dokter 1–30 hari (bawaan 7), sekali pakai [D-23]; terima, kedaluwarsa, cabut | TC-12 |
+| T2.5 | Onboarding assignment: toleransi + jadwal wajib (jadwal dibuat di T3.1, tiket ini menyelesaikan alur setelah M3 T3.1) | TC-13 |
+| T2.6 | Ubah toleransi keterlambatan dokter + activitylog `doctor-settings` | TC-14 |
+| T2.7 | Cabut assignment → akses hilang | `RevokeAssignmentTest` |
+| T2.8 | `DemoDataSeeder`: dokter, asisten, pasien **fiktif** (`05-backend-schema.md` §6); hanya local/testing, tidak pernah di produksi [D-28, PRD §15.3, NFR-18] | Seeder membuat data fiktif; tidak berjalan di produksi |
+
+> Catatan dependensi: T2.5 butuh form jadwal dari T3.1; kerjakan T3.1 lalu kembali ke T2.5. Tab toleransi T2.6 ada di halaman T3.1, jadi tampilannya juga setelah T3.1 [D-29].
+
+## M3 — Jadwal & sesi (PRD tahap D)
+
+Requirement: SCHED-03, SCHED-04, SCHED-05, SCHED-06, SCHED-07, SCHED-08, SCHED-09, SCHED-10, SCHED-11, SCHED-12, SCHED-13, OPS-07.
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T3.1 | Migration `practice_schedules`, `schedule_exceptions`, `appointment_sessions` (tanpa FK `current_appointment_id`); CRUD jadwal rutin & pengecualian | TC-15, TC-11 (bagian jadwal terpisah per dokter/cabang), TC-50 (bagian jadwal: dokter tanpa asisten) [D-36] |
+| T3.2 | Sebelum tiket ini, kerjakan migration bagian T4.1 [D-34]. `GenerateSessions` + command `app:generate-sessions` + jadwal scheduler | TC-15, TC-46 (penerbitan 12 bulan) |
+| T3.3 | Sesi manual (jadwal khusus), ubah jam/kuota/status sesi, deteksi tumpang tindih (tabel `appointments` sudah ada sejak sebelum T3.2 [D-34]) | TC-15, TC-16 |
+| T3.4 | Migration tabel `notifications` (`php artisan make:notifications-table`) [D-28]; ubah kapasitas < jumlah pendaftar ditolak; perubahan sesi berpendaftar → daftar terdampak + notifikasi `SessionChanged` | TC-16, SCHED-12 |
+| T3.5 | Halaman jadwal publik: cabang → dokter → tanggal → sesi + sisa kuota | BOOK-01, NFR-04 (query) |
+| T3.6 | Pengaturan `default_session_capacity` (admin) | OPS-07 |
+
+## M4 — Pendaftaran (PRD tahap D)
+
+Requirement: BOOK-01, BOOK-02, BOOK-03, BOOK-04, BOOK-05, BOOK-06, BOOK-07, BOOK-08, BOOK-09, BOOK-10, BOOK-11, BOOK-12, BOOK-13, BOOK-14, BOOK-15, BOOK-16, BOOK-17, BOOK-18, BOOK-19, AUTH-06, AUTH-08, AUTH-09, AUTH-12, AUTH-18 (perubahan identitas oleh petugas, T4.10), AUTH-19, LIVE-01 (notifikasi pendaftaran).
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T4.1 | Migration `appointments`, `appointment_events`, FK `current_appointment_id` (**dikerjakan setelah T3.1, sebelum T3.2** [D-34]); `RecordAppointmentEvent`; referensi `BK-YYYYMMDD-NNNN` | — |
+| T4.2 | `CreateOnlineAppointment` (pilih pasien dalam akun, semua validasi §5.1 system design) + halaman booking sesuai `design/05-booking-flow.md` (varian pasien) | TC-01 (`Browser/PatientBookingFlowTest.php`, alur; durasi diukur saat UAT), TC-02, TC-03, TC-39, TC-40, TC-46; Concurrency TC-17, TC-18 |
+| T4.3 | Persetujuan: daftar pending + pengingat dashboard, approve (nomor antrean), reject (alasan) + notifikasi | TC-41, TC-42 (bagian setujui), TC-50 (bagian persetujuan) [D-36] |
+| T4.4 | `CancelUndecidedAppointments` + command terjadwal | TC-42 |
+| T4.5 | Walk-in petugas: cari pasien/akun, buat akun sementara, booking tanpa akun, tambah ke akun keluarga, langsung `registered`, sesi alternatif bila penuh; akun sementara memakai `App\Support\TemporaryPassword::VALUE` [D-36]; tampilan `design/05-booking-flow.md` (varian petugas) | TC-08 (lengkap), TC-10, TC-45, TC-54 |
+| T4.6 | Pembatalan: tarik pending, batal ≤ cutoff, override petugas + alasan. Tombol batal petugas ada di **halaman baru `staff/appointments/show`** (detail pendaftaran petugas, dibuka dari baris antrean & persetujuan, `design/06` §4) [D-28] | TC-03, TC-19 |
+| T4.7 | Reschedule pasien & petugas (booking lama dipertahankan sampai disetujui). Pintu masuk petugas: tombol "Ubah jadwal" di `staff/appointments/show` (dibuat T4.6) [D-35] | TC-20 |
+| T4.8 | Tautkan pasien offline ke akun & pindah pasien ke akun lain | TC-52, AUTH-09, AUTH-12, AUTH-19 |
+| T4.9 | Dashboard pasien: booking seluruh anggota keluarga + detail booking | BOOK-06, BOOK-19 |
+| T4.10 | Halaman `staff/patients/index` (cari) & `staff/patients/show` (tab Ringkasan); petugas mengubah identitas pasien, diaudit log `patients` [D-28, PRD AUTH-18]. **Dikerjakan sebelum T4.8** | AUTH-18 (perubahan oleh petugas tercatat), `Feature/Patients/*` |
+
+> Catatan dependensi [D-29, D-34]: migration T4.1 dikerjakan setelah T3.1, sebelum T3.2; T4.10 sebelum T4.8; tampilan pasien T4.6/T4.7 (tombol di `patient/appointments/show`) setelah T4.9.
+
+## M5 — Antrean & polling (PRD tahap E)
+
+Requirement: QUEUE-01, QUEUE-02, QUEUE-03, QUEUE-04, QUEUE-05, QUEUE-06, QUEUE-07, QUEUE-08, QUEUE-09, QUEUE-10, QUEUE-11, QUEUE-12, LIVE-02, LIVE-03, LIVE-04, LIVE-05, LIVE-06, LIVE-07, REPORT-01 (kartu angka dashboard petugas, T5.7).
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T5.1 | Migration `visits` (dipindah dari T6.1 [D-29]); dashboard antrean petugas: check-in, panggil (buat visit), selesai | QUEUE-01, QUEUE-04, QUEUE-10, TC-50 (bagian antrean; `DoctorWithoutAssistantTest` lengkap) [D-36] |
+| T5.2 | `MarkLateAppointments` (command tiap menit + evaluasi saat baca) + rekomendasi tidak hadir | TC-24, TC-43 |
+| T5.3 | Tandai Tidak Hadir kapan saja, pulihkan, reorder dengan alasan | TC-22, TC-23, TC-44, TC-21 |
+| T5.4 | Endpoint `routes/polling.php` + throttle | TC-31 (feature) |
+| T5.5 | Hook `usePolling` + komponen nomor dilayani, sisa kuota, indikator "terakhir diperbarui" | TC-21, TC-31 (browser) |
+| T5.6 | Notifikasi in-app untuk semua role: lonceng + **panel di tempat** (bukan halaman) berisi 20 terbaru, tandai dibaca satu/semua, badge unread (poll 10 dtk) — `03-system-design.md` §9, `design/04` §8.3 [D-19, DL-53 disetujui D-31] | LIVE-01, LIVE-03; `Feature/Notifications/MarkNotificationReadTest.php`, `Browser/NotificationPanelTest.php`; kerapian panel [D-31]: padding/jarak hanya token spasi `design/02` §7.1, panel menempel rapi di bawah lonceng dan tidak keluar layar, dicek 390/768/1440px |
+| T5.7 | Isi penuh `staff/dashboard` (`design/06` §4): kartu angka 4 kolom, "Sesi hari ini", "Dokter & cabang yang Anda tangani" [D-28]; pengingat BOOK-17 sudah dari T4.3 | REPORT-01, §11.2; `Feature/Staff/*` (angka sesuai data, scope praktik) |
+
+## M6 — Klinis (PRD tahap F)
+
+Requirement: MED-01, MED-02, MED-03, MED-04, MED-05, MED-06, MED-07, MED-08, MED-09, MED-10, MED-11, MED-12, ODONTO-01, ODONTO-02, ODONTO-03, ODONTO-04, ODONTO-05, ODONTO-06, ODONTO-07, ODONTO-08, ODONTO-09, FILE-01, FILE-02, FILE-03, FILE-04, FILE-05, FILE-06, FILE-07, FILE-08, ACCESS-10, ACCESS-12.
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T6.1 | Migration `medical_records`, `medical_record_visibilities`, `medical_change_requests`, `tooth_conditions`, `odontogram_entries`, `follow_ups`; `ToothConditionSeeder` (`visits` sudah dibuat di T5.1 [D-29]) | — |
+| T6.2 | Form catatan medis dokter (field opsional), versi + activitylog | TC-27 |
+| T6.3 | Delegasi beri/cabut (termasuk centang `can_manage_visibility` [D-25]; tanggal berakhir `valid_until` wajib [D-38]); edit asisten berdelegasi. Permintaan delegasi oleh asisten dikerjakan di T6.3a | TC-28 |
+| T6.3a | Permintaan delegasi oleh asisten [D-32, DL-54]: migration `medical_edit_delegation_requests`; asisten mengajukan (field, cabang assignment aktif, berlaku sampai **wajib** [D-38], `can_manage_visibility`, alasan; field boleh kosong bila hanya meminta izin tampilan, `internal_note` tidak boleh diminta [D-36]); dokter menyetujui apa adanya (delegasi terbentuk) atau menolak dengan catatan; notifikasi `DelegationRequestSubmitted` / `DelegationRequestReviewed`; audit `access`; `staff/delegations/index` dibuka juga untuk asisten — `03-system-design.md` §5.4a | `Feature/Assistants/MedicalEditDelegationRequestTest.php` |
+| T6.4 | Request perubahan asisten, review dokter (approve/reject/conflict) | TC-25, TC-26 |
+| T6.5 | Odontogram: komponen chart FDI (permanen/susu), dialog kondisi & permukaan, simpan per kunjungan, kondisi terakhir, tampil responsif | TC-48 (bagian simpan & kondisi terakhir), ODONTO-08 |
+| T6.6 | Visibilitas field & odontogram untuk pasien (odontogram tersembunyi default, dokter dapat menampilkannya [PRD ODONTO-07]), diatur dokter atau asisten dengan delegasi `can_manage_visibility` [D-25]; asisten tanpa izin: tombol "Minta izin ke dokter" membuka form permintaan T6.3a dengan centang visibilitas [D-36]; Resource pasien vs staf; `Feature/Access/SuperadminMedicalAccessTest.php` [D-28] | TC-30 (bagian Resource), TC-48 (bagian tersembunyi), MED-08, MED-09; `SuperadminMedicalAccessTest` |
+| T6.7 | Lampiran medis: upload multi-file, validasi, disk privat, unduh terotorisasi, visibilitas per file | TC-29, TC-30 |
+| T6.8 | Tindak lanjut/kontrol + tampil di portal pasien + notifikasi; riwayat versi lewat activitylog `medical-records` [D-28] | MED-07, MED-10 |
+| T6.9 | Riwayat kunjungan pasien (portal) & riwayat lintas dokter (dokter) + log baca; tab "Kunjungan" di `staff/patients/show` dan tab tautan "Kunjungan" di `patient/follow-ups/index` (halaman tujuannya baru ada di tiket ini) [D-36] | TC-51, TC-30 (bagian HTTP portal), MED-11 |
+| T6.10 | Cetak/ekspor ringkasan kunjungan + odontogram (internal, PDF) lewat tombol sekunder "Cetak PDF" di header `staff/visits/show` [D-36]; setiap cetak dicatat activitylog `medical-records` (`07-security.md` §7) [D-28] | ODONTO-09; audit cetak tercatat |
+| T6.11 | MED-12: alert info di `patient/visits/show` menampilkan arahan "minta informasi lengkap ke petugas klinik" — prosedur formal menunggu [TERBUKA OQ-10] | `VisitHistoryPrivacyTest` |
+
+## M7 — OTP WhatsApp (PRD tahap C; dikerjakan setelah M6 [D-36])
+
+Requirement: AUTH-10, AUTH-11, AUTH-14 (reset), OPS-01, OPS-02, OPS-03, OPS-04, OPS-08.
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T7.1 | `whatsapp-service/`: package.json (`@whiskeysockets/baileys@7.0.0-rc14` exact, `qrcode`; dev: `typescript`, `@types/node` [D-36]), tsconfig, server 3 endpoint, HMAC, masking, idempotensi | `node --test` signature & routing |
+| T7.2 | Migration `otp_challenges`, `whatsapp_delivery_attempts`; `WhatsappServiceClient` | Http::fake |
+| T7.3 | Alur lupa password: minta OTP (netral, rate limit, jeda 60 dtk), job kirim + retry, verifikasi, reset dengan token | TC-33, TC-32 |
+| T7.4 | Halaman Superadmin status koneksi & QR pairing (gambar QR dibuat service dengan paket `qrcode` [D-36]) | TC-32 |
+| T7.5 | Reset password manual [D-24, D-36]: pasien oleh dokter/asisten (menu "Lainnya" `staff/patients/show`, `patients.manage`) dan Superadmin; dokter/asisten hanya oleh Superadmin (`admin/users`); isian wajib "cara verifikasi" + "alasan" tercatat di audit. Migration `manual_password_resets`; kode reset 8 karakter tampil sekali ke yang mereset (diserahkan langsung ke pemilik akun), disimpan SHA-256, 15 menit, sekali pakai, maks 5 salah, kode baru membatalkan kode lama; halaman baru `auth/reset-code` (Nomor HP + kode) → `auth/reset-password`; notifikasi `ManualPasswordResetIssued`. Tanpa config pengunci — `03-system-design.md` §5.6 | TC-34 |
+
+## M8 — Laporan, admin, audit (PRD tahap G)
+
+Requirement: REPORT-01, REPORT-02, REPORT-03, REPORT-04, REPORT-05, REPORT-06, REPORT-07, REPORT-08, REPORT-09, REPORT-10, OPS-05, OPS-09, ACCESS-08, ODONTO-02 (pengaturan kondisi).
+
+| Tiket | Pekerjaan | Test |
+|---|---|---|
+| T8.1 | `BuildOperationalReport` + halaman laporan petugas (filter, periode) | TC-04, TC-35 |
+| T8.2 | Ekspor PDF/CSV/XLSX + activitylog | TC-35 |
+| T8.3 | Admin: kelola user/role/permission (Admin opsional), kondisi gigi, teks persetujuan berversi | TC-53 |
+| T8.4 | Halaman audit log (filter log_name, aktor, waktu) dengan pembatasan isi klinis | OPS-05 |
+| T8.5 | **Dihapus (D-26)** — nomor tidak dipakai ulang | — |
+
+## M9 — QA, UAT, serah terima (PRD tahap H–J)
+
+**UAT bersama klinik (T9.4 pelaksanaan) dijalankan setelah seluruh pekerjaan lain selesai** [D-38]; tidak ada UAT antara.
+
+Aturan simpan dokumen M9 [D-28]: laporan hasil test (T9.1), laporan performa (T9.2), checklist keamanan (T9.3), checklist tampilan & aksesibilitas (T9.3a), dan manual pengguna (T9.5) disimpan di folder `project_doc/serah-terima/` (nama file bernomor kebab-case [D-02]). Template UAT tetap di `project_doc/uat/` (T9.4).
+
+| Tiket | Pekerjaan | Bukti |
+|---|---|---|
+| T9.1 | Jalankan seluruh TC-01..TC-54 (TC-37 dihapus, D-26) pada build aktual; perbaiki temuan | Laporan hasil test |
+| T9.2 | Load test k6 [D-13]: 50 virtual user membuka jadwal + polling 2 dtk; ukur p95 halaman jadwal (NFR-04, TC-38 `tests/Load/schedule-page.js`), freshness kuota (NFR-06), rekap dashboard (NFR-08). Instal k6 di mesin developer **setelah izin user** saat T9.2 [D-28] [VERIFIKASI cara instal resmi untuk macOS; catat di `02-trd.md` §4 [D-34]] | Laporan performa + kondisi uji [PRD §13] |
+| T9.3 | Uji keamanan (IDOR, privasi, OTP, file) sesuai `07-security.md` §11; `IdorTest` (TC-36) dicek mencakup semua route berparameter; TLS (TC-05 bagian transport) dicek manual | Checklist terisi |
+| T9.3a | Audit tampilan & aksesibilitas: checklist `design/07` §5 per halaman `design/06`, kontras token, zoom 200%, tiga lebar layar | Checklist terisi |
+| T9.4 | Template UAT di `project_doc/uat/`, pelaksanaan bersama klinik | Berita acara |
+| T9.5 | README setup lokal (MySQL docker, queue, scheduler, service WA, troubleshooting Baileys), manual pengguna per role | Dokumen |
+
+---
+
+## Lampiran — Cakupan requirement PRD §6
+
+Semua ID berikut harus muncul di salah satu milestone di atas. Bila menambah requirement baru di PRD, tambahkan juga di sini.
+
+| Kelompok | ID | Milestone |
+|---|---|---|
+| AUTH | AUTH-01..AUTH-07, AUTH-13, AUTH-15..AUTH-18 | M1 (AUTH-18 oleh petugas di M4 T4.10) |
+| AUTH | AUTH-08, AUTH-09, AUTH-12, AUTH-19 | M4 |
+| AUTH | AUTH-10, AUTH-11 | M7 |
+| AUTH | AUTH-14 | M1 (ubah HP, T1.8), M7 (reset, T7.3/T7.5) |
+| ACCESS | ACCESS-01, ACCESS-02 | M1 |
+| ACCESS | ACCESS-03..ACCESS-09, ACCESS-11 | M2 (ACCESS-08 sebagian di M8) |
+| ACCESS | ACCESS-10, ACCESS-12 | M2 (model), M6 |
+| SCHED | SCHED-01, SCHED-02, SCHED-14 | M2 |
+| SCHED | SCHED-03..SCHED-13 | M3 |
+| BOOK | BOOK-01..BOOK-19 | M4 (BOOK-01 juga M3) |
+| QUEUE | QUEUE-01..QUEUE-12 | M5 |
+| MED | MED-01..MED-12 | M6 |
+| ODONTO | ODONTO-01..ODONTO-09 | M6 (ODONTO-02 pengaturan di M8) |
+| FILE | FILE-01..FILE-08 | M6 |
+| REPORT | REPORT-01..REPORT-10 | M8 |
+| LIVE | LIVE-01..LIVE-07 | M4–M5 |
+| OPS | OPS-01..OPS-04, OPS-08 | M7 |
+| OPS | OPS-05, OPS-09 | M8 (OPS-09 model di M1); OPS-06 dihapus (D-26) |
+| OPS | OPS-07 | M3 |
+
+## Lampiran — Cakupan kebutuhan nonfungsional PRD §13
+
+| NFR | Ditutup oleh |
+|---|---|
+| NFR-01 Responsif | T0.9 + `ResponsiveLayoutTest` diperluas di tiap halaman utama [D-36]; T9.3a |
+| NFR-02 Registrasi/login ≤ 4 menit | UAT T9.4 (task-based) |
+| NFR-03 Booking ≤ 4 menit | TC-01 alur di T4.2; durasi di UAT T9.4 |
+| NFR-04 Halaman jadwal ≤ 3 detik | T3.5 (query), T9.2 (k6, TC-38) |
+| NFR-05 Konsistensi kuota | TC-17, TC-18 (T4.2, Concurrency) |
+| NFR-06 Freshness sisa kuota | T5.5, T9.2 |
+| NFR-07 Refresh parsial | T5.4, T5.5 (TC-31) |
+| NFR-08 Dashboard ≤ 5 detik | T9.2 |
+| NFR-09 Efisiensi rekap | Pengamatan saat pilot/UAT T9.4 |
+| NFR-10 Keamanan transport | TC-05 bagian TLS, dicek manual di T9.3/deployment |
+| NFR-11 Password | TC-05 (T1.5), TC-08/TC-09 (T1.7, T4.5), T1.6 rate limit |
+| NFR-12 Otorisasi | TC-11, TC-36 (T2.3 → T9.3), TC-30 (T6.6/T6.7) |
+| NFR-13 Lampiran medis | TC-29, TC-30 (T6.7) |
+| NFR-14 Keandalan | T5.5 (polling galat), T7.3 (retry/klasifikasi), TC-32 |
+| NFR-15 Keutuhan audit | Audit per tiket (T1.6, T2.6, T4.x, T5.3, T6.x, T7.5, T8.2), dicek di T8.4 |
+| NFR-16 | Dihapus (D-26) |
+| NFR-17 Privasi | TC-30 (T6.6), `VisitHistoryPrivacyTest` (T6.11) |
+| NFR-18 Penggunaan data | T2.8 (`DemoDataSeeder` hanya local/testing) |

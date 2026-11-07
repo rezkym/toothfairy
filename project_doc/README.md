@@ -1,0 +1,72 @@
+# Project Documentation — toothfairy
+
+Dokumen acuan pengembangan **Website Pendaftaran & Operasional Poli Gigi Klinik Dr. Edrizal Anis**. Proyek dikerjakan dengan bantuan AI (*vibe coding*), sehingga dokumen ini menjadi **satu-satunya sumber kebenaran**: AI dan developer tidak boleh mengarang hal yang tidak tertulis di sini.
+
+## Urutan baca
+
+| No | File | Isi | Kapan dibaca |
+|---|---|---|---|
+| 01 | [`01-prd.md`](01-prd.md) | Product Requirements v1.3 — kebutuhan produk & 64 keputusan diskusi (+ penyesuaian keputusan user v1.3) | Selalu, sebagai sumber requirement |
+| 02 | [`02-trd.md`](02-trd.md) | Technical Requirements — stack, versi, penyesuaian starter kit, `.env`, scheduler, NFR teknis | Sebelum setup & memilih teknologi |
+| 03 | [`03-system-design.md`](03-system-design.md) | Arsitektur, struktur folder, alur request, transisi status, polling, kontrak WhatsApp, notifikasi | Sebelum menulis fitur |
+| 04 | [`04-erd.md`](04-erd.md) | Diagram relasi entitas | Saat memahami data |
+| 05 | [`05-backend-schema.md`](05-backend-schema.md) | Spesifikasi tabel/kolom/index/constraint + aturan transaksi | Sebelum membuat migration/model |
+| 06 | [`06-code-style.md`](06-code-style.md) | Clean code Laravel/React/Node, penamaan, larangan, checklist review | **Sebelum menulis kode apa pun** |
+| 07 | [`07-security.md`](07-security.md) | Kontrol keamanan, privasi, OTP, file, audit | Fitur auth, medis, file, admin |
+| 08 | [`08-testing.md`](08-testing.md) | Strategi test, pemetaan TC-01..TC-54 ke file test (TC-37 dihapus, D-26) | Setiap tiket |
+| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M9 & tiket berurutan | Memilih pekerjaan berikutnya |
+| 10 | [`10-decision-log.md`](10-decision-log.md) | Keputusan user & usulan tim (status Disetujui/Diusulkan) | Sebelum mengerjakan tiket yang terdampak usulan |
+| 11 | [`11-glossary.md`](11-glossary.md) | Istilah, nama enum/role/permission, label UI | Saat memberi nama apa pun |
+| — | [`design/`](design/README.md) | Kebutuhan UI/UX: analisis referensi, design token, layout, komponen, toast, alur booking, kebutuhan per halaman, teks UI & aksesibilitas | **Sebelum membuat tampilan apa pun** |
+| — | [`microtask/`](microtask/README.md) | Pecahan seluruh tiket M0–M9 menjadi 171 microtask (satu agent, satu sesi pendek, berurutan) + indeks, dependensi, status blokir | Memilih pekerjaan berikutnya untuk satu agent |
+
+File di root repo:
+
+| File | Isi |
+|---|---|
+| [`../SOUL.md`](../SOUL.md) | Karakter AI pembantu + karakter produk [D-14] |
+| [`../AGENTS.md`](../AGENTS.md) | Aturan kerja operasional untuk AI coding |
+| [`../DESIGN.md`](../DESIGN.md) | Pintu masuk desain: 10 aturan emas + peta `design/` |
+| [`../CLAUDE.md`](../CLAUDE.md) | Satu baris `@AGENTS.md` agar Claude Code memuat aturan yang sama [DL-51] |
+
+## Label sumber di semua dokumen
+
+| Label | Arti |
+|---|---|
+| `[PRD §x]` / `[PRD AUTH-01]` / `[PRD Q50]` | Berasal dari `01-prd.md` (bagian, requirement ID, atau nomor keputusan diskusi) |
+| `[D-xx]` | Keputusan user, lihat decision log §1 |
+| `[DL-xx]` | Usulan tim; **cek statusnya** di decision log §2 sebelum dikodekan |
+| `[KIT]` | Fakta isi `laravel/react-starter-kit` yang sudah dicek |
+| `[VERIFIKASI]` | Belum dicek langsung; wajib dicek saat implementasi lalu dokumen diperbarui |
+| `[TERBUKA OQ-xx]` | Belum diputuskan; jangan diisi tebakan |
+
+## Aturan memperbarui dokumen
+
+1. Perubahan kontrak (schema, enum, route, permission, alur) → perbarui dokumen terkait **dalam pekerjaan yang sama** dengan kodenya.
+2. Setiap keputusan/usulan baru → entri baru di `10-decision-log.md`; jangan mengubah keputusan lama diam-diam.
+3. Bila dua dokumen bertentangan: PRD (keputusan terbaru user) > decision log (Disetujui) > dokumen 02–09, 11. Laporkan pertentangan ke user lalu perbaiki dokumennya.
+4. `01-prd.md` hanya diubah atas permintaan user (naikkan versi PRD).
+
+## Riwayat
+
+| Tanggal | Perubahan |
+|---|---|
+| 2026-11-06 | `PRD_Website_Pendaftaran_Poli_Gigi_Dr_Edrizal_v1.2.md` dipindah ke `01-prd.md` (isi identik). Dokumen 02–11 dibuat (baseline v1.0). Container MySQL `toothfairy-mysql` dibuat. |
+| 2026-11-06 | Folder `design/` (01–07) + `SOUL.md`, `AGENTS.md`, `DESIGN.md`, `CLAUDE.md` dibuat (D-14..D-18, DL-46..DL-52); TRD, system design, code style, testing, implementation plan disesuaikan. |
+| 2026-11-06 | OQ-22 dijawab (D-19: panel notifikasi di tempat, halaman notifikasi pasien dihapus; DL-53 Diusulkan), OQ-23 dijawab (D-20: label status WhatsApp). |
+| 2026-11-06 | Folder `microtask/` dibuat: 73 tiket M0–M9 dipecah menjadi 163 microtask (README + 10 file per milestone). Dokumen lain tidak diubah. |
+| 2026-11-06 | Keputusan user D-21..D-33 dicatat dan semua dokumen + microtask diselaraskan: `.env` boleh dibaca (D-21); git diizinkan, commit hanya atas nama user (D-22); undangan 1–30 hari, sekali pakai (D-23); reset manual tanpa SOP oleh dokter/asisten/Superadmin, DL-39 diganti (D-24); visibilitas oleh asisten berdelegasi (D-25); satu topik dikeluarkan dari MVP, nomor OPS-06/NFR-16/TC-37/T8.5 ditandai dihapus (D-26); PRD v1.3 (D-27); 12 celah diberi tiket, termasuk tiket baru T2.8, T4.10, T5.7 dan halaman `staff/appointments/show` (D-28); urutan tiket (D-29); perbaikan glossary & `.env.example` (D-30); DL-53 disetujui (D-31); DL-54 disetujui + tiket T6.3a (D-32); konfirmasi D-33. ID microtask T5.1 bergeser (MT-T5.1-01 = migration `visits`). Microtask 163 → 169 (tiket baru T2.8, T4.10, T5.7, T6.3a). |
+| 2026-11-07 | D-34: 4 temuan kecil penyelarasan diperbaiki — `users.email` nullable di T1.2; judul MT-T3.1-03 tanpa `\|`; migration `appointments` (MT-T4.1-01) dipindah sebelum T3.2; catatan instal k6 di `02-trd.md` §4. Jumlah microtask tetap 169. |
+| 2026-11-07 | D-35: 5 jawaban user — membuat branch boleh (konvensi `06-code-style.md` §F5), branch tetap `staging` (dari `main` setelah T0.2), branch tiket dari `staging` dan merge ke `staging` boleh langsung, push tetap dilarang, merge ke `main` hanya atas izin user; password sementara akun dokter/asisten buatan Superadmin = `12345678` (konstanta yang sama dengan akun pasien sementara); tombol "Ubah jadwal" di `staff/appointments/show`; baris komentar `.env.example` lama dipertahankan; nama key undangan `invite_valid_days_*` final. Jumlah microtask tetap 169. |
+| 2026-11-07 | D-36: hasil audit keselarasan A/B/C diperbaiki — odontogram bisa ditampilkan dokter/asisten berizin + permintaan izin tampilan; token reset manual (`manual_password_resets`, halaman `auth/reset-code`); M7 setelah M6; konstanta tunggal `App\Support\TemporaryPassword::VALUE` di T1.7; TDD wajib dan penempatan test diperbaiki; 13 rekomendasi orchestrator disetujui; ERD, TRD (paket service), key `config/clinic.php`, rujukan §, dan teks usang diperbaiki. Microtask 169 → 170 (T7.5 dipecah). |
+| 2026-11-07 | D-37: izin tampil oleh asisten = izin tetap (dikonfirmasi); Vitest + React Testing Library ditambahkan untuk test-first komponen React (microtask baru MT-T0.4-03, total 171), pengecualian TDD dihapus; satu agent pemeriksa baca-saja diizinkan. |
+| 2026-11-07 | D-38: delegasi wajib punya tanggal berakhir (bagian OQ-09); UAT bersama klinik setelah seluruh pekerjaan selesai; internet tersedia. HANDOFF diperbarui untuk sesi baru. |
+
+## Infrastruktur lokal yang sudah ada
+
+```bash
+docker compose up -d      # MySQL 8.4 — 127.0.0.1:3306, container toothfairy-mysql
+docker compose ps         # status harus "healthy"
+```
+
+Database: `toothfairy_poli_gigi` (development) dan `toothfairy_poli_gigi_testing` (automated test). Kredensial di `.env` root (tidak di-commit; contoh di `.env.example`).

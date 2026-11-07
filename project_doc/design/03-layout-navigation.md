@@ -1,0 +1,219 @@
+# Design 03 — Layout & Navigasi
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Sumber | `[PNG]` P1–P9, `[D-16]`, `[D-17]`, `[DL-49]`, tasteskill *app screens* §3–4, §12 `[TASTE]`, pohon halaman `03-system-design.md` §2.3 |
+| Nilai | Semua ukuran/warna merujuk `02-design-tokens.md` |
+
+## 1. Dua kerangka (shell)
+
+| Kerangka | Dipakai oleh | Layout kit yang diubah [KIT] |
+|---|---|---|
+| **Kerangka aplikasi** | Petugas (asisten, dokter), Admin, Superadmin, dan pasien di layar ≥1024px | Layout sidebar kit (`AppSidebarLayout`) [VERIFIKASI nama file] |
+| **Kerangka pasien ponsel** | Pasien di layar <1024px | Layout yang sama, sidebar diganti top bar + bottom nav [DL-49] |
+| **Kerangka auth** | Login, daftar akun, lupa password/OTP, kode reset dari klinik [D-36], ganti password sementara, persetujuan data | Layout auth kit (kartu di tengah) dengan token baru |
+| **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | Top bar sederhana (logo + "Masuk" + "Daftar akun") + lembar konten |
+
+## 2. Kerangka aplikasi (desktop ≥1024px)
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ [logo] Poli Gigi            (latar --background)    (🔔•) (◯ Nama ▾) │  top bar 64px
+│ ┌──────────┐ ┌───────────────────────────────────────────────────────┐│
+│ │ sidebar  │ │ lembar konten putih, radius 24, border --border       ││
+│ │ 248px    │ │  breadcrumb                                            ││
+│ │ (ikon +  │ │  header halaman (h1, meta, angka penting, 1 aksi)     ││
+│ │  tulisan)│ │  tab pill (bila ada)                                  ││
+│ │          │ │  isi                                                  ││
+│ │ ──────── │ │                                                       ││
+│ │ Pengatur.│ │                                                       ││
+│ │ Keluar   │ │                                                       ││
+│ └──────────┘ └───────────────────────────────────────────────────────┘│
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+### 2.1 Sidebar [D-16]
+
+**Ukuran dan tampilan**
+
+- Lebar **248px** saat terbuka, **72px** saat diciutkan (ikon saja, seperti PNG P2).
+- Tombol ciutkan ada di bawah logo.
+- Status buka/ciut disimpan per perangkat (fitur bawaan sidebar shadcn kit, cookie [VERIFIKASI]).
+- Latar sama dengan halaman (`--background`), **tanpa** garis pemisah. Sidebar tidak boleh gelap atau berwarna [TASTE §3.2].
+
+**Item menu**
+
+- Tinggi 40px, radius kontrol, ikon 20px + label 14px/500.
+- Item **aktif**: latar `--card` (putih) + border `--border` + ikon `--primary` + label `--foreground` 600 (meniru lingkaran putih aktif di PNG).
+- Hover: `--sidebar-hover`.
+- Saat diciutkan, setiap ikon wajib punya tooltip dan `aria-label`.
+
+**Grup dan isi**
+
+- Judul grup: 12px/500 `--muted-foreground`, huruf biasa (bukan kapital).
+- Bawah sidebar: "Pengaturan akun" dan "Keluar" (PNG P2).
+- Item yang tidak diizinkan role **tidak ditampilkan** (tetap dicek di server [PRD §4.4 butir 6]).
+
+**Hitungan di item**: hanya untuk antrean pekerjaan, berupa angka di kanan label (badge `neutral`, **bukan** merah):
+
+- "Persetujuan 4" = jumlah `pending_approval` dalam scope;
+- "Permintaan perubahan 2" = `pending` untuk dokter;
+- "Delegasi 1" = permintaan delegasi `pending` untuk dokter [D-32].
+
+**Isi menu per role** (nama halaman = pohon `03-system-design.md` §2.3):
+
+| Grup | Item (label UI) → halaman | Role |
+|---|---|---|
+| Hari ini | Dashboard → `staff/dashboard` | assistant, doctor |
+| | Persetujuan → `staff/approvals/index` | assistant, doctor |
+| | Antrean → `staff/queue/show` (sesi yang sedang/akan berjalan hari ini; sesi dipilih di header bila lebih dari satu) | assistant, doctor |
+| | Daftar walk-in → `staff/walk-in/create` | assistant, doctor |
+| Pasien | Pasien → `staff/patients/index` | assistant, doctor |
+| | Permintaan perubahan → `staff/change-requests/index` | assistant, doctor |
+| Praktik | Jadwal → `staff/schedules/index` | assistant, doctor |
+| | Sesi → `staff/sessions/index` | assistant, doctor |
+| | Laporan → `staff/reports/index` | assistant, doctor |
+| Dokter | Asisten → `staff/assistants/index` | doctor |
+| | Delegasi → `staff/delegations/index` (asisten juga melihat item ini untuk meminta izin edit) [D-32] | assistant, doctor |
+| Administrasi | Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp → `admin/*` | admin, superadmin (sesuai permission glossary §4) |
+| Pasien (desktop) | Beranda, Daftar, Keluarga, Riwayat, Kontrol | patient |
+
+`staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].
+
+`staff/appointments/show` **tidak** ada di menu: dibuka dari baris antrean dan persetujuan [D-28].
+
+### 2.2 Top bar
+
+- Tinggi 64px, latar `--background`, tanpa garis.
+- Kiri: logo + nama produk ("Poli Gigi" + nama klinik kecil di bawahnya).
+- Kanan, dengan jarak 8px antarelemen:
+  1. **Lonceng notifikasi**:
+     - tombol ikon bulat 40px berlatar putih;
+     - bila ada yang belum dibaca, tampil titik `--danger-solid` + angka di `aria-label` ("Notifikasi, 3 belum dibaca");
+     - jumlah diambil dari `/polling/notifications/unread-count` tiap 10 dtk;
+     - klik membuka **panel daftar notifikasi langsung di bawah lonceng** — tidak pindah halaman, untuk semua role [D-19]. Spesifikasi panel: `04-components.md` §8.3.
+  2. **Menu user**: *pill* putih berisi avatar inisial + nama + chevron. Isinya: nama & role, "Pengaturan akun", "Keluar".
+- Tombol "pesan/chat" di PNG **tidak** dipakai (tidak ada fitur chat).
+
+### 2.3 Lembar konten
+
+- Satu lembar putih (`--card`), radius 24px, border `--border`, padding sesuai `02-design-tokens.md` §7.1.
+- Menempel ke kanan dan bawah jendela dengan gutter 24px.
+- Lembar **ikut bergulir** bersama halaman; tidak ada scroll di dalam scroll, kecuali tabel lebar (§6).
+- Lebar isi: tabel dan daftar memakai lebar penuh lembar. **Form** dibatasi maks 720px agar baris isian tidak terlalu panjang. Teks panjang dibatasi `max-w-prose`.
+
+## 3. Kerangka pasien ponsel (<1024px) [DL-49]
+
+```
+┌─────────────────────────────┐
+│ [logo] Beranda       🔔• ◯  │  top bar 56px: nama halaman (h1)
+│─────────────────────────────│
+│                             │
+│   isi halaman (lembar       │
+│   penuh layar, padding 16)  │
+│                             │
+│─────────────────────────────│
+│ Beranda Daftar Keluarga     │  bottom nav 56px + safe-area
+│         Riwayat Akun        │
+└─────────────────────────────┘
+```
+
+**Bottom nav**: 5 tujuan, ikon 20px + label 12px/500.
+
+| Label | Halaman |
+|---|---|
+| Beranda | `patient/dashboard` |
+| Daftar | `patient/booking/create` |
+| Keluarga | `patient/family-members/index` |
+| Riwayat | `patient/visits/index` |
+| Akun | `settings/profile` |
+
+- Item aktif: ikon dan label `--primary` + garis/penanda 2px di atas ikon.
+- Target sentuh tiap item ≥ 56×48px.
+- Bar menghormati `env(safe-area-inset-bottom)`.
+
+**Akses ke halaman lain:**
+
+- "Kontrol" (`patient/follow-ups/index`) dicapai dari tab di halaman Riwayat (`Kunjungan | Kontrol`) dan dari kartu pengingat di Beranda.
+- Notifikasi dibuka dari lonceng di top bar sebagai panel di tempat (`04-components.md` §8.3).
+
+Top bar ponsel memuat logo kecil + **h1 nama halaman** 20px + lonceng + avatar (membuka menu akun). Halaman detail menampilkan tombol kembali (chevron) di kiri, menggantikan logo.
+
+Pada layar ≥1024px pasien memakai kerangka aplikasi §2 dengan grup menu "Pasien".
+
+## 4. Petugas/Admin di ponsel dan tablet (<1024px)
+
+- Sidebar menjadi **sheet dari kiri**, dibuka tombol menu (ikon tiga garis) di top bar. Perilaku ini bawaan sidebar shadcn kit [VERIFIKASI].
+- Top bar 56px: tombol menu, h1 nama halaman, lonceng, avatar.
+- Ponsel bukan perangkat utama petugas, tetapi **semua halaman tetap bisa dipakai** di 390px:
+  - tidak ada scroll horizontal halaman;
+  - tabel menjadi daftar (§6);
+  - odontogram minimal dapat dibaca di ponsel [PRD ODONTO-08].
+
+## 5. Pola header halaman (PNG P6–P8)
+
+```
+Beranda › Pasien › Siti Aminah                         (breadcrumb, 14px abu)
+[▢] Siti Aminah  [RM-2026-00012]                      Kunjungan terakhir
+    ⌖ Cabang Utama · 34 th · Perempuan                12 Okt 2026
+                                                       [ Buat kunjungan ]
+```
+
+Isi header, dari atas:
+
+1. **Breadcrumb**: hanya pada halaman yang kedalamannya ≥ 2 (detail). 14px `--muted-foreground`; item terakhir `--foreground` dan tidak berupa link.
+2. **Baris judul**:
+   - kotak ikon netral (opsional, untuk objek: pasien, sesi, dokter);
+   - `h1` 24px/600;
+   - badge netral opsional (No. RM, kode sesi).
+3. **Baris meta** (opsional): satu baris 14px `--muted-foreground` dengan ikon 16px. Berisi fakta tentang objek, **bukan** instruksi cara memakai halaman.
+4. **Kanan**: maksimal **satu** angka penting (label 14px abu + nilai 20–24px 700 `tabular-nums`) dan **satu** tombol utama.
+   - Aksi sekunder: tombol outline/ghost di sebelah kiri tombol utama.
+   - Bila aksi > 2: menu "Lainnya" (ikon titik tiga).
+5. **Ponsel**:
+   - angka dan tombol utama pindah ke bawah judul;
+   - tombol utama melebar penuh;
+   - aksi lain masuk menu "Lainnya".
+
+Aturan judul [TASTE §4.3]:
+
+- `h1` berupa **kata benda** ("Persetujuan pendaftaran", "Antrean", nama pasien), bukan sapaan ("Selamat datang, …").
+- Pengecualian: Beranda pasien boleh menyapa dengan nama pemilik akun **tanpa emoji**, karena halaman itu rumah pribadi pasien.
+
+## 6. Tabel ↔ daftar di layar kecil
+
+- **≥768px**: tabel (spesifikasi `04-components.md` §7).
+- **<768px**: setiap baris menjadi kartu baris dua baris:
+  - **baris 1**: identitas + angka/status kunci;
+  - **baris 2**: field lain 14px abu dipisah " · ";
+  - aksi satu tombol di kanan atau menu titik tiga.
+
+  Field **tidak boleh hilang**, hanya pindah ke baris 2 [TASTE §12].
+- Tabel yang harus tetap tabel (laporan) bergulir horizontal **di dalam bingkainya sendiri**, kolom pertama menempel. Halaman tidak pernah bergulir horizontal.
+
+## 7. Tab
+
+Pola tab (PNG P9):
+
+- Satu baris tab berikon 16px di bawah header.
+- Tab aktif: *pill* `--tab-active` berteks putih 14px/500.
+- Tab lain: teks `--muted-foreground`, hover `--accent`.
+- Tinggi 40px, jarak antartab 4px.
+- Di ponsel baris tab **bergulir horizontal di dalam barisnya sendiri**.
+
+Kapan tab dipakai vs halaman terpisah:
+
+- **Tab** = beberapa sisi dari **satu objek** (detail pasien: Ringkasan | Kunjungan | Lampiran | Kontrol — odontogram dilihat di detail kunjungan [D-36]).
+- **Halaman terpisah** = tujuan berbeda (menu).
+- Tab tidak dipakai untuk menggantikan menu.
+- Setiap tab punya URL sendiri (query `?tab=`) agar bisa dibuka langsung dan tombol kembali browser berfungsi [VERIFIKASI pola Inertia saat implementasi].
+
+## 8. Keadaan halaman global
+
+| Keadaan | Tampilan |
+|---|---|
+| Wajib ganti password sementara [PRD AUTH-07] | Kerangka auth; menu dan bottom nav tidak tampil |
+| Wajib setujui teks persetujuan baru | Kerangka auth; idem |
+| Onboarding asisten belum selesai | Kerangka aplikasi dengan sidebar hanya "Onboarding" + "Keluar" |
+| Halaman 403/404/500/503 | Kerangka sesuai login; lembar berisi judul, satu kalimat, tombol "Kembali ke Beranda". Halaman error kit dipakai bila ada [VERIFIKASI] |

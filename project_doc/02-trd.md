@@ -1,0 +1,178 @@
+# 02 — TRD (Technical Requirements Document)
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Sumber | `01-prd.md` v1.3 §8, §13; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
+| Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
+
+Label: `[PRD …]` dari PRD · `[D-xx]` keputusan user · `[KIT]` fakta isi starter kit yang sudah dicek · `[DL-xx]` usulan tim (lihat decision log) · `[VERIFIKASI]` wajib dicek ulang saat scaffold karena belum dicek langsung.
+
+## 1. Lingkungan pengembangan (terverifikasi di mesin developer)
+
+| Komponen | Versi terpasang | Keterangan |
+|---|---|---|
+| macOS | Darwin 24.3 | |
+| PHP | 8.5.2 | Memenuhi syarat kit `php ^8.3` [KIT] |
+| Composer | 2.8.11 | |
+| Node.js | 24.19.0 | |
+| npm | 11.17.0 | Package manager JS yang dipakai (pnpm tidak terpasang); lockfile = `package-lock.json` |
+| Laravel Installer | 5.23.2 | |
+| Docker / Compose | 28.0.4 / v2.34 | Hanya untuk MySQL [D-06] |
+| MySQL | 8.4 (image `mysql:8.4`) | Container `toothfairy-mysql`, `127.0.0.1:3306` |
+
+## 2. Stack aplikasi
+
+### 2.1 Backend & frontend (satu aplikasi Laravel di root repo) [PRD §8.1, D-05]
+
+| Lapisan | Pilihan | Versi acuan | Sumber |
+|---|---|---|---|
+| Framework | Laravel | `^13.17` (terbaru 13.40.0) | [KIT] |
+| Auth backend | Laravel Fortify | `^1.37.2` | [KIT] |
+| Jembatan halaman | Inertia.js (`inertiajs/inertia-laravel` + `@inertiajs/react`) | `^3.0` (terbaru react 3.11.0) | [KIT] |
+| Route typed untuk TS | Laravel Wayfinder | `^0.1.14` | [KIT] |
+| UI | React | `^19.2` (terbaru 19.3.1) | [KIT] |
+| Bahasa frontend | TypeScript `strict: true`, `noImplicitAny: true` | `^5.7.2` di kit | [KIT] |
+| Komponen UI | shadcn/ui (style `new-york`, Radix UI), ikon `lucide-react`, toast `sonner` (konfigurasi: `design/04-components.md` §9 [DL-48]) | sesuai kit | [KIT] |
+| CSS | Tailwind CSS v4 (`@tailwindcss/vite`) | `^4.0` | [KIT] |
+| Build & lint/format JS | Vite+ (`vp dev`, `vp build`, `vp check`) + React Compiler (babel) | `vite-plus 1.4.0` | [KIT] |
+| Lint/format PHP | Laravel Pint (preset `laravel`), Larastan level 7 | sesuai kit | [KIT] |
+| Testing | Pest + Pest Browser Testing (Playwright) | dipilih saat `laravel new` | [D-04, D-07] [VERIFIKASI] versi plugin browser |
+| Test komponen React | Vitest + `@testing-library/react` + `jsdom` (paket dev npm), file `resources/js/**/*.test.tsx` | versi terbaru saat T0.4, dicatat di §2.4 | [D-37] [VERIFIKASI] apakah Vite+ kit sudah membawa Vitest (`vp test`) |
+| Database | MySQL 8.4 | | [D-06] |
+
+TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikkan ke TS 7 secara manual, agar kompatibel dengan tooling kit [DL-29].
+
+### 2.2 Paket tambahan yang disepakati [PRD §8.1, Q22–Q23]
+
+| Paket | Fungsi | Versi terbaru (6 Nov 2026) |
+|---|---|---|
+| `spatie/laravel-permission` | Role & permission | 8.4.0 |
+| `spatie/laravel-activitylog` | Audit log | 5.1.3 |
+| `spatie/laravel-medialibrary` | Lampiran medis privat | 11.23.x |
+| `maatwebsite/excel` | Ekspor XLSX/CSV | 3.1.x |
+| `barryvdh/laravel-dompdf` | Ekspor PDF | 3.1.2 |
+| `@fontsource-variable/plus-jakarta-sans` (npm) | Font aplikasi di-host sendiri [DL-46] | versi terbaru saat M0, dicatat di §2.4 |
+
+Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa constraint manual), jalankan test setelah tiap paket. Bila Composer menolak karena tidak kompatibel dengan Laravel 13/PHP 8.5, **berhenti dan laporkan**; jangan memaksa (`--ignore-platform-reqs`) [PRD §8.1 catatan kompatibilitas]. Versi final dikunci oleh `composer.lock` dan dicatat ulang di §2.4.
+
+**Tidak boleh menambah paket lain** tanpa entri decision log (YAGNI).
+
+### 2.3 Service WhatsApp (`whatsapp-service/`) [PRD OPS-01, D-03]
+
+| Komponen | Pilihan |
+|---|---|
+| Runtime | Node.js 24 |
+| Bahasa | TypeScript, dijalankan langsung oleh Node (type stripping) — hanya sintaks yang bisa di-*strip* (`erasableSyntaxOnly`: tanpa `enum`, `namespace`, parameter property) [DL-22] [VERIFIKASI] perilaku Node 24 |
+| Library WhatsApp | `@whiskeysockets/baileys` **`7.0.0-rc14` exact** (tanpa `^`) [D-03] [VERIFIKASI] `engines` & dependensi saat install |
+| HTTP server | Modul bawaan `node:http` (tanpa Express) — 3 endpoint (`send-otp`, `health`, `pairing-qr`) [DL-22, DL-23] |
+| Gambar QR pairing | `qrcode` (npm) — mengubah string QR Baileys menjadi data URL PNG untuk halaman `admin/whatsapp` (T7.4) [D-36] [VERIFIKASI versi saat install] |
+| Type check | `tsc --noEmit` — paket dev `typescript` + `@types/node` [D-36] [VERIFIKASI versi saat install] |
+| Test | `node --test` (bawaan Node), script `test` di `package.json` |
+| Penyimpanan sesi Baileys | Folder `whatsapp-service/storage/auth/` (gitignored, permission 700) |
+
+Risiko RC: API Baileys 7 dapat berubah antar-RC. Upgrade hanya lewat entri decision log + uji kirim OTP ulang.
+
+### 2.4 Versi terkunci (diisi setelah scaffold)
+
+Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `composer.lock` / `package-lock.json`. Sebelum diisi, versi di §2.1–2.3 hanya acuan.
+
+| Paket | Versi terkunci |
+|---|---|
+| laravel/framework | _(isi saat scaffold)_ |
+| inertiajs/inertia-laravel | _(isi saat scaffold)_ |
+| @inertiajs/react | _(isi saat scaffold)_ |
+| react | _(isi saat scaffold)_ |
+| pestphp/pest | _(isi saat scaffold)_ |
+| pestphp/pest-plugin-browser | _(isi saat scaffold)_ |
+| spatie/* , maatwebsite/excel, barryvdh/laravel-dompdf | _(isi saat instalasi)_ |
+| @whiskeysockets/baileys | 7.0.0-rc14 |
+
+## 3. Penyesuaian starter kit [DL-01, DL-02]
+
+| Fitur kit | Keputusan | Alasan |
+|---|---|---|
+| Registrasi Fortify (`Features::registration()`) | **Dipakai, diubah**: field `name`, `phone`, `password`, `password_confirmation`, `consent_accepted` | PRD AUTH-01, AUTH-15 |
+| Login Fortify | **Dipakai, diubah**: `config/fortify.php` `'username' => 'phone'`, `'lowercase_usernames' => false`; nomor dinormalisasi sebelum autentikasi | PRD AUTH-02/03 |
+| Reset password Fortify (link email) | **Dihapus**, diganti alur OTP WhatsApp | PRD §5.7 |
+| Verifikasi email | **Dihapus** | Tidak ada email di PRD |
+| Two-factor authentication | **Dihapus** | Tidak ada di PRD (YAGNI) |
+| Passkeys | **Dihapus** | Tidak ada di PRD (YAGNI) |
+| Hapus akun sendiri (`ProfileDeleteRequest`, `delete-user.tsx`) | **Dihapus** | Bertentangan dengan larangan hard delete data medis [PRD §9.3] |
+| Confirm password | **Dipakai** untuk aksi sensitif (ubah nomor HP) | PRD AUTH-14 |
+| Pengaturan profil & ubah password | **Dipakai, diubah** (tanpa email) | PRD §11.1 |
+| Tampilan (appearance light/dark) | **Dihapus**: halaman `settings/appearance`, toggle tema, blok `.dark` dan kelas `dark:` | Hanya mode terang [D-17]; menggantikan keputusan awal "dipakai apa adanya" |
+| Layout sidebar, komponen `ui/*` | **Dipakai** | |
+
+Penghapusan fitur kit dilakukan dengan menghapus kode & test terkait sampai bersih (tidak ada dead code). Kit menyertakan `laravel/chisel` dengan penanda `@chisel-2fa`, `@chisel-passkeys`, `@chisel-email-verification` [KIT]; gunakan alat itu bila tersedia, lalu verifikasi tidak ada sisa referensi dengan `grep` [VERIFIKASI cara pakai chisel].
+
+## 4. Kebutuhan runtime aplikasi
+
+| Proses | Perintah lokal | Fungsi |
+|---|---|---|
+| Web server + Vite + queue + log | `composer run dev` (menjalankan `php artisan dev`) [KIT] [VERIFIKASI isi proses] | Development |
+| Queue worker | `php artisan queue:work --queue=otp,default` | Kirim OTP, ekspor |
+| Scheduler | `php artisan schedule:work` | Tugas berkala (§6) |
+| WhatsApp service | `npm --prefix whatsapp-service run start` | OTP |
+| MySQL | `docker compose up -d` | Database |
+
+Bila `composer run dev` belum menjalankan scheduler, tambahkan ke skrip `dev` di `composer.json` — catat di decision log.
+
+**Alat load test k6 [D-13, D-34]:** dipakai di T9.2 (`tests/Load/`). Per 7 Nov 2026 belum terpasang di mesin developer (`which k6` → `k6 not found`). Dipasang **setelah izin user** saat T9.2 [D-28]. Cara instal resmi untuk macOS: [VERIFIKASI] — ditulis di sini oleh MT-T9.2-01 setelah dicek.
+
+## 5. Konfigurasi `.env`
+
+Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [DL-06]. File `.env` saat ini (sebelum scaffold) hanya berisi variabel `DB_*`. Saat scaffold, variabel Laravel ditambahkan ke file yang sama tanpa mengubah nilai `DB_*`. Membaca `.env` boleh selama pengembangan; nilainya tidak disalin ke dokumen dan tidak di-commit [D-21].
+
+`.env.example` digabung saat T0.1 [D-30]: file `.env.example` hasil scaffold menjadi dasar; nama dan nilai contoh `DB_*` mengikuti `.env.example` lama (`DB_DATABASE=toothfairy_poli_gigi`, `DB_USERNAME=toothfairy`, `DB_PASSWORD=` kosong, `DB_ROOT_PASSWORD=` kosong — ditambahkan, tanpa nilai rahasia); `DB_CONNECTION`, `DB_HOST`, `DB_PORT` mengikuti tabel di bawah. Baris komentar lama `# Salin ke .env lalu isi password. Jangan commit .env.` **dipertahankan** [D-35].
+
+| Variabel | Nilai lokal | Sumber |
+|---|---|---|
+| `APP_NAME` | `"Poli Gigi Dr. Edrizal"` | |
+| `APP_ENV` | `local` | PRD §8.5 |
+| `APP_URL` | `http://localhost:8000` | PRD §8.5 |
+| `APP_TIMEZONE` | `UTC` | PRD §9.3 [VERIFIKASI apakah Laravel 13 membaca variabel ini; jika tidak, set di `config/app.php`] |
+| `APP_LOCALE` | `id` | UI bahasa Indonesia |
+| `DB_CONNECTION` | `mysql` | |
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | D-06 |
+| `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | dari `.env` yang sudah ada | |
+| `DB_ROOT_PASSWORD` | dari `.env` yang sudah ada | Dipakai Docker saja |
+| `SESSION_DRIVER` | `database` | KIT default |
+| `QUEUE_CONNECTION` | `database` | PRD §8.5 |
+| `CACHE_STORE` | `database` | |
+| `WHATSAPP_SERVICE_URL` | `http://127.0.0.1:3001` | PRD §8.5 |
+| `WHATSAPP_SERVICE_SECRET` | acak 64 hex | Kunci HMAC, sama di `whatsapp-service/.env` [DL-23] |
+| `CLINIC_PILOT_BRANCH_NAME` | `Cabang Utama` | Seeder |
+
+Test memakai database `toothfairy_poli_gigi_testing` (dibuat oleh `docker/mysql/init/01-create-testing-database.sql`) lewat `phpunit.xml` `<env name="DB_DATABASE" value="toothfairy_poli_gigi_testing"/>` — **bukan** SQLite, karena test konkurensi butuh `SELECT … FOR UPDATE` MySQL [DL-08].
+
+## 6. Tugas terjadwal (Laravel Scheduler) [PRD §8.1, §7.5]
+
+| Command | Jadwal | Fungsi | Requirement |
+|---|---|---|---|
+| `app:generate-sessions` | harian 01:00 waktu server | Terbitkan sesi dari `practice_schedules` aktif sampai 12 bulan ke depan, lewati `schedule_exceptions`; idempoten (unique `doctor_id, starts_at`) | SCHED-05, Q46 |
+| `app:mark-late-appointments` | setiap menit | `registered` → `late` bila melewati batas terlambat; tulis `appointment_events` (actor `null`) | QUEUE-06, BR-18 |
+| `app:cancel-undecided-appointments` | setiap menit | `pending_approval` pada sesi yang `ends_at` sudah lewat → `cancelled` + notifikasi | BOOK-16, Q51 |
+
+Status `late` juga dievaluasi saat endpoint antrean dipanggil agar tampilan tidak tertinggal [PRD §7.5 usul teknis, diadopsi].
+
+## 7. Target non-fungsional teknis [PRD §13]
+
+| ID PRD | Target | Implikasi teknis |
+|---|---|---|
+| NFR-04 | Halaman jadwal ≤ 3 dtk, 50 pengguna | Query sesi memakai index `(doctor_id, branch_id, starts_at, state)`; hitung sisa kuota dengan satu query agregat `withCount`, bukan N+1 |
+| NFR-05 | 100% booking melebihi kuota ditolak | Kunci baris sesi (`05-backend-schema.md` §5.1) |
+| NFR-06/07 | Kuota/antrean terlihat ≤ 3 dtk; polling 2 dtk, area lain ~10 dtk | Endpoint JSON ringan + hook `usePolling` (lihat system design §7); tanpa WebSocket |
+| NFR-08 | Rekap dashboard ≤ 5 dtk | Agregasi SQL `GROUP BY`, bukan loop PHP |
+| NFR-10 | HTTPS TLS ≥ 1.2 untuk akses non-lokal | Wajib sebelum ada pengguna nyata; lokal boleh HTTP |
+| NFR-13 | File ≤ 10 MB, JPG/JPEG/PNG/PDF | Validasi `mimes:jpg,jpeg,png,pdf` + `mimetypes:` + `max:10240` |
+| NFR-18 | Tidak ada data pasien nyata di lokal | Hanya `DemoDataSeeder` fiktif |
+
+## 8. Batasan teknis (tidak boleh dilanggar)
+
+1. **Tanpa WebSocket**/Reverb/Pusher — polling HTTP saja [PRD §8.1].
+2. WhatsApp **hanya** untuk OTP pemulihan akun; tidak ada notifikasi jadwal via WA/SMS/email [PRD LIVE-07].
+3. Tidak ada integrasi SATUSEHAT/DICOM, layar TV antrean, pembayaran [PRD §3.2].
+4. Bukan SPA terpisah; halaman dirender lewat Inertia [PRD Q21].
+5. Single organisasi, multi cabang [PRD §3.2].
+6. Tidak ada data pasien nyata sebelum persyaratan keamanan go-live terpenuhi [PRD §8.5].

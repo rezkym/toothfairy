@@ -1,0 +1,600 @@
+# 05 — Backend Schema (Spesifikasi Database)
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Database | MySQL 8.4 LTS, `utf8mb4` / `utf8mb4_unicode_ci` [D-06] |
+| Sumber | PRD §9 (status [USUL TEKNIS] di PRD), disesuaikan dengan usulan DL-xx di `10-decision-log.md` |
+| Relasi visual | `04-erd.md` |
+| Nama enum & label | `11-glossary.md` |
+
+> Dokumen ini adalah **kontrak migration**. Developer/AI tidak boleh menambah tabel atau kolom yang tidak tertulis di sini tanpa memperbarui dokumen ini dan decision log terlebih dahulu.
+
+## 1. Aturan umum
+
+1. **Nama** tabel jamak snake_case, kolom snake_case, bahasa Inggris [D-01]. Foreign key `<model_singular>_id`; untuk FK ke `users` dengan peran khusus pakai `<peran>_user_id` (mis. `created_by_user_id`, `assistant_user_id`) agar maknanya jelas.
+2. **Primary key** `id` = `$table->id()` (unsigned bigint auto increment), kecuali disebut lain.
+3. **Timestamps** `created_at`/`updated_at` = `$table->timestamps()` di semua tabel kecuali disebut lain.
+4. **Waktu disimpan UTC** (`APP_TIMEZONE=UTC`, `config/app.php` `timezone` = `UTC`). Konversi ke zona cabang (`branches.timezone`, pilot `Asia/Jakarta`) hanya saat menampilkan/menerima input [PRD §9.3].
+5. **Enum** disimpan sebagai kolom `string` (bukan tipe `ENUM` MySQL) + cast ke PHP backed enum di model [DL-04]. Alasan: menambah nilai enum tidak butuh `ALTER TABLE`.
+6. **Boolean** aktif/nonaktif memakai `is_active` (bukan kolom `status` string) bila hanya dua kondisi.
+7. **Tidak ada hard delete** untuk data pelayanan & medis: `patients`, `appointments`, `appointment_events`, `visits`, `medical_records`, `odontogram_entries`, `follow_ups`, `media` medis, `consents` [PRD §9.3]. Tidak memakai `SoftDeletes` juga (YAGNI) — data dinonaktifkan lewat `is_active`/status. Retensi menunggu [TERBUKA OQ-10].
+8. **Foreign key** selalu dibuat (`foreignId()->constrained()`), default `restrictOnDelete()` kecuali disebut lain. Tidak ada `cascadeOnDelete` pada data medis.
+9. **Panjang string** ditulis eksplisit agar indeks efisien.
+10. Satu migration = satu tabel (kecuali FK sirkular, lihat §4.11). Nama file mengikuti `php artisan make:migration create_<table>_table`.
+
+## 2. Tabel bawaan starter kit & paket
+
+| Tabel | Asal | Tindakan |
+|---|---|---|
+| `users` | Starter kit | **Diubah** (lihat §3.1) |
+| `password_reset_tokens` | Starter kit | **Dihapus** — reset password via OTP (`otp_challenges`, §4.10) atau kode reset manual (`manual_password_resets`, §4.10a [D-36]), bukan link email [DL-01] |
+| `sessions` | Starter kit | Dipakai (session driver `database`) |
+| `cache`, `cache_locks` | Starter kit | Dipakai (cache driver `database`; dibutuhkan juga oleh rate limiter) |
+| `jobs`, `job_batches`, `failed_jobs` | Starter kit | Dipakai (`QUEUE_CONNECTION=database`) [PRD §8.5] |
+| `passkeys` | Starter kit | **Dihapus** [DL-01] |
+| Kolom `two_factor_*` di `users` | Starter kit | **Dihapus** [DL-01] |
+| `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions` | spatie/laravel-permission | Migration dari paket, tidak diubah |
+| `activity_log` | spatie/laravel-activitylog | Migration dari paket, tidak diubah |
+| `media` | spatie/laravel-medialibrary | Migration dari paket, tidak diubah |
+| `notifications` | Laravel (`php artisan make:notifications-table`) | Notifikasi in-app [PRD LIVE-01]; migration dibuat di tiket T3.4 [D-28] |
+
+## 3. Tabel akun & organisasi
+
+### 3.1 `users` (diubah dari starter kit) [PRD §9.1, DL-20]
+
+| Kolom | Tipe Laravel | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `name` | `string(150)` | | | Nama lengkap (label UI "Nama lengkap") |
+| `phone` | `string(20)` | | | Selalu hasil normalisasi `62…` [DL-14]; **unique** |
+| `password` | `string` | | | Hash (cast `hashed`) |
+| `must_change_password` | `boolean` | | `false` | `true` untuk akun dibuat petugas [PRD AUTH-06] |
+| `account_status` | `string(20)` | | `active` | `AccountStatus` |
+| `last_login_at` | `timestamp` | ✓ | | |
+| `remember_token` | `rememberToken()` | ✓ | | |
+| timestamps | | | | |
+
+- Kolom `email`, `email_verified_at`, `two_factor_*` dihapus [DL-01]. Keadaan antara: di T1.2 kolom `email` dibuat nullable (bila kit NOT NULL), lalu dihapus di T1.6 [D-29, D-34].
+- `phone` unique global (termasuk akun nonaktif). Bila nomor perlu dipakai ulang, Superadmin mengganti nomor akun nonaktif terlebih dahulu (aksi sensitif, diaudit) [DL-20].
+
+### 3.2 `clinics`
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `name` | `string(150)` | | Seed: "Klinik Dr. Edrizal Anis" |
+| timestamps | | | |
+
+Pilot hanya satu baris [PRD SCHED-01]. Kolom `status` dari PRD tidak dibuat (YAGNI) [DL-27].
+
+### 3.3 `branches`
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `clinic_id` | `foreignId` → `clinics` | | | |
+| `name` | `string(150)` | | | |
+| `address` | `text` | ✓ | | |
+| `timezone` | `string(64)` | | `Asia/Jakarta` | Zona IANA |
+| `is_active` | `boolean` | | `true` | |
+| timestamps | | | | |
+
+### 3.4 `doctors`
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `user_id` | `foreignId` → `users` | | | **unique** — satu user satu profil dokter |
+| `display_name` | `string(150)` | | | Nama tampil, mis. "drg. Heidi Mariska" |
+| `speciality` | `string(100)` | ✓ | | |
+| `late_after_minutes` | `unsignedSmallInteger` | ✓ | | Toleransi keterlambatan. `null` = belum dikonfigurasi; **tidak ada default** [PRD §7.5]. Validasi ≥ 1 |
+| `is_active` | `boolean` | | `true` | |
+| timestamps | | | | |
+
+Riwayat perubahan `late_after_minutes` dicatat oleh activitylog (log name `doctor-settings`) — tabel `doctor_setting_changes` PRD tidak dibuat [DL-17].
+
+### 3.5 `doctor_branches`
+
+| Kolom | Tipe | Null | Default |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `doctor_id` | `foreignId` → `doctors` | | |
+| `branch_id` | `foreignId` → `branches` | | |
+| `is_active` | `boolean` | | `true` |
+| timestamps | | | |
+
+Unique: `(doctor_id, branch_id)`.
+
+### 3.6 `doctor_assistant_invites` [PRD §4.3]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `doctor_id` | `foreignId` → `doctors` | | | |
+| `branch_id` | `foreignId` → `branches` | | | |
+| `created_by_user_id` | `foreignId` → `users` | | | |
+| `code_hash` | `char(64)` | | | SHA-256 dari kode join; **unique**. Kode asli hanya ditampilkan sekali ke dokter |
+| `expires_at` | `timestamp` | | | Waktu buat + masa berlaku pilihan dokter (1–30 hari, bawaan 7) [D-23] |
+| `max_uses` | `unsignedSmallInteger` | | | Selalu `1` (sekali pakai) dari `config('clinic.invite_max_uses')` [D-23] |
+| `used_count` | `unsignedSmallInteger` | | `0` | |
+| `status` | `string(20)` | | `pending` | `InviteStatus` |
+| timestamps | | | | |
+
+Masa berlaku dipilih dokter saat membuat undangan: 1–30 hari, bawaan 7 hari; satu kode hanya untuk 1 asisten [D-23, menjawab sebagian OQ-08]. Nilai diambil dari `config/clinic.php` (`invite_valid_days_default`, `invite_valid_days_min`, `invite_valid_days_max`, `invite_max_uses`), bukan hardcode. Kolom `max_uses`/`used_count` tetap ada; schema tidak berubah.
+
+### 3.7 `doctor_assistant_assignments` [PRD ACCESS-04/05]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `doctor_id` | `foreignId` → `doctors` | | | |
+| `assistant_user_id` | `foreignId` → `users` | | | |
+| `branch_id` | `foreignId` → `branches` | | | |
+| `doctor_assistant_invite_id` | `foreignId` → `doctor_assistant_invites` | ✓ | | Invite yang dipakai |
+| `status` | `string(30)` | | `pending_configuration` | `AssignmentStatus` |
+| `configured_at` | `timestamp` | ✓ | | Diisi saat onboarding toleransi + jadwal selesai |
+| `revoked_at` | `timestamp` | ✓ | | |
+| timestamps | | | | |
+
+Unique: `(doctor_id, assistant_user_id, branch_id)`. Undangan ulang setelah dicabut **mengaktifkan kembali baris yang sama** (status → `pending_configuration`), tidak membuat baris baru. Toleransi **tidak** disimpan di sini [PRD Q42].
+
+## 4. Tabel jadwal, pendaftaran, antrean
+
+### 4.1 `practice_schedules` [PRD SCHED-03]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `doctor_id` | `foreignId` → `doctors` | | | |
+| `branch_id` | `foreignId` → `branches` | | | |
+| `day_of_week` | `unsignedTinyInteger` | | | ISO-8601: 1 = Senin … 7 = Minggu (sama dengan `Carbon::dayOfWeekIso`) |
+| `start_time` | `time` | | | Jam lokal cabang |
+| `end_time` | `time` | | | > `start_time` |
+| `session_duration_minutes` | `unsignedSmallInteger` | | | ≥ 1 [PRD SCHED-13] |
+| `default_capacity` | `unsignedSmallInteger` | | | ≥ 1; nilai awal form = `system_settings.default_session_capacity` (5) |
+| `is_active` | `boolean` | | `true` | Nonaktif = tidak menerbitkan sesi baru [PRD SCHED-11] |
+| timestamps | | | | |
+
+Index: `(doctor_id, branch_id, is_active)`.
+
+### 4.2 `schedule_exceptions` [PRD SCHED-04, DL-12]
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `doctor_id` | `foreignId` → `doctors` | | |
+| `branch_id` | `foreignId` → `branches` | | |
+| `date` | `date` | | Tanggal lokal cabang |
+| `reason` | `string(255)` | ✓ | Mis. "Cuti", "Libur nasional" |
+| `created_by_user_id` | `foreignId` → `users` | | |
+| timestamps | | | |
+
+Unique: `(doctor_id, branch_id, date)`. Pengecualian **hanya memblokir** pembuatan sesi; kolom `kind` dari PRD tidak dibuat. Jadwal khusus = sesi manual [DL-12].
+
+### 4.3 `appointment_sessions` [PRD SCHED-05..10]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `doctor_id` | `foreignId` → `doctors` | | | |
+| `branch_id` | `foreignId` → `branches` | | | |
+| `practice_schedule_id` | `foreignId` → `practice_schedules` | ✓ | | `null` = sesi manual/jadwal khusus |
+| `starts_at` | `dateTime` | | | UTC |
+| `ends_at` | `dateTime` | | | UTC, > `starts_at` |
+| `capacity` | `unsignedSmallInteger` | | | ≥ 1 |
+| `state` | `string(20)` | | `open` | `SessionState` |
+| `current_appointment_id` | `foreignId` → `appointments` | ✓ | | Sedang dilayani [DL-10]; FK ditambahkan di migration terpisah (§4.11) |
+| `queue_version` | `unsignedInteger` | | `0` | Naik +1 setiap perubahan antrean/kuota sesi; dipakai klien polling untuk menolak respons basi [PRD §8.3, LIVE-05] |
+| timestamps | | | | |
+
+- Unique: `(doctor_id, starts_at)` — mencegah sesi ganda dokter pada jam sama & membuat generator idempoten.
+- Index: `(branch_id, starts_at)`, `(doctor_id, branch_id, starts_at, state)` [PRD §9.3].
+- Tabel `queue_service_states` dan kolom `lock_version` dari PRD tidak dibuat [DL-10, DL-07].
+
+### 4.4 `appointments` [PRD §9.1, BOOK-*]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `reference_number` | `string(20)` | | | `BK-YYYYMMDD-NNNN`; **unique** |
+| `patient_id` | `foreignId` → `patients` | | | |
+| `appointment_session_id` | `foreignId` → `appointment_sessions` | | | |
+| `source` | `string(20)` | | | `AppointmentSource` |
+| `status` | `string(30)` | | | `AppointmentStatus` |
+| `created_by_user_id` | `foreignId` → `users` | | | Pemilik akun (online) atau petugas (offline) |
+| `approved_by_user_id` | `foreignId` → `users` | ✓ | | Untuk offline = pembuatnya [PRD Q61] |
+| `approved_at` | `dateTime` | ✓ | | Dipakai rumus terlambat [PRD §7.5] |
+| `rejection_reason` | `string(255)` | ✓ | | |
+| `queue_number` | `unsignedSmallInteger` | ✓ | | Terisi saat disetujui |
+| `sort_order` | `unsignedSmallInteger` | ✓ | | Terisi saat disetujui (= `queue_number`), dapat diubah reorder |
+| `checked_in_at` | `dateTime` | ✓ | | |
+| `cancelled_at` | `dateTime` | ✓ | | |
+| `cancelled_by_user_id` | `foreignId` → `users` | ✓ | | `null` + `cancelled_at` terisi = dibatalkan sistem |
+| `cancellation_reason` | `string(255)` | ✓ | | Wajib bila override petugas [PRD BOOK-10] |
+| `rescheduled_from_appointment_id` | `foreignId` → `appointments` | ✓ | | Booking lama saat reschedule |
+| timestamps | | | | |
+
+- Unique: `reference_number`; `(appointment_session_id, queue_number)` — MySQL mengizinkan banyak `NULL`, jadi aman untuk pendaftaran yang belum disetujui; menjadi pengaman DB untuk BOOK-05.
+- Index: `(appointment_session_id, status)`, `(patient_id, status)`, `(appointment_session_id, sort_order)` [PRD §9.3].
+- Kolom PRD `booked_by_user_id` digabung ke `created_by_user_id` (duplikat makna); `late_deadline_at` tidak disimpan, dihitung [DL-16].
+
+### 4.5 `appointment_events` [PRD QUEUE-10, DL-09]
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `appointment_id` | `foreignId` → `appointments` | | |
+| `event_type` | `string(30)` | | `AppointmentEventType` |
+| `from_status` | `string(30)` | ✓ | |
+| `to_status` | `string(30)` | ✓ | |
+| `from_sort_order` | `unsignedSmallInteger` | ✓ | Untuk `reordered` |
+| `to_sort_order` | `unsignedSmallInteger` | ✓ | |
+| `actor_user_id` | `foreignId` → `users` | ✓ | `null` = sistem (scheduler) |
+| `reason` | `string(255)` | ✓ | |
+| `occurred_at` | `dateTime` | | |
+
+Tanpa `timestamps()` (cukup `occurred_at`; baris tidak pernah di-update). Index: `appointment_id`, `occurred_at`. Tabel ini sumber laporan "pernah terlambat" dan audit antrean.
+
+### 4.6 `number_sequences` [DL-15]
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `key` | `string(50)` **primary** | Mis. `medical_record:2026`, `appointment_reference:20261120` |
+| `last_number` | `unsignedInteger` | |
+| timestamps | | |
+
+Satu Action `App\Actions\Numbering\ReserveNextNumber` mengunci baris (`lockForUpdate`) di dalam transaksi pemanggil, membuat baris bila belum ada, menaikkan `last_number`, dan mengembalikan angka. Dipakai untuk No. RM dan referensi pendaftaran (DRY). Menggantikan `medical_record_number_sequences` PRD.
+
+### 4.7 `patients` [PRD §9.1, AUTH-16..19]
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `account_user_id` | `foreignId` → `users` | ✓ | `null` = pasien offline tanpa akun |
+| `medical_record_number` | `string(20)` | | **unique**, tidak pernah berubah |
+| `name` | `string(150)` | | Nama lengkap |
+| `phone` | `string(20)` | ✓ | Kontak (ternormalisasi); wajib diisi petugas untuk pasien offline [PRD §5.2] |
+| `relationship_to_account` | `string(20)` | ✓ | `FamilyRelationship`; `null` bila tanpa akun |
+| `nik` | `char(16)` | ✓ | Opsional [PRD Q56] |
+| `birth_date` | `date` | ✓ | |
+| `gender` | `string(10)` | ✓ | `Gender` |
+| `address` | `text` | ✓ | |
+| `created_by_user_id` | `foreignId` → `users` | ✓ | `null` bila dibuat lewat registrasi mandiri |
+| timestamps | | | |
+
+Index: `account_user_id`, `phone`, `nik`, `name`. NIK **tidak** unique (data opsional, rawan salah ketik; deduplikasi lewat proses petugas [PRD AUTH-12]) [DL-41].
+
+### 4.8 Tabel klinis
+
+#### 4.8.1 `visits` [PRD MED-01]
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `appointment_id` | `foreignId` → `appointments` | | **unique** — satu appointment maksimal satu kunjungan |
+| `patient_id` | `foreignId` → `patients` | | Disalin dari appointment agar riwayat & pindah akun mudah |
+| `doctor_id` | `foreignId` → `doctors` | | |
+| `branch_id` | `foreignId` → `branches` | | |
+| `started_at` | `dateTime` | | Saat status → `in_service` |
+| `finished_at` | `dateTime` | ✓ | Saat status → `completed` |
+| timestamps | | | |
+
+Index: `(patient_id, started_at)`, `(doctor_id, started_at)`.
+
+#### 4.8.2 `medical_records` [PRD MED-02, DL-13]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `visit_id` | `foreignId` → `visits` | | | **unique** |
+| `complaint` | `text` | ✓ | | Keluhan |
+| `findings` | `text` | ✓ | | Hasil pemeriksaan |
+| `diagnosis` | `text` | ✓ | | |
+| `treatment` | `text` | ✓ | | Tindakan |
+| `medication` | `text` | ✓ | | Obat/resep |
+| `summary` | `text` | ✓ | | Ringkasan untuk pasien |
+| `recommendation` | `text` | ✓ | | Rekomendasi perawatan |
+| `internal_note` | `text` | ✓ | | **Tidak pernah** keluar ke pasien |
+| `version` | `unsignedInteger` | | `1` | Naik +1 tiap perubahan; dasar deteksi konflik [PRD §7.4] |
+| `updated_by_user_id` | `foreignId` → `users` | ✓ | | |
+| timestamps | | | | |
+
+Kolom PRD `follow_up_plan` dan `next_control_at` diganti: rekomendasi → `recommendation`, tanggal kontrol → tabel `follow_ups` (satu sumber) [DL-13]. Nilai lama/baru setiap perubahan dicatat di activitylog log name `medical-records` (akses audit dibatasi) [DL-24].
+
+#### 4.8.3 `medical_record_visibilities` [PRD MED-08]
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `medical_record_id` | `foreignId` → `medical_records` | | |
+| `field_key` | `string(30)` | | `MedicalRecordField` kecuali `internal_note` |
+| `is_visible_to_patient` | `boolean` | | |
+| `changed_by_user_id` | `foreignId` → `users` | | |
+| timestamps | | | |
+
+Unique: `(medical_record_id, field_key)`. **Tidak ada baris = pakai default** dari `MedicalRecordField::isVisibleToPatientByDefault()` [DL-26]. `internal_note` ditolak oleh validasi.
+
+#### 4.8.4 `medical_edit_delegations` [PRD ACCESS-10]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `doctor_id` | `foreignId` → `doctors` | | | |
+| `assistant_user_id` | `foreignId` → `users` | | | |
+| `branch_id` | `foreignId` → `branches` | | | |
+| `allowed_fields` | `json` | | | Array nilai `MedicalRecordField` (boleh berisi `odontogram`, **tidak boleh** `internal_note` [D-36]). Boleh array kosong hanya bila `can_manage_visibility = true` (izin tampilan saja) [D-36] |
+| `can_manage_visibility` | `boolean` | | `false` | Izin mengatur field yang terlihat pasien (semua field kecuali `internal_note`) untuk kunjungan dokter pemberi di cabang ini [D-25, PRD MED-08] |
+| `valid_until` | `dateTime` | | | **Wajib** [D-38]; harus di masa depan saat delegasi dibuat; delegasi tidak berlaku setelah waktu ini (atau saat dicabut). Batas maksimal tidak ditentukan |
+| `status` | `string(20)` | | `active` | `DelegationStatus` |
+| `revoked_at` | `dateTime` | ✓ | | |
+| timestamps | | | | |
+
+Index: `(assistant_user_id, doctor_id, status)`.
+
+#### 4.8.4a `medical_edit_delegation_requests` [D-32, DL-54]
+
+Permintaan delegasi dari asisten ke dokter. Pola sama dengan `medical_change_requests` (§4.8.5).
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `doctor_id` | `foreignId` → `doctors` | | | Dokter yang diminta (harus punya assignment aktif dengan asisten) |
+| `assistant_user_id` | `foreignId` → `users` | | | Asisten pengaju |
+| `branch_id` | `foreignId` → `branches` | | | Cabang assignment aktif tersebut |
+| `requested_fields` | `json` | | | Array nilai `MedicalRecordField` (boleh berisi `odontogram`, tidak boleh `internal_note`). Boleh array kosong hanya bila `can_manage_visibility = true` — permintaan izin tampilan dari tab Visibilitas [D-36] |
+| `requested_valid_until` | `dateTime` | | | **Wajib** [D-38], di masa depan; disalin ke `valid_until` delegasi bila disetujui (persetujuan ditolak bila waktunya sudah lewat) |
+| `can_manage_visibility` | `boolean` | | `false` | Disalin ke delegasi bila disetujui [D-25] |
+| `reason` | `text` | | | Wajib |
+| `status` | `string(20)` | | `pending` | `DelegationRequestStatus` |
+| `reviewed_by_user_id` | `foreignId` → `users` | ✓ | | |
+| `review_note` | `text` | ✓ | | Catatan dokter saat menolak |
+| `reviewed_at` | `dateTime` | ✓ | | |
+| `medical_edit_delegation_id` | `foreignId` → `medical_edit_delegations` | ✓ | | Delegasi yang terbentuk saat disetujui |
+| timestamps | | | | |
+
+Index: `(doctor_id, status)`, `(assistant_user_id, status)`. Disetujui = dokter menerima isi **apa adanya** (tidak mengubah field/waktu/centang).
+
+#### 4.8.5 `medical_change_requests` [PRD MED-04/05, §7.4]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `medical_record_id` | `foreignId` → `medical_records` | | | |
+| `requested_by_user_id` | `foreignId` → `users` | | | |
+| `reviewed_by_user_id` | `foreignId` → `users` | ✓ | | |
+| `base_version` | `unsignedInteger` | | | `medical_records.version` saat diajukan |
+| `before_values` | `json` | | | Hanya field yang diubah |
+| `proposed_values` | `json` | | | Key = `MedicalRecordField`; key `odontogram` berisi daftar entri |
+| `reason` | `text` | | | Wajib |
+| `status` | `string(20)` | | `pending` | `ChangeRequestStatus` |
+| `review_note` | `text` | ✓ | | |
+| `reviewed_at` | `dateTime` | ✓ | | |
+| timestamps | | | | |
+
+Index: `(medical_record_id, status)`.
+
+#### 4.8.6 `tooth_conditions` [PRD ODONTO-02]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `code` | `string(40)` | | | **unique**, stabil (lihat glossary §6.2) |
+| `label` | `string(100)` | | | |
+| `symbol` | `string(10)` | ✓ | | Belum ditetapkan klinik |
+| `color` | `string(20)` | ✓ | | Belum ditetapkan klinik |
+| `sort_order` | `unsignedSmallInteger` | | `0` | |
+| `is_active` | `boolean` | | `true` | |
+| timestamps | | | | |
+
+#### 4.8.7 `odontogram_entries` [PRD ODONTO-03..05]
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `visit_id` | `foreignId` → `visits` | | |
+| `patient_id` | `foreignId` → `patients` | | Disalin dari visit untuk query "kondisi terakhir" |
+| `tooth_number` | `unsignedTinyInteger` | | FDI valid (`FdiTooth::isValid`) |
+| `surface` | `string(20)` | ✓ | `ToothSurface`; `null` = seluruh gigi |
+| `tooth_condition_id` | `foreignId` → `tooth_conditions` | | |
+| `note` | `string(255)` | ✓ | |
+| `recorded_by_user_id` | `foreignId` → `users` | | |
+| timestamps | | | |
+
+Index: `(patient_id, tooth_number)` [PRD §9.3], `visit_id`. Kolom `version` PRD tidak dibuat: penyimpanan odontogram satu kunjungan bersifat *replace set* dan perubahan dicatat activitylog [DL-24].
+
+**Kondisi terakhir pasien** [PRD ODONTO-04]: untuk tiap pasangan `(tooth_number, surface)`, ambil entri dari kunjungan dengan `visits.started_at` terbaru yang memiliki entri untuk pasangan tersebut.
+
+#### 4.8.8 `follow_ups` [PRD MED-07, DL-13]
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `patient_id` | `foreignId` → `patients` | | | |
+| `visit_id` | `foreignId` → `visits` | | | |
+| `doctor_id` | `foreignId` → `doctors` | | | |
+| `due_on` | `date` | ✓ | | Tanggal kontrol (lokal cabang) |
+| `note` | `text` | ✓ | | Saran kontrol |
+| `status` | `string(20)` | | `scheduled` | `FollowUpStatus` |
+| `created_by_user_id` | `foreignId` → `users` | | | |
+| timestamps | | | | |
+
+Index: `(patient_id, status, due_on)`.
+
+Riwayat versi tindak lanjut (siapa, kapan, nilai lama/baru) [PRD MED-10] dicatat di activitylog log name `medical-records`, seperti catatan medis [D-28, DL-24]; tidak ada tabel revisi.
+
+#### 4.8.9 Lampiran medis (Spatie `media`) [PRD FILE-*, DL-18]
+
+- Model pemilik: `Visit`, collection `medical_files`, disk `medical` (private, root `storage/app/private/medical`).
+- Visibilitas pasien disimpan di `custom_properties.visible_to_patient` (boolean, default `false`) — tabel `media_visibility` PRD tidak dibuat [DL-18].
+- Uploader disimpan di `custom_properties.uploaded_by_user_id`.
+
+### 4.9 Persetujuan data [PRD Q58, Q64]
+
+#### `consent_texts`
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `consent_type` | `string(30)` | | | `ConsentType` |
+| `version` | `unsignedInteger` | | | |
+| `title` | `string(200)` | | | |
+| `body` | `longText` | | | Markdown sederhana |
+| `is_active` | `boolean` | | `false` | Hanya satu aktif per `consent_type` (dijaga Action dalam transaksi) |
+| `published_by_user_id` | `foreignId` → `users` | ✓ | | `null` untuk seed draf |
+| `published_at` | `dateTime` | ✓ | | |
+| timestamps | | | | |
+
+Unique: `(consent_type, version)`. Seed versi 1 = draf PRD §12.7.
+
+#### `consents`
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `user_id` | `foreignId` → `users` | | |
+| `consent_text_id` | `foreignId` → `consent_texts` | | Mengikat versi yang disetujui |
+| `accepted_at` | `dateTime` | | |
+| `ip_address` | `string(45)` | ✓ | IPv4/IPv6 |
+
+Tanpa `timestamps()`. Unique: `(user_id, consent_text_id)`. Kolom PRD `consent_type` + `consent_text_version` diganti FK `consent_text_id` (lebih normal, tidak bisa tidak sinkron).
+
+### 4.10 OTP & WhatsApp [PRD §5.7, §8.4]
+
+#### `otp_challenges`
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `user_id` | `foreignId` → `users` | | | Challenge hanya dibuat untuk nomor terdaftar; respons ke klien tetap netral |
+| `phone` | `string(20)` | | | Tujuan kirim (ternormalisasi) |
+| `otp_hash` | `string(255)` | | | `Hash::make(otp)`; OTP asli tidak disimpan |
+| `expires_at` | `dateTime` | | | +5 menit |
+| `attempt_count` | `unsignedTinyInteger` | | `0` | Maks 5 |
+| `status` | `string(20)` | | `pending` | `OtpStatus` |
+| `verified_at` | `dateTime` | ✓ | | |
+| `reset_token_hash` | `char(64)` | ✓ | | SHA-256 token reset sekali pakai |
+| `reset_token_expires_at` | `dateTime` | ✓ | | |
+| `used_at` | `dateTime` | ✓ | | |
+| timestamps | | | | |
+
+Index: `(phone, created_at)`, `reset_token_hash`. Kolom PRD `request_count` diganti Laravel `RateLimiter` (cache) [DL-28].
+
+#### `whatsapp_delivery_attempts`
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `otp_challenge_id` | `foreignId` → `otp_challenges` | | |
+| `request_id` | `uuid` | | Idempotency key; sama untuk semua percobaan satu challenge |
+| `attempt_number` | `unsignedTinyInteger` | | 1 = kirim pertama, maks 3 (1 + 2 retry) |
+| `delivery_state` | `string(30)` | | `WhatsappDeliveryState` |
+| `error_code` | `string(50)` | ✓ | Tanpa isi OTP |
+| timestamps | | | |
+
+Unique: `(request_id, attempt_number)`.
+
+### 4.10a Reset password manual [D-24, D-36]
+
+#### `manual_password_resets`
+
+Satu baris = satu kode reset yang dibuat petugas/Superadmin untuk satu akun. Isian "cara verifikasi" + "alasan" disimpan di activitylog `auth` [D-24], tidak di tabel ini.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `user_id` | `foreignId` → `users` | | | Akun yang direset |
+| `issued_by_user_id` | `foreignId` → `users` | | | Dokter/asisten/Superadmin yang mereset |
+| `code_hash` | `char(64)` | | | SHA-256 kode reset 8 karakter; kode asli tidak disimpan |
+| `expires_at` | `dateTime` | | | Dibuat + `config('clinic.manual_reset_valid_minutes')` (15) |
+| `attempt_count` | `unsignedTinyInteger` | | `0` | Maks `config('clinic.manual_reset_max_attempts')` (5), lalu kode tidak berlaku |
+| `used_at` | `dateTime` | ✓ | | Diisi saat password baru disimpan |
+| `revoked_at` | `dateTime` | ✓ | | Diisi saat kode baru dibuat untuk akun yang sama sebelum kode ini dipakai |
+| timestamps | | | | |
+
+Index: `(user_id, used_at)`, `code_hash`. Kode berlaku bila `used_at` dan `revoked_at` kosong, `expires_at` belum lewat, dan `attempt_count` < batas. Alfabet kode: huruf besar + angka tanpa karakter mirip (`0/O`, `1/I/L`), dibangkitkan `random_int`.
+
+### 4.11 FK sirkular
+
+`appointment_sessions.current_appointment_id` → `appointments.id` dan `appointments.appointment_session_id` → `appointment_sessions.id` saling merujuk. Urutan migration:
+1. `create_appointment_sessions_table` (kolom `current_appointment_id` dibuat sebagai `unsignedBigInteger` nullable **tanpa** FK),
+2. `create_appointments_table`,
+3. `add_current_appointment_foreign_key_to_appointment_sessions_table` (`->foreign('current_appointment_id')->references('id')->on('appointments')->nullOnDelete()`).
+
+### 4.12 `system_settings` [PRD OPS-07]
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `key` | `string(100)` **primary** | |
+| `value` | `json` | |
+| `updated_by_user_id` | `foreignId` → `users`, nullable | |
+| timestamps | | |
+
+Key yang diizinkan (divalidasi lewat enum `SystemSettingKey`):
+
+| Key | Seed | Validasi |
+|---|---|---|
+| `default_session_capacity` | `5` | integer ≥ 1 [PRD SCHED-07] |
+
+Aturan bisnis yang **tetap** (bukan setting UI) ada di `config/clinic.php` [D-36 butir 6g]. Daftar lengkap:
+
+| Key `config('clinic.…')` | Nilai | Sumber |
+|---|---|---|
+| `booking_horizon_months` | 12 | PRD Q46 |
+| `self_cancellation_cutoff_minutes` | 60 | PRD BR-04 |
+| `otp_valid_minutes` | 5 | PRD AUTH-11, security §3 |
+| `otp_max_attempts` | 5 | security §3 |
+| `otp_resend_seconds` | 60 | security §3 |
+| `otp_requests_per_hour` | 5 (per nomor dan per IP) | security §3, DL-28 |
+| `otp_reset_token_valid_minutes` | 15 | security §3 |
+| `manual_reset_valid_minutes` | 15 | D-24, D-36 |
+| `manual_reset_max_attempts` | 5 | D-36 |
+| `manual_reset_code_requests_per_minute` | 5 (per IP + nomor, halaman `auth/reset-code`) | D-37 |
+| `medical_file_max_kilobytes` | 10240 | PRD FILE-01 |
+| `invite_valid_days_default` / `invite_valid_days_min` / `invite_valid_days_max` | 7 / 1 / 30 | D-23, D-35 |
+| `invite_max_uses` | 1 | D-23, D-33 |
+| `alternative_sessions_max` | 5 | system design §5 (DL-42) |
+| `notification_panel_limit` | 20 | system design §9, D-19 |
+| `polling_requests_per_minute` | 120 | system design §7 |
+
+Password sementara `12345678` **bukan** key config: nilainya hanya di konstanta `App\Support\TemporaryPassword::VALUE` [D-36, security §2.1]. Reset manual tidak punya config pengunci (on/off) [D-24]. Menambah key baru wajib update tabel ini.
+
+## 5. Aturan konsistensi transaksional
+
+### 5.1 Kuota & pendaftaran ganda [PRD BOOK-03/04, BR-01/03, DL-07]
+
+Semua perubahan yang memengaruhi kuota atau antrean satu sesi (buat, setujui, tolak, batal, reschedule, check-in, reorder, ubah kapasitas) **wajib**:
+
+```php
+DB::transaction(function () use ($sessionId) {
+    $session = AppointmentSession::query()->lockForUpdate()->findOrFail($sessionId);
+    // 1. validasi state & waktu sesi
+    // 2. hitung appointment yang memakai kuota (AppointmentStatus::capacityConsumingValues())
+    // 3. cek pasien belum punya appointment aktif di sesi ini
+    // 4. tulis perubahan + appointment_events
+    // 5. $session->increment('queue_version')
+});
+```
+
+Karena baris sesi dikunci, semua penulis pada sesi yang sama berjalan berurutan → tidak ada overbooking/duplikat. **Reschedule** mengunci **dua** sesi; kunci selalu dalam urutan `id` menaik untuk mencegah deadlock.
+
+### 5.2 Penomoran
+
+No. RM, referensi pendaftaran: `ReserveNextNumber` dalam transaksi yang sama dengan insert. Nomor antrean: `max(queue_number) + 1` pada sesi yang sudah dikunci (§5.1).
+
+### 5.3 Perubahan kapasitas [PRD SCHED-09, OQ-06]
+
+Kapasitas baru < jumlah appointment yang memakai kuota → **ditolak** (HTTP 422) dengan pesan jumlah pendaftar saat ini. Tidak ada penghapusan otomatis.
+
+## 6. Seeder
+
+| Seeder | Isi |
+|---|---|
+| `RoleAndPermissionSeeder` | Role & permission persis seperti `11-glossary.md` §3–4 |
+| `ClinicSeeder` | 1 klinik + 1 cabang pilot (nama cabang dari `.env` `CLINIC_PILOT_BRANCH_NAME`, default "Cabang Utama") |
+| `ToothConditionSeeder` | 15 kondisi glossary §6.2 |
+| `ConsentTextSeeder` | Versi 1 draf PRD §12.7, `is_active = true` |
+| `SystemSettingSeeder` | `default_session_capacity = 5` |
+| `DemoDataSeeder` (local/testing saja) | Dokter, asisten, pasien **fiktif** [PRD §15.3] — tidak pernah dijalankan di produksi; dibuat di tiket T2.8 [D-28] |
+
+Superadmin awal **tidak** dibuat oleh seeder; dibuat lewat perintah `php artisan app:create-superadmin` yang meminta nomor HP & password secara interaktif [PRD §4.1, ACCESS-02].

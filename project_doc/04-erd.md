@@ -1,0 +1,253 @@
+# 04 — ERD (Entity Relationship Diagram)
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Sumber | PRD §9.2 (konseptual), detail kolom di `05-backend-schema.md` |
+| Aturan | Diagram ini **harus** sama dengan `05-backend-schema.md`. Jika berbeda, schema yang benar dan diagram diperbaiki. |
+
+Tabel bawaan paket (`roles`, `permissions`, `activity_log`, `notifications`, `sessions`, `jobs`, `cache`) tidak digambar agar diagram fokus pada domain. `media` digambar karena terhubung ke kunjungan.
+
+## 1. Akun, pasien, organisasi
+
+```mermaid
+erDiagram
+    USERS ||--o{ PATIENTS : "mengelola (akun keluarga)"
+    USERS ||--o| DOCTORS : "profil dokter"
+    USERS ||--o{ CONSENTS : menyetujui
+    CONSENT_TEXTS ||--o{ CONSENTS : "versi disetujui"
+    CLINICS ||--o{ BRANCHES : memiliki
+    DOCTORS ||--o{ DOCTOR_BRANCHES : "praktik di"
+    BRANCHES ||--o{ DOCTOR_BRANCHES : "ditempati"
+    DOCTORS ||--o{ DOCTOR_ASSISTANT_INVITES : membuat
+    BRANCHES ||--o{ DOCTOR_ASSISTANT_INVITES : "untuk cabang"
+    DOCTORS ||--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : "punya asisten"
+    USERS ||--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : "sebagai asisten"
+    BRANCHES ||--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : konteks
+    DOCTOR_ASSISTANT_INVITES |o--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : "dipakai oleh"
+    USERS ||--o{ OTP_CHALLENGES : "minta OTP"
+    OTP_CHALLENGES ||--o{ WHATSAPP_DELIVERY_ATTEMPTS : "percobaan kirim"
+    USERS ||--o{ MANUAL_PASSWORD_RESETS : "akun direset"
+    USERS ||--o{ MANUAL_PASSWORD_RESETS : "dibuat oleh (issued_by)"
+
+    USERS {
+        bigint id PK
+        string name
+        string phone UK
+        string password
+        boolean must_change_password
+        string account_status
+    }
+    MANUAL_PASSWORD_RESETS {
+        bigint id PK
+        bigint user_id FK
+        bigint issued_by_user_id FK
+        char code_hash "SHA-256"
+        datetime expires_at
+        tinyint attempt_count
+        datetime used_at "nullable"
+        datetime revoked_at "nullable"
+    }
+    PATIENTS {
+        bigint id PK
+        bigint account_user_id FK "nullable"
+        string medical_record_number UK
+        string name
+        string phone "nullable"
+        string relationship_to_account "nullable"
+    }
+    DOCTORS {
+        bigint id PK
+        bigint user_id FK,UK
+        string display_name
+        smallint late_after_minutes "nullable"
+        boolean is_active
+    }
+    DOCTOR_ASSISTANT_ASSIGNMENTS {
+        bigint id PK
+        bigint doctor_id FK
+        bigint assistant_user_id FK
+        bigint branch_id FK
+        string status
+        datetime configured_at "nullable"
+    }
+    CONSENT_TEXTS {
+        bigint id PK
+        string consent_type
+        int version
+        boolean is_active
+    }
+    CONSENTS {
+        bigint id PK
+        bigint user_id FK
+        bigint consent_text_id FK
+        datetime accepted_at
+    }
+```
+
+## 2. Jadwal, pendaftaran, antrean
+
+```mermaid
+erDiagram
+    DOCTORS ||--o{ PRACTICE_SCHEDULES : memiliki
+    BRANCHES ||--o{ PRACTICE_SCHEDULES : lokasi
+    DOCTORS ||--o{ SCHEDULE_EXCEPTIONS : libur
+    BRANCHES ||--o{ SCHEDULE_EXCEPTIONS : lokasi
+    PRACTICE_SCHEDULES |o--o{ APPOINTMENT_SESSIONS : membangkitkan
+    DOCTORS ||--o{ APPOINTMENT_SESSIONS : praktik
+    BRANCHES ||--o{ APPOINTMENT_SESSIONS : lokasi
+    APPOINTMENT_SESSIONS ||--o{ APPOINTMENTS : menampung
+    PATIENTS ||--o{ APPOINTMENTS : didaftarkan
+    APPOINTMENTS |o--o| APPOINTMENTS : "reschedule dari"
+    APPOINTMENTS ||--o{ APPOINTMENT_EVENTS : riwayat
+    APPOINTMENT_SESSIONS |o--o| APPOINTMENTS : "sedang dilayani"
+
+    PRACTICE_SCHEDULES {
+        bigint id PK
+        bigint doctor_id FK
+        bigint branch_id FK
+        tinyint day_of_week
+        time start_time
+        time end_time
+        smallint session_duration_minutes
+        smallint default_capacity
+    }
+    APPOINTMENT_SESSIONS {
+        bigint id PK
+        bigint doctor_id FK
+        bigint branch_id FK
+        bigint practice_schedule_id FK "nullable"
+        datetime starts_at
+        datetime ends_at
+        smallint capacity
+        string state
+        bigint current_appointment_id FK "nullable"
+        int queue_version
+    }
+    APPOINTMENTS {
+        bigint id PK
+        string reference_number UK
+        bigint patient_id FK
+        bigint appointment_session_id FK
+        string source
+        string status
+        datetime approved_at "nullable"
+        smallint queue_number "nullable"
+        smallint sort_order "nullable"
+        bigint rescheduled_from_appointment_id FK "nullable"
+    }
+    APPOINTMENT_EVENTS {
+        bigint id PK
+        bigint appointment_id FK
+        string event_type
+        string from_status
+        string to_status
+        bigint actor_user_id FK "nullable = sistem"
+        datetime occurred_at
+    }
+```
+
+## 3. Klinis
+
+```mermaid
+erDiagram
+    APPOINTMENTS ||--o| VISITS : menghasilkan
+    PATIENTS ||--o{ VISITS : riwayat
+    DOCTORS ||--o{ VISITS : menangani
+    VISITS ||--o| MEDICAL_RECORDS : dicatat
+    MEDICAL_RECORDS ||--o{ MEDICAL_RECORD_VISIBILITIES : "atur tampil"
+    MEDICAL_RECORDS ||--o{ MEDICAL_CHANGE_REQUESTS : "usulan asisten"
+    BRANCHES ||--o{ VISITS : "tempat kunjungan"
+    DOCTORS ||--o{ MEDICAL_EDIT_DELEGATIONS : memberi
+    USERS ||--o{ MEDICAL_EDIT_DELEGATIONS : "asisten penerima"
+    BRANCHES ||--o{ MEDICAL_EDIT_DELEGATIONS : "berlaku di cabang"
+    DOCTORS ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : "diminta"
+    USERS ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : "asisten pengaju / dokter peninjau"
+    BRANCHES ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : "cabang assignment"
+    MEDICAL_EDIT_DELEGATION_REQUESTS |o--o| MEDICAL_EDIT_DELEGATIONS : "membentuk (disetujui)"
+    VISITS ||--o{ ODONTOGRAM_ENTRIES : odontogram
+    PATIENTS ||--o{ ODONTOGRAM_ENTRIES : "kondisi gigi"
+    TOOTH_CONDITIONS ||--o{ ODONTOGRAM_ENTRIES : kondisi
+    VISITS ||--o{ FOLLOW_UPS : "tindak lanjut"
+    PATIENTS ||--o{ FOLLOW_UPS : kontrol
+    VISITS ||--o{ MEDIA : "lampiran (polimorfik)"
+
+    VISITS {
+        bigint id PK
+        bigint appointment_id FK,UK
+        bigint patient_id FK
+        bigint doctor_id FK
+        bigint branch_id FK
+        datetime started_at
+        datetime finished_at "nullable"
+    }
+    MEDICAL_RECORDS {
+        bigint id PK
+        bigint visit_id FK,UK
+        text summary
+        text recommendation
+        text internal_note
+        int version
+    }
+    ODONTOGRAM_ENTRIES {
+        bigint id PK
+        bigint visit_id FK
+        bigint patient_id FK
+        tinyint tooth_number
+        string surface "nullable"
+        bigint tooth_condition_id FK
+    }
+    MEDICAL_EDIT_DELEGATIONS {
+        bigint id PK
+        bigint doctor_id FK
+        bigint assistant_user_id FK
+        bigint branch_id FK
+        json allowed_fields "tanpa internal_note"
+        boolean can_manage_visibility
+        datetime valid_until "wajib (D-38)"
+        string status
+    }
+    MEDICAL_EDIT_DELEGATION_REQUESTS {
+        bigint id PK
+        bigint doctor_id FK
+        bigint assistant_user_id FK
+        bigint branch_id FK
+        json requested_fields "tanpa internal_note"
+        boolean can_manage_visibility
+        text reason
+        string status
+        bigint reviewed_by_user_id FK "nullable"
+        bigint medical_edit_delegation_id FK "nullable"
+    }
+    MEDICAL_CHANGE_REQUESTS {
+        bigint id PK
+        bigint medical_record_id FK
+        int base_version
+        json proposed_values
+        string status
+    }
+    FOLLOW_UPS {
+        bigint id PK
+        bigint visit_id FK
+        bigint patient_id FK
+        date due_on "nullable"
+        string status
+    }
+```
+
+## 4. Penjelasan relasi kunci
+
+| Relasi | Kardinalitas | Aturan penting | Sumber |
+|---|---|---|---|
+| `users` → `patients` | 1 : 0..N | Akun keluarga. Pasien offline punya `account_user_id = null`. Pindah akun = ubah `account_user_id`; No. RM & riwayat ikut karena semua data klinis menempel ke `patient_id`, bukan ke akun | PRD Q48, Q62 |
+| `users` → `doctors` | 1 : 0..1 | User ber-role `doctor` punya tepat satu profil dokter | PRD §4.1 |
+| `doctors` ↔ `users` (asisten) | N : M via `doctor_assistant_assignments` | Per cabang; unique `(doctor, assistant, branch)` | PRD Q37, ACCESS-04 |
+| `practice_schedules` → `appointment_sessions` | 1 : N (opsional) | Sesi manual tidak punya jadwal induk | PRD SCHED-05, DL-12 |
+| `appointment_sessions` → `appointments` | 1 : N | Jumlah appointment yang memakai kuota ≤ `capacity` | PRD BR-03 |
+| `patients` → `appointments` | 1 : N | Maksimal satu appointment aktif per `(patient, session)` | PRD BR-01 |
+| `appointments` → `visits` | 1 : 0..1 | Visit dibuat saat status `in_service` | PRD MED-01 |
+| `visits` → `medical_records` | 1 : 0..1 | Dibuat saat dokter pertama kali menyimpan catatan | PRD MED-01 |
+| `visits` → `odontogram_entries` | 1 : N | Odontogram melekat pada kunjungan | PRD ODONTO-04 |
+| `users` → `manual_password_resets` | 1 : 0..N | Kode reset manual; kode baru membatalkan kode lama yang belum dipakai | D-24, D-36 |
+| `medical_edit_delegation_requests` → `medical_edit_delegations` | 0..1 : 0..1 | Permintaan yang disetujui membentuk tepat satu delegasi dengan isi persis permintaan | D-32 |
+| `appointment_sessions.current_appointment_id` | 0..1 | Menunjuk appointment `in_service`; FK sirkular (lihat schema §4.11) | DL-10 |

@@ -1,0 +1,500 @@
+# 06 — Code Style & Clean Code Guide
+
+| Metadata | Nilai |
+|---|---|
+| Status | Baseline v1.0 — 6 November 2026 |
+| Berlaku untuk | Semua kode PHP (Laravel), TypeScript/React, Node.js (`whatsapp-service`), migration, test |
+| Tooling wajib | Pint (preset `laravel`), Larastan level 7, `vp check` (lint + format, `denyWarnings`), `tsc --noEmit` [KIT] |
+| Sumber | Konvensi resmi Laravel & React, konfigurasi starter kit (`pint.json`, `phpstan.neon`, `vite.config.ts`, `tsconfig.json`), permintaan user: KISS, DRY, YAGNI, readable, maintainable, tanpa dead code / silent bug |
+
+> Dokumen ini wajib dibaca sebelum menulis kode. Bila aturan di sini bertentangan dengan kebiasaan pribadi, **aturan di sini yang dipakai**. Bila bertentangan dengan best practice resmi Laravel/React, laporkan dan catat di decision log — jangan menyimpang diam-diam.
+
+---
+
+## Bagian A — Prinsip umum (semua bahasa)
+
+### A1. Lima prinsip utama
+
+| Prinsip | Artinya dalam proyek ini | Contoh pelanggaran |
+|---|---|---|
+| **KISS** | Pilih solusi paling sederhana yang benar. Pakai fitur bawaan Laravel/React/kit sebelum menulis sendiri | Membuat event bus sendiri padahal cukup memanggil Action |
+| **DRY** | Satu aturan bisnis ditulis di **satu** tempat (enum, Action, `ClinicClock`, config). Duplikasi kecil di view boleh bila menyatukannya justru membuat kode sulit dibaca | Status "memakai kuota" ditulis ulang di 3 query berbeda |
+| **YAGNI** | Hanya bangun yang diminta PRD/dokumen ini. Tidak ada "nanti mungkin butuh" | Interface + factory untuk class yang hanya punya satu implementasi |
+| **Readable** | Kode dibaca seperti kalimat; nama menjelaskan maksud | `$d = $s->c - $a;` |
+| **Maintainable** | Perubahan satu aturan cukup mengubah satu file; ada test yang menjaga | Logika kuota di controller, React, dan command sekaligus |
+
+### A2. Dilarang keras
+
+1. **Dead code**: kode yang dikomentari, function/komponen/route/prop yang tidak dipakai, import tidak terpakai, `console.log`/`dd()`/`dump()`/`ray()` tersisa. Hapus — git menyimpan sejarahnya.
+2. **Silent failure**: `catch` kosong, `catch` yang hanya `return null`/`return false` tanpa log & tanpa pemberitahuan, `@` error suppression, `?? ''` untuk menutupi data yang seharusnya ada. Error yang tidak bisa ditangani harus **dilempar ke atas** atau dicatat + ditampilkan ke pengguna dengan jujur.
+3. **Magic number/string** untuk aturan bisnis: gunakan enum, konstanta, atau `config('clinic.*')`. (`5`, `60`, `12`, `'pending_approval'` tidak boleh muncul sebagai literal di logika.)
+4. **Over-engineering**: Repository pattern, Service generik, interface untuk satu implementasi, abstraksi "BaseAction", design pattern tanpa kebutuhan nyata [DL-03].
+5. **Spaghetti**: function > 1 tanggung jawab, nesting `if` > 2 level, controller berisi query & aturan bisnis, komponen React > ~200 baris yang mencampur fetch, logika, dan tampilan.
+6. **Fitur yang tidak diminta** atau perubahan perilaku dari PRD tanpa entri decision log.
+7. **Menonaktifkan pemeriksaan**: `@phpstan-ignore`, `// @ts-ignore`, `any`, `eslint-disable` — kecuali ada komentar alasan **dan** tidak ada alternatif wajar.
+8. Mengedit file hasil generator (`resources/js/routes/**`, `resources/js/actions/**`, `resources/js/wayfinder/**`).
+
+### A3. Penamaan [D-01]
+
+Semua nama dalam **bahasa Inggris**, deskriptif, tanpa singkatan yang tidak umum. Nama boleh panjang asalkan jelas.
+
+| Jenis | Konvensi | Benar | Salah |
+|---|---|---|---|
+| Variabel | Kata benda, camelCase (PHP & TS) | `$remainingCapacity`, `approvedAppointment` | `$rc`, `$data2`, `$tmp`, `$x`, `$apt` |
+| Boolean | Awalan `is/has/can/should` | `$isSessionRunning`, `hasActiveDelegation` | `$flag`, `$status` (untuk boolean), `running` |
+| Function/method | Kata kerja + objek | `approveAppointment()`, `calculateLateDeadline()` | `process()`, `handleData()`, `doIt()`, `apprv()` |
+| Collection/array | Jamak | `$pendingAppointments` | `$pendingAppointmentList`, `$arr` |
+| Class | Kata benda, PascalCase | `AppointmentPolicy`, `PhoneNumber` | `AppointmentHelper`, `Utils`, `Manager` |
+| Action class | KataKerja + Objek | `ApproveAppointment` | `AppointmentApprover`, `AppointmentAction` |
+| Enum case | PascalCase, nilai snake_case | `case PendingApproval = 'pending_approval';` | `case PENDING = 'p';` |
+| Konstanta PHP | SCREAMING_SNAKE_CASE | `MAX_OTP_ATTEMPTS` | `maxOtp` |
+| File React | kebab-case | `queue-table.tsx` | `QueueTable.tsx`, `queuetable.tsx` |
+| Komponen React | PascalCase | `QueueTable` | `queueTable`, `Table1` |
+| Hook | `use` + kata benda/kerja | `usePolling` | `pollingHook`, `useData` |
+| Props type | `<Komponen>Props` | `QueueTableProps` | `Props1`, `IProps` |
+| Route name | `area.resource.action` | `staff.appointments.approve` | `approveApt`, `staff-approve` |
+| Kolom DB | snake_case, satuan di nama | `late_after_minutes`, `session_duration_minutes` | `late`, `dur` |
+| Timestamp | `*_at` (datetime), `*_on` (date) | `approved_at`, `due_on` | `approve_time`, `date2` |
+
+Singkatan yang **boleh**: `id`, `url`, `otp`, `fdi`, `nik`, `pdf`, `csv`, `xlsx`, `uuid`, `http`, `api`. Selain itu tulis lengkap. Istilah domain harus sama dengan `11-glossary.md`.
+
+### A4. Fungsi & alur
+
+- Satu function = satu tugas. Target ≤ 20 baris logika; > 40 baris wajib dipecah atau punya alasan jelas.
+- **Early return / guard clause** daripada `if` bersarang.
+- Maksimal 3–4 parameter; lebih dari itu kirim objek/array tervalidasi atau DTO yang sudah ada (FormRequest `validated()`).
+- Tidak mengubah parameter input secara diam-diam (mutasi tersembunyi).
+- Hindari flag argument (`sendEmail(true)`); buat dua method yang jelas.
+
+```php
+// SALAH — bersarang, magic string, makna tidak jelas
+public function cancel($a, $u)
+{
+    if ($a->status != 'cancelled') {
+        if ($u->hasRole('patient')) {
+            if (now()->diffInMinutes($a->session->starts_at, false) >= 60) {
+                $a->status = 'cancelled';
+                $a->save();
+            }
+        }
+    }
+}
+
+// BENAR — guard clause, enum, config, nama jelas
+public function handle(Appointment $appointment, User $actor, ?string $reason): Appointment
+{
+    $this->ensureCancellable($appointment, $actor);
+
+    return DB::transaction(function () use ($appointment, $actor, $reason) {
+        // ... lihat contoh Action lengkap di B4
+    });
+}
+```
+
+### A5. Komentar
+
+- Kode yang baik menjelaskan **apa**; komentar hanya menjelaskan **mengapa** (alasan bisnis, rujukan PRD, jebakan teknis).
+- Rujuk ID PRD bila aturan tidak jelas dari kode: `// Q50: pendaftaran menunggu persetujuan tetap memakai kuota.`
+- Tidak ada komentar yang mengulang kode (`// increment counter`), tidak ada TODO tanpa pemilik & tiket.
+- PHPDoc hanya untuk informasi yang tidak bisa diungkapkan tipe native (mis. `@return Collection<int, Appointment>`, `@param array{...}`).
+
+### A6. Penanganan error
+
+| Situasi | Cara |
+|---|---|
+| Input/aturan bisnis yang bisa diperbaiki pengguna | `ValidationException::withMessages(['field' => 'Pesan bahasa Indonesia'])` [DL-35] |
+| Tidak berizin | Policy → 403 otomatis |
+| Data tidak ditemukan / di luar scope | `findOrFail` / route model binding scoped → 404 |
+| Gagal integrasi (WhatsApp) | Lempar exception spesifik (`WhatsappServiceUnavailable`), job menangani retry; UI menampilkan status jujur |
+| Bug/kondisi mustahil | Biarkan exception muncul (jangan ditangkap) agar terlihat di log |
+
+Pesan error untuk pengguna: bahasa Indonesia, sopan, menyebut apa yang bisa dilakukan (mis. "Kuota sesi ini sudah penuh. Silakan pilih sesi lain."). Pesan tidak membocorkan data pribadi [PRD §10.4].
+
+---
+
+## Bagian B — Laravel (PHP)
+
+### B1. Gaya dasar
+
+- PHP 8.3+ fitur modern: constructor property promotion, `readonly`, enum, `match`, named arguments bila memperjelas, first-class callable.
+- `declare(strict_types=1);` mengikuti kebiasaan file kit: bila file PHP kit tidak memakainya, jangan ditambahkan, agar seragam [VERIFIKASI saat scaffold, catat hasilnya di sini].
+- Format otomatis `vendor/bin/pint` (preset `laravel`); jangan memformat manual berbeda dari Pint.
+- Larastan level 7 harus lulus tanpa baseline baru.
+- Tipe parameter & return **wajib** di semua method yang ditulis sendiri.
+- Gunakan helper/facade Laravel yang idiomatis (`now()`, `DB::transaction`, `Str::`, `collect()`), konsisten satu gaya per konsep.
+
+### B2. Route
+
+```php
+// routes/staff.php
+Route::middleware(['auth', EnsurePasswordIsChanged::class, EnsureConsentIsCurrent::class])
+    ->prefix('staff')
+    ->name('staff.')
+    ->group(function () {
+        Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])
+            ->name('appointments.approve');
+    });
+```
+
+- Route model binding, bukan `findOrFail($id)` manual di controller.
+- Satu route = satu method controller; nama route wajib.
+- Controller resource standar (`index, create, store, show, edit, update, destroy`) dipakai bila cocok; aksi non-CRUD memakai method bernama kata kerja (`approve`, `reject`, `checkIn`).
+- Tidak ada closure route selain halaman statis.
+
+### B3. Controller — tipis
+
+```php
+class AppointmentApprovalController extends Controller
+{
+    public function approve(
+        ApproveAppointmentRequest $request,
+        Appointment $appointment,
+        ApproveAppointment $approveAppointment,
+    ): RedirectResponse {
+        $approveAppointment->handle($appointment, $request->user());
+
+        return back()->with('toast', [
+            'type' => 'success',
+            'message' => 'Pendaftaran disetujui.',
+        ]); // bentuk flash persis: 03-system-design.md §3 butir 4 [DL-48]
+    }
+}
+```
+
+Controller hanya: terima request tervalidasi → panggil Action → kembalikan response. Tidak ada query builder, tidak ada `if` aturan bisnis. Untuk halaman baca, controller boleh melakukan query sederhana dengan scope model + eager loading lalu mengembalikan Resource.
+
+### B4. Action
+
+```php
+namespace App\Actions\Appointments;
+
+class ApproveAppointment
+{
+    public function __construct(
+        private readonly RecordAppointmentEvent $recordAppointmentEvent,
+    ) {}
+
+    public function handle(Appointment $appointment, User $approver): Appointment
+    {
+        $approvedAppointment = DB::transaction(function () use ($appointment, $approver) {
+            $session = AppointmentSession::query()
+                ->lockForUpdate()
+                ->findOrFail($appointment->appointment_session_id);
+
+            $appointment->refresh();
+            $appointment->status->ensureCanTransitionTo(AppointmentStatus::Registered);
+
+            $nextQueueNumber = (int) $session->appointments()->max('queue_number') + 1;
+
+            $appointment->update([
+                'status' => AppointmentStatus::Registered,
+                'approved_by_user_id' => $approver->id,
+                'approved_at' => now(),
+                'queue_number' => $nextQueueNumber,
+                'sort_order' => $nextQueueNumber,
+            ]);
+
+            $this->recordAppointmentEvent->statusChanged(
+                $appointment,
+                from: AppointmentStatus::PendingApproval,
+                actor: $approver,
+            );
+            $session->increment('queue_version');
+
+            return $appointment;
+        });
+
+        // Notifikasi dikirim setelah commit agar tidak ada pemberitahuan untuk transaksi yang batal.
+        $approvedAppointment->patient->accountUser?->notify(new AppointmentApproved($approvedAppointment));
+
+        return $approvedAppointment;
+    }
+}
+```
+
+Aturan Action:
+- Satu class, satu method publik `handle()`; nama class = kata kerja + objek.
+- Menerima model / nilai tervalidasi / aktor — **tidak** memanggil `request()`, `auth()`, `session()`.
+- Semua tulis yang saling bergantung di dalam `DB::transaction`. Kunci sesi sesuai `05-backend-schema.md` §5.1.
+- `refresh()` model setelah mengunci, agar memakai data terbaru.
+- Efek samping ke luar (notifikasi, dispatch job) dilakukan **setelah** transaksi commit.
+- Pencatatan `appointment_events` selalu lewat Action `RecordAppointmentEvent` (method `statusChanged()`, `reordered()`), tidak menulis tabel itu langsung.
+- Tidak mengembalikan response HTTP.
+- Tidak ada `static` method untuk logika bisnis (sulit di-test/inject).
+
+### B5. FormRequest
+
+```php
+class StoreOnlineAppointmentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->can('create', [Appointment::class, $this->patient()]);
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        return [
+            'patient_id' => ['required', 'integer', 'exists:patients,id'],
+            'appointment_session_id' => ['required', 'integer', 'exists:appointment_sessions,id'],
+        ];
+    }
+}
+```
+
+- Satu FormRequest per aksi tulis; array rule (bukan string `'required|integer'`) agar konsisten dan mudah ditambah objek `Rule`.
+- Pesan validasi bahasa Indonesia lewat file `lang/id/validation.php` (atribut di `attributes`), bukan ditulis ulang per request.
+- `authorize()` memanggil Policy, tidak menulis logika izin sendiri.
+- Aturan bisnis yang butuh kunci DB (kuota, duplikat) **tidak** di FormRequest — di Action.
+
+### B6. Policy
+
+- Satu Policy per model; method mengikuti aksi (`view`, `create`, `approve`, `checkIn`, …).
+- Gabungkan permission Spatie + scope (`canOperatePractice`, `ownsPatient`) — lihat `03-system-design.md` §4.
+- Superadmin **tidak** di-bypass global lewat `Gate::before` karena akses medis superadmin harus tetap ditolak [PRD §4.2].
+
+### B7. Model Eloquent
+
+```php
+class Appointment extends Model
+{
+    protected $fillable = [ /* daftar eksplisit */ ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => AppointmentStatus::class,
+            'source' => AppointmentSource::class,
+            'approved_at' => 'datetime',
+        ];
+    }
+
+    public function session(): BelongsTo
+    {
+        return $this->belongsTo(AppointmentSession::class, 'appointment_session_id');
+    }
+
+    /** @param Builder<Appointment> $query */
+    public function scopeConsumingCapacity(Builder $query): void
+    {
+        $query->whereIn('status', AppointmentStatus::capacityConsumingValues());
+    }
+}
+```
+
+- `$fillable` eksplisit (tidak memakai `$guarded = []`).
+- Cast semua enum, tanggal, boolean, json.
+- Tipe return relasi wajib (`BelongsTo`, `HasMany`, …).
+- Query yang dipakai ulang → local scope (`scopeConsumingCapacity`), bukan disalin.
+- **Eager loading** wajib untuk relasi yang ditampilkan di list (`with([...])`); aktifkan `Model::preventLazyLoading(! app()->isProduction())` di `AppServiceProvider` untuk mendeteksi N+1 [DL-40].
+- Accessor hanya untuk turunan murni yang murah; logika berat → Action.
+- Tidak ada `Model::unguard()`.
+
+### B8. Enum
+
+```php
+enum AppointmentStatus: string
+{
+    case PendingApproval = 'pending_approval';
+    case Registered = 'registered';
+    // ...
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::PendingApproval => 'Menunggu Persetujuan',
+            self::Registered => 'Terdaftar',
+            // ...
+        };
+    }
+
+    public function consumesCapacity(): bool { /* ... */ }
+
+    /** @return list<string> */
+    public static function capacityConsumingValues(): array { /* ... */ }
+}
+```
+
+Label UI, aturan kuota, dan transisi status ada di enum (satu sumber). `ensureCanTransitionTo(self $target): void` melempar `ValidationException` bila transisi tidak ada di `allowedTransitions()`. Frontend menerima `status` dan `status_label` dari Resource — React tidak menyimpan daftar label sendiri.
+
+### B9. API Resource [DL-32]
+
+- Setiap data ke frontend (Inertia props & JSON polling) melalui `JsonResource`.
+- Resource berbeda per audiens bila isinya berbeda: `PatientVisitResource` (tanpa `internal_note`, hanya field visible) vs `StaffMedicalRecordResource`.
+- Tanggal dikirim ISO-8601 UTC; frontend memformat ke zona cabang yang ikut dikirim (`branch_timezone`).
+
+### B10. Database & migration
+
+- Ikuti `05-backend-schema.md` persis.
+- Migration tidak boleh diedit setelah dijalankan di lingkungan bersama; buat migration baru.
+- `down()` ditulis bila bisa dibalik dengan aman.
+- Query agregat di SQL (`withCount`, `groupBy`, `selectRaw` dengan binding) — bukan menarik semua baris lalu menghitung di PHP.
+- Tidak ada raw SQL dengan interpolasi string; selalu binding.
+
+### B11. Konfigurasi
+
+- `env()` **hanya** di file `config/*.php`. Kode aplikasi memakai `config('clinic.booking_horizon_months')`.
+- Aturan bisnis tetap di `config/clinic.php`; nilai yang diubah lewat UI di `system_settings` (lihat schema §4.12).
+
+### B12. Job, command, notifikasi
+
+- Job menerima ID/model yang di-serialize, idempoten, `tries` & `backoff` eksplisit.
+- Command tipis: memanggil Action, mencetak ringkasan hasil.
+- Notifikasi: channel `database`, method `toArray()` hanya berisi data non-klinis + nama pasien.
+
+### B13. Waktu
+
+- Simpan & bandingkan dalam UTC; gunakan `CarbonImmutable` (set `Date::use(CarbonImmutable::class)`) agar tidak ada mutasi tanpa sengaja [DL-40].
+- Konversi zona & "sesi berjalan/selesai" hanya lewat `App\Support\ClinicClock`.
+- Di test, waktu dibekukan dengan `$this->travelTo(...)`, bukan `sleep`.
+
+---
+
+## Bagian C — React + TypeScript
+
+### C1. Gaya dasar [KIT]
+
+- TypeScript `strict`; **tanpa `any`**. Data dari server diberi tipe di `resources/js/types/models.ts` sesuai Resource.
+- Format & lint: `npm run check` (`vp check`), `npm run types:check` — harus bersih (warning = gagal karena `denyWarnings`).
+- Format kit: lebar 80, indent 4 spasi, single quote, titik koma.
+- Hanya function component + hooks. Tidak ada class component.
+- Import alias `@/` (mis. `@/components/ui/button`), bukan path relatif panjang `../../..`.
+- React Compiler aktif di kit [KIT] → **jangan** menambah `useMemo`/`useCallback`/`memo` kecuali ada masalah performa yang terbukti.
+
+### C2. Struktur komponen
+
+```tsx
+// resources/js/components/appointments/appointment-status-badge.tsx
+import { Badge, type BadgeTone } from '@/components/ui/badge';
+import type { AppointmentStatus } from '@/types/models';
+
+type AppointmentStatusBadgeProps = {
+    status: AppointmentStatus;
+    label: string;
+};
+
+export function AppointmentStatusBadge({ status, label }: AppointmentStatusBadgeProps) {
+    return <Badge tone={badgeToneByStatus[status]}>{label}</Badge>;
+}
+
+// Tone per status = design/04-components.md §5.1 (satu sumber).
+const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
+    pending_approval: 'warning',
+    // ... semua status wajib ada (dicek TypeScript lewat Record)
+};
+```
+
+- Satu komponen utama per file; nama file kebab-case = nama komponen.
+- Props didestrukturisasi dengan tipe eksplisit.
+- Halaman (`pages/`) = komposisi layout + komponen + data dari props Inertia. Logika yang dipakai ulang → hook atau komponen domain.
+- Komponen > ~150–200 baris atau punya > 1 tanggung jawab → pecah.
+- Kondisional render sederhana (`&&`, ternary satu level). Ternary bersarang dilarang.
+- Teks UI bahasa Indonesia; label status dari server (`status_label`), bukan dari peta label di frontend.
+- Tidak ada inline style; Tailwind class. Gabungkan class kondisional dengan `cn()` dari `@/lib/utils` [KIT].
+
+### C3. Data, form, navigasi
+
+| Kebutuhan | Gunakan | Jangan |
+|---|---|---|
+| Data halaman | Props Inertia (`usePage` / props page) | `useEffect` + fetch untuk data awal |
+| Form | `useForm` Inertia atau `<Form>` + Wayfinder action | State form manual + `fetch` |
+| URL/route | Fungsi Wayfinder (`import { approve } from '@/actions/...'`) | String URL hardcode `'/staff/appointments/' + id` |
+| Data periodik | `usePolling` (`03-system-design.md` §7) | `setInterval` di dalam komponen |
+| Error validasi | `form.errors.field` + komponen `InputError` kit | `alert()` |
+| Notifikasi hasil aksi | Flash `toast` 4 jenis → `sonner` (kit) sesuai `design/04` §9 [DL-48] | State toast buatan sendiri, paket toast lain, toast untuk error validasi field |
+| Konfirmasi aksi kritis | `Dialog` shadcn | `window.confirm` |
+
+### C4. State
+
+- State lokal (`useState`) untuk UI saja. Tidak ada state global/library state management (Redux/Zustand) — YAGNI.
+- Tidak menyalin props ke state kecuali untuk form yang memang bisa diedit.
+- Nilai turunan dihitung saat render, bukan disimpan di state.
+
+### C5. Aksesibilitas [PRD §11.5]
+
+- Setiap input punya `Label`; error dekat field; tombol dengan teks atau `aria-label`.
+- Status selalu teks + (opsional) warna.
+- Dapat dioperasikan keyboard; fokus tidak meloncat saat polling memperbarui data.
+- Checklist lengkap WCAG 2.1 AA: `design/07-ux-writing-accessibility.md` §5.
+
+### C6. Tampilan & design token [DL-47]
+
+- Setiap halaman/komponen mengikuti `DESIGN.md` dan `project_doc/design/` (kebutuhan halaman di `design/06-screens.md`).
+- **Tidak ada nilai mentah** di komponen: warna hex/rgb, ukuran piksel arbitrer (`text-[13px]`, `p-[7px]`), bayangan sendiri. Gunakan kelas dari token (`bg-primary`, `text-muted-foreground`, `bg-info-soft`) yang didefinisikan sekali di `resources/css/app.css` sesuai `design/02-design-tokens.md`.
+- Tidak ada kelas `dark:` [D-17], tidak ada gradasi (`bg-gradient-*`), tidak ada `backdrop-blur`.
+- Varian shadcn ditambah lewat `cva` di komponen `ui/*` yang ada (mis. `tone` pada `Badge`), bukan membuat komponen kembar.
+- Teks UI mengikuti kata baku `design/07` §2; format tanggal hanya lewat `lib/format-date.ts`.
+
+---
+
+## Bagian D — Node.js (`whatsapp-service`)
+
+- TypeScript strict, ESM, hanya sintaks erasable (tanpa `enum`/`namespace`) [DL-22]; gunakan union string (`type ConnectionState = 'connected' | 'disconnected' | 'needs_pairing'`).
+- File kecil per tanggung jawab (lihat `03-system-design.md` §8). Tanpa framework.
+- `async/await`; setiap `catch` mencatat error terklasifikasi dan mengembalikan respons yang jelas — tidak ada promise yang dibiarkan tanpa penanganan.
+- Konfigurasi dari environment, divalidasi saat start; service menolak start bila secret kosong.
+- Log tanpa isi OTP & nomor lengkap.
+
+---
+
+## Bagian E — Test (ringkas; detail di `08-testing.md`)
+
+- Pest, gaya `it('menolak booking ketika kuota penuh', function () { ... })` — deskripsi test bahasa Indonesia, kode bahasa Inggris.
+- Pola Arrange–Act–Assert, satu perilaku per test.
+- Factory untuk data; tidak ada ID hardcode.
+- Test mengikuti nama requirement: tambahkan ID di deskripsi bila relevan (`it('BOOK-07: ...')`).
+- Komponen/hook React diuji dengan Vitest + React Testing Library (`*.test.tsx` di samping komponen) [D-37]: uji perilaku yang terlihat pengguna (teks, peran ARIA, interaksi), bukan detail implementasi.
+- **TDD wajib** [D-36]: test ditulis dan dijalankan merah sebelum kode fitur; harapan test diambil dari PRD/dokumen, bukan dari perilaku kode; dilarang mengubah harapan test agar cocok dengan kode (`08-testing.md` §0).
+
+---
+
+## Bagian F — Alur kerja & review
+
+### F1. Sebelum menulis kode
+1. Baca requirement (PRD ID) dan dokumen terkait (`03`, `05`, `11`).
+2. Cek apakah sudah ada Action/komponen/hook yang bisa dipakai ulang.
+3. Jika ada yang tidak jelas → **tanya user**; jangan mengarang. Jika ingin improve → tulis usulan di decision log dan beri tahu user.
+
+### F2. Sebelum menyatakan selesai (wajib semua lulus)
+
+```bash
+vendor/bin/pint --test
+vendor/bin/phpstan analyse
+php artisan test            # Pest
+npm run check
+npm run types:check
+npm run test                # Vitest komponen React [D-37]
+npm --prefix whatsapp-service run typecheck   # bila menyentuh service
+npm --prefix whatsapp-service test            # bila menyentuh service
+```
+
+### F3. Checklist review
+
+- [ ] Nama jelas sesuai A3 & glossary; tidak ada singkatan aneh.
+- [ ] Tidak ada dead code, debug output, komentar kode lama, import tak terpakai.
+- [ ] Tidak ada `catch` kosong / error ditelan.
+- [ ] Aturan bisnis hanya di satu tempat; tidak ada magic number.
+- [ ] Otorisasi diperiksa di server (Policy) termasuk scope.
+- [ ] Data ke frontend lewat Resource; tidak ada field sensitif bocor.
+- [ ] Query tanpa N+1; agregasi di SQL.
+- [ ] Transaksi + kunci untuk operasi kuota/antrean/penomoran.
+- [ ] Test untuk jalur sukses, gagal, dan otorisasi.
+- [ ] UI: hanya token (tanpa hex/ukuran mentah), satu tombol utama per layar, status berupa teks, state memuat/kosong/galat ada (`design/04` §10).
+- [ ] UI: dicek di lebar 390/768/1440px tanpa scroll horizontal; fokus keyboard terlihat; label & error terhubung (`design/07` §5).
+- [ ] Dokumen proyek diperbarui bila kontrak berubah.
+
+### F4. Commit message
+
+Format: `<tipe>(<modul>): <ringkasan bahasa Indonesia, kalimat perintah>` — tipe `feat`, `fix`, `refactor`, `test`, `docs`, `chore`. Contoh: `feat(booking): tolak pendaftaran ketika kuota sesi penuh`. Satu commit = satu perubahan logis. Commit hanya atas nama user, tanpa `Co-Authored-By` Claude/AI [D-22]. Nama branch: §F5.
+
+### F5. Nama branch [D-35]
+
+Membuat branch boleh; **push dilarang**.
+
+- Format: `<tipe>/<id-tiket>-<ringkasan-kebab-case>` — tipe sama dengan §F4 (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
+- Titik pada ID tiket diganti tanda hubung, huruf kecil. Contoh: `feat/t1-5-registrasi-hp` (tiket T1.5).
+- Branch tetap: `main` dan `staging`. `staging` dibuat dari `main` setelah commit awal T0.2.
+- Satu branch per tiket, dibuat dari `staging`.
+- Merge branch tiket ke `staging` **boleh langsung**, tanpa izin.
+- Tetap perlu izin user: push (dilarang), mengubah riwayat (rebase, force, amend commit yang sudah ada), dan merge ke `main` (hanya atas izin user).
