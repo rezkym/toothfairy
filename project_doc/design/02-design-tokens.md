@@ -83,6 +83,13 @@ Setiap status punya empat token: `-solid` (ikon, tombol destruktif, titik), `-so
 | Angka | `font-variant-numeric: tabular-nums` (kelas Tailwind `tabular-nums`) pada semua angka di tabel, kartu angka, nomor antrean, jam, sisa kuota |
 | [VERIFIKASI saat M0] | Pastikan `tabular-nums` benar-benar membuat lebar digit sama pada Plus Jakarta Sans (bandingkan lebar "111" dan "888"). **Bila tidak**, ganti ke Inter (`@fontsource-variable/inter`) dan perbarui baris ini + DL-46. Cek juga font bawaan kit lalu hapus pemuatannya agar tidak ada dua font |
 
+Hasil VERIFIKASI (MT-T0.9-03, 7 Nov 2026):
+
+- Paket `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang lewat npm (cara resmi Fontsource: https://fontsource.org/fonts/plus-jakarta-sans/install), di-import sekali di `resources/css/app.css`. Nama keluarga yang dideklarasikan paket adalah **`Plus Jakarta Sans Variable`**, jadi `--font-sans` = `'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif`.
+- `tabular-nums` **bekerja** pada Plus Jakarta Sans: diukur di Chromium (Pest Browser) pada 16px, "111" = 28.8125px dan "888" = 28.8125px. Pembanding tanpa `tabular-nums`: "111" = 17.8125px, "888" = 30.15625px. Font **tidak** diganti ke Inter.
+- Font bawaan kit "Instrument Sans" dimuat dari Bunny lewat opsi `fonts: [bunny(...)]` laravel-vite-plugin di `vite.config.ts` + direktif `@fonts` di `resources/views/app.blade.php`. Keduanya dihapus; di browser hanya keluarga `Plus Jakarta Sans Variable` yang terdeklarasi dan dimuat.
+- Bukti: `tests/Browser/DesignTokenTest.php` (dua test DL-46).
+
 ### 6.2 Skala (5 ukuran)
 
 | Token | Ukuran / line-height | Berat | Tracking | Pemakaian |

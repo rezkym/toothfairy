@@ -111,3 +111,49 @@ it('DL-47: bayangan melayang --shadow-float = 0 8px 24px rgb(17 24 39 / 0.12) (d
 
     expect($page->script("() => getComputedStyle({$probe}).boxShadow"))->toBe('rgba(17, 24, 39, 0.12) 0px 8px 24px 0px');
 });
+
+it('DL-46: teks halaman memakai Plus Jakarta Sans dan hanya font itu yang dimuat (design/02 §6.1)', function () {
+    $page = visit('/login')->assertNoJavaScriptErrors();
+
+    $fonts = $page->script(<<<'JS'
+        async () => {
+            await document.fonts.ready;
+            const faces = [...document.fonts];
+
+            return {
+                bodyFamily: getComputedStyle(document.body).fontFamily,
+                declaredFamilies: [...new Set(faces.map((face) => face.family.replaceAll('"', '')))],
+                loadedFamilies: [...new Set(faces.filter((face) => face.status === 'loaded').map((face) => face.family.replaceAll('"', '')))],
+            };
+        }
+        JS);
+
+    expect($fonts['bodyFamily'])->toContain('Plus Jakarta Sans')
+        ->and($fonts['declaredFamilies'])->not->toBeEmpty()
+        ->each->toContain('Plus Jakarta Sans')
+        ->and($fonts['loadedFamilies'])->not->toBeEmpty()
+        ->each->toContain('Plus Jakarta Sans');
+});
+
+it('DL-46: angka tabular-nums punya lebar sama, "111" selebar "888" (design/02 §6.1)', function () {
+    $page = visit('/login')->assertNoJavaScriptErrors();
+
+    $widths = $page->script(<<<'JS'
+        async () => {
+            await document.fonts.ready;
+            const measure = (text) => {
+                const probe = document.createElement('span');
+                probe.className = 'tabular-nums';
+                probe.textContent = text;
+                document.body.appendChild(probe);
+
+                return probe.getBoundingClientRect().width;
+            };
+
+            return { '111': measure('111'), '888': measure('888') };
+        }
+        JS);
+
+    expect($widths['111'])->toBeGreaterThan(0)
+        ->and($widths['111'])->toBe($widths['888']);
+});

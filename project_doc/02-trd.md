@@ -98,12 +98,13 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | vitest (bawaan `vite-plus` 1.4.0, dipanggil lewat `vp test`; tidak dipasang langsung) [D-37] | 5.0.5 |
 | @testing-library/react (dev) [D-37] | 16.3.3 |
 | jsdom (dev) [D-37] | 31.0.0 |
+| @fontsource-variable/plus-jakarta-sans [DL-46] | 5.3.0 |
 
 Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
 
 - Perbedaan dengan "versi terbaru" di §2.2: `spatie/laravel-permission` 8.5.0 (bukan 8.4.0), `spatie/laravel-activitylog` 5.1.4 (bukan 5.1.3), dan `maatwebsite/excel` **4.0.6 — major baru**, bukan 3.1.x. Semua dipasang dengan `composer require <paket>` tanpa constraint manual (aturan §2.2); versi di atas adalah pilihan Composer sendiri (constraint yang tertulis di `composer.json`: `^8.5`, `^5.1`, `^4.0`).
 - `@whiskeysockets/baileys` belum terpasang (folder `whatsapp-service/` belum ada); nilainya adalah versi exact yang diputuskan [D-03], bukan hasil baca lock file.
-- `@fontsource-variable/plus-jakarta-sans` belum terpasang; dicatat di sini saat dipasang.
+- `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang 7 Nov 2026 (MT-T0.9-03), dibaca dari `package-lock.json`.
 
 ## 3. Penyesuaian starter kit [DL-01, DL-02]
 
