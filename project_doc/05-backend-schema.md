@@ -599,3 +599,5 @@ Kapasitas baru < jumlah appointment yang memakai kuota → **ditolak** (HTTP 422
 | `DemoDataSeeder` (local/testing saja) | Dokter, asisten, pasien **fiktif** [PRD §15.3] — tidak pernah dijalankan di produksi; dibuat di tiket T2.8 [D-28] |
 
 Superadmin awal **tidak** dibuat oleh seeder; dibuat lewat perintah `php artisan app:create-superadmin` yang meminta nomor HP & password secara interaktif [PRD §4.1, ACCESS-02].
+
+Command meminta `Nama lengkap`, `Nomor HP`, `Password`, dan `Konfirmasi password` (dua terakhir tersembunyi), lalu membuat akun aktif ber-role `superadmin` dengan `must_change_password = true`, nomor ternormalisasi dan unique, serta password ter-hash [D-54].
