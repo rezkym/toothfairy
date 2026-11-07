@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Actions\Patients\CreatePatient;
 use App\Enums\AccountStatus;
+use App\Enums\FamilyRelationship;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -40,5 +42,20 @@ class UserFactory extends Factory
     public function temporaryAccount(): static
     {
         return $this->state(fn (array $attributes): array => ['must_change_password' => true]);
+    }
+
+    public function patientWithSelfProfile(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->assignRole('patient');
+
+            app(CreatePatient::class)->handle([
+                'account_user_id' => $user->id,
+                'name' => $user->name,
+                'phone' => $user->phone,
+                'relationship_to_account' => FamilyRelationship::Self,
+                'created_by_user_id' => null,
+            ]);
+        });
     }
 }
