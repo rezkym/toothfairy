@@ -117,7 +117,7 @@ Pesan error untuk pengguna: bahasa Indonesia, sopan, menyebut apa yang bisa dila
 ### B1. Gaya dasar
 
 - PHP 8.3+ fitur modern: constructor property promotion, `readonly`, enum, `match`, named arguments bila memperjelas, first-class callable.
-- `declare(strict_types=1);` mengikuti kebiasaan file kit: bila file PHP kit tidak memakainya, jangan ditambahkan, agar seragam [VERIFIKASI saat scaffold, catat hasilnya di sini].
+- `declare(strict_types=1);` mengikuti kebiasaan file kit: bila file PHP kit tidak memakainya, jangan ditambahkan, agar seragam. Hasil VERIFIKASI (MT-T0.8-01, 7 Nov 2026): tidak satu pun dari 56 file PHP kit di commit awal (`git ls-tree` commit scaffold, di luar `vendor/`) memuat `declare(strict_types=1);`, dan `grep -rl strict_types app bootstrap config database routes tests lang` kosong. Jadi file PHP proyek **tidak** memakai `declare(strict_types=1);`.
 - Format otomatis `vendor/bin/pint` (preset `laravel`); jangan memformat manual berbeda dari Pint.
 - Larastan level 7 harus lulus tanpa baseline baru.
 - Tipe parameter & return **wajib** di semua method yang ditulis sendiri.
