@@ -36,7 +36,8 @@ it('AUTH-07, design/06: halaman berisi h1, alert info, dua field password, tombo
 });
 
 it('AUTH-07, TC-09: password baru yang valid disimpan lalu menuju dashboard dengan toast sukses', function () {
-    $user = temporaryAccountLoggedIn();
+    $user = User::factory()->temporaryAccount()->withCurrentConsent()->create();
+    $this->actingAs($user);
 
     visit('/password/change-temporary')
         ->fill('password', 'password-baru-aman')
@@ -111,7 +112,8 @@ it('AUTH-07: link Keluar mengakhiri sesi dan kembali ke halaman utama/login', fu
 });
 
 it('08-testing §5A, design/07 §5: alur keyboard berurutan dan dapat disubmit dengan Enter', function () {
-    $user = temporaryAccountLoggedIn();
+    $user = User::factory()->temporaryAccount()->withCurrentConsent()->create();
+    $this->actingAs($user);
 
     $page = visit('/password/change-temporary')->assertNoJavaScriptErrors();
 

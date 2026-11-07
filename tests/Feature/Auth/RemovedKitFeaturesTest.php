@@ -69,7 +69,7 @@ it('DL-01: tabel passkeys tidak ada (schema §2)', function () {
 });
 
 it('DL-01: halaman pengaturan keamanan tidak mengirim data two-factor authentication dan passkeys (TRD §3)', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
 
     $this->actingAs($user)
         ->withSession(['auth.password_confirmed_at' => time()])
@@ -153,7 +153,7 @@ it('DL-01: halaman login tidak mengirim data reset password lewat email (TRD §3
 });
 
 it('DL-01: halaman profil tidak mengirim data verifikasi email (TRD §3)', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
 
     $this->actingAs($user)
         ->get(route('profile.edit'))

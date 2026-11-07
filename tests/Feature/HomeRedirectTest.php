@@ -7,7 +7,7 @@ it('D-45: tamu yang membuka / dialihkan ke halaman login', function () {
 });
 
 it('D-45: pengguna yang sudah login dan membuka / dialihkan ke dashboard', function () {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->withCurrentConsent()->create())
         ->get('/')
         ->assertRedirect(route('dashboard'));
 });

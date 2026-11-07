@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureConsentIsCurrent;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -20,11 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             EnsurePasswordIsChanged::class,
+            EnsureConsentIsCurrent::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsurePasswordIsChanged::class);
+        $middleware->appendToPriorityList(EnsurePasswordIsChanged::class, EnsureConsentIsCurrent::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

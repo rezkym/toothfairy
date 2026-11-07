@@ -42,7 +42,7 @@ it('NFR-01: halaman login tidak bergulir horizontal', function (int $width) {
 })->with(RESPONSIVE_WIDTHS);
 
 it('NFR-01: dashboard kosong di kerangka aplikasi tidak bergulir horizontal', function (int $width) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->withCurrentConsent()->create());
 
     $page = visit('/dashboard')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
@@ -59,7 +59,7 @@ it('NFR-01: fokus keyboard terlihat di halaman login', function (int $width) {
 })->with(RESPONSIVE_WIDTHS);
 
 it('NFR-01: fokus keyboard terlihat di kerangka aplikasi', function (int $width) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->withCurrentConsent()->create());
 
     $page = visit('/dashboard')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 

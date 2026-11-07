@@ -22,7 +22,7 @@ it('DL-48: flash toast jenis :dataset terkirim ke halaman berikutnya', function 
         'description' => 'Sesi Selasa, 10 November 2026.',
     ];
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->withCurrentConsent()->create())
         ->followingRedirects()
         ->get('/__test/flash-toast?'.http_build_query($toast))
         ->assertOk()
@@ -34,7 +34,7 @@ it('DL-48: flash toast jenis :dataset terkirim ke halaman berikutnya', function 
 it('DL-48: description pada flash toast boleh dikosongkan', function () {
     $toast = ['type' => 'success', 'message' => 'Profil tersimpan.'];
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->withCurrentConsent()->create())
         ->followingRedirects()
         ->get('/__test/flash-toast?'.http_build_query($toast))
         ->assertInertia(fn (Assert $page) => $page
@@ -43,7 +43,7 @@ it('DL-48: description pada flash toast boleh dikosongkan', function () {
 });
 
 it('DL-48: flash toast hanya tampil sekali (tidak terbawa ke halaman berikutnya)', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
     $toast = ['type' => 'info', 'message' => 'Jadwal sesi Selasa diperbarui petugas.'];
 
     $this->actingAs($user)

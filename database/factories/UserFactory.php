@@ -4,7 +4,10 @@ namespace Database\Factories;
 
 use App\Actions\Patients\CreatePatient;
 use App\Enums\AccountStatus;
+use App\Enums\ConsentType;
 use App\Enums\FamilyRelationship;
+use App\Models\Consent;
+use App\Models\ConsentText;
 use App\Models\User;
 use App\Support\TemporaryPassword;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -59,6 +62,19 @@ class UserFactory extends Factory
                 'relationship_to_account' => FamilyRelationship::Self,
                 'created_by_user_id' => null,
             ]);
+        });
+    }
+
+    public function withCurrentConsent(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $consentText = ConsentText::query()
+                ->where('consent_type', ConsentType::PrivacyNotice)
+                ->where('is_active', true)->first();
+
+            $consentText ??= ConsentText::factory()->create(['is_active' => true]);
+
+            Consent::factory()->create(['user_id' => $user->id, 'consent_text_id' => $consentText->id]);
         });
     }
 }

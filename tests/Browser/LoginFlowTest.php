@@ -27,7 +27,7 @@ it('TC-06, AUTH-02: halaman login berisi Nomor HP, Password, tombol Masuk, dan l
 });
 
 it('TC-06, AUTH-02, AUTH-03: login dengan nomor HP berformat lokal dan password benar masuk ke dashboard', function () {
-    User::factory()->create(['phone' => '6281234567890']);
+    User::factory()->withCurrentConsent()->create(['phone' => '6281234567890']);
 
     visit('/login')
         ->fill('phone', '0812 3456 7890')
@@ -83,7 +83,7 @@ it('AUTH-13, design/06: percobaan keenam menampilkan alert warning dengan sisa w
 });
 
 it('08-testing §5A, design/07 §5: login bisa diselesaikan dengan keyboard saja dan fokus berurutan', function () {
-    User::factory()->create(['phone' => '6281234567890']);
+    User::factory()->withCurrentConsent()->create(['phone' => '6281234567890']);
 
     $page = visit('/login')->assertNoJavaScriptErrors();
 

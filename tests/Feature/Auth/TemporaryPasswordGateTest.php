@@ -127,7 +127,7 @@ it('AUTH-07: akun sementara tetap dapat keluar', function () {
 });
 
 it('AUTH-07: akun tanpa kewajiban ganti password dapat membuka dashboard', function () {
-    $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk();
+    $this->actingAs(User::factory()->withCurrentConsent()->create())->get(route('dashboard'))->assertOk();
 });
 
 it('D-62: GET akun tanpa flag diarahkan ke dashboard', function () {
@@ -211,7 +211,7 @@ it('AUTH-07, security §2.1: Action juga menolak nilai password sementara', func
 });
 
 it('AUTH-07, TC-08, D-62: mengganti hash membuka gerbang lalu memberi flash sukses', function () {
-    $user = User::factory()->temporaryAccount()->create();
+    $user = User::factory()->temporaryAccount()->withCurrentConsent()->create();
 
     $this->actingAs($user)->post('/password/change-temporary', [
         'password' => 'SandiBaru!927',

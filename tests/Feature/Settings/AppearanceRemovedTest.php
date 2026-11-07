@@ -21,7 +21,7 @@ it('D-17: halaman settings/appearance menghasilkan 404', function () {
 });
 
 it('D-17: halaman tidak menerima prop appearance', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCurrentConsent()->create();
 
     $this->actingAs($user)
         ->withUnencryptedCookie('appearance', 'dark')
