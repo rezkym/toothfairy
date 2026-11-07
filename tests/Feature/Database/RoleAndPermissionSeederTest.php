@@ -1,0 +1,114 @@
+<?php
+
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+it('ACCESS-01, ACCESS-02: membuat role inti persis glossary §3 dengan guard web tanpa akun', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    expect(Role::query()->orderBy('name')->pluck('name')->all())
+        ->toBe(['admin', 'assistant', 'doctor', 'patient', 'superadmin'])
+        ->and(Role::query()->pluck('guard_name')->unique()->all())->toBe(['web']);
+    $this->assertDatabaseCount('users', 0);
+});
+
+it('ACCESS-01, DL-05: membuat permission persis glossary §4 dengan guard web', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    $this->assertEqualsCanonicalizing([
+        'appointments.book-own',
+        'appointments.manage',
+        'patients.manage',
+        'patients.move-account',
+        'schedules.manage',
+        'queue.manage',
+        'medical-records.view',
+        'medical-records.edit',
+        'medical-records.request-change',
+        'medical-files.manage',
+        'assistants.manage',
+        'reports.view',
+        'reports.export',
+        'users.manage',
+        'branches.manage',
+        'settings.manage',
+        'consent-texts.manage',
+        'audit-log.view',
+        'whatsapp.manage',
+    ], Permission::query()->pluck('name')->all());
+    expect(Permission::query()->pluck('guard_name')->unique()->all())->toBe(['web']);
+});
+
+it('ACCESS-01, ACCESS-09, DL-05: memberi permission bawaan role persis matriks glossary §4', function (string $roleName, array $permissionNames) {
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    $role = Role::findByName($roleName, 'web');
+
+    $this->assertEqualsCanonicalizing($permissionNames, $role->permissions()->pluck('name')->all());
+})->with([
+    'patient' => ['patient', ['appointments.book-own']],
+    'assistant' => ['assistant', [
+        'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
+        'queue.manage', 'medical-records.view', 'medical-records.request-change',
+        'medical-files.manage', 'reports.view', 'reports.export',
+    ]],
+    'doctor' => ['doctor', [
+        'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
+        'queue.manage', 'medical-records.view', 'medical-records.edit', 'medical-files.manage',
+        'assistants.manage', 'reports.view', 'reports.export',
+    ]],
+    'admin' => ['admin', []],
+    'superadmin' => ['superadmin', [
+        'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
+        'queue.manage', 'reports.view', 'reports.export', 'users.manage', 'branches.manage',
+        'settings.manage', 'consent-texts.manage', 'audit-log.view', 'whatsapp.manage',
+    ]],
+]);
+
+it('ACCESS-02, glossary §4: superadmin tidak mendapat permission medical-records', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    $superadmin = Role::findByName('superadmin', 'web');
+
+    foreach (['medical-records.view', 'medical-records.edit', 'medical-records.request-change'] as $permissionName) {
+        expect($superadmin->hasPermissionTo($permissionName, 'web'))->toBeFalse();
+    }
+});
+
+it('T1.3: dua kali seed tidak menggandakan role permission atau pemberian izin', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $roles = Role::query()->orderBy('id')->get(['id', 'name', 'guard_name'])->toArray();
+    $permissions = Permission::query()->orderBy('id')->get(['id', 'name', 'guard_name'])->toArray();
+    $assignments = DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all();
+
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    expect(Role::query()->orderBy('id')->get(['id', 'name', 'guard_name'])->toArray())->toBe($roles)
+        ->and(Permission::query()->orderBy('id')->get(['id', 'name', 'guard_name'])->toArray())->toBe($permissions)
+        ->and(DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all())->toEqual($assignments);
+    $this->assertDatabaseCount('roles', 5);
+    $this->assertDatabaseCount('permissions', 19);
+    $this->assertDatabaseCount('role_has_permissions', 35);
+});
+
+it('ACCESS-09: seed ulang mempertahankan permission admin yang sudah dikonfigurasi', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    Role::findByName('admin', 'web')->givePermissionTo('reports.view');
+
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    expect(Role::findByName('admin', 'web')->permissions()->pluck('name')->all())->toBe(['reports.view']);
+});
+
+it('07-security §4.5: seed memperbarui cache permission meskipun model events dinonaktifkan', function () {
+    app(PermissionRegistrar::class)->getPermissions();
+
+    Model::withoutEvents(fn () => $this->seed(RoleAndPermissionSeeder::class));
+
+    expect(app(PermissionRegistrar::class)->getPermissions())->toHaveCount(19)
+        ->and(Role::findByName('doctor', 'web')->hasPermissionTo('medical-records.edit', 'web'))->toBeTrue();
+});
