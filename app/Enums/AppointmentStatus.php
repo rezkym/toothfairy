@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Enums;
+
+use Illuminate\Validation\ValidationException;
+
+enum AppointmentStatus: string
+{
+    case PendingApproval = 'pending_approval';
+    case Rejected = 'rejected';
+    case Registered = 'registered';
+    case Waiting = 'waiting';
+    case InService = 'in_service';
+    case Completed = 'completed';
+    case Late = 'late';
+    case NoShow = 'no_show';
+    case Cancelled = 'cancelled';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::PendingApproval => 'Menunggu Persetujuan',
+            self::Rejected => 'Ditolak',
+            self::Registered => 'Terdaftar',
+            self::Waiting => 'Menunggu',
+            self::InService => 'Sedang Diperiksa',
+            self::Completed => 'Selesai',
+            self::Late => 'Terlambat',
+            self::NoShow => 'Tidak Hadir',
+            self::Cancelled => 'Dibatalkan',
+        };
+    }
+
+    /**
+     * Juga definisi "pendaftaran aktif" untuk aturan satu pasien satu sesi (BOOK-03).
+     */
+    public function consumesCapacity(): bool
+    {
+        return ! in_array($this, [self::Rejected, self::Cancelled], true);
+    }
+
+    /** @return list<string> */
+    public static function capacityConsumingValues(): array
+    {
+        return array_values(array_map(
+            fn (self $status): string => $status->value,
+            array_filter(self::cases(), fn (self $status): bool => $status->consumesCapacity()),
+        ));
+    }
+
+    /**
+     * Transisi sah, persis diagram 03-system-design.md §5.3.
+     *
+     * @return list<self>
+     */
+    public function allowedTransitions(): array
+    {
+        return match ($this) {
+            self::PendingApproval => [self::Registered, self::Rejected, self::Cancelled],
+            self::Registered => [self::Waiting, self::Late, self::NoShow, self::Cancelled],
+            self::Late => [self::Waiting, self::NoShow, self::Cancelled],
+            self::Waiting => [self::InService, self::NoShow, self::Cancelled],
+            self::NoShow => [self::Waiting],
+            self::InService => [self::Completed],
+            self::Rejected, self::Cancelled, self::Completed => [],
+        };
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function ensureCanTransitionTo(self $target): void
+    {
+        if (in_array($target, $this->allowedTransitions(), true)) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'status' => sprintf(
+                'Status pendaftaran tidak dapat diubah dari "%s" ke "%s".',
+                $this->label(),
+                $target->label(),
+            ),
+        ]);
+    }
+}
