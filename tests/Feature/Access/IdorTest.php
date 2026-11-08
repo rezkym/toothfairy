@@ -25,14 +25,13 @@ it('TC-36, D-70: identitas pasien tidak ditemukan tetap 404', function (string $
 })->with('route keluarga berparameter');
 
 it('TC-36, PRD Q62: akun asal kehilangan daftar dan akses ubah segera setelah pasien pindah', function () {
-    $this->withoutVite();
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $newOwner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $patient = Patient::factory()->create(['account_user_id' => $owner->id]);
     $patient->update(['account_user_id' => $newOwner->id]);
 
     $this->actingAs($owner)->get(route('patient.family-members.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('patient/family-members/index', false)->has('familyMembers', 1));
+        ->component('patient/family-members/index')->has('familyMembers', 1));
     $this->patch(route('patient.family-members.update', $patient), ['address' => 'Ditolak'])->assertNotFound();
     $this->actingAs($newOwner)->patch(route('patient.family-members.update', $patient), ['address' => 'Pemilik baru'])
         ->assertSessionHasNoErrors()->assertRedirect(route('patient.family-members.index'));

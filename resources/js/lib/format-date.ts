@@ -17,3 +17,16 @@ export function formatLongDate(
         timeZone,
     }).format(new Date(iso));
 }
+
+/**
+ * Tanggal ringkas `d MMM yyyy` locale `id` (design/07 §3, D-71) untuk tanggal kalender `Y-m-d`
+ * tanpa jam (mis. tanggal lahir). Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
+ */
+export function formatShortDate(date: string): string {
+    return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(`${date}T00:00:00Z`));
+}

@@ -36,23 +36,44 @@ function renderAt(url: string) {
 
 // design/03 §3 (DL-49) dan D-47 butir (1) dan (3).
 describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
-    it('hanya menampilkan tujuan yang halamannya sudah ada: Akun → settings/profile', () => {
+    it('hanya menampilkan tujuan yang halamannya sudah ada, urutan design/03 §3: Keluarga, Akun', () => {
         renderAt('/settings/profile');
 
         const links = screen.getAllByRole('link');
 
-        expect(links.map((link) => link.textContent)).toEqual(['Akun']);
-        expect(links[0].getAttribute('href')).toBe('/settings/profile');
+        expect(links.map((link) => link.textContent)).toEqual([
+            'Keluarga',
+            'Akun',
+        ]);
+        expect(links[0].getAttribute('href')).toBe('/family-members');
+        expect(links[1].getAttribute('href')).toBe('/settings/profile');
 
-        for (const label of ['Beranda', 'Daftar', 'Keluarga', 'Riwayat']) {
+        for (const label of ['Beranda', 'Daftar', 'Riwayat']) {
             expect(screen.queryByText(label)).toBeNull();
         }
+    });
+
+    it('Keluarga aktif di /family-members: aria-current="page" hanya pada Keluarga', () => {
+        renderAt('/family-members');
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Keluarga' })
+                .getAttribute('aria-current'),
+        ).toBe('page');
+        expect(
+            screen
+                .getByRole('link', { name: 'Akun' })
+                .getAttribute('aria-current'),
+        ).toBeNull();
     });
 
     it('bar menempel di bawah, latar --card, garis atas --border, tanpa bayangan, menghormati safe-area', () => {
         renderAt('/settings/profile');
 
         const nav = screen.getByRole('navigation');
+
+        expect(nav.dataset.test).toBe('patient-bottom-nav');
 
         expect(nav.className).toContain('fixed');
         expect(nav.className).toContain('bottom-0');
