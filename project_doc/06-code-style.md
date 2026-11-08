@@ -460,7 +460,7 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 
 ```bash
 vendor/bin/pint --test
-vendor/bin/phpstan analyse
+vendor/bin/phpstan analyse --memory-limit=1G
 php artisan test            # Pest
 npm run check
 npm run types:check

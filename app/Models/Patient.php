@@ -16,7 +16,13 @@ class Patient extends Model
     /** @use HasFactory<PatientFactory> */
     use HasFactory;
 
-    /** @return array<string, string> */
+    /**
+     * @return array{
+     *     relationship_to_account: FamilyRelationship::class,
+     *     birth_date: 'date',
+     *     gender: Gender::class
+     * }
+     */
     protected function casts(): array
     {
         return [
