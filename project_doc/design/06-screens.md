@@ -45,6 +45,7 @@ Kerangka: kartu putih 440px di tengah layar mint, logo + nama klinik di atas kar
 | `auth/reset-password` | §5.7, D-36 | Password baru, Ulangi password; aturan password di teks bantuan | Simpan password | Dipakai dua alur: setelah OTP (`auth/verify-otp`) dan setelah kode reset manual (`auth/reset-code`). Sukses → login, toast success |
 | `auth/change-temporary-password` | AUTH-07, §12.2 | Alert info: "Akun Anda memakai password sementara. Buat password baru untuk melanjutkan."; Password baru, Ulangi | Simpan dan lanjutkan | Tanpa menu/navigasi lain; hanya link "Keluar" [`03-layout-navigation.md` §8]. Teks [D-63]: h1 "Buat password baru", tanpa deskripsi, label "Password baru" / "Ulangi password"; "Keluar" = tombol POST bergaya link, di dalam kartu setelah form |
 | `auth/accept-consent` | AUTH-15, OPS-09 | Judul teks persetujuan + versi + tanggal berlaku; teks dalam wadah bergulir `max-w-prose` 16px; centang "Saya telah membaca dan menyetujui" | Setuju dan lanjutkan | Bila versi baru: alert info "Teks persetujuan diperbarui pada …". Kontrak backend D-64 di `03-system-design.md` §2.2; tanggal berlaku tidak ditampilkan bila `published_at = null`. Teks halaman: D-65 |
+| `auth/confirm-password` (halaman kit, dipakai sebelum `settings/phone` dan `settings/security`) | AUTH-14 | Kerangka auth; h1 "Konfirmasi password"; deskripsi "Demi keamanan, masukkan password Anda sebelum melanjutkan."; field Password (tanpa placeholder, fokus awal) | Konfirmasi | Galat "Password salah." di bawah field [D-69]. Tanpa tautan batal. Teks halaman: D-69 |
 
 ## 2. Publik
 
@@ -107,6 +108,7 @@ Catatan PRD §11.4:
 
 | Halaman | Tujuan | Komposisi | Aksi utama | Catatan |
 |---|---|---|---|---|
-| `settings/profile` | AUTH-05, AUTH-14 | Nama; Nomor HP (hanya-baca + tombol "Ubah nomor HP" → konfirmasi password [PRD AUTH-14]) | Simpan | Tanpa email, tanpa hapus akun [TRD §3]. Teks halaman: D-67 |
+| `settings/profile` | AUTH-05, AUTH-14 | Nama; Nomor HP (hanya-baca + tombol "Ubah nomor HP" → konfirmasi password [PRD AUTH-14]) | Simpan | Tanpa email, tanpa hapus akun [TRD §3]. Teks halaman: D-67; tombol: D-69 |
+| `settings/phone` (langkah alur ubah nomor HP dari `settings/profile`, bukan halaman terpisah di menu) | AUTH-14 | Alur: profil → "Ubah nomor HP" → `auth/confirm-password` → `settings/phone`. Field Nomor HP (nilai awal nomor saat ini; bantuan "Contoh: 0812 3456 7890") | Simpan nomor HP | Tautan "Batal" kembali ke profil. Sukses: kembali ke profil + toast "Nomor HP Anda berhasil diubah." [D-68]. Teks halaman: D-69 |
 | `settings/security` (nama halaman kit) | AUTH-05 | Password saat ini, Password baru, Ulangi | Simpan password | Teks halaman: D-67 |
 | ~~`settings/appearance`~~ | — | **Dihapus** [D-17] | — | — |

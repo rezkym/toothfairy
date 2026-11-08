@@ -32,7 +32,7 @@ function profileUser(): User
     return $user;
 }
 
-it('AUTH-05, design/06 §6: h1, nama, HP hanya-baca, tombol Simpan, tanpa email dan tanpa ubah HP', function () {
+it('AUTH-05, design/06 §6: h1, nama, HP hanya-baca, tombol Ubah nomor HP, tombol Simpan, tanpa email', function () {
     profileUser();
 
     visit('/settings/profile')
@@ -47,7 +47,8 @@ it('AUTH-05, design/06 §6: h1, nama, HP hanya-baca, tombol Simpan, tanpa email 
         ->assertAttribute('#phone', 'readonly', '')
         ->assertAttributeMissing('#phone', 'disabled')
         ->assertSeeIn('@update-profile-button', 'Simpan')
-        ->assertDontSee('Ubah nomor HP')
+        ->assertSeeIn('@change-phone-button', 'Ubah nomor HP')
+        ->assertAttribute('@change-phone-button', 'href', '/settings/phone')
         ->assertMissing('input[name="email"]');
 });
 
@@ -90,6 +91,18 @@ it('08-testing §5A, design/07 §5: alur keyboard nama lalu Enter menyimpan; HP 
         ->assertSee('Profil Anda berhasil diperbarui.');
 
     expect($user->fresh()->name)->toBe('Lewat Keyboard');
+});
+
+it('AUTH-14, design/07 §5: dari HP hanya-baca, Tab berikutnya ke tombol Ubah nomor HP lalu ke Simpan', function () {
+    profileUser();
+
+    visit('/settings/profile')
+        ->click('#name')
+        ->keys('#name', ['Tab'])
+        ->keys('#phone', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'change-phone-button')
+        ->keys('@change-phone-button', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'update-profile-button');
 });
 
 it('NFR-01: halaman profil tidak bergulir horizontal', function (int $width) {

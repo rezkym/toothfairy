@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { edit } from '@/routes/profile';
+import { edit as editPhone } from '@/routes/phone';
 
 /** Props bersama D-66: hanya nama dan HP yang dipakai halaman ini. */
 type PageProps = {
@@ -14,7 +15,7 @@ type PageProps = {
 
 /**
  * Kontrak [D-66, 03-system-design §2.2]: `auth.user.name`/`phone`; hanya `name` yang dikirim.
- * Teks halaman D-67. Tombol "Ubah nomor HP" dikerjakan MT-T1.8-02.
+ * Teks halaman D-67; tombol "Ubah nomor HP" D-69 menuju konfirmasi password kit lalu `settings/phone` (D-68).
  */
 export default function Profile() {
     const { auth } = usePage<PageProps>().props;
@@ -77,6 +78,19 @@ export default function Profile() {
                                     readOnly
                                     autoComplete="tel"
                                 />
+
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="w-fit"
+                                >
+                                    <Link
+                                        href={editPhone()}
+                                        data-test="change-phone-button"
+                                    >
+                                        Ubah nomor HP
+                                    </Link>
+                                </Button>
                             </div>
 
                             <Button
