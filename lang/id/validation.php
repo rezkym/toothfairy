@@ -200,6 +200,9 @@ return [
         'birth_date' => 'tanggal lahir',
         'gender' => 'jenis kelamin',
         'address' => 'alamat',
+        'branch_name' => 'nama cabang',
+        'timezone' => 'zona waktu',
+        'is_active' => 'status aktif',
     ],
 
 ];

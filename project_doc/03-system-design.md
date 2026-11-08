@@ -137,6 +137,20 @@ routes/
 
 Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php` [KIT, DL-21].
 
+**Kontrak admin cabang [D-76, MT-T2.2-01 bagian A]:**
+
+- `routes/admin.php` di-require dari `web.php`, grup `auth`, prefix `/admin`, name `admin.*`; gerbang password sementara dan consent pada grup web tetap berlaku. GET `/admin/branches` (`admin.branches.index`) → `Admin/BranchController::index`, POST alamat sama (`admin.branches.store`) → `store`, PATCH `/admin/branches/{branch}` (`admin.branches.update`) → `update` dengan route model binding. Tidak ada endpoint hapus atau halaman create/edit/show terpisah.
+- `BranchPolicy::viewAny/create/update`: permission `branches.manage`, tanpa batas role tambahan/bypass Superadmin. Tamu redirect login, akun tanpa permission 403 (termasuk admin bawaan); admin yang diberi permission eksplisit boleh [ACCESS-09]. ID cabang tidak ditemukan 404. Cabang adalah data organisasi yang dapat dikelola lintas cabang oleh pemegang permission ini.
+- GET merender Inertia **`admin/branches`**. Prop **`branches: { id: number, name: string, address: string | null, timezone: string, is_active: boolean }[]`** melalui `BranchResource`, semua cabang aktif/nonaktif urut ID naik tanpa pagination. Tidak mengirim `clinic_id`, timestamps atau relasi dokter. Props bersama tetap tersedia; daftar kosong `[]`.
+- `StoreBranchRequest`: `name` wajib string max150; `address` opsional nullable string; `timezone` opsional, bila absen default `Asia/Jakarta`, bila dikirim wajib string max64 dan zona IANA valid (`timezone` Laravel); `is_active` opsional boolean, default true bila absen. `CreateBranch::handle(array $attributes): Branch` memakai **`Clinic::sole()`** pilot (tidak memilih diam-diam saat klinik nol/lebih dari satu) dan whitelist input; `clinic_id`, `id` dan timestamps sisipan diabaikan.
+- `UpdateBranchRequest`: PATCH parsial; hanya `name`, `address`, `timezone`, `is_active` yang dikirim diperbarui, field absen dipertahankan. `name/timezone/is_active` yang dikirim tidak boleh null/kosong; batas/tipe sama seperti store. Alamat boleh dikosongkan menjadi null. `UpdateBranch::handle(Branch $branch, array $attributes): Branch` membatasi empat field tersebut; klinik tidak dapat dipindahkan lewat input. `is_active=false` menonaktifkan, true mengaktifkan kembali, tanpa menghapus cabang/relasi dokter.
+- Validasi form/Inertia: redirect kembali dengan `errors.name/address/timezone/is_active`; JSON: HTTP 422 dengan array pesan pada key yang sama. Pesan memakai `lang/id/validation.php`; atribut nama cabang, alamat, zona waktu, status aktif. Sukses: redirect `admin.branches.index`, **`page.flash.toast = { type: 'success', message: 'Cabang <nama tersimpan> berhasil ditambahkan.' }`** atau **`'Cabang <nama tersimpan> berhasil diperbarui.'`** dari `lang/id/branches.php`, melalui `Inertia::flash`.
+- Batas bagian A: test kontrak GET sementara memakai `withoutVite()` + `component('admin/branches', false)`. **Bagian B wajib menghapus `withoutVite()` dan argumen false**, setelah halaman/aset tersedia, serta membuat Browser test dan UI 390/768/1440 sesuai design/06 §5. Tidak mengubah `ensure_pages_exist` global.
+- Urutan pelaksanaan bagian A: tulis `Feature/Admin/BranchManagementTest.php` dan dataset TC-36 terlebih dahulu → pastikan merah → implementasi route/Policy/FormRequest/Action/Resource/controller → pastikan hijau → semua F2 → dokumentasikan bukti, commit, merge `--no-ff` ke staging.
+
+Rujukan resmi: [FormRequest dan validasi zona waktu Laravel 13](https://laravel.com/docs/13.x/validation#rule-timezone), [Policy discovery](https://laravel.com/docs/13.x/authorization#policy-discovery), [Resource](https://laravel.com/docs/13.x/eloquent-resources).
+
+
 `App\Support\TemporaryPassword`: satu-satunya tempat nilai password sementara `12345678` (konstanta `VALUE`) untuk semua akun yang dibuat petugas/Superadmin; dibuat di T1.7 [D-36, `07-security.md` §2.1].
 
 `App\Support\ClinicClock`: satu-satunya tempat konversi waktu UTC ↔ zona cabang dan perhitungan "sesi berjalan/selesai", agar logika waktu tidak tersebar (DRY).
