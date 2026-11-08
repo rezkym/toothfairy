@@ -4,11 +4,14 @@ namespace Database\Factories;
 
 use App\Actions\Patients\CreatePatient;
 use App\Enums\AccountStatus;
+use App\Enums\AssignmentStatus;
 use App\Enums\ConsentType;
 use App\Enums\FamilyRelationship;
+use App\Models\Branch;
 use App\Models\Consent;
 use App\Models\ConsentText;
 use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use App\Support\TemporaryPassword;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -70,6 +73,19 @@ class UserFactory extends Factory
     {
         return $this->afterCreating(function (User $user): void {
             Doctor::factory()->for($user)->create();
+        });
+    }
+
+    public function assistantOf(Doctor $doctor, Branch $branch): static
+    {
+        return $this->afterCreating(function (User $user) use ($doctor, $branch): void {
+            DoctorAssistantAssignment::factory()->create([
+                'doctor_id' => $doctor->id,
+                'assistant_user_id' => $user->id,
+                'branch_id' => $branch->id,
+                'status' => AssignmentStatus::Active,
+                'configured_at' => now(),
+            ]);
         });
     }
 
