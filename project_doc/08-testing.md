@@ -82,6 +82,12 @@ Skrip pendukung hanya ada di `tests/Support/` (tidak ikut kode produksi).
 - Data **fiktif** saja (Faker locale `id_ID`).
 - Tidak ada ID hardcode; tidak bergantung seeder kecuali `RoleAndPermissionSeeder` dan `ToothConditionSeeder` yang dijalankan di `beforeEach` global.
 
+Kontrak factory dokter [D-74, MT-T2.1-01]: `User::factory()->doctor()->create()` memberi role `doctor` dan tepat satu profil `Doctor`, tanpa cabang atau persetujuan otomatis; dapat digabung dengan `temporaryAccount()` dan `withCurrentConsent()`. `DoctorFactory` menghasilkan profil valid dengan user ber-role `doctor` tanpa profil ganda, `speciality = null`, `late_after_minutes = null`, `is_active = true`; `DoctorBranchFactory` menghasilkan pasangan dokter/cabang valid dengan `is_active = true`. Test skema, constraint, relasi dan factory ada di `tests/Feature/Database/DoctorsSchemaTest.php` dan `DoctorBranchesSchemaTest.php`. Callback factory mengikuti [dokumentasi resmi Laravel 13](https://laravel.com/docs/13.x/eloquent-factories#factory-callbacks).
+
+**Hasil verifikasi MT-T2.1-01 (8 Nov 2026):** dua file test tersebut ditulis sebelum implementasi; perintah `php artisan test tests/Feature/Database/DoctorsSchemaTest.php tests/Feature/Database/DoctorBranchesSchemaTest.php` sempat merah (exit 2; 26 test, 0 lulus, 6 kegagalan assertion dan 20 error karena tabel/model/state belum tersedia), lalu hijau (26/26, 108 assertion). Log merah/hijau lokal tersimpan di `storage/logs/mt-t2-1-01-{red,green}.log` (diabaikan git). Skema kolom, null/default, unique, indeks FK dan restrict delete cocok dengan schema §1/§3.4/§3.5; relasi dan factory sesuai D-74. Tidak ada enum pada kedua tabel ini.
+
+**F2 MT-T2.1-01:** `vendor/bin/pint --test` lulus; `vendor/bin/phpstan analyse --memory-limit=1G` lulus (0 error); `php artisan test` lulus **997/997, 4.059 assertion**; `npm run check` lulus (69 file format, 62 file lint tanpa warning); `npm run types:check` lulus; `npm run test` lulus **64/64 pada 11 file**. Pemeriksaan service WhatsApp tidak berlaku karena service tidak disentuh. Setelah semuanya hijau, target MySQL development `toothfairy_poli_gigi` diverifikasi dan `php artisan migrate:fresh` dijalankan sesuai pengecualian tertulis microtask: exit 0, seluruh 17 migration `DONE`, termasuk `2026_11_08_052239_create_doctors_table` dan `2026_11_08_052240_create_doctor_branches_table`. Pest/PHPStan memerlukan akses port lokal di luar sandbox; hambatan sandbox diselesaikan lewat eskalasi, tanpa mengubah perintah pemeriksaan.
+
 ## 3. Konvensi penulisan
 
 ```php
