@@ -108,6 +108,8 @@ it('BOOK-04: menolak pendaftaran ketika kuota sesi sudah penuh', function () {
 
 ## 4. Pemetaan TC PRD → test
 
+**AUTH-05, MT-T1.8-01 bagian A [D-66]:** `Feature/Settings/ProfileUpdateTest.php` membuktikan nama saja (batas 150), props tanpa email/kredensial, flash, input sisipan diabaikan, serta data pasien/persetujuan/akun lain utuh; `SecurityUpdateTest.php` membuktikan validasi tiga field, larangan password sementara, hash, invalidasi sesi lain, sesi aktif/akun lain/tamu tetap, audit tanpa kredensial dan rollback saat invalidasi gagal. Bukti **booking tidak terpengaruh** diuji lagi saat tabel `appointments` tersedia di M4; tabel tersebut belum ada pada M1. Halaman dan Browser test baru tetap bagian B. **Bukti TDD:** `php artisan test tests/Feature/Settings/ProfileUpdateTest.php tests/Feature/Settings/SecurityUpdateTest.php` sebelum implementasi: 23 test, 15 lulus, 7 gagal dan 1 error (audit belum ada); kegagalan meliputi flash kit berbahasa Inggris, nama 151 menghasilkan 500, sesi lain belum dihapus dan password sementara diterima. Fixture snapshot dibaca ulang dari MySQL sebelum mengambil pembanding (normalisasi tipe/urutan kolom, tanpa mengubah harapan). Setelah implementasi, `php artisan test tests/Feature/Settings`: **33/33, 209 assertion**. F2 akhir: **Pest 800/800, 2.750 assertion**, Pint lulus, PHPStan 0 error tanpa perubahan batas memori, `npm run check` dan `npm run types:check` lulus, **Vitest 53/53**; pemeriksaan WhatsApp tidak berlaku karena service tidak disentuh. Log lokal di `storage/logs/mt-t1-8-01-a-{red,green,f2-pest}.log` (diabaikan git).
+
 Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa, M = Manual/UAT.
 
 | TC | Skenario (ringkas) | Level | File test (rencana) |
