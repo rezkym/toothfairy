@@ -21,6 +21,8 @@ vi.mock('@inertiajs/react', () => ({
                 user: {
                     id: 1,
                     name: 'Siti Aminah',
+                    roles: ['patient'],
+                    permissions: ['appointments.book-own'],
                 },
             },
         },
@@ -105,6 +107,8 @@ describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
             document.querySelector('[data-test="patient-top-bar"]'),
         ).toBeNull();
         expect(screen.queryByRole('link', { name: 'Akun' })).toBeNull();
+        // design/03 §3 dan DL-57 (a): ≥1024px pasien memakai sidebar dengan grup "Pasien".
+        expect(screen.getByRole('link', { name: 'Keluarga' })).not.toBeNull();
         expect(screen.getByText('Isi halaman')).not.toBeNull();
     });
 });

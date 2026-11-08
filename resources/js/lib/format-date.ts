@@ -1,14 +1,8 @@
 /**
- * Zona klinik (D-56). Nilainya disalin dari `config('clinic.timezone')`; belum dikirim sebagai
- * prop Inertia (temuan tertunda D-65).
+ * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` di zona klinik (design/07 §3).
+ * `timeZone` wajib diisi dari shared prop `clinicTimezone` (D-73, DL-57 b5); modul ini tidak menyimpan literal zona.
  */
-export const CLINIC_TIMEZONE = 'Asia/Jakarta';
-
-/** Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` di zona klinik (design/07 §3). */
-export function formatLongDate(
-    iso: string,
-    timeZone: string = CLINIC_TIMEZONE,
-): string {
+export function formatLongDate(iso: string, timeZone: string): string {
     return new Intl.DateTimeFormat('id-ID', {
         weekday: 'long',
         day: 'numeric',

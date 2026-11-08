@@ -24,4 +24,14 @@ describe('Button (D-37)', () => {
 
         expect(document.activeElement).toBe(button);
     });
+
+    // DL-57 (b7), design/04 §1: outline = latar putih (--card), border --input.
+    it('varian outline berlatar --card (putih), bukan --background (mint)', () => {
+        render(<Button variant="outline">Batal</Button>);
+        const { className } = screen.getByRole('button', { name: 'Batal' });
+
+        expect(className).toContain('bg-card');
+        expect(className).not.toContain('bg-background');
+        expect(className).toContain('border-input');
+    });
 });

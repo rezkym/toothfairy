@@ -6,10 +6,11 @@ import AuthLayout from '@/layouts/auth-layout';
 import PatientLayout from '@/layouts/patient-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+/** Judul tab = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (design/07 §5, DL-57 b2). */
+const clinicName = 'Poli Gigi Klinik Dr. Edrizal Anis';
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) => (title ? `${title} · ${clinicName}` : clinicName),
     layout: (name) => {
         switch (true) {
             case name.startsWith('auth/'):

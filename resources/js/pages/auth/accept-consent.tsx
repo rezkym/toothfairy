@@ -1,4 +1,4 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import ConsentTextBody from '@/components/consents/consent-text-body';
 import InputError from '@/components/input-error';
@@ -30,9 +30,10 @@ export default function AcceptConsent({
     consentText,
     hasPreviousConsent,
 }: Props) {
+    const { clinicTimezone } = usePage().props;
     const [accepted, setAccepted] = useState(false);
     const publishedDate = consentText.published_at
-        ? formatLongDate(consentText.published_at)
+        ? formatLongDate(consentText.published_at, clinicTimezone)
         : null;
 
     return (

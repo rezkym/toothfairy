@@ -93,8 +93,11 @@ it('08-testing §5A, design/07 §5: login bisa diselesaikan dengan keyboard saja
         ->keys('#phone', ['Tab'])
         ->assertScript('document.activeElement.id', 'password');
 
+    // DL-57 (b1): tombol tampil/sembunyi password ada di urutan Tab, tepat setelah field Password.
     $page->type('#password', 'password')
         ->keys('#password', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Tampilkan password')
+        ->keys('html > body', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', 'login-button')
         ->keys('html > body', ['Enter'])
         ->assertPathIs('/dashboard')
@@ -108,6 +111,68 @@ it('NFR-01: halaman login dengan alert gagal tidak bergulir horizontal', functio
         ->fill('password', 'sandi-yang-salah')
         ->press('@login-button')
         ->assertSeeIn('[role="alert"]', 'Nomor HP atau password salah.');
+
+    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+})->with([390, 768, 1440]);
+
+it('DL-57 (b1): tombol tampil password bisa ditekan lewat keyboard dan membuka isi password', function () {
+    $page = visit('/login')->assertNoJavaScriptErrors();
+
+    $page->type('#password', 'rahasia-banget')
+        ->keys('#password', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Tampilkan password')
+        ->keys('html > body', ['Enter'])
+        ->assertAttribute('#password', 'type', 'text')
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Sembunyikan password');
+});
+
+it('DL-57 (b1), design/04: fokus tombol tampil password terlihat (cincin fokus, bukan outline dimatikan tanpa pengganti)', function () {
+    $page = visit('/login')->assertNoJavaScriptErrors();
+
+    $page->type('#password', 'rahasia-banget')->keys('#password', ['Tab']);
+
+    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+});
+
+it('DL-57 (b3), design/04 §2.1: nomor HP berformat tidak valid menampilkan galat di bawah field, bukan alert kredensial', function () {
+    $page = visit('/login')->assertNoJavaScriptErrors();
+
+    $page->fill('phone', 'abc')
+        ->fill('password', 'sandi-apa-saja')
+        ->press('@login-button')
+        ->assertPathIs('/login')
+        ->assertSeeIn('#phone-error', 'Nomor HP tidak valid. Contoh: 0812 3456 7890.')
+        ->assertAttribute('#phone', 'aria-invalid', 'true')
+        ->assertAttribute('#phone', 'aria-describedby', 'phone-error')
+        ->assertMissing('[role="alert"]')
+        ->assertMissing('[data-slot="alert"]')
+        ->assertDontSee('Nomor HP atau password salah.')
+        ->assertNoJavaScriptErrors();
+
+    // Galat berada di bawah field Nomor HP; field Password tidak ikut ditandai salah.
+    expect($page->script(<<<'JS'
+        () => {
+            const error = document.getElementById('phone-error');
+            const phone = document.getElementById('phone');
+            const password = document.getElementById('password');
+
+            return {
+                below: Boolean(phone.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING),
+                beforePassword: Boolean(error.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING),
+                passwordInvalid: password.getAttribute('aria-invalid'),
+                focus: document.activeElement.id,
+            };
+        }
+        JS))->toBe(['below' => true, 'beforePassword' => true, 'passwordInvalid' => null, 'focus' => 'phone']);
+});
+
+it('DL-57 (b3): galat nomor HP tidak bergulir horizontal di 390/768/1440', function (int $width) {
+    $page = visit('/login')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+
+    $page->fill('phone', 'abc')
+        ->fill('password', 'sandi-apa-saja')
+        ->press('@login-button')
+        ->assertSeeIn('#phone-error', 'Nomor HP tidak valid.');
 
     expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
 })->with([390, 768, 1440]);
