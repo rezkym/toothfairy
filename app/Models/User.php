@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AccountStatus;
+use App\Enums\AssignmentStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -41,6 +42,29 @@ class User extends Authenticatable
     public function ownsPatient(Patient $patient): bool
     {
         return $patient->account_user_id === $this->id;
+    }
+
+    public function canOperatePractice(Doctor $doctor, Branch $branch): bool
+    {
+        if ($this->hasRole('superadmin')) {
+            return true;
+        }
+
+        if (! $doctor->branches()->whereKey($branch->id)
+            ->wherePivot('is_active', true)->where('branches.is_active', true)->exists()) {
+            return false;
+        }
+
+        if ($doctor->user_id === $this->id) {
+            return true;
+        }
+
+        return $this->hasRole('assistant') && DoctorAssistantAssignment::query()
+            ->where('assistant_user_id', $this->id)
+            ->where('doctor_id', $doctor->id)
+            ->where('branch_id', $branch->id)
+            ->where('status', AssignmentStatus::Active)
+            ->exists();
     }
 
     /**
