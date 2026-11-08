@@ -241,6 +241,7 @@ erDiagram
 |---|---|---|---|
 | `users` → `patients` | 1 : 0..N | Akun keluarga. Pasien offline punya `account_user_id = null`. Pindah akun = ubah `account_user_id`; No. RM & riwayat ikut karena semua data klinis menempel ke `patient_id`, bukan ke akun | PRD Q48, Q62 |
 | `users` → `doctors` | 1 : 0..1 | User ber-role `doctor` punya tepat satu profil dokter | PRD §4.1 |
+| `doctors` ↔ `branches` | N : M via `doctor_branches` | Unique `(doctor_id, branch_id)`; aktif/nonaktif per pasangan | Schema §3.5, D-74 |
 | `doctors` ↔ `users` (asisten) | N : M via `doctor_assistant_assignments` | Per cabang; unique `(doctor, assistant, branch)` | PRD Q37, ACCESS-04 |
 | `practice_schedules` → `appointment_sessions` | 1 : N (opsional) | Sesi manual tidak punya jadwal induk | PRD SCHED-05, DL-12 |
 | `appointment_sessions` → `appointments` | 1 : N | Jumlah appointment yang memakai kuota ≤ `capacity` | PRD BR-03 |
@@ -251,3 +252,5 @@ erDiagram
 | `users` → `manual_password_resets` | 1 : 0..N | Kode reset manual; kode baru membatalkan kode lama yang belum dipakai | D-24, D-36 |
 | `medical_edit_delegation_requests` → `medical_edit_delegations` | 0..1 : 0..1 | Permintaan yang disetujui membentuk tepat satu delegasi dengan isi persis permintaan | D-32 |
 | `appointment_sessions.current_appointment_id` | 0..1 | Menunjuk appointment `in_service`; FK sirkular (lihat schema §4.11) | DL-10 |
+
+Kontrak model MT-T2.1-01 [D-74]: `User::doctor(): HasOne`, `Doctor::user(): BelongsTo`; `Doctor::branches()` dan `Branch::doctors(): BelongsToMany` melalui tabel `doctor_branches`, memuat pivot `id`, `is_active`, `created_at`, `updated_at` tanpa menyaring praktik nonaktif. `DoctorBranch` adalah model biasa dengan relasi `doctor()` dan `branch(): BelongsTo` serta cast boolean `is_active`. Relasi many-to-many memakai `withTimestamps()` agar waktu pivot terisi saat pasangan dibuat melalui relasi. Rujukan: [relasi many-to-many Laravel 13](https://laravel.com/docs/13.x/eloquent-relationships#retrieving-intermediate-table-columns).

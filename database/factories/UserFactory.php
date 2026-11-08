@@ -8,6 +8,7 @@ use App\Enums\ConsentType;
 use App\Enums\FamilyRelationship;
 use App\Models\Consent;
 use App\Models\ConsentText;
+use App\Models\Doctor;
 use App\Models\User;
 use App\Support\TemporaryPassword;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -62,6 +63,13 @@ class UserFactory extends Factory
                 'relationship_to_account' => FamilyRelationship::Self,
                 'created_by_user_id' => null,
             ]);
+        });
+    }
+
+    public function doctor(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            Doctor::factory()->for($user)->create();
         });
     }
 

@@ -1,0 +1,22 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Branch;
+use App\Models\Doctor;
+use App\Models\DoctorBranch;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/** @extends Factory<DoctorBranch> */
+class DoctorBranchFactory extends Factory
+{
+    /** @return array<string, mixed> */
+    public function definition(): array
+    {
+        return [
+            'doctor_id' => Doctor::factory(),
+            'branch_id' => Branch::factory(),
+            'is_active' => true,
+        ];
+    }
+}
