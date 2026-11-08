@@ -120,6 +120,8 @@ Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai 
 | Data lokal | Hanya data fiktif (`DemoDataSeeder`) [PRD NFR-18] |
 | NIK | Disimpan plaintext agar dapat dicari petugas [DL-41]; tidak dienkripsi [D-11] |
 
+**Hasil VERIFIKASI MT-T1.9-01 (8 Nov 2026, D-70, AUTH-16/18):** endpoint keluarga menggunakan `PatientPolicy` (role `patient` **dan** permission `appointments.book-own`); role/permission salah 403, update pasien akun lain/offline atau ID tidak ada 404. `User::ownsPatient` memakai perbandingan ID ketat sesuai system design §4. Daftar melalui `PatientResource` hanya pasien dengan `account_user_id` akun sesi, termasuk `self`; whitelist tidak mengirim HP, ID akun, pembuat, timestamp, atau data klinis. Update hanya NIK/tanggal lahir/gender/alamat, dengan pemeriksaan ulang kepemilikan pada baris yang dikunci di dalam transaksi; pasien pindah akun segera hilang dari daftar dan akses ubah akun asal, bahkan saat Action menerima model lama. Test `FamilyMemberTest`, `OwnsPatientTest`, serta dataset route berparameter `Access/IdorTest` **49/49, 294 assertion** membuktikan akses, input/field sisipan, gerbang password/persetujuan, dan data opsional. Perubahan oleh pemilik akun tanpa audit sesuai D-70; audit petugas tetap T4.10. Kontrak halaman serta kewajiban melepas pelonggaran satu halaman Inertia oleh MT-T1.9-02 ada di `03-system-design.md` §2.2; bukti merah dan F2 dicatat di `08-testing.md` §4.
+
 ## 6. File medis [PRD FILE-*, §12.4]
 
 | Kontrol | Implementasi |
