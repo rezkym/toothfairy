@@ -107,7 +107,7 @@ Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai 
 3. Pemeriksaan scope (`canOperatePractice`, `ownsPatient`) di server, **bukan** hanya menyembunyikan tombol [PRD §4.4 butir 6].
 4. Assignment yang dicabut langsung kehilangan akses karena Policy membaca status assignment setiap request (tanpa cache izin per-assignment) [PRD ACCESS-06].
 5. Cache permission Spatie di-reset setelah perubahan role/permission (`app()[PermissionRegistrar::class]->forgetCachedPermissions()` — bawaan paket saat memakai method paket).
-6. Superadmin: operasional & konfigurasi, **bukan** konten klinis [PRD §11.4].
+6. Superadmin: operasional & konfigurasi, **bukan** konten klinis [PRD §11.4]. `canOperatePractice` menolak dokter/asisten bila relasi `doctor_branches` atau cabang nonaktif serta mewajibkan asisten memiliki assignment `Active` pada pasangan dokter/cabang lewat query `exists` tanpa cache; Superadmin tetap diterima untuk pemulihan operasional, dan status akun tetap ditangani autentikasi [D-82].
 7. Notifikasi: prop panel dan aksi tandai dibaca hanya menyentuh notifikasi milik user login; ID notifikasi milik orang lain → 404 [D-19, DL-53].
 8. Permintaan delegasi [D-32]: asisten hanya bisa meminta ke dokter yang punya assignment aktif dengannya (cabang assignment itu); hanya dokter yang diminta yang bisa menyetujui/menolak, sekali saja; persetujuan membuat delegasi persis isi permintaan.
 
