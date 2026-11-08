@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { BranchSheet } from '@/components/branches/branch-sheet';
 import type { Branch } from '@/components/branches/branch-sheet';
+import { focusTrigger } from '@/components/form-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/branches';
@@ -11,15 +12,6 @@ import { index } from '@/routes/admin/branches';
 type Props = {
     branches: Branch[];
 };
-
-/**
- * Sheet dibuka lewat state (bukan SheetTrigger), jadi Radix tidak tahu pemicunya: fokus dikembalikan
- * manual ke tombol pemicu setelah sheet tertutup (design/04 §8.1, design/07 §5).
- */
-function focusTrigger(event: Event, testId: string) {
-    event.preventDefault();
-    document.querySelector<HTMLElement>(`[data-test="${testId}"]`)?.focus();
-}
 
 const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
 

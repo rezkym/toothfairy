@@ -2,14 +2,6 @@ import { Head } from '@inertiajs/react';
 import { EllipsisVertical, Plus } from 'lucide-react';
 import { useState } from 'react';
 
-/**
- * Sheet dibuka lewat state (bukan SheetTrigger), jadi Radix tidak tahu pemicunya: fokus dikembalikan
- * manual ke tombol pemicu setelah sheet tertutup (design/04 §8.1, design/07 §5).
- */
-function focusTrigger(event: Event, testId: string) {
-    event.preventDefault();
-    document.querySelector<HTMLElement>(`[data-test="${testId}"]`)?.focus();
-}
 import type {
     EnumOption,
     FamilyMember,
@@ -19,6 +11,7 @@ import {
     CompleteIdentitySheet,
 } from '@/components/family-members/family-member-sheets';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { focusTrigger } from '@/components/form-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
