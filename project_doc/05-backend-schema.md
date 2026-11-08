@@ -139,6 +139,8 @@ Masa berlaku dipilih dokter saat membuat undangan: 1–30 hari, bawaan 7 hari; s
 
 Unique: `(doctor_id, assistant_user_id, branch_id)`. Undangan ulang setelah dicabut **mengaktifkan kembali baris yang sama** (status → `pending_configuration`), tidak membuat baris baru. Toleransi **tidak** disimpan di sini [PRD Q42].
 
+Nama unique index: `doctor_assistant_assignments_scope_unique` (nama bawaan Laravel melebihi batas identifier MySQL 64 karakter; disetujui orchestrator MT-T2.1-02).
+
 ## 4. Tabel jadwal, pendaftaran, antrean
 
 ### 4.1 `practice_schedules` [PRD SCHED-03]
@@ -333,6 +335,8 @@ Unique: `(medical_record_id, field_key)`. **Tidak ada baris = pakai default** da
 | timestamps | | | | |
 
 Index: `(assistant_user_id, doctor_id, status)`.
+
+Nama index: `medical_edit_delegations_assistant_doctor_status_index` (nama bawaan Laravel melebihi batas identifier MySQL 64 karakter; disetujui orchestrator MT-T2.1-02).
 
 #### 4.8.4a `medical_edit_delegation_requests` [D-32, DL-54]
 
