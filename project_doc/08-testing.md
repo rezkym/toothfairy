@@ -305,6 +305,33 @@ Sumber harapan: ACCESS-03/04/07, PRD TC-12, D-23, DL-37, schema §3.6/§3.7, sys
 
 - **F2 akhir MT-T2.4-01 (8 Nov 2026):** `vendor/bin/pint --test` → passed; `vendor/bin/phpstan analyse --memory-limit=1G` → passed, **0 error**; `php artisan test` pada kode akhir → **1332/1332 lulus, 6356 assertion**, exit 0, log lokal `storage/logs/mt-t2-4-01-f2-pest-final.log`; `npm run check` → **82 file format, 75 file lint, tanpa warning/error**; `npm run types:check` → exit 0; `npm run test` → **88/88 pada 14 file**, exit 0. Suite penuh sebelumnya juga lulus **1.331/1.331, 6.353 assertion** sebelum test label atribut ditambahkan (`storage/logs/mt-t2-4-01-f2-pest.log`); setelah label diperbaiki seluruh suite diulang pada kode akhir sesuai hasil di atas. Tidak ada skip/suppression/baseline baru; pemeriksaan service WhatsApp tidak berlaku karena tidak disentuh. Backend tidak memerlukan pemeriksaan UI baru; Browser lama tetap ikut suite penuh. Sandbox memerlukan akses MySQL/port untuk Pest/PHPStan serta IPC Orca; tidak ada perintah DB manual, push atau perubahan package.
 
+### Verifikasi data demo — MT-T2.8-01 [D-88, NFR-18]
+
+Sumber harapan: PRD §15.3/NFR-18, schema §6, TRD §7, security §5, testing §2.3 dan keputusan orchestrator D-88. File `Feature/Database/DemoDataSeederTest.php` menguji isi 2 dokter/2 asisten/5 pasien dengan 9 akun sementara aktif, identitas fiktif berpenanda `Demo Fiktif`, penomoran RM resmi, tanpa consent palsu/cabang/assignment/data tambahan; Faker `id_ID` walau locale default berbeda; nomor dummy valid serta login Fortify menuju gerbang ganti password; idempotensi dan bentrok nomor tanpa mengambil alih akun/profil/role/consent; prasyarat masing-masing role dan output jumlah tanpa kredensial. `DatabaseSeederTest.php` diselaraskan **atas persetujuan D-88**, dari `users=0` pada T1.3 menjadi 9 di local/testing karena kontrak T2.8; production tetap 0 akun demo. Global `tests/Pest.php` tidak berubah (hanya role), sehingga RefreshDatabase tidak otomatis menambah data demo. Rencana eksekusi: test merah → seeder/pemanggilan bersyarat → test hijau/F2 → verifikasi konfigurasi dev tanpa rahasia → satu kali perintah bukti persis → commit/merge staging.
+
+- **Merah sebelum implementasi:** `php artisan test tests/Feature/Database/DemoDataSeederTest.php tests/Feature/Database/DatabaseSeederTest.php` → exit **2**, **16 test: 1 lulus, 5 gagal, 10 error, 40 assertion**. Class `Database\Seeders\DemoDataSeeder` belum ada; dua kasus DatabaseSeeder menemukan users=0 saat kontrak baru mengharapkan 9. Log lokal `storage/logs/mt-t2-8-01-red.log`. Percobaan awal sandbox gagal akses MySQL/port, lalu diulang dengan akses lokal; kegagalan sandbox bukan bukti fitur merah.
+- **Hijau terarah:** perintah yang sama → exit **0**, **16/16 lulus, 383 assertion**, log `storage/logs/mt-t2-8-01-green.log`. Tidak ada harapan test baru yang diubah setelah implementasi. Di production/staging/preview, pemanggilan langsung `run()` terbukti tanpa query maupun data baru.
+- **F2 (8 Nov 2026):** `vendor/bin/pint --test` → passed; `vendor/bin/phpstan analyse --memory-limit=1G` → passed, **0 error**; `php artisan test` → exit **0**, **1.448/1.448 lulus, 7.582 assertion**, durasi 568.615 ms, log lokal `storage/logs/mt-t2-8-01-f2-pest.log`; `npm run check` → **85 file format, 78 file lint tanpa warning/error**; `npm run types:check` → exit **0**; `npm run test` → **95/95 pada 14 file**. Service WhatsApp tidak disentuh; pemeriksaannya tidak berlaku.
+- **Percobaan local pertama:** konfigurasi runtime diverifikasi tanpa query: environment `local`, database `toothfairy_poli_gigi`; `php artisan db:seed --class=DemoDataSeeder` exit **1** karena role dasar belum tersedia, sebelum pembuatan akun. Setelah itu user memberi izin tertulis (9 Nov 2026) untuk menjalankan `RoleAndPermissionSeeder` sekali dan mengulang bukti `DemoDataSeeder` sekali; keluaran keduanya dicatat di bawah setelah dijalankan. Tidak ada perintah DB lain.
+
+- **Izin user dan bukti dev (9 Nov 2026):** setelah perintah pertama gagal karena role belum tersedia, user mengizinkan dua perintah berikut masing-masing sekali. Target telah diverifikasi `local` + `toothfairy_poli_gigi`; kedua perintah selesai dengan exit **0** dan urutan role lebih dahulu, demo sesudahnya. Keluaran:
+  `php artisan db:seed --class=RoleAndPermissionSeeder`:
+  ```text
+   INFO Seeding database.
+
+   Database\Seeders\RoleAndPermissionSeeder .. RUNNING
+   Database\Seeders\RoleAndPermissionSeeder .. 494 ms DONE
+  ```
+  `php artisan db:seed --class=DemoDataSeeder`:
+  ```text
+   INFO Seeding database.
+
+   Database\Seeders\DemoDataSeeder .. RUNNING
+  Akun demo dibuat: 9; dilewati: 0.
+   Database\Seeders\DemoDataSeeder .. 1,867 ms DONE
+  ```
+- **Rujukan implementasi resmi:** [Laravel 13 seeding](https://laravel.com/docs/13.x/seeding) untuk `run()`/`call()` dan [helper fake](https://laravel.com/docs/13.x/helpers#method-fake) untuk pemilihan locale. Tidak ada state factory, route, schema, enum, UI, atau paket baru. Catatan M7: nomor fixture tidak boleh dikirimi WhatsApp.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.

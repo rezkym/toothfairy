@@ -17,5 +17,9 @@ class DatabaseSeeder extends Seeder
             ConsentTextSeeder::class,
             SystemSettingSeeder::class,
         ]);
+
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 }
