@@ -1,24 +1,37 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { formatLongDate, formatShortDate } from '@/lib/format-date';
+import formatDateSource from '@/lib/format-date.ts?raw';
 
-describe('formatLongDate (design/07 §3: EEEE, d MMMM yyyy, locale id, zona klinik)', () => {
-    it('memformat tanggal lengkap bahasa Indonesia', () => {
-        expect(formatLongDate('2026-11-07T09:00:00.000000Z')).toBe(
-            'Sabtu, 7 November 2026',
-        );
+// D-73/DL-57 (b5): zona klinik datang dari shared prop `clinicTimezone`; modul tidak menyimpan literal zona.
+describe('formatLongDate (design/07 §3: EEEE, d MMMM yyyy, locale id, zona klinik dari prop)', () => {
+    it('memformat tanggal lengkap bahasa Indonesia di zona yang diberikan', () => {
+        expect(
+            formatLongDate('2026-11-07T09:00:00.000000Z', 'Asia/Jakarta'),
+        ).toBe('Sabtu, 7 November 2026');
     });
 
-    it('mengonversi UTC ke zona klinik Asia/Jakarta (lewat tengah malam)', () => {
-        expect(formatLongDate('2026-11-07T20:00:00.000000Z')).toBe(
-            'Minggu, 8 November 2026',
-        );
+    it('mengonversi UTC ke zona yang diberikan (lewat tengah malam)', () => {
+        expect(
+            formatLongDate('2026-11-07T20:00:00.000000Z', 'Asia/Jakarta'),
+        ).toBe('Minggu, 8 November 2026');
+        expect(
+            formatLongDate('2026-11-07T16:30:00.000000Z', 'Asia/Jakarta'),
+        ).toBe('Sabtu, 7 November 2026');
+        expect(
+            formatLongDate('2026-11-07T16:30:00.000000Z', 'Asia/Makassar'),
+        ).toBe('Minggu, 8 November 2026');
     });
 
     it('menerima zona lain secara eksplisit', () => {
         expect(formatLongDate('2026-11-07T20:00:00.000000Z', 'UTC')).toBe(
             'Sabtu, 7 November 2026',
         );
+    });
+
+    it('tidak menyimpan salinan literal zona klinik di modul', () => {
+        expect(formatDateSource).not.toContain('Asia/Jakarta');
+        expect(formatDateSource).not.toContain('CLINIC_TIMEZONE');
     });
 });
 

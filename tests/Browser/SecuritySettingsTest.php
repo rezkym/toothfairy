@@ -96,3 +96,69 @@ it('NFR-01: halaman keamanan dengan error tidak bergulir horizontal', function (
     expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
     expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
 })->with([390, 768, 1440]);
+
+it('DL-57 (b4), D-73, design/04 §4: percobaan ketujuh menampilkan alert warning dengan sisa detik di atas field', function () {
+    $page = securityPage()->assertNoJavaScriptErrors();
+
+    foreach (range(1, 6) as $attempt) {
+        $page->fill('current_password', 'salah-sekali-ya')
+            ->fill('password', 'password-baru-aman')
+            ->fill('password_confirmation', 'password-baru-aman')
+            ->press('@update-password-button')
+            ->assertSeeIn('#current_password-error', 'Password salah.')
+            ->assertValue('#current_password', '');
+    }
+
+    $page->fill('current_password', 'salah-sekali-ya')
+        ->fill('password', 'password-baru-aman')
+        ->fill('password_confirmation', 'password-baru-aman')
+        ->press('@update-password-button')
+        ->assertSeeIn('[data-slot="alert"]', 'Terlalu banyak percobaan mengganti password. Coba lagi dalam')
+        ->assertSeeIn('[data-slot="alert"]', 'detik.')
+        ->assertPresent('[data-slot="alert"][role="status"]')
+        ->assertMissing('[role="alert"]')
+        ->assertMissing('#current_password-error')
+        ->assertNoJavaScriptErrors();
+
+    // Alert warning berada di atas field pertama (urutan visual = urutan DOM).
+    expect($page->script(<<<'JS'
+        () => {
+            const alert = document.querySelector('[data-slot="alert"]');
+            const field = document.getElementById('current_password');
+
+            return Boolean(alert.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }
+        JS))->toBeTrue();
+});
+
+it('DL-57 (b4): alert warning throttle tidak bergulir horizontal di 390/768/1440', function (int $width) {
+    $page = securityPage()->resize($width, 900)->refresh();
+
+    foreach (range(1, 6) as $attempt) {
+        $page->fill('current_password', 'salah-sekali-ya')
+            ->fill('password', 'password-baru-aman')
+            ->fill('password_confirmation', 'password-baru-aman')
+            ->press('@update-password-button')
+            ->assertSeeIn('#current_password-error', 'Password salah.')
+            ->assertValue('#current_password', '');
+    }
+
+    $page->fill('current_password', 'salah-sekali-ya')
+        ->fill('password', 'password-baru-aman')
+        ->fill('password_confirmation', 'password-baru-aman')
+        ->press('@update-password-button');
+
+    $page->assertSeeIn('[data-slot="alert"]', 'Terlalu banyak percobaan mengganti password.');
+
+    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+})->with([390, 768, 1440]);
+
+it('DL-57 (b1), design/07 §5: tombol tampil password di tiap field terjangkau Tab sebelum field berikutnya', function () {
+    $page = securityPage()->assertNoJavaScriptErrors();
+
+    $page->click('#current_password')
+        ->keys('#current_password', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Tampilkan password')
+        ->keys('html > body', ['Tab'])
+        ->assertScript('document.activeElement.id', 'password');
+});

@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { useEffect } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -9,6 +10,23 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
+
+/** Setelah submit gagal, fokus pindah ke field Nomor HP bila formatnya tidak valid (design/04 §2.1). */
+function FocusPhoneError({
+    error,
+    processing,
+}: {
+    error?: string;
+    processing: boolean;
+}) {
+    useEffect(() => {
+        if (!processing && error) {
+            document.getElementById('phone')?.focus();
+        }
+    }, [error, processing]);
+
+    return null;
+}
 
 /**
  * Kontrak login [D-60/D-73, 03-system-design §2.2]: `errors.credentials` = kredensial salah;
@@ -27,6 +45,10 @@ export default function Login() {
             >
                 {({ processing, errors }) => (
                     <>
+                        <FocusPhoneError
+                            error={errors.phone}
+                            processing={processing}
+                        />
                         <div className="grid gap-4">
                             {errors.throttle ? (
                                 <Alert variant="warning">
@@ -57,6 +79,13 @@ export default function Login() {
                                     aria-invalid={
                                         errors.phone ? true : undefined
                                     }
+                                    aria-describedby={
+                                        errors.phone ? 'phone-error' : undefined
+                                    }
+                                />
+                                <InputError
+                                    id="phone-error"
+                                    message={errors.phone}
                                 />
                             </div>
 
@@ -68,7 +97,7 @@ export default function Login() {
                                     required
                                     autoComplete="current-password"
                                     aria-invalid={
-                                        errors.phone ? true : undefined
+                                        errors.password ? true : undefined
                                     }
                                     aria-describedby={
                                         errors.password

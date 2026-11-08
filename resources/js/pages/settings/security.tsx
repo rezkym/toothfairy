@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -41,7 +42,7 @@ function FocusFirstError({
     return null;
 }
 
-/** Kontrak [D-66, 03-system-design §2.2]; teks halaman D-67. */
+/** Kontrak [D-66/D-73, 03-system-design §2.2]; teks halaman D-67. `errors.throttle` = terkunci, alert warning. */
 export default function Security({ passwordRules }: Props) {
     return (
         <>
@@ -77,6 +78,14 @@ export default function Security({ passwordRules }: Props) {
                                 errors={errors}
                                 processing={processing}
                             />
+
+                            {errors.throttle && (
+                                <Alert variant="warning">
+                                    <AlertDescription>
+                                        {errors.throttle}
+                                    </AlertDescription>
+                                </Alert>
+                            )}
 
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">

@@ -12,6 +12,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            /** Zona klinik dari `config('clinic.timezone')` [D-73]. */
+            clinicTimezone: string;
             [key: string]: unknown;
         };
     }

@@ -64,6 +64,17 @@ it('AUTH-15, D-65: tanggal berlaku tampil lengkap bila published_at ada, dan tid
         ->assertNoJavaScriptErrors();
 });
 
+it('DL-57 (b5), D-73: tanggal berlaku memakai zona klinik dari config (shared prop), bukan literal di frontend', function () {
+    config(['clinic.timezone' => 'Asia/Makassar']);
+    activeConsentText(['published_at' => '2026-11-07 16:30:00']);
+    consentUser();
+
+    // 16:30 UTC = 23:30 WIB (Sabtu) tetapi 00:30 WITA (Minggu).
+    visit('/consent')
+        ->assertSeeIn('[data-test="consent-meta"]', 'Versi 2 · Berlaku sejak Minggu, 8 November 2026')
+        ->assertNoJavaScriptErrors();
+});
+
 it('AUTH-15, design/06, D-65: published_at null tidak menampilkan baris tanggal berlaku', function () {
     activeConsentText();
     consentUser();
