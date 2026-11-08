@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { formatLongDate, formatShortDate } from '@/lib/format-date';
+import {
+    formatDateTime,
+    formatLongDate,
+    formatShortDate,
+} from '@/lib/format-date';
 import formatDateSource from '@/lib/format-date.ts?raw';
 
 // D-73/DL-57 (b5): zona klinik datang dari shared prop `clinicTimezone`; modul tidak menyimpan literal zona.
@@ -40,5 +44,31 @@ describe('formatShortDate (design/07 §3: tanggal ringkas d MMM yyyy, locale id,
         expect(formatShortDate('2010-06-08')).toBe('8 Jun 2010');
         expect(formatShortDate('2012-02-29')).toBe('29 Feb 2012');
         expect(formatShortDate('2026-12-31')).toBe('31 Des 2026');
+    });
+});
+
+describe('formatDateTime (design/07 §3: d MMM yyyy, HH.mm, locale id, zona klinik dari prop)', () => {
+    it('memformat tanggal ringkas dan jam 24 jam dengan titik di zona yang diberikan', () => {
+        expect(
+            formatDateTime('2026-11-08T03:04:05.000000Z', 'Asia/Jakarta'),
+        ).toBe('8 Nov 2026, 10.04');
+    });
+
+    it('mengonversi UTC ke zona yang diberikan (lewat tengah malam)', () => {
+        expect(
+            formatDateTime('2026-11-07T20:30:00.000000Z', 'Asia/Jakarta'),
+        ).toBe('8 Nov 2026, 03.30');
+        expect(
+            formatDateTime('2026-11-07T20:30:00.000000Z', 'Asia/Makassar'),
+        ).toBe('8 Nov 2026, 04.30');
+    });
+
+    it('jam sebelum pukul 10 diberi nol di depan, tengah malam tetap 00.xx', () => {
+        expect(formatDateTime('2026-11-07T17:05:00.000000Z', 'UTC')).toBe(
+            '7 Nov 2026, 17.05',
+        );
+        expect(formatDateTime('2026-11-08T00:07:00.000000Z', 'UTC')).toBe(
+            '8 Nov 2026, 00.07',
+        );
     });
 });

@@ -282,7 +282,7 @@ it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar dua baris tanpa header
         ->toBeGreaterThanOrEqual(64);
 });
 
-it('ACCESS-08, design/03 §2.1, D-77: superadmin melihat grup Administrasi berisi hanya Cabang, aktif di halamannya', function () {
+it('ACCESS-08, design/03 §2.1, D-77: superadmin melihat grup Administrasi berisi Cabang, aktif di halamannya (urutan lengkap: D-81)', function () {
     branchAdmin();
 
     branchPage()
@@ -291,7 +291,6 @@ it('ACCESS-08, design/03 §2.1, D-77: superadmin melihat grup Administrasi beris
         ->assertCount(BRANCH_NAV, 1)
         ->assertAttribute(BRANCH_NAV, 'href', '/admin/branches')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-branches')
-        ->assertDontSeeIn(BRANCH_SIDEBAR, 'Pengguna')
         ->assertDontSeeIn(BRANCH_SIDEBAR, 'Pengaturan sistem')
         ->assertDontSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')
         ->assertDontSeeIn(BRANCH_SIDEBAR, 'Audit log')

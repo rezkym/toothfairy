@@ -299,7 +299,7 @@ it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar dua baris tanpa header
         ->toBeGreaterThanOrEqual(64);
 });
 
-it('ACCESS-08, design/03 §2.1, D-79: grup Administrasi berisi Cabang lalu Dokter, Dokter aktif di halamannya', function () {
+it('ACCESS-08, design/03 §2.1, D-79: grup Administrasi berisi Pengguna, Cabang, lalu Dokter, Dokter aktif di halamannya (D-81)', function () {
     doctorAdmin();
 
     doctorPage()
@@ -308,13 +308,12 @@ it('ACCESS-08, design/03 §2.1, D-79: grup Administrasi berisi Cabang lalu Dokte
         ->assertCount(DOCTOR_NAV, 1)
         ->assertAttribute(DOCTOR_NAV, 'href', '/admin/doctors')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-doctors')
-        ->assertDontSeeIn(DOCTOR_SIDEBAR, 'Pengguna')
         ->assertDontSeeIn(DOCTOR_SIDEBAR, 'Pengaturan sistem')
         ->assertDontSeeIn(DOCTOR_SIDEBAR, 'Audit log');
 
     $order = visit('/admin/doctors')->resize(1440, 900)->refresh()
         ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-branches', 'nav-admin-doctors']);
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors']);
 });
 
 it('ACCESS-08: menu Dokter di sidebar membuka halaman dokter', function () {

@@ -104,30 +104,35 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
     });
 });
 
-// ACCESS-08, ACCESS-09, design/03 §2.1 (grup "Administrasi"), D-77, D-79: item "Cabang" dan "Dokter" mengikuti izin branches.manage.
-describe('AppSidebar grup Administrasi (D-77, D-79)', () => {
-    it('pemilik izin branches.manage melihat grup Administrasi berisi hanya Cabang lalu Dokter', () => {
+// ACCESS-08, ACCESS-09, design/03 §2.1 (grup "Administrasi"), D-77, D-79, D-81: grup tampil bila branches.manage ATAU
+// users.manage; tiap item sesuai izinnya sendiri (Pengguna = users.manage; Cabang, Dokter = branches.manage);
+// urutan Pengguna, Cabang, Dokter.
+describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
+    it('pemilik kedua izin melihat grup Administrasi berisi Pengguna, Cabang, lalu Dokter berurutan', () => {
         renderSidebar({
             roles: ['superadmin'],
-            permissions: ['branches.manage'],
+            permissions: ['users.manage', 'branches.manage'],
         });
 
         expect(screen.getByText('Administrasi')).not.toBeNull();
 
+        const usersLink = screen.getByRole('link', { name: 'Pengguna' });
         const link = screen.getByRole('link', { name: 'Cabang' });
-
-        expect(link.getAttribute('href')).toBe('/admin/branches');
-
         const doctorLink = screen.getByRole('link', { name: 'Dokter' });
 
+        expect(usersLink.getAttribute('href')).toBe('/admin/users');
+        expect(link.getAttribute('href')).toBe('/admin/branches');
         expect(doctorLink.getAttribute('href')).toBe('/admin/doctors');
+        expect(
+            usersLink.compareDocumentPosition(link) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
         expect(
             link.compareDocumentPosition(doctorLink) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
 
         for (const label of [
-            'Pengguna',
             'Pengaturan sistem',
             'Kondisi gigi',
             'Teks persetujuan',
@@ -138,17 +143,31 @@ describe('AppSidebar grup Administrasi (D-77, D-79)', () => {
         }
     });
 
-    it('izin branches.manage cukup tanpa syarat role', () => {
+    it('izin branches.manage saja menampilkan Cabang dan Dokter tanpa Pengguna', () => {
         renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
 
+        expect(screen.getByText('Administrasi')).not.toBeNull();
         expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
         expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
+        expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
     });
 
-    it('tanpa izin branches.manage grup Administrasi tidak tampil', () => {
+    it('izin users.manage saja menampilkan grup berisi hanya Pengguna, tanpa syarat role', () => {
+        renderSidebar({ roles: ['admin'], permissions: ['users.manage'] });
+
+        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(
+            screen.getByRole('link', { name: 'Pengguna' }).getAttribute('href'),
+        ).toBe('/admin/users');
+        expect(screen.queryByRole('link', { name: 'Cabang' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
+    });
+
+    it('tanpa izin users.manage dan branches.manage grup Administrasi tidak tampil', () => {
         renderSidebar({ roles: ['admin'], permissions: [] });
 
         expect(screen.queryByText('Administrasi')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'Cabang' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });

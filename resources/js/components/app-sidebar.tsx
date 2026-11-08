@@ -1,5 +1,11 @@
 import { usePage } from '@inertiajs/react';
-import { Building2, LayoutGrid, Stethoscope, UsersRound } from 'lucide-react';
+import {
+    Building2,
+    LayoutGrid,
+    Stethoscope,
+    UserCog,
+    UsersRound,
+} from 'lucide-react';
 import { NavAccount } from '@/components/nav-account';
 import { NavMain } from '@/components/nav-main';
 import {
@@ -13,6 +19,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as branches } from '@/routes/admin/branches';
 import { index as doctors } from '@/routes/admin/doctors';
+import { index as users } from '@/routes/admin/users';
 import { index as familyMembers } from '@/routes/patient/family-members';
 
 /**
@@ -42,21 +49,31 @@ const patientNavItems = [
 ];
 
 /**
- * Grup "Administrasi" (design/03 §2.1, D-77, D-79): hanya tujuan yang halamannya sudah ada (Cabang,
- * Dokter); Pengguna, Pengaturan sistem, dst. ditambahkan di tiket yang membuat halamannya.
+ * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81): hanya tujuan yang halamannya sudah ada
+ * (Pengguna, Cabang, Dokter), urut seperti design/03; Pengaturan sistem, dst. ditambahkan di tiket
+ * yang membuat halamannya. Tiap item punya izin sendiri.
  */
 const adminNavItems = [
+    {
+        title: 'Pengguna',
+        href: users(),
+        icon: UserCog,
+        testId: 'nav-admin-users',
+        permission: 'users.manage',
+    },
     {
         title: 'Cabang',
         href: branches(),
         icon: Building2,
         testId: 'nav-admin-branches',
+        permission: 'branches.manage',
     },
     {
         title: 'Dokter',
         href: doctors(),
         icon: Stethoscope,
         testId: 'nav-admin-doctors',
+        permission: 'branches.manage',
     },
 ];
 
@@ -68,9 +85,12 @@ export function AppSidebar() {
     const showPatientGroup =
         auth.user.roles.includes('patient') &&
         auth.user.permissions.includes('appointments.book-own');
-    // Menu Cabang dan Dokter mengikuti BranchPolicy/DoctorPolicy: izin `branches.manage`, tanpa syarat role (D-76, D-77, D-78).
+    // Menu Pengguna mengikuti UserPolicy (`users.manage`), Cabang dan Dokter mengikuti BranchPolicy/DoctorPolicy
+    // (`branches.manage`), tanpa syarat role (D-76, D-77, D-78, D-80, D-81). Grup tampil bila ada item yang boleh dilihat.
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
-    const showAdminGroup = auth.user.permissions.includes('branches.manage');
+    const visibleAdminItems = adminNavItems.filter((item) =>
+        auth.user.permissions.includes(item.permission),
+    );
 
     return (
         <Sidebar collapsible="icon">
@@ -85,8 +105,8 @@ export function AppSidebar() {
                 {showPatientGroup && (
                     <NavMain label="Pasien" items={patientNavItems} />
                 )}
-                {showAdminGroup && (
-                    <NavMain label="Administrasi" items={adminNavItems} />
+                {visibleAdminItems.length > 0 && (
+                    <NavMain label="Administrasi" items={visibleAdminItems} />
                 )}
             </SidebarContent>
 

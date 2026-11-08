@@ -14,7 +14,6 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->admin = User::factory()->withCurrentConsent()->create();
     $this->admin->assignRole('superadmin');
     $this->attributes = ['name' => 'Sari Anisa', 'phone' => '0812 3456 7890'];
@@ -29,7 +28,7 @@ it('ACCESS-08, D-80: daftar semua akun memakai whitelist Resource urut ID termas
     $withoutRole = User::factory()->create();
 
     $response = $this->actingAs($this->admin)->get('/admin/users')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/users', false)->where('users', [
+        ->assertInertia(fn (Assert $page) => $page->component('admin/users')->where('users', [
             [
                 'id' => $this->admin->id, 'name' => 'Z Superadmin', 'phone' => $this->admin->phone,
                 'roles' => [['name' => 'superadmin', 'label' => 'Superadmin']],
@@ -80,7 +79,7 @@ it('ACCESS-08, DL-38, D-80: superadmin membuat akun asisten aktif tanpa assignme
     $this->assertDatabaseCount('doctors', 0);
     $this->assertDatabaseCount('patients', 0);
     $this->assertDatabaseMissing('consents', ['user_id' => $user->id]);
-    $page = $this->get('/admin/users')->assertInertia(fn (Assert $page) => $page->component('admin/users', false)
+    $page = $this->get('/admin/users')->assertInertia(fn (Assert $page) => $page->component('admin/users')
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Pengguna Sari Anisa berhasil ditambahkan.']));
     foreach ([TemporaryPassword::VALUE, $user->password, 'PasswordSisipan'] as $password) {
         expect($response->getContent().$page->getContent())->not->toContain($password);
