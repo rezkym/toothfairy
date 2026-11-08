@@ -12,8 +12,8 @@ use Carbon\CarbonImmutable;
 /**
  * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (design/06 §4, teks D-84):
  * tabel design/04 §7.1 + design/03 §6, dialog design/04 §8.1, field design/04 §2.1, menu design/03 §2.1,
- * kontrak undangan 03-system-design §2.2 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment (T2.7)
- * dan cabut undangan tidak ada di microtask ini.
+ * kontrak undangan 03-system-design §2.2 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment + dialog konfirmasi
+ * (MT-T2.7-01 bagian B, D-86/D-87, design/06 §4, design/04 §8.1) ada di bagian akhir berkas; cabut undangan tidak ada UI.
  */
 const ASSISTANT_SIDEBAR = '[data-sidebar="sidebar"]';
 const ASSISTANT_NAV = '[data-sidebar="sidebar"] [data-test="nav-doctor-assistants"]';
@@ -149,14 +149,13 @@ it('ACCESS-03, D-83, D-84: tabel undangan berisi kode tersamar, cabang, badge In
         ->toBe(["invite-{$pending->id}", "invite-{$expired->id}", "invite-{$accepted->id}", "invite-{$revoked->id}"]);
 });
 
-it('D-84, MT-T2.4-02: tanpa tombol cabut assignment maupun cabut undangan (milik T2.7)', function () {
+it('D-84, D-87: tabel undangan tidak punya tombol cabut undangan (UI-nya tidak ada di design/06)', function () {
     $owner = inviteDoctor();
-    DoctorAssistantAssignment::factory()->create(['doctor_id' => $owner->doctor->id, 'status' => AssignmentStatus::Active]);
     DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id]);
 
     invitePage()
-        ->assertMissing('main table tbody button')
-        ->assertDontSee('Cabut');
+        ->assertMissing('[data-test="invite-table"] button')
+        ->assertDontSeeIn('[data-test="invite-table"]', 'Cabut');
 });
 
 it('ACCESS-03, D-23, D-84: dialog buat undangan berisi judul, pilih cabang tanpa nilai awal, masa berlaku bawaan 7, Buat undangan + Kembali', function () {
@@ -451,4 +450,223 @@ it('ACCESS-03, design/03 §2.1, D-84: grup Dokter berisi Asisten, aktif di halam
         ->click(ASSISTANT_NAV)
         ->assertPathIs('/staff/assistants')
         ->assertNoJavaScriptErrors();
+});
+
+/** Warna latar/teks elemen sebagai hex (canvas menormalkan oklch → sRGB), agar token dapat dibandingkan. */
+function revokeColorHex(string $selector, string $property): string
+{
+    return <<<JS
+        () => {
+            const color = getComputedStyle(document.querySelector('{$selector}')).{$property};
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+            return '#' + [red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+        }
+        JS;
+}
+
+/** @return array{0: User, 1: DoctorAssistantAssignment, 2: DoctorAssistantAssignment, 3: DoctorAssistantAssignment} owner, aktif (Sari Asisten), menunggu (Budi Baru), dicabut (Citra Lama) */
+function revokeFixture(): array
+{
+    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
+    $owner = inviteDoctor([$branch]);
+    $make = fn (string $name, AssignmentStatus $status) => DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'status' => $status,
+        'assistant_user_id' => User::factory()->create(['name' => $name]),
+    ]);
+
+    return [$owner, $make('Sari Asisten', AssignmentStatus::Active), $make('Budi Baru', AssignmentStatus::PendingConfiguration), $make('Citra Lama', AssignmentStatus::Revoked)];
+}
+
+it('ACCESS-06, D-87, design/04 §1: tombol Cabut hanya pada baris Aktif dan Perlu Konfigurasi, tidak pada baris Dicabut', function () {
+    [, $active, $pending, $revoked] = revokeFixture();
+
+    $page = invitePage();
+
+    $page->assertSeeIn("@revoke-assignment-{$active->id}", 'Cabut')
+        ->assertSeeIn("@revoke-assignment-{$pending->id}", 'Cabut')
+        ->assertAttribute("@revoke-assignment-{$active->id}", 'aria-label', 'Cabut Sari Asisten')
+        ->assertAttribute("@revoke-assignment-{$pending->id}", 'aria-label', 'Cabut Budi Baru')
+        ->assertMissing("@revoke-assignment-{$revoked->id}")
+        ->assertMissing("@assistant-{$revoked->id} button")
+        ->assertCount('[data-test="assistant-table"] tbody button', 2)
+        ->assertSeeIn('[data-test="assistant-table"] thead', 'Aksi');
+    // design/04 §1: di halaman biasa pemicu berupa outline bertuliskan merah --danger-foreground (#991B1B), bukan tombol merah solid.
+    expect($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'color')))->toBe('#991B1B')
+        ->and($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'backgroundColor')))->toBe('#FFFFFF')
+        ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"revoke-assignment-{$active->id}\"]')).borderTopWidth"))->toBe('1px');
+});
+
+it('ACCESS-06, D-87, design/04 §8.1: dialog konfirmasi menyebut nama asisten dan akibatnya, tombol Kembali + Cabut asisten, fokus awal di Kembali', function () {
+    [, $active] = revokeFixture();
+
+    $page = invitePage();
+    $page->click("@revoke-assignment-{$active->id}")
+        ->assertSeeIn('[role="dialog"] h2', 'Cabut asisten Sari Asisten?')
+        ->assertSeeIn('[role="dialog"]', 'Akses Sari Asisten ke data praktik Anda di Cabang Cempaka akan dihentikan, termasuk delegasi ubah data medis.')
+        ->assertSeeIn('@cancel-revoke-button', 'Kembali')
+        ->assertSeeIn('@confirm-revoke-button', 'Cabut asisten')
+        ->assertSeeIn('[role="dialog"] button .sr-only', 'Tutup')
+        ->assertScript('document.activeElement.dataset.test', 'cancel-revoke-button')
+        ->assertMissing('@revoke-error');
+    // Judul bukan "Apakah Anda yakin?" (design/04 §8.1); tombol aksi destructive solid --danger-solid (#DC2626), Kembali outline putih.
+    expect($page->script(revokeColorHex('[data-test="confirm-revoke-button"]', 'backgroundColor')))->toBe('#DC2626')
+        ->and($page->script(revokeColorHex('[data-test="confirm-revoke-button"]', 'color')))->toBe('#FFFFFF')
+        ->and($page->script(revokeColorHex('[data-test="cancel-revoke-button"]', 'backgroundColor')))->toBe('#FFFFFF');
+    $page->assertDontSee('Apakah Anda yakin');
+});
+
+it('ACCESS-06, D-87: Kembali menutup dialog tanpa mengubah apa pun dan fokus kembali ke tombol Cabut pemicu', function () {
+    [, $active, $pending] = revokeFixture();
+
+    $page = invitePage();
+    $page->click("@revoke-assignment-{$active->id}")
+        ->assertPresent('[role="dialog"]')
+        ->press('@cancel-revoke-button')
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', "revoke-assignment-{$active->id}")
+        ->assertSeeIn("@assistant-{$active->id}-status", 'Aktif')
+        ->assertPresent("@revoke-assignment-{$active->id}")
+        ->assertSeeIn("@assistant-{$pending->id}-status", 'Perlu Konfigurasi')
+        ->assertNoJavaScriptErrors();
+
+    expect($active->refresh()->status)->toBe(AssignmentStatus::Active)->and($active->revoked_at)->toBeNull()
+        ->and($pending->refresh()->status)->toBe(AssignmentStatus::PendingConfiguration);
+});
+
+it('ACCESS-06, ACCESS-07, D-86, D-87: konfirmasi mencabut — toast server, badge Dicabut, tombol Cabut hilang, dialog tertutup, baris lain tetap', function (string $which) {
+    [, $active, $pending] = revokeFixture();
+    $target = $which === 'active' ? $active : $pending;
+    $other = $which === 'active' ? $pending : $active;
+    $name = $which === 'active' ? 'Sari Asisten' : 'Budi Baru';
+
+    $page = invitePage();
+    $page->click("@revoke-assignment-{$target->id}")
+        ->assertSeeIn('[role="dialog"] h2', "Cabut asisten {$name}?")
+        ->press('@confirm-revoke-button')
+        ->assertSee('Penugasan asisten berhasil dicabut.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn("@assistant-{$target->id}-status", 'Dicabut')
+        ->assertMissing("@revoke-assignment-{$target->id}")
+        ->assertPresent("@revoke-assignment-{$other->id}")
+        ->assertNoJavaScriptErrors();
+
+    // Tombol pemicu hilang → fokus tidak jatuh ke body, melainkan ke judul seksi "Asisten" (D-87).
+    $page->assertScript('document.activeElement.dataset.test', 'assistants-heading');
+    expect($target->refresh()->status)->toBe(AssignmentStatus::Revoked)->and($target->revoked_at)->not->toBeNull()
+        ->and($other->refresh()->status)->not->toBe(AssignmentStatus::Revoked);
+    // Badge baris Dicabut netral, berbeda dari baris yang masih berstatus.
+    expect($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$target->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"))
+        ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$other->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
+})->with(['aktif' => ['active'], 'perlu konfigurasi' => ['pending']]);
+
+it('ACCESS-06, D-87: pencabutan memakai DELETE tanpa body ke endpoint assignment (id = ID assignment), bukan ke asisten/undangan', function () {
+    [, $active] = revokeFixture();
+
+    $page = invitePage();
+    $page->script('() => { window.__requests = []; const open = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (method, url) { window.__requests.push({ method, url: String(url) }); return open.apply(this, arguments); }; }');
+    $page->click("@revoke-assignment-{$active->id}")->press('@confirm-revoke-button')->assertSee('Penugasan asisten berhasil dicabut.');
+
+    $deletes = collect($page->script('() => window.__requests'))->where('method', 'DELETE')->values();
+    expect($deletes)->toHaveCount(1)
+        ->and(parse_url($deletes[0]['url'], PHP_URL_PATH))->toBe("/staff/assistant-assignments/{$active->id}");
+});
+
+it('ACCESS-06, D-87, design/07 §5: alur keyboard — Enter membuka dialog, fokus masuk dan terkurung, Esc menutup dan fokus kembali ke tombol pemicu', function () {
+    [, $active] = revokeFixture();
+
+    $page = invitePage();
+    $page->script("() => document.querySelector('[data-test=\"revoke-assignment-{$active->id}\"]').focus()");
+    $page->keys("@revoke-assignment-{$active->id}", ['Enter'])
+        ->assertPresent('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', 'cancel-revoke-button');
+    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+
+    for ($i = 0; $i < 6; $i++) {
+        $page->keys('[role="dialog"]', ['Tab']);
+        $page->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
+    }
+
+    $page->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', "revoke-assignment-{$active->id}");
+    expect($active->refresh()->status)->toBe(AssignmentStatus::Active);
+});
+
+it('ACCESS-06, D-87, design/07 §5: konfirmasi lewat papan ketik — Tab ke Cabut asisten lalu Enter mencabut', function () {
+    [, $active] = revokeFixture();
+
+    $page = invitePage();
+    $page->script("() => document.querySelector('[data-test=\"revoke-assignment-{$active->id}\"]').focus()");
+    $page->keys("@revoke-assignment-{$active->id}", ['Enter'])
+        ->assertScript('document.activeElement.dataset.test', 'cancel-revoke-button');
+    // `keys(selector)` memfokuskan elemennya dulu: tekan Tab dari "Kembali" → tombol berikutnya = "Cabut asisten" (urutan DOM = urutan visual desktop).
+    $page->keys('@cancel-revoke-button', ['Tab']);
+    $page->assertScript('document.activeElement.dataset.test', 'confirm-revoke-button')
+        ->keys('@confirm-revoke-button', ['Enter'])
+        ->assertSee('Penugasan asisten berhasil dicabut.')
+        ->assertSeeIn("@assistant-{$active->id}-status", 'Dicabut');
+
+    expect($active->refresh()->status)->toBe(AssignmentStatus::Revoked);
+});
+
+it('ACCESS-06, D-86, D-87: galat 422 `assignment` (sudah dicabut di tempat lain) tampil di dalam dialog sebagai alert, dialog tetap terbuka, baris menyegarkan ke Dicabut', function () {
+    [, $active] = revokeFixture();
+
+    $page = invitePage();
+    $page->assertSeeIn("@assistant-{$active->id}-status", 'Aktif');
+    // Dicabut di tab lain setelah halaman dimuat → server menjawab 422 key assignment.
+    $active->forceFill(['status' => AssignmentStatus::Revoked, 'revoked_at' => now()])->save();
+
+    $page->click("@revoke-assignment-{$active->id}")
+        ->press('@confirm-revoke-button')
+        ->assertSeeIn('@revoke-error', 'Penugasan asisten ini sudah dicabut.')
+        ->assertAttribute('@revoke-error', 'role', 'alert')
+        ->assertPresent('[role="dialog"]')
+        ->assertDontSee('Penugasan asisten berhasil dicabut.')
+        ->assertSeeIn("@assistant-{$active->id}-status", 'Dicabut')
+        ->assertNoJavaScriptErrors();
+
+    $page->press('@cancel-revoke-button')
+        ->assertMissing('[role="dialog"]')
+        ->assertMissing("@revoke-assignment-{$active->id}")
+        ->assertScript('document.activeElement.dataset.test', 'assistants-heading');
+});
+
+it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog tanpa scroll horizontal di 390/768/1440; target sentuh dan urutan tombol sesuai lebar', function (int $width) {
+    $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
+    $owner = inviteDoctor([$branch]);
+    $assignment = DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'status' => AssignmentStatus::Active,
+        'assistant_user_id' => User::factory()->create(['name' => 'Nama Asisten Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar']),
+    ]);
+
+    $page = invitePage($width);
+    $trigger = "[data-test=\"revoke-assignment-{$assignment->id}\"]";
+    $minTrigger = $width < 768 ? 44 : 32; // design/04 §1: tombol di dalam baris tabel desktop boleh 32px
+    $minDialog = $width < 768 ? 44 : 40;
+
+    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
+        ->and($page->script("() => Math.round(document.querySelector('{$trigger}').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($minTrigger)
+        ->and($page->script("() => { const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; }"))->toBeTrue();
+
+    $page->click("@revoke-assignment-{$assignment->id}")->assertPresent('[role="dialog"]')->assertSee('Cabut asisten Nama Asisten Yang Sangat Panjang');
+    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
+        ->and($page->script('() => document.querySelector(\'[data-test="confirm-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog)
+        ->and($page->script('() => document.querySelector(\'[data-test="cancel-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog)
+        ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width <= 480; }'))->toBeTrue()
+        // design/04 §8.1: kiri Kembali, kanan aksi; ponsel bertumpuk dengan aksi utama di atas (design/04 §2.2).
+        ->and($page->script('() => { const a = document.querySelector(\'[data-test="confirm-revoke-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-revoke-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue();
+})->with([390, 768, 1440]);
+
+it('NFR-01, design/03 §6, D-87: di ponsel baris asisten tetap daftar dan tombol Cabut berada di dalam baris', function () {
+    [, $active] = revokeFixture();
+
+    $page = invitePage(390);
+
+    expect($page->script("() => { const row = document.querySelector('[data-test=\"assistant-{$active->id}\"]').getBoundingClientRect(); const b = document.querySelector('[data-test=\"revoke-assignment-{$active->id}\"]').getBoundingClientRect(); return b.top >= row.top && b.bottom <= row.bottom && b.right <= row.right; }"))->toBeTrue()
+        ->and($page->script(inviteHorizontalScroll()))->toBeFalse();
 });
