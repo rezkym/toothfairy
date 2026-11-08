@@ -38,9 +38,9 @@ it('AUTH-14, D-68: JSON tanpa konfirmasi memakai penolakan 423 bawaan kit', func
 
 it('AUTH-14, D-68: halaman phone memberi nomor akun sesi tanpa kredensial', function () {
     $user = User::factory()->withCurrentConsent()->create();
-    $this->withoutVite()->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->timestamp])
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->timestamp])
         ->get('/settings/phone')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('settings/phone', false)->where('auth.user.phone', $user->phone)
+        ->component('settings/phone')->where('auth.user.phone', $user->phone)
         ->missing('auth.user.email')->missing('auth.user.password')->missing('auth.user.remember_token'));
     expect(route('phone.edit'))->toBe(url('/settings/phone'))
         ->and(route('phone.update'))->toBe(url('/settings/phone'));
