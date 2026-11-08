@@ -7,7 +7,7 @@ it('DL-01: halaman profil tidak menampilkan aksi hapus akun (TRD §3)', function
 
     visit('/settings/profile')
         ->assertNoJavaScriptErrors()
-        ->assertSee('Profile')
+        ->assertSee('Profil')
         ->assertDontSee('Delete account')
         ->assertMissing('[data-test="delete-user-button"]');
 });
@@ -20,3 +20,84 @@ it('D-29, DL-20: halaman profil tidak punya field email karena kolom users.email
         ->assertMissing('input[name="email"]')
         ->assertDontSee('Email address');
 });
+
+/**
+ * AUTH-05; isi halaman design/06 §6 baris `settings/profile` + teks D-67; kontrak 03-system-design §2.2 (D-66).
+ */
+function profileUser(): User
+{
+    $user = User::factory()->withCurrentConsent()->create(['name' => 'Budi Santoso', 'phone' => '081234567890']);
+    test()->actingAs($user);
+
+    return $user;
+}
+
+it('AUTH-05, design/06 §6: h1, nama, HP hanya-baca, tombol Simpan, tanpa email dan tanpa ubah HP', function () {
+    profileUser();
+
+    visit('/settings/profile')
+        ->assertNoJavaScriptErrors()
+        ->assertScript('document.querySelector("main h1").textContent', 'Profil')
+        ->assertSee('Pengaturan akun')
+        ->assertSee('Perbarui nama Anda.')
+        ->assertSee('Nama lengkap')
+        ->assertValue('#name', 'Budi Santoso')
+        ->assertSee('Nomor HP')
+        ->assertValue('#phone', '081234567890')
+        ->assertAttribute('#phone', 'readonly', '')
+        ->assertAttributeMissing('#phone', 'disabled')
+        ->assertSeeIn('@update-profile-button', 'Simpan')
+        ->assertDontSee('Ubah nomor HP')
+        ->assertMissing('input[name="email"]');
+});
+
+it('AUTH-05: simpan nama menampilkan toast sukses dan nama tersimpan', function () {
+    $user = profileUser();
+
+    visit('/settings/profile')
+        ->fill('name', 'Budi Baru')
+        ->press('@update-profile-button')
+        ->assertPathIs('/settings/profile')
+        ->assertSee('Profil Anda berhasil diperbarui.')
+        ->assertNoJavaScriptErrors();
+
+    expect($user->fresh()->name)->toBe('Budi Baru');
+});
+
+it('AUTH-05: nama terlalu panjang menampilkan error di bawah field dengan aria-describedby', function () {
+    profileUser();
+
+    visit('/settings/profile')
+        ->fill('name', str_repeat('a', 151))
+        ->press('@update-profile-button')
+        ->assertSeeIn('#name-error', 'Nama lengkap tidak boleh lebih dari 150 karakter.')
+        ->assertAttribute('#name', 'aria-invalid', 'true')
+        ->assertAttribute('#name', 'aria-describedby', 'name-error')
+        ->assertNoJavaScriptErrors();
+});
+
+it('08-testing §5A, design/07 §5: alur keyboard nama lalu Enter menyimpan; HP hanya-baca tetap bisa difokus', function () {
+    $user = profileUser();
+
+    $page = visit('/settings/profile')->assertNoJavaScriptErrors();
+
+    $page->click('#name')
+        ->keys('#name', ['Tab'])
+        ->assertScript('document.activeElement.id', 'phone');
+
+    $page->fill('name', 'Lewat Keyboard')
+        ->keys('#name', ['Enter'])
+        ->assertSee('Profil Anda berhasil diperbarui.');
+
+    expect($user->fresh()->name)->toBe('Lewat Keyboard');
+});
+
+it('NFR-01: halaman profil tidak bergulir horizontal', function (int $width) {
+    profileUser();
+
+    $page = visit('/settings/profile')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertScript('document.querySelector("'.($width >= 1024 ? 'main h1' : '[data-test=\"app-top-bar\"] h1').'").textContent', 'Profil');
+
+    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
+    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+})->with([390, 768, 1440]);

@@ -1,32 +1,38 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { edit } from '@/routes/profile';
-import type { Auth } from '@/types';
 
+/** Props bersama D-66: hanya nama dan HP yang dipakai halaman ini. */
 type PageProps = {
-    auth: Auth;
+    auth: { user: { name: string; phone: string } };
 };
 
+/**
+ * Kontrak [D-66, 03-system-design §2.2]: `auth.user.name`/`phone`; hanya `name` yang dikirim.
+ * Teks halaman D-67. Tombol "Ubah nomor HP" dikerjakan MT-T1.8-02.
+ */
 export default function Profile() {
     const { auth } = usePage<PageProps>().props;
 
     return (
         <>
-            <Head title="Profile settings" />
-
-            <h1 className="sr-only">Profile settings</h1>
+            <Head title="Profil" />
 
             <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profile"
-                    description="Update your name"
-                />
+                <header className="space-y-0.5">
+                    {/* Ponsel: h1 ada di top bar (D-46); h1 ini hanya untuk ≥1024px agar tidak ada dua h1. */}
+                    <h1 className="hidden text-xl font-semibold lg:block">
+                        Profil
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        Perbarui nama Anda.
+                    </p>
+                </header>
 
                 <Form
                     {...ProfileController.update.form()}
@@ -38,32 +44,49 @@ export default function Profile() {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">Nama lengkap</Label>
 
                                 <Input
                                     id="name"
-                                    className="mt-1 block w-full"
+                                    className="block w-full"
                                     defaultValue={auth.user.name}
                                     name="name"
                                     required
                                     autoComplete="name"
-                                    placeholder="Full name"
+                                    aria-invalid={
+                                        errors.name ? true : undefined
+                                    }
+                                    aria-describedby={
+                                        errors.name ? 'name-error' : undefined
+                                    }
                                 />
 
                                 <InputError
-                                    className="mt-2"
+                                    id="name-error"
                                     message={errors.name}
                                 />
                             </div>
 
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-profile-button"
-                                >
-                                    Save
-                                </Button>
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">Nomor HP</Label>
+
+                                <Input
+                                    id="phone"
+                                    className="block w-full"
+                                    value={auth.user.phone}
+                                    readOnly
+                                    autoComplete="tel"
+                                />
                             </div>
+
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                data-test="update-profile-button"
+                            >
+                                {processing && <Spinner />}
+                                Simpan
+                            </Button>
                         </>
                     )}
                 </Form>
@@ -75,7 +98,7 @@ export default function Profile() {
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Profile settings',
+            title: 'Profil',
             href: edit(),
         },
     ],
