@@ -1,10 +1,46 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\Doctor;
 use App\Models\DoctorAssistantInvite;
+use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+
+dataset('route toleransi dokter berparameter', [
+    'ubah toleransi' => ['staff.doctors.late-tolerance.update', 'patch', ['late_after_minutes' => 30]],
+]);
+
+it('TC-36, D-85: mengganti ID dokter di luar scope tidak mengubah toleransi atau audit', function (string $routeName, string $method, array $payload) {
+    $branch = Branch::factory()->create();
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $ownDoctor = $owner->doctor()->sole();
+    $otherDoctor = Doctor::factory()->create(['late_after_minutes' => 15]);
+    foreach ([$ownDoctor, $otherDoctor] as $doctor) {
+        DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    }
+    $assistant = User::factory()->assistantOf($ownDoctor, $branch)->withCurrentConsent()->create();
+    $before = $otherDoctor->refresh()->getRawOriginal();
+    foreach ([$assistant, $owner] as $actor) {
+        $this->actingAs($actor)->{$method}(route($routeName, $otherDoctor), $payload)->assertNotFound();
+        expect($otherDoctor->refresh()->getRawOriginal())->toBe($before);
+    }
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route toleransi dokter berparameter');
+
+it('TC-36, D-85: tanpa permission ditolak dan ID dokter hilang memberi 404', function (string $routeName, string $method, array $payload) {
+    $doctor = Doctor::factory()->create(['late_after_minutes' => 15]);
+    $patient = User::factory()->withCurrentConsent()->create();
+    $patient->assignRole('patient');
+    $before = $doctor->refresh()->getRawOriginal();
+    $this->actingAs($patient)->{$method}(route($routeName, $doctor), $payload)->assertForbidden();
+    expect($doctor->refresh()->getRawOriginal())->toBe($before);
+    $superadmin = User::factory()->withCurrentConsent()->create();
+    $superadmin->assignRole('superadmin');
+    $this->actingAs($superadmin)->{$method}(route($routeName, $doctor->id + 1), $payload)->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route toleransi dokter berparameter');
 
 dataset('route undangan asisten berparameter', [
     'cabut undangan' => ['staff.assistant-invites.destroy', 'delete', []],
