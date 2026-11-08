@@ -1,15 +1,15 @@
 <?php
 
+use App\Models\User;
+
 /**
  * Kerangka auth: design/06 §1 dan keputusan D-47 butir (4) — kartu putih maks 440px di tengah
  * layar mint, merek teks D-46 di atas kartu (tanpa ikon), radius 16px, border, tanpa bayangan,
  * padding 20px (ponsel <768px 16px), h1 24px (ponsel 20px)/600, gutter layar 16px.
  * Nilai warna dari design/02 §2 (--background #F0F9F8, --card #FFFFFF, --border #E3EAE9).
  *
- * Kerangka pasien ponsel (bottom nav, design/03 §3) belum dipasang ke halaman mana pun (D-47 butir 1):
- * strukturnya diuji Vitest di resources/js/layouts/patient/*.test.tsx; asersi browser bottom nav
- * (tampil di 390/768, hilang di ≥1024, tinggi 56px, target sentuh, safe-area) ditambahkan di
- * microtask halaman pasien pertama (MT-T1.9-02).
+ * Kerangka pasien ponsel (bottom nav, design/03 §3, D-47) dipasang untuk halaman `patient/*` sejak
+ * MT-T1.9-02; halaman pasien pertama = `patient/family-members/index`.
  */
 const AUTH_SHELL = '[data-test="auth-shell"]';
 const AUTH_CARD = '[data-test="auth-card"]';
@@ -111,4 +111,46 @@ it('DL-49: di ponsel 390px kartu selebar layar dikurangi gutter 16px, padding 16
         ->and($page->script(authShellStyle(AUTH_CARD, 'paddingLeft')))->toBe('16px')
         ->and($page->script(authShellStyle(AUTH_CARD.' h1', 'fontSize')))->toBe('20px')
         ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+});
+
+const PATIENT_BOTTOM_NAV = '[data-test="patient-bottom-nav"]';
+
+function visitFamilyMembersAsPatientAt(int $width): mixed
+{
+    test()->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
+
+    return visit('/family-members')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+}
+
+it('DL-49, D-47: bottom nav pasien tampil di ponsel/tablet dengan tinggi 56px, item ≥ 56×48px, dan item aktif', function (int $width) {
+    $page = visitFamilyMembersAsPatientAt($width);
+
+    $page->assertVisible(PATIENT_BOTTOM_NAV)
+        ->assertAttribute(PATIENT_BOTTOM_NAV.' a[href$="/family-members"]', 'aria-current', 'page')
+        ->assertAttributeMissing(PATIENT_BOTTOM_NAV.' a[href$="/settings/profile"]', 'aria-current');
+
+    // Urutan design/03 §3; hanya tujuan yang halamannya sudah ada (Keluarga, Akun).
+    expect($page->script("() => [...document.querySelectorAll('".PATIENT_BOTTOM_NAV." a')].map((a) => a.textContent.trim())"))
+        ->toBe(['Keluarga', 'Akun'])
+        ->and($page->script("() => Math.round(document.querySelector('".PATIENT_BOTTOM_NAV." ul').getBoundingClientRect().height)"))->toBe(56)
+        ->and($page->script("() => getComputedStyle(document.querySelector('".PATIENT_BOTTOM_NAV."')).position"))->toBe('fixed')
+        ->and($page->script("() => Math.round(document.querySelector('".PATIENT_BOTTOM_NAV."').getBoundingClientRect().bottom) === window.innerHeight"))->toBeTrue();
+
+    $sizes = $page->script("() => [...document.querySelectorAll('".PATIENT_BOTTOM_NAV." a')].map((a) => { const box = a.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height)]; })");
+    foreach ($sizes as [$itemWidth, $itemHeight]) {
+        expect($itemWidth)->toBeGreaterThanOrEqual(56)->and($itemHeight)->toBeGreaterThanOrEqual(48);
+    }
+})->with([390, 768]);
+
+it('D-47: bottom nav memakai padding bawah safe-area dan isi halaman diberi ruang setinggi bar', function () {
+    $page = visitFamilyMembersAsPatientAt(390);
+
+    // Aturan CSS yang berlaku pada bar memuat env(safe-area-inset-bottom) (nilai 0 di browser test).
+    expect($page->script("() => { const nav = document.querySelector('".PATIENT_BOTTOM_NAV."'); const flat = (rules) => [...rules].flatMap((rule) => [rule, ...(rule.cssRules ? flat(rule.cssRules) : [])]); return [...document.styleSheets].flatMap((sheet) => { try { return flat(sheet.cssRules); } catch { return []; } }).some((rule) => rule.selectorText && nav.matches(rule.selectorText) && (rule.style?.paddingBottom ?? '').includes('safe-area-inset-bottom')); }"))
+        ->toBeTrue()
+        ->and($page->script("() => getComputedStyle(document.querySelector('main')).paddingBottom"))->toBe('56px');
+});
+
+it('DL-49: bottom nav hilang di layar ≥ 1024px (uji 1440px)', function () {
+    visitFamilyMembersAsPatientAt(1440)->assertMissing(PATIENT_BOTTOM_NAV);
 });

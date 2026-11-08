@@ -156,8 +156,10 @@ Pada layar ≥1024px pasien memakai kerangka aplikasi §2 dengan grup menu "Pasi
 ### 3.1 Implementasi (MT-T0.9-07, 7 Nov 2026) [D-47]
 
 - `resources/js/layouts/patient-layout.tsx` (`PatientLayout`): memilih `layouts/patient/patient-mobile-layout.tsx` saat `useIsMobile()` benar (<1024px), selain itu `AppSidebarLayout` (§2). Komponen: `layouts/patient/patient-top-bar.tsx`, `layouts/patient/patient-bottom-nav.tsx`.
-- **Belum dipasang ke halaman mana pun**: role pasien belum ada (T1.3) dan belum ada halaman `patient/*`. Microtask halaman pasien pertama (MT-T1.9-02) memasangnya untuk halaman `patient/*` dan menambah asersi browser bottom nav. Penentuan kerangka untuk `settings/*` bagi pasien menunggu role (T1.3).
-- Isi bottom nav saat ini: hanya "Akun" (`settings/profile`), karena empat halaman tujuan lain belum ada. Ikon: lucide `CircleUserRound`.
+- **Dipasang sejak MT-T1.9-02 [D-71]** untuk semua halaman `patient/*` lewat `resources/js/app.tsx`; halaman pertama `patient/family-members/index`. Penentuan kerangka untuk `settings/*` bagi pasien masih menunggu (tetap `AppLayout` + `SettingsLayout`).
+- Isi bottom nav saat ini: "Keluarga" (`patient/family-members/index`, ikon lucide `UsersRound`) dan "Akun" (`settings/profile`, ikon lucide `CircleUserRound`); Beranda, Daftar, Riwayat ditambahkan di tiket yang membuat halamannya. Bar memakai `data-test="patient-bottom-nav"`.
+- Grup sidebar "Pasien (desktop)" (§2.1) **belum dipasang** [D-71 butir 8]: butuh data role di props bersama (perubahan backend); sampai itu, pasien di ≥1024px membuka "Anggota keluarga" lewat URL/tautan.
+- Asersi browser bottom nav (`tests/Browser/PatientShellTest.php`): tampil di 390/768px, hilang di 1440px, tinggi bar 56px, item ≥ 56×48px, aturan CSS `env(safe-area-inset-bottom)` + ruang bawah isi 56px, item aktif `aria-current="page"`.
 - Struktur diuji Vitest (`resources/js/layouts/patient-layout.test.tsx`, `resources/js/layouts/patient/patient-bottom-nav.test.tsx`).
 
 ## 4. Petugas/Admin di ponsel dan tablet (<1024px)

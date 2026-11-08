@@ -12,8 +12,6 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    // D-70: halaman dan build-nya baru dibuat MT-T1.9-02.
-    $this->withoutVite();
     $this->owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
 });
 
@@ -42,7 +40,7 @@ it('AUTH-16, TC-39 bagian data: dua anggota mendapat No. RM unik milik akun sesi
     }
 
     $this->get(route('patient.family-members.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('patient/family-members/index', false)->hasFlash('toast', [
+        ->component('patient/family-members/index')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Anggota keluarga berhasil ditambahkan.',
         ]));
 });
@@ -59,7 +57,7 @@ it('AUTH-16, D-70: daftar hanya memuat pasien akun sesi termasuk diri sendiri de
 
     $this->actingAs($this->owner)->get(route('patient.family-members.index'))
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('patient/family-members/index', false)
+        ->component('patient/family-members/index')
         ->has('familyMembers', 2)->where('familyMembers.0.id', $self->id)
         ->where('familyMembers.0.relationship_label', 'Diri sendiri')
         ->where('familyMembers.0.birth_date', null)->where('familyMembers.0.gender_label', null)
@@ -164,7 +162,7 @@ it('AUTH-18, D-70: pemilik melengkapi identitas diri sendiri maupun anggota tanp
         ->and(Activity::query()->count())->toBe($auditCount);
 
     $this->get(route('patient.family-members.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('patient/family-members/index', false)->hasFlash('toast', [
+        ->component('patient/family-members/index')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Identitas pasien berhasil diperbarui.',
         ]));
 })->with([true, false]);

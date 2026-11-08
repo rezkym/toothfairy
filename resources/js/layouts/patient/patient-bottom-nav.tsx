@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
-import { CircleUserRound } from 'lucide-react';
+import { CircleUserRound, UsersRound } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
+import { index as familyMembers } from '@/routes/patient/family-members';
 import { edit as profile } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
@@ -11,6 +12,7 @@ import type { NavItem } from '@/types';
  * ditambahkan di tiket yang membuat halamannya, dengan urutan tetap seperti di atas.
  */
 const patientNavItems: NavItem[] = [
+    { title: 'Keluarga', href: familyMembers(), icon: UsersRound },
     { title: 'Akun', href: profile(), icon: CircleUserRound },
 ];
 
@@ -22,7 +24,10 @@ export function PatientBottomNav() {
     const { isCurrentUrl } = useCurrentUrl();
 
     return (
-        <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
+        <nav
+            data-test="patient-bottom-nav"
+            className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+        >
             <ul className="flex h-14 items-stretch justify-around">
                 {patientNavItems.map((item) => {
                     const isActive = isCurrentUrl(item.href);
