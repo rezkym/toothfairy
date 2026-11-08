@@ -145,6 +145,8 @@ Unique: `(doctor_id, assistant_user_id, branch_id)`. Undangan ulang setelah dica
 
 Nama unique index: `doctor_assistant_assignments_scope_unique` (nama bawaan Laravel melebihi batas identifier MySQL 64 karakter; disetujui orchestrator MT-T2.1-02).
 
+[D-86, MT-T2.7-01 bagian A] Pencabutan Active/PendingConfiguration mengisi status Revoked dan `revoked_at = now()` UTC, mempertahankan `configured_at`, FK undangan dan `created_at`. Action mengunci/membaca ulang assignment; seluruh delegasi medis Active pada `(doctor_id, assistant_user_id, branch_id)` yang sama ikut Revoked dengan timestamp sama, termasuk delegasi kedaluwarsa. Semua perubahan dan audit access berada dalam satu transaksi; tidak hard delete. Pencabutan ulang ditolak tanpa perubahan/audit baru. Scope lain/akun/role/permission/undangan tetap; undangan ulang tidak menghidupkan delegasi lama. Tidak ada perubahan kolom/constraint/migration. Kontrak HTTP/audit lengkap di system design §2.2.
+
 ## 4. Tabel jadwal, pendaftaran, antrean
 
 ### 4.1 `practice_schedules` [PRD SCHED-03]
@@ -341,6 +343,8 @@ Unique: `(medical_record_id, field_key)`. **Tidak ada baris = pakai default** da
 Index: `(assistant_user_id, doctor_id, status)`.
 
 Nama index: `medical_edit_delegations_assistant_doctor_status_index` (nama bawaan Laravel melebihi batas identifier MySQL 64 karakter; disetujui orchestrator MT-T2.1-02).
+
+[D-86] Pencabutan assignment mencabut semua delegasi berstatus Active pada scope dokter–asisten–cabang yang sama (termasuk yang kedaluwarsa), mengisi `revoked_at` sama dengan assignment tanpa mengubah allowed_fields, can_manage_visibility, valid_until atau riwayat. Delegasi yang sudah Revoked dan scope lain tidak diubah; tiap perubahan mendapat audit access atomik bersama assignment. Dokumen sebelumnya tidak menyebut efek cascade ini; dasar keputusan orchestrator adalah PRD ACCESS-06. Schema/cast tidak berubah.
 
 #### 4.8.4a `medical_edit_delegation_requests` [D-32, DL-54]
 

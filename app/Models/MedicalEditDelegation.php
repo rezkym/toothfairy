@@ -3,12 +3,18 @@
 namespace App\Models;
 
 use App\Enums\DelegationStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\MedicalEditDelegationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property DelegationStatus $status
+ * @property CarbonImmutable $valid_until
+ * @property CarbonImmutable|null $revoked_at
+ */
 #[Fillable(['doctor_id', 'assistant_user_id', 'branch_id', 'allowed_fields', 'can_manage_visibility', 'valid_until', 'status', 'revoked_at'])]
 class MedicalEditDelegation extends Model
 {
