@@ -21,7 +21,6 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2026-11-08 12:00:00', 'UTC'));
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor;
@@ -65,7 +64,7 @@ it('TC-12, D-23, DL-37, D-83: kode dibuat sekali lewat JSON tanpa rahasia di DB 
     $page = $this->get('/staff/assistants')->assertOk();
     expect($page->getContent())->not->toContain($code)->not->toContain($invite->code_hash);
     $this->get('/staff/assistants')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/assistants/index', false)->has('invites', 2)->where('invites.1.masked_code', '********'));
+        ->component('staff/assistants/index')->has('invites', 2)->where('invites.1.masked_code', '********'));
     $audit = Activity::query()->sole();
     expect($audit->description)->toBe('create_assistant_invite')->and($audit->log_name)->toBe('access')
         ->and($audit->causer_id)->toBe($this->owner->id)->and($audit->subject_id)->toBe($invite->id)
@@ -287,7 +286,7 @@ it('D-83: dokter pemilik mencabut kode pending dan mencatat audit tanpa mencabut
     $this->actingAs($this->owner)->delete('/staff/assistant-invites/'.$this->invite->id)
         ->assertRedirect('/staff/assistants')->assertSessionHasNoErrors();
     expect($this->invite->refresh()->status)->toBe(InviteStatus::Revoked)->and($this->invite->used_count)->toBe(0);
-    $this->get('/staff/assistants')->assertInertia(fn (Assert $page) => $page->component('staff/assistants/index', false)
+    $this->get('/staff/assistants')->assertInertia(fn (Assert $page) => $page->component('staff/assistants/index')
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Undangan asisten berhasil dicabut.']));
     $audit = Activity::query()->sole();
     expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('revoke_assistant_invite')
@@ -322,7 +321,7 @@ it('D-83, design/06: props tabel dibatasi dokter pemilik dan whitelist Resource 
     $secondBranch = Branch::factory()->create();
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $secondBranch->id]);
     $this->actingAs($this->owner)->get('/staff/assistants')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/assistants/index', false)->where('assistants', [[
+        ->component('staff/assistants/index')->where('assistants', [[
             'id' => $assignment->id, 'name' => $this->assistant->name, 'branch_id' => $this->branch->id,
             'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
             'status' => 'pending_configuration', 'status_label' => 'Perlu Konfigurasi', 'created_at' => $assignment->created_at->toISOString(),
@@ -339,7 +338,7 @@ it('D-83, design/06: props tabel dibatasi dokter pemilik dan whitelist Resource 
 it('D-83: props daftar kosong dan seluruh label status sesuai enum tanpa mengubah status terminal', function () {
     $this->invite->update(['doctor_id' => DoctorAssistantInvite::factory()->create()->doctor_id]);
     $this->actingAs($this->owner)->get('/staff/assistants')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/assistants/index', false)->where('assistants', [])->where('invites', []));
+        ->component('staff/assistants/index')->where('assistants', [])->where('invites', []));
     foreach (InviteStatus::cases() as $status) {
         DoctorAssistantInvite::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
             'status' => $status, 'expires_at' => $status === InviteStatus::Pending ? now()->addDay() : now()->subDay()]);
@@ -348,7 +347,7 @@ it('D-83: props daftar kosong dan seluruh label status sesuai enum tanpa menguba
         DoctorAssistantAssignment::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'status' => $status]);
     }
     $this->get('/staff/assistants')->assertInertia(function (Assert $page) {
-        $page->component('staff/assistants/index', false)->has('invites', 4)->has('assistants', 3);
+        $page->component('staff/assistants/index')->has('invites', 4)->has('assistants', 3);
         foreach (InviteStatus::cases() as $index => $status) {
             $page->where("invites.$index.status", $status->value)->where("invites.$index.status_label", $status->label());
         }

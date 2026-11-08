@@ -4,6 +4,7 @@ import {
     LayoutGrid,
     Stethoscope,
     UserCog,
+    UserRoundCheck,
     UsersRound,
 } from 'lucide-react';
 import { NavAccount } from '@/components/nav-account';
@@ -21,6 +22,7 @@ import { index as branches } from '@/routes/admin/branches';
 import { index as doctors } from '@/routes/admin/doctors';
 import { index as users } from '@/routes/admin/users';
 import { index as familyMembers } from '@/routes/patient/family-members';
+import { index as assistants } from '@/routes/staff/assistants';
 
 /**
  * Isi menu mengikuti design/03 §2.1. Hanya item yang halamannya sudah ada yang ditampilkan;
@@ -45,6 +47,19 @@ const patientNavItems = [
         href: familyMembers(),
         icon: UsersRound,
         testId: 'nav-family-members',
+    },
+];
+
+/**
+ * Grup "Dokter" (design/03 §2.1, D-84): hanya "Asisten" (staff/assistants/index); "Delegasi" ditambahkan di tiket
+ * yang membuat halamannya.
+ */
+const doctorNavItems = [
+    {
+        title: 'Asisten',
+        href: assistants(),
+        icon: UserRoundCheck,
+        testId: 'nav-doctor-assistants',
     },
 ];
 
@@ -85,6 +100,11 @@ export function AppSidebar() {
     const showPatientGroup =
         auth.user.roles.includes('patient') &&
         auth.user.permissions.includes('appointments.book-own');
+    // Menu Asisten mengikuti DoctorAssistantInvitePolicy: role `doctor` DAN izin `assistants.manage` (D-83, D-84).
+    // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    const showDoctorGroup =
+        auth.user.roles.includes('doctor') &&
+        auth.user.permissions.includes('assistants.manage');
     // Menu Pengguna mengikuti UserPolicy (`users.manage`), Cabang dan Dokter mengikuti BranchPolicy/DoctorPolicy
     // (`branches.manage`), tanpa syarat role (D-76, D-77, D-78, D-80, D-81). Grup tampil bila ada item yang boleh dilihat.
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
@@ -104,6 +124,9 @@ export function AppSidebar() {
                 <NavMain label="Hari ini" items={todayNavItems} />
                 {showPatientGroup && (
                     <NavMain label="Pasien" items={patientNavItems} />
+                )}
+                {showDoctorGroup && (
+                    <NavMain label="Dokter" items={doctorNavItems} />
                 )}
                 {visibleAdminItems.length > 0 && (
                     <NavMain label="Administrasi" items={visibleAdminItems} />

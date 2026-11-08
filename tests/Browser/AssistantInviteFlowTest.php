@@ -1,0 +1,454 @@
+<?php
+
+use App\Enums\AssignmentStatus;
+use App\Enums\InviteStatus;
+use App\Models\Branch;
+use App\Models\DoctorAssistantAssignment;
+use App\Models\DoctorAssistantInvite;
+use App\Models\DoctorBranch;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+/**
+ * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (design/06 §4, teks D-84):
+ * tabel design/04 §7.1 + design/03 §6, dialog design/04 §8.1, field design/04 §2.1, menu design/03 §2.1,
+ * kontrak undangan 03-system-design §2.2 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment (T2.7)
+ * dan cabut undangan tidak ada di microtask ini.
+ */
+const ASSISTANT_SIDEBAR = '[data-sidebar="sidebar"]';
+const ASSISTANT_NAV = '[data-sidebar="sidebar"] [data-test="nav-doctor-assistants"]';
+const FAR_FUTURE = '2036-11-15 12:00:00';
+
+/** @param  list<Branch>|null  $branches  null = satu cabang bawaan; [] = dokter tanpa cabang aktif */
+function inviteDoctor(?array $branches = null): User
+{
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branches ??= [Branch::factory()->create(['name' => 'Cabang Cempaka'])];
+
+    foreach ($branches as $branch) {
+        DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    }
+
+    test()->actingAs($owner);
+
+    return $owner;
+}
+
+function invitePage(int $width = 1440): mixed
+{
+    return visit('/staff/assistants')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+}
+
+function inviteHorizontalScroll(): string
+{
+    return '() => document.documentElement.scrollWidth > window.innerWidth';
+}
+
+/** Jeda 0,3 dtk agar animasi buka dialog (zoom-in 200 ms) selesai sebelum Select dibuka; menghindari galat ResizeObserver floating-ui saat beban tinggi. */
+function pickBranch(mixed $page, string $name): mixed
+{
+    return $page->wait(0.3)->click('#branch_id')->click('[role="option"]:has-text("'.$name.'")');
+}
+
+it('ACCESS-03, D-84: h1, judul halaman, tombol utama, dan header kolom dua tabel', function () {
+    inviteDoctor();
+
+    invitePage()
+        ->assertTitleContains('Asisten')
+        ->assertScript('document.querySelector("main h1").textContent', 'Asisten')
+        ->assertSeeIn('@create-invite-button', 'Buat undangan')
+        ->assertSeeIn('main h2:has-text("Asisten")', 'Asisten')
+        ->assertSeeIn('main h2:has-text("Undangan")', 'Undangan')
+        ->assertSeeIn('[data-test="assistant-table"] thead', 'Nama')
+        ->assertSeeIn('[data-test="assistant-table"] thead', 'Cabang')
+        ->assertSeeIn('[data-test="assistant-table"] thead', 'Status')
+        ->assertSeeIn('[data-test="assistant-table"] thead', 'Sejak')
+        ->assertSeeIn('[data-test="invite-table"] thead', 'Kode')
+        ->assertSeeIn('[data-test="invite-table"] thead', 'Cabang')
+        ->assertSeeIn('[data-test="invite-table"] thead', 'Status')
+        ->assertSeeIn('[data-test="invite-table"] thead', 'Kedaluwarsa');
+});
+
+it('ACCESS-03, D-84, design/04 §10: state kosong tabel asisten dan undangan', function () {
+    inviteDoctor();
+
+    invitePage()
+        ->assertSeeIn('@assistant-empty', 'Belum ada asisten. Buat undangan agar asisten dapat bergabung.')
+        ->assertSeeIn('@invite-empty', 'Belum ada undangan.')
+        ->assertMissing('[data-test="assistant-table"] tbody tr')
+        ->assertMissing('[data-test="invite-table"] tbody tr');
+});
+
+it('ACCESS-03, D-84, design/04 §1: tanpa cabang praktik aktif tombol Buat undangan nonaktif dengan alasan terlihat', function () {
+    inviteDoctor([]);
+
+    invitePage()
+        ->assertSeeIn('@no-branch-hint', 'Belum ada cabang praktik aktif. Hubungi admin untuk menambahkan cabang.')
+        ->assertAttribute('@create-invite-button', 'disabled', '');
+});
+
+it('ACCESS-03, D-83, D-84: tabel asisten berisi nama, cabang, badge AssignmentStatus berlabel server, dan sejak di zona cabang', function () {
+    $makassar = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
+    $owner = inviteDoctor([$makassar]);
+    $active = DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $makassar->id, 'status' => AssignmentStatus::Active,
+        'assistant_user_id' => User::factory()->create(['name' => 'Sari Asisten']), 'created_at' => '2026-11-07 20:30:00',
+    ]);
+    $pending = DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $makassar->id, 'status' => AssignmentStatus::PendingConfiguration,
+        'assistant_user_id' => User::factory()->create(['name' => 'Budi Baru']),
+    ]);
+    $revoked = DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $makassar->id, 'status' => AssignmentStatus::Revoked,
+        'assistant_user_id' => User::factory()->create(['name' => 'Citra Lama']),
+    ]);
+    DoctorAssistantAssignment::factory()->create(['assistant_user_id' => User::factory()->create(['name' => 'Asisten Dokter Lain'])]);
+
+    $page = invitePage();
+
+    $page->assertSeeIn("@assistant-{$active->id}", 'Sari Asisten')
+        ->assertSeeIn("@assistant-{$active->id}-branch", 'Cabang Makassar')
+        ->assertSeeIn("@assistant-{$active->id}-status", 'Aktif')
+        ->assertSeeIn("@assistant-{$active->id}-since", '8 Nov 2026, 04.30')
+        ->assertSeeIn("@assistant-{$pending->id}-status", 'Perlu Konfigurasi')
+        ->assertSeeIn("@assistant-{$revoked->id}-status", 'Dicabut')
+        ->assertDontSee('Asisten Dokter Lain')
+        ->assertMissing('@assistant-empty');
+    expect($page->script('() => [...document.querySelectorAll(\'[data-test="assistant-table"] tbody tr\')].map((tr) => tr.dataset.test)'))
+        ->toBe(["assistant-{$active->id}", "assistant-{$pending->id}", "assistant-{$revoked->id}"])
+        ->and($page->script("() => document.querySelectorAll('[data-test=\"assistant-{$active->id}-status\"] [data-slot=\"badge\"]').length"))->toBe(1)
+        ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$active->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"))
+        ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$pending->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
+});
+
+it('ACCESS-03, D-83, D-84: tabel undangan berisi kode tersamar, cabang, badge InviteStatus, dan kedaluwarsa dengan singkatan zona', function () {
+    $makassar = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
+    $jakarta = Branch::factory()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    $owner = inviteDoctor([$makassar, $jakarta]);
+    $make = fn (Branch $branch, InviteStatus $status, string $expires) => DoctorAssistantInvite::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'status' => $status, 'expires_at' => $expires,
+    ]);
+    $pending = $make($makassar, InviteStatus::Pending, FAR_FUTURE);
+    $expired = $make($jakarta, InviteStatus::Pending, '2020-01-01 03:04:00');
+    $accepted = $make($jakarta, InviteStatus::Accepted, FAR_FUTURE);
+    $revoked = $make($jakarta, InviteStatus::Revoked, FAR_FUTURE);
+    DoctorAssistantInvite::factory()->create();
+
+    $page = invitePage();
+
+    $page->assertSeeIn("@invite-{$pending->id}-code", '********')
+        ->assertSeeIn("@invite-{$pending->id}-branch", 'Cabang Makassar')
+        ->assertSeeIn("@invite-{$pending->id}-status", 'Menunggu')
+        ->assertSeeIn("@invite-{$pending->id}-expires", '15 Nov 2036, 20.00 WITA')
+        ->assertSeeIn("@invite-{$expired->id}-status", 'Kedaluwarsa')
+        ->assertSeeIn("@invite-{$expired->id}-expires", '1 Jan 2020, 10.04 WIB')
+        ->assertSeeIn("@invite-{$accepted->id}-status", 'Diterima')
+        ->assertSeeIn("@invite-{$revoked->id}-status", 'Dicabut')
+        ->assertMissing('@invite-empty');
+    expect($page->script('() => [...document.querySelectorAll(\'[data-test="invite-table"] tbody tr\')].map((tr) => tr.dataset.test)'))
+        ->toBe(["invite-{$pending->id}", "invite-{$expired->id}", "invite-{$accepted->id}", "invite-{$revoked->id}"]);
+});
+
+it('D-84, MT-T2.4-02: tanpa tombol cabut assignment maupun cabut undangan (milik T2.7)', function () {
+    $owner = inviteDoctor();
+    DoctorAssistantAssignment::factory()->create(['doctor_id' => $owner->doctor->id, 'status' => AssignmentStatus::Active]);
+    DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id]);
+
+    invitePage()
+        ->assertMissing('main table tbody button')
+        ->assertDontSee('Cabut');
+});
+
+it('ACCESS-03, D-23, D-84: dialog buat undangan berisi judul, pilih cabang tanpa nilai awal, masa berlaku bawaan 7, Buat undangan + Kembali', function () {
+    inviteDoctor();
+
+    invitePage()
+        ->click('@create-invite-button')
+        ->assertSeeIn('[role="dialog"]', 'Buat undangan asisten')
+        ->assertSeeIn('label[for="branch_id"]', 'Cabang praktik')
+        ->assertSeeIn('#branch_id', 'Pilih cabang')
+        ->assertSeeIn('label[for="valid_days"]', 'Masa berlaku (hari)')
+        ->assertValue('#valid_days', '7')
+        ->assertSeeIn('#valid_days-help', 'Antara 1 dan 30 hari.')
+        ->assertSeeIn('@submit-invite-button', 'Buat undangan')
+        ->assertSeeIn('@cancel-invite-button', 'Kembali')
+        ->assertSeeIn('[role="dialog"] button .sr-only', 'Tutup')
+        ->assertMissing('@invite-code');
+});
+
+it('ACCESS-03, TC-12, DL-37, D-23, D-83: buat undangan menampilkan kode 8 karakter sekali dengan Salin, dua peringatan, toast, dan baris baru tersamar', function () {
+    $owner = inviteDoctor();
+
+    $page = invitePage();
+    pickBranch($page->click('@create-invite-button'), 'Cabang Cempaka')
+        ->fill('#valid_days', '3')
+        ->press('@submit-invite-button')
+        ->assertSee('Undangan asisten berhasil dibuat.')
+        ->assertPresent('@invite-code')
+        ->assertSeeIn('[role="dialog"]', 'Kode undangan')
+        ->assertSeeIn('[role="dialog"]', 'Kode hanya ditampilkan sekali')
+        ->assertSeeIn('[role="dialog"]', 'Kode hanya untuk satu asisten')
+        ->assertSeeIn('@copy-invite-code-button', 'Salin')
+        ->assertSeeIn('@close-invite-button', 'Tutup')
+        ->assertMissing('#branch_id')
+        ->assertMissing('@submit-invite-button')
+        ->assertNoJavaScriptErrors();
+
+    $code = $page->script('() => document.querySelector(\'[data-test="invite-code"]\').textContent');
+    expect($code)->toMatch('/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/');
+
+    $invite = DoctorAssistantInvite::query()->where('doctor_id', $owner->doctor->id)->sole();
+    expect($invite->code_hash)->toBe(hash('sha256', $code))->and($invite->status)->toBe(InviteStatus::Pending)
+        ->and($invite->expires_at->equalTo(CarbonImmutable::parse($invite->created_at)->addDays(3)))->toBeTrue();
+
+    $page->assertSeeIn("@invite-{$invite->id}-code", '********')
+        ->assertSeeIn("@invite-{$invite->id}-branch", 'Cabang Cempaka')
+        ->assertSeeIn("@invite-{$invite->id}-status", 'Menunggu')
+        ->assertMissing('@invite-empty')
+        ->assertPresent('@invite-code')
+        ->assertScript('document.querySelector(\'[data-test="invite-code"]\').textContent', $code);
+    expect($page->script('() => getComputedStyle(document.querySelector(\'[data-test="invite-code"]\')).fontSize'))->toBe('24px')
+        ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="invite-code"]\')).fontVariantNumeric'))->toContain('tabular-nums');
+});
+
+it('ACCESS-03, DL-37: Salin memberi kabar kode disalin', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    pickBranch($page->click('@create-invite-button'), 'Cabang Cempaka')
+        ->press('@submit-invite-button')
+        ->assertPresent('@invite-code');
+    // Chromium headless menolak izin clipboard; stub hanya merekam isi yang diminta disalin.
+    $page->script('() => { window.__copied = null; navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); }; }');
+    $page->press('@copy-invite-code-button')
+        ->assertSeeIn('@copy-status', 'Kode disalin.')
+        ->assertSeeIn('@copy-invite-code-button', 'Salin');
+    expect($page->script('() => window.__copied'))
+        ->toBe($page->script('() => document.querySelector(\'[data-test="invite-code"]\').textContent'));
+});
+
+it('DL-37, D-83: kode tidak ada di halaman, URL, history, storage, atau props setelah dialog ditutup dan setelah muat ulang', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    pickBranch($page->click('@create-invite-button'), 'Cabang Cempaka')
+        ->press('@submit-invite-button')
+        ->assertPresent('@invite-code');
+    $code = $page->script('() => document.querySelector(\'[data-test="invite-code"]\').textContent');
+
+    $leak = '() => ({
+        html: document.documentElement.outerHTML.includes('.json_encode($code).'),
+        url: location.href.includes('.json_encode($code).'),
+        history: JSON.stringify(history.state ?? null).includes('.json_encode($code).'),
+        local: JSON.stringify({...localStorage}).includes('.json_encode($code).'),
+        session: JSON.stringify({...sessionStorage}).includes('.json_encode($code).'),
+    })';
+
+    expect($page->script($leak))->toMatchArray(['html' => true, 'url' => false, 'history' => false, 'local' => false, 'session' => false]);
+
+    $page->press('@close-invite-button')
+        ->assertMissing('[role="dialog"]')
+        ->assertMissing('@invite-code');
+    expect($page->script($leak))->toBe(['html' => false, 'url' => false, 'history' => false, 'local' => false, 'session' => false]);
+
+    $page->refresh();
+    expect($page->script($leak))->toBe(['html' => false, 'url' => false, 'history' => false, 'local' => false, 'session' => false]);
+
+    $page->click('@create-invite-button')->assertMissing('@invite-code')->assertPresent('@submit-invite-button');
+});
+
+it('DL-37: Esc menutup dialog yang menampilkan kode dan membuangnya; membuka lagi menampilkan form baru', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    pickBranch($page->click('@create-invite-button'), 'Cabang Cempaka')
+        ->press('@submit-invite-button')
+        ->assertPresent('@invite-code')
+        ->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', 'create-invite-button')
+        ->assertDontSee('Kode hanya ditampilkan sekali');
+
+    $page->click('@create-invite-button')->assertMissing('@invite-code')->assertValue('#valid_days', '7');
+});
+
+it('ACCESS-03, D-83, design/04 §2.1: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    $page->click('@create-invite-button')
+        ->fill('#valid_days', '99')
+        ->press('@submit-invite-button')
+        ->assertSeeIn('#branch_id-error', 'Cabang wajib diisi.')
+        ->assertSeeIn('#valid_days-error', 'Masa berlaku tidak boleh lebih dari 30.')
+        ->assertAttribute('#branch_id', 'aria-invalid', 'true')
+        ->assertAttribute('#branch_id', 'aria-describedby', 'branch_id-error')
+        ->assertAttribute('#valid_days', 'aria-invalid', 'true')
+        ->assertScript('document.getElementById("valid_days").getAttribute("aria-describedby").split(" ").includes("valid_days-error")', true)
+        ->assertScript('document.getElementById("valid_days").getAttribute("aria-describedby").split(" ").includes("valid_days-help")', true)
+        ->assertScript('document.activeElement.id', 'branch_id')
+        ->assertPresent('[role="dialog"]')
+        ->assertMissing('@invite-code')
+        ->assertNoJavaScriptErrors();
+
+    expect(DoctorAssistantInvite::query()->count())->toBe(0);
+
+    $page->fill('#valid_days', '0');
+    pickBranch($page, 'Cabang Cempaka')
+        ->press('@submit-invite-button')
+        ->assertSeeIn('#valid_days-error', 'Masa berlaku minimal 1.')
+        ->assertMissing('#branch_id-error')
+        ->assertScript('document.activeElement.id', 'valid_days');
+});
+
+it('design/07 §5: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, fokus kembali ke tombol Buat undangan', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    $page->script('() => document.querySelector(\'[data-test="create-invite-button"]\').focus()');
+    $page->keys('@create-invite-button', ['Enter'])
+        ->assertPresent('[role="dialog"]')
+        ->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
+
+    for ($i = 0; $i < 8; $i++) {
+        $page->keys('[role="dialog"]', ['Tab']);
+        $page->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
+    }
+
+    $page->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', 'create-invite-button');
+    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+});
+
+it('design/07 §5: alur keyboard penuh — pilih cabang dengan papan ketik, Enter membuat kode, Tutup mengembalikan fokus ke pemicu', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    $page->click('@create-invite-button')
+        ->keys('#branch_id', ['Enter'])
+        ->keys('[role="option"]:has-text("Cabang Cempaka")', ['Enter'])
+        ->assertSeeIn('#branch_id', 'Cabang Cempaka')
+        ->keys('#valid_days', ['Enter'])
+        ->assertPresent('@invite-code')
+        ->press('@close-invite-button')
+        ->assertScript('document.activeElement.dataset.test', 'create-invite-button');
+
+    expect(DoctorAssistantInvite::query()->count())->toBe(1);
+});
+
+it('D-83, kontrak CSRF §2.2: POST memakai fetch asal yang sama dengan X-XSRF-TOKEN dari cookie XSRF-TOKEN yang di-decode, tanpa X-Inertia', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    // Harness Browser melewati pemeriksaan CSRF server (dicakup Feature test); di sini hanya permintaan klien yang direkam.
+    $page->script('() => { const real = window.fetch; window.__calls = []; window.fetch = (url, init) => { window.__calls.push({ url: String(url), init: JSON.parse(JSON.stringify(init)), cookie: decodeURIComponent(document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN=")).slice(11)) }); return real(url, init); }; }');
+    pickBranch($page->click('@create-invite-button'), 'Cabang Cempaka')
+        ->press('@submit-invite-button')
+        ->assertPresent('@invite-code');
+
+    $call = $page->script('() => window.__calls.find((c) => c.url.endsWith("/staff/assistant-invites"))');
+    $branch = Branch::query()->where('name', 'Cabang Cempaka')->sole();
+
+    expect($call['init']['method'])->toBe('POST')
+        ->and($call['init']['credentials'])->toBe('same-origin')
+        ->and($call['init']['cache'])->toBe('no-store')
+        ->and($call['init']['headers']['Accept'])->toBe('application/json')
+        ->and($call['init']['headers']['Content-Type'])->toBe('application/json')
+        ->and($call['init']['headers']['X-XSRF-TOKEN'])->toBe($call['cookie'])
+        ->and($call['init']['headers'])->not->toHaveKey('X-Inertia')
+        ->and(json_decode($call['init']['body'], true))->toBe(['branch_id' => $branch->id, 'valid_days' => 7]);
+});
+
+it('D-83, kontrak CSRF §2.2: cookie XSRF-TOKEN tidak ada → tanpa POST, toast error sesi, halaman dimuat ulang', function () {
+    inviteDoctor();
+
+    $page = invitePage();
+    pickBranch($page->click('@create-invite-button'), 'Cabang Cempaka');
+    $page->script('() => { window.__marker = 1; document.cookie = "XSRF-TOKEN=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"; }');
+    $page->press('@submit-invite-button')
+        ->assertSee('Sesi Anda berakhir. Halaman dimuat ulang, silakan coba lagi.')
+        ->assertMissing('@invite-code');
+
+    expect(DoctorAssistantInvite::query()->count())->toBe(0);
+});
+
+it('D-83, design/04 §9.4: respons 419 dan galat server/jaringan menampilkan toast error tanpa kode', function (int $status, string $message) {
+    inviteDoctor();
+
+    $page = invitePage();
+    $page->script("() => { window.fetch = () => Promise.resolve(new Response('{}', { status: {$status}, headers: { 'Content-Type': 'application/json' } })); }");
+    pickBranch($page->click('@create-invite-button'), 'Cabang Cempaka')
+        ->press('@submit-invite-button')
+        ->assertSee($message)
+        ->assertMissing('@invite-code')
+        ->assertPresent('@submit-invite-button');
+
+    expect(DoctorAssistantInvite::query()->count())->toBe(0);
+})->with([
+    '419' => [419, 'Sesi Anda berakhir. Halaman dimuat ulang, silakan coba lagi.'],
+    '500' => [500, 'Gagal membuat undangan. Periksa koneksi lalu coba lagi.'],
+]);
+
+it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog dan kode muat di layar', function (int $width) {
+    $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
+    $owner = inviteDoctor([$branch]);
+    DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'status' => AssignmentStatus::PendingConfiguration,
+        'assistant_user_id' => User::factory()->create(['name' => 'Nama Asisten Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar']),
+    ]);
+    DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => FAR_FUTURE]);
+
+    $page = invitePage($width);
+    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $minTarget = $width < 768 ? 44 : 40;
+
+    $page->assertScript("document.querySelector('{$heading}').textContent", 'Asisten')
+        ->assertSee('Nama Asisten Yang Sangat Panjang');
+    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
+        ->and($page->script(inviteHorizontalScroll()))->toBeFalse()
+        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="create-invite-button"]\').getBoundingClientRect().height)'))
+        ->toBeGreaterThanOrEqual($minTarget);
+
+    $page->click('@create-invite-button')->assertPresent('[role="dialog"]');
+    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
+        ->and($page->script('() => document.querySelector("#branch_id").offsetHeight'))->toBeGreaterThanOrEqual($minTarget)
+        ->and($page->script('() => document.querySelector("#valid_days").offsetHeight'))->toBeGreaterThanOrEqual($minTarget);
+
+    // design/04 §2.2: tombol utama paling atas di ponsel, paling kanan di desktop.
+    expect($page->script('() => { const a = document.querySelector(\'[data-test="submit-invite-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue();
+
+    $page->click('#branch_id')->click('[role="option"]')->press('@submit-invite-button')->assertPresent('@invite-code');
+    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
+        ->and($page->script('() => document.querySelector(\'[data-test="copy-invite-code-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minTarget)
+        ->and($page->script('() => { const a = document.querySelector(\'[data-test="copy-invite-code-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="close-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue()
+        ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue();
+})->with([390, 768, 1440]);
+
+it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar tanpa header terlihat', function () {
+    $owner = inviteDoctor();
+    $assignment = DoctorAssistantAssignment::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $owner->doctor->branches()->firstOrFail()->id]);
+
+    $page = invitePage(390);
+
+    expect($page->script('() => getComputedStyle(document.querySelector("[data-test=\"assistant-table\"] thead")).position'))->toBe('absolute')
+        ->and($page->script("() => document.querySelector('[data-test=\"assistant-{$assignment->id}\"]').getBoundingClientRect().height"))
+        ->toBeGreaterThanOrEqual(64);
+});
+
+it('ACCESS-03, design/03 §2.1, D-84: grup Dokter berisi Asisten, aktif di halamannya, dan membuka halaman dari dashboard', function () {
+    inviteDoctor();
+
+    invitePage()
+        ->assertSeeIn(ASSISTANT_SIDEBAR, 'Dokter')
+        ->assertSeeIn(ASSISTANT_NAV, 'Asisten')
+        ->assertCount(ASSISTANT_NAV, 1)
+        ->assertAttribute(ASSISTANT_NAV, 'href', '/staff/assistants')
+        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-doctor-assistants')
+        ->assertDontSeeIn(ASSISTANT_SIDEBAR, 'Delegasi');
+
+    visit('/dashboard')->resize(1440, 900)->refresh()
+        ->click(ASSISTANT_NAV)
+        ->assertPathIs('/staff/assistants')
+        ->assertNoJavaScriptErrors();
+});

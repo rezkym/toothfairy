@@ -83,6 +83,8 @@
 
 **Pembaruan grup Administrasi [D-81]:** grup tampil bila `auth.user.permissions` memuat `branches.manage` **atau** `users.manage`; tiap item sesuai izinnya sendiri. Isi saat ini berurutan: "Pengguna" (`admin/users`, ikon `UserCog`, `users.manage`), "Cabang", "Dokter" (`branches.manage`).
 
+**Pemasangan grup Dokter [D-84]:** `components/app-sidebar.tsx` menampilkan grup "Dokter" bila `auth.user.roles` memuat `doctor` **dan** `auth.user.permissions` memuat `assistants.manage` (hanya visibilitas menu; server tetap memeriksa Policy). Isi saat ini hanya "Asisten" (`staff/assistants/index`, ikon `UserRoundCheck`, `data-test="nav-doctor-assistants"`); "Delegasi" ditambahkan di tiket yang membuat halamannya (T6.3). Grup berada di bawah "Hari ini" dan di atas "Administrasi".
+
 `staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].
 
 `staff/appointments/show` **tidak** ada di menu: dibuka dari baris antrean dan persetujuan [D-28].

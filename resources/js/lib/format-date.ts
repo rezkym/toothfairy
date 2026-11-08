@@ -1,3 +1,5 @@
+import { BRANCH_TIMEZONES } from '@/lib/branch-timezones';
+
 /**
  * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` di zona klinik (design/07 §3).
  * `timeZone` wajib diisi dari shared prop `clinicTimezone` (D-73, DL-57 b5); modul ini tidak menyimpan literal zona.
@@ -45,4 +47,18 @@ export function formatDateTime(iso: string, timeZone: string): string {
     );
 
     return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}.${parts.minute}`;
+}
+
+/**
+ * Tenggat: `formatDateTime` + singkatan zona cabang (design/07 §3, D-84), mis. `15 Nov 2026, 19.00 WIB`.
+ * Singkatan diambil dari label `lib/branch-timezones` (satu sumber, D-77); zona di luar tiga zona Indonesia
+ * tampil tanpa singkatan.
+ */
+export function formatDateTimeWithZone(iso: string, timeZone: string): string {
+    const abbreviation = BRANCH_TIMEZONES.find(
+        (zone) => zone.value === timeZone,
+    )?.label.split(' — ')[0];
+    const text = formatDateTime(iso, timeZone);
+
+    return abbreviation ? `${text} ${abbreviation}` : text;
 }

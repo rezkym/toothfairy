@@ -172,3 +172,49 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
 });
+
+// ACCESS-03, design/03 §2.1 (grup "Dokter", item Asisten → staff/assistants/index, role doctor), D-84:
+// tampil bila role doctor DAN izin assistants.manage; hanya untuk menu, server tetap memeriksa Policy.
+describe('AppSidebar grup Dokter (D-84)', () => {
+    it('dokter dengan izin assistants.manage melihat grup Dokter berisi hanya Asisten', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['assistants.manage'],
+        });
+
+        expect(screen.getByText('Dokter')).not.toBeNull();
+
+        const link = screen.getByRole('link', { name: 'Asisten' });
+
+        expect(link.getAttribute('href')).toBe('/staff/assistants');
+        expect(link.getAttribute('data-test')).toBe('nav-doctor-assistants');
+        expect(screen.queryByText('Delegasi')).toBeNull();
+    });
+
+    it('dokter tanpa izin assistants.manage tidak melihat grup Dokter', () => {
+        renderSidebar({ roles: ['doctor'], permissions: [] });
+
+        expect(screen.queryByText('Dokter')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Asisten' })).toBeNull();
+    });
+
+    it('izin assistants.manage tanpa role doctor tidak cukup', () => {
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: ['assistants.manage'],
+        });
+
+        expect(screen.queryByText('Dokter')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Asisten' })).toBeNull();
+    });
+
+    it('grup Dokter terpisah dari grup Administrasi: item "Dokter" admin tidak muncul tanpa branches.manage', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['assistants.manage'],
+        });
+
+        expect(screen.queryByText('Administrasi')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
+    });
+});
