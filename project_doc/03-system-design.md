@@ -86,7 +86,7 @@ app/
 │   │                      SaveFollowUp
 │   ├── MedicalFiles/      UploadMedicalFile, UpdateMedicalFileVisibility
 │   ├── Otp/               RequestPasswordResetOtp, VerifyPasswordResetOtp, ResetPasswordWithToken
-│   ├── Auth/              ChangeTemporaryPassword, ChangePassword [D-66], InvalidateOtherSessions, IssueManualPasswordReset,
+│   ├── Auth/              ChangeTemporaryPassword, ChangePassword [D-66], ChangePhone [D-68], InvalidateOtherSessions, IssueManualPasswordReset,
 │   │                      VerifyManualResetCode, ResetPasswordWithManualCode [D-36]
 │   ├── Consents/          AcceptConsent, PublishConsentText
 │   ├── Reports/           BuildOperationalReport
@@ -199,6 +199,18 @@ Rujukan resmi: [urutan middleware Laravel](https://laravel.com/docs/13.x/middlew
 
 Rujukan resmi: [validasi Laravel](https://laravel.com/docs/13.x/validation), [transaksi database](https://laravel.com/docs/13.x/database#database-transactions).
 
+**Kontrak ubah nomor HP [D-68, MT-T1.8-02 bagian A]:**
+
+- **`GET /settings/phone` (`phone.edit`)** dan **`PATCH /settings/phone` (`phone.update`)** menggunakan `PhoneController::edit()`/`update()` dalam grup `auth`, melewati dua gerbang D-62/D-64, dan **keduanya memakai `RequirePassword` kit**. Tanpa konfirmasi atau setelah timeout kit (`auth.password_timeout`), request form/Inertia diarahkan ke **`password.confirm`**; request JSON ditolak **423** bawaan kit. Konfirmasi yang salah tetap menutup akses. Konfirmasi berhasil menyimpan `auth.password_confirmed_at`, lalu kembali ke intended URL; GET form dahulu menjaga intended URL menuju halaman ubah HP. Keberhasilan ubah HP tidak menghapus konfirmasi; masa berlaku tetap kit. Tidak ada limiter baru.
+- GET merender **`settings/phone`** tanpa props tambahan; nomor awal memakai shared **`auth.user.phone: string`**. Email/kredensial tidak dikirim. Tombol **“Ubah nomor HP”** pada profil menuju `phone.edit` agar alur konfirmasi kit dijalankan sebelum form dibuka. Pembuatan halaman serta penyesuaian teks/aksesibilitas `auth/confirm-password` dikerjakan bagian B.
+- PATCH menerima hanya **`phone`** melalui **`PhoneUpdateRequest`**: wajib string, dinormalisasi **`PhoneNumber::normalize` D-49 sebelum unique `users.phone`**, mengabaikan ID akun sesi sendiri. Nomor akun lain termasuk akun nonaktif ditolak, walaupun format input berbeda. ID user/pasien dan field tambahan dari klien diabaikan; akun diambil dari sesi.
+- Error pada **`errors.phone`**: kosong → **`Nomor HP wajib diisi.`**; bukan string → **`Nomor HP harus berupa teks.`**; format salah → **`Nomor HP tidak valid. Contoh: 0812 3456 7890.`**; sudah dipakai akun lain → **`Nomor HP sudah dipakai.`**. Form/Inertia mendapat redirect kembali + string error sesi; JSON **422** + array pesan. Pesan required/string/unique berasal dari `lang/id/validation.php` yang sudah ada. Penolakan tidak mengubah nomor akun/pasien atau membuat audit.
+- Controller memanggil **`ChangePhone::handle(User $user, string $phone): void`** dengan nomor tervalidasi ternormalisasi. Dalam **satu transaksi**, perbarui **`users.phone`**, **`patients.phone` hanya untuk `account_user_id` akun itu dan `relationship_to_account = self`**, lalu catat audit **`auth`**, description **`change_phone`**, causer akun tersebut, properties persis **`{ user_id: ID, result: success, method: settings_phone }`**. Nomor lama/baru dan password tidak dicatat. Gagal audit membatalkan kedua perubahan. Anggota keluarga selain `self`, pasien akun lain/offline, nama/identitas pasien, kolom akun selain HP/timestamp, dan persetujuan tetap. Akun tanpa profil `self` tetap dapat mengubah HP tanpa membuat pasien baru. Mengirim nomor sendiri yang sama diterima sebagai update biasa + audit.
+- Sukses redirect **`profile.edit`** + **`page.flash.toast = { type: 'success', message: 'Nomor HP Anda berhasil diubah.' }`** melalui `Inertia::flash` (`auth.phone_changed`). Sesi tetap login; login berikutnya menggunakan nomor baru dan nomor lama tidak lagi diterima untuk akun tersebut.
+- **Batas bagian A/B:** bagian A tidak mengubah `resources/js` atau Browser test. Satu test kontrak halaman di **`tests/Feature/Settings/PhoneUpdateTest.php`** sementara menggunakan **`withoutVite()` + `component('settings/phone', false)`** karena halaman/aset belum dibuat. **Bagian B wajib melepas keduanya**, membangun aset, dan menguji browser (konfirmasi kit, input/galat/flash, serta 390/768/1440px dan keyboard). Config global Inertia tetap. Nama/teks UI halaman yang belum ditentukan desain tetap perlu keputusan sebelum bagian B menulisnya.
+
+Rujukan resmi: [konfirmasi password Laravel](https://laravel.com/docs/13.x/authentication#password-confirmation), [persiapan input validasi](https://laravel.com/docs/13.x/validation#preparing-input-for-validation), [unique dan ignore akun sendiri](https://laravel.com/docs/13.x/validation#rule-unique), [transaksi database](https://laravel.com/docs/13.x/database#database-transactions).
+
 ### 2.3 Frontend React
 
 ```
@@ -216,7 +228,7 @@ resources/js/
 │   │                      delegations/index, reports/index
 │   ├── admin/             users, branches, doctors, settings, tooth-conditions, consent-texts,
 │   │                      audit-log, whatsapp
-│   └── settings/          (bawaan kit: profile, security; appearance dihapus [D-17])
+│   └── settings/          (profile, security dari kit; phone [D-68]; appearance dihapus [D-17])
 ├── components/
 │   ├── ui/                shadcn — dihasilkan generator, jangan diedit manual kecuali perlu
 │   ├── appointments/      appointment-status-badge, session-picker, remaining-capacity

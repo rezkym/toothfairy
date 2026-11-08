@@ -56,11 +56,13 @@ Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai 
 
 | Aksi | Kontrol |
 |---|---|
-| Ubah nomor HP sendiri | Konfirmasi password (fitur confirm password kit) + audit |
+| Ubah nomor HP sendiri | `RequirePassword` kit pada GET/PATCH `settings/phone` + audit `auth` description `change_phone`, properties `user_id`, `result = success`, `method = settings_phone`, tanpa nomor lama/baru/password [D-68]. Nomor akun dan kontak pasien `self` diperbarui dalam satu transaksi; anggota keluarga lain tetap. Kontrak lengkap system design §2.2 |
 | Reset password manual [D-24, mengganti DL-39] | Password pasien: dokter, asisten (permission `patients.manage`, pasien dalam scope), Superadmin. Password dokter/asisten: hanya Superadmin (Superadmin boleh mereset semua akun). Tanpa SOP dan tanpa config pengunci; **setiap** reset manual (termasuk oleh Superadmin) wajib isi teks bebas singkat "cara verifikasi" + "alasan", keduanya tercatat di activitylog `auth`; menghasilkan kode reset (§3a) yang diserahkan langsung ke pemilik akun; notifikasi in-app `ManualPasswordResetIssued` ke pemilik akun [D-36] |
 | Ubah identitas pasien oleh petugas [PRD AUTH-18] | Permission `patients.manage` + scope; audit before/after di log `patients` (halaman `staff/patients/show`, tiket T4.10) [D-28] |
 | Pindah pasien ke akun lain | Permission `patients.move-account` + alasan wajib + audit before/after `account_user_id` |
 | Tautkan pasien offline ke akun | Petugas memverifikasi identitas; tidak otomatis berdasarkan kesamaan HP [PRD AUTH-12] |
+
+**Hasil VERIFIKASI MT-T1.8-02 bagian A (8 Nov 2026, D-68):** `RequirePassword` kit melindungi GET dan PATCH `/settings/phone`; konfirmasi absen/basi mengarahkan form ke `password.confirm` dan menolak JSON 423. Feature test membuktikan konfirmasi salah/benar, normalisasi sebelum keunikan termasuk nomor akun nonaktif, sinkronisasi nomor akun dan pasien `self` tanpa perubahan keluarga/akun lain, audit `change_phone` tanpa nomor/kredensial, rollback saat audit gagal, serta login dengan nomor baru. `PhoneUpdateTest` **28/28, 222 assertion**; seluruh F2 lulus (**Pest 843/843, 3.054 assertion; PHPStan 0 error**, Pint, frontend/TypeScript, Vitest 53/53). Bukti merah/koreksi skenario yang disetujui ada di `08-testing.md` §4; kontrak bagian B (halaman, konfirmasi kit, Browser test dan pelepasan pelonggaran satu test Inertia) ada di `03-system-design.md` §2.2.
 
 ## 3. OTP WhatsApp [PRD §5.7, AUTH-11, §8.4]
 
@@ -136,7 +138,7 @@ Menggunakan `spatie/laravel-activitylog`. `log_name` per domain agar akses audit
 
 | `log_name` | Peristiwa | Properti minimal |
 |---|---|---|
-| `auth` | login berhasil/gagal, ganti password, reset (OTP/manual), pembuatan akun sementara | user, hasil, metode — **tanpa** password/OTP/token; reset manual juga mencatat pelaku, "cara verifikasi", "alasan" [D-24]; kode reset manual tidak pernah dicatat [D-36] |
+| `auth` | login berhasil/gagal, ganti password, ubah nomor HP [D-68], reset (OTP/manual), pembuatan akun sementara | user, hasil, metode — **tanpa** password/OTP/token; reset manual juga mencatat pelaku, "cara verifikasi", "alasan" [D-24]; kode reset manual tidak pernah dicatat [D-36] |
 | `access` | undang/terima/cabut asisten, delegasi beri/cabut (termasuk `can_manage_visibility` [D-25]), permintaan delegasi diajukan/disetujui/ditolak [D-32], ubah role/permission | pemberi, penerima, scope, before/after |
 | `schedules` | buat/ubah jadwal, pengecualian, sesi, kapasitas | before/after |
 | `doctor-settings` | ubah `late_after_minutes` | nilai lama/baru, aktor [PRD TC-14] |
