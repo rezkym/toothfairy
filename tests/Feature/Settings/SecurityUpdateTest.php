@@ -1,0 +1,120 @@
+<?php
+
+use App\Actions\Auth\ChangePassword;
+use App\Actions\Auth\InvalidateOtherSessions;
+use App\Models\User;
+use App\Support\TemporaryPassword;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
+
+it('AUTH-05, D-66: security memberi aturan password tanpa kredensial', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('security.edit'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('settings/security')
+            ->where('passwordRules', 'minlength: 8;')->missing('auth.user.password')->missing('auth.user.remember_token'));
+});
+
+it('AUTH-05, D-66: simpan hash password dan flash tanpa mengubah kolom akun lain', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    $before = $user->refresh()->getRawOriginal();
+    $this->actingAs($user)->from(route('security.edit'))->put(route('user-password.update'), [
+        'current_password' => 'password', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
+        'name' => 'Nama Sisipan', 'phone' => '6281234567890', 'must_change_password' => true,
+    ])->assertSessionHasNoErrors()->assertRedirect(route('security.edit'));
+    expect(Hash::check('SandiBaru!927', $user->refresh()->password))->toBeTrue()
+        ->and(Hash::check('password', $user->password))->toBeFalse()
+        ->and(collect($user->getRawOriginal())->except(['password', 'updated_at'])->all())
+        ->toBe(collect($before)->except(['password', 'updated_at'])->all());
+    $this->assertAuthenticatedAs($user);
+    $this->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))
+        ->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
+            'type' => 'success', 'message' => 'Password Anda berhasil diubah.',
+        ]));
+});
+
+it('security §2, D-66: sesi lain dihapus tetapi sesi aktif akun lain dan tamu dipertahankan', function () {
+    config(['session.driver' => 'database']);
+    $user = User::factory()->withCurrentConsent()->create();
+    $otherUser = User::factory()->create();
+    $otherBefore = $otherUser->refresh()->getRawOriginal();
+    $this->post(route('login.store'), ['phone' => $user->phone, 'password' => 'password'])->assertSessionHasNoErrors();
+    $currentSessionId = session()->getId();
+    foreach (['sesi-lain-1' => $user->id, 'sesi-lain-2' => $user->id, 'sesi-akun-lain' => $otherUser->id, 'sesi-tamu' => null] as $id => $userId) {
+        DB::table('sessions')->insert([
+            'id' => $id, 'user_id' => $userId, 'payload' => base64_encode(serialize([])), 'last_activity' => now()->timestamp,
+        ]);
+    }
+    $this->withCookie(config('session.cookie'), $currentSessionId)->from(route('security.edit'))
+        ->put(route('user-password.update'), [
+            'current_password' => 'password', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('security.edit'));
+    foreach (['sesi-lain-1', 'sesi-lain-2'] as $sessionId) {
+        $this->assertDatabaseMissing('sessions', ['id' => $sessionId]);
+    }
+    foreach ([$currentSessionId, 'sesi-akun-lain', 'sesi-tamu'] as $sessionId) {
+        $this->assertDatabaseHas('sessions', ['id' => $sessionId]);
+    }
+    expect(session()->getId())->toBe($currentSessionId)
+        ->and($otherUser->refresh()->getRawOriginal())->toBe($otherBefore);
+    $this->assertAuthenticatedAs($user);
+});
+
+it('security §7, D-66: ganti password diaudit tanpa kredensial', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    $this->actingAs($user)->from(route('security.edit'))->put(route('user-password.update'), [
+        'current_password' => 'password', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
+    ])->assertSessionHasNoErrors();
+    $activity = Activity::query()->where('log_name', 'auth')->sole();
+    expect($activity->description)->toBe('change_password')->and($activity->causer_id)->toBe($user->id)
+        ->and($activity->causer_type)->toBe($user->getMorphClass())
+        ->and($activity->properties->sortKeys()->all())->toBe([
+            'method' => 'settings_password', 'result' => 'success', 'user_id' => $user->id,
+        ])->and($activity->toJson())->not->toContain('SandiBaru!927', $user->password, $user->phone);
+});
+
+it('AUTH-05, security §2: input tidak valid tidak mengubah hash sesi atau audit', function (array $changes, string $error) {
+    $user = User::factory()->withCurrentConsent()->create();
+    $before = $user->refresh()->getRawOriginal();
+    DB::table('sessions')->insert(['id' => 'sesi-lain', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+    $this->actingAs($user)->from(route('security.edit'))->put(route('user-password.update'), array_replace([
+        'current_password' => 'password', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
+    ], $changes))->assertRedirect(route('security.edit'))->assertSessionHasErrors($error);
+    expect($user->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseHas('sessions', ['id' => 'sesi-lain', 'user_id' => $user->id]);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with([
+    'password saat ini kosong' => [['current_password' => null], 'current_password'],
+    'password saat ini salah' => [['current_password' => 'salah'], 'current_password'],
+    'password baru kosong' => [['password' => null], 'password'],
+    'password baru pendek' => [['password' => 'pendek', 'password_confirmation' => 'pendek'], 'password'],
+    'konfirmasi kosong' => [['password_confirmation' => null], 'password'],
+    'konfirmasi berbeda' => [['password_confirmation' => 'berbeda'], 'password'],
+    'password sementara' => [['password' => TemporaryPassword::VALUE, 'password_confirmation' => TemporaryPassword::VALUE], 'password'],
+]);
+
+it('D-66: larangan password sementara memakai pesan yang disetujui', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    $this->actingAs($user)->putJson(route('user-password.update'), [
+        'current_password' => 'password', 'password' => TemporaryPassword::VALUE, 'password_confirmation' => TemporaryPassword::VALUE,
+    ])->assertUnprocessable()->assertJsonValidationErrors([
+        'password' => 'Buat password baru yang berbeda dari password sementara.',
+    ]);
+});
+
+it('security §2, D-66: kegagalan invalidasi membatalkan perubahan hash dan audit', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    $previousPassword = $user->password;
+    $this->mock(InvalidateOtherSessions::class)->shouldReceive('handle')->once()->andThrow(new RuntimeException('Invalidasi gagal.'));
+    expect(fn () => app(ChangePassword::class)->handle($user, 'SandiBaru!927', 'sesi-aktif'))
+        ->toThrow(RuntimeException::class, 'Invalidasi gagal.');
+    expect($user->refresh()->password)->toBe($previousPassword);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('AUTH-05: tamu tidak dapat membaca atau mengganti password', function () {
+    $this->get(route('security.edit'))->assertRedirect(route('login'));
+    $this->put(route('user-password.update'), [])->assertRedirect(route('login'));
+});
