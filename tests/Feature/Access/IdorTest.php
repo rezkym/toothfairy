@@ -1,9 +1,35 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\DoctorAssistantInvite;
 use App\Models\Patient;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+
+dataset('route undangan asisten berparameter', [
+    'cabut undangan' => ['staff.assistant-invites.destroy', 'delete', []],
+]);
+
+it('TC-36, ACCESS-07, D-83: dokter lain mendapat 404 tanpa mengubah undangan atau audit', function (string $routeName, string $method, array $payload) {
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $invite = DoctorAssistantInvite::factory()->create();
+    $before = $invite->refresh()->getRawOriginal();
+    $this->actingAs($doctor)->{$method}(route($routeName, $invite), $payload)->assertNotFound();
+    expect($invite->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route undangan asisten berparameter');
+
+it('TC-36, D-83: akun tanpa hak kelola tidak dapat mencabut dan ID hilang memberi 404', function (string $routeName, string $method, array $payload) {
+    $user = User::factory()->withCurrentConsent()->create();
+    $user->assignRole('assistant');
+    $invite = DoctorAssistantInvite::factory()->create();
+    $before = $invite->refresh()->getRawOriginal();
+    $this->actingAs($user)->{$method}(route($routeName, $invite), $payload)->assertForbidden();
+    expect($invite->refresh()->getRawOriginal())->toBe($before);
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($doctor)->{$method}(route($routeName, $invite->id + 1), $payload)->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route undangan asisten berparameter');
 
 dataset('route cabang admin berparameter', [
     'ubah cabang' => ['admin.branches.update', 'patch', ['name' => 'Sisipan']],

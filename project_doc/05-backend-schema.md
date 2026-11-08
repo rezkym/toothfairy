@@ -123,6 +123,8 @@ Unique: `(doctor_id, branch_id)`.
 
 Masa berlaku dipilih dokter saat membuat undangan: 1–30 hari, bawaan 7 hari; satu kode hanya untuk 1 asisten [D-23, menjawab sebagian OQ-08]. Nilai diambil dari `config/clinic.php` (`invite_valid_days_default`, `invite_valid_days_min`, `invite_valid_days_max`, `invite_max_uses`), bukan hardcode. Kolom `max_uses`/`used_count` tetap ada; schema tidak berubah.
 
+[D-83, MT-T2.4-01] Kode 8 karakter alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, sumber `random_int`, hanya hash SHA-256 tersimpan. Kode polos hanya respons JSON 201 `no-store` saat dibuat, tanpa session/props/log; field input `code` global dikecualikan dari old input. Expired adalah status **efektif** untuk Pending bila `expires_at <= now()`, dihitung Resource saat dibaca tanpa menulis database; Accepted/Revoked tidak berubah. Penerimaan dan pencabutan memakai transaksi + `lockForUpdate` invite; accept juga mengunci pasangan `doctor_branches` sebelum lookup assignment. Sukses menerima → Accepted dan used_count naik sekali. Kontrak endpoint/props/teks/CSRF/audit lengkap di system design §2.2.
+
 ### 3.7 `doctor_assistant_assignments` [PRD ACCESS-04/05]
 
 | Kolom | Tipe | Null | Default | Keterangan |
@@ -138,6 +140,8 @@ Masa berlaku dipilih dokter saat membuat undangan: 1–30 hari, bawaan 7 hari; s
 | timestamps | | | | |
 
 Unique: `(doctor_id, assistant_user_id, branch_id)`. Undangan ulang setelah dicabut **mengaktifkan kembali baris yang sama** (status → `pending_configuration`), tidak membuat baris baru. Toleransi **tidak** disimpan di sini [PRD Q42].
+
+[D-83] Penerimaan ulang Revoked memperbarui FK undangan dan mengosongkan `configured_at`/`revoked_at`, mempertahankan ID serta `created_at` asli. Assignment Active/PendingConfiguration yang sudah ada ditolak tanpa memakai kode atau mengubah assignment. Lock pasangan praktik menyerialkan dua kode berbeda untuk scope yang sama; unique tetap pengaman database. Tidak ada perubahan kolom/constraint/migration pada MT-T2.4-01.
 
 Nama unique index: `doctor_assistant_assignments_scope_unique` (nama bawaan Laravel melebihi batas identifier MySQL 64 karakter; disetujui orchestrator MT-T2.1-02).
 

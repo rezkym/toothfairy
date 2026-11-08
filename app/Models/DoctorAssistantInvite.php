@@ -3,12 +3,19 @@
 namespace App\Models;
 
 use App\Enums\InviteStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\DoctorAssistantInviteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property InviteStatus $status
+ * @property CarbonImmutable $expires_at
+ * @property int $max_uses
+ * @property int $used_count
+ */
 #[Fillable(['doctor_id', 'branch_id', 'created_by_user_id', 'code_hash', 'expires_at', 'max_uses', 'used_count', 'status'])]
 class DoctorAssistantInvite extends Model
 {

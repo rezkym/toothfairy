@@ -160,6 +160,8 @@ Akses halaman audit hanya `audit-log.view` (Superadmin). Log `medical-records` h
 
 Log aplikasi (`storage/logs`) tidak boleh berisi isi rekam medis, password, OTP, token, atau nomor HP lengkap.
 
+**Undangan asisten [D-83, MT-T2.4-01]:** hanya dokter pemilik dengan role doctor + `assistants.manage` mengelola; tidak ada bypass Superadmin. Penerimaan hanya role assistant. Kode 8 karakter alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` memakai `random_int`, disimpan SHA-256; input trim + huruf besar. Kode polos hanya respons JSON pembuatan 201 dengan `Cache-Control: no-store`, tanpa flash/session/props/history Inertia; masking selalu `********`. Middleware CSRF web tetap aktif; fetch asal sama meneruskan cookie XSRF-TOKEN pada header X-XSRF-TOKEN (system design §2.2). **Global** `$exceptions->dontFlash(['code'])` melindungi semua field bernama code dari `_old_input` (termasuk OTP/2FA bila kelak ditambahkan), sejalan field password bawaan Laravel. Validasi bisnis/format memakai pesan netral tanpa kode; log `access` hanya aktor, ID scope, status/tanggal before/after (bukan kode/hash/nama/HP). Audit dan perubahan invite/assignment satu transaksi; kegagalan audit rollback. Penerimaan/pencabutan mengunci undangan dan accept juga pasangan praktik; konkurensi nyata membuktikan sekali pakai dan tanpa assignment ganda. Dokter/cabang/praktik nonaktif tidak dapat menerima; revoked assignment wajib onboarding lagi. Tidak ada endpoint onboarding atau approve dokter tambahan pada tahap ini.
+
 ## 8. Secret & konfigurasi
 
 - `.env` tidak di-commit (`.gitignore`) dan nilainya tidak disalin ke dokumen; membaca `.env` boleh selama pengembangan [D-21]. `.env.example` tanpa nilai rahasia.

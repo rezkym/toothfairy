@@ -207,6 +207,8 @@ return [
         'speciality' => 'spesialisasi',
         'branch_ids' => 'cabang',
         'branch_ids.*' => 'cabang',
+        'branch_id' => 'cabang',
+        'valid_days' => 'masa berlaku',
     ],
 
 ];
