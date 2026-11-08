@@ -12,14 +12,13 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->admin = User::factory()->withCurrentConsent()->create();
     $this->admin->assignRole('superadmin');
 });
 
 it('SCHED-01, D-76: daftar kosong memakai kontrak halaman admin cabang', function () {
     $this->actingAs($this->admin)->get('/admin/branches')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/branches', false)->where('branches', []));
+        ->assertInertia(fn (Assert $page) => $page->component('admin/branches')->where('branches', []));
 
     expect(route('admin.branches.index', absolute: false))->toBe('/admin/branches')
         ->and(route('admin.branches.store', absolute: false))->toBe('/admin/branches')
@@ -32,7 +31,7 @@ it('SCHED-01, D-76: daftar memuat seluruh cabang urut ID dan whitelist Resource'
     $second = Branch::factory()->for($clinic)->create(['name' => 'A Cabang', 'timezone' => 'Asia/Makassar']);
 
     $this->actingAs($this->admin)->get('/admin/branches')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/branches', false)->where('branches', [
+        ->component('admin/branches')->where('branches', [
             ['id' => $first->id, 'name' => 'Z Cabang', 'address' => null, 'timezone' => 'Asia/Jakarta', 'is_active' => false],
             ['id' => $second->id, 'name' => 'A Cabang', 'address' => $second->address, 'timezone' => 'Asia/Makassar', 'is_active' => true],
         ])->missing('branches.0.clinic_id')->missing('branches.0.created_at')->missing('branches.0.doctors'));
@@ -49,7 +48,7 @@ it('ACCESS-08, SCHED-01, D-76: superadmin menambah cabang dengan default dari sk
         ->and($branch->is_active)->toBeTrue();
 
     $this->get('/admin/branches')->assertInertia(fn (Assert $page) => $page
-        ->component('admin/branches', false)->hasFlash('toast', [
+        ->component('admin/branches')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Cabang Cabang Baru berhasil ditambahkan.',
         ]));
 });
@@ -87,7 +86,7 @@ it('ACCESS-08, OPS-07, D-76: superadmin mengubah hanya cabang target dan empat f
         ->and($other->refresh()->getRawOriginal())->toBe($otherBefore);
 
     $this->get('/admin/branches')->assertInertia(fn (Assert $page) => $page
-        ->component('admin/branches', false)->hasFlash('toast', [
+        ->component('admin/branches')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Cabang Cabang Diperbarui berhasil diperbarui.',
         ]));
 });
