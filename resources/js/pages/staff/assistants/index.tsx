@@ -6,6 +6,7 @@ import type {
     BranchOption,
     InviteSettings,
 } from '@/components/assistants/invite-dialog';
+import { RevokeDialog } from '@/components/assistants/revoke-dialog';
 import { focusTrigger } from '@/components/form-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,8 @@ const EMPTY = 'text-sm text-muted-foreground';
  * `staff/assistants/index` (design/06 §4, ACCESS-03; teks D-84): tabel asisten (nama, cabang, badge
  * `AssignmentStatus`, sejak) dan seksi "Undangan" (kode tersamar, cabang, badge `InviteStatus`, kedaluwarsa);
  * di ponsel tabel menjadi daftar (design/03 §6). Tombol "Buat undangan" membuka dialog yang menampilkan kode
- * sekali (DL-37, D-23). Cabut assignment (T2.7) dan cabut undangan belum punya tombol.
+ * sekali (DL-37, D-23). Tombol "Cabut" per baris Aktif/Perlu Konfigurasi membuka dialog konfirmasi yang
+ * menyebut nama asisten (D-86, D-87); cabut undangan belum punya tombol.
  */
 export default function Assistants({
     assistants,
@@ -77,6 +79,11 @@ export default function Assistants({
     inviteSettings,
 }: Props) {
     const [isInviteOpen, setInviteOpen] = useState(false);
+    const [isRevokeOpen, setRevokeOpen] = useState(false);
+    // Disimpan sebagai ID: nama/cabang diambil dari props terbaru, sehingga tetap benar setelah props disegarkan.
+    const [revokeId, setRevokeId] = useState<number | null>(null);
+    const revokeTarget =
+        assistants.find((item) => item.id === revokeId) ?? null;
     const hasBranch = branches.length > 0;
 
     return (
@@ -113,7 +120,12 @@ export default function Assistants({
                 </header>
 
                 <section className="space-y-3" aria-labelledby="assistants-h">
-                    <h2 id="assistants-h" className="text-lg font-semibold">
+                    <h2
+                        id="assistants-h"
+                        tabIndex={-1}
+                        data-test="assistants-heading"
+                        className="text-lg font-semibold outline-none"
+                    >
                         Asisten
                     </h2>
                     <table
@@ -126,6 +138,9 @@ export default function Assistants({
                                 <th className={HEAD}>Cabang</th>
                                 <th className={HEAD}>Status</th>
                                 <th className={HEAD}>Sejak</th>
+                                <th className={HEAD}>
+                                    <span className="sr-only">Aksi</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="block md:table-row-group">
@@ -173,6 +188,25 @@ export default function Assistants({
                                                   assistant.created_at,
                                                   assistant.branch_timezone,
                                               )}
+                                    </td>
+                                    <td
+                                        className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
+                                    >
+                                        {assistant.status !== 'revoked' && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                aria-label={`Cabut ${assistant.name}`}
+                                                data-test={`revoke-assignment-${assistant.id}`}
+                                                className="h-11 text-danger-foreground md:h-8"
+                                                onClick={() => {
+                                                    setRevokeId(assistant.id);
+                                                    setRevokeOpen(true);
+                                                }}
+                                            >
+                                                Cabut
+                                            </Button>
+                                        )}
                                     </td>
                                 </tr>
                             ))}
@@ -263,6 +297,24 @@ export default function Assistants({
                 }
                 branches={branches}
                 settings={inviteSettings}
+            />
+
+            <RevokeDialog
+                target={revokeTarget}
+                open={isRevokeOpen}
+                onOpenChange={setRevokeOpen}
+                onCloseAutoFocus={(event) => {
+                    // Pemicu hilang bila baris berubah ke Dicabut: fokus ke judul seksi agar tidak jatuh ke body (D-87).
+                    event.preventDefault();
+                    (
+                        document.querySelector<HTMLElement>(
+                            `[data-test="revoke-assignment-${revokeId}"]`,
+                        ) ??
+                        document.querySelector<HTMLElement>(
+                            '[data-test="assistants-heading"]',
+                        )
+                    )?.focus();
+                }}
             />
         </>
     );
