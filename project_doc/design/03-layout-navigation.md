@@ -79,7 +79,7 @@
 | Administrasi | Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp → `admin/*` | admin, superadmin (sesuai permission glossary §4) |
 | Pasien (desktop) | Beranda, Daftar, Keluarga, Riwayat, Kontrol | patient |
 
-**Pemasangan grup Administrasi [D-77]:** `components/app-sidebar.tsx` menampilkan grup "Administrasi" bila `auth.user.permissions` memuat `branches.manage` (tanpa syarat role; hanya visibilitas menu, server tetap memeriksa Policy). Isinya baru "Cabang" (`admin/branches`, ikon `Building2`); item lain (Pengguna, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp) ditambahkan di tiket yang membuat halamannya, dengan izin masing-masing.
+**Pemasangan grup Administrasi [D-77]:** `components/app-sidebar.tsx` menampilkan grup "Administrasi" bila `auth.user.permissions` memuat `branches.manage` (tanpa syarat role; hanya visibilitas menu, server tetap memeriksa Policy). Isinya baru "Cabang" (`admin/branches`, ikon `Building2`) lalu "Dokter" (`admin/doctors`, ikon `Stethoscope`) [D-79]; item lain (Pengguna, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp) ditambahkan di tiket yang membuat halamannya, dengan izin masing-masing.
 
 `staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].
 

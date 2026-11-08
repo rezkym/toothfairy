@@ -19,7 +19,6 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->admin = User::factory()->withCurrentConsent()->create();
     $this->admin->assignRole('superadmin');
     $this->branch = Branch::factory()->create();
@@ -33,7 +32,7 @@ beforeEach(function () {
 
 it('SCHED-02, D-78: daftar dokter kosong dan pilihan cabang memakai kontrak halaman sementara', function () {
     $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors', false)
+        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')
             ->where('doctors', [])->where('branches', [['id' => $this->branch->id, 'name' => $this->branch->name]]));
 
     expect(route('admin.doctors.index', absolute: false))->toBe('/admin/doctors')
@@ -43,7 +42,7 @@ it('SCHED-02, D-78: daftar dokter kosong dan pilihan cabang memakai kontrak hala
 it('SCHED-02, D-78: pilihan cabang kosong bila tidak ada cabang aktif', function () {
     $this->branch->update(['is_active' => false]);
     $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors', false)
+        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')
             ->where('doctors', [])->where('branches', []));
 });
 
@@ -59,7 +58,7 @@ it('SCHED-02, D-78: Resource memuat semua dokter urut ID dan chip cabang aktif t
     $secondUser = $second->user()->firstOrFail();
 
     $response = $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors', false)->where('doctors', [
+        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')->where('doctors', [
             [
                 'id' => $first->id, 'name' => $firstUser->name, 'display_name' => 'Z Dokter',
                 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name]],
@@ -100,7 +99,7 @@ it('SCHED-02, D-78: jumlah asisten menghitung akun unik berstatus Active lintas 
     ]);
 
     $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors', false)
+        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')
             ->where('doctors.0.assistants_count', 2)->where('doctors.1.assistants_count', 1));
 });
 
@@ -131,7 +130,7 @@ it('ACCESS-08, SCHED-02, D-78: superadmin membuat akun dokter profil dan beberap
     $this->assertDatabaseMissing('consents', ['user_id' => $user->id]);
 
     $page = $this->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page
-        ->component('admin/doctors', false)->hasFlash('toast', [
+        ->component('admin/doctors')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Dokter drg. Heidi Mariska berhasil ditambahkan.',
         ]));
     expect($response->getContent().$page->getContent())->not->toContain(TemporaryPassword::VALUE, $user->password, 'PasswordSisipan');

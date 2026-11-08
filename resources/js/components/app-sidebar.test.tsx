@@ -104,9 +104,9 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
     });
 });
 
-// ACCESS-08, ACCESS-09, design/03 §2.1 (grup "Administrasi"), D-77: item "Cabang" mengikuti izin branches.manage.
-describe('AppSidebar grup Administrasi (D-77)', () => {
-    it('pemilik izin branches.manage melihat grup Administrasi berisi hanya Cabang', () => {
+// ACCESS-08, ACCESS-09, design/03 §2.1 (grup "Administrasi"), D-77, D-79: item "Cabang" dan "Dokter" mengikuti izin branches.manage.
+describe('AppSidebar grup Administrasi (D-77, D-79)', () => {
+    it('pemilik izin branches.manage melihat grup Administrasi berisi hanya Cabang lalu Dokter', () => {
         renderSidebar({
             roles: ['superadmin'],
             permissions: ['branches.manage'],
@@ -118,9 +118,16 @@ describe('AppSidebar grup Administrasi (D-77)', () => {
 
         expect(link.getAttribute('href')).toBe('/admin/branches');
 
+        const doctorLink = screen.getByRole('link', { name: 'Dokter' });
+
+        expect(doctorLink.getAttribute('href')).toBe('/admin/doctors');
+        expect(
+            link.compareDocumentPosition(doctorLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
         for (const label of [
             'Pengguna',
-            'Dokter',
             'Pengaturan sistem',
             'Kondisi gigi',
             'Teks persetujuan',
@@ -135,6 +142,7 @@ describe('AppSidebar grup Administrasi (D-77)', () => {
         renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
 
         expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
     });
 
     it('tanpa izin branches.manage grup Administrasi tidak tampil', () => {
@@ -142,5 +150,6 @@ describe('AppSidebar grup Administrasi (D-77)', () => {
 
         expect(screen.queryByText('Administrasi')).toBeNull();
         expect(screen.queryByRole('link', { name: 'Cabang' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
 });

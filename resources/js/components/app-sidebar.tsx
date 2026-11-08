@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Building2, LayoutGrid, UsersRound } from 'lucide-react';
+import { Building2, LayoutGrid, Stethoscope, UsersRound } from 'lucide-react';
 import { NavAccount } from '@/components/nav-account';
 import { NavMain } from '@/components/nav-main';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as branches } from '@/routes/admin/branches';
+import { index as doctors } from '@/routes/admin/doctors';
 import { index as familyMembers } from '@/routes/patient/family-members';
 
 /**
@@ -41,8 +42,8 @@ const patientNavItems = [
 ];
 
 /**
- * Grup "Administrasi" (design/03 §2.1, D-77): hanya tujuan yang halamannya sudah ada (Cabang);
- * Pengguna, Dokter, Pengaturan sistem, dst. ditambahkan di tiket yang membuat halamannya.
+ * Grup "Administrasi" (design/03 §2.1, D-77, D-79): hanya tujuan yang halamannya sudah ada (Cabang,
+ * Dokter); Pengguna, Pengaturan sistem, dst. ditambahkan di tiket yang membuat halamannya.
  */
 const adminNavItems = [
     {
@@ -50,6 +51,12 @@ const adminNavItems = [
         href: branches(),
         icon: Building2,
         testId: 'nav-admin-branches',
+    },
+    {
+        title: 'Dokter',
+        href: doctors(),
+        icon: Stethoscope,
+        testId: 'nav-admin-doctors',
     },
 ];
 
@@ -61,7 +68,7 @@ export function AppSidebar() {
     const showPatientGroup =
         auth.user.roles.includes('patient') &&
         auth.user.permissions.includes('appointments.book-own');
-    // Menu Cabang mengikuti BranchPolicy: izin `branches.manage`, tanpa syarat role (D-76, D-77).
+    // Menu Cabang dan Dokter mengikuti BranchPolicy/DoctorPolicy: izin `branches.manage`, tanpa syarat role (D-76, D-77, D-78).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showAdminGroup = auth.user.permissions.includes('branches.manage');
 

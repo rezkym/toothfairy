@@ -1,9 +1,15 @@
 import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useEffect, useSyncExternalStore } from 'react';
 import FamilyMemberController from '@/actions/App/Http/Controllers/Patient/FamilyMemberController';
+import {
+    CONTROL_SIZE,
+    errorProps,
+    FocusFirstError,
+    FormSheet,
+    SheetActions,
+} from '@/components/form-sheet';
+import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -13,16 +19,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Sheet,
-    SheetClose,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
 
 /** Bentuk PatientResource (03-system-design §2.2, D-70). */
 export type FamilyMember = {
@@ -41,54 +37,6 @@ export type FamilyMember = {
 /** Bentuk EnumOptionResource: `{ value, label }` dari server. */
 export type EnumOption = { value: string; label: string };
 
-type Errors = Partial<Record<string, string>>;
-
-/** Tinggi kontrol 44px di ponsel, 40px mulai tablet (design/04 §1, §2.1). */
-const CONTROL_SIZE = 'h-11 md:h-10';
-
-// Ponsel (<768px, design/02 §11): sheet penuh layar dari bawah (design/04 §8.2).
-const PHONE_QUERY = '(max-width: 767px)';
-
-function subscribePhone(callback: () => void) {
-    const mql = window.matchMedia(PHONE_QUERY);
-    mql.addEventListener('change', callback);
-
-    return () => mql.removeEventListener('change', callback);
-}
-
-function useIsPhone(): boolean {
-    return useSyncExternalStore(
-        subscribePhone,
-        () => window.matchMedia(PHONE_QUERY).matches,
-        () => false,
-    );
-}
-
-/** Setelah submit gagal, fokus pindah ke field error pertama (design/04 §2.1). */
-function FocusFirstError({
-    errors,
-    processing,
-    fields,
-}: {
-    errors: Errors;
-    processing: boolean;
-    fields: string[];
-}) {
-    useEffect(() => {
-        if (processing) {
-            return;
-        }
-
-        const field = fields.find((name) => errors[name]);
-
-        if (field) {
-            document.getElementById(field)?.focus();
-        }
-    }, [errors, processing, fields]);
-
-    return null;
-}
-
 function OptionalLabel({
     htmlFor,
     children,
@@ -104,13 +52,6 @@ function OptionalLabel({
             </span>
         </Label>
     );
-}
-
-function errorProps(errors: Errors, field: string) {
-    return {
-        'aria-invalid': errors[field] ? true : undefined,
-        'aria-describedby': errors[field] ? `${field}-error` : undefined,
-    } as const;
 }
 
 function SelectField({
@@ -216,90 +157,6 @@ function IdentityFields({
                 <InputError id="address-error" message={errors.address} />
             </div>
         </>
-    );
-}
-
-/**
- * Sheet samping design/04 §8.2: 440px dari kanan (radius 16 sisi dalam), ponsel penuh layar dari
- * bawah; judul 20px/600; isi bergulir; footer tombol menempel di bawah (D-71).
- */
-function FormSheet({
-    open,
-    onOpenChange,
-    onCloseAutoFocus,
-    title,
-    description,
-    children,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onCloseAutoFocus?: (event: Event) => void;
-    title: string;
-    description?: ReactNode;
-    children: ReactNode;
-}) {
-    const isPhone = useIsPhone();
-
-    return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent
-                side={isPhone ? 'bottom' : 'right'}
-                onCloseAutoFocus={onCloseAutoFocus}
-                {...(description ? {} : { 'aria-describedby': undefined })}
-                className={
-                    isPhone
-                        ? 'h-svh gap-0 border-t-0'
-                        : 'w-full gap-0 rounded-l-2xl sm:max-w-110'
-                }
-            >
-                <SheetHeader className="gap-1 p-4 pr-14 md:p-6 md:pr-14">
-                    <SheetTitle className="text-xl font-semibold">
-                        {title}
-                    </SheetTitle>
-                    {description && (
-                        <SheetDescription className="tabular-nums">
-                            {description}
-                        </SheetDescription>
-                    )}
-                </SheetHeader>
-                {children}
-            </SheetContent>
-        </Sheet>
-    );
-}
-
-/** Tombol footer: penuh lebar & bertumpuk di ponsel (utama di atas), rata kanan di desktop (design/04 §2.2). */
-function SheetActions({
-    processing,
-    saveTestId,
-    cancelTestId,
-}: {
-    processing: boolean;
-    saveTestId: string;
-    cancelTestId: string;
-}) {
-    return (
-        <SheetFooter className="mt-0 border-t border-border p-4 md:flex-row-reverse md:justify-start md:p-6">
-            <Button
-                type="submit"
-                disabled={processing}
-                data-test={saveTestId}
-                className={CONTROL_SIZE}
-            >
-                {processing && <Spinner />}
-                Simpan
-            </Button>
-            <SheetClose asChild>
-                <Button
-                    type="button"
-                    variant="outline"
-                    data-test={cancelTestId}
-                    className={CONTROL_SIZE}
-                >
-                    Kembali
-                </Button>
-            </SheetClose>
-        </SheetFooter>
     );
 }
 
