@@ -4,7 +4,7 @@ Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-impl
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **171 microtask** untuk **76 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **173 microtask** untuk **77 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -171,7 +171,9 @@ Kolom "No" = urutan pengerjaan.
 | 48 | `MT-T1.8-02` | Ubah nomor HP dengan konfirmasi password | T1.8 | MT-T1.8-01 | Siap | [m1-akun-auth.md](m1-akun-auth.md) |
 | 49 | `MT-T1.9-01` | `User::ownsPatient` + anggota keluarga: daftar, tambah, lengkapi identitas (backend) | T1.9 | MT-T1.8-02 | Siap | [m1-akun-auth.md](m1-akun-auth.md) |
 | 50 | `MT-T1.9-02` | Halaman `patient/family-members/index` | T1.9 | MT-T1.9-01 | Siap | [m1-akun-auth.md](m1-akun-auth.md) |
-| 51 | `MT-T2.1-01` | Migration `doctors` dan `doctor_branches` + model & factory | T2.1 | MT-T1.9-02 | Siap | [m2-organisasi-akses.md](m2-organisasi-akses.md) |
+| 50a | `MT-T1.10-01` | Perbaikan temuan M1: backend + penyelarasan dokumen | T1.10 | MT-T1.9-02 | Siap | [m1-akun-auth.md](m1-akun-auth.md) |
+| 50b | `MT-T1.10-02` | Perbaikan temuan M1: tampilan | T1.10 | MT-T1.10-01 | Siap | [m1-akun-auth.md](m1-akun-auth.md) |
+| 51 | `MT-T2.1-01` | Migration `doctors` dan `doctor_branches` + model & factory | T2.1 | MT-T1.10-02 | Siap | [m2-organisasi-akses.md](m2-organisasi-akses.md) |
 | 52 | `MT-T2.1-02` | Migration invite, assignment, delegasi + model & factory | T2.1 | MT-T2.1-01 | Siap | [m2-organisasi-akses.md](m2-organisasi-akses.md) |
 | 53 | `MT-T2.2-01` | Area admin + kelola cabang | T2.2 | MT-T2.1-02 | Siap | [m2-organisasi-akses.md](m2-organisasi-akses.md) |
 | 54 | `MT-T2.2-02` | Admin: akun dokter (user + profil dokter + cabang) | T2.2 | MT-T2.2-01 | Siap | [m2-organisasi-akses.md](m2-organisasi-akses.md) |

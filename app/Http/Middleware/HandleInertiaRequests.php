@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,11 +36,16 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'clinicTimezone' => config('clinic.timezone'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn (): ?array => $user ? UserResource::make($user->loadMissing([
+                    'roles.permissions', 'permissions',
+                ]))->resolve($request) : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

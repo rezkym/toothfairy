@@ -84,6 +84,7 @@ Requirement: AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH
 | T1.7 | Konstanta tunggal password sementara `App\Support\TemporaryPassword::VALUE` = `12345678` [D-36]; middleware `EnsurePasswordIsChanged` + halaman ganti password sementara (password baru tidak boleh sama dengan konstanta itu); `EnsureConsentIsCurrent` + halaman persetujuan (juga untuk akun buatan petugas) | TC-09, TC-08 (bagian gerbang akses, akun dari factory `temporaryAccount()`; pembuatan akun oleh petugas diuji di T4.5), TC-53 (bagian persetujuan ulang) |
 | T1.8 | Profil pemilik akun (tanpa email), ubah password, ubah HP dengan confirm password | AUTH-05, AUTH-14 |
 | T1.9 | `User::ownsPatient` [D-29]; anggota keluarga: daftar, tambah, lengkapi identitas opsional | TC-39 (bagian data), AUTH-16, AUTH-18 |
+| T1.10 | Perbaikan temuan M1 [DL-57]: backend shared role/izin dan zona waktu, pemisahan galat login, throttle password, toast bernama pasien; tampilan sidebar, fokus, judul tab, galat/alert, helper tanggal dan outline | Feature kontrak backend (D-73), Browser/Vitest tampilan; F2 hijau; cek UI 390/768/1440px |
 
 ## M2 — Organisasi, dokter, asisten, akses (PRD tahap C)
 

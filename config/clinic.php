@@ -17,6 +17,8 @@ return [
 
     'temporary_password_changes_per_minute' => 5,
 
+    'settings_password_changes_per_minute' => 6,
+
     'otp_valid_minutes' => 5,
 
     'otp_max_attempts' => 5,

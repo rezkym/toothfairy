@@ -36,18 +36,18 @@ class FamilyMemberController extends Controller
 
     public function store(StoreFamilyMemberRequest $request, AddFamilyMember $addFamilyMember): RedirectResponse
     {
-        $addFamilyMember->handle($request->user(), $request->validated());
+        $patient = $addFamilyMember->handle($request->user(), $request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.family_member_added')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.family_member_added', ['name' => $patient->name])]);
 
         return to_route('patient.family-members.index');
     }
 
     public function update(UpdatePatientIdentityRequest $request, Patient $patient, UpdatePatientIdentity $updatePatientIdentity): RedirectResponse
     {
-        $updatePatientIdentity->handle($patient, $request->validated(), $request->user());
+        $patient = $updatePatientIdentity->handle($patient, $request->validated(), $request->user());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.identity_updated')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.identity_updated', ['name' => $patient->name])]);
 
         return to_route('patient.family-members.index');
     }
