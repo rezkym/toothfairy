@@ -203,6 +203,10 @@ return [
         'branch_name' => 'nama cabang',
         'timezone' => 'zona waktu',
         'is_active' => 'status aktif',
+        'display_name' => 'nama tampil dokter',
+        'speciality' => 'spesialisasi',
+        'branch_ids' => 'cabang',
+        'branch_ids.*' => 'cabang',
     ],
 
 ];
