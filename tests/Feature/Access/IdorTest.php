@@ -2,11 +2,44 @@
 
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
+use App\Models\MedicalEditDelegation;
 use App\Models\Patient;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+
+dataset('route assignment asisten berparameter', [
+    'cabut assignment' => ['staff.assistant-assignments.destroy', 'delete', []],
+]);
+
+it('TC-36, ACCESS-06/07, D-86: ID assignment dokter lain ditolak tanpa perubahan assignment delegasi atau audit', function (string $routeName, string $method, array $payload) {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $assignment = DoctorAssistantAssignment::factory()->create();
+    $delegation = MedicalEditDelegation::factory()->create([
+        'doctor_id' => $assignment->doctor_id, 'assistant_user_id' => $assignment->assistant_user_id, 'branch_id' => $assignment->branch_id,
+    ]);
+    $before = $assignment->refresh()->getRawOriginal();
+    $delegationBefore = $delegation->refresh()->getRawOriginal();
+
+    $this->actingAs($owner)->{$method}(route($routeName, $assignment), $payload)->assertNotFound();
+    expect($assignment->refresh()->getRawOriginal())->toBe($before)
+        ->and($delegation->refresh()->getRawOriginal())->toBe($delegationBefore);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route assignment asisten berparameter');
+
+it('TC-36, D-86: assignment tanpa hak kelola ditolak dan ID hilang memberi 404', function (string $routeName, string $method, array $payload) {
+    $assignment = DoctorAssistantAssignment::factory()->create();
+    $assistant = User::factory()->withCurrentConsent()->create();
+    $assistant->assignRole('assistant');
+    $before = $assignment->refresh()->getRawOriginal();
+    $this->actingAs($assistant)->{$method}(route($routeName, $assignment), $payload)->assertForbidden();
+    expect($assignment->refresh()->getRawOriginal())->toBe($before);
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($owner)->{$method}(route($routeName, $assignment->id + 1), $payload)->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route assignment asisten berparameter');
 
 dataset('route toleransi dokter berparameter', [
     'ubah toleransi' => ['staff.doctors.late-tolerance.update', 'patch', ['late_after_minutes' => 30]],
