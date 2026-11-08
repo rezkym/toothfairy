@@ -189,6 +189,7 @@ return [
     */
 
     'attributes' => [
+        'late_after_minutes' => 'toleransi keterlambatan',
         'name' => 'nama lengkap',
         'phone' => 'nomor HP',
         'password' => 'password',
