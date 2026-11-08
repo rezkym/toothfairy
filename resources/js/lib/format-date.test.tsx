@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     formatDateTime,
+    formatDateTimeWithZone,
     formatLongDate,
     formatShortDate,
 } from '@/lib/format-date';
@@ -70,5 +71,43 @@ describe('formatDateTime (design/07 §3: d MMM yyyy, HH.mm, locale id, zona klin
         expect(formatDateTime('2026-11-08T00:07:00.000000Z', 'UTC')).toBe(
             '8 Nov 2026, 00.07',
         );
+    });
+});
+
+// D-84, design/07 §3: tenggat = tanggal lengkap + jam + singkatan zona; singkatan dari lib/branch-timezones (D-77).
+describe('formatDateTimeWithZone (D-84: d MMM yyyy, HH.mm + singkatan zona cabang)', () => {
+    it('menambah singkatan WIB/WITA/WIT sesuai zona cabang', () => {
+        expect(
+            formatDateTimeWithZone(
+                '2026-11-15T12:00:00.000000Z',
+                'Asia/Jakarta',
+            ),
+        ).toBe('15 Nov 2026, 19.00 WIB');
+        expect(
+            formatDateTimeWithZone(
+                '2026-11-15T12:00:00.000000Z',
+                'Asia/Makassar',
+            ),
+        ).toBe('15 Nov 2026, 20.00 WITA');
+        expect(
+            formatDateTimeWithZone(
+                '2026-11-15T12:00:00.000000Z',
+                'Asia/Jayapura',
+            ),
+        ).toBe('15 Nov 2026, 21.00 WIT');
+    });
+
+    it('zona di luar tiga zona Indonesia tampil tanpa singkatan', () => {
+        expect(
+            formatDateTimeWithZone(
+                '2026-11-15T12:00:00.000000Z',
+                'Europe/London',
+            ),
+        ).toBe('15 Nov 2026, 12.00');
+    });
+
+    it('tidak menyalin daftar zona: singkatan diambil dari branch-timezones', () => {
+        expect(formatDateSource).not.toContain('WITA');
+        expect(formatDateSource).toContain('branch-timezones');
     });
 });
