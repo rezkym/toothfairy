@@ -265,6 +265,8 @@ Satu Action `App\Actions\Numbering\ReserveNextNumber` mengambil kunci eksklusif 
 
 Index: `account_user_id`, `phone`, `nik`, `name`. NIK **tidak** unique (data opsional, rawan salah ketik; deduplikasi lewat proses petugas [PRD AUTH-12]) [DL-41].
 
+Saat pemilik akun mengubah nomor HP melalui pengaturan, `users.phone` dan `patients.phone` milik akun itu dengan `relationship_to_account = self` ikut diperbarui ke nomor baru ternormalisasi dalam satu transaksi bersama audit `auth`; anggota keluarga selain `self`, pasien akun lain, dan pasien offline tidak diubah [D-68, AUTH-14]. Kontrak endpoint di `03-system-design.md` §2.2.
+
 ### 4.8 Tabel klinis
 
 #### 4.8.1 `visits` [PRD MED-01]
