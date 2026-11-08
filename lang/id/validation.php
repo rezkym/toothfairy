@@ -195,6 +195,11 @@ return [
         'password_confirmation' => 'konfirmasi password',
         'consent_accepted' => 'persetujuan penyimpanan dan pemrosesan data',
         'consent_text_id' => 'teks persetujuan',
+        'relationship_to_account' => 'hubungan keluarga',
+        'nik' => 'NIK',
+        'birth_date' => 'tanggal lahir',
+        'gender' => 'jenis kelamin',
+        'address' => 'alamat',
     ],
 
 ];

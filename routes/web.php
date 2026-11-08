@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\TemporaryPasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Patient\FamilyMemberController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -17,6 +18,10 @@ Route::middleware(['auth'])->group(function () {
         ->name('temporary-password.update');
 
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('family-members', [FamilyMemberController::class, 'index'])->name('patient.family-members.index');
+    Route::post('family-members', [FamilyMemberController::class, 'store'])->name('patient.family-members.store');
+    Route::patch('family-members/{patient}', [FamilyMemberController::class, 'update'])->name('patient.family-members.update');
 });
 
 require __DIR__.'/settings.php';

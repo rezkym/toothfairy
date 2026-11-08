@@ -31,6 +31,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
 
+    public function ownsPatient(Patient $patient): bool
+    {
+        return $patient->account_user_id === $this->id;
+    }
+
     /**
      * Get the attributes that should be cast.
      *
