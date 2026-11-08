@@ -29,7 +29,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(AttemptToAuthenticate::class, \App\Actions\Fortify\AttemptToAuthenticate::class);
     }
 
     /**
@@ -111,6 +111,16 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        RateLimiter::for('settings-password', function (Request $request): Limit {
+            return Limit::perMinute(config('clinic.settings_password_changes_per_minute'))
+                ->by((string) $request->user()?->getAuthIdentifier())
+                ->response(function (Request $request, array $headers): never {
+                    throw ValidationException::withMessages([
+                        'throttle' => trans('auth.password_change_throttle', ['seconds' => $headers['Retry-After']]),
+                    ]);
+                });
+        });
+
         RateLimiter::for('temporary-password', function (Request $request): Limit {
             return Limit::perMinute(config('clinic.temporary_password_changes_per_minute'))
                 ->by((string) $request->user()?->getAuthIdentifier())

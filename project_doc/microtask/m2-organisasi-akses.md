@@ -21,7 +21,7 @@ Catatan urutan:
   2. Migration `doctors` (`user_id` unique, `late_after_minutes` nullable tanpa default) dan `doctor_branches` (unique `doctor_id, branch_id`).
   3. Model `Doctor`, relasi `User::doctor()`, factory + state `UserFactory::doctor()`.
 - **File boleh diubah/dibuat:** `database/migrations/*`, `app/Models/{Doctor,DoctorBranch}.php` (atau pivot sesuai kebutuhan), `database/factories/*`, test terkait (`tests/Feature/*`, `tests/Browser/*`)
-- **Bergantung pada:** MT-T1.9-02
+- **Bergantung pada:** MT-T1.10-02
 - **Bukti selesai:** test sempat merah lalu hijau; `php artisan migrate:fresh` sukses; F2 hijau.
 - **Blokir:** Siap
 

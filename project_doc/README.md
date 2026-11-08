@@ -18,7 +18,7 @@ Dokumen acuan pengembangan **Website Pendaftaran & Operasional Poli Gigi Klinik 
 | 10 | [`10-decision-log.md`](10-decision-log.md) | Keputusan user & usulan tim (status Disetujui/Diusulkan) | Sebelum mengerjakan tiket yang terdampak usulan |
 | 11 | [`11-glossary.md`](11-glossary.md) | Istilah, nama enum/role/permission, label UI | Saat memberi nama apa pun |
 | — | [`design/`](design/README.md) | Kebutuhan UI/UX: analisis referensi, design token, layout, komponen, toast, alur booking, kebutuhan per halaman, teks UI & aksesibilitas | **Sebelum membuat tampilan apa pun** |
-| — | [`microtask/`](microtask/README.md) | Pecahan seluruh tiket M0–M9 menjadi 171 microtask (satu agent, satu sesi pendek, berurutan) + indeks, dependensi, status blokir | Memilih pekerjaan berikutnya untuk satu agent |
+| — | [`microtask/`](microtask/README.md) | Pecahan seluruh tiket M0–M9 menjadi 173 microtask (satu agent, satu sesi pendek, berurutan) + indeks, dependensi, status blokir | Memilih pekerjaan berikutnya untuk satu agent |
 
 File di root repo:
 

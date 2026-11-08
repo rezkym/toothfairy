@@ -41,7 +41,7 @@ it('AUTH-16, TC-39 bagian data: dua anggota mendapat No. RM unik milik akun sesi
 
     $this->get(route('patient.family-members.index'))->assertInertia(fn (Assert $page) => $page
         ->component('patient/family-members/index')->hasFlash('toast', [
-            'type' => 'success', 'message' => 'Anggota keluarga berhasil ditambahkan.',
+            'type' => 'success', 'message' => 'Anggota keluarga Anak Kedua berhasil ditambahkan.',
         ]));
 });
 
@@ -163,7 +163,7 @@ it('AUTH-18, D-70: pemilik melengkapi identitas diri sendiri maupun anggota tanp
 
     $this->get(route('patient.family-members.index'))->assertInertia(fn (Assert $page) => $page
         ->component('patient/family-members/index')->hasFlash('toast', [
-            'type' => 'success', 'message' => 'Identitas pasien berhasil diperbarui.',
+            'type' => 'success', 'message' => 'Identitas '.$patient->name.' berhasil diperbarui.',
         ]));
 })->with([true, false]);
 

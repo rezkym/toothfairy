@@ -187,7 +187,7 @@ it('AUTH-14, D-68: login berikutnya menerima nomor baru dan menolak nomor lama',
     $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->timestamp])
         ->patch('/settings/phone', ['phone' => '081234567890'])->assertSessionHasNoErrors();
     $this->post(route('logout'))->assertRedirect();
-    $this->post(route('login.store'), ['phone' => $previousPhone, 'password' => 'password'])->assertSessionHasErrors('phone');
+    $this->post(route('login.store'), ['phone' => $previousPhone, 'password' => 'password'])->assertSessionHasErrors('credentials');
     $this->assertGuest();
     $this->post(route('login.store'), ['phone' => '081234567890', 'password' => 'password'])
         ->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));

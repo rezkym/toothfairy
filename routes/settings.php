@@ -24,7 +24,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:settings-password')
         ->name('user-password.update');
 
 });

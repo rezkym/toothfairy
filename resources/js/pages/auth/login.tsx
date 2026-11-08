@@ -11,8 +11,8 @@ import { register } from '@/routes';
 import { store } from '@/routes/login';
 
 /**
- * Kontrak login [D-60, 03-system-design §2.2]: `errors.phone` = kredensial salah (pesan netral)
- * atau nomor tidak valid; `errors.throttle` = terkunci rate limit (sisa detik sudah di dalam pesan).
+ * Kontrak login [D-60/D-73, 03-system-design §2.2]: `errors.credentials` = kredensial salah;
+ * `errors.phone` = nomor tidak valid; `errors.throttle` = terkunci rate limit (sisa detik sudah di dalam pesan).
  */
 export default function Login() {
     return (
@@ -35,10 +35,10 @@ export default function Login() {
                                     </AlertDescription>
                                 </Alert>
                             ) : (
-                                errors.phone && (
+                                errors.credentials && (
                                     <Alert variant="danger">
                                         <AlertDescription>
-                                            {errors.phone}
+                                            {errors.credentials}
                                         </AlertDescription>
                                     </Alert>
                                 )

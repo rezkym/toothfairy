@@ -88,7 +88,7 @@ it('AUTH-16, TC-39 bagian data: tambah anggota menampilkan toast, baris baru, da
         ->click('@add-family-member-button')
         ->fill('#name', 'Rina Aminah')
         ->press('@save-family-member-button')
-        ->assertSee('Anggota keluarga berhasil ditambahkan.')
+        ->assertSee('Anggota keluarga Rina Aminah berhasil ditambahkan.')
         ->assertMissing('[role="dialog"]')
         ->assertNoJavaScriptErrors();
 
@@ -155,7 +155,7 @@ it('AUTH-18, D-70: menyimpan identitas menampilkan toast dan mengubah data pasie
         ->fill('#address', 'Jl. Melati 5')
         ->fill('#nik', '0012345678901234')
         ->press('@save-identity-button')
-        ->assertSee('Identitas pasien berhasil diperbarui.')
+        ->assertSee("Identitas {$self->name} berhasil diperbarui.")
         ->assertMissing('[role="dialog"]')
         ->assertNoJavaScriptErrors();
 
@@ -190,7 +190,7 @@ it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet tambah, 
         ->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true)
         ->fill('#name', 'Dodi Aminah')
         ->keys('#name', ['Enter'])
-        ->assertSee('Anggota keluarga berhasil ditambahkan.');
+        ->assertSee('Anggota keluarga Dodi Aminah berhasil ditambahkan.');
 
     expect(Patient::query()->where('account_user_id', $owner->id)->where('name', 'Dodi Aminah')->exists())->toBeTrue();
 

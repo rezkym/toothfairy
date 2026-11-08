@@ -4,6 +4,7 @@ use App\Actions\Auth\ChangePassword;
 use App\Actions\Auth\InvalidateOtherSessions;
 use App\Models\User;
 use App\Support\TemporaryPassword;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -117,4 +118,80 @@ it('security §2, D-66: kegagalan invalidasi membatalkan perubahan hash dan audi
 it('AUTH-05: tamu tidak dapat membaca atau mengganti password', function () {
     $this->get(route('security.edit'))->assertRedirect(route('login'));
     $this->put(route('user-password.update'), [])->assertRedirect(route('login'));
+});
+
+it('D-73: enam request password diterima lalu form mendapat throttle dengan sisa detik tanpa perubahan data', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
+    $user = User::factory()->withCurrentConsent()->create();
+    $before = $user->refresh()->getRawOriginal();
+    DB::table('sessions')->insert(['id' => 'sesi-dipertahankan', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+
+    for ($attempt = 0; $attempt < 6; $attempt++) {
+        $this->actingAs($user)->putJson(route('user-password.update'), [])
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password')
+            ->assertJsonMissingValidationErrors('throttle');
+    }
+    $this->travel(17)->seconds();
+
+    $this->from(route('security.edit'))->put(route('user-password.update'), [
+        'current_password' => 'password', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
+    ])->assertRedirect(route('security.edit'))
+        ->assertSessionHasErrors(['throttle' => 'Terlalu banyak percobaan mengganti password. Coba lagi dalam 43 detik.'])
+        ->assertSessionDoesntHaveErrors(['current_password', 'password']);
+
+    $this->withCookie(config('session.cookie'), session()->getId())
+        ->withSession(['auth.password_confirmed_at' => now()->timestamp])->get(route('security.edit'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('errors.throttle', 'Terlalu banyak percobaan mengganti password. Coba lagi dalam 43 detik.'));
+    expect($user->refresh()->getRawOriginal())->toBe($before);
+    $this->assertAuthenticatedAs($user);
+    $this->assertDatabaseHas('sessions', ['id' => 'sesi-dipertahankan', 'user_id' => $user->id]);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('D-73: limiter password memakai nilai config dan JSON throttle pulih tepat pada detik ke-60', function () {
+    config(['clinic.settings_password_changes_per_minute' => 2]);
+    $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
+    $user = User::factory()->withCurrentConsent()->create();
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $this->actingAs($user)->putJson(route('user-password.update'), [])->assertUnprocessable()
+            ->assertJsonMissingValidationErrors('throttle');
+    }
+    $this->travel(59)->seconds();
+    $this->putJson(route('user-password.update'), [])->assertUnprocessable()
+        ->assertJsonValidationErrors(['throttle' => 'Terlalu banyak percobaan mengganti password. Coba lagi dalam 1 detik.'])
+        ->assertJsonMissingValidationErrors(['current_password', 'password']);
+    $this->travel(1)->seconds();
+    $this->putJson(route('user-password.update'), [
+        'current_password' => 'password', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    expect(Hash::check('SandiBaru!927', $user->refresh()->password))->toBeTrue();
+});
+
+it('D-73: batas password melekat pada user lintas IP dan sesi tetapi akun lain terpisah', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
+    $user = User::factory()->withCurrentConsent()->create();
+    $other = User::factory()->withCurrentConsent()->create();
+    for ($attempt = 0; $attempt < 6; $attempt++) {
+        $this->actingAs($user)->putJson(route('user-password.update'), [])->assertUnprocessable();
+    }
+    $previousSessionId = session()->getId();
+    session()->regenerate();
+    expect(session()->getId())->not->toBe($previousSessionId);
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.43'])
+        ->withCookie(config('session.cookie'), session()->getId())
+        ->putJson(route('user-password.update'), [])->assertUnprocessable()
+        ->assertJsonValidationErrors(['throttle' => 'Terlalu banyak percobaan mengganti password. Coba lagi dalam 60 detik.']);
+    $this->actingAs($other)->putJson(route('user-password.update'), [])->assertUnprocessable()
+        ->assertJsonValidationErrors('current_password')->assertJsonMissingValidationErrors('throttle');
+});
+
+it('D-73: limiter settings tidak berbagi bucket dengan perubahan password sementara', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    for ($attempt = 0; $attempt < 6; $attempt++) {
+        $this->actingAs($user)->putJson(route('user-password.update'), [])->assertUnprocessable();
+    }
+    $user->update(['must_change_password' => true]);
+    $this->postJson(route('temporary-password.update'), [])->assertUnprocessable()
+        ->assertJsonValidationErrors('password')->assertJsonMissingValidationErrors('throttle');
 });
