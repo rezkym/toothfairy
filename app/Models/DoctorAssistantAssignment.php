@@ -3,12 +3,18 @@
 namespace App\Models;
 
 use App\Enums\AssignmentStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\DoctorAssistantAssignmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property AssignmentStatus $status
+ * @property CarbonImmutable|null $configured_at
+ * @property CarbonImmutable|null $revoked_at
+ */
 #[Fillable(['doctor_id', 'assistant_user_id', 'branch_id', 'doctor_assistant_invite_id', 'status', 'configured_at', 'revoked_at'])]
 class DoctorAssistantAssignment extends Model
 {
