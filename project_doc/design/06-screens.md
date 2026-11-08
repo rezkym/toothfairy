@@ -107,6 +107,6 @@ Catatan PRD §11.4:
 
 | Halaman | Tujuan | Komposisi | Aksi utama | Catatan |
 |---|---|---|---|---|
-| `settings/profile` | AUTH-05, AUTH-14 | Nama; Nomor HP (hanya-baca + tombol "Ubah nomor HP" → konfirmasi password [PRD AUTH-14]) | Simpan | Tanpa email, tanpa hapus akun [TRD §3] |
-| `settings/security` (nama halaman kit) | AUTH-05 | Password saat ini, Password baru, Ulangi | Simpan password | — |
+| `settings/profile` | AUTH-05, AUTH-14 | Nama; Nomor HP (hanya-baca + tombol "Ubah nomor HP" → konfirmasi password [PRD AUTH-14]) | Simpan | Tanpa email, tanpa hapus akun [TRD §3]. Teks halaman: D-67 |
+| `settings/security` (nama halaman kit) | AUTH-05 | Password saat ini, Password baru, Ulangi | Simpan password | Teks halaman: D-67 |
 | ~~`settings/appearance`~~ | — | **Dihapus** [D-17] | — | — |
