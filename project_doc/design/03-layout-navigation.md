@@ -81,6 +81,8 @@
 
 **Pemasangan grup Administrasi [D-77]:** `components/app-sidebar.tsx` menampilkan grup "Administrasi" bila `auth.user.permissions` memuat `branches.manage` (tanpa syarat role; hanya visibilitas menu, server tetap memeriksa Policy). Isinya baru "Cabang" (`admin/branches`, ikon `Building2`) lalu "Dokter" (`admin/doctors`, ikon `Stethoscope`) [D-79]; item lain (Pengguna, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp) ditambahkan di tiket yang membuat halamannya, dengan izin masing-masing.
 
+**Pembaruan grup Administrasi [D-81]:** grup tampil bila `auth.user.permissions` memuat `branches.manage` **atau** `users.manage`; tiap item sesuai izinnya sendiri. Isi saat ini berurutan: "Pengguna" (`admin/users`, ikon `UserCog`, `users.manage`), "Cabang", "Dokter" (`branches.manage`).
+
 `staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].
 
 `staff/appointments/show` **tidak** ada di menu: dibuka dari baris antrean dan persetujuan [D-28].

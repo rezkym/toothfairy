@@ -24,3 +24,25 @@ export function formatShortDate(date: string): string {
         timeZone: 'UTC',
     }).format(new Date(`${date}T00:00:00Z`));
 }
+
+/**
+ * Tanggal ringkas + jam `d MMM yyyy, HH.mm` locale `id`, jam 24 jam berpemisah titik (design/07 §3) di zona klinik.
+ * `timeZone` wajib dari shared prop `clinicTimezone` (D-73).
+ */
+export function formatDateTime(iso: string, timeZone: string): string {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+            timeZone,
+        })
+            .formatToParts(new Date(iso))
+            .map((part) => [part.type, part.value]),
+    );
+
+    return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}.${parts.minute}`;
+}
