@@ -103,3 +103,44 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
         expect(screen.queryByText('Pasien')).toBeNull();
     });
 });
+
+// ACCESS-08, ACCESS-09, design/03 §2.1 (grup "Administrasi"), D-77: item "Cabang" mengikuti izin branches.manage.
+describe('AppSidebar grup Administrasi (D-77)', () => {
+    it('pemilik izin branches.manage melihat grup Administrasi berisi hanya Cabang', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['branches.manage'],
+        });
+
+        expect(screen.getByText('Administrasi')).not.toBeNull();
+
+        const link = screen.getByRole('link', { name: 'Cabang' });
+
+        expect(link.getAttribute('href')).toBe('/admin/branches');
+
+        for (const label of [
+            'Pengguna',
+            'Dokter',
+            'Pengaturan sistem',
+            'Kondisi gigi',
+            'Teks persetujuan',
+            'Audit log',
+            'WhatsApp',
+        ]) {
+            expect(screen.queryByText(label)).toBeNull();
+        }
+    });
+
+    it('izin branches.manage cukup tanpa syarat role', () => {
+        renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
+
+        expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
+    });
+
+    it('tanpa izin branches.manage grup Administrasi tidak tampil', () => {
+        renderSidebar({ roles: ['admin'], permissions: [] });
+
+        expect(screen.queryByText('Administrasi')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Cabang' })).toBeNull();
+    });
+});

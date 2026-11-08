@@ -92,7 +92,7 @@ Kebutuhan PRD §11.1 "Notifikasi" (daftar pesan dalam aplikasi, ditandai telah d
 | Halaman | Tujuan | Komposisi | Aksi utama | Kosong / catatan |
 |---|---|---|---|---|
 | `admin/users` | §11.4, ACCESS | Cari + filter role; tabel: nama, nomor HP, role (chip), badge `AccountStatus`, login terakhir | Tambah pengguna | Nonaktifkan = dialog. Menu baris "Reset password" untuk **semua akun** (dialog dengan isian wajib "Cara verifikasi" + "Alasan") [D-24] → dialog kode reset sekali tampil, sama seperti `staff/patients/show` [D-36] |
-| `admin/branches` | SCHED | Tabel cabang: nama, alamat, zona waktu | Tambah cabang | — |
+| `admin/branches` | SCHED | Tabel cabang: nama, alamat, zona waktu (+ kolom Status) | Tambah cabang | Kosong: "Belum ada cabang. Tambah cabang untuk mulai mengatur dokter dan jadwal." Teks [D-77]: h1 "Cabang"; sheet "Tambah cabang" / "Ubah cabang {nama}" (Nama cabang, Alamat (opsional), Zona waktu (opsional) = pilihan WIB/WITA/WIT, kotak centang "Cabang aktif"; "Simpan" + "Kembali"); badge Aktif/Nonaktif; satu tombol ghost "Ubah" per baris; nonaktifkan tanpa dialog. Ponsel: daftar dua baris |
 | `admin/doctors` | SCHED, §4.3 | Tabel dokter: nama, cabang (chip), toleransi keterlambatan, jumlah asisten | Tambah dokter | — |
 | `admin/settings` | §11.4 Konfigurasi | Halaman pengaturan: baris label (judul + deskripsi abu, kiri) + panel field (kanan) per seksi [TASTE §8.2]; satu tombol Simpan per seksi | Simpan (per seksi) | Hanya parameter aman yang terdaftar di `system_settings` |
 | `admin/tooth-conditions` | ODONTO-02, D-12 | Tabel 15 kondisi: kode (abu kecil), label, simbol, warna (kotak 16px + nilai teks), aktif; ubah di sheet | Tambah kondisi | Simbol/warna kosong = teks "Belum diatur" (bukan kosong) [D-12] |
