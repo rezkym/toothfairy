@@ -66,7 +66,7 @@ function ownerException(User $owner, array $attributes = []): ScheduleException
     ]);
 }
 
-it('SCHED-03, D-91: h1, judul halaman, tab tanpa Toleransi, tombol utama, dan kolom tabel jadwal rutin', function () {
+it('SCHED-03, D-91, D-96: h1, judul halaman, tiga tab, tombol utama, dan kolom tabel jadwal rutin', function () {
     $owner = scheduleDoctor();
     $schedule = ownerSchedule($owner, ['day_of_week' => 2, 'start_time' => '08:00', 'end_time' => '12:00', 'session_duration_minutes' => 30, 'default_capacity' => 6]);
 
@@ -75,7 +75,7 @@ it('SCHED-03, D-91: h1, judul halaman, tab tanpa Toleransi, tombol utama, dan ko
         ->assertScript('document.querySelector("main h1").textContent', 'Jadwal')
         ->assertSeeIn(SCHEDULE_TABS, 'Jadwal rutin')
         ->assertSeeIn(SCHEDULE_TABS, 'Pengecualian')
-        ->assertDontSeeIn(SCHEDULE_TABS, 'Toleransi')
+        ->assertSeeIn(SCHEDULE_TABS, 'Toleransi keterlambatan')
         ->assertAttribute('@tab-routine', 'aria-current', 'page')
         ->assertAttributeMissing('@tab-exceptions', 'aria-current')
         ->assertSeeIn('@add-schedule-button', 'Tambah jadwal')
@@ -467,3 +467,196 @@ it('design/03 §2.1, D-91: menu Jadwal hanya untuk doctor/assistant dengan izin 
     'asisten' => ['assistant', true],
     'dokter' => ['doctor', true],
 ]);
+
+/** Audit toleransi terakhir (D-95): actor opsional, waktu UTC tetap agar tampilan zona klinik pasti. */
+function lateToleranceAudit(User $owner, ?User $actor, string $at = '2036-11-15 12:00:00'): void
+{
+    $audit = activity('doctor-settings')->performedOn($owner->doctor)->causedBy($actor)->log('update_late_tolerance');
+    // causedBy(null) memakai pengguna yang sedang login; pelaku null harus dikosongkan eksplisit (pola D-95).
+    $audit->update(['created_at' => $at, ...($actor === null ? ['causer_type' => null, 'causer_id' => null] : [])]);
+}
+
+/** Kunci `data-test` blok toleransi per dokter (D-96). */
+function toleranceBlock(User $owner, string $suffix = ''): string
+{
+    return "late-tolerance-{$owner->doctor->id}{$suffix}";
+}
+
+it('SCHED-14, D-96, design/03 §7: tab Toleransi keterlambatan ber-URL, tanpa tombol utama, Kembali browser memulihkan tab', function () {
+    $owner = scheduleDoctor();
+
+    $page = schedulePage()
+        ->assertAttribute('@tab-late-tolerance', 'href', '/staff/schedules?tab=late-tolerance')
+        ->click('@tab-late-tolerance')
+        ->assertQueryStringHas('tab', 'late-tolerance')
+        ->assertAttribute('@tab-late-tolerance', 'aria-current', 'page')
+        ->assertAttributeMissing('@tab-routine', 'aria-current')
+        ->assertMissing('@add-schedule-button')
+        ->assertMissing('@add-exception-button')
+        ->assertMissing('@schedule-table')
+        ->assertSeeIn('@'.toleranceBlock($owner), 'drg. Heidi Mariska')
+        ->assertNoJavaScriptErrors();
+
+    $page->back()
+        ->assertAttribute('@tab-routine', 'aria-current', 'page')
+        ->assertPresent('@add-schedule-button')
+        ->assertNoJavaScriptErrors();
+
+    schedulePage('?tab=late-tolerance')->assertAttribute('@tab-late-tolerance', 'aria-current', 'page');
+});
+
+it('SCHED-14, R-03, D-96: nilai aktif tampil di teks dan field; belum diatur tampil "Belum diatur" dengan field kosong', function (?int $minutes, string $text, string $value) {
+    $owner = scheduleDoctor();
+    $owner->doctor->update(['late_after_minutes' => $minutes]);
+
+    schedulePage('?tab=late-tolerance')
+        ->assertSeeIn('@'.toleranceBlock($owner, '-current'), $text)
+        ->assertSeeIn('label[for="late_after_minutes_'.$owner->doctor->id.'"]', 'Toleransi keterlambatan (menit)')
+        ->assertValue('#late_after_minutes_'.$owner->doctor->id, $value)
+        ->assertSeeIn('@save-'.toleranceBlock($owner), 'Simpan');
+})->with([
+    'nilai 20' => [20, 'Toleransi saat ini: 20 menit', '20'],
+    'belum diatur' => [null, 'Toleransi saat ini: Belum diatur', ''],
+]);
+
+it('SCHED-14, D-96: dengan lebih dari satu dokter tiap dokter punya blok sendiri berisi nilainya', function () {
+    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
+    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
+    $first = User::factory()->doctor()->create();
+    $second = User::factory()->doctor()->create();
+    $first->doctor->update(['display_name' => 'drg. Pertama', 'late_after_minutes' => 10]);
+    $second->doctor->update(['display_name' => 'drg. Kedua', 'late_after_minutes' => null]);
+    DoctorBranch::factory()->create(['doctor_id' => $first->doctor->id, 'branch_id' => $branch->id]);
+    DoctorBranch::factory()->create(['doctor_id' => $second->doctor->id, 'branch_id' => $branch->id]);
+    $assistant = User::factory()->assistantOf($first->doctor, $branch)->withCurrentConsent()->create();
+    DoctorAssistantAssignment::factory()->create([
+        'assistant_user_id' => $assistant->id, 'doctor_id' => $second->doctor->id, 'branch_id' => $branch->id,
+        'status' => AssignmentStatus::Active,
+    ]);
+    $this->actingAs($assistant);
+
+    $page = schedulePage('?tab=late-tolerance')
+        ->assertSeeIn("@late-tolerance-{$first->doctor->id}", 'drg. Pertama')
+        ->assertSeeIn("@late-tolerance-{$first->doctor->id}-current", 'Toleransi saat ini: 10 menit')
+        ->assertSeeIn("@late-tolerance-{$second->doctor->id}", 'drg. Kedua')
+        ->assertSeeIn("@late-tolerance-{$second->doctor->id}-current", 'Toleransi saat ini: Belum diatur');
+
+    expect($page->script('() => [...document.querySelectorAll(\'[data-test^="late-tolerance-"][data-test$="-current"]\')].length'))->toBe(2);
+});
+
+it('SCHED-14, R-03, D-96: pengubah terakhir tampil dengan nama akun dan waktu zona klinik', function () {
+    $owner = scheduleDoctor();
+    lateToleranceAudit($owner, User::factory()->create(['name' => 'Siti Asisten']));
+
+    schedulePage('?tab=late-tolerance')
+        ->assertSeeIn('@'.toleranceBlock($owner, '-last-change'), 'Terakhir diubah oleh Siti Asisten pada 15 Nov 2036, 19.00 WIB');
+});
+
+it('SCHED-14, R-03, D-96: nama pengubah null tetap menampilkan waktu tanpa nama', function () {
+    $owner = scheduleDoctor();
+    lateToleranceAudit($owner, null);
+
+    schedulePage('?tab=late-tolerance')
+        ->assertSeeIn('@'.toleranceBlock($owner, '-last-change'), 'Terakhir diubah pada 15 Nov 2036, 19.00 WIB')
+        ->assertDontSeeIn('@'.toleranceBlock($owner, '-last-change'), 'oleh');
+});
+
+it('SCHED-14, R-03, D-96: tanpa riwayat perubahan baris pengubah terakhir tidak tampil', function () {
+    $owner = scheduleDoctor();
+    $owner->doctor->update(['late_after_minutes' => 15]);
+
+    schedulePage('?tab=late-tolerance')
+        ->assertSeeIn('@'.toleranceBlock($owner, '-current'), 'Toleransi saat ini: 15 menit')
+        ->assertMissing('@'.toleranceBlock($owner, '-last-change'))
+        ->assertDontSee('Terakhir diubah');
+});
+
+it('SCHED-14, D-85, D-96: simpan toleransi baru menampilkan toast, nilai aktif, pengubah terakhir, dan tetap di tab', function () {
+    $owner = scheduleDoctor();
+    $owner->doctor->update(['late_after_minutes' => 10]);
+    $owner->update(['name' => 'dr. Pemilik Praktik']);
+    $field = '#late_after_minutes_'.$owner->doctor->id;
+
+    schedulePage('?tab=late-tolerance')
+        ->fill($field, '25')
+        ->press('@save-'.toleranceBlock($owner))
+        ->assertSee('Toleransi keterlambatan berhasil diperbarui.')
+        ->assertQueryStringHas('tab', 'late-tolerance')
+        ->assertSeeIn('@'.toleranceBlock($owner, '-current'), 'Toleransi saat ini: 25 menit')
+        ->assertValue($field, '25')
+        ->assertSeeIn('@'.toleranceBlock($owner, '-last-change'), 'Terakhir diubah oleh dr. Pemilik Praktik pada')
+        ->assertNoJavaScriptErrors();
+
+    expect($owner->doctor->refresh()->late_after_minutes)->toBe(25);
+});
+
+it('SCHED-14, design/04 §2.1, D-96: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field', function () {
+    $owner = scheduleDoctor();
+    $owner->doctor->update(['late_after_minutes' => 10]);
+    $field = 'late_after_minutes_'.$owner->doctor->id;
+
+    schedulePage('?tab=late-tolerance')
+        ->fill('#'.$field, '')
+        ->press('@save-'.toleranceBlock($owner))
+        ->assertSeeIn("#{$field}-error", 'Toleransi keterlambatan wajib diisi.')
+        ->assertAttribute("#{$field}", 'aria-invalid', 'true')
+        ->assertAttribute("#{$field}", 'aria-describedby', "{$field}-error")
+        ->assertScript('document.activeElement.id', $field)
+        ->assertDontSee('berhasil diperbarui')
+        ->assertNoJavaScriptErrors();
+
+    expect($owner->doctor->refresh()->late_after_minutes)->toBe(10);
+});
+
+it('08-testing §5A, design/07 §5, D-96: keyboard — Enter pada tab membuka tab, Enter di field mengirim, fokus terlihat', function () {
+    $owner = scheduleDoctor();
+    $owner->doctor->update(['late_after_minutes' => 10]);
+    $field = '#late_after_minutes_'.$owner->doctor->id;
+
+    $page = schedulePage();
+    $page->script('() => document.querySelector(\'[data-test="tab-late-tolerance"]\').focus()');
+    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->keys('@tab-late-tolerance', ['Enter'])
+        ->assertQueryStringHas('tab', 'late-tolerance')
+        ->assertPresent($field);
+
+    $page->script('() => document.querySelector(\'#late_after_minutes_'.$owner->doctor->id.'\').focus()');
+    $page->fill($field, '40')->keys($field, ['Enter'])
+        ->assertSee('Toleransi keterlambatan berhasil diperbarui.');
+
+    expect($owner->doctor->refresh()->late_after_minutes)->toBe(40);
+
+    $page->script('() => document.querySelector(\'[data-test="save-late-tolerance-'.$owner->doctor->id.'"]\').focus()');
+    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+});
+
+it('D-96: tanpa praktik yang dapat diatur tab menampilkan keterangan dan tanpa form', function () {
+    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
+    $this->actingAs(User::factory()->doctor()->withCurrentConsent()->create());
+
+    schedulePage('?tab=late-tolerance')
+        ->assertSeeIn('@no-practice-hint', 'Belum ada praktik aktif yang dapat Anda atur.')
+        ->assertMissing('input[name="late_after_minutes"]');
+});
+
+it('NFR-01, design/03 §7, design/04 §1: tab Toleransi tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function (int $width) {
+    $owner = scheduleDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
+    $owner->doctor->update(['display_name' => 'drg. Nama Dokter Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Layar Kecil', 'late_after_minutes' => 15]);
+    lateToleranceAudit($owner, User::factory()->create(['name' => 'Nama Pengubah Yang Cukup Panjang Sekali Untuk Menguji Pembungkusan']));
+    $id = $owner->doctor->id;
+
+    $page = schedulePage('?tab=late-tolerance', $width)
+        ->assertSeeIn("@late-tolerance-{$id}-last-change", 'Terakhir diubah oleh Nama Pengubah');
+    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
+        ->and($page->script(scheduleHorizontalScroll()))->toBeFalse()
+        ->and($page->script("() => Math.round(document.querySelector('#late_after_minutes_{$id}').getBoundingClientRect().height)"))
+        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
+        ->and($page->script("() => Math.round(document.querySelector('[data-test=\"save-late-tolerance-{$id}\"]').getBoundingClientRect().height)"))
+        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
+        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="tab-late-tolerance"]\').getBoundingClientRect().height)'))
+        ->toBeGreaterThanOrEqual(40);
+
+    $page->fill("#late_after_minutes_{$id}", '')->press("@save-late-tolerance-{$id}")
+        ->assertPresent("#late_after_minutes_{$id}-error");
+    expect($page->script(scheduleHorizontalScroll()))->toBeFalse();
+})->with([390, 768, 1440]);

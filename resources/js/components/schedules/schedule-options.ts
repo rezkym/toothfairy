@@ -1,4 +1,4 @@
-import { formatLongDate } from '@/lib/format-date';
+import { formatDateTimeWithZone, formatLongDate } from '@/lib/format-date';
 
 /** Bentuk PracticeScheduleResource (03-system-design §2.2, D-90); jam `HH:mm` lokal cabang. */
 export type PracticeSchedule = {
@@ -22,14 +22,25 @@ export type ScheduleException = {
     reason: string | null;
 };
 
-/** Bentuk ScheduleDoctorResource + ScheduleBranchResource (D-90): pilihan dokter/cabang berscope. */
+/** Audit toleransi terakhir (D-95); `changed_at` ISO-8601 UTC, `causer_name` null bila akun tak terbaca. */
+export type LateToleranceLastChange = {
+    causer_name: string | null;
+    changed_at: string;
+};
+
+/**
+ * Bentuk ScheduleDoctorResource + ScheduleBranchResource (D-90, D-95): pilihan dokter/cabang berscope
+ * beserta toleransi aktif dan pengubah terakhirnya (satu nilai per dokter, bukan per cabang).
+ */
 export type ScheduleDoctor = {
     id: number;
     display_name: string;
     branches: { id: number; name: string; timezone: string }[];
+    late_after_minutes: number | null;
+    late_tolerance_last_change: LateToleranceLastChange | null;
 };
 
-export type ScheduleTab = 'routine' | 'exceptions';
+export type ScheduleTab = 'routine' | 'exceptions' | 'late-tolerance';
 
 /** Nama hari ISO 1–7 (schema `day_of_week`) dalam bahasa Indonesia (D-91). */
 export const DAY_NAMES: Record<number, string> = {
@@ -43,13 +54,32 @@ export const DAY_NAMES: Record<number, string> = {
 };
 
 /**
- * Tab aktif dari query `?tab=` (design/03 §7, D-91). Bawaan dan nilai tak dikenal = `routine`;
- * `late-tolerance` baru dikenali setelah MT-T2.6-02 membuat isinya.
+ * Tab aktif dari query `?tab=` (design/03 §7, D-91, D-96). Bawaan dan nilai tak dikenal = `routine`.
  */
 export function scheduleTab(url: string): ScheduleTab {
     const tab = new URL(url, 'http://localhost').searchParams.get('tab');
 
-    return tab === 'exceptions' ? 'exceptions' : 'routine';
+    return tab === 'exceptions' || tab === 'late-tolerance' ? tab : 'routine';
+}
+
+/** "Toleransi saat ini: {n} menit" / "Belum diatur" (D-94 C5, D-96). */
+export function lateToleranceCurrentText(minutes: number | null): string {
+    return `Toleransi saat ini: ${minutes === null ? 'Belum diatur' : `${minutes} menit`}`;
+}
+
+/**
+ * Pengubah terakhir (PRD §16.1 R-03, D-96): waktu di zona klinik (`clinicTimezone`, D-73) karena toleransi
+ * melekat pada dokter, bukan cabang. Nama null → tanpa "oleh {nama}" dan tanpa penjelasan karangan.
+ */
+export function lateToleranceChangeText(
+    change: LateToleranceLastChange,
+    timeZone: string,
+): string {
+    const when = formatDateTimeWithZone(change.changed_at, timeZone);
+
+    return change.causer_name === null
+        ? `Terakhir diubah pada ${when}`
+        : `Terakhir diubah oleh ${change.causer_name} pada ${when}`;
 }
 
 /** Urut tampil hari → jam mulai → id (D-91), tanpa mengubah props. */

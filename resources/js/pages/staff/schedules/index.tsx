@@ -1,8 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarDays, CalendarX2, Plus } from 'lucide-react';
+import { CalendarDays, CalendarX2, Plus, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { focusTrigger } from '@/components/form-sheet';
 import { ExceptionSheet } from '@/components/schedules/exception-sheet';
+import { LateTolerancePanel } from '@/components/schedules/late-tolerance-panel';
 import {
     DAY_NAMES,
     formatExceptionDate,
@@ -31,11 +32,16 @@ type Props = {
     scheduleSettings: { default_session_capacity: number };
 };
 
-/** Tab yang isinya sudah ada (D-91): "Toleransi keterlambatan" ditambahkan di MT-T2.6-02. */
+/** Tiga tab design/06 §4; "Toleransi keterlambatan" ditambahkan MT-T2.6-02 (D-96). */
 const TABS: { value: ScheduleTab; label: string; icon: typeof CalendarDays }[] =
     [
         { value: 'routine', label: 'Jadwal rutin', icon: CalendarDays },
         { value: 'exceptions', label: 'Pengecualian', icon: CalendarX2 },
+        {
+            value: 'late-tolerance',
+            label: 'Toleransi keterlambatan',
+            icon: Timer,
+        },
     ];
 
 const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
@@ -50,7 +56,8 @@ const FOCUS_RING =
 /**
  * `staff/schedules/index` (design/06 §4, SCHED-03/04, teks & pola D-91): tab ber-URL `?tab=` (design/03 §7)
  * "Jadwal rutin" (tabel hari, jam, durasi, cabang, kuota default, status) dan "Pengecualian" (daftar baris
- * tanggal + alasan). Tombol utama berganti per tab dan membuka sheet; Ubah per baris membuka sheet yang sama.
+ * tanggal + alasan), dan "Toleransi keterlambatan" (nilai aktif, pengubah terakhir, form per dokter, D-96).
+ * Tombol utama berganti per tab dan membuka sheet (tanpa tombol utama di tab Toleransi); Ubah per baris membuka sheet yang sama.
  */
 export default function Schedules({
     practiceSchedules,
@@ -98,25 +105,30 @@ export default function Schedules({
                         Jadwal
                     </h1>
                     <div className="flex flex-col gap-2 md:ml-auto md:items-end">
-                        <Button
-                            type="button"
-                            data-test={addTestId}
-                            disabled={!hasPractice}
-                            className="h-11 w-full md:h-10 md:w-auto"
-                            onClick={() =>
-                                isRoutine
-                                    ? setScheduleSheet({ open: true, id: null })
-                                    : setExceptionSheet({
-                                          open: true,
-                                          id: null,
-                                      })
-                            }
-                        >
-                            <Plus aria-hidden />
-                            {isRoutine
-                                ? 'Tambah jadwal'
-                                : 'Tambah pengecualian'}
-                        </Button>
+                        {tab !== 'late-tolerance' && (
+                            <Button
+                                type="button"
+                                data-test={addTestId}
+                                disabled={!hasPractice}
+                                className="h-11 w-full md:h-10 md:w-auto"
+                                onClick={() =>
+                                    isRoutine
+                                        ? setScheduleSheet({
+                                              open: true,
+                                              id: null,
+                                          })
+                                        : setExceptionSheet({
+                                              open: true,
+                                              id: null,
+                                          })
+                                }
+                            >
+                                <Plus aria-hidden />
+                                {isRoutine
+                                    ? 'Tambah jadwal'
+                                    : 'Tambah pengecualian'}
+                            </Button>
+                        )}
                         {!hasPractice && (
                             <p
                                 data-test="no-practice-hint"
@@ -166,7 +178,9 @@ export default function Schedules({
                     </ul>
                 </nav>
 
-                {isRoutine ? (
+                {tab === 'late-tolerance' ? (
+                    <LateTolerancePanel doctors={doctors} />
+                ) : isRoutine ? (
                     <section className="space-y-3">
                         <table
                             data-test="schedule-table"
