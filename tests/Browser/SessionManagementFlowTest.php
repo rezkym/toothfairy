@@ -6,14 +6,17 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\Patient;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\SessionChanged;
+use Spatie\Activitylog\Models\Activity;
 
 /**
  * SCHED-06, SCHED-08, SCHED-09; halaman `staff/sessions/index` (design/06 §4, teks & pola D-102): filter tanggal/dokter/cabang,
  * tabel design/04 §7.1 + design/03 §6, badge SessionState design/04 §5.2, sheet design/04 §8.2, field design/04 §2.1,
- * menu "Sesi" design/03 §2.1; kontrak D-100 (03-system-design §2.2). Badge "terdampak" = MT-T3.4-02 (tidak diuji di sini).
+ * menu "Sesi" design/03 §2.1; kontrak D-100 (03-system-design §2.2). SCHED-12: badge "Terdampak" + daftar baca-saja di sheet Ubah sesi
+ * (MT-T3.4-02, kontrak D-103, tampilan D-104).
  */
 const SESSION_SIDEBAR_NAV = '[data-sidebar="sidebar"] [data-test="nav-practice-sessions"]';
 const SESSION_TABLE = '[data-test="session-table"]';
@@ -42,6 +45,28 @@ function ownerSession(User $owner, string $startsAt = '2036-11-10 01:00:00', arr
         'starts_at' => $startsAt, 'ends_at' => (new DateTimeImmutable($startsAt))->modify('+30 minutes')->format('Y-m-d H:i:s'),
         ...$attributes,
     ]);
+}
+
+/**
+ * Daftar terdampak D-103: audit `schedules/update_session` dengan `affected_appointment_ids` pada subject sesi
+ * (pola fixture SessionChangedTest). Mengembalikan booking terdampak urut ID.
+ *
+ * @param  list<array{0: string, 1: string, 2: AppointmentStatus}>  $bookings  [nama pasien, nomor referensi, status]
+ * @return list<Appointment>
+ */
+function affectSession(AppointmentSession $session, array $bookings): array
+{
+    $appointments = array_map(fn (array $booking) => Appointment::factory()->create([
+        'patient_id' => Patient::factory()->create(['name' => $booking[0]])->id,
+        'appointment_session_id' => $session->id, 'reference_number' => $booking[1], 'status' => $booking[2],
+    ]), $bookings);
+
+    Activity::query()->create([
+        'log_name' => 'schedules', 'description' => 'update_session', 'subject_type' => $session::class,
+        'subject_id' => $session->id, 'properties' => ['affected_appointment_ids' => array_map(fn ($a) => $a->id, $appointments)],
+    ]);
+
+    return $appointments;
 }
 
 function sessionPage(string $query = '?date='.SESSION_DATE, int $width = 1440): mixed
@@ -397,3 +422,126 @@ it('design/03 §2.1, D-102: menu Sesi di grup Praktik, aktif di halamannya, dan 
         ->assertPathIs('/staff/sessions')
         ->assertNoJavaScriptErrors();
 });
+
+it('SCHED-12, D-103, D-104: baris sesi terdampak diberi badge warning "Terdampak" di sel Status; baris lain tanpa badge', function () {
+    $owner = sessionDoctor();
+    $affected = ownerSession($owner);
+    $plain = ownerSession($owner, '2036-11-10 03:00:00');
+    affectSession($affected, [['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered]]);
+    Appointment::factory()->create(['appointment_session_id' => $plain->id]);
+
+    $page = sessionPage()
+        ->assertSeeIn("@session-{$affected->id}-affected", 'Terdampak')
+        ->assertSeeIn("[data-test=\"session-{$affected->id}\"] [data-slot=\"badge\"]", 'Dibuka')
+        ->assertMissing("@session-{$plain->id}-affected");
+
+    expect($page->script("() => document.querySelector('[data-test=\"session-{$affected->id}-affected\"]').className"))->toContain('bg-warning-soft')
+        ->and($page->script("() => document.querySelector('[data-test=\"session-{$affected->id}-affected\"]').closest('td') === document.querySelector('[data-test=\"session-{$affected->id}\"] [data-slot=\"badge\"]').closest('td')"))->toBeTrue()
+        ->and($page->script("() => document.querySelectorAll('[data-test=\"session-{$plain->id}\"] [data-slot=\"badge\"]').length"))->toBe(1);
+});
+
+it('SCHED-12, D-103, D-104: sheet Ubah sesi menampilkan daftar pendaftar terdampak baca-saja urut ID tanpa tautan/aksi', function () {
+    $owner = sessionDoctor();
+    $affected = ownerSession($owner);
+    $plain = ownerSession($owner, '2036-11-10 03:00:00');
+    [$first, $second] = affectSession($affected, [
+        ['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered],
+        ['Budi Santoso', 'BK-20361110-0002', AppointmentStatus::PendingApproval],
+    ]);
+
+    $page = sessionPage()
+        ->click("@edit-session-{$affected->id}")
+        ->assertSeeIn('[role="dialog"] h2', 'Ubah sesi')
+        ->assertSeeIn('[role="dialog"] h3', 'Pendaftar terdampak')
+        ->assertSeeIn('@affected-appointments', 'Pendaftaran berikut terdampak perubahan jam, tanggal, atau status sesi ini.')
+        ->assertSeeIn("@affected-appointment-{$first->id}", 'Siti Aminah')
+        ->assertSeeIn("@affected-appointment-{$first->id}", 'BK-20361110-0001')
+        ->assertSeeIn("[data-test=\"affected-appointment-{$first->id}\"] [data-slot=\"badge\"]", 'Terdaftar')
+        ->assertSeeIn("@affected-appointment-{$second->id}", 'Budi Santoso')
+        ->assertSeeIn("@affected-appointment-{$second->id}", 'BK-20361110-0002')
+        ->assertSeeIn("[data-test=\"affected-appointment-{$second->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan')
+        // Seksi berada di atas field form (D-104 butir 1).
+        ->assertScript('document.querySelector(\'[data-test="affected-appointments"]\').compareDocumentPosition(document.getElementById("date")) & Node.DOCUMENT_POSITION_FOLLOWING', 4);
+
+    $badge = fn (Appointment $a) => $page->script("() => document.querySelector('[data-test=\"affected-appointment-{$a->id}\"] [data-slot=\"badge\"]').className");
+    expect($badge($first))->toContain('bg-info-soft')
+        ->and($badge($second))->toContain('bg-warning-soft')
+        ->and($page->script('() => [...document.querySelectorAll(\'[data-test^="affected-appointment-"]\')].map((row) => row.dataset.test)'))
+        ->toBe(["affected-appointment-{$first->id}", "affected-appointment-{$second->id}"])
+        ->and($page->script('() => document.querySelectorAll(\'[data-test="affected-appointments"] a, [data-test="affected-appointments"] button, [data-test="affected-appointments"] [tabindex]\').length'))
+        ->toBe(0);
+
+    $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]')
+        ->click("@edit-session-{$plain->id}")
+        ->assertSeeIn('[role="dialog"] h2', 'Ubah sesi')
+        ->assertMissing('@affected-appointments')
+        ->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->click('@add-session-button')
+        ->assertSeeIn('[role="dialog"] h2', 'Buat sesi manual')
+        ->assertMissing('@affected-appointments')
+        ->assertNoJavaScriptErrors();
+});
+
+it('SCHED-12, D-103, D-104: mengubah status sesi berpendaftar lewat sheet memunculkan badge dan daftar terdampak', function () {
+    $owner = sessionDoctor();
+    $session = ownerSession($owner);
+    $appointment = Appointment::factory()->create([
+        'patient_id' => Patient::factory()->create(['name' => 'Rina Kartika'])->id,
+        'appointment_session_id' => $session->id, 'reference_number' => 'BK-20361110-0003',
+    ]);
+
+    $page = sessionPage()->assertMissing("@session-{$session->id}-affected")->click("@edit-session-{$session->id}");
+    pickSessionOption($page, 'state', 'Ditutup');
+    $page->press('@save-session-button')
+        ->assertSee('Sesi berhasil diperbarui.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn("@session-{$session->id}-affected", 'Terdampak')
+        ->refresh()
+        ->assertSeeIn("@session-{$session->id}-affected", 'Terdampak')
+        ->click("@edit-session-{$session->id}")
+        ->assertSeeIn("@affected-appointment-{$appointment->id}", 'Rina Kartika')
+        ->assertSeeIn("@affected-appointment-{$appointment->id}", 'BK-20361110-0003')
+        ->assertNoJavaScriptErrors();
+});
+
+it('08-testing §5A, D-104: keyboard — Enter pada Ubah membuka sheet berisi daftar terdampak, fokus terkurung, Esc kembali ke pemicu', function () {
+    $owner = sessionDoctor();
+    $session = ownerSession($owner);
+    [$appointment] = affectSession($session, [['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered]]);
+
+    $page = sessionPage();
+    $page->script("() => document.querySelector('[data-test=\"edit-session-{$session->id}\"]').focus()");
+    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+
+    $page->keys("@edit-session-{$session->id}", ['Enter'])
+        ->assertSeeIn("@affected-appointment-{$appointment->id}", 'Siti Aminah')
+        ->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
+
+    for ($i = 0; $i < 10; $i++) {
+        $page->keys('[role="dialog"]', ['Tab']);
+        $page->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
+    }
+
+    $page->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
+});
+
+it('NFR-01, D-104: badge dan daftar terdampak tanpa scroll horizontal di setiap lebar', function (int $width) {
+    $owner = sessionDoctor();
+    $session = ownerSession($owner);
+    [$appointment] = affectSession($session, [
+        ['Nama Pasien Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Daftar', 'BK-20361110-0001', AppointmentStatus::PendingApproval],
+    ]);
+
+    $page = sessionPage('?date='.SESSION_DATE, $width)
+        ->assertVisible("@session-{$session->id}-affected");
+    expect($page->script(sessionHorizontalScroll()))->toBeFalse();
+
+    $page->click("@edit-session-{$session->id}")
+        ->assertVisible("@affected-appointment-{$appointment->id}")
+        ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan');
+    expect($page->script(sessionHorizontalScroll()))->toBeFalse()
+        ->and($page->script("() => { const row = document.querySelector('[data-test=\"affected-appointment-{$appointment->id}\"]'); return row.scrollWidth <= row.clientWidth; }"))->toBeTrue();
+})->with([390, 768, 1440]);

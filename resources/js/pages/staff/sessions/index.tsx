@@ -10,6 +10,7 @@ import {
     filledText,
     formatSessionDate,
     formatSessionTime,
+    isAffected,
     SESSION_STATE_TONE,
     sessionsCountText,
 } from '@/components/sessions/session-options';
@@ -42,7 +43,8 @@ const ROW =
 /**
  * `staff/sessions/index` (design/06 §4, SCHED-06/08/09, teks & pola D-102): filter tanggal/dokter/cabang yang
  * langsung diterapkan, total, tabel tanggal/jam/dokter/cabang/terisi/status (ponsel: daftar dua baris, design/03 §6),
- * tombol utama "Buat sesi manual" dan "Ubah" per baris yang membuka sheet. Badge "terdampak" = MT-T3.4-02.
+ * tombol utama "Buat sesi manual" dan "Ubah" per baris yang membuka sheet. Badge warning "Terdampak" di sel Status bila
+ * daftar terdampak tidak kosong; daftarnya tampil di sheet Ubah sesi (SCHED-12, D-103, D-104).
  */
 export default function Sessions({
     sessions,
@@ -180,15 +182,25 @@ export default function Sessions({
                                         <td
                                             className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
                                         >
-                                            <Badge
-                                                tone={
-                                                    SESSION_STATE_TONE[
-                                                        session.state
-                                                    ] ?? 'neutral'
-                                                }
-                                            >
-                                                {session.state_label}
-                                            </Badge>
+                                            <div className="flex flex-wrap justify-end gap-1 md:justify-start">
+                                                <Badge
+                                                    tone={
+                                                        SESSION_STATE_TONE[
+                                                            session.state
+                                                        ] ?? 'neutral'
+                                                    }
+                                                >
+                                                    {session.state_label}
+                                                </Badge>
+                                                {isAffected(session) && (
+                                                    <Badge
+                                                        tone="warning"
+                                                        data-test={`session-${session.id}-affected`}
+                                                    >
+                                                        Terdampak
+                                                    </Badge>
+                                                )}
+                                            </div>
                                         </td>
                                         <td
                                             className={`col-start-2 row-start-2 self-center text-right ${CELL}`}

@@ -1,6 +1,16 @@
 import { formatTimeRange } from '@/lib/format-date';
 
-/** Bentuk SessionResource (03-system-design §2.2, D-100); waktu ISO-8601 UTC, diformat di `branch_timezone`. */
+/** Bentuk AffectedAppointmentResource (03-system-design §2.2, D-103): whitelist booking terdampak, tanpa HP/klinis. */
+export type AffectedAppointment = {
+    id: number;
+    reference_number: string;
+    patient_id: number;
+    patient_name: string;
+    status: string;
+    status_label: string;
+};
+
+/** Bentuk SessionResource (03-system-design §2.2, D-100/D-103); waktu ISO-8601 UTC, diformat di `branch_timezone`. */
 export type Session = {
     id: number;
     doctor_id: number;
@@ -13,6 +23,7 @@ export type Session = {
     remaining_capacity: number;
     state: string;
     state_label: string;
+    affected_appointments: AffectedAppointment[];
 };
 
 export type SessionBranch = { id: number; name: string; timezone: string };
@@ -42,6 +53,41 @@ export const SESSION_STATE_TONE: Record<
     closed: 'neutral',
     cancelled: 'danger',
 };
+
+/** design/04 §5.1: AppointmentStatus → tone badge (daftar terdampak, D-104). */
+export const APPOINTMENT_STATUS_TONE: Record<
+    string,
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | 'brand'
+    | 'brand-solid'
+    | 'success'
+    | 'neutral'
+> = {
+    pending_approval: 'warning',
+    rejected: 'danger',
+    registered: 'info',
+    waiting: 'brand',
+    in_service: 'brand-solid',
+    completed: 'success',
+    late: 'warning',
+    no_show: 'danger',
+    cancelled: 'neutral',
+};
+
+export function appointmentStatusTone(
+    status: string,
+): (typeof APPOINTMENT_STATUS_TONE)[string] {
+    return APPOINTMENT_STATUS_TONE[status] ?? 'neutral';
+}
+
+/** Badge warning "Terdampak" diturunkan dari daftar terdampak yang tidak kosong (D-103, D-104). */
+export function isAffected(
+    session: Pick<Session, 'affected_appointments'>,
+): boolean {
+    return session.affected_appointments.length > 0;
+}
 
 function localParts(iso: string, timeZone: string): Record<string, string> {
     return Object.fromEntries(
