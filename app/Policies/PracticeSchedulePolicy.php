@@ -2,11 +2,14 @@
 
 namespace App\Policies;
 
+use App\Enums\AssignmentStatus;
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\PracticeSchedule;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Gate;
 
 class PracticeSchedulePolicy
 {
@@ -28,5 +31,18 @@ class PracticeSchedulePolicy
     public function update(User $user, PracticeSchedule $practiceSchedule): Response
     {
         return $this->create($user, $practiceSchedule->doctor, $practiceSchedule->branch);
+    }
+
+    public function configureOnboarding(User $user, PracticeSchedule $practiceSchedule, DoctorAssistantAssignment $assignment): Response
+    {
+        $response = Gate::forUser($user)->inspect('viewOnboarding', $assignment);
+        if ($response->denied()) {
+            return $response;
+        }
+
+        return DoctorAssistantAssignment::query()->whereKey($assignment->id)->where('assistant_user_id', $user->id)
+            ->where('status', AssignmentStatus::PendingConfiguration)->where('doctor_id', $practiceSchedule->doctor_id)
+            ->where('branch_id', $practiceSchedule->branch_id)->exists()
+            ? Response::allow() : Response::denyAsNotFound();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Actions\Schedules;
 
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\PracticeSchedule;
 use App\Models\User;
 use Illuminate\Support\Arr;
@@ -16,15 +17,15 @@ class SavePracticeSchedule
     private const FIELDS = ['doctor_id', 'branch_id', 'day_of_week', 'start_time', 'end_time', 'session_duration_minutes', 'default_capacity', 'is_active'];
 
     /** @param array<string, mixed> $attributes */
-    public function handle(?PracticeSchedule $practiceSchedule, array $attributes, User $actor): PracticeSchedule
+    public function handle(?PracticeSchedule $practiceSchedule, array $attributes, User $actor, ?DoctorAssistantAssignment $onboardingAssignment = null): PracticeSchedule
     {
-        return DB::transaction(function () use ($practiceSchedule, $attributes, $actor): PracticeSchedule {
+        return DB::transaction(function () use ($practiceSchedule, $attributes, $actor, $onboardingAssignment): PracticeSchedule {
             $schedule = $practiceSchedule === null ? new PracticeSchedule(['is_active' => true])
                 : PracticeSchedule::query()->lockForUpdate()->findOrFail($practiceSchedule->id);
             $before = $schedule->exists ? $this->snapshot($schedule) : null;
             $fields = $schedule->exists ? array_diff(self::FIELDS, ['doctor_id', 'branch_id']) : self::FIELDS;
             $schedule->fill(Arr::only($attributes, $fields));
-            $this->authorizeSchedule($schedule, $actor);
+            $this->authorizeSchedule($schedule, $actor, $onboardingAssignment);
             $this->normalizeSchedule($schedule);
             if ($schedule->end_time <= $schedule->start_time) {
                 throw ValidationException::withMessages(['end_time' => trans('validation.after', ['attribute' => trans('validation.attributes.end_time'), 'date' => trans('validation.attributes.start_time')])]);
@@ -44,8 +45,14 @@ class SavePracticeSchedule
         });
     }
 
-    private function authorizeSchedule(PracticeSchedule $schedule, User $actor): void
+    private function authorizeSchedule(PracticeSchedule $schedule, User $actor, ?DoctorAssistantAssignment $onboardingAssignment): void
     {
+        if ($onboardingAssignment !== null) {
+            Gate::forUser($actor)->authorize('configureOnboarding', [$schedule, $onboardingAssignment]);
+
+            return;
+        }
+
         if ($schedule->exists) {
             Gate::forUser($actor)->authorize('update', $schedule);
 

@@ -2,8 +2,10 @@
 
 use App\Actions\Patients\AddFamilyMember;
 use App\Actions\Patients\UpdatePatientIdentity;
+use App\Enums\AssignmentStatus;
 use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -215,6 +217,9 @@ it('AUTH-16, D-70: semua endpoint keluarga menolak tamu', function () {
 it('AUTH-16, D-70: role lain ditolak walaupun diberi permission book-own', function (string $role) {
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole($role)->givePermissionTo('appointments.book-own');
+    if ($role === 'assistant') {
+        DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
     $patient = Patient::factory()->create(['account_user_id' => $user->id]);
     $this->actingAs($user)->get(route('patient.family-members.index'))->assertForbidden();
     $this->post(route('patient.family-members.store'), ['name' => 'Anggota'])->assertForbidden();

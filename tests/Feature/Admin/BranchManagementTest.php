@@ -2,9 +2,12 @@
 
 use App\Actions\Admin\CreateBranch;
 use App\Actions\Admin\UpdateBranch;
+use App\Enums\AssignmentStatus;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\Consent;
+use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\MultipleRecordsFoundException;
@@ -150,6 +153,12 @@ it('ACCESS-08, D-76: role bawaan selain superadmin ditolak tanpa perubahan', fun
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole($role);
     $branch = Branch::factory()->create();
+    if ($role === 'assistant') {
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => Doctor::factory()->for($this->admin), 'branch_id' => $branch->id,
+            'assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now(),
+        ]);
+    }
     $before = $branch->refresh()->getRawOriginal();
     $this->actingAs($user)->get('/admin/branches')->assertForbidden();
     $this->post('/admin/branches', [])->assertForbidden();

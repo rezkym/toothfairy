@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AssignmentStatus;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
@@ -14,6 +16,9 @@ it('D-73: tamu menerima user null dan zona waktu klinik dari config', function (
 it('D-73: setiap role dikirim sebagai nama string tanpa objek atau pivot', function (string $role) {
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole($role);
+    if ($role === 'assistant') {
+        DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
 
     $this->actingAs($user)->get(route('profile.edit'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('auth.user.roles', [$role]));

@@ -189,6 +189,16 @@ return [
     */
 
     'attributes' => [
+        'late_tolerance_confirmed' => 'konfirmasi toleransi keterlambatan',
+        'schedules_confirmed' => 'konfirmasi jadwal praktik',
+        'practice_schedules' => 'jadwal praktik',
+        'practice_schedules.*.id' => 'jadwal praktik',
+        'practice_schedules.*.day_of_week' => 'hari',
+        'practice_schedules.*.start_time' => 'jam mulai',
+        'practice_schedules.*.end_time' => 'jam selesai',
+        'practice_schedules.*.session_duration_minutes' => 'durasi sesi',
+        'practice_schedules.*.default_capacity' => 'kuota default',
+        'practice_schedules.*.is_active' => 'status aktif',
         'doctor_id' => 'dokter',
         'day_of_week' => 'hari',
         'start_time' => 'jam mulai',

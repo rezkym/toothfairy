@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'onboarding_completed' => 'Onboarding berhasil diselesaikan.',
+    'assignment_not_pending' => 'Penugasan asisten ini tidak menunggu konfigurasi.',
+    'active_schedule_required' => 'Tambahkan atau aktifkan minimal satu jadwal praktik untuk dokter di cabang ini.',
     'created' => 'Undangan asisten berhasil dibuat.',
     'accepted' => 'Undangan berhasil diterima. Silakan selesaikan konfigurasi praktik.',
     'revoked' => 'Undangan asisten berhasil dicabut.',
