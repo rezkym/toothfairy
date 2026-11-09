@@ -397,7 +397,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-43 | Disetujui saat sesi berjalan → batas terlambat dari waktu persetujuan | U + F | `Unit/Support/LateDeadlineTest.php`, `Feature/Queue/MarkLateAppointmentsTest.php` |
 | TC-44 | Tandai Tidak Hadir sebelum batas toleransi | F | `Feature/Queue/MarkNoShowTest.php` |
 | TC-45 | Walk-in kuota penuh → sesi alternatif | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |
-| TC-46 | Booking 12 bulan ke depan & lebih | F | `Feature/Appointments/CreateOnlineAppointmentTest.php` |
+| TC-46 | Booking 12 bulan ke depan & lebih | F | `Feature/Schedules/GenerateSessionsTest.php` (penerbitan horizon T3.2, D-98), `Feature/Appointments/CreateOnlineAppointmentTest.php` (booking T4.2) |
 | TC-47 | Registrasi tanpa centang persetujuan | F | `Feature/Auth/RegistrationTest.php` |
 | TC-48 | Odontogram per gigi/permukaan, kondisi terakhir, tersembunyi default | U + F | `Unit/Support/FdiToothTest.php`, `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php` |
 | TC-49 | No. RM paralel tanpa ganda, format benar | C + U | `Concurrency/ParallelMedicalRecordNumberTest.php` |
@@ -552,6 +552,40 @@ Akun demo dibuat: 9; dilewati: 0.
 Tidak menjalankan perintah DB manual lain; tidak ada usulan atau penyimpangan di luar D-97.
 
 Rujukan resmi: [migration dan FK Laravel 13](https://laravel.com/docs/13.x/migrations#foreign-key-constraints), [relasi model](https://laravel.com/docs/13.x/eloquent-relationships), [factory dan atribut relasi](https://laravel.com/docs/13.x/eloquent-factories#defining-relationships-within-factories), [cast enum](https://laravel.com/docs/13.x/eloquent-mutators#enum-casting). Tidak ada penanda `[VERIFIKASI]` tersisa pada bagian schema §4.4/§4.5/§4.11 yang memerlukan perubahan dokumen skema.
+
+### MT-T3.2-01 — Action GenerateSessions (TC-15/46, D-98)
+
+**Rencana yang disetujui:** hanya `app/Actions/Schedules/GenerateSessions.php`, `tests/Feature/Schedules/GenerateSessionsTest.php` dan dokumen 03 §6/08 §4/D-98. Test Feature ditulis pertama: pemotongan durasi dan sisa, kapasitas/default sesi, konversi WIB/WITA/WIT termasuk UTC tanggal sebelumnya, hari ini/horizon lokal cabang, pengecualian tepat scope/tanggal, jadwal/dokter/cabang/praktik nonaktif atau hilang, tanpa filter akun/onboarding tambahan, idempotensi/jumlah insert, seluruh atribut sesi existing dengan sembilan status pendaftar, sesi kosong/manual/lintas cabang/semua state, benturan ID jadwal, horizon 12 bulan inklusif/config/akhir bulan/tahun kabisat. Jalankan test sampai merah karena Action belum ada → implementasi → test hijau → semua F2 → review sendiri F3 → commit dan merge staging. Waktu dibekukan; horizon 0 hanya fixture untuk mengisolasi satu tanggal, kasus TC-46 memakai 12 bulan dan 1 bulan. Opsi hapus/terbit ulang sesi kosong DITUNDA sebagai temuan terbuka untuk user; generator hanya menambah. Tanpa command/scheduler/notifikasi atau DB manual.
+
+**Bukti merah:** sebelum Action dibuat, `php artisan test tests/Feature/Schedules/GenerateSessionsTest.php` → exit **2**, **42 test / 0 lulus / 42 error / 0 assertion**, durasi 15.086 ms; semua error **`Target class [App\Actions\Schedules\GenerateSessions] does not exist.`** (Container.php:1151). Log `storage/logs/mt-t3-2-01-red.log`. Percobaan sandbox lebih dulu tertahan akses MySQL/socket lokal; bukti merah di atas berasal dari perintah yang sama sesudah eskalasi, bukan galat lingkungan.
+
+**Bukti hijau:** perintah yang sama setelah implementasi → exit **0**, keluaran `{"tool":"pest","result":"passed","tests":42,"passed":42,"assertions":204,"duration_ms":19265}`; log `storage/logs/mt-t3-2-01-green.log`. Percobaan pertama setelah implementasi: 30/42 lulus, 12 gagal hanya karena urutan key array atribut factory berbeda dari model hasil SELECT (nilai identik). Fixture baseline appointment/manual kini dibaca ulang melalui `refresh()` sebelum snapshot; seluruh assertion strict dan harapan bisnis tetap. Log percobaan itu `storage/logs/mt-t3-2-01-first-green-attempt.log`.
+
+**Hasil verifikasi:** sesi baru memiliki sumber/cabang/dokter, kapasitas jadwal, Open/pointer null/versi 0 dan timestamps UTC; pemotongan durasi minimal 1 menit, sisa pendek dan akhir tepat sesuai dokumen. Zona WIB/WITA/WIT termasuk 08.00 WIT = 23.00 UTC hari sebelumnya teruji; hari ini tetap mencakup sesi yang lewat. Rentang 9 Nov 2026–9 Nov 2027 menghasilkan 366 tanggal inklusif, tanpa tanggal di luar rentang; horizon lokal WITA/WIT meliputi tanggal yang belum dimulai di WIB. Config 1 bulan dan 29 Feb → 28 Feb menguji `addMonthsNoOverflow`. Semua status pendaftar dan state sesi existing dipertahankan beserta ID/atribut/pointer/timestamps; sesi kosong tidak dihapus. Tidak ada penanda `[VERIFIKASI]` pada kontrak §6 yang masih perlu dibuka; opsi penghapusan tetap keputusan tertunda D-98.
+
+Rujukan resmi: [Laravel 13 insertOrIgnore](https://laravel.com/framework/docs/13.x/queries#insert-statements), [return jumlah insert](https://api.laravel.com/docs/13.x/Illuminate/Database/Query/Builder.html#method_insertOrIgnore), [Carbon penambahan bulan tanpa overflow](https://carbon.nesbot.com/guide/date-time-manipulation/addition-and-subtraction.html). Action memakai eager loading `branch.scheduleExceptions` dan query pasangan aktif yang berkorelasi pada dokter **serta** cabang; tidak ada SELECT relasi per jadwal. Setiap batch satu tanggal ditulis satu `insertOrIgnore` atomik; tidak ada perubahan kuota/antrean atau write lain yang saling bergantung.
+
+**F2 lengkap (9 Nov 2026):** semua perintah exit **0**:
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test
+{"tool":"pest","result":"passed","tests":1778,"passed":1778,"assertions":9927,"duration_ms":650902}
+npm run check
+pass: All 98 files are correctly formatted (594ms, 8 threads)
+pass: Found no warnings or lint errors in 91 files (1.0s, 8 threads)
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files  17 passed (17)
+Tests  124 passed (124)
+Duration  3.19s
+```
+
+Log Pest penuh `storage/logs/mt-t3-2-01-f2-pest.log`; seluruh log lokal diabaikan git. Pemeriksaan WhatsApp tidak berlaku karena service tidak disentuh. Review sendiri sesuai F3 (tanpa subagent sesuai tugas): cakupan lima file yang diizinkan, tanpa paket/route/enum/schema/UI baru, tanpa suppression/skip/perubahan harapan test; `git diff --check` bersih. Tidak menjalankan perintah DB manual. Usulan atau penyimpangan baru: **tidak ada**; hanya temuan opsi hapus/terbit ulang sesi kosong yang ditunda sesuai D-98.
 
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
