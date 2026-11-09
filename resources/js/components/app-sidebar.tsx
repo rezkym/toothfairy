@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import {
     Building2,
+    CalendarClock,
     LayoutGrid,
     Stethoscope,
     UserCog,
@@ -23,6 +24,7 @@ import { index as doctors } from '@/routes/admin/doctors';
 import { index as users } from '@/routes/admin/users';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as assistants } from '@/routes/staff/assistants';
+import { index as schedules } from '@/routes/staff/schedules';
 
 /**
  * Isi menu mengikuti design/03 §2.1. Hanya item yang halamannya sudah ada yang ditampilkan;
@@ -47,6 +49,19 @@ const patientNavItems = [
         href: familyMembers(),
         icon: UsersRound,
         testId: 'nav-family-members',
+    },
+];
+
+/**
+ * Grup "Praktik" (design/03 §2.1, D-91): hanya "Jadwal" (staff/schedules/index); "Sesi" dan "Laporan" ditambahkan
+ * di tiket yang membuat halamannya.
+ */
+const practiceNavItems = [
+    {
+        title: 'Jadwal',
+        href: schedules(),
+        icon: CalendarClock,
+        testId: 'nav-practice-schedules',
     },
 ];
 
@@ -100,6 +115,12 @@ export function AppSidebar() {
     const showPatientGroup =
         auth.user.roles.includes('patient') &&
         auth.user.permissions.includes('appointments.book-own');
+    // Menu Jadwal untuk role doctor/assistant (design/03 §2.1) DAN izin `schedules.manage` (PracticeSchedulePolicy, D-90, D-91).
+    // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    const showPracticeGroup =
+        (auth.user.roles.includes('doctor') ||
+            auth.user.roles.includes('assistant')) &&
+        auth.user.permissions.includes('schedules.manage');
     // Menu Asisten mengikuti DoctorAssistantInvitePolicy: role `doctor` DAN izin `assistants.manage` (D-83, D-84).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showDoctorGroup =
@@ -124,6 +145,9 @@ export function AppSidebar() {
                 <NavMain label="Hari ini" items={todayNavItems} />
                 {showPatientGroup && (
                     <NavMain label="Pasien" items={patientNavItems} />
+                )}
+                {showPracticeGroup && (
+                    <NavMain label="Praktik" items={practiceNavItems} />
                 )}
                 {showDoctorGroup && (
                     <NavMain label="Dokter" items={doctorNavItems} />

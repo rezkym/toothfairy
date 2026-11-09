@@ -233,7 +233,15 @@ Kapan tab dipakai vs halaman terpisah:
 - **Tab** = beberapa sisi dari **satu objek** (detail pasien: Ringkasan | Kunjungan | Lampiran | Kontrol — odontogram dilihat di detail kunjungan [D-36]).
 - **Halaman terpisah** = tujuan berbeda (menu).
 - Tab tidak dipakai untuk menggantikan menu.
-- Setiap tab punya URL sendiri (query `?tab=`) agar bisa dibuka langsung dan tombol kembali browser berfungsi [VERIFIKASI pola Inertia saat implementasi].
+- Setiap tab punya URL sendiri (query `?tab=`) agar bisa dibuka langsung dan tombol kembali browser berfungsi.
+
+**Hasil VERIFIKASI pola tab ber-URL (MT-T3.1-03, 9 Nov 2026, Inertia React 3.11.0, D-91):**
+
+- Tiap tab adalah `<Link>` Inertia biasa (kunjungan GET) ke URL halaman yang sama dengan query, mis. `index({ query: { tab: 'exceptions' } })` dari Wayfinder, ditambah `preserveScroll`. Sumber: dokumentasi resmi Inertia v3 [Links](https://inertiajs.com/docs/v3/the-basics/links) dan [Manual visits](https://inertiajs.com/docs/v3/the-basics/manual-visits): kunjungan menambah entri riwayat browser secara bawaan (`replace: false`); kunjungan ke URL yang sama otomatis `replace`.
+- Tab aktif dibaca dari URL halaman (`usePage().url`, query `tab`); nilai kosong/tak dikenal jatuh ke tab pertama. Server tidak perlu membaca `tab` (props sama untuk semua tab, D-90).
+- Markup: `<nav aria-label="…">` berisi link dengan `aria-current="page"` pada tab aktif (bukan `role="tablist"`, karena tiap tab adalah URL/kunjungan sendiri).
+- Dokumentasi Inertia tidak menjelaskan pemulihan halaman saat tombol Kembali; perilakunya **dibuktikan** oleh Browser test `tests/Browser/ScheduleManagementFlowTest.php`: buka tab kedua → URL memuat `?tab=exceptions` → tombol Kembali browser memulihkan tab pertama; membuka URL ber-`?tab=` langsung menampilkan tab itu.
+- Bila server mengalihkan ke URL tanpa `?tab=` setelah simpan (mis. `staff.schedules.index`, D-90), halaman memulihkan URL tab dengan `router.replace({ url, preserveScroll: true, preserveState: true })` (kunjungan sisi klien tanpa permintaan server, Inertia v3 "Manual visits"); dibuktikan oleh test yang sama (URL tetap `?tab=exceptions` setelah simpan pengecualian).
 
 ## 8. Keadaan halaman global
 

@@ -20,7 +20,6 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
     $this->branch = Branch::factory()->create();
@@ -39,7 +38,7 @@ it('TC-15, D-90: halaman mengirim kontrak whitelist dan kapasitas awal dari peng
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'date' => '2036-11-10', 'reason' => 'Cuti',
     ]);
     $this->actingAs($this->owner)->get(route('staff.schedules.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/schedules/index', false)
+        ->component('staff/schedules/index')
         ->where('practiceSchedules', [['id' => $schedule->id] + $this->attributes])
         ->where('scheduleExceptions', [[
             'id' => $exception->id, 'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
@@ -196,7 +195,7 @@ it('D-90, SCHED-11: menyimpan nilai sama tidak menulis audit dan sesi terbit tid
 it('D-90, ACCESS-05/06/07: perubahan scope langsung menutup daftar dan tulis tanpa cache', function (string $kind) {
     $schedule = PracticeSchedule::factory()->create($this->attributes);
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
-    $this->actingAs($assistant)->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index', false)->has('practiceSchedules', 1));
+    $this->actingAs($assistant)->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index')->has('practiceSchedules', 1));
     match ($kind) {
         'pending' => DoctorAssistantAssignment::query()->update(['status' => AssignmentStatus::PendingConfiguration]),
         'revoked' => DoctorAssistantAssignment::query()->update(['status' => AssignmentStatus::Revoked]),
@@ -210,7 +209,7 @@ it('D-90, ACCESS-05/06/07: perubahan scope langsung menutup daftar dan tulis tan
     }
     $this->patch(route('staff.schedules.update', $schedule), ['is_active' => false])->assertNotFound();
     $this->post(route('staff.schedules.store'), $this->attributes)->assertNotFound();
-    $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index', false)
+    $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index')
         ->where('practiceSchedules', [])->where('scheduleExceptions', [])->where('doctors', []));
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['pending', 'revoked', 'practice', 'branch', 'doctor', 'role']);
@@ -223,11 +222,11 @@ it('D-90: Superadmin berizin memulihkan praktik nonaktif, admin berizin tetap ta
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');
     $this->actingAs($superadmin)->patch(route('staff.schedules.update', $schedule), ['is_active' => false])->assertSessionHasNoErrors()->assertRedirect();
-    $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index', false)->has('practiceSchedules', 1)->has('doctors', 1));
+    $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index')->has('practiceSchedules', 1)->has('doctors', 1));
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->assignRole('admin')->givePermissionTo('schedules.manage');
     $this->actingAs($admin)->patch(route('staff.schedules.update', $schedule), ['is_active' => true])->assertNotFound();
-    $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index', false)->where('doctors', [])->where('practiceSchedules', []));
+    $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index')->where('doctors', [])->where('practiceSchedules', []));
 });
 
 it('TC-11/15, D-90: input tanggal duplikat di luar scope tetap 404 tanpa membocorkan pengecualian', function () {

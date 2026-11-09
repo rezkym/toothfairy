@@ -55,10 +55,29 @@ export function formatDateTime(iso: string, timeZone: string): string {
  * tampil tanpa singkatan.
  */
 export function formatDateTimeWithZone(iso: string, timeZone: string): string {
+    return withZoneAbbreviation(formatDateTime(iso, timeZone), timeZone);
+}
+
+/**
+ * Rentang jam `HH.mm–HH.mm` + singkatan zona cabang (design/07 §3, D-91), mis. `08.00–12.00 WIB`.
+ * Jam masuk sebagai `HH:mm` yang sudah lokal cabang (D-90), jadi tidak dikonversi zona.
+ */
+export function formatTimeRange(
+    start: string,
+    end: string,
+    timeZone: string,
+): string {
+    return withZoneAbbreviation(
+        `${start.replace(':', '.')}–${end.replace(':', '.')}`,
+        timeZone,
+    );
+}
+
+/** Singkatan dari label `lib/branch-timezones` (satu sumber, D-77); zona lain tanpa singkatan. */
+function withZoneAbbreviation(text: string, timeZone: string): string {
     const abbreviation = BRANCH_TIMEZONES.find(
         (zone) => zone.value === timeZone,
     )?.label.split(' — ')[0];
-    const text = formatDateTime(iso, timeZone);
 
     return abbreviation ? `${text} ${abbreviation}` : text;
 }
