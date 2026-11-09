@@ -189,6 +189,8 @@ Test memakai database `toothfairy_poli_gigi_testing` (dibuat oleh `docker/mysql/
 | `app:mark-late-appointments` | setiap menit | `registered` → `late` bila melewati batas terlambat; tulis `appointment_events` (actor `null`) | QUEUE-06, BR-18 |
 | `app:cancel-undecided-appointments` | setiap menit | `pending_approval` pada sesi yang `ends_at` sudah lewat → `cancelled` + notifikasi | BOOK-16, Q51 |
 
+**Hasil verifikasi MT-T3.2-02 [D-99] (9 Nov 2026):** `GenerateSessionsCommand` memanggil `GenerateSessions::handle(): int` sekali dan mencetak **`Sesi baru yang diterbitkan: {jumlah}.`**, termasuk hasil 0, lalu exit sukses. Description **`Terbitkan sesi otomatis berdasarkan jadwal praktik.`**. `routes/console.php` mendaftarkan `Schedule::command(GenerateSessionsCommand::class)->dailyAt('01:00')`; zona server mengikuti `config('app.timezone')` (UTC), tanpa override zona, `withoutOverlapping` atau `onOneServer` sesuai D-99. `php artisan schedule:list` menampilkan `0 1 * * * php artisan app:generate-sessions`; hanya daftar jadwal yang dijalankan, bukan generator ke DB development. Rujukan: [scheduler Laravel 13](https://laravel.com/docs/13.x/scheduling#scheduling-artisan-commands).
+
 Status `late` juga dievaluasi saat endpoint antrean dipanggil agar tampilan tidak tertinggal [PRD §7.5 usul teknis, diadopsi].
 
 ## 7. Target non-fungsional teknis [PRD §13]
