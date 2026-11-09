@@ -16,7 +16,7 @@ class AppointmentSession extends Model
     /** @use HasFactory<AppointmentSessionFactory> */
     use HasFactory;
 
-    /** @return array{starts_at: 'datetime', ends_at: 'datetime', state: class-string<SessionState>} */
+    /** @return array{starts_at: 'datetime', ends_at: 'datetime', state: SessionState::class} */
     protected function casts(): array
     {
         return [

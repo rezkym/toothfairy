@@ -5,9 +5,13 @@ use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
 use App\Http\Controllers\Staff\DoctorSettingController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
+use App\Http\Controllers\Staff\SessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('sessions', [SessionController::class, 'index'])->name('sessions.index');
+    Route::post('sessions', [SessionController::class, 'store'])->name('sessions.store');
+    Route::patch('sessions/{session}', [SessionController::class, 'update'])->name('sessions.update');
     Route::get('onboarding', [AssignmentOnboardingController::class, 'index'])->name('onboarding.index');
     Route::get('onboarding/{assignment}', [AssignmentOnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('onboarding/{assignment}/complete', [AssignmentOnboardingController::class, 'complete'])->name('onboarding.complete');

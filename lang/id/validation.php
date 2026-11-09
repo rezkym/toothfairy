@@ -189,6 +189,8 @@ return [
     */
 
     'attributes' => [
+        'capacity' => 'kuota sesi',
+        'state' => 'status sesi',
         'late_tolerance_confirmed' => 'konfirmasi toleransi keterlambatan',
         'schedules_confirmed' => 'konfirmasi jadwal praktik',
         'practice_schedules' => 'jadwal praktik',

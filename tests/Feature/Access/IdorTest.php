@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
@@ -12,6 +13,23 @@ use App\Models\ScheduleException;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
+
+dataset('route sesi berparameter', [
+    'ubah sesi' => ['staff.sessions.update', ['capacity' => 8]],
+]);
+
+it('TC-36, D-100: ID sesi di luar scope dan ID hilang memberi 404 tanpa perubahan', function (string $routeName, array $payload) {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $session = AppointmentSession::factory()->create();
+    $before = $session->refresh()->getRawOriginal();
+    $this->actingAs($owner)->patch(route($routeName, $session), $payload)->assertNotFound();
+    $this->patch(route($routeName, $session->id + 1), $payload)->assertNotFound();
+    $patient = User::factory()->withCurrentConsent()->create();
+    $patient->assignRole('patient');
+    $this->actingAs($patient)->patch(route($routeName, $session), $payload)->assertForbidden();
+    expect($session->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route sesi berparameter');
 
 dataset('route onboarding berparameter', [
     'halaman onboarding' => ['staff.onboarding.show', 'get'],

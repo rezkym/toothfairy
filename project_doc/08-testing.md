@@ -625,6 +625,56 @@ Duration  3.06s
 
 Log suite penuh `storage/logs/mt-t3-2-02-f2-pest.log`; semua log lokal diabaikan git. Pemeriksaan service WhatsApp tidak berlaku karena service tidak disentuh. Review sendiri F3 selesai: tujuh file dalam cakupan izin, command tanpa logika bisnis/query/catch, jadwal sesuai D-99, tanpa paket/HTTP route/props/schema/enum/UI baru atau suppression/skip; `git diff --check` bersih. Teks ringkasan/description sesuai jawaban orchestrator, seluruh harapan bisnis test dipertahankan. Kontrak dan hasil ditulis di 02 §6, 03 §2.2, 08 §4 serta D-99; tidak ada `[VERIFIKASI]` tertunda, perintah DB manual atau eksekusi generator ke DB dev. Usulan atau penyimpangan: **tidak ada**.
 
+### MT-T3.3-01 — Sesi manual dan perubahan sesi (TC-15/16/36, D-100)
+
+Rencana yang disetujui: `tests/Feature/Access/IdorTest.php` dataset `route sesi berparameter` terlebih dahulu, lalu `tests/Feature/Schedules/UpdateSessionTest.php`, jalankan merah sebelum kode fitur. Harapan dari SCHED-06/07/08/09/10/12, schema §4.3/§5.1/§5.3 dan D-100: create manual null sumber, whitelist/UTC, PATCH parsial dan state, bentrok penuh/sebagian/lintas cabang dan interval bersentuhan, cancelled/unique, kuota semua sembilan status, guard sementara pendaftar, waktu berjalan/selesai, scope D-90/gerbang D-92, Resource/filter hari lokal tanpa pagination, audit atomik/rollback serta urutan kunci dokter → sesi dan versi tepat sekali. Setelah merah: Action bersama SaveSession + dua Action publik, request/Policy/Resource/controller/route/terjemahan → hijau → seluruh F2 → dokumentasi → self-review → commit/merge staging. TC-16 memverifikasi kapasitas aktual, jumlah/sisa dan guard; booking HTTP belum ada dan diuji di M4. Guard SCHED-12 sementara wajib diganti daftar terdampak/notifikasi di MT-T3.4-01.
+
+
+**Bukti merah:** sebelum route/Action/Policy sesi dibuat, `php artisan test tests/Feature/Access/IdorTest.php tests/Feature/Schedules/UpdateSessionTest.php` → exit **2**, **134 test, 17 lulus, 8 gagal, 109 error, 82 assertion**, durasi **51.774 ms**. Pesan: `Route [staff.sessions.update] not defined.`, `Route [staff.sessions.store] not defined.`, `Target class [App\Actions\Schedules\UpdateSession] does not exist.` dan Policy belum menghasilkan 404. Log `storage/logs/mt-t3-3-01-red.log`; percobaan sandbox awal tertahan MySQL/port Pest, bukti merah diambil setelah eskalasi dengan perintah yang sama.
+
+**Regresi kunci merah:** assertion baru bahwa SELECT pertama di transaksi harus lock dokter, sebelum koreksi urutan baca → `php artisan test tests/Feature/Schedules/UpdateSessionTest.php --filter='kedua Action'` exit **1**, **2 test / 1 lulus / 1 gagal / 7 assertion**; pesan `select * from appointment_sessions ... limit 1` belum memuat `doctors`. Log `storage/logs/mt-t3-3-01-lock-red.log`. Pembacaan identitas dokter immutable dipindah sebelum transaksi, lalu dokter dikunci sebelum reload/lock sesi dan query lain; scope, booking dan overlap memakai data setelah kunci.
+
+**Bukti hijau terarah:** perintah pertama yang sama → exit **0**, `{"tool":"pest","result":"passed","tests":134,"passed":134,"assertions":842,"duration_ms":56366}` di `storage/logs/mt-t3-3-01-green.log`, mencakup regresi kunci. Dari percobaan awal 126/134 lulus, delapan kegagalan hanya urutan key atribut factory vs hydration; sesuai izin `msg_337255b5bfbc`, **setup** `$before` dinormalkan dengan `refresh()`, assertion dan seluruh harapan nilai/akses/pesan tetap. Tidak mengubah test lama untuk mengikuti kode.
+
+**Verifikasi cast:** PHPDoc cast lama `class-string<SessionState>` tidak memberikan nama class literal ke Larastan; percobaan anotasi umum yang disetujui juga kehilangan tipe tanggal karena model direfleksikan tanpa constructor Laravel 13. Izin lanjutan `msg_6403a1c1a16a`: shape tepat `array{starts_at: 'datetime', ends_at: 'datetime', state: SessionState::class}`; **hanya PHPDoc AppointmentSession berubah**, isi casts/runtime/schema/config tetap. Probe tipe terisolasi membuktikan literal yang tepat, file PHP probe sudah dihapus; log `storage/logs/mt-t3-3-01-cast-probe.log` hanya berisi dump tipe yang disengaja dan bukan pemeriksaan F2. PHPStan F2 sesudah koreksi **passed, errors 0**; tanpa suppression/baseline/inline override untuk menutupi temuan.
+
+**Hasil kontrak:** sesi manual/pembaruan tervalidasi, bentrok setengah terbuka lintas cabang ditolak, cancelled diabaikan tetapi unique tetap, kapasitas aktual dan seluruh status pemakai kuota diuji, versi naik sekali/no-op tidak menulis, audit atomik dan rollback, scope/403/404 serta gerbang D-92 lulus. GET Resource/filter harian lokal cabang tanpa pagination, tanggal default jam klinik, state dan pilihan dokter/cabang sesuai 03 §2.2; `withoutVite()` dan component false hanya sementara untuk halaman belum ada, wajib dilepas MT-T3.3-02. Guard sesi berpendaftar sementara wajib diganti MT-T3.4-01, booking HTTP TC-16 dilanjut M4 sesuai D-100. Tidak ada penanda `[VERIFIKASI]` microtask ini yang belum dipenuhi; UI/UAT tidak dikerjakan backend.
+
+
+**F2 Pest percobaan pertama (belum lulus):** perintah resmi `php artisan test > storage/logs/mt-t3-3-01-f2-pest.log 2>&1` berhenti exit **2** sebelum ringkasan hasil, dengan `Allowed memory size of 134217728 bytes exhausted (tried to allocate 360448 bytes)` pada `vendor/pestphp/pest-plugin-browser/src/Drivers/LaravelHttpServer.php:460` (`rewriteAssetUrl` saat memuat aset) di `AcceptConsentFlowTest`. Tidak menganggapnya hijau. Pemeriksaan read-only `php artisan test --list-suites -d memory_limit=1G` hanya memeriksa penerusan opsi dan daftar (Browser 358, Concurrency 4, Feature 1238, Unit 299 = 1899 test), **bukan menjalankan test**; usulan menjalankan suite dengan opsi memori **belum disetujui**. Koordinator `msg_d2f41bedbdd6` meminta tepat satu pengulangan perintah resmi tanpa perubahan opsi/config/php.ini/vendor, log `storage/logs/mt-t3-3-01-f2-pest-retry.log`; bila memori gagal lagi wajib meminta keputusan user melalui orchestrator sebelum perubahan perintah F2. Semua kode/assertion tetap dan belum commit/merge.
+
+
+**Pengulangan resmi juga gagal memori:** tepat satu `php artisan test > storage/logs/mt-t3-3-01-f2-pest-retry.log 2>&1` sesuai `msg_d2f41bedbdd6` → exit **2**, kembali `Allowed memory size of 134217728 bytes exhausted (tried to allocate 360448 bytes)` pada **LaravelHttpServer.php:460**, tanpa ringkasan akhir suite. Tidak mengubah kode/config/php.ini/vendor, opsi F2, assertion atau skip. Worker berhenti dan meminta orchestrator meneruskan keputusan memori proses kepada user; **F2 belum hijau, belum commit/merge**.
+
+
+**Penyelesaian konfigurasi atas keputusan USER D-101:** `msg_03a50f9f965d` mengizinkan tepat satu baris `<ini name="memory_limit" value="1G"/>` pada blok `<php>` phpunit.xml, berikut catatan singkat 06 §F2 dan keputusan D-101. Perintah F2 tetap `php artisan test` tanpa opsi, php.ini global/vendor/assertion/skip tetap; dua kegagalan suite penuh di atas menjadi bukti merah konfigurasi sebelum penambahan baris. Pemeriksaan final dijalankan persis ke `storage/logs/mt-t3-3-01-f2-pest-final.log`.
+
+
+**F2 final lengkap — seluruhnya exit 0 (9 Nov 2026):** setelah satu baris konfigurasi D-101, perintah Pest tetap persis tanpa opsi tambahan dan seluruh suite selesai:
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test
+{"tool":"pest","result":"passed","tests":1899,"passed":1899,"assertions":10714,"duration_ms":806029}
+npm run check
+pass: All 98 files are correctly formatted (716ms, 8 threads)
+pass: Found no warnings or lint errors in 91 files (1.1s, 8 threads)
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 17 passed (17)
+Tests 124 passed (124)
+Duration 3.31s
+```
+
+Log final suite penuh **storage/logs/mt-t3-3-01-f2-pest-final.log**; lima pemeriksaan lain di **mt-t3-3-01-pint.log / phpstan.log / check.log / types.log / vitest.log** dalam storage/logs. Lima pemeriksaan tersebut sudah lulus pada kode PHP/TS final sebelum perubahan satu baris XML D-101 dan catatan dokumen, tanpa perubahan source terkait sesudahnya; tidak diulang tanpa alasan. Log awal/ulang yang gagal memori dipertahankan sebagai bukti, bukan hasil final. `php artisan route:list --path=staff/sessions` exit 0 menampilkan tepat GET|HEAD staff.sessions.index, POST staff.sessions.store dan PATCH staff.sessions.update.
+
+**Review F3 sendiri:** 22 file dalam izin awal/tambahan D-100/D-101; resource whitelist, scope pasangan, permission, waktu UTC, count SQL/eager load, kunci dokter → sesi, before/after atomik, rollback, versi dan guard sementara diperiksa. `git diff --check` serta staged check bersih; tidak memakai subagent, paket baru, suppression, skip, perubahan harapan test atau perintah DB manual. Isi casts model tetap; satu-satunya perubahan runtime test di phpunit.xml adalah baris memori D-101. Service WhatsApp tidak disentuh sehingga dua pemeriksaannya tidak berlaku. Kontrak di 03 §2.2, catatan F2 di 06 §F2, bukti di 08 §4, keputusan USER overlap D-100 dan memori D-101 di decision log; tidak ada `[VERIFIKASI]` microtask ini yang tertunda. UI MT-T3.3-02, daftar terdampak/notifikasi MT-T3.4-01 dan booking HTTP M4 tetap tiket berikut sesuai D-100. Usulan/penyimpangan di luar izin: **tidak ada**; temuan memori telah diselesaikan oleh keputusan user D-101.
+
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.
