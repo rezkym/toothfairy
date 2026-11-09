@@ -218,3 +218,67 @@ describe('AppSidebar grup Dokter (D-84)', () => {
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
 });
+
+// design/03 §2.1 (grup "Praktik", item Jadwal → staff/schedules/index, role assistant/doctor), D-91:
+// tampil bila role doctor ATAU assistant DAN izin schedules.manage; hanya untuk menu, server tetap memeriksa Policy.
+describe('AppSidebar grup Praktik (D-91)', () => {
+    it.each(['doctor', 'assistant'])(
+        '%s dengan izin schedules.manage melihat grup Praktik berisi hanya Jadwal',
+        (role) => {
+            renderSidebar({ roles: [role], permissions: ['schedules.manage'] });
+
+            expect(screen.getByText('Praktik')).not.toBeNull();
+
+            const link = screen.getByRole('link', { name: 'Jadwal' });
+
+            expect(link.getAttribute('href')).toBe('/staff/schedules');
+            expect(link.getAttribute('data-test')).toBe(
+                'nav-practice-schedules',
+            );
+
+            for (const label of ['Sesi', 'Laporan']) {
+                expect(screen.queryByText(label)).toBeNull();
+            }
+        },
+    );
+
+    it('petugas tanpa izin schedules.manage tidak melihat grup Praktik', () => {
+        renderSidebar({ roles: ['doctor'], permissions: [] });
+
+        expect(screen.queryByText('Praktik')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Jadwal' })).toBeNull();
+    });
+
+    it('izin schedules.manage tanpa role doctor/assistant (mis. superadmin) tidak cukup', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['schedules.manage'],
+        });
+
+        expect(screen.queryByText('Praktik')).toBeNull();
+    });
+
+    it('urutan grup: Pasien, Praktik, lalu Dokter (design/03 §2.1)', () => {
+        renderSidebar({
+            roles: ['doctor', 'patient'],
+            permissions: [
+                'appointments.book-own',
+                'schedules.manage',
+                'assistants.manage',
+            ],
+        });
+
+        const patient = screen.getByText('Pasien');
+        const practice = screen.getByText('Praktik');
+        const doctor = screen.getByText('Dokter');
+
+        expect(
+            patient.compareDocumentPosition(practice) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            practice.compareDocumentPosition(doctor) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+});

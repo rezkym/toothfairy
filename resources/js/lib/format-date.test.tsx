@@ -5,6 +5,7 @@ import {
     formatDateTimeWithZone,
     formatLongDate,
     formatShortDate,
+    formatTimeRange,
 } from '@/lib/format-date';
 import formatDateSource from '@/lib/format-date.ts?raw';
 
@@ -109,5 +110,32 @@ describe('formatDateTimeWithZone (D-84: d MMM yyyy, HH.mm + singkatan zona caban
     it('tidak menyalin daftar zona: singkatan diambil dari branch-timezones', () => {
         expect(formatDateSource).not.toContain('WITA');
         expect(formatDateSource).toContain('branch-timezones');
+    });
+});
+
+// design/07 §3 (rentang sesi `HH.mm–HH.mm` + singkatan zona), D-91: jam jadwal rutin dikirim `HH:mm` lokal cabang (D-90).
+describe('formatTimeRange (design/07 §3: rentang HH.mm–HH.mm + singkatan zona cabang, D-91)', () => {
+    it('mengganti pemisah jam dengan titik dan menambah singkatan zona cabang', () => {
+        expect(formatTimeRange('08:00', '12:00', 'Asia/Jakarta')).toBe(
+            '08.00–12.00 WIB',
+        );
+        expect(formatTimeRange('13:30', '15:05', 'Asia/Makassar')).toBe(
+            '13.30–15.05 WITA',
+        );
+        expect(formatTimeRange('07:00', '09:00', 'Asia/Jayapura')).toBe(
+            '07.00–09.00 WIT',
+        );
+    });
+
+    it('tidak mengonversi zona: jam sudah lokal cabang', () => {
+        expect(formatTimeRange('23:00', '23:30', 'Asia/Jayapura')).toBe(
+            '23.00–23.30 WIT',
+        );
+    });
+
+    it('zona di luar tiga zona Indonesia tampil tanpa singkatan', () => {
+        expect(formatTimeRange('08:00', '10:00', 'Europe/London')).toBe(
+            '08.00–10.00',
+        );
     });
 });
