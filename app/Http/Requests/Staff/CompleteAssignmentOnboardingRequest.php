@@ -12,6 +12,14 @@ class CompleteAssignmentOnboardingRequest extends FormRequest
         return Gate::authorize('viewOnboarding', $this->route('assignment'))->allowed();
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'practice_schedules.*.end_time.after' => trans('schedules.end_time_after_start'),
+        ];
+    }
+
     /** @return array<string, list<string>> */
     public function rules(): array
     {

@@ -28,7 +28,7 @@ class SavePracticeSchedule
             $this->authorizeSchedule($schedule, $actor, $onboardingAssignment);
             $this->normalizeSchedule($schedule);
             if ($schedule->end_time <= $schedule->start_time) {
-                throw ValidationException::withMessages(['end_time' => trans('validation.after', ['attribute' => trans('validation.attributes.end_time'), 'date' => trans('validation.attributes.start_time')])]);
+                throw ValidationException::withMessages(['end_time' => trans('schedules.end_time_after_start')]);
             }
 
             if ($schedule->exists && ! $schedule->isDirty()) {

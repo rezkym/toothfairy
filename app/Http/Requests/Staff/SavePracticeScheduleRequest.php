@@ -53,7 +53,7 @@ class SavePracticeScheduleRequest extends FormRequest
             $start = $this->input('start_time', $schedule instanceof PracticeSchedule ? substr($schedule->start_time, 0, 5) : null);
             $end = $this->input('end_time', $schedule instanceof PracticeSchedule ? substr($schedule->end_time, 0, 5) : null);
             if ($end <= $start) {
-                $validator->errors()->add('end_time', trans('validation.after', ['attribute' => trans('validation.attributes.end_time'), 'date' => trans('validation.attributes.start_time')]));
+                $validator->errors()->add('end_time', trans('schedules.end_time_after_start'));
             }
         }];
     }
