@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     formatDateTime,
     formatDateTimeWithZone,
+    formatDayOfMonth,
     formatLongDate,
+    formatMonthYear,
     formatShortDate,
     formatTimeRange,
+    formatWeekdayShort,
 } from '@/lib/format-date';
 import formatDateSource from '@/lib/format-date.ts?raw';
 
@@ -137,5 +140,24 @@ describe('formatTimeRange (design/07 §3: rentang HH.mm–HH.mm + singkatan zona
         expect(formatTimeRange('08:00', '10:00', 'Europe/London')).toBe(
             '08.00–10.00',
         );
+    });
+});
+
+// design/07 §3 (strip: `EEE d`) dan design/05 §3.1; tanggal kalender `Y-m-d` dibaca sebagai UTC agar hari tidak bergeser.
+describe('formatWeekdayShort / formatDayOfMonth / formatMonthYear (kartu date-strip, D-106)', () => {
+    it('nama hari singkat bahasa Indonesia', () => {
+        expect(formatWeekdayShort('2026-11-09')).toBe('Sen');
+        expect(formatWeekdayShort('2026-11-10')).toBe('Sel');
+        expect(formatWeekdayShort('2026-11-15')).toBe('Min');
+    });
+
+    it('angka tanggal tanpa nol di depan', () => {
+        expect(formatDayOfMonth('2026-11-09')).toBe('9');
+        expect(formatDayOfMonth('2026-11-10')).toBe('10');
+    });
+
+    it('bulan dan tahun lengkap', () => {
+        expect(formatMonthYear('2026-11-01')).toBe('November 2026');
+        expect(formatMonthYear('2027-01-31')).toBe('Januari 2027');
     });
 });
