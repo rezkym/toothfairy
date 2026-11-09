@@ -136,7 +136,6 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         ).toBeTruthy();
 
         for (const label of [
-            'Pengaturan sistem',
             'Kondisi gigi',
             'Teks persetujuan',
             'Audit log',
@@ -144,6 +143,49 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         ]) {
             expect(screen.queryByText(label)).toBeNull();
         }
+    });
+
+    // design/03 §2.1, D-109: "Pengaturan sistem" (admin/settings, settings.manage) menyusul Dokter.
+    it('izin settings.manage menampilkan Pengaturan sistem sesudah Dokter', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['users.manage', 'branches.manage', 'settings.manage'],
+        });
+
+        const doctorLink = screen.getByRole('link', { name: 'Dokter' });
+        const settingsLink = screen.getByRole('link', {
+            name: 'Pengaturan sistem',
+        });
+
+        expect(settingsLink.getAttribute('href')).toBe('/admin/settings');
+        expect(settingsLink.getAttribute('data-test')).toBe(
+            'nav-admin-settings',
+        );
+        expect(
+            doctorLink.compareDocumentPosition(settingsLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('settings.manage saja menampilkan grup Administrasi hanya berisi Pengaturan sistem', () => {
+        renderSidebar({ roles: ['admin'], permissions: ['settings.manage'] });
+
+        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(
+            screen.getByRole('link', { name: 'Pengaturan sistem' }),
+        ).not.toBeNull();
+        expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Cabang' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
+    });
+
+    it('tanpa settings.manage Pengaturan sistem tidak tampil', () => {
+        renderSidebar({
+            roles: ['admin'],
+            permissions: ['users.manage', 'branches.manage'],
+        });
+
+        expect(screen.queryByText('Pengaturan sistem')).toBeNull();
     });
 
     it('izin branches.manage saja menampilkan Cabang dan Dokter tanpa Pengguna', () => {

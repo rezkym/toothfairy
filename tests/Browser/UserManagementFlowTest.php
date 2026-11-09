@@ -241,12 +241,11 @@ it('ACCESS-08, design/03 §2.1, D-81: grup Administrasi berisi Pengguna, Cabang,
         ->assertCount(USER_NAV, 1)
         ->assertAttribute(USER_NAV, 'href', '/admin/users')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-users')
-        ->assertDontSeeIn(USER_SIDEBAR, 'Pengaturan sistem')
         ->assertDontSeeIn(USER_SIDEBAR, 'Audit log');
 
     $order = visit('/admin/users')->resize(1440, 900)->refresh()
         ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors']);
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings']);
 });
 
 it('ACCESS-08: menu Pengguna di sidebar membuka halaman pengguna', function () {
