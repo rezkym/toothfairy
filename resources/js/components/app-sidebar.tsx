@@ -5,6 +5,7 @@ import {
     CalendarClock,
     ClipboardCheck,
     LayoutGrid,
+    SlidersHorizontal,
     Stethoscope,
     UserCog,
     UserRoundCheck,
@@ -28,6 +29,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as branches } from '@/routes/admin/branches';
 import { index as doctors } from '@/routes/admin/doctors';
+import { index as settings } from '@/routes/admin/settings';
 import { index as users } from '@/routes/admin/users';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as assistants } from '@/routes/staff/assistants';
@@ -94,8 +96,8 @@ const doctorNavItems = [
 ];
 
 /**
- * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81): hanya tujuan yang halamannya sudah ada
- * (Pengguna, Cabang, Dokter), urut seperti design/03; Pengaturan sistem, dst. ditambahkan di tiket
+ * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81, D-109): hanya tujuan yang halamannya sudah ada
+ * (Pengguna, Cabang, Dokter, Pengaturan sistem), urut seperti design/03; Kondisi gigi, dst. ditambahkan di tiket
  * yang membuat halamannya. Tiap item punya izin sendiri.
  */
 const adminNavItems = [
@@ -119,6 +121,13 @@ const adminNavItems = [
         icon: Stethoscope,
         testId: 'nav-admin-doctors',
         permission: 'branches.manage',
+    },
+    {
+        title: 'Pengaturan sistem',
+        href: settings(),
+        icon: SlidersHorizontal,
+        testId: 'nav-admin-settings',
+        permission: 'settings.manage',
     },
 ];
 
@@ -175,7 +184,8 @@ export function AppSidebar() {
         auth.user.roles.includes('doctor') &&
         auth.user.permissions.includes('assistants.manage');
     // Menu Pengguna mengikuti UserPolicy (`users.manage`), Cabang dan Dokter mengikuti BranchPolicy/DoctorPolicy
-    // (`branches.manage`), tanpa syarat role (D-76, D-77, D-78, D-80, D-81). Grup tampil bila ada item yang boleh dilihat.
+    // (`branches.manage`), Pengaturan sistem mengikuti SystemSettingPolicy (`settings.manage`), tanpa syarat role
+    // (D-76, D-77, D-78, D-80, D-81, D-108, D-109). Grup tampil bila ada item yang boleh dilihat.
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const visibleAdminItems = adminNavItems.filter((item) =>
         auth.user.permissions.includes(item.permission),

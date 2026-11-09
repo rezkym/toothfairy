@@ -16,7 +16,6 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->setting = SystemSetting::factory()->create(['value' => 5]);
     $this->payload = ['key' => SystemSettingKey::DefaultSessionCapacity->value, 'value' => 12];
@@ -25,7 +24,7 @@ beforeEach(function () {
 it('OPS-07, D-108: kontrak GET hanya mengirim nilai pengaturan terdaftar', function () {
     SystemSetting::factory()->create(['key' => 'unregistered', 'value' => ['secret' => 'hidden']]);
     $this->actingAs($this->admin)->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/settings', false)->where('systemSettings', ['default_session_capacity' => 5])
+        ->component('admin/settings')->where('systemSettings', ['default_session_capacity' => 5])
         ->missing('systemSettings.updated_by_user_id')->missing('systemSettings.unregistered'));
 
     expect(route('admin.settings.index', absolute: false))->toBe('/admin/settings')
