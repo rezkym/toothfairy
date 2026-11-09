@@ -28,6 +28,34 @@ export function formatShortDate(date: string): string {
 }
 
 /**
+ * Nama hari singkat `EEE` locale `id` (design/07 §3, strip tanggal), mis. `Sel`, untuk tanggal kalender `Y-m-d`.
+ * Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
+ */
+export function formatWeekdayShort(date: string): string {
+    return formatCalendarDate(date, { weekday: 'short' });
+}
+
+/** Angka tanggal tanpa nol di depan (`d`), mis. `9`, untuk tanggal kalender `Y-m-d` (strip tanggal). */
+export function formatDayOfMonth(date: string): string {
+    return formatCalendarDate(date, { day: 'numeric' });
+}
+
+/** Bulan dan tahun lengkap `MMMM yyyy` locale `id`, mis. `November 2026`, untuk tanggal kalender `Y-m-d`. */
+export function formatMonthYear(date: string): string {
+    return formatCalendarDate(date, { month: 'long', year: 'numeric' });
+}
+
+function formatCalendarDate(
+    date: string,
+    options: Intl.DateTimeFormatOptions,
+): string {
+    return new Intl.DateTimeFormat('id-ID', {
+        ...options,
+        timeZone: 'UTC',
+    }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/**
  * Tanggal ringkas + jam `d MMM yyyy, HH.mm` locale `id`, jam 24 jam berpemisah titik (design/07 §3) di zona klinik.
  * `timeZone` wajib dari shared prop `clinicTimezone` (D-73).
  */

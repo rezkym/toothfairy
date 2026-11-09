@@ -154,7 +154,7 @@ Catatan milestone:
 - **Requirement / TC:** D-37; BOOK-01; PRD Q46
 - **Baca dulu:** [`design/05-booking-flow.md`](../design/05-booking-flow.md) §3.1, §3.2, §9; [`design/04-components.md`](../design/04-components.md) §11; [`design/02-design-tokens.md`](../design/02-design-tokens.md) §2 (`--brand-pink` penanda Hari ini)
 - **Pekerjaan:**
-  1. Tulis test lebih dulu dengan Vitest [08 §0, D-37]: `date-strip.test.tsx` dan `doctor-chip.test.tsx` — tanggal terpilih/hari ini (`aria-label` "Hari ini")/tanpa sesi (`aria-disabled`) sesuai `design/05` §3, pilih dengan klik dan keyboard, chip dokter terpilih ditandai `aria-pressed`. Jalankan → merah.
+  1. Tulis test lebih dulu dengan Vitest [08 §0, D-37]: `date-strip.test.tsx` dan `doctor-chip.test.tsx` — tanggal terpilih/hari ini (`aria-label` "Hari ini")/tanpa sesi (`aria-disabled`) sesuai `design/05` §3, pilih dengan klik dan keyboard, chip dokter terpilih ditandai `aria-checked` (`role=radio` di dalam `radiogroup`, bukan `aria-pressed`; koreksi D-106). Jalankan → merah.
   2. `components/booking/date-strip`: 7 kartu tanggal + panah + pemilih bulan; state normal/terpilih/hari ini/tidak ada sesi; batas hari ini s.d. +12 bulan dengan teks bantuan; `radiogroup` dengan panah kiri/kanan; di ponsel bergulir horizontal.
   3. `components/booking/doctor-chip`: pill + state terpilih; `radiogroup`.
 - **File boleh diubah/dibuat:** `resources/js/components/booking/{date-strip,doctor-chip}.tsx`, `resources/js/lib/format-date.ts` (bila belum ada), `resources/js/components/booking/{date-strip,doctor-chip}.test.tsx`
