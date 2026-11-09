@@ -2,10 +2,47 @@
 
 use App\Enums\AssignmentStatus;
 use App\Models\Branch;
+use App\Models\Consent;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
+use App\Models\PracticeSchedule;
+use App\Models\ScheduleException;
+use App\Models\SystemSetting;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+it('TC-11, D-90: daftar dan ubah jadwal dibatasi pasangan dokter cabang tanpa kebocoran silang', function () {
+    $this->withoutVite();
+    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 5]);
+    $schedules = [];
+    foreach ([$this->firstDoctor, $this->secondDoctor] as $doctor) {
+        foreach ([$this->firstBranch, $this->secondBranch] as $branch) {
+            DoctorBranch::query()->firstOrCreate(['doctor_id' => $doctor->id, 'branch_id' => $branch->id], ['is_active' => true]);
+            $schedules[] = PracticeSchedule::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+            ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+        }
+    }
+    $assistant = User::factory()->assistantOf($this->firstDoctor, $this->firstBranch)->withCurrentConsent()->create();
+    DoctorAssistantAssignment::factory()->create([
+        'assistant_user_id' => $assistant->id, 'doctor_id' => $this->secondDoctor->id, 'branch_id' => $this->secondBranch->id,
+        'status' => AssignmentStatus::Active,
+    ]);
+    $this->actingAs($assistant)->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('staff/schedules/index', false)->has('practiceSchedules', 2)->has('scheduleExceptions', 2)
+        ->where('practiceSchedules.0.id', $schedules[0]->id)->where('practiceSchedules.1.id', $schedules[3]->id)
+        ->has('doctors', 2)->has('doctors.0.branches', 1)->has('doctors.1.branches', 1));
+    foreach ([$schedules[1], $schedules[2]] as $outside) {
+        $this->patch(route('staff.schedules.update', $outside), ['is_active' => false])->assertNotFound();
+        expect($outside->refresh()->is_active)->toBeTrue();
+    }
+    $owner = $this->firstDoctor->user()->sole();
+    Consent::factory()->create(['user_id' => $owner->id, 'consent_text_id' => Consent::query()->where('user_id', $assistant->id)->sole()->consent_text_id]);
+    $this->actingAs($owner)->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('staff/schedules/index', false)->has('practiceSchedules', 2)->has('doctors', 1));
+    $this->patch(route('staff.schedules.update', $schedules[3]), ['is_active' => false])->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+});
 
 beforeEach(function () {
     $this->firstDoctor = Doctor::factory()->create();

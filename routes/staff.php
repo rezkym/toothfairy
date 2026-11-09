@@ -3,9 +3,15 @@
 use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
 use App\Http\Controllers\Staff\DoctorSettingController;
+use App\Http\Controllers\Staff\PracticeScheduleController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('schedules', [PracticeScheduleController::class, 'index'])->name('schedules.index');
+    Route::post('schedules', [PracticeScheduleController::class, 'store'])->name('schedules.store');
+    Route::patch('schedules/{practiceSchedule}', [PracticeScheduleController::class, 'update'])->name('schedules.update');
+    Route::post('schedule-exceptions', [PracticeScheduleController::class, 'storeException'])->name('schedule-exceptions.store');
+    Route::patch('schedule-exceptions/{scheduleException}', [PracticeScheduleController::class, 'updateException'])->name('schedule-exceptions.update');
     Route::delete('assistant-assignments/{assignment}', [AssistantAssignmentController::class, 'destroy'])->name('assistant-assignments.destroy');
     Route::patch('doctors/{doctor}/late-tolerance', [DoctorSettingController::class, 'update'])->name('doctors.late-tolerance.update');
     Route::get('assistants', [AssistantInviteController::class, 'index'])->name('assistants.index');

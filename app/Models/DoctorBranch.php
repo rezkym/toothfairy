@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\AssignmentStatus;
 use Database\Factories\DoctorBranchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +15,33 @@ class DoctorBranch extends Model
 {
     /** @use HasFactory<DoctorBranchFactory> */
     use HasFactory;
+
+    /** @param Builder<DoctorBranch> $query */
+    public function scopeOperableBy(Builder $query, User $user): void
+    {
+        if (! $user->can('schedules.manage')) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        if ($user->hasRole('superadmin')) {
+            return;
+        }
+
+        $query->where('doctor_branches.is_active', true)
+            ->whereHas('branch', fn (Builder $branch) => $branch->where('is_active', true))
+            ->whereHas('doctor', fn (Builder $doctor) => $doctor->where('is_active', true))
+            ->where(function (Builder $scope) use ($user): void {
+                $scope->whereHas('doctor', fn (Builder $doctor) => $doctor->where('user_id', $user->id));
+                if ($user->hasRole('assistant')) {
+                    $scope->orWhereExists(DoctorAssistantAssignment::query()->selectRaw('1')
+                        ->whereColumn('doctor_assistant_assignments.doctor_id', 'doctor_branches.doctor_id')
+                        ->whereColumn('doctor_assistant_assignments.branch_id', 'doctor_branches.branch_id')
+                        ->where('assistant_user_id', $user->id)->where('status', AssignmentStatus::Active));
+                }
+            });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

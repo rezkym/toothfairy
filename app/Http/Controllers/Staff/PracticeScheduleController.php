@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers\Staff;
+
+use App\Actions\Schedules\SavePracticeSchedule;
+use App\Actions\Schedules\SaveScheduleException;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Staff\SavePracticeScheduleRequest;
+use App\Http\Requests\Staff\SaveScheduleExceptionRequest;
+use App\Http\Resources\PracticeScheduleResource;
+use App\Http\Resources\ScheduleDoctorResource;
+use App\Http\Resources\ScheduleExceptionResource;
+use App\Models\DoctorBranch;
+use App\Models\PracticeSchedule;
+use App\Models\ScheduleException;
+use App\Models\SystemSetting;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PracticeScheduleController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        Gate::authorize('viewAny', PracticeSchedule::class);
+        $practices = DoctorBranch::query()->operableBy($request->user())->with(['doctor', 'branch'])->orderBy('doctor_id')->orderBy('branch_id')->get();
+        $schedules = $this->withinScope(PracticeSchedule::query(), $request)->orderBy('id')->get();
+        $exceptions = $this->withinScope(ScheduleException::query(), $request)->orderBy('id')->get();
+
+        return Inertia::render('staff/schedules/index', [
+            'practiceSchedules' => PracticeScheduleResource::collection($schedules)->resolve($request),
+            'scheduleExceptions' => ScheduleExceptionResource::collection($exceptions)->resolve($request),
+            'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new ScheduleDoctorResource($pairs))->resolve($request))->values()->all(),
+            'scheduleSettings' => ['default_session_capacity' => SystemSetting::query()->findOrFail('default_session_capacity')->value],
+        ]);
+    }
+
+    public function store(SavePracticeScheduleRequest $request, SavePracticeSchedule $savePracticeSchedule): RedirectResponse
+    {
+        $savePracticeSchedule->handle(null, $request->validated(), $request->user());
+
+        return $this->saved('created');
+    }
+
+    public function update(SavePracticeScheduleRequest $request, PracticeSchedule $practiceSchedule, SavePracticeSchedule $savePracticeSchedule): RedirectResponse
+    {
+        $savePracticeSchedule->handle($practiceSchedule, $request->validated(), $request->user());
+
+        return $this->saved('updated');
+    }
+
+    public function storeException(SaveScheduleExceptionRequest $request, SaveScheduleException $saveScheduleException): RedirectResponse
+    {
+        $saveScheduleException->handle(null, $request->validated(), $request->user());
+
+        return $this->saved('exception_created');
+    }
+
+    public function updateException(SaveScheduleExceptionRequest $request, ScheduleException $scheduleException, SaveScheduleException $saveScheduleException): RedirectResponse
+    {
+        $saveScheduleException->handle($scheduleException, $request->validated(), $request->user());
+
+        return $this->saved('exception_updated');
+    }
+
+    /**
+     * @template TModel of PracticeSchedule|ScheduleException
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    private function withinScope(Builder $query, Request $request): Builder
+    {
+        if ($request->user()->hasRole('superadmin')) {
+            return $query;
+        }
+
+        $table = $query->getModel()->getTable();
+
+        return $query->whereExists(DoctorBranch::query()->operableBy($request->user())->selectRaw('1')
+            ->whereColumn('doctor_branches.doctor_id', $table.'.doctor_id')->whereColumn('doctor_branches.branch_id', $table.'.branch_id'));
+    }
+
+    private function saved(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('schedules.'.$message)]);
+
+        return to_route('staff.schedules.index');
+    }
+}
