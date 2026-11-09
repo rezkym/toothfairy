@@ -7,8 +7,29 @@ use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
 use App\Models\Patient;
+use App\Models\PracticeSchedule;
+use App\Models\ScheduleException;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+
+dataset('route jadwal berparameter', [
+    'jadwal rutin' => ['staff.schedules.update', PracticeSchedule::class, ['is_active' => false]],
+    'pengecualian' => ['staff.schedule-exceptions.update', ScheduleException::class, ['reason' => 'Sisipan']],
+]);
+
+it('TC-36, D-90: ID jadwal di luar scope dan ID hilang memberi 404 tanpa perubahan', function (string $routeName, string $modelClass, array $payload) {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $record = $modelClass::factory()->create();
+    $before = $record->refresh()->getRawOriginal();
+    $this->actingAs($owner)->patch(route($routeName, $record), $payload)->assertNotFound();
+    expect($record->refresh()->getRawOriginal())->toBe($before);
+    $this->patch(route($routeName, $record->id + 1), $payload)->assertNotFound();
+    $patient = User::factory()->withCurrentConsent()->create();
+    $patient->assignRole('patient');
+    $this->actingAs($patient)->patch(route($routeName, $record), $payload)->assertForbidden();
+    expect($record->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route jadwal berparameter');
 
 dataset('route assignment asisten berparameter', [
     'cabut assignment' => ['staff.assistant-assignments.destroy', 'delete', []],

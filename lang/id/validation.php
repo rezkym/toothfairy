@@ -189,6 +189,14 @@ return [
     */
 
     'attributes' => [
+        'doctor_id' => 'dokter',
+        'day_of_week' => 'hari',
+        'start_time' => 'jam mulai',
+        'end_time' => 'jam selesai',
+        'session_duration_minutes' => 'durasi sesi',
+        'default_capacity' => 'kuota default',
+        'date' => 'tanggal',
+        'reason' => 'alasan',
         'late_after_minutes' => 'toleransi keterlambatan',
         'name' => 'nama lengkap',
         'phone' => 'nomor HP',
