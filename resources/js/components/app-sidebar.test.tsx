@@ -8,6 +8,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 
 const mocks = vi.hoisted(() => ({
     user: null as null | { roles: string[]; permissions: string[] },
+    component: 'dashboard',
 }));
 
 vi.mock('@/hooks/use-mobile', () => ({
@@ -17,6 +18,7 @@ vi.mock('@/hooks/use-mobile', () => ({
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         url: '/dashboard',
+        component: mocks.component,
         props: {
             name: 'Poli Gigi',
             sidebarOpen: true,
@@ -47,6 +49,7 @@ vi.mock('@inertiajs/react', () => ({
 
 afterEach(() => {
     cleanup();
+    mocks.component = 'dashboard';
 });
 
 function renderSidebar(user: { roles: string[]; permissions: string[] }) {
@@ -280,5 +283,44 @@ describe('AppSidebar grup Praktik (D-91)', () => {
             practice.compareDocumentPosition(doctor) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
+    });
+});
+
+// design/03 §8, D-94 A1/A2: kerangka onboarding — sidebar hanya "Onboarding" + "Keluar".
+describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
+    it('di halaman staff/onboarding/show hanya menampilkan Onboarding lalu Keluar', () => {
+        mocks.component = 'staff/onboarding/show';
+        renderSidebar({
+            roles: ['assistant', 'patient'],
+            permissions: [
+                'schedules.manage',
+                'appointments.book-own',
+                'users.manage',
+            ],
+        });
+
+        const onboarding = screen.getByRole('link', { name: 'Onboarding' });
+
+        expect(onboarding.getAttribute('href')).toBe('/staff/onboarding');
+        expect(onboarding.getAttribute('data-test')).toBe('nav-onboarding');
+        expect(screen.getByText('Keluar')).not.toBeNull();
+
+        for (const label of [
+            'Dashboard',
+            'Hari ini',
+            'Pasien',
+            'Praktik',
+            'Administrasi',
+            'Pengaturan akun',
+        ]) {
+            expect(screen.queryByText(label)).toBeNull();
+        }
+    });
+
+    it('di halaman lain tidak menampilkan menu Onboarding dan tetap ada Pengaturan akun', () => {
+        renderSidebar({ roles: ['assistant'], permissions: [] });
+
+        expect(screen.queryByText('Onboarding')).toBeNull();
+        expect(screen.getByText('Pengaturan akun')).not.toBeNull();
     });
 });

@@ -171,11 +171,10 @@ it('TC-12, ACCESS-04, D-83: menerima kode membuat assignment perlu konfigurasi t
         ->and($assignment->status)->toBe(AssignmentStatus::PendingConfiguration)->and($assignment->configured_at)->toBeNull()
         ->and($assignment->revoked_at)->toBeNull()->and($this->invite->refresh()->status)->toBe(InviteStatus::Accepted)
         ->and($this->invite->used_count)->toBe(1)->and($this->assistant->canOperatePractice($this->doctor, $this->branch))->toBeFalse();
-    $this->withoutVite();
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 5]);
     $this->get('/dashboard')->assertRedirect(route('staff.onboarding.show', $assignment));
     $this->get(route('staff.onboarding.show', $assignment))->assertInertia(fn (Assert $page) => $page
-        ->component('staff/onboarding/show', false)->hasFlash('toast', [
+        ->component('staff/onboarding/show')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Undangan berhasil diterima. Silakan selesaikan konfigurasi praktik.',
         ]));
     $audit = Activity::query()->sole();
