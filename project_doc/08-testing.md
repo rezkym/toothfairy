@@ -587,6 +587,44 @@ Duration  3.19s
 
 Log Pest penuh `storage/logs/mt-t3-2-01-f2-pest.log`; seluruh log lokal diabaikan git. Pemeriksaan WhatsApp tidak berlaku karena service tidak disentuh. Review sendiri sesuai F3 (tanpa subagent sesuai tugas): cakupan lima file yang diizinkan, tanpa paket/route/enum/schema/UI baru, tanpa suppression/skip/perubahan harapan test; `git diff --check` bersih. Tidak menjalankan perintah DB manual. Usulan atau penyimpangan baru: **tidak ada**; hanya temuan opsi hapus/terbit ulang sesi kosong yang ditunda sesuai D-98.
 
+### MT-T3.2-02 — Command penerbitan sesi dan scheduler (SCHED-05, D-99)
+
+**Rencana yang disetujui:** `tests/Feature/Schedules/GenerateSessionsCommandTest.php` ditulis pertama untuk Action dipanggil sekali tanpa argumen, ringkasan hasil 7 dan 0 serta exit sukses; scheduler mendaftarkan tepat satu command, cron harian `0 1 * * *`, zona server `app.timezone`, tanpa `withoutOverlapping`/`onOneServer`; waktu dibekukan pada 00:59, 01:00, 01:01 dan 01:00 hari berikutnya. Test `schedule:list` memeriksa ekspresi serta nama command dan melarang pemanggilan Action. Setelah merah: command tipis dan `routes/console.php`, test hijau, seluruh F2, dokumen 02 §6/03 §2.2/08 §4/D-99, review sendiri lalu commit/merge staging. Tidak menjalankan generator ke database development.
+
+**Bukti merah:** sebelum command/jadwal ditulis, `php artisan test tests/Feature/Schedules/GenerateSessionsCommandTest.php` → exit **2**, **4 test / 0 lulus / 2 gagal / 2 error / 10 assertion**, durasi 2.693 ms; keluaran menunjukkan **`The command "app:generate-sessions" does not exist.`**, **`Failed asserting that actual size 0 matches expected size 1.`** dan **`Output does not contain "0 1 * * *".`**. Log lokal `storage/logs/mt-t3-2-02-red.log`. Percobaan sandbox tertahan MySQL/port Pest; bukti merah ini berasal dari perintah sama setelah eskalasi, bukan kegagalan lingkungan.
+
+**Bukti hijau:** perintah sama setelah implementasi → exit **0**, keluaran **`{"tool":"pest","result":"passed","tests":4,"passed":4,"assertions":19,"duration_ms":2479}`** (`storage/logs/mt-t3-2-02-green.log`). Percobaan pertama 3/4 lulus: dua `expectsOutputToContain` pada satu baris di PendingCommand saling memakai satu pemanggilan mock `doWrite`, sehingga pemeriksaan kedua tidak terpenuhi walau teks ada. Cara membaca output dikoreksi ke `Artisan::call` + `Artisan::output` dan **kedua harapan cron/nama command tetap diperiksa**, tanpa perubahan harapan bisnis.
+
+**Hasil verifikasi:** `GenerateSessionsCommand` hanya memanggil Action dan mencetak jumlah insert aktual D-98, tanpa query/aturan bisnis baru. Scheduler tepat satu command pada 01:00 server (UTC), tidak due pada 00:59/01:01 dan kembali due pada 01:00 hari berikutnya; tidak memasang opsi tambahan D-99. `php artisan schedule:list` (exit 0, read-only) menghasilkan:
+
+```text
+ 0 1 * * * php artisan app:generate-sessions Next Due: 18 jam dari sekarang
+```
+
+Rujukan resmi: [console tests](https://laravel.com/docs/13.x/console-tests#expecting-input-output), [mock container](https://laravel.com/docs/13.x/mocking#mocking-objects), [scheduler](https://laravel.com/docs/13.x/scheduling#scheduling-artisan-commands), [Schedule::events](https://api.laravel.com/docs/13.x/Illuminate/Console/Scheduling/Schedule.html#method_events) dan [Event::isDue](https://api.laravel.com/docs/13.x/Illuminate/Console/Scheduling/Event.html#method_isDue). Jadwal dan perintah daftar diverifikasi tanpa menjalankan generator ke DB development; tidak ada penanda `[VERIFIKASI]` baru yang tertunda.
+
+**F2 lengkap (9 Nov 2026):** semua perintah berikut exit **0**:
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test
+{"tool":"pest","result":"passed","tests":1782,"passed":1782,"assertions":9946,"duration_ms":743996}
+npm run check
+pass: All 98 files are correctly formatted (738ms, 8 threads)
+pass: Found no warnings or lint errors in 91 files (831ms, 8 threads)
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files  17 passed (17)
+Tests  124 passed (124)
+Duration  3.06s
+```
+
+Log suite penuh `storage/logs/mt-t3-2-02-f2-pest.log`; semua log lokal diabaikan git. Pemeriksaan service WhatsApp tidak berlaku karena service tidak disentuh. Review sendiri F3 selesai: tujuh file dalam cakupan izin, command tanpa logika bisnis/query/catch, jadwal sesuai D-99, tanpa paket/HTTP route/props/schema/enum/UI baru atau suppression/skip; `git diff --check` bersih. Teks ringkasan/description sesuai jawaban orchestrator, seluruh harapan bisnis test dipertahankan. Kontrak dan hasil ditulis di 02 §6, 03 §2.2, 08 §4 serta D-99; tidak ada `[VERIFIKASI]` tertunda, perintah DB manual atau eksekusi generator ke DB dev. Usulan atau penyimpangan: **tidak ada**.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.
