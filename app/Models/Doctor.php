@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['user_id', 'display_name', 'speciality', 'late_after_minutes', 'is_active'])]
 class Doctor extends Model
@@ -33,5 +34,23 @@ class Doctor extends Model
         return $this->belongsToMany(Branch::class, 'doctor_branches')
             ->withPivot(['id', 'is_active'])
             ->withTimestamps();
+    }
+
+    /** @return HasMany<PracticeSchedule, $this> */
+    public function practiceSchedules(): HasMany
+    {
+        return $this->hasMany(PracticeSchedule::class);
+    }
+
+    /** @return HasMany<ScheduleException, $this> */
+    public function scheduleExceptions(): HasMany
+    {
+        return $this->hasMany(ScheduleException::class);
+    }
+
+    /** @return HasMany<AppointmentSession, $this> */
+    public function appointmentSessions(): HasMany
+    {
+        return $this->hasMany(AppointmentSession::class);
     }
 }
