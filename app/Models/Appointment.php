@@ -19,7 +19,7 @@ class Appointment extends Model
     /** @use HasFactory<AppointmentFactory> */
     use HasFactory;
 
-    /** @return array{source: class-string<AppointmentSource>, status: class-string<AppointmentStatus>, approved_at: 'datetime', checked_in_at: 'datetime', cancelled_at: 'datetime'} */
+    /** @return array{source: AppointmentSource::class, status: AppointmentStatus::class, approved_at: 'datetime', checked_in_at: 'datetime', cancelled_at: 'datetime'} */
     protected function casts(): array
     {
         return [

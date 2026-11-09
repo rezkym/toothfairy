@@ -197,16 +197,20 @@ it('TC-16, D-100: kapasitas 5 dapat turun menjadi 1 dan naik memakai jumlah pend
     }
 });
 
-it('SCHED-12, D-100: guard sementara menolak perubahan waktu atau pembatalan sesi berpendaftar tanpa memindah pasien', function (array $changes, string $field) {
+it('SCHED-12, D-103: mencatat daftar pendaftar terdampak saat waktu atau state berubah tanpa memindah pasien', function (array $changes) {
     $session = AppointmentSession::factory()->create($this->sessionAttributes);
-    Appointment::factory()->create(['appointment_session_id' => $session->id]);
-    $before = $session->refresh()->getRawOriginal();
-    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), $changes)->assertUnprocessable()
-        ->assertJsonValidationErrors([$field => 'Sesi ini memiliki pendaftar. Perubahan jam atau pembatalan memerlukan penanganan pendaftar terdampak.']);
-    expect($session->refresh()->getRawOriginal())->toBe($before);
+    $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
+    $before = $appointment->refresh()->getRawOriginal();
+    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), $changes)
+        ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
+    expect($session->refresh()->queue_version)->toBe(1);
+    expect($appointment->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('appointments', 1);
-    $this->assertDatabaseCount('activity_log', 0);
-})->with([[['start_time' => '08:05'], 'start_time'], [['end_time' => '09:00'], 'start_time'], [['date' => '2036-11-11'], 'start_time'], [['state' => 'cancelled'], 'state']]);
+    expect(Activity::query()->sole()->properties->get('affected_appointment_ids'))->toBe([$appointment->id]);
+})->with([
+    [['start_time' => '08:05']], [['end_time' => '09:00']], [['date' => '2036-11-11']],
+    [['state' => 'cancelled']], [['state' => 'closed']],
+]);
 
 it('SCHED-12, D-100: rejected dan cancelled tidak memblokir perubahan jam, status sesi dan pointer pasien tetap', function () {
     $session = AppointmentSession::factory()->create($this->sessionAttributes);
@@ -299,6 +303,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
             'id' => $session->id, 'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T01:30:00.000000Z',
             'branch_timezone' => 'Asia/Jakarta', 'capacity' => 5, 'filled_capacity' => 2, 'remaining_capacity' => 3, 'state' => 'open', 'state_label' => 'Dibuka',
+            'affected_appointments' => [],
         ]])
         ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']]]])
         ->where('sessionSettings', ['default_session_capacity' => 9])

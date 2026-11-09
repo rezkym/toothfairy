@@ -20,10 +20,12 @@ use App\Models\SystemSetting;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Activitylog\Models\Activity;
 
 class SessionController extends Controller
 {
@@ -36,9 +38,12 @@ class SessionController extends Controller
         $sessions->when($filters['doctor_id'] !== null, fn (Builder $query) => $query->where('doctor_id', $filters['doctor_id']))
             ->when($filters['branch_id'] !== null, fn (Builder $query) => $query->where('branch_id', $filters['branch_id']));
 
+        $sessionRecords = $sessions->with('branch')
+            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])->orderBy('starts_at')->orderBy('id')->get();
+        $this->loadAffectedAppointments($sessionRecords);
+
         return Inertia::render('staff/sessions/index', [
-            'sessions' => SessionResource::collection($sessions->with('branch')
-                ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])->orderBy('starts_at')->orderBy('id')->get())->resolve($request),
+            'sessions' => SessionResource::collection($sessionRecords)->resolve($request),
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new SessionDoctorResource($pairs))->resolve($request))->values()->all(),
             'filters' => $filters,
             'sessionSettings' => ['default_session_capacity' => SystemSetting::query()->findOrFail('default_session_capacity')->value],
@@ -92,6 +97,22 @@ class SessionController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('sessions.'.$message)]);
 
         return to_route('staff.sessions.index');
+    }
+
+    /** @param EloquentCollection<int, AppointmentSession> $sessions */
+    private function loadAffectedAppointments(EloquentCollection $sessions): void
+    {
+        $idsBySession = Activity::query()->where('log_name', 'schedules')->where('description', 'update_session')
+            ->where('subject_type', AppointmentSession::class)->whereIn('subject_id', $sessions->modelKeys())
+            ->get(['subject_id', 'properties'])->groupBy('subject_id')->map(fn (Collection $changes): Collection => $changes
+            ->flatMap(fn (Activity $change): array => $change->properties->get('affected_appointment_ids', []))->unique()->values());
+        $appointmentsBySession = Appointment::query()->with('patient')->consumingCapacity()
+            ->whereIn('id', $idsBySession->flatten(1))->whereIn('appointment_session_id', $sessions->modelKeys())
+            ->orderBy('id')->get()->groupBy('appointment_session_id');
+        foreach ($sessions as $session) {
+            $appointments = $appointmentsBySession->get($session->id, new EloquentCollection);
+            $session->setRelation('affectedAppointments', $appointments->whereIn('id', $idsBySession->get($session->id, collect()))->values());
+        }
     }
 
     /** @param Builder<Appointment> $query */

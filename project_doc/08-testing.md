@@ -367,7 +367,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-13 | Onboarding tanpa toleransi/jadwal ditolak | F | `Feature/Assistants/AssignmentOnboardingTest.php` |
 | TC-14 | Asisten A 15 mnt, asisten B ubah ke 30 | F | `Feature/Schedules/DoctorLateToleranceTest.php`, `ScheduleLateTolerancePropsTest.php` (nilai aktif + pengubah terakhir D-95) |
 | TC-15 | Jadwal rutin + pengecualian + sesi otomatis + edit manual | U + F | `Feature/Schedules/PracticeScheduleManagementTest.php` (CRUD T3.1), `GenerateSessionsTest.php` (T3.2), `UpdateSessionTest.php` (T3.3) |
-| TC-16 | Ubah kapasitas 5 → lain | F | `Feature/Schedules/UpdateSessionTest.php` |
+| TC-16 | Ubah kapasitas 5 → lain | F | `Feature/Schedules/UpdateSessionTest.php`, `Feature/Schedules/SessionChangedTest.php` |
 | TC-17 | Puluhan request paralel ke 1 slot tersisa | C | `Concurrency/ParallelBookingTest.php` |
 | TC-18 | Dua request pasien sama | C + F | `Concurrency/ParallelBookingTest.php` |
 | TC-19 | Batal tepat 60 mnt & sesudahnya | F | `Feature/Appointments/CancelAppointmentTest.php` (dataset batas waktu) |
@@ -703,6 +703,80 @@ Tests 137 passed (137)
 ```
 
 Log suite penuh `storage/logs/mt-t3-3-02-f2-pest.log` (diabaikan git). Pemeriksaan service WhatsApp tidak berlaku. Tanpa paket baru, skip, perubahan backend, atau perintah DB manual. Izin tambahan `practice-fields.tsx` (pelebaran tipe saja) dicatat di D-102; `ScheduleManagementFlowTest` dan Vitest jadwal tetap hijau dalam suite penuh.
+
+### MT-T3.4-01 — Pendaftar sesi terdampak dan SessionChanged (SCHED-09/12, TC-16, D-103)
+
+**Kontrak dan rencana yang disetujui:** ask `msg_77015ab08f6e` dijawab `msg_c5700ffb609e` sebagai D-103; izin PHPDoc model tambahan `msg_1166ff9ef8d2`. Test Feature/schema lebih dulu → merah → generator notifications tanpa migrate dev → SaveSession/notifikasi/Resource daftar → hijau → seluruh F2 → review sendiri → commit user dan merge `--no-ff` staging. Props/pemicu/penerima/payload di system design §2.2/§6/§9; daftar harapan lama → baru yang disetujui ditulis eksplisit di decision log D-103.
+
+**File test:** `tests/Feature/Schedules/SessionChangedTest.php`, `tests/Feature/Database/NotificationsSchemaTest.php`, `tests/Feature/Schedules/UpdateSessionTest.php` dan test Browser penolakan sementara yang terkait. Migration generator `2026_11_09_094120_create_notifications_table.php`; tidak ada route baru, sehingga dataset route IDOR lama tetap dan akses sesi diuji lagi melalui suite penuh.
+
+**Bukti merah awal, sebelum implementasi:**
+
+```text
+php artisan test tests/Feature/Database/NotificationsSchemaTest.php tests/Feature/Schedules/SessionChangedTest.php tests/Feature/Schedules/UpdateSessionTest.php --filter='notifications memakai|D-103|guard sementara'
+exit 1; tests 10; passed 1; failed 9; assertions 16; duration_ms 4420
+```
+
+Log `storage/logs/mt-t3-4-01-red.log`. Kegagalan membuktikan tabel notifications belum ada, guard lama menolak perubahan dengan 422, `sessions.0.affected_appointments` belum ada, serta alur belum sampai pada audit yang sengaja digagalkan. Pada satu dataset Closed, assertion HTTP awal masih mengharapkan 2xx walaupun kontrak D-100 sukses melalui redirect; assertion diperbaiki ke redirect `staff.sessions.index` tanpa galat, bukan mengubah kontrak HTTP produk. Delapan kegagalan lain tetap merupakan bukti fitur belum tersedia. Percobaan awal yang tertahan sandbox MySQL/port Pest tidak dianggap bukti merah fitur; perintah diulang dengan izin akses lokal.
+
+**Peninjauan ulang seluruh perubahan belum-commit:** diagnosis memisahkan assertion pengiriman dari pembanding payload pada test “perubahan waktu”; `storage/logs/mt-t3-4-01-payload-diagnosis.log` → exit 1, satu test gagal, 5 assertion: notifikasi memang terkirim, tetapi harapan `after.ends_at=01:35Z` berbeda dari request yang hanya mengubah awal dan mempertahankan akhir `01:30Z` sesuai PATCH parsial D-100. **Setup** dilengkapi `end_time=08:35`, nilai harapan payload tidak diubah, dan penggantian transaction manager percobaan dihapus; manager bawaan RefreshDatabase dipakai. Test yang sama → exit 0, 1/1, 5 assertion, `duration_ms 1728`, `storage/logs/mt-t3-4-01-payload-verified.log`.
+
+**Regresi hasil review — test lebih dulu:**
+
+```text
+php artisan test tests/Feature/Schedules/SessionChangedTest.php
+exit 1; tests 28; passed 26; failed 2; assertions 293; duration_ms 10452
+```
+
+Log `storage/logs/mt-t3-4-01-review-red.log`; dua kegagalan: model sesi yang dimutasi setelah Action mengubah ID di payload callback tertunda, dan ID booking pada audit sesi asal ikut muncul sebagai dampak sesi tujuan setelah booking berpindah. Kode diperbaiki dengan membuat snapshot notifikasi sebelum callback commit serta menggabungkan ID audit per subject sesi dan mencocokkan sesi booking saat ini. Harapan dua test tetap. Perintah yang sama → exit 0, **28/28, 296 assertion, duration_ms 14825**, log `storage/logs/mt-t3-4-01-review-green.log`.
+
+**Hijau Feature akhir:**
+
+```text
+php artisan test tests/Feature/Database/NotificationsSchemaTest.php tests/Feature/Schedules/SessionChangedTest.php tests/Feature/Schedules/UpdateSessionTest.php
+{"tool":"pest","result":"passed","tests":149,"passed":149,"assertions":1109,"duration_ms":51114}
+```
+
+Log `storage/logs/mt-t3-4-01-green-focused.log`. Cakupan: kuota aktual seluruh sembilan status, pesan jumlah dan tanpa penghapusan/perubahan booking; perubahan jam/tanggal dan enam transisi state berpendaftar; whitelist payload/Resource, nama pasien dan waktu UTC/zona cabang; satu notifikasi database per pasien keluarga serta tanpa fallback offline; pending/completed/no_show tetap terdampak, rejected/cancelled tidak; kuota saja/no-op/sesi kosong tanpa notifikasi; callback menunggu transaksi aplikasi terluar; rollback audit dan rollback luar membuang notifikasi, termasuk tidak terkirim pada commit berikutnya; payload tetap saat sesi diubah dua kali dalam transaksi luar/model hasil Action dimutasi; daftar bertahan GET ulang/filter, gabungan audit tanpa duplikasi, penyingkiran booking yang berpindah/tidak lagi memakai kuota, booking baru tanpa audit belum terdampak; scope dokter dan 404 tulis di luar scope; eager loading pasien satu query untuk beberapa sesi; schema UUID/morph bigint/index/text/read_at/timestamps persis generator.
+
+**Verifikasi afterCommit:** test menambahkan transaksi aplikasi di dalam transaksi wrapper RefreshDatabase, menjalankan Action yang mempunyai transaksi sendiri, membuktikan belum ada notifikasi sesudah Action selesai dan baru ada sesudah transaksi aplikasi luar commit. Pengelola transaksi testing Laravel mengabaikan wrapper test; tidak melakukan physical commit fixture atau perintah database manual. Jalur database nyata juga diperiksa melalui relasi `User::notifications`, bukan hanya Notification::fake. Seluruh test memakai database testing yang diatur phpunit.xml.
+
+**Verifikasi metadata dan schema:** Larastan awal menemukan status Appointment terbaca string; sesuai izin tambahan D-103, hanya PHPDoc cast source/status diganti literal `AppointmentSource::class`/`AppointmentStatus::class`, semua key tanggal dan isi casts tetap. Daftar ID audit dibentuk `array_values` dari ID bertipe int, tanpa memperlebar kontrak list atau suppression. Model User sudah Notifiable dan tidak diubah. Hasil generator notifications sesuai schema §2, sehingga tidak perlu penyesuaian schema bisnis; tidak ada label `[VERIFIKASI]` schema tiket ini yang tertunda. Tidak menjalankan migrate/seed manual, tidak mengubah .env atau konfigurasi memory D-101.
+
+**Pest penuh percobaan awal dihentikan:** review menemukan satu test Browser yang masih memeriksa guard sementara D-100. Run `php artisan test > storage/logs/mt-t3-4-01-f2-pest.log 2>&1` dihentikan agar test itu diperbarui sesuai izin penggantian guard D-103; SIGINT menghasilkan ringkasan parsial `tests=1018, passed=1018, assertions=4857, duration_ms=252450` dan exit 0, tetapi **bukan bukti F2 lengkap**. Daftar lama → baru test Browser dicatat di D-103; kode produk tidak diubah untuk memenuhi test lama. Run Browser terkait dan Pest penuh final dilakukan sesudah penggantian ini.
+
+**Browser terkait hijau setelah penggantian guard sementara:**
+
+```text
+php artisan test tests/Browser/SessionManagementFlowTest.php
+{"tool":"pest","result":"passed","tests":18,"passed":18,"assertions":223,"duration_ms":21665}
+```
+
+Log `storage/logs/mt-t3-4-01-browser.log`; test memeriksa pembatalan sukses/toast/badge, booking utuh dan baris database SessionChanged, serta seluruh alur halaman Sesi yang sudah ada. Tampilan daftar/badge terdampak masih MT-T3.4-02.
+
+**F2 final — semua pemeriksaan yang berlaku exit 0 (9 November 2026):**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test
+{"tool":"pest","result":"passed","tests":1950,"passed":1950,"assertions":11283,"duration_ms":720227}
+npm run check
+pass: All 103 files are correctly formatted (670ms, 8 threads)
+pass: Found no warnings or lint errors in 96 files (1.2s, 8 threads)
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 18 passed (18)
+Tests 137 passed (137)
+```
+
+Log lengkap: `storage/logs/mt-t3-4-01-f2-pest-final.log`, `mt-t3-4-01-pint.log`, `mt-t3-4-01-phpstan.log`, `mt-t3-4-01-check.log`, `mt-t3-4-01-types.log`, `mt-t3-4-01-vitest.log` (lima terakhir juga di storage/logs). Perintah Pest persis `php artisan test` tanpa opsi tambahan, memori tetap D-101. Run final selesai secara normal, bukan ringkasan parsial run yang dihentikan di atas. Tidak ada perubahan source/test sesudah run final dimulai; sesudah hijau hanya catatan dokumen yang dilengkapi. Npm diperiksa pada source frontend yang sama dan tidak diulang tanpa perubahan TS/JS; dua pemeriksaan WhatsApp tidak berlaku karena service tidak disentuh.
+
+**Review F3 sendiri:** seluruh 15 file baru/berubah diperiksa lagi terhadap PRD, D-103 dan batas izin, termasuk file dari giliran sebelum pergantian model. Guard kapasitas/jam/bentrok, scope/gerbang D-100 dan kunci dokter → sesi tetap; daftar/audit/version atomik, status pemakai kuota satu sumber, callback menunggu commit terluar, rollback, immutable payload, penerima keluarga/offline serta whitelist tanpa klinis diperiksa lewat test dan kode. Query audit/booking/pasien berkelompok, tanpa N+1; no-op tidak menulis, tidak ada booking yang dipindah/dihapus. Satu-satunya perubahan Appointment adalah PHPDoc yang diizinkan; User/runtime casts/schema bisnis tetap. Tidak ada skip, suppression, paket baru, helper worker, perubahan isi .env, push, perubahan riwayat atau perintah DB manual. Tidak menulis tampilan baru; MT-T3.4-02 memakai kontrak daftar di 03 §2.2, panel notifikasi tetap T5.6, OQ-07 tetap terbuka. `git diff --check` bersih; branch **feat/t3-4-sesi-terdampak** dari staging **1865d6d** dipertahankan untuk alur commit/merge sesuai D-35. Usulan/penyimpangan di luar izin: **tidak ada**.
+
 
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 

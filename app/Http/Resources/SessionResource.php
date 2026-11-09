@@ -20,6 +20,7 @@ class SessionResource extends JsonResource
             'branch_timezone' => $this->branch->timezone, 'capacity' => (int) $this->capacity,
             'filled_capacity' => $filledCapacity, 'remaining_capacity' => $this->capacity - $filledCapacity,
             'state' => $this->state->value, 'state_label' => $this->state->label(),
+            'affected_appointments' => AffectedAppointmentResource::collection($this->resource->getRelation('affectedAppointments'))->resolve($request),
         ];
     }
 }
