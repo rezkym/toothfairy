@@ -21,7 +21,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(now()->setDateTime(2036, 11, 9, 3, 0));
     $this->assistant = User::factory()->withCurrentConsent()->create();
     $this->doctor = Doctor::factory()->create(['late_after_minutes' => null]);
@@ -259,7 +258,7 @@ it('ACCESS-05, D-92: props halaman berisi tiga langkah dan whitelist pasangan as
         ->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     PracticeSchedule::factory()->create();
     $this->get(route('staff.onboarding.show', $this->assignment))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/onboarding/show', false)
+        ->component('staff/onboarding/show')
         ->has('onboarding', 5)->where('onboarding.assignment', ['id' => $this->assignment->id, 'status' => 'pending_configuration', 'status_label' => 'Perlu Konfigurasi'])
         ->where('onboarding.doctor', ['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'late_after_minutes' => 15])
         ->where('onboarding.branch', ['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta'])
@@ -274,7 +273,7 @@ it('ACCESS-05, D-92: props halaman berisi tiga langkah dan whitelist pasangan as
 it('ACCESS-05, D-92: index tanpa assignment aktif atau pending menampilkan kode lalu memilih pending terkecil', function () {
     $this->assignment->update(['status' => AssignmentStatus::Revoked]);
     $this->get(route('staff.onboarding.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/onboarding/show', false)->where('onboarding.assignment', null)->where('onboarding.doctor', null)
+        ->component('staff/onboarding/show')->where('onboarding.assignment', null)->where('onboarding.doctor', null)
         ->where('onboarding.branch', null)->where('onboarding.practice_schedules', [])
         ->where('onboarding.steps.invitation.completed', false));
     $this->assignment->update(['status' => AssignmentStatus::PendingConfiguration]);
@@ -336,6 +335,6 @@ it('D-83/92: toast penerimaan undangan tetap sampai halaman onboarding setelah r
         ->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
     $this->get(route('dashboard'))->assertRedirect(route('staff.onboarding.show', $this->assignment));
     $this->get(route('staff.onboarding.show', $this->assignment))->assertInertia(fn (Assert $page) => $page
-        ->component('staff/onboarding/show', false)
+        ->component('staff/onboarding/show')
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Undangan berhasil diterima. Silakan selesaikan konfigurasi praktik.']));
 });

@@ -1,7 +1,8 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Building2,
     CalendarClock,
+    ClipboardCheck,
     LayoutGrid,
     Stethoscope,
     UserCog,
@@ -10,11 +11,16 @@ import {
 } from 'lucide-react';
 import { NavAccount } from '@/components/nav-account';
 import { NavMain } from '@/components/nav-main';
+import { isOnboardingPage } from '@/components/onboarding/onboarding-options';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
+    SidebarGroup,
     SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
     SidebarTrigger,
     useSidebar,
 } from '@/components/ui/sidebar';
@@ -24,6 +30,7 @@ import { index as doctors } from '@/routes/admin/doctors';
 import { index as users } from '@/routes/admin/users';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as assistants } from '@/routes/staff/assistants';
+import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as schedules } from '@/routes/staff/schedules';
 
 /**
@@ -107,9 +114,42 @@ const adminNavItems = [
     },
 ];
 
+/**
+ * Kerangka onboarding (design/03 §8, D-94 A1): selama di `staff/onboarding/show` sidebar hanya berisi
+ * "Onboarding" (selalu aktif, tanpa judul grup) + "Keluar" di bawah; gerbang D-92 tetap menjaga akses di server.
+ */
+function OnboardingNav() {
+    const { setOpenMobile } = useSidebar();
+
+    return (
+        <SidebarGroup className="px-4 py-0">
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        asChild
+                        isActive
+                        tooltip={{ children: 'Onboarding' }}
+                    >
+                        <Link
+                            href={onboarding()}
+                            aria-label="Onboarding"
+                            data-test="nav-onboarding"
+                            onClick={() => setOpenMobile(false)}
+                        >
+                            <ClipboardCheck />
+                            <span>Onboarding</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        </SidebarGroup>
+    );
+}
+
 export function AppSidebar() {
     const { isMobile } = useSidebar();
     const { auth } = usePage().props;
+    const onboardingMode = isOnboardingPage(usePage().component);
     // Menu Keluarga mengikuti PatientPolicy: role `patient` DAN izin `appointments.book-own` (D-73).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy di tiap endpoint.
     const showPatientGroup =
@@ -142,23 +182,32 @@ export function AppSidebar() {
             )}
 
             <SidebarContent className={isMobile ? 'pt-4' : undefined}>
-                <NavMain label="Hari ini" items={todayNavItems} />
-                {showPatientGroup && (
-                    <NavMain label="Pasien" items={patientNavItems} />
-                )}
-                {showPracticeGroup && (
-                    <NavMain label="Praktik" items={practiceNavItems} />
-                )}
-                {showDoctorGroup && (
-                    <NavMain label="Dokter" items={doctorNavItems} />
-                )}
-                {visibleAdminItems.length > 0 && (
-                    <NavMain label="Administrasi" items={visibleAdminItems} />
+                {onboardingMode ? (
+                    <OnboardingNav />
+                ) : (
+                    <>
+                        <NavMain label="Hari ini" items={todayNavItems} />
+                        {showPatientGroup && (
+                            <NavMain label="Pasien" items={patientNavItems} />
+                        )}
+                        {showPracticeGroup && (
+                            <NavMain label="Praktik" items={practiceNavItems} />
+                        )}
+                        {showDoctorGroup && (
+                            <NavMain label="Dokter" items={doctorNavItems} />
+                        )}
+                        {visibleAdminItems.length > 0 && (
+                            <NavMain
+                                label="Administrasi"
+                                items={visibleAdminItems}
+                            />
+                        )}
+                    </>
                 )}
             </SidebarContent>
 
             <SidebarFooter className="px-0 pb-4">
-                <NavAccount />
+                <NavAccount showSettings={!onboardingMode} />
             </SidebarFooter>
         </Sidebar>
     );

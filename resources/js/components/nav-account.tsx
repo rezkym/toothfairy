@@ -13,9 +13,14 @@ import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 
 /**
- * Bawah sidebar: "Pengaturan akun" dan "Keluar" (design/03 §2.1).
+ * Bawah sidebar: "Pengaturan akun" dan "Keluar" (design/03 §2.1). Kerangka onboarding hanya "Keluar"
+ * (design/03 §8, D-94 A2).
  */
-export function NavAccount() {
+export function NavAccount({
+    showSettings = true,
+}: {
+    showSettings?: boolean;
+}) {
     const { isCurrentUrl } = useCurrentUrl();
     const { setOpenMobile } = useSidebar();
     const cleanup = useMobileNavigation();
@@ -28,24 +33,26 @@ export function NavAccount() {
     return (
         <SidebarGroup className="px-4 py-0">
             <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton
-                        asChild
-                        isActive={isCurrentUrl(edit())}
-                        tooltip={{ children: 'Pengaturan akun' }}
-                    >
-                        <Link
-                            href={edit()}
-                            prefetch
-                            aria-label="Pengaturan akun"
-                            data-test="nav-account-settings"
-                            onClick={() => setOpenMobile(false)}
+                {showSettings && (
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            asChild
+                            isActive={isCurrentUrl(edit())}
+                            tooltip={{ children: 'Pengaturan akun' }}
                         >
-                            <Settings />
-                            <span>Pengaturan akun</span>
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
+                            <Link
+                                href={edit()}
+                                prefetch
+                                aria-label="Pengaturan akun"
+                                data-test="nav-account-settings"
+                                onClick={() => setOpenMobile(false)}
+                            >
+                                <Settings />
+                                <span>Pengaturan akun</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                )}
                 <SidebarMenuItem>
                     <SidebarMenuButton asChild tooltip={{ children: 'Keluar' }}>
                         <Link

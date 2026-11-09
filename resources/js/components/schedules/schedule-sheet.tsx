@@ -49,7 +49,7 @@ const FIELDS = [
  * Kotak centang "Aktif" (hanya sheet Ubah, D-91). Radix Checkbox bukan input native, jadi nilainya dikirim
  * lewat input tersembunyi `1`/`0` agar menonaktifkan benar-benar terkirim (pola BranchSheet, D-90 boolean).
  */
-function ActiveField({
+export function ActiveField({
     initial,
     errors,
 }: {
@@ -85,7 +85,7 @@ function ActiveField({
     );
 }
 
-function NumberField({
+export function NumberField({
     id,
     label,
     defaultValue,
@@ -113,7 +113,7 @@ function NumberField({
     );
 }
 
-function TimeField({
+export function TimeField({
     id,
     label,
     defaultValue,
