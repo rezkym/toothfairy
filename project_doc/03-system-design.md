@@ -599,10 +599,13 @@ sequenceDiagram
 
 ## 6. Pembuatan sesi otomatis [PRD SCHED-05, DL-25]
 
-Untuk setiap `practice_schedules` aktif, setiap tanggal dari hari ini sampai `today + 12 bulan` yang `dayOfWeekIso` cocok dan tidak ada `schedule_exceptions`:
+`App\Actions\Schedules\GenerateSessions::handle(): int` tanpa argumen mengembalikan jumlah sesi yang benar-benar dibuat; pengulangan tanpa perubahan menghasilkan 0 [D-98]. Untuk setiap `practice_schedules` aktif, dokter aktif, cabang aktif, serta pasangan `doctor_branches` yang ada dan aktif, setiap tanggal **lokal cabang** dari hari ini sampai `today + config('clinic.booking_horizon_months')` bulan (12), **inklusif**, yang `dayOfWeekIso` cocok dan tidak ada `schedule_exceptions` pada pasangan dokter/cabang/tanggal lokal yang sama:
 - potong rentang `start_time–end_time` menjadi blok `session_duration_minutes`; sisa waktu yang lebih pendek dari durasi **tidak** dijadikan sesi;
-- insert bila `(doctor_id, starts_at)` belum ada (`insertOrIgnore`), `capacity = default_capacity`.
-Perubahan jadwal rutin **tidak** mengubah sesi yang sudah terbit dan sudah punya pendaftar; sesi tersebut ditampilkan sebagai "terdampak" agar ditangani manual [PRD SCHED-12, OQ-07]. Sesi tanpa pendaftar di masa depan boleh dihapus dan diterbitkan ulang oleh generator.
+- hitung batas bulan dengan `addMonthsNoOverflow` (29 Februari → 28 Februari tahun berikutnya); semua sesi pada hari ini tetap diterbitkan meski jamnya sudah lewat. Tidak menambah filter status akun user/klinik/onboarding [D-98];
+- baca jam jadwal sebagai jam lokal `branches.timezone`, konversi melalui `ClinicClock` ke UTC untuk `starts_at`/`ends_at` dan timestamps;
+- insert bila `(doctor_id, starts_at)` belum ada (`insertOrIgnore`), `capacity = default_capacity`, `practice_schedule_id` = sumber, `state = SessionState::Open`, `queue_version = 0`, `current_appointment_id = null`. Proses jadwal urut ID naik; bila awal sesi sama, jadwal ID terkecil menang [D-98].
+
+Generator **hanya menambah**, tidak menghapus/mengubah sesi yang sudah terbit, termasuk sesi kosong, manual, beda cabang, Closed/Cancelled, maupun sesi dengan pendaftar dalam status apa pun; seluruh ID, atribut, pointer dan timestamps sesi lama dipertahankan [D-98]. Perubahan jadwal yang punya pendaftar ditangani eksplisit sebagai "terdampak" di T3.4 [PRD SCHED-12, OQ-07], bukan pekerjaan generator ini. Opsi **hapus dan terbit ulang sesi kosong di masa depan DITUNDA**, menjadi temuan terbuka untuk user; tidak dilaksanakan pada MT-T3.2-01 [D-98]. Command/scheduler ada di MT-T3.2-02, tanpa notifikasi dari Action ini.
 
 ## 7. Polling (tanpa reload halaman) [PRD §8.3, LIVE-02..06]
 
