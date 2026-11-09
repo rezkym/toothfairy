@@ -149,6 +149,7 @@ Menggunakan `spatie/laravel-activitylog`. `log_name` per domain agar akses audit
 | `auth` | login berhasil/gagal, ganti password, ubah nomor HP [D-68], reset (OTP/manual), pembuatan akun sementara | user, hasil, metode — **tanpa** password/OTP/token; reset manual juga mencatat pelaku, "cara verifikasi", "alasan" [D-24]; kode reset manual tidak pernah dicatat [D-36] |
 | `access` | undang/terima/cabut asisten, delegasi beri/cabut (termasuk `can_manage_visibility` [D-25]), permintaan delegasi diajukan/disetujui/ditolak [D-32], ubah role/permission | pemberi, penerima, scope, before/after |
 | `schedules` | buat/ubah jadwal, pengecualian, sesi, kapasitas | before/after |
+| `system-settings` | ubah default kapasitas (`update_system_setting`, D-108) | aktor melalui causedBy, properties persis `key`, `before:{value}`, `after:{value}`; subject null karena PK setting string sedangkan subject_id bigint; perubahan nilai/updated_by_user_id dan audit atomik, nilai sama tanpa write/audit |
 | `doctor-settings` | ubah `late_after_minutes` | nilai lama/baru, aktor [PRD TC-14] |
 | `appointments` | booking/cancel/reschedule/override | sumber, sesi lama/baru, alasan |
 | (`appointment_events`) | transisi status & reorder antrean | tabel khusus, bukan activitylog [DL-09] |
