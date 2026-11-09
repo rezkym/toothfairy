@@ -778,6 +778,46 @@ Log lengkap: `storage/logs/mt-t3-4-01-f2-pest-final.log`, `mt-t3-4-01-pint.log`,
 **Review F3 sendiri:** seluruh 15 file baru/berubah diperiksa lagi terhadap PRD, D-103 dan batas izin, termasuk file dari giliran sebelum pergantian model. Guard kapasitas/jam/bentrok, scope/gerbang D-100 dan kunci dokter → sesi tetap; daftar/audit/version atomik, status pemakai kuota satu sumber, callback menunggu commit terluar, rollback, immutable payload, penerima keluarga/offline serta whitelist tanpa klinis diperiksa lewat test dan kode. Query audit/booking/pasien berkelompok, tanpa N+1; no-op tidak menulis, tidak ada booking yang dipindah/dihapus. Satu-satunya perubahan Appointment adalah PHPDoc yang diizinkan; User/runtime casts/schema bisnis tetap. Tidak ada skip, suppression, paket baru, helper worker, perubahan isi .env, push, perubahan riwayat atau perintah DB manual. Tidak menulis tampilan baru; MT-T3.4-02 memakai kontrak daftar di 03 §2.2, panel notifikasi tetap T5.6, OQ-07 tetap terbuka. `git diff --check` bersih; branch **feat/t3-4-sesi-terdampak** dari staging **1865d6d** dipertahankan untuk alur commit/merge sesuai D-35. Usulan/penyimpangan di luar izin: **tidak ada**.
 
 
+### MT-T3.4-02 — Tampilan sesi terdampak `staff/sessions/index` (SCHED-12, D-103, D-104)
+
+**Keputusan tampilan:** ask `msg_bcde66344fad` dijawab `msg_ced4aed36514` sebagai D-104 (badge "Terdampak" warning di sel Status; daftar baca-saja "Pendaftar terdampak" di sheet Ubah sesi di atas field; tanpa tautan/aksi, OQ-07).
+
+**Test ditulis lebih dulu:** `tests/Browser/SessionManagementFlowTest.php` +7 test (badge warning hanya pada baris terdampak dan berada di sel Status; daftar nama/nomor referensi/badge status tone design/04 §5.1 urut ID, seksi di atas field, tanpa tautan/tombol/tabindex; tidak tampil pada sesi tanpa terdampak dan "Buat sesi manual"; alur ubah status lewat sheet memunculkan badge + daftar dan bertahan setelah reload; keyboard Enter/Tab terkurung/Esc kembali ke pemicu; 390/768/1440 tanpa scroll horizontal). Vitest `session-options.test.tsx` +3 (`APPOINTMENT_STATUS_TONE`, `appointmentStatusTone`, `isAffected`). Fixture daftar terdampak memakai audit `schedules/update_session` seperti `SessionChangedTest`.
+
+**Bukti merah:**
+
+```text
+npx vitest run resources/js/components/sessions/session-options.test.tsx
+Tests 3 failed | 13 passed (16)
+php artisan test tests/Browser/SessionManagementFlowTest.php --filter='D-104'
+{"result":"failed","tests":7,"passed":0,"failed":7}   # @session-N-affected / h3 "Pendaftar terdampak" / @affected-appointment-N tidak ditemukan
+```
+
+**Hijau terarah:** Browser file 25/25 (diulang 3 kali, `storage/logs/mt-t3-4-02-session-flow-repeat.log`); Browser suite 383/383 (`storage/logs/mt-t3-4-02-browser.log`). Cek visual screenshot 390/768/1440 (baris + sheet), test/screenshot sementara dihapus.
+
+**Catatan run:** run Pest penuh pertama menggantung >3 jam dan dihentikan atas perintah orchestrator (hanya PID proses test); tidak terulang — Browser suite dan dua run penuh berikutnya selesai normal (±17 menit). Run penuh kedua menemukan satu kegagalan timing di test baru (klik "Buat sesi manual" sebelum sheet sebelumnya selesai tertutup); diperbaiki dengan menunggu `assertMissing('[role="dialog"]')` seperti langkah sebelumnya, tanpa mengubah harapan.
+
+**F2 (9 Nov 2026), semua exit 0:**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test
+{"tool":"pest","result":"passed","tests":1957,"passed":1957,"assertions":11358,"duration_ms":1034034}
+npm run check
+pass: All 104 files are correctly formatted
+pass: Found no warnings or lint errors in 97 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 18 passed (18)
+Tests 140 passed (140)
+```
+
+Log `storage/logs/mt-t3-4-02-f2-pest.log` (diabaikan git). Service WhatsApp tidak disentuh. Tanpa paket baru, skip, perubahan backend atau perintah DB manual.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.

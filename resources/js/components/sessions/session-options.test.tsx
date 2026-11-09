@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
+    APPOINTMENT_STATUS_TONE,
+    appointmentStatusTone,
     branchOptions,
+    isAffected,
     filledText,
     formatSessionDate,
     formatSessionTime,
@@ -131,5 +134,44 @@ describe('isCompleteDate (D-102 butir 3)', () => {
         for (const value of ['', '0203-11-10', '0002-11-10', '10/11/2036']) {
             expect(isCompleteDate(value)).toBe(false);
         }
+    });
+});
+
+// design/04 §5.1 (AppointmentStatus → tone), dipakai daftar terdampak sheet Ubah sesi (D-104).
+describe('APPOINTMENT_STATUS_TONE / appointmentStatusTone (design/04 §5.1, D-104)', () => {
+    it('memetakan setiap AppointmentStatus ke tone design/04 §5.1', () => {
+        expect(APPOINTMENT_STATUS_TONE).toEqual({
+            pending_approval: 'warning',
+            rejected: 'danger',
+            registered: 'info',
+            waiting: 'brand',
+            in_service: 'brand-solid',
+            completed: 'success',
+            late: 'warning',
+            no_show: 'danger',
+            cancelled: 'neutral',
+        });
+    });
+
+    it('status tak dikenal memakai tone neutral', () => {
+        expect(appointmentStatusTone('registered')).toBe('info');
+        expect(appointmentStatusTone('unknown')).toBe('neutral');
+    });
+});
+
+// 03-system-design §2.2 (D-103): badge warning diturunkan dari `affected_appointments.length > 0`.
+describe('isAffected (D-103, D-104)', () => {
+    const affected = {
+        id: 1,
+        reference_number: 'BK-20361110-0001',
+        patient_id: 3,
+        patient_name: 'Siti Aminah',
+        status: 'registered',
+        status_label: 'Terdaftar',
+    };
+
+    it('true hanya bila daftar terdampak tidak kosong', () => {
+        expect(isAffected({ affected_appointments: [affected] })).toBe(true);
+        expect(isAffected({ affected_appointments: [] })).toBe(false);
     });
 });

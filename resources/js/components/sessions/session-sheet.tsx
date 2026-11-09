@@ -9,6 +9,7 @@ import {
 } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
+import { AffectedAppointments } from '@/components/sessions/affected-appointments';
 import {
     PracticeFields,
     practiceLabel,
@@ -17,6 +18,7 @@ import {
 } from '@/components/schedules/practice-fields';
 import { TimeField } from '@/components/schedules/schedule-sheet';
 import {
+    isAffected,
     sessionLocalDate,
     sessionLocalTime,
 } from '@/components/sessions/session-options';
@@ -92,7 +94,7 @@ function CapacityField({
 /**
  * Sheet "Buat sesi manual"/"Ubah sesi" (design/04 §8.2, design/06 §4, teks D-102 butir 7–8). `session` kosong =
  * POST `staff.sessions.store`; terisi = PATCH `staff.sessions.update` tanpa field dokter/cabang (D-100).
- * Nilai tanggal/jam = lokal cabang. Setelah sukses, `onSaved` mengembalikan filter aktif (D-102 butir 9).
+ * Nilai tanggal/jam = lokal cabang. Sheet Ubah menampilkan daftar pendaftar terdampak bila ada (D-104). Setelah sukses, `onSaved` mengembalikan filter aktif (D-102 butir 9).
  */
 export function SessionSheet({
     session,
@@ -154,6 +156,13 @@ export function SessionSheet({
                             fields={FIELDS}
                         />
                         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
+                            {/* D-104: daftar terdampak baca-saja di atas field (sheet Ubah saja). */}
+                            {session && isAffected(session) && (
+                                <AffectedAppointments
+                                    appointments={session.affected_appointments}
+                                />
+                            )}
+
                             {!session && (
                                 <PracticeFields
                                     doctors={doctors}
