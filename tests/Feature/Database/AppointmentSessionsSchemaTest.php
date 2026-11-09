@@ -33,7 +33,7 @@ it('SCHED-05: menyimpan kolom appointment_sessions persis schema §1 §4.3 §4.1
     expect(Schema::hasTable('queue_service_states'))->toBeFalse();
 });
 
-it('schema §4.3 §4.11: unique sesi indeks polling dan FK restrict tanpa FK current_appointment_id', function () {
+it('schema §4.3 §4.11: unique sesi indeks polling FK restrict dan pointer nullOnDelete', function () {
     $indexes = collect(Schema::getIndexes('appointment_sessions'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -48,11 +48,13 @@ it('schema §4.3 §4.11: unique sesi indeks polling dan FK restrict tanpa FK cur
         ['columns' => ['branch_id', 'starts_at'], 'unique' => false, 'primary' => false],
         ['columns' => ['doctor_id', 'branch_id', 'starts_at', 'state'], 'unique' => false, 'primary' => false],
         ['columns' => ['practice_schedule_id'], 'unique' => false, 'primary' => false],
+        ['columns' => ['current_appointment_id'], 'unique' => false, 'primary' => false],
     ], $indexes);
     $this->assertEqualsCanonicalizing([
         ['columns' => ['doctor_id'], 'foreign_table' => 'doctors', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
         ['columns' => ['branch_id'], 'foreign_table' => 'branches', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
         ['columns' => ['practice_schedule_id'], 'foreign_table' => 'practice_schedules', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
+        ['columns' => ['current_appointment_id'], 'foreign_table' => 'appointments', 'foreign_columns' => ['id'], 'on_delete' => 'set null'],
     ], $foreignKeys);
 });
 
@@ -158,11 +160,9 @@ it('schema §4.3: dokter lain boleh mulai bersamaan dan dokter sama boleh mulai 
     $this->assertDatabaseCount('appointment_sessions', 3);
 });
 
-it('schema §4.11 butir 1: pointer dapat disimpan sebelum tabel appointments dan tanpa FK', function () {
-    $session = AppointmentSession::factory()->create(['current_appointment_id' => PHP_INT_MAX, 'queue_version' => 1])->refresh();
-
-    expect($session->current_appointment_id)->toBe(PHP_INT_MAX)
-        ->and($session->queue_version)->toBe(1);
+it('schema §4.11 butir 3: pointer menolak referensi pendaftaran yang tidak ada', function () {
+    expect(fn () => AppointmentSession::factory()->create(['current_appointment_id' => PHP_INT_MAX, 'queue_version' => 1]))
+        ->toThrow(QueryException::class);
 });
 
 it('schema §1 dan §4.3: FK sesi menolak referensi yang tidak ada', function (string $column, string $model) {

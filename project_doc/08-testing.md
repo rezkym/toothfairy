@@ -472,6 +472,87 @@ Sumber harapan: PRD §15.3/NFR-18, schema §6, TRD §7, security §5, testing §
   ```
 - **Rujukan implementasi resmi:** [Laravel 13 seeding](https://laravel.com/docs/13.x/seeding) untuk `run()`/`call()` dan [helper fake](https://laravel.com/docs/13.x/helpers#method-fake) untuk pemilihan locale. Tidak ada state factory, route, schema, enum, UI, atau paket baru. Catatan M7: nomor fixture tidak boleh dikirimi WhatsApp.
 
+
+### MT-T4.1-01 — Skema pendaftaran, event dan FK pointer sesi (9 Nov 2026, D-97)
+
+**Rencana dan batas:** hanya microtask ini (D-34), branch `feat/t4-1-tabel-pendaftaran` dari `staging`. (1) Test lebih dulu di `Feature/Database/AppointmentsSchemaTest.php` dan `AppointmentEventsSchemaTest.php`, serta dua perubahan harapan `AppointmentSessionsSchemaTest.php` yang disetujui D-97. Kontrak kolom/null/default/index/unique/FK dari schema §1/§4.4/§4.5/§4.11; sembilan status dan sumber/jenis event dari glossary §5; factory/state §2.3 dan D-97; relasi ERD §2. (2) Jalankan ketiga test sampai merah. (3) Buat tiga migration berurutan `create_appointments_table`, `create_appointment_events_table`, `add_current_appointment_foreign_key_to_appointment_sessions_table`; model/factory `Appointment` dan `AppointmentEvent`, relasi balik yang diizinkan, scope `consumingCapacity()` memakai enum lama. (4) Test terarah hijau, semua F2, periksa dev tanpa menampilkan rahasia, lalu `php artisan migrate:fresh` dan `php artisan db:seed` masing-masing tepat sekali; keluaran dicatat di sini. (5) Review perubahan, commit atas nama user dan merge `--no-ff` ke staging, branch dipertahankan. Tidak ada pekerjaan M4 lain.
+
+**Daftar harapan lama → baru yang disetujui:** test index/FK sesi tanpa pointer → ditambah index `current_appointment_id` dan FK ke `appointments.id` dengan `set null`; test simpan pointer `PHP_INT_MAX` + queue_version 1 berhasil → fixture yang sama ditolak `QueryException`. Assertion sesi lain tetap; ini perubahan schema §4.11 butir 1 → butir 3, bukan penyesuaian test mengikuti kode. Penghapusan untuk membuktikan nullOnDelete/restrict hanya fixture pada database testing.
+
+**Merah sebelum implementasi:** `php artisan test tests/Feature/Database/AppointmentsSchemaTest.php tests/Feature/Database/AppointmentEventsSchemaTest.php tests/Feature/Database/AppointmentSessionsSchemaTest.php` → exit **2**, **78 test: 19 lulus, 6 gagal assertion, 53 error, 63 assertion**, durasi 26.317 ms. Tabel `appointments`/`appointment_events` belum tersedia (metadata kosong), class `App\Models\Appointment`/`AppointmentEvent` belum ada, index/FK pointer belum ada dan pointer tidak valid belum ditolak. Log lokal `storage/logs/mt-t4-1-01-red.log` diabaikan git. Percobaan awal gagal akibat sandbox MySQL/port Pest; diulang dengan akses lokal dan kegagalan sandbox tidak dihitung sebagai bukti merah fitur.
+
+
+**Hijau terarah:** perintah yang sama → exit **0**, **78/78 lulus, 290 assertion**, durasi 28.038 ms; log `storage/logs/mt-t4-1-01-green.log`. Percobaan implementasi pertama 76/78 lulus: dua kasus registered/late menemukan approver berbeda dari pembuat karena state menyalin objek User factory sebelum ID diselesaikan; diperbaiki memakai closure atribut tertunda sehingga approver mengambil ID pembuat yang sudah tersedia. Harapan test tetap. Metadata MySQL, unique referensi/nomor per sesi (termasuk banyak NULL), FK restrict/nullOnDelete, semua cast enum/waktu, scope sembilan status, relasi dan fixture D-97 teruji.
+
+**Pemeriksaan F2 selain Pest lengkap:** `vendor/bin/pint --test` → passed; `vendor/bin/phpstan analyse --memory-limit=1G` → passed, **0 error**; `npm run check` → **98 file format, 91 file lint tanpa warning/error**; `npm run types:check` → exit **0**; `npm run test` → **124/124 pada 17 file**, exit **0**. Log lokal `storage/logs/mt-t4-1-01-{pint,phpstan,npm-check,types,vitest}.log`. Pemeriksaan service WhatsApp tidak berlaku karena service tidak disentuh. PHPStan memerlukan eskalasi untuk port lokal proses analisis; perintah F2 tidak diubah dan tanpa suppression.
+
+**F2 lengkap:** `php artisan test` → exit **0**, **1.736/1.736 lulus, 9.723 assertion**, durasi 657.709 ms; log `storage/logs/mt-t4-1-01-f2-pest.log`. Semua pemeriksaan F2 lulus; tidak ada test yang di-skip, assertion yang dilonggarkan, atau suppression baru. Review sendiri mengikuti checklist F3 (tanpa subagent sesuai instruksi worker): perubahan sesuai D-97, `git diff --check` bersih; enum lama dipakai, tidak ada paket/route/Action/UI baru atau microtask M4 lain.
+
+**Bukti dev setelah semua F2 hijau:** konfigurasi runtime `local`/MySQL/`toothfairy_poli_gigi` diperiksa tanpa query dan tanpa rahasia. `php artisan migrate:fresh` dijalankan **tepat sekali**, tanpa `--env`, exit **0**; seluruh **26 migration DONE**, termasuk tiga migration microtask ini. Berikut keluaran lengkap:
+
+```text
+Dropping all tables .. 105.04ms DONE
+
+ INFO Preparing database.
+
+ Creating migration table .. 7.72ms DONE
+
+ INFO Running migrations.
+
+ 0001_01_01_000000_create_users_table .. 20.56ms DONE
+ 0001_01_01_000001_create_cache_table .. 13.70ms DONE
+ 0001_01_01_000002_create_jobs_table .. 23.21ms DONE
+ 2026_11_07_111409_create_permission_tables .. 74.33ms DONE
+ 2026_11_07_112110_create_activity_log_table .. 15.61ms DONE
+ 2026_11_07_112312_create_media_table .. 17.76ms DONE
+ 2026_11_07_151910_update_users_table .. 51.12ms DONE
+ 2026_11_07_151911_create_clinics_table .. 5.82ms DONE
+ 2026_11_07_151912_create_branches_table .. 24.84ms DONE
+ 2026_11_07_152834_create_number_sequences_table .. 4.69ms DONE
+ 2026_11_07_152835_create_patients_table .. 45.25ms DONE
+ 2026_11_07_153652_create_consent_texts_table .. 17.43ms DONE
+ 2026_11_07_153653_create_consents_table .. 30.18ms DONE
+ 2026_11_07_153654_create_system_settings_table .. 140.05ms DONE
+ 2026_11_08_000000_drop_email_from_users_table .. 14.26ms DONE
+ 2026_11_08_052239_create_doctors_table .. 19.79ms DONE
+ 2026_11_08_052240_create_doctor_branches_table .. 29.55ms DONE
+ 2026_11_08_063000_create_doctor_assistant_invites_table .. 45.87ms DONE
+ 2026_11_08_063001_create_doctor_assistant_assignments_table .. 59.36ms DONE
+ 2026_11_08_063002_create_medical_edit_delegations_table .. 43.53ms DONE
+ 2026_11_09_070000_create_practice_schedules_table .. 34.72ms DONE
+ 2026_11_09_070001_create_schedule_exceptions_table .. 42.52ms DONE
+ 2026_11_09_070002_create_appointment_sessions_table .. 53.70ms DONE
+ 2026_11_09_080000_create_appointments_table .. 112.35ms DONE
+ 2026_11_09_080001_create_appointment_events_table .. 30.24ms DONE
+ 2026_11_09_080002_add_current_appointment_foreign_key_to_appointment_sessions_table  18.14ms DONE
+```
+
+Sesudahnya `php artisan db:seed` dijalankan **tepat sekali**, tanpa `--env`/`--class`, exit **0**; role, klinik, consent, setting dan akun demo dipulihkan (9 dibuat, 0 dilewati). Berikut keluaran lengkap:
+
+```text
+INFO Seeding database.
+
+ Database\Seeders\RoleAndPermissionSeeder .. RUNNING
+ Database\Seeders\RoleAndPermissionSeeder .. 419 ms DONE
+
+ Database\Seeders\ClinicSeeder .. RUNNING
+ Database\Seeders\ClinicSeeder .. 6 ms DONE
+
+ Database\Seeders\ConsentTextSeeder .. RUNNING
+ Database\Seeders\ConsentTextSeeder .. 3 ms DONE
+
+ Database\Seeders\SystemSettingSeeder .. RUNNING
+ Database\Seeders\SystemSettingSeeder .. 3 ms DONE
+
+ Database\Seeders\DemoDataSeeder .. RUNNING
+Akun demo dibuat: 9; dilewati: 0.
+ Database\Seeders\DemoDataSeeder .. 2,004 ms DONE
+```
+
+Tidak menjalankan perintah DB manual lain; tidak ada usulan atau penyimpangan di luar D-97.
+
+Rujukan resmi: [migration dan FK Laravel 13](https://laravel.com/docs/13.x/migrations#foreign-key-constraints), [relasi model](https://laravel.com/docs/13.x/eloquent-relationships), [factory dan atribut relasi](https://laravel.com/docs/13.x/eloquent-factories#defining-relationships-within-factories), [cast enum](https://laravel.com/docs/13.x/eloquent-mutators#enum-casting). Tidak ada penanda `[VERIFIKASI]` tersisa pada bagian schema §4.4/§4.5/§4.11 yang memerlukan perubahan dokumen skema.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.

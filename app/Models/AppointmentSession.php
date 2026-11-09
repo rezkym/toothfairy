@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['doctor_id', 'branch_id', 'practice_schedule_id', 'starts_at', 'ends_at', 'capacity', 'state', 'current_appointment_id', 'queue_version'])]
 class AppointmentSession extends Model
@@ -41,5 +42,17 @@ class AppointmentSession extends Model
     public function practiceSchedule(): BelongsTo
     {
         return $this->belongsTo(PracticeSchedule::class);
+    }
+
+    /** @return HasMany<Appointment, $this> */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    /** @return BelongsTo<Appointment, $this> */
+    public function currentAppointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class, 'current_appointment_id');
     }
 }
