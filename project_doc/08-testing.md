@@ -134,6 +134,74 @@ it('BOOK-04: menolak pendaftaran ketika kuota sesi sudah penuh', function () {
 
 ## 4. Pemetaan TC PRD → test
 
+**MT-T3.1-01 — fondasi jadwal dan sesi [D-89] (9 Nov 2026):** sumber harapan adalah schema §1/§4.1–§4.3/§4.11 butir 1, ERD §2, glossary §5.3 dan §2.3 dokumen ini. `Feature/Database/PracticeSchedulesSchemaTest.php`, `ScheduleExceptionsSchemaTest.php`, `AppointmentSessionsSchemaTest.php` memeriksa kolom/null/default/unsigned/timestamp, unique/index/FK restrict, cast boolean/date/datetime/SessionState, factory valid, relasi dua arah dan state waktu/capacity. `current_appointment_id` unsigned bigint nullable tanpa FK sampai T4.1; tidak membuat `kind`, `lock_version`, atau `queue_service_states`. Rencana eksekusi yang disetujui: test merah → tiga migration/model/factory + relasi balik Doctor/Branch → test hijau → seluruh F2 → verifikasi target dev tanpa rahasia → tepat sekali `php artisan migrate:fresh` → tepat sekali `php artisan db:seed` sesuai izin lanjutan user → catat keluaran → commit dan merge staging. Tidak membuat dokumen rencana tambahan.
+
+Kontrak D-89: `PracticeSchedule::doctor()/branch()/appointmentSessions()`, `ScheduleException::doctor()/branch()/createdByUser()`, `AppointmentSession::doctor()/branch()/practiceSchedule()`; `Doctor` dan `Branch` memiliki `practiceSchedules()/scheduleExceptions()/appointmentSessions()`. Relasi `Appointment` ditunda T4.1. Factory jadwal Senin 08:00–10:00 durasi 30 kapasitas 5 aktif; pengecualian besok reason null pembuat dokter pemilik; sesi manual besok 08:00–08:30 UTC kapasitas 5 Open pointer null versi 0. `running()` now−15 sampai now+15 menit, `finished()` now−60 sampai now−30 menit; tetap Open dan dinilai via `ClinicClock`, bukan state baru. `withCapacity(int $capacity)` hanya mengganti capacity; nilai fixture bukan konfigurasi bisnis baru.
+
+**Bukti merah MT-T3.1-01:** `php artisan test tests/Feature/Database/PracticeSchedulesSchemaTest.php tests/Feature/Database/ScheduleExceptionsSchemaTest.php tests/Feature/Database/AppointmentSessionsSchemaTest.php` → exit 2, `result=failed, tests=43, passed=0, assertions=13, failed=13, errors=30`; kolom/index tabel belum ada dan `Class "App\Models\PracticeSchedule" not found` (juga dua model lainnya). Percobaan sandbox awal terhalang MySQL/port lokal; bukti merah ini berasal dari perintah sama dengan eskalasi, sebelum implementasi. Log lokal `storage/logs/mt-t3-1-01-red.log` (diabaikan git).
+
+**Hijau MT-T3.1-01:** perintah tiga file yang sama → exit 0, `{"tool":"pest","result":"passed","tests":43,"passed":43,"assertions":116,"duration_ms":18027}` (`storage/logs/mt-t3-1-01-green.log`). Putaran implementasi pertama 42/43 lulus; satu fixture FK dokter tidak ada berhenti pada lookup pembuat default factory (`ModelNotFoundException`) sebelum insert. Fixture diberi `created_by_user_id` valid tersendiri (pola test undangan yang sudah ada), sehingga penolakan berasal dari constraint DB; harapan `QueryException` dan kontrak tidak diubah. `SessionState` yang sudah ada dipakai tanpa enum baru; `day_of_week` integer ISO sesuai schema. Review dilakukan sendiri sesuai instruksi worker tanpa subagent; kontrak schema tidak berubah dan tidak ada label `[VERIFIKASI]` terkait yang belum diperiksa di §4.1–§4.3/§4.11.
+
+**F2 MT-T3.1-01:** `vendor/bin/pint --test` → `{"tool":"pint","result":"passed"}`; `vendor/bin/phpstan analyse --memory-limit=1G` → `{"tool":"phpstan","result":"passed","errors":0}`; `php artisan test` → `{"tool":"pest","result":"passed","tests":1491,"passed":1491,"assertions":7698,"duration_ms":616890}` (termasuk Browser dan Concurrency); `npm run check` → 85 file format bersih, 78 file lint tanpa warning; `npm run types:check` → exit 0; `npm run test` → 95/95 pada 14 file, exit 0. Log lokal `storage/logs/mt-t3-1-01-{phpstan,f2-pest,f2-check,f2-types,f2-vitest}.log` (diabaikan git). WhatsApp tidak disentuh sehingga dua pemeriksaan service tidak berlaku; `git diff --check` bersih. PHPStan/Pest sempat terhalang port/MySQL sandbox lalu perintah sama dijalankan dengan eskalasi sampai lulus, tanpa suppression/baseline/perubahan konfigurasi.
+
+**Bukti DB dev MT-T3.1-01:** setelah seluruh test dan F2 hijau, bootstrap read-only memastikan environment local, driver mysql, database development yang diizinkan tanpa menampilkan rahasia. `php artisan migrate:fresh` dijalankan persis satu kali tanpa `--env`, exit 0, 23 migration DONE; sesudah sukses, `php artisan db:seed` dijalankan persis satu kali tanpa `--env`/`--class` sesuai izin tambahan user, exit 0, akun demo dibuat 9 dan dilewati 0. Keluaran lengkap kedua perintah:
+
+```text
+$ php artisan migrate:fresh
+Dropping all tables .. 91.37ms DONE
+
+ INFO Preparing database.
+
+ Creating migration table .. 7.41ms DONE
+
+ INFO Running migrations.
+
+ 0001_01_01_000000_create_users_table .. 20.06ms DONE
+ 0001_01_01_000001_create_cache_table .. 12.43ms DONE
+ 0001_01_01_000002_create_jobs_table .. 22.93ms DONE
+ 2026_11_07_111409_create_permission_tables .. 68.59ms DONE
+ 2026_11_07_112110_create_activity_log_table .. 14.64ms DONE
+ 2026_11_07_112312_create_media_table .. 16.39ms DONE
+ 2026_11_07_151910_update_users_table .. 49.64ms DONE
+ 2026_11_07_151911_create_clinics_table .. 5.01ms DONE
+ 2026_11_07_151912_create_branches_table .. 25.77ms DONE
+ 2026_11_07_152834_create_number_sequences_table .. 4.76ms DONE
+ 2026_11_07_152835_create_patients_table .. 41.06ms DONE
+ 2026_11_07_153652_create_consent_texts_table .. 18.04ms DONE
+ 2026_11_07_153653_create_consents_table .. 29.20ms DONE
+ 2026_11_07_153654_create_system_settings_table .. 14.82ms DONE
+ 2026_11_08_000000_drop_email_from_users_table .. 9.84ms DONE
+ 2026_11_08_052239_create_doctors_table .. 18.38ms DONE
+ 2026_11_08_052240_create_doctor_branches_table .. 29.02ms DONE
+ 2026_11_08_063000_create_doctor_assistant_invites_table .. 43.84ms DONE
+ 2026_11_08_063001_create_doctor_assistant_assignments_table .. 80.41ms DONE
+ 2026_11_08_063002_create_medical_edit_delegations_table .. 40.59ms DONE
+ 2026_11_09_070000_create_practice_schedules_table .. 28.50ms DONE
+ 2026_11_09_070001_create_schedule_exceptions_table .. 40.61ms DONE
+ 2026_11_09_070002_create_appointment_sessions_table .. 50.14ms DONE
+
+$ php artisan db:seed
+INFO Seeding database.
+
+ Database\Seeders\RoleAndPermissionSeeder .. RUNNING
+ Database\Seeders\RoleAndPermissionSeeder .. 359 ms DONE
+
+ Database\Seeders\ClinicSeeder .. RUNNING
+ Database\Seeders\ClinicSeeder .. 6 ms DONE
+
+ Database\Seeders\ConsentTextSeeder .. RUNNING
+ Database\Seeders\ConsentTextSeeder .. 3 ms DONE
+
+ Database\Seeders\SystemSettingSeeder .. RUNNING
+ Database\Seeders\SystemSettingSeeder .. 3 ms DONE
+
+ Database\Seeders\DemoDataSeeder .. RUNNING
+Akun demo dibuat: 9; dilewati: 0.
+ Database\Seeders\DemoDataSeeder .. 1,832 ms DONE
+```
+
+File tambahan sesuai D-89: relasi balik di `app/Models/Doctor.php` dan `Branch.php`; dokumen `10-decision-log.md` (D-89 dan ringkasan status) serta §4 dokumen ini. Tidak ada perubahan kontrak schema/route/enum/permission, paket baru, Action/Controller/route, atau usulan/penyimpangan di luar izin; validasi CRUD tetap MT-T3.1-02 dan FK/relasi Appointment tetap T4.1.
+
 **ACCESS-04/06/07/10, TC-36, MT-T2.7-01 bagian A [D-86] (8 Nov 2026):** dataset DELETE baru `staff.assistant-assignments.destroy` di `tests/Feature/Access/IdorTest.php` ditulis lebih dulu, disusul `tests/Feature/Assistants/RevokeAssignmentTest.php` sebelum implementasi. Test membuktikan Active/PendingConfiguration → Revoked; `revoked_at` UTC, configured_at/FK undangan/created_at tetap; input sisipan diabaikan; redirect index, flash toast dan props status Dicabut; audit access whitelist persis D-86. PATCH toleransi D-85 sukses sebelum cabut lalu 404 pada request berikutnya dengan nilai tetap, serta helper dan Gate pada objek user/dokter sama menolak tanpa refresh/reset cache. Assignment scope dokter/cabang/asisten lain tetap beroperasi. Delegasi Active scope sama (masa depan, tepat sekarang, kedaluwarsa) semuanya dicabut dengan timestamp sama dan audit masing-masing; scope lain/delegasi Revoked tetap; undangan ulang tidak menghidupkan delegasi lama. Kasus lain: dokter/cabang/praktik nonaktif atau praktik hilang tetap boleh dicabut, tanpa role dokter/profil/permission ditolak termasuk Superadmin/admin/asisten berizin, gerbang login/password/persetujuan, CSRF 419, cabut ulang 422 tanpa perubahan/audit baru, model pemanggil lama membaca status terbaru, kegagalan audit assignment/delegasi terakhir rollback seluruh data/audit. IDOR: dokter lain 404, tanpa hak kelola 403, ID hilang 404, tanpa perubahan data/audit. Total baru 25 kasus RevokeAssignment + 2 dataset IDOR; 9 kasus IDOR lama tetap.
 
 **Bukti TDD MT-T2.7-01 bagian A:** `php artisan test tests/Feature/Assistants/RevokeAssignmentTest.php tests/Feature/Access/IdorTest.php` sebelum implementasi → **exit 2**, `{"tool":"pest","result":"failed","tests":36,"passed":9,"assertions":68,"failed":24,"errors":3}` (request pencabutan 404 karena endpoint belum ada, Action RevokeAssignment belum ada, nama route belum terdaftar). Log lokal `storage/logs/mt-t2-7-01-a-red.log`; percobaan sandbox sebelumnya ditolak MySQL/port Pest lalu diulang dengan eskalasi sebelum kode fitur ditulis, tidak dihitung sebagai merah fitur. Sesudah implementasi → **exit 0**, `{"tool":"pest","result":"passed","tests":36,"passed":36,"assertions":275}`; log `storage/logs/mt-t2-7-01-a-green.log`. Tidak mengubah harapan test untuk menyesuaikan kode.
