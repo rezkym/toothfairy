@@ -818,6 +818,49 @@ Tests 140 passed (140)
 
 Log `storage/logs/mt-t3-4-02-f2-pest.log` (diabaikan git). Service WhatsApp tidak disentuh. Tanpa paket baru, skip, perubahan backend atau perintah DB manual.
 
+### MT-T3.5-01 — Data jadwal publik (BOOK-01/12, Q46, NFR-04, DL-43, D-105)
+
+**Keputusan dan rencana:** ask `msg_21bd5d674cfd` dijawab `msg_2a547cfde64f`, seluruh butir 1–6 disetujui sebagai D-105. Branch **`feat/t3-5-jadwal-publik`** dibuat dari staging **`aa7b790`** sebelum menulis test. Urutan: Feature test kontrak publik terlebih dahulu → merah → FormRequest/controller/empat Resource/route → hijau → F2 penuh → self-review → dokumentasi → commit user dan merge `--no-ff` staging. Tanpa UI, paket, DB manual, subagent atau dokumen rencana terpisah.
+
+**Test terlebih dahulu:** `tests/Feature/Schedules/PublicScheduleTest.php`, **37 kasus** dari BOOK-01/12, Q46 dan D-105: akses tamu dan route bernama, whitelist lengkap, default ID terkecil/hari ini tanpa loncat tanggal; kesembilan status pemakai kuota D-97; penuh/kelebihan kapasitas; Open/Closed/Cancelled/berjalan/selesai dan batas sama dengan starts_at/ends_at; pilihan cabang/dokter/tanggal dan ringkasan strip/sisa tiap dokter; cabang/dokter/pasangan aktif tanpa filter status akun tambahan; kosong; validasi bentuk filter dan 404 pasangan di luar pilihan; galat form; horizon 12 bulan inklusif per zona cabang termasuk tengah malam Jayapura, tahun kabisat, akhir bulan dan perubahan config; privasi meski ada pendaftaran/pointer; lazy-loading guard dan query log sebelum/sesudah penambahan 20 sesi.
+
+**Bukti merah → hijau terarah (9 Nov 2026):**
+
+```text
+php artisan test tests/Feature/Schedules/PublicScheduleTest.php
+{"tool":"pest","result":"failed","tests":37,"passed":2,"assertions":37,"failed":35,"duration_ms":13478}
+Expected response status code [200] but received 404.
+php artisan test tests/Feature/Schedules/PublicScheduleTest.php
+{"tool":"pest","result":"passed","tests":37,"passed":37,"assertions":680,"duration_ms":13683}
+```
+
+Perintah test disimpan ke `storage/logs/mt-t3-5-01-red.log` dan `mt-t3-5-01-green.log` (diabaikan git). Dua kasus 404 ID tidak ada sudah cocok sebelum route dibuat; **35 kasus lain merah karena `/jadwal` belum ada**, bukan karena setup. Percobaan sandbox pertama ditolak akses MySQL/port Pest dan tidak dihitung sebagai bukti merah; diulang dengan izin akses lokal sebelum menulis implementasi. Tidak mengubah harapan test untuk mencocokkan kode. Koreksi PHPStan hanya percabangan null zona waktu yang eksplisit dan pemakaian `PublicScheduleSessionResource::toArray()` bertipe terdokumentasi untuk koleksi internal; tanpa suppression/baseline atau perubahan model/schema.
+
+**Hasil verifikasi kontrak:** `Model::preventLazyLoading()` aktif dan log membuktikan satu SELECT sesi berisi subquery SQL `COUNT(*)` appointments alias `filled_capacity`, tanpa SELECT pasien/baris appointments terpisah, jumlah query tetap saat sesi bertambah. Nama dokter/cabang dari pilihan yang sudah dimuat; Resource tidak memuat relasi pasien/appointments. Sesi dipotong horizon di query UTC, ringkasan tanggal dari hasil count SQL; metadata lokal, ISO UTC, formula sisa, state dan `can_book` sesuai 03 §2.2. Batas performa p95 NFR-04 tetap diukur k6 pada M9; microtask ini membuktikan struktur query. Tidak ada penanda `[VERIFIKASI]` backend microtask ini yang tertunda; halaman/browser/responsivitas milik MT-T3.5-02/03, polling T5.4/T5.5. Test kontrak sementara memakai `withoutVite()` + `component('public/schedule', false)`; **MT-T3.5-03 wajib menghapus keduanya** setelah aset/halaman tersedia.
+
+**F2 MT-T3.5-01 (9 Nov 2026), seluruhnya exit 0:**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test
+{"tool":"pest","result":"passed","tests":1994,"passed":1994,"assertions":12038,"duration_ms":836751}
+npm run check
+pass: All 104 files are correctly formatted
+pass: Found no warnings or lint errors in 97 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 18 passed (18)
+Tests 140 passed (140)
+```
+
+Log lokal diabaikan git: `storage/logs/mt-t3-5-01-f2-{pint,pest,check,types,vitest}.log` dan `mt-t3-5-01-phpstan.log`. PHPStan awal ditolak membuka port proses dalam sandbox, lalu dijalankan dengan izin akses lokal; dua masalah tipe diperbaiki sebelum F2 akhir. Service WhatsApp tidak disentuh sehingga dua pemeriksaannya tidak berlaku. Run Pest penuh pertama sesudah implementasi lulus, tanpa pengulangan suite/skip atau perubahan harapan.
+
+**Review F3 sendiri:** 11 file dalam batas izin (controller, request query, empat Resource publik, route, test terkait, 03/08/decision log); tanpa subagent/helper worker. Kontrak whitelist publik terpisah dari staf, formula/status kuota satu sumber D-97, agregasi SQL tanpa relasi pasien, batas horizon UTC/lokal, filter aktif/404, default/kosong, query tetap dan seluruh state diperiksa. `git diff --check` dan `git diff --cached --check` bersih; tidak ada paket, schema/model, suppression/baseline, perubahan `.env`, referensi terlarang, push, perubahan riwayat atau perintah DB manual. Kontrak route/props dan pembagian UI/polling dicatat di 03 §2.2/§7, bukti di 08 §4, keputusan D-105 di decision log. Usulan/penyimpangan di luar izin: **tidak ada**; pekerjaan berikut hanya MT-T3.5-02/03 dan tiket polling yang sudah direncanakan.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.
