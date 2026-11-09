@@ -458,6 +458,8 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 
 ### F2. Sebelum menyatakan selesai (wajib semua lulus)
 
+Memori proses test diatur **1G** melalui `<ini name="memory_limit" value="1G"/>` di blok `<php>` pada `phpunit.xml` [D-101, keputusan user 9 Nov 2026], setelah suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser. Perintah Pest tetap `php artisan test` tanpa opsi tambahan; tidak mengubah `php.ini` global atau kode vendor.
+
 ```bash
 vendor/bin/pint --test
 vendor/bin/phpstan analyse --memory-limit=1G
