@@ -3,13 +3,16 @@
 namespace App\Actions\Schedules;
 
 use App\Enums\SessionState;
+use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Notifications\SessionChanged;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -35,12 +38,15 @@ class SaveSession
                     return $current;
                 }
 
+                $affectedAppointments = $this->affectedAppointments($current);
                 $current->queue_version = $current->exists ? $current->queue_version + 1 : 0;
                 $current->save();
-                activity('schedules')->causedBy($actor)->performedOn($current)->withProperties([
-                    'doctor_id' => $current->doctor_id, 'branch_id' => $current->branch_id,
-                    'before' => $before, 'after' => $this->snapshot($current),
-                ])->log($before === null ? 'create_manual_session' : 'update_session');
+                $this->recordSessionChange($current, $actor, $before, array_values($affectedAppointments
+                    ->map(fn (Appointment $appointment): int => $appointment->id)->all()));
+
+                if ($before !== null) {
+                    $this->notifyAffectedPatientsAfterCommit($current, $affectedAppointments, $before);
+                }
 
                 return $current;
             });
@@ -132,11 +138,51 @@ class SaveSession
         if ($session->capacity < $filledCapacity && $session->isDirty('capacity')) {
             throw ValidationException::withMessages(['capacity' => trans('sessions.capacity_below_bookings', ['count' => $filledCapacity])]);
         }
+    }
 
-        // D-100: guard sementara; MT-T3.4-01 wajib menggantinya dengan daftar terdampak dan notifikasi SCHED-12.
-        $isCancelling = $session->isDirty('state') && $session->state === SessionState::Cancelled;
-        if ($filledCapacity > 0 && ($session->isDirty(['starts_at', 'ends_at']) || $isCancelling)) {
-            throw ValidationException::withMessages([$isCancelling ? 'state' : 'start_time' => trans('sessions.bookings_affected')]);
+    /** @return Collection<int, Appointment> */
+    private function affectedAppointments(AppointmentSession $session): Collection
+    {
+        if (! $session->exists || (! $session->isDirty(['starts_at', 'ends_at']) && ! $session->isDirty('state'))) {
+            return new Collection;
+        }
+
+        return $session->appointments()->consumingCapacity()->with('patient.accountUser')->orderBy('id')->get();
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $before
+     * @param  list<int>  $appointmentIds
+     */
+    private function recordSessionChange(AppointmentSession $session, User $actor, ?array $before, array $appointmentIds): void
+    {
+        $properties = [
+            'doctor_id' => $session->doctor_id, 'branch_id' => $session->branch_id,
+            'before' => $before, 'after' => $this->snapshot($session),
+        ];
+        if ($appointmentIds !== []) {
+            $properties['affected_appointment_ids'] = $appointmentIds;
+        }
+
+        activity('schedules')->causedBy($actor)->performedOn($session)->withProperties($properties)
+            ->log($before === null ? 'create_manual_session' : 'update_session');
+    }
+
+    /**
+     * @param  Collection<int, Appointment>  $appointments
+     * @param  array<string, mixed>  $before
+     */
+    private function notifyAffectedPatientsAfterCommit(AppointmentSession $session, Collection $appointments, array $before): void
+    {
+        $after = $this->snapshot($session);
+        foreach ($appointments as $appointment) {
+            $accountUser = $appointment->patient->accountUser;
+            if ($accountUser === null) {
+                continue;
+            }
+
+            $notification = new SessionChanged($appointment, $session->branch->timezone, $before, $after);
+            DB::afterCommit(fn () => $accountUser->notify($notification));
         }
     }
 

@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Notifications\SessionChanged;
 
 /**
  * SCHED-06, SCHED-08, SCHED-09; halaman `staff/sessions/index` (design/06 §4, teks & pola D-102): filter tanggal/dokter/cabang,
@@ -289,19 +290,22 @@ it('SCHED-06, D-102: ubah kuota dan status menyimpan, toast, badge baru, tetap d
     expect($session->capacity)->toBe(7)->and($session->state)->toBe(SessionState::Closed);
 });
 
-it('SCHED-12 sementara, D-100: pembatalan sesi berpendaftar ditolak dengan galat di bawah Status', function () {
+it('SCHED-12, D-103: pembatalan sesi berpendaftar berhasil tanpa mengubah booking dan menghasilkan notifikasi', function () {
     $owner = sessionDoctor();
     $session = ownerSession($owner);
-    Appointment::factory()->create(['appointment_session_id' => $session->id]);
+    $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
+    $before = $appointment->refresh()->getRawOriginal();
 
     $page = sessionPage()->click("@edit-session-{$session->id}");
     pickSessionOption($page, 'state', 'Dibatalkan');
     $page->press('@save-session-button')
-        ->assertSeeIn('#state-error', 'Sesi ini memiliki pendaftar. Perubahan jam atau pembatalan memerlukan penanganan pendaftar terdampak.')
-        ->assertAttribute('#state', 'aria-invalid', 'true')
-        ->assertPresent('[role="dialog"]');
+        ->assertSee('Sesi berhasil diperbarui.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn("[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]", 'Dibatalkan');
 
-    expect($session->refresh()->state)->toBe(SessionState::Open);
+    expect($session->refresh()->state)->toBe(SessionState::Cancelled)
+        ->and($appointment->refresh()->getRawOriginal())->toBe($before);
+    expect($appointment->patient->accountUser->notifications()->sole()->type)->toBe(SessionChanged::class);
 });
 
 it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
