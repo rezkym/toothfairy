@@ -244,8 +244,16 @@ it('ACCESS-08, ACCESS-09, D-78: akun tanpa branches.manage ditolak walaupun puny
         $user->assignRole($role);
     }
     $user->givePermissionTo('users.manage');
+    $fixtureDoctor = $role === 'assistant' ? Doctor::factory()->for($this->admin)->create() : null;
+    $fixtureAssignment = $fixtureDoctor === null ? null : DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $fixtureDoctor->id, 'branch_id' => $this->branch->id,
+        'assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now(),
+    ]);
     $this->actingAs($user)->get('/admin/doctors')->assertForbidden();
     $this->post('/admin/doctors', $this->attributes)->assertForbidden();
+    // Hapus hanya fixture gerbang agar hitungan lama tetap mendeteksi dokter yang mungkin dibuat endpoint.
+    $fixtureAssignment?->delete();
+    $fixtureDoctor?->delete();
     $this->assertDatabaseCount('doctors', 0);
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 'patient', 'assistant', 'doctor', 'admin']);

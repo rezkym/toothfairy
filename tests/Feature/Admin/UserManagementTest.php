@@ -2,7 +2,10 @@
 
 use App\Actions\Admin\CreateAssistant;
 use App\Enums\AccountStatus;
+use App\Enums\AssignmentStatus;
 use App\Models\Consent;
+use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use App\Support\TemporaryPassword;
 use Illuminate\Support\Facades\DB;
@@ -161,6 +164,12 @@ it('ACCESS-08/09, D-80: branches.manage atau nama role saja tidak membuka pengel
         $user->assignRole($role);
     }
     $user->givePermissionTo('branches.manage');
+    if ($role === 'assistant') {
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => Doctor::factory()->for($this->admin),
+            'assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now(),
+        ]);
+    }
     $this->actingAs($user)->get('/admin/users')->assertForbidden();
     $this->post('/admin/users', $this->attributes)->assertForbidden();
     $this->assertDatabaseCount('users', 2);

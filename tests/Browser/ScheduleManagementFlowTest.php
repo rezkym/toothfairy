@@ -448,6 +448,9 @@ it('design/03 §2.1, D-91: dokter melihat grup Praktik berisi Jadwal, aktif di h
 it('design/03 §2.1, D-91: menu Jadwal hanya untuk doctor/assistant dengan izin schedules.manage', function (string $role, bool $visible) {
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole($role);
+    if ($role === 'assistant') {
+        DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
     $this->actingAs($user);
 
     $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();

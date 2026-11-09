@@ -81,6 +81,7 @@ it('ACCESS-06, security §4.4, D-82/85/86: request berikutnya dan helper objek s
         ->assertRedirect()->assertSessionHasNoErrors();
     $this->actingAs($this->owner)->delete($this->url)->assertRedirect()->assertSessionHasNoErrors();
 
+    DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $this->assistant->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
     expect($this->assistant->canOperatePractice($this->doctor, $this->branch))->toBeFalse()
         ->and(Gate::forUser($this->assistant)->inspect('updateLateTolerance', $this->doctor)->status())->toBe(404);
     $this->actingAs($this->assistant)->patch('/staff/doctors/'.$this->doctor->id.'/late-tolerance', ['late_after_minutes' => 30])

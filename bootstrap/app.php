@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAssignmentOnboardingIsComplete;
 use App\Http\Middleware\EnsureConsentIsCurrent;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -22,12 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsurePasswordIsChanged::class,
             EnsureConsentIsCurrent::class,
+            EnsureAssignmentOnboardingIsComplete::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsurePasswordIsChanged::class);
         $middleware->appendToPriorityList(EnsurePasswordIsChanged::class, EnsureConsentIsCurrent::class);
+        $middleware->appendToPriorityList(EnsureConsentIsCurrent::class, EnsureAssignmentOnboardingIsComplete::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['code']);

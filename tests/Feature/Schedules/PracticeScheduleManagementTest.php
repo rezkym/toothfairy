@@ -14,6 +14,7 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
@@ -207,6 +208,19 @@ it('D-90, ACCESS-05/06/07: perubahan scope langsung menutup daftar dan tulis tan
     if ($kind === 'role') {
         $assistant->givePermissionTo('schedules.manage');
     }
+    if ($kind === 'revoked') {
+        DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
+    if ($kind === 'pending') {
+        expect(Gate::forUser($assistant)->inspect('update', $schedule)->status())->toBe(404)
+            ->and(Gate::forUser($assistant)->inspect('create', [PracticeSchedule::class, $this->doctor, $this->branch])->status())->toBe(404);
+        $this->patch(route('staff.schedules.update', $schedule), ['is_active' => false])->assertForbidden();
+        $this->post(route('staff.schedules.store'), $this->attributes)->assertForbidden();
+        $this->get(route('staff.schedules.index'))->assertRedirect(route('staff.onboarding.show', DoctorAssistantAssignment::query()->sole()));
+        $this->assertDatabaseCount('activity_log', 0);
+
+        return;
+    }
     $this->patch(route('staff.schedules.update', $schedule), ['is_active' => false])->assertNotFound();
     $this->post(route('staff.schedules.store'), $this->attributes)->assertNotFound();
     $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index')
@@ -273,6 +287,9 @@ it('D-90: permission wajib untuk semua endpoint termasuk Superadmin', function (
     $exception = ScheduleException::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $user = $role === 'doctor' ? $this->owner : User::factory()->withCurrentConsent()->create();
     $user->syncRoles([$role]);
+    if ($role === 'assistant') {
+        DoctorAssistantAssignment::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
     Role::findByName($role)->revokePermissionTo('schedules.manage');
     $this->actingAs($user)->get(route('staff.schedules.index'))->assertForbidden();
     $this->post(route('staff.schedules.store'), $this->attributes)->assertForbidden();

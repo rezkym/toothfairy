@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Staff\AssignmentOnboardingController;
 use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
 use App\Http\Controllers\Staff\DoctorSettingController;
@@ -7,6 +8,9 @@ use App\Http\Controllers\Staff\PracticeScheduleController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('onboarding', [AssignmentOnboardingController::class, 'index'])->name('onboarding.index');
+    Route::get('onboarding/{assignment}', [AssignmentOnboardingController::class, 'show'])->name('onboarding.show');
+    Route::post('onboarding/{assignment}/complete', [AssignmentOnboardingController::class, 'complete'])->name('onboarding.complete');
     Route::get('schedules', [PracticeScheduleController::class, 'index'])->name('schedules.index');
     Route::post('schedules', [PracticeScheduleController::class, 'store'])->name('schedules.store');
     Route::patch('schedules/{practiceSchedule}', [PracticeScheduleController::class, 'update'])->name('schedules.update');

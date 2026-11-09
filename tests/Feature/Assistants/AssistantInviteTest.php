@@ -10,6 +10,7 @@ use App\Models\Consent;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -142,6 +143,12 @@ it('ACCESS-03, B6, D-83: permission tanpa role dan profil dokter tidak membuka k
         $user->assignRole($role);
     }
     $user->givePermissionTo('assistants.manage');
+    if ($role === 'assistant') {
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
+            'assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now(),
+        ]);
+    }
     $this->actingAs($user)->get('/staff/assistants')->assertForbidden();
     $this->postJson('/staff/assistant-invites', ['branch_id' => $this->branch->id])->assertForbidden();
     $this->delete('/staff/assistant-invites/'.$this->invite->id)->assertForbidden();
@@ -164,9 +171,13 @@ it('TC-12, ACCESS-04, D-83: menerima kode membuat assignment perlu konfigurasi t
         ->and($assignment->status)->toBe(AssignmentStatus::PendingConfiguration)->and($assignment->configured_at)->toBeNull()
         ->and($assignment->revoked_at)->toBeNull()->and($this->invite->refresh()->status)->toBe(InviteStatus::Accepted)
         ->and($this->invite->used_count)->toBe(1)->and($this->assistant->canOperatePractice($this->doctor, $this->branch))->toBeFalse();
-    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
-        'type' => 'success', 'message' => 'Undangan berhasil diterima. Silakan selesaikan konfigurasi praktik.',
-    ]));
+    $this->withoutVite();
+    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 5]);
+    $this->get('/dashboard')->assertRedirect(route('staff.onboarding.show', $assignment));
+    $this->get(route('staff.onboarding.show', $assignment))->assertInertia(fn (Assert $page) => $page
+        ->component('staff/onboarding/show', false)->hasFlash('toast', [
+            'type' => 'success', 'message' => 'Undangan berhasil diterima. Silakan selesaikan konfigurasi praktik.',
+        ]));
     $audit = Activity::query()->sole();
     expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('accept_assistant_invite')
         ->and($audit->causer_id)->toBe($this->assistant->id)->and($audit->subject_id)->toBe($this->invite->id)

@@ -11,6 +11,36 @@ use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
+
+dataset('route onboarding berparameter', [
+    'halaman onboarding' => ['staff.onboarding.show', 'get'],
+    'selesaikan onboarding' => ['staff.onboarding.complete', 'post'],
+]);
+
+it('TC-36, ACCESS-05/07, D-92: ID assignment asisten lain dan ID hilang memberi 404 tanpa perubahan', function (string $routeName, string $method) {
+    $assistant = User::factory()->withCurrentConsent()->create();
+    $assistant->assignRole('assistant');
+    $assignment = DoctorAssistantAssignment::factory()->create();
+    $before = $assignment->refresh()->getRawOriginal();
+    $this->actingAs($assistant)->{$method}(route($routeName, $assignment))->assertNotFound();
+    $this->{$method}(route($routeName, $assignment->id + 1))->assertNotFound();
+    expect($assignment->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route onboarding berparameter');
+
+it('TC-36, D-92: akun tanpa role atau permission tidak dapat membuka maupun menyelesaikan onboarding', function (string $routeName, string $method) {
+    $assignment = DoctorAssistantAssignment::factory()->create();
+    $patient = User::factory()->withCurrentConsent()->create();
+    $patient->assignRole('patient');
+    $this->actingAs($patient)->{$method}(route($routeName, $assignment))->assertForbidden();
+    Role::findByName('assistant')->revokePermissionTo('schedules.manage');
+    $assistant = User::factory()->withCurrentConsent()->create();
+    $assistant->assignRole('assistant');
+    $assignment->update(['assistant_user_id' => $assistant->id]);
+    $this->actingAs($assistant)->{$method}(route($routeName, $assignment))->assertForbidden();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route onboarding berparameter');
 
 dataset('route jadwal berparameter', [
     'jadwal rutin' => ['staff.schedules.update', PracticeSchedule::class, ['is_active' => false]],

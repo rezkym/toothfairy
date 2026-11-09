@@ -128,8 +128,13 @@ it('TC-14, D-82, D-85: asisten di luar scope aktif ditolak tanpa perubahan', fun
         'bukan asisten lagi' => $assistant->syncRoles('admin'),
     };
     $assistant->givePermissionTo('schedules.manage');
+    if (in_array($kind, ['revoked', 'asisten lain'], true)) {
+        DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
     $before = $this->doctor->refresh()->getRawOriginal();
-    $this->actingAs($assistant)->patch($this->url, ['late_after_minutes' => 30])->assertNotFound();
+    expect(Gate::forUser($assistant)->inspect('updateLateTolerance', $this->doctor)->status())->toBe(404);
+    $response = $this->actingAs($assistant)->patch($this->url, ['late_after_minutes' => 30]);
+    $kind === 'pending' ? $response->assertForbidden() : $response->assertNotFound();
     expect($this->doctor->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['pending', 'revoked', 'cabang nonaktif', 'praktik nonaktif', 'praktik tidak ada', 'dokter nonaktif', 'asisten lain', 'bukan asisten lagi']);
@@ -142,6 +147,7 @@ it('D-85: perubahan assignment dan cabang langsung berlaku pada policy tanpa cac
     expect(Gate::forUser($assistant)->inspect('updateLateTolerance', $this->doctor)->allowed())->toBeTrue();
     $assignment = DoctorAssistantAssignment::query()->sole();
     $assignment->update(['status' => AssignmentStatus::Revoked]);
+    DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
     expect(Gate::forUser($assistant)->inspect('updateLateTolerance', $this->doctor)->status())->toBe(404);
     $this->actingAs($assistant)->patch($this->url, ['late_after_minutes' => 15])->assertNotFound();
     $assignment->update(['status' => AssignmentStatus::Active]);
