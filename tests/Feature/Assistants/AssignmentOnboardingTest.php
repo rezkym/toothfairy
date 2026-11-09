@@ -168,6 +168,34 @@ it('TC-13, D-92: validasi toleransi dan jadwal mengikuti batas penyimpanan dan k
     [['practice_schedules' => [['is_active' => 'invalid']]], 'practice_schedules.0.is_active'],
 ]);
 
+it('TC-13, D-93: jadwal baru onboarding menolak jam selesai dengan pesan persis', function (string $endTime) {
+    $this->postJson(route('staff.onboarding.complete', $this->assignment), $this->payload + [
+        'practice_schedules' => [array_replace($this->scheduleAttributes, ['end_time' => $endTime])],
+    ])->assertUnprocessable()->assertJsonValidationErrors('practice_schedules.0.end_time')
+        ->assertJsonPath('errors', ['practice_schedules.0.end_time' => ['Jam selesai harus setelah jam mulai.']]);
+
+    expect($this->assignment->refresh()->status)->toBe(AssignmentStatus::PendingConfiguration)
+        ->and($this->assignment->configured_at)->toBeNull()->and($this->doctor->refresh()->late_after_minutes)->toBeNull();
+    $this->assertDatabaseCount('practice_schedules', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['08:00', '07:59']);
+
+it('TC-13, D-93: Action onboarding menolak jam selesai dengan pesan persis dan rollback', function (string $endTime) {
+    try {
+        app(CompleteAssignmentOnboarding::class)->handle($this->assignment, $this->payload + [
+            'practice_schedules' => [array_replace($this->scheduleAttributes, ['end_time' => $endTime])],
+        ], $this->assistant);
+        $this->fail('Jam selesai yang tidak setelah jam mulai harus ditolak.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['end_time' => ['Jam selesai harus setelah jam mulai.']]);
+    }
+
+    expect($this->assignment->refresh()->status)->toBe(AssignmentStatus::PendingConfiguration)
+        ->and($this->assignment->configured_at)->toBeNull()->and($this->doctor->refresh()->late_after_minutes)->toBeNull();
+    $this->assertDatabaseCount('practice_schedules', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['08:00', '07:59']);
+
 it('TC-13, D-92: batas minimum dan maksimum toleransi boleh dipakai', function (int $minutes) {
     $this->post(route('staff.onboarding.complete', $this->assignment), array_replace($this->payload, [
         'late_after_minutes' => $minutes, 'practice_schedules' => [$this->scheduleAttributes],

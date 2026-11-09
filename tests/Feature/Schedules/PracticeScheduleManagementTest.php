@@ -137,6 +137,22 @@ it('TC-15, D-90: validasi jadwal menolak batas dan tipe salah tanpa data atau au
     [['doctor_id' => null], 'doctor_id'], [['branch_id' => 'abc'], 'branch_id'],
 ]);
 
+it('TC-15, D-93: jam selesai harus setelah jam mulai dengan pesan persis pada POST dan PATCH', function (string $method, string $endTime) {
+    $schedule = $method === 'patch' ? PracticeSchedule::factory()->create($this->attributes) : null;
+    $this->actingAs($this->owner);
+    $response = $schedule === null
+        ? $this->postJson(route('staff.schedules.store'), array_replace($this->attributes, ['end_time' => $endTime]))
+        : $this->patchJson(route('staff.schedules.update', $schedule), ['end_time' => $endTime]);
+
+    $response->assertUnprocessable()->assertExactJsonStructure(['message', 'errors' => ['end_time']])
+        ->assertJsonPath('errors.end_time', ['Jam selesai harus setelah jam mulai.']);
+    $this->assertDatabaseCount('practice_schedules', $schedule === null ? 0 : 1);
+    if ($schedule !== null) {
+        expect(substr($schedule->refresh()->end_time, 0, 5))->toBe('10:00');
+    }
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['post', 'patch'])->with(['08:00', '07:59']);
+
 it('TC-15, D-90: batas positif dan ISO sah, field sisipan diabaikan', function (int $day, int $value) {
     $this->actingAs($this->owner)->post(route('staff.schedules.store'), array_replace($this->attributes, [
         'day_of_week' => $day, 'default_capacity' => $value, 'session_duration_minutes' => $value,
