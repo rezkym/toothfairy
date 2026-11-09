@@ -27,7 +27,7 @@ class PracticeScheduleController extends Controller
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', PracticeSchedule::class);
-        $practices = DoctorBranch::query()->operableBy($request->user())->with(['doctor', 'branch'])->orderBy('doctor_id')->orderBy('branch_id')->get();
+        $practices = DoctorBranch::query()->operableBy($request->user())->with(['doctor.lateToleranceLastChange.causer', 'branch'])->orderBy('doctor_id')->orderBy('branch_id')->get();
         $schedules = $this->withinScope(PracticeSchedule::query(), $request)->orderBy('id')->get();
         $exceptions = $this->withinScope(ScheduleException::query(), $request)->orderBy('id')->get();
 
