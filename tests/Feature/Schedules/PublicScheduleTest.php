@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-09 00:00:00', 'UTC'));
     $this->branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     $this->doctor = Doctor::factory()->create(['display_name' => 'drg. Dokter Publik']);
@@ -37,7 +36,7 @@ it('BOOK-01, DL-43, D-105: tamu membuka jadwal dengan kontrak publik dan pilihan
     $session = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00', ['queue_version' => 4]);
     Branch::factory()->create();
     $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('public/schedule', false)
+        ->component('public/schedule')
         ->where('filters', ['branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-09'])
         ->where('branches.0', ['id' => $this->branch->id, 'name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta'])
         ->where('doctors', [['id' => $this->doctor->id, 'display_name' => 'drg. Dokter Publik', 'remaining_capacity' => 5]])
@@ -59,7 +58,7 @@ it('BOOK-01, DL-43, D-105: tamu membuka jadwal dengan kontrak publik dan pilihan
 it('BOOK-01, D-97/105: sisa kapasitas menghitung setiap status pemakai kuota dan menandai penuh', function (AppointmentStatus $status, int $remaining) {
     $session = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00', ['capacity' => 1]);
     Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => $status]);
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('sessions.0.remaining_capacity', $remaining)->where('sessions.0.is_full', $remaining === 0)
         ->where('sessions.0.can_book', $remaining > 0)->where('dates.0.remaining_capacity', $remaining)
         ->where('doctors.0.remaining_capacity', $remaining));
@@ -74,7 +73,7 @@ it('BOOK-01, D-97/105: sisa kapasitas menghitung setiap status pemakai kuota dan
 it('BOOK-01, D-105: rumus sisa kapasitas tidak menyembunyikan data melebihi kuota', function () {
     $session = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00', ['capacity' => 1]);
     Appointment::factory()->count(2)->create(['appointment_session_id' => $session->id]);
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('sessions.0.remaining_capacity', -1)->where('sessions.0.is_full', true)->where('sessions.0.can_book', false));
 });
 
@@ -82,7 +81,7 @@ it('BOOK-12, D-105: semua state tampil dan sesi berjalan boleh dipesan sampai ba
     publicScheduleSession($this->doctor, $this->branch, '2036-11-09 '.$start, [
         'ends_at' => CarbonImmutable::parse('2036-11-09 '.$end, 'Asia/Jakarta')->utc(), 'state' => $state,
     ]);
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->has('sessions', 1)->where('sessions.0.state', $state->value)->where('sessions.0.state_label', $state->label())
         ->where('sessions.0.is_running', $running)->where('sessions.0.is_finished', $finished)
         ->where('sessions.0.can_book', $canBook)->where('dates.0.has_sessions', true)
@@ -111,14 +110,14 @@ it('BOOK-01, D-105: filter memilih cabang dokter tanggal dan ringkasan strip sel
     Appointment::factory()->count(2)->create(['appointment_session_id' => $earlier->id]);
     publicScheduleSession($this->doctor, $this->branch, '2036-11-10 11:00', ['capacity' => 30, 'state' => SessionState::Closed]);
     $this->get('/jadwal?'.http_build_query(['branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-10']))
-        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('filters.date', '2036-11-10')->has('sessions', 3)
         ->where('sessions.0.id', $earlier->id)->where('sessions.1.id', $later->id)
         ->where('dates.0.remaining_capacity', 5)->where('dates.1.remaining_capacity', 5)
         ->where('dates.2', ['date' => '2036-11-11', 'has_sessions' => false, 'remaining_capacity' => 0])
         ->where('doctors.0.remaining_capacity', 5)->where('doctors.1.remaining_capacity', 9));
     $this->get('/jadwal?'.http_build_query(['branch_id' => $otherBranch->id, 'date' => '2036-11-10']))
-        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('filters.doctor_id', $this->doctor->id)->has('doctors', 1)->has('sessions', 1)
         ->where('sessions.0.capacity', 20));
 });
@@ -137,7 +136,7 @@ it('D-98/105: pilihan dan sesi hanya dari cabang dokter pasangan aktif tanpa fil
     publicScheduleSession($this->doctor, $inactiveBranch, '2036-11-09 09:00');
     $this->doctor->user()->update(['account_status' => AccountStatus::Inactive]);
     $visible = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00');
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->has('branches', 1)->has('doctors', 1)->has('sessions', 1)->where('sessions.0.id', $visible->id));
     foreach ([$inactiveDoctor, $inactivePracticeDoctor, $unpairedDoctor] as $doctor) {
         $this->get('/jadwal?doctor_id='.$doctor->id)->assertNotFound();
@@ -147,13 +146,13 @@ it('D-98/105: pilihan dan sesi hanya dari cabang dokter pasangan aktif tanpa fil
 
 it('D-105: pilihan kosong tetap dapat dibuka tanpa memilih tanggal bersesi secara diam-diam', function () {
     publicScheduleSession($this->doctor, $this->branch, '2036-11-10 08:00');
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('filters.date', '2036-11-09')->where('sessions', [])->where('dates.0.has_sessions', false));
     $this->practice->update(['is_active' => false]);
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('filters.doctor_id', null)->where('doctors', [])->where('sessions', [])->where('dates', []));
     $this->branch->update(['is_active' => false]);
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('filters.branch_id', null)->where('filters.doctor_id', null)->where('branches', [])->where('dates', []));
 });
 
@@ -186,7 +185,7 @@ it('Q46, D-98/105: horizon lokal inklusif memakai config dan menjepit akhir bula
     $first = publicScheduleSession($this->doctor, $this->branch, $minDate.' 00:00');
     $last = publicScheduleSession($this->doctor, $this->branch, $maxDate.' 23:30');
     publicScheduleSession($this->doctor, $this->branch, CarbonImmutable::parse($maxDate)->addDay()->toDateString().' 00:00');
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('filters.date', $minDate)->where('bookingWindow', ['min_date' => $minDate, 'max_date' => $maxDate, 'branch_timezone' => 'Asia/Jayapura'])
         ->has('sessions', 1)->where('sessions.0.id', $first->id)->where('dates.0.has_sessions', true)
         ->where('dates', function ($dates) use ($maxDate): bool {
@@ -194,7 +193,7 @@ it('Q46, D-98/105: horizon lokal inklusif memakai config dan menjepit akhir bula
 
             return true;
         }));
-    $this->get('/jadwal?date='.$maxDate)->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal?date='.$maxDate)->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->has('sessions', 1)->where('sessions.0.id', $last->id));
 })->with([
     'twelve months' => ['2036-11-08 15:30:00', '2036-11-09', '2037-11-09', 12],
@@ -206,7 +205,7 @@ it('DL-43, D-105: Resource publik tidak membocorkan data pasien atau metadata in
     $session = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00');
     $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
     $session->update(['current_appointment_id' => $appointment->id]);
-    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false)
+    $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
         ->where('sessions.0.remaining_capacity', 4)->where('sessions.0', function ($session): bool {
             expect($session->keys()->all())->toEqualCanonicalizing([
                 'id', 'doctor_id', 'doctor_name', 'branch_id', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at',
@@ -226,7 +225,7 @@ it('NFR-04, D-105: satu SELECT agregat withCount tanpa query pasien atau N+1 saa
     $measure = function (): array {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule', false));
+        $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule'));
         $queries = collect(DB::getQueryLog())->pluck('query');
         DB::disableQueryLog();
         $sessionQueries = $queries->filter(fn (string $sql): bool => str_contains($sql, 'from `appointment_sessions`'));

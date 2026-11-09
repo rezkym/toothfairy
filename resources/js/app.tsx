@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import PatientLayout from '@/layouts/patient-layout';
+import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 /** Judul tab = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (design/07 §5, DL-57 b2). */
@@ -17,6 +18,8 @@ void createInertiaApp({
                 return AuthLayout;
             case name.startsWith('patient/'):
                 return PatientLayout;
+            case name.startsWith('public/'):
+                return PublicLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             default:
