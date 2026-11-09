@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     DAY_NAMES,
     formatExceptionDate,
+    lateToleranceChangeText,
+    lateToleranceCurrentText,
     scheduleTab,
     sortExceptions,
     sortSchedules,
@@ -31,13 +33,16 @@ describe('scheduleTab (D-91: tab ber-URL)', () => {
         );
     });
 
-    it('tanpa query, nilai tak dikenal, atau tab yang belum tersedia → routine', () => {
+    it('membaca tab late-tolerance dari URL halaman (D-96)', () => {
+        expect(scheduleTab('/staff/schedules?tab=late-tolerance')).toBe(
+            'late-tolerance',
+        );
+    });
+
+    it('tanpa query atau nilai tak dikenal → routine', () => {
         expect(scheduleTab('/staff/schedules')).toBe('routine');
         expect(scheduleTab('/staff/schedules?tab=routine')).toBe('routine');
         expect(scheduleTab('/staff/schedules?tab=lain')).toBe('routine');
-        expect(scheduleTab('/staff/schedules?tab=late-tolerance')).toBe(
-            'routine',
-        );
     });
 });
 
@@ -110,6 +115,45 @@ describe('formatExceptionDate (design/07 §3 tanggal lengkap)', () => {
         );
         expect(formatExceptionDate('2036-12-31')).toBe(
             'Rabu, 31 Desember 2036',
+        );
+    });
+});
+
+// D-96 (4, 5): teks pengubah terakhir (R-03) memakai zona klinik + singkatan zona; nama null tanpa "oleh".
+describe('lateToleranceChangeText (D-96)', () => {
+    it('dengan nama akun: "Terakhir diubah oleh {nama} pada {tanggal} {zona}"', () => {
+        expect(
+            lateToleranceChangeText(
+                {
+                    causer_name: 'Siti Asisten',
+                    changed_at: '2036-11-15T12:00:00.000000Z',
+                },
+                'Asia/Jakarta',
+            ),
+        ).toBe('Terakhir diubah oleh Siti Asisten pada 15 Nov 2036, 19.00 WIB');
+    });
+
+    it('nama null: "Terakhir diubah pada {tanggal} {zona}" tanpa nama maupun penjelasan', () => {
+        expect(
+            lateToleranceChangeText(
+                {
+                    causer_name: null,
+                    changed_at: '2036-11-15T12:00:00.000000Z',
+                },
+                'Asia/Makassar',
+            ),
+        ).toBe('Terakhir diubah pada 15 Nov 2036, 20.00 WITA');
+    });
+});
+
+// D-96 (3): sama dengan D-94 C5.
+describe('lateToleranceCurrentText (D-96)', () => {
+    it('menampilkan menit atau "Belum diatur"', () => {
+        expect(lateToleranceCurrentText(20)).toBe(
+            'Toleransi saat ini: 20 menit',
+        );
+        expect(lateToleranceCurrentText(null)).toBe(
+            'Toleransi saat ini: Belum diatur',
         );
     });
 });
