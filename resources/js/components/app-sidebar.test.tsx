@@ -222,11 +222,12 @@ describe('AppSidebar grup Dokter (D-84)', () => {
     });
 });
 
-// design/03 §2.1 (grup "Praktik", item Jadwal → staff/schedules/index, role assistant/doctor), D-91:
-// tampil bila role doctor ATAU assistant DAN izin schedules.manage; hanya untuk menu, server tetap memeriksa Policy.
-describe('AppSidebar grup Praktik (D-91)', () => {
+// design/03 §2.1 (grup "Praktik", item Jadwal → staff/schedules/index, Sesi → staff/sessions/index, role assistant/doctor),
+// D-91, D-102: tampil bila role doctor ATAU assistant DAN izin schedules.manage; hanya untuk menu, server tetap memeriksa Policy.
+// D-102 butir 2 menambah "Sesi" di bawah "Jadwal" (D-91 menyatakan Sesi ditambahkan di tiket yang membuat halamannya).
+describe('AppSidebar grup Praktik (D-91, D-102)', () => {
     it.each(['doctor', 'assistant'])(
-        '%s dengan izin schedules.manage melihat grup Praktik berisi hanya Jadwal',
+        '%s dengan izin schedules.manage melihat grup Praktik berisi Jadwal lalu Sesi',
         (role) => {
             renderSidebar({ roles: [role], permissions: ['schedules.manage'] });
 
@@ -239,9 +240,17 @@ describe('AppSidebar grup Praktik (D-91)', () => {
                 'nav-practice-schedules',
             );
 
-            for (const label of ['Sesi', 'Laporan']) {
-                expect(screen.queryByText(label)).toBeNull();
-            }
+            const sessions = screen.getByRole('link', { name: 'Sesi' });
+
+            expect(sessions.getAttribute('href')).toBe('/staff/sessions');
+            expect(sessions.getAttribute('data-test')).toBe(
+                'nav-practice-sessions',
+            );
+            expect(
+                link.compareDocumentPosition(sessions) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+            expect(screen.queryByText('Laporan')).toBeNull();
         },
     );
 
@@ -250,6 +259,7 @@ describe('AppSidebar grup Praktik (D-91)', () => {
 
         expect(screen.queryByText('Praktik')).toBeNull();
         expect(screen.queryByRole('link', { name: 'Jadwal' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Sesi' })).toBeNull();
     });
 
     it('izin schedules.manage tanpa role doctor/assistant (mis. superadmin) tidak cukup', () => {

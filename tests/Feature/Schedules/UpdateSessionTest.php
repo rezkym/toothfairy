@@ -27,7 +27,6 @@ use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->travelTo(now('UTC')->setDate(2036, 11, 9)->startOfDay());
-    $this->withoutVite();
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
@@ -295,7 +294,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
     Appointment::factory()->count(2)->create(['appointment_session_id' => $session->id]);
     Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => AppointmentStatus::Cancelled]);
     $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-        ->component('staff/sessions/index', false)
+        ->component('staff/sessions/index')
         ->where('sessions', [[
             'id' => $session->id, 'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T01:30:00.000000Z',
