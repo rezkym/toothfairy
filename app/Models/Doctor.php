@@ -4,11 +4,14 @@ namespace App\Models;
 
 use Database\Factories\DoctorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Spatie\Activitylog\Models\Activity;
 
 #[Fillable(['user_id', 'display_name', 'speciality', 'late_after_minutes', 'is_active'])]
 class Doctor extends Model
@@ -52,5 +55,16 @@ class Doctor extends Model
     public function appointmentSessions(): HasMany
     {
         return $this->hasMany(AppointmentSession::class);
+    }
+
+    /** @return MorphOne<Activity, $this> */
+    public function lateToleranceLastChange(): MorphOne
+    {
+        return $this->morphOne(Activity::class, 'subject')->ofMany(
+            ['created_at' => 'max', 'id' => 'max'],
+            function (Builder $query): void {
+                $query->where('log_name', 'doctor-settings')->where('description', 'update_late_tolerance');
+            },
+        );
     }
 }
