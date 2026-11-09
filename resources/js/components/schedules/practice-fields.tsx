@@ -3,6 +3,9 @@ import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import type { ScheduleDoctor } from '@/components/schedules/schedule-options';
+
+/** Bagian pilihan praktik yang dipakai field ini; juga dipenuhi pilihan dokter halaman Sesi (D-102). */
+type PracticeDoctor = Pick<ScheduleDoctor, 'id' | 'display_name' | 'branches'>;
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
 import {
@@ -31,7 +34,7 @@ export function SessionsUnchangedAlert() {
 
 /** Deskripsi sheet Ubah (D-91 butir 9): pasangan tetap karena PATCH mengabaikannya (D-90). */
 export function practiceLabel(
-    doctors: ScheduleDoctor[],
+    doctors: PracticeDoctor[],
     doctorId: number,
     branchId: number,
 ): string {
@@ -49,7 +52,7 @@ export function PracticeFields({
     doctors,
     errors,
 }: {
-    doctors: ScheduleDoctor[];
+    doctors: PracticeDoctor[];
     errors: Errors;
 }) {
     const soleId = (items: { id: number }[]) =>

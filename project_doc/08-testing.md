@@ -675,6 +675,35 @@ Log final suite penuh **storage/logs/mt-t3-3-01-f2-pest-final.log**; lima pemeri
 **Review F3 sendiri:** 22 file dalam izin awal/tambahan D-100/D-101; resource whitelist, scope pasangan, permission, waktu UTC, count SQL/eager load, kunci dokter → sesi, before/after atomik, rollback, versi dan guard sementara diperiksa. `git diff --check` serta staged check bersih; tidak memakai subagent, paket baru, suppression, skip, perubahan harapan test atau perintah DB manual. Isi casts model tetap; satu-satunya perubahan runtime test di phpunit.xml adalah baris memori D-101. Service WhatsApp tidak disentuh sehingga dua pemeriksaannya tidak berlaku. Kontrak di 03 §2.2, catatan F2 di 06 §F2, bukti di 08 §4, keputusan USER overlap D-100 dan memori D-101 di decision log; tidak ada `[VERIFIKASI]` microtask ini yang tertunda. UI MT-T3.3-02, daftar terdampak/notifikasi MT-T3.4-01 dan booking HTTP M4 tetap tiket berikut sesuai D-100. Usulan/penyimpangan di luar izin: **tidak ada**; temuan memori telah diselesaikan oleh keputusan user D-101.
 
 
+### MT-T3.3-02 — Halaman `staff/sessions/index` (SCHED-06/08/09, D-102)
+
+Test ditulis lebih dulu dari design/06 §4, design/04 §5.2/§7.1/§8.2, design/07 §3/§5, kontrak D-100 dan teks D-102: `tests/Browser/SessionManagementFlowTest.php` (18 test: h1/judul/filter/tombol utama/total/kolom/isi baris; tone badge, terisi rata kanan `tabular-nums`, urut props, zona WITA; tanggal bawaan zona klinik; filter tanggal/dokter/cabang lewat URL; kosong + tanpa praktik; sheet buat + simpan + tetap di tanggal filter; galat jam selesai & bentrok di bawah field + fokus; sheet ubah nilai lokal + teks bantu kuota + kuota < pendaftar; ubah kuota & status; guard sementara pembatalan berpendaftar; fokus terkurung/Esc/kembali ke pemicu; keyboard; 390/768/1440 tanpa scroll horizontal + target sentuh; ponsel daftar; menu Sesi), `resources/js/components/sessions/session-options.test.tsx` (helper baru) dan `app-sidebar.test.tsx` (item Sesi; harapan lama "hanya Jadwal, tanpa Sesi" diganti atas D-102). `withoutVite()` dan `component('staff/sessions/index', false)` di `UpdateSessionTest` dilepas.
+
+**Bukti merah:** `npx vp test run resources/js/components/sessions resources/js/components/app-sidebar.test.tsx` → 2 file gagal, 2 test gagal / 17 lulus (`Failed to resolve import "@/components/sessions/session-options"`, `Unable to find an accessible element with the role "link" and name "Sesi"`); `php artisan test tests/Feature/Schedules/UpdateSessionTest.php --filter="kontrak daftar"` → gagal `Not a valid Inertia response.` (halaman belum ada); `php artisan test tests/Browser/SessionManagementFlowTest.php` → `{"result":"failed","tests":18,"passed":0,"failed":18}`. Log `storage/logs/mt-t3-3-02-red-{vitest,feature,browser}.log`.
+
+**Bukti hijau terarah:** `php artisan test tests/Browser/SessionManagementFlowTest.php tests/Feature/Schedules/UpdateSessionTest.php` → `{"result":"passed","tests":134,"passed":134}`; Vitest dua file 32/32. Cek visual screenshot 390/768/1440 (halaman + sheet Ubah), file screenshot/test sementara dihapus.
+
+**F2 (9 Nov 2026), semua exit 0:**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test
+{"tool":"pest","result":"passed","tests":1917,"passed":1917,"assertions":10935,"duration_ms":880335}
+npm run check
+pass: All 103 files are correctly formatted
+pass: Found no warnings or lint errors in 96 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 18 passed (18)
+Tests 137 passed (137)
+```
+
+Log suite penuh `storage/logs/mt-t3-3-02-f2-pest.log` (diabaikan git). Pemeriksaan service WhatsApp tidak berlaku. Tanpa paket baru, skip, perubahan backend, atau perintah DB manual. Izin tambahan `practice-fields.tsx` (pelebaran tipe saja) dicatat di D-102; `ScheduleManagementFlowTest` dan Vitest jadwal tetap hijau dalam suite penuh.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.

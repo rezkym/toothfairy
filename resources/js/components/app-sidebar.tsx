@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     Building2,
+    CalendarCheck2,
     CalendarClock,
     ClipboardCheck,
     LayoutGrid,
@@ -32,6 +33,7 @@ import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as assistants } from '@/routes/staff/assistants';
 import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as schedules } from '@/routes/staff/schedules';
+import { index as sessions } from '@/routes/staff/sessions';
 
 /**
  * Isi menu mengikuti design/03 §2.1. Hanya item yang halamannya sudah ada yang ditampilkan;
@@ -60,8 +62,8 @@ const patientNavItems = [
 ];
 
 /**
- * Grup "Praktik" (design/03 §2.1, D-91): hanya "Jadwal" (staff/schedules/index); "Sesi" dan "Laporan" ditambahkan
- * di tiket yang membuat halamannya.
+ * Grup "Praktik" (design/03 §2.1, D-91, D-102): "Jadwal" (staff/schedules/index) lalu "Sesi" (staff/sessions/index);
+ * "Laporan" ditambahkan di tiket yang membuat halamannya.
  */
 const practiceNavItems = [
     {
@@ -69,6 +71,12 @@ const practiceNavItems = [
         href: schedules(),
         icon: CalendarClock,
         testId: 'nav-practice-schedules',
+    },
+    {
+        title: 'Sesi',
+        href: sessions(),
+        icon: CalendarCheck2,
+        testId: 'nav-practice-sessions',
     },
 ];
 
@@ -155,7 +163,7 @@ export function AppSidebar() {
     const showPatientGroup =
         auth.user.roles.includes('patient') &&
         auth.user.permissions.includes('appointments.book-own');
-    // Menu Jadwal untuk role doctor/assistant (design/03 §2.1) DAN izin `schedules.manage` (PracticeSchedulePolicy, D-90, D-91).
+    // Menu Jadwal & Sesi untuk role doctor/assistant (design/03 §2.1) DAN izin `schedules.manage` (Policy jadwal/sesi, D-90, D-91, D-100, D-102).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showPracticeGroup =
         (auth.user.roles.includes('doctor') ||
