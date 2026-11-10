@@ -91,6 +91,8 @@ it('NFR-18, D-88: tidak menjalankan query atau membuat data di luar local/testin
 })->with(['production', 'staging', 'preview']);
 
 it('NFR-18, testing §2.3, D-88: nama fiktif memakai Faker id_ID walaupun locale default berbeda', function () {
+    // Generator Faker memanggil mt_srand() acak saat dihancurkan; buang sampah siklus (generator test lain) dulu agar seed global tidak ditimpa di tengah jalan.
+    gc_collect_cycles();
     config(['app.faker_locale' => 'en_US']);
     $expectedFaker = Factory::create('id_ID');
     $expectedFaker->seed(88);
