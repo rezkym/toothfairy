@@ -66,7 +66,7 @@ function renderSidebar(user: { roles: string[]; permissions: string[] }) {
 
 // DL-57 (a), D-73, design/03 §2.1 (grup "Pasien (desktop)"), 03-system-design §2.2.
 describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
-    it('pasien dengan izin appointments.book-own melihat grup Pasien berisi hanya Keluarga', () => {
+    it('pasien dengan izin appointments.book-own melihat grup Pasien berisi Daftar lalu Keluarga', () => {
         renderSidebar({
             roles: ['patient'],
             permissions: ['appointments.book-own'],
@@ -78,7 +78,16 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
 
         expect(link.getAttribute('href')).toBe('/family-members');
 
-        for (const label of ['Beranda', 'Daftar', 'Riwayat', 'Kontrol']) {
+        // D-118 butir 6: "Daftar" (patient/booking/create) sebelum Keluarga, urutan design/03 §2.1.
+        const booking = screen.getByRole('link', { name: 'Daftar' });
+
+        expect(booking.getAttribute('href')).toBe('/booking');
+        expect(
+            booking.compareDocumentPosition(link) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        for (const label of ['Beranda', 'Riwayat', 'Kontrol']) {
             expect(screen.queryByText(label)).toBeNull();
         }
     });

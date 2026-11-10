@@ -25,6 +25,8 @@ type SessionPickerProps = {
     selectedSessionId?: number | null;
     /** Tanpa callback ini kartu sesi hanya-baca (halaman publik, D-107 butir 2). */
     onSelectSession?: (id: number) => void;
+    /** Nama pasien terpilih yang sudah terdaftar di sesi itu (state "Sudah terdaftar" design/05 §3.3, D-118 butir 4). */
+    registeredPatientName?: (sessionId: number) => string | null;
 };
 
 /**
@@ -43,6 +45,7 @@ export function SessionPicker({
     sessions,
     selectedSessionId = null,
     onSelectSession,
+    registeredPatientName,
 }: SessionPickerProps) {
     const isMobile = useIsMobile();
 
@@ -88,6 +91,9 @@ export function SessionPicker({
                             key={session.id}
                             session={session}
                             selected={session.id === selectedSessionId}
+                            registeredPatientName={
+                                registeredPatientName?.(session.id) ?? null
+                            }
                             onSelect={
                                 onSelectSession
                                     ? () => onSelectSession(session.id)

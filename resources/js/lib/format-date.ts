@@ -95,10 +95,31 @@ export function formatTimeRange(
     end: string,
     timeZone: string,
 ): string {
-    return withZoneAbbreviation(
-        `${start.replace(':', '.')}–${end.replace(':', '.')}`,
-        timeZone,
+    return withZoneAbbreviation(formatPlainTimeRange(start, end), timeZone);
+}
+
+/** Rentang jam `HH.mm–HH.mm` tanpa zona (ringkasan pilihan ponsel design/05 §7, D-118 butir 8), jam sudah lokal. */
+export function formatPlainTimeRange(start: string, end: string): string {
+    return `${start.replace(':', '.')}–${end.replace(':', '.')}`;
+}
+
+/**
+ * Hari singkat + tanggal + bulan singkat `EEE d MMM` locale `id` di zona yang diberikan, mis. `Sel 10 Nov`
+ * (ringkasan pilihan ponsel design/05 §7, D-118 butir 8). `timeZone` = `branch_timezone` sesi.
+ */
+export function formatWeekdayDayMonth(iso: string, timeZone: string): string {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('id-ID', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            timeZone,
+        })
+            .formatToParts(new Date(iso))
+            .map((part) => [part.type, part.value]),
     );
+
+    return `${parts.weekday} ${parts.day} ${parts.month}`;
 }
 
 /** Singkatan dari label `lib/branch-timezones` (satu sumber, D-77); zona lain tanpa singkatan. */

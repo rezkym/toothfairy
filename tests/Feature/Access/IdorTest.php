@@ -34,8 +34,8 @@ it('TC-36, BOOK-19, D-117: body pasien asing dan offline memberi 404 tanpa booki
 
 it('TC-36, D-105/117: ID query booking hilang nonaktif atau dokter di luar cabang memberi 404', function () {
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
-    $this->withoutVite()->actingAs($owner)->get('/booking')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('patient/booking/create', false));
+    $this->actingAs($owner)->get('/booking')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('patient/booking/create'));
     $branch = Branch::factory()->create();
     $doctor = Doctor::factory()->create();
     $inactiveBranch = Branch::factory()->create(['is_active' => false]);
