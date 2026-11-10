@@ -161,6 +161,30 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T4.3-01 — Persetujuan dan penolakan pendaftaran backend (10 Nov 2026, D-120)
+
+- Sumber harapan: PRD BOOK-14/15/16, LIVE-01, TC-36/41/42 bagian persetujuan/50; schema §4.4/5.1/5.2; code style B4; D-48/90/103/115/120. Dua POST sesuai kontrak `03` §2.2; GET daftar/props dan halaman tetap MT-T4.3-02, pembatalan otomatis T4.4, reschedule T4.7.
+- Test pertama: dataset `route keputusan pendaftaran` pada `Feature/Access/IdorTest.php`, kemudian `Feature/Appointments/ApproveAppointmentTest.php`, `RejectAppointmentTest.php`, dan bagian persetujuan `Feature/Access/DoctorWithoutAssistantTest.php`. Luar scope/ID hilang 404 sesuai D-120 (koreksi teks microtask 403), tanpa perubahan data/versi/notifikasi.
+- Approve: max nomor seluruh sesi termasuk nomor pendaftaran batal +1 (tidak memakai sort_order atau sesi lain), mulai 1 dan urutan persetujuan; approved_by/approved_at UTC, sort_order awal = nomor; whitelist input, toast nama/nomor; pending tetap bisa disetujui saat kuota penuh dan sesi berjalan hingga satu detik sebelum akhir, tepat akhir/Closed/Cancelled ditolak. Reject: alasan required/string/max255 termasuk trim/255/256/pemanggilan Action langsung, toast, kolom persetujuan/antrean tetap null, event alasan, kuota kembali sekali, keputusan ulang 422 tanpa perubahan tambahan; boleh meski sesi closed/cancelled/selesai.
+- Kedua aksi: seluruh delapan status bukan pending ditolak lewat pesan enum D-48; model stale membaca ulang; permission wajib termasuk Superadmin, scope asisten pada pasangan cabang aktif, pengecekan ulang Policy di Action setelah assignment dicabut, dokter nonaktif/pengecualian Superadmin; gerbang login/password/consent; SELECT pertama mengunci sesi FOR UPDATE; event gagal rollback appointment+versi, transaksi luar rollback membuang callback. Notifikasi snapshot persis D-120, menunggu commit terluar, nama/pemilik akun/model berubah setelah keputusan tidak mengubah payload/penerima; tersimpan pada pemilik terkini dengan type/read_at benar dan tanpa fallback pasien offline. TC-50 tanpa assignment berhasil menyetujui dan menolak.
+- **Merah sebelum implementasi:** `php artisan test tests/Feature/Appointments/ApproveAppointmentTest.php tests/Feature/Appointments/RejectAppointmentTest.php tests/Feature/Access/DoctorWithoutAssistantTest.php tests/Feature/Access/IdorTest.php` → exit **2**, **82 test: 21 passed, 6 failed, 55 errors**, 119 assertions; kegagalan fitur belum ada: `Route [staff.appointments.approve] not defined.`, `Target class [App\Actions\Appointments\ApproveAppointment] does not exist.` (Reject sama). Log `storage/logs/mt-t4-3-01-red.log`. Percobaan sandbox sebelumnya terhalang socket/MySQL EPERM, dijalankan ulang dengan izin akses lokal; bukan bukti merah fitur.
+- **Hijau:** perintah empat file yang sama → exit **0**, **82 passed, 508 assertions** (5,52 detik), log `storage/logs/mt-t4-3-01-green.log`. Implementasi awal 80 passed/2 error setup karena relasi `User::consents()` tidak ada; koreksi hanya setup memakai `Consent::query()->where(user_id)->delete()` mengikuti middleware, seluruh harapan tetap. Tidak ada perubahan test lama selain penambahan kasus.
+- Self-review sendiri tanpa subagent; tidak ada .tsx/Browser test baru, DB manual, paket, migration atau skema baru. Kontrak/verifikasi ditulis `03` §2.2/§9, D-120 pada decision log; teks batas UI booking usang dirapikan sesuai D-119.
+
+**F2 seluruhnya hijau (exit 0):**
+
+| Pemeriksaan | Hasil | Log di storage/logs/ |
+|---|---|---|
+| `vendor/bin/pint --test` | passed | `mt-t4-3-01-pint.log` |
+| `vendor/bin/phpstan analyse --memory-limit=1G` | passed, 0 errors | `mt-t4-3-01-phpstan.log` |
+| `php artisan test --parallel --testsuite=Unit,Feature,Browser` | **2035 passed, 13415 assertions**, 80,45 detik | `mt-t4-3-01-f2-parallel.log` |
+| `php artisan test --testsuite=Concurrency` | **6 passed, 426 assertions**, 7,89 detik | `mt-t4-3-01-f2-concurrency.log` |
+| `npm run check` | 124 file terformat, 117 file lint, tanpa warning/error | `mt-t4-3-01-npm-check.log` |
+| `npm run types:check` | `tsc --noEmit`, exit 0 | `mt-t4-3-01-types.log` |
+| `npm run test` | **26 file, 235 test passed** | `mt-t4-3-01-vitest.log` |
+
+Service WhatsApp tidak disentuh sehingga dua pemeriksaan khusus service tidak berlaku; PHPStan awal terhalang port lokal EPERM dan diulang dengan izin akses lokal memakai perintah yang sama, tanpa mengubah konfigurasi atau baseline.
+
 ### MT-T4.2-05 — Sheet sukses `booking-summary-sheet` + browser test alur booking (10 Nov 2026)
 
 **Sumber/keputusan:** BOOK-06/14, TC-01 (alur), LIVE-04, D-15, design/05 §5/§9, design/04 §8.2/§5.1, design/07 §3/§5, kontrak flash D-117; teks/perilaku/izin file **D-119** (jawaban Orca `msg_f98bf0fee9ac` atas ask `msg_ea6bad2c4c05`). Branch `feat/t4-2-pendaftaran-online` di-checkout dan fast-forward ke staging `167170d` sebelum edit. Tanpa perubahan backend/props/route.
@@ -614,8 +638,8 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-38 | Load test 50 pengguna | P | `tests/Load/schedule-page.js` (k6, 50 virtual user) |
 | TC-39 | 2 anggota keluarga + pemilik daftar sesi sama | F | Bagian data M1: `Feature/Patients/FamilyMemberTest.php`; booking M4: `Feature/Appointments/FamilyBookingTest.php` |
 | TC-40 | Daftar beberapa sesi sekaligus | F | `Feature/Appointments/CreateOnlineAppointmentTest.php` |
-| TC-41 | Petugas setujui & tolak | F | `Feature/Appointments/ApproveAppointmentTest.php`, `RejectAppointmentTest.php` |
-| TC-42 | Pending saat sesi mulai → masih bisa setujui; selesai → otomatis batal | F | `Feature/Appointments/CancelUndecidedAppointmentsTest.php`, `ApproveAppointmentTest.php` |
+| TC-41 | Petugas setujui & tolak | F | `Feature/Appointments/ApproveAppointmentTest.php`, `RejectAppointmentTest.php` — lulus MT-T4.3-01 (D-120) |
+| TC-42 | Pending saat sesi mulai → masih bisa setujui; selesai → otomatis batal | F | `Feature/Appointments/CancelUndecidedAppointmentsTest.php` (T4.4), `ApproveAppointmentTest.php` — bagian setujui lulus MT-T4.3-01 |
 | TC-43 | Disetujui saat sesi berjalan → batas terlambat dari waktu persetujuan | U + F | `Unit/Support/LateDeadlineTest.php`, `Feature/Queue/MarkLateAppointmentsTest.php` |
 | TC-44 | Tandai Tidak Hadir sebelum batas toleransi | F | `Feature/Queue/MarkNoShowTest.php` |
 | TC-45 | Walk-in kuota penuh → sesi alternatif | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |
@@ -623,7 +647,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-47 | Registrasi tanpa centang persetujuan | F | `Feature/Auth/RegistrationTest.php` |
 | TC-48 | Odontogram per gigi/permukaan, kondisi terakhir, tersembunyi default | U + F | `Unit/Support/FdiToothTest.php`, `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php` |
 | TC-49 | No. RM paralel tanpa ganda, format benar | C + U | `Concurrency/ParallelMedicalRecordNumberTest.php` |
-| TC-50 | Dokter tanpa asisten menjalankan semua alur | F | `Feature/Access/DoctorWithoutAssistantTest.php` — bagian jadwal di T3.1, persetujuan di T4.3, antrean di T5.1 [D-36] |
+| TC-50 | Dokter tanpa asisten menjalankan semua alur | F | `Feature/Access/DoctorWithoutAssistantTest.php` — bagian jadwal di T3.1, persetujuan lulus MT-T4.3-01 (D-120), antrean di T5.1 [D-36] |
 | TC-51 | Dokter membaca riwayat dokter lain, tidak bisa ubah, tercatat | F | `Feature/MedicalRecords/CrossDoctorHistoryTest.php` |
 | TC-52 | Pindah anak dari akun ibu | F | `Feature/Patients/MovePatientToAccountTest.php` |
 | TC-53 | Superadmin ubah teks persetujuan, persetujuan ulang | F | `Feature/Consents/ConsentTextVersionTest.php` |

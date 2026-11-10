@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
@@ -13,6 +14,25 @@ use App\Models\ScheduleException;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
+
+dataset('route keputusan pendaftaran', [
+    'setujui' => ['staff.appointments.approve', []],
+    'tolak' => ['staff.appointments.reject', ['rejection_reason' => 'Dokter berhalangan']],
+]);
+
+it('TC-36, D-120: keputusan atas ID asing dan hilang memberi 404 tanpa mengubah kuota atau data', function (string $routeName, array $payload) {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $appointment = Appointment::factory()->create();
+    $before = $appointment->refresh()->getRawOriginal();
+    $this->actingAs($staff)->postJson(route($routeName, $appointment), $payload)->assertNotFound();
+    $this->postJson(route($routeName, $appointment->id + 1), $payload)->assertNotFound();
+
+    expect($appointment->refresh()->getRawOriginal())->toBe($before)
+        ->and($appointment->session->queue_version)->toBe(0)
+        ->and($appointment->session->appointments()->consumingCapacity()->count())->toBe(1);
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route keputusan pendaftaran');
 
 dataset('identitas booking online', [
     'booking pasien' => ['patient.appointments.store'],
