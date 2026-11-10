@@ -144,6 +144,26 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 - `GenerateAppointmentReference::handle(AppointmentSession $session): string` meng-inject `ReserveNextNumber`, memuat cabang dengan `loadMissing('branch')`, dan memakai tanggal `starts_at` di zona cabang melalui `ClinicClock`. Key **global per tanggal lokal sesi**, `appointment_reference:YYYYMMDD`, dipakai lintas cabang/dokter/sesi; hasil `BK-YYYYMMDD-NNNN` minimum empat digit, 9999 dilanjutkan 10000. Tanggal pembuatan booking tidak dipakai.
 - Referensi wajib dibuat **dalam transaksi pemanggil yang sama dengan insert appointment**, tanpa transaksi tambahan di Action. `ReserveNextNumber` menolak pemanggilan tanpa transaksi dengan `LogicException`; rollback membatalkan reservasi bersama insert. Tidak ada endpoint/controller/notifikasi baru dalam microtask ini.
 
+**Kontrak pendaftaran online [D-116, MT-T4.2-01]:**
+
+- `CreateOnlineAppointment::handle(User $owner, Patient $patient, AppointmentSession $session): Appointment` meng-inject `GenerateAppointmentReference` dan `RecordAppointmentEvent`. Satu `DB::transaction` membaca ulang pasien dan sesi dari database tanpa memutasi model masukan. Penguncian sesi **belum** ditambahkan pada microtask ini; `lockForUpdate` dikerjakan MT-T4.2-02 sesudah test konkurensi merah. Policy/permission dan endpoint tetap MT-T4.2-03.
+- Urutan validasi persis §5.1, berhenti pada pelanggaran pertama: `ownsPatient` → `Open` dan `! ClinicClock::isSessionFinished(ends_at)` → horizon tanggal lokal → duplikat pasien memakai scope `consumingCapacity` → jumlah scope itu `< capacity`. Tidak ada batas bawah `starts_at` (sesi berjalan boleh sampai sebelum `ends_at`) atau filter tambahan akun/dokter/cabang aktif.
+- Horizon **tanggal**, bukan timestamp UTC: `ClinicClock::toBranchTimezone(now('UTC'), branch.timezone)->startOfDay()->addMonthsNoOverflow((int) config('clinic.booking_horizon_months'))`; bandingkan dengan tanggal lokal cabang dari `starts_at`, inklusif seluruh tanggal terakhir, termasuk akhir bulan/tahun kabisat yang dijepit. Penyelarasan dengan generator D-98 dan jadwal publik D-105 diputuskan orchestrator dan dilaporkan ke user [D-116].
+- Berhasil menyimpan `patient_id` terpilih, sesi, `source = Online`, `status = PendingApproval`, `created_by_user_id = owner.id`; kolom persetujuan/antrean/penolakan/check-in/pembatalan/reschedule null. Referensi D-115, insert appointment, event `statusChanged(appointment, from: null, actor: owner)`, dan `queue_version + 1` berada di transaksi yang sama; kegagalan salah satu membatalkan semuanya. Tidak membuat notifikasi, controller, route atau halaman.
+- Semua pelanggaran melempar `ValidationException` (status 422) dengan **satu** key dan satu pesan; template fitur `lang/id/appointments.php` [D-113/116]:
+
+| Pelanggaran | Key error | Key terjemahan | Teks persis |
+|---|---|---|---|
+| Pasien bukan milik akun, termasuk offline/model sebelum dipindahkan | `patient_id` | `appointments.patient_unavailable` | Pasien yang dipilih tidak tersedia dalam akun Anda. Silakan pilih pasien lain. |
+| Sesi bukan Open atau `now >= ends_at` | `appointment_session_id` | `appointments.session_closed` | Sesi ini sudah ditutup |
+| Tanggal lokal sesi sesudah horizon | `appointment_session_id` | `appointments.beyond_horizon` | Pendaftaran paling jauh :months bulan ke depan. Silakan pilih sesi lain. |
+| Pasien sudah punya pendaftaran yang memakai kuota pada sesi yang sama | `patient_id` | `appointments.duplicate` | :name sudah terdaftar di sesi ini (:status) |
+| Kuota penuh | `appointment_session_id` | `appointments.capacity_full` | Kuota sesi ini sudah penuh. Silakan pilih sesi lain. |
+
+`:months` dari config, `:name` nama pasien yang telah terbukti milik akun, `:status` label enum pendaftaran aktif. Tidak membocorkan nama/status pasien akun lain. Tidak mengembalikan HTTP response dari Action; adaptor HTTP menyusul di microtask berikutnya.
+
+Rujukan resmi: [Laravel 13 transaksi dan rollback](https://laravel.com/docs/13.x/database#database-transactions), [Laravel 13 respons validasi](https://laravel.com/docs/13.x/validation#validation-error-response-format).
+
 **Kontrak pengaturan sistem [D-108, MT-T3.6-01 bagian A; dipakai bagian B]:**
 
 - `GET /admin/settings` (`admin.settings.index`, `Admin\SystemSettingController::index`) dan `PATCH /admin/settings` (`admin.settings.update`, `update`) di `routes/admin.php`; tanpa parameter URL. Tetap melalui auth, gerbang password sementara dan persetujuan global. `SystemSettingPolicy::viewAny/update` memerlukan `settings.manage` tanpa bypass role: role lain tanpa permission 403, admin dengan permission eksplisit boleh, Superadmin yang permission-nya dicabut 403. Tidak ada dataset route IDOR baru karena tidak ada parameter identitas di URL.
@@ -602,7 +622,7 @@ sequenceDiagram
 Validasi booking (urut, berhenti di pelanggaran pertama):
 1. Pasien milik akun (online) / dalam scope (petugas).
 2. Sesi `state = open` dan `now < ends_at` [PRD BOOK-12].
-3. `starts_at ≤ now + 12 bulan` [PRD Q46].
+3. Tanggal lokal cabang `starts_at` ≤ hari ini lokal + `booking_horizon_months` bulan (inklusif, `addMonthsNoOverflow`) [PRD Q46, D-98, D-105, D-116].
 4. Pasien belum punya appointment yang memakai kuota di sesi ini [PRD BOOK-03].
 5. Jumlah appointment memakai kuota < `capacity` [PRD BOOK-04].
 Petugas (offline): langsung `registered` + nomor antrean dalam transaksi yang sama [PRD Q61]. Jika kuota penuh, respons menyertakan daftar sesi alternatif terdekat yang masih ada kuota (dokter & cabang sama, maks `config('clinic.alternative_sessions_max')` = 5 sesi) [PRD BOOK-18, DL-42].
