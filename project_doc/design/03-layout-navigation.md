@@ -61,6 +61,8 @@
 - "Permintaan perubahan 2" = `pending` untuk dokter;
 - "Delegasi 1" = permintaan delegasi `pending` untuk dokter [D-32].
 
+**Urutan grup** [D-112, keputusan user 10 Nov 2026; sesuai `components/app-sidebar.tsx`]: Hari ini → **Pasien** → **Praktik** → Dokter → Administrasi; "Pengaturan akun" dan "Keluar" di bawah. Pasien berada di atas Praktik (ditetapkan D-112); grup yang tidak punya item untuk role/izin pengguna tidak tampil. Dikunci test `resources/js/components/app-sidebar.test.tsx` ("urutan grup: Pasien, Praktik, lalu Dokter").
+
 **Isi menu per role** (nama halaman = pohon `03-system-design.md` §2.3):
 
 | Grup | Item (label UI) → halaman | Role |

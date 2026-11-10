@@ -56,7 +56,7 @@ Aturan:
   - Script `package.json`: `"test": "vp test"`, dijalankan dengan `npm run test` (sekali jalan, tidak masuk mode watch).
   - Tanpa `globals`, cleanup React Testing Library tidak berjalan otomatis; panggil `cleanup()` di `afterEach` (contoh: `resources/js/components/ui/button.test.tsx`).
   - `resources/js/components/ui/*` dikecualikan dari lint dan format `vp check` oleh konfigurasi kit, jadi file test di folder itu tidak ikut diperiksa `vp check` (tetap diperiksa `tsc`).
-- `tests/Pest.php`: `pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Browser');` folder `Concurrency` memakai `DatabaseTruncation`.
+- `tests/Pest.php`: `pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Browser');` folder `Concurrency` memakai `DatabaseTruncation`. `RoleAndPermissionSeeder` di-seed lewat properti `protected $seeder` di `tests/TestCase.php` (cara resmi Laravel): sekali per proses lewat `migrate:fresh --seeder` untuk `RefreshDatabase`, dan setelah tiap pengosongan tabel untuk `DatabaseTruncation`. Tidak ada lagi `beforeEach` global untuk seed [D-111].
 - Integrasi WhatsApp di test memakai `Http::fake()` untuk `WHATSAPP_SERVICE_URL`; tidak ada pesan WhatsApp sungguhan.
 - Pest Browser butuh Playwright. Hasil VERIFIKASI (MT-T0.4-02, 7 Nov 2026) dari dokumentasi resmi <https://pestphp.com/docs/browser-testing> bagian "Getting Started":
   ```bash
@@ -72,15 +72,26 @@ Aturan:
 
 Request paralel tidak bisa dibuktikan di dalam satu proses PHP. Pola yang dipakai:
 1. Test menyiapkan data dan **commit** (karena `DatabaseTruncation`, bukan transaksi).
-2. `Process::pool` menjalankan N proses `php tests/Support/attempt-booking.php <sessionId> <patientId>`; skrip ini mem-bootstrap Laravel (env testing) dan memanggil Action yang sama dengan controller.
-3. Test menghitung hasil di database: jumlah appointment aktif ≤ kapasitas, tanpa duplikat, nomor unik.
+2. `Process::pool` menjalankan N proses `php tests/Support/<skrip>.php ...`; skrip ini mem-bootstrap Laravel (env testing) dan memanggil Action yang sama dengan controller.
+3. Test menghitung hasil di database (mis. nomor unik, tanpa duplikat, pemakaian kode/assignment hanya sekali).
 Skrip pendukung hanya ada di `tests/Support/` (tidak ikut kode produksi).
+
+Isi saat ini (dicek 10 Nov 2026):
+
+| Test (`tests/Concurrency/`) | Skrip pendukung (`tests/Support/`) | Bukti |
+|---|---|---|
+| `ParallelMedicalRecordNumberTest.php` | `create-patient.php` | TC-49: sepuluh No. RM paralel tanpa ganda |
+| `ParallelAssistantInviteTest.php` | `accept-assistant-invite.php` | TC-12, D-23, D-83: penerimaan undangan paralel hanya memakai satu kode atau satu assignment sekali |
+
+Test booking paralel (kapasitas sesi, tanpa duplikat) **belum ada**; polanya dibuat di tiket booking (M4) dengan skrip baru di `tests/Support/`. Test Concurrency mengharuskan nama database persis `toothfairy_poli_gigi_testing` sehingga **tidak boleh** dijalankan dengan `--parallel` (§6) [D-110].
 
 ### 2.3 Factory & data
 
 - Setiap model punya factory dengan state bermakna: `AppointmentFactory::pendingApproval()`, `->registered()`, `->late()`; `AppointmentSessionFactory::running()`, `->finished()`, `->withCapacity(1)`; `UserFactory::temporaryAccount()`, `->patientWithSelfProfile()` (dibuat di T1.5), `->doctor()`, `->assistantOf($doctor, $branch)`.
 - Data **fiktif** saja (Faker locale `id_ID`).
-- Tidak ada ID hardcode; tidak bergantung seeder kecuali `RoleAndPermissionSeeder` dan `ToothConditionSeeder` yang dijalankan di `beforeEach` global.
+- Tidak ada ID hardcode; tidak bergantung seeder kecuali `RoleAndPermissionSeeder`, yang sudah terisi sebelum test berjalan (§2.1) — test tidak perlu menyeed sendiri [D-111]. (`ToothConditionSeeder` belum ada di kode; bila dibuat, tiketnya yang menentukan cara seed-nya.)
+- Seeding sekali per proses [D-111]: data role/izin dibuat di luar transaksi test sehingga tetap ada setelah rollback tiap test. Test yang memeriksa isi seeder itu sendiri (`Feature/Database/RoleAndPermissionSeederTest.php`) mengosongkan tabel role/izin dulu dengan `DELETE` (bukan `TRUNCATE`, yang commit implisit di MySQL) di dalam transaksi test, agar tetap merah bila seeder rusak.
+- Catatan Faker: `Faker\Generator::__destruct()` memanggil `mt_srand()` tanpa argumen sehingga *garbage collector* yang kebetulan jalan sesudah `fake()->seed(n)` mengacak urutan. Test yang bergantung pada urutan seed Faker (`DemoDataSeederTest` NFR-18) memanggil `gc_collect_cycles()` di awal test.
 
 Kontrak factory dokter [D-74, MT-T2.1-01]: `User::factory()->doctor()->create()` memberi role `doctor` dan tepat satu profil `Doctor`, tanpa cabang atau persetujuan otomatis; dapat digabung dengan `temporaryAccount()` dan `withCurrentConsent()`. `DoctorFactory` menghasilkan profil valid dengan user ber-role `doctor` tanpa profil ganda, `speciality = null`, `late_after_minutes = null`, `is_active = true`; `DoctorBranchFactory` menghasilkan pasangan dokter/cabang valid dengan `is_active = true`. Test skema, constraint, relasi dan factory ada di `tests/Feature/Database/DoctorsSchemaTest.php` dan `DoctorBranchesSchemaTest.php`. Callback factory mengikuti [dokumentasi resmi Laravel 13](https://laravel.com/docs/13.x/eloquent-factories#factory-callbacks).
 
@@ -131,6 +142,20 @@ it('BOOK-04: menolak pendaftaran ketika kuota sesi sudah penuh', function () {
 - Deskripsi `it()` bahasa Indonesia, diawali ID requirement/TC bila ada.
 - Assertion terhadap **database dan response**, bukan hanya status code.
 - Test otorisasi memakai dataset Pest untuk role/scope berbeda (`->with([...])`).
+
+### Agar test tidak membengkak [D-111]
+
+Latar: evaluasi menemukan biaya tetap ±0,29 dtk per test Feature dan 64% kasus berasal dari dataset yang disalin antarfile. Aturan:
+
+1. **Browser hanya untuk** alur ujung-ke-ujung, tampilan terhitung (ukuran, warna, scroll), keyboard/fokus, dan integrasi yang tidak bisa dibuktikan oleh Feature atau Vitest. Hal yang cukup dibuktikan Feature (status, data, otorisasi) atau Vitest (komponen) tidak diulang di Browser.
+2. **Pemeriksaan 390/768/1440 per halaman memakai pola K1:** satu `it()` (tanpa dataset lebar), halaman/fixture dibuat sekali, tiap lebar berurutan `resize(lebar, tinggi)` + `refresh()` lalu seluruh assertion, setiap `expect` menyebut lebar di pesan (`"lebar {$width}"`). State yang terbawa antarlebar (data DB, limiter, dialog/sheet, galat form) dikembalikan atau halaman dibuka ulang. Contoh: `tests/Browser/ResponsiveLayoutTest.php`, `ButtonOutlineTest.php`.
+3. **Daftar nilai yang disebut dokumen satu per satu** (token warna, nomor gigi, role) boleh berupa dataset di **Unit** (murah). Di **Browser** diperiksa dalam satu kunjungan: kumpulkan selisih per nama lalu satu `expect(...)->toBe([])` (contoh: `DesignTokenTest`, 45 token).
+4. **Gerbang lintas modul** (password sementara, consent, tamu, role/scope) cukup satu kasus per endpoint; matriks lengkapnya di satu file utama: password sementara `Feature/Auth/TemporaryPasswordGateTest.php`, consent `Feature/Consents/ConsentTextVersionTest.php`, role/scope `Feature/Access/IdorTest.php`, `PracticeScopeTest.php`, dan `DoctorWithoutAssistantTest.php`. Kasus tamu tidak punya file utama (satu per endpoint di modulnya).
+5. **Jangan menulis test yang sama di dua level** (Unit/Feature/Browser/Vitest) tanpa alasan tertulis di komentar atau di tiket.
+6. **Tanpa jeda tetap:** pakai assertion Pest Browser yang diulang otomatis (`assertScript`, `assertSee`, dst.), bukan `->wait()`, kecuali alasannya ditulis di komentar (mis. menunggu animasi sheet yang belum punya kondisi selesai).
+7. **Setiap `it()` menyebut ID sumber** (TC/requirement/D-xx), seperti konvensi di atas.
+
+Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib dipertahankan**. Test skema per migration, TC PRD, §5, §5A, dan Concurrency tidak dikurangi.
 
 ## 4. Pemetaan TC PRD → test
 
@@ -907,6 +932,13 @@ Harapan dari design/03 §1, design/04 §5.2/§10/§11, design/05 §2/§3.3/§7, 
 
 **F2 MT-T3.5-03 (9 Nov 2026), seluruhnya exit 0:** `vendor/bin/pint --test` → `{"tool":"pint","result":"passed"}`; `vendor/bin/phpstan analyse --memory-limit=1G` → `{"tool":"phpstan","result":"passed","errors":0}`; `php artisan test` → `{"result":"passed","tests":2002,"passed":2002,"assertions":12099,"duration_ms":1003778}` (`storage/logs/mt-t3-5-03-f2-pest.log`); `npm run check` → 117 file terformat, 110 file lint tanpa warning; `npm run types:check` → exit 0; `npm run test` → 210/210.
 
+### Optimasi test suite (10 Nov 2026) [D-111]
+
+- Perubahan: seed sekali per proses (`b7e7fb3`), pola K1 pada 9 + 12 file Browser (`378fd34`, `fb5f261`), duplikat Feature/Unit dan sisa kit (`8dec3e1`). Tidak ada harapan test yang diubah; nilai yang diperiksa tetap sama.
+- Kasus: **2.051 → 1.901** (Browser −72 −28, Feature/Unit −50).
+- Waktu: serial 815,7 dtk (evaluasi, `eval/junit.xml`) → 207,4 dtk (1.901 kasus; 1.901/1.901 hijau); paralel 62,3 dtk (1.897 kasus, hijau) + Concurrency serial 3,6 dtk (4 kasus, hijau) [D-110]. Vitest 213 kasus, 3,10 dtk.
+- Laporan: `storage/logs/orca/opt/E-1.md`, `E-2.md`, `E-3a.md`, `E-3b.md`, `E-4.md`, `E-5.md` (tidak masuk git).
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.
@@ -935,20 +967,23 @@ Harapan dari design/03 §1, design/04 §5.2/§10/§11, design/05 §2/§3.3/§7, 
 | Polling tidak memindah fokus/scroll | `Browser/QueuePollingTest.php` — fokus pada elemen, tunggu ≥ 2 siklus polling, assert fokus tetap |
 | Flash `toast` 4 jenis terkirim lewat `page.flash.toast` (`03-system-design.md` §3) | `Feature/Ui/FlashToastTest.php` |
 | Lonceng membuka panel notifikasi **di tempat** (URL tidak berubah), tandai dibaca memperbarui badge, Esc menutup panel dan fokus kembali ke lonceng | `Browser/NotificationPanelTest.php` |
-| Tidak ada kelas `dark:` dan hex mentah di komponen | Pemeriksaan `grep` di checklist review (`06-code-style.md` F3), bukan test otomatis |
+| Tidak ada kelas `dark:` dan hex mentah di komponen | Pemindaian `dark:` di `resources/js` juga otomatis: `Feature/Settings/AppearanceRemovedTest.php` (`it('D-17: tidak ada kelas dark: di resources/js')`, baris 53; file yang sama juga memeriksa `app.css` dan `html.dark`/`prefers-color-scheme`). Hex mentah tetap lewat `grep` di checklist review (`06-code-style.md` F3) |
 
 ## 6. Menjalankan test
 
 ```bash
-docker compose up -d                       # pastikan MySQL healthy
-php artisan test                           # semua test Pest (Unit + Feature + Concurrency)
+docker compose up -d                                          # pastikan MySQL healthy
+php artisan test --parallel --testsuite=Unit,Feature,Browser  # Unit + Feature + Browser, paralel (±1 menit) [D-110]
+php artisan test --testsuite=Concurrency                      # Concurrency SERIAL, terpisah (berbagi DB testing)
+php artisan test                                              # semua serial (±3,5 menit); untuk debug
 php artisan test --testsuite=Unit
 php artisan test tests/Feature/Appointments
-php artisan test --parallel                # TIDAK untuk folder Concurrency (berbagi DB)
-./vendor/bin/pest tests/Browser            # browser test (butuh Playwright)
-npm run test                               # Vitest komponen React [D-37] (script "test": "vp test", diverifikasi MT-T0.4-03)
-npm --prefix whatsapp-service test         # test Node service
+./vendor/bin/pest tests/Browser                               # browser test serial (butuh Playwright); --headed/--debug hanya serial
+npm run test                                                  # Vitest komponen React [D-37] (script "test": "vp test", diverifikasi MT-T0.4-03)
+npm --prefix whatsapp-service test                            # test Node service
 ```
+
+Mode paralel membuat database `toothfairy_poli_gigi_testing_test_{1..N}` (N = jumlah inti CPU) dari akun test; izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` wajib ada (diberikan user, D-110). Database ini tertinggal dan dipakai ulang di run berikutnya; hapus dengan menambah `--drop-databases` (atau paksa buat ulang dengan `--recreate-databases`). Folder `tests/Concurrency` **tidak boleh** paralel: test-nya mengharuskan nama DB persis `toothfairy_poli_gigi_testing` dan subprosesnya memakai DB itu (`--parallel tests/Concurrency` gagal pada assertion nama DB). `--headed`, `--diff`, `--debug`, `--slow-mo` Browser tidak didukung paralel. Argumen `--todo/--retry/--notes/--issue/--pr/--flaky` membuat Pest kembali ke serial tanpa pemberitahuan. Mesin dengan RAM/inti kecil dapat memakai `--processes=N` (belum diuji di mesin lain). Bukti dan angka: `storage/logs/orca/opt/E-2.md` [D-110].
 
 Nama testsuite `Concurrency` dan `Browser` ditambahkan ke `phpunit.xml` saat tahap M0.
 

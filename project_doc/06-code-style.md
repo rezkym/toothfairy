@@ -458,12 +458,13 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 
 ### F2. Sebelum menyatakan selesai (wajib semua lulus)
 
-Memori proses test diatur **1G** melalui `<ini name="memory_limit" value="1G"/>` di blok `<php>` pada `phpunit.xml` [D-101, keputusan user 9 Nov 2026], setelah suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser. Perintah Pest tetap `php artisan test` tanpa opsi tambahan; tidak mengubah `php.ini` global atau kode vendor.
+Memori proses test diatur **1G** melalui `<ini name="memory_limit" value="1G"/>` di blok `<php>` pada `phpunit.xml` [D-101, keputusan user 9 Nov 2026], setelah suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser. Perintah Pest **dua** [D-110, keputusan user 10 Nov 2026; menggantikan kalimat D-101 "tetap `php artisan test` tanpa opsi tambahan"]: suite paralel, lalu Concurrency serial terpisah (test-nya memakai database `toothfairy_poli_gigi_testing` persis). Paralel butuh izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` dan membuat database `..._test_{1..N}` (cara pakai dan batasan: `08-testing.md` §6). Tidak mengubah `php.ini` global atau kode vendor.
 
 ```bash
 vendor/bin/pint --test
 vendor/bin/phpstan analyse --memory-limit=1G
-php artisan test            # Pest
+php artisan test --parallel --testsuite=Unit,Feature,Browser   # Pest, paralel
+php artisan test --testsuite=Concurrency                       # Pest Concurrency, serial terpisah
 npm run check
 npm run types:check
 npm run test                # Vitest komponen React [D-37]
