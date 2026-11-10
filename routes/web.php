@@ -3,8 +3,11 @@
 use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\TemporaryPasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Patient\AppointmentController;
+use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\FamilyMemberController;
 use App\Http\Controllers\PublicScheduleController;
+use App\Models\Appointment;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -20,6 +23,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('temporary-password.update');
 
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('booking', [BookingController::class, 'create'])->can('create', Appointment::class)->name('patient.booking.create');
+    Route::post('appointments', [AppointmentController::class, 'store'])->name('patient.appointments.store');
 
     Route::get('family-members', [FamilyMemberController::class, 'index'])->name('patient.family-members.index');
     Route::post('family-members', [FamilyMemberController::class, 'store'])->name('patient.family-members.store');

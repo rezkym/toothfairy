@@ -189,6 +189,8 @@ return [
     */
 
     'attributes' => [
+        'patient_id' => 'Pasien',
+        'appointment_session_id' => 'Sesi',
         'capacity' => 'kuota sesi',
         'state' => 'status sesi',
         'late_tolerance_confirmed' => 'konfirmasi toleransi keterlambatan',

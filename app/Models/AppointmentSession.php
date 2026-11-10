@@ -3,8 +3,12 @@
 namespace App\Models;
 
 use App\Enums\SessionState;
+use App\Support\ClinicClock;
+use Carbon\CarbonImmutable;
 use Database\Factories\AppointmentSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +28,29 @@ class AppointmentSession extends Model
             'ends_at' => 'datetime',
             'state' => SessionState::class,
         ];
+    }
+
+    /**
+     * @param  Builder<AppointmentSession>  $query
+     * @param  Collection<int, Doctor>  $doctors
+     * @param  array{min_date: string, max_date: string, branch_timezone: string}  $window
+     */
+    public function scopeForBookingWindow(Builder $query, Branch $branch, Collection $doctors, array $window): void
+    {
+        $firstDay = CarbonImmutable::parse($window['min_date'], $window['branch_timezone']);
+        $afterLastDay = CarbonImmutable::parse($window['max_date'], $window['branch_timezone'])->addDay();
+
+        $query->select(['id', 'doctor_id', 'branch_id', 'starts_at', 'ends_at', 'capacity', 'state', 'queue_version'])
+            ->where('branch_id', $branch->id)->whereIn('doctor_id', $doctors->modelKeys())
+            ->where('starts_at', '>=', ClinicClock::toUtc($firstDay))->where('starts_at', '<', ClinicClock::toUtc($afterLastDay))
+            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])
+            ->orderBy('starts_at')->orderBy('id');
+    }
+
+    /** @param Builder<Appointment> $query */
+    private function filterConsumingCapacity(Builder $query): void
+    {
+        $query->consumingCapacity();
     }
 
     /** @return BelongsTo<Doctor, $this> */
