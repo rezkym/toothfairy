@@ -45,6 +45,11 @@ export function formatMonthYear(date: string): string {
     return formatCalendarDate(date, { month: 'long', year: 'numeric' });
 }
 
+/** Bulan singkat `MMM` locale `id` huruf awal kapital, mis. `Nov`, untuk tanggal kalender `Y-m-d` (kartu tanggal sheet sukses). */
+export function formatMonthShort(date: string): string {
+    return formatCalendarDate(date, { month: 'short' });
+}
+
 function formatCalendarDate(
     date: string,
     options: Intl.DateTimeFormatOptions,

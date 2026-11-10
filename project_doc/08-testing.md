@@ -161,6 +161,29 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T4.2-05 — Sheet sukses `booking-summary-sheet` + browser test alur booking (10 Nov 2026)
+
+**Sumber/keputusan:** BOOK-06/14, TC-01 (alur), LIVE-04, D-15, design/05 §5/§9, design/04 §8.2/§5.1, design/07 §3/§5, kontrak flash D-117; teks/perilaku/izin file **D-119** (jawaban Orca `msg_f98bf0fee9ac` atas ask `msg_ea6bad2c4c05`). Branch `feat/t4-2-pendaftaran-online` di-checkout dan fast-forward ke staging `167170d` sebelum edit. Tanpa perubahan backend/props/route.
+
+**Test-first:** Browser `tests/Browser/PatientBookingFlowTest.php` (2 kasus: TC-01 alur **keyboard saja** — Tab sampai chip dokter, panah kanan memilih dokter, Tab ke kartu sesi + Spasi, Tab ke pasien lalu "Daftar" + Enter → sheet: fokus di judul, tanpa toast, DB `pending_approval` tanpa `queue_number`, nomor referensi sama dengan DB, sisa kuota kartu "5 dari 5" → "4 dari 5" (LIVE-04), fokus terkurung (Tab → "Daftar lagi" → "Tutup" → kembali), cincin fokus D-114 di tiap perhentian, Enter pada "Daftar lagi" menutup sheet, sesi dikosongkan, fokus ke alasan `tabindex=-1`; kasus kedua Esc + pasien Dodi dan filter dokter/tanggal tetap); perluasan `tests/Browser/ResponsiveLayoutTest.php` (halaman booking + sheet, pola K1 satu `it()`, tiap lebar sesi sendiri: tanpa scroll horizontal, sheet 440px di kanan ≥768px / penuh layar 390px, tombol "Daftar lagi" ≥40/44px dan di dalam layar, × ≥44px); Vitest baru `components/booking/booking-summary-sheet.test.tsx` (10 kasus isi design/05 §5: judul + subjudul + jam kirim zona cabang, ikon warning, kartu tanggal, sumur key-value, badge `status_label` tone warning + kalimat, tanpa nomor antrean/daftar antrean/No. RM, footer satu tombol, tiga cara tutup, fokus ke judul, tanpa toast) dan kasus `formatMonthShort` di `lib/format-date.test.tsx`. Tidak ada harapan lama yang diubah.
+
+**Bukti merah sebelum kode produksi** (`storage/logs/mt-t4.2-05/red-*.log`):
+
+```text
+npx vp test run booking-summary-sheet.test.tsx format-date.test.tsx → Test Files 2 failed (2) · Tests 2 failed | 21 passed (23)
+  (file sheet gagal dimuat — komponen belum ada; TypeError: formatMonthShort is not a function)
+php artisan test PatientBookingFlowTest + ResponsiveLayoutTest → {"tool":"pest","result":"failed","tests":7,"passed":4,"failed":3}
+  Expected to see text [Pendaftaran terkirim] within element [[role="dialog"]] … but it was not found or not visible. (×3)
+```
+
+**Implementasi:** `components/booking/booking-summary-sheet.tsx` (Sheet primitif seperti `FormSheet`, ikon `Clock` `--warning-solid`, fokus awal ke judul lewat `onOpenAutoFocus`, `onCloseAutoFocus` diatur halaman), `pages/patient/booking/create.tsx` (menangkap `router.on('flash')` → `flash.booking.appointment`; menutup sheet mengosongkan sesi terpilih; `focusSubmitArea` ke tombol "Daftar" bila aktif, bila tidak ke paragraf alasan `tabIndex=-1`), helper `formatMonthShort` di `lib/format-date.ts`. Sisa kuota kartu diperbarui oleh props hasil redirect (COUNT baru), `flash.booking.session` tidak dipakai klien [D-119 butir 5].
+
+**Hijau terarah:** `npm run build` lalu `php artisan test PatientBookingFlowTest ResponsiveLayoutTest PatientBookingCreateTest` → `{"result":"passed","tests":15,"passed":15,"assertions":229}`; Vitest `booking-summary-sheet` 10/10. Dua koreksi **penulisan test, bukan harapan**: `getByTestId` diganti selektor `[data-test]` (proyek memakai atribut `data-test`), dan selektor teks "Menunggu Persetujuan" dipersempit ke `[data-slot="badge"]` karena subjudul "Menunggu persetujuan petugas" ikut cocok (Playwright tidak membedakan huruf besar). Cek visual 390/768/1440 lewat screenshot Pest sementara (file dihapus): sheet 440px di kanan, penuh layar di ponsel, tanpa scroll horizontal.
+
+**F2 (10 Nov 2026), seluruhnya exit 0** (`storage/logs/mt-t4.2-05/f2-*.log`): `vendor/bin/pint --test` → passed; `vendor/bin/phpstan analyse --memory-limit=1G` → passed, 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → `{"tool":"pest","result":"passed","tests":1974,"passed":1974,"assertions":13019}`; `php artisan test --testsuite=Concurrency` → 6/6; `npm run check` → 124 file terformat, 117 file tanpa warning; `npm run types:check` → exit 0; `npm run test` → 26 file, 235/235. Service WhatsApp tidak disentuh.
+
+**Tertunda:** tombol/tautan "Lihat pendaftaran" di sheet (T4.9-02); varian sheet petugas (walk-in) dan judul reschedule (T4.7); polling sisa kuota (T5.5). Durasi TC-01 ≤ 4 menit diukur saat UAT.
+
 ### MT-T4.2-03 — HTTP booking pasien dan props halaman (10 Nov 2026)
 
 **Sumber/keputusan:** BOOK-01/03/06/11/14/19, TC-36, D-62/64/105/113/116/117; kontrak dan rencana di `03-system-design.md` §2.2. Jawaban Orca `msg_33155ec4d152` menyetujui seluruh rekomendasi ask `msg_2d8d9bc9ece4`, termasuk tambahan scope model/query bersama dan label validasi. Branch `feat/t4-2-pendaftaran-online` di-checkout dan fast-forward ke staging `5c44705` sebelum edit. Hanya backend, tanpa halaman React, Browser test baru, notifikasi, DB manual atau subagent.

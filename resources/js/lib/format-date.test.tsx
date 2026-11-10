@@ -5,6 +5,7 @@ import {
     formatDateTimeWithZone,
     formatDayOfMonth,
     formatLongDate,
+    formatMonthShort,
     formatMonthYear,
     formatShortDate,
     formatPlainTimeRange,
@@ -194,5 +195,18 @@ describe('formatPlainTimeRange (design/05 §7: HH.mm–HH.mm tanpa zona)', () =>
         expect(formatTimeRange('08:00', '12:00', 'Asia/Jakarta')).toBe(
             '08.00–12.00 WIB',
         );
+    });
+});
+
+describe('formatMonthShort (design/05 §5 kartu tanggal sheet: bulan singkat, locale id, sentence case — D-119 butir 4)', () => {
+    it('mengembalikan bulan singkat huruf awal kapital untuk tanggal Y-m-d', () => {
+        expect(formatMonthShort('2026-11-10')).toBe('Nov');
+        expect(formatMonthShort('2026-05-01')).toBe('Mei');
+        expect(formatMonthShort('2026-12-31')).toBe('Des');
+    });
+
+    it('membaca tanggal kalender apa adanya, tidak bergeser oleh zona', () => {
+        expect(formatMonthShort('2026-12-01')).toBe('Des');
+        expect(formatMonthShort('2026-01-01')).toBe('Jan');
     });
 });
