@@ -443,6 +443,53 @@ Rujukan resmi: [pessimistic locking Laravel 13](https://laravel.com/docs/13.x/qu
 - **Kewajiban MT-T2.5-02 — selesai [D-94] (9 Nov 2026):** halaman `resources/js/pages/staff/onboarding/show.tsx` + `components/onboarding/*` (langkah `<ol>`, sheet jadwal lokal, payload `practice_schedules[]` hanya baris baru/diubah) dan kerangka onboarding (sidebar "Onboarding" + "Keluar", "Pengaturan akun" disembunyikan di sidebar dan menu user) sudah dibuat; `tests/Browser/AssignmentOnboardingFlowTest.php` memuat **18 test**. `withoutVite()` dan argumen `false` pada `component('staff/onboarding/show', false)` sudah dilepas dari AssignmentOnboardingTest dan kasus navigasi toast undangan di AssistantInviteTest; controller, middleware dan `ensure_pages_exist` global tidak diubah. Teks/pola UI di D-94.
 - Rencana TDD: dataset route IDOR ditulis pertama lalu Feature TC-13/props/gerbang/otorisasi/audit rollback, jalankan merah karena route/Action belum ada → implementasi minimum → hijau → seluruh F2 → catat bukti di testing §4 → commit branch T2.5 lalu merge --no-ff staging. Fixture test fitur lain boleh Active supaya lolos gerbang; koreksi harapan HTTP untuk dua dataset Pending dan navigasi toast D-83 disetujui lanjutan D-92, dengan Gate scope tetap 404 (mapping persis di testing §4). Harapan lainnya tetap. Rujukan resmi: [Laravel Policy additional context](https://laravel.com/docs/13.x/authorization#supplying-additional-context), [urutan middleware](https://laravel.com/docs/13.x/middleware#sorting-middleware), [validasi nested array](https://laravel.com/docs/13.x/validation#validating-nested-array-input).
 
+#### Pola pesan validasi standar [D-113]
+
+Bagian ini **mencatat yang sudah berlaku** (bukan aturan baru; teks yang tampil ke pengguna tidak berubah). Pesan validasi (JSON 422 dan `errors.<field>` Inertia) dirakit dari tiga bahan: kalimat dasar per aturan Laravel di `lang/id/validation.php`, label atribut di bagian `attributes` file yang sama (bahasa Indonesia, `design/07` §4), dan parameter aturan di FormRequest (`:min`, `:max`, `:digits`, `:format`).
+
+- **Kalimat dasar** diambil dari kunci aturan. Aturan bervarian tipe (`min`, `max`, `size`, `between`) memakai varian sesuai tipe nilai: `numeric`, `string`, `array`, `file`.
+- **`:Attribute`** (huruf awal kapital) diganti label atribut, jadi pesan selalu diawali huruf besar ("Toleransi keterlambatan wajib diisi."). Kunci `confirmed` memakai `:attribute` setelah kata "Konfirmasi".
+- **Atribut khusus FormRequest** lewat `attributes()`: `StoreBranchRequest` dan `UpdateBranchRequest` memetakan field `name` ke `validation.attributes.branch_name` ("nama cabang"), agar tidak menjadi "nama lengkap" (kunci `name`).
+- **Pesan khusus satu fitur** (kalimat yang tidak bisa dirakit dari pola) berada di `lang/id/<modul>.php` atau di `messages()`/`attributes()` FormRequest. Contoh yang ada: `UpdateSystemSettingRequest::messages()` → `system-settings.*`; `CompleteAssignmentOnboardingRequest::messages()` → `schedules.end_time_after_start`; `AcceptConsentRequest::messages()` → `auth.consent_text_updated`; `StoreAssistantInviteRequest::messages()` → `assistants.unavailable_branch`; `AcceptAssistantInviteRequest::messages()` → `assistants.invalid_code`; Action memakai `ValidationException::withMessages()` dengan kunci `schedules.*`, `sessions.*`, `assistants.*`, `auth.*`.
+- **Pengecualian teks literal di kode** yang sudah diputuskan: `app/Support/PhoneNumber.php` ([D-49], "Nomor HP tidak valid. Contoh: 0812 3456 7890.") dan `app/Enums/AppointmentStatus.php` ([D-48], "Status pendaftaran tidak dapat diubah dari … ke ….").
+
+**Pola aturan** (teks persis dari `lang/id/validation.php`; hanya aturan yang dipakai fitur/test saat ini):
+
+| Aturan | Pola persis | Baris | Contoh hasil |
+|---|---|---|---|
+| `required` | `:Attribute wajib diisi.` | 144 | Toleransi keterlambatan wajib diisi. |
+| `min` (numeric) | `:Attribute minimal :min.` | 112 | Toleransi keterlambatan minimal 1. |
+| `min` (string) | `:Attribute minimal :min karakter.` | 113 | Password minimal 8 karakter. |
+| `max` (string) | `:Attribute tidak boleh lebih dari :max karakter.` | 104 | Nama lengkap tidak boleh lebih dari 150 karakter. |
+| `integer` | `:Attribute harus berupa bilangan bulat.` | 80 | Kuota default harus berupa bilangan bulat. |
+| `string` | `:Attribute harus berupa teks.` | 162 | Nama lengkap harus berupa teks. |
+| `confirmed` | `Konfirmasi :attribute tidak sama.` | 38 | Konfirmasi password tidak sama. |
+| `accepted` | `:Attribute wajib disetujui.` | 15 | Persetujuan penyimpanan dan pemrosesan data wajib disetujui. |
+| `in` / `exists` / `enum` | `:Attribute yang dipilih tidak valid.` | 77 / 59 / 58 | Hubungan keluarga yang dipilih tidak valid. |
+| `timezone` | `:Attribute harus berupa zona waktu yang valid.` | 163 | Zona waktu harus berupa zona waktu yang valid. |
+| `unique` | `:Attribute sudah dipakai.` | 164 | Nomor HP sudah dipakai. |
+| `digits` | `:Attribute harus terdiri dari :digits digit.` | 48 | NIK harus terdiri dari 16 digit. |
+| `date_format` | `:Attribute harus sesuai format :format.` | 43 | Tanggal lahir harus sesuai format Y-m-d. |
+
+**Atribut** (kunci → label persis dari bagian `attributes` di `lang/id/validation.php`):
+
+| Kunci | Label | Baris |
+|---|---|---|
+| `late_after_minutes` | toleransi keterlambatan | 212 |
+| `valid_days` | masa berlaku | 232 |
+| `branch_id` | cabang | 231 |
+| `branch_ids`, `branch_ids.*` | cabang | 229, 230 |
+| `branch_name` (dipakai `attributes()` cabang untuk field `name`) | nama cabang | 224 |
+| `day_of_week` / `practice_schedules.*.day_of_week` | hari | 205 / 198 |
+| `password` | password | 215 |
+| `display_name` | nama tampil dokter | 227 |
+| `timezone` | zona waktu | 225 |
+| `default_capacity` / `practice_schedules.*.default_capacity` | kuota default | 209 / 202 |
+| `name` | nama lengkap | 213 |
+| `phone` | nomor HP | 214 |
+
+**Aturan rujukan:** teks yang dirakit dari satu baris tabel pola + satu label tabel atribut dianggap **tertulis di dokumen ini**, sehingga test boleh memeriksa teks lengkapnya tanpa kutipan tambahan di dokumen lain. Pesan khusus fitur (`lang/id/<modul>.php`) tetap dikutip di kontrak fiturnya. "Kuota default minimal 1." punya **dua sumber dengan kalimat sama**: kunci `system-settings.value.min` (`lang/id/system-settings.php`, pengaturan sistem) dan pola `min` numeric + atribut `default_capacity` (jadwal rutin).
+
 ### 2.3 Frontend React
 
 ```
