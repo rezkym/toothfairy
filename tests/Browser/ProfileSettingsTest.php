@@ -105,12 +105,16 @@ it('AUTH-14, design/07 §5: dari HP hanya-baca, Tab berikutnya ke tombol Ubah no
         ->assertScript('document.activeElement.dataset.test', 'update-profile-button');
 });
 
-it('NFR-01: halaman profil tidak bergulir horizontal', function (int $width) {
+it('NFR-01: halaman profil tidak bergulir horizontal', function () {
     profileUser();
 
-    $page = visit('/settings/profile')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertScript('document.querySelector("'.($width >= 1024 ? 'main h1' : '[data-test=\"app-top-bar\"] h1').'").textContent', 'Profil');
+    $page = visit('/settings/profile');
 
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertScript('document.querySelector("'.($width >= 1024 ? 'main h1' : '[data-test=\"app-top-bar\"] h1').'").textContent', 'Profil');
+
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+});

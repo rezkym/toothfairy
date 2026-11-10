@@ -142,25 +142,29 @@ it('08-testing §5A, design/07 §5: keyboard — Tab dari field ke Simpan, Enter
     expect(SystemSetting::query()->sole()->value)->toBe(9);
 });
 
-it('NFR-01, design/04 §1, design/03 §6: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/04 §1, design/03 §6: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     settingAdmin(5);
 
-    $page = settingPage($width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $page = visit('/admin/settings');
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Pengaturan sistem')
-        ->assertSeeIn(SETTING_SECTION, 'Kuota default sesi')
-        ->assertSeeIn('@save-default-session-capacity-button', 'Simpan');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(settingHorizontalScroll()))->toBeFalse()
-        ->and($page->script(settingBox(SETTING_FIELD, 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script(settingBox('[data-test="save-default-session-capacity-button"]', 'height')))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
-    $page->fill(SETTING_FIELD, '0')->press('@save-default-session-capacity-button')
-        ->assertSeeIn('#default_session_capacity-error', 'Kuota default minimal 1.');
-    expect($page->script(settingHorizontalScroll()))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Pengaturan sistem')
+            ->assertSeeIn(SETTING_SECTION, 'Kuota default sesi')
+            ->assertSeeIn('@save-default-session-capacity-button', 'Simpan');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script(settingBox(SETTING_FIELD, 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script(settingBox('[data-test="save-default-session-capacity-button"]', 'height')))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+
+        $page->fill(SETTING_FIELD, '0')->press('@save-default-session-capacity-button')
+            ->assertSeeIn('#default_session_capacity-error', 'Kuota default minimal 1.');
+        expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}");
+    }
+});
 
 it('ACCESS-08, design/03 §2.1, D-109: superadmin melihat menu Pengaturan sistem di grup Administrasi, aktif di halamannya', function () {
     settingAdmin();

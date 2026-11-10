@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\RateLimiter;
+use Spatie\Activitylog\Models\Activity;
 
 /**
  * TC-06 (login HP, browser), AUTH-02, AUTH-03, AUTH-13, NFR-02;
@@ -104,16 +106,27 @@ it('08-testing §5A, design/07 §5: login bisa diselesaikan dengan keyboard saja
         ->assertNoJavaScriptErrors();
 });
 
-it('NFR-01: halaman login dengan alert gagal tidak bergulir horizontal', function (int $width) {
-    $page = visit('/login')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+it('NFR-01: halaman login dengan alert gagal tidak bergulir horizontal', function () {
+    $lastActivityId = Activity::query()->max('id') ?? 0;
+    $page = visit('/login');
 
-    $page->fill('phone', '0812 3456 7890')
-        ->fill('password', 'sandi-yang-salah')
-        ->press('@login-button')
-        ->assertSeeIn('[role="alert"]', 'Nomor HP atau password salah.');
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->fill('phone', '0812 3456 7890')
+            ->fill('password', 'sandi-yang-salah')
+            ->press('@login-button')
+            ->assertSeeIn('[role="alert"]', 'Nomor HP atau password salah.');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+
+        // Reset limiter rute dan Fortify agar tiap lebar mulai dari percobaan pertama.
+        $throttleKey = '6281234567890|'.request()->ip();
+        RateLimiter::clear(md5('login'.$throttleKey));
+        RateLimiter::clear($throttleKey);
+        Activity::query()->where('id', '>', $lastActivityId)->delete();
+    }
+});
 
 it('DL-57 (b1): tombol tampil password bisa ditekan lewat keyboard dan membuka isi password', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
@@ -166,13 +179,17 @@ it('DL-57 (b3), design/04 §2.1: nomor HP berformat tidak valid menampilkan gala
         JS))->toBe(['below' => true, 'beforePassword' => true, 'passwordInvalid' => null, 'focus' => 'phone']);
 });
 
-it('DL-57 (b3): galat nomor HP tidak bergulir horizontal di 390/768/1440', function (int $width) {
-    $page = visit('/login')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+it('DL-57 (b3): galat nomor HP tidak bergulir horizontal di 390/768/1440', function () {
+    $page = visit('/login');
 
-    $page->fill('phone', 'abc')
-        ->fill('password', 'sandi-apa-saja')
-        ->press('@login-button')
-        ->assertSeeIn('#phone-error', 'Nomor HP tidak valid.');
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->fill('phone', 'abc')
+            ->fill('password', 'sandi-apa-saja')
+            ->press('@login-button')
+            ->assertSeeIn('#phone-error', 'Nomor HP tidak valid.');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+});

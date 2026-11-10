@@ -120,17 +120,21 @@ it('08-testing §5A, design/07 §5: alur keyboard — Tab berurutan, fokus terli
         ->assertSeeIn(PUBLIC_SESSION_LIST, '13.00–17.00 WIB');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $practice = publicPractice('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $session = publicSession($practice, '08:00');
 
-    $page = publicPage('?date='.publicTomorrow(), $width)
-        ->assertSeeIn("@session-card-{$session->id}", '08.00–12.00 WIB');
+    $page = visit('/jadwal?date='.publicTomorrow());
 
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="login-to-book"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script('() => Math.round(document.getElementById("branch").getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40);
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("@session-card-{$session->id}", '08.00–12.00 WIB');
+
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="login-to-book"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.getElementById("branch").getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+    }
+});

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Support\TemporaryPassword;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * AUTH-07, TC-09 (browser), NFR-01; isi halaman design/06 §1 baris `auth/change-temporary-password`
@@ -133,15 +134,22 @@ it('08-testing §5A, design/07 §5: alur keyboard berurutan dan dapat disubmit d
     expect($user->fresh()->must_change_password)->toBeFalse();
 });
 
-it('NFR-01: halaman dengan error tidak bergulir horizontal', function (int $width) {
+it('NFR-01: halaman dengan error tidak bergulir horizontal', function () {
     temporaryAccountLoggedIn();
 
-    $page = visit('/password/change-temporary')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = visit('/password/change-temporary');
 
-    $page->fill('password', TemporaryPassword::VALUE)
-        ->fill('password_confirmation', TemporaryPassword::VALUE)
-        ->press('@change-temporary-password-button')
-        ->assertSeeIn('#password-error', 'Buat password baru yang berbeda dari password sementara.');
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->fill('password', TemporaryPassword::VALUE)
+            ->fill('password_confirmation', TemporaryPassword::VALUE)
+            ->press('@change-temporary-password-button')
+            ->assertSeeIn('#password-error', 'Buat password baru yang berbeda dari password sementara.');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+
+        // Validasi gagal tetap memakai satu percobaan pada limiter.
+        RateLimiter::clear(md5('temporary-password'.auth()->id()));
+    }
+});

@@ -260,7 +260,7 @@ it('08-testing §5A: keyboard — Spasi memilih cabang, Enter di field mengirim 
     expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
     doctorAdmin();
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak']);
     $doctor = Doctor::factory()->create([
@@ -269,24 +269,28 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, fiel
     ]);
     DoctorBranch::factory()->for($doctor)->for($branch)->create();
 
-    $page = doctorPage($width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $page = visit('/admin/doctors');
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Dokter')
-        ->assertSeeIn("@doctor-{$doctor->id}", 'drg. Nama Tampil Yang Sangat Panjang')
-        ->assertSeeIn("@doctor-{$doctor->id}", 'Cabang Dengan Nama Yang Cukup Panjang')
-        ->assertSeeIn("@doctor-{$doctor->id}", '15 menit')
-        ->assertSeeIn("@doctor-{$doctor->id}-assistants", '0');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(doctorHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-doctor-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
-    $page->click('@add-doctor-button')->assertPresent('[role="dialog"]');
-    expect($page->script(doctorHorizontalScroll()))->toBeFalse()
-        ->and($page->script("() => Math.round(document.querySelector('[data-test=\"branch-option-{$branch->id}\"]').closest('div').getBoundingClientRect().height)"))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40);
-})->with([390, 768, 1440]);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Dokter')
+            ->assertSeeIn("@doctor-{$doctor->id}", 'drg. Nama Tampil Yang Sangat Panjang')
+            ->assertSeeIn("@doctor-{$doctor->id}", 'Cabang Dengan Nama Yang Cukup Panjang')
+            ->assertSeeIn("@doctor-{$doctor->id}", '15 menit')
+            ->assertSeeIn("@doctor-{$doctor->id}-assistants", '0');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(doctorHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-doctor-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+
+        $page->click('@add-doctor-button')->assertPresent('[role="dialog"]');
+        expect($page->script(doctorHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"branch-option-{$branch->id}\"]').closest('div').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+    }
+});
 
 it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar dua baris tanpa header terlihat', function () {
     doctorAdmin();
