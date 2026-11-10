@@ -21,13 +21,17 @@ function outlineButtonHex(string $selector): string
         JS;
 }
 
-it('DL-57 (b7): tombol outline "Ubah nomor HP" berlatar putih di 390/768/1440', function (int $width) {
+it('DL-57 (b7): tombol outline "Ubah nomor HP" berlatar putih di 390/768/1440', function () {
     test()->actingAs(User::factory()->withCurrentConsent()->create());
 
-    $page = visit('/settings/profile')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = visit('/settings/profile');
 
-    expect($page->script(outlineButtonHex('[data-test="change-phone-button"]')))->toBe('#FFFFFF');
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+
+        expect($page->script(outlineButtonHex('[data-test="change-phone-button"]')))->toBe('#FFFFFF', "lebar {$width}");
+    }
+});
 
 it('DL-57 (b7): tombol outline "Batal" di form ubah nomor HP berlatar putih', function () {
     test()->actingAs(User::factory()->withCurrentConsent()->create());

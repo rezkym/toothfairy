@@ -55,9 +55,13 @@ it('08-testing §5A: Enter di kolom password mengirim konfirmasi', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('NFR-01: halaman konfirmasi password tidak bergulir horizontal', function (int $width) {
-    $page = confirmPasswordPage()->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+it('NFR-01: halaman konfirmasi password tidak bergulir horizontal', function () {
+    $page = confirmPasswordPage();
 
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+});

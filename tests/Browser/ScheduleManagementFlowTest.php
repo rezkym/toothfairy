@@ -391,33 +391,39 @@ it('08-testing §5A: keyboard — Enter pada tab pindah tab, Enter pada tombol u
     expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
 });
 
-it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $owner = scheduleDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $schedule = ownerSchedule($owner, ['day_of_week' => 3, 'start_time' => '08:00', 'end_time' => '12:00']);
     $exception = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Alasan yang cukup panjang untuk menguji pembungkusan baris di layar kecil']);
 
-    $page = schedulePage('', $width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $page = visit('/staff/schedules');
+    $exceptions = visit('/staff/schedules?tab=exceptions');
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Jadwal')
-        ->assertSeeIn("@schedule-{$schedule->id}", 'Rabu')
-        ->assertSeeIn("@schedule-{$schedule->id}", '08.00–12.00 WIB');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(scheduleHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-schedule-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="tab-routine"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual(40)
-        ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-schedule-{$schedule->id}\"]').getBoundingClientRect().height)"))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32);
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga dialog yang terbuka di lebar sebelumnya tertutup lagi.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
-    $page->click('@add-schedule-button')->assertPresent('[role="dialog"]');
-    expect($page->script(scheduleHorizontalScroll()))->toBeFalse();
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Jadwal')
+            ->assertSeeIn("@schedule-{$schedule->id}", 'Rabu')
+            ->assertSeeIn("@schedule-{$schedule->id}", '08.00–12.00 WIB');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-schedule-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="tab-routine"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual(40, "lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-schedule-{$schedule->id}\"]').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
-    $exceptions = schedulePage('?tab=exceptions', $width)
-        ->assertSeeIn("@exception-{$exception->id}", 'Senin, 10 November 2036');
-    expect($exceptions->script(scheduleHorizontalScroll()))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->click('@add-schedule-button')->assertPresent('[role="dialog"]');
+        expect($page->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}");
+
+        $exceptions->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("@exception-{$exception->id}", 'Senin, 10 November 2036');
+        expect($exceptions->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}");
+    }
+});
 
 it('NFR-01, design/03 §6: di ponsel tabel jadwal menjadi daftar tanpa header terlihat', function () {
     $owner = scheduleDoctor();
@@ -639,24 +645,29 @@ it('D-96: tanpa praktik yang dapat diatur tab menampilkan keterangan dan tanpa f
         ->assertMissing('input[name="late_after_minutes"]');
 });
 
-it('NFR-01, design/03 §7, design/04 §1: tab Toleransi tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §7, design/04 §1: tab Toleransi tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $owner = scheduleDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $owner->doctor->update(['display_name' => 'drg. Nama Dokter Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Layar Kecil', 'late_after_minutes' => 15]);
     lateToleranceAudit($owner, User::factory()->create(['name' => 'Nama Pengubah Yang Cukup Panjang Sekali Untuk Menguji Pembungkusan']));
     $id = $owner->doctor->id;
 
-    $page = schedulePage('?tab=late-tolerance', $width)
-        ->assertSeeIn("@late-tolerance-{$id}-last-change", 'Terakhir diubah oleh Nama Pengubah');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(scheduleHorizontalScroll()))->toBeFalse()
-        ->and($page->script("() => Math.round(document.querySelector('#late_after_minutes_{$id}').getBoundingClientRect().height)"))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script("() => Math.round(document.querySelector('[data-test=\"save-late-tolerance-{$id}\"]').getBoundingClientRect().height)"))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="tab-late-tolerance"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual(40);
+    $page = visit('/staff/schedules?tab=late-tolerance');
 
-    $page->fill("#late_after_minutes_{$id}", '')->press("@save-late-tolerance-{$id}")
-        ->assertPresent("#late_after_minutes_{$id}-error");
-    expect($page->script(scheduleHorizontalScroll()))->toBeFalse();
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga isi field dan galat dari lebar sebelumnya hilang (galat form hanya flash satu permintaan).
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("@late-tolerance-{$id}-last-change", 'Terakhir diubah oleh Nama Pengubah');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('#late_after_minutes_{$id}').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"save-late-tolerance-{$id}\"]').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="tab-late-tolerance"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual(40, "lebar {$width}");
+
+        $page->fill("#late_after_minutes_{$id}", '')->press("@save-late-tolerance-{$id}")
+            ->assertPresent("#late_after_minutes_{$id}-error");
+        expect($page->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}");
+    }
+});

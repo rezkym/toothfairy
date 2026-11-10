@@ -400,25 +400,30 @@ it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka
     expect($assignment->refresh()->status)->toBe(AssignmentStatus::Active);
 });
 
-it('NFR-01, design/04 §1: tanpa scroll horizontal, satu h1 terlihat, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/04 §1: tanpa scroll horizontal, satu h1 terlihat, target sentuh sesuai lebar', function () {
     $assignment = onboardingAssistant(15);
     $assignment->branch->update(['name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak']);
     $schedule = onboardingSchedule($assignment, ['day_of_week' => 3, 'start_time' => '08:00', 'end_time' => '12:00']);
 
-    $page = onboardingPage($assignment, $width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $page = visit("/staff/onboarding/{$assignment->id}");
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Onboarding')
-        ->assertSeeIn("@schedule-{$schedule->id}", 'Rabu');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(onboardingHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="complete-onboarding-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-schedule-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script('() => Math.round(document.querySelector(\'label[for="late_tolerance_confirmed"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual(44);
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga dialog yang terbuka di lebar sebelumnya tertutup lagi.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
-    $page->click('@add-schedule-button')->assertPresent('[role="dialog"]');
-    expect($page->script(onboardingHorizontalScroll()))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Onboarding')
+            ->assertSeeIn("@schedule-{$schedule->id}", 'Rabu');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(onboardingHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="complete-onboarding-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-schedule-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'label[for="late_tolerance_confirmed"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual(44, "lebar {$width}");
+
+        $page->click('@add-schedule-button')->assertPresent('[role="dialog"]');
+        expect($page->script(onboardingHorizontalScroll()))->toBeFalse("lebar {$width}");
+    }
+});

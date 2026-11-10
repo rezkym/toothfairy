@@ -374,29 +374,34 @@ it('08-testing §5A: keyboard — fokus terlihat, Enter membuka sheet, Enter di 
         ->assertScript('document.activeElement.dataset.test', 'add-session-button');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $owner = sessionDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $session = ownerSession($owner);
 
-    $page = sessionPage('?date='.SESSION_DATE, $width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $page = visit('/staff/sessions?date='.SESSION_DATE);
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Sesi')
-        ->assertSeeIn("@session-{$session->id}", '08.00–08.30 WIB');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(sessionHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-session-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script('() => Math.round(document.getElementById("filter-date").getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script('() => Math.round(document.getElementById("filter-doctor").getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-session-{$session->id}\"]').getBoundingClientRect().height)"))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32);
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga dialog yang terbuka di lebar sebelumnya tertutup lagi.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
-    $page->click('@add-session-button')->assertPresent('[role="dialog"]');
-    expect($page->script(sessionHorizontalScroll()))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Sesi')
+            ->assertSeeIn("@session-{$session->id}", '08.00–08.30 WIB');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-session-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.getElementById("filter-date").getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.getElementById("filter-doctor").getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-session-{$session->id}\"]').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
+
+        $page->click('@add-session-button')->assertPresent('[role="dialog"]');
+        expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}");
+    }
+});
 
 it('NFR-01, design/03 §6: di ponsel tabel sesi menjadi daftar tanpa header terlihat', function () {
     $owner = sessionDoctor();
@@ -528,20 +533,25 @@ it('08-testing §5A, D-104: keyboard — Enter pada Ubah membuka sheet berisi da
         ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
 });
 
-it('NFR-01, D-104: badge dan daftar terdampak tanpa scroll horizontal di setiap lebar', function (int $width) {
+it('NFR-01, D-104: badge dan daftar terdampak tanpa scroll horizontal di setiap lebar', function () {
     $owner = sessionDoctor();
     $session = ownerSession($owner);
     [$appointment] = affectSession($session, [
         ['Nama Pasien Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Daftar', 'BK-20361110-0001', AppointmentStatus::PendingApproval],
     ]);
 
-    $page = sessionPage('?date='.SESSION_DATE, $width)
-        ->assertVisible("@session-{$session->id}-affected");
-    expect($page->script(sessionHorizontalScroll()))->toBeFalse();
+    $page = visit('/staff/sessions?date='.SESSION_DATE);
 
-    $page->click("@edit-session-{$session->id}")
-        ->assertVisible("@affected-appointment-{$appointment->id}")
-        ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan');
-    expect($page->script(sessionHorizontalScroll()))->toBeFalse()
-        ->and($page->script("() => { const row = document.querySelector('[data-test=\"affected-appointment-{$appointment->id}\"]'); return row.scrollWidth <= row.clientWidth; }"))->toBeTrue();
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga sheet Ubah sesi dari lebar sebelumnya tertutup; sheet dibuka ulang di tiap lebar.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertVisible("@session-{$session->id}-affected");
+        expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}");
+
+        $page->click("@edit-session-{$session->id}")
+            ->assertVisible("@affected-appointment-{$appointment->id}")
+            ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan');
+        expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => { const row = document.querySelector('[data-test=\"affected-appointment-{$appointment->id}\"]'); return row.scrollWidth <= row.clientWidth; }"))->toBeTrue("lebar {$width}");
+    }
+});
