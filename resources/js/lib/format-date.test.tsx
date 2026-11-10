@@ -7,7 +7,9 @@ import {
     formatLongDate,
     formatMonthYear,
     formatShortDate,
+    formatPlainTimeRange,
     formatTimeRange,
+    formatWeekdayDayMonth,
     formatWeekdayShort,
 } from '@/lib/format-date';
 import formatDateSource from '@/lib/format-date.ts?raw';
@@ -159,5 +161,38 @@ describe('formatWeekdayShort / formatDayOfMonth / formatMonthYear (kartu date-st
     it('bulan dan tahun lengkap', () => {
         expect(formatMonthYear('2026-11-01')).toBe('November 2026');
         expect(formatMonthYear('2027-01-31')).toBe('Januari 2027');
+    });
+});
+
+// design/05 §7 [D-118 butir 8]: ringkasan pilihan ponsel "Sel 10 Nov · 08.00–12.00 · drg. Rina".
+describe('formatWeekdayDayMonth (design/05 §7: EEE d MMM, locale id, zona cabang)', () => {
+    it('memformat hari singkat + tanggal + bulan singkat di zona yang diberikan', () => {
+        expect(
+            formatWeekdayDayMonth(
+                '2026-11-10T01:00:00.000000Z',
+                'Asia/Jakarta',
+            ),
+        ).toBe('Sel 10 Nov');
+    });
+
+    it('mengonversi UTC ke zona cabang (lewat tengah malam)', () => {
+        expect(
+            formatWeekdayDayMonth(
+                '2026-11-09T20:00:00.000000Z',
+                'Asia/Jakarta',
+            ),
+        ).toBe('Sel 10 Nov');
+    });
+});
+
+describe('formatPlainTimeRange (design/05 §7: HH.mm–HH.mm tanpa zona)', () => {
+    it('rentang jam lokal berpemisah titik tanpa singkatan zona', () => {
+        expect(formatPlainTimeRange('08:00', '12:00')).toBe('08.00–12.00');
+    });
+
+    it('formatTimeRange tetap menambah singkatan zona di belakangnya', () => {
+        expect(formatTimeRange('08:00', '12:00', 'Asia/Jakarta')).toBe(
+            '08.00–12.00 WIB',
+        );
     });
 });

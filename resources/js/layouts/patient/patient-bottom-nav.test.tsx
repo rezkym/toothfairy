@@ -36,19 +36,22 @@ function renderAt(url: string) {
 
 // design/03 §3 (DL-49) dan D-47 butir (1) dan (3).
 describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
-    it('hanya menampilkan tujuan yang halamannya sudah ada, urutan design/03 §3: Keluarga, Akun', () => {
+    it('hanya menampilkan tujuan yang halamannya sudah ada, urutan design/03 §3: Daftar, Keluarga, Akun', () => {
         renderAt('/settings/profile');
 
         const links = screen.getAllByRole('link');
 
+        // D-118 butir 6: "Daftar" (patient/booking/create) ditambahkan sebelum Keluarga.
         expect(links.map((link) => link.textContent)).toEqual([
+            'Daftar',
             'Keluarga',
             'Akun',
         ]);
-        expect(links[0].getAttribute('href')).toBe('/family-members');
-        expect(links[1].getAttribute('href')).toBe('/settings/profile');
+        expect(links[0].getAttribute('href')).toBe('/booking');
+        expect(links[1].getAttribute('href')).toBe('/family-members');
+        expect(links[2].getAttribute('href')).toBe('/settings/profile');
 
-        for (const label of ['Beranda', 'Daftar', 'Riwayat']) {
+        for (const label of ['Beranda', 'Riwayat']) {
             expect(screen.queryByText(label)).toBeNull();
         }
     });

@@ -129,9 +129,9 @@ it('DL-49, D-47: bottom nav pasien tampil di ponsel/tablet dengan tinggi 56px, i
         ->assertAttribute(PATIENT_BOTTOM_NAV.' a[href$="/family-members"]', 'aria-current', 'page')
         ->assertAttributeMissing(PATIENT_BOTTOM_NAV.' a[href$="/settings/profile"]', 'aria-current');
 
-    // Urutan design/03 §3; hanya tujuan yang halamannya sudah ada (Keluarga, Akun).
+    // Urutan design/03 §3; hanya tujuan yang halamannya sudah ada (Daftar [D-118 butir 6], Keluarga, Akun).
     expect($page->script("() => [...document.querySelectorAll('".PATIENT_BOTTOM_NAV." a')].map((a) => a.textContent.trim())"))
-        ->toBe(['Keluarga', 'Akun'])
+        ->toBe(['Daftar', 'Keluarga', 'Akun'])
         ->and($page->script("() => Math.round(document.querySelector('".PATIENT_BOTTOM_NAV." ul').getBoundingClientRect().height)"))->toBe(56)
         ->and($page->script("() => getComputedStyle(document.querySelector('".PATIENT_BOTTOM_NAV."')).position"))->toBe('fixed')
         ->and($page->script("() => Math.round(document.querySelector('".PATIENT_BOTTOM_NAV."').getBoundingClientRect().bottom) === window.innerHeight"))->toBeTrue();

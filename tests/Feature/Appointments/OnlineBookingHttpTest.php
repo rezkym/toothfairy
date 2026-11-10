@@ -20,8 +20,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    // D-117: MT-T4.2-04 membuat halaman/aset dan melepas bypass ini serta component(..., false).
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC'));
     $this->owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->patient = Patient::query()->where('account_user_id', $this->owner->id)->sole();
@@ -85,7 +83,7 @@ it('BOOK-01/19, D-105/117: halaman mengirim kontrak whitelist keluarga dan jadwa
     config(['clinic.self_cancellation_cutoff_minutes' => 75]);
 
     $response = $this->actingAs($this->owner)->get('/booking')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('patient/booking/create', false)
+        ->component('patient/booking/create')
         ->where('familyMembers', [
             ['id' => $this->patient->id, 'name' => $this->patient->name, 'medical_record_number' => $this->patient->medical_record_number,
                 'relationship_to_account' => 'self', 'relationship_label' => 'Diri sendiri'],
@@ -118,7 +116,7 @@ it('BOOK-19, D-117: self didahulukan meskipun ID lebih besar dan fallback pasien
     $first = Patient::factory()->create(['account_user_id' => $owner->id]);
     $self = Patient::factory()->create(['account_user_id' => $owner->id, 'relationship_to_account' => FamilyRelationship::Self]);
     $this->actingAs($owner)->get('/booking')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('patient/booking/create', false)->where('defaultPatientId', $self->id)
+        ->component('patient/booking/create')->where('defaultPatientId', $self->id)
         ->where('familyMembers.0.id', $self->id)->where('familyMembers.1.id', $first->id));
     $self->update(['account_user_id' => null]);
     $this->get('/booking')->assertOk()->assertInertia(fn (Assert $page) => $page->where('defaultPatientId', $first->id));
@@ -141,7 +139,7 @@ it('BOOK-03/19, D-117: penanda duplikat hanya milik keluarga pada sesi tampil da
     Appointment::factory()->create(['patient_id' => $this->patient->id]);
 
     $this->actingAs($this->owner)->get('/booking')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('patient/booking/create', false)->where('activeAppointments', $expected)
+        ->component('patient/booking/create')->where('activeAppointments', $expected)
         ->where('sessions.0.remaining_capacity', -5)->where('sessions.0.is_full', true)->where('sessions.0.can_book', false));
 });
 
@@ -154,7 +152,7 @@ it('BOOK-01, D-105/117: filter cabang dokter tanggal identik jadwal publik dan d
     ]);
     $query = http_build_query(['branch_id' => $otherBranch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-11']);
     $this->actingAs($this->owner)->get('/booking?'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('patient/booking/create', false)->where('filters.date', '2036-11-11')
+        ->component('patient/booking/create')->where('filters.date', '2036-11-11')
         ->where('bookingWindow.branch_timezone', 'Asia/Makassar')->has('sessions', 1)->where('sessions.0.id', $later->id)
         ->where('sessions.0.state', 'closed')->where('sessions.0.can_book', false)
         ->where('dates.1', ['date' => '2036-11-11', 'has_sessions' => true, 'remaining_capacity' => 0]));
@@ -223,7 +221,7 @@ it('BOOK-06/14/19, D-116/117: simpan pasien terpilih lewat Action lalu flash rin
         ->and($this->session->refresh()->queue_version)->toBe(1);
     $this->assertDatabaseHas('appointment_events', ['appointment_id' => $appointment->id, 'actor_user_id' => $this->owner->id, 'to_status' => 'pending_approval']);
     $page = $this->get($target)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('patient/booking/create', false)->missingFlash('toast')
+        ->component('patient/booking/create')->missingFlash('toast')
         ->hasFlash('booking.appointment', [
             'id' => $appointment->id, 'reference_number' => 'BK-20361110-0001',
             'patient_id' => $patient->id, 'patient_name' => $patient->name, 'doctor_name' => 'drg. Rina',

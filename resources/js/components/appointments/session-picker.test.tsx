@@ -147,6 +147,26 @@ describe('SessionPicker — komposisi (design/04 §11)', () => {
         fireEvent.click(byTest('session-card-7'));
         expect(onSelectSession).toHaveBeenCalledWith(7);
     });
+
+    it('design/05 §3.3 "Sudah terdaftar" [D-118 butir 4]: registeredPatientName diteruskan per sesi ke kartu', () => {
+        const onSelectSession = vi.fn();
+        renderPicker({
+            onSelectSession,
+            registeredPatientName: (id) => (id === 7 ? 'Siti Aminah' : null),
+        });
+
+        expect(byTest('session-card-7').textContent).toContain(
+            'Siti Aminah sudah terdaftar di sesi ini',
+        );
+        expect(byTest('session-card-7').getAttribute('aria-disabled')).toBe(
+            'true',
+        );
+        expect(byTest('session-card-8').textContent).not.toContain(
+            'sudah terdaftar',
+        );
+        fireEvent.click(byTest('session-card-7'));
+        expect(onSelectSession).not.toHaveBeenCalled();
+    });
 });
 
 describe('SessionPicker — kosong (design/06 `public/schedule`, D-107 3e)', () => {

@@ -212,6 +212,33 @@ Tests 213 passed (213)
 
 Suite penuh juga membuktikan Browser jadwal publik tetap hijau tanpa perubahan harapan. WhatsApp typecheck/test tidak berlaku karena service tidak disentuh. Self-review scope, Policy, whitelist, eager loading/agregasi dan diff selesai; tidak ada usulan atau penyimpangan di luar izin D-117. Commit atas identitas user dan merge `--no-ff` ke staging, branch tetap disimpan; UI booking dan sheet sukses tetap microtask berikutnya.
 
+### MT-T4.2-04 — Halaman `patient/booking/create`: dua panel, alert masalah, checklist (10 Nov 2026)
+
+**Sumber/keputusan:** BOOK-01/11/14/19, D-15, DL-50, design/05 §1–§4, §7, §9, design/06 §3, design/04 §4/§11, design/07; kontrak props/422 D-116/D-117; teks dan izin file tambahan **D-118** (jawaban Orca `msg_2f033790be9c` atas ask `msg_9beb564565a3`, rekomendasi A butir 1–9). Branch `feat/t4-2-pendaftaran-online` di-checkout dan fast-forward ke staging `eddfefe` sebelum edit. Tanpa perubahan backend/props.
+
+**Test-first:** Browser `tests/Browser/PatientBookingCreateTest.php` (8 kasus: isi baris design/06 + panel/ringkasan/checklist/alasan nonaktif, ganti anggota keluarga, deteksi dini "Sudah terdaftar", kuota tinggal 1, 422 di tempat tanpa toast, gagal jaringan = toast error dengan isian tetap, alur keyboard + cincin fokus D-114, K1 390/768/1440 termasuk tombol menempel di atas bottom nav dan kolom `1fr 380px`); Vitest baru `components/booking/booking-checklist.test.tsx`, kasus baru `session-picker.test.tsx` (prop `registeredPatientName`) dan `lib/format-date.test.tsx` (`formatWeekdayDayMonth`, `formatPlainTimeRange`). Feature `OnlineBookingHttpTest` dan kasus booking `IdorTest` dilepas dari `withoutVite()` + argumen `false` (assertion lain tetap). **Harapan lama yang berubah (izin D-118 butir 6, hanya menambah item "Daftar"):** `patient-bottom-nav.test.tsx` daftar tautan `['Keluarga','Akun']` → `['Daftar','Keluarga','Akun']` (href `/booking`) dan "Daftar" dihapus dari daftar label yang wajib tidak ada; `app-sidebar.test.tsx` grup Pasien "hanya Keluarga" → "Daftar lalu Keluarga" ("Daftar" dihapus dari daftar label yang wajib tidak ada); `tests/Browser/PatientShellTest.php` urutan bottom nav `['Keluarga','Akun']` → `['Daftar','Keluarga','Akun']`.
+
+**Bukti merah sebelum kode produksi** (`storage/logs/mt-t4.2-04/red-*.log`):
+
+```text
+npx vitest run (5 file terkait)  → Test Files 5 failed (5) · Tests 6 failed | 52 passed (58)
+php artisan test OnlineBookingHttpTest + IdorTest → {"result":"failed","tests":42,"passed":34,"failed":8}
+  ViteException: Unable to locate file in Vite manifest: resources/js/pages/patient/booking/create.tsx
+php artisan test PatientBookingCreateTest + PatientShellTest → {"result":"failed","tests":18,"passed":8,"failed":10}
+  Expected page title to contain '[Daftar ke dokter]' but found '[Server Error]' …; bottom nav ['Keluarga','Akun'] ≠ ['Daftar','Keluarga','Akun']
+```
+
+**Implementasi:** halaman `resources/js/pages/patient/booking/create.tsx`, komponen `components/booking/booking-checklist.tsx`, satu prop opsional `registeredPatientName` di `components/appointments/session-picker.tsx` (halaman publik tidak memakainya; `PublicScheduleFlowTest` hijau tanpa perubahan), item "Daftar" (`CalendarPlus`) di `layouts/patient/patient-bottom-nav.tsx` dan `components/app-sidebar.tsx`, dua helper format di `lib/format-date.ts` (lihat penyimpangan). Kirim memakai `useForm().post(store().url)` Wayfinder dengan `onNetworkError`/`onHttpException` (Inertia 3.11, `node_modules/@inertiajs/core/types/types.d.ts`) yang mengembalikan `false` agar dialog bawaan tidak tampil.
+
+**Hijau terarah:** Vitest 12 file 128/128; Feature 42/42; Browser `PatientBookingCreateTest`, `PatientShellTest`, `PatientSidebarTest`, `PublicScheduleFlowTest` 29/29. Cek visual 390/768/1440 lewat screenshot Pest sementara (file test sementara dihapus): tanpa scroll horizontal, satu h1, tombol menempel tepat di atas bottom nav di <1024px.
+
+**F2 (10 Nov 2026), seluruhnya exit 0** (`storage/logs/mt-t4.2-04/f2-*.log`): `vendor/bin/pint --test` → passed; `vendor/bin/phpstan analyse --memory-limit=1G` → passed, 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → `{"tool":"pest","result":"passed","tests":1971,"passed":1971,"assertions":12928}`; `php artisan test --testsuite=Concurrency` → 6/6; `npm run check` → 122 file terformat, 115 file tanpa warning; `npm run types:check` → exit 0; `npm run test` → 25 file, 223/223. Service WhatsApp tidak disentuh.
+
+**Penyimpangan:** `lib/format-date.ts` (+ test) tidak tercantum di baris izin microtask; dua helper `formatWeekdayDayMonth` dan `formatPlainTimeRange` (dipakai juga oleh `formatTimeRange`, perilakunya tetap) ditambahkan karena design/07 §3 melarang format tanggal manual di komponen dan ringkasan ponsel §7 butuh "Sel 10 Nov · 08.00–12.00". Dilaporkan ke orchestrator.
+
+**Tertunda (D-118):** tombol "Kembali" di header menunggu `patient/dashboard` (T4.9-01); daftar "Sesi lain yang masih tersedia" + kalimat tanpa alternatif (MT-T4.5-01, DL-42); tautan "Lihat pendaftaran" pada alert duplikat (T4.9-02); sheet sukses (MT-T4.2-05); polling sisa kuota (T5.5).
+
+
 ### MT-T4.2-02 — Booking paralel dan kunci sesi (10 Nov 2026)
 
 **Sumber dan rencana:** PRD BOOK-03/04, NFR-05, TC-17/18; schema §5.1; D-36/110/116. Branch tiket yang sudah ada `feat/t4-2-pendaftaran-online` di-checkout lalu fast-forward ke staging `b1e80d5` sebelum perubahan. Skrip dan test ditulis dahulu mengikuti pola `ParallelMedicalRecordNumberTest`/`ParallelAssistantInviteTest` (DatabaseTruncation, Process::pool, env eksplisit dan pemeriksaan nama DB aktual), merah → kunci baris sesi di awal transaksi → regresi Action/keluarga dan Concurrency → F2 → self-review → commit identitas user dan merge `--no-ff` staging. Tidak membuat subagent, endpoint, halaman, paket atau perintah DB manual. Detail teknis mengikuti pola yang diizinkan dispatch; tidak ada ask atau keputusan D-117 baru.

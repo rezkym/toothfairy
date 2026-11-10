@@ -3,6 +3,7 @@ import {
     Building2,
     CalendarCheck2,
     CalendarClock,
+    CalendarPlus,
     ClipboardCheck,
     LayoutGrid,
     SlidersHorizontal,
@@ -31,6 +32,7 @@ import { index as branches } from '@/routes/admin/branches';
 import { index as doctors } from '@/routes/admin/doctors';
 import { index as settings } from '@/routes/admin/settings';
 import { index as users } from '@/routes/admin/users';
+import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as assistants } from '@/routes/staff/assistants';
 import { index as onboarding } from '@/routes/staff/onboarding';
@@ -51,10 +53,17 @@ const todayNavItems = [
 ];
 
 /**
- * Grup "Pasien" (design/03 §2.1, DL-57 a): hanya tujuan yang halamannya sudah ada (Keluarga);
- * Beranda, Daftar, Riwayat, Kontrol ditambahkan di tiket yang membuat halamannya.
+ * Grup "Pasien" (design/03 §2.1, DL-57 a): hanya tujuan yang halamannya sudah ada (Daftar, Keluarga);
+ * Beranda, Riwayat, Kontrol ditambahkan di tiket yang membuat halamannya.
  */
 const patientNavItems = [
+    // "Daftar" (patient/booking/create), ikon CalendarPlus: D-118 butir 6.
+    {
+        title: 'Daftar',
+        href: booking(),
+        icon: CalendarPlus,
+        testId: 'nav-booking',
+    },
     {
         title: 'Keluarga',
         href: familyMembers(),
