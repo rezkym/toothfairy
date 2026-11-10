@@ -189,6 +189,7 @@ return [
     */
 
     'attributes' => [
+        'rejection_reason' => 'Alasan penolakan',
         'patient_id' => 'Pasien',
         'appointment_session_id' => 'Sesi',
         'capacity' => 'kuota sesi',

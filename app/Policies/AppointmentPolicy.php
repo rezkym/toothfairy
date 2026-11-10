@@ -2,12 +2,30 @@
 
 namespace App\Policies;
 
+use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class AppointmentPolicy
 {
+    public function approve(User $user, Appointment $appointment): Response
+    {
+        if (! $user->can('appointments.manage')) {
+            return Response::deny();
+        }
+
+        $session = $appointment->session;
+
+        return ($user->hasRole('superadmin') || $session->doctor->is_active) && $user->canOperatePractice($session->doctor, $session->branch)
+            ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    public function reject(User $user, Appointment $appointment): Response
+    {
+        return $this->approve($user, $appointment);
+    }
+
     public function create(User $user, ?Patient $patient = null): Response
     {
         if (! $user->hasRole('patient') || ! $user->can('appointments.book-own')) {

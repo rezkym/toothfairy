@@ -1,10 +1,33 @@
 <?php
 
+use App\Enums\AppointmentStatus;
+use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
+
+it('TC-50, D-120: dokter tanpa asisten menyetujui dan menolak pendaftaran praktiknya', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $doctor = $owner->doctor()->sole();
+    $branch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $session = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $approved = Appointment::factory()->create(['appointment_session_id' => $session->id]);
+    $rejected = Appointment::factory()->create(['appointment_session_id' => $session->id]);
+
+    $this->actingAs($owner)->post(route('staff.appointments.approve', $approved))->assertRedirect()->assertSessionHasNoErrors();
+    $this->post(route('staff.appointments.reject', $rejected), ['rejection_reason' => 'Pilih sesi lain'])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($approved->refresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and($approved->queue_number)->toBe(1)
+        ->and($rejected->refresh()->status)->toBe(AppointmentStatus::Rejected)
+        ->and($session->refresh()->queue_version)->toBe(2);
+    $this->assertDatabaseCount('doctor_assistant_assignments', 0);
+    $this->assertDatabaseCount('appointment_events', 2);
+});
 
 it('TC-50, ACCESS-11: dokter tanpa asisten membuat mengubah dan menonaktifkan jadwal sendiri', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
