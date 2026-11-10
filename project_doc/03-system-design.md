@@ -69,7 +69,7 @@ app/
 ├── Actions/
 │   ├── Appointments/      CreateOnlineAppointment, CreateStaffAppointment, ApproveAppointment,
 │   │                      RejectAppointment, CancelAppointment, RescheduleAppointment,
-│   │                      CancelUndecidedAppointments, RecordAppointmentEvent
+│   │                      CancelUndecidedAppointments, RecordAppointmentEvent, GenerateAppointmentReference
 │   ├── Queue/             CheckInAppointment, StartAppointmentService, CompleteAppointment,
 │   │                      MarkAppointmentNoShow, RestoreAppointmentToQueue, ReorderQueue,
 │   │                      MarkLateAppointments
@@ -136,6 +136,13 @@ routes/
 ```
 
 Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php` [KIT, DL-21].
+
+**Kontrak event dan referensi pendaftaran [D-115, MT-T4.1-02]:**
+
+- `RecordAppointmentEvent::statusChanged(Appointment $appointment, ?AppointmentStatus $from, ?User $actor = null, ?string $reason = null): AppointmentEvent` menulis `StatusChanged`, asal dari `$from` (null untuk status awal), tujuan dari status model setelah perubahan, kolom urutan null.
+- `RecordAppointmentEvent::reordered(Appointment $appointment, int $fromSortOrder, ?User $actor = null, ?string $reason = null): AppointmentEvent` menulis `Reordered`, asal urutan dari parameter, tujuan dari `sort_order` model setelah perubahan, kolom status null. Kedua method memakai `occurred_at = now()` UTC, aktor null berarti sistem, tidak mengubah appointment/nomor antrean dan tidak memeriksa transisi. Pemanggil menyatukan perubahan appointment dan event dalam transaksi (§5.1); Action ini hanya mencatat event.
+- `GenerateAppointmentReference::handle(AppointmentSession $session): string` meng-inject `ReserveNextNumber`, memuat cabang dengan `loadMissing('branch')`, dan memakai tanggal `starts_at` di zona cabang melalui `ClinicClock`. Key **global per tanggal lokal sesi**, `appointment_reference:YYYYMMDD`, dipakai lintas cabang/dokter/sesi; hasil `BK-YYYYMMDD-NNNN` minimum empat digit, 9999 dilanjutkan 10000. Tanggal pembuatan booking tidak dipakai.
+- Referensi wajib dibuat **dalam transaksi pemanggil yang sama dengan insert appointment**, tanpa transaksi tambahan di Action. `ReserveNextNumber` menolak pemanggilan tanpa transaksi dengan `LogicException`; rollback membatalkan reservasi bersama insert. Tidak ada endpoint/controller/notifikasi baru dalam microtask ini.
 
 **Kontrak pengaturan sistem [D-108, MT-T3.6-01 bagian A; dipakai bagian B]:**
 
