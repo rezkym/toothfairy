@@ -371,7 +371,7 @@ it('08-testing §5A: keyboard — Enter pada tab pindah tab, Enter pada tombol u
 
     $page = schedulePage();
     $page->script('() => document.querySelector(\'[data-test="tab-exceptions"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@tab-exceptions', ['Enter'])
         ->assertQueryStringHas('tab', 'exceptions')
         ->assertPresent('@add-exception-button');
@@ -388,7 +388,7 @@ it('08-testing §5A: keyboard — Enter pada tab pindah tab, Enter pada tombol u
 
     $page->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', 'add-exception-button');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
 it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
@@ -621,7 +621,7 @@ it('08-testing §5A, design/07 §5, D-96: keyboard — Enter pada tab membuka ta
 
     $page = schedulePage();
     $page->script('() => document.querySelector(\'[data-test="tab-late-tolerance"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@tab-late-tolerance', ['Enter'])
         ->assertQueryStringHas('tab', 'late-tolerance')
         ->assertPresent($field);
@@ -633,7 +633,7 @@ it('08-testing §5A, design/07 §5, D-96: keyboard — Enter pada tab membuka ta
     expect($owner->doctor->refresh()->late_after_minutes)->toBe(40);
 
     $page->script('() => document.querySelector(\'[data-test="save-late-tolerance-'.$owner->doctor->id.'"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
 it('D-96: tanpa praktik yang dapat diatur tab menampilkan keterangan dan tanpa form', function () {

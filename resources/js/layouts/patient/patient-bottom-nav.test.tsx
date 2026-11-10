@@ -130,8 +130,12 @@ describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
 
         expect(link.className).toContain('min-w-14');
         expect(link.className).toContain('min-h-12');
-        expect(link.className).toContain('focus-visible:ring-2');
-        expect(link.className).toContain('focus-visible:ring-ring');
+        expect(link.className).toContain('focus-visible:outline-solid');
+        expect(link.className).toContain('focus-visible:outline-2');
+        expect(link.className).toContain('focus-visible:outline-offset-2');
+        expect(link.className).toContain('focus-visible:outline-ring');
+        expect(link.className).not.toContain('ring-[3px]');
+        expect(link.className).not.toContain('ring-ring/50');
         expect(link.querySelector('svg')?.getAttribute('class')).toContain(
             'size-5',
         );

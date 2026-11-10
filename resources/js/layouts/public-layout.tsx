@@ -19,7 +19,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                 <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 lg:h-16 lg:px-6">
                     <Link
                         href={home()}
-                        className="flex min-w-0 items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="flex min-w-0 items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                     >
                         <AppLogo />
                     </Link>

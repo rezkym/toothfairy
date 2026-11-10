@@ -149,7 +149,7 @@ export default function ChangeTemporaryPassword({ passwordRules }: Props) {
                     href={logout()}
                     as="button"
                     onClick={() => router.flushAll()}
-                    className="rounded-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="rounded-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                     data-test="temporary-logout-button"
                 >
                     Keluar

@@ -67,7 +67,7 @@ function UserMenu({ showName }: { showName: boolean }) {
         <DropdownMenu>
             <DropdownMenuTrigger
                 data-test="user-menu-trigger"
-                className="flex h-11 items-center gap-2 rounded-full bg-card p-1 text-sm font-medium text-foreground outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:h-10 lg:pr-3"
+                className="flex h-11 items-center gap-2 rounded-full bg-card p-1 text-sm font-medium text-foreground outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid lg:h-10 lg:pr-3"
             >
                 <Avatar className="size-8 rounded-full">
                     <AvatarImage src={auth.user.avatar} alt="" />

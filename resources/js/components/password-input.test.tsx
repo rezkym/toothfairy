@@ -44,9 +44,11 @@ describe('PasswordInput (DL-57 b1)', () => {
             name: 'Tampilkan password',
         });
 
-        expect(toggle.className).toContain('focus-visible:ring-2');
-        expect(toggle.className).toContain('focus-visible:ring-ring');
-        expect(toggle.className).toContain('focus-visible:ring-offset-2');
+        expect(toggle.className).toContain('focus-visible:outline-solid');
+        expect(toggle.className).toContain('focus-visible:outline-2');
+        expect(toggle.className).toContain('focus-visible:outline-offset-2');
+        expect(toggle.className).toContain('focus-visible:outline-ring');
         expect(toggle.className).not.toContain('ring-[3px]');
+        expect(toggle.className).not.toContain('ring-ring/50');
     });
 });

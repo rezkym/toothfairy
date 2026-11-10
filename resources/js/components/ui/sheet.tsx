@@ -70,7 +70,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring absolute top-2 right-2 flex size-11 items-center justify-center rounded-lg transition-colors outline-hidden focus-visible:ring-2 disabled:pointer-events-none">
+        <SheetPrimitive.Close className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-2 right-2 flex size-11 items-center justify-center rounded-lg transition-colors outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none">
           <XIcon className="size-5" aria-hidden />
           <span className="sr-only">Tutup</span>
         </SheetPrimitive.Close>

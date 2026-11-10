@@ -31,7 +31,7 @@ export function PatientTopBar({ title }: { title?: string }) {
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         data-test="user-menu-trigger"
-                        className="ml-auto flex size-11 items-center justify-center rounded-full bg-card outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        className="ml-auto flex size-11 items-center justify-center rounded-full bg-card outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                     >
                         <Avatar className="size-8 rounded-full">
                             <AvatarImage src={auth.user.avatar} alt="" />

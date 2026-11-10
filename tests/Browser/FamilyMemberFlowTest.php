@@ -197,7 +197,7 @@ it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet tambah, 
     // Sheet tertutup setelah sukses; fokus kembali ke pemicu dengan cincin fokus terlihat (design/04 §8.1, design/07 §5).
     $page->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', 'add-family-member-button');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
 it('NFR-01, design/03 §3: halaman keluarga tanpa scroll horizontal dan tepat satu h1 terlihat', function () {

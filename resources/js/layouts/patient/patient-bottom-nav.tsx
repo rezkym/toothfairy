@@ -39,7 +39,7 @@ export function PatientBottomNav() {
                                 prefetch
                                 aria-current={isActive ? 'page' : undefined}
                                 className={cn(
-                                    'relative flex min-h-12 min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                                    'relative flex min-h-12 min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-2 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
                                     isActive
                                         ? 'text-primary'
                                         : 'text-muted-foreground',

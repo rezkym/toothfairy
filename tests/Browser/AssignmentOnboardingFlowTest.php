@@ -374,12 +374,12 @@ it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka
 
     $page = onboardingPage($assignment);
     $page->script('() => document.getElementById("late_tolerance_confirmed").focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('#late_tolerance_confirmed', ['Space'])
         ->assertSeeIn('@step-late-tolerance-status', 'Selesai');
 
     $page->script('() => document.querySelector(\'[data-test="add-schedule-button"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@add-schedule-button', ['Enter'])
         ->assertPresent('[role="dialog"]')
         ->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true)
@@ -392,7 +392,7 @@ it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka
         ->assertSeeIn('@step-practice-schedules-status', 'Selesai');
 
     $page->script('() => document.querySelector(\'[data-test="complete-onboarding-button"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@complete-onboarding-button', ['Enter'])
         ->assertSee('Onboarding berhasil diselesaikan.')
         ->assertPathIs('/dashboard');

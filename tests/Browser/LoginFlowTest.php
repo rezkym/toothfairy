@@ -144,7 +144,7 @@ it('DL-57 (b1), design/04: fokus tombol tampil password terlihat (cincin fokus, 
 
     $page->type('#password', 'rahasia-banget')->keys('#password', ['Tab']);
 
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
 it('DL-57 (b3), design/04 §2.1: nomor HP berformat tidak valid menampilkan galat di bawah field, bukan alert kredensial', function () {

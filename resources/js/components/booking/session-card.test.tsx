@@ -264,12 +264,17 @@ describe('SessionCard — dapat dipilih (untuk M4, design/05 §3.3)', () => {
         expect(onSelect).not.toHaveBeenCalled();
     });
 
-    it('Tersedia: hover accent dan fokus terlihat', () => {
+    it('Tersedia: hover accent dan fokus terlihat (cincin --ring 2px berjarak 2px, D-114)', () => {
         render(<SessionCard session={OPEN} onSelect={() => {}} />);
 
         const radio = screen.getByRole('radio');
 
         expect(radio.className).toContain('hover:bg-accent');
-        expect(radio.className).toContain('focus-visible:ring-[3px]');
+        expect(radio.className).toContain('focus-visible:outline-solid');
+        expect(radio.className).toContain('focus-visible:outline-2');
+        expect(radio.className).toContain('focus-visible:outline-offset-2');
+        expect(radio.className).toContain('focus-visible:outline-ring');
+        expect(radio.className).not.toContain('ring-[3px]');
+        expect(radio.className).not.toContain('ring-ring/50');
     });
 });

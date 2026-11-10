@@ -154,6 +154,7 @@ Latar: evaluasi menemukan biaya tetap ±0,29 dtk per test Feature dan 64% kasus 
 5. **Jangan menulis test yang sama di dua level** (Unit/Feature/Browser/Vitest) tanpa alasan tertulis di komentar atau di tiket.
 6. **Tanpa jeda tetap:** pakai assertion Pest Browser yang diulang otomatis (`assertScript`, `assertSee`, dst.), bukan `->wait()`, kecuali alasannya ditulis di komentar (mis. menunggu animasi sheet yang belum punya kondisi selesai).
 7. **Setiap `it()` menyebut ID sumber** (TC/requirement/D-xx), seperti konvensi di atas.
+8. **Pemeriksaan cincin fokus di Browser** memakai helper bersama `activeElementFocusRing()` + `DESIGN_FOCUS_RING` di `tests/Pest.php` lewat `$page->assertScript(...)` (diulang otomatis sampai nilai akhir), bukan helper per file [D-114].
 
 Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib dipertahankan**. Test skema per migration, TC PRD, §5, §5A, dan Concurrency tidak dikurangi.
 

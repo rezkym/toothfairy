@@ -97,7 +97,7 @@ export default function AcceptConsent({
                                 data-test="consent-body"
                                 tabIndex={0}
                                 aria-label={consentText.title}
-                                className="max-h-80 overflow-y-auto rounded-lg border border-border p-4 text-base text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                className="max-h-80 overflow-y-auto rounded-lg border border-border p-4 text-base text-foreground outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                             >
                                 <ConsentTextBody
                                     body={consentText.body}
@@ -175,7 +175,7 @@ export default function AcceptConsent({
                     href={logout()}
                     as="button"
                     onClick={() => router.flushAll()}
-                    className="rounded-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="rounded-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                     data-test="consent-logout-button"
                 >
                     Keluar

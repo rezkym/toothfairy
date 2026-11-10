@@ -122,14 +122,5 @@ it('NFR-01, design/07 §5: halaman registrasi tanpa scroll horizontal dan fokus 
 
     $page->keys('html > body', ['Tab', 'Tab']);
 
-    expect($page->script(<<<'JS'
-        () => {
-            const element = document.activeElement;
-            if (! element || element === document.body) {
-                return false;
-            }
-            const style = getComputedStyle(element);
-            return (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none';
-        }
-        JS))->toBeTrue();
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 })->with([390, 768, 1440]);
