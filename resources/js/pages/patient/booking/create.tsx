@@ -1,11 +1,13 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { SessionPicker } from '@/components/appointments/session-picker';
 import type { SessionPickerSession } from '@/components/appointments/session-picker';
 import { BookingChecklist } from '@/components/booking/booking-checklist';
+import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
+import type { BookingSummary } from '@/components/booking/booking-summary-sheet';
 import type {
     BookingWindow,
     DateStripDate,
@@ -93,6 +95,26 @@ type Problem = { variant: 'danger' | 'warning'; message: string };
 const SUBMIT_FAILED =
     'Gagal mengirim pendaftaran. Periksa koneksi lalu coba lagi.';
 
+/**
+ * Fokus setelah sheet sukses tertutup (design/05 §9, D-119 butir 3): ke tombol "Daftar" bila aktif; sesi terpilih sudah
+ * dikosongkan sehingga tombol nonaktif dan tidak bisa difokus, jadi fokus ke alasan nonaktif tepat di atasnya.
+ */
+function focusSubmitArea(event: Event): void {
+    event.preventDefault();
+
+    const submit = document.querySelector<HTMLButtonElement>(
+        '[data-test="booking-submit"]',
+    );
+    const target =
+        submit !== null && !submit.disabled
+            ? submit
+            : document.querySelector<HTMLElement>(
+                  '[data-test="booking-submit-reason"]',
+              );
+
+    target?.focus();
+}
+
 /** Kunjungan GET filter seperti `public/schedule` (D-107 butir 4): state halaman (pasien terpilih) dipertahankan. */
 function visit(query: Partial<Record<keyof Filters, number | string>>): void {
     router.get(
@@ -149,7 +171,8 @@ function mobileSelectionText(session: BookingSession): string {
  * `patient/booking/create` (design/06 §3, design/05 varian pasien, BOOK-01/11/14/19, D-15, DL-50, D-118):
  * ≥1024px dua panel "Pilih sesi" + "Detail pendaftaran" (§2), <1024px satu kolom dengan tombol menempel di atas
  * bottom nav (§7). Masalah 422 server tampil di tempat yang sama (§4, DL-35); gagal jaringan = toast error.
- * Sheet sukses `booking-summary-sheet` dibuat di MT-T4.2-05; polling sisa kuota di T5.5.
+ * Sukses = flash `booking` (D-117) → sheet `booking-summary-sheet` tanpa toast (design/05 §5); sisa kuota kartu mengikuti
+ * props hasil redirect (LIVE-04). Menutup sheet mengosongkan sesi terpilih (D-119). Polling sisa kuota di T5.5.
  */
 export default function BookingCreate({
     branches,
@@ -169,6 +192,23 @@ export default function BookingCreate({
         patient_id: defaultPatientId,
         appointment_session_id: null,
     });
+    const [sentAppointment, setSentAppointment] =
+        useState<BookingSummary | null>(null);
+    const [summaryOpen, setSummaryOpen] = useState(false);
+
+    // Flash satu respons (D-117): sheet sukses terbuka sekali per pendaftaran, tanpa toast.
+    useEffect(() => {
+        return router.on('flash', (event) => {
+            const booking = (event as CustomEvent).detail?.flash?.booking as
+                | { appointment: BookingSummary }
+                | undefined;
+
+            if (booking) {
+                setSentAppointment(booking.appointment);
+                setSummaryOpen(true);
+            }
+        });
+    }, []);
 
     const patient =
         familyMembers.find((member) => member.id === form.data.patient_id) ??
@@ -257,6 +297,16 @@ export default function BookingCreate({
         form.clearErrors();
     }
 
+    /** "Daftar lagi", ×, dan Esc: sesi yang baru didaftarkan tidak lagi terpilih; pasien dan filter tetap (D-119 butir 2). */
+    function changeSummaryOpen(open: boolean): void {
+        setSummaryOpen(open);
+
+        if (!open) {
+            form.setData('appointment_session_id', null);
+            form.clearErrors();
+        }
+    }
+
     function submitFailed(): false {
         toast.error(SUBMIT_FAILED, { duration: Infinity });
 
@@ -332,8 +382,9 @@ export default function BookingCreate({
             {reason && (
                 <p
                     id={reasonId}
+                    tabIndex={-1}
                     data-test="booking-submit-reason"
-                    className="text-sm text-muted-foreground"
+                    className="rounded-sm text-sm text-muted-foreground outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                 >
                     {reason}
                 </p>
@@ -439,6 +490,15 @@ export default function BookingCreate({
         </header>
     );
 
+    const successSheet = sentAppointment && (
+        <BookingSummarySheet
+            open={summaryOpen}
+            onOpenChange={changeSummaryOpen}
+            onCloseAutoFocus={focusSubmitArea}
+            appointment={sentAppointment}
+        />
+    );
+
     if (isMobile) {
         // design/05 §7: pasien → dokter → tanggal → sesi → (alert tepat di bawah kartu sesi) detail → tombol menempel.
         return (
@@ -476,6 +536,8 @@ export default function BookingCreate({
                         {submitBlock}
                     </div>
                 </div>
+
+                {successSheet}
             </>
         );
     }
@@ -504,6 +566,8 @@ export default function BookingCreate({
                     </section>
                 </div>
             </div>
+
+            {successSheet}
         </>
     );
 }
