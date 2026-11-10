@@ -225,7 +225,7 @@ export default function Register({ passwordRules, consentText }: Props) {
                                             <DialogTrigger asChild>
                                                 <button
                                                     type="button"
-                                                    className="justify-self-start rounded-sm font-medium text-primary underline underline-offset-4 outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                                    className="justify-self-start rounded-sm font-medium text-primary underline underline-offset-4 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                                                 >
                                                     Baca selengkapnya
                                                 </button>

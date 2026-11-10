@@ -272,7 +272,7 @@ function DateCard({
             onClick={unavailable ? undefined : onSelect}
             onKeyDown={onKeyDown}
             className={cn(
-                'flex min-h-19 w-16 shrink-0 flex-col items-center justify-start rounded-2xl border px-1 py-2 text-center outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                'flex min-h-19 w-16 shrink-0 flex-col items-center justify-start rounded-2xl border px-1 py-2 text-center outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
                 selected
                     ? 'border-primary bg-primary text-primary-foreground'
                     : unavailable

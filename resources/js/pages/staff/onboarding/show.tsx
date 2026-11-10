@@ -51,7 +51,7 @@ const LOCKED_HINT = 'Masukkan kode undangan lebih dulu.';
 const HINT = 'text-sm text-muted-foreground';
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px), sama dengan halaman jadwal D-91. */
 const FOCUS_RING =
-    'outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
+    'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** Kotak centang konfirmasi (D-94 C5/C6): label setinggi target sentuh 44px, galat tertaut. */
 function ConfirmField({

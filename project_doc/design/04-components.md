@@ -11,6 +11,7 @@ Setiap komponen interaktif wajib punya state: **default, hover, fokus-keyboard, 
 Aturan fokus berlaku untuk semua komponen:
 
 - Fokus keyboard = cincin `--ring` 2px dengan jarak 2px (`focus-visible`).
+  - Penerapan [D-114]: outline, bukan `box-shadow` — `focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring` (jarak transparan). Berlaku juga untuk tombol destructive dan field invalid; penanda error tetap border `--danger-solid` + pesan (§2.1).
 - Fokus tidak boleh dihilangkan.
 
 ## 1. Tombol (`ui/button`)

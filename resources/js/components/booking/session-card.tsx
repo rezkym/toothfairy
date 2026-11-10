@@ -81,7 +81,7 @@ export function SessionCard({
     const className = cn(
         'flex w-full items-start justify-between gap-3 rounded-2xl border p-4 text-left',
         interactive &&
-            'outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
         registered
             ? 'border-dashed border-danger-solid bg-card'
             : selected

@@ -20,7 +20,7 @@ export default function AuthCardLayout({
                 <Link
                     href={home()}
                     data-test="auth-brand"
-                    className="flex flex-col items-center self-center rounded-lg text-center outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="flex flex-col items-center self-center rounded-lg text-center outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                 >
                     <span className="text-base font-semibold text-foreground">
                         Poli Gigi

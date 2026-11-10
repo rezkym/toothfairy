@@ -129,11 +129,11 @@ it('08-testing §5A, design/07 §5: keyboard — Tab dari field ke Simpan, Enter
     $page = settingPage();
     $page->script('() => document.querySelector("#default_session_capacity").focus()');
     $page->assertScript('document.activeElement.id', 'default_session_capacity');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     $page->keys(SETTING_FIELD, ['Tab'])
         ->assertScript('document.activeElement.dataset.test', 'save-default-session-capacity-button');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     $page->fill(SETTING_FIELD, '9')
         ->keys(SETTING_FIELD, ['Enter'])

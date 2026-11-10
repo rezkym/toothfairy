@@ -51,7 +51,7 @@ const ROW =
 const EMPTY = 'text-sm text-muted-foreground';
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px), sama dengan tombol password D-73. */
 const FOCUS_RING =
-    'outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
+    'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
  * `staff/schedules/index` (design/06 §4, SCHED-03/04, teks & pola D-91): tab ber-URL `?tab=` (design/03 §7)

@@ -49,7 +49,7 @@ Semua angka kontras dihitung dengan rumus WCAG 2.1 (relative luminance), dibulat
 | `--border` | `#E3EAE9` | Tepi kartu/lembar, pemisah seksi (border 1px lembut seperti PNG) | Dekoratif (1.22 di putih, 1.14 di mint) — **bukan** satu-satunya penanda elemen interaktif |
 | `--rule` | `#EEF3F2` | Garis antarbaris tabel/daftar | Dekoratif |
 | `--input` | `#7E8C8B` | Border input, select, checkbox, radio, tombol outline | Putih **3.49**, mint **3.26** ✔ (≥3:1 agar kotak isian terlihat jelas) |
-| `--ring` | `#007599` | Cincin fokus keyboard (2px, jarak 2px) | **5.24** ✔ |
+| `--ring` | `#007599` | Cincin fokus keyboard (2px, jarak 2px). Penerapan [D-114]: outline penuh `focus-visible:outline-solid outline-2 outline-offset-2 outline-ring` (jarak transparan, mengikuti latar apa pun); sama untuk tombol destructive dan field invalid | **5.24** ✔ |
 | `--tab-active` | `#111827` | Latar *pill* tab aktif (meniru PNG), teks putih | Putih **17.74** ✔ |
 
 > Catatan nama: di shadcn, `--accent` berarti **latar hover**, bukan warna aksen brand. Aksen brand memakai nama `--brand-pink` agar tidak tertukar [DL-47].

@@ -317,7 +317,7 @@ it('design/07 §5: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, f
     $page->keys('[role="dialog"]', ['Escape'])
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', 'create-invite-button');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
 it('design/07 §5: alur keyboard penuh — pilih cabang dengan papan ketik, Enter membuat kode, Tutup mengembalikan fokus ke pemicu', function () {
@@ -591,7 +591,7 @@ it('ACCESS-06, D-87, design/07 §5: alur keyboard — Enter membuka dialog, foku
     $page->keys("@revoke-assignment-{$active->id}", ['Enter'])
         ->assertPresent('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', 'cancel-revoke-button');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     for ($i = 0; $i < 6; $i++) {
         $page->keys('[role="dialog"]', ['Tab']);

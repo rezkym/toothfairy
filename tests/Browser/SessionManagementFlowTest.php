@@ -356,10 +356,10 @@ it('08-testing §5A: keyboard — fokus terlihat, Enter membuka sheet, Enter di 
 
     $page = sessionPage();
     $page->script('() => document.getElementById("filter-date").focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     $page->script('() => document.querySelector(\'[data-test="add-session-button"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@add-session-button', ['Enter'])
         ->assertPresent('[role="dialog"]')
         ->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true)
@@ -517,7 +517,7 @@ it('08-testing §5A, D-104: keyboard — Enter pada Ubah membuka sheet berisi da
 
     $page = sessionPage();
     $page->script("() => document.querySelector('[data-test=\"edit-session-{$session->id}\"]').focus()");
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     $page->keys("@edit-session-{$session->id}", ['Enter'])
         ->assertSeeIn("@affected-appointment-{$appointment->id}", 'Siti Aminah')

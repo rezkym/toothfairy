@@ -15,26 +15,6 @@ function documentWiderThanViewport(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-/**
- * Fokus dianggap terlihat bila elemen yang sedang fokus punya outline atau cincin (box-shadow).
- */
-function focusedElementShowsRing(): string
-{
-    return <<<'JS'
-        () => {
-            const element = document.activeElement;
-            if (! element || element === document.body) {
-                return false;
-            }
-            const style = getComputedStyle(element);
-            const hasOutline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
-            const hasRing = style.boxShadow !== 'none';
-
-            return hasOutline || hasRing;
-        }
-        JS;
-}
-
 it('NFR-01: halaman login tidak bergulir horizontal', function () {
     $page = visit('/login');
 
@@ -67,7 +47,7 @@ it('NFR-01: fokus keyboard terlihat di halaman login', function () {
 
         $page->keys('html > body', 'Tab');
 
-        expect($page->script(focusedElementShowsRing()))->toBeTrue("lebar {$width}");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     }
 });
 
@@ -83,7 +63,7 @@ it('NFR-01: fokus keyboard terlihat di kerangka aplikasi', function () {
         $page->assertPresent('[data-test="app-top-bar"]');
         $page->keys('html > body', ['Tab', 'Tab']);
 
-        expect($page->script(focusedElementShowsRing()))->toBeTrue("lebar {$width}")
-            ->and($page->script("() => document.activeElement.closest('[data-test=\"app-top-bar\"], [data-sidebar=\"sidebar\"], [data-test=\"content-sheet\"]') !== null"))->toBeTrue("lebar {$width}");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        expect($page->script("() => document.activeElement.closest('[data-test=\"app-top-bar\"], [data-sidebar=\"sidebar\"], [data-test=\"content-sheet\"]') !== null"))->toBeTrue("lebar {$width}");
     }
 });

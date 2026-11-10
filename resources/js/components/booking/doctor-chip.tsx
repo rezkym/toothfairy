@@ -118,7 +118,7 @@ export function DoctorChip({
             onClick={onSelect}
             onKeyDown={onKeyDown}
             className={cn(
-                'flex h-11 items-center gap-2 rounded-full border py-1 pr-4 pl-1 text-left outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-10',
+                'flex h-11 items-center gap-2 rounded-full border py-1 pr-4 pl-1 text-left outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid md:h-10',
                 selected
                     ? 'border-primary bg-primary-soft'
                     : 'border-border bg-card hover:bg-accent',

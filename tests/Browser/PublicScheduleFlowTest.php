@@ -107,14 +107,14 @@ it('08-testing §5A, design/07 §5: alur keyboard — Tab berurutan, fokus terli
 
     $page = publicPage();
     $page->script('() => document.querySelector(\'[data-test="login-to-book"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     $page->keys('@login-to-book', ['Tab'])->assertScript('document.activeElement.id', 'branch');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     // Hari ini tanpa sesi, jadi kartu esok yang bisa di-Tab (design/05 §3.1); panah kanan pindah ke lusa yang bersesi.
     $page->script('() => document.querySelector(\'[role="radiogroup"][aria-label="Pilih tanggal"] [tabindex="0"]\').focus()');
-    expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('[role="radiogroup"][aria-label="Pilih tanggal"] [tabindex="0"]', ['ArrowRight'])
         ->assertQueryStringHas('date', publicTomorrow(2))
         ->assertSeeIn(PUBLIC_SESSION_LIST, '13.00–17.00 WIB');
