@@ -164,6 +164,43 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 
 Rujukan resmi: [Laravel 13 transaksi dan rollback](https://laravel.com/docs/13.x/database#database-transactions), [Laravel 13 penguncian baris](https://laravel.com/docs/13.x/queries#pessimistic-locking), [Laravel 13 respons validasi](https://laravel.com/docs/13.x/validation#validation-error-response-format).
 
+**Kontrak HTTP booking pasien [D-117, MT-T4.2-03; dipakai MT-T4.2-04/05]:**
+
+- `GET /booking` (`patient.booking.create`, `Patient\BookingController::create`) merender **`patient/booking/create`**. `POST /appointments` (`patient.appointments.store`, `Patient\AppointmentController::store`) membuat booking melalui `CreateOnlineAppointment` D-116. Keduanya dalam grup `auth`, mengikuti gerbang password sementara D-62, persetujuan D-64 dan onboarding global; tanpa notifikasi baru. Tidak ada parameter identitas di URL.
+- `AppointmentPolicy::create(User $user, ?Patient $patient = null)` memerlukan **role `patient` dan permission `appointments.book-own`**, tanpa bypass Superadmin. Tanpa keduanya 403; pasien akun lain/offline 404 melalui `denyAsNotFound`. GET tanpa argumen pasien memeriksa role/permission saja. Policy ditemukan otomatis dari konvensi model/class Laravel, tanpa pendaftaran provider. Guard kepemilikan 422 dalam Action tetap pertahanan lapis kedua bila pasien berpindah setelah Policy diperiksa.
+- GET memakai `PublicScheduleRequest`; query opsional **`branch_id/doctor_id/date`**, default, zona cabang, horizon inklusif, filter aktif, 404 pilihan tidak tersedia dan 422 bentuk/tanggal mengikuti D-105 **persis**. `patient_id` bukan filter GET; pasien dipilih di UI. **Hasil VERIFIKASI design/05 §3.3:** tujuh props `branches`, `doctors`, `filters`, `bookingWindow`, `dates`, `sessions`, `server_time` memakai empat Resource jadwal publik dan bentuk tabel D-105 di bawah; `sessions` hanya dokter+cabang+tanggal terpilih, `dates` seluruh horizon. Tidak mengirim seluruh sesi horizon ke frontend. `AppointmentSession::scopeForBookingWindow` menyatukan SELECT horizon cabang/dokter + satu `withCount` pemakai kuota untuk halaman publik dan booking; tidak memuat relasi appointments/pasien pada setiap sesi.
+
+| Prop tambahan | Bentuk persis / arti |
+|---|---|
+| `familyMembers` | `{id:number,name:string,medical_record_number:string,relationship_to_account:string\|null,relationship_label:string\|null}[]` melalui `BookingPatientResource`, **hanya milik akun login**; `self` dahulu lalu ID naik; tanpa HP, NIK, alamat, tanggal lahir, ID pemilik/pembuat atau timestamps |
+| `defaultPatientId` | ID `self`, atau anggota pertama, atau null bila kosong |
+| `activeAppointments` | `{id:number,patient_id:number,appointment_session_id:number,status:string,status_label:string}[]` melalui `BookingActiveAppointmentResource`, hanya milik seluruh pasien akun login yang `consumingCapacity` pada **sessions yang tampil**, urut ID; untuk penanda duplikat pasien terpilih dan ID tautan detail; tanpa identitas/booking akun lain |
+| `bookingRules` | `{self_cancellation_cutoff_minutes:number}`, nilai dari config, dikirim melalui Resource whitelist; bukan nilai 60 yang ditulis ulang di klien |
+
+- `StoreOnlineAppointmentRequest` menerima **`patient_id`** dan **`appointment_session_id`** (`required`, `integer`, `exists`); field lain diabaikan. Input kosong/bentuk salah/ID tidak ada → 422 standar `lang/id/validation.php` D-113; attributes **`patient_id = Pasien`**, **`appointment_session_id = Sesi`**. Authorization role/permission sebelum validasi, lalu Policy dengan pasien tervalidasi sebelum Action. ID pasien asing/offline yang ada → 404; ID sesi tidak ada → 422 `exists`. Lookup model ID body di FormRequest, tanpa parameter model route baru.
+- Lima pesan/key bisnis D-116 di atas dipertahankan; controller tidak menangkap/mengganti pesan. JSON menerima 422 + `errors`; form/Inertia redirect kembali + errors field. Tidak mengirim sukses/flash booking ketika gagal.
+- Sukses redirect ke **`patient.booking.create`** dengan query **`branch_id/doctor_id/date`** dari sesi tersimpan (tanggal lokal cabang), agar kartu yang dibooking tetap tampil. **`Inertia::flash('booking', ...)`** melalui `BookingSummaryResource` dikirim di **`page.flash.booking`** satu respons, bukan props. **Tidak ada toast**, sesuai sheet sukses design/05 §5. Bentuk:
+
+```ts
+{
+    appointment: {
+        id: number; reference_number: string;
+        patient_id: number; patient_name: string; doctor_name: string;
+        branch_name: string; branch_timezone: string;
+        starts_at: string; ends_at: string; created_at: string; // ISO-8601 UTC
+        status: string; status_label: string;
+    };
+    session: PublicScheduleSession; // bentuk sessions D-105, COUNT/queue_version terbaru setelah Action
+}
+```
+
+- Ringkasan hanya booking pasien terpilih dalam akun sendiri; tanpa `queue_number`, nomor RM, pembuat/penyetuju, metadata internal, atau daftar pasien/antrean lain. Status awal `pending_approval`/Menunggu Persetujuan, tidak memiliki nomor antrean. ID disediakan untuk tautan detail; endpoint detail tetap MT-T4.9-02. Alternatif sesi otomatis DL-42 tetap MT-T4.5-01; microtask ini menyediakan pilihan tanggal/dokter dari props D-105.
+- **Batas UI:** MT-T4.2-04 membuat file React halaman serta melepas `withoutVite()` dan argumen `false` pada assertion `component('patient/booking/create', false)` di `OnlineBookingHttpTest` dan kasus booking `IdorTest`; config `ensure_pages_exist` global tidak berubah. MT-T4.2-05 membuat sheet sukses memakai flash di atas. Tidak ada file `.tsx`, Browser test baru, notifikasi atau DB manual pada bagian backend ini.
+
+**Rencana eksekusi MT-T4.2-03 [D-117]:** checkout `feat/t4-2-pendaftaran-online`, fast-forward staging; tulis `tests/Feature/Appointments/OnlineBookingHttpTest.php` dan kasus identitas body/query pada `IdorTest.php` lebih dulu → jalankan merah → tambah route, dua controller, FormRequest, Policy, tiga Resource booking, scope sesi bersama dan label validasi → test hijau beserta `PublicScheduleTest` tanpa perubahan harapan → seluruh F2 (Pest paralel lalu Concurrency serial), self-review sendiri → catat bukti `08` §4, commit identitas user, merge `--no-ff` staging. Rencana/kontrak di bagian ini, tanpa dokumen rencana tambahan atau subagent.
+
+Rujukan resmi: [Laravel 13 discovery Policy dan denyAsNotFound](https://laravel.com/docs/13.x/authorization), [FormRequest dan validasi](https://laravel.com/docs/13.x/validation), [local scope Eloquent](https://laravel.com/docs/13.x/eloquent#local-scopes); flash diverifikasi pada `vendor/inertiajs/inertia-laravel/src/ResponseFactory.php`, `Response.php` dan `Testing/AssertableInertia.php` terpasang v3.7.0.
+
 **Kontrak pengaturan sistem [D-108, MT-T3.6-01 bagian A; dipakai bagian B]:**
 
 - `GET /admin/settings` (`admin.settings.index`, `Admin\SystemSettingController::index`) dan `PATCH /admin/settings` (`admin.settings.update`, `update`) di `routes/admin.php`; tanpa parameter URL. Tetap melalui auth, gerbang password sementara dan persetujuan global. `SystemSettingPolicy::viewAny/update` memerlukan `settings.manage` tanpa bypass role: role lain tanpa permission 403, admin dengan permission eksplisit boleh, Superadmin yang permission-nya dicabut 403. Tidak ada dataset route IDOR baru karena tidak ada parameter identitas di URL.

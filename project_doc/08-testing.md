@@ -161,6 +161,57 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T4.2-03 — HTTP booking pasien dan props halaman (10 Nov 2026)
+
+**Sumber/keputusan:** BOOK-01/03/06/11/14/19, TC-36, D-62/64/105/113/116/117; kontrak dan rencana di `03-system-design.md` §2.2. Jawaban Orca `msg_33155ec4d152` menyetujui seluruh rekomendasi ask `msg_2d8d9bc9ece4`, termasuk tambahan scope model/query bersama dan label validasi. Branch `feat/t4-2-pendaftaran-online` di-checkout dan fast-forward ke staging `5c44705` sebelum edit. Hanya backend, tanpa halaman React, Browser test baru, notifikasi, DB manual atau subagent.
+
+**Test-first:** `tests/Feature/Appointments/OnlineBookingHttpTest.php` (22 kasus) dan dua kasus tambahan `tests/Feature/Access/IdorTest.php` ditulis sebelum implementasi: tamu, dua gerbang, role + permission termasuk tanpa bypass Superadmin, 403/404, whitelist props/flash tanpa identitas orang lain/kolom privat, pemilihan pasien, seluruh status pemakai kuota untuk penanda duplikat, query filter/horizon, query agregat tetap, POST sukses untuk self/keluarga, input salah/ID hilang dan semua pesan bisnis 422 D-116 pada JSON maupun form. Test HTTP memakai Action asli (hasil insert/event/referensi/versi dan input sisipan diperiksa), bukan mock. GET kontrak sementara memakai `withoutVite()` dan `component('patient/booking/create', false)`; **MT-T4.2-04 wajib melepas keduanya** pada OnlineBookingHttpTest dan kasus GET booking IdorTest ketika halaman/aset dibuat.
+
+**Bukti merah sebelum kode produksi:**
+
+```text
+php artisan test tests/Feature/Appointments/OnlineBookingHttpTest.php tests/Feature/Access/IdorTest.php
+{"tool":"pest","result":"failed","tests":42,"passed":18,"assertions":102,"duration_ms":3210,"failed":21,"errors":3}
+Expected response status code [201, 301, 302, 303, 307, 308] but received 404.
+Route [patient.appointments.store] not defined.
+```
+
+Log `storage/logs/mt-t4-2-03-red.log`: seluruh 24 kasus baru merah karena endpoint belum ada; 18 IDOR lama lulus. Dua error `Appointment::sole()` pada kasus sukses terjadi karena POST belum menyimpan apa pun; satu error nama route belum terdaftar pada dataset IDOR. Percobaan sandbox awal ditolak MySQL/socket Pest (`mt-t4-2-03-sandbox.log`), tidak dihitung sebagai merah fitur; container MySQL healthy lalu test dijalankan dengan akses lokal.
+
+**Implementasi/VERIFIKASI:** route GET `/booking` dan POST `/appointments`, dua controller, `StoreOnlineAppointmentRequest`, discovery `AppointmentPolicy`, tiga Resource booking dan dua attributes validasi. GET memakai ulang PublicScheduleRequest/empat Resource publik; SELECT horizon/withCount dipindah tanpa perubahan perilaku ke `AppointmentSession::scopeForBookingWindow`, juga dipakai controller publik. Bentuk props daftar sesi (VERIFIKASI design/05 §3.3), tambahan props keluarga/penanda duplikat/aturan, 403/404/422 dan flash satu respons `page.flash.booking={appointment,session}` tanpa toast sudah dicatat di 03 §2.2 dan D-117. Tidak ada provider/enum/schema baru.
+
+**Penyesuaian fixture, harapan tetap:** pengukuran query semula menyiapkan sepuluh sesi pada jam dokter yang sama sehingga ditolak unique key; fixture memakai `Sequence` waktu berbeda. Perbandingan dua ukuran kemudian menunjukkan 12 vs 7 query karena request pertama memuat cache role/permission/shared user; satu request pemanasan ditambahkan sebelum **kedua** pengukuran. Harapan tetap satu SELECT sesi dengan COUNT dan jumlah query sama saat sesi bertambah. PHPStan mendeteksi callback Builder belum bertipe model; callback diberi deklarasi generic `Builder<Appointment>` mengikuti pola sebelumnya, tanpa ignore/baseline.
+
+**Hijau terarah** (`storage/logs/mt-t4-2-03-green.log`; PublicScheduleTest tidak diubah):
+
+```text
+php artisan test tests/Feature/Appointments/OnlineBookingHttpTest.php tests/Feature/Access/IdorTest.php tests/Feature/Schedules/PublicScheduleTest.php
+{"tool":"pest","result":"passed","tests":79,"passed":79,"assertions":1148,"duration_ms":5160}
+```
+
+**F2 akhir, semuanya exit 0** (`storage/logs/mt-t4-2-03-f2-*.log`):
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test --parallel --testsuite=Unit,Feature,Browser
+{"tool":"pest","result":"passed","tests":1963,"passed":1963,"assertions":12815,"duration_ms":70475}
+php artisan test --testsuite=Concurrency
+{"tool":"pest","result":"passed","tests":6,"passed":6,"assertions":426,"duration_ms":7958}
+npm run check
+pass: All 119 files are correctly formatted
+pass: Found no warnings or lint errors in 112 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 24 passed (24)
+Tests 213 passed (213)
+```
+
+Suite penuh juga membuktikan Browser jadwal publik tetap hijau tanpa perubahan harapan. WhatsApp typecheck/test tidak berlaku karena service tidak disentuh. Self-review scope, Policy, whitelist, eager loading/agregasi dan diff selesai; tidak ada usulan atau penyimpangan di luar izin D-117. Commit atas identitas user dan merge `--no-ff` ke staging, branch tetap disimpan; UI booking dan sheet sukses tetap microtask berikutnya.
+
 ### MT-T4.2-02 — Booking paralel dan kunci sesi (10 Nov 2026)
 
 **Sumber dan rencana:** PRD BOOK-03/04, NFR-05, TC-17/18; schema §5.1; D-36/110/116. Branch tiket yang sudah ada `feat/t4-2-pendaftaran-online` di-checkout lalu fast-forward ke staging `b1e80d5` sebelum perubahan. Skrip dan test ditulis dahulu mengikuti pola `ParallelMedicalRecordNumberTest`/`ParallelAssistantInviteTest` (DatabaseTruncation, Process::pool, env eksplisit dan pemeriksaan nama DB aktual), merah → kunci baris sesi di awal transaksi → regresi Action/keluarga dan Concurrency → F2 → self-review → commit identitas user dan merge `--no-ff` staging. Tidak membuat subagent, endpoint, halaman, paket atau perintah DB manual. Detail teknis mengikuti pola yang diizinkan dispatch; tidak ada ask atau keputusan D-117 baru.
