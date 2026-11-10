@@ -10,6 +10,7 @@ use App\Http\Controllers\Staff\SessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
     Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
     Route::post('appointments/{appointment}/reject', [AppointmentApprovalController::class, 'reject'])->name('appointments.reject');
     Route::get('sessions', [SessionController::class, 'index'])->name('sessions.index');

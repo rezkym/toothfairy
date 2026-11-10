@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AppointmentStatus;
+use App\Http\Resources\PendingApprovalsCountResource;
 use App\Http\Resources\UserResource;
+use App\Models\Appointment;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -42,6 +45,10 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'clinicTimezone' => config('clinic.timezone'),
+            'pendingApprovalsCount' => fn (): int => PendingApprovalsCountResource::make(
+                $user && $user->can('appointments.manage')
+                    ? Appointment::query()->operableBy($user)->where('status', AppointmentStatus::PendingApproval)->count() : 0
+            )->resolve($request)['pendingApprovalsCount'],
             'auth' => [
                 'user' => fn (): ?array => $user ? UserResource::make($user->loadMissing([
                     'roles.permissions', 'permissions',

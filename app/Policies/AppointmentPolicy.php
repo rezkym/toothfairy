@@ -9,6 +9,11 @@ use Illuminate\Auth\Access\Response;
 
 class AppointmentPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->can('appointments.manage');
+    }
+
     public function approve(User $user, Appointment $appointment): Response
     {
         if (! $user->can('appointments.manage')) {

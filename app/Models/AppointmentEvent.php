@@ -18,7 +18,7 @@ class AppointmentEvent extends Model
 
     public $timestamps = false;
 
-    /** @return array{event_type: class-string<AppointmentEventType>, from_status: class-string<AppointmentStatus>, to_status: class-string<AppointmentStatus>, occurred_at: 'datetime'} */
+    /** @return array{event_type: AppointmentEventType::class, from_status: AppointmentStatus::class, to_status: AppointmentStatus::class, occurred_at: 'datetime'} */
     protected function casts(): array
     {
         return [

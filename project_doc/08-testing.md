@@ -161,6 +161,28 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T4.3-02 bagian A — Daftar persetujuan backend dan count sidebar (10 Nov 2026, D-121)
+
+- Sumber harapan: BOOK-14/16/17, design/03 §2.1, design/04 §7.1, design/06 §4, D-120/121, DL-32/40. Kontrak lengkap untuk worker UI bagian B di `03` §2.2; GET `staff.approvals.index` `/staff/approvals`, komponen sementara `staff/approvals/index` tanpa `.tsx` memakai `withoutVite()` + `component(..., false)`. Tidak ada Browser test baru atau cek UI pada bagian backend ini.
+- Test pertama `tests/Feature/Appointments/AppointmentApprovalIndexTest.php` (26 kasus) + dua tambahan `tests/Feature/Ui/SharedPropsTest.php`: tamu, password/consent, permission termasuk Superadmin, dokter tanpa izin jadwal, scope pasangan asisten tanpa silang, praktik nonaktif, pencabutan assignment, user berizin tanpa scope, Superadmin praktik nonaktif/tanpa pasangan, filter dokter/cabang/tanggal lokal Jakarta/Jayapura dengan batas tengah malam dan galat format/ID luar scope, prioritas hari ini/berjalan lintas tengah malam, semua pending termasuk closed/cancelled/selesai, pagination 20 + query tetap, whitelist penuh pasien/sesi/events dengan count kuota, shared count sebelum filter/pagination dan berubah sesudah keputusan pada halaman lain. Tidak ada route berparameter baru sehingga dataset IDOR tambahan tidak diperlukan.
+- **Merah sebelum implementasi:** `php artisan test tests/Feature/Appointments/AppointmentApprovalIndexTest.php tests/Feature/Ui/SharedPropsTest.php` → exit **1**, **38 test: 12 passed, 26 failed, 152 assertions**, 2,933 detik. GET masih 404 (`Expected response status code [200] but received 404`); `Property [pendingApprovalsCount] does not exist`. Log `storage/logs/mt-t4-3-02-a-red.log`. Percobaan sandbox sebelumnya gagal socket/MySQL EPERM, lalu diulang dengan izin lokal; hambatan sandbox bukan bukti merah fitur.
+- **Hijau:** perintah dua file sama → exit **0**, **38 passed, 380 assertions**, 3,630 detik, log `mt-t4-3-02-a-green.log`. Run awal implementasi 37/38: jumlah query pertama 20 vs berikutnya 18; probe SQL membuktikan dua query inisialisasi cache permission Spatie (`permissions` dan `role_has_permissions`). Setup test kemudian menghangatkan cache sekali sebelum dua pengukuran; **harapan jumlah query tetap tidak diubah**, probe sementara di test dihapus (log lokal `mt-t4-3-02-a-query-probe.log`). Events sengaja dibuat tidak berurutan waktu untuk menguji pengurutan history.
+- **Hasil verifikasi:** Resource hanya field kontrak, timestamps UTC/label enum server; pending memakai kuota, count SQL; scope daftar/count memakai helper yang sama, shared closure mengembalikan 0 tamu/tanpa izin; query tidak bertambah saat pasien/sesi/events bertambah, preventLazyLoading aktif. PHPStan semula enam galat enum terbaca string pada Resource event; izin D-121 dipakai **hanya PHPDoc casts** AppointmentEvent dengan literal `AppointmentEventType::class`/`AppointmentStatus::class`, runtime tetap, lalu 0 error tanpa suppression/baseline. Kontrak diperbarui `03` §2.2 dan keputusan D-121 di `10`; tidak ada perubahan skema atau dokumen PRD.
+
+**F2 semuanya exit 0:**
+
+| Pemeriksaan | Hasil | Log di storage/logs/ |
+|---|---|---|
+| `vendor/bin/pint --test` | passed | `mt-t4-3-02-a-pint.log` |
+| `vendor/bin/phpstan analyse --memory-limit=1G` | passed, 0 errors | `mt-t4-3-02-a-phpstan.log` |
+| `php artisan test --parallel --testsuite=Unit,Feature,Browser` | **2063 passed, 13698 assertions**, 67,409 detik | `mt-t4-3-02-a-f2-parallel.log` |
+| `php artisan test --testsuite=Concurrency` | **6 passed, 426 assertions**, 7,506 detik | `mt-t4-3-02-a-f2-concurrency.log` |
+| `npm run check` | 124 file format, 117 file lint, tanpa warning/error | `mt-t4-3-02-a-npm-check.log` |
+| `npm run types:check` | tsc --noEmit passed | `mt-t4-3-02-a-types.log` |
+| `npm run test` | **26 file, 235 test passed** | `mt-t4-3-02-a-vitest.log` |
+
+Seluruh test jadwal/sesi existing tetap hijau **tanpa mengubah harapan**; tidak ada perubahan `.tsx`, paket, DB manual atau agent pembantu. Dua pemeriksaan WhatsApp tidak berlaku karena service tidak disentuh. Self-review sendiri: izin/scope/query/whitelist/pagination/kontrak diperiksa; tidak ada usulan atau penyimpangan. Setelah F2, commit atas identitas user pada `feat/t4-3-persetujuan-pendaftaran`, merge --no-ff ke staging, branch dipertahankan; UI bagian B dan dashboard reminder MT-T4.3-03 tetap pekerjaan berikutnya.
+
 ### MT-T4.3-01 — Persetujuan dan penolakan pendaftaran backend (10 Nov 2026, D-120)
 
 - Sumber harapan: PRD BOOK-14/15/16, LIVE-01, TC-36/41/42 bagian persetujuan/50; schema §4.4/5.1/5.2; code style B4; D-48/90/103/115/120. Dua POST sesuai kontrak `03` §2.2; GET daftar/props dan halaman tetap MT-T4.3-02, pembatalan otomatis T4.4, reschedule T4.7.

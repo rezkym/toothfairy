@@ -144,6 +144,49 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 - `GenerateAppointmentReference::handle(AppointmentSession $session): string` meng-inject `ReserveNextNumber`, memuat cabang dengan `loadMissing('branch')`, dan memakai tanggal `starts_at` di zona cabang melalui `ClinicClock`. Key **global per tanggal lokal sesi**, `appointment_reference:YYYYMMDD`, dipakai lintas cabang/dokter/sesi; hasil `BK-YYYYMMDD-NNNN` minimum empat digit, 9999 dilanjutkan 10000. Tanggal pembuatan booking tidak dipakai.
 - Referensi wajib dibuat **dalam transaksi pemanggil yang sama dengan insert appointment**, tanpa transaksi tambahan di Action. `ReserveNextNumber` menolak pemanggilan tanpa transaksi dengan `LogicException`; rollback membatalkan reservasi bersama insert. Tidak ada endpoint/controller/notifikasi baru dalam microtask ini.
 
+**Kontrak daftar persetujuan petugas [D-121, MT-T4.3-02 bagian A]:**
+
+- **GET `/staff/approvals`**, nama **`staff.approvals.index`**, `AppointmentApprovalController::index(AppointmentApprovalIndexRequest)`, Inertia **`staff/approvals/index`**. Auth dan seluruh gerbang global tetap. `AppointmentPolicy::viewAny` wajib `appointments.manage` (403 termasuk Superadmin bila tidak punya), tanpa syarat `schedules.manage`. User berizin tanpa scope mendapat daftar kosong.
+- Scope daftar/count sama D-120: dokter/cabang/pasangan `doctor_branches` aktif + pemilik dokter atau assignment **Active pada pasangan tepat**. Superadmin berizin melihat seluruh sesi termasuk praktik nonaktif dan sesi tanpa pasangan. `Appointment::operableBy(User)` dipakai daftar/count; `DoctorBranch::operableBy(User, string $permission = 'schedules.manage')` mendapat argumen `appointments.manage` untuk opsi/filter halaman ini. Default semua pemakai jadwal tetap.
+- Query filter **doctor_id/branch_id nullable integer**, **date nullable Y-m-d**, default **semuanya null** = seluruh pending. Format salah mengikuti validasi D-113 (JSON 422/form redirect); ID tidak ada/di luar scope atau pasangan filter di luar scope **404**. Superadmin hanya memeriksa masing-masing ID ada, tanpa kewajiban pasangan. Tanggal memakai **starts_at lokal cabang**, batas tengah malam inklusif sampai tengah malam berikutnya eksklusif. Input lain tidak menjadi filter.
+- Hanya `PendingApproval`, **termasuk sesi Closed/Cancelled/selesai**; GET tidak mengubah status, pembatalan otomatis tetap T4.4. **is_priority** true bila tanggal starts_at = hari ini lokal cabang **ATAU** sesi sedang berjalan (`starts_at <= now < ends_at`, termasuk lintas tengah malam), tanpa syarat state. Urutan global sebelum pagination: prioritas dahulu → starts_at naik → created_at naik → id naik. UI mengelompokkan baris prioritas sebagai “Sesi hari ini/berjalan” di atas **pada setiap halaman paginator**.
+
+| Prop halaman | Kontrak |
+|---|---|
+| `filters` | `{doctor_id: number|null, branch_id: number|null, date: string|null}` |
+| `doctors` | `[{id, display_name, branches: [{id, name, timezone}]}]` melalui `SessionDoctorResource`/`ScheduleBranchResource`, semua pasangan scope tanpa dipersempit filter, urut doctor_id lalu branch_id. Superadmin juga menerima pasangan nonaktif; sesi tanpa pasangan tetap tampil tetapi tidak menambah opsi |
+| `approvals` | Paginator Resource Laravel standar **`{data, links, meta}`**, **20/baris**, query `page` bawaan, tautan mempertahankan query. `links={first,last,prev,next}` (prev/next nullable); `meta` bawaan memuat current_page/from/last_page/links/path/per_page/to/total; from/to null saat kosong. `meta.links` entri `{url: string|null,label: string,active: boolean,page?: number|null}` (page tidak ada pada pemisah “...”, sesuai Laravel 13) |
+
+Whitelist persis **`approvals.data[]`** (semua id/kuota/urutan = number; enum bernilai string glossary):
+
+```text
+{
+  id, reference_number,
+  source, source_label, status: 'pending_approval', status_label: 'Menunggu Persetujuan',
+  created_at, is_priority: boolean,
+  patient: {id, name, medical_record_number},
+  session: {
+    id, doctor_id, doctor_name, branch_id, branch_name, branch_timezone,
+    starts_at, ends_at, state, state_label,
+    capacity, filled_capacity, remaining_capacity,
+    is_running: boolean, is_finished: boolean
+  },
+  events: [{
+    id, event_type, event_type_label,
+    from_status: AppointmentStatus|null, from_status_label: string|null,
+    to_status: AppointmentStatus|null, to_status_label: string|null,
+    from_sort_order: number|null, to_sort_order: number|null,
+    reason: string|null, occurred_at
+  }]
+}
+```
+
+- Semua timestamp **ISO-8601 UTC**, frontend memformat di `session.branch_timezone`; seluruh label enum dari server. `filled_capacity` SQL COUNT scope consumingCapacity (pending termasuk), `remaining_capacity = capacity - filled_capacity`. Events hanya milik pendaftaran tersebut, urut occurred_at lalu id naik, kosong `[]`. Relasi pasien/sesi/dokter/cabang/events eager loaded; jumlah query tidak bertambah per baris. Tanpa HP/NIK/alamat/akun pasien, actor_user_id, kredensial atau data klinis/internal_note.
+- Shared prop **`pendingApprovalsCount: number`**, lazy closure `HandleInertiaRequests` lewat whitelist `PendingApprovalsCountResource`, tersedia pada **semua halaman Inertia**. Jumlah seluruh PendingApproval scope **sebelum filter/pagination**, termasuk sesi closed/cancelled/selesai; **0 untuk tamu/tanpa appointments.manage**. Scope dibaca ulang setiap request, pencabutan assignment/keputusan langsung tercermin. Bagian B menambah tipe shared prop dan badge neutral “Persetujuan N” di sidebar; tanpa polling baru.
+- Sheet memakai data baris, tanpa GET detail tambahan. `id` cukup untuk tautan “Lihat detail” tujuan `staff/appointments/show` yang **baru tersedia MT-T4.6-03**, jangan menganggap route sudah ada. Aksi memakai dua POST D-120 di bawah, Setujui hanya Open dan belum selesai, Tolak tanpa batas state/waktu; flash toast tetap D-120, redirect GET memperbarui daftar/count. Bagian A tidak membuat `.tsx`/Browser test baru; Feature sementara **withoutVite() + component('staff/approvals/index', false)** sampai bagian B.
+
+**Rencana D-121:** Feature `AppointmentApprovalIndexTest` + tambahan `SharedPropsTest` merah dahulu → controller/request/policy/route/Resource/scope/shared props → hijau → semua F2 dua perintah Pest → self-review sendiri → bukti 08 §4/decision log → commit identitas user dan merge --no-ff staging. Tanpa DB manual, paket, perubahan harapan test jadwal/sesi, subagent atau dokumen rencana tambahan. Referensi API: [Resource pagination](https://laravel.com/docs/13.x/eloquent-resources#pagination), [local scopes](https://laravel.com/docs/13.x/eloquent#local-scopes).
+
 **Kontrak keputusan pendaftaran petugas [D-120, MT-T4.3-01]:**
 
 - `POST /staff/appointments/{appointment}/approve` (`staff.appointments.approve`, `AppointmentApprovalController::approve`, `ApproveAppointmentRequest`) menerima body kosong; input lain diabaikan. `POST /staff/appointments/{appointment}/reject` (`staff.appointments.reject`, method `reject`, `RejectAppointmentRequest`) menerima hanya **`rejection_reason`**: required/string/max255, trim middleware standar. Pesan Indonesia standar D-113 dengan attribute **Alasan penolakan**. Binding Appointment, auth dan gerbang global tetap; tanpa GET/props daftar pada microtask ini (MT-T4.3-02).
