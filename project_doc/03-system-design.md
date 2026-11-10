@@ -146,7 +146,7 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 
 **Kontrak pendaftaran online [D-116, MT-T4.2-01]:**
 
-- `CreateOnlineAppointment::handle(User $owner, Patient $patient, AppointmentSession $session): Appointment` meng-inject `GenerateAppointmentReference` dan `RecordAppointmentEvent`. Satu `DB::transaction` membaca ulang pasien dan sesi dari database tanpa memutasi model masukan. Penguncian sesi **belum** ditambahkan pada microtask ini; `lockForUpdate` dikerjakan MT-T4.2-02 sesudah test konkurensi merah. Policy/permission dan endpoint tetap MT-T4.2-03.
+- `CreateOnlineAppointment::handle(User $owner, Patient $patient, AppointmentSession $session): Appointment` meng-inject `GenerateAppointmentReference` dan `RecordAppointmentEvent`. Satu `DB::transaction` mengunci dan membaca ulang baris sesi dengan `lockForUpdate` **di awal transaksi, sebelum pembacaan pasien**, lalu membaca ulang pasien tanpa memutasi model masukan (schema §5.1, MT-T4.2-02). Penulis pada sesi yang sama menunggu kunci sebelum membaca data untuk validasi duplikat/kuota; kunci dilepas saat commit/rollback. Urutan validasi di bawah tetap. Test konkurensi sempat merah pada 64 proses untuk slot terakhir dan dua proses pasien sama, lalu hijau sesudah kunci. Policy/permission dan endpoint tetap MT-T4.2-03.
 - Urutan validasi persis §5.1, berhenti pada pelanggaran pertama: `ownsPatient` → `Open` dan `! ClinicClock::isSessionFinished(ends_at)` → horizon tanggal lokal → duplikat pasien memakai scope `consumingCapacity` → jumlah scope itu `< capacity`. Tidak ada batas bawah `starts_at` (sesi berjalan boleh sampai sebelum `ends_at`) atau filter tambahan akun/dokter/cabang aktif.
 - Horizon **tanggal**, bukan timestamp UTC: `ClinicClock::toBranchTimezone(now('UTC'), branch.timezone)->startOfDay()->addMonthsNoOverflow((int) config('clinic.booking_horizon_months'))`; bandingkan dengan tanggal lokal cabang dari `starts_at`, inklusif seluruh tanggal terakhir, termasuk akhir bulan/tahun kabisat yang dijepit. Penyelarasan dengan generator D-98 dan jadwal publik D-105 diputuskan orchestrator dan dilaporkan ke user [D-116].
 - Berhasil menyimpan `patient_id` terpilih, sesi, `source = Online`, `status = PendingApproval`, `created_by_user_id = owner.id`; kolom persetujuan/antrean/penolakan/check-in/pembatalan/reschedule null. Referensi D-115, insert appointment, event `statusChanged(appointment, from: null, actor: owner)`, dan `queue_version + 1` berada di transaksi yang sama; kegagalan salah satu membatalkan semuanya. Tidak membuat notifikasi, controller, route atau halaman.
@@ -162,7 +162,7 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 
 `:months` dari config, `:name` nama pasien yang telah terbukti milik akun, `:status` label enum pendaftaran aktif. Tidak membocorkan nama/status pasien akun lain. Tidak mengembalikan HTTP response dari Action; adaptor HTTP menyusul di microtask berikutnya.
 
-Rujukan resmi: [Laravel 13 transaksi dan rollback](https://laravel.com/docs/13.x/database#database-transactions), [Laravel 13 respons validasi](https://laravel.com/docs/13.x/validation#validation-error-response-format).
+Rujukan resmi: [Laravel 13 transaksi dan rollback](https://laravel.com/docs/13.x/database#database-transactions), [Laravel 13 penguncian baris](https://laravel.com/docs/13.x/queries#pessimistic-locking), [Laravel 13 respons validasi](https://laravel.com/docs/13.x/validation#validation-error-response-format).
 
 **Kontrak pengaturan sistem [D-108, MT-T3.6-01 bagian A; dipakai bagian B]:**
 

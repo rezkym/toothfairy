@@ -23,12 +23,12 @@ class CreateOnlineAppointment
     public function handle(User $owner, Patient $patient, AppointmentSession $session): Appointment
     {
         return DB::transaction(function () use ($owner, $patient, $session): Appointment {
+            $currentSession = AppointmentSession::query()->with('branch')->lockForUpdate()->whereKey($session->id)->firstOrFail();
             $currentPatient = Patient::query()->whereKey($patient->id)->firstOrFail();
             if (! $owner->ownsPatient($currentPatient)) {
                 throw ValidationException::withMessages(['patient_id' => __('appointments.patient_unavailable')]);
             }
 
-            $currentSession = AppointmentSession::query()->with('branch')->whereKey($session->id)->firstOrFail();
             $this->ensureSessionAvailable($currentPatient, $currentSession);
 
             $appointment = $currentSession->appointments()->create([
