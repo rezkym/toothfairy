@@ -66,4 +66,23 @@ class Appointment extends Model
     {
         $query->whereIn('status', AppointmentStatus::capacityConsumingValues());
     }
+
+    /** @param Builder<Appointment> $query */
+    public function scopeOperableBy(Builder $query, User $user): void
+    {
+        if (! $user->can('appointments.manage')) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+        if ($user->hasRole('superadmin')) {
+            return;
+        }
+
+        $query->whereHas('session', fn (Builder $session) => $session->whereExists(
+            DoctorBranch::query()->operableBy($user, 'appointments.manage')->selectRaw('1')
+                ->whereColumn('doctor_branches.doctor_id', 'appointment_sessions.doctor_id')
+                ->whereColumn('doctor_branches.branch_id', 'appointment_sessions.branch_id')
+        ));
+    }
 }

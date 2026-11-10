@@ -17,9 +17,9 @@ class DoctorBranch extends Model
     use HasFactory;
 
     /** @param Builder<DoctorBranch> $query */
-    public function scopeOperableBy(Builder $query, User $user): void
+    public function scopeOperableBy(Builder $query, User $user, string $permission = 'schedules.manage'): void
     {
-        if (! $user->can('schedules.manage')) {
+        if (! $user->can($permission)) {
             $query->whereRaw('1 = 0');
 
             return;
