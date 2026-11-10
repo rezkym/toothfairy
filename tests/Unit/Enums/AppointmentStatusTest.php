@@ -93,13 +93,16 @@ it('QUEUE-04: transisi sah persis diagram system design §5.3', function (Appoin
 ]);
 
 it('QUEUE-04: mengizinkan setiap transisi sah tanpa exception', function () {
+    $allowedCount = 0;
+
     foreach (AppointmentStatus::cases() as $from) {
         foreach ($from->allowedTransitions() as $target) {
             $from->ensureCanTransitionTo($target);
+            $allowedCount++;
         }
     }
 
-    expect(true)->toBeTrue();
+    expect($allowedCount)->toBe(15);
 });
 
 it('QUEUE-04: menolak setiap transisi ilegal dengan ValidationException', function () {

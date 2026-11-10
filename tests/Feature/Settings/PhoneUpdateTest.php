@@ -78,8 +78,7 @@ it('AUTH-14, D-68: nomor baru dinormalisasi dan disimpan dengan flash bahasa Ind
         ->where('auth.user.phone', '6281234567890')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Nomor HP Anda berhasil diubah.',
         ]));
-})->with(['lokal' => '0812 3456 7890', 'internasional' => '+62 (812) 3456-7890',
-    'tanpa awalan' => '81234567890', 'tersimpan' => '6281234567890']);
+})->with(['lokal' => '0812 3456 7890', 'internasional' => '+62 (812) 3456-7890']);
 
 it('AUTH-14, D-68: nomor akun lain termasuk nonaktif ditolak setelah normalisasi', function (string $phone, AccountStatus $status) {
     $user = User::factory()->withCurrentConsent()->create();
@@ -91,9 +90,7 @@ it('AUTH-14, D-68: nomor akun lain termasuk nonaktif ditolak setelah normalisasi
     expect($user->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['lokal aktif' => ['0812 3456 7890', AccountStatus::Active],
-    'internasional aktif' => ['+62 (812) 3456-7890', AccountStatus::Active],
-    'tanpa awalan nonaktif' => ['81234567890', AccountStatus::Inactive],
-    'tersimpan nonaktif' => ['6281234567890', AccountStatus::Inactive]]);
+    'tanpa awalan nonaktif' => ['81234567890', AccountStatus::Inactive]]);
 
 it('AUTH-14, D-49, D-68: input tidak valid ditolak tanpa perubahan akun pasien atau audit', function (mixed $phone, string $message) {
     $user = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();

@@ -15,7 +15,21 @@ it('AUTH-05, D-66: security memberi aturan password tanpa kredensial', function 
     $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('security.edit'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('settings/security')
-            ->where('passwordRules', 'minlength: 8;')->missing('auth.user.password')->missing('auth.user.remember_token'));
+            ->where('passwordRules', 'minlength: 8;')->missing('auth.user.password')->missing('auth.user.remember_token')
+            ->missing('canManageTwoFactor')
+            ->missing('twoFactorEnabled')
+            ->missing('requiresConfirmation')
+            ->missing('canManagePasskeys')
+            ->missing('passkeys'));
+});
+
+it('AUTH-14, D-66: halaman keamanan memerlukan konfirmasi password', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+
+    $response = $this->actingAs($user)
+        ->get(route('security.edit'));
+
+    $response->assertRedirect(route('password.confirm'));
 });
 
 it('AUTH-05, D-66: simpan hash password dan flash tanpa mengubah kolom akun lain', function () {
