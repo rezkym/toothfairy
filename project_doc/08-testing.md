@@ -82,8 +82,9 @@ Isi saat ini (dicek 10 Nov 2026):
 |---|---|---|
 | `ParallelMedicalRecordNumberTest.php` | `create-patient.php` | TC-49: sepuluh No. RM paralel tanpa ganda |
 | `ParallelAssistantInviteTest.php` | `accept-assistant-invite.php` | TC-12, D-23, D-83: penerimaan undangan paralel hanya memakai satu kode atau satu assignment sekali |
+| `ParallelBookingTest.php` | `attempt-booking.php <sessionId> <patientId>` | TC-17/18, BOOK-03/04: 64 proses ke satu slot tersisa dan dua proses pasien sama masing-masing hanya menerima satu booking; jumlah aktif, event, versi sesi dan pesan penolakan diperiksa |
 
-Test booking paralel (kapasitas sesi, tanpa duplikat) **belum ada**; polanya dibuat di tiket booking (M4) dengan skrip baru di `tests/Support/`. Test Concurrency mengharuskan nama database persis `toothfairy_poli_gigi_testing` sehingga **tidak boleh** dijalankan dengan `--parallel` (§6) [D-110].
+Skrip booking mengambil owner dari relasi `Patient::accountUser`, menerima jam test beku melalui stdin, dan mencetak JSON `{database, accepted, errors}` mengikuti pola skrip undangan/No. RM. Hanya `ValidationException` dengan key booking yang menjadi penolakan; exception lain menyebabkan exit 1. Pesan penolakan diverifikasi persis kontrak 03 §2.2 sehingga kegagalan setup tidak dihitung sebagai penolakan booking yang sah. Test Concurrency mengharuskan nama database persis `toothfairy_poli_gigi_testing` sehingga **tidak boleh** dijalankan dengan `--parallel` (§6) [D-110].
 
 ### 2.3 Factory & data
 
@@ -159,6 +160,57 @@ Latar: evaluasi menemukan biaya tetap ±0,29 dtk per test Feature dan 64% kasus 
 Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib dipertahankan**. Test skema per migration, TC PRD, §5, §5A, dan Concurrency tidak dikurangi.
 
 ## 4. Pemetaan TC PRD → test
+
+### MT-T4.2-02 — Booking paralel dan kunci sesi (10 Nov 2026)
+
+**Sumber dan rencana:** PRD BOOK-03/04, NFR-05, TC-17/18; schema §5.1; D-36/110/116. Branch tiket yang sudah ada `feat/t4-2-pendaftaran-online` di-checkout lalu fast-forward ke staging `b1e80d5` sebelum perubahan. Skrip dan test ditulis dahulu mengikuti pola `ParallelMedicalRecordNumberTest`/`ParallelAssistantInviteTest` (DatabaseTruncation, Process::pool, env eksplisit dan pemeriksaan nama DB aktual), merah → kunci baris sesi di awal transaksi → regresi Action/keluarga dan Concurrency → F2 → self-review → commit identitas user dan merge `--no-ff` staging. Tidak membuat subagent, endpoint, halaman, paket atau perintah DB manual. Detail teknis mengikuti pola yang diizinkan dispatch; tidak ada ask atau keputusan D-117 baru.
+
+**Test:** `tests/Support/attempt-booking.php <sessionId> <patientId>` mem-bootstrap Laravel, memeriksa env/driver/nama database konfigurasi dan aktual sebelum menulis, mengambil owner dari relasi pasien dan jam beku dari stdin, memanggil Action yang sama, lalu mengeluarkan JSON `{database, accepted, errors}`; exception selain penolakan validasi booking membuat proses gagal. `tests/Concurrency/ParallelBookingTest.php` mempunyai dua kasus: TC-17 menyiapkan empat booking pada kapasitas lima melalui Action lalu menjalankan **64 proses pasien berbeda** untuk slot terakhir; TC-18 menjalankan **dua proses pasien sama pada kapasitas lima**, sehingga batas kuota tidak menutupi duplikat. Tepat satu proses berhasil, pesan penolakan persis 03 §2.2, jumlah aktif/pending/seluruh appointment/event, versi sesi dan maksimum satu aktif per pasien diperiksa pada DB sesudah semua proses selesai.
+
+**Bukti merah sebelum kode produksi:** run awal 32 proses menghasilkan 2 test, 1 lulus, 1 gagal, 176 assertion (TC-18 menerima dua booking), log `storage/logs/mt-t4-2-02-red.log`. Sesuai microtask, jumlah proses TC-17 dinaikkan karena kebetulan hijau; tanpa sleep, barrier atau hack produksi. Run 64 proses:
+
+```text
+php artisan test tests/Concurrency/ParallelBookingTest.php
+{"tool":"pest","result":"failed","tests":2,"passed":0,"assertions":202,"duration_ms":4781,"failed":2}
+TC-17: Failed asserting that actual size 2 matches expected size 1.
+TC-18: Failed asserting that actual size 2 matches expected size 1.
+```
+
+Log lengkap `storage/logs/mt-t4-2-02-red-64.log`; kedua kasus gagal karena dua proses diterima, bukan setup. Percobaan sandbox pertama ditolak port/MySQL, kemudian diulang dengan eskalasi dan tidak dihitung sebagai merah fitur. Harapan test tidak diubah; hanya beban 32 → 64 sesuai arahan, serta loop penyiapan fixture diringkas tanpa perubahan data/harapan.
+
+**Implementasi dan verifikasi:** satu query sesi yang sudah ada dipindahkan ke awal transaksi dan diberi `lockForUpdate`, sebelum pembacaan pasien/cabang untuk validasi; urutan validasi ownership → state/waktu → horizon → duplikat → kapasitas tetap. Kontrak diperbarui pada 03 §2.2 dan daftar Concurrency §2.2 di atas. Tidak ada perubahan schema/enum/route atau `[VERIFIKASI]` tertunda. Dua test Feature lama tidak diubah:
+
+```text
+php artisan test tests/Feature/Appointments/CreateOnlineAppointmentTest.php tests/Feature/Appointments/FamilyBookingTest.php
+{"tool":"pest","result":"passed","tests":29,"passed":29,"assertions":221,"duration_ms":2711}
+php artisan test --testsuite=Concurrency
+{"tool":"pest","result":"passed","tests":6,"passed":6,"assertions":426,"duration_ms":8377}
+```
+
+Log hijau `storage/logs/mt-t4-2-02-green-feature.log` dan `mt-t4-2-02-f2-concurrency.log`. Sebelumnya perintah terarah yang menggabungkan Concurrency **sebelum** Feature dalam satu proses menghasilkan 31 test, 5 lulus, 26 gagal karena satu appointment/event committed dari TC-18 terbawa ke fixture Feature (`mt-t4-2-02-green.log`). Penyebab diperiksa di trait Laravel: `DatabaseTruncation` dan `RefreshDatabase` berbagi `RefreshDatabaseState::$migrated`, sehingga Feature sesudah Concurrency tidak membangun ulang database. Koreksi hanya cara menjalankan: dua suite dalam proses terpisah sesuai D-110, tanpa perubahan kode produksi/vendor/test/harapan untuk mengatasi fixture tersebut.
+
+**F2 akhir, semuanya exit 0:**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test --parallel --testsuite=Unit,Feature,Browser
+{"tool":"pest","result":"passed","tests":1939,"passed":1939,"assertions":12426,"duration_ms":71794}
+php artisan test --testsuite=Concurrency
+{"tool":"pest","result":"passed","tests":6,"passed":6,"assertions":426,"duration_ms":8377}
+npm run check
+pass: All 119 files are correctly formatted
+pass: Found no warnings or lint errors in 112 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 24 passed (24)
+Tests 213 passed (213)
+```
+
+Log lengkap di `storage/logs/mt-t4-2-02-f2-{pint,phpstan,parallel,concurrency,check,types,vitest}.log` (diabaikan git). PHPStan/Pest membutuhkan eskalasi port lokal; container MySQL healthy. Service WhatsApp tidak disentuh sehingga dua pemeriksaannya tidak berlaku. Review F3 sendiri: hanya lima file yang diizinkan, tanpa suppression, paket, perubahan harapan test lama, data dev, push atau perubahan riwayat; `git diff --check` bersih. Usulan tambahan: tidak ada; penyimpangan eksekusi hanya perintah gabungan terarah yang gagal di atas, kemudian dikoreksi. Pekerjaan berikut tetap MT-T4.2-03, tidak dikerjakan pada microtask ini.
 
 ### MT-T4.2-01 — Pendaftaran online (10 Nov 2026, D-116)
 
