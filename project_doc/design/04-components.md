@@ -309,7 +309,7 @@ Paket: **`sonner`** (sudah dibawa kit, komponen `ui/sonner` + hook kit `use-flas
 | Tampilan | Latar `--card`, border `-border` status, radius 16, bayangan `--shadow-float`, ikon status 20px berwarna `-solid`, judul 14px/600, deskripsi 14px `--muted-foreground` | |
 | Durasi | success 4 dtk · info 5 dtk · warning 6 dtk · **error tidak hilang otomatis** (sampai ditutup) | Pesan gagal tidak boleh terlewat |
 | Jeda saat disentuh/hover | Ya (bawaan Sonner) | |
-| Aksesibilitas | Sonner memakai region `aria-live` [VERIFIKASI]; error diumumkan tegas (`assertive`), lainnya sopan (`polite`) | |
+| Aksesibilitas | Sonner memakai satu region `aria-live="polite"` untuk **semua** jenis, termasuk error (hasil VERIFIKASI Sonner 2.0.8 di bawah; keputusan orchestrator MT-T0.9-04). Sonner 2.0.8 tidak mendukung `assertive` per jenis | |
 
 Hasil VERIFIKASI (MT-T0.9-04, 7 Nov 2026) — sumber: kode terpasang `node_modules/sonner` **2.0.8** (`dist/index.mjs`, CSS yang disisipkan Sonner):
 

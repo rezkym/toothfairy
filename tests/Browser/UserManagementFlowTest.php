@@ -196,7 +196,7 @@ it('08-testing §5A: keyboard — Enter di field mengirim form, fokus kembali ke
     expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
     userAdmin();
     $long = User::factory()->create([
         'name' => 'Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna',
@@ -204,23 +204,27 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, fiel
     ]);
     $long->assignRole(['doctor', 'assistant', 'admin']);
 
-    $page = userPage($width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $page = visit('/admin/users');
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Pengguna')
-        ->assertSeeIn("@user-{$long->id}", 'Nama Pengguna Yang Sangat Panjang')
-        ->assertSeeIn("@user-{$long->id}-roles", 'Dokter')
-        ->assertSeeIn("@user-{$long->id}-last-login", '8 Nov 2026, 03.30');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(userHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-user-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
-    $page->click('@add-user-button')->assertPresent('[role="dialog"]');
-    expect($page->script(userHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector("#name").getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40);
-})->with([390, 768, 1440]);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Pengguna')
+            ->assertSeeIn("@user-{$long->id}", 'Nama Pengguna Yang Sangat Panjang')
+            ->assertSeeIn("@user-{$long->id}-roles", 'Dokter')
+            ->assertSeeIn("@user-{$long->id}-last-login", '8 Nov 2026, 03.30');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(userHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-user-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+
+        $page->click('@add-user-button')->assertPresent('[role="dialog"]');
+        expect($page->script(userHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector("#name").getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+    }
+});
 
 it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar dua baris tanpa header terlihat', function () {
     $admin = userAdmin();

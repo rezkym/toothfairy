@@ -209,11 +209,15 @@ it('08-testing §5A, design/07 §5: alur keyboard — Space mencentang lalu Ente
     expect(Consent::query()->where('user_id', $user->id)->where('consent_text_id', $text->id)->exists())->toBeTrue();
 });
 
-it('NFR-01: halaman tidak bergulir horizontal', function (int $width) {
+it('NFR-01: halaman tidak bergulir horizontal', function () {
     activeConsentText(['published_at' => '2026-11-07 09:00:00']);
     consentUser(previous: true);
 
-    $page = visit('/consent')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = visit('/consent');
 
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+});

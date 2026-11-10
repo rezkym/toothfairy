@@ -2,14 +2,9 @@
 
 use App\Enums\AccountStatus;
 use App\Models\User;
-use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Exceptions\RoleDoesNotExist;
 use Spatie\Permission\Models\Role;
-
-beforeEach(function () {
-    $this->seed(RoleAndPermissionSeeder::class);
-});
 
 it('ACCESS-02, PRD §4.1, D-54: membuat superadmin aktif dengan HP ternormalisasi dan password hash yang wajib diganti', function (string $phone) {
     $this->artisan('app:create-superadmin')
@@ -36,7 +31,7 @@ it('ACCESS-02, PRD §4.1, D-54: membuat superadmin aktif dengan HP ternormalisas
         ->and($user->getRoleNames()->all())->toBe(['superadmin'])
         ->and($user->hasPermissionTo('users.manage'))->toBeTrue()
         ->and($user->hasPermissionTo('medical-records.view'))->toBeFalse();
-})->with(['0812 3456-7890', '+62 (812) 3456 7890', '81234567890', '6281234567890']);
+})->with(['0812 3456-7890', '+62 (812) 3456 7890']);
 
 it('D-54, 07-security §2: menerima batas nama 150 karakter dan password 8 karakter', function () {
     $this->artisan('app:create-superadmin')

@@ -7,6 +7,17 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
+beforeEach(function () {
+    // Role/izin sudah di-seed sekali per proses (tests/TestCase.php). Kosongkan di dalam transaksi test
+    // (DELETE, bukan TRUNCATE yang commit implisit) agar test ini tetap membuktikan seeder membuatnya dari kosong.
+    DB::table('model_has_roles')->delete();
+    DB::table('model_has_permissions')->delete();
+    DB::table('role_has_permissions')->delete();
+    DB::table('roles')->delete();
+    DB::table('permissions')->delete();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+});
+
 it('ACCESS-01, ACCESS-02: membuat role inti persis glossary §3 dengan guard web tanpa akun', function () {
     $this->seed(RoleAndPermissionSeeder::class);
 

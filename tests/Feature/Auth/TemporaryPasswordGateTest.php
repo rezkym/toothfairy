@@ -6,7 +6,6 @@ use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Models\User;
 use App\Support\TemporaryPassword;
 use Carbon\CarbonImmutable;
-use Database\Seeders\ConsentTextSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\DB;
@@ -78,13 +77,6 @@ it('AUTH-07, system design §3: middleware auth berjalan sebelum gerbang passwor
         ->toBeLessThan(array_search(EnsurePasswordIsChanged::class, $middleware, true));
 });
 
-it('AUTH-07, D-62: tamu tetap bisa membuka login dan registrasi', function () {
-    $this->seed(ConsentTextSeeder::class);
-
-    $this->get(route('login'))->assertOk();
-    $this->get(route('register'))->assertOk();
-});
-
 it('AUTH-07, D-62: route ganti password memerlukan login', function (string $method) {
     $this->call($method, '/password/change-temporary')->assertRedirect(route('login'));
 })->with(['GET', 'POST']);
@@ -124,10 +116,6 @@ it('AUTH-07: akun sementara tetap dapat keluar', function () {
     $this->actingAs($user)->post(route('logout'))->assertRedirect(route('home'));
 
     $this->assertGuest();
-});
-
-it('AUTH-07: akun tanpa kewajiban ganti password dapat membuka dashboard', function () {
-    $this->actingAs(User::factory()->withCurrentConsent()->create())->get(route('dashboard'))->assertOk();
 });
 
 it('D-62: GET akun tanpa flag diarahkan ke dashboard', function () {

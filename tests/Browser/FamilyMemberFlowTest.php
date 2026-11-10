@@ -200,19 +200,23 @@ it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet tambah, 
     expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
 });
 
-it('NFR-01, design/03 §3: halaman keluarga tanpa scroll horizontal dan tepat satu h1 terlihat', function (int $width) {
+it('NFR-01, design/03 §3: halaman keluarga tanpa scroll horizontal dan tepat satu h1 terlihat', function () {
     $owner = familyOwner();
     Patient::factory()->create(['account_user_id' => $owner->id, 'name' => 'Anggota Dengan Nama Yang Cukup Panjang Sekali', 'birth_date' => '2010-06-08']);
 
-    $page = familyPage($width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="patient-top-bar"] h1';
+    $page = visit('/family-members');
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Anggota keluarga');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-family-member-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40); // design/04 §1: ponsel (<768px, design/02 §11) 44px
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="patient-top-bar"] h1';
 
-    $page->click('@add-family-member-button')->assertPresent('[role="dialog"]');
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Anggota keluarga');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-family-member-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}"); // design/04 §1: ponsel (<768px, design/02 §11) 44px
+
+        $page->click('@add-family-member-button')->assertPresent('[role="dialog"]');
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+});

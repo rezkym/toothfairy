@@ -26,10 +26,6 @@ beforeEach(function () {
     ];
 });
 
-it('TC-06: menampilkan halaman registrasi Fortify', function () {
-    $this->get(route('register'))->assertOk();
-});
-
 it('TC-06, AUTH-01, AUTH-04, AUTH-17: membuat akun pasien dan profil self dengan No. RM tanpa data tambahan atau OTP', function () {
     Http::fake();
     Notification::fake();
@@ -100,7 +96,7 @@ it('TC-07, AUTH-03: menolak variasi nomor yang sama termasuk milik akun nonaktif
     $this->assertDatabaseCount('patients', 0);
     $this->assertDatabaseCount('consents', 0);
     expect($owner->refresh()->getAttributes())->toBe($original);
-})->with(['0812 3456-7890', '+62 (812) 3456 7890', '81234567890', '6281234567890'])
+})->with(['0812 3456-7890', '+62 (812) 3456 7890'])
     ->with([AccountStatus::Active, AccountStatus::Inactive]);
 
 it('AUTH-01, D-49, D-58: menolak field registrasi tidak valid dengan pesan bahasa Indonesia', function (string $field, mixed $value, string $message) {

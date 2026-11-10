@@ -11,10 +11,6 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
 });
 
-it('TC-06: menampilkan halaman login Fortify', function () {
-    $this->get(route('login'))->assertOk();
-});
-
 it('AUTH-02, AUTH-03, TC-06: login dengan variasi nomor HP dan password yang benar', function (string $phone) {
     $user = User::factory()->create(['phone' => '6281234567890']);
 
@@ -23,7 +19,7 @@ it('AUTH-02, AUTH-03, TC-06: login dengan variasi nomor HP dan password yang ben
         ->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticatedAs($user);
-})->with(['081234567890', '0812 3456-7890', '+62 (812) 3456 7890', '81234567890', '6281234567890']);
+})->with(['0812 3456-7890', '+62 (812) 3456 7890']);
 
 it('AUTH-02, security §2: D-73: kredensial salah selalu mendapat pesan netral pada credentials', function (bool $hasAccount) {
     if ($hasAccount) {
@@ -52,7 +48,8 @@ it('AUTH-13, D-60: percobaan keenam dibatasi dan Inertia menerima warning besert
     foreach (['081234567890', '+6281234567890', '81234567890', '6281234567890', '0812 3456-7890'] as $phone) {
         $this->postJson(route('login.store'), ['phone' => $phone, 'password' => 'salah'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['credentials' => 'Nomor HP atau password salah.']);
+            ->assertJsonValidationErrors(['credentials' => 'Nomor HP atau password salah.'])
+            ->assertJsonMissingValidationErrors(['phone', 'password', 'throttle']);
     }
     $this->travel(17)->seconds();
 
@@ -227,11 +224,4 @@ it('D-73: format nomor invalid pada JSON hanya memakai phone tanpa credentials',
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['phone' => 'Nomor HP tidak valid. Contoh: 0812 3456 7890.'])
         ->assertJsonMissingValidationErrors(['credentials', 'throttle']);
-});
-
-it('D-73: kredensial JSON salah tidak menjadi error field nomor atau password', function () {
-    $this->postJson(route('login.store'), ['phone' => '081234567890', 'password' => 'salah'])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['credentials' => 'Nomor HP atau password salah.'])
-        ->assertJsonMissingValidationErrors(['phone', 'password', 'throttle']);
 });

@@ -389,40 +389,48 @@ it('D-83, design/04 §9.4: respons 419 dan galat server/jaringan menampilkan toa
     '500' => [500, 'Gagal membuat undangan. Periksa koneksi lalu coba lagi.'],
 ]);
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog dan kode muat di layar', function (int $width) {
+it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog dan kode muat di layar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     DoctorAssistantAssignment::factory()->create([
         'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'status' => AssignmentStatus::PendingConfiguration,
         'assistant_user_id' => User::factory()->create(['name' => 'Nama Asisten Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar']),
     ]);
-    DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => FAR_FUTURE]);
+    $seededInvite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => FAR_FUTURE]);
 
-    $page = invitePage($width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
-    $minTarget = $width < 768 ? 44 : 40;
+    $page = visit('/staff/assistants');
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Asisten')
-        ->assertSee('Nama Asisten Yang Sangat Panjang');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(inviteHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="create-invite-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($minTarget);
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga dialog dan kode undangan dari lebar sebelumnya hilang.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+        $minTarget = $width < 768 ? 44 : 40;
 
-    $page->click('@create-invite-button')->assertPresent('[role="dialog"]');
-    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => document.querySelector("#branch_id").offsetHeight'))->toBeGreaterThanOrEqual($minTarget)
-        ->and($page->script('() => document.querySelector("#valid_days").offsetHeight'))->toBeGreaterThanOrEqual($minTarget);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Asisten')
+            ->assertSee('Nama Asisten Yang Sangat Panjang');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="create-invite-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($minTarget, "lebar {$width}");
 
-    // design/04 §2.2: tombol utama paling atas di ponsel, paling kanan di desktop.
-    expect($page->script('() => { const a = document.querySelector(\'[data-test="submit-invite-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue();
+        $page->click('@create-invite-button')->assertPresent('[role="dialog"]');
+        expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => document.querySelector("#branch_id").offsetHeight'))->toBeGreaterThanOrEqual($minTarget, "lebar {$width}")
+            ->and($page->script('() => document.querySelector("#valid_days").offsetHeight'))->toBeGreaterThanOrEqual($minTarget, "lebar {$width}");
 
-    $page->click('#branch_id')->click('[role="option"]')->press('@submit-invite-button')->assertPresent('@invite-code');
-    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => document.querySelector(\'[data-test="copy-invite-code-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minTarget)
-        ->and($page->script('() => { const a = document.querySelector(\'[data-test="copy-invite-code-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="close-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue()
-        ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue();
-})->with([390, 768, 1440]);
+        // design/04 §2.2: tombol utama paling atas di ponsel, paling kanan di desktop.
+        expect($page->script('() => { const a = document.querySelector(\'[data-test="submit-invite-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue("lebar {$width}");
+
+        $page->click('#branch_id')->click('[role="option"]')->press('@submit-invite-button')->assertPresent('@invite-code');
+        expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => document.querySelector(\'[data-test="copy-invite-code-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minTarget, "lebar {$width}")
+            ->and($page->script('() => { const a = document.querySelector(\'[data-test="copy-invite-code-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="close-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue("lebar {$width}")
+            ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue("lebar {$width}");
+
+        // Undangan yang baru dibuat lewat dialog dihapus agar daftar undangan di lebar berikutnya sama seperti kasus asal (satu undangan).
+        DoctorAssistantInvite::query()->whereKeyNot($seededInvite->id)->delete();
+    }
+});
 
 it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar tanpa header terlihat', function () {
     $owner = inviteDoctor();
@@ -636,7 +644,7 @@ it('ACCESS-06, D-86, D-87: galat 422 `assignment` (sudah dicabut di tempat lain)
         ->assertScript('document.activeElement.dataset.test', 'assistants-heading');
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog tanpa scroll horizontal di 390/768/1440; target sentuh dan urutan tombol sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog tanpa scroll horizontal di 390/768/1440; target sentuh dan urutan tombol sesuai lebar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     $assignment = DoctorAssistantAssignment::factory()->create([
@@ -644,23 +652,28 @@ it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog ta
         'assistant_user_id' => User::factory()->create(['name' => 'Nama Asisten Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar']),
     ]);
 
-    $page = invitePage($width);
-    $trigger = "[data-test=\"revoke-assignment-{$assignment->id}\"]";
-    $minTrigger = $width < 768 ? 44 : 32; // design/04 §1: tombol di dalam baris tabel desktop boleh 32px
-    $minDialog = $width < 768 ? 44 : 40;
+    $page = visit('/staff/assistants');
 
-    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
-        ->and($page->script("() => Math.round(document.querySelector('{$trigger}').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($minTrigger)
-        ->and($page->script("() => { const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; }"))->toBeTrue();
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga dialog Cabut dari lebar sebelumnya tertutup; dialog dibuka ulang di tiap lebar.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $trigger = "[data-test=\"revoke-assignment-{$assignment->id}\"]";
+        $minTrigger = $width < 768 ? 44 : 32; // design/04 §1: tombol di dalam baris tabel desktop boleh 32px
+        $minDialog = $width < 768 ? 44 : 40;
 
-    $page->click("@revoke-assignment-{$assignment->id}")->assertPresent('[role="dialog"]')->assertSee('Cabut asisten Nama Asisten Yang Sangat Panjang');
-    expect($page->script(inviteHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => document.querySelector(\'[data-test="confirm-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog)
-        ->and($page->script('() => document.querySelector(\'[data-test="cancel-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog)
-        ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width <= 480; }'))->toBeTrue()
-        // design/04 §8.1: kiri Kembali, kanan aksi; ponsel bertumpuk dengan aksi utama di atas (design/04 §2.2).
-        ->and($page->script('() => { const a = document.querySelector(\'[data-test="confirm-revoke-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-revoke-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue();
-})->with([390, 768, 1440]);
+        expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('{$trigger}').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($minTrigger, "lebar {$width}")
+            ->and($page->script("() => { const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; }"))->toBeTrue("lebar {$width}");
+
+        $page->click("@revoke-assignment-{$assignment->id}")->assertPresent('[role="dialog"]')->assertSee('Cabut asisten Nama Asisten Yang Sangat Panjang');
+        expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => document.querySelector(\'[data-test="confirm-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
+            ->and($page->script('() => document.querySelector(\'[data-test="cancel-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
+            ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width <= 480; }'))->toBeTrue("lebar {$width}")
+            // design/04 §8.1: kiri Kembali, kanan aksi; ponsel bertumpuk dengan aksi utama di atas (design/04 §2.2).
+            ->and($page->script('() => { const a = document.querySelector(\'[data-test="confirm-revoke-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-revoke-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue("lebar {$width}");
+    }
+});
 
 it('NFR-01, design/03 §6, D-87: di ponsel baris asisten tetap daftar dan tombol Cabut berada di dalam baris', function () {
     [, $active] = revokeFixture();

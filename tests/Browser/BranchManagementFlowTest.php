@@ -244,7 +244,7 @@ it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet, Enter d
     expect($page->script('() => getComputedStyle(document.activeElement).boxShadow'))->not->toBe('none');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function (int $width) {
+it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
     branchAdmin();
     $branch = Branch::factory()->create([
         'name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak',
@@ -252,24 +252,28 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, fiel
         'timezone' => 'Asia/Jayapura',
     ]);
 
-    $page = branchPage($width);
-    $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
+    $page = visit('/admin/branches');
 
-    $page->assertScript("document.querySelector('{$heading}').textContent", 'Cabang')
-        ->assertSeeIn("@branch-{$branch->id}", 'Cabang Dengan Nama Yang Cukup Panjang')
-        ->assertSeeIn("@branch-{$branch->id}", 'Jalan Panjang Sekali')
-        ->assertSeeIn("@branch-{$branch->id}", 'Asia/Jayapura')
-        ->assertSeeIn("@branch-{$branch->id}", 'Aktif');
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        ->and($page->script(branchHorizontalScroll()))->toBeFalse()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-branch-button"]\').getBoundingClientRect().height)'))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40)
-        ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-branch-{$branch->id}\"]').getBoundingClientRect().height)"))
-        ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
-    $page->click('@add-branch-button')->assertPresent('[role="dialog"]');
-    expect($page->script(branchHorizontalScroll()))->toBeFalse();
-})->with([390, 768, 1440]);
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'Cabang')
+            ->assertSeeIn("@branch-{$branch->id}", 'Cabang Dengan Nama Yang Cukup Panjang')
+            ->assertSeeIn("@branch-{$branch->id}", 'Jalan Panjang Sekali')
+            ->assertSeeIn("@branch-{$branch->id}", 'Asia/Jayapura')
+            ->assertSeeIn("@branch-{$branch->id}", 'Aktif');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script(branchHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-branch-button"]\').getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-branch-{$branch->id}\"]').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
+
+        $page->click('@add-branch-button')->assertPresent('[role="dialog"]');
+        expect($page->script(branchHorizontalScroll()))->toBeFalse("lebar {$width}");
+    }
+});
 
 it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar dua baris tanpa header terlihat', function () {
     branchAdmin();

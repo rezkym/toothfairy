@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Support\TemporaryPassword;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * AUTH-05; isi halaman design/06 §6 baris `settings/security` + teks D-67; kontrak 03-system-design §2.2 (D-66).
@@ -84,18 +85,25 @@ it('08-testing §5A, design/07 §5: alur keyboard berurutan dan Enter mengirim f
         ->assertSee('Password Anda berhasil diubah.');
 });
 
-it('NFR-01: halaman keamanan dengan error tidak bergulir horizontal', function (int $width) {
-    $page = securityPage()->resize($width, 900)->refresh()
-        ->fill('current_password', 'salah-sekali-ya')
-        ->fill('password', 'password-baru-aman')
-        ->fill('password_confirmation', 'password-baru-aman')
-        ->press('@update-password-button')
-        ->assertSeeIn('#current_password-error', 'Password salah.')
-        ->assertScript('document.querySelector("'.($width >= 1024 ? 'main h1' : '[data-test=\"app-top-bar\"] h1').'").textContent', 'Keamanan');
+it('NFR-01: halaman keamanan dengan error tidak bergulir horizontal', function () {
+    $page = securityPage();
 
-    expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()
+            ->fill('current_password', 'salah-sekali-ya')
+            ->fill('password', 'password-baru-aman')
+            ->fill('password_confirmation', 'password-baru-aman')
+            ->press('@update-password-button')
+            ->assertSeeIn('#current_password-error', 'Password salah.')
+            ->assertScript('document.querySelector("'.($width >= 1024 ? 'main h1' : '[data-test=\"app-top-bar\"] h1').'").textContent', 'Keamanan');
+
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+
+        // Setiap lebar mulai tanpa hitungan percobaan dari lebar sebelumnya.
+        RateLimiter::clear(md5('settings-password'.auth()->id()));
+    }
+});
 
 it('DL-57 (b4), D-73, design/04 §4: percobaan ketujuh menampilkan alert warning dengan sisa detik di atas field', function () {
     $page = securityPage()->assertNoJavaScriptErrors();
@@ -131,27 +139,34 @@ it('DL-57 (b4), D-73, design/04 §4: percobaan ketujuh menampilkan alert warning
         JS))->toBeTrue();
 });
 
-it('DL-57 (b4): alert warning throttle tidak bergulir horizontal di 390/768/1440', function (int $width) {
-    $page = securityPage()->resize($width, 900)->refresh();
+it('DL-57 (b4): alert warning throttle tidak bergulir horizontal di 390/768/1440', function () {
+    $page = securityPage();
 
-    foreach (range(1, 6) as $attempt) {
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh();
+
+        foreach (range(1, 6) as $attempt) {
+            $page->fill('current_password', 'salah-sekali-ya')
+                ->fill('password', 'password-baru-aman')
+                ->fill('password_confirmation', 'password-baru-aman')
+                ->press('@update-password-button')
+                ->assertSeeIn('#current_password-error', 'Password salah.')
+                ->assertValue('#current_password', '');
+        }
+
         $page->fill('current_password', 'salah-sekali-ya')
             ->fill('password', 'password-baru-aman')
             ->fill('password_confirmation', 'password-baru-aman')
-            ->press('@update-password-button')
-            ->assertSeeIn('#current_password-error', 'Password salah.')
-            ->assertValue('#current_password', '');
+            ->press('@update-password-button');
+
+        $page->assertSeeIn('[data-slot="alert"]', 'Terlalu banyak percobaan mengganti password.');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+
+        // Setiap lebar mulai tanpa hitungan percobaan dari lebar sebelumnya.
+        RateLimiter::clear(md5('settings-password'.auth()->id()));
     }
-
-    $page->fill('current_password', 'salah-sekali-ya')
-        ->fill('password', 'password-baru-aman')
-        ->fill('password_confirmation', 'password-baru-aman')
-        ->press('@update-password-button');
-
-    $page->assertSeeIn('[data-slot="alert"]', 'Terlalu banyak percobaan mengganti password.');
-
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-})->with([390, 768, 1440]);
+});
 
 it('DL-57 (b1), design/07 §5: tombol tampil password di tiap field terjangkau Tab sebelum field berikutnya', function () {
     $page = securityPage()->assertNoJavaScriptErrors();

@@ -35,37 +35,55 @@ function focusedElementShowsRing(): string
         JS;
 }
 
-it('NFR-01: halaman login tidak bergulir horizontal', function (int $width) {
-    $page = visit('/login')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+it('NFR-01: halaman login tidak bergulir horizontal', function () {
+    $page = visit('/login');
 
-    expect($page->script(documentWiderThanViewport()))->toBeFalse();
-})->with(RESPONSIVE_WIDTHS);
+    foreach (RESPONSIVE_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-it('NFR-01: dashboard kosong di kerangka aplikasi tidak bergulir horizontal', function (int $width) {
+        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}");
+    }
+});
+
+it('NFR-01: dashboard kosong di kerangka aplikasi tidak bergulir horizontal', function () {
     $this->actingAs(User::factory()->withCurrentConsent()->create());
 
-    $page = visit('/dashboard')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = visit('/dashboard');
 
-    $page->assertPresent('[data-test="app-top-bar"]');
-    expect($page->script(documentWiderThanViewport()))->toBeFalse();
-})->with(RESPONSIVE_WIDTHS);
+    foreach (RESPONSIVE_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-it('NFR-01: fokus keyboard terlihat di halaman login', function (int $width) {
-    $page = visit('/login')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->assertPresent('[data-test="app-top-bar"]');
+        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}");
+    }
+});
 
-    $page->keys('html > body', 'Tab');
+it('NFR-01: fokus keyboard terlihat di halaman login', function () {
+    $page = visit('/login');
 
-    expect($page->script(focusedElementShowsRing()))->toBeTrue();
-})->with(RESPONSIVE_WIDTHS);
+    foreach (RESPONSIVE_WIDTHS as $width) {
+        // refresh() memuat ulang halaman sehingga fokus kembali ke awal sebelum Tab ditekan.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-it('NFR-01: fokus keyboard terlihat di kerangka aplikasi', function (int $width) {
+        $page->keys('html > body', 'Tab');
+
+        expect($page->script(focusedElementShowsRing()))->toBeTrue("lebar {$width}");
+    }
+});
+
+it('NFR-01: fokus keyboard terlihat di kerangka aplikasi', function () {
     $this->actingAs(User::factory()->withCurrentConsent()->create());
 
-    $page = visit('/dashboard')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = visit('/dashboard');
 
-    $page->assertPresent('[data-test="app-top-bar"]');
-    $page->keys('html > body', ['Tab', 'Tab']);
+    foreach (RESPONSIVE_WIDTHS as $width) {
+        // refresh() memuat ulang halaman sehingga fokus kembali ke awal sebelum Tab ditekan.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-    expect($page->script(focusedElementShowsRing()))->toBeTrue()
-        ->and($page->script("() => document.activeElement.closest('[data-test=\"app-top-bar\"], [data-sidebar=\"sidebar\"], [data-test=\"content-sheet\"]') !== null"))->toBeTrue();
-})->with(RESPONSIVE_WIDTHS);
+        $page->assertPresent('[data-test="app-top-bar"]');
+        $page->keys('html > body', ['Tab', 'Tab']);
+
+        expect($page->script(focusedElementShowsRing()))->toBeTrue("lebar {$width}")
+            ->and($page->script("() => document.activeElement.closest('[data-test=\"app-top-bar\"], [data-sidebar=\"sidebar\"], [data-test=\"content-sheet\"]') !== null"))->toBeTrue("lebar {$width}");
+    }
+});
