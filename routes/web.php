@@ -26,6 +26,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [StaffDashboardController::class, 'entry'])->name('dashboard');
 
     Route::get('booking', [BookingController::class, 'create'])->can('create', Appointment::class)->name('patient.booking.create');
+    Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->can('view', 'appointment')->name('patient.appointments.show');
     Route::post('appointments', [AppointmentController::class, 'store'])->name('patient.appointments.store');
     Route::post('appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->name('patient.appointments.cancel');
     Route::post('appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('patient.appointments.reschedule');

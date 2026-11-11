@@ -5,18 +5,22 @@ namespace App\Http\Controllers\Patient;
 use App\Actions\Appointments\CancelAppointment;
 use App\Actions\Appointments\CreateOnlineAppointment;
 use App\Actions\Appointments\RescheduleAppointment;
+use App\Enums\AppointmentEventType;
 use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Patient\CancelAppointmentRequest;
 use App\Http\Requests\Patient\RescheduleAppointmentRequest;
 use App\Http\Requests\Patient\StoreOnlineAppointmentRequest;
 use App\Http\Resources\BookingSummaryResource;
+use App\Http\Resources\PatientAppointmentDetailResource;
+use App\Http\Resources\PatientAppointmentEventResource;
 use App\Models\Appointment;
 use App\Support\ClinicClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AppointmentController extends Controller
 {
@@ -27,6 +31,20 @@ class AppointmentController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trans($message, ['name' => $cancelled->patient->name])]);
 
         return back();
+    }
+
+    /** Detail pendaftaran milik akun pasien (D-138); izin lewat Policy `view` di route. */
+    public function show(Request $request, Appointment $appointment): Response
+    {
+        $appointment->load(['patient', 'session.doctor', 'session.branch']);
+        $events = $appointment->events()->where('event_type', AppointmentEventType::StatusChanged)
+            ->orderBy('occurred_at')->orderBy('id')->get();
+
+        return Inertia::render('patient/appointments/show', [
+            'appointment' => (new PatientAppointmentDetailResource($appointment))->resolve($request),
+            'events' => PatientAppointmentEventResource::collection($events)->resolve($request),
+            'bookingRules' => ['self_cancellation_cutoff_minutes' => (int) config('clinic.self_cancellation_cutoff_minutes')],
+        ]);
     }
 
     public function store(StoreOnlineAppointmentRequest $request, CreateOnlineAppointment $createOnlineAppointment): RedirectResponse

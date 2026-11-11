@@ -10,6 +10,11 @@ use Illuminate\Auth\Access\Response;
 
 class AppointmentPolicy
 {
+    public function view(User $user, Appointment $appointment): Response
+    {
+        return $this->create($user, $appointment->patient);
+    }
+
     public function cancel(User $user, Appointment $appointment): Response
     {
         return $this->create($user, $appointment->patient);

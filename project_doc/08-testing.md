@@ -284,6 +284,13 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 - **Harapan test lama yang berubah (D-136):** `tests/Feature/Appointments/DashboardEntryTest.php`, test "D-123: pasien dan admin tanpa izin tetap menerima halaman kit dashboard" → dipisah: admin tetap kit (test "D-123: admin tanpa izin tetap menerima halaman kit dashboard"); pasien kit `dashboard` → `patient/dashboard` (test "D-136: pasien menerima patient/dashboard"). Test lain (DashboardTest, HomeRedirectTest, FlashToastTest, ConsentTextVersionTest memakai user tanpa role) tidak berubah.
 - **Hijau:** dua file → 24 passed. Tanpa schema/enum/DB manual/.tsx; halaman, Browser test, dan `ResponsiveLayoutTest` = bagian B.
 
+### MT-T4.9-02 bagian A — Data detail pendaftaran pasien (11 Nov 2026, D-138)
+
+- Sumber harapan: BOOK-06, TC-36, PRD §11.1 Detail booking, design/06 §3 baris `patient/appointments/show`, 07-security §5, DL-32, D-130/D-131, D-138 (jawaban orchestrator `msg_9047fc50d6c9`).
+- **Test-first:** Feature baru `tests/Feature/Appointments/PatientAppointmentShowTest.php` (route; pemilik + anggota keluarga; whitelist props tanpa HP/NIK/aktor; nomor antrean null saat menunggu; alasan tolak/batal; riwayat urut waktu tanpa `reordered`; aksi tombol pada cutoff −120/0/+1 menit; pending tidak bisa ditarik setelah sesi selesai; dataset 7 status lain tanpa aksi; pengganti pending → `can_reschedule` false/`has_pending_reschedule` true; akun lain/offline/ID hilang 404; tanpa role/izin 403; tamu/password sementara/consent) + dataset IDOR `tests/Feature/Access/IdorTest.php` (TC-36). Kontrak halaman tanpa file: `withoutVite()` + `component('patient/appointments/show', false)`.
+- **Merah sebelum implementasi:** dua file → **55 test, 35 passed, 20 failed** (`Route [patient.appointments.show] not defined`); satu kegagalan lain adalah kesalahan test sendiri (factory admin tidak ada) dan diperbaiki sebelum kode produk.
+- **Hijau:** dua file → 55 passed. Tanpa schema/enum/DB manual/.tsx; halaman + Browser test = bagian B.
+
 ### MT-T4.9-01 bagian B — Halaman Beranda pasien `patient/dashboard` + pengalihan `/dashboard` + menu Beranda (11 Nov 2026, D-137)
 
 - Sumber harapan: BOOK-06, BOOK-19, QUEUE-11, design/06 §3 baris `patient/dashboard`, design/03 §2.1/§3/§3.1, design/04 §5/§7.1/§7.2/§10, design/05 §2, design/07 §3/§5/§6, D-36, D-114, D-136, D-137 (jawaban orchestrator `msg_29728aa10ec0`).

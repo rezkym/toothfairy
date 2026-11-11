@@ -37,6 +37,18 @@ it('TC-36, D-132: pasien di luar aturan detail atau hilang memberi 404 dan tanpa
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route halaman pasien petugas');
 
+it('TC-36, D-138: detail pendaftaran asing offline atau hilang memberi 404 tanpa membocorkan data', function () {
+    $actor = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    foreach ([User::factory()->create()->id, null] as $accountUserId) {
+        $appointment = Appointment::factory()->for(Patient::factory()->state(['account_user_id' => $accountUserId, 'name' => 'Identitas privat']))->create();
+        $this->actingAs($actor)->getJson(route('patient.appointments.show', $appointment))->assertNotFound()
+            ->assertDontSee('Identitas privat')->assertDontSee($appointment->reference_number);
+        $this->getJson(route('patient.appointments.show', $appointment->id + 1000))->assertNotFound();
+    }
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
 dataset('route pembatalan pendaftaran', [
     'batal pasien' => ['patient.appointments.cancel', false, []],
     'batal petugas' => ['staff.appointments.cancel', true, ['cancellation_reason' => 'Dokter berhalangan']],
