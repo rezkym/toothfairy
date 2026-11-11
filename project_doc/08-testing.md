@@ -170,6 +170,13 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 - **Hijau:** `php artisan test tests/Unit/Support/LateDeadlineTest.php tests/Feature/Queue` → 123 lulus; test antrean lama tidak diubah.
 - **F2:** pint/phpstan (0 galat) lulus; Pest paralel Unit+Feature 3003 lulus — Browser sempat timeout 5000 ms pada beberapa test saat mesin dibebani (35 gagal pada run pertama, 5 pada run kedua yang bersamaan dengan `npm run test`), lalu suite Browser dijalankan sendirian → 419 lulus; Concurrency 6 lulus; `npm run check`/`types:check` lulus; Vitest 452 lulus; `schedule:list` menampilkan `* * * * * php artisan app:mark-late-appointments`.
 
+### MT-T5.2-02 — rekomendasi Tidak Hadir di tabel antrean (11 Nov 2026, D-151)
+
+- **Sumber harapan:** PRD QUEUE-12, Q44, BR-19; design/04 §4/§7.3; 03 §5.3; keputusan orchestrator D-151 (`msg_faf6e94cd83d`).
+- **Test-first:** Vitest `late-recommendation.test.tsx` (alert warning `role=status`, teks tanpa angka menit, tombol hanya dengan `onMarkNoShow`, outline + `aria-label`, klik memanggil handler) dan tambahan `queue-table.test.tsx` (hanya baris `late` memuat alert; tombol hanya bila handler diberikan); Browser `StaffQueueShowTest` (alert di baris Terlambat, baris lain tidak, tombol belum ada; 390/768/1440 tanpa scroll horizontal). Test antrean lama tidak diubah.
+- **Bukti merah:** Vitest 2 file gagal (`late-recommendation` belum ada; `queue-table` rekomendasi) — `storage/logs/t5-2-02-red-vitest.log`; Browser 7 test, 1 gagal (`@late-recommendation-13` tidak ditemukan) — `storage/logs/t5-2-02-red-browser.log`. Dua koreksi test sendiri (bukan harapan dokumen): selector outline (kelas `border-input bg-card`, Button tanpa `data-variant`), dan posisi alert di dalam baris karena `tbody tr` lama harus tetap berisi baris antrean saja.
+- **Hijau + F2:** pint, phpstan 0 galat, `npm run check`, `types:check` lulus; Vitest 54 file / 457 test; Pest paralel Unit+Feature+Browser 3010/3010 (21956 assertion); Concurrency 6/6.
+
 ### MT-T5.1-03 bagian B — halaman `staff/queue/show`, `queue-table`, `now-serving-number`, menu Antrean (11 Nov 2026, D-149)
 
 - **Sumber harapan:** PRD QUEUE-01/03/04/10; DL-36; design/06 §4 baris `staff/queue/show`; design/04 §1/§3/§4/§5.1/§7.1/§7.3/§9.4/§10; design/03 §2.1/§5/§6; design/07 §2–§5; kontrak D-148; keputusan orchestrator D-149 (`msg_cf397302c630`).

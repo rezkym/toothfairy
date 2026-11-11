@@ -258,3 +258,29 @@ it('D-28, D-149 butir 8, design/04 §7.1: menu baris "Menu {nama}" berisi "Lihat
         ->assertPathIs("/staff/appointments/{$eka->id}")
         ->assertSeeIn('@queue-number-value', '5');
 });
+
+it('QUEUE-12, Q44, design/04 §7.3, D-151: baris Terlambat memuat alert rekomendasi Tidak Hadir di dalam barisnya (di bawah No. RM); baris lain tidak; tombol belum ada (dialog = T5.3-03)', function () {
+    $session = queueSession(queueFixture());
+    $late = queueRow($session, AppointmentStatus::Late, 1, 'Lina Marlina');
+    $waiting = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+
+    $page = queuePage();
+    $page->assertSeeIn("@late-recommendation-{$late->id}", 'Belum check-in setelah batas toleransi. Tandai tidak hadir?')
+        ->assertAttribute("@late-recommendation-{$late->id}", 'role', 'status')
+        ->assertMissing("@late-recommendation-{$waiting->id}")
+        ->assertMissing("@mark-no-show-{$late->id}")
+        ->assertScript("() => document.querySelector('[data-test=\"queue-row-{$late->id}\"]').contains(document.querySelector('[data-test=\"late-recommendation-{$late->id}\"]'))", true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('design/03 §6, design/04 §7.3, D-151: baris Terlambat dengan rekomendasi tanpa scroll horizontal di 390/768/1440', function () {
+    $session = queueSession(queueFixture());
+    $late = queueRow($session, AppointmentStatus::Late, 1, 'Lina Marlina');
+
+    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
+        $page = visit('/staff/queue')->resize($width, $height)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("@late-recommendation-{$late->id}", 'Tandai tidak hadir?');
+
+        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("scroll horizontal di {$width}px");
+    }
+});

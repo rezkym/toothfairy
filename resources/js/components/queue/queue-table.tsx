@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { EllipsisVertical } from 'lucide-react';
+import { LateRecommendation } from '@/components/queue/late-recommendation';
 import { QUEUE_ACTIONS, queueTimeText } from '@/components/queue/queue-options';
 import type {
     QueueAction,
@@ -31,11 +32,14 @@ export function QueueTable({
     timeZone,
     processing,
     onAction,
+    onMarkNoShow,
 }: {
     appointments: QueueAppointment[];
     timeZone: string;
     processing: boolean;
     onAction: (appointment: QueueAppointment, action: QueueAction) => void;
+    /** Opsional: tombol "Tandai Tidak Hadir" di rekomendasi baris `late` hanya bila diberikan (D-151; dipasang MT-T5.3-03). */
+    onMarkNoShow?: (appointment: QueueAppointment) => void;
 }) {
     return (
         <table
@@ -92,6 +96,19 @@ export function QueueTable({
                                         {appointment.medical_record_number}
                                     </span>
                                 </p>
+                                {appointment.status === 'late' && (
+                                    <div className="mt-2">
+                                        <LateRecommendation
+                                            appointmentId={appointment.id}
+                                            patientName={name}
+                                            onMarkNoShow={
+                                                onMarkNoShow &&
+                                                (() =>
+                                                    onMarkNoShow(appointment))
+                                            }
+                                        />
+                                    </div>
+                                )}
                             </td>
                             <td
                                 className={`col-start-3 row-start-1 text-right md:text-left ${CELL}`}
