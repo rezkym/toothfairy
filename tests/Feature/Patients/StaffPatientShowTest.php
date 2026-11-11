@@ -13,7 +13,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id]);
@@ -29,7 +28,7 @@ beforeEach(function () {
 it('D-132: pasien pernah terdaftar di praktik operable status apa pun dapat dibuka dengan whitelist detail', function (AppointmentStatus $status) {
     Appointment::factory()->create(['patient_id' => $this->patient->id, 'appointment_session_id' => $this->session->id, 'status' => $status]);
     $this->actingAs($this->staff)->get(route('staff.patients.show', $this->patient))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/patients/show', false)
+        ->assertInertia(fn (Assert $page) => $page->component('staff/patients/show')
             ->where('patient', [
                 'id' => $this->patient->id, 'name' => 'Siti Aminah', 'medical_record_number' => 'RM-2036-00001', 'phone' => '6281234567890',
                 'account_user_id' => $this->owner->id, 'relationship_to_account' => 'child', 'relationship_label' => 'Anak',
