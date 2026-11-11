@@ -15,6 +15,22 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
+dataset('route polling pasien berparameter', [
+    'summary publik' => ['polling.sessions.summary', true],
+    'status milik saya' => ['polling.my-appointments.show', false],
+]);
+
+it('TC-36, D-155: summary publik hanya ringkasan dan status pendaftaran asing tetap 404', function (string $routeName, bool $isPublic) {
+    $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $appointment = Appointment::factory()->for(Patient::factory()->state(['name' => 'Identitas privat']))->create();
+    $record = $isPublic ? $appointment->session : $appointment;
+    $this->actingAs($owner)->getJson(route($routeName, $record))->assertStatus($isPublic ? 200 : 404)
+        ->assertDontSee('Identitas privat')->assertDontSee($appointment->reference_number);
+    $this->getJson(route($routeName, $record->id + 1000))->assertNotFound();
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route polling pasien berparameter');
+
 dataset('route halaman pasien petugas', [
     'detail pasien' => ['GET', 'staff.patients.show', []],
     'ubah identitas pasien' => ['PATCH', 'staff.patients.update', ['address' => 'Dicoba ubah']],
