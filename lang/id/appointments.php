@@ -19,4 +19,11 @@ return [
     'beyond_horizon' => 'Pendaftaran paling jauh :months bulan ke depan. Silakan pilih sesi lain.',
     'duplicate' => ':name sudah terdaftar di sesi ini (:status)',
     'capacity_full' => 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.',
+    'reschedule_cancellation_reason' => 'Dipindahkan ke :reference_number',
+    'reschedule_status' => 'Hanya pendaftaran berstatus Terdaftar yang dapat diubah jadwalnya.',
+    'reschedule_status_staff' => 'Pendaftaran ini tidak dapat dipindahkan karena pasien sudah check-in atau pendaftaran sudah selesai.',
+    'reschedule_cutoff' => 'Ubah jadwal mandiri paling lambat :minutes menit sebelum sesi dimulai. Silakan hubungi klinik.',
+    'reschedule_pending' => 'Permintaan ubah jadwal untuk pendaftaran ini masih menunggu persetujuan.',
+    'reschedule_original_in_progress' => 'Pendaftaran tidak dapat disetujui karena jadwal lama :reference_number sudah berjalan.',
+    'rescheduled_notification' => 'Jadwal pendaftaran :previous_reference_number untuk :name dipindahkan ke :reference_number. Nomor antrean :number.',
 ];

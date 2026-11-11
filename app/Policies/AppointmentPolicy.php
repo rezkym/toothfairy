@@ -20,6 +20,16 @@ class AppointmentPolicy
         return $this->approve($user, $appointment);
     }
 
+    public function reschedule(User $user, Appointment $appointment): Response
+    {
+        return $this->create($user, $appointment->patient);
+    }
+
+    public function rescheduleForStaff(User $user, Appointment $appointment): Response
+    {
+        return $this->approve($user, $appointment);
+    }
+
     public function createForStaff(User $user, AppointmentSession $session): Response
     {
         if (! $user->can('appointments.manage')) {

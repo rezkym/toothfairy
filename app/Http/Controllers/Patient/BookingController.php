@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Patient;
 
 use App\Enums\FamilyRelationship;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Patient\BookingCreateRequest;
 use App\Http\Requests\PublicScheduleRequest;
 use App\Http\Resources\BookingActiveAppointmentResource;
 use App\Http\Resources\BookingPatientResource;
 use App\Http\Resources\PublicScheduleResource;
+use App\Http\Resources\RescheduleAppointmentResource;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
@@ -18,7 +20,7 @@ use Inertia\Response;
 
 class BookingController extends Controller
 {
-    public function create(PublicScheduleRequest $request): Response
+    public function create(BookingCreateRequest $request): Response
     {
         $schedule = (new PublicScheduleResource($request, $this->sessions($request)))->resolve($request);
         $familyMembers = Patient::query()->where('account_user_id', $request->user()->id)
@@ -29,6 +31,8 @@ class BookingController extends Controller
 
         return Inertia::render('patient/booking/create', array_merge($schedule, [
             'familyMembers' => BookingPatientResource::collection($familyMembers)->resolve($request),
+            'rescheduleAppointment' => $request->rescheduleAppointment() === null ? null
+                : (new RescheduleAppointmentResource($request->rescheduleAppointment(), selfService: true))->resolve($request),
             'defaultPatientId' => $familyMembers->first()?->id,
             'activeAppointments' => BookingActiveAppointmentResource::collection($activeAppointments)->resolve($request),
             'bookingRules' => (new JsonResource([

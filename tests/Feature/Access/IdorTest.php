@@ -36,6 +36,42 @@ it('TC-36, D-130: ID pembatalan asing offline atau hilang memberi 404 tanpa peru
     $this->assertDatabaseCount('notifications', 0);
 })->with('route pembatalan pendaftaran');
 
+dataset('route ubah jadwal pendaftaran', [
+    'ubah jadwal pasien' => ['patient.appointments.reschedule', false],
+    'ubah jadwal petugas' => ['staff.appointments.reschedule', true],
+]);
+
+it('TC-36, D-131: ID ubah jadwal asing offline atau hilang memberi 404 tanpa perubahan', function (string $routeName, bool $byStaff) {
+    $actor = $byStaff ? User::factory()->doctor()->withCurrentConsent()->create() : User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $target = AppointmentSession::factory()->create();
+    foreach ([User::factory()->create()->id, null] as $accountUserId) {
+        $appointment = Appointment::factory()->registered()->for(Patient::factory()->state(['account_user_id' => $accountUserId, 'name' => 'Identitas privat']))->create();
+        $before = $appointment->refresh()->getRawOriginal();
+        $this->actingAs($actor)->postJson(route($routeName, $appointment), ['appointment_session_id' => $target->id])->assertNotFound()->assertDontSee('Identitas privat');
+        $this->postJson(route($routeName, $appointment->id + 1000), ['appointment_session_id' => $target->id])->assertNotFound();
+        expect($appointment->refresh()->getRawOriginal())->toBe($before)->and($appointment->session->queue_version)->toBe(0);
+    }
+    expect($target->refresh()->queue_version)->toBe(0);
+    $this->assertDatabaseCount('appointments', 2);
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route ubah jadwal pendaftaran');
+
+it('TC-36, D-131: ID query mode ubah jadwal asing offline atau hilang memberi 404', function () {
+    $this->withoutVite();
+    $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    foreach ([User::factory()->create()->id, null] as $accountUserId) {
+        $appointment = Appointment::factory()->registered()->for(Patient::factory()->state(['account_user_id' => $accountUserId, 'name' => 'Identitas privat']))->create();
+        foreach ([[$owner, '/booking'], [$staff, '/staff/walk-in/create']] as [$actor, $url]) {
+            foreach ([$appointment->id, $appointment->id + 1000] as $id) {
+                $this->actingAs($actor)->get($url.'?reschedule_appointment_id='.$id)->assertNotFound()->assertDontSee('Identitas privat');
+            }
+        }
+    }
+});
+
 dataset('identitas walk-in', [
     'sesi asing' => ['appointment_session_id', false],
     'sesi hilang' => ['appointment_session_id', true],
