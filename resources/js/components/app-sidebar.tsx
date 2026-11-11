@@ -10,6 +10,7 @@ import {
     SlidersHorizontal,
     Stethoscope,
     UserCog,
+    UserPlus,
     UserRoundCheck,
     UsersRound,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ import { index as assistants } from '@/routes/staff/assistants';
 import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as schedules } from '@/routes/staff/schedules';
 import { index as sessions } from '@/routes/staff/sessions';
+import { create as walkIn } from '@/routes/staff/walk-in';
 
 /**
  * Isi menu mengikuti design/03 §2.1. Hanya item yang halamannya sudah ada yang ditampilkan;
@@ -201,18 +203,34 @@ export function AppSidebar() {
     const dashboardItems = auth.user.permissions.includes('appointments.manage')
         ? todayNavItems.map((item) => ({ ...item, href: staffDashboard() }))
         : todayNavItems;
-    const visibleTodayItems = showApprovals
-        ? [
-              ...dashboardItems,
-              {
-                  title: 'Persetujuan',
-                  href: approvals(),
-                  icon: ListChecks,
-                  testId: 'nav-approvals',
-                  badge: pendingApprovalsCount,
-              },
-          ]
-        : dashboardItems;
+    // Item Daftar walk-in untuk role doctor/assistant (design/03 §2.1) DAN izin `appointments.manage` + `patients.manage`
+    // (PatientPolicy::viewWalkIn, D-128, D-129 butir 3). Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    const showWalkIn =
+        showApprovals && auth.user.permissions.includes('patients.manage');
+    const visibleTodayItems = [
+        ...dashboardItems,
+        ...(showApprovals
+            ? [
+                  {
+                      title: 'Persetujuan',
+                      href: approvals(),
+                      icon: ListChecks,
+                      testId: 'nav-approvals',
+                      badge: pendingApprovalsCount,
+                  },
+              ]
+            : []),
+        ...(showWalkIn
+            ? [
+                  {
+                      title: 'Daftar walk-in',
+                      href: walkIn(),
+                      icon: UserPlus,
+                      testId: 'nav-walk-in',
+                  },
+              ]
+            : []),
+    ];
     // Menu Asisten mengikuti DoctorAssistantInvitePolicy: role `doctor` DAN izin `assistants.manage` (D-83, D-84).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showDoctorGroup =

@@ -1,6 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useId, useState } from 'react';
-import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { SessionPicker } from '@/components/appointments/session-picker';
@@ -8,6 +7,12 @@ import type { SessionPickerSession } from '@/components/appointments/session-pic
 import { BookingChecklist } from '@/components/booking/booking-checklist';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
 import type { BookingSummary } from '@/components/booking/booking-summary-sheet';
+import {
+    focusSubmitArea,
+    mobileSelectionText,
+    SessionSummaryText,
+    SummaryRow,
+} from '@/components/booking/booking-selection';
 import type {
     BookingWindow,
     DateStripDate,
@@ -17,10 +22,6 @@ import {
     SELECT_ITEM,
     SELECT_TRIGGER,
 } from '@/components/schedules/practice-fields';
-import {
-    formatSessionTime,
-    sessionLocalTime,
-} from '@/components/sessions/session-options';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -32,11 +33,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
-import {
-    formatLongDate,
-    formatPlainTimeRange,
-    formatWeekdayDayMonth,
-} from '@/lib/format-date';
 import { store } from '@/routes/patient/appointments';
 import { create } from '@/routes/patient/booking';
 
@@ -95,26 +91,6 @@ type Problem = { variant: 'danger' | 'warning'; message: string };
 const SUBMIT_FAILED =
     'Gagal mengirim pendaftaran. Periksa koneksi lalu coba lagi.';
 
-/**
- * Fokus setelah sheet sukses tertutup (design/05 §9, D-119 butir 3): ke tombol "Daftar" bila aktif; sesi terpilih sudah
- * dikosongkan sehingga tombol nonaktif dan tidak bisa difokus, jadi fokus ke alasan nonaktif tepat di atasnya.
- */
-function focusSubmitArea(event: Event): void {
-    event.preventDefault();
-
-    const submit = document.querySelector<HTMLButtonElement>(
-        '[data-test="booking-submit"]',
-    );
-    const target =
-        submit !== null && !submit.disabled
-            ? submit
-            : document.querySelector<HTMLElement>(
-                  '[data-test="booking-submit-reason"]',
-              );
-
-    target?.focus();
-}
-
 /** Kunjungan GET filter seperti `public/schedule` (D-107 butir 4): state halaman (pasien terpilih) dipertahankan. */
 function visit(query: Partial<Record<keyof Filters, number | string>>): void {
     router.get(
@@ -142,29 +118,6 @@ function patientOptionLabel(member: FamilyMember): string {
         : '';
 
     return `${member.name}${relationship} · ${member.medical_record_number}`;
-}
-
-/** "Selasa, 10 November 2026 · 08.00–12.00 WIB" (D-118 butir 8), zona cabang; rentang jam tidak dipatah. */
-function SessionSummaryText({ session }: { session: BookingSession }) {
-    return (
-        <>
-            {formatLongDate(session.starts_at, session.branch_timezone)} ·{' '}
-            <span className="whitespace-nowrap">
-                {formatSessionTime(session)}
-            </span>
-        </>
-    );
-}
-
-/** Ringkasan pilihan ponsel "Sel 10 Nov · 08.00–12.00 · drg. Rina" (design/05 §7). */
-function mobileSelectionText(session: BookingSession): string {
-    const zone = session.branch_timezone;
-    const time = formatPlainTimeRange(
-        sessionLocalTime(session.starts_at, zone),
-        sessionLocalTime(session.ends_at, zone),
-    );
-
-    return `${formatWeekdayDayMonth(session.starts_at, zone)} · ${time} · ${session.doctor_name}`;
 }
 
 /**
@@ -568,25 +521,6 @@ export default function BookingCreate({
             </div>
 
             {successSheet}
-        </>
-    );
-}
-
-function SummaryRow({
-    label,
-    testId,
-    children,
-}: {
-    label: string;
-    testId?: string;
-    children: ReactNode;
-}) {
-    return (
-        <>
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd data-test={testId} className="font-medium">
-                {children}
-            </dd>
         </>
     );
 }

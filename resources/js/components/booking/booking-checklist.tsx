@@ -2,21 +2,33 @@ import { Circle, CircleCheck, Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
+import { Checkbox } from '@/components/ui/checkbox';
+
 type BookingChecklistProps = {
     /** Nama pasien terpilih; null bila belum ada pasien. */
     patientName: string | null;
     /** `bookingRules.self_cancellation_cutoff_minutes` dari server (D-117), bukan angka tetap di klien. */
     cutoffMinutes: number;
-};
+} & (
+    | { variant?: 'patient' }
+    | {
+          /** Varian petugas (D-129 butir 1A): tanpa baris persetujuan, dengan checkbox wajib. */
+          variant: 'staff';
+          identityChecked: boolean;
+          onIdentityCheckedChange: (checked: boolean) => void;
+      }
+);
+
+/** `id` checkbox "Identitas pasien sudah dicek": satu checklist per halaman booking. */
+export const IDENTITY_CHECKBOX_ID = 'booking-identity-verified';
 
 /**
- * "Sebelum mendaftar" varian pasien (design/05 §3.4 butir 4, meniru "Before you book" MP4): baris 32px berikon 16px.
- * Baris checkbox "Identitas pasien sudah dicek" milik varian petugas, ditambahkan di tiket walk-in.
+ * "Sebelum mendaftar" (design/05 §3.4 butir 4, meniru "Before you book" MP4): baris 32px berikon 16px. Varian pasien:
+ * pasien, persetujuan petugas, batas pembatalan. Varian petugas [PRD §5.2, D-129 butir 1A]: pasien, batas pembatalan,
+ * checkbox wajib "Identitas pasien sudah dicek".
  */
-export function BookingChecklist({
-    patientName,
-    cutoffMinutes,
-}: BookingChecklistProps) {
+export function BookingChecklist(props: BookingChecklistProps) {
+    const { patientName, cutoffMinutes } = props;
     const headingId = useId();
 
     return (
@@ -42,14 +54,34 @@ export function BookingChecklist({
                 >
                     Pasien: {patientName ?? '—'}
                 </ChecklistRow>
-                <ChecklistRow icon={<InfoIcon />}>
-                    Pendaftaran perlu disetujui petugas. Nomor antrean diberikan
-                    setelah disetujui
-                </ChecklistRow>
+                {props.variant !== 'staff' && (
+                    <ChecklistRow icon={<InfoIcon />}>
+                        Pendaftaran perlu disetujui petugas. Nomor antrean
+                        diberikan setelah disetujui
+                    </ChecklistRow>
+                )}
                 <ChecklistRow icon={<InfoIcon />}>
                     Pembatalan paling lambat {cutoffMinutes} menit sebelum sesi
                     dimulai
                 </ChecklistRow>
+                {props.variant === 'staff' && (
+                    <li className="flex min-h-8 items-center gap-2 py-1.5 text-sm leading-5">
+                        <Checkbox
+                            id={IDENTITY_CHECKBOX_ID}
+                            required
+                            checked={props.identityChecked}
+                            onCheckedChange={(checked) =>
+                                props.onIdentityCheckedChange(checked === true)
+                            }
+                        />
+                        <label
+                            htmlFor={IDENTITY_CHECKBOX_ID}
+                            className="cursor-pointer font-medium"
+                        >
+                            Identitas pasien sudah dicek
+                        </label>
+                    </li>
+                )}
             </ul>
         </section>
     );
