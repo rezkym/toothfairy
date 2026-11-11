@@ -1,0 +1,204 @@
+import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { EllipsisVertical, LayoutGrid, UserRound } from 'lucide-react';
+import { useState } from 'react';
+import type { EnumOption } from '@/components/family-members/family-member-sheets';
+import { focusTrigger } from '@/components/form-sheet';
+import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
+import { PatientInfoCards } from '@/components/patients/patient-info-cards';
+import { accountText } from '@/components/patients/patient-options';
+import type { StaffPatient } from '@/components/patients/patient-options';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { formatPatientAge } from '@/lib/patient-age';
+import { cn } from '@/lib/utils';
+import { index, show } from '@/routes/staff/patients';
+import { create as walkIn } from '@/routes/staff/walk-in';
+
+/** Props `staff/patients/show` (03-system-design §2.2, D-132). */
+type Props = {
+    patient: StaffPatient;
+    genders: EnumOption[];
+};
+
+/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
+const FOCUS_RING =
+    'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+
+/**
+ * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133): header objek pasien (nama, badge No. RM,
+ * meta umur · jenis kelamin · akun), tab Ringkasan (kartu info identitas), menu "Lainnya" → "Ubah identitas" (sheet),
+ * tombol utama "Daftarkan ke sesi" (→ walk-in dengan `patient_id`). Tab Kunjungan/Lampiran/Kontrol dan item menu lain
+ * menyusul di tiketnya masing-masing; tidak ada tab Odontogram [D-36].
+ */
+export default function PatientShow({ patient, genders }: Props) {
+    const { auth, clinicTimezone } = usePage().props;
+    const [identityOpen, setIdentityOpen] = useState(false);
+    // Tombol utama hanya bagi yang boleh membuka walk-in (syarat menu sidebar D-129 butir 3); server tetap memeriksa.
+    const canWalkIn =
+        auth.user.permissions.includes('appointments.manage') &&
+        auth.user.permissions.includes('patients.manage');
+
+    // Breadcrumb "Pasien › {nama}"; h1 <1024px di top bar = judul breadcrumb terakhir (D-46).
+    setLayoutProps({
+        breadcrumbs: [
+            { title: 'Pasien', href: index() },
+            { title: patient.name, href: show(patient.id) },
+        ],
+    });
+
+    const meta = [
+        patient.birth_date === null
+            ? null
+            : formatPatientAge(patient.birth_date, clinicTimezone),
+        patient.gender_label,
+        patient.account_name === null
+            ? accountText(patient)
+            : `Akun ${accountText(patient)}`,
+    ]
+        .filter((part): part is string => part !== null)
+        .join(' · ');
+
+    return (
+        <>
+            <Head title={patient.name} />
+
+            <div className="space-y-6">
+                <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div className="flex min-w-0 items-start gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                            <UserRound aria-hidden className="size-5" />
+                        </div>
+                        <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
+                                <h1 className="hidden text-2xl font-semibold break-words lg:block">
+                                    {patient.name}
+                                </h1>
+                                <Badge
+                                    tone="neutral"
+                                    data-test="patient-rm-badge"
+                                    className="tabular-nums"
+                                >
+                                    {patient.medical_record_number}
+                                </Badge>
+                            </div>
+                            <p
+                                data-test="patient-meta"
+                                className="text-sm break-words text-muted-foreground"
+                            >
+                                {meta}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Urutan DOM = urutan visual (design/07 §5): menu "Lainnya" di kiri tombol utama (design/03 §5 butir 4).
+                        Ponsel: di bawah judul, tombol utama melebar penuh (butir 5). */}
+                    <div className="flex gap-2 md:items-center">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label="Lainnya"
+                                    data-test="patient-menu"
+                                    className="size-11 shrink-0 md:size-10"
+                                >
+                                    <EllipsisVertical
+                                        aria-hidden
+                                        className="size-5"
+                                    />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                    className="min-h-11 text-base md:min-h-10"
+                                    onSelect={() => setIdentityOpen(true)}
+                                >
+                                    Ubah identitas
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        {canWalkIn && (
+                            <Button
+                                asChild
+                                className="h-11 flex-1 md:h-10 md:flex-none"
+                            >
+                                <Link
+                                    href={walkIn({
+                                        query: { patient_id: patient.id },
+                                    })}
+                                    data-test="register-session-button"
+                                >
+                                    Daftarkan ke sesi
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                </header>
+
+                {/* design/03 §7: tab pill ber-URL; baru "Ringkasan" yang ada, tab lain menyusul di tiketnya. */}
+                <nav
+                    aria-label="Bagian pasien"
+                    data-test="patient-tabs"
+                    className="-mx-1 overflow-x-auto"
+                >
+                    <ul className="flex w-max gap-1 p-1">
+                        <li>
+                            <Link
+                                href={show(patient.id)}
+                                preserveScroll
+                                aria-current="page"
+                                className={cn(
+                                    'inline-flex h-10 items-center rounded-full bg-tab-active px-4 text-sm font-medium whitespace-nowrap text-primary-foreground',
+                                    FOCUS_RING,
+                                )}
+                            >
+                                <LayoutGrid
+                                    aria-hidden
+                                    className="mr-2 size-4"
+                                />
+                                Ringkasan
+                            </Link>
+                        </li>
+                    </ul>
+                </nav>
+
+                <section className="space-y-3">
+                    <h2
+                        data-test="patient-info-heading"
+                        className="text-base font-semibold"
+                    >
+                        Identitas
+                    </h2>
+                    <PatientInfoCards patient={patient} />
+                </section>
+            </div>
+
+            <PatientIdentitySheet
+                patient={patient}
+                open={identityOpen}
+                onOpenChange={setIdentityOpen}
+                genders={genders}
+                onCloseAutoFocus={(event) =>
+                    focusTrigger(event, 'patient-menu')
+                }
+            />
+        </>
+    );
+}
+
+PatientShow.layout = {
+    breadcrumbs: [
+        {
+            title: 'Pasien',
+            href: index(),
+        },
+    ],
+};

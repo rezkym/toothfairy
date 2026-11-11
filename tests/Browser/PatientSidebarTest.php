@@ -51,11 +51,14 @@ it('DL-57 (a): pasien tanpa izin appointments.book-own tidak melihat grup Pasien
         ->assertDontSeeIn(PATIENT_SIDEBAR, 'Keluarga');
 });
 
-it('DL-57 (a): asisten dan dokter tidak melihat grup Pasien', function (string $role) {
+// Petugas (dokter/asisten berizin patients.manage) boleh melihat grup "Pasien" berisi item staf "Pasien" [D-133 butir 14,
+// design/03 §2.1]; yang tidak boleh tampil hanyalah item pasien-akun (Keluarga, Daftar) [DL-57 a].
+it('DL-57 (a), D-133: asisten dan dokter tidak melihat item pasien-akun (Keluarga, Daftar)', function (string $role) {
     $staff = User::factory()->withCurrentConsent()->create();
     $staff->assignRole($role);
 
     sidebarVisit('/settings/profile', $staff)
         ->assertMissing(PATIENT_NAV_FAMILY)
-        ->assertDontSeeIn(PATIENT_SIDEBAR, 'Pasien');
+        ->assertMissing('[data-sidebar="sidebar"] [data-test="nav-booking"]')
+        ->assertDontSeeIn(PATIENT_SIDEBAR, 'Keluarga');
 })->with(['assistant', 'doctor']);

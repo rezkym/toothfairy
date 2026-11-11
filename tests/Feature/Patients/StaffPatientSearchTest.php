@@ -15,7 +15,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id]);
@@ -60,7 +59,7 @@ it('D-132, glossary §4: tanpa patients.manage 403 termasuk Superadmin dan role 
 
 it('D-132: pencarian global menemukan nama HP No. RM NIK dan HP pemilik akun dengan whitelist identitas saja', function (string $q) {
     $this->actingAs($this->staff);
-    staffPatientSearch($this, $q)->assertInertia(fn (Assert $page) => $page->component('staff/patients/index', false)
+    staffPatientSearch($this, $q)->assertInertia(fn (Assert $page) => $page->component('staff/patients/index')
         ->where('filters', ['q' => $q])->has('patients', 1)
         ->where('patients.0', [
             'id' => $this->patient->id, 'name' => 'Siti Aminah', 'medical_record_number' => 'RM-2036-00001', 'phone' => '6281234567890',
@@ -89,7 +88,7 @@ it('D-132: belum mencari tidak mengirim hasil dan kata pendek ditolak', function
     $this->actingAs($this->staff);
     $response = $this->get(route('staff.patients.index', $query));
     if ($valid) {
-        $response->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/patients/index', false)
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/patients/index')
             ->where('filters', ['q' => null])->where('patients', []));
 
         return;

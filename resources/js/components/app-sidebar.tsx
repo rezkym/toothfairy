@@ -12,6 +12,7 @@ import {
     UserCog,
     UserPlus,
     UserRoundCheck,
+    Users,
     UsersRound,
 } from 'lucide-react';
 import { NavAccount } from '@/components/nav-account';
@@ -40,6 +41,7 @@ import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as approvals } from '@/routes/staff/approvals';
 import { index as assistants } from '@/routes/staff/assistants';
 import { index as onboarding } from '@/routes/staff/onboarding';
+import { index as patients } from '@/routes/staff/patients';
 import { index as schedules } from '@/routes/staff/schedules';
 import { index as sessions } from '@/routes/staff/sessions';
 import { create as walkIn } from '@/routes/staff/walk-in';
@@ -76,6 +78,17 @@ const patientNavItems = [
         testId: 'nav-family-members',
     },
 ];
+
+/**
+ * Item staf di grup "Pasien" (design/03 §2.1, D-133 butir 14): "Pasien" (staff/patients/index), ikon `Users`;
+ * "Permintaan perubahan" ditambahkan di tiket yang membuat halamannya.
+ */
+const staffPatientNavItem = {
+    title: 'Pasien',
+    href: patients(),
+    icon: Users,
+    testId: 'nav-patients',
+};
 
 /**
  * Grup "Praktik" (design/03 §2.1, D-91, D-102): "Jadwal" (staff/schedules/index) lalu "Sesi" (staff/sessions/index);
@@ -207,6 +220,17 @@ export function AppSidebar() {
     // (PatientPolicy::viewWalkIn, D-128, D-129 butir 3). Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showWalkIn =
         showApprovals && auth.user.permissions.includes('patients.manage');
+    // Item Pasien untuk role doctor/assistant DAN izin `patients.manage` (PatientPolicy::viewAnyForStaff, D-132, D-133
+    // butir 14). Satu grup "Pasien" bersama item pasien-akun (user ber-dua-peran tidak mendapat dua judul grup).
+    // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    const showStaffPatients =
+        (auth.user.roles.includes('doctor') ||
+            auth.user.roles.includes('assistant')) &&
+        auth.user.permissions.includes('patients.manage');
+    const patientGroupItems = [
+        ...(showPatientGroup ? patientNavItems : []),
+        ...(showStaffPatients ? [staffPatientNavItem] : []),
+    ];
     const visibleTodayItems = [
         ...dashboardItems,
         ...(showApprovals
@@ -258,8 +282,8 @@ export function AppSidebar() {
                 ) : (
                     <>
                         <NavMain label="Hari ini" items={visibleTodayItems} />
-                        {showPatientGroup && (
-                            <NavMain label="Pasien" items={patientNavItems} />
+                        {patientGroupItems.length > 0 && (
+                            <NavMain label="Pasien" items={patientGroupItems} />
                         )}
                         {showPracticeGroup && (
                             <NavMain label="Praktik" items={practiceNavItems} />

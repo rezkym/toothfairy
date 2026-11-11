@@ -574,3 +574,76 @@ describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129)', () => {
         ).toBeNull();
     });
 });
+
+// design/03 §2.1 (grup "Pasien": Pasien → staff/patients/index, assistant/doctor), D-132 (halaman memerlukan
+// patients.manage), D-133 butir 14: ikon Users, satu grup "Pasien" bersama item pasien-akun (urutan D-112 tetap).
+describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
+    it.each(['doctor', 'assistant'])(
+        '%s dengan izin patients.manage melihat grup Pasien berisi item "Pasien"',
+        (role) => {
+            renderSidebar({ roles: [role], permissions: ['patients.manage'] });
+
+            const link = screen.getByRole('link', { name: 'Pasien' });
+
+            expect(link.getAttribute('href')).toBe('/staff/patients');
+            expect(link.getAttribute('data-test')).toBe('nav-patients');
+            expect(link.querySelector('svg')?.getAttribute('class')).toContain(
+                'lucide-users',
+            );
+            // Judul grup + item: dua elemen bertuliskan "Pasien".
+            expect(screen.getAllByText('Pasien')).toHaveLength(2);
+        },
+    );
+
+    it('tanpa patients.manage atau tanpa role doctor/assistant tidak tampil', () => {
+        renderSidebar({ roles: ['doctor'], permissions: [] });
+
+        expect(screen.queryByRole('link', { name: 'Pasien' })).toBeNull();
+
+        cleanup();
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['patients.manage'],
+        });
+
+        expect(screen.queryByRole('link', { name: 'Pasien' })).toBeNull();
+    });
+
+    it('user ber-dua-peran: satu judul grup "Pasien", item Daftar, Keluarga lalu Pasien', () => {
+        renderSidebar({
+            roles: ['doctor', 'patient'],
+            permissions: ['patients.manage', 'appointments.book-own'],
+        });
+
+        // Satu judul grup + satu item "Pasien" = dua teks (bukan tiga).
+        expect(screen.getAllByText('Pasien')).toHaveLength(2);
+
+        const booking = screen.getByRole('link', { name: 'Daftar' });
+        const family = screen.getByRole('link', { name: 'Keluarga' });
+        const staff = screen.getByRole('link', { name: 'Pasien' });
+
+        expect(
+            booking.compareDocumentPosition(family) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            family.compareDocumentPosition(staff) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('grup Pasien petugas berada di atas Praktik (D-112)', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['patients.manage', 'schedules.manage'],
+        });
+
+        const patients = screen.getByRole('link', { name: 'Pasien' });
+        const practice = screen.getByText('Praktik');
+
+        expect(
+            patients.compareDocumentPosition(practice) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+});

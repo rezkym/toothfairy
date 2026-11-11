@@ -96,7 +96,7 @@ function SelectField({
 }
 
 /** Field identitas opsional (PRD §9.4, D-70): NIK, tanggal lahir, jenis kelamin, alamat. */
-function IdentityFields({
+export function IdentityFields({
     errors,
     genders,
     patient,

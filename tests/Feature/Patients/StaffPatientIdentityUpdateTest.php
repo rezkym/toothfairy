@@ -14,7 +14,6 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Petugas Rina']);
     $this->doctor = $this->staff->doctor()->sole();
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id]);
@@ -45,7 +44,7 @@ it('AUTH-18, D-132: petugas mengubah empat field identitas, redirect ke detail d
             'before' => ['address' => 'Jalan Fiktif 1', 'birth_date' => '1990-01-02', 'gender' => 'female', 'nik' => '1234567890123456'],
         ]);
     $this->get(route('staff.patients.show', $this->patient))->assertInertia(fn (Assert $page) => $page
-        ->component('staff/patients/show', false)->where('patient.address', 'Jalan Baru 2')
+        ->component('staff/patients/show')->where('patient.address', 'Jalan Baru 2')
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Identitas Siti Aminah berhasil diperbarui.']));
 });
 
