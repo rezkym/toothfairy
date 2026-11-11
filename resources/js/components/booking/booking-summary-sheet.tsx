@@ -300,7 +300,8 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
 
 /**
  * "Antrean sesi ini" varian petugas (design/05 §5, meniru "Booked now" MP4): baris nomor + nama + badge status; baris
- * baru berlatar `--primary-soft` + badge brand "Baru".
+ * baru berlatar `--primary-soft` + badge "Baru" isian `--brand-pink-soft` bertuliskan `--foreground` (keputusan USER
+ * 11 Nov 2026, D-144; DESIGN.md aturan emas 3).
  */
 function QueueList({ queue }: { queue: WalkInQueueEntry[] }) {
     return (
@@ -329,6 +330,7 @@ function QueueList({ queue }: { queue: WalkInQueueEntry[] }) {
                         {entry.is_new && (
                             <Badge
                                 tone="brand"
+                                className="bg-brand-pink-soft"
                                 data-test="booking-summary-queue-new"
                             >
                                 Baru

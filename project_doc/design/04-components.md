@@ -72,6 +72,8 @@ Aturan fokus berlaku untuk semua komponen:
 | **Kartu angka** | PNG P12 | Latar `--muted`, tanpa border, radius 16, padding 16. Label 14px abu di kiri atas, angka 24px/700 `tabular-nums` di kanan atau di bawah label; garis `--rule`; baris kaki label + nilai 12–14px. **Tanpa** ikon berwarna, **tanpa** sparkline, **tanpa** persen hijau otomatis [TASTE §5] | Dashboard petugas (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai), laporan |
 | **Sumur key-value** | MP4 detik 7 | Latar `--muted`, radius 10, baris 32–40px: ikon 16px + label abu di kiri, nilai `--foreground` di kanan | Ringkasan booking di sheet sukses, detail booking |
 
+**Varian kartu data [Keputusan USER 11 Nov 2026, D-144]:** kartu info yang nilainya adalah **data utama** halaman (identitas pasien di `staff/patients/show`, info pendaftaran di `patient/appointments/show` dan `staff/appointments/show`) memakai nilai **14px berwarna teks utama `--foreground`**, bukan abu; judul tetap 16px/600. Dasar: DESIGN.md aturan emas 1 "keterbacaan menang". Kartu info yang nilainya hanya keterangan pendukung tetap memakai deskripsi abu seperti baris tabel di atas.
+
 Aturan grid kartu:
 
 - Jumlah kolom dipilih dari **jumlah item**: 4 angka = 4 kolom (desktop) / 2×2 (ponsel), bukan 3 kolom dengan satu yatim [TASTE §4.2].

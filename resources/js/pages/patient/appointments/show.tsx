@@ -33,21 +33,21 @@ export default function AppointmentShow({
 }: Props) {
     // Sasaran fokus bila pemicu aksi hilang setelah status berubah (D-140 butir 6).
     const contentRef = useRef<HTMLDivElement>(null);
-    const title = `Pendaftaran ${appointment.reference_number}`;
 
-    // Breadcrumb "Beranda › Pendaftaran BK-…"; h1 <1024px di top bar = judul breadcrumb terakhir (D-46), dengan
-    // tombol Kembali ke Beranda (design/03 §3).
+    // Breadcrumb "Beranda › Pendaftaran"; h1 <1024px di top bar = judul breadcrumb terakhir (D-46), jadi cukup
+    // "Pendaftaran" — nomor BK lengkap ada di badan halaman (keputusan USER 11 Nov 2026, D-144) — dengan tombol
+    // Kembali ke Beranda (design/03 §3).
     setLayoutProps({
         breadcrumbs: [
             { title: 'Beranda', href: dashboard() },
-            { title, href: show(appointment.id) },
+            { title: 'Pendaftaran', href: show(appointment.id) },
         ],
         backHref: dashboard(),
     });
 
     return (
         <>
-            <Head title={title} />
+            <Head title={`Pendaftaran ${appointment.reference_number}`} />
 
             <div
                 ref={contentRef}

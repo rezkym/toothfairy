@@ -22,7 +22,7 @@ type Card = {
 
 /**
  * Kartu info identitas tab Ringkasan (design/04 §3 "Kartu info", design/06 §4, D-133 butir 10): kotak ikon netral 40px +
- * judul 16px/600 (label) + deskripsi 14px abu (nilai), grid 2 kolom (1 di ponsel), kartu sebaris sama tinggi.
+ * judul 16px/600 (label) + nilai 14px berwarna teks utama (varian kartu data, keputusan USER 11 Nov 2026, D-144), grid 2 kolom (1 di ponsel), kartu sebaris sama tinggi.
  * Nilai kosong "—" (design/06 §4); pasien tanpa akun "Tanpa akun". Nama dan No. RM ada di header halaman.
  */
 export function PatientInfoCards({ patient }: { patient: StaffPatient }) {
@@ -89,7 +89,7 @@ export function PatientInfoCards({ patient }: { patient: StaffPatient }) {
                         <h3 className="text-base font-semibold">{label}</h3>
                         <p
                             data-test={`patient-info-value-${key}`}
-                            className="text-sm break-words text-muted-foreground"
+                            className="text-sm break-words text-foreground"
                         >
                             {value ?? '—'}
                         </p>

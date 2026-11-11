@@ -171,6 +171,31 @@ it('BOOK-18, PRD Q61, design/05 §5/§9 [D-129 butir 1B/2h]: pasien lama → she
     expect($page->script("() => [...document.querySelectorAll('[aria-labelledby=\"booking-summary-queue-title\"] li')].map((li) => [li.textContent.includes('Baru'), li.className.includes('bg-primary-soft')])"))
         ->toBe([[false, false], [true, true]]);
 
+    // Keputusan USER 11 Nov 2026 (D-144): badge "Baru" = isian pink muda (--brand-pink-soft) + teks gelap (--foreground),
+    // terlihat di atas latar baris teal muda (--primary-soft); latar baris tidak berubah.
+    expect($page->script(<<<'JS'
+        () => {
+            const colorOf = (cls, prop) => {
+                const probe = document.createElement('span');
+                probe.className = cls;
+                document.body.append(probe);
+                const value = getComputedStyle(probe)[prop];
+                probe.remove();
+
+                return value;
+            };
+            const badge = document.querySelector('[data-test="booking-summary-queue-new"]');
+            const row = badge.closest('li');
+
+            return [
+                getComputedStyle(badge).backgroundColor === colorOf('bg-brand-pink-soft', 'backgroundColor'),
+                getComputedStyle(badge).color === colorOf('text-foreground', 'color'),
+                getComputedStyle(row).backgroundColor === colorOf('bg-primary-soft', 'backgroundColor'),
+                getComputedStyle(badge).backgroundColor !== getComputedStyle(row).backgroundColor,
+            ];
+        }
+        JS))->toBe([true, true, true, true]);
+
     $page->click('@booking-summary-register-another')
         ->assertMissing(WALK_IN_SHEET)
         ->assertMissing('@walk-in-selected-patient')

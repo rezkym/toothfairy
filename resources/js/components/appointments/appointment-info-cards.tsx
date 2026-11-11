@@ -15,7 +15,7 @@ type Card = {
 
 /**
  * Kartu info `patient/appointments/show` (design/04 §3 "Kartu info", design/06 §3, teks D-139 butir 2): kotak ikon
- * netral 40px + judul 16px/600 (label) + deskripsi 14px abu (nilai); grid 2 kolom ≥768px, 1 kolom ponsel; kartu sebaris
+ * netral 40px + judul 16px/600 (label) + nilai 14px berwarna teks utama (varian kartu data, keputusan USER 11 Nov 2026, D-144); grid 2 kolom ≥768px, 1 kolom ponsel; kartu sebaris
  * sama tinggi. Urutan Pasien, Dokter, Cabang, Jadwal; jadwal = tanggal lengkap + rentang jam dengan zona cabang
  * (design/07 §3).
  */
@@ -78,7 +78,7 @@ export function AppointmentInfoCards({
                         <h3 className="text-base font-semibold">{label}</h3>
                         <p
                             data-test={`appointment-info-value-${key}`}
-                            className="text-sm break-words text-muted-foreground"
+                            className="text-sm break-words text-foreground"
                         >
                             {value}
                         </p>

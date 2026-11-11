@@ -80,6 +80,29 @@ it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11]: header
         ->assertScript('new URL(location.href).searchParams.get("patient_id")', (string) $patient->id);
 });
 
+it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu identitas berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
+    [, $patient] = patientShowFixture();
+
+    $style = patientShowPage($patient)->script(<<<'JS'
+        () => {
+            const probe = document.createElement('span');
+            probe.className = 'text-foreground';
+            document.body.append(probe);
+            const foreground = getComputedStyle(probe).color;
+            probe.remove();
+
+            return ['phone', 'nik', 'birth_date', 'gender', 'address', 'account'].map((key) => {
+                const value = getComputedStyle(document.querySelector(`[data-test="patient-info-value-${key}"]`));
+                const label = getComputedStyle(document.querySelector(`[data-test="patient-info-${key}"] h3`));
+
+                return [value.color === foreground, value.fontSize, label.fontSize, label.fontWeight];
+            });
+        }
+        JS);
+
+    expect($style)->toBe(array_fill(0, 6, [true, '14px', '16px', '600']));
+});
+
 it('design/06 §4, design/04 §7.1 [D-133 butir 8/10]: identitas opsional kosong tampil "—", pasien tanpa akun "Tanpa akun", meta tanpa bagian kosong', function () {
     [$staff] = patientShowFixture();
     $offline = Patient::factory()->create([

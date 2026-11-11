@@ -84,7 +84,8 @@ it('BOOK-06, design/06 §3 [D-139]: judul, h1, breadcrumb, badge, nomor antrean,
         ->assertTitleContains('Pendaftaran BK-20261110-0042')
         ->assertScript("document.querySelector('main h1').textContent", 'Pendaftaran BK-20261110-0042')
         ->assertSeeIn('nav[aria-label="breadcrumb"] a[href="/dashboard"]', 'Beranda')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Pendaftaran BK-20261110-0042')
+        // Keputusan USER 11 Nov 2026 (b), D-144: judul breadcrumb terakhir (= judul top bar ponsel) cukup "Pendaftaran".
+        ->assertScript("document.querySelector('nav[aria-label=\"breadcrumb\"] [aria-current=\"page\"]').textContent", 'Pendaftaran')
         ->assertSeeIn(DETAIL_HEADER.' [data-slot="badge"]', 'Terdaftar')
         ->assertSeeIn('@appointment-meta', 'Dodi Pemilik')
         ->assertSeeIn('@queue-number', 'Nomor antrean')
@@ -105,6 +106,68 @@ it('BOOK-06, design/06 §3 [D-139]: judul, h1, breadcrumb, badge, nomor antrean,
         ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
         // Alasan kosong → tak ada alert.
         ->and($page->script('() => document.querySelectorAll(\'main [data-slot="alert"]\').length'))->toBe(0);
+});
+
+it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
+    [, , $child, $practice] = detailFixture();
+    $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
+
+    $style = detailPage($appointment)->script(<<<'JS'
+        () => {
+            const probe = document.createElement('span');
+            probe.className = 'text-foreground';
+            document.body.append(probe);
+            const foreground = getComputedStyle(probe).color;
+            probe.remove();
+
+            return ['patient', 'doctor', 'branch', 'session'].map((key) => {
+                const value = getComputedStyle(document.querySelector(`[data-test="appointment-info-value-${key}"]`));
+                const label = getComputedStyle(document.querySelector(`[data-test="appointment-info-${key}"] h3`));
+
+                return [value.color === foreground, value.fontSize, label.fontSize, label.fontWeight];
+            });
+        }
+        JS);
+
+    expect($style)->toBe(array_fill(0, 4, [true, '14px', '16px', '600']));
+});
+
+it('design/03 §3, design/06 §3 [Keputusan USER 11 Nov 2026, D-144]: <1024px judul top bar "Pendaftaran" dan nomor BK lengkap tepat di bawahnya; ≥1024px h1 di badan halaman', function () {
+    [, , $child, $practice] = detailFixture();
+    $appointment = detailBooking($practice, $child, AppointmentStatus::Registered, ['reference_number' => 'BK-20261110-0042']);
+
+    $measure = <<<'JS'
+        () => {
+            const topH1 = document.querySelector('[data-test="patient-top-bar"] h1');
+            const reference = document.querySelector('[data-test="appointment-reference"]');
+            const content = document.querySelector('[data-test="appointment-content"]');
+            const visible = (el) => el !== null && el.getClientRects().length > 0;
+
+            return {
+                topTitle: topH1 ? topH1.textContent : null,
+                referenceVisible: visible(reference),
+                referenceText: reference ? reference.textContent : null,
+                referenceClipped: reference ? reference.scrollWidth > reference.clientWidth + 1 : null,
+                referenceInsideScreen: reference ? reference.getBoundingClientRect().right <= window.innerWidth : null,
+                referenceFirst: reference ? reference.getBoundingClientRect().top - content.getBoundingClientRect().top < 4 : null,
+                bodyH1Visible: visible(document.querySelector('main h1')),
+            };
+        }
+        JS;
+
+    foreach ([390, 768] as $width) {
+        $m = detailPage($appointment, $width)->script($measure);
+
+        expect($m)->toBe([
+            'topTitle' => 'Pendaftaran', 'referenceVisible' => true, 'referenceText' => 'BK-20261110-0042',
+            'referenceClipped' => false, 'referenceInsideScreen' => true, 'referenceFirst' => true, 'bodyH1Visible' => false,
+        ], "lebar {$width}");
+    }
+
+    $m = detailPage($appointment, 1440)->script($measure);
+    expect($m['topTitle'])->toBeNull()
+        ->and($m['referenceVisible'])->toBeFalse()
+        ->and($m['bodyH1Visible'])->toBeTrue();
 });
 
 it('BOOK-06, design/06 §3, design/04 §10 [D-139]: menunggu persetujuan → nomor antrean "—"; tanpa riwayat → kalimat kosong, bingkai tetap', function () {
