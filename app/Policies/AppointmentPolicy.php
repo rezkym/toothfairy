@@ -50,6 +50,21 @@ class AppointmentPolicy
             ? Response::allow() : Response::denyAsNotFound();
     }
 
+    public function checkIn(User $user, Appointment $appointment): Response
+    {
+        return $this->operateQueue($user, $appointment);
+    }
+
+    public function startService(User $user, Appointment $appointment): Response
+    {
+        return $this->operateQueue($user, $appointment);
+    }
+
+    public function complete(User $user, Appointment $appointment): Response
+    {
+        return $this->operateQueue($user, $appointment);
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->can('appointments.manage');
@@ -79,5 +94,18 @@ class AppointmentPolicy
         }
 
         return $patient === null || $user->ownsPatient($patient) ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /** D-147: antrean memakai queue.manage dengan scope praktik yang sama seperti approve() (D-120). */
+    private function operateQueue(User $user, Appointment $appointment): Response
+    {
+        if (! $user->can('queue.manage')) {
+            return Response::deny();
+        }
+
+        $session = $appointment->session;
+
+        return ($user->hasRole('superadmin') || $session->doctor->is_active) && $user->canOperatePractice($session->doctor, $session->branch)
+            ? Response::allow() : Response::denyAsNotFound();
     }
 }

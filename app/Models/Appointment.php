@@ -50,6 +50,12 @@ class Appointment extends Model
         return $this->hasMany(AppointmentEvent::class);
     }
 
+    /** @return HasOne<Visit, $this> */
+    public function visit(): HasOne
+    {
+        return $this->hasOne(Visit::class);
+    }
+
     /** @return BelongsTo<Appointment, $this> */
     public function rescheduledFromAppointment(): BelongsTo
     {

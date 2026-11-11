@@ -137,6 +137,16 @@ routes/
 
 Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php` [KIT, DL-21].
 
+**Kontrak Action antrean dasar [D-147, MT-T5.1-02; dipakai MT-T5.1-03]:**
+
+- `App\Actions\Queue\CheckInAppointment::handle(Appointment $appointment, User $actor): Appointment`, `StartAppointmentService::handle(Appointment, User): Appointment`, `CompleteAppointment::handle(Appointment, User): Appointment`. Belum ada route/controller/Request/toast — dibuat MT-T5.1-03 (nama route, body, teks toast diputuskan di sana).
+- Pola sama D-120/D-130: satu `DB::transaction`; SELECT pertama mengunci sesi (`lockForUpdate`, with doctor/branch) → baca ulang appointment → `setRelation('session')` → Gate setelah kunci → `ensureCanTransitionTo` → tulis → `RecordAppointmentEvent::statusChanged(from, actor, reason null)` → `queue_version` +1 tepat sekali. Event gagal = rollback semua (status, visit, pointer, versi). Tanpa activitylog (transisi antrean di `appointment_events`, DL-09), tanpa notifikasi.
+- Izin: `AppointmentPolicy::checkIn`/`startService`/`complete` → helper `operateQueue`: tanpa **`queue.manage`** 403 (termasuk Superadmin; `appointments.manage` tidak menggantikan); scope sama `approve()` — dokter aktif (Superadmin dikecualikan) + `canOperatePractice`; luar scope/dokter nonaktif 404 [D-90].
+- **Check-in:** hanya `registered`/`late` → `waiting`, `checked_in_at` = now UTC; `queue_number`/`sort_order` tetap. `no_show` → `waiting` **bukan** check-in (jalur Pulihkan) → 422. Tanpa aturan waktu sesi.
+- **Panggil:** hanya `waiting` → `in_service`; bila sesi masih punya appointment `in_service` (dicek dari status pada sesi terkunci, bukan hanya pointer) → 422 key `status` `queue.another_in_service`: **"Pasien nomor :number masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya."** Membuat `visits` {appointment_id, patient_id appointment, doctor_id/branch_id sesi, started_at now UTC, finished_at null}; `current_appointment_id` = appointment. Urutan `sort_order` tidak diwajibkan; tanpa aturan waktu sesi.
+- **Selesai:** hanya `in_service` → `completed`; `visits.finished_at` = now UTC; `current_appointment_id` = null hanya bila menunjuk appointment ini. Visit tidak ada → `ModelNotFoundException` (rollback, tidak membuat visit).
+- Semua transisi ilegal 422 key `status` pesan enum D-48. Relasi baru `Appointment::visit(): HasOne`.
+
 **Kontrak ubah jadwal (reschedule) [D-131, MT-T4.7-01; acuan UI MT-T4.7-02]:**
 
 - `RescheduleAppointment::handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff): Appointment` mengembalikan **booking pengganti**. Satu transaksi; **SELECT pertama mengunci kedua sesi** (lama + target) `whereKey([...])->orderBy('id')->lockForUpdate()` (schema §5.1), lalu reload booking lama dan Policy diulang. Booking pengganti dibuat dengan memakai ulang `CreateOnlineAppointment` (pasien: owner = aktor, pasien = pasien booking lama; ownsPatient + `EnsureAppointmentSessionAvailable`) atau `CreateStaffAppointment` (petugas: `createForStaff` sesi target, Ensure, alternatif kuota penuh D-126) sebagai savepoint di transaksi luar, lalu `rescheduled_from_appointment_id` diisi. Sesi target sama dengan sesi lama → 422 duplikat D-116 (`patient_id`). Dokter/cabang target boleh berbeda dari booking lama.
@@ -915,6 +925,7 @@ Aturan antrean:
 - **Rekomendasi Tidak Hadir**: tampil di UI petugas untuk setiap appointment `late`; status hanya berubah setelah petugas klik konfirmasi [PRD Q44].
 - **Panggil** (`StartAppointmentService`): hanya dari `waiting`; membuat `visits` (`started_at`), set `appointment_sessions.current_appointment_id`. Hanya satu `in_service` per sesi; memanggil pasien berikutnya mensyaratkan pasien sebelumnya `completed` [DL-36].
 - **Selesai**: `completed`, `visits.finished_at`, `current_appointment_id = null`.
+- **Check-in** (`CheckInAppointment`): hanya `registered`/`late` → `waiting` + `checked_in_at`; `no_show` dipulihkan lewat Pulihkan, bukan check-in. Check-in dan panggil tidak dibatasi waktu sesi; izin `queue.manage` + scope praktik [D-147].
 - **Pulihkan** (`RestoreAppointmentToQueue`): `late`/`no_show` → `waiting`, `sort_order` = posisi pilihan petugas (default paling akhir) [PRD QUEUE-08].
 - **Reorder**: ubah `sort_order` beberapa appointment `registered/waiting/late` sekaligus + `reason` wajib → event `reordered` per appointment yang berubah [PRD QUEUE-02].
 - Setiap perubahan → `appointment_events` + `queue_version + 1`.
