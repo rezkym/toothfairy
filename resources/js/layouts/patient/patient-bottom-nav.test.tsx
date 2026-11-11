@@ -36,24 +36,39 @@ function renderAt(url: string) {
 
 // design/03 §3 (DL-49) dan D-47 butir (1) dan (3).
 describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
-    it('hanya menampilkan tujuan yang halamannya sudah ada, urutan design/03 §3: Daftar, Keluarga, Akun', () => {
+    it('hanya menampilkan tujuan yang halamannya sudah ada, urutan design/03 §3: Beranda, Daftar, Keluarga, Akun', () => {
         renderAt('/settings/profile');
 
         const links = screen.getAllByRole('link');
 
-        // D-118 butir 6: "Daftar" (patient/booking/create) ditambahkan sebelum Keluarga.
+        // D-118 butir 6: "Daftar" ditambahkan sebelum Keluarga; D-137: "Beranda" (patient/dashboard) paling kiri.
         expect(links.map((link) => link.textContent)).toEqual([
+            'Beranda',
             'Daftar',
             'Keluarga',
             'Akun',
         ]);
-        expect(links[0].getAttribute('href')).toBe('/booking');
-        expect(links[1].getAttribute('href')).toBe('/family-members');
-        expect(links[2].getAttribute('href')).toBe('/settings/profile');
+        expect(links[0].getAttribute('href')).toBe('/dashboard');
+        expect(links[1].getAttribute('href')).toBe('/booking');
+        expect(links[2].getAttribute('href')).toBe('/family-members');
+        expect(links[3].getAttribute('href')).toBe('/settings/profile');
 
-        for (const label of ['Beranda', 'Riwayat']) {
-            expect(screen.queryByText(label)).toBeNull();
-        }
+        expect(screen.queryByText('Riwayat')).toBeNull();
+    });
+
+    it('D-137: Beranda aktif di /dashboard: aria-current="page" hanya pada Beranda', () => {
+        renderAt('/dashboard');
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Beranda' })
+                .getAttribute('aria-current'),
+        ).toBe('page');
+        expect(
+            screen
+                .getByRole('link', { name: 'Daftar' })
+                .getAttribute('aria-current'),
+        ).toBeNull();
     });
 
     it('Keluarga aktif di /family-members: aria-current="page" hanya pada Keluarga', () => {

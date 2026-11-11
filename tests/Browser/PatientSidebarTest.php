@@ -27,7 +27,7 @@ it('DL-57 (a): pasien di desktop melihat grup Pasien berisi hanya Keluarga, akti
         ->assertCount(PATIENT_NAV_FAMILY, 1)
         ->assertAttribute(PATIENT_NAV_FAMILY, 'href', '/family-members')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-family-members')
-        ->assertDontSeeIn(PATIENT_SIDEBAR, 'Beranda')
+        ->assertSeeIn(PATIENT_SIDEBAR, 'Beranda')
         ->assertDontSeeIn(PATIENT_SIDEBAR, 'Riwayat')
         ->assertDontSeeIn(PATIENT_SIDEBAR, 'Kontrol');
 });

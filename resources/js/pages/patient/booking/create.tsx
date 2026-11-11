@@ -1,4 +1,5 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -33,6 +34,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { dashboard } from '@/routes';
 import { store } from '@/routes/patient/appointments';
 import { create } from '@/routes/patient/booking';
 
@@ -431,15 +433,26 @@ export default function BookingCreate({
     );
 
     const header = (
-        <header className="flex flex-col gap-1">
-            {/* Ponsel/tablet: h1 ada di top bar pasien (D-46); h1 ini hanya ≥1024px. */}
-            <h1 className="hidden text-2xl font-semibold lg:block">
-                Daftar ke dokter
-            </h1>
-            <p className="text-base text-muted-foreground">
-                Pilih pasien, dokter, dan sesi. Pendaftaran dikirim ke petugas
-                untuk disetujui.
-            </p>
+        <header className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+                {/* Ponsel/tablet: h1 ada di top bar pasien (D-46); h1 ini hanya ≥1024px. */}
+                <h1 className="hidden text-2xl font-semibold lg:block">
+                    Daftar ke dokter
+                </h1>
+                <p className="text-base text-muted-foreground">
+                    Pilih pasien, dokter, dan sesi. Pendaftaran dikirim ke
+                    petugas untuk disetujui.
+                </p>
+            </div>
+            {/* design/05 §2 (tata letak desktop), D-118 butir 1, D-137: tombol Kembali ke Beranda; ponsel memakai bottom nav. */}
+            {!isMobile && (
+                <Button asChild variant="outline" className="h-10 shrink-0">
+                    <Link href={dashboard()} data-test="booking-back">
+                        <ArrowLeft aria-hidden />
+                        Kembali
+                    </Link>
+                </Button>
+            )}
         </header>
     );
 

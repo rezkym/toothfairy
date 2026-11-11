@@ -5,6 +5,7 @@ import {
     CalendarClock,
     CalendarPlus,
     ClipboardCheck,
+    House,
     LayoutGrid,
     ListChecks,
     SlidersHorizontal,
@@ -60,8 +61,19 @@ const todayNavItems = [
 ];
 
 /**
+ * Item "Beranda" grup "Pasien" (patient/dashboard di /dashboard, ikon House, D-137): paling atas grup, hanya untuk
+ * pasien tanpa `appointments.manage` (pemilik izin itu dialihkan `/dashboard` ke staff.dashboard, D-124).
+ */
+const patientHomeNavItem = {
+    title: 'Beranda',
+    href: dashboard(),
+    icon: House,
+    testId: 'nav-patient-home',
+};
+
+/**
  * Grup "Pasien" (design/03 §2.1, DL-57 a): hanya tujuan yang halamannya sudah ada (Daftar, Keluarga);
- * Beranda, Riwayat, Kontrol ditambahkan di tiket yang membuat halamannya.
+ * Riwayat dan Kontrol ditambahkan di tiket yang membuat halamannya (Beranda: `patientHomeNavItem`).
  */
 const patientNavItems = [
     // "Daftar" (patient/booking/create), ikon CalendarPlus: D-118 butir 6.
@@ -213,9 +225,17 @@ export function AppSidebar() {
         auth.user.permissions.includes('appointments.manage');
     // Item Dashboard menuju `staff.dashboard` hanya untuk izin `appointments.manage` (sama dengan syarat pengalihan
     // `/dashboard` D-123, D-124); lainnya tetap `/dashboard` agar tidak menuju halaman 403.
-    const dashboardItems = auth.user.permissions.includes('appointments.manage')
+    const hasStaffDashboard = auth.user.permissions.includes(
+        'appointments.manage',
+    );
+    // Pasien tanpa appointments.manage memakai "Beranda" di grup Pasien (D-137): item "Dashboard" (tujuan sama, /dashboard)
+    // disembunyikan agar tidak ada dua item ke tujuan yang sama.
+    const showPatientHome = showPatientGroup && !hasStaffDashboard;
+    const dashboardItems = hasStaffDashboard
         ? todayNavItems.map((item) => ({ ...item, href: staffDashboard() }))
-        : todayNavItems;
+        : showPatientHome
+          ? []
+          : todayNavItems;
     // Item Daftar walk-in untuk role doctor/assistant (design/03 §2.1) DAN izin `appointments.manage` + `patients.manage`
     // (PatientPolicy::viewWalkIn, D-128, D-129 butir 3). Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showWalkIn =
@@ -228,6 +248,7 @@ export function AppSidebar() {
             auth.user.roles.includes('assistant')) &&
         auth.user.permissions.includes('patients.manage');
     const patientGroupItems = [
+        ...(showPatientHome ? [patientHomeNavItem] : []),
         ...(showPatientGroup ? patientNavItems : []),
         ...(showStaffPatients ? [staffPatientNavItem] : []),
     ];
@@ -281,7 +302,12 @@ export function AppSidebar() {
                     <OnboardingNav />
                 ) : (
                     <>
-                        <NavMain label="Hari ini" items={visibleTodayItems} />
+                        {visibleTodayItems.length > 0 && (
+                            <NavMain
+                                label="Hari ini"
+                                items={visibleTodayItems}
+                            />
+                        )}
                         {patientGroupItems.length > 0 && (
                             <NavMain label="Pasien" items={patientGroupItems} />
                         )}

@@ -8,7 +8,7 @@ use Spatie\Permission\Models\Role;
 
 /**
  * D-123, D-124: pintu `/dashboard` (route `dashboard`) mengalihkan user berizin appointments.manage ke
- * `staff.dashboard`; user lain tetap menerima halaman kit `dashboard` sampai patient/dashboard (T4.9-01).
+ * `staff.dashboard`; pasien (Gate `create` Appointment) menerima patient/dashboard [D-136]; admin tanpa izin tetap halaman kit `dashboard`.
  */
 beforeEach(function () {
     $this->withoutVite();
@@ -24,12 +24,18 @@ it('D-123: dokter, asisten, dan superadmin berizin dialihkan ke staff.dashboard'
     expect(route('staff.dashboard', absolute: false))->toBe('/staff/dashboard');
 })->with(['doctor', 'assistant', 'superadmin']);
 
-it('D-123: pasien dan admin tanpa izin tetap menerima halaman kit dashboard', function (string $role) {
+it('D-123: admin tanpa izin tetap menerima halaman kit dashboard', function () {
     $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole($role);
+    $user->assignRole('admin');
     $this->actingAs($user)->get('/dashboard')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('dashboard', false));
-})->with(['patient', 'admin']);
+});
+
+it('D-136: pasien menerima patient/dashboard', function () {
+    $user = User::factory()->withCurrentConsent()->patientWithSelfProfile()->create();
+    $this->actingAs($user)->get('/dashboard')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('patient/dashboard'));
+});
 
 it('D-123: pengalihan mengikuti izin, bukan nama role', function () {
     $user = User::factory()->withCurrentConsent()->create()->assignRole('doctor');
