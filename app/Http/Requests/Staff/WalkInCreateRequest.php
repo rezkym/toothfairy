@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Http\Requests\Concerns\ResolvesRescheduleAppointment;
 use App\Http\Requests\PublicScheduleRequest;
 use App\Models\Branch;
 use App\Models\Doctor;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Gate;
 
 class WalkInCreateRequest extends PublicScheduleRequest
 {
+    use ResolvesRescheduleAppointment;
+
     /** @var Collection<int, Branch>|null */
     private ?Collection $walkInBranches = null;
 
@@ -27,7 +30,12 @@ class WalkInCreateRequest extends PublicScheduleRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return [...parent::rules(), 'patient_id' => ['nullable', 'integer']];
+        return [...parent::rules(), 'patient_id' => ['nullable', 'integer'], 'reschedule_appointment_id' => ['nullable', 'integer']];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->resolveRescheduleAppointment('rescheduleForStaff', selectsPatient: true);
     }
 
     /** @return Collection<int, Branch> */

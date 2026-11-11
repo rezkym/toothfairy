@@ -9,19 +9,30 @@ use App\Models\AppointmentSession;
 use App\Models\User;
 use App\Notifications\AppointmentApproved;
 use App\Support\ClinicClock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class ApproveAppointment
 {
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(
+        private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly RescheduleAppointment $rescheduleAppointment,
+    ) {}
 
     public function handle(Appointment $appointment, User $approver): Appointment
     {
         return DB::transaction(function () use ($appointment, $approver): Appointment {
-            $session = AppointmentSession::query()->with(['doctor', 'branch'])
-                ->lockForUpdate()->findOrFail($appointment->appointment_session_id);
+            // Schema §5.1, D-131: pengganti reschedule mengunci sesi lama dan baru dalam satu SELECT urut id.
+            $sessions = AppointmentSession::query()->with(['doctor', 'branch'])
+                ->where(function (Builder $query) use ($appointment): void {
+                    $query->whereKey($appointment->appointment_session_id);
+                    if ($appointment->rescheduled_from_appointment_id !== null) {
+                        $query->orWhereIn('id', Appointment::query()->select('appointment_session_id')->whereKey($appointment->rescheduled_from_appointment_id));
+                    }
+                })->orderBy('id')->lockForUpdate()->get();
+            $session = $sessions->findOrFail($appointment->appointment_session_id);
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
             $currentAppointment->setRelation('session', $session);
             Gate::forUser($approver)->authorize('approve', $currentAppointment);
@@ -30,6 +41,8 @@ class ApproveAppointment
             if ($session->state !== SessionState::Open || ClinicClock::isSessionFinished($session->ends_at)) {
                 throw ValidationException::withMessages(['appointment_session_id' => __('appointments.session_closed')]);
             }
+
+            $original = $this->originalToReplace($currentAppointment);
 
             $nextQueueNumber = $session->nextQueueNumber();
             $currentAppointment->update([
@@ -42,6 +55,13 @@ class ApproveAppointment
             $this->recordAppointmentEvent->statusChanged($currentAppointment, from: AppointmentStatus::PendingApproval, actor: $approver);
             $session->increment('queue_version');
 
+            if ($original !== null) {
+                $originalSession = $sessions->findOrFail($original->appointment_session_id);
+                $this->rescheduleAppointment->replaceOriginal($original, $currentAppointment, $approver, $originalSession, 'approval');
+
+                return $currentAppointment;
+            }
+
             $currentAppointment->load('patient.accountUser');
             $accountUser = $currentAppointment->patient->accountUser;
             if ($accountUser !== null) {
@@ -52,5 +72,22 @@ class ApproveAppointment
 
             return $currentAppointment;
         });
+    }
+
+    /** D-131: booking lama yang masih memakai kuota dibatalkan; yang sudah berakhir dibiarkan; yang sudah berjalan menolak persetujuan. */
+    private function originalToReplace(Appointment $appointment): ?Appointment
+    {
+        if ($appointment->rescheduled_from_appointment_id === null) {
+            return null;
+        }
+        $original = Appointment::query()->findOrFail($appointment->rescheduled_from_appointment_id);
+
+        return match ($original->status) {
+            AppointmentStatus::Registered, AppointmentStatus::Late => $original,
+            AppointmentStatus::Cancelled, AppointmentStatus::Rejected, AppointmentStatus::NoShow => null,
+            default => throw ValidationException::withMessages([
+                'status' => trans('appointments.reschedule_original_in_progress', ['reference_number' => $original->reference_number]),
+            ]),
+        };
     }
 }

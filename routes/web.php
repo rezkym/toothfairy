@@ -28,6 +28,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('booking', [BookingController::class, 'create'])->can('create', Appointment::class)->name('patient.booking.create');
     Route::post('appointments', [AppointmentController::class, 'store'])->name('patient.appointments.store');
     Route::post('appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->name('patient.appointments.cancel');
+    Route::post('appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('patient.appointments.reschedule');
 
     Route::get('family-members', [FamilyMemberController::class, 'index'])->name('patient.family-members.index');
     Route::post('family-members', [FamilyMemberController::class, 'store'])->name('patient.family-members.store');

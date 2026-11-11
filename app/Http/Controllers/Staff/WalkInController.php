@@ -17,6 +17,7 @@ use App\Http\Requests\Staff\WalkInCreateRequest;
 use App\Http\Resources\BookingActiveAppointmentResource;
 use App\Http\Resources\EnumOptionResource;
 use App\Http\Resources\PublicScheduleResource;
+use App\Http\Resources\RescheduleAppointmentResource;
 use App\Http\Resources\WalkInAccountResource;
 use App\Http\Resources\WalkInAlternativeSessionResource;
 use App\Http\Resources\WalkInBookingResource;
@@ -54,6 +55,7 @@ class WalkInController extends Controller
             ->get(['id', 'patient_id', 'appointment_session_id', 'status']);
 
         return Inertia::render('staff/walk-in/create', [...$schedule,
+            'rescheduleAppointment' => $this->rescheduleAppointment($request),
             'selectedPatient' => $patient === null ? null : (new WalkInPatientResource($patient))->resolve($request),
             'activeAppointments' => BookingActiveAppointmentResource::collection($appointments)->resolve($request),
             'bookingRules' => (new JsonResource(['self_cancellation_cutoff_minutes' => (int) config('clinic.self_cancellation_cutoff_minutes')]))->resolve($request),
@@ -62,6 +64,14 @@ class WalkInController extends Controller
                 ->reject(fn (FamilyRelationship $relationship): bool => $relationship === FamilyRelationship::Self)
                 ->values())->resolve($request),
         ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function rescheduleAppointment(WalkInCreateRequest $request): ?array
+    {
+        $appointment = $request->rescheduleAppointment();
+
+        return $appointment === null ? null : (new RescheduleAppointmentResource($appointment, selfService: false))->resolve($request);
     }
 
     public function searchPatients(SearchWalkInPatientsRequest $request): AnonymousResourceCollection
