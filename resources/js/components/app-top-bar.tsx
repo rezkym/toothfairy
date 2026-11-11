@@ -7,14 +7,15 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import type { BreadcrumbItem } from '@/types';
 
 /**
  * Top bar kerangka aplikasi (design/03 §2.2, §4; D-46).
- * Desktop: nama produk + menu user. <1024px: tombol menu, h1 nama halaman, menu user.
- * Lonceng notifikasi menyusul di T5.6.
+ * Desktop: nama produk + lonceng + menu user. <1024px: tombol menu, h1 nama halaman, lonceng, menu user.
+ * Lonceng (design/04 §8.3, D-160) hanya untuk user login.
  */
 export function AppTopBar({
     breadcrumbs = [],
@@ -49,10 +50,17 @@ export function AppTopBar({
                 </div>
             )}
             <div className="ml-auto flex items-center gap-2">
+                <TopBarBell />
                 <UserMenu showName={!isMobile} />
             </div>
         </header>
     );
+}
+
+function TopBarBell() {
+    const { auth } = usePage().props;
+
+    return auth.user ? <NotificationBell /> : null;
 }
 
 function UserMenu({ showName }: { showName: boolean }) {

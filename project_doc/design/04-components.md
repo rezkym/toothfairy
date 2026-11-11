@@ -268,7 +268,7 @@ Spesifikasi:
 
 ### 8.3 Panel notifikasi (lonceng) [D-19, DL-53, D-31]
 
-Klik lonceng di top bar membuka **panel langsung di bawah lonceng**. Tidak berpindah halaman dan tidak membuka widget/halaman lain. Berlaku untuk semua role. Komponen: `components/notifications/notification-bell` (tombol + panel), memakai `ui/popover` shadcn [VERIFIKASI tersedia di kit; bila belum, tambahkan lewat generator shadcn].
+Klik lonceng di top bar membuka **panel langsung di bawah lonceng**. Tidak berpindah halaman dan tidak membuka widget/halaman lain. Berlaku untuk semua role. Komponen: `components/notifications/notification-bell` (tombol + panel), memakai primitive `@radix-ui/react-dialog` yang sudah terpasang, bukan `ui/popover` (lihat hasil VERIFIKASI di akhir bagian ini) [D-160].
 
 **Tampilan desktop/tablet**
 
@@ -309,6 +309,15 @@ Klik lonceng di top bar membuka **panel langsung di bawah lonceng**. Tidak berpi
 - Tab bergerak di dalam panel.
 - Badge belum dibaca di lonceng langsung diperbarui dari respons server setelah tandai dibaca (tidak menunggu polling 10 dtk [PRD LIVE-04]).
 - Notifikasi baru tidak memunculkan toast. Cukup titik dan angka di lonceng, agar layar kerja petugas tidak terganggu.
+
+**Hasil VERIFIKASI dan pemasangan (MT-T5.6-02, 11 Nov 2026) [D-160]**
+
+- `ui/popover.tsx` **tidak ada** di kit dan paket `@radix-ui/react-popover` tidak ada di `package.json` maupun `node_modules`. Generator shadcn (style `new-york`, `components.json`) akan memasang paket npm baru di luar `02-trd.md` §2, jadi **tidak dipakai** (AGENTS §4). Penggantinya: `Root`/`Trigger`/`Content`/`Title` dari `@radix-ui/react-dialog` (sudah terpasang) dalam mode modal, **tanpa Portal dan Overlay**, panel diposisikan di wrapper `relative` lonceng. Trigger memberi `aria-haspopup="dialog"` + `aria-expanded`; Esc/klik luar menutup dan fokus kembali ke lonceng; fokus terkurung di panel; tanpa kunci scroll (kunci scroll Radix ada di Overlay).
+- Dipasang di `AppTopBar` (semua role ≥1024px dan petugas/admin <1024px, kiri menu user) dan `PatientTopBar` (pasien <1024px, antara h1 dan avatar), hanya bila `auth.user`; tidak di kerangka publik/auth.
+- Lonceng: tombol bulat `bg-card` 44px (`size-11`, desktop `lg:size-10` 40px), ikon `Bell` 20px, tooltip "Notifikasi" (design/02 §9), titik 8px `bg-danger-solid` bila ada belum dibaca; **angka hanya di `aria-label`** ("Notifikasi, 3 belum dibaca") dan di badge header panel — mengikuti design/03 §2.2 dan design/02 §5 (tanpa badge saturasi berteks putih).
+- Pemetaan ukuran → kelas (tanpa nilai piksel arbitrer): lebar 380 = `w-95`, tinggi maks 480 = `max-h-120`, radius 16 = `rounded-2xl`, bayangan `shadow-float`, latar `bg-popover` tanpa border (design/02 §8), jarak 8px = `top-full mt-2 right-0` (≥768px); ponsel (<768px) `fixed inset-x-2 top-14` (margin 8px, tepat di bawah top bar 56px) + `max-h-[70svh]` (satu-satunya nilai arbitrer, persen tinggi layar). Spasi dari §7.1: header `p-4 md:p-5` (padding kartu 16/20), daftar `p-2` + baris `px-2 md:px-3 py-3` (teks dan titik sejajar judul pada 16/20px dari tepi), `min-h-16`, jarak titik–teks–waktu `gap-3`; garis bawah header `border-rule`. Waktu relatif `formatRelativeDateTime` (`lib/format-date.ts`, zona `clinicTimezone`): "Hari ini, 14.32", "Kemarin, 14.32", lebih lama "9 Nov 2026, 14.32".
+- Data: angka dari `usePolling` 10 dtk; setelah tandai dibaca dari flash `unread_count` (callback per-visit `onFlash`), nilai yang diterima paling akhir yang tampil. Buka panel = `router.reload({ only: ['notifications'], async: true })`; galat HTTP/jaringan = state "Gagal memuat notifikasi." (modal galat Inertia dicegah). Tandai satu/semua = POST dengan `only: ['notifications']`, `preserveScroll`, `preserveState`, `async` — respons redirect back membawa daftar terbaru + flash dalam satu request (dibuktikan `Browser/NotificationPanelTest`). Baris ber-`url` = tandai dibaca lalu `router.visit(url)` + panel ditutup; sudah dibaca = langsung dibuka; tanpa `url` = panel tetap terbuka. Judul baris = `patient_name`; bila null, kalimat menjadi judul tanpa baris kedua.
+- Kerapian D-31 terukur (Browser, K1): 1440 — panel 380px, kanan = kanan lonceng, atas = bawah lonceng + 8px; 768 — sama; 390 — kiri 8px, kanan lebar layar − 8px, atas = bawah top bar (56px), tinggi ≤ 70%; tidak pernah keluar layar, tanpa scroll horizontal.
 
 ## 9. Toast — Sonner [KIT, DL-48]
 

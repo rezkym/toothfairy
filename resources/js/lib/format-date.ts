@@ -118,6 +118,47 @@ export function formatDateTime(iso: string, timeZone: string): string {
 }
 
 /**
+ * Waktu relatif notifikasi (design/07 §3, D-160): hari yang sama di zona → `Hari ini, 14.32`, sehari sebelumnya →
+ * `Kemarin, 14.32`, lebih lama → `formatDateTime` (`9 Nov 2026, 14.32`). `timeZone` dari shared prop `clinicTimezone`.
+ */
+export function formatRelativeDateTime(
+    iso: string,
+    timeZone: string,
+    now: Date = new Date(),
+): string {
+    const day = calendarDayIn(new Date(iso), timeZone);
+    const today = calendarDayIn(now, timeZone);
+
+    if (day === today) {
+        return `Hari ini, ${formatTime(iso, timeZone)}`;
+    }
+
+    if (day === today - 1) {
+        return `Kemarin, ${formatTime(iso, timeZone)}`;
+    }
+
+    return formatDateTime(iso, timeZone);
+}
+
+const MS_PER_DAY = 86_400_000;
+
+/** Nomor hari kalender (hari sejak epoch) dari tanggal lokal `moment` di `timeZone`. */
+function calendarDayIn(moment: Date, timeZone: string): number {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            timeZone,
+        })
+            .formatToParts(moment)
+            .map((part) => [part.type, Number(part.value)]),
+    );
+
+    return Date.UTC(parts.year, parts.month - 1, parts.day) / MS_PER_DAY;
+}
+
+/**
  * Tenggat: `formatDateTime` + singkatan zona cabang (design/07 §3, D-84), mis. `15 Nov 2026, 19.00 WIB`.
  * Singkatan diambil dari label `lib/branch-timezones` (satu sumber, D-77); zona di luar tiga zona Indonesia
  * tampil tanpa singkatan.

@@ -6,14 +6,15 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import type { AppLayoutProps } from '@/types';
 
 /**
  * Top bar ponsel pasien 56px (design/03 §3, D-47 butir 3): tanpa merek, h1 nama halaman
- * 20px/600 (judul breadcrumb terakhir, D-46 butir 3) + avatar yang membuka menu akun.
- * Lonceng notifikasi menyusul di T5.6. `backHref` opsional (D-139 butir 7b): halaman detail menampilkan tombol kembali
+ * 20px/600 (judul breadcrumb terakhir, D-46 butir 3) + lonceng notifikasi (design/04 §8.3, D-160) + avatar yang membuka
+ * menu akun. `backHref` opsional (D-139 butir 7b): halaman detail menampilkan tombol kembali
  * (chevron, target 44×44px) di kiri h1 (design/03 §3); halaman lain tidak memberinya sehingga tampilannya tidak berubah.
  */
 export function PatientTopBar({
@@ -47,23 +48,26 @@ export function PatientTopBar({
                 </h1>
             )}
             {auth.user && (
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        data-test="user-menu-trigger"
-                        className="ml-auto flex size-11 items-center justify-center rounded-full bg-card outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-                    >
-                        <Avatar className="size-8 rounded-full">
-                            <AvatarImage src={auth.user.avatar} alt="" />
-                            <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
-                                {getInitials(auth.user.name)}
-                            </AvatarFallback>
-                        </Avatar>
-                        <span className="sr-only">{auth.user.name}</span>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-56">
-                        <UserMenuContent user={auth.user} />
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <div className="ml-auto flex items-center gap-2">
+                    <NotificationBell />
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            data-test="user-menu-trigger"
+                            className="flex size-11 items-center justify-center rounded-full bg-card outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                        >
+                            <Avatar className="size-8 rounded-full">
+                                <AvatarImage src={auth.user.avatar} alt="" />
+                                <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
+                                    {getInitials(auth.user.name)}
+                                </AvatarFallback>
+                            </Avatar>
+                            <span className="sr-only">{auth.user.name}</span>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-56">
+                            <UserMenuContent user={auth.user} />
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             )}
         </header>
     );
