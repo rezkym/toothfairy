@@ -15,10 +15,9 @@ use Spatie\Permission\Models\Role;
 
 /**
  * D-138, MT-T4.9-02 bagian A (BOOK-06, TC-36, DL-32): data halaman detail pendaftaran pasien.
- * Halaman .tsx belum ada (bagian B), maka `withoutVite()` + `component(..., false)`.
+ * Halaman `patient/appointments/show` ada sejak bagian B (D-139), jadi tanpa `withoutVite()`/`component(..., false)`.
  */
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC'));
     $this->owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->self = Patient::query()->where('account_user_id', $this->owner->id)->sole();
@@ -53,7 +52,7 @@ it('D-138: pemilik akun membuka detail pasien sendiri dan anggota keluarga denga
     $child = Patient::factory()->create(['account_user_id' => $this->owner->id, 'name' => 'Anak Pertama', 'nik' => '3201010101010001']);
     foreach ([$this->self, $child] as $patient) {
         $appointment = showBooking($this, 'pendingApproval', $patient);
-        showPage($this, $appointment)->assertOk()->assertInertia(fn (Assert $page) => $page->component('patient/appointments/show', false)
+        showPage($this, $appointment)->assertOk()->assertInertia(fn (Assert $page) => $page->component('patient/appointments/show')
             ->where('appointment.id', $appointment->id)
             ->where('appointment.reference_number', $appointment->reference_number)
             ->where('appointment.patient_name', $patient->name)

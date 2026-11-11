@@ -1,4 +1,5 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
     DropdownMenu,
@@ -7,13 +8,21 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
+import type { AppLayoutProps } from '@/types';
 
 /**
  * Top bar ponsel pasien 56px (design/03 §3, D-47 butir 3): tanpa merek, h1 nama halaman
  * 20px/600 (judul breadcrumb terakhir, D-46 butir 3) + avatar yang membuka menu akun.
- * Lonceng notifikasi menyusul di T5.6.
+ * Lonceng notifikasi menyusul di T5.6. `backHref` opsional (D-139 butir 7b): halaman detail menampilkan tombol kembali
+ * (chevron, target 44×44px) di kiri h1 (design/03 §3); halaman lain tidak memberinya sehingga tampilannya tidak berubah.
  */
-export function PatientTopBar({ title }: { title?: string }) {
+export function PatientTopBar({
+    title,
+    backHref,
+}: {
+    title?: string;
+    backHref?: AppLayoutProps['backHref'];
+}) {
     const { auth } = usePage().props;
     const getInitials = useInitials();
 
@@ -22,6 +31,16 @@ export function PatientTopBar({ title }: { title?: string }) {
             data-test="patient-top-bar"
             className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background px-4"
         >
+            {backHref && (
+                <Link
+                    href={backHref}
+                    aria-label="Kembali"
+                    data-test="patient-top-bar-back"
+                    className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                >
+                    <ChevronLeft aria-hidden className="size-6" />
+                </Link>
+            )}
             {title && (
                 <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">
                     {title}

@@ -86,10 +86,11 @@ it('BOOK-06, BOOK-19, design/06 §3 [D-137]: judul, h1, sapaan, seksi, baris sel
 
     expect($page->script('() => [...document.querySelectorAll(\''.HOME_LIST.' li\')].map((li) => li.dataset.test)'))
         ->toBe(["upcoming-appointment-{$sooner->id}", "upcoming-appointment-{$later->id}"])
-        // Satu h1 terlihat; sapaan bukan judul; baris tidak berupa tautan (detail = MT-T4.9-02).
+        // Satu h1 terlihat; sapaan bukan judul; tiap baris satu tautan ke detail pendaftaran (D-139 butir 6, MT-T4.9-02).
         ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
         ->and($page->script('() => document.querySelector(\'[data-test="patient-home-greeting"]\').tagName'))->not->toBe('H1')
-        ->and($page->script('() => document.querySelectorAll(\''.HOME_LIST.' a\').length'))->toBe(0);
+        ->and($page->script('() => [...document.querySelectorAll(\''.HOME_LIST.' a\')].map((a) => new URL(a.href).pathname)'))
+        ->toBe(["/appointments/{$sooner->id}", "/appointments/{$later->id}"]);
 
     $page->click(HOME_REGISTER)->assertPathIs('/booking');
 });

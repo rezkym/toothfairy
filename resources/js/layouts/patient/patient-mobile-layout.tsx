@@ -10,10 +10,14 @@ import type { AppLayoutProps } from '@/types';
 export default function PatientMobileLayout({
     children,
     breadcrumbs = [],
+    backHref,
 }: AppLayoutProps) {
     return (
         <div className="flex min-h-svh w-full flex-col bg-background">
-            <PatientTopBar title={breadcrumbs.at(-1)?.title} />
+            <PatientTopBar
+                title={breadcrumbs.at(-1)?.title}
+                backHref={backHref}
+            />
             <main className="flex flex-1 flex-col overflow-x-clip pb-[calc(--spacing(14)+env(safe-area-inset-bottom))]">
                 <div
                     data-test="content-sheet"
