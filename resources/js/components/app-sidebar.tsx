@@ -8,6 +8,7 @@ import {
     House,
     LayoutGrid,
     ListChecks,
+    ListOrdered,
     SlidersHorizontal,
     Stethoscope,
     UserCog,
@@ -43,6 +44,7 @@ import { index as approvals } from '@/routes/staff/approvals';
 import { index as assistants } from '@/routes/staff/assistants';
 import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as patients } from '@/routes/staff/patients';
+import { show as queue } from '@/routes/staff/queue';
 import { index as schedules } from '@/routes/staff/schedules';
 import { index as sessions } from '@/routes/staff/sessions';
 import { create as walkIn } from '@/routes/staff/walk-in';
@@ -240,6 +242,13 @@ export function AppSidebar() {
     // (PatientPolicy::viewWalkIn, D-128, D-129 butir 3). Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showWalkIn =
         showApprovals && auth.user.permissions.includes('patients.manage');
+    // Item Antrean untuk role doctor/assistant (design/03 §2.1) DAN izin `queue.manage` (AppointmentPolicy::viewQueue,
+    // D-148; `appointments.manage` tidak menggantikan), tanpa badge (D-149 butir 11). Hanya untuk menampilkan menu;
+    // server tetap memeriksa Policy.
+    const showQueue =
+        (auth.user.roles.includes('doctor') ||
+            auth.user.roles.includes('assistant')) &&
+        auth.user.permissions.includes('queue.manage');
     // Item Pasien untuk role doctor/assistant DAN izin `patients.manage` (PatientPolicy::viewAnyForStaff, D-132, D-133
     // butir 14). Satu grup "Pasien" bersama item pasien-akun (user ber-dua-peran tidak mendapat dua judul grup).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
@@ -262,6 +271,16 @@ export function AppSidebar() {
                       icon: ListChecks,
                       testId: 'nav-approvals',
                       badge: pendingApprovalsCount,
+                  },
+              ]
+            : []),
+        ...(showQueue
+            ? [
+                  {
+                      title: 'Antrean',
+                      href: queue(),
+                      icon: ListOrdered,
+                      testId: 'nav-queue',
                   },
               ]
             : []),

@@ -95,6 +95,8 @@
 
 **Pemasangan item Daftar walk-in [D-129]:** grup "Hari ini" berisi "Dashboard", "Persetujuan", lalu "Daftar walk-in" (`staff/walk-in/create`, ikon `UserPlus`, `data-test="nav-walk-in"`), tampil bila role doctor/assistant **dan** izin `appointments.manage` **dan** `patients.manage` (`PatientPolicy::viewWalkIn`, D-128). Tanpa badge. Hanya visibilitas menu; server tetap memeriksa Policy.
 
+**Pemasangan item Antrean [D-149]:** grup "Hari ini" berisi "Dashboard", "Persetujuan", "Antrean" (`staff/queue/show`, ikon `ListOrdered`, `data-test="nav-queue"`), lalu "Daftar walk-in". "Antrean" tampil bila role doctor/assistant **dan** izin `queue.manage` (`AppointmentPolicy::viewQueue`, D-148; `appointments.manage` tidak menggantikan). Tanpa badge. Hanya visibilitas menu; server tetap memeriksa Policy.
+
 **Pemasangan item Pasien [D-133]:** grup "Pasien" memuat item "Pasien" (`staff/patients/index`, ikon `Users`, `data-test="nav-patients"`), tampil bila role doctor/assistant **dan** izin `patients.manage` (`PatientPolicy::viewAnyForStaff`, D-132). Grup "Pasien" sudah dipakai item pasien-akun ("Daftar", "Keluarga"); agar user ber-dua-peran tidak mendapat dua judul grup, kedua kelompok digabung dalam **satu** grup "Pasien" berurutan Daftar, Keluarga, lalu Pasien (urutan grup D-112 tidak berubah). "Permintaan perubahan" ditambahkan di tiket yang membuat halamannya. Hanya visibilitas menu; server tetap memeriksa Policy.
 
 `staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].

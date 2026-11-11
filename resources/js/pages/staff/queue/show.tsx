@@ -1,0 +1,314 @@
+import { Head, router } from '@inertiajs/react';
+import { ListOrdered } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { NowServingNumber } from '@/components/queue/now-serving-number';
+import {
+    QUEUE_COUNT_CARDS,
+    sessionOptionText,
+} from '@/components/queue/queue-options';
+import type {
+    QueueAction,
+    QueueAppointment,
+    QueueCallNext,
+    QueueCounts,
+    QueueSession,
+    QueueSessionOption,
+} from '@/components/queue/queue-options';
+import { QueueTable } from '@/components/queue/queue-table';
+import {
+    SELECT_ITEM,
+    SELECT_TRIGGER,
+} from '@/components/schedules/practice-fields';
+import { formatSessionTime } from '@/components/sessions/session-options';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { formatLongDate } from '@/lib/format-date';
+import { call, checkIn, complete } from '@/routes/staff/appointments';
+import { callNext, show } from '@/routes/staff/queue';
+
+/** Props `staff/queue/show` (03-system-design §2.2, D-148). */
+type Props = {
+    session: QueueSession | null;
+    sessions: QueueSessionOption[];
+    counts: QueueCounts;
+    appointments: QueueAppointment[];
+    call_next: QueueCallNext;
+    filters: { session_id: number | null };
+};
+
+const ACTION_URL: Record<QueueAction, (id: number) => string> = {
+    check_in: (id) => checkIn.url(id),
+    call: (id) => call.url(id),
+    complete: (id) => complete.url(id),
+};
+
+/** Fokus setelah aksi (D-149 butir 10): baris tertentu, atau baris yang baru dipanggil (`in_service`). */
+type PendingFocus = { appointmentId: number } | 'called' | null;
+
+/**
+ * `staff/queue/show` (design/06 §4, QUEUE-01/03/04/10; teks dan pola D-149): header objek sesi + "Sedang dilayani" + tombol
+ * utama "Panggil berikutnya" (nonaktif dengan alasan dari server, DL-36), pemilih sesi bila > 1, kartu angka kecil, tabel
+ * antrean (design/04 §7.3). Sukses = toast flash server (D-148); galat 422 `status` = alert danger di atas tabel (design/04
+ * §9.4). Polling (T5.5), "Atur urutan", Tidak Hadir, dan Pulihkan (T5.2/T5.3) belum ada di halaman ini.
+ */
+export default function QueueShow({
+    session,
+    sessions,
+    counts,
+    appointments,
+    call_next: callNextState,
+    filters,
+}: Props) {
+    const [processing, setProcessing] = useState(false);
+    const [actionError, setActionError] = useState<string | null>(null);
+    const pendingFocus = useRef<PendingFocus>(null);
+
+    // Tombol aksi bisa hilang setelah props baru: fokus ke aksi baris yang sama, selain itu ke menu barisnya (D-149 butir 10).
+    // Dijalankan setelah `processing` selesai: tombol nonaktif tidak bisa menerima fokus.
+    useEffect(() => {
+        const target = pendingFocus.current;
+
+        if (target === null || processing) {
+            return;
+        }
+
+        pendingFocus.current = null;
+        const id =
+            target === 'called'
+                ? appointments.find((a) => a.status === 'in_service')?.id
+                : target.appointmentId;
+
+        if (id === undefined) {
+            return;
+        }
+
+        (
+            document.querySelector<HTMLElement>(
+                `[data-test="queue-action-${id}"]`,
+            ) ??
+            document.querySelector<HTMLElement>(
+                `[data-test="queue-menu-${id}"]`,
+            )
+        )?.focus();
+    }, [appointments, processing]);
+
+    function post(url: string, focus: PendingFocus) {
+        router.post(
+            url,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    setProcessing(true);
+                    setActionError(null);
+                    pendingFocus.current = focus;
+                },
+                // 422 aturan bisnis (D-147/D-148) → alert danger di atas tabel, tanpa toast ganda (design/04 §9.4).
+                onError: (errors) =>
+                    setActionError(
+                        errors.status ?? Object.values(errors)[0] ?? null,
+                    ),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }
+
+    function changeSession(value: string) {
+        setActionError(null);
+        router.get(
+            show.url({ query: { session_id: value } }),
+            {},
+            { preserveScroll: true },
+        );
+    }
+
+    return (
+        <>
+            <Head title="Antrean" />
+
+            <div className="space-y-6">
+                <header data-test="queue-header" className="space-y-4">
+                    {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
+                    <h1 className="hidden text-2xl font-semibold lg:block">
+                        Antrean
+                    </h1>
+
+                    {session && (
+                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                            <div className="flex min-w-0 items-start gap-3">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                                    <ListOrdered
+                                        aria-hidden
+                                        className="size-5"
+                                    />
+                                </div>
+                                <div className="min-w-0 space-y-1">
+                                    <p className="text-base font-semibold break-words">
+                                        {session.doctor_name} ·{' '}
+                                        {session.branch_name}
+                                    </p>
+                                    <p
+                                        data-test="queue-session-meta"
+                                        className="text-sm text-muted-foreground tabular-nums"
+                                    >
+                                        {formatLongDate(
+                                            session.starts_at,
+                                            session.branch_timezone,
+                                        )}{' '}
+                                        · {formatSessionTime(session)}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Ponsel: angka + tombol di bawah judul, tombol penuh lebar (design/03 §5 butir 5). */}
+                            <div className="flex flex-col gap-3 md:items-end">
+                                <NowServingNumber
+                                    value={session.now_serving_number}
+                                />
+                                <Button
+                                    type="button"
+                                    data-test="queue-call-next"
+                                    disabled={
+                                        !callNextState.enabled || processing
+                                    }
+                                    aria-describedby={
+                                        callNextState.reason
+                                            ? 'queue-call-next-reason'
+                                            : undefined
+                                    }
+                                    className="h-11 w-full md:h-10 md:w-auto"
+                                    onClick={() =>
+                                        post(callNext.url(session.id), 'called')
+                                    }
+                                >
+                                    Panggil berikutnya
+                                </Button>
+                                {callNextState.reason && (
+                                    <p
+                                        id="queue-call-next-reason"
+                                        data-test="queue-call-next-reason"
+                                        className="text-sm text-muted-foreground md:max-w-xs md:text-right"
+                                    >
+                                        {callNextState.reason}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </header>
+
+                {sessions.length > 1 && (
+                    <div
+                        data-test="queue-session-picker"
+                        className="grid min-w-0 grid-cols-1 gap-2 md:max-w-xl"
+                    >
+                        <Label htmlFor="queue-session">Sesi</Label>
+                        <Select
+                            value={
+                                filters.session_id === null
+                                    ? undefined
+                                    : String(filters.session_id)
+                            }
+                            onValueChange={changeSession}
+                        >
+                            <SelectTrigger
+                                id="queue-session"
+                                // Teks opsi panjang dibungkus, bukan melebarkan halaman di ponsel (design/03 §6).
+                                className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none md:min-h-10 md:data-[size=default]:h-auto`}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sessions.map((option) => (
+                                    <SelectItem
+                                        key={option.id}
+                                        value={String(option.id)}
+                                        className={SELECT_ITEM}
+                                    >
+                                        {sessionOptionText(option)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
+
+                {/* Kartu angka (design/04 §3): 4 kolom ≥768px, 2×2 ponsel. */}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    {QUEUE_COUNT_CARDS.map(({ key, label }) => (
+                        <div
+                            key={key}
+                            data-test={`queue-count-${key}`}
+                            className="rounded-2xl bg-muted p-4"
+                        >
+                            <p className="text-sm text-muted-foreground">
+                                {label}
+                            </p>
+                            <p
+                                data-test={`queue-count-${key}-value`}
+                                className="text-2xl font-bold tabular-nums"
+                            >
+                                {counts[key]}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+
+                <section className="space-y-3">
+                    {actionError && (
+                        <Alert variant="danger" data-test="queue-error">
+                            <AlertTitle>
+                                Aksi antrean tidak dapat dilakukan
+                            </AlertTitle>
+                            <AlertDescription>{actionError}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    {session === null ? (
+                        <p
+                            data-test="queue-no-session"
+                            className="text-sm text-muted-foreground"
+                        >
+                            Tidak ada sesi hari ini.
+                        </p>
+                    ) : appointments.length === 0 ? (
+                        <p
+                            data-test="queue-empty"
+                            className="text-sm text-muted-foreground"
+                        >
+                            Belum ada pasien terdaftar di sesi ini.
+                        </p>
+                    ) : (
+                        <QueueTable
+                            appointments={appointments}
+                            timeZone={session.branch_timezone}
+                            processing={processing}
+                            onAction={(appointment, action) =>
+                                post(ACTION_URL[action](appointment.id), {
+                                    appointmentId: appointment.id,
+                                })
+                            }
+                        />
+                    )}
+                </section>
+            </div>
+        </>
+    );
+}
+
+QueueShow.layout = {
+    breadcrumbs: [
+        {
+            title: 'Antrean',
+            href: show(),
+        },
+    ],
+};

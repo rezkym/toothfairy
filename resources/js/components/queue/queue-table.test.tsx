@@ -1,0 +1,283 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import type { QueueAppointment } from '@/components/queue/queue-options';
+import { QueueTable } from '@/components/queue/queue-table';
+
+// Harapan dari design/04 §7.3 (kolom nomor 24px/700 `tabular-nums`, nama + No. RM, badge, waktu check-in/approve, aksi
+// utama per status; baris `in_service` berlatar `--primary-soft`), design/04 §5.1 (tone badge, label dari server),
+// design/04 §7.1 (aksi `outline` sm, menu titik tiga), design/03 §6 (ponsel: daftar dua baris), 03-system-design §2.2
+// D-148 (`actions.*` dari server) dan D-149 butir 6–8 (judul kolom, teks waktu, label aksi, menu "Menu {nama}").
+vi.mock('@inertiajs/react', () => ({
+    Link: ({
+        href,
+        children,
+        ...props
+    }: {
+        href: string | { url: string };
+        children: ReactNode;
+    }) => (
+        <a href={typeof href === 'string' ? href : href.url} {...props}>
+            {children}
+        </a>
+    ),
+}));
+
+afterEach(() => cleanup());
+
+const NO_ACTIONS = { check_in: false, call: false, complete: false };
+
+function row(overrides: Partial<QueueAppointment> = {}): QueueAppointment {
+    return {
+        id: 11,
+        queue_number: 3,
+        sort_order: 3,
+        patient_name: 'Siti Aminah',
+        medical_record_number: 'RM-2026-00012',
+        status: 'registered',
+        status_label: 'Terdaftar',
+        approved_at: '2026-11-10T00:30:00.000000Z',
+        checked_in_at: null,
+        actions: { ...NO_ACTIONS, check_in: true },
+        ...overrides,
+    };
+}
+
+function renderTable(
+    appointments: QueueAppointment[],
+    { processing = false, onAction = vi.fn() } = {},
+) {
+    render(
+        <QueueTable
+            appointments={appointments}
+            timeZone="Asia/Jakarta"
+            processing={processing}
+            onAction={onAction}
+        />,
+    );
+
+    return onAction;
+}
+
+describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
+    it('judul kolom No., Pasien, Status, Waktu, dan Aksi (hanya pembaca layar)', () => {
+        renderTable([row()]);
+
+        const headers = [...document.querySelectorAll('thead th')].map(
+            (th) => th.textContent,
+        );
+
+        expect(headers).toEqual(['No.', 'Pasien', 'Status', 'Waktu', 'Aksi']);
+        expect(
+            document.querySelector('thead th:last-child span')?.className,
+        ).toContain('sr-only');
+    });
+
+    it('baris memuat nomor antrean 24px/700 tabular-nums, nama, No. RM, dan badge status_label', () => {
+        renderTable([row()]);
+
+        const tr = document.querySelector('[data-test="queue-row-11"]');
+        const number = tr?.querySelector('[data-test="queue-number-11"]');
+
+        expect(number?.textContent).toBe('3');
+        expect(number?.className).toContain('text-2xl');
+        expect(number?.className).toContain('font-bold');
+        expect(number?.className).toContain('tabular-nums');
+        expect(tr?.textContent).toContain('Siti Aminah');
+        expect(tr?.textContent).toContain('No. RM RM-2026-00012');
+        expect(tr?.querySelector('[data-slot="badge"]')?.textContent).toBe(
+            'Terdaftar',
+        );
+    });
+
+    it('waktu: check-in bila ada, selain itu disetujui, keduanya kosong "—" (zona cabang)', () => {
+        renderTable([
+            row({
+                id: 1,
+                status: 'waiting',
+                status_label: 'Menunggu',
+                checked_in_at: '2026-11-10T01:10:00.000000Z',
+                actions: NO_ACTIONS,
+            }),
+            row({ id: 2 }),
+            row({ id: 3, approved_at: null, checked_in_at: null }),
+        ]);
+
+        expect(
+            document.querySelector('[data-test="queue-time-1"]')?.textContent,
+        ).toBe('Check-in 08.10 WIB');
+        expect(
+            document.querySelector('[data-test="queue-time-2"]')?.textContent,
+        ).toBe('Disetujui 07.30 WIB');
+        expect(
+            document.querySelector('[data-test="queue-time-3"]')?.textContent,
+        ).toBe('—');
+    });
+
+    it('tone badge mengikuti design/04 §5.1 dan baris in_service berlatar --primary-soft', () => {
+        renderTable([
+            row({
+                id: 1,
+                status: 'in_service',
+                status_label: 'Sedang Diperiksa',
+                actions: { ...NO_ACTIONS, complete: true },
+            }),
+            row({ id: 2, status: 'late', status_label: 'Terlambat' }),
+        ]);
+
+        const inService = document.querySelector('[data-test="queue-row-1"]');
+        const late = document.querySelector('[data-test="queue-row-2"]');
+
+        expect(inService?.className).toContain('bg-primary-soft');
+        expect(late?.className).not.toContain('bg-primary-soft');
+        // brand-solid = isian --primary teks putih; warning = --warning-soft (ui/badge, design/04 §5).
+        expect(
+            inService?.querySelector('[data-slot="badge"]')?.className,
+        ).toContain('bg-primary text-primary-foreground');
+        expect(late?.querySelector('[data-slot="badge"]')?.className).toContain(
+            'bg-warning-soft',
+        );
+    });
+
+    it('ponsel: tabel menjadi daftar (thead hanya pembaca layar di bawah 768px)', () => {
+        renderTable([row()]);
+
+        const table = document.querySelector('[data-test="queue-table"]');
+
+        expect(table?.className).toContain('block');
+        expect(table?.className).toContain('md:table');
+        expect(document.querySelector('thead')?.className).toContain('sr-only');
+        expect(document.querySelector('thead')?.className).toContain(
+            'md:not-sr-only',
+        );
+    });
+});
+
+describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', () => {
+    it('tombol aksi outline sm hanya untuk actions yang true, dengan aria-label bernama pasien', () => {
+        const onAction = renderTable([
+            row({ id: 1, patient_name: 'Ani' }),
+            row({
+                id: 2,
+                patient_name: 'Budi',
+                status: 'waiting',
+                status_label: 'Menunggu',
+                actions: { ...NO_ACTIONS, call: true },
+            }),
+            row({
+                id: 3,
+                patient_name: 'Cici',
+                status: 'in_service',
+                status_label: 'Sedang Diperiksa',
+                actions: { ...NO_ACTIONS, complete: true },
+            }),
+        ]);
+
+        const checkIn = screen.getByRole('button', { name: 'Check-in Ani' });
+        const call = screen.getByRole('button', { name: 'Panggil Budi' });
+        const complete = screen.getByRole('button', {
+            name: 'Selesaikan pemeriksaan Cici',
+        });
+
+        expect(checkIn.textContent).toBe('Check-in');
+        expect(call.textContent).toBe('Panggil');
+        expect(complete.textContent).toBe('Selesai');
+        // outline (border --input, latar putih) ukuran sm 32px di desktop (design/04 §1, §7.1).
+        expect(checkIn.className).toContain('border-input');
+        expect(checkIn.className).toContain('md:h-8');
+
+        fireEvent.click(checkIn);
+        fireEvent.click(call);
+        fireEvent.click(complete);
+
+        expect(
+            onAction.mock.calls.map(([a, action]) => [a.id, action]),
+        ).toEqual([
+            [1, 'check_in'],
+            [2, 'call'],
+            [3, 'complete'],
+        ]);
+    });
+
+    it('baris tanpa aksi (waiting tanpa izin panggil, selesai, tidak hadir) tidak menampilkan tombol aksi nonaktif', () => {
+        renderTable([
+            row({
+                id: 1,
+                status: 'waiting',
+                status_label: 'Menunggu',
+                actions: NO_ACTIONS,
+            }),
+            row({
+                id: 2,
+                status: 'completed',
+                status_label: 'Selesai',
+                actions: NO_ACTIONS,
+            }),
+            row({
+                id: 3,
+                status: 'no_show',
+                status_label: 'Tidak Hadir',
+                actions: NO_ACTIONS,
+            }),
+        ]);
+
+        for (const id of [1, 2, 3]) {
+            expect(
+                document.querySelector(`[data-test="queue-action-${id}"]`),
+            ).toBeNull();
+        }
+    });
+
+    it('selama satu aksi berjalan semua tombol aksi nonaktif', () => {
+        renderTable(
+            [
+                row({ id: 1, patient_name: 'Ani' }),
+                row({
+                    id: 2,
+                    patient_name: 'Budi',
+                    status: 'waiting',
+                    status_label: 'Menunggu',
+                    actions: { ...NO_ACTIONS, call: true },
+                }),
+            ],
+            { processing: true },
+        );
+
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'Check-in Ani',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'Panggil Budi',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+    });
+
+    it('setiap baris punya tombol menu titik tiga "Menu {nama}"', () => {
+        renderTable([
+            row({ id: 1, patient_name: 'Ani' }),
+            row({
+                id: 2,
+                patient_name: 'Budi',
+                status: 'completed',
+                status_label: 'Selesai',
+                actions: NO_ACTIONS,
+            }),
+        ]);
+
+        const menu = screen.getByRole('button', { name: 'Menu Ani' });
+
+        expect(menu.getAttribute('data-test')).toBe('queue-menu-1');
+        expect(menu.querySelector('svg')?.getAttribute('class')).toContain(
+            'lucide-ellipsis-vertical',
+        );
+        expect(screen.getByRole('button', { name: 'Menu Budi' })).toBeTruthy();
+    });
+});
