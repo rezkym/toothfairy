@@ -33,6 +33,16 @@ class AppointmentSessionPolicy
     /** D-148: "Panggil berikutnya" memakai aturan operateQueue D-147 pada sesi: queue.manage (403) + scope praktik (404). */
     public function callNext(User $user, AppointmentSession $session): Response
     {
+        return $this->operateQueue($user, $session);
+    }
+
+    public function reorder(User $user, AppointmentSession $session): Response
+    {
+        return $this->operateQueue($user, $session);
+    }
+
+    private function operateQueue(User $user, AppointmentSession $session): Response
+    {
         if (! $user->can('queue.manage')) {
             return Response::deny();
         }

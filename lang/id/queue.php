@@ -10,4 +10,9 @@ return [
     'restored' => 'Pasien :name (nomor :number) dikembalikan ke antrean.',
     'invalid_position' => 'Pilih pasien lain yang masih ada di antrean sesi ini.',
     'restored_reorder_reason' => 'Pasien nomor :number dipulihkan ke antrean.',
+    'reordered' => 'Urutan antrean diperbarui.',
+    'invalid_order' => 'Urutan antrean tidak valid atau sudah berubah. Muat ulang antrean lalu coba lagi.',
+    'order_unavailable' => 'Urutan antrean tidak dapat disimpan. Silakan hubungi petugas klinik.',
+    'order_attribute' => 'urutan antrean',
+    'appointment_attribute' => 'pendaftaran',
 ];
