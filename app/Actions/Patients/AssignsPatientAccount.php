@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
 use App\Models\Patient;
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -20,13 +21,16 @@ abstract class AssignsPatientAccount
     /** Syarat pasien terhadap akun tujuan; melempar ValidationException bila tidak terpenuhi. */
     abstract protected function guardPatient(Patient $patient, User $targetAccount): void;
 
-    /** @param  array<string, string>  $extraProperties */
-    protected function assign(Patient $patient, User $targetAccount, FamilyRelationship $relationship, User $actor, string $ability, string $description, array $extraProperties = []): Patient
+    /**
+     * @param  User|Closure(Patient): User  $targetAccount  akun yang sudah ada, atau pembuat akun baru yang dipanggil di dalam kunci [D-145]
+     * @param  array<string, string>  $extraProperties
+     */
+    protected function assign(Patient $patient, User|Closure $targetAccount, FamilyRelationship $relationship, User $actor, string $ability, string $description, array $extraProperties = []): Patient
     {
         return DB::transaction(function () use ($patient, $targetAccount, $relationship, $actor, $ability, $description, $extraProperties): Patient {
             $current = Patient::query()->lockForUpdate()->findOrFail($patient->id);
             Gate::forUser($actor)->authorize($ability, $current);
-            $target = User::query()->lockForUpdate()->find($targetAccount->id);
+            $target = $targetAccount instanceof Closure ? $targetAccount($current) : User::query()->lockForUpdate()->find($targetAccount->id);
             if ($target === null || ! $target->hasRole('patient') || $target->account_status !== AccountStatus::Active) {
                 throw ValidationException::withMessages(['account_user_id' => trans('patients.account_unavailable')]);
             }
@@ -45,6 +49,17 @@ abstract class AssignsPatientAccount
 
             return $current;
         });
+    }
+
+    /** Alasan pindah akun: teks tidak kosong setelah spasi tepi dibuang [D-134]. */
+    protected function requiredReason(string $reason): string
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => trans('patients.move_reason_required')]);
+        }
+
+        return $reason;
     }
 
     private function hasSelfPatient(User $account, Patient $except): bool

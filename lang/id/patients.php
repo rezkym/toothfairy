@@ -4,6 +4,7 @@ return [
     'family_member_added' => 'Anggota keluarga :name berhasil ditambahkan.',
     'identity_updated' => 'Identitas :name berhasil diperbarui.',
     'account_moved' => 'Pasien :name dipindahkan ke akun :account.',
+    'account_moved_new' => 'Pasien :name dipindahkan ke akun baru :account.',
     'account_linked' => 'Pasien :name ditautkan ke akun :account.',
     'move_reason_required' => 'Alasan pemindahan wajib diisi.',
     'identity_verification_required' => 'Konfirmasi bahwa identitas pasien sudah diperiksa.',

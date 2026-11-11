@@ -20,6 +20,7 @@ dataset('route halaman pasien petugas', [
     'ubah identitas pasien' => ['PATCH', 'staff.patients.update', ['address' => 'Dicoba ubah']],
     'pindah akun pasien' => ['POST', 'staff.patients.move-account', ['account_user_id' => 1, 'reason' => 'Dicoba pindah', 'relationship_to_account' => 'other']],
     'tautkan akun pasien' => ['POST', 'staff.patients.link-account', ['account_user_id' => 1, 'relationship_to_account' => 'other', 'identity_verified' => true]],
+    'pindah akun baru pasien' => ['POST', 'staff.patients.move-new-account', ['name' => 'Akun Dicoba', 'phone' => '081299990000', 'reason' => 'Dicoba pindah', 'relationship_to_account' => 'self']],
 ]);
 
 it('TC-36, D-132: pasien di luar aturan detail atau hilang memberi 404 dan tanpa patients.manage 403 tanpa perubahan', function (string $method, string $routeName, array $payload) {
