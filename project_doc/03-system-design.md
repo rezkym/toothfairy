@@ -125,7 +125,7 @@ app/
 ├── Models/
 ├── Notifications/         (lihat §9)
 ├── Policies/
-└── Support/               PhoneNumber, FdiTooth, ClinicClock, TemporaryPassword [D-36]
+└── Support/               PhoneNumber, FdiTooth, ClinicClock, TemporaryPassword [D-36], StaffQueueData [D-156]
 routes/
 ├── web.php                publik, auth, portal pasien; me-require staff.php, admin.php, polling.php
 ├── staff.php              prefix /staff, name staff.*
@@ -174,12 +174,24 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
 - **Limiter:** didaftarkan di `AppServiceProvider::boot`, nama **`polling`**, `Limit::perMinute(config('clinic.polling_requests_per_minute'))` (120), satu bucket **bersama lintas seluruh endpoint/sesi polling**: **`user:{id}`** bagi login (termasuk summary, lintas IP/sesi login), **`ip:{IP}`** bagi tamu. Bucket akun berbeda/IP tamu berbeda terpisah; bucket tamu dan login terpisah. Semua request yang mencapai limiter terhitung, tanpa memilih respons sukses saja; saat batas terlampaui **429** bawaan Laravel + `Retry-After`, pulih 60 detik sejak request pertama. Pola mengikuti [dokumentasi limiter Laravel 13](https://laravel.com/docs/13.x/routing#rate-limiting); API Resource mengikuti [dokumentasi resmi](https://laravel.com/docs/13.x/eloquent-resources#data-wrapping), respons datar dibuat dari `resolve()` secara lokal tanpa mengubah wrapping global.
 - **Batas kelanjutan:** MT-T5.4-02 menambah endpoint antrean petugas + notifikasi ke grup yang sama; hook/pemasangan halaman/Browser TC-31 tetap T5.5. Tidak ada `.tsx`, route tambahan atau data petugas pada microtask ini.
 
+**Kontrak polling antrean petugas dan jumlah notifikasi [D-156, MT-T5.4-02; dipakai T5.5/T5.6]:**
+
+- **Route:** GET `/polling/staff/sessions/{session}/queue` → **`polling.staff.sessions.queue`**, `Polling\StaffQueueController::show(Request, AppointmentSession, StaffQueueData)`; GET `/polling/notifications/unread-count` → **`polling.notifications.unread-count`**, `Polling\NotificationCountController::show(Request)`. Keduanya di `routes/polling.php`, mewarisi `web`, prefix/name dan **limiter `polling` yang sama** dengan D-155; keduanya menambahkan `auth`. Antrean memakai `->can('viewQueue', Appointment::class)` (Policy D-148), lalu mencari ID terikat route di query opsi bersama **sebelum** evaluasi Terlambat. Query `session_id` tidak mengganti ID route.
+- **Penyusun bersama:** `App\Support\StaffQueueData`, constructor inject `MarkLateAppointments`; `optionSessions(User): Builder<AppointmentSession>`, `defaultSession(Collection<int, AppointmentSession>): ?AppointmentSession`, `buildProps(Request, ?AppointmentSession): array`. Konstanta status, opsi, default, evaluasi → refresh, baris dan penyusunan lima props serta helper privat `callNextState` dipindahkan dari `Staff\QueueController`; **seluruh field/aturan props halaman D-148/D-152/D-153 tetap**. Halaman tetap menambah `sessions` melalui `QueueSessionOptionResource` dan `filters`; polling hanya mengirim hasil `buildProps`. Resource sesi/baris yang sama dipakai keduanya, tanpa duplikasi aturan susunan antrean.
+- **JSON antrean:** datar, tepat **`{session, counts, appointments, call_next, reorder}`**, tanpa `data`, `sessions`, `filters`, `server_time` atau `queue_version` top-level. Bentuk dan tipe lengkap di §7; lima objek sama dengan props halaman di atas. Sesi polling selalu ada (bukan null); versi untuk T5.5 = **`session.queue_version`**. Rekomendasi Tidak Hadir = baris **`status: 'late'` + `actions.mark_no_show: true`**, tanpa field/teks baru; keputusan Tidak Hadir tetap aksi manual D-152. Urutan `sort_order` lalu `id`; status antrean dan actions persis kontrak halaman. `session.now_serving_number` berasal dari baris `in_service` sesi itu (bukan pointer summary publik); bila tidak ada, null. Payload tidak memuat HP, NIK, alamat, ID pasien/akun, nomor referensi, pointer internal, riwayat atau isi klinis; nama pasien dan No. RM hanya untuk petugas yang lolos scope.
+- **Scope/status:** sukses **200** hanya sesi dalam `optionSessions`: hari ini menurut zona cabang **atau sedang berjalan** (`starts_at <= now < ends_at`, termasuk lintas tengah malam), state Open/Closed, bukan Cancelled. Hari ini yang sudah selesai tetap 200; sesi besok/kemarin yang tidak berjalan, Cancelled, di luar scope dan ID hilang → **404**, juga untuk Superadmin bila di luar opsi waktu/state. Tanpa `queue.manage` → **403**, termasuk Superadmin; `appointments.manage` tidak menggantikan. Dokter/asisten harus masuk praktik aktif lewat `DoctorBranch::operableBy`; nonaktif/dicabut atau berizin tanpa scope → 404. Superadmin berizin dapat membaca praktik/dokter/cabang nonaktif bila sesi tetap masuk opsi waktu/state. Assignment dibaca ulang tiap request. Bila semua assignment asisten dicabut, gerbang onboarding global lebih dahulu mengarahkan 302; asisten yang masih memiliki assignment aktif lain mencapai pemeriksaan scope target dan menerima 404.
+- **Evaluasi saat baca:** hanya sesi terpilih setelah Policy + scope lolos; `MarkLateAppointments::handle($session)` lalu refresh, baru susun `session.queue_version`, `counts`, baris/actions, `call_next`, `reorder`. Request ditolak tidak memicu evaluasi. Rumus/batas/idempotensi/event sistem D-150 tetap; tidak ada otomatis Tidak Hadir.
+- **JSON notifikasi:** datar, tepat **`{unread_count: int}`**, termasuk 0; `NotificationUnreadCountResource` mengikuti pola `PendingApprovalsCountResource`. Semua user login boleh tanpa permission/role tambahan (termasuk akun tanpa role). Controller menghitung **`$request->user()->unreadNotifications()->count()`**: agregat SQL pada relasi morph, hanya user sesi dan `read_at IS NULL`, tanpa memuat payload atau menandai dibaca. Input `user_id` diabaikan. Panel/aksi dibaca/prop opsional `notifications` tetap T5.6.
+- **Gerbang dan throttle:** tamu kedua endpoint → **302 login** pada GET biasa / **401 JSON**; password sementara → **302 `temporary-password.edit`**, consent belum terkini → **302 `consent.edit`**, onboarding asisten → **302 tujuan middleware** (D-155 butir 7); tanpa bypass. Batas bersama config 120/menit per `user:{id}`, termasuk summary publik bagi login, lintas endpoint/sesi/IP/sesi login; **429** + `Retry-After`, pulih 60 detik; key tamu summary tetap `ip:{IP}`. Tidak ada limiter baru atau bucket per endpoint.
+- **Rujukan resmi:** [Policy melalui middleware, termasuk model class](https://laravel.com/docs/13.x/authorization#via-middleware), [relasi unreadNotifications](https://laravel.com/docs/13.x/notifications#accessing-the-notifications), [Resource/data wrapping](https://laravel.com/docs/13.x/eloquent-resources#data-wrapping); JSON datar mengikuti resolve() lokal D-155 tanpa mengubah pembungkus Resource global.
+
+
 **Kontrak Terlambat otomatis [D-150, MT-T5.2-01; rekomendasi Tidak Hadir di tabel = MT-T5.2-02]:**
 
 - `ClinicClock::lateDeadline(CarbonImmutable $startsAt, ?CarbonImmutable $approvedAt, int $lateAfterMinutes): CarbonImmutable` = `max(starts_at, approved_at ?? starts_at) + late_after_minutes`, hasil UTC (satu tempat untuk rumus PRD Q43/BR-18; tidak disimpan, DL-16). Terlambat bila `now > batas` — tepat di batas belum terlambat.
 - `MarkLateAppointments::handle(?AppointmentSession $session = null): int` (jumlah ditandai). Tanpa argumen = semua sesi dengan `starts_at <= now`, dokter ber-`late_after_minutes` (non-null), dan punya `registered`; dengan argumen = hanya sesi itu. Per sesi: transaksi, SELECT pertama mengunci sesi, baca ulang `registered` urut `id`, hitung ulang batas dengan toleransi dokter terbaru, `registered` → `late` (hanya kolom `status`), `RecordAppointmentEvent::statusChanged(from registered, aktor null, reason null)`, `queue_version` +1 per appointment. Idempoten; status lain tidak disentuh; tanpa batas `ends_at`/state sesi; tanpa activitylog dan notifikasi.
 - `app:mark-late-appointments` (`MarkLateAppointmentsCommand`): output **"Pendaftaran yang ditandai terlambat: {jumlah}."**, dijadwalkan `everyMinute()` di `routes/console.php`.
-- **Evaluasi saat baca:** `Staff\QueueController::show` memanggil `MarkLateAppointments::handle($session)` setelah sesi terpilih dan sebelum baris/`counts`/`session.queue_version` disusun (lalu `$session->refresh()`). Kedua endpoint publik/pasien MT-T5.4-01 juga memanggilnya sebelum respons disusun [D-155]; endpoint antrean petugas menyusul MT-T5.4-02.
+- **Evaluasi saat baca:** halaman `Staff\QueueController::show` dan polling `Polling\StaffQueueController::show` memakai `StaffQueueData::buildProps` [D-156]: `MarkLateAppointments::handle($session)` setelah sesi terpilih/terotorisasi, lalu `$session->refresh()` sebelum baris/`counts`/`session.queue_version` disusun. Kedua endpoint publik/pasien MT-T5.4-01 juga memanggilnya sebelum respons disusun [D-155].
 
 **Kontrak Tidak Hadir & Pulihkan [D-152, MT-T5.3-01 backend; dipakai MT-T5.3-03 tampilan]:**
 
@@ -1077,7 +1089,7 @@ Generator **hanya menambah**, tidak menghapus/mengubah sesi yang sudah terbit, t
 |---|---|---|---|
 | `/polling/sessions/{session}/summary` | 2 dtk | publik & semua role | `session_id, queue_version, capacity, remaining_capacity, current_queue_number, server_time` |
 | `/polling/my-appointments/{appointment}` | 2 dtk | pemilik akun | ditambah `status, status_label, queue_number` |
-| `/polling/staff/sessions/{session}/queue` | 2 dtk | petugas dalam scope | daftar antrean + rekomendasi tidak hadir |
+| `/polling/staff/sessions/{session}/queue` | 2 dtk | petugas dalam scope | `session, counts, appointments, call_next, reorder`; rekomendasi lewat baris `late` + `actions.mark_no_show` [D-156] |
 | `/polling/notifications/unread-count` | 10 dtk | login | `unread_count` |
 
 Prefix `/polling` (bukan `/api` seperti contoh PRD §10) karena endpoint memakai sesi web, bukan API token [DL-33]. Didefinisikan di `routes/polling.php`, middleware `web` + `auth` (kecuali summary publik [DL-43]), `throttle:polling` (`config('clinic.polling_requests_per_minute')` = 120 req/menit/pengguna).
@@ -1098,7 +1110,48 @@ Prefix `/polling` (bukan `/api` seperti contoh PRD §10) karena endpoint memakai
 | `status_label` | string | Hanya status saya: label Indonesia dari enum server |
 | `queue_number` | number (integer) atau null | Hanya status saya: nomor pendaftaran milik akun, null bila belum disetujui |
 
-Kode HTTP dan gerbang lengkap di §2.2: sukses **200**, model hilang/di luar kepemilikan **404**, role/permission status saya **403**, tamu status saya **302/401**, gerbang global **302**, throttle **429** + `Retry-After`. Limiter **`polling`** bersama: **`user:{id}`** atau **`ip:{IP}`**, 120/menit dari config, bukan bucket per endpoint. Kedua GET mengevaluasi `MarkLateAppointments` hanya pada sesi terkait; status saya mengotorisasi lebih dulu. MT-T5.4-02 memakai grup/limiter yang sama; T5.5 mengonsumsi JSON datar ini.
+Kode HTTP dan gerbang lengkap di §2.2: sukses **200**, model hilang/di luar kepemilikan **404**, role/permission status saya **403**, tamu status saya **302/401**, gerbang global **302**, throttle **429** + `Retry-After`. Limiter **`polling`** bersama: **`user:{id}`** atau **`ip:{IP}`**, 120/menit dari config, bukan bucket per endpoint. Kedua GET mengevaluasi `MarkLateAppointments` hanya pada sesi terkait; status saya mengotorisasi lebih dulu. MT-T5.4-02 memakai grup/limiter yang sama [D-156]; T5.5 mengonsumsi JSON datar ini.
+
+**Kontrak JSON MT-T5.4-02 [D-156]:** `polling.staff.sessions.queue` mengirim tepat lima field berikut, sama dengan props halaman §2.2. Nama key pada contoh ini adalah whitelist lengkap; nilai contoh fiktif menunjukkan satu pendaftaran Terlambat tanpa pasien menunggu/dilayani.
+
+```json
+{
+  "session": {
+    "id": 1,
+    "doctor_name": "drg. Rina",
+    "branch_name": "Cabang Utama",
+    "branch_timezone": "Asia/Jakarta",
+    "starts_at": "2036-11-10T01:00:00.000000Z",
+    "ends_at": "2036-11-10T02:00:00.000000Z",
+    "state": "open",
+    "state_label": "Dibuka",
+    "queue_version": 8,
+    "now_serving_number": null
+  },
+  "counts": {"registered": 0, "waiting": 0, "late": 1, "completed": 0},
+  "appointments": [{
+    "id": 10,
+    "queue_number": 1,
+    "sort_order": 1,
+    "patient_name": "Nadia Putri",
+    "medical_record_number": "RM-2036-50000",
+    "status": "late",
+    "status_label": "Terlambat",
+    "approved_at": "2036-11-10T00:30:00.000000Z",
+    "checked_in_at": null,
+    "actions": {"check_in": true, "call": false, "complete": false, "mark_no_show": true, "restore": true}
+  }],
+  "call_next": {"enabled": false, "reason": "Belum ada pasien yang menunggu di sesi ini."},
+  "reorder": {"enabled": false, "appointment_ids": [10]}
+}
+```
+
+- `session` selalu objek pada respons sukses: `id`/`queue_version` integer; nama/zona/state/label string; `starts_at`/`ends_at` string ISO UTC mikrodetik; `now_serving_number` integer atau null. Tidak mengirim versi top-level: konsumen T5.5 membandingkan **`data.session.queue_version`**.
+- Empat `counts` integer ≥0; `appointments` array (boleh kosong), urut `sort_order` lalu `id`. Tiap `id` integer, `queue_number`/`sort_order` integer atau null sesuai kolom schema, nama/No. RM/status/label string; `approved_at`/`checked_in_at` string ISO UTC atau null; kelima actions boolean. Enam status baris dan seluruh aturan actions persis §2.2; tidak menambah field rekomendasi.
+- `call_next.enabled` boolean, `reason` string atau null; alasan persis §2.2. `reorder.enabled` boolean (≥2 baris eligible), `appointment_ids` array integer eligible urut tampilan. Sesi tanpa baris tetap 200: counts nol, appointments/appointment_ids kosong, reorder disabled, call_next disabled dengan alasan belum ada pasien menunggu.
+- `polling.notifications.unread-count` mengirim tepat **`{"unread_count": 0}`** (contoh), `unread_count` integer ≥0, tanpa payload atau metadata lain; menghitung hanya milik user sesi yang `read_at = null`, bukan user dari input.
+- Kode HTTP: kedua endpoint sukses **200**, tamu **302/401** sesuai Accept, gerbang global **302**, throttle bersama **429 + Retry-After**. Antrean tanpa permission **403**, sesi hilang/di luar opsi waktu-state-scope **404**. Tidak ada respons 200 dengan `session: null` pada polling; state kosong halaman tetap kontrak D-148.
+- Kontrak ini hanya backend; hook/indikator kesegaran = MT-T5.5-01, pemasangan ke halaman = MT-T5.5-02, panel dan tandai dibaca = T5.6. Endpoint antrean 2 detik, hitungan notifikasi 10 detik; target ≤3 detik/ketahanan koneksi tetap dibuktikan di T5.5/M9.
 
 Hook `resources/js/hooks/use-polling.ts`:
 - `usePolling<T>(url, intervalMs)` → `{ data, isStale, lastUpdatedAt, error }`.
