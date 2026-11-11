@@ -14,6 +14,8 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             /** Zona klinik dari `config('clinic.timezone')` [D-73]. */
             clinicTimezone: string;
+            /** Jumlah PendingApproval dalam scope; 0 tanpa `appointments.manage` [D-121]. */
+            pendingApprovalsCount: number;
             [key: string]: unknown;
         };
     }

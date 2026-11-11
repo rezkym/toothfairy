@@ -6,6 +6,7 @@ import {
     CalendarPlus,
     ClipboardCheck,
     LayoutGrid,
+    ListChecks,
     SlidersHorizontal,
     Stethoscope,
     UserCog,
@@ -34,6 +35,7 @@ import { index as settings } from '@/routes/admin/settings';
 import { index as users } from '@/routes/admin/users';
 import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
+import { index as approvals } from '@/routes/staff/approvals';
 import { index as assistants } from '@/routes/staff/assistants';
 import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as schedules } from '@/routes/staff/schedules';
@@ -174,7 +176,7 @@ function OnboardingNav() {
 
 export function AppSidebar() {
     const { isMobile } = useSidebar();
-    const { auth } = usePage().props;
+    const { auth, pendingApprovalsCount } = usePage().props;
     const onboardingMode = isOnboardingPage(usePage().component);
     // Menu Keluarga mengikuti PatientPolicy: role `patient` DAN izin `appointments.book-own` (D-73).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy di tiap endpoint.
@@ -187,6 +189,24 @@ export function AppSidebar() {
         (auth.user.roles.includes('doctor') ||
             auth.user.roles.includes('assistant')) &&
         auth.user.permissions.includes('schedules.manage');
+    // Item Persetujuan untuk role doctor/assistant (design/03 §2.1) DAN izin `appointments.manage` (AppointmentPolicy::viewAny,
+    // D-121, D-122 butir 2); badge = shared prop `pendingApprovalsCount`. Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    const showApprovals =
+        (auth.user.roles.includes('doctor') ||
+            auth.user.roles.includes('assistant')) &&
+        auth.user.permissions.includes('appointments.manage');
+    const visibleTodayItems = showApprovals
+        ? [
+              ...todayNavItems,
+              {
+                  title: 'Persetujuan',
+                  href: approvals(),
+                  icon: ListChecks,
+                  testId: 'nav-approvals',
+                  badge: pendingApprovalsCount,
+              },
+          ]
+        : todayNavItems;
     // Menu Asisten mengikuti DoctorAssistantInvitePolicy: role `doctor` DAN izin `assistants.manage` (D-83, D-84).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showDoctorGroup =
@@ -213,7 +233,7 @@ export function AppSidebar() {
                     <OnboardingNav />
                 ) : (
                     <>
-                        <NavMain label="Hari ini" items={todayNavItems} />
+                        <NavMain label="Hari ini" items={visibleTodayItems} />
                         {showPatientGroup && (
                             <NavMain label="Pasien" items={patientNavItems} />
                         )}

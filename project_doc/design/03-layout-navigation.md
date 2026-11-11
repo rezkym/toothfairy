@@ -89,6 +89,8 @@
 
 **Pemasangan grup Dokter [D-84]:** `components/app-sidebar.tsx` menampilkan grup "Dokter" bila `auth.user.roles` memuat `doctor` **dan** `auth.user.permissions` memuat `assistants.manage` (hanya visibilitas menu; server tetap memeriksa Policy). Isi saat ini hanya "Asisten" (`staff/assistants/index`, ikon `UserRoundCheck`, `data-test="nav-doctor-assistants"`); "Delegasi" ditambahkan di tiket yang membuat halamannya (T6.3). Grup berada di bawah "Hari ini" dan di atas "Administrasi".
 
+**Pemasangan item Persetujuan [D-122]:** grup "Hari ini" berisi "Dashboard" lalu "Persetujuan" (`staff/approvals/index`, ikon `ListChecks`, `data-test="nav-approvals"`), tampil bila role doctor/assistant **dan** izin `appointments.manage`. Badge neutral `data-test="nav-approvals-badge"` = shared prop `pendingApprovalsCount` (tidak tampil bila 0 atau saat sidebar diciutkan); `aria-label` link "Persetujuan, N menunggu" bila N>0. Dirender lewat field opsional `badge` pada `NavItem` (`nav-main.tsx`).
+
 `staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].
 
 `staff/appointments/show` **tidak** ada di menu: dibuka dari baris antrean dan persetujuan [D-28].
