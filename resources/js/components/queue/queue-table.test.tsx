@@ -26,7 +26,14 @@ vi.mock('@inertiajs/react', () => ({
 
 afterEach(() => cleanup());
 
-const NO_ACTIONS = { check_in: false, call: false, complete: false };
+// D-152 menambah `mark_no_show`/`restore` ke `actions` (fixture saja; harapan lama tidak berubah).
+const NO_ACTIONS = {
+    check_in: false,
+    call: false,
+    complete: false,
+    mark_no_show: false,
+    restore: false,
+};
 
 function row(overrides: Partial<QueueAppointment> = {}): QueueAppointment {
     return {
@@ -339,5 +346,100 @@ describe('QueueTable rekomendasi Tidak Hadir (design/04 §7.3, D-151)', () => {
         );
 
         expect(onMarkNoShow).toHaveBeenCalledWith(late);
+    });
+});
+
+describe('QueueTable item menu Tidak Hadir dan Pulihkan (D-152, D-154 butir 1)', () => {
+    function openMenu(name: string) {
+        fireEvent.keyDown(
+            screen.getByRole('button', { name: `Menu ${name}` }),
+            {
+                key: 'Enter',
+            },
+        );
+    }
+
+    function menuItems(): string[] {
+        return screen
+            .getAllByRole('menuitem')
+            .map((item) => item.textContent ?? '');
+    }
+
+    it('item "Tandai Tidak Hadir" bila actions.mark_no_show dan "Pulihkan ke antrean" bila actions.restore, setelah "Lihat detail"', () => {
+        const onMarkNoShow = vi.fn();
+        const onRestore = vi.fn();
+        const waiting = row({
+            id: 1,
+            patient_name: 'Ani',
+            status: 'waiting',
+            actions: { ...NO_ACTIONS, call: true, mark_no_show: true },
+        });
+        const late = row({
+            id: 2,
+            patient_name: 'Budi',
+            status: 'late',
+            actions: {
+                ...NO_ACTIONS,
+                check_in: true,
+                mark_no_show: true,
+                restore: true,
+            },
+        });
+        const noShow = row({
+            id: 3,
+            patient_name: 'Cici',
+            status: 'no_show',
+            actions: { ...NO_ACTIONS, restore: true },
+        });
+
+        render(
+            <QueueTable
+                appointments={[waiting, late, noShow]}
+                timeZone="Asia/Jakarta"
+                processing={false}
+                onAction={vi.fn()}
+                onMarkNoShow={onMarkNoShow}
+                onRestore={onRestore}
+            />,
+        );
+
+        openMenu('Ani');
+        expect(menuItems()).toEqual(['Lihat detail', 'Tandai Tidak Hadir']);
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: 'Tandai Tidak Hadir' }),
+        );
+        expect(onMarkNoShow).toHaveBeenCalledWith(waiting);
+
+        openMenu('Budi');
+        expect(menuItems()).toEqual([
+            'Lihat detail',
+            'Tandai Tidak Hadir',
+            'Pulihkan ke antrean',
+        ]);
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: 'Pulihkan ke antrean' }),
+        );
+        expect(onRestore).toHaveBeenCalledWith(late);
+
+        openMenu('Cici');
+        expect(menuItems()).toEqual(['Lihat detail', 'Pulihkan ke antrean']);
+    });
+
+    it('tanpa handler, menu hanya "Lihat detail" (aksi dipasang halaman)', () => {
+        renderTable([
+            row({
+                id: 1,
+                patient_name: 'Ani',
+                status: 'late',
+                actions: {
+                    ...NO_ACTIONS,
+                    mark_no_show: true,
+                    restore: true,
+                },
+            }),
+        ]);
+
+        openMenu('Ani');
+        expect(menuItems()).toEqual(['Lihat detail']);
     });
 });

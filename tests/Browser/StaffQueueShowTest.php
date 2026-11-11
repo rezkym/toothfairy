@@ -16,8 +16,10 @@ use Carbon\CarbonImmutable;
  * aksi server sudah dibuktikan `Feature/Queue/QueuePageTest` dan `QueueActionHttpTest` (D-148); komponen oleh Vitest
  * (`queue-table.test.tsx`, `now-serving-number.test.tsx`, `app-sidebar.test.tsx`). Di sini hanya yang butuh browser:
  * judul, header, isi zona cabang, alur aksi + toast + fokus, alert galat 422, pemilih sesi, state kosong, menu "Lihat
- * detail", keyboard D-114. K1 390/768/1440 ada di `ResponsiveLayoutTest`. Polling (T5.5), "Atur urutan", Tidak Hadir,
- * dan Pulihkan (T5.2/T5.3) bukan bagian halaman ini. Waktu nyata: browser tidak memakai travelTo.
+ * detail", keyboard D-114. K1 390/768/1440 ada di `ResponsiveLayoutTest`. Polling (T5.5) belum ada. Dialog Tidak Hadir,
+ * Pulihkan, dan mode "Atur urutan" (MT-T5.3-03, D-152/D-153/D-154) diuji di bagian akhir file ini, termasuk K1-nya; isi
+ * komponennya oleh Vitest (`mark-no-show-dialog`, `restore-to-queue-dialog`, `queue-reorder-panel`, `queue-table`).
+ * Waktu nyata: browser tidak memakai travelTo.
  */
 const QUEUE_HEADER = '[data-test="queue-header"]';
 const QUEUE_ERROR = '[data-test="queue-error"]';
@@ -259,7 +261,7 @@ it('D-28, D-149 butir 8, design/04 §7.1: menu baris "Menu {nama}" berisi "Lihat
         ->assertSeeIn('@queue-number-value', '5');
 });
 
-it('QUEUE-12, Q44, design/04 §7.3, D-151: baris Terlambat memuat alert rekomendasi Tidak Hadir di dalam barisnya (di bawah No. RM); baris lain tidak; tombol belum ada (dialog = T5.3-03)', function () {
+it('QUEUE-12, Q44, design/04 §7.3, D-151, D-154: baris Terlambat memuat alert rekomendasi Tidak Hadir di dalam barisnya (di bawah No. RM); baris lain tidak; tombol "Tandai Tidak Hadir" tampil (D-154)', function () {
     $session = queueSession(queueFixture());
     $late = queueRow($session, AppointmentStatus::Late, 1, 'Lina Marlina');
     $waiting = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
@@ -268,7 +270,7 @@ it('QUEUE-12, Q44, design/04 §7.3, D-151: baris Terlambat memuat alert rekomend
     $page->assertSeeIn("@late-recommendation-{$late->id}", 'Belum check-in setelah batas toleransi. Tandai tidak hadir?')
         ->assertAttribute("@late-recommendation-{$late->id}", 'role', 'status')
         ->assertMissing("@late-recommendation-{$waiting->id}")
-        ->assertMissing("@mark-no-show-{$late->id}")
+        ->assertSeeIn("@mark-no-show-{$late->id}", 'Tandai Tidak Hadir')
         ->assertScript("() => document.querySelector('[data-test=\"queue-row-{$late->id}\"]').contains(document.querySelector('[data-test=\"late-recommendation-{$late->id}\"]'))", true)
         ->assertNoJavaScriptErrors();
 });
@@ -283,4 +285,311 @@ it('design/03 §6, design/04 §7.3, D-151: baris Terlambat dengan rekomendasi ta
 
         expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("scroll horizontal di {$width}px");
     }
+});
+
+/*
+ * MT-T5.3-03 — dialog Tidak Hadir, Pulihkan, dan mode "Atur urutan" (QUEUE-02/05/08; design/04 §7.3, §8.1, §9.4;
+ * design/07 §2, §5; kontrak 03 §2.2 D-152/D-153; teks dan pola D-154). Alur ujung-ke-ujung + DB + toast + fokus/keyboard
+ * D-114 + K1; isi komponen sudah dibuktikan Vitest.
+ */
+const NO_SHOW_DIALOG = '[data-test="mark-no-show-dialog"]';
+const RESTORE_DIALOG = '[data-test="restore-dialog"]';
+const REORDER_PANEL = '[data-test="queue-reorder-panel"]';
+
+/** Klik item menu baris `$label` setelah membuka "Menu {nama}" dengan keyboard. */
+function queueMenuItem(mixed $page, Appointment $appointment, string $label): mixed
+{
+    return $page->keys("@queue-menu-{$appointment->id}", ['Enter'])
+        ->assertSeeIn('[role="menu"]', $label)
+        ->click('[role="menuitem"]:has-text("'.$label.'")');
+}
+
+/** Urutan baris di tabel antrean (data-test). */
+function queueRowOrder(mixed $page, string $selector = '[data-test="queue-table"] tbody tr'): array
+{
+    return $page->script("() => [...document.querySelectorAll('{$selector}')].map((el) => el.dataset.test)");
+}
+
+it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekomendasi (keyboard) — dialog bernama pasien, fokus awal Kembali, Esc kembali ke pemicu, konfirmasi → toast, status, DB, fokus ke menu baris', function () {
+    $session = queueSession(queueFixture());
+    $lina = queueRow($session, AppointmentStatus::Late, 1, 'Lina Marlina');
+    $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+
+    $page = queuePage();
+    $page->script("() => document.querySelector('[data-test=\"mark-no-show-{$lina->id}\"]').focus()");
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertAttribute("@mark-no-show-{$lina->id}", 'aria-label', 'Tandai Tidak Hadir Lina Marlina');
+
+    $page->keys("@mark-no-show-{$lina->id}", ['Enter'])
+        ->assertPresent(NO_SHOW_DIALOG)
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Lina Marlina tidak hadir?')
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.')
+        ->assertScript('document.activeElement.dataset.test', 'mark-no-show-back')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        // Escape saat dialog masih beranimasi tidak menutupnya (D-111 b): tunggu animasi selesai.
+        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true)
+        ->keys(NO_SHOW_DIALOG, ['Escape'])
+        ->assertMissing(NO_SHOW_DIALOG)
+        ->assertScript('document.activeElement.dataset.test', "mark-no-show-{$lina->id}");
+
+    expect($lina->refresh()->status)->toBe(AppointmentStatus::Late);
+
+    $page->keys("@mark-no-show-{$lina->id}", ['Enter'])
+        ->assertPresent(NO_SHOW_DIALOG);
+    $page->keys('@mark-no-show-back', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'mark-no-show-confirm')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@mark-no-show-confirm', ['Enter'])
+        ->assertSeeIn('[data-sonner-toast]', 'Pasien Lina Marlina (nomor 1) ditandai tidak hadir.')
+        ->assertMissing(NO_SHOW_DIALOG)
+        ->assertSeeIn("@queue-row-{$lina->id}", 'Tidak Hadir')
+        ->assertMissing("@late-recommendation-{$lina->id}")
+        ->assertScript('document.activeElement.dataset.test', "queue-menu-{$lina->id}");
+
+    expect($lina->refresh()->status)->toBe(AppointmentStatus::NoShow)
+        ->and($budi->refresh()->status)->toBe(AppointmentStatus::Waiting);
+});
+
+it('QUEUE-05, D-152, D-154 butir 1/2, design/04 §9.4: Tandai Tidak Hadir dari menu baris pasien Terdaftar; galat 422 tampil di dalam dialog tanpa toast', function () {
+    $session = queueSession(queueFixture());
+    $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
+    $dodi = queueRow($session, AppointmentStatus::Waiting, 4, 'Dodi Pratama', ['checked_in_at' => now()]);
+
+    $page = queuePage();
+    queueMenuItem($page, $ani, 'Tandai Tidak Hadir')
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Ani Lestari tidak hadir?')
+        ->click('@mark-no-show-confirm')
+        ->assertSeeIn('[data-sonner-toast]', 'Pasien Ani Lestari (nomor 3) ditandai tidak hadir.')
+        ->assertSeeIn("@queue-row-{$ani->id}", 'Tidak Hadir');
+
+    expect($ani->refresh()->status)->toBe(AppointmentStatus::NoShow);
+
+    // Petugas lain menyelesaikan Dodi setelah halaman dimuat: Tidak Hadir tidak lagi sah (D-48) → 422 `status`.
+    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')->assertPresent(NO_SHOW_DIALOG);
+    $dodi->update(['status' => AppointmentStatus::Completed]);
+    $page->click('@mark-no-show-confirm')
+        ->assertPresent('@mark-no-show-error')
+        ->assertAttribute('@mark-no-show-error', 'role', 'alert')
+        ->assertSeeIn('@mark-no-show-error', 'Tidak Hadir')
+        ->assertPresent(NO_SHOW_DIALOG)
+        ->assertMissing('[data-sonner-toast]:has-text("Dodi Pratama")');
+
+    expect($dodi->refresh()->status)->toBe(AppointmentStatus::Completed);
+});
+
+it('QUEUE-08, TC-23, D-152, D-154 butir 3, D-114: Pulihkan ke antrean dari menu (keyboard) — opsi posisi "Paling akhir"/"Setelah nomor N · nama", pilih posisi → toast, urutan, DB', function () {
+    $session = queueSession(queueFixture());
+    $lina = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');
+    $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+    $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
+    queueRow($session, AppointmentStatus::Completed, 4, 'Eka Putri');
+
+    $page = queuePage();
+    queueMenuItem($page, $lina, 'Pulihkan ke antrean')
+        ->assertPresent(RESTORE_DIALOG)
+        ->assertSeeIn(RESTORE_DIALOG, 'Pulihkan Lina Marlina ke antrean?')
+        ->assertSeeIn(RESTORE_DIALOG, 'Status menjadi Menunggu. Nomor antrean tidak berubah.')
+        ->assertSeeIn(RESTORE_DIALOG.' label', 'Posisi di antrean')
+        ->assertSeeIn('#after_appointment_id', 'Paling akhir')
+        ->assertScript('document.activeElement.id', 'after_appointment_id')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    $page->keys('#after_appointment_id', ['Enter'])->assertPresent('[role="listbox"]');
+    expect($page->script('() => [...document.querySelectorAll(\'[role="listbox"] [role="option"]\')].map((o) => o.textContent)'))
+        ->toBe(['Paling akhir', 'Setelah nomor 2 · Budi Santoso', 'Setelah nomor 3 · Ani Lestari']);
+
+    $page->keys('[role="option"]:has-text("Setelah nomor 2 · Budi Santoso")', ['Enter'])
+        ->assertSeeIn('#after_appointment_id', 'Setelah nomor 2 · Budi Santoso');
+    $page->keys('@restore-confirm', ['Enter'])
+        ->assertSeeIn('[data-sonner-toast]', 'Pasien Lina Marlina (nomor 1) dikembalikan ke antrean.')
+        ->assertMissing(RESTORE_DIALOG)
+        ->assertSeeIn("@queue-row-{$lina->id}", 'Menunggu')
+        ->assertScript('document.activeElement.dataset.test', "queue-menu-{$lina->id}");
+
+    expect(array_slice(queueRowOrder($page), 0, 3))->toBe(["queue-row-{$budi->id}", "queue-row-{$lina->id}", "queue-row-{$ani->id}"])
+        ->and($lina->refresh()->status)->toBe(AppointmentStatus::Waiting)
+        ->and($lina->sort_order)->toBe(3)
+        ->and($ani->refresh()->sort_order)->toBe(4);
+});
+
+it('QUEUE-08, D-152, D-154 butir 3, design/04 §2.1: galat 422 after_appointment_id tampil di bawah pemilih posisi, dialog tetap terbuka, tanpa toast, DB tidak berubah', function () {
+    $session = queueSession(queueFixture());
+    $lina = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');
+    $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
+
+    $page = queuePage();
+    queueMenuItem($page, $lina, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG);
+    $page->click('#after_appointment_id')
+        ->click('[role="option"]:has-text("Setelah nomor 3 · Ani Lestari")')
+        ->assertSeeIn('#after_appointment_id', 'Setelah nomor 3 · Ani Lestari');
+
+    // Acuan dibatalkan petugas lain setelah dialog dibuka → bukan acuan sah lagi.
+    $ani->update(['status' => AppointmentStatus::Cancelled]);
+    $page->click('@restore-confirm')
+        ->assertSeeIn('#after_appointment_id-error', 'Pilih pasien lain yang masih ada di antrean sesi ini.')
+        ->assertAttribute('#after_appointment_id', 'aria-invalid', 'true')
+        ->assertAttribute('#after_appointment_id', 'aria-describedby', 'after_appointment_id-error')
+        ->assertScript('document.activeElement.id', 'after_appointment_id')
+        ->assertPresent(RESTORE_DIALOG)
+        ->assertMissing('[data-sonner-toast]');
+
+    expect($lina->refresh()->status)->toBe(AppointmentStatus::NoShow);
+});
+
+it('QUEUE-02, D-153, D-154 butir 4–7, design/04 §7.3, D-114: mode "Atur urutan" dengan keyboard — naik/turun, fokus ikut baris, aksi lain nonaktif beralasan, alasan wajib, simpan → toast + urutan + DB, fokus kembali', function () {
+    $session = queueSession(queueFixture());
+    $cici = queueRow($session, AppointmentStatus::InService, 1, 'Cici Rahma');
+    $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+    $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
+    $dodi = queueRow($session, AppointmentStatus::Late, 4, 'Dodi Pratama');
+
+    $page = queuePage()->assertSeeIn('@queue-reorder-start', 'Atur urutan');
+    $page->script('() => document.querySelector(\'[data-test="queue-reorder-start"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertScript('document.querySelector(\'[data-test="queue-reorder-start"]\').className.includes("border-input")', true);
+
+    $page->keys('@queue-reorder-start', ['Enter'])
+        ->assertPresent(REORDER_PANEL)
+        ->assertSeeIn(REORDER_PANEL.' h2', 'Atur urutan')
+        ->assertMissing('[data-test="queue-table"]')
+        ->assertMissing('@queue-reorder-start')
+        ->assertAttribute('@queue-call-next', 'disabled', '')
+        ->assertSeeIn('@queue-call-next-reason', 'Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.')
+        ->assertAttribute('@queue-call-next', 'aria-describedby', 'queue-call-next-reason')
+        // Masuk mode: fokus ke tombol pindah pertama yang aktif (D-154).
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Turunkan Budi Santoso')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    expect(queueRowOrder($page, '[data-test^="reorder-row-"]'))
+        ->toBe(["reorder-row-{$budi->id}", "reorder-row-{$ani->id}", "reorder-row-{$dodi->id}"])
+        // Satu tombol utama aktif: "Simpan urutan" (design/04 §1).
+        ->and($page->script('() => [...document.querySelectorAll("main button")].filter((b) => !b.disabled && b.className.includes("bg-primary ")).map((b) => b.textContent)'))
+        ->toBe(['Simpan urutan']);
+
+    $page->keys("@reorder-down-{$budi->id}", ['Enter'])
+        ->assertScript('document.activeElement.dataset.test', "reorder-down-{$budi->id}")
+        ->assertSeeIn('@reorder-announcement', 'Budi Santoso dipindah ke posisi 2 dari 3.');
+    $page->keys("@reorder-down-{$budi->id}", ['Enter'])
+        // Ujung bawah: tombol turun nonaktif → fokus ke tombol naik baris yang sama.
+        ->assertScript('document.activeElement.dataset.test', "reorder-up-{$budi->id}")
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    expect(queueRowOrder($page, '[data-test^="reorder-row-"]'))
+        ->toBe(["reorder-row-{$ani->id}", "reorder-row-{$dodi->id}", "reorder-row-{$budi->id}"]);
+
+    // Alasan kosong → galat server di bawah field, fokus ke field, mode tetap.
+    $page->keys('@reorder-save', ['Enter'])
+        ->assertSeeIn('#reason-error', 'Alasan wajib diisi.')
+        ->assertScript('document.activeElement.id', 'reason')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertPresent(REORDER_PANEL)
+        ->assertMissing('[data-sonner-toast]');
+
+    $page->type('#reason', 'Pasien lansia didahulukan')
+        ->keys('#reason', ['Enter'])
+        ->assertSeeIn('[data-sonner-toast]', 'Urutan antrean diperbarui.')
+        ->assertMissing(REORDER_PANEL)
+        ->assertPresent('[data-test="queue-table"]')
+        ->assertScript('document.activeElement.dataset.test', 'queue-reorder-start')
+        // Keluar mode: alasan nonaktif kembali dari server (D-148), bukan teks mode atur urutan.
+        ->assertSeeIn('@queue-call-next-reason', 'Pasien nomor 1 masih diperiksa.');
+
+    expect(queueRowOrder($page))->toBe(["queue-row-{$cici->id}", "queue-row-{$ani->id}", "queue-row-{$dodi->id}", "queue-row-{$budi->id}"]);
+    $orders = Appointment::query()->whereKey([$ani->id, $dodi->id, $budi->id])->orderBy('sort_order')->pluck('id')->all();
+    expect($orders)->toBe([$ani->id, $dodi->id, $budi->id])
+        ->and($budi->refresh()->queue_number)->toBe(2);
+});
+
+it('QUEUE-02, D-154 butir 6, design/07 §2: "Kembali" membuang perubahan urutan tanpa mengirim; galat 422 daftar basi tampil di panel tanpa toast', function () {
+    $session = queueSession(queueFixture());
+    $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+    $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
+
+    $page = queuePage();
+    $page->click('@queue-reorder-start')
+        ->click("@reorder-down-{$budi->id}")
+        ->assertScript("document.querySelector('[data-test^=\"reorder-row-\"]').dataset.test", "reorder-row-{$ani->id}")
+        ->assertSeeIn('@reorder-back', 'Kembali')
+        ->keys('@reorder-back', ['Enter'])
+        ->assertMissing(REORDER_PANEL)
+        ->assertScript('document.activeElement.dataset.test', 'queue-reorder-start')
+        ->assertMissing('[data-sonner-toast]');
+
+    expect(queueRowOrder($page))->toBe(["queue-row-{$budi->id}", "queue-row-{$ani->id}"])
+        ->and($budi->refresh()->sort_order)->toBe(2);
+
+    // Masuk lagi: urutan awal dari server (bukan sisa perubahan lama).
+    $page->click('@queue-reorder-start');
+    expect(queueRowOrder($page, '[data-test^="reorder-row-"]'))->toBe(["reorder-row-{$budi->id}", "reorder-row-{$ani->id}"]);
+
+    // Petugas lain menandai Ani tidak hadir → daftar basi (D-153) → 422 `ordered_appointment_ids`.
+    $ani->update(['status' => AppointmentStatus::NoShow]);
+    $page->click("@reorder-down-{$budi->id}")
+        ->type('#reason', 'Pasien lansia didahulukan')
+        ->click('@reorder-save')
+        ->assertPresent('@reorder-error')
+        ->assertAttribute('@reorder-error', 'role', 'alert')
+        ->assertSeeIn('@reorder-error', 'Urutan tidak dapat disimpan')
+        ->assertSeeIn('@reorder-error', 'Urutan antrean tidak valid atau sudah berubah. Muat ulang antrean lalu coba lagi.')
+        ->assertPresent(REORDER_PANEL)
+        ->assertMissing('[data-sonner-toast]');
+
+    expect($budi->refresh()->sort_order)->toBe(2);
+});
+
+it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-154: 390/768/1440 — rekomendasi, dialog Pulihkan, dan mode "Atur urutan" tanpa scroll horizontal; kontrol 44/40px; dialog ≤480px di dalam layar', function () {
+    $session = queueSession(queueFixture());
+    $long = 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso';
+    $late = queueRow($session, AppointmentStatus::Late, 1, $long);
+    $noShow = queueRow($session, AppointmentStatus::NoShow, 2, 'Lina Marlina');
+    $waiting = queueRow($session, AppointmentStatus::Waiting, 3, 'Budi Santoso', ['checked_in_at' => now()]);
+
+    $measure = <<<'JS'
+        () => {
+            const height = (selector) => Math.round(document.querySelector(selector).getBoundingClientRect().height);
+            const dialog = document.querySelector('[data-test="restore-dialog"]');
+            const panel = document.querySelector('[data-test="queue-reorder-panel"]');
+            const rect = dialog ? dialog.getBoundingClientRect() : null;
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                dialogInside: rect === null ? null : rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
+                dialogWidth: rect === null ? null : Math.round(rect.width),
+                dialogControls: dialog ? ['#after_appointment_id', '[data-test="restore-back"]', '[data-test="restore-confirm"]'].map(height) : null,
+                panelControls: panel ? [...panel.querySelectorAll('[data-test^="reorder-up-"], [data-test^="reorder-down-"]')].map((b) => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]) : null,
+                panelFields: panel ? ['#reason', '[data-test="reorder-back"]', '[data-test="reorder-save"]'].map(height) : null,
+                clipped: [...document.querySelectorAll('[role="dialog"] h2, [role="dialog"] p, [role="dialog"] button, [data-test="queue-reorder-panel"] p, [data-test="queue-reorder-panel"] button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+                startHeight: document.querySelector('[data-test="queue-reorder-start"]') ? height('[data-test="queue-reorder-start"]') : null,
+            };
+        }
+        JS;
+
+    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
+        $control = $width < 768 ? 44 : 40;
+        $page = visit('/staff/queue')->resize($width, $height)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("@mark-no-show-{$late->id}", 'Tandai Tidak Hadir');
+
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal (tabel)")
+            ->and($m['startHeight'])->toBe($control, "lebar {$width}: tinggi Atur urutan");
+
+        queueMenuItem($page, $noShow, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG)
+            ->assertScript("document.querySelector('[data-test=\"restore-dialog\"]').getAnimations().length === 0", true);
+        $m = $page->script($measure);
+        expect($m['dialogInside'])->toBeTrue("lebar {$width}: dialog di dalam layar")
+            ->and($m['dialogWidth'])->toBeLessThanOrEqual(480, "lebar {$width}: dialog ≤480px")
+            ->and($m['dialogControls'])->toBe([$control, $control, $control], "lebar {$width}: kontrol dialog")
+            ->and($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal (dialog)");
+        $page->keys(RESTORE_DIALOG, ['Escape'])->assertMissing(RESTORE_DIALOG);
+
+        $page->click('@queue-reorder-start')->assertPresent(REORDER_PANEL);
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal (atur urutan)")
+            ->and($m['panelControls'])->toBe(array_fill(0, 4, [$control, $control]), "lebar {$width}: tombol naik/turun")
+            ->and($m['panelFields'])->toBe([$control, $control, $control], "lebar {$width}: alasan + tombol")
+            ->and($m['clipped'])->toBe(0, "lebar {$width}: tanpa teks terpotong");
+        $page->click('@reorder-back')->assertMissing(REORDER_PANEL);
+    }
+
+    expect($waiting->refresh()->status)->toBe(AppointmentStatus::Waiting);
 });

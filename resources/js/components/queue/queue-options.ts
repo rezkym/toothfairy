@@ -15,7 +15,8 @@ export type QueueAppointment = {
     status_label: string;
     approved_at: string | null;
     checked_in_at: string | null;
-    actions: Record<QueueAction, boolean>;
+    /** `mark_no_show`/`restore` (D-152) membuka dialog, bukan tombol aksi baris. */
+    actions: Record<QueueAction | 'mark_no_show' | 'restore', boolean>;
 };
 
 type SessionBase = {
@@ -46,6 +47,35 @@ export type QueueCounts = {
 };
 
 export type QueueCallNext = { enabled: boolean; reason: string | null };
+
+/** Prop `reorder` (D-153): mode "Atur urutan" aktif bila ≥ 2 ID; `appointment_ids` = baris yang boleh dipindah. */
+export type QueueReorder = { enabled: boolean; appointment_ids: number[] };
+
+/** Status baris yang sah menjadi acuan posisi Pulihkan (03-system-design §2.2, D-152). */
+const RESTORE_ANCHOR_STATUSES = ['registered', 'waiting', 'in_service', 'late'];
+
+/**
+ * Opsi "Posisi di antrean" dialog Pulihkan (D-152, teks D-154 butir 3): "Paling akhir" (`last` → `null`), lalu
+ * "Setelah nomor N · nama" untuk baris lain berstatus acuan sah, urut tampilan tabel.
+ */
+export function restorePositionOptions(
+    appointments: QueueAppointment[],
+    targetId: number,
+): { value: string; label: string }[] {
+    return [
+        { value: 'last', label: 'Paling akhir' },
+        ...appointments
+            .filter(
+                (row) =>
+                    row.id !== targetId &&
+                    RESTORE_ANCHOR_STATUSES.includes(row.status),
+            )
+            .map((row) => ({
+                value: String(row.id),
+                label: `Setelah nomor ${row.queue_number} · ${row.patient_name}`,
+            })),
+    ];
+}
 
 /** Label tombol aksi baris (design/07 §2) dan `aria-label` bernama pasien (D-149 butir 7). */
 export const QUEUE_ACTIONS: {

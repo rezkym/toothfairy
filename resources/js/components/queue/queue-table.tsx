@@ -19,11 +19,13 @@ import { show } from '@/routes/staff/appointments';
 
 const CELL = 'md:table-cell md:h-12 md:px-2 md:py-3 md:align-middle lg:px-3';
 const HEAD = 'h-10 px-2 text-left font-medium text-muted-foreground lg:px-3';
+const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /**
  * Tabel antrean petugas (design/04 §7.1, §7.3; teks D-149 butir 6–8): No. (24px/700 `tabular-nums`), Pasien (+ "No. RM"),
  * Status (badge `status_label`, tone design/04 §5.1), Waktu (check-in/disetujui di zona cabang), lalu aksi utama per status
- * (`outline` sm, hanya bila `actions.*` dari server true) + menu titik tiga "Lihat detail" [D-28]. Baris `in_service` berlatar
+ * (`outline` sm, hanya bila `actions.*` dari server true) + menu titik tiga "Lihat detail" [D-28], lalu "Tandai Tidak Hadir" /
+ * "Pulihkan ke antrean" bila flag server + handler ada (D-152, D-154 butir 1). Baris `in_service` berlatar
  * `--primary-soft`. Ponsel (<768px): daftar dua baris (design/03 §6) — nomor di kiri, nama + badge baris 1, waktu + aksi
  * baris 2.
  */
@@ -33,13 +35,19 @@ export function QueueTable({
     processing,
     onAction,
     onMarkNoShow,
+    onRestore,
 }: {
     appointments: QueueAppointment[];
     timeZone: string;
     processing: boolean;
     onAction: (appointment: QueueAppointment, action: QueueAction) => void;
-    /** Opsional: tombol "Tandai Tidak Hadir" di rekomendasi baris `late` hanya bila diberikan (D-151; dipasang MT-T5.3-03). */
+    /**
+     * Opsional: "Tandai Tidak Hadir" di rekomendasi baris `late` (D-151) dan item menu baris bila `actions.mark_no_show`
+     * (D-154 butir 1); hanya bila diberikan.
+     */
     onMarkNoShow?: (appointment: QueueAppointment) => void;
+    /** Opsional: item menu "Pulihkan ke antrean" bila `actions.restore` (D-152, D-154 butir 1). */
+    onRestore?: (appointment: QueueAppointment) => void;
 }) {
     return (
         <table
@@ -173,7 +181,7 @@ export function QueueTable({
                                         <DropdownMenuContent align="end">
                                             <DropdownMenuItem
                                                 asChild
-                                                className="min-h-11 text-base md:min-h-10"
+                                                className={MENU_ITEM}
                                             >
                                                 <Link
                                                     href={show(appointment.id)}
@@ -181,6 +189,33 @@ export function QueueTable({
                                                     Lihat detail
                                                 </Link>
                                             </DropdownMenuItem>
+                                            {onMarkNoShow &&
+                                                appointment.actions
+                                                    .mark_no_show && (
+                                                    <DropdownMenuItem
+                                                        className={MENU_ITEM}
+                                                        onSelect={() =>
+                                                            onMarkNoShow(
+                                                                appointment,
+                                                            )
+                                                        }
+                                                    >
+                                                        Tandai Tidak Hadir
+                                                    </DropdownMenuItem>
+                                                )}
+                                            {onRestore &&
+                                                appointment.actions.restore && (
+                                                    <DropdownMenuItem
+                                                        className={MENU_ITEM}
+                                                        onSelect={() =>
+                                                            onRestore(
+                                                                appointment,
+                                                            )
+                                                        }
+                                                    >
+                                                        Pulihkan ke antrean
+                                                    </DropdownMenuItem>
+                                                )}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>

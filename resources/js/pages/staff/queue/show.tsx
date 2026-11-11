@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
-import { ListOrdered } from 'lucide-react';
+import { ArrowUpDown, ListOrdered } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { MarkNoShowDialog } from '@/components/queue/mark-no-show-dialog';
 import { NowServingNumber } from '@/components/queue/now-serving-number';
 import {
     QUEUE_COUNT_CARDS,
@@ -11,10 +12,13 @@ import type {
     QueueAppointment,
     QueueCallNext,
     QueueCounts,
+    QueueReorder,
     QueueSession,
     QueueSessionOption,
 } from '@/components/queue/queue-options';
+import { QueueReorderPanel } from '@/components/queue/queue-reorder-panel';
 import { QueueTable } from '@/components/queue/queue-table';
+import { RestoreToQueueDialog } from '@/components/queue/restore-to-queue-dialog';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER,
@@ -41,6 +45,7 @@ type Props = {
     counts: QueueCounts;
     appointments: QueueAppointment[];
     call_next: QueueCallNext;
+    reorder: QueueReorder;
     filters: { session_id: number | null };
 };
 
@@ -50,14 +55,30 @@ const ACTION_URL: Record<QueueAction, (id: number) => string> = {
     complete: (id) => complete.url(id),
 };
 
-/** Fokus setelah aksi (D-149 butir 10): baris tertentu, atau baris yang baru dipanggil (`in_service`). */
-type PendingFocus = { appointmentId: number } | 'called' | null;
+/**
+ * Fokus setelah aksi (D-149 butir 10): baris tertentu, baris yang baru dipanggil (`in_service`), atau tombol "Atur urutan"
+ * setelah keluar dari mode itu (D-154).
+ */
+type PendingFocus = { appointmentId: number } | 'called' | 'reorder' | null;
+
+/** Teks bantuan "Panggil berikutnya" selama mode "Atur urutan" (D-154 butir 7). */
+const REORDERING_REASON =
+    'Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.';
+
+/** Dialog baris yang terbuka + `data-test` pemicunya (fokus kembali ke sana, design/04 §8.1). */
+type RowDialog = {
+    kind: 'no-show' | 'restore';
+    appointment: QueueAppointment;
+    trigger: string;
+};
 
 /**
  * `staff/queue/show` (design/06 §4, QUEUE-01/03/04/10; teks dan pola D-149): header objek sesi + "Sedang dilayani" + tombol
  * utama "Panggil berikutnya" (nonaktif dengan alasan dari server, DL-36), pemilih sesi bila > 1, kartu angka kecil, tabel
  * antrean (design/04 §7.3). Sukses = toast flash server (D-148); galat 422 `status` = alert danger di atas tabel (design/04
- * §9.4). Polling (T5.5), "Atur urutan", Tidak Hadir, dan Pulihkan (T5.2/T5.3) belum ada di halaman ini.
+ * §9.4). Tidak Hadir dan Pulihkan lewat dialog dari menu baris/rekomendasi (D-152, D-154 butir 1–3); mode "Atur urutan"
+ * mengganti tabel dengan panel naik/turun + alasan dan menonaktifkan "Panggil berikutnya" beralasan (D-153, D-154 butir
+ * 4–7). Polling (T5.5) belum ada.
  */
 export default function QueueShow({
     session,
@@ -65,11 +86,18 @@ export default function QueueShow({
     counts,
     appointments,
     call_next: callNextState,
+    reorder,
     filters,
 }: Props) {
     const [processing, setProcessing] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [reordering, setReordering] = useState(false);
+    const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
+    const [rowDialogOpen, setRowDialogOpen] = useState(false);
     const pendingFocus = useRef<PendingFocus>(null);
+    const callNextReason = reordering
+        ? REORDERING_REASON
+        : callNextState.reason;
 
     // Tombol aksi bisa hilang setelah props baru: fokus ke aksi baris yang sama, selain itu ke menu barisnya (D-149 butir 10).
     // Dijalankan setelah `processing` selesai: tombol nonaktif tidak bisa menerima fokus.
@@ -81,6 +109,15 @@ export default function QueueShow({
         }
 
         pendingFocus.current = null;
+
+        if (target === 'reorder') {
+            document
+                .querySelector<HTMLElement>('[data-test="queue-reorder-start"]')
+                ?.focus();
+
+            return;
+        }
+
         const id =
             target === 'called'
                 ? appointments.find((a) => a.status === 'in_service')?.id
@@ -98,7 +135,40 @@ export default function QueueShow({
                 `[data-test="queue-menu-${id}"]`,
             )
         )?.focus();
-    }, [appointments, processing]);
+    }, [appointments, processing, reordering]);
+
+    function openRowDialog(
+        kind: RowDialog['kind'],
+        appointment: QueueAppointment,
+        trigger: string,
+    ) {
+        setActionError(null);
+        setRowDialog({ kind, appointment, trigger });
+        setRowDialogOpen(true);
+    }
+
+    /** Fokus kembali ke pemicu; bila pemicu sudah hilang (mis. rekomendasi baris yang kini Tidak Hadir), ke menu baris. */
+    function focusRowTrigger(event: Event) {
+        event.preventDefault();
+
+        if (rowDialog === null) {
+            return;
+        }
+
+        (
+            document.querySelector<HTMLElement>(
+                `[data-test="${rowDialog.trigger}"]`,
+            ) ??
+            document.querySelector<HTMLElement>(
+                `[data-test="queue-menu-${rowDialog.appointment.id}"]`,
+            )
+        )?.focus();
+    }
+
+    function closeReorder() {
+        pendingFocus.current = 'reorder';
+        setReordering(false);
+    }
 
     function post(url: string, focus: PendingFocus) {
         router.post(
@@ -177,10 +247,12 @@ export default function QueueShow({
                                     type="button"
                                     data-test="queue-call-next"
                                     disabled={
-                                        !callNextState.enabled || processing
+                                        !callNextState.enabled ||
+                                        processing ||
+                                        reordering
                                     }
                                     aria-describedby={
-                                        callNextState.reason
+                                        callNextReason
                                             ? 'queue-call-next-reason'
                                             : undefined
                                     }
@@ -191,13 +263,13 @@ export default function QueueShow({
                                 >
                                     Panggil berikutnya
                                 </Button>
-                                {callNextState.reason && (
+                                {callNextReason && (
                                     <p
                                         id="queue-call-next-reason"
                                         data-test="queue-call-next-reason"
                                         className="text-sm text-muted-foreground md:max-w-xs md:text-right"
                                     >
-                                        {callNextState.reason}
+                                        {callNextReason}
                                     </p>
                                 )}
                             </div>
@@ -218,6 +290,7 @@ export default function QueueShow({
                                     : String(filters.session_id)
                             }
                             onValueChange={changeSession}
+                            disabled={reordering}
                         >
                             <SelectTrigger
                                 id="queue-session"
@@ -272,7 +345,35 @@ export default function QueueShow({
                         </Alert>
                     )}
 
-                    {session === null ? (
+                    {session !== null && reorder.enabled && !reordering && (
+                        <div className="flex md:justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                data-test="queue-reorder-start"
+                                disabled={processing}
+                                className="h-11 w-full md:h-10 md:w-auto"
+                                onClick={() => {
+                                    setActionError(null);
+                                    setReordering(true);
+                                }}
+                            >
+                                <ArrowUpDown aria-hidden />
+                                Atur urutan
+                            </Button>
+                        </div>
+                    )}
+
+                    {session !== null && reordering && (
+                        <QueueReorderPanel
+                            sessionId={session.id}
+                            appointments={appointments}
+                            appointmentIds={reorder.appointment_ids}
+                            onClose={closeReorder}
+                        />
+                    )}
+
+                    {reordering ? null : session === null ? (
                         <p
                             data-test="queue-no-session"
                             className="text-sm text-muted-foreground"
@@ -296,10 +397,53 @@ export default function QueueShow({
                                     appointmentId: appointment.id,
                                 })
                             }
+                            onMarkNoShow={(appointment) =>
+                                openRowDialog(
+                                    'no-show',
+                                    appointment,
+                                    // Dari rekomendasi baris `late` (fokus di tombolnya) atau dari menu baris.
+                                    document.activeElement?.getAttribute(
+                                        'data-test',
+                                    ) === `mark-no-show-${appointment.id}`
+                                        ? `mark-no-show-${appointment.id}`
+                                        : `queue-menu-${appointment.id}`,
+                                )
+                            }
+                            onRestore={(appointment) =>
+                                openRowDialog(
+                                    'restore',
+                                    appointment,
+                                    `queue-menu-${appointment.id}`,
+                                )
+                            }
                         />
                     )}
                 </section>
             </div>
+
+            {/* Dialog selalu terpasang agar fokus bisa dikembalikan setelah props berubah (pola staff/patients/show). */}
+            <MarkNoShowDialog
+                target={
+                    rowDialog?.kind === 'no-show'
+                        ? {
+                              id: rowDialog.appointment.id,
+                              patientName: rowDialog.appointment.patient_name,
+                          }
+                        : null
+                }
+                open={rowDialogOpen && rowDialog?.kind === 'no-show'}
+                onOpenChange={setRowDialogOpen}
+                onCloseAutoFocus={focusRowTrigger}
+            />
+            <RestoreToQueueDialog
+                target={
+                    rowDialog?.kind === 'restore' ? rowDialog.appointment : null
+                }
+                appointments={appointments}
+                open={rowDialogOpen && rowDialog?.kind === 'restore'}
+                onOpenChange={setRowDialogOpen}
+                onCloseAutoFocus={focusRowTrigger}
+            />
         </>
     );
 }
