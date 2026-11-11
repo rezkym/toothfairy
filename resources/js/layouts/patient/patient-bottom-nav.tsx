@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
-import { CalendarPlus, CircleUserRound, UsersRound } from 'lucide-react';
+import { CalendarPlus, CircleUserRound, House, UsersRound } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
+import { dashboard } from '@/routes';
 import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { edit as profile } from '@/routes/profile';
@@ -13,6 +14,8 @@ import type { NavItem } from '@/types';
  * ditambahkan di tiket yang membuat halamannya, dengan urutan tetap seperti di atas.
  */
 const patientNavItems: NavItem[] = [
+    // "Beranda" (patient/dashboard di /dashboard), ikon House: D-137.
+    { title: 'Beranda', href: dashboard(), icon: House },
     // Ikon CalendarPlus: keputusan orchestrator D-118 butir 6.
     { title: 'Daftar', href: booking(), icon: CalendarPlus },
     { title: 'Keluarga', href: familyMembers(), icon: UsersRound },

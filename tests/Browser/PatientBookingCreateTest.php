@@ -279,3 +279,19 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
         }
     }
 });
+
+it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px menuju Beranda; di ponsel tidak ada (menu bawah memuat Beranda)', function () {
+    bookingCreateFixture();
+
+    $page = bookingCreatePage()
+        ->assertSeeIn('@booking-back', 'Kembali')
+        ->assertAttribute('@booking-back', 'href', '/dashboard');
+
+    expect($page->script('() => Math.round(document.querySelector(\'[data-test="booking-back"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(40)
+        ->and($page->script('() => document.querySelector(\'[data-test="booking-back"]\').className'))->toContain('border-input');
+
+    $page->click('@booking-back')->assertPathIs('/dashboard')
+        ->assertSeeIn('[data-test="upcoming-appointments"] h2', 'Pendaftaran mendatang');
+
+    bookingCreatePage(390)->assertMissing('@booking-back');
+});

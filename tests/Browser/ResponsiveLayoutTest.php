@@ -1,9 +1,12 @@
 <?php
 
+use App\Enums\AppointmentStatus;
+use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
+use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -118,5 +121,85 @@ it('NFR-01, design/05 §5/§7 [D-119]: halaman booking dan sheet sukses tidak be
             ->and($close[0])->toBeGreaterThanOrEqual(44, "lebar {$width}, Tutup")
             ->and($close[1])->toBeGreaterThanOrEqual(44, "lebar {$width}, Tutup")
             ->and($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}, dengan sheet");
+    }
+});
+
+it('NFR-01, design/06 §3, design/04 §7.2, D-36 [D-137]: Beranda pasien — daftar mendatang, badge, tombol utama, dan menu rapi di 390/768/1440 tanpa scroll horizontal', function () {
+    $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Budi Pemilik']);
+    $this->actingAs($owner);
+    $branch = Branch::factory()->create(['name' => 'Cabang Utama Kota Padang Panjang', 'timezone' => 'Asia/Jakarta']);
+    $practice = DoctorBranch::factory()->create([
+        'doctor_id' => Doctor::factory()->create(['display_name' => 'drg. Rina Wijaya Kusumawardhani, Sp.KG'])->id, 'branch_id' => $branch->id,
+    ]);
+    $self = Patient::query()->where('account_user_id', $owner->id)->sole();
+    // Nama panjang + badge terpanjang ("Menunggu Persetujuan") menguji baris yang tidak boleh terpotong; enam baris = tanpa batas 5 [D-36].
+    $child = Patient::factory()->create(['account_user_id' => $owner->id, 'name' => 'Anak Pertama Dengan Nama Sangat Panjang Wijayakusuma']);
+    foreach (range(1, 6) as $days) {
+        $startsAt = CarbonImmutable::parse(CarbonImmutable::now('Asia/Jakarta')->addDays($days)->format('Y-m-d').' 08:00', 'Asia/Jakarta')->utc();
+        $session = AppointmentSession::factory()->create([
+            'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id,
+            'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(4), 'capacity' => 5,
+        ]);
+        Appointment::factory()->create([
+            'created_by_user_id' => $owner->id, 'patient_id' => $days % 2 === 0 ? $self->id : $child->id,
+            'appointment_session_id' => $session->id,
+            'status' => $days % 2 === 0 ? AppointmentStatus::Registered : AppointmentStatus::PendingApproval,
+        ]);
+    }
+
+    $page = visit('/dashboard');
+
+    foreach (RESPONSIVE_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn('[data-test="upcoming-appointments"] h2', 'Pendaftaran mendatang');
+
+        $box = $page->script(<<<'JS'
+            () => {
+                const inside = (r) => r.left >= 0 && r.right <= window.innerWidth;
+                const rows = [...document.querySelectorAll('[data-test="upcoming-appointments"] li')];
+                const button = document.querySelector('[data-test="patient-home-register"]').getBoundingClientRect();
+                const nav = document.querySelector('[data-test="patient-bottom-nav"]');
+                return {
+                    rowCount: rows.length,
+                    rowsInside: rows.every((li) => inside(li.getBoundingClientRect())),
+                    minRowHeight: Math.round(Math.min(...rows.map((li) => li.getBoundingClientRect().height))),
+                    badgesInsideRows: rows.every((li) => {
+                        const badge = li.querySelector('[data-slot="badge"]').getBoundingClientRect();
+                        const row = li.getBoundingClientRect();
+                        return badge.left >= row.left && badge.right <= row.right;
+                    }),
+                    textClipped: rows.some((li) => [...li.querySelectorAll('p, span')].some((el) => el.scrollWidth > el.clientWidth + 1)),
+                    buttonHeight: Math.round(button.height),
+                    buttonWidth: Math.round(button.width),
+                    buttonInside: inside(button),
+                    visibleH1: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
+                    bottomNavVisible: nav !== null && nav.getBoundingClientRect().height > 0,
+                    homeCurrent: nav?.querySelector('a[href$="/dashboard"]')?.getAttribute('aria-current') ?? null,
+                    greetingVisible: document.querySelector('[data-test="patient-home-greeting"]').offsetParent !== null,
+                };
+            }
+            JS);
+
+        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}: scroll horizontal")
+            ->and($box['rowCount'])->toBe(6, "lebar {$width}: semua baris tanpa batas 5")
+            ->and($box['rowsInside'])->toBeTrue("lebar {$width}: baris keluar layar")
+            ->and($box['minRowHeight'])->toBeGreaterThanOrEqual(64, "lebar {$width}: tinggi baris")
+            ->and($box['badgesInsideRows'])->toBeTrue("lebar {$width}: badge terpotong")
+            ->and($box['textClipped'])->toBeFalse("lebar {$width}: teks baris terpotong")
+            ->and($box['buttonInside'])->toBeTrue("lebar {$width}: tombol keluar layar")
+            ->and($box['buttonHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 40, "lebar {$width}: tinggi tombol")
+            ->and($box['visibleH1'])->toBe(1, "lebar {$width}: jumlah h1")
+            ->and($box['greetingVisible'])->toBeTrue("lebar {$width}: sapaan");
+
+        if ($width === 390) {
+            // Ponsel: tombol utama melebar penuh (design/03 §5 butir ponsel); bottom nav tampil dengan Beranda aktif.
+            expect($box['buttonWidth'])->toBeGreaterThan(300, "lebar {$width}: tombol tidak melebar")
+                ->and($box['bottomNavVisible'])->toBeTrue("lebar {$width}: bottom nav")
+                ->and($box['homeCurrent'])->toBe('page', "lebar {$width}: Beranda aktif");
+        }
+
+        if ($width === 1440) {
+            expect($box['bottomNavVisible'])->toBeFalse("lebar {$width}: bottom nav");
+        }
     }
 });

@@ -69,7 +69,7 @@ function renderSidebar(user: { roles: string[]; permissions: string[] }) {
 
 // DL-57 (a), D-73, design/03 §2.1 (grup "Pasien (desktop)"), 03-system-design §2.2.
 describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
-    it('pasien dengan izin appointments.book-own melihat grup Pasien berisi Daftar lalu Keluarga', () => {
+    it('pasien dengan izin appointments.book-own melihat grup Pasien berisi Beranda, Daftar, lalu Keluarga', () => {
         renderSidebar({
             roles: ['patient'],
             permissions: ['appointments.book-own'],
@@ -90,7 +90,17 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
 
-        for (const label of ['Beranda', 'Riwayat', 'Kontrol']) {
+        // D-137: "Beranda" (patient/dashboard, /dashboard) paling atas grup, sebelum Daftar.
+        const home = screen.getByRole('link', { name: 'Beranda' });
+
+        expect(home.getAttribute('href')).toBe('/dashboard');
+        expect(home.getAttribute('data-test')).toBe('nav-patient-home');
+        expect(
+            home.compareDocumentPosition(booking) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        for (const label of ['Riwayat', 'Kontrol']) {
             expect(screen.queryByText(label)).toBeNull();
         }
     });
@@ -508,17 +518,46 @@ describe('AppSidebar item Dashboard (D-124)', () => {
         ).toBe('/staff/dashboard');
     });
 
-    it('pasien dan pengguna tanpa izin appointments.manage tetap menuju /dashboard', () => {
+    it('pengguna tanpa role dan tanpa izin (admin tanpa izin) tetap melihat Dashboard menuju /dashboard', () => {
+        renderSidebar({ roles: ['admin'], permissions: [] });
+
+        expect(screen.getByText('Hari ini')).not.toBeNull();
+        expect(
+            screen
+                .getByRole('link', { name: 'Dashboard' })
+                .getAttribute('href'),
+        ).toBe('/dashboard');
+        expect(screen.queryByRole('link', { name: 'Beranda' })).toBeNull();
+    });
+
+    // D-137: pasien memakai "Beranda" di grup Pasien; item "Dashboard" dan grup "Hari ini" tidak tampil (tanpa dua
+    // item ke tujuan yang sama).
+    it('pasien tanpa appointments.manage tidak melihat Dashboard dan grup Hari ini; Beranda menuju /dashboard', () => {
         renderSidebar({
             roles: ['patient'],
             permissions: ['appointments.book-own'],
+        });
+
+        expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+        expect(screen.queryByText('Hari ini')).toBeNull();
+        expect(
+            screen.getByRole('link', { name: 'Beranda' }).getAttribute('href'),
+        ).toBe('/dashboard');
+    });
+
+    // `/dashboard` mengalihkan pemilik appointments.manage ke staff.dashboard [D-124]: Beranda tak terjangkau, tidak tampil.
+    it('user dua-peran (pasien + appointments.manage) melihat Dashboard ke /staff/dashboard dan tanpa Beranda', () => {
+        renderSidebar({
+            roles: ['doctor', 'patient'],
+            permissions: ['appointments.manage', 'appointments.book-own'],
         });
 
         expect(
             screen
                 .getByRole('link', { name: 'Dashboard' })
                 .getAttribute('href'),
-        ).toBe('/dashboard');
+        ).toBe('/staff/dashboard');
+        expect(screen.queryByRole('link', { name: 'Beranda' })).toBeNull();
     });
 });
 
