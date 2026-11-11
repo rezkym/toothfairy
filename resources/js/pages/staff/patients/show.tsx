@@ -9,6 +9,7 @@ import { PatientIdentitySheet } from '@/components/patients/patient-identity-she
 import { PatientInfoCards } from '@/components/patients/patient-info-cards';
 import { accountText } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
+import { TemporaryAccountNotice } from '@/components/patients/temporary-account-notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -85,6 +86,9 @@ export default function PatientShow({
             <Head title={patient.name} />
 
             <div className="space-y-6">
+                {/* Pesan wajib setelah pindah ke akun baru (flash `temporaryAccountMessage`, D-145 AUTH19-B): paling atas. */}
+                <TemporaryAccountNotice />
+
                 <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                     <div className="flex min-w-0 items-start gap-3">
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
