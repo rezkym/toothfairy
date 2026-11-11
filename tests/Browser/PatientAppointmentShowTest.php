@@ -16,8 +16,9 @@ use Carbon\CarbonImmutable;
  * §3/§4/§5.1/§7.2/§10, design/07 §3/§5, teks D-139). Props (whitelist, 404/403, boolean tombol) sudah dibuktikan
  * `Feature/Appointments/PatientAppointmentShowTest` dan tiap komponen oleh Vitest (`appointment-*.test.tsx`,
  * `patient-top-bar.test.tsx`); di sini hanya yang butuh browser: judul/h1/breadcrumb, isi di zona cabang, alert,
- * keadaan kosong, tautan dari Beranda, keyboard D-114, K1 390/768/1440 (08 §3 [D-111]). Tombol batal/ubah jadwal =
- * MT-T4.6-02 / MT-T4.7-02, blok antrean ter-poll = T5.5: tidak diuji di sini.
+ * keadaan kosong, tautan dari Beranda, keyboard D-114, K1 390/768/1440 (08 §3 [D-111]). Tombol "Batalkan pendaftaran"/"Tarik
+ * pendaftaran" + dialognya (BOOK-07/08, D-130, teks D-140; MT-T4.6-02) diuji di bagian bawah file ini. Tombol ubah
+ * jadwal = MT-T4.7-02, blok antrean ter-poll = T5.5: tidak diuji di sini.
  */
 const DETAIL_HEADER = '[data-test="appointment-detail-header"]';
 const DETAIL_HISTORY = '[data-test="appointment-history"]';
@@ -62,9 +63,9 @@ function detailEvent(Appointment $appointment, AppointmentStatus $to, string $ut
     ]);
 }
 
-function detailPage(Appointment $appointment, int $width = 1440): mixed
+function detailPage(Appointment $appointment, int $width = 1440, int $height = 900): mixed
 {
-    return visit("/appointments/{$appointment->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    return visit("/appointments/{$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }
 
 /** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/07 §3). */
@@ -235,5 +236,237 @@ it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — 
         expect($wide ? $m['queueBesideTitle'] : $m['queueBelowTitle'])->toBeTrue("lebar {$width}: posisi angka antrean");
         expect(min($m['rowHeights']))->toBeGreaterThanOrEqual(64, "lebar {$width}: baris riwayat ≥64px")
             ->and(count($m['rowHeights']))->toBe(3, "lebar {$width}: tiga baris riwayat");
+    }
+});
+
+const CANCEL_TRIGGER = '[data-test="cancel-appointment-button"]';
+const CANCEL_DIALOG = '[data-test="cancel-appointment-dialog"]';
+const CANCEL_CUTOFF_TEXT = 'Batas pembatalan sudah lewat (60 menit sebelum sesi). Hubungi petugas.';
+
+/** Pendaftaran pada sesi yang mulai di `$startsAt` (UTC), empat jam; untuk menguji batas cutoff. */
+function cancelBookingAt(DoctorBranch $practice, Patient $patient, AppointmentStatus $status, CarbonImmutable $startsAt): Appointment
+{
+    $session = AppointmentSession::factory()->create([
+        'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id,
+        'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(4), 'capacity' => 5,
+    ]);
+
+    return Appointment::factory()->create([
+        'created_by_user_id' => $patient->account_user_id, 'patient_id' => $patient->id,
+        'appointment_session_id' => $session->id, 'status' => $status,
+        'queue_number' => $status === AppointmentStatus::PendingApproval ? null : 7,
+    ]);
+}
+
+it('BOOK-07, D-130, D-140, design/06 §3, design/04 §1/§8.1: Registered sebelum cutoff — tombol outline merah, dialog menyebut pasien, sukses → toast + status Dibatalkan + fokus ke wadah konten', function () {
+    [, , $child, $practice] = detailFixture();
+    $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
+
+    $page = detailPage($appointment)
+        ->assertSeeIn(CANCEL_TRIGGER, 'Batalkan pendaftaran')
+        ->assertMissing('@appointment-cutoff-notice');
+
+    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (design/04 §1).
+    $style = $page->script(<<<'JS'
+        () => {
+            const probe = document.createElement('span');
+            probe.className = 'text-danger-foreground';
+            document.body.append(probe);
+            const expected = getComputedStyle(probe).color;
+            probe.remove();
+            const style = getComputedStyle(document.querySelector('[data-test="cancel-appointment-button"]'));
+
+            return { textIsDanger: style.color === expected, border: style.borderTopWidth, borderStyle: style.borderTopStyle };
+        }
+        JS);
+    expect($style)->toBe(['textIsDanger' => true, 'border' => '1px', 'borderStyle' => 'solid']);
+
+    $page->click(CANCEL_TRIGGER)
+        ->assertPresent(CANCEL_DIALOG)
+        ->assertSeeIn(CANCEL_DIALOG, 'Batalkan pendaftaran Dodi Pemilik?')
+        ->assertSeeIn(CANCEL_DIALOG, 'Kuota sesi akan dibuka untuk pasien lain.')
+        ->assertSeeIn('@cancel-appointment-back', 'Kembali')
+        ->assertSeeIn('@cancel-appointment-confirm', 'Batalkan pendaftaran')
+        ->assertScript('document.activeElement.dataset.test', 'cancel-appointment-back')
+        ->assertMissing(CANCEL_DIALOG.' input')
+        ->assertMissing(CANCEL_DIALOG.' textarea')
+        ->click('@cancel-appointment-confirm')
+        ->assertSeeIn('[data-sonner-toast]', 'Pendaftaran Dodi Pemilik dibatalkan.')
+        ->assertMissing(CANCEL_DIALOG)
+        ->assertMissing(CANCEL_TRIGGER)
+        ->assertSeeIn(DETAIL_HEADER.' [data-slot="badge"]', 'Dibatalkan')
+        // Pemicu hilang setelah status berubah → fokus ke wadah konten halaman, bukan jatuh ke body (D-140 butir 6).
+        ->assertScript('document.activeElement.dataset.test', 'appointment-content');
+
+    $fresh = $appointment->fresh();
+    expect($fresh->status)->toBe(AppointmentStatus::Cancelled)
+        ->and($fresh->cancellation_reason)->toBeNull();
+});
+
+it('BOOK-08, D-130, D-140: Menunggu Persetujuan — "Tarik pendaftaran", dialog dan toast menyebut nama pasien, status Dibatalkan', function () {
+    [, $self, , $practice] = detailFixture();
+    $appointment = detailBooking($practice, $self, AppointmentStatus::PendingApproval);
+
+    detailPage($appointment)
+        ->assertSeeIn(CANCEL_TRIGGER, 'Tarik pendaftaran')
+        ->click(CANCEL_TRIGGER)
+        ->assertSeeIn(CANCEL_DIALOG, 'Tarik pendaftaran Budi Pemilik?')
+        ->assertSeeIn(CANCEL_DIALOG, 'Permintaan pendaftaran ini tidak akan diproses petugas.')
+        ->assertSeeIn('@cancel-appointment-confirm', 'Tarik pendaftaran')
+        ->click('@cancel-appointment-confirm')
+        ->assertSeeIn('[data-sonner-toast]', 'Pendaftaran Budi Pemilik ditarik.')
+        ->assertMissing(CANCEL_TRIGGER)
+        ->assertSeeIn(DETAIL_HEADER.' [data-slot="badge"]', 'Dibatalkan');
+
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
+});
+
+it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff — tombol tidak tampil, diganti teks persis; status lain tanpa tombol dan tanpa teks', function () {
+    [, $self, , $practice] = detailFixture();
+    $late = cancelBookingAt($practice, $self, AppointmentStatus::Registered, CarbonImmutable::now('UTC')->addMinutes(30));
+
+    $page = detailPage($late, 390)
+        ->assertSeeIn('@appointment-cutoff-notice', CANCEL_CUTOFF_TEXT)
+        ->assertMissing(CANCEL_TRIGGER);
+    expect($page->script('() => document.querySelectorAll(\'[data-test="appointment-actions"] button\').length'))->toBe(0)
+        ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+
+    // Satu sesi per hari (unik dokter + waktu mulai): hari berbeda per status.
+    foreach ([AppointmentStatus::Completed, AppointmentStatus::Waiting, AppointmentStatus::Rejected] as $day => $status) {
+        $other = detailBooking($practice, $self, $status, [], 3 + $day);
+
+        detailPage($other)
+            ->assertMissing(CANCEL_TRIGGER)
+            ->assertMissing('@appointment-cutoff-notice')
+            ->assertMissing('@appointment-actions');
+    }
+});
+
+it('BOOK-07, D-130, design/04 §9.4 [D-140 butir 5]: galat 422 tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
+    [, , $child, $practice] = detailFixture();
+    $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
+
+    $page = detailPage($appointment)
+        ->click(CANCEL_TRIGGER)
+        ->assertPresent(CANCEL_DIALOG);
+
+    // Sesi dimajukan ke 30 menit lagi setelah halaman dimuat → saat dikirim, server menolak (lewat cutoff).
+    AppointmentSession::query()->whereKey($appointment->appointment_session_id)->update([
+        'starts_at' => CarbonImmutable::now('UTC')->addMinutes(30), 'ends_at' => CarbonImmutable::now('UTC')->addMinutes(270),
+    ]);
+
+    $page->click('@cancel-appointment-confirm')
+        ->assertSeeIn('@cancel-error', 'Pembatalan mandiri paling lambat 60 menit sebelum sesi dimulai. Silakan hubungi klinik.')
+        ->assertPresent(CANCEL_DIALOG)
+        ->assertMissing('[data-sonner-toast]');
+    expect($page->script('() => document.querySelector(\'[data-test="cancel-error"]\').getAttribute("role")'))->toBe('alert');
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
+
+    $page->click('@cancel-appointment-back')
+        ->assertMissing(CANCEL_DIALOG)
+        ->assertSeeIn('@appointment-cutoff-notice', CANCEL_CUTOFF_TEXT)
+        ->assertMissing(CANCEL_TRIGGER)
+        ->assertScript('document.activeElement.dataset.test', 'appointment-content');
+});
+
+it('D-114, design/04 §8.1, design/07 §5: keyboard — pemicu fokus + cincin, Enter membuka dialog, fokus awal "Kembali" dan terkurung, Esc menutup dan fokus kembali ke pemicu tanpa mengubah data', function () {
+    [, , $child, $practice] = detailFixture();
+    $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
+
+    $page = detailPage($appointment);
+    $page->script('() => document.querySelector(\'[data-test="cancel-appointment-button"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    $page->keys(CANCEL_TRIGGER, ['Enter'])
+        ->assertPresent(CANCEL_DIALOG)
+        ->assertScript('document.activeElement.dataset.test', 'cancel-appointment-back')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    for ($presses = 0; $presses < 6; $presses++) {
+        $page->keys(CANCEL_DIALOG, ['Tab']);
+        $page->assertScript('document.querySelector(\'[data-test="cancel-appointment-dialog"]\').contains(document.activeElement)', true);
+    }
+
+    $page->script('() => document.querySelector(\'[data-test="cancel-appointment-confirm"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    $page->script('() => document.querySelector(\'[data-test="cancel-appointment-back"]\').focus()');
+    $page
+        // Escape yang ditekan saat dialog masih beranimasi tidak menutupnya (D-111 b): tunggu animasi selesai.
+        ->assertScript('document.querySelector(\'[data-test="cancel-appointment-dialog"]\').getAnimations().length === 0', true)
+        ->keys(CANCEL_DIALOG, ['Escape'])
+        ->assertMissing(CANCEL_DIALOG)
+        ->assertScript('document.activeElement.dataset.test', 'cancel-appointment-button')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
+});
+
+it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tombol 44/40px, bar menempel di atas bottom nav hanya <768px, dialog muat tanpa scroll horizontal, nama panjang, tombol dialog 44/40px', function () {
+    [, $self, , $practice] = detailFixture('drg. Rina Wijaya, Sp.KG(K) Konservasi Gigi dan Endodonsi', 'Cabang Utama Jalan Merdeka Raya Nomor Seratus Dua Puluh Tiga');
+    $self->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
+    $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
+    detailEvent($appointment, AppointmentStatus::PendingApproval, '2026-11-09 03:15:00');
+    detailEvent($appointment, AppointmentStatus::Registered, '2026-11-09 05:30:00', 'Disetujui petugas setelah pemeriksaan kuota sesi dan jadwal dokter pada hari yang sama.');
+
+    // Toleransi 1px pada `barAboveNav`: bottom nav punya garis atas 1px (design/03 §3.1) yang menimpa tepi bar.
+    $measure = <<<'JS'
+        () => {
+            const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+            const trigger = rect('[data-test="cancel-appointment-button"]');
+            const bar = document.querySelector('[data-test="appointment-actions"]');
+            const barRect = bar.getBoundingClientRect();
+            const nav = document.querySelector('[data-test="patient-bottom-nav"]');
+            const dialog = document.querySelector('[data-test="cancel-appointment-dialog"]');
+            const dialogRect = dialog ? dialog.getBoundingClientRect() : null;
+            const back = dialog ? rect('[data-test="cancel-appointment-back"]') : null;
+            const confirm = dialog ? rect('[data-test="cancel-appointment-confirm"]') : null;
+            const separate = back === null ? null : back.right <= confirm.left + 1 || confirm.right <= back.left + 1 || back.bottom <= confirm.top + 1 || confirm.bottom <= back.top + 1;
+            const clipped = dialog ? [...dialog.querySelectorAll('h2, p, button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length : null;
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                triggerHeight: Math.round(trigger.height),
+                triggerWidth: Math.round(trigger.width),
+                barPosition: getComputedStyle(bar).position,
+                barFullBleed: Math.round(barRect.left) === 0 && Math.round(barRect.right) === window.innerWidth,
+                barAboveNav: nav !== null && nav.getClientRects().length > 0 ? Math.abs(barRect.bottom - nav.getBoundingClientRect().top) <= 1 : null,
+                triggerFillsBar: Math.round(trigger.width) >= Math.round(barRect.width) - 33,
+                dialogInside: dialogRect === null ? null : dialogRect.left >= 0 && dialogRect.right <= window.innerWidth && dialogRect.top >= 0 && dialogRect.bottom <= window.innerHeight,
+                dialogWidth: dialogRect === null ? null : Math.round(dialogRect.width),
+                buttonHeights: back === null ? null : [Math.round(back.height), Math.round(confirm.height)],
+                buttonsSeparate: separate,
+                clipped,
+            };
+        }
+        JS;
+
+    foreach ([390, 768, 1440] as $width) {
+        $phone = $width < 768;
+        $page = detailPage($appointment, $width, 560);
+        $m = $page->script($measure);
+
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['triggerHeight'])->toBe($phone ? 44 : 40, "lebar {$width}: tinggi tombol")
+            ->and($m['barPosition'])->toBe($phone ? 'sticky' : 'static', "lebar {$width}: bar menempel hanya di ponsel")
+            ->and($m['barFullBleed'])->toBe($phone, "lebar {$width}: bar selebar layar hanya di ponsel")
+            ->and($m['triggerFillsBar'])->toBe($phone, "lebar {$width}: tombol penuh lebar hanya di ponsel");
+        if ($phone) {
+            expect($m['barAboveNav'])->toBeTrue("lebar {$width}: bar menempel tepat di atas bottom nav");
+        } else {
+            expect($m['triggerWidth'])->toBeLessThan(320, "lebar {$width}: tombol selebar isinya");
+        }
+
+        $page->click(CANCEL_TRIGGER)->assertPresent(CANCEL_DIALOG)
+            ->assertScript('document.querySelector(\'[data-test="cancel-appointment-dialog"]\').getAnimations().length === 0', true)
+            ->assertSeeIn(CANCEL_DIALOG, 'Batalkan pendaftaran Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso?');
+        $m = $page->script($measure);
+
+        expect($m['overflow'])->toBeFalse("lebar {$width}: dialog tanpa scroll horizontal")
+            ->and($m['dialogInside'])->toBeTrue("lebar {$width}: dialog di dalam layar")
+            ->and($m['dialogWidth'])->toBeLessThanOrEqual(480, "lebar {$width}: dialog maks 480px")
+            ->and($m['buttonHeights'])->toBe($phone ? [44, 44] : [40, 40], "lebar {$width}: tinggi tombol dialog")
+            ->and($m['buttonsSeparate'])->toBeTrue("lebar {$width}: tombol dialog tidak bertumpuk")
+            ->and($m['clipped'])->toBe(0, "lebar {$width}: tidak ada teks dialog terpotong");
     }
 });
