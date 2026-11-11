@@ -281,3 +281,63 @@ describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', ()
         expect(screen.getByRole('button', { name: 'Menu Budi' })).toBeTruthy();
     });
 });
+
+describe('QueueTable rekomendasi Tidak Hadir (design/04 §7.3, D-151)', () => {
+    it('hanya baris late memuat alert rekomendasi (di bawah No. RM, dalam barisnya sendiri); baris lain tidak', () => {
+        renderTable([
+            row({ id: 1, status: 'registered' }),
+            row({ id: 2, status: 'late', status_label: 'Terlambat' }),
+            row({
+                id: 3,
+                status: 'no_show',
+                status_label: 'Tidak Hadir',
+                actions: NO_ACTIONS,
+            }),
+        ]);
+
+        expect(
+            document.querySelector('[data-test="late-recommendation-1"]'),
+        ).toBeNull();
+        expect(
+            document.querySelector('[data-test="late-recommendation-3"]'),
+        ).toBeNull();
+
+        const alert = document.querySelector(
+            '[data-test="late-recommendation-2"]',
+        );
+
+        expect(alert).not.toBeNull();
+        expect(
+            document
+                .querySelector('[data-test="queue-row-2"] td:nth-child(2)')
+                ?.contains(alert),
+        ).toBe(true);
+    });
+
+    it('tombol Tandai Tidak Hadir hanya bila onMarkNoShow diberikan, dan membawa baris yang dipilih', () => {
+        const late = row({ id: 2, status: 'late', status_label: 'Terlambat' });
+
+        renderTable([late]);
+        expect(screen.queryByText('Tandai Tidak Hadir')).toBeNull();
+        cleanup();
+
+        const onMarkNoShow = vi.fn();
+
+        render(
+            <QueueTable
+                appointments={[late]}
+                timeZone="Asia/Jakarta"
+                processing={false}
+                onAction={vi.fn()}
+                onMarkNoShow={onMarkNoShow}
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Tandai Tidak Hadir Siti Aminah',
+            }),
+        );
+
+        expect(onMarkNoShow).toHaveBeenCalledWith(late);
+    });
+});

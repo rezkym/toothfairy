@@ -218,7 +218,7 @@ Tidak boleh ada klaim "real-time/langsung" bila data basi.
 | `late` | Check-in + rekomendasi |
 
 - Baris `in_service` berlatar `--primary-soft`.
-- **Rekomendasi Tidak Hadir:** alert `warning` kecil di bawah baris `late`: "Belum check-in 15 menit setelah batas. Tandai tidak hadir?" + tombol `outline` "Tandai Tidak Hadir" (membuka dialog konfirmasi) [PRD Q44].
+- **Rekomendasi Tidak Hadir:** alert `warning` kecil di bawah baris `late`: "Belum check-in setelah batas toleransi. Tandai tidak hadir?" (tanpa angka menit: props baris tidak memuat batas, PRD Q44 hanya contoh [D-151]) + tombol `outline` "Tandai Tidak Hadir" (membuka dialog konfirmasi; tombol baru dirender setelah aksinya dipasang, MT-T5.3-03) [PRD Q44]. Alert berada di sel Pasien, di bawah "No. RM" dalam baris `late` [D-151].
 - **Reorder:** mode "Atur urutan" dengan tombol naik/turun per baris (bisa keyboard) + kolom alasan wajib sebelum simpan [PRD QUEUE-02]. Seret-lepas (drag-and-drop) **tidak** wajib (YAGNI); bila ditambah kelak, tetap harus bisa dengan keyboard.
 
 ## 8. Dialog konfirmasi (`ui/dialog`) dan sheet samping (`ui/sheet`)

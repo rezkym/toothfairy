@@ -945,7 +945,7 @@ Transisi didefinisikan **satu kali** di `AppointmentStatus::allowedTransitions()
 
 Aturan antrean:
 - **Terlambat** [PRD §7.5]: berlaku untuk status `registered` saat `now ≥ starts_at` dan `now > max(starts_at, approved_at) + doctor.late_after_minutes`. **Batas waktunya** dihitung, tidak disimpan di kolom tersendiri [DL-16]; status `late` tetap ditulis oleh `MarkLateAppointments` (command tiap menit + evaluasi saat baca) [D-150]. Dokter dengan `late_after_minutes = null` tidak dievaluasi (tidak ada default, schema §4.3); tepat di batas **belum** terlambat; hanya `registered` yang berubah, Tidak Hadir tidak pernah otomatis.
-- **Rekomendasi Tidak Hadir**: tampil di UI petugas untuk setiap appointment `late`; status hanya berubah setelah petugas klik konfirmasi [PRD Q44].
+- **Rekomendasi Tidak Hadir**: tampil di UI petugas untuk setiap appointment `late` (komponen `late-recommendation`, teks tanpa angka menit, tombol bila `onMarkNoShow` dipasang [D-151]); status hanya berubah setelah petugas klik konfirmasi [PRD Q44].
 - **Panggil** (`StartAppointmentService`): hanya dari `waiting`; membuat `visits` (`started_at`), set `appointment_sessions.current_appointment_id`. Hanya satu `in_service` per sesi; memanggil pasien berikutnya mensyaratkan pasien sebelumnya `completed` [DL-36].
 - **Selesai**: `completed`, `visits.finished_at`, `current_appointment_id = null`.
 - **Check-in** (`CheckInAppointment`): hanya `registered`/`late` → `waiting` + `checked_in_at`; `no_show` dipulihkan lewat Pulihkan, bukan check-in. Check-in dan panggil tidak dibatasi waktu sesi; izin `queue.manage` + scope praktik [D-147].
