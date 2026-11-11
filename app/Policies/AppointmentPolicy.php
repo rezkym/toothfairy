@@ -10,6 +10,16 @@ use Illuminate\Auth\Access\Response;
 
 class AppointmentPolicy
 {
+    public function cancel(User $user, Appointment $appointment): Response
+    {
+        return $this->create($user, $appointment->patient);
+    }
+
+    public function cancelForStaff(User $user, Appointment $appointment): Response
+    {
+        return $this->approve($user, $appointment);
+    }
+
     public function createForStaff(User $user, AppointmentSession $session): Response
     {
         if (! $user->can('appointments.manage')) {

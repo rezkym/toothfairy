@@ -137,6 +137,15 @@ routes/
 
 Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php` [KIT, DL-21].
 
+**Kontrak pembatalan [D-130, MT-T4.6-01; acuan UI MT-T4.6-02/03]:**
+
+- `CancelAppointment::handle(Appointment $appointment, User $actor, array $data): Appointment`; data internal persis `{cancellation_reason:?string, by_staff:bool}`, ditetapkan controller, bukan input klien. **POST `/appointments/{appointment}/cancel`**, `patient.appointments.cancel`, `Patient\AppointmentController::cancel(Patient\CancelAppointmentRequest, Appointment, CancelAppointment)` selalu memasok `by_staff=false`, alasan null dan mengabaikan seluruh input. **POST `/staff/appointments/{appointment}/cancel`**, `staff.appointments.cancel`, `Staff\AppointmentCancellationController::cancel(Staff\CancelAppointmentRequest, Appointment, CancelAppointment)` selalu memasok `by_staff=true`, alasan `cancellation_reason` tervalidasi required/string/max255; atribut **Alasan pembatalan**. Tidak membuat GET detail atau halaman pada microtask ini.
+- Login dan gerbang global password/persetujuan/onboarding tetap. Policy `cancel` wajib role patient DAN appointments.book-own, lalu ownsPatient terkini; `cancelForStaff` memakai appointments.manage dan scope D-120. Tanpa izin **403**; pasien asing/offline, praktik luar scope atau ID hilang **404**. Request memeriksa Policy; Action mengulang setelah SELECT pertama transaksi mengunci sesi, lalu reload appointment dan relasi. Model masukan tidak dimutasi.
+- Action memeriksa transisi enum ke Cancelled, lalu aturan mandiri §5.2; petugas hanya PendingApproval/Registered/Waiting/Late tanpa batas waktu/state sesi. Pasien pada Waiting/Late mendapat 422 key `status`: **Pendaftaran hanya dapat ditarik saat menunggu persetujuan atau dibatalkan saat terdaftar.** Status lain yang tidak bisa ke Cancelled memakai pesan enum D-48. Pending tepat `ends_at` atau sesudahnya → 422 key `appointment_session_id`: **Sesi ini sudah selesai. Pendaftaran tidak dapat ditarik.** Registered setelah cutoff → key sama: **Pembatalan mandiri paling lambat :minutes menit sebelum sesi dimulai. Silakan hubungi klinik.** Nilai menit dari config; tepat cutoff diizinkan.
+- Sukses menyimpan Cancelled/cancelled_at UTC/cancelled_by_user_id aktor/cancellation_reason null (mandiri) atau alasan (petugas); nomor/sort_order tetap. Event dari status terkini, aktor dan alasan sama lewat RecordAppointmentEvent; queue_version +1 tepat sekali; kuota COUNT status existing. Ulang batal 422 tanpa efek samping tambahan. Audit `appointments`, description `cancel_appointment`, causedBy aktor/performedOn appointment; properties **persis** `{source,appointment_session_id,before:{status},after:{status},cancellation_reason,method}`; method `self_withdrawal`/`self_cancellation`/`staff_override`, tanpa nama/HP/klinis. Audit/event gagal rollback seluruh transaksi dan callback.
+- Respons **redirect back** (JSON sukses juga redirect), flash Inertia `toast={type:'success',message:string}`. Pending mandiri: **Pendaftaran :name ditarik.** Registered mandiri/petugas: **Pendaftaran :name dibatalkan.** Galat bisnis/validasi mengikuti Inertia redirect + errors, JSON **422** `errors.<field>`; 403/404 sesuai Policy, tanpa toast sukses saat gagal. Teks di lang/id/appointments.php keys `withdrawn`, `cancelled`, `withdrawal_closed`, `cancellation_cutoff`, `self_cancellation_status`, `cancelled_by_staff_notification`. Tidak mengirim notifikasi mandiri; petugas mengikuti §9.
+- **Rencana:** dataset baru Access/IdorTest dan Appointments/CancelAppointmentTest dari BOOK-07/08/10, TC-03/19/36 dan D-130 → jalankan merah → Policy/Request/Action/controller/route/notifikasi/teks → hijau termasuk batas waktu, status, kuota ulang, scope terkini, rollback audit/event, commit terluar, payload immutable → F2 penuh dua Pest + review sendiri → bukti 08 §4, commit user dan merge no-ff staging. Tanpa TSX/Browser test baru/DB manual/subagent atau file rencana tambahan.
+
 **Kontrak HTTP walk-in petugas [D-128, MT-T4.5-03; acuan lengkap UI MT-T4.5-04]:**
 
 - **Keputusan USER (11 Nov 2026): pencarian identitas mencakup SELURUH pasien klinik**, bukan hanya pasien yang pernah ditangani praktik petugas. Alasan dan dua pilihan keputusan ada di **10-decision-log §1 D-128**, ringkasan privasi **07-security §5**. Ini direktori identitas untuk mencegah pasien/akun ganda, bukan akses riwayat/klinis lintas scope. Tidak ada perubahan pada Action D-126/127, schema, enum atau permission.
@@ -790,8 +799,8 @@ Petugas (offline): langsung `registered` + nomor antrean dalam transaksi yang sa
 | Kasus | Aturan |
 |---|---|
 | Pasien menarik `pending_approval` | Boleh kapan saja sebelum `ends_at` [PRD Q61] |
-| Pasien membatalkan `registered` | Boleh bila `now ≤ starts_at − 60 menit` (tepat 60 menit diizinkan) [PRD BR-04] |
-| Petugas membatalkan | Kapan saja, wajib `cancellation_reason` [PRD BOOK-10] |
+| Pasien membatalkan `registered` | Boleh bila `now ≤ starts_at − config(clinic.self_cancellation_cutoff_minutes)`; default 60 menit, tepat cutoff diizinkan [PRD BR-04, D-130] |
+| Petugas membatalkan | Kapan saja dan semua state sesi, wajib `cancellation_reason` (string max255); hanya `pending_approval`, `registered`, `waiting`, `late` sesuai transisi §5.3 [PRD BOOK-10, D-130]. `no_show`, `in_service` dan status terminal tidak boleh dibatalkan |
 | Reschedule oleh pasien | Hanya dari `registered` [DL-31]; membuat booking baru `pending_approval` dengan `rescheduled_from_appointment_id`; booking lama **tetap** sampai booking baru disetujui; bila ditolak booking lama tidak berubah [PRD Q61]. Batas waktu reschedule mandiri = [TERBUKA OQ-05] → sementara pakai cutoff 60 menit yang sama (key config `clinic.self_cancellation_cutoff_minutes`) dan ditandai di UI sebagai aturan sementara [DL-45] |
 | Reschedule oleh petugas | Booking baru langsung `registered`; booking lama `cancelled` dalam transaksi yang sama (kunci kedua sesi urut `id`) |
 
@@ -986,6 +995,14 @@ Channel `database` saja. Penerima: akun pemilik pasien (online) atau petugas ter
 | `PendingApprovalsReminder` | Tidak dikirim sebagai notifikasi; ditampilkan sebagai kartu di dashboard petugas [PRD BOOK-17] | — |
 
 Notifikasi tidak memuat isi klinis (diagnosis dll.) [PRD §12.1].
+
+**`AppointmentCancelledByStaff` [D-130, MT-T4.6-01]:**
+
+- Satu notifikasi **database saja**, sinkron `DB::afterCommit` transaksi aplikasi terluar; callback dibuang saat rollback. Constructor menerima Appointment dan membekukan payload/penerima `appointment.patient.accountUser` saat keputusan, termasuk keluarga; pasien offline tanpa fallback. Pembatalan/penarikan mandiri **tanpa notifikasi**. Tanpa ShouldQueue/job.
+- `toArray()` **persis** `{appointment_id:number, appointment_session_id:number, patient_id:number, patient_name:string, reference_number:string, message:string, cancellation_reason:string}`. Template `appointments.cancelled_by_staff_notification` di `lang/id/appointments.php`: **Pendaftaran :reference_number untuk :name dibatalkan oleh petugas. Alasan: :reason.** Alasan operasional disertakan sesuai BOOK-10; tanpa isi klinis, HP, ID akun/aktor atau URL. `notifications.type` nama class Laravel, `read_at=null`.
+- **Hasil VERIFIKASI:** tabel notifications dan User Notifiable yang ada cukup tanpa migration/model baru. Test membuktikan notifikasi keluarga/pemilik terkini/offline, payload immutable, commit terluar, rollback audit/event/luar serta pengulangan tanpa efek samping. Toast penarikan mengambil status sebelum update dari `getPrevious()['status']`, sehingga mengikuti status terbaru setelah lock; API bawaan Eloquent 13, tanpa query tambahan.
+
+Rujukan implementasi D-130: [perubahan atribut Eloquent/getPrevious](https://laravel.com/docs/13.x/eloquent#examining-attribute-changes), [pencatatan activitylog](https://spatie.be/docs/laravel-activitylog/v4/basic-usage/logging-activity); transaksi, lock, Policy dan database notifications mengikuti rujukan D-120 di bawah.
 
 **`AppointmentCancelledBySystem` [D-125, MT-T4.4-01]:**
 

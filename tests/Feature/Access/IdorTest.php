@@ -15,6 +15,27 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
+dataset('route pembatalan pendaftaran', [
+    'batal pasien' => ['patient.appointments.cancel', false, []],
+    'batal petugas' => ['staff.appointments.cancel', true, ['cancellation_reason' => 'Dokter berhalangan']],
+]);
+
+it('TC-36, D-130: ID pembatalan asing offline atau hilang memberi 404 tanpa perubahan', function (string $routeName, bool $byStaff, array $payload) {
+    $actor = $byStaff ? User::factory()->doctor()->withCurrentConsent()->create() : User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    foreach ([User::factory()->create()->id, null] as $accountUserId) {
+        $appointment = Appointment::factory()->for(Patient::factory()->state(['account_user_id' => $accountUserId]))->create();
+        $before = $appointment->refresh()->getRawOriginal();
+        $this->actingAs($actor)->postJson(route($routeName, $appointment), $payload)->assertNotFound();
+        $this->postJson(route($routeName, $appointment->id + 1000), $payload)->assertNotFound();
+        expect($appointment->refresh()->getRawOriginal())->toBe($before)
+            ->and($appointment->session->queue_version)->toBe(0)
+            ->and($appointment->session->appointments()->consumingCapacity()->count())->toBe(1);
+    }
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route pembatalan pendaftaran');
+
 dataset('identitas walk-in', [
     'sesi asing' => ['appointment_session_id', false],
     'sesi hilang' => ['appointment_session_id', true],

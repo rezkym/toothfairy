@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Staff\AppointmentApprovalController;
+use App\Http\Controllers\Staff\AppointmentCancellationController;
 use App\Http\Controllers\Staff\AssignmentOnboardingController;
 use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
@@ -21,6 +22,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
     Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
     Route::post('appointments/{appointment}/reject', [AppointmentApprovalController::class, 'reject'])->name('appointments.reject');
+    Route::post('appointments/{appointment}/cancel', [AppointmentCancellationController::class, 'cancel'])->name('appointments.cancel');
     Route::get('sessions', [SessionController::class, 'index'])->name('sessions.index');
     Route::post('sessions', [SessionController::class, 'store'])->name('sessions.store');
     Route::patch('sessions/{session}', [SessionController::class, 'update'])->name('sessions.update');

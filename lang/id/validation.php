@@ -194,6 +194,7 @@ return [
         'account_user_id' => 'Akun keluarga',
         'identity_verified' => 'Identitas pasien sudah dicek',
         'rejection_reason' => 'Alasan penolakan',
+        'cancellation_reason' => 'Alasan pembatalan',
         'patient_id' => 'Pasien',
         'appointment_session_id' => 'Sesi',
         'capacity' => 'kuota sesi',
