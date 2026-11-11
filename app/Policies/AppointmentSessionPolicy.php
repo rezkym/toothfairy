@@ -29,4 +29,15 @@ class AppointmentSessionPolicy
     {
         return $this->create($user, $session->doctor, $session->branch);
     }
+
+    /** D-148: "Panggil berikutnya" memakai aturan operateQueue D-147 pada sesi: queue.manage (403) + scope praktik (404). */
+    public function callNext(User $user, AppointmentSession $session): Response
+    {
+        if (! $user->can('queue.manage')) {
+            return Response::deny();
+        }
+
+        return ($user->hasRole('superadmin') || $session->doctor->is_active) && $user->canOperatePractice($session->doctor, $session->branch)
+            ? Response::allow() : Response::denyAsNotFound();
+    }
 }

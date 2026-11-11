@@ -70,6 +70,12 @@ class AppointmentPolicy
         return $user->can('appointments.manage');
     }
 
+    /** D-148: halaman antrean petugas mewajibkan queue.manage (appointments.manage tidak menggantikan). */
+    public function viewQueue(User $user): bool
+    {
+        return $user->can('queue.manage');
+    }
+
     public function approve(User $user, Appointment $appointment): Response
     {
         if (! $user->can('appointments.manage')) {

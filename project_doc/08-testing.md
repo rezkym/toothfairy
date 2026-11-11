@@ -162,6 +162,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.1-03 bagian A — `QueueController`, route, Policy, Resource, props `staff/queue/show` (11 Nov 2026, D-148)
+
+- **Sumber harapan:** PRD QUEUE-01/03/04/10; DL-32/36; TC-36/50; design/06 §4 baris `staff/queue/show`, design/03 §2.1; 03 §2.2/§5.3; keputusan orchestrator D-148 (`msg_3f49c4dd1748`).
+- **Test-first:** `tests/Feature/Queue/QueuePageTest.php` (route dan nama; login, gerbang password/consent; `queue.manage` wajib termasuk Superadmin; props lengkap + whitelist tanpa NIK/referensi; urutan `sort_order`; status baris; `actions` dan `call_next` tiga keadaan; sesi null; opsi sesi hari ini zona cabang/berjalan lintas tengah malam/tanpa cancelled; default tiga tingkat; `session_id` valid/404/422; scope asisten; Superadmin; baca saja), `QueueActionHttpTest.php` (empat aksi + toast + redirect `from`, kunjungan/pointer, transisi ilegal 422, 422 `another_in_service`, login/izin/gerbang, scope 404, TC-50 lewat HTTP, Panggil berikutnya urutan + tie-break + 422 tanpa waiting + 422 ada in_service), dan `tests/Feature/Access/IdorTest.php` (dataset `route aksi antrean`, call-next, `session_id`).
+- **Bukti merah:** `php artisan test tests/Feature/Queue/QueuePageTest.php tests/Feature/Queue/QueueActionHttpTest.php tests/Feature/Access/IdorTest.php` sebelum implementasi → 82 test, 38 lulus (IdorTest lama), **19 gagal + 25 error** (`Route [staff.queue.show]/[staff.appointments.check-in]/[staff.appointments.call]/[staff.appointments.complete]/[staff.queue.call-next] not defined`, 404 pada GET `/staff/queue`) — `storage/logs/t51-03a-red.txt`. Koreksi penulisan test setelahnya (bukan harapan): `where('x.*.id')` tidak didukung Inertia → closure `pluck('id')`; data test bentrok unique `(doctor_id, starts_at)`; asisten tanpa assignment aktif dialihkan gerbang D-92 sebelum Policy → kasus "tanpa scope" memakai dokter tanpa praktik.
+- **Hijau:** `php artisan test tests/Feature/Queue tests/Feature/Access` → lulus semua (162 test).
+- **Catatan:** `ResponsiveLayoutTest` dan halaman `.tsx` = bagian B. Tidak ada perubahan model/schema/enum.
+
 ### MT-T5.1-02 — Check-in, panggil (buat kunjungan), selesai — backend (11 Nov 2026, D-147)
 
 - **Sumber harapan:** PRD QUEUE-01/04/10, DL-36, TC-50; 03 §5.3 (diagram + aturan Panggil/Selesai); 05 §4.3/§4.4/§4.8.1/§5.1; glossary §4 (`queue.manage`) dan §5.1 (D-48); keputusan orchestrator D-147.
