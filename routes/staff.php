@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Staff\AppointmentApprovalController;
 use App\Http\Controllers\Staff\AppointmentCancellationController;
+use App\Http\Controllers\Staff\AppointmentController;
 use App\Http\Controllers\Staff\AppointmentRescheduleController;
 use App\Http\Controllers\Staff\AssignmentOnboardingController;
 use App\Http\Controllers\Staff\AssistantAssignmentController;
@@ -27,6 +28,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('patients/{patient}/link-account', [PatientController::class, 'linkAccount'])->name('patients.link-account');
     Route::get('dashboard', [DashboardController::class, 'index'])->can('viewAny', Appointment::class)->name('dashboard');
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
+    Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->can('viewForStaff', 'appointment')->name('appointments.show');
     Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
     Route::post('appointments/{appointment}/reject', [AppointmentApprovalController::class, 'reject'])->name('appointments.reject');
     Route::post('appointments/{appointment}/cancel', [AppointmentCancellationController::class, 'cancel'])->name('appointments.cancel');
