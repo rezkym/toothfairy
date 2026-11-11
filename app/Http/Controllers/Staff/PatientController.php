@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Staff;
 
 use App\Actions\Patients\LinkPatientToAccount;
 use App\Actions\Patients\MovePatientToAccount;
+use App\Actions\Patients\MovePatientToNewAccount;
 use App\Actions\Patients\UpdatePatientIdentity;
 use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\LinkPatientToAccountRequest;
 use App\Http\Requests\Staff\MovePatientToAccountRequest;
+use App\Http\Requests\Staff\MovePatientToNewAccountRequest;
 use App\Http\Requests\Staff\SearchStaffPatientsRequest;
 use App\Http\Requests\Staff\UpdateStaffPatientIdentityRequest;
 use App\Http\Resources\EnumOptionResource;
@@ -67,6 +69,16 @@ class PatientController extends Controller
         $patient = $movePatientToAccount->handle($patient, $request->targetAccount(), $request->validated('reason'), $request->relationship(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.account_moved', ['name' => $patient->name, 'account' => $patient->load('accountUser')->accountUser?->name])]);
+
+        return to_route('staff.patients.show', $patient);
+    }
+
+    public function moveToNewAccount(MovePatientToNewAccountRequest $request, Patient $patient, MovePatientToNewAccount $movePatientToNewAccount): RedirectResponse
+    {
+        $patient = $movePatientToNewAccount->handle($patient, $request->validated('name'), $request->validated('phone'), $request->validated('reason'), $request->relationship(), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.account_moved_new', ['name' => $patient->name, 'account' => $patient->load('accountUser')->accountUser?->name])]);
+        Inertia::flash('temporaryAccountMessage', trans('appointments.temporary_account_message'));
 
         return to_route('staff.patients.show', $patient);
     }

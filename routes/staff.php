@@ -25,6 +25,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::get('patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
     Route::patch('patients/{patient}', [PatientController::class, 'update'])->name('patients.update');
     Route::post('patients/{patient}/move-account', [PatientController::class, 'moveAccount'])->name('patients.move-account');
+    Route::post('patients/{patient}/move-new-account', [PatientController::class, 'moveToNewAccount'])->name('patients.move-new-account');
     Route::post('patients/{patient}/link-account', [PatientController::class, 'linkAccount'])->name('patients.link-account');
     Route::get('dashboard', [DashboardController::class, 'index'])->can('viewAny', Appointment::class)->name('dashboard');
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
