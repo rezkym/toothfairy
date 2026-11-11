@@ -8,10 +8,15 @@ use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\DoctorSettingController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
 use App\Http\Controllers\Staff\SessionController;
+use App\Http\Controllers\Staff\WalkInController;
 use App\Models\Appointment;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('walk-in/create', [WalkInController::class, 'create'])->name('walk-in.create');
+    Route::get('walk-in/patients', [WalkInController::class, 'searchPatients'])->name('walk-in.patients');
+    Route::get('walk-in/accounts', [WalkInController::class, 'searchAccounts'])->name('walk-in.accounts');
+    Route::post('walk-in', [WalkInController::class, 'store'])->name('walk-in.store');
     Route::get('dashboard', [DashboardController::class, 'index'])->can('viewAny', Appointment::class)->name('dashboard');
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
     Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');

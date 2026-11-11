@@ -3,12 +3,23 @@
 namespace App\Policies;
 
 use App\Models\AppointmentSession;
+use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class PatientPolicy
 {
+    public function viewWalkIn(User $user): bool
+    {
+        return $user->can('appointments.manage') && $user->can('patients.manage');
+    }
+
+    public function searchWalkIn(User $user): bool
+    {
+        return $this->viewWalkIn($user) && DoctorBranch::query()->operableBy($user, 'appointments.manage')->exists();
+    }
+
     public function createForStaff(User $user, AppointmentSession $session): Response
     {
         if (! $user->can('patients.manage')) {
