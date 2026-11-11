@@ -162,6 +162,43 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.6-01 — Tandai notifikasi dibaca dan prop panel opsional (11 Nov 2026, D-159)
+
+**Kontrak/rencana disetujui:** jawaban Orca `msg_e7e97ef16285` atas ask `msg_4a9cf823f9c7`, A1–A6; branch `feat/t5-6-tandai-notifikasi` dari staging `f6a08c3`. Test lebih dulu: `Feature/Notifications/MarkNotificationReadTest.php` (8 kasus) dan dataset `route notifikasi berparameter` di `Feature/Access/IdorTest.php` (1 kasus baru). Harapan dari LIVE-01/03/04, DL-32/53, 03 §9, design/04 §8.3 dan D-159; tanpa mengubah harapan test lama.
+
+**Cakupan:** satu/semua dibaca dan redirect back, flash unread_count seluruh unread termasuk di luar 20 panel, tanpa toast, klik ulang/read-all menjaga waktu lama; query log membuktikan satu UPDATE scoped read_at null; user/morph lain tetap utuh; asing/hilang/morph 404 tanpa data/flash sukses; tamu 302/401, password/consent 302, onboarding POST403 (D-92). Request biasa/partial lain tanpa prop dan tanpa SELECT notifications; partial array datar maksimal config (20 lalu override2), urut terbaru/tie UUID, read/unread, milik user sesi tanpa morph lain; whitelist tepat enam field, enam class URL relatif pasien/petugas/role tanpa izin, prioritas role/permission, payload URL/HP/klinis sisipan dibuang; class/objek tidak dikenal URL null, nama hilang null, daftar kosong/user/tamu.
+
+**Merah sebelum kode produk:** `php artisan test tests/Feature/Notifications/MarkNotificationReadTest.php tests/Feature/Access/IdorTest.php` → `{"tool":"pest","result":"failed","tests":58,"passed":50,"assertions":377,"duration_ms":4740,"failed":3,"errors":5}`; `Route [notifications.read] not defined.`, `Route [notifications.read-all] not defined.`, POST tamu 404 (route belum ada), prop notifications null saat diharapkan array. Log `storage/logs/mt-t5-6-01-red.log`. Sebelum bukti final merah ini, sandbox menolak MySQL/port Pest (diulang dengan eskalasi), dan setup partial belum mengirim versi aset sehingga 409; **setup** dilengkapi X-Inertia-Version aktual sebelum kode produk, harapan tidak berubah.
+
+**Hijau terarah:** perintah di atas ditambah `tests/Feature/Ui/SharedPropsTest.php tests/Feature/Polling/NotificationUnreadCountTest.php` → `{"tool":"pest","result":"passed","tests":74,"passed":74,"assertions":821,"duration_ms":5752}` (log `storage/logs/mt-t5-6-01-green.log`). SharedPropsTest dan unread-count lama tidak diubah. Setup perubahan role memakai syncRoles bawaan Spatie agar relasi role tidak menyimpan cache lama; harapan tidak berubah. Hasil VERIFIKASI Inertia optional v3.7.0/source dan kontrak enam field/URL/flash ditulis di 03 §9; bukti keamanan di 07 §4, keputusan/pengecualian lapisan sederhana di D-159. Lonceng/panel/Browser test baru tetap MT-T5.6-02.
+
+
+**F2 lengkap — seluruh perintah exit 0:**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test --parallel --testsuite=Unit,Feature,Browser
+{"tool":"pest","result":"passed","tests":3181,"passed":3181,"assertions":24004,"duration_ms":154047}
+php artisan test --testsuite=Concurrency
+{"tool":"pest","result":"passed","tests":6,"passed":6,"assertions":426,"duration_ms":7921}
+npm run check
+pass: All 219 files are correctly formatted
+pass: Found no warnings or lint errors in 212 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 64 passed (64)
+Tests 568 passed (568)
+```
+
+Log lokal diabaikan git: `storage/logs/mt-t5-6-01-f2-{pint,phpstan,pest,concurrency,check,types,vitest}.log`. Pint awal hanya memperbaiki import fully qualified/urut import dua file test; tidak mengubah assertion. PHPStan awal terhalang port proses EPERM, lalu lulus dengan eskalasi; Pest juga memakai eskalasi akses MySQL/port lokal. Tidak mengubah tooling/vendor/baseline/suppression; service WhatsApp tidak disentuh sehingga pemeriksaannya tidak berlaku.
+
+**Review F3 sendiri dan batas hasil:** tepat 10 file dalam izin (controller, middleware, Resource, web routes, dua Feature test, dokumen 03/07/08/10); data lewat Resource, scope relasi morph user, urutan bawaan latest()+tie id, limit config, satu UPDATE read-all, tidak ada query per appointment. `route:list --path=notifications --except-vendor` memuat dua POST baru dan GET polling lama; `git diff --check` bersih. Tidak ada perubahan harapan test lama, `.tsx`, Browser test baru, schema/model, paket, `.env`, referensi terlarang, DB manual, subagent, push atau main. Pengecualian lapisan sederhana dan URL yang dicek Policy ketika dibuka **sudah disetujui D-159**, bukan penyimpangan baru; usulan/penyimpangan di luar izin **tidak ada**. Kontrak MT-T5.6-02 ada di 03 §9; backend microtask ini selesai setelah commit/merge --no-ff ke staging, branch dipertahankan.
+
+
 ### MT-T5.5-02 — Pasang polling: nomor dilayani, sisa kuota, antrean (11 Nov 2026, D-158)
 
 **Rencana/batas disetujui:** jawaban Orca `msg_b6de4fab2c96` atas ask `msg_54e62e5053a9` (D-158); branch `feat/t5-5-pasang-polling` dari staging. Hanya `resources/js/**` + Browser test + dokumen; tanpa PHP/route/props baru, tanpa paket baru, harapan test lama tidak diubah.

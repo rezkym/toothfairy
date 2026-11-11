@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\TemporaryPasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\FamilyMemberController;
@@ -24,6 +25,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('temporary-password.update');
 
     Route::get('dashboard', [StaffDashboardController::class, 'entry'])->name('dashboard');
+
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 
     Route::get('booking', [BookingController::class, 'create'])->can('create', Appointment::class)->name('patient.booking.create');
     Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->can('view', 'appointment')->name('patient.appointments.show');
