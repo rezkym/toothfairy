@@ -26,6 +26,7 @@ import {
     formatLongDate,
     formatMonthShort,
 } from '@/lib/format-date';
+import { show as patientAppointment } from '@/routes/patient/appointments';
 import { dashboard as staffDashboard } from '@/routes/staff';
 
 /** `flash.booking.appointment` (kontrak D-117, 03-system-design §2.2); waktu ISO-8601 UTC, tanpa nomor antrean. */
@@ -66,6 +67,11 @@ type BookingSummarySheetProps = {
     onOpenChange: (open: boolean) => void;
     /** Pemanggil mengatur ke mana fokus kembali setelah sheet tertutup (design/05 §9, D-119 butir 3). */
     onCloseAutoFocus?: (event: Event) => void;
+    /**
+     * Mode ubah jadwal (design/05 §6, D-131, D-143 butir 7): id pendaftaran LAMA. Judul per varian; pasien: footer
+     * "Lihat pendaftaran" ke pendaftaran lama menggantikan "Daftar lagi"; petugas: subjudul "Dipindahkan oleh …".
+     */
+    rescheduleAppointmentId?: number | null;
 } & (
     | { variant?: 'patient'; appointment: BookingSummary }
     | {
@@ -91,6 +97,8 @@ type BookingSummarySheetProps = {
 export function BookingSummarySheet(props: BookingSummarySheetProps) {
     const { open, onOpenChange, onCloseAutoFocus, appointment } = props;
     const staff = props.variant === 'staff' ? props : null;
+    const rescheduleFromId = props.rescheduleAppointmentId ?? null;
+    const reschedule = rescheduleFromId !== null;
     const isPhone = useIsPhone();
     const titleRef = useRef<HTMLHeadingElement>(null);
     const zone = appointment.branch_timezone;
@@ -136,13 +144,17 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
                             className="rounded-sm text-xl font-semibold outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                         >
                             {staff
-                                ? 'Pasien terdaftar'
-                                : 'Pendaftaran terkirim'}
+                                ? reschedule
+                                    ? 'Jadwal dipindahkan'
+                                    : 'Pasien terdaftar'
+                                : reschedule
+                                  ? 'Permintaan ubah jadwal terkirim'
+                                  : 'Pendaftaran terkirim'}
                         </SheetTitle>
                     </div>
                     <SheetDescription className="text-xs tabular-nums">
                         {staff
-                            ? `Didaftarkan oleh ${staff.appointment.created_by_name} · ${sentAt}`
+                            ? `${reschedule ? 'Dipindahkan' : 'Didaftarkan'} oleh ${staff.appointment.created_by_name} · ${sentAt}`
                             : `Menunggu persetujuan petugas · dikirim ${sentAt}`}
                     </SheetDescription>
                 </SheetHeader>
@@ -260,6 +272,15 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
                                 </Link>
                             </Button>
                         </div>
+                    ) : rescheduleFromId !== null ? (
+                        <Button asChild className={`${CONTROL_SIZE} w-full`}>
+                            <Link
+                                href={patientAppointment(rescheduleFromId)}
+                                data-test="booking-summary-view-appointment"
+                            >
+                                Lihat pendaftaran
+                            </Link>
+                        </Button>
                     ) : (
                         <Button
                             type="button"

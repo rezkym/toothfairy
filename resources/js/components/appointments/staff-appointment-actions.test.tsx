@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { StaffAppointmentActions } from '@/components/appointments/staff-appointment-actions';
 import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
 
-vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn() } }));
+// Link asli dipakai tombol "Ubah jadwal" (MT-T4.7-02); hanya router.post yang dipalsukan.
+vi.mock('@inertiajs/react', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@inertiajs/react')>()),
+    router: { post: vi.fn() },
+}));
 
 // Harapan dari design/06 §4 baris `staff/appointments/show` (aksi sekunder "Batalkan pendaftaran" = outline merah →
 // dialog alasan wajib; hanya untuk status yang boleh dibatalkan petugas), design/04 §1 (`destructive` hanya di dalam
@@ -75,4 +79,42 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
             expect(container.innerHTML).toBe('');
         },
     );
+
+    // MT-T4.7-02, D-143 butir 1: "Ubah jadwal" sekunder (outline, design/06 §4) sebelum "Batalkan pendaftaran", tautan GET
+    // ke walk-in mode ubah jadwal (03-system-design §2.2 D-141/D-131), bila `can_reschedule`.
+    it.each(['registered', 'late'])(
+        '%s + can_reschedule → tautan outline "Ubah jadwal" ke walk-in mode ubah jadwal, sebelum tombol batal',
+        (status) => {
+            renderActions({ status, can_reschedule: true });
+
+            const link = screen.getByRole('link', { name: 'Ubah jadwal' });
+            const cancel = screen.getByRole('button', {
+                name: 'Batalkan pendaftaran',
+            });
+
+            expect(link.getAttribute('href')).toBe(
+                '/staff/walk-in/create?reschedule_appointment_id=7',
+            );
+            expect(link.getAttribute('data-test')).toBe(
+                'reschedule-appointment-link',
+            );
+            expect(link.className).toContain('border-input');
+            expect(link.className).not.toContain('text-danger-foreground');
+            expect(link.className).toContain('w-full');
+            expect(link.className).toContain('md:w-auto');
+            expect(
+                link.compareDocumentPosition(cancel) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+        },
+    );
+
+    it('can_reschedule false (ubah jadwal ditahan) → tanpa "Ubah jadwal", tombol batal tetap', () => {
+        renderActions({ can_reschedule: false, has_pending_reschedule: true });
+
+        expect(screen.queryByRole('link', { name: 'Ubah jadwal' })).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Batalkan pendaftaran' }),
+        ).not.toBeNull();
+    });
 });

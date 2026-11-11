@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -21,6 +21,9 @@ import type {
     DateStripDate,
 } from '@/components/booking/date-strip';
 import type { DoctorChipDoctor } from '@/components/booking/doctor-chip';
+import { RescheduleConfirmDialog } from '@/components/booking/reschedule-confirm-dialog';
+import { RescheduleCurrentCard } from '@/components/booking/reschedule-current-card';
+import type { RescheduleAppointment } from '@/components/booking/reschedule-current-card';
 import { WalkInPatientField } from '@/components/booking/walk-in-patient-field';
 import type {
     WalkInNewPatient,
@@ -47,6 +50,10 @@ import {
 } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { formatWeekdayDayMonth } from '@/lib/format-date';
+import {
+    reschedule as rescheduleRoute,
+    show as showAppointment,
+} from '@/routes/staff/appointments';
 import { create, store } from '@/routes/staff/walk-in';
 
 type Filters = {
@@ -88,7 +95,7 @@ type WalkInBooking = {
     temporary_account_message: string | null;
 };
 
-/** Props `staff/walk-in/create` (03-system-design §2.2, kontrak D-128 + D-129 butir 2d). */
+/** Props `staff/walk-in/create` (03-system-design §2.2, kontrak D-128 + D-129 butir 2d + D-131 `rescheduleAppointment`). */
 type Props = {
     branches: { id: number; name: string; timezone: string }[];
     doctors: DoctorChipDoctor[];
@@ -101,6 +108,8 @@ type Props = {
     activeAppointments: ActiveAppointment[];
     bookingRules: { self_cancellation_cutoff_minutes: number };
     familyRelationships: { value: string; label: string }[];
+    /** Mode ubah jadwal (query `reschedule_appointment_id`, D-131): pendaftaran lama; null = mode normal. */
+    rescheduleAppointment: RescheduleAppointment | null;
 };
 
 type WalkInForm = WalkInNewPatient & {
@@ -109,7 +118,12 @@ type WalkInForm = WalkInNewPatient & {
     identity_verified: boolean;
 };
 
-type Query = Partial<Record<keyof Filters | 'patient_id', number | string>>;
+type Query = Partial<
+    Record<
+        keyof Filters | 'patient_id' | 'reschedule_appointment_id',
+        number | string
+    >
+>;
 
 type Problem = { variant: 'danger' | 'warning'; message: string };
 
@@ -178,6 +192,9 @@ function payload(data: WalkInForm, patientId: number | null) {
  * tombol menempel di bawah (§7). Pasien: cari seluruh pasien klinik atau "Pasien baru" (tiga mode); checkbox wajib
  * "Identitas pasien sudah dicek". Kuota penuh = alert + sesi alternatif dari flash `walkInAlternatives`; sukses =
  * flash `walkInBooking` → sheet varian petugas tanpa toast (design/05 §5).
+ * Mode ubah jadwal (design/05 §6, D-131, teks D-143): judul "Ubah jadwal", kartu "Jadwal saat ini", pasien terkunci, tombol
+ * "Ubah jadwal" → dialog konfirmasi pindah [D-35] → POST `staff.appointments.reschedule`; galat 422 (termasuk kuota penuh +
+ * sesi alternatif) di panel; query `reschedule_appointment_id` ikut di setiap kunjungan filter agar mode bertahan.
  */
 export default function WalkInCreate({
     branches,
@@ -190,9 +207,32 @@ export default function WalkInCreate({
     activeAppointments,
     bookingRules,
     familyRelationships,
+    rescheduleAppointment,
 }: Props) {
     const isMobile = useIsMobile();
     const reasonId = useId();
+    const reschedule = rescheduleAppointment;
+    const title = reschedule ? 'Ubah jadwal' : 'Daftar walk-in';
+    const [confirmOpen, setConfirmOpen] = useState(false);
+
+    // Breadcrumb dihitung setiap render: kunjungan preserveState tidak mengatur ulang props layout (D-46: judul top bar
+    // <1024px = breadcrumb terakhir). Mode ubah jadwal: "Pendaftaran › Ubah jadwal" (pola D-142 butir 3).
+    setLayoutProps({
+        breadcrumbs: reschedule
+            ? [
+                  {
+                      title: 'Pendaftaran',
+                      href: showAppointment(reschedule.id),
+                  },
+                  {
+                      title,
+                      href: create({
+                          query: { reschedule_appointment_id: reschedule.id },
+                      }),
+                  },
+              ]
+            : [{ title, href: create() }],
+    });
     const form = useForm<WalkInForm>({
         ...EMPTY_NEW_PATIENT,
         patient_mode: 'existing',
@@ -273,9 +313,11 @@ export default function WalkInCreate({
     function currentProblem(): Problem | null {
         // `patient_id` bukan isian form (dikirim lewat transform), jadi galatnya dibaca sebagai kunci bebas.
         const errors: Partial<Record<string, string>> = form.errors;
+        // `status` = galat bisnis ubah jadwal (D-131).
         const serverMessage =
             errors.appointment_session_id ??
             errors.patient_id ??
+            errors.status ??
             form.errors.patient_mode ??
             form.errors.identity_verified;
 
@@ -325,15 +367,18 @@ export default function WalkInCreate({
                     ? 'Centang "Identitas pasien sudah dicek" dulu'
                     : null;
 
-    /** Filter efektif + pasien terpilih yang dikirim ulang saat dokter/tanggal berganti. */
+    /** Filter efektif + pasien terpilih (+ mode ubah jadwal) yang dikirim ulang saat dokter/tanggal berganti. */
     function selection(
         patientId: number | null = existingPatient?.id ?? null,
+        keepReschedule = true,
     ): Query {
         return {
             ...(filters.branch_id !== null && { branch_id: filters.branch_id }),
             ...(filters.doctor_id !== null && { doctor_id: filters.doctor_id }),
             date: filters.date,
             ...(patientId !== null && { patient_id: patientId }),
+            ...(keepReschedule &&
+                reschedule && { reschedule_appointment_id: reschedule.id }),
         };
     }
 
@@ -390,7 +435,10 @@ export default function WalkInCreate({
         setSummaryOpen(open);
     }
 
-    /** "Daftarkan pasien lain": semua pilihan pasien dibersihkan (03-system-design §2.2, D-129 butir 2h). */
+    /**
+     * "Daftarkan pasien lain": semua pilihan pasien dibersihkan (03-system-design §2.2, D-129 butir 2h); dari mode ubah
+     * jadwal kembali ke mode walk-in biasa.
+     */
     function registerAnother(): void {
         setSummaryOpen(false);
         form.setData({
@@ -400,7 +448,7 @@ export default function WalkInCreate({
             identity_verified: false,
         });
         form.clearErrors();
-        visit(selection(null));
+        visit(selection(null, false));
     }
 
     function submitFailed(): false {
@@ -419,9 +467,28 @@ export default function WalkInCreate({
         });
     }
 
+    /** Konfirmasi dialog pindah (D-35): body hanya `appointment_session_id` (D-131); jadwal lama dibatalkan server. */
+    function submitReschedule(): void {
+        if (reschedule === null) {
+            return;
+        }
+
+        setConfirmOpen(false);
+        form.transform((data) => ({
+            appointment_session_id: data.appointment_session_id,
+        }));
+        form.post(rescheduleRoute(reschedule.id).url, {
+            preserveScroll: true,
+            preserveState: true,
+            onNetworkError: submitFailed,
+            onHttpException: submitFailed,
+        });
+    }
+
     const patientField = (
         <WalkInPatientField
             selectedPatient={existingPatient}
+            locked={reschedule !== null}
             mode={mode}
             newPatient={form.data}
             errors={Object.fromEntries(
@@ -533,9 +600,9 @@ export default function WalkInCreate({
                 className="h-11 w-full md:h-10"
                 disabled={reason !== null || form.processing}
                 aria-describedby={reason ? reasonId : undefined}
-                onClick={submit}
+                onClick={reschedule ? () => setConfirmOpen(true) : submit}
             >
-                Daftarkan pasien
+                {reschedule ? 'Ubah jadwal' : 'Daftarkan pasien'}
             </Button>
         </div>
     );
@@ -564,6 +631,9 @@ export default function WalkInCreate({
                                 branch_id: Number(value),
                                 ...(existingPatient && {
                                     patient_id: existingPatient.id,
+                                }),
+                                ...(reschedule && {
+                                    reschedule_appointment_id: reschedule.id,
                                 }),
                             })
                         }
@@ -618,12 +688,11 @@ export default function WalkInCreate({
     const header = (
         <header className="flex flex-col gap-1">
             {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px [D-129 butir 2a]. */}
-            <h1 className="hidden text-2xl font-semibold lg:block">
-                Daftar walk-in
-            </h1>
+            <h1 className="hidden text-2xl font-semibold lg:block">{title}</h1>
             <p className="text-base text-muted-foreground">
-                Cari atau buat pasien, lalu pilih dokter dan sesi. Pasien
-                langsung terdaftar dan mendapat nomor antrean.
+                {reschedule
+                    ? `Pilih sesi baru untuk ${reschedule.patient_name}. Jadwal lama langsung dibatalkan setelah dipindahkan.`
+                    : 'Cari atau buat pasien, lalu pilih dokter dan sesi. Pasien langsung terdaftar dan mendapat nomor antrean.'}
             </p>
         </header>
     );
@@ -638,6 +707,23 @@ export default function WalkInCreate({
             appointment={booking.appointment}
             queue={booking.queue}
             temporaryAccountMessage={booking.temporary_account_message}
+            rescheduleAppointmentId={reschedule?.id ?? null}
+        />
+    );
+
+    const currentCard = reschedule && (
+        <RescheduleCurrentCard appointment={reschedule} />
+    );
+
+    const confirmDialog = reschedule && session && (
+        <RescheduleConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            onConfirm={submitReschedule}
+            onCloseAutoFocus={focusSubmitArea}
+            patientName={reschedule.patient_name}
+            referenceNumber={reschedule.reference_number}
+            session={session}
         />
     );
 
@@ -645,10 +731,11 @@ export default function WalkInCreate({
         // design/05 §7: pasien → dokter → tanggal → sesi → (alert) detail → tombol menempel di bawah layar.
         return (
             <>
-                <Head title="Daftar walk-in" />
+                <Head title={title} />
 
                 <div className="flex flex-1 flex-col gap-6">
                     {header}
+                    {currentCard}
                     {patientField}
                     {picker}
 
@@ -680,16 +767,18 @@ export default function WalkInCreate({
                 </div>
 
                 {successSheet}
+                {confirmDialog}
             </>
         );
     }
 
     return (
         <>
-            <Head title="Daftar walk-in" />
+            <Head title={title} />
 
             <div className="flex flex-col gap-6">
                 {header}
+                {currentCard}
 
                 <div className="grid grid-cols-[minmax(0,1fr)_calc(var(--spacing)*95)] items-start gap-4">
                     {picker}
@@ -710,6 +799,7 @@ export default function WalkInCreate({
             </div>
 
             {successSheet}
+            {confirmDialog}
         </>
     );
 }

@@ -299,3 +299,37 @@ describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => 
         );
     });
 });
+
+// Mode ubah jadwal petugas (design/05 §6 "pasien terkunci", D-143 butir 4): pasien terpilih tampil tanpa "Ganti pasien".
+describe('WalkInPatientField terkunci (design/05 §6, D-143)', () => {
+    it('locked → kartu pasien terpilih tampil, tanpa tombol "Ganti pasien" dan tanpa pencarian/"Pasien baru"', () => {
+        render(
+            <WalkInPatientField
+                selectedPatient={SITI}
+                locked
+                mode="existing"
+                newPatient={EMPTY_NEW}
+                errors={{}}
+                familyRelationships={RELATIONSHIPS}
+                onSelectPatient={() => {}}
+                onChangePatient={() => {}}
+                onModeChange={() => {}}
+                onNewPatientChange={() => {}}
+            />,
+        );
+
+        const selected = document.querySelector(
+            '[data-test="walk-in-selected-patient"]',
+        ) as HTMLElement;
+
+        expect(selected.textContent).toContain('Siti Aminah');
+        expect(selected.textContent).toContain('RM-2026-00012');
+        expect(
+            screen.queryByRole('button', { name: 'Ganti pasien' }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'Pasien baru' }),
+        ).toBeNull();
+        expect(screen.queryByLabelText('Cari pasien')).toBeNull();
+    });
+});

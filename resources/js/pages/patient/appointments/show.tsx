@@ -23,9 +23,8 @@ type Props = {
 
 /**
  * `patient/appointments/show` (design/06 §3, BOOK-06, PRD §11.1 Detail booking; teks D-139): header objek
- * "Pendaftaran BK-…" + badge + "Nomor antrean", alert alasan/ubah jadwal, kartu info, blok aksi batal/tarik
- * (MT-T4.6-02, D-140), riwayat status. Ubah jadwal (MT-T4.7-02) dan blok antrean ter-poll (T5.5) dikerjakan di
- * tiketnya masing-masing.
+ * "Pendaftaran BK-…" + badge + "Nomor antrean", alert alasan/ubah jadwal, kartu info, blok aksi "Ubah jadwal" (MT-T4.7-02,
+ * D-143) + batal/tarik (MT-T4.6-02, D-140), riwayat status. Blok antrean ter-poll (T5.5) dikerjakan di tiketnya.
  */
 export default function AppointmentShow({
     appointment,

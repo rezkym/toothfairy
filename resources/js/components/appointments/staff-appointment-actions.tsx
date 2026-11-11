@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
@@ -6,6 +7,7 @@ import { StaffCancelAppointmentDialog } from '@/components/appointments/staff-ca
 import type { StaffCancelTarget } from '@/components/appointments/staff-cancel-appointment-dialog';
 import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
+import { create as createWalkIn } from '@/routes/staff/walk-in';
 
 /** Pemicu di halaman biasa = outline bertuliskan merah, bukan isi merah (design/04 §1). */
 const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
@@ -15,7 +17,8 @@ const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
  * (status boleh dibatalkan petugas, tanpa batas waktu), dengan dialog alasan wajib. Blok biasa (tidak menempel: layout
  * petugas tidak punya bottom nav); tombol penuh lebar <768px. Dialog tetap terpasang selama terbuka walau props baru
  * mematikan `can_cancel`. Fokus saat dialog ditutup: kembali ke pemicu (design/04 §8.1); bila pemicu sudah hilang
- * (pendaftaran berubah status) ke `contentRef`, agar fokus tidak jatuh ke body. "Ubah jadwal" menyusul di MT-T4.7-02.
+ * (pendaftaran berubah status) ke `contentRef`, agar fokus tidak jatuh ke body. "Ubah jadwal" (MT-T4.7-02, D-143 butir 1) =
+ * outline sekunder sebelum tombol batal, tautan ke walk-in mode ubah jadwal bila `registered`/`late` + `can_reschedule`.
  */
 export function StaffAppointmentActions({
     appointment,
@@ -29,6 +32,10 @@ export function StaffAppointmentActions({
     const [target, setTarget] = useState<StaffCancelTarget | null>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
 
+    const reschedulable =
+        appointment.can_reschedule &&
+        (appointment.status === 'registered' || appointment.status === 'late');
+
     function openDialog() {
         setTarget({
             id: appointment.id,
@@ -39,18 +46,42 @@ export function StaffAppointmentActions({
 
     return (
         <>
-            {appointment.can_cancel && (
-                <div data-test="appointment-actions" className="flex">
-                    <Button
-                        ref={triggerRef}
-                        type="button"
-                        variant="outline"
-                        data-test="cancel-appointment-button"
-                        className={`${CONTROL_SIZE} w-full md:w-auto ${DANGER_OUTLINE}`}
-                        onClick={openDialog}
-                    >
-                        Batalkan pendaftaran
-                    </Button>
+            {(appointment.can_cancel || reschedulable) && (
+                <div
+                    data-test="appointment-actions"
+                    className="flex flex-col gap-2 md:flex-row"
+                >
+                    {reschedulable && (
+                        <Button
+                            asChild
+                            variant="outline"
+                            className={`${CONTROL_SIZE} w-full md:w-auto`}
+                        >
+                            <Link
+                                href={createWalkIn({
+                                    query: {
+                                        reschedule_appointment_id:
+                                            appointment.id,
+                                    },
+                                })}
+                                data-test="reschedule-appointment-link"
+                            >
+                                Ubah jadwal
+                            </Link>
+                        </Button>
+                    )}
+                    {appointment.can_cancel && (
+                        <Button
+                            ref={triggerRef}
+                            type="button"
+                            variant="outline"
+                            data-test="cancel-appointment-button"
+                            className={`${CONTROL_SIZE} w-full md:w-auto ${DANGER_OUTLINE}`}
+                            onClick={openDialog}
+                        >
+                            Batalkan pendaftaran
+                        </Button>
+                    )}
                 </div>
             )}
 

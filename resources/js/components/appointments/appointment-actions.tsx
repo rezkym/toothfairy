@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
@@ -6,6 +7,7 @@ import { CancelAppointmentDialog } from '@/components/appointments/cancel-appoin
 import type { CancelTarget } from '@/components/appointments/cancel-appointment-dialog';
 import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
+import { create as createBooking } from '@/routes/patient/booking';
 
 /** Pemicu di halaman biasa = outline bertuliskan merah, bukan isi merah (design/04 §1). */
 const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
@@ -16,7 +18,9 @@ const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
  * (menit dari `bookingRules`, bukan angka tertulis). Ponsel: bar menempel di atas bottom nav; ≥768px: baris biasa.
  * Dialog tetap terpasang selama terbuka walau props baru (mis. galat 422) mematikan `can_cancel`. Fokus saat dialog
  * ditutup: kembali ke pemicu (design/04 §8.1); bila pemicu sudah hilang (pendaftaran berubah status) ke
- * `contentRef`, agar fokus tidak jatuh ke body.
+ * `contentRef`, agar fokus tidak jatuh ke body. "Ubah jadwal" (MT-T4.7-02, D-143 butir 1) = tombol utama sebelum tombol batal,
+ * tautan ke booking mode ubah jadwal bila `registered` + `can_reschedule` (false saat ada permintaan menunggu, D-138);
+ * ponsel bertumpuk penuh lebar, ≥768px satu baris.
  */
 export function AppointmentActions({
     appointment,
@@ -36,6 +40,7 @@ export function AppointmentActions({
     const cancellable =
         appointment.can_cancel &&
         (status === 'pending_approval' || status === 'registered');
+    const reschedulable = appointment.can_reschedule && status === 'registered';
     const label =
         status === 'pending_approval'
             ? 'Tarik pendaftaran'
@@ -56,21 +61,41 @@ export function AppointmentActions({
 
     return (
         <>
-            {cancellable && (
+            {(cancellable || reschedulable) && (
                 <div
                     data-test="appointment-actions"
-                    className="sticky bottom-[calc(--spacing(14)+env(safe-area-inset-bottom))] z-10 -mx-4 flex border-t border-border bg-card px-4 py-3 md:static md:mx-0 md:border-t-0 md:p-0"
+                    className="sticky bottom-[calc(--spacing(14)+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-2 border-t border-border bg-card px-4 py-3 md:static md:mx-0 md:flex-row md:border-t-0 md:p-0"
                 >
-                    <Button
-                        ref={triggerRef}
-                        type="button"
-                        variant="outline"
-                        data-test="cancel-appointment-button"
-                        className={`${CONTROL_SIZE} w-full md:w-auto ${DANGER_OUTLINE}`}
-                        onClick={openDialog}
-                    >
-                        {label}
-                    </Button>
+                    {reschedulable && (
+                        <Button
+                            asChild
+                            className={`${CONTROL_SIZE} w-full md:w-auto`}
+                        >
+                            <Link
+                                href={createBooking({
+                                    query: {
+                                        reschedule_appointment_id:
+                                            appointment.id,
+                                    },
+                                })}
+                                data-test="reschedule-appointment-link"
+                            >
+                                Ubah jadwal
+                            </Link>
+                        </Button>
+                    )}
+                    {cancellable && (
+                        <Button
+                            ref={triggerRef}
+                            type="button"
+                            variant="outline"
+                            data-test="cancel-appointment-button"
+                            className={`${CONTROL_SIZE} w-full md:w-auto ${DANGER_OUTLINE}`}
+                            onClick={openDialog}
+                        >
+                            {label}
+                        </Button>
+                    )}
                 </div>
             )}
             {!cancellable && appointment.cancellation_cutoff_passed && (

@@ -389,3 +389,68 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
         ]);
     });
 });
+
+// Mode ubah jadwal (design/05 §6 "Sheet sukses sama dengan §5", 03-system-design §2.2 D-131, D-143 butir 7): judul per
+// mode; pasien footer "Lihat pendaftaran" (utama) ke pendaftaran LAMA menggantikan "Daftar lagi"; petugas subjudul
+// "Dipindahkan oleh …", footer tetap.
+describe('BookingSummarySheet mode ubah jadwal (design/05 §6, D-143)', () => {
+    it('pasien: judul "Permintaan ubah jadwal terkirim", subjudul tetap, footer tautan utama "Lihat pendaftaran" ke pendaftaran lama', () => {
+        render(
+            <BookingSummarySheet
+                open
+                onOpenChange={() => {}}
+                appointment={BOOKING}
+                rescheduleAppointmentId={30}
+            />,
+        );
+
+        const dialog = screen.getByRole('dialog', {
+            name: 'Permintaan ubah jadwal terkirim',
+        });
+        const title = screen.getByRole('heading', {
+            name: 'Permintaan ubah jadwal terkirim',
+        });
+        const link = screen.getByRole('link', { name: 'Lihat pendaftaran' });
+
+        expect(document.activeElement).toBe(title);
+        expect(dialog.textContent).toContain(
+            'Menunggu persetujuan petugas · dikirim 14.32',
+        );
+        expect(dialog.textContent).not.toContain('Pendaftaran terkirim');
+        expect(link.getAttribute('href')).toBe('/appointments/30');
+        expect(link.getAttribute('data-test')).toBe(
+            'booking-summary-view-appointment',
+        );
+        expect(link.getAttribute('class')).toContain('bg-primary');
+        expect(
+            screen.queryByRole('button', { name: 'Daftar lagi' }),
+        ).toBeNull();
+    });
+
+    it('petugas: judul "Jadwal dipindahkan", subjudul "Dipindahkan oleh …", footer tetap "Daftarkan pasien lain" + "Selesai"', () => {
+        render(
+            <BookingSummarySheet
+                variant="staff"
+                open
+                onOpenChange={() => {}}
+                onRegisterAnother={() => {}}
+                appointment={WALK_IN}
+                queue={QUEUE}
+                temporaryAccountMessage={null}
+                rescheduleAppointmentId={30}
+            />,
+        );
+
+        const dialog = screen.getByRole('dialog', {
+            name: 'Jadwal dipindahkan',
+        });
+
+        expect(dialog.textContent).toContain('Dipindahkan oleh Rina · 14.32');
+        expect(dialog.textContent).not.toContain('Didaftarkan oleh');
+        expect(dialog.textContent).not.toContain('Pasien terdaftar');
+        expect(
+            screen.getByRole('button', { name: 'Daftarkan pasien lain' }),
+        ).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'Selesai' })).not.toBeNull();
+    });
+});
