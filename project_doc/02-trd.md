@@ -193,6 +193,8 @@ Test memakai database `toothfairy_poli_gigi_testing` (dibuat oleh `docker/mysql/
 
 Status `late` juga dievaluasi saat endpoint antrean dipanggil agar tampilan tidak tertinggal [PRD §7.5 usul teknis, diadopsi].
 
+**Hasil verifikasi MT-T5.2-01 [D-150] (11 Nov 2026):** `MarkLateAppointmentsCommand` memanggil `MarkLateAppointments::handle()` (semua sesi) dan mencetak **`Pendaftaran yang ditandai terlambat: {jumlah}.`**, termasuk 0, exit sukses; description **`Tandai pendaftaran yang terlambat setelah melewati toleransi dokter.`**. `routes/console.php`: `Schedule::command(MarkLateAppointmentsCommand::class)->everyMinute()` tanpa `withoutOverlapping`/`onOneServer` (kunci sesi + hitung ulang membuatnya idempoten, sama D-125). `php artisan schedule:list` (baca-saja) menampilkan `* * * * * php artisan app:mark-late-appointments`. Evaluasi saat baca = `Staff\QueueController::show` (03 §2.2). Dokter tanpa toleransi (`null`) tidak dievaluasi. Rujukan: [scheduler Laravel 13](https://laravel.com/docs/13.x/scheduling#scheduling-artisan-commands).
+
 ## 7. Target non-fungsional teknis [PRD §13]
 
 | ID PRD | Target | Implikasi teknis |
