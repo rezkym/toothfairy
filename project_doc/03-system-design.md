@@ -1153,13 +1153,26 @@ Kode HTTP dan gerbang lengkap di §2.2: sukses **200**, model hilang/di luar kep
 - Kode HTTP: kedua endpoint sukses **200**, tamu **302/401** sesuai Accept, gerbang global **302**, throttle bersama **429 + Retry-After**. Antrean tanpa permission **403**, sesi hilang/di luar opsi waktu-state-scope **404**. Tidak ada respons 200 dengan `session: null` pada polling; state kosong halaman tetap kontrak D-148.
 - Kontrak ini hanya backend; hook/indikator kesegaran = MT-T5.5-01, pemasangan ke halaman = MT-T5.5-02, panel dan tandai dibaca = T5.6. Endpoint antrean 2 detik, hitungan notifikasi 10 detik; target ≤3 detik/ketahanan koneksi tetap dibuktikan di T5.5/M9.
 
-Hook `resources/js/hooks/use-polling.ts`:
-- `usePolling<T>(url, intervalMs)` → `{ data, isStale, lastUpdatedAt, error }`.
-- Tidak mengirim request baru selama request sebelumnya belum selesai.
-- Mengabaikan respons dengan `queue_version` lebih kecil dari yang sudah ditampilkan [PRD LIVE-05].
-- Saat tab tersembunyi (`document.hidden`) polling berhenti; saat kembali aktif langsung fetch sekali [PRD §8.3 butir 6].
-- `isStale = true` bila gagal ≥ 2 kali berturut-turut atau data > 3× interval → UI menampilkan "Data belum diperbarui sejak HH:mm" [PRD LIVE-06].
-Setelah aksi pengguna sendiri, halaman memakai data dari respons Inertia (tidak menunggu polling) [PRD LIVE-04].
+Hook `resources/js/hooks/use-polling.ts` [D-157, MT-T5.5-01]:
+
+```ts
+usePolling<T>(url: string, intervalMs: number, options?: { enabled?: boolean; initialData?: T })
+  → { data: T | null; isStale: boolean; lastUpdatedAt: string | null; error: Error | null; refresh: () => void }
+```
+
+Konstanta yang diekspor: `POLLING_INTERVAL_FAST_MS = 2000` (summary, status saya, antrean petugas) dan `POLLING_INTERVAL_SLOW_MS = 10000` (unread count); halaman memakai konstanta ini, bukan angka. `lastUpdatedAt` = string ISO waktu klien saat respons diterima (diformat lewat `lib/format-date.ts`, bukan di komponen).
+
+- **Opsi.** `enabled` (default `true`): `false` = tanpa fetch dan tanpa timer. `initialData` (props Inertia): langsung menjadi `data` (tanpa skeleton), `lastUpdatedAt` = waktu mount, dan versinya menjadi pembanding respons polling. `initialData` yang **isinya berubah** (respons Inertia setelah aksi pengguna sendiri, LIVE-04) diadopsi bila versinya tidak lebih kecil dari data yang tampil, dengan `lastUpdatedAt` = sekarang; respons polling lama yang sedang berjalan tidak menimpanya. `url` berganti: state direset (`data` = `initialData`/`null`, pembanding versi, hitungan gagal), request lama dibatalkan, fetch langsung ke url baru. `refresh()`: fetch sekarang untuk tombol "Muat ulang" (mengabaikan jeda 429 dan status sesi berakhir; tidak melakukan apa-apa bila request masih berjalan).
+- **Pembaca versi (bawaan, tanpa opsi).** `queue_version` top-level (summary, status saya) lalu `session.queue_version` (antrean petugas, D-156); respons tanpa keduanya (unread-count) selalu diterima. Respons dengan versi **lebih kecil** dari yang tampil diabaikan seluruhnya (`data`, `lastUpdatedAt`, `error` dan hitungan gagal tidak berubah) [PRD LIVE-05]; versi sama atau lebih besar diterima (nilai seperti `remaining_capacity` boleh berubah tanpa naik versi).
+- **HTTP.** `fetch(url, { method: 'GET', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store', redirect: 'manual', signal })`. `redirect: 'manual'` agar gerbang 302 (login, password sementara, persetujuan, onboarding) tidak diikuti dan halaman HTML tidak diunduh tiap interval (hasilnya `type: 'opaqueredirect'`).
+- **Penjadwalan.** Fetch pertama langsung saat mount, lalu `setInterval(intervalMs)` dengan penjaga: tidak mengirim request baru selama request sebelumnya belum selesai (tick dilewati). Saat tab tersembunyi (`document.hidden`) interval berhenti, saat terlihat lagi fetch sekali segera lalu interval berlanjut; tab yang sudah tersembunyi saat mount tidak fetch sampai terlihat [PRD §8.3 butir 6]. Timer, listener `visibilitychange`, dan request berjalan (`AbortController`) dibersihkan saat unmount atau `url`/`enabled` berubah.
+- **`isStale = true`** bila (a) gagal ≥ 2 kali berturut-turut, (b) data lebih tua dari 3× interval, atau (c) sesi berakhir. (b) memakai satu `setTimeout(3 × intervalMs)` yang dipasang ulang tiap `lastUpdatedAt` berubah, **tetap berjalan saat tab tersembunyi** (data memang basi; indikator basi tampil sebentar setelah tab aktif sampai fetch pertama selesai). Sukses berikutnya mengembalikan segar dan mengosongkan `error`. Data lama tetap ada di `data` saat basi.
+- **Perlakuan galat.** Dihitung gagal: fetch reject (jaringan), status non-2xx (404, 403, 5xx), badan bukan JSON, 429. **429**: tick berikutnya ditunda sampai `Retry-After` (detik; header tak ada = interval biasa). **401, 419, dan `opaqueredirect` (sesi berakhir/gerbang)**: langsung `isStale = true` pada kejadian pertama, polling otomatis berhenti, `error.message` memuat penyebab (`Polling request failed: 401`); `refresh()` mencoba sekali lagi dan bila sukses polling berlanjut. Keterbatasan yang diterima (D-157): teks indikator tetap "Periksa koneksi internet" untuk kasus sesi berakhir; tidak ada teks/aksi khusus.
+- Hook hanya mengubah state: tidak memindah fokus atau scroll. Komponen tampilannya: `components/live/freshness-indicator` (design/04 §6).
+
+Setelah aksi pengguna sendiri, halaman memakai data dari respons Inertia (tidak menunggu polling) [PRD LIVE-04]; agar polling tidak menimpanya, halaman meneruskan props itu sebagai `initialData`. Data yang dilewatkan sebagai `initialData` harus berbentuk sama dengan respons endpoint (mis. lima field antrean petugas, tanpa `sessions`/`filters`).
+
+Tampilan basi: "Data belum diperbarui sejak HH.mm. Periksa koneksi internet." (jam berpemisah titik, design/07 §3) [PRD LIVE-06].
 
 ## 8. Kontrak internal Laravel ↔ whatsapp-service [PRD §10.5, DL-23]
 
