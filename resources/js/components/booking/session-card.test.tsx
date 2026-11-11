@@ -278,3 +278,26 @@ describe('SessionCard — dapat dipilih (untuk M4, design/05 §3.3)', () => {
         expect(radio.className).not.toContain('ring-ring/50');
     });
 });
+
+describe('SessionCard — kaki kartu publik (design/06 §2, D-158 butir 5)', () => {
+    it('footer tampil di dalam kartu baca-saja pada baris tersendiri', () => {
+        render(
+            <SessionCard
+                session={OPEN}
+                footer={<span data-test="footer-probe">probe</span>}
+            />,
+        );
+
+        const footer = byTest('footer-probe');
+
+        expect(card().contains(footer)).toBe(true);
+        expect(card().className).toContain('flex-wrap');
+        expect(footer.parentElement?.className).toContain('basis-full');
+    });
+
+    it('tanpa footer kartu tidak berubah (tanpa flex-wrap)', () => {
+        render(<SessionCard session={OPEN} />);
+
+        expect(card().className).not.toContain('flex-wrap');
+    });
+});

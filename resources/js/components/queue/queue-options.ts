@@ -142,3 +142,17 @@ export function sessionOptionText(session: QueueSessionOption): string {
 
     return session.is_running ? `${text} (sedang berjalan)` : text;
 }
+
+/**
+ * Data antrean yang tampil (LIVE-04/05, D-158 butir 3): hasil polling bila untuk sesi yang sama dan versinya tidak lebih
+ * kecil dari props; selain itu props (respons Inertia setelah aksi sendiri langsung tampil tanpa menunggu polling).
+ */
+export function newerQueueData<
+    T extends { session: Pick<QueueSession, 'id' | 'queue_version'> },
+>(polled: T | null, fromProps: T): T {
+    return polled !== null &&
+        polled.session.id === fromProps.session.id &&
+        polled.session.queue_version >= fromProps.session.queue_version
+        ? polled
+        : fromProps;
+}

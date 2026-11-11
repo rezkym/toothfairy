@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { RemainingCapacity } from '@/components/appointments/remaining-capacity';
 import {
     formatSessionTime,
@@ -31,6 +33,8 @@ type SessionCardProps = {
     registeredPatientName?: string | null;
     /** Tanpa `onSelect` kartu hanya-baca [D-107 butir 2]; dengan `onSelect` kartu menjadi `radio`. */
     onSelect?: () => void;
+    /** Kaki kartu baca-saja (indikator kesegaran jadwal publik, D-158), baris tersendiri di bawah isi. */
+    footer?: ReactNode;
 };
 
 /**
@@ -71,6 +75,7 @@ export function SessionCard({
     selected = false,
     registeredPatientName = null,
     onSelect,
+    footer,
 }: SessionCardProps) {
     const badge = sessionBadge(session);
     const unavailable = badge !== null && badge.tone !== 'brand';
@@ -126,8 +131,14 @@ export function SessionCard({
 
     if (!interactive) {
         return (
-            <div data-test={`session-card-${session.id}`} className={className}>
+            <div
+                data-test={`session-card-${session.id}`}
+                className={cn(className, footer !== undefined && 'flex-wrap')}
+            >
                 {content}
+                {footer !== undefined && (
+                    <div className="basis-full">{footer}</div>
+                )}
             </div>
         );
     }

@@ -170,6 +170,8 @@ Tidak boleh ada klaim "real-time/langsung" bila data basi.
 
 Skeleton memakai `ui/skeleton` dengan `className="bg-muted"` (bawaan kit `bg-primary/10` tidak sesuai §10; `ui/skeleton.tsx` tidak diubah).
 
+**Letak di halaman [D-158, MT-T5.5-02]:** antrean petugas = satu baris di atas tabel (indikator kiri, "Atur urutan" kanan; ponsel bertumpuk); kartu "Antrean hari ini" pasien = kaki kartu; booking = tepat di bawah kartu sesi terpilih, di luar tombol kartu; jadwal publik = kaki tiap kartu. Keadaan "Galat memuat blok" §10 tidak dibuat terpisah untuk blok ter-poll: basi ditangani indikator ini saja agar pesan tidak ganda.
+
 ## 7. Tabel (`ui/table`) dan daftar baris
 
 ### 7.1 Tabel
@@ -230,6 +232,7 @@ Skeleton memakai `ui/skeleton` dengan `className="bg-muted"` (bawaan kit `bg-pri
 - **Rekomendasi Tidak Hadir:** alert `warning` kecil di bawah baris `late`: "Belum check-in setelah batas toleransi. Tandai tidak hadir?" (tanpa angka menit: props baris tidak memuat batas, PRD Q44 hanya contoh [D-151]) + tombol `outline` "Tandai Tidak Hadir" (membuka dialog konfirmasi; tombol baru dirender setelah aksinya dipasang, MT-T5.3-03) [PRD Q44]. Alert berada di sel Pasien, di bawah "No. RM" dalam baris `late` [D-151].
 - **Reorder:** mode "Atur urutan" dengan tombol naik/turun per baris (bisa keyboard) + kolom alasan wajib sebelum simpan [PRD QUEUE-02]. Seret-lepas (drag-and-drop) **tidak** wajib (YAGNI); bila ditambah kelak, tetap harus bisa dengan keyboard.
 - **Selesai [D-154, MT-T5.3-03]:** "Tandai Tidak Hadir" (bila `actions.mark_no_show`) dan "Pulihkan ke antrean" (bila `actions.restore`) = item menu baris setelah "Lihat detail"; tombol rekomendasi baris `late` kini dipasang. Dialog Tidak Hadir (destructive, fokus awal "Kembali") dan dialog Pulihkan (pemilih "Posisi di antrean": "Paling akhir" / "Setelah nomor N · nama"). Mode "Atur urutan" mengganti tabel dengan panel berisi baris `reorder.appointment_ids` saja, tombol ikon "Naikkan/Turunkan {nama}", fokus mengikuti baris + pengumuman `aria-live`, alasan inline "Alasan perubahan urutan" lalu "Kembali" / "Simpan urutan"; selama mode, "Panggil berikutnya" nonaktif beralasan. Teks persis: D-154.
+- **Polling [D-158, MT-T5.5-02]:** tabel, kartu angka, dan "Sedang dilayani" ter-poll 2 dtk tanpa live region; polling tetap jalan saat mode "Atur urutan"/dialog terbuka, tetapi panel dan dialog memakai salinan baris saat dibuka sehingga urutan yang disusun, isi dialog, dan fokus tidak berubah.
 
 ## 8. Dialog konfirmasi (`ui/dialog`) dan sheet samping (`ui/sheet`)
 

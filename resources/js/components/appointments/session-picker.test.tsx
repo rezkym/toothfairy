@@ -169,6 +169,51 @@ describe('SessionPicker — komposisi (design/04 §11)', () => {
     });
 });
 
+describe('SessionPicker — isi polling (design/05 §3.3, design/06 §2, D-158 butir 2/5)', () => {
+    it('selectedFooter tampil tepat setelah kartu terpilih saja, di luar tombol kartu', () => {
+        renderPicker({
+            selectedSessionId: 8,
+            onSelectSession: () => {},
+            selectedFooter: <div data-test="footer-probe">probe</div>,
+        });
+
+        const footer = byTest('footer-probe');
+
+        expect(
+            byTest('session-card-8').nextElementSibling?.contains(footer),
+        ).toBe(true);
+        expect(byTest('session-card-8').contains(footer)).toBe(false);
+        expect(
+            document.querySelectorAll('[data-test="footer-probe"]'),
+        ).toHaveLength(1);
+    });
+
+    it('tanpa sesi terpilih selectedFooter tidak tampil', () => {
+        renderPicker({
+            onSelectSession: () => {},
+            selectedFooter: <div data-test="footer-probe">probe</div>,
+        });
+
+        expect(document.querySelector('[data-test="footer-probe"]')).toBeNull();
+    });
+
+    it('renderSession mengganti kartu bawaan per sesi (kartu publik ter-poll)', () => {
+        renderPicker({
+            renderSession: (session) => (
+                <p key={session.id} data-test={`custom-${session.id}`}>
+                    {session.id}
+                </p>
+            ),
+        });
+
+        expect(byTest('custom-7').textContent).toBe('7');
+        expect(byTest('custom-8').textContent).toBe('8');
+        expect(
+            document.querySelector('[data-test="session-card-7"]'),
+        ).toBeNull();
+    });
+});
+
 describe('SessionPicker — kosong (design/06 `public/schedule`, D-107 3e)', () => {
     it('tanpa sesi pada tanggal terpilih: "Belum ada sesi pada tanggal ini."', () => {
         renderPicker({ sessions: [] });

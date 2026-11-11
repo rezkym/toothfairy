@@ -1,3 +1,6 @@
+import { Fragment } from 'react';
+import type { ReactNode } from 'react';
+
 import { DateStrip } from '@/components/booking/date-strip';
 import type {
     BookingWindow,
@@ -11,7 +14,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 export type SessionPickerSession = SessionCardSession;
 
-type SessionPickerProps = {
+type SessionPickerProps<S extends SessionPickerSession> = {
     dates: DateStripDate[];
     bookingWindow: BookingWindow;
     /** Tanggal terpilih `Y-m-d`. */
@@ -21,19 +24,23 @@ type SessionPickerProps = {
     branchName: string;
     doctorId: number | null;
     onDoctorChange: (id: number) => void;
-    sessions: SessionPickerSession[];
+    sessions: S[];
     selectedSessionId?: number | null;
     /** Tanpa callback ini kartu sesi hanya-baca (halaman publik, D-107 butir 2). */
     onSelectSession?: (id: number) => void;
     /** Nama pasien terpilih yang sudah terdaftar di sesi itu (state "Sudah terdaftar" design/05 §3.3, D-118 butir 4). */
     registeredPatientName?: (sessionId: number) => string | null;
+    /** Isi tepat setelah kartu terpilih, di luar tombol kartu (indikator + live region sisa kuota booking, D-158). */
+    selectedFooter?: ReactNode;
+    /** Pengganti kartu bawaan per sesi (kartu publik ter-poll, D-158 butir 2). */
+    renderSession?: (session: S) => ReactNode;
 };
 
 /**
  * Pemilih sesi (design/04 §11): strip tanggal + chip dokter + daftar kartu sesi. Urutan DOM mengikuti urutan tampil
  * agar urutan fokus sama: ≥1024px strip lalu chip (design/05 §2), <1024px chip lalu strip (design/05 §7).
  */
-export function SessionPicker({
+export function SessionPicker<S extends SessionPickerSession>({
     dates,
     bookingWindow,
     date,
@@ -46,7 +53,9 @@ export function SessionPicker({
     selectedSessionId = null,
     onSelectSession,
     registeredPatientName,
-}: SessionPickerProps) {
+    selectedFooter,
+    renderSession,
+}: SessionPickerProps<S>) {
     const isMobile = useIsMobile();
 
     const dateStrip = (
@@ -86,21 +95,31 @@ export function SessionPicker({
                     aria-label={onSelectSession ? 'Pilih sesi' : undefined}
                     className="flex flex-col gap-3"
                 >
-                    {sessions.map((session) => (
-                        <SessionCard
-                            key={session.id}
-                            session={session}
-                            selected={session.id === selectedSessionId}
-                            registeredPatientName={
-                                registeredPatientName?.(session.id) ?? null
-                            }
-                            onSelect={
-                                onSelectSession
-                                    ? () => onSelectSession(session.id)
-                                    : undefined
-                            }
-                        />
-                    ))}
+                    {sessions.map((session) =>
+                        renderSession ? (
+                            <Fragment key={session.id}>
+                                {renderSession(session)}
+                            </Fragment>
+                        ) : (
+                            <Fragment key={session.id}>
+                                <SessionCard
+                                    session={session}
+                                    selected={session.id === selectedSessionId}
+                                    registeredPatientName={
+                                        registeredPatientName?.(session.id) ??
+                                        null
+                                    }
+                                    onSelect={
+                                        onSelectSession
+                                            ? () => onSelectSession(session.id)
+                                            : undefined
+                                    }
+                                />
+                                {session.id === selectedSessionId &&
+                                    selectedFooter}
+                            </Fragment>
+                        ),
+                    )}
                 </div>
             )}
         </div>

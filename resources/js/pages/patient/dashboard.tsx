@@ -1,6 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { CalendarPlus } from 'lucide-react';
 
+import { isQueueToday } from '@/components/appointments/queue-today';
+import {
+    LiveQueueTodayCard,
+    QueueTodaySection,
+} from '@/components/appointments/queue-today-card';
 import { UpcomingAppointmentList } from '@/components/appointments/upcoming-appointment-list';
 import type { PatientDashboardAppointment } from '@/components/appointments/upcoming-appointment-list';
 import { Button } from '@/components/ui/button';
@@ -14,11 +19,15 @@ type Props = {
 
 /**
  * `patient/dashboard` (Beranda, design/06 §3, BOOK-06, BOOK-19; teks D-137): sapaan nama pemilik akun tanpa emoji,
- * "Pendaftaran mendatang" seluruh keluarga, tombol utama "Daftar ke dokter". Kartu "Antrean hari ini" (T5.5) dan
- * "Kontrol berikutnya" (T6.8) dikerjakan di tiket masing-masing.
+ * "Pendaftaran mendatang" seluruh keluarga, tombol utama "Daftar ke dokter". Kartu "Antrean hari ini" (MT-T5.5-02,
+ * D-158) paling atas setelah sapaan: satu kartu ter-poll per pendaftaran hari ini yang bernomor aktif. "Kontrol
+ * berikutnya" (T6.8) dikerjakan di tiketnya.
  */
 export default function Dashboard({ upcomingAppointments }: Props) {
     const { auth } = usePage().props;
+    const today = upcomingAppointments.filter((appointment) =>
+        isQueueToday(appointment),
+    );
 
     return (
         <>
@@ -49,6 +58,17 @@ export default function Dashboard({ upcomingAppointments }: Props) {
                         </Link>
                     </Button>
                 </header>
+
+                {today.length > 0 && (
+                    <QueueTodaySection>
+                        {today.map((appointment) => (
+                            <LiveQueueTodayCard
+                                key={appointment.id}
+                                appointment={appointment}
+                            />
+                        ))}
+                    </QueueTodaySection>
+                )}
 
                 <UpcomingAppointmentList appointments={upcomingAppointments} />
             </div>

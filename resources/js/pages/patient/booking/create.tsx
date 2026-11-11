@@ -19,9 +19,14 @@ import type {
     DateStripDate,
 } from '@/components/booking/date-strip';
 import type { DoctorChipDoctor } from '@/components/booking/doctor-chip';
+import {
+    SelectedSessionLive,
+    useSessionSummary,
+} from '@/components/booking/live-session-card';
 import { RescheduleCurrentCard } from '@/components/booking/reschedule-current-card';
 import type { RescheduleAppointment } from '@/components/booking/reschedule-current-card';
 import { RescheduleNotice } from '@/components/booking/reschedule-notice';
+import { withSummary } from '@/components/booking/session-summary';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER,
@@ -138,7 +143,9 @@ function patientOptionLabel(member: FamilyMember): string {
  * ≥1024px dua panel "Pilih sesi" + "Detail pendaftaran" (§2), <1024px satu kolom dengan tombol menempel di atas
  * bottom nav (§7). Masalah 422 server tampil di tempat yang sama (§4, DL-35); gagal jaringan = toast error.
  * Sukses = flash `booking` (D-117) → sheet `booking-summary-sheet` tanpa toast (design/05 §5); sisa kuota kartu mengikuti
- * props hasil redirect (LIVE-04). Menutup sheet mengosongkan sesi terpilih (D-119). Polling sisa kuota di T5.5.
+ * props hasil redirect (LIVE-04). Menutup sheet mengosongkan sesi terpilih (D-119). Sisa kuota kartu terpilih ter-poll
+ * 2 dtk (design/05 §3.3, MT-T5.5-02, D-158): kartu, alert "Kuota tinggal 1", dan tombol Daftar memakai sesi + summary;
+ * indikator + pengumuman "Sisa kuota sekarang N" tepat di bawah kartu terpilih.
  * Mode ubah jadwal (design/05 §6, D-131, teks D-143): judul "Ubah jadwal", kartu "Jadwal saat ini", pasien terkunci, alert
  * info + "Aturan sementara" [DL-45, OQ-05 TERBUKA], tombol "Ubah jadwal" → POST `patient.appointments.reschedule`; query
  * `reschedule_appointment_id` ikut di setiap kunjungan filter agar mode bertahan.
@@ -205,9 +212,16 @@ export default function BookingCreate({
     const patient =
         familyMembers.find((member) => member.id === form.data.patient_id) ??
         null;
+    const summaryPolling = useSessionSummary(form.data.appointment_session_id);
+    const liveSessions = sessions.map((item) =>
+        item.id === form.data.appointment_session_id
+            ? withSummary(item, summaryPolling.data)
+            : item,
+    );
     const session =
-        sessions.find((item) => item.id === form.data.appointment_session_id) ??
-        null;
+        liveSessions.find(
+            (item) => item.id === form.data.appointment_session_id,
+        ) ?? null;
     const branchName =
         branches.find((branch) => branch.id === filters.branch_id)?.name ?? '';
     const doctorName =
@@ -490,8 +504,17 @@ export default function BookingCreate({
                         doctor_id: doctorId,
                     })
                 }
-                sessions={sessions}
+                sessions={liveSessions}
                 selectedSessionId={form.data.appointment_session_id}
+                selectedFooter={
+                    session && (
+                        <SelectedSessionLive
+                            remainingCapacity={session.remaining_capacity}
+                            timeZone={session.branch_timezone}
+                            polling={summaryPolling}
+                        />
+                    )
+                }
                 onSelectSession={selectSession}
                 registeredPatientName={(sessionId) =>
                     patient !== null && activeAppointmentOf(sessionId)
