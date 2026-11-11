@@ -9,6 +9,7 @@ import {
     formatMonthYear,
     formatShortDate,
     formatPlainTimeRange,
+    formatRelativeDateTime,
     formatTime,
     formatTimeRange,
     formatTimeWithSeconds,
@@ -243,5 +244,55 @@ describe('formatTime dan formatTimeWithSeconds (design/07 §3: 24 jam berpemisah
                 'Asia/Jakarta',
             ),
         ).toBe('08.02.03');
+    });
+});
+
+// design/07 §3 baris "Waktu relatif (notifikasi …)": "Hari ini/Kemarin + jam" → "Hari ini, 14.32"; lebih lama dari kemarin
+// = tanggal ringkas + jam (`formatDateTime`, D-160 butir 8). Hari dihitung di zona yang diberikan (`clinicTimezone`).
+describe('formatRelativeDateTime (design/07 §3 waktu relatif notifikasi, D-160)', () => {
+    // 07.32Z = 14.32 WIB, 11 Nov 2026.
+    const iso = '2026-11-11T07:32:00.000000Z';
+
+    it('hari yang sama di zona → "Hari ini, HH.mm"', () => {
+        expect(
+            formatRelativeDateTime(
+                iso,
+                'Asia/Jakarta',
+                new Date('2026-11-11T16:59:00Z'),
+            ),
+        ).toBe('Hari ini, 14.32');
+    });
+
+    it('sehari sebelumnya di zona → "Kemarin, HH.mm"', () => {
+        expect(
+            formatRelativeDateTime(
+                iso,
+                'Asia/Jakarta',
+                new Date('2026-11-11T17:00:00Z'),
+            ),
+        ).toBe('Kemarin, 14.32');
+    });
+
+    it('lebih lama dari kemarin → tanggal ringkas + jam', () => {
+        expect(
+            formatRelativeDateTime(
+                iso,
+                'Asia/Jakarta',
+                new Date('2026-11-13T03:00:00Z'),
+            ),
+        ).toBe('11 Nov 2026, 14.32');
+    });
+
+    it('batas hari mengikuti zona yang diberikan, bukan UTC', () => {
+        // 16.30Z 10 Nov = 00.30 WITA 11 Nov tetapi 23.30 WIB 10 Nov.
+        const nearMidnight = '2026-11-10T16:30:00.000000Z';
+        const now = new Date('2026-11-11T02:00:00Z');
+
+        expect(formatRelativeDateTime(nearMidnight, 'Asia/Makassar', now)).toBe(
+            'Hari ini, 00.30',
+        );
+        expect(formatRelativeDateTime(nearMidnight, 'Asia/Jakarta', now)).toBe(
+            'Kemarin, 23.30',
+        );
     });
 });
