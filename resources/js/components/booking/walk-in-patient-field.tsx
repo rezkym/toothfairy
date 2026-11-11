@@ -525,7 +525,7 @@ function NewPatientForm({
 }
 
 /** Cari akun pemilik keluarga (`staff.walk-in.accounts`, D-128) lalu pilih satu [D-129 butir 2c]. */
-function AccountPicker({
+export function AccountPicker({
     error,
     onSelect,
 }: {

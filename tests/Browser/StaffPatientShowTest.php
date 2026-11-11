@@ -8,6 +8,7 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Spatie\Permission\Models\Role;
 
 /**
  * AUTH-18, PRD §5.2, PRD §11.2 (Catatan & lampiran), D-28; halaman `staff/patients/show` (design/06 §4) — header objek
@@ -16,6 +17,12 @@ use Carbon\CarbonImmutable;
  * (props, 404 di luar aturan D-132, validasi D-70, audit before/after) sudah dibuktikan
  * `tests/Feature/Patients/StaffPatientShowTest.php` dan `StaffPatientIdentityUpdateTest.php`, kartu per elemen di Vitest
  * `patient-info-cards.test.tsx`: tidak diulang di sini (08 §3 [D-111]). Tidak ada tab Odontogram [D-36].
+ *
+ * MT-T4.8-02 (AUTH-09, AUTH-19, AUTH-12, D-134, teks/pola D-135): item menu "Lainnya" "Pindahkan ke akun lain" dan
+ * "Tautkan ke akun" (dialog: pencarian akun walk-in D-129, hubungan, alasan wajib / kotak centang identitas), tampil menurut
+ * izin + status akun pasien, galat 422 per field, toast server, keyboard D-114, K1 390/768/1440. Kontrak HTTP (Action,
+ * Policy, audit) sudah dibuktikan `tests/Feature/Patients/{MovePatientToAccount,LinkPatientToAccount}Test.php`; isi
+ * dialog per elemen di Vitest `{move,link}-account-dialog.test.tsx`. OQ-12 terbuka: tidak ada saran akun dari kesamaan HP.
  */
 
 /** Dokter di Cabang Utama; "Siti Aminah" (lahir 1990-01-02, akun Budi) pasien praktiknya. */
@@ -179,4 +186,229 @@ it('NFR-01, design/03 §5/§6, design/04 §3: header, kartu 2 kolom ≥768px / 1
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
+});
+
+/** Pasien offline (tanpa akun) buatan petugas; `phone` bisa disamakan dengan akun lain untuk uji OQ-12. */
+function offlinePatient(User $staff, ?string $phone = null): Patient
+{
+    return Patient::factory()->create([
+        'name' => 'Pasien Offline', 'phone' => $phone, 'nik' => null, 'birth_date' => null, 'gender' => null, 'address' => null,
+        'account_user_id' => null, 'relationship_to_account' => null, 'created_by_user_id' => $staff->id,
+    ]);
+}
+
+/** Akun pasien aktif tujuan pindah/tautkan ("Akun Tujuan", HP 0813 5555 0000). */
+function accountTarget(): User
+{
+    return User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Akun Tujuan', 'phone' => '6281355550000']);
+}
+
+/** Cari akun di dialog lalu pilih baris hasilnya (komponen pencarian walk-in D-129). */
+function chooseAccountInDialog(mixed $page, User $account, string $query): mixed
+{
+    return $page->type('#walk-in-account-search', $query)->click('@walk-in-account-search-submit')
+        ->assertSeeIn("@walk-in-account-{$account->id}", $account->name)
+        ->click("@walk-in-account-{$account->id}")
+        ->assertSeeIn('@walk-in-selected-account', $account->name);
+}
+
+/** Pilih hubungan "Anak" di Select Radix (opsi diklik lewat role option). */
+function chooseChildRelationship(mixed $page): mixed
+{
+    return $page->click('#relationship_to_account')->click('[role="option"]:has-text("Anak")')
+        ->assertSeeIn('#relationship_to_account', 'Anak');
+}
+
+it('AUTH-09, AUTH-19, D-134 [D-135 butir A]: item menu "Lainnya" mengikuti izin patients.move-account dan status akun pasien', function () {
+    [$staff, $patient] = patientShowFixture();
+    $offline = offlinePatient($staff);
+
+    // Pasien berakun: "Pindahkan ke akun lain", tanpa "Tautkan ke akun"; "Ubah identitas" tetap pertama.
+    patientShowPage($patient)->click('@patient-menu')
+        ->assertSeeIn('[role="menu"] [role="menuitem"]:nth-child(1)', 'Ubah identitas')
+        ->assertSeeIn('[role="menu"] [role="menuitem"]:nth-child(2)', 'Pindahkan ke akun lain')
+        ->assertDontSeeIn('[role="menu"]', 'Tautkan ke akun');
+
+    // Pasien tanpa akun: "Tautkan ke akun" (izin patients.manage cukup), tanpa "Pindahkan ke akun lain".
+    patientShowPage($offline)->click('@patient-menu')
+        ->assertSeeIn('[role="menu"] [role="menuitem"]:nth-child(2)', 'Tautkan ke akun')
+        ->assertDontSeeIn('[role="menu"]', 'Pindahkan ke akun lain');
+
+    // Tanpa izin patients.move-account: item pindah hilang walau pasien punya akun; item tautkan tidak terpengaruh.
+    Role::findByName('doctor')->revokePermissionTo('patients.move-account');
+    // User dari actingAs() dipakai ulang antar-request dengan relasi izin yang sudah termuat: buang agar dibaca ulang.
+    $staff->unsetRelation('roles')->unsetRelation('permissions');
+
+    patientShowPage($patient)->click('@patient-menu')
+        ->assertSeeIn('[role="menu"]', 'Ubah identitas')
+        ->assertDontSeeIn('[role="menu"]', 'Pindahkan ke akun lain')
+        ->assertDontSeeIn('[role="menu"]', 'Tautkan ke akun');
+    patientShowPage($offline)->click('@patient-menu')
+        ->assertSeeIn('[role="menu"]', 'Tautkan ke akun')
+        ->assertDontSeeIn('[role="menu"]', 'Pindahkan ke akun lain');
+});
+
+it('AUTH-19, TC-52, D-134 [D-135 butir B/D]: "Pindahkan ke akun lain" → dialog; galat 422 di bawah field + fokus; sukses → toast, dialog tertutup, akun diperbarui, fokus ke "Lainnya"', function () {
+    [, $patient, $owner] = patientShowFixture();
+    $owner->assignRole('patient'); // akun asal ikut bisa dicari: menguji "sudah berada di akun ini"
+    $target = accountTarget();
+
+    $page = patientShowPage($patient)->click('@patient-menu')->click('Pindahkan ke akun lain')
+        ->assertSeeIn('[role="dialog"]', 'Pindahkan Siti Aminah ke akun lain?')
+        ->assertSeeIn('[role="dialog"]', 'No. RM dan seluruh riwayat ikut pindah. Akun lama langsung kehilangan akses ke pasien ini.')
+        ->assertSeeIn('label[for="walk-in-account-search"]', 'Cari akun keluarga')
+        ->assertSeeIn('label[for="relationship_to_account"]', 'Hubungan dengan pemilik akun')
+        ->assertSeeIn('#relationship_to_account', 'Pilih hubungan')
+        ->assertSeeIn('label[for="reason"]', 'Alasan pemindahan')
+        ->assertMissing('#identity_verified')
+        ->assertSeeIn('@cancel-account-button', 'Kembali')
+        ->assertSeeIn('@confirm-account-button', 'Pindahkan pasien')
+        ->assertScript('document.activeElement.id', 'walk-in-account-search')
+        // OQ-12: tidak ada akun yang disarankan sebelum petugas mencari.
+        ->assertMissing('[aria-label="Hasil pencarian akun"]');
+
+    // Kosong: tiga galat server tampil di bawah field masing-masing, fokus ke field galat pertama, dialog tetap terbuka.
+    $page->press('@confirm-account-button')
+        ->assertSeeIn('[role="dialog"]', 'Akun tujuan tidak tersedia. Pilih akun pasien yang aktif.')
+        ->assertSeeIn('#relationship_to_account-error', 'Pilih hubungan pasien dengan pemilik akun.')
+        ->assertSeeIn('#reason-error', 'Alasan pemindahan wajib diisi.')
+        ->assertAttribute('#reason', 'aria-invalid', 'true')
+        ->assertAttribute('#reason', 'aria-describedby', 'reason-error')
+        ->assertAttribute('#relationship_to_account', 'aria-describedby', 'relationship_to_account-error')
+        ->assertScript('document.activeElement.id', 'walk-in-account-search')
+        ->assertDontSee('dipindahkan ke akun');
+
+    // Akun asal sebagai tujuan: galat bisnis D-134 muncul di bawah pemilih akun.
+    chooseAccountInDialog($page, $owner, 'Budi');
+    chooseChildRelationship($page)->fill('#reason', 'Anak sudah dewasa dan punya akun sendiri')
+        ->press('@confirm-account-button')
+        ->assertSeeIn('[role="dialog"]', 'Pasien sudah berada di akun ini.')
+        ->assertPresent('[role="dialog"]');
+    expect($patient->refresh()->account_user_id)->toBe($owner->id);
+
+    // Ganti ke akun tujuan benar: sukses.
+    $page->click('Ganti akun');
+    chooseAccountInDialog($page, $target, 'Tujuan');
+    $page->press('@confirm-account-button')
+        ->assertSee('Pasien Siti Aminah dipindahkan ke akun Akun Tujuan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn('@patient-meta', 'Akun Akun Tujuan (Anak)')
+        ->assertSeeIn('@patient-info-account', 'Akun Tujuan (Anak)')
+        ->assertScript('document.activeElement.dataset.test', 'patient-menu')
+        ->assertNoJavaScriptErrors();
+
+    expect($patient->refresh())->account_user_id->toBe($target->id)->medical_record_number->toBe('RM-2036-00001');
+});
+
+it('AUTH-12, AUTH-19, D-134 [D-135 butir C/D], OQ-12: "Tautkan ke akun" → dialog tanpa saran akun dari HP sama; galat 422; sukses → toast, menu berganti ke "Pindahkan ke akun lain"', function () {
+    [$staff] = patientShowFixture();
+    $target = accountTarget();
+    // HP pasien offline SAMA dengan HP akun tujuan: UI tidak boleh menyarankan/menautkan otomatis [OQ-12].
+    $offline = offlinePatient($staff, '6281355550000');
+
+    $page = patientShowPage($offline)->click('@patient-menu')->click('Tautkan ke akun')
+        ->assertSeeIn('[role="dialog"]', 'Tautkan Pasien Offline ke akun?')
+        ->assertSeeIn('[role="dialog"]', 'Pasien akan muncul di akun yang dipilih beserta seluruh riwayatnya.')
+        ->assertSeeIn('label[for="walk-in-account-search"]', 'Cari akun keluarga')
+        ->assertSeeIn('label[for="relationship_to_account"]', 'Hubungan dengan pemilik akun')
+        ->assertSeeIn('label[for="identity_verified"]', 'Identitas pasien sudah diperiksa')
+        ->assertAttribute('#identity_verified', 'aria-checked', 'false')
+        ->assertMissing('#reason')
+        ->assertSeeIn('@cancel-account-button', 'Kembali')
+        ->assertSeeIn('@confirm-account-button', 'Tautkan pasien')
+        ->assertScript('document.activeElement.id', 'walk-in-account-search')
+        ->assertMissing('[aria-label="Hasil pencarian akun"]')
+        ->assertDontSeeIn('[role="dialog"]', 'Akun Tujuan');
+
+    $page->press('@confirm-account-button')
+        ->assertSeeIn('[role="dialog"]', 'Akun tujuan tidak tersedia. Pilih akun pasien yang aktif.')
+        ->assertSeeIn('#relationship_to_account-error', 'Pilih hubungan pasien dengan pemilik akun.')
+        ->assertSeeIn('#identity_verified-error', 'Konfirmasi bahwa identitas pasien sudah diperiksa.')
+        ->assertAttribute('#identity_verified', 'aria-invalid', 'true')
+        ->assertAttribute('#identity_verified', 'aria-describedby', 'identity_verified-error')
+        ->assertScript('document.activeElement.id', 'walk-in-account-search')
+        ->assertDontSee('ditautkan ke akun');
+    expect($offline->refresh()->account_user_id)->toBeNull();
+
+    chooseAccountInDialog($page, $target, 'Tujuan');
+    chooseChildRelationship($page)->click('#identity_verified')->assertAttribute('#identity_verified', 'aria-checked', 'true')
+        ->press('@confirm-account-button')
+        ->assertSee('Pasien Pasien Offline ditautkan ke akun Akun Tujuan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn('@patient-meta', 'Akun Akun Tujuan (Anak)')
+        ->assertSeeIn('@patient-info-account', 'Akun Tujuan (Anak)')
+        ->assertScript('document.activeElement.dataset.test', 'patient-menu')
+        ->click('@patient-menu')
+        ->assertSeeIn('[role="menu"]', 'Pindahkan ke akun lain')
+        ->assertDontSeeIn('[role="menu"]', 'Tautkan ke akun')
+        ->assertNoJavaScriptErrors();
+
+    expect($offline->refresh())->account_user_id->toBe($target->id)->relationship_to_account->toBe(FamilyRelationship::Child);
+});
+
+it('08-testing §5A, design/04 §8.1, design/07 §5, D-114 [D-135 butir D]: alur keyboard saja — menu → "Pindahkan ke akun lain", fokus awal kolom cari, Tab berurutan, Esc mengembalikan fokus ke "Lainnya"', function () {
+    [, $patient] = patientShowFixture();
+
+    $page = patientShowPage($patient);
+
+    $page->script("() => document.querySelector('[data-test=\"patient-menu\"]').focus()");
+    $page->keys('@patient-menu', ['Enter'])->assertSeeIn('[role="menu"]', 'Pindahkan ke akun lain');
+    // Item diaktifkan lewat keyboard langsung pada item kedua (Enter), bukan lewat klik.
+    $page->keys('[role="menu"] [role="menuitem"]:nth-child(2)', ['Enter'])
+        ->assertSeeIn('[role="dialog"]', 'Pindahkan Siti Aminah ke akun lain?')
+        ->assertScript('document.activeElement.id', 'walk-in-account-search');
+
+    // Urutan fokus = urutan visual: cari akun → "Cari" → hubungan → alasan → "Kembali" → "Pindahkan pasien".
+    $page->keys('#walk-in-account-search', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'walk-in-account-search-submit')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@walk-in-account-search-submit', ['Tab'])->assertScript('document.activeElement.id', 'relationship_to_account');
+    $page->keys('#relationship_to_account', ['Tab'])->assertScript('document.activeElement.id', 'reason');
+    $page->keys('#reason', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'cancel-account-button')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@cancel-account-button', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'confirm-account-button')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    $page->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', 'patient-menu')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});
+
+it('NFR-01, design/04 §8.1, design/03 §6: dialog pindah/tautkan muat di 390/768/1440 (lebar maks 480px, tanpa scroll horizontal, kontrol 44/40px)', function () {
+    [$staff, $patient] = patientShowFixture();
+    $offline = offlinePatient($staff);
+
+    $page = visit("/staff/patients/{$patient->id}");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->click('@patient-menu')->click('Pindahkan ke akun lain')->assertPresent('[role="dialog"]');
+
+        // offsetWidth/offsetHeight (ukuran layout): getBoundingClientRect ikut terskala animasi zoom-in dialog.
+        $box = fn (string $selector) => $page->script("() => { const e = document.querySelector('{$selector}'); return {w: e.offsetWidth, h: e.offsetHeight}; }");
+        $dialog = $box('[role="dialog"]');
+        $minHeight = $width < 768 ? 44 : 40;
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($dialog['w'])->toBeLessThanOrEqual(min(480, $width - 32) + 1, "lebar {$width}")
+            ->and($dialog['h'])->toBeLessThanOrEqual(900, "lebar {$width}")
+            ->and($box('[data-test="cancel-account-button"]')['h'])->toBeGreaterThanOrEqual($minHeight, "lebar {$width}")
+            ->and($box('[data-test="confirm-account-button"]')['h'])->toBeGreaterThanOrEqual($minHeight, "lebar {$width}")
+            ->and($box('#reason')['h'])->toBeGreaterThanOrEqual($minHeight, "lebar {$width}")
+            ->and($box('#relationship_to_account')['h'])->toBeGreaterThanOrEqual($minHeight, "lebar {$width}")
+            ->and($box('#walk-in-account-search')['h'])->toBeGreaterThanOrEqual($minHeight, "lebar {$width}");
+
+        $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+    }
+
+    // Dialog tautkan di ponsel: kotak centang identitas berbaris ≥44px dan dialog tetap di dalam layar.
+    $link = visit("/staff/patients/{$offline->id}")->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@patient-menu')->click('Tautkan ke akun')->assertPresent('[role="dialog"]');
+
+    expect($link->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse('tautkan 390')
+        ->and($link->script("() => document.querySelector('label[for=\"identity_verified\"]').offsetHeight"))->toBeGreaterThanOrEqual(44, 'tautkan 390')
+        ->and($link->script("() => document.querySelector('[role=\"dialog\"]').offsetHeight"))->toBeLessThanOrEqual(900, 'tautkan 390');
 });

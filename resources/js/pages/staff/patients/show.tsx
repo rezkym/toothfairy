@@ -3,6 +3,8 @@ import { EllipsisVertical, LayoutGrid, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
 import { focusTrigger } from '@/components/form-sheet';
+import { LinkAccountDialog } from '@/components/patients/link-account-dialog';
+import { MoveAccountDialog } from '@/components/patients/move-account-dialog';
 import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
 import { PatientInfoCards } from '@/components/patients/patient-info-cards';
 import { accountText } from '@/components/patients/patient-options';
@@ -24,6 +26,7 @@ import { create as walkIn } from '@/routes/staff/walk-in';
 type Props = {
     patient: StaffPatient;
     genders: EnumOption[];
+    relationships: EnumOption[];
 };
 
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
@@ -33,16 +36,29 @@ const FOCUS_RING =
 /**
  * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133): header objek pasien (nama, badge No. RM,
  * meta umur · jenis kelamin · akun), tab Ringkasan (kartu info identitas), menu "Lainnya" → "Ubah identitas" (sheet),
- * tombol utama "Daftarkan ke sesi" (→ walk-in dengan `patient_id`). Tab Kunjungan/Lampiran/Kontrol dan item menu lain
- * menyusul di tiketnya masing-masing; tidak ada tab Odontogram [D-36].
+ * "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke sesi" (→ walk-in dengan
+ * `patient_id`). Tab Kunjungan/Lampiran/Kontrol dan item reset password menyusul di tiketnya masing-masing; tidak ada tab
+ * Odontogram [D-36].
  */
-export default function PatientShow({ patient, genders }: Props) {
+export default function PatientShow({
+    patient,
+    genders,
+    relationships,
+}: Props) {
     const { auth, clinicTimezone } = usePage().props;
     const [identityOpen, setIdentityOpen] = useState(false);
+    const [moveOpen, setMoveOpen] = useState(false);
+    const [linkOpen, setLinkOpen] = useState(false);
     // Tombol utama hanya bagi yang boleh membuka walk-in (syarat menu sidebar D-129 butir 3); server tetap memeriksa.
     const canWalkIn =
         auth.user.permissions.includes('appointments.manage') &&
         auth.user.permissions.includes('patients.manage');
+    // Item menu akun (D-134 kewajiban UI, D-135 butir A): pindah = izin + sudah punya akun, tautkan = belum punya akun.
+    // Izin `patients.manage` sudah menjadi syarat halaman; server tetap memeriksa.
+    const canMoveAccount =
+        auth.user.permissions.includes('patients.move-account') &&
+        patient.account_user_id !== null;
+    const canLinkAccount = patient.account_user_id === null;
 
     // Breadcrumb "Pasien › {nama}"; h1 <1024px di top bar = judul breadcrumb terakhir (D-46).
     setLayoutProps({
@@ -123,6 +139,22 @@ export default function PatientShow({ patient, genders }: Props) {
                                 >
                                     Ubah identitas
                                 </DropdownMenuItem>
+                                {canMoveAccount && (
+                                    <DropdownMenuItem
+                                        className="min-h-11 text-base md:min-h-10"
+                                        onSelect={() => setMoveOpen(true)}
+                                    >
+                                        Pindahkan ke akun lain
+                                    </DropdownMenuItem>
+                                )}
+                                {canLinkAccount && (
+                                    <DropdownMenuItem
+                                        className="min-h-11 text-base md:min-h-10"
+                                        onSelect={() => setLinkOpen(true)}
+                                    >
+                                        Tautkan ke akun
+                                    </DropdownMenuItem>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                         {canWalkIn && (
@@ -186,6 +218,27 @@ export default function PatientShow({ patient, genders }: Props) {
                 open={identityOpen}
                 onOpenChange={setIdentityOpen}
                 genders={genders}
+                onCloseAutoFocus={(event) =>
+                    focusTrigger(event, 'patient-menu')
+                }
+            />
+
+            {/* Dialog selalu terpasang (dibuka hanya lewat item menu): setelah sukses props berubah dan item menu
+                berganti, tetapi dialog harus tetap ada agar fokus kembali ke "Lainnya" saat menutup. */}
+            <MoveAccountDialog
+                patient={patient}
+                relationships={relationships}
+                open={moveOpen}
+                onOpenChange={setMoveOpen}
+                onCloseAutoFocus={(event) =>
+                    focusTrigger(event, 'patient-menu')
+                }
+            />
+            <LinkAccountDialog
+                patient={patient}
+                relationships={relationships}
+                open={linkOpen}
+                onOpenChange={setLinkOpen}
                 onCloseAutoFocus={(event) =>
                     focusTrigger(event, 'patient-menu')
                 }

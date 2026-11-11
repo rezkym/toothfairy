@@ -1,0 +1,59 @@
+import type { EnumOption } from '@/components/family-members/family-member-sheets';
+import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import InputError from '@/components/input-error';
+import { AccountTransferDialog } from '@/components/patients/account-transfer-dialog';
+import type { AccountTransferPatient } from '@/components/patients/account-transfer-dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { moveAccount } from '@/routes/staff/patients';
+
+/**
+ * Dialog "Pindahkan {nama} ke akun lain?" (AUTH-19, TC-52, D-134, teks D-135 butir B): POST `staff.patients.move-account`
+ * dengan akun tujuan, hubungan, dan alasan wajib. Akibatnya (akun lama kehilangan akses) tertulis di kalimat dialog.
+ */
+export function MoveAccountDialog({
+    patient,
+    relationships,
+    open,
+    onOpenChange,
+    onCloseAutoFocus,
+}: {
+    patient: AccountTransferPatient;
+    relationships: EnumOption[];
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onCloseAutoFocus: (event: Event) => void;
+}) {
+    return (
+        <AccountTransferDialog
+            testId="move-account-dialog"
+            open={open}
+            onOpenChange={onOpenChange}
+            onCloseAutoFocus={onCloseAutoFocus}
+            title={`Pindahkan ${patient.name} ke akun lain?`}
+            description="No. RM dan seluruh riwayat ikut pindah. Akun lama langsung kehilangan akses ke pasien ini."
+            submitLabel="Pindahkan pasien"
+            url={moveAccount.url(patient.id)}
+            relationships={relationships}
+            initialExtra={{ reason: '' }}
+            extraFields={['reason']}
+            renderExtra={({ extra, patch, errors }) => (
+                <div className="grid gap-2">
+                    <Label htmlFor="reason">Alasan pemindahan</Label>
+                    <Input
+                        id="reason"
+                        name="reason"
+                        maxLength={255}
+                        value={extra.reason}
+                        onChange={(event) =>
+                            patch({ reason: event.target.value })
+                        }
+                        className={`${CONTROL_SIZE} bg-card`}
+                        {...errorProps(errors, 'reason')}
+                    />
+                    <InputError id="reason-error" message={errors.reason} />
+                </div>
+            )}
+        />
+    );
+}
