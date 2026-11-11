@@ -9,6 +9,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 const mocks = vi.hoisted(() => ({
     user: null as null | { roles: string[]; permissions: string[] },
     component: 'dashboard',
+    pendingApprovalsCount: 0,
 }));
 
 vi.mock('@/hooks/use-mobile', () => ({
@@ -23,6 +24,7 @@ vi.mock('@inertiajs/react', () => ({
             name: 'Poli Gigi',
             sidebarOpen: true,
             clinicTimezone: 'Asia/Jakarta',
+            pendingApprovalsCount: mocks.pendingApprovalsCount,
             auth: {
                 user: mocks.user && { id: 1, name: 'Siti', ...mocks.user },
             },
@@ -50,6 +52,7 @@ vi.mock('@inertiajs/react', () => ({
 afterEach(() => {
     cleanup();
     mocks.component = 'dashboard';
+    mocks.pendingApprovalsCount = 0;
 });
 
 function renderSidebar(user: { roles: string[]; permissions: string[] }) {
@@ -383,5 +386,92 @@ describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
 
         expect(screen.queryByText('Onboarding')).toBeNull();
         expect(screen.getByText('Pengaturan akun')).not.toBeNull();
+    });
+});
+
+// design/03 §2.1, D-121, D-122 butir 2: item "Persetujuan" di grup "Hari ini" di bawah Dashboard, badge neutral hitungan.
+describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
+    it.each(['doctor', 'assistant'])(
+        '%s dengan izin appointments.manage melihat Persetujuan di bawah Dashboard',
+        (role) => {
+            renderSidebar({
+                roles: [role],
+                permissions: ['appointments.manage'],
+            });
+
+            const dashboard = screen.getByRole('link', { name: 'Dashboard' });
+            const approvals = screen.getByRole('link', {
+                name: 'Persetujuan',
+            });
+
+            expect(approvals.getAttribute('href')).toBe('/staff/approvals');
+            expect(approvals.getAttribute('data-test')).toBe('nav-approvals');
+            expect(
+                dashboard.compareDocumentPosition(approvals) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+        },
+    );
+
+    it('hitungan > 0 tampil sebagai badge neutral dan masuk aria-label', () => {
+        mocks.pendingApprovalsCount = 4;
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: ['appointments.manage'],
+        });
+
+        const approvals = screen.getByRole('link', {
+            name: 'Persetujuan, 4 menunggu',
+        });
+        const badge = document.querySelector(
+            '[data-test="nav-approvals-badge"]',
+        );
+
+        expect(approvals.getAttribute('data-test')).toBe('nav-approvals');
+        expect(badge?.textContent).toBe('4');
+        expect(badge?.className).toContain('bg-muted');
+        expect(badge?.className).toContain('text-neutral-foreground');
+        expect(badge?.className).toContain('tabular-nums');
+    });
+
+    it('hitungan 0 tanpa badge dan aria-label tetap "Persetujuan"', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['appointments.manage'],
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Persetujuan' }),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="nav-approvals-badge"]'),
+        ).toBeNull();
+    });
+
+    it('item lain tidak mendapat badge', () => {
+        mocks.pendingApprovalsCount = 4;
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['appointments.manage', 'schedules.manage'],
+        });
+
+        expect(
+            document.querySelectorAll('[data-sidebar="menu-badge"]').length,
+        ).toBe(1);
+    });
+
+    it('tanpa izin appointments.manage tidak tampil', () => {
+        renderSidebar({ roles: ['doctor'], permissions: [] });
+
+        expect(screen.queryByRole('link', { name: /Persetujuan/ })).toBeNull();
+    });
+
+    it('izin appointments.manage tanpa role doctor/assistant tidak cukup', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['appointments.manage'],
+        });
+
+        expect(screen.queryByRole('link', { name: /Persetujuan/ })).toBeNull();
     });
 });

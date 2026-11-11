@@ -161,6 +161,28 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T4.3-02 bagian B — Halaman persetujuan, sheet detail, dialog tolak, badge sidebar (11 Nov 2026, D-122)
+
+- Sumber harapan: BOOK-14/16/17, design/06 §4 baris `staff/approvals/index`, design/03 §2.1/§6, design/04 §1/§4/§5/§7.1/§8.1/§8.2/§9.4, design/07 §2/§4/§5, D-114, D-120/121/122.
+- Test pertama: Browser `tests/Browser/AppointmentApprovalFlowTest.php` (13 kasus: isi tabel & filter, grup prioritas + alert warning, state kosong, filter URL, paginasi, sheet detail, Setujui di sheet dan per baris + toast + badge, dialog tolak + galat field, sesi ditutup = Setujui nonaktif, keyboard/fokus D-114, K1 390/768/1440, menu sidebar); Vitest `resources/js/components/appointments/approval-options.test.tsx` (11 kasus helper) dan 7 kasus baru di `resources/js/components/app-sidebar.test.tsx` (item Persetujuan, badge, aria-label, visibilitas). Feature `AppointmentApprovalIndexTest.php` melepas `withoutVite()` + `component(..., false)`; assertion lain tidak berubah. Harapan lama sidebar tidak ada yang diubah (hanya mock `pendingApprovalsCount` ditambahkan).
+- **Merah sebelum implementasi:** Pest dua file → **39 test: 12 passed, 26 failed** (Feature: `Unable to locate file in Vite manifest: resources/js/pages/staff/approvals/index.tsx` / `Not a valid Inertia response`; Browser: halaman/elemen tidak ada). Vitest: sidebar **5 failed | 24 passed**; helper gagal impor `approval-options`. Log `storage/logs/orca/t43b/red-pest.log`, `red-pest-summary.txt`, `red-vitest.log`, `red-vitest-options.log`. Satu assertion K1 tambahan (tombol Setujui tidak terpotong lembar konten) ditulis setelah cek screenshot 768px dan sempat merah (`red-clip.log`: "lebar 768") sebelum perbaikan tata letak tablet.
+- **Penyesuaian mekanis test (bukan harapan):** varian outline diperiksa lewat kelas `border-input` karena `ui/button` tidak punya atribut varian; badge header sheet dan teks "sisa kuota" dipilih dengan selector lebih sempit (getByText tidak peka huruf besar dan menemukan dua elemen); Escape dialog menunggu animasi selesai (D-111 b); fixture menu memakai satu sesi (unik dokter+jam).
+- **Hijau:** Pest dua file **39 passed** (`green-pest.log`), Vitest 253 passed.
+
+**F2 semuanya exit 0** (log di `storage/logs/orca/t43b/`):
+
+| Pemeriksaan | Hasil | Log |
+|---|---|---|
+| `vendor/bin/pint --test` | passed | `f2-pint.log` |
+| `vendor/bin/phpstan analyse --memory-limit=1G` | 0 error | `f2-phpstan.log` |
+| `php artisan test --parallel --testsuite=Unit,Feature,Browser` | 2.076 passed | `f2-parallel.log` |
+| `php artisan test --testsuite=Concurrency` | 6 passed | `f2-concurrency.log` |
+| `npm run check` | passed | `f2-check.log` |
+| `npm run types:check` | passed | `f2-types.log` |
+| `npm run test` | 27 file, 253 passed | `f2-vitest.log` |
+
+- **Tertunda:** tautan "Lihat detail" di sheet menunggu `staff/appointments/show` (MT-T4.6-03).
+
 ### MT-T4.3-02 bagian A — Daftar persetujuan backend dan count sidebar (10 Nov 2026, D-121)
 
 - Sumber harapan: BOOK-14/16/17, design/03 §2.1, design/04 §7.1, design/06 §4, D-120/121, DL-32/40. Kontrak lengkap untuk worker UI bagian B di `03` §2.2; GET `staff.approvals.index` `/staff/approvals`, komponen sementara `staff/approvals/index` tanpa `.tsx` memakai `withoutVite()` + `component(..., false)`. Tidak ada Browser test baru atau cek UI pada bagian backend ini.
