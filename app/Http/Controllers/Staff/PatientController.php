@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Actions\Patients\LinkPatientToAccount;
+use App\Actions\Patients\MovePatientToAccount;
 use App\Actions\Patients\UpdatePatientIdentity;
+use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Staff\LinkPatientToAccountRequest;
+use App\Http\Requests\Staff\MovePatientToAccountRequest;
 use App\Http\Requests\Staff\SearchStaffPatientsRequest;
 use App\Http\Requests\Staff\UpdateStaffPatientIdentityRequest;
 use App\Http\Resources\EnumOptionResource;
@@ -44,6 +49,7 @@ class PatientController extends Controller
         return Inertia::render('staff/patients/show', [
             'patient' => (new StaffPatientResource($patient->load('accountUser')))->resolve($request),
             'genders' => EnumOptionResource::collection(Gender::cases())->resolve($request),
+            'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
         ]);
     }
 
@@ -52,6 +58,24 @@ class PatientController extends Controller
         $patient = $updatePatientIdentity->handle($patient, $request->validated(), $request->user(), byStaff: true);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.identity_updated', ['name' => $patient->name])]);
+
+        return to_route('staff.patients.show', $patient);
+    }
+
+    public function moveAccount(MovePatientToAccountRequest $request, Patient $patient, MovePatientToAccount $movePatientToAccount): RedirectResponse
+    {
+        $patient = $movePatientToAccount->handle($patient, $request->targetAccount(), $request->validated('reason'), $request->relationship(), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.account_moved', ['name' => $patient->name, 'account' => $patient->load('accountUser')->accountUser?->name])]);
+
+        return to_route('staff.patients.show', $patient);
+    }
+
+    public function linkAccount(LinkPatientToAccountRequest $request, Patient $patient, LinkPatientToAccount $linkPatientToAccount): RedirectResponse
+    {
+        $patient = $linkPatientToAccount->handle($patient, $request->targetAccount(), $request->relationship(), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.account_linked', ['name' => $patient->name, 'account' => $patient->load('accountUser')->accountUser?->name])]);
 
         return to_route('staff.patients.show', $patient);
     }
