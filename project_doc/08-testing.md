@@ -170,6 +170,15 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 - **Hijau:** `php artisan test tests/Unit/Support/LateDeadlineTest.php tests/Feature/Queue` → 123 lulus; test antrean lama tidak diubah.
 - **F2:** pint/phpstan (0 galat) lulus; Pest paralel Unit+Feature 3003 lulus — Browser sempat timeout 5000 ms pada beberapa test saat mesin dibebani (35 gagal pada run pertama, 5 pada run kedua yang bersamaan dengan `npm run test`), lalu suite Browser dijalankan sendirian → 419 lulus; Concurrency 6 lulus; `npm run check`/`types:check` lulus; Vitest 452 lulus; `schedule:list` menampilkan `* * * * * php artisan app:mark-late-appointments`.
 
+### MT-T5.3-01 — `MarkAppointmentNoShow`, `RestoreAppointmentToQueue`, route, flag `actions` (11 Nov 2026, D-152)
+
+- **Sumber harapan:** PRD Q44, QUEUE-05/07/08, BR-19, TC-22/23/44; 03 §5.3; glossary §5.1; keputusan orchestrator D-152 (`msg_73b14483edd4`).
+- **Test-first:** `tests/Feature/Queue/MarkNoShowTest.php` (registered/late/waiting → no_show + event + aktor + versi +1; TC-44 sebelum batas toleransi, sebelum sesi mulai, tepat di batas, sesudah sesi berakhir; kuota tidak berubah; 6 status lain 422 D-48; model basi; TC-22 Panggil berikutnya memanggil pasien menunggu berikutnya; route + toast; akses) dan `RestoreAppointmentToQueueTest.php` (late/no_show → waiting paling akhir termasuk sort_order pendaftaran batal; `checked_in_at` hanya bila null; posisi setelah anchor dengan pergeseran + event `reordered` per baris, tiga kasus; anchor baris terakhir; anchor `in_service`; kuota; 7 status ilegal 422; 7 anchor tidak valid 422 `after_appointment_id`; model basi; route + toast; body tidak valid; akses). Baris dataset baru di `QueueActionAccessTest.php` (izin `queue.manage`, scope, kunci sesi, rollback event) dan `IdorTest.php` (TC-36: 404/403 route baru).
+- **Perubahan harapan test lama (disetujui D-152, lama → baru):** `tests/Feature/Queue/QueuePageTest.php`, test "QUEUE-01, DL-32, D-148: props halaman antrean lengkap, urut sort_order, hanya whitelist": `actions` tiap baris `{check_in, call, complete}` → ditambah `mark_no_show` dan `restore` (waiting true/false; registered true/false; in_service false/false; late true/true; completed false/false; no_show false/true). Harapan lain tidak berubah.
+- **Bukti merah:** `php artisan test` (MarkNoShowTest, RestoreAppointmentToQueueTest, QueuePageTest, QueueActionAccessTest, IdorTest) sebelum implementasi → 158 test, 83 lulus, **5 gagal + 70 error** (`Target class [App\\Actions\\Queue\\MarkAppointmentNoShow] does not exist`, route `staff.appointments.no-show`/`restore` belum ada, `actions` tanpa `mark_no_show`/`restore`).
+- **Hijau:** `php artisan test tests/Feature/Queue tests/Feature/Access/IdorTest.php` → 235 lulus.
+- **F2:** pint lulus; phpstan 0 galat; Pest paralel Unit+Feature+Browser 3084/3084 (22468 assertion); Concurrency 6/6; `npm run check`, `types:check` lulus; Vitest 54 file / 457 test.
+
 ### MT-T5.2-02 — rekomendasi Tidak Hadir di tabel antrean (11 Nov 2026, D-151)
 
 - **Sumber harapan:** PRD QUEUE-12, Q44, BR-19; design/04 §4/§7.3; 03 §5.3; keputusan orchestrator D-151 (`msg_faf6e94cd83d`).
@@ -983,8 +992,8 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-19 | Batal tepat 60 mnt & sesudahnya | F | `Feature/Appointments/CancelAppointmentTest.php` (dataset batas waktu) — terverifikasi MT-T4.6-01: tepat 60 menit boleh, +1 detik ditolak; pending tepat ends_at ditolak |
 | TC-20 | Reschedule saat target hampir penuh | F | `Feature/Appointments/RescheduleAppointmentTest.php` — terverifikasi MT-T4.7-01 (D-131): slot terakhir dipakai sekali, pemohon berikutnya dan petugas 422 tanpa kehilangan booking lama |
 | TC-21 | Reorder & nomor dilayani tampil di pasien tanpa reload | F + B | `Feature/Queue/ReorderQueueTest.php`, `Feature/Polling/MyAppointmentStatusTest.php`, `Browser/QueuePollingTest.php` |
-| TC-22 | Pasien tidak hadir saat dipanggil, antrean lanjut | F | `Feature/Queue/MarkNoShowTest.php` |
-| TC-23 | Pasien terlambat dipulihkan | F | `Feature/Queue/RestoreAppointmentToQueueTest.php` |
+| TC-22 | Pasien tidak hadir saat dipanggil, antrean lanjut | F | `Feature/Queue/MarkNoShowTest.php` — lulus MT-T5.3-01 (D-152) |
+| TC-23 | Pasien terlambat dipulihkan | F | `Feature/Queue/RestoreAppointmentToQueueTest.php` — lulus MT-T5.3-01 (D-152) |
 | TC-24 | Lewat toleransi → Terlambat + rekomendasi, tanpa auto Tidak Hadir | U + F | `Unit/Support/LateDeadlineTest.php`, `Feature/Queue/MarkLateAppointmentsTest.php` |
 | TC-25 | Asisten edit diagnosis tanpa delegasi → request | F | `Feature/MedicalRecords/RequestMedicalRecordChangeTest.php` |
 | TC-26 | Dokter approve/reject usulan sekali saja | F | `Feature/MedicalRecords/ReviewMedicalChangeRequestTest.php` |
@@ -1005,7 +1014,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-41 | Petugas setujui & tolak | F | `Feature/Appointments/ApproveAppointmentTest.php`, `RejectAppointmentTest.php` — lulus MT-T4.3-01 (D-120) |
 | TC-42 | Pending saat sesi mulai → masih bisa setujui; selesai → otomatis batal | F | `Feature/Appointments/CancelUndecidedAppointmentsTest.php` — bagian otomatis batal lulus MT-T4.4-01; `ApproveAppointmentTest.php` — bagian setujui lulus MT-T4.3-01 |
 | TC-43 | Disetujui saat sesi berjalan → batas terlambat dari waktu persetujuan | U + F | `Unit/Support/LateDeadlineTest.php`, `Feature/Queue/MarkLateAppointmentsTest.php` |
-| TC-44 | Tandai Tidak Hadir sebelum batas toleransi | F | `Feature/Queue/MarkNoShowTest.php` |
+| TC-44 | Tandai Tidak Hadir sebelum batas toleransi | F | `Feature/Queue/MarkNoShowTest.php` — lulus MT-T5.3-01 (D-152) |
 | TC-45 | Walk-in kuota penuh → sesi alternatif | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |
 | TC-46 | Booking 12 bulan ke depan & lebih | F | `Feature/Schedules/GenerateSessionsTest.php` (penerbitan horizon T3.2, D-98), `Feature/Appointments/CreateOnlineAppointmentTest.php` (booking T4.2) |
 | TC-47 | Registrasi tanpa centang persetujuan | F | `Feature/Auth/RegistrationTest.php` |

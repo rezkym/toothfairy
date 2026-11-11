@@ -2,6 +2,8 @@
 
 use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
+use App\Actions\Queue\MarkAppointmentNoShow;
+use App\Actions\Queue\RestoreAppointmentToQueue;
 use App\Actions\Queue\StartAppointmentService;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
@@ -48,6 +50,8 @@ dataset('aksi antrean', [
     'check-in' => ['checkIn', CheckInAppointment::class, AppointmentStatus::Registered, AppointmentStatus::Waiting],
     'panggil' => ['startService', StartAppointmentService::class, AppointmentStatus::Waiting, AppointmentStatus::InService],
     'selesai' => ['complete', CompleteAppointment::class, AppointmentStatus::InService, AppointmentStatus::Completed],
+    'tidak hadir' => ['markNoShow', MarkAppointmentNoShow::class, AppointmentStatus::Waiting, AppointmentStatus::NoShow],
+    'pulihkan' => ['restore', RestoreAppointmentToQueue::class, AppointmentStatus::NoShow, AppointmentStatus::Waiting],
 ]);
 
 it('glossary §4, D-147: permission queue.manage wajib, termasuk Superadmin, dan appointments.manage tidak menggantikannya', function (string $ability, string $action, AppointmentStatus $from) {
