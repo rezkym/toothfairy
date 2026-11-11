@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'cancelled_by_system_reason' => 'Sesi telah selesai sebelum pendaftaran diputuskan.',
+    'cancelled_by_system_notification' => 'Pendaftaran :reference_number untuk :name dibatalkan otomatis karena sesi telah selesai. Silakan pilih sesi baru atau hubungi klinik.',
     'approved' => 'Pendaftaran :name disetujui. Nomor antrean :number.',
     'rejected' => 'Pendaftaran :name ditolak.',
     'approved_notification' => 'Pendaftaran :reference_number untuk :name disetujui. Nomor antrean :number.',

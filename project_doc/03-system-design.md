@@ -137,6 +137,16 @@ routes/
 
 Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php` [KIT, DL-21].
 
+**Kontrak pembatalan otomatis [D-125, MT-T4.4-01]:**
+
+- `CancelUndecidedAppointments::handle(): int` tanpa argumen mengembalikan jumlah pendaftaran dibatalkan; constructor meng-inject `RecordAppointmentEvent`. Calon sesi `ends_at <= now('UTC')` yang masih mempunyai PendingApproval diiterasi `lazyById()` bawaan Laravel, tanpa batas batch bisnis baru. Semua state sesi dan praktik nonaktif termasuk; tidak ada pembatasan dokter/cabang/akun.
+- Satu transaksi per sesi; SELECT pertama di transaksi mengunci baris sesi `lockForUpdate`, lalu waktu terbaru diperiksa melalui `ClinicClock::isSessionFinished`: **tepat now = ends_at sudah selesai**. Pending terkini dimuat berurutan ID dengan eager loading `patient.accountUser`. Setiap pendaftaran menjalankan `ensureCanTransitionTo(Cancelled)`, menyimpan `status=cancelled`, `cancelled_at=now` UTC, `cancelled_by_user_id=null`, `cancellation_reason` dari `appointments.cancelled_by_system_reason`: **Sesi telah selesai sebelum pendaftaran diputuskan.**
+- Event melalui `RecordAppointmentEvent::statusChanged(from: PendingApproval, actor: null, reason: alasan sistem)` dan **queue_version +1 per appointment** berada dalam transaksi yang sama. Kuota kembali melalui `consumingCapacity`; kapasitas sesi, nomor antrean dan status selain PendingApproval tidak diubah. Kegagalan satu event membatalkan seluruh batch sesi serta callback-nya; sesi lain mempunyai transaksi sendiri. Jalan ulang tidak menggandakan pembatalan/event/versi/notifikasi. Waktu dan pending diperiksa ulang setelah pemilihan calon sesi agar perubahan sebelumnya dihormati.
+- `CancelUndecidedAppointmentsCommand`, signature **`app:cancel-undecided-appointments`**, memanggil Action sekali dan mencetak **`Pendaftaran yang dibatalkan otomatis: {jumlah}.`** termasuk 0, lalu `SUCCESS`; description **Batalkan pendaftaran yang belum diputuskan setelah sesi selesai.** `routes/console.php`: `Schedule::command(CancelUndecidedAppointmentsCommand::class)->everyMinute()`, zona server dari app.timezone, cron **`* * * * *`**, tanpa `withoutOverlapping`/`onOneServer` sesuai D-125 karena kunci sesi dan pemeriksaan pending menjaga idempotensi. Tidak ada route/props/UI baru; panel notifikasi tetap T5.6.
+- Rencana disetujui: Feature `CancelUndecidedAppointmentsTest.php` ditulis dahulu dan dijalankan merah; Action/command/notifikasi/terjemahan/scheduler diimplementasikan; test hijau, F2 lengkap termasuk dua perintah Pest, `php artisan schedule:list` baca-saja, review F3 sendiri; kontrak §2.2/§9, bukti 08 §4 dan D-125 diperbarui, commit identitas user lalu merge `--no-ff` staging. Tanpa subagent, DB manual, atau dokumen rencana tambahan.
+
+Rujukan: [lazyById Laravel 13](https://laravel.com/docs/13.x/eloquent#chunking-using-lazy-collections), [pessimistic locking](https://laravel.com/docs/13.x/queries#pessimistic-locking), [scheduler](https://laravel.com/docs/13.x/scheduling#scheduling-artisan-commands).
+
 **Kontrak event dan referensi pendaftaran [D-115, MT-T4.1-02]:**
 
 - `RecordAppointmentEvent::statusChanged(Appointment $appointment, ?AppointmentStatus $from, ?User $actor = null, ?string $reason = null): AppointmentEvent` menulis `StatusChanged`, asal dari `$from` (null untuk status awal), tujuan dari status model setelah perubahan, kolom urutan null.
@@ -933,6 +943,12 @@ Channel `database` saja. Penerima: akun pemilik pasien (online) atau petugas ter
 | `PendingApprovalsReminder` | Tidak dikirim sebagai notifikasi; ditampilkan sebagai kartu di dashboard petugas [PRD BOOK-17] | — |
 
 Notifikasi tidak memuat isi klinis (diagnosis dll.) [PRD §12.1].
+
+**`AppointmentCancelledBySystem` [D-125, MT-T4.4-01]:**
+
+- Satu notifikasi **database saja**, sinkron `DB::afterCommit` yang menunggu commit transaksi aplikasi terluar dan dibuang saat rollback. Penerima `appointment.patient.accountUser` saat pembatalan, termasuk keluarga; dua pasien satu akun mendapat dua pesan, pasien offline tanpa fallback ke pembuat/petugas. Payload dan penerima dibekukan sebelum commit, mengikuti D-103/120; tanpa ShouldQueue/job.
+- Constructor menerima Appointment; `toArray()` **persis** `{appointment_id:number, appointment_session_id:number, patient_id:number, patient_name:string, reference_number:string, message:string, cancellation_reason:string}`. Template `appointments.cancelled_by_system_notification` di `lang/id/appointments.php`: **Pendaftaran :reference_number untuk :name dibatalkan otomatis karena sesi telah selesai. Silakan pilih sesi baru atau hubungi klinik.** Alasan sistem sesuai §2.2. Tidak memuat isi klinis, HP, ID akun/aktor atau URL; `notifications.type` nama class Laravel, `read_at=null`.
+- **Hasil VERIFIKASI:** tabel notifications dan User Notifiable yang ada cukup tanpa migration/model baru. Test membuktikan batas waktu, status/state, event/kuota/versi/idempotensi, penerima terkini/keluarga/offline, whitelist immutable, commit terluar dan rollback batch; `schedule:list` memuat `* * * * * php artisan app:cancel-undecided-appointments` tanpa menjalankan Action ke development.
 
 **`AppointmentApproved` / `AppointmentRejected` [D-120, MT-T4.3-01]:**
 

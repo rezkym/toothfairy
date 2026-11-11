@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\CancelUndecidedAppointmentsCommand;
 use App\Console\Commands\GenerateSessionsCommand;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -10,3 +11,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command(GenerateSessionsCommand::class)->dailyAt('01:00');
+Schedule::command(CancelUndecidedAppointmentsCommand::class)->everyMinute();
