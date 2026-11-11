@@ -13,8 +13,9 @@ class PatientFactory extends Factory
     {
         return [
             'account_user_id' => null,
-            // T1.4 menyediakan penomoran produksi; factory hanya membuat data fiktif berformat glossary §8.
-            'medical_record_number' => 'RM-'.now()->format('Y').'-'.fake('id_ID')->unique()->numerify('#####'),
+            // Format glossary §8; angka 50000-99999 dipisah dari nomor urut produksi (ReserveNextNumber mulai dari 1)
+            // agar tidak bentrok dengan pasien buatan CreatePatient [D-146].
+            'medical_record_number' => 'RM-'.now()->format('Y').'-'.fake('id_ID')->unique()->numberBetween(50000, 99999),
             'name' => fake('id_ID')->name(),
             'phone' => '628'.fake('id_ID')->numerify('#########'),
             'relationship_to_account' => null,

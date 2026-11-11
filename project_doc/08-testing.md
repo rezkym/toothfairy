@@ -90,6 +90,7 @@ Skrip booking mengambil owner dari relasi `Patient::accountUser`, menerima jam t
 
 - Setiap model punya factory dengan state bermakna: `AppointmentFactory::pendingApproval()`, `->registered()`, `->late()`; `AppointmentSessionFactory::running()`, `->finished()`, `->withCapacity(1)`; `UserFactory::temporaryAccount()`, `->patientWithSelfProfile()` (dibuat di T1.5), `->doctor()`, `->assistantOf($doctor, $branch)`.
 - Data **fiktif** saja (Faker locale `id_ID`).
+- **No. RM `PatientFactory` [D-146]:** format tetap `RM-{tahun}-{5 digit}` (05 §4.7, glossary §8), tetapi angka dipilih unik dari rentang **50000–99999**, terpisah dari nomor urut produksi (`ReserveNextNumber`/`CreatePatient`, key `medical_record:{tahun}`, mulai dari 1 dan tidak pernah mencapai 50000 dalam test). Dengan begitu pasien buatan factory dan pasien buatan Action tidak bisa bentrok pada kolom unik `medical_record_number`. Test: `tests/Feature/Database/PatientFactoryNumberTest.php`.
 - Tidak ada ID hardcode; tidak bergantung seeder kecuali `RoleAndPermissionSeeder`, yang sudah terisi sebelum test berjalan (§2.1) — test tidak perlu menyeed sendiri [D-111]. (`ToothConditionSeeder` belum ada di kode; bila dibuat, tiketnya yang menentukan cara seed-nya.)
 - Seeding sekali per proses [D-111]: data role/izin dibuat di luar transaksi test sehingga tetap ada setelah rollback tiap test. Test yang memeriksa isi seeder itu sendiri (`Feature/Database/RoleAndPermissionSeederTest.php`) mengosongkan tabel role/izin dulu dengan `DELETE` (bukan `TRUNCATE`, yang commit implisit di MySQL) di dalam transaksi test, agar tetap merah bila seeder rusak.
 - Catatan Faker: `Faker\Generator::__destruct()` memanggil `mt_srand()` tanpa argumen sehingga *garbage collector* yang kebetulan jalan sesudah `fake()->seed(n)` mengacak urutan. Test yang bergantung pada urutan seed Faker (`DemoDataSeederTest` NFR-18) memanggil `gc_collect_cycles()` di awal test.
@@ -160,6 +161,14 @@ Latar: evaluasi menemukan biaya tetap ±0,29 dtk per test Feature dan 64% kasus 
 Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib dipertahankan**. Test skema per migration, TC PRD, §5, §5A, dan Concurrency tidak dikurangi.
 
 ## 4. Pemetaan TC PRD → test
+
+### FIX-RM-FACTORY — No. RM `PatientFactory` unik terhadap nomor urut (11 Nov 2026, D-146)
+
+- **Sumber harapan:** 05 §4.7 (`medical_record_number` unik, format `RM-{tahun}-{5 digit}`), 05 §605 (`CreatePatient`/key `medical_record:{tahun}`), glossary §8; keputusan USER 11 Nov 2026 via orchestrator (D-146). Temuan AUTH19-A: satu putaran F2 paralel gagal 2853/2854 (`IdorTest` D-131 bentrok `RM-2026-00001`).
+- **Test-first:** `tests/Feature/Database/PatientFactoryNumberTest.php` (2 test): (1) 200 pasien factory berformat `RM-{tahun}-{5 digit}`, unik, dan semua angka ≥ 50000; (2) pasien factory lalu 5 pasien `CreatePatient` tanpa bentrok. Hanya `PatientFactory` yang diubah; kode produksi dan harapan test lain tidak diubah.
+- **Bukti merah:** `php artisan test tests/Feature/Database/PatientFactoryNumberTest.php` dengan factory lama → 2 test, 1 lulus, **1 gagal** (`No. RM RM-2026-06486 masuk ruang nomor urut produksi; 6486 is equal to 50000 or is greater than 50000`) — `storage/logs/fixrm-red.log`. Bentrok acak aslinya tidak bisa dibuat merah secara deterministik (bergantung kebetulan angka), maka test (2) lulus dengan factory lama dan berfungsi sebagai penjaga; kegagalan deterministik dibuktikan test (1) yang memeriksa ruang angka factory (peluang 200 angka acak semuanya ≥ 50000 = 0,5²⁰⁰).
+- **Hijau:** perintah yang sama → 2/2 (603 assertion) — `storage/logs/fixrm-green.log`.
+- **F2 — seluruh perintah exit 0:** `vendor/bin/pint --test` passed; `vendor/bin/phpstan analyse --memory-limit=1G` 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` dijalankan **3×**, ketiganya **passed 2859/2859 (20.929 assertion)** (`storage/logs/fixrm-f2-pest{1,2,3}.log`); `--testsuite=Concurrency` 6/6 (426 assertion); `npm run check`, `npm run types:check` lulus; `npm run test` 436/436. Service WhatsApp tidak disentuh. **VERIFIKASI:** tidak ada; tanpa perubahan kode produksi/schema/route.
 
 ### FIX-UI-M4 — Perbaikan tampilan M4: badge "Baru" pink, nilai kartu data teks utama, judul ponsel detail pendaftaran pasien (11 Nov 2026, D-144)
 
