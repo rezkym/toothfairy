@@ -7,6 +7,7 @@ use App\Actions\Patients\AddFamilyMember;
 use App\Actions\Patients\CreatePatient;
 use App\Actions\Patients\CreateTemporaryAccount;
 use App\Enums\AccountStatus;
+use App\Enums\FamilyRelationship;
 use App\Exceptions\AppointmentCapacityExceeded;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\SearchWalkInAccountsRequest;
@@ -14,6 +15,7 @@ use App\Http\Requests\Staff\SearchWalkInPatientsRequest;
 use App\Http\Requests\Staff\StoreWalkInAppointmentRequest;
 use App\Http\Requests\Staff\WalkInCreateRequest;
 use App\Http\Resources\BookingActiveAppointmentResource;
+use App\Http\Resources\EnumOptionResource;
 use App\Http\Resources\PublicScheduleResource;
 use App\Http\Resources\WalkInAccountResource;
 use App\Http\Resources\WalkInAlternativeSessionResource;
@@ -55,6 +57,10 @@ class WalkInController extends Controller
             'selectedPatient' => $patient === null ? null : (new WalkInPatientResource($patient))->resolve($request),
             'activeAppointments' => BookingActiveAppointmentResource::collection($appointments)->resolve($request),
             'bookingRules' => (new JsonResource(['self_cancellation_cutoff_minutes' => (int) config('clinic.self_cancellation_cutoff_minutes')]))->resolve($request),
+            // D-129 butir 2d: opsi "Hubungan keluarga" mode tambah ke akun keluarga, bentuk sama FamilyMemberController (tanpa Self).
+            'familyRelationships' => EnumOptionResource::collection(collect(FamilyRelationship::cases())
+                ->reject(fn (FamilyRelationship $relationship): bool => $relationship === FamilyRelationship::Self)
+                ->values())->resolve($request),
         ]);
     }
 

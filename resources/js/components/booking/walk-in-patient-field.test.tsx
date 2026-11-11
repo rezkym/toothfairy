@@ -1,0 +1,301 @@
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import { WalkInPatientField } from '@/components/booking/walk-in-patient-field';
+import type {
+    WalkInNewPatient,
+    WalkInPatient,
+    WalkInPatientMode,
+} from '@/components/booking/walk-in-patient-field';
+
+// Harapan dari design/05 §1/§3.4 butir 1 (petugas: kolom cari + hasil baris + "Pasien baru": akun sementara / tanpa
+// akun / tambah ke akun keluarga), kontrak JSON pencarian D-128 (03-system-design §2.2: q min 2, `{data: [...]}`,
+// whitelist identitas), teks D-129 butir 2b/2c/2d.
+const SITI: WalkInPatient = {
+    id: 7,
+    name: 'Siti Aminah',
+    medical_record_number: 'RM-2026-00012',
+    phone: '6281234567890',
+    account_user_id: null,
+    relationship_to_account: null,
+    relationship_label: null,
+    account_name: null,
+    account_phone: null,
+};
+
+const DODI: WalkInPatient = {
+    id: 8,
+    name: 'Dodi Aminah',
+    medical_record_number: 'RM-2026-00013',
+    phone: null,
+    account_user_id: 3,
+    relationship_to_account: 'child',
+    relationship_label: 'Anak',
+    account_name: 'Hendra Gunawan',
+    account_phone: '6281311112222',
+};
+
+const EMPTY_NEW: WalkInNewPatient = {
+    name: '',
+    phone: '',
+    account_user_id: null,
+    relationship_to_account: 'other',
+};
+
+const RELATIONSHIPS = [
+    { value: 'child', label: 'Anak' },
+    { value: 'spouse', label: 'Pasangan' },
+    { value: 'parent', label: 'Orang tua' },
+    { value: 'other', label: 'Lainnya' },
+];
+
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+    cleanup();
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+});
+
+function respond(data: unknown[]): void {
+    fetchMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data }),
+    });
+}
+
+function renderField(
+    overrides: Partial<{
+        selectedPatient: WalkInPatient | null;
+        mode: WalkInPatientMode;
+        newPatient: WalkInNewPatient;
+        onSelectPatient: (patient: WalkInPatient) => void;
+        onChangePatient: () => void;
+        onModeChange: (mode: WalkInPatientMode) => void;
+        onNewPatientChange: (data: Partial<WalkInNewPatient>) => void;
+    }> = {},
+) {
+    return render(
+        <WalkInPatientField
+            selectedPatient={overrides.selectedPatient ?? null}
+            mode={overrides.mode ?? 'existing'}
+            newPatient={overrides.newPatient ?? EMPTY_NEW}
+            errors={{}}
+            familyRelationships={RELATIONSHIPS}
+            onSelectPatient={overrides.onSelectPatient ?? (() => {})}
+            onChangePatient={overrides.onChangePatient ?? (() => {})}
+            onModeChange={overrides.onModeChange ?? (() => {})}
+            onNewPatientChange={overrides.onNewPatientChange ?? (() => {})}
+        />,
+    );
+}
+
+function search(query: string): void {
+    fireEvent.change(screen.getByLabelText('Cari pasien'), {
+        target: { value: query },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
+}
+
+describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
+    it('kolom "Cari pasien" berplaceholder, tombol "Cari", tombol "Pasien baru"', () => {
+        renderField();
+
+        expect(
+            screen.getByLabelText('Cari pasien').getAttribute('placeholder'),
+        ).toBe('Nama, nomor HP, No. RM, atau NIK');
+        expect(screen.getByRole('button', { name: 'Cari' })).not.toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Pasien baru' }),
+        ).not.toBeNull();
+    });
+
+    it('kata kunci < 2 huruf: "Ketik minimal 2 huruf." tanpa request', () => {
+        renderField();
+        search(' S ');
+
+        expect(screen.getByText('Ketik minimal 2 huruf.')).not.toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('meminta staff.walk-in.patients dengan q sebagai JSON; baris hasil nama + No. RM + HP + akun', async () => {
+        respond([SITI, DODI]);
+        renderField();
+        search('Aminah');
+
+        await screen.findByText('Siti Aminah');
+
+        const [url, init] = fetchMock.mock.calls[0];
+
+        expect(url).toBe('/staff/walk-in/patients?q=Aminah');
+        expect(init.headers.Accept).toBe('application/json');
+
+        const rows = screen.getAllByRole('button', { name: /Aminah/ });
+
+        expect(rows.map((row) => row.textContent)).toEqual([
+            'Siti AminahRM-2026-000126281234567890 · Tanpa akun',
+            'Dodi AminahRM-2026-00013— · Akun Hendra Gunawan (Anak)',
+        ]);
+    });
+
+    it('tidak ditemukan dan gagal jaringan memakai kalimat D-129', async () => {
+        respond([]);
+        renderField();
+        search('Zulkarnain');
+
+        expect(
+            await screen.findByText(
+                'Pasien tidak ditemukan. Periksa ejaan atau daftarkan sebagai pasien baru.',
+            ),
+        ).not.toBeNull();
+
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        search('Zulkarnain');
+
+        expect(
+            await screen.findByText(
+                'Gagal mencari pasien. Periksa koneksi lalu coba lagi.',
+            ),
+        ).not.toBeNull();
+    });
+
+    it('memilih baris memanggil onSelectPatient dengan pasien itu', async () => {
+        const onSelectPatient = vi.fn();
+        respond([SITI]);
+        renderField({ onSelectPatient });
+        search('Siti');
+
+        fireEvent.click(await screen.findByRole('button', { name: /Siti/ }));
+
+        expect(onSelectPatient).toHaveBeenCalledWith(SITI);
+    });
+
+    it('pasien terpilih: kartu nama + No. RM + tombol "Ganti pasien", tanpa kolom cari', () => {
+        const onChangePatient = vi.fn();
+        renderField({ selectedPatient: SITI, onChangePatient });
+
+        const card = document.querySelector(
+            '[data-test="walk-in-selected-patient"]',
+        ) as HTMLElement;
+
+        expect(card.textContent).toContain('Siti Aminah');
+        expect(card.textContent).toContain('RM-2026-00012');
+        expect(screen.queryByLabelText('Cari pasien')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Ganti pasien' }));
+        expect(onChangePatient).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => {
+    it('menu "Pasien baru" berisi tiga mode berurutan; memilih memanggil onModeChange', async () => {
+        const onModeChange = vi.fn();
+        renderField({ onModeChange });
+
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Pasien baru' }), {
+            key: 'Enter',
+        });
+
+        const items = await screen.findAllByRole('menuitem');
+
+        expect(items.map((item) => item.textContent)).toEqual([
+            'Buat akun sementara',
+            'Pasien tanpa akun',
+            'Tambah ke akun keluarga',
+        ]);
+
+        fireEvent.click(items[0]);
+        expect(onModeChange).toHaveBeenCalledWith('temporary_account');
+    });
+
+    it.each([
+        ['temporary_account', 'Buat akun sementara'],
+        ['offline', 'Pasien tanpa akun'],
+    ] as const)(
+        'mode %s: judul, "Nama lengkap" + "Nomor HP", "Batal" kembali ke pencarian',
+        (mode, title) => {
+            const onModeChange = vi.fn();
+            const onNewPatientChange = vi.fn();
+            renderField({ mode, onModeChange, onNewPatientChange });
+
+            expect(screen.getByText(title)).not.toBeNull();
+            expect(screen.queryByLabelText('Cari pasien')).toBeNull();
+
+            fireEvent.change(screen.getByLabelText('Nama lengkap'), {
+                target: { value: 'Ahmad Fauzi' },
+            });
+            fireEvent.change(screen.getByLabelText('Nomor HP'), {
+                target: { value: '0812' },
+            });
+            expect(onNewPatientChange.mock.calls).toEqual([
+                [{ name: 'Ahmad Fauzi' }],
+                [{ phone: '0812' }],
+            ]);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Batal' }));
+            expect(onModeChange).toHaveBeenCalledWith('existing');
+        },
+    );
+
+    it('mode akun keluarga: cari akun (staff.walk-in.accounts), pilih → account_user_id; tanpa "Nomor HP"; hubungan dari props', async () => {
+        const onNewPatientChange = vi.fn();
+        respond([{ id: 3, name: 'Hendra Gunawan', phone: '6281311112222' }]);
+        renderField({ mode: 'family_member', onNewPatientChange });
+
+        const input = screen.getByLabelText('Cari akun keluarga');
+
+        expect(input.getAttribute('placeholder')).toBe(
+            'Nama atau nomor HP pemilik akun',
+        );
+        expect(screen.queryByLabelText('Nomor HP')).toBeNull();
+        expect(screen.getByLabelText('Hubungan keluarga').textContent).toBe(
+            'Lainnya',
+        );
+
+        fireEvent.change(input, { target: { value: 'Hendra' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Cari akun' }));
+
+        const row = await screen.findByRole('button', { name: /Hendra/ });
+
+        expect(fetchMock.mock.calls[0][0]).toBe(
+            '/staff/walk-in/accounts?q=Hendra',
+        );
+        expect(row.textContent).toBe('Hendra Gunawan6281311112222');
+
+        fireEvent.click(row);
+        expect(onNewPatientChange).toHaveBeenCalledWith({
+            account_user_id: 3,
+        });
+    });
+
+    it('akun keluarga tidak ditemukan: "Akun tidak ditemukan."', async () => {
+        respond([]);
+        renderField({ mode: 'family_member' });
+
+        fireEvent.change(screen.getByLabelText('Cari akun keluarga'), {
+            target: { value: 'Tidakada' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Cari akun' }));
+
+        await waitFor(() =>
+            expect(screen.getByText('Akun tidak ditemukan.')).not.toBeNull(),
+        );
+    });
+});

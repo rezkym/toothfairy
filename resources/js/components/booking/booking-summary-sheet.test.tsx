@@ -9,7 +9,11 @@ import {
 } from 'vite-plus/test';
 
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
-import type { BookingSummary } from '@/components/booking/booking-summary-sheet';
+import type {
+    BookingSummary,
+    WalkInBookingSummary,
+    WalkInQueueEntry,
+} from '@/components/booking/booking-summary-sheet';
 
 // Harapan dari design/05 §5 (isi sheet varian pasien), §9 (fokus ke judul saat terbuka), design/04 §8.2 (sheet),
 // design/04 §5.1 (badge `pending_approval` = warning, label dari server), design/07 §1/§3 (teks, format jam),
@@ -185,5 +189,203 @@ describe('BookingSummarySheet (design/05 §5, varian pasien)', () => {
         renderSheet();
 
         expect(document.querySelector('[data-sonner-toast]')).toBeNull();
+    });
+});
+
+// Varian petugas (design/05 §5 kolom Petugas, 03-system-design §2.2 kontrak `walkInBooking` D-128, 07-security §2.1
+// butir 5, D-129 butir 1B/2g): "Pasien terdaftar", No. RM, badge Terdaftar + nomor antrean, "Antrean sesi ini" dengan
+// baris baru disorot + badge brand "Baru", pesan akun sementara, footer "Daftarkan pasien lain" + "Selesai".
+const WALK_IN: WalkInBookingSummary = {
+    ...BOOKING,
+    id: 52,
+    reference_number: 'BK-2026-000052',
+    status: 'registered',
+    status_label: 'Terdaftar',
+    medical_record_number: 'RM-2026-00012',
+    queue_number: 7,
+    created_by_name: 'Rina',
+};
+
+const QUEUE: WalkInQueueEntry[] = [
+    {
+        id: 50,
+        queue_number: 6,
+        patient_name: 'Budi Santoso',
+        status: 'cancelled',
+        status_label: 'Dibatalkan',
+        is_new: false,
+    },
+    {
+        id: 52,
+        queue_number: 7,
+        patient_name: 'Siti Aminah',
+        status: 'registered',
+        status_label: 'Terdaftar',
+        is_new: true,
+    },
+];
+
+function renderStaffSheet(
+    overrides: {
+        temporaryAccountMessage?: string | null;
+        onOpenChange?: (open: boolean) => void;
+        onRegisterAnother?: () => void;
+    } = {},
+) {
+    return render(
+        <BookingSummarySheet
+            variant="staff"
+            open
+            onOpenChange={overrides.onOpenChange ?? (() => {})}
+            onRegisterAnother={overrides.onRegisterAnother ?? (() => {})}
+            appointment={WALK_IN}
+            queue={QUEUE}
+            temporaryAccountMessage={overrides.temporaryAccountMessage ?? null}
+        />,
+    );
+}
+
+describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
+    it('dialog "Pasien terdaftar", ikon circle-check success, subjudul pembuat + jam di zona cabang; fokus ke judul', () => {
+        renderStaffSheet();
+
+        const dialog = screen.getByRole('dialog', { name: 'Pasien terdaftar' });
+        const title = screen.getByRole('heading', { name: 'Pasien terdaftar' });
+        const icon = title.parentElement?.querySelector('svg');
+
+        expect(dialog.textContent).toContain('Didaftarkan oleh Rina · 14.32');
+        expect(icon?.getAttribute('class')).toContain('text-success-solid');
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(document.activeElement).toBe(title);
+        expect(dialog.textContent).not.toContain('Pendaftaran terkirim');
+    });
+
+    it('sumur key-value: Pasien, No. RM, Dokter, Cabang, No. referensi', () => {
+        renderStaffSheet();
+
+        const sheet = screen.getByRole('dialog');
+        const labels = [...sheet.querySelectorAll('dl dt')].map(
+            (term) => term.textContent,
+        );
+        const values = [...sheet.querySelectorAll('dl dd')].map(
+            (term) => term.textContent,
+        );
+
+        expect(labels).toEqual([
+            'Pasien',
+            'No. RM',
+            'Dokter',
+            'Cabang',
+            'No. referensi',
+        ]);
+        expect(values).toEqual([
+            'Siti Aminah',
+            'RM-2026-00012',
+            'drg. Rina Wijaya',
+            'Cabang Utama',
+            'BK-2026-000052',
+        ]);
+    });
+
+    it('badge Terdaftar (info, design/04 §5.1) + "Nomor antrean 7" 24px/700, tanpa kalimat menunggu persetujuan', () => {
+        renderStaffSheet();
+
+        const number = document.querySelector(
+            '[data-test="booking-summary-queue-number"]',
+        ) as HTMLElement;
+        // Badge status pendaftaran ini (blok status), bukan badge di daftar antrean.
+        const badge = number
+            .closest('div')
+            ?.querySelector('[data-slot="badge"]') as HTMLElement;
+
+        expect(badge.textContent).toBe('Terdaftar');
+
+        // design/04 §5.1: `registered` → tone info.
+        expect(badge.getAttribute('class')).toContain('bg-info-soft');
+        expect(number.textContent).toBe('7');
+        expect(number.getAttribute('class')).toContain('text-2xl');
+        expect(number.getAttribute('class')).toContain('font-bold');
+        expect(number.getAttribute('class')).toContain('tabular-nums');
+        expect(number.parentElement?.textContent).toBe('Nomor antrean 7');
+        expect(screen.getByRole('dialog').textContent).not.toContain(
+            'Nomor antrean diberikan setelah disetujui',
+        );
+    });
+
+    it('"Antrean sesi ini": baris nomor + nama + status; hanya baris baru disorot --primary-soft + badge brand "Baru"', () => {
+        renderStaffSheet();
+
+        const list = screen.getByRole('list', { name: 'Antrean sesi ini' });
+        const items = [...list.querySelectorAll('li')];
+
+        expect(items.map((item) => item.textContent)).toEqual([
+            '6Budi SantosoDibatalkan',
+            '7Siti AminahBaruTerdaftar',
+        ]);
+        expect(items[0].className).not.toContain('bg-primary-soft');
+        expect(items[1].className).toContain('bg-primary-soft');
+        expect(
+            items[1]
+                .querySelector('[data-test="booking-summary-queue-new"]')
+                ?.getAttribute('class'),
+        ).toContain('bg-primary-soft');
+        expect(
+            items[0].querySelector('[data-test="booking-summary-queue-new"]'),
+        ).toBeNull();
+    });
+
+    it('pesan akun sementara dari server tampil sebagai alert warning; tanpa pesan tidak ada alert', () => {
+        const message =
+            'Minta pasien login dan mengganti password sekarang di klinik.';
+        const { unmount } = renderStaffSheet({
+            temporaryAccountMessage: message,
+        });
+
+        const alert = document.querySelector(
+            '[data-test="booking-summary-temporary-account"]',
+        ) as HTMLElement;
+
+        expect(alert.textContent).toBe(message);
+        expect(alert.getAttribute('class')).toContain('bg-warning-soft');
+        unmount();
+
+        renderStaffSheet();
+        expect(
+            document.querySelector(
+                '[data-test="booking-summary-temporary-account"]',
+            ),
+        ).toBeNull();
+    });
+
+    it('footer "Daftarkan pasien lain" (outline, memanggil onRegisterAnother) + "Selesai" (tautan ke staff.dashboard)', () => {
+        const onRegisterAnother = vi.fn();
+        renderStaffSheet({ onRegisterAnother });
+
+        const again = screen.getByRole('button', {
+            name: 'Daftarkan pasien lain',
+        });
+        const done = screen.getByRole('link', { name: 'Selesai' });
+
+        expect(again.getAttribute('class')).toContain('border');
+        expect(done.getAttribute('href')).toBe('/staff/dashboard');
+        expect(
+            screen.queryByRole('button', { name: 'Daftar lagi' }),
+        ).toBeNull();
+
+        fireEvent.click(again);
+        expect(onRegisterAnother).toHaveBeenCalledTimes(1);
+    });
+
+    it('× Tutup dan Esc memanggil onOpenChange(false)', () => {
+        const onOpenChange = vi.fn();
+        renderStaffSheet({ onOpenChange });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+        expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([
+            false,
+            false,
+        ]);
     });
 });

@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { BookingChecklist } from '@/components/booking/booking-checklist';
 
@@ -81,5 +81,70 @@ describe('BookingChecklist (design/05 §3.4, varian pasien)', () => {
             expect(icon?.getAttribute('class')).toContain('size-4');
             expect(icon?.getAttribute('aria-hidden')).toBe('true');
         }
+    });
+});
+
+// Varian petugas (design/05 §3.4 butir 4, PRD §5.2, D-129 butir 1A): baris "perlu disetujui" hanya varian pasien;
+// checkbox wajib "Identitas pasien sudah dicek".
+describe('BookingChecklist (design/05 §3.4, varian petugas, D-129)', () => {
+    it('baris pasien, aturan batal, lalu checkbox wajib; tanpa baris persetujuan', () => {
+        render(
+            <BookingChecklist
+                variant="staff"
+                patientName="Siti Aminah"
+                cutoffMinutes={60}
+                identityChecked={false}
+                onIdentityCheckedChange={() => {}}
+            />,
+        );
+
+        expect(rows().map((row) => row.textContent)).toEqual([
+            'Pasien: Siti Aminah',
+            'Pembatalan paling lambat 60 menit sebelum sesi dimulai',
+            'Identitas pasien sudah dicek',
+        ]);
+
+        const checkbox = screen.getByRole('checkbox', {
+            name: 'Identitas pasien sudah dicek',
+        });
+
+        expect(checkbox.getAttribute('aria-checked')).toBe('false');
+        expect(checkbox.getAttribute('aria-required')).toBe('true');
+        expect(rows()[2].className).toContain('min-h-8');
+    });
+
+    it('mencentang memanggil onIdentityCheckedChange(true); nilai mengikuti prop', () => {
+        const onChange = vi.fn();
+        const { rerender } = render(
+            <BookingChecklist
+                variant="staff"
+                patientName={null}
+                cutoffMinutes={60}
+                identityChecked={false}
+                onIdentityCheckedChange={onChange}
+            />,
+        );
+
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'Identitas pasien sudah dicek',
+            }),
+        );
+        expect(onChange).toHaveBeenCalledWith(true);
+
+        rerender(
+            <BookingChecklist
+                variant="staff"
+                patientName={null}
+                cutoffMinutes={60}
+                identityChecked
+                onIdentityCheckedChange={onChange}
+            />,
+        );
+        expect(
+            screen
+                .getByRole('checkbox', { name: 'Identitas pasien sudah dicek' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
     });
 });

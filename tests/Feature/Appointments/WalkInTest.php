@@ -21,7 +21,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC'));
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Petugas Rina']);
     $this->doctor = $this->staff->doctor()->sole();
@@ -71,7 +70,7 @@ it('D-128: halaman memuat jadwal scope tanpa permission jadwal dan whitelist pas
     $other = AppointmentSession::factory()->create(['starts_at' => $this->session->starts_at, 'ends_at' => $this->session->ends_at]);
     Appointment::factory()->create(['patient_id' => $this->patient->id, 'appointment_session_id' => $this->session->id]);
     $this->actingAs($this->staff)->get('/staff/walk-in/create?patient_id='.$this->patient->id)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create', false)
+        ->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create')
             ->where('branches', [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']])
             ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'remaining_capacity' => 2]])
             ->where('filters', ['branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-10'])
@@ -80,6 +79,11 @@ it('D-128: halaman memuat jadwal scope tanpa permission jadwal dan whitelist pas
             ->where('selectedPatient.id', $this->patient->id)->missing('selectedPatient.nik')->missing('selectedPatient.address')
             ->has('activeAppointments', 1)->where('activeAppointments.0.patient_id', $this->patient->id)
             ->where('bookingRules', ['self_cancellation_cutoff_minutes' => (int) config('clinic.self_cancellation_cutoff_minutes')])
+            // D-129 butir 2d: opsi hubungan keluarga untuk mode "Tambah ke akun keluarga", bentuk sama FamilyMemberController (tanpa Self).
+            ->where('familyRelationships', [
+                ['value' => 'child', 'label' => 'Anak'], ['value' => 'spouse', 'label' => 'Pasangan'],
+                ['value' => 'parent', 'label' => 'Orang tua'], ['value' => 'other', 'label' => 'Lainnya'],
+            ])
             ->where('server_time', '2036-11-10T00:00:00.000000Z')->missingFlash('toast')->missingFlash('walkInBooking'));
 });
 
@@ -120,7 +124,7 @@ it('D-128: tanpa praktik operable tidak membuka direktori atau pasien terpilih',
     $user->givePermissionTo(['appointments.manage', 'patients.manage']);
     $this->actingAs($user)->getJson('/staff/walk-in/patients?q=Siti')->assertExactJson(['data' => []]);
     $this->getJson('/staff/walk-in/accounts?q=Siti')->assertExactJson(['data' => []]);
-    $this->get('/staff/walk-in/create')->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create', false)
+    $this->get('/staff/walk-in/create')->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create')
         ->where('branches', [])->where('doctors', [])->where('sessions', [])->where('selectedPatient', null));
     $this->get('/staff/walk-in/create?patient_id='.$this->patient->id)->assertNotFound();
     $this->postJson('/staff/walk-in', $this->payload)->assertNotFound();
@@ -129,7 +133,7 @@ it('D-128: tanpa praktik operable tidak membuka direktori atau pasien terpilih',
 it('D-128: asisten hanya melihat pasangan tepat dan pencabutan menutup direktori segera', function () {
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
     $foreign = DoctorBranch::factory()->create();
-    $this->actingAs($assistant)->get('/staff/walk-in/create')->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create', false)->has('branches', 1)->has('doctors', 1));
+    $this->actingAs($assistant)->get('/staff/walk-in/create')->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create')->has('branches', 1)->has('doctors', 1));
     $this->get('/staff/walk-in/create?doctor_id='.$foreign->doctor_id)->assertNotFound();
     DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->update(['status' => AssignmentStatus::Revoked]);
     // Tetap lolos gerbang onboarding agar penolakan berasal dari scope walk-in.
@@ -194,7 +198,7 @@ it('design05§5, D-128: flash sukses memuat antrean termasuk cancelled dan hanya
     $appointment = Appointment::query()->where('patient_id', $this->patient->id)->sole();
     $url = route('staff.walk-in.create', ['branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-10', 'patient_id' => $this->patient->id]);
     $response->assertRedirect($url);
-    $pageResponse = $this->get($url)->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create', false)
+    $pageResponse = $this->get($url)->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create')
         ->hasFlash('walkInBooking.queue', [
             ['id' => $old->id, 'queue_number' => 1, 'patient_name' => 'Pasien Antrean', 'status' => 'cancelled', 'status_label' => 'Dibatalkan', 'is_new' => false],
             ['id' => $appointment->id, 'queue_number' => 2, 'patient_name' => 'Siti Aminah', 'status' => 'registered', 'status_label' => 'Terdaftar', 'is_new' => true],
@@ -218,7 +222,7 @@ it('BOOK-18, D-128: kuota penuh JSON422 membawa alternatif dan Inertia flash val
     ]);
     $this->from('/staff/walk-in/create')->post('/staff/walk-in', $this->payload)->assertRedirect('/staff/walk-in/create')
         ->assertSessionHasErrors(['appointment_session_id' => $message])->assertInertiaFlashMissing('walkInBooking');
-    $this->get('/staff/walk-in/create')->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create', false)
+    $this->get('/staff/walk-in/create')->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create')
         ->hasFlash('walkInAlternatives.0.id', $alternative->id)->missingFlash('toast'));
     $this->assertDatabaseCount('appointments', 0);
 });

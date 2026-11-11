@@ -521,3 +521,56 @@ describe('AppSidebar item Dashboard (D-124)', () => {
         ).toBe('/dashboard');
     });
 });
+
+// design/03 §2.1 (grup "Hari ini": Daftar walk-in → staff/walk-in/create, assistant/doctor), D-128 (endpoint memerlukan
+// appointments.manage DAN patients.manage), D-129 butir 3: setelah Persetujuan (Antrean belum ada), ikon UserPlus.
+describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129)', () => {
+    it.each(['doctor', 'assistant'])(
+        '%s dengan izin appointments.manage + patients.manage melihat "Daftar walk-in" setelah Persetujuan',
+        (role) => {
+            renderSidebar({
+                roles: [role],
+                permissions: ['appointments.manage', 'patients.manage'],
+            });
+
+            const approvals = screen.getByRole('link', {
+                name: 'Persetujuan',
+            });
+            const walkIn = screen.getByRole('link', {
+                name: 'Daftar walk-in',
+            });
+
+            expect(walkIn.getAttribute('href')).toBe('/staff/walk-in/create');
+            expect(walkIn.getAttribute('data-test')).toBe('nav-walk-in');
+            expect(
+                walkIn.querySelector('svg')?.getAttribute('class'),
+            ).toContain('lucide-user-plus');
+            expect(
+                approvals.compareDocumentPosition(walkIn) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+        },
+    );
+
+    it.each([['appointments.manage'], ['patients.manage'], []])(
+        'tanpa kedua izin (%s) tidak tampil',
+        (...permissions) => {
+            renderSidebar({ roles: ['doctor'], permissions });
+
+            expect(
+                screen.queryByRole('link', { name: 'Daftar walk-in' }),
+            ).toBeNull();
+        },
+    );
+
+    it('izin lengkap tanpa role doctor/assistant tidak cukup', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['appointments.manage', 'patients.manage'],
+        });
+
+        expect(
+            screen.queryByRole('link', { name: 'Daftar walk-in' }),
+        ).toBeNull();
+    });
+});
