@@ -118,6 +118,7 @@ Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai 
 | Kontrol | Implementasi |
 |---|---|
 | Whitelist output | Semua data ke frontend lewat API Resource; resource pasien tidak punya field `internal_note` sama sekali [DL-32] |
+| Pencarian pasien oleh petugas (walk-in) | **Seluruh pasien klinik (identitas saja)** sesuai keputusan user [D-128]: wajib appointments.manage + patients.manage dan praktik operable (termasuk Superadmin berizin); tanpa praktik hasil kosong. Hanya whitelist identitas, tanpa NIK/data klinis pada respons; sesi/praktik pendaftaran tetap dalam scope. Kontrak 03 §2.2 |
 | Visibilitas field | `PatientVisitResource` hanya menyertakan field yang visible (§glossary 7), termasuk odontogram yang tersembunyi secara default dan hanya dikirim bila ditandai terlihat [PRD ODONTO-07]. Yang boleh mengubah: dokter kunjungan atau asisten dengan delegasi aktif `can_manage_visibility` [D-25]; asisten tanpa izin hanya bisa mengajukan permintaan izin ke dokter [D-36]; lampiran lewat `medical-files.manage` |
 | Data pasien lain di antrean | Pasien hanya menerima `current_queue_number` & `queue_number` miliknya — tanpa nama/ID pasien lain [PRD QUEUE-03] |
 | Akun keluarga | Pemilik akun hanya melihat pasien dengan `account_user_id = user.id`; setelah dipindah, akses hilang seketika [PRD Q62] |

@@ -15,6 +15,40 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
+dataset('identitas walk-in', [
+    'sesi asing' => ['appointment_session_id', false],
+    'sesi hilang' => ['appointment_session_id', true],
+    'pasien hilang' => ['patient_id', true],
+]);
+
+it('TC-36, D-128: ID body walk-in hilang atau sesi asing tetap 404 tanpa perubahan', function (string $field, bool $missing) {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create();
+    $doctor = $staff->doctor()->sole();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $session = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $foreign = AppointmentSession::factory()->create();
+    $patient = Patient::factory()->create();
+    $payload = ['patient_mode' => 'existing', 'patient_id' => $patient->id, 'appointment_session_id' => $session->id, 'identity_verified' => true];
+    $payload[$field] = $missing ? 99999999 : $foreign->id;
+    $this->actingAs($staff)->postJson('/staff/walk-in', $payload)->assertNotFound();
+    $this->assertDatabaseCount('appointments', 0);
+    $this->assertDatabaseCount('appointment_events', 0);
+    expect($session->fresh()->queue_version)->toBe(0)->and($foreign->fresh()->queue_version)->toBe(0);
+})->with('identitas walk-in');
+
+it('TC-36, D-128: ID filter walk-in asing atau hilang ditolak tanpa membuka identitas', function () {
+    $this->withoutVite();
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $own = DoctorBranch::factory()->create(['doctor_id' => $staff->doctor()->sole()->id]);
+    $foreign = DoctorBranch::factory()->create();
+    $this->actingAs($staff);
+    foreach ([['branch_id' => $foreign->branch_id], ['doctor_id' => $foreign->doctor_id], ['patient_id' => 99999999],
+        ['branch_id' => 99999999], ['doctor_id' => 99999999]] as $query) {
+        $this->get('/staff/walk-in/create?'.http_build_query($query))->assertNotFound();
+    }
+});
+
 dataset('route keputusan pendaftaran', [
     'setujui' => ['staff.appointments.approve', []],
     'tolak' => ['staff.appointments.reject', ['rejection_reason' => 'Dokter berhalangan']],

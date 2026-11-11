@@ -189,6 +189,10 @@ return [
     */
 
     'attributes' => [
+        'q' => 'Pencarian',
+        'patient_mode' => 'Pilihan pasien',
+        'account_user_id' => 'Akun keluarga',
+        'identity_verified' => 'Identitas pasien sudah dicek',
         'rejection_reason' => 'Alasan penolakan',
         'patient_id' => 'Pasien',
         'appointment_session_id' => 'Sesi',
