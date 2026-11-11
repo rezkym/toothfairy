@@ -3,12 +3,23 @@
 namespace App\Policies;
 
 use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class AppointmentPolicy
 {
+    public function createForStaff(User $user, AppointmentSession $session): Response
+    {
+        if (! $user->can('appointments.manage')) {
+            return Response::deny();
+        }
+
+        return ($user->hasRole('superadmin') || $session->doctor->is_active) && $user->canOperatePractice($session->doctor, $session->branch)
+            ? Response::allow() : Response::denyAsNotFound();
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->can('appointments.manage');
