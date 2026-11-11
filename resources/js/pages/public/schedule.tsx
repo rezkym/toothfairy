@@ -7,6 +7,7 @@ import type {
     DateStripDate,
 } from '@/components/booking/date-strip';
 import type { DoctorChipDoctor } from '@/components/booking/doctor-chip';
+import { LiveSessionCard } from '@/components/booking/live-session-card';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER,
@@ -57,7 +58,7 @@ function visit(query: Partial<Record<keyof Filters, number | string>>): void {
 /**
  * `public/schedule` (design/06 §2, BOOK-01, DL-43): kerangka publik, h1 "Jadwal dokter", pemilih cabang + session-picker
  * tanpa panel kanan, kartu sesi hanya-baca, tombol "Masuk untuk mendaftar" ke login (D-107 butir 2). Tanpa data pasien.
- * Sisa kuota tampil dari props; polling dipasang di MT-T5.5-02.
+ * Sisa kuota tiap kartu ter-poll 2 dtk dengan indikator kesegaran per kartu (MT-T5.5-02, D-158 butir 2).
  */
 export default function PublicSchedule({
     branches,
@@ -136,6 +137,9 @@ export default function PublicSchedule({
                             })
                         }
                         sessions={sessions}
+                        renderSession={(session) => (
+                            <LiveSessionCard session={session} />
+                        )}
                     />
                 </section>
             </div>

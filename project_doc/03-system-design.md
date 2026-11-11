@@ -1174,6 +1174,18 @@ Setelah aksi pengguna sendiri, halaman memakai data dari respons Inertia (tidak 
 
 Tampilan basi: "Data belum diperbarui sejak HH.mm. Periksa koneksi internet." (jam berpemisah titik, design/07 §3) [PRD LIVE-06].
 
+**Pemasangan ke halaman [D-158, MT-T5.5-02]** (tanpa props/route backend baru):
+
+| Halaman | Endpoint (nama route Wayfinder) | `initialData` | Yang ter-poll |
+|---|---|---|---|
+| `staff/queue/show` | `polling.staff.sessions.queue` (sesi terpilih; tanpa sesi = `enabled: false`) | lima props `{session,counts,appointments,call_next,reorder}` | header "Sedang dilayani", kartu angka, tabel; mode "Atur urutan"/dialog memakai salinan saat dibuka |
+| `patient/dashboard` | `polling.my-appointments.show` per pendaftaran hari ini | tidak ada | kartu "Antrean hari ini" (`components/appointments/queue-today-card`) |
+| `patient/appointments/show` | `polling.my-appointments.show` (hanya bila sesi hari ini + status bernomor aktif) | tidak ada | blok "Antrean hari ini" + badge/"Nomor antrean" header |
+| `patient/booking/create` | `polling.sessions.summary` sesi terpilih saja | tidak ada | sisa kuota kartu terpilih, `is_full`/`can_book` diturunkan dengan rumus §2.2 |
+| `public/schedule` | `polling.sessions.summary` setiap kartu tampil | tidak ada | sisa kuota tiap kartu (limiter 120/menit/IP: > 4 kartu dapat basi, keterbatasan diterima) |
+
+Data tampil = hasil polling bila sesi sama dan versinya ≥ versi props (`newerQueueData`, `withSummary`); selain itu props, sehingga respons Inertia setelah aksi sendiri langsung tampil (LIVE-04). Penyaring "hari ini" (`isQueueToday`) hanya untuk menampilkan kartu; nilainya tetap dari endpoint.
+
 ## 8. Kontrak internal Laravel ↔ whatsapp-service [PRD §10.5, DL-23]
 
 | Endpoint | Request | Respons |

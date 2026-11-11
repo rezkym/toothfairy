@@ -107,6 +107,7 @@
 - Sisa kuota kartu yang **terpilih** diperbarui lewat polling `/polling/sessions/{session}/summary` tiap 2 dtk + indikator kesegaran (`04-components.md` §6).
 - Kartu lain diperbarui saat tanggal/dokter berganti (reload parsial Inertia).
 - Sumber data daftar sesi = props halaman booking [VERIFIKASI bentuk props di tiket T4.2; catat di `03-system-design.md`].
+- **Terpasang [D-158, MT-T5.5-02]:** kartu terpilih memakai `capacity`/`remaining_capacity` summary (versi ≥ props), `is_full`/`can_book` diturunkan dengan rumus `03-system-design.md` §2.2, sehingga kartu berubah "Penuh" dan tombol Daftar nonaktif dengan alasan yang sudah ada; alert "Kuota tinggal 1" muncul dari aturan yang sudah ada; alert "sudah penuh" + alternatif tetap dari 422 server. Indikator + live region sr-only "Sisa kuota sekarang N" tepat di bawah kartu terpilih (di luar tombol kartu). Jadwal publik (tanpa kartu terpilih) mem-poll setiap kartu tampil, indikator di kaki kartu, tanpa live region.
 
 ### 3.4 Panel kanan "Detail pendaftaran"
 

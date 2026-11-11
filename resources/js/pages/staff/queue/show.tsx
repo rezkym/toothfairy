@@ -1,9 +1,11 @@
 import { Head, router } from '@inertiajs/react';
 import { ArrowUpDown, ListOrdered } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { FreshnessIndicator } from '@/components/live/freshness-indicator';
 import { MarkNoShowDialog } from '@/components/queue/mark-no-show-dialog';
 import { NowServingNumber } from '@/components/queue/now-serving-number';
 import {
+    newerQueueData,
     QUEUE_COUNT_CARDS,
     sessionOptionText,
 } from '@/components/queue/queue-options';
@@ -34,7 +36,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { POLLING_INTERVAL_FAST_MS, usePolling } from '@/hooks/use-polling';
 import { formatLongDate } from '@/lib/format-date';
+import { queue as queuePolling } from '@/routes/polling/staff/sessions';
 import { call, checkIn, complete } from '@/routes/staff/appointments';
 import { callNext, show } from '@/routes/staff/queue';
 
@@ -48,6 +52,12 @@ type Props = {
     reorder: QueueReorder;
     filters: { session_id: number | null };
 };
+
+/** Lima field yang sama dengan respons `polling.staff.sessions.queue` (03 §7, D-156); `initialData` hook [D-157]. */
+type QueueData = Pick<
+    Props,
+    'counts' | 'appointments' | 'call_next' | 'reorder'
+> & { session: QueueSession };
 
 const ACTION_URL: Record<QueueAction, (id: number) => string> = {
     check_in: (id) => checkIn.url(id),
@@ -65,11 +75,21 @@ type PendingFocus = { appointmentId: number } | 'called' | 'reorder' | null;
 const REORDERING_REASON =
     'Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.';
 
-/** Dialog baris yang terbuka + `data-test` pemicunya (fokus kembali ke sana, design/04 §8.1). */
+/**
+ * Dialog baris yang terbuka + `data-test` pemicunya (fokus kembali ke sana, design/04 §8.1). Baris dan daftar antrean
+ * disalin saat dialog dibuka agar polling tidak menggeser isi dialog (D-158 butir 4).
+ */
 type RowDialog = {
     kind: 'no-show' | 'restore';
     appointment: QueueAppointment;
+    appointments: QueueAppointment[];
     trigger: string;
+};
+
+/** Salinan baris saat masuk mode "Atur urutan": urutan yang disusun tidak dibuang polling (D-154, D-158 butir 4). */
+type ReorderSnapshot = {
+    appointments: QueueAppointment[];
+    appointmentIds: number[];
 };
 
 /**
@@ -78,20 +98,49 @@ type RowDialog = {
  * antrean (design/04 §7.3). Sukses = toast flash server (D-148); galat 422 `status` = alert danger di atas tabel (design/04
  * §9.4). Tidak Hadir dan Pulihkan lewat dialog dari menu baris/rekomendasi (D-152, D-154 butir 1–3); mode "Atur urutan"
  * mengganti tabel dengan panel naik/turun + alasan dan menonaktifkan "Panggil berikutnya" beralasan (D-153, D-154 butir
- * 4–7). Polling (T5.5) belum ada.
+ * 4–7). Polling 2 dtk (MT-T5.5-02, D-158): header, kartu angka, dan tabel memakai data `polling.staff.sessions.queue` yang
+ * versinya tidak lebih lama dari props (aksi sendiri langsung tampil, LIVE-04); indikator kesegaran di atas tabel; polling
+ * tidak mengatur fokus/scroll dan tetap jalan selama mode "Atur urutan"/dialog yang memakai salinan saat dibuka.
  */
 export default function QueueShow({
-    session,
+    session: propsSession,
     sessions,
-    counts,
-    appointments,
-    call_next: callNextState,
-    reorder,
+    counts: propsCounts,
+    appointments: propsAppointments,
+    call_next: propsCallNext,
+    reorder: propsReorder,
     filters,
 }: Props) {
+    const fromProps: QueueData | null =
+        propsSession === null
+            ? null
+            : {
+                  session: propsSession,
+                  counts: propsCounts,
+                  appointments: propsAppointments,
+                  call_next: propsCallNext,
+                  reorder: propsReorder,
+              };
+    const polling = usePolling<QueueData>(
+        queuePolling.url(propsSession?.id ?? 0),
+        POLLING_INTERVAL_FAST_MS,
+        {
+            enabled: fromProps !== null,
+            initialData: fromProps ?? undefined,
+        },
+    );
+    const live =
+        fromProps === null ? null : newerQueueData(polling.data, fromProps);
+    const session = live?.session ?? null;
+    const counts = live?.counts ?? propsCounts;
+    const appointments = live?.appointments ?? propsAppointments;
+    const callNextState = live?.call_next ?? propsCallNext;
+    const reorder = live?.reorder ?? propsReorder;
     const [processing, setProcessing] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
-    const [reordering, setReordering] = useState(false);
+    const [reorderSnapshot, setReorderSnapshot] =
+        useState<ReorderSnapshot | null>(null);
+    const reordering = reorderSnapshot !== null;
     const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
     const [rowDialogOpen, setRowDialogOpen] = useState(false);
     const pendingFocus = useRef<PendingFocus>(null);
@@ -143,7 +192,7 @@ export default function QueueShow({
         trigger: string,
     ) {
         setActionError(null);
-        setRowDialog({ kind, appointment, trigger });
+        setRowDialog({ kind, appointment, appointments, trigger });
         setRowDialogOpen(true);
     }
 
@@ -167,7 +216,7 @@ export default function QueueShow({
 
     function closeReorder() {
         pendingFocus.current = 'reorder';
-        setReordering(false);
+        setReorderSnapshot(null);
     }
 
     function post(url: string, focus: PendingFocus) {
@@ -345,30 +394,43 @@ export default function QueueShow({
                         </Alert>
                     )}
 
-                    {session !== null && reorder.enabled && !reordering && (
-                        <div className="flex md:justify-end">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                data-test="queue-reorder-start"
-                                disabled={processing}
-                                className="h-11 w-full md:h-10 md:w-auto"
-                                onClick={() => {
-                                    setActionError(null);
-                                    setReordering(true);
-                                }}
-                            >
-                                <ArrowUpDown aria-hidden />
-                                Atur urutan
-                            </Button>
+                    {session !== null && (
+                        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                            <FreshnessIndicator
+                                lastUpdatedAt={polling.lastUpdatedAt}
+                                isStale={polling.isStale}
+                                timeZone={session.branch_timezone}
+                                onRetry={polling.refresh}
+                                className="min-w-0 md:flex-1"
+                            />
+                            {reorder.enabled && !reordering && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    data-test="queue-reorder-start"
+                                    disabled={processing}
+                                    className="h-11 w-full md:h-10 md:w-auto"
+                                    onClick={() => {
+                                        setActionError(null);
+                                        setReorderSnapshot({
+                                            appointments,
+                                            appointmentIds:
+                                                reorder.appointment_ids,
+                                        });
+                                    }}
+                                >
+                                    <ArrowUpDown aria-hidden />
+                                    Atur urutan
+                                </Button>
+                            )}
                         </div>
                     )}
 
-                    {session !== null && reordering && (
+                    {session !== null && reorderSnapshot !== null && (
                         <QueueReorderPanel
                             sessionId={session.id}
-                            appointments={appointments}
-                            appointmentIds={reorder.appointment_ids}
+                            appointments={reorderSnapshot.appointments}
+                            appointmentIds={reorderSnapshot.appointmentIds}
                             onClose={closeReorder}
                         />
                     )}
@@ -439,7 +501,7 @@ export default function QueueShow({
                 target={
                     rowDialog?.kind === 'restore' ? rowDialog.appointment : null
                 }
-                appointments={appointments}
+                appointments={rowDialog?.appointments ?? appointments}
                 open={rowDialogOpen && rowDialog?.kind === 'restore'}
                 onOpenChange={setRowDialogOpen}
                 onCloseAutoFocus={focusRowTrigger}

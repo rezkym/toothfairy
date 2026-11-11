@@ -1,0 +1,190 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import type { MyAppointmentStatus } from '@/components/appointments/queue-today';
+import {
+    QueueTodayCard,
+    QueueTodaySection,
+} from '@/components/appointments/queue-today-card';
+import type { PollingResult } from '@/hooks/use-polling';
+
+// Harapan dari design/06 §3 (kartu "Antrean hari ini": latar `--brand-pink-soft`, "Nomor Anda" + "Sedang dilayani"
+// 32px/700, nama pasien, status, indikator kesegaran), design/02 (32px/40px 700 `tabular-nums`, satu-satunya ukuran
+// > 24px), design/04 §6/§10 (memuat pertama = balok skeleton, basi = alert + angka lama tetap), design/07 §5
+// (`aria-live="polite"` hanya nilai penting) dan D-158 butir 1/3/6/7. PRD §11.5: tanpa identitas pasien lain.
+const APPOINTMENT = {
+    id: 42,
+    patient_name: 'Dodi Pemilik',
+    branch_timezone: 'Asia/Jakarta',
+    status: 'registered',
+    status_label: 'Terdaftar',
+};
+const STATUS: MyAppointmentStatus = {
+    session_id: 9,
+    queue_version: 3,
+    capacity: 10,
+    remaining_capacity: 4,
+    current_queue_number: 4,
+    server_time: '2026-11-11T07:32:00.000000Z',
+    status: 'waiting',
+    status_label: 'Menunggu',
+    queue_number: 7,
+};
+
+function polling(
+    overrides: Partial<PollingResult<MyAppointmentStatus>> = {},
+): PollingResult<MyAppointmentStatus> {
+    return {
+        data: STATUS,
+        isStale: false,
+        // 07.32.05Z = 14.32.05 WIB.
+        lastUpdatedAt: '2026-11-11T07:32:05.000Z',
+        error: null,
+        refresh: vi.fn(),
+        ...overrides,
+    };
+}
+
+function byTest(id: string): HTMLElement {
+    const element = document.querySelector<HTMLElement>(`[data-test="${id}"]`);
+
+    if (!element) {
+        throw new Error(`[data-test="${id}"] tidak ditemukan`);
+    }
+
+    return element;
+}
+
+afterEach(() => cleanup());
+
+describe('QueueTodayCard — isi (design/06 §3)', () => {
+    it('latar pink lembut tanpa border/bayangan; nama pasien, badge status dari polling, Nomor Anda + Sedang dilayani 32px/700 tabular-nums', () => {
+        render(
+            <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
+        );
+
+        const card = byTest('queue-today-card-42');
+
+        expect(card.className).toContain('bg-brand-pink-soft');
+        expect(card.className).toContain('rounded-2xl');
+        expect(card.className).not.toMatch(/shadow|border/);
+        expect(card.textContent).toContain('Dodi Pemilik');
+        // Status terbaru dari polling menggantikan status props (QUEUE-09).
+        expect(card.querySelector('[data-slot="badge"]')?.textContent).toBe(
+            'Menunggu',
+        );
+        expect(screen.getByText('Nomor Anda')).toBeTruthy();
+        expect(screen.getByText('Sedang dilayani')).toBeTruthy();
+
+        for (const [id, value] of [
+            ['queue-today-number-42', '7'],
+            ['queue-today-serving-42', '4'],
+        ]) {
+            const element = byTest(id);
+
+            expect(element.textContent).toBe(value);
+            expect(element.className).toContain('text-[length:--spacing(8)]');
+            expect(element.className).toContain('leading-10');
+            expect(element.className).toContain('font-bold');
+            expect(element.className).toContain('tabular-nums');
+        }
+    });
+
+    it('design/07 §5: hanya "Sedang dilayani" yang live region polite; indikator kesegaran segar di kaki kartu', () => {
+        render(
+            <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
+        );
+
+        const card = byTest('queue-today-card-42');
+        const live = card.querySelectorAll('[aria-live]');
+
+        expect(live).toHaveLength(1);
+        expect(live[0].getAttribute('aria-live')).toBe('polite');
+        expect(live[0].getAttribute('data-test')).toBe(
+            'queue-today-serving-42',
+        );
+        expect(
+            card
+                .querySelector('[data-test="freshness-indicator"]')
+                ?.getAttribute('data-state'),
+        ).toBe('fresh');
+        expect(card.textContent).toContain('Diperbarui 14.32.05');
+    });
+
+    it('nilai null = "—" (belum ada yang dilayani / belum bernomor)', () => {
+        render(
+            <QueueTodayCard
+                appointment={APPOINTMENT}
+                polling={polling({
+                    data: {
+                        ...STATUS,
+                        current_queue_number: null,
+                        queue_number: null,
+                    },
+                })}
+            />,
+        );
+
+        expect(byTest('queue-today-number-42').textContent).toBe('—');
+        expect(byTest('queue-today-serving-42').textContent).toBe('—');
+    });
+
+    it('design/04 §10: memuat pertama — angka berupa balok skeleton, badge dari props, indikator memuat; Nomor Anda dari props bila ada', () => {
+        render(
+            <QueueTodayCard
+                appointment={{ ...APPOINTMENT, queue_number: 7 }}
+                polling={polling({ data: null, lastUpdatedAt: null })}
+            />,
+        );
+
+        const card = byTest('queue-today-card-42');
+
+        expect(card.querySelector('[data-slot="badge"]')?.textContent).toBe(
+            'Terdaftar',
+        );
+        expect(byTest('queue-today-number-42').textContent).toBe('7');
+        expect(
+            byTest('queue-today-serving-42').querySelector(
+                '[data-slot="skeleton"]',
+            ),
+        ).not.toBeNull();
+        expect(
+            card
+                .querySelector('[data-test="freshness-indicator"]')
+                ?.getAttribute('data-state'),
+        ).toBe('loading');
+    });
+
+    it('LIVE-06: basi — angka lama tetap tampil + alert basi "Muat ulang" di kaki kartu', () => {
+        const result = polling({ isStale: true });
+
+        render(<QueueTodayCard appointment={APPOINTMENT} polling={result} />);
+
+        expect(byTest('queue-today-serving-42').textContent).toBe('4');
+        expect(screen.getByRole('status').textContent).toContain(
+            'Data belum diperbarui sejak 14.32.',
+        );
+        screen.getByRole('button', { name: 'Muat ulang' }).click();
+        expect(result.refresh).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('QueueTodaySection (design/06 §3)', () => {
+    it('seksi berjudul h2 "Antrean hari ini" berisi kartu', () => {
+        render(
+            <QueueTodaySection>
+                <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />
+            </QueueTodaySection>,
+        );
+
+        const section = byTest('queue-today');
+
+        expect(
+            screen.getByRole('heading', { level: 2, name: 'Antrean hari ini' }),
+        ).toBeTruthy();
+        expect(section.getAttribute('aria-labelledby')).toBe(
+            section.querySelector('h2')?.id,
+        );
+        expect(section.contains(byTest('queue-today-card-42'))).toBe(true);
+    });
+});
