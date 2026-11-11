@@ -162,6 +162,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.1-01 — Skema `visits`, model dan factory (11 Nov 2026, D-29)
+
+- **Sumber harapan:** 05 §1 dan §4.8.1 (kolom/null/unique/index/FK restrict), 04 ERD (`appointments` → `visits` 1:0..1), D-29.
+- **Test-first:** `tests/Feature/Database/VisitsSchemaTest.php` (13 test): kolom persis, unique `appointment_id`, indeks `(patient_id, started_at)` dan `(doctor_id, started_at)`, FK restrict ke `appointments`/`patients`/`doctors`/`branches`, `finished_at` null, factory menyalin pasien/dokter/cabang dari pendaftaran dan sesinya, FK menolak referensi tak ada dan melindungi induk.
+- **Bukti merah:** `php artisan test tests/Feature/Database/VisitsSchemaTest.php` sebelum implementasi → 13 test, **0 lulus, 13 gagal** (2 gagal assertion metadata karena tabel belum ada, 11 error `Class "App\Models\Visit" not found`).
+- **Hijau:** perintah yang sama → 13/13 (25 assertion).
+- **F2:** pint passed; phpstan 0 error; `npm run check` dan `types:check` bersih; Vitest 51 file/436 test lulus; Pest paralel Unit,Feature,Browser 2.872/2.872 (20.954 assertion); Concurrency 6/6.
+- **Dev:** `php artisan migrate:fresh` dan `php artisan db:seed` masing-masing sekali (tanpa `--env`), exit 0; migration `2026_11_11_090000_create_visits_table` DONE; demo membuat 9 akun, melewati 0.
+- **Catatan:** relasi di model `Visit` hanya empat `belongsTo` dari ERD. Relasi balik (mis. `Appointment::visit()`) tidak ditambahkan; belum dibutuhkan microtask ini. Tanpa enum baru, tanpa keputusan baru (tidak ada D baru).
+
 ### FIX-RM-FACTORY — No. RM `PatientFactory` unik terhadap nomor urut (11 Nov 2026, D-146)
 
 - **Sumber harapan:** 05 §4.7 (`medical_record_number` unik, format `RM-{tahun}-{5 digit}`), 05 §605 (`CreatePatient`/key `medical_record:{tahun}`), glossary §8; keputusan USER 11 Nov 2026 via orchestrator (D-146). Temuan AUTH19-A: satu putaran F2 paralel gagal 2853/2854 (`IdorTest` D-131 bentrok `RM-2026-00001`).
