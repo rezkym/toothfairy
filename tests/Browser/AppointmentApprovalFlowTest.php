@@ -211,7 +211,13 @@ it('BOOK-14, D-122: klik baris membuka sheet detail berisi pasien, sesi, sisa ku
         ->assertSeeIn('@approval-sheet-history', '1 Nov 2036, 09.15 WIB')
         ->assertSeeIn('@sheet-approve-button', 'Setujui')
         ->assertSeeIn('@sheet-reject-button', 'Tolak')
-        ->assertDontSeeIn(APPROVAL_SHEET, 'Lihat detail');
+        // MT-T4.6-03 [D-142 butir 6]: tautan "Lihat detail" ke detail pendaftaran petugas (menggantikan assertDontSeeIn lama,
+        // yang menunggu halaman tujuan).
+        ->assertSeeIn('@approval-sheet-detail-link', 'Lihat detail')
+        ->assertAttribute('@approval-sheet-detail-link', 'href', "/staff/appointments/{$appointment->id}")
+        ->click('@approval-sheet-detail-link')
+        ->assertPathIs("/staff/appointments/{$appointment->id}")
+        ->assertScript("document.querySelector('main h1').textContent", 'Pendaftaran '.$appointment->reference_number);
 });
 
 it('BOOK-14, D-120, D-122: Setujui di sheet menyimpan, toast menyebut nama dan nomor antrean, daftar dan badge diperbarui', function () {

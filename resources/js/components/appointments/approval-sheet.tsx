@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import {
     canApprove,
@@ -26,6 +27,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useIsPhone } from '@/hooks/use-is-phone';
 import { formatDateTimeWithZone } from '@/lib/format-date';
+import { show } from '@/routes/staff/appointments';
 
 /** Pemicu "Tolak" di halaman biasa: outline bertuliskan merah (design/04 §1). */
 export const REJECT_TRIGGER =
@@ -61,7 +63,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /**
  * Sheet detail cepat pendaftaran (design/04 §8.2, design/06 §4, D-122 butir 7–8): pasien, sesi, sisa kuota, riwayat
  * dari data baris (tanpa GET tambahan, D-121). Footer "Setujui" (utama; nonaktif + alasan bila sesi tidak Open/sudah
- * selesai) dan "Tolak" (outline merah → dialog). Tautan "Lihat detail" menunggu `staff/appointments/show` (MT-T4.6-03).
+ * selesai) dan "Tolak" (outline merah → dialog). Tautan "Lihat detail" di header → `staff/appointments/show` (D-142 butir 6).
  */
 export function ApprovalSheet({
     approval,
@@ -136,10 +138,23 @@ function ApprovalSheetBody({
                 <SheetDescription className="tabular-nums">
                     {`${approval.reference_number} · Diajukan ${formatDateTimeWithZone(approval.created_at, zone)}`}
                 </SheetDescription>
-                <div>
+                <div className="flex flex-wrap items-center gap-x-4">
                     <Badge tone={appointmentStatusTone(approval.status)}>
                         {approval.status_label}
                     </Badge>
+                    {/* Detail lengkap + riwayat + batalkan (MT-T4.6-03, D-142 butir 6). */}
+                    <Button
+                        asChild
+                        variant="link"
+                        className={`${CONTROL_SIZE} px-0`}
+                    >
+                        <Link
+                            href={show(approval.id)}
+                            data-test="approval-sheet-detail-link"
+                        >
+                            Lihat detail
+                        </Link>
+                    </Button>
                 </div>
             </SheetHeader>
 
