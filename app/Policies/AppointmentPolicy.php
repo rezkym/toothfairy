@@ -65,6 +65,16 @@ class AppointmentPolicy
         return $this->operateQueue($user, $appointment);
     }
 
+    public function markNoShow(User $user, Appointment $appointment): Response
+    {
+        return $this->operateQueue($user, $appointment);
+    }
+
+    public function restore(User $user, Appointment $appointment): Response
+    {
+        return $this->operateQueue($user, $appointment);
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->can('appointments.manage');

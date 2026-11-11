@@ -29,6 +29,9 @@ class QueueAppointmentResource extends JsonResource
                 'check_in' => in_array($status, [AppointmentStatus::Registered, AppointmentStatus::Late], true),
                 'call' => $status === AppointmentStatus::Waiting && ! $this->someoneInService,
                 'complete' => $status === AppointmentStatus::InService,
+                // D-152: Tidak Hadir = transisi sah ke no_show (registered/late/waiting); Pulihkan = late/no_show.
+                'mark_no_show' => in_array(AppointmentStatus::NoShow, $status->allowedTransitions(), true),
+                'restore' => in_array($status, [AppointmentStatus::Late, AppointmentStatus::NoShow], true),
             ],
         ];
     }

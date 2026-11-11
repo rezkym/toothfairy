@@ -423,6 +423,8 @@ dataset('route aksi antrean', [
     'check-in' => ['staff.appointments.check-in'],
     'panggil' => ['staff.appointments.call'],
     'selesai' => ['staff.appointments.complete'],
+    'tidak hadir' => ['staff.appointments.no-show'],
+    'pulihkan' => ['staff.appointments.restore'],
 ]);
 
 it('TC-36, D-148: ID aksi antrean asing atau hilang memberi 404 dan tanpa queue.manage 403 tanpa perubahan', function (string $routeName) {

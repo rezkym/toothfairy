@@ -99,12 +99,12 @@ it('QUEUE-01, DL-32, D-148: props halaman antrean lengkap, urut sort_order, hany
         ]])
         ->where('counts', ['registered' => 1, 'waiting' => 1, 'late' => 1, 'completed' => 1])
         ->where('appointments', [
-            $row($waiting, ['check_in' => false, 'call' => false, 'complete' => false]),
-            $row($registered, ['check_in' => true, 'call' => false, 'complete' => false]),
-            $row($inService, ['check_in' => false, 'call' => false, 'complete' => true]),
-            $row($late, ['check_in' => true, 'call' => false, 'complete' => false]),
-            $row($completed, ['check_in' => false, 'call' => false, 'complete' => false]),
-            $row($noShow, ['check_in' => false, 'call' => false, 'complete' => false]),
+            $row($waiting, ['check_in' => false, 'call' => false, 'complete' => false, 'mark_no_show' => true, 'restore' => false]),
+            $row($registered, ['check_in' => true, 'call' => false, 'complete' => false, 'mark_no_show' => true, 'restore' => false]),
+            $row($inService, ['check_in' => false, 'call' => false, 'complete' => true, 'mark_no_show' => false, 'restore' => false]),
+            $row($late, ['check_in' => true, 'call' => false, 'complete' => false, 'mark_no_show' => true, 'restore' => true]),
+            $row($completed, ['check_in' => false, 'call' => false, 'complete' => false, 'mark_no_show' => false, 'restore' => false]),
+            $row($noShow, ['check_in' => false, 'call' => false, 'complete' => false, 'mark_no_show' => false, 'restore' => true]),
         ])
         ->where('call_next', ['enabled' => false, 'reason' => 'Pasien nomor 1 masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya.']));
     $response->assertDontSee('3201010101010001')->assertDontSee($registered->reference_number)->assertDontSee($patient->phone ?? 'tidak-ada');

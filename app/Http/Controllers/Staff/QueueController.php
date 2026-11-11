@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Staff;
 
 use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
+use App\Actions\Queue\MarkAppointmentNoShow;
 use App\Actions\Queue\MarkLateAppointments;
+use App\Actions\Queue\RestoreAppointmentToQueue;
 use App\Actions\Queue\StartAppointmentService;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionState;
@@ -12,7 +14,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\CallNextAppointmentRequest;
 use App\Http\Requests\Staff\CheckInAppointmentRequest;
 use App\Http\Requests\Staff\CompleteAppointmentRequest;
+use App\Http\Requests\Staff\MarkAppointmentNoShowRequest;
 use App\Http\Requests\Staff\QueueShowRequest;
+use App\Http\Requests\Staff\RestoreAppointmentToQueueRequest;
 use App\Http\Requests\Staff\StartAppointmentServiceRequest;
 use App\Http\Resources\QueueAppointmentResource;
 use App\Http\Resources\QueueSessionOptionResource;
@@ -85,6 +89,16 @@ class QueueController extends Controller
     public function complete(CompleteAppointmentRequest $request, Appointment $appointment, CompleteAppointment $completeAppointment): RedirectResponse
     {
         return $this->done('completed', $completeAppointment->handle($appointment, $request->user()));
+    }
+
+    public function markNoShow(MarkAppointmentNoShowRequest $request, Appointment $appointment, MarkAppointmentNoShow $markAppointmentNoShow): RedirectResponse
+    {
+        return $this->done('marked_no_show', $markAppointmentNoShow->handle($appointment, $request->user()));
+    }
+
+    public function restore(RestoreAppointmentToQueueRequest $request, Appointment $appointment, RestoreAppointmentToQueue $restoreAppointmentToQueue): RedirectResponse
+    {
+        return $this->done('restored', $restoreAppointmentToQueue->handle($appointment, $request->user(), $request->afterAppointmentId()));
     }
 
     public function callNext(CallNextAppointmentRequest $request, AppointmentSession $session, StartAppointmentService $startAppointmentService): RedirectResponse

@@ -40,6 +40,8 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('appointments/{appointment}/check-in', [QueueController::class, 'checkIn'])->name('appointments.check-in');
     Route::post('appointments/{appointment}/call', [QueueController::class, 'startService'])->name('appointments.call');
     Route::post('appointments/{appointment}/complete', [QueueController::class, 'complete'])->name('appointments.complete');
+    Route::post('appointments/{appointment}/no-show', [QueueController::class, 'markNoShow'])->name('appointments.no-show');
+    Route::post('appointments/{appointment}/restore', [QueueController::class, 'restore'])->name('appointments.restore');
     Route::get('sessions', [SessionController::class, 'index'])->name('sessions.index');
     Route::post('sessions', [SessionController::class, 'store'])->name('sessions.store');
     Route::patch('sessions/{session}', [SessionController::class, 'update'])->name('sessions.update');
