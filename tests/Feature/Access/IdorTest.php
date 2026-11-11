@@ -465,3 +465,38 @@ it('TC-36, D-148: halaman antrean dengan session_id asing, hilang, atau bukan se
         $this->actingAs($staff)->get(route('staff.queue.show', ['session_id' => $id]))->assertNotFound()->assertDontSee('Identitas privat');
     }
 });
+
+dataset('route reorder antrean per sesi', [
+    'atur urutan' => ['staff.queue.reorder'],
+]);
+
+it('TC-36, D-153: sesi reorder asing atau hilang memberi 404, tanpa queue.manage 403, tanpa perubahan atau data bocor', function (string $routeName) {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $doctor = $staff->doctor()->sole();
+    $branch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create();
+    $otherBranch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $otherBranch->id]);
+    $foreign = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $otherBranch->id]);
+    $first = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat']))->create([
+        'appointment_session_id' => $foreign->id, 'queue_number' => 1, 'sort_order' => 1,
+    ]);
+    $second = Appointment::factory()->registered()->create([
+        'appointment_session_id' => $foreign->id, 'queue_number' => 2, 'sort_order' => 2,
+    ]);
+    $before = [$first->refresh()->getRawOriginal(), $second->refresh()->getRawOriginal()];
+    $payload = ['ordered_appointment_ids' => [$second->id, $first->id], 'reason' => 'Dicoba ubah'];
+    $this->actingAs($assistant)->postJson(route($routeName, $foreign), $payload)->assertNotFound()->assertDontSee('Identitas privat');
+    $this->postJson(route($routeName, $foreign->id + 1000), $payload)->assertNotFound();
+    $otherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($otherDoctor)->postJson(route($routeName, $foreign), $payload)->assertNotFound();
+    $outsider = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($outsider)->postJson(route($routeName, $foreign), $payload)->assertForbidden();
+    expect([$first->refresh()->getRawOriginal(), $second->refresh()->getRawOriginal()])->toBe($before)
+        ->and($foreign->refresh()->queue_version)->toBe(0);
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('visits', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route reorder antrean per sesi');

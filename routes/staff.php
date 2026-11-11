@@ -37,6 +37,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('appointments/{appointment}/reschedule', [AppointmentRescheduleController::class, 'reschedule'])->name('appointments.reschedule');
     Route::get('queue', [QueueController::class, 'show'])->name('queue.show');
     Route::post('queue/{session}/call-next', [QueueController::class, 'callNext'])->name('queue.call-next');
+    Route::post('queue/{session}/reorder', [QueueController::class, 'reorder'])->name('queue.reorder');
     Route::post('appointments/{appointment}/check-in', [QueueController::class, 'checkIn'])->name('appointments.check-in');
     Route::post('appointments/{appointment}/call', [QueueController::class, 'startService'])->name('appointments.call');
     Route::post('appointments/{appointment}/complete', [QueueController::class, 'complete'])->name('appointments.complete');

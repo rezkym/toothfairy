@@ -6,6 +6,7 @@ use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
 use App\Actions\Queue\MarkAppointmentNoShow;
 use App\Actions\Queue\MarkLateAppointments;
+use App\Actions\Queue\ReorderQueue;
 use App\Actions\Queue\RestoreAppointmentToQueue;
 use App\Actions\Queue\StartAppointmentService;
 use App\Enums\AppointmentStatus;
@@ -16,6 +17,7 @@ use App\Http\Requests\Staff\CheckInAppointmentRequest;
 use App\Http\Requests\Staff\CompleteAppointmentRequest;
 use App\Http\Requests\Staff\MarkAppointmentNoShowRequest;
 use App\Http\Requests\Staff\QueueShowRequest;
+use App\Http\Requests\Staff\ReorderQueueRequest;
 use App\Http\Requests\Staff\RestoreAppointmentToQueueRequest;
 use App\Http\Requests\Staff\StartAppointmentServiceRequest;
 use App\Http\Resources\QueueAppointmentResource;
@@ -31,6 +33,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -60,6 +64,7 @@ class QueueController extends Controller
             ->orderBy('sort_order')->orderBy('id')->get();
         $serving = $rows->where('status', AppointmentStatus::InService)->sortBy('id')->first();
         $someoneInService = $serving !== null;
+        $reorderIds = $rows->whereIn('status', ReorderQueue::REORDERABLE_STATUSES)->values()->modelKeys();
 
         return Inertia::render('staff/queue/show', [
             'session' => $session === null ? null : (new QueueSessionResource($session, $serving?->queue_number))->resolve($request),
@@ -72,6 +77,7 @@ class QueueController extends Controller
             ],
             'appointments' => $rows->map(fn (Appointment $row): array => (new QueueAppointmentResource($row, $someoneInService))->resolve($request))->all(),
             'call_next' => $this->callNextState($session, $rows, $serving),
+            'reorder' => ['enabled' => count($reorderIds) >= ReorderQueue::MIN_APPOINTMENTS, 'appointment_ids' => $reorderIds],
             'filters' => ['session_id' => $session?->id],
         ]);
     }
@@ -103,13 +109,27 @@ class QueueController extends Controller
 
     public function callNext(CallNextAppointmentRequest $request, AppointmentSession $session, StartAppointmentService $startAppointmentService): RedirectResponse
     {
-        // D-148: waiting dengan sort_order terkecil, tie-break id; Action tetap mengunci sesi dan memeriksa ulang.
-        $next = $session->appointments()->where('status', AppointmentStatus::Waiting)->orderBy('sort_order')->orderBy('id')->first();
-        if ($next === null) {
-            throw ValidationException::withMessages(['status' => trans('queue.no_waiting')]);
-        }
+        $called = DB::transaction(function () use ($request, $session, $startAppointmentService): Appointment {
+            // D-153: pilih setelah kunci agar reorder yang mendahului aksi ini sudah tercermin pada urutan.
+            $currentSession = AppointmentSession::query()->with(['doctor', 'branch'])->lockForUpdate()->findOrFail($session->id);
+            Gate::forUser($request->user())->authorize('callNext', $currentSession);
+            $next = $currentSession->appointments()->where('status', AppointmentStatus::Waiting)->orderBy('sort_order')->orderBy('id')->first();
+            if ($next === null) {
+                throw ValidationException::withMessages(['status' => trans('queue.no_waiting')]);
+            }
 
-        return $this->done('called', $startAppointmentService->handle($next, $request->user()));
+            return $startAppointmentService->handle($next, $request->user());
+        });
+
+        return $this->done('called', $called);
+    }
+
+    public function reorder(ReorderQueueRequest $request, AppointmentSession $session, ReorderQueue $reorderQueue): RedirectResponse
+    {
+        $reorderQueue->handle($session, $request->orderedAppointmentIds(), $request->user(), $request->validated('reason'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('queue.reordered')]);
+
+        return back();
     }
 
     private function done(string $message, Appointment $appointment): RedirectResponse

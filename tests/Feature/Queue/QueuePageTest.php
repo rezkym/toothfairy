@@ -227,3 +227,21 @@ it('QUEUE-01: membuka halaman tidak mengubah data (hanya baca)', function () {
     $this->assertDatabaseCount('appointment_events', 0);
     $this->assertDatabaseCount('activity_log', 0);
 });
+
+it('QUEUE-02, D-153: props reorder hanya memuat ID eligible urut sort_order lalu id dan aktif bila minimal dua', function () {
+    $this->actingAs($this->staff)->get('/staff/queue')->assertInertia(fn (Assert $page) => $page
+        ->where('reorder', ['enabled' => false, 'appointment_ids' => []]));
+    $first = ($this->makeRow)(AppointmentStatus::Registered, 1, 5);
+    foreach ([2 => AppointmentStatus::InService, 5 => AppointmentStatus::Completed, 6 => AppointmentStatus::NoShow, 7 => AppointmentStatus::Cancelled] as $number => $status) {
+        ($this->makeRow)($status, $number, 1);
+    }
+    $this->get('/staff/queue')->assertInertia(fn (Assert $page) => $page
+        ->where('reorder', ['enabled' => false, 'appointment_ids' => [$first->id]]));
+    $second = ($this->makeRow)(AppointmentStatus::Waiting, 3, 4);
+    $third = ($this->makeRow)(AppointmentStatus::Late, 4, 4);
+    $this->get('/staff/queue')->assertInertia(fn (Assert $page) => $page
+        ->where('reorder', ['enabled' => true, 'appointment_ids' => [$second->id, $third->id, $first->id]]));
+    $this->session->update(['starts_at' => '2036-11-12 01:00:00', 'ends_at' => '2036-11-12 02:00:00']);
+    $this->get('/staff/queue')->assertInertia(fn (Assert $page) => $page
+        ->where('session', null)->where('reorder', ['enabled' => false, 'appointment_ids' => []]));
+});
