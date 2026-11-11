@@ -15,6 +15,32 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
+dataset('route polling antrean petugas berparameter', [
+    'antrean petugas' => ['polling.staff.sessions.queue'],
+]);
+
+it('TC-36, D-90/156: ID polling sesi asing atau hilang 404, pasien 403, tanpa identitas atau evaluasi late', function (string $routeName) {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $doctor = $staff->doctor()->sole();
+    $doctor->update(['late_after_minutes' => 5]);
+    $ownPractice = DoctorBranch::factory()->create(['doctor_id' => $doctor->id]);
+    $assistant = User::factory()->assistantOf($doctor, $ownPractice->branch)->withCurrentConsent()->create();
+    $otherPractice = DoctorBranch::factory()->create(['doctor_id' => $doctor->id]);
+    $foreign = AppointmentSession::factory()->running()->create(['doctor_id' => $doctor->id, 'branch_id' => $otherPractice->branch_id]);
+    $appointment = Appointment::factory()->registered()->for($foreign, 'session')->for(Patient::factory()->state(['name' => 'Identitas privat']))
+        ->create(['approved_at' => now()->subHour()]);
+    $before = $appointment->refresh()->getRawOriginal();
+    $otherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
+    foreach ([$assistant, $otherDoctor] as $actor) {
+        $this->actingAs($actor)->getJson(route($routeName, $foreign))->assertNotFound()->assertDontSee('Identitas privat');
+        $this->getJson(route($routeName, $foreign->id + 1000))->assertNotFound();
+    }
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($patient)->getJson(route($routeName, $foreign))->assertForbidden();
+    expect($appointment->refresh()->getRawOriginal())->toBe($before)->and($foreign->refresh()->queue_version)->toBe(0);
+    $this->assertDatabaseCount('appointment_events', 0);
+})->with('route polling antrean petugas berparameter');
+
 dataset('route polling pasien berparameter', [
     'summary publik' => ['polling.sessions.summary', true],
     'status milik saya' => ['polling.my-appointments.show', false],

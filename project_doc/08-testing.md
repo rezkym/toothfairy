@@ -162,6 +162,42 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.4-02 — Polling antrean petugas dan jumlah notifikasi belum dibaca (11 Nov 2026, D-156)
+
+**Rencana/batas disetujui:** jawaban Orca `msg_62065187c00b` atas ask `msg_1593e52dfacc`; branch `feat/t5-4-polling-petugas` dari staging. Feature baru dan dataset IDOR dahulu → merah → dua endpoint + ekstraksi `StaffQueueData` dari `QueueController` → hijau → seluruh F2 → review F3 sendiri → commit identitas user dan merge `--no-ff` staging. Izin ekstra refaktor hanya penyusun data, seluruh props/harapan test lama tetap; tanpa `.tsx`, Browser test baru, DB manual, paket atau subagent. Kontrak T5.5/T5.6 lengkap di 03 §2.2/§7; D-156 di decision log.
+
+**Test:** `Feature/Polling/StaffQueuePollingTest.php` (11 kasus), `NotificationUnreadCountTest.php` (4 kasus), dataset `route polling antrean petugas berparameter` di `Feature/Access/IdorTest.php` (1 kasus baru). Harapan dari LIVE-02/03, QUEUE-06/12, D-148/150/151/152/153/155/156, bukan output implementasi. JSON antrean whitelist lengkap eksplisit **dan** pembanding lima props halaman; enam status tampil/tiga tersembunyi, urutan, actions rekomendasi late, counts, panggil/reorder, sesi kosong; dokter/asisten/Superadmin, scope dokter-cabang-praktik aktif, pencabutan assignment, 404 asing/hilang/waktu/state, 403 izin termasuk Superadmin, lintas tengah malam/hari lokal Jayapura; gerbang login/password/consent/onboarding, evaluasi batas late/approval terbaru hanya sesi terkait, refresh versi/idempotensi/event sistem, request ditolak tanpa write. Notifikasi kosong, unread milik user vs read/user lain/morph type lain, query input tidak mengganti pemilik, satu SQL COUNT tanpa payload/tulis, semua role/akun tanpa role. Kedua endpoint **120 request → 429 + Retry-After**, pulih detik ke-60; config dan bucket bersama summary/antrean/notifikasi lintas sesi/IP/sesi login serta pemisahan akun. Batas performa ≤3 detik/hook/Browser tetap T5.5/M9.
+
+**Merah sebelum implementasi:** `php artisan test tests/Feature/Polling/StaffQueuePollingTest.php tests/Feature/Polling/NotificationUnreadCountTest.php tests/Feature/Access/IdorTest.php` → exit **2**, `{"tool":"pest","result":"failed","tests":64,"passed":48,"assertions":368,"duration_ms":4840,"failed":15,"errors":1}`; kegagalan `Expected response status code [200] but received 404`, error `Route [polling.staff.sessions.queue] not defined`. 48 test lama tetap lulus; 16 test baru merah karena endpoint/route belum tersedia. Log `storage/logs/mt-t5-4-02-red.log`, diabaikan git. Percobaan awal ditolak sandbox MySQL/port Pest; diulang dengan eskalasi dan tidak dihitung sebagai merah fitur.
+
+**Hijau terarah sesudah implementasi:** `php artisan test tests/Feature/Polling tests/Feature/Access/IdorTest.php tests/Feature/Queue/QueuePageTest.php tests/Feature/Queue/MarkLateAppointmentsTest.php tests/Feature/Queue/QueueActionAccessTest.php` → exit **0**, `{"tool":"pest","result":"passed","tests":158,"passed":158,"assertions":1593,"duration_ms":12665}`; log `storage/logs/mt-t5-4-02-green.log`. Seluruh harapan test lama tetap. Query scope dan susunan lima props dipindah apa adanya; evaluasi → refresh → Resource tetap, halaman tetap menambah sessions/filters. Tidak ada penanda verifikasi backend tugas ini yang tertunda; privasi/otorisasi/notifikasi dicatat 07 §5.
+
+**F2 penuh MT-T5.4-02 (seluruhnya exit 0):**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test --parallel --testsuite=Unit,Feature,Browser
+{"tool":"pest","result":"passed","tests":3165,"passed":3165,"assertions":23722,"duration_ms":135486}
+php artisan test --testsuite=Concurrency
+{"tool":"pest","result":"passed","tests":6,"passed":6,"assertions":426,"duration_ms":8603}
+npm run check
+pass: All 206 files are correctly formatted
+pass: Found no warnings or lint errors in 199 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 57 passed (57)
+Tests 485 passed (485)
+Duration 10.33s
+```
+
+Log lokal `storage/logs/mt-t5-4-02-f2-{pint,phpstan,pest,concurrency,check,types,vitest}.log`, diabaikan git. Suite penuh lulus pada run pertama setelah implementasi, termasuk Browser `StaffQueueShowTest`; Concurrency dijalankan serial sesudah suite paralel selesai. PHPStan/Pest memakai eskalasi port lokal/MySQL karena sandbox, tanpa mengubah perintah F2, memori, konfigurasi, baseline atau suppression. Tidak mengubah harapan test lama. Pemeriksaan service WhatsApp tidak berlaku karena service tidak disentuh. Pint hanya merapikan pemisah atribut controller lama dan import test baru.
+
+**Review F3 sendiri:** 13 file dalam batas izin termasuk tambahan D-156; tanpa helper worker. Pembandingan terhadap source staging membuktikan ROW_STATUSES, opsi/default/callNextState, evaluasi → refresh dan susunan lima props diekstrak identik (hanya pemindahan, visibility/injection), tanpa perubahan aturan/harapan test lama. Dua controller tipis, Resource whitelist yang sudah ada dipakai ulang; count notifikasi memakai satu agregat SQL relasi user sesi. `php artisan route:list --path=polling -v` menampilkan empat route dengan limiter `polling` bersama, dua route baru `auth` dan antrean `can:viewQueue,App\Models\Appointment`; tidak ada bypass gerbang. Contoh JSON §7 valid dan tepat lima key; `git diff --check` bersih. Kontrak/versi bersarang bagi T5.5 dan hitungan bagi T5.6 lengkap; tanpa usulan/penyimpangan, perubahan schema/model/permission/paket, penambahan UI/Browser test, DB manual atau `.env`. Pemeriksaan responsivitas baru tidak berlaku untuk backend ini; Browser lama tetap ikut F2 penuh.
+
 ### MT-T5.4-01 — Polling ringkasan publik dan status pendaftaran saya (11 Nov 2026, D-155)
 
 **Rencana dan batas:** branch `feat/t5-4-polling-pasien` dari `staging`; test Feature dua endpoint dan dataset IDOR ditulis dahulu, merah → implementasi → hijau → F2 penuh → review F3 sendiri → commit identitas user + merge `--no-ff` ke `staging`. Kontrak di 03 §2.2/§7 dan keputusan D-155; tanpa `.tsx`, Browser test baru, DB manual, helper worker/subagent, paket atau perubahan harapan test lama.
@@ -1039,7 +1075,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-28 | Delegasi diberi & dicabut | F | `Feature/Assistants/MedicalEditDelegationTest.php` (termasuk: tanpa `valid_until` atau waktu lampau ditolak; lewat `valid_until` → delegasi tidak berlaku [D-38]) |
 | TC-29 | Upload JPG/PNG/PDF ≤ 10 MB & file tidak valid | F | `Feature/MedicalFiles/UploadMedicalFileTest.php` |
 | TC-30 | Pasien minta file/catatan tersembunyi / milik orang lain | F | `Feature/MedicalFiles/DownloadMedicalFileTest.php`, `Feature/Patient/VisitHistoryPrivacyTest.php` (bagian Resource di T6.6, bagian HTTP portal di T6.9 [D-36]); siapa yang boleh mengatur visibilitas (dokter, asisten dengan delegasi `can_manage_visibility`, asisten tanpa izin ditolak; odontogram tersembunyi default dan tampil di portal hanya bila ditandai terlihat [PRD ODONTO-07]) [D-25, D-36] di `Feature/MedicalRecords/UpdateMedicalRecordVisibilityTest.php` |
-| TC-31 | Polling 2 dtk, ≤ 3 dtk | F + B + P | `Feature/Polling/SessionSummaryTest.php`, `Browser/QueuePollingTest.php`, `tests/Load/queue-polling.js` (k6) |
+| TC-31 | Polling 2 dtk, ≤ 3 dtk | F + B + P | `Feature/Polling/SessionSummaryTest.php`, `Feature/Polling/MyAppointmentStatusTest.php`, `Feature/Polling/StaffQueuePollingTest.php` (backend D-155/156); `Browser/QueuePollingTest.php`, `tests/Load/queue-polling.js` (k6; T5.5/M9) |
 | TC-32 | Baileys disconnected | F | `Feature/Otp/SendPasswordResetOtpJobTest.php` (Http::fake error), `Feature/Admin/WhatsappConnectionTest.php` |
 | TC-33 | OTP expired, percobaan ke-6, resend terlalu cepat | F | `Feature/Otp/PasswordResetOtpTest.php` |
 | TC-34 | Reset manual oleh asisten | F | `Feature/Auth/ManualPasswordResetTest.php` (dokter/asisten/Superadmin mereset pasien; akun dokter/asisten hanya oleh Superadmin; isian "cara verifikasi" + "alasan" wajib dan tercatat di audit; kode reset 8 karakter tersimpan SHA-256 di `manual_password_resets`, berlaku 15 menit, sekali pakai, salah ke-6 ditolak, kode baru membatalkan kode lama; batas 5 percobaan/menit per IP + nomor di `auth/reset-code` [D-37]; pemilik akun memasukkan HP + kode lalu password baru; sesi lain dihapus; notifikasi `ManualPasswordResetIssued` ke pemilik akun; kode tidak ada di log/activitylog) [D-24, D-36] |
