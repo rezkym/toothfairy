@@ -47,6 +47,19 @@ describe('AppointmentDetailHeader (design/06 §3, D-139)', () => {
         expect(heading.className).toContain('font-semibold');
     });
 
+    it('nomor BK lengkap tampil sebagai paragraf (bukan heading) di bawah 1024px dan tidak dipotong [keputusan USER 11 Nov 2026, D-144]', () => {
+        render(<AppointmentDetailHeader appointment={appointment()} />);
+
+        const reference = screen.getByText('BK-20261110-0001', {
+            selector: '[data-test="appointment-reference"]',
+        });
+
+        expect(reference.tagName).toBe('P');
+        expect(reference.className).toContain('lg:hidden');
+        expect(reference.className).toContain('break-all');
+        expect(reference.className).not.toContain('truncate');
+    });
+
     it('badge memakai teks status_label dari server dan tone dari status (design/04 §5.1)', () => {
         render(
             <AppointmentDetailHeader

@@ -161,7 +161,7 @@ Saat server berhasil:
 | Kartu tanggal | Kotak `--primary` berisi bulan singkat + tanggal (putih) + "Selasa, 10 November 2026 · 08.00–12.00 WIB" | Sama |
 | Sumur key-value | Pasien, Dokter, Cabang, No. referensi `BK-…` | Sama + No. RM |
 | Status | Badge **Menunggu Persetujuan** + kalimat "Nomor antrean diberikan setelah disetujui. Kami kabari lewat notifikasi di aplikasi." | Badge **Terdaftar** + **Nomor antrean 7** (24px/700) |
-| Daftar sesi | — (tidak ada data orang lain) | "Antrean sesi ini": daftar baris nomor + nama + status; baris baru berlatar `--primary-soft` + badge brand "Baru" (meniru "Booked now" MP4) |
+| Daftar sesi | — (tidak ada data orang lain) | "Antrean sesi ini": daftar baris nomor + nama + status; baris baru berlatar `--primary-soft` + badge "Baru" berupa **isian pink muda `--brand-pink-soft` bertuliskan teks gelap `--foreground`** (penanda kecil, DESIGN.md aturan emas 3; bukan tone `brand` karena `--primary-soft` akan menyatu dengan latar baris) (meniru "Booked now" MP4) **[Keputusan USER 11 Nov 2026, D-144]** |
 | Tombol | "Daftar lagi" (outline) · "Lihat pendaftaran" (utama → `patient/appointments/show`) | "Daftarkan pasien lain" (outline) · "Selesai" (utama → kembali ke dashboard antrean) |
 
 **Tidak ada toast** saat sheet terbuka: sheet sudah menjadi konfirmasi, dan satu kejadian cukup dikonfirmasi satu kali.

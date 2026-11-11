@@ -104,13 +104,16 @@ describe('PatientInfoCards (D-133 butir 10)', () => {
         );
     });
 
-    it('nilai memakai deskripsi 14px abu (design/04 §3), judul 16px/600', () => {
+    it('varian kartu data: nilai 14px berwarna teks utama (bukan abu), judul 16px/600 [keputusan USER 11 Nov 2026, D-144]', () => {
         render(<PatientInfoCards patient={SITI} />);
 
         const card = byTest('patient-info-nik');
 
         expect(card.querySelector('h3')?.className).toContain('font-semibold');
         expect(byTest('patient-info-value-nik').className).toContain(
+            'text-foreground',
+        );
+        expect(byTest('patient-info-value-nik').className).not.toContain(
             'text-muted-foreground',
         );
         expect(byTest('patient-info-value-nik').className).toContain('text-sm');

@@ -61,6 +61,24 @@ describe('AppointmentInfoCards (design/04 §3, D-139)', () => {
         expect(value('branch')).toBe('Cabang Utama');
     });
 
+    it('varian kartu data: nilai 14px berwarna teks utama (bukan abu), judul 16px/600 [keputusan USER 11 Nov 2026, D-144]', () => {
+        render(<AppointmentInfoCards appointment={appointment} />);
+
+        for (const key of ['patient', 'doctor', 'branch', 'session']) {
+            const value = document.querySelector(
+                `[data-test="appointment-info-value-${key}"]`,
+            );
+
+            expect(value?.className).toContain('text-sm');
+            expect(value?.className).toContain('text-foreground');
+            expect(value?.className).not.toContain('text-muted-foreground');
+        }
+
+        expect(
+            screen.getAllByRole('heading', { level: 3 })[0].className,
+        ).toContain('font-semibold');
+    });
+
     it('Jadwal: tanggal lengkap baris 1, rentang jam + zona cabang baris 2 (design/07 §3)', () => {
         render(<AppointmentInfoCards appointment={appointment} />);
 

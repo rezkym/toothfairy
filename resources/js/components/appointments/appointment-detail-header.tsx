@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge';
 /**
  * Header objek `patient/appointments/show` (design/06 §3, design/03 §5, teks D-139 butir 1): kotak ikon netral, h1
  * "Pendaftaran {nomor BK}" + badge `status_label` (tone design/04 §5.1), baris meta nama pasien, dan angka kanan
- * "Nomor antrean" ("—" bila belum disetujui). Tombol utama/sekunder menyusul di MT-T4.6-02 dan MT-T4.7-02.
+ * "Nomor antrean" ("—" bila belum disetujui). Keputusan USER 11 Nov 2026 (D-144): <1024px judul ada di top bar
+ * ("Pendaftaran") dan nomor BK lengkap tampil sebagai paragraf tepat di bawahnya; ≥1024px h1 ada di sini. Tombol utama/sekunder menyusul di MT-T4.6-02 dan MT-T4.7-02.
  */
 export function AppointmentDetailHeader({
     appointment,
@@ -24,6 +25,13 @@ export function AppointmentDetailHeader({
                     <CalendarCheck aria-hidden className="size-5" />
                 </div>
                 <div className="min-w-0 space-y-1">
+                    {/* <1024px judul top bar = "Pendaftaran"; nomor BK lengkap di sini, tanpa dipotong (keputusan USER 11 Nov 2026, D-144). */}
+                    <p
+                        data-test="appointment-reference"
+                        className="text-lg font-semibold break-all tabular-nums lg:hidden"
+                    >
+                        {appointment.reference_number}
+                    </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
                         <h1 className="hidden text-2xl font-semibold break-words lg:block">

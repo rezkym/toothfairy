@@ -312,7 +312,7 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
         );
     });
 
-    it('"Antrean sesi ini": baris nomor + nama + status; hanya baris baru disorot --primary-soft + badge brand "Baru"', () => {
+    it('"Antrean sesi ini": baris nomor + nama + status; hanya baris baru disorot --primary-soft + badge "Baru" isian pink muda teks gelap [keputusan USER 11 Nov 2026, D-144]', () => {
         renderStaffSheet();
 
         const list = screen.getByRole('list', { name: 'Antrean sesi ini' });
@@ -324,11 +324,15 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
         ]);
         expect(items[0].className).not.toContain('bg-primary-soft');
         expect(items[1].className).toContain('bg-primary-soft');
-        expect(
-            items[1]
-                .querySelector('[data-test="booking-summary-queue-new"]')
-                ?.getAttribute('class'),
-        ).toContain('bg-primary-soft');
+        const badge = items[1]
+            .querySelector('[data-test="booking-summary-queue-new"]')
+            ?.getAttribute('class');
+
+        // Lama: badge ber-tone brand (bg-primary-soft) = sama dengan latar baris sehingga tidak terlihat.
+        // Baru: isian --brand-pink-soft + teks --foreground (DESIGN.md aturan emas 3).
+        expect(badge).toContain('bg-brand-pink-soft');
+        expect(badge).toContain('text-foreground');
+        expect(badge).not.toContain('bg-primary-soft');
         expect(
             items[0].querySelector('[data-test="booking-summary-queue-new"]'),
         ).toBeNull();
