@@ -47,3 +47,22 @@ describe('Badge tone (D-37, design/04 §5)', () => {
         expect(screen.getByText('Label')).toBeTruthy();
     });
 });
+
+// design/04 §5 (spesifikasi umum): pill 24px, teks 12px/500, padding 8–10px, nowrap (D-139 butir 7 jawaban orchestrator).
+describe('Badge bentuk (design/04 §5)', () => {
+    it.each(tones)('tone %s: pill 24px, teks 12px/500, padding 8px, tidak membungkus', (tone) => {
+        render(<Badge tone={tone}>Label</Badge>);
+        const badge = screen.getByText('Label');
+
+        for (const className of [
+            'rounded-full',
+            'h-6',
+            'px-2',
+            'text-xs',
+            'font-medium',
+            'whitespace-nowrap',
+        ]) {
+            expect(badge.classList.contains(className)).toBe(true);
+        }
+    });
+});

@@ -1,9 +1,12 @@
+import type { InertiaLinkProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import type { BreadcrumbItem } from '@/types/navigation';
 
 export type AppLayoutProps = {
     children: ReactNode;
     breadcrumbs?: BreadcrumbItem[];
+    /** Tujuan tombol Kembali di top bar ponsel pasien (design/03 §3); hanya halaman detail pasien yang mengisinya. */
+    backHref?: NonNullable<InertiaLinkProps['href']>;
 };
 
 export type AppVariant = 'header' | 'sidebar';

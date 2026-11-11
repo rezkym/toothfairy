@@ -1,8 +1,24 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { PatientDashboardAppointment } from '@/components/appointments/upcoming-appointment-list';
 import { UpcomingAppointmentList } from '@/components/appointments/upcoming-appointment-list';
+
+vi.mock('@inertiajs/react', () => ({
+    Link: ({
+        href,
+        children,
+        ...props
+    }: {
+        href: string | { url: string };
+        children: ReactNode;
+    }) => (
+        <a href={typeof href === 'string' ? href : href.url} {...props}>
+            {children}
+        </a>
+    ),
+}));
 
 // Harapan dari design/06 §3 baris patient/dashboard, design/04 §5 (badge: teks label server + tone), §7.1 (tanpa
 // "Lihat semua" [D-36]), §10 (kosong), design/07 §3 (tanggal/jam zona cabang) dan jawaban orchestrator D-137 butir 1b.
@@ -129,13 +145,26 @@ describe('UpcomingAppointmentList (design/06 §3 patient/dashboard, D-137)', () 
         );
     });
 
-    it('tanpa tautan "Lihat semua", tanpa tautan/tombol di baris (halaman detail = MT-T4.9-02), tanpa nomor BK', () => {
-        render(<UpcomingAppointmentList appointments={[appointment()]} />);
+    it('tanpa tautan "Lihat semua", tanpa tombol di baris, tanpa nomor BK; tiap baris satu tautan ke detail pendaftaran (D-139 butir 6, kontrak tertunda D-137 dipenuhi)', () => {
+        const rows = [appointment({ id: 1 }), appointment({ id: 2 })];
+
+        render(<UpcomingAppointmentList appointments={rows} />);
 
         expect(screen.queryByText(/lihat semua/i)).toBeNull();
-        expect(screen.queryAllByRole('link')).toHaveLength(0);
         expect(screen.queryAllByRole('button')).toHaveLength(0);
         expect(screen.queryByText(/BK-2026-00001/)).toBeNull();
+        expect(
+            screen
+                .getAllByRole('link')
+                .map((link) => link.getAttribute('href')),
+        ).toEqual(['/appointments/1', '/appointments/2']);
+        expect(within(row(1)).getAllByRole('link')).toHaveLength(1);
+        expect(within(row(1)).getByRole('link').dataset.test).toBe(
+            'upcoming-appointment-link-1',
+        );
+        expect(within(row(1)).getByRole('link').textContent).toContain(
+            'Budi Pemilik',
+        );
     });
 
     it('kosong: bingkai dan judul tetap, kalimat persis design/06, tanpa daftar', () => {

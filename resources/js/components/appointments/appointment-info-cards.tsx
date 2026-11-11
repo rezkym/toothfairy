@@ -1,0 +1,90 @@
+import { CalendarDays, MapPin, Stethoscope, UserRound } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import type { PatientAppointmentDetail } from '@/components/appointments/appointment-detail';
+import { formatSessionTime } from '@/components/sessions/session-options';
+import { formatLongDate } from '@/lib/format-date';
+
+type Card = {
+    key: string;
+    label: string;
+    icon: LucideIcon;
+    value: ReactNode;
+};
+
+/**
+ * Kartu info `patient/appointments/show` (design/04 §3 "Kartu info", design/06 §3, teks D-139 butir 2): kotak ikon
+ * netral 40px + judul 16px/600 (label) + deskripsi 14px abu (nilai); grid 2 kolom ≥768px, 1 kolom ponsel; kartu sebaris
+ * sama tinggi. Urutan Pasien, Dokter, Cabang, Jadwal; jadwal = tanggal lengkap + rentang jam dengan zona cabang
+ * (design/07 §3).
+ */
+export function AppointmentInfoCards({
+    appointment,
+}: {
+    appointment: PatientAppointmentDetail;
+}) {
+    const cards: Card[] = [
+        {
+            key: 'patient',
+            label: 'Pasien',
+            icon: UserRound,
+            value: appointment.patient_name,
+        },
+        {
+            key: 'doctor',
+            label: 'Dokter',
+            icon: Stethoscope,
+            value: appointment.doctor_name,
+        },
+        {
+            key: 'branch',
+            label: 'Cabang',
+            icon: MapPin,
+            value: appointment.branch_name,
+        },
+        {
+            key: 'session',
+            label: 'Jadwal',
+            icon: CalendarDays,
+            value: (
+                <>
+                    <span className="block">
+                        {formatLongDate(
+                            appointment.starts_at,
+                            appointment.branch_timezone,
+                        )}
+                    </span>
+                    <span className="block tabular-nums">
+                        {formatSessionTime(appointment)}
+                    </span>
+                </>
+            ),
+        },
+    ];
+
+    return (
+        <ul className="grid gap-3 md:grid-cols-2 md:gap-4">
+            {cards.map(({ key, label, icon: Icon, value }) => (
+                <li
+                    key={key}
+                    data-test={`appointment-info-${key}`}
+                    className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 md:p-5"
+                >
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                        <Icon aria-hidden className="size-5" />
+                    </div>
+                    <div className="min-w-0">
+                        <h3 className="text-base font-semibold">{label}</h3>
+                        <p
+                            data-test={`appointment-info-value-${key}`}
+                            className="text-sm break-words text-muted-foreground"
+                        >
+                            {value}
+                        </p>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    );
+}

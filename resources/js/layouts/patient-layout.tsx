@@ -10,12 +10,13 @@ import type { AppLayoutProps } from '@/types';
 export default function PatientLayout({
     children,
     breadcrumbs = [],
+    backHref,
 }: AppLayoutProps) {
     const isMobile = useIsMobile();
 
     if (isMobile) {
         return (
-            <PatientMobileLayout breadcrumbs={breadcrumbs}>
+            <PatientMobileLayout breadcrumbs={breadcrumbs} backHref={backHref}>
                 {children}
             </PatientMobileLayout>
         );

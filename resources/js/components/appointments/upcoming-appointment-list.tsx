@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import {
     appointmentStatusTone,
     formatSessionTime,
@@ -6,6 +7,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useInitials } from '@/hooks/use-initials';
 import { formatLongDate } from '@/lib/format-date';
+import { show } from '@/routes/patient/appointments';
 
 /** Whitelist `upcomingAppointments[]` (03-system-design §2.2, D-136); waktu ISO-8601 UTC, ditampilkan di zona cabang. */
 export type PatientDashboardAppointment = {
@@ -29,7 +31,8 @@ type Props = {
  * Seksi "Pendaftaran mendatang" Beranda pasien (design/06 §3 `patient/dashboard`, D-137): semua pendaftaran seluruh
  * anggota keluarga dalam urutan server, tanpa link "Lihat semua" [D-36]. Baris = daftar baris design/04 §7.2:
  * avatar inisial, nama pasien (selalu disebut), "dokter · cabang", tanggal + rentang jam + zona cabang, badge status
- * (teks `status_label` dari server, tone design/04 §5.1). Baris belum berupa tautan: halaman detail = MT-T4.9-02.
+ * (teks `status_label` dari server, tone design/04 §5.1). Tiap baris satu tautan ke `patient/appointments/show`
+ * (D-139 butir 6, kontrak tertunda D-137 dipenuhi MT-T4.9-02).
  * Kosong: bingkai dan judul tetap + satu kalimat (design/04 §10).
  */
 export function UpcomingAppointmentList({ appointments }: Props) {
@@ -59,44 +62,50 @@ export function UpcomingAppointmentList({ appointments }: Props) {
                         <li
                             key={appointment.id}
                             data-test={`upcoming-appointment-${appointment.id}`}
-                            className="group/row flex items-center gap-3"
+                            className="group/row"
                         >
-                            <Avatar className="size-10 shrink-0">
-                                <AvatarFallback className="bg-muted text-sm font-semibold text-foreground">
-                                    {getInitials(appointment.patient_name)}
-                                </AvatarFallback>
-                            </Avatar>
+                            <Link
+                                href={show(appointment.id)}
+                                data-test={`upcoming-appointment-link-${appointment.id}`}
+                                className="-mx-2 flex items-center gap-3 rounded-lg px-2 outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                            >
+                                <Avatar className="size-10 shrink-0">
+                                    <AvatarFallback className="bg-muted text-sm font-semibold text-foreground">
+                                        {getInitials(appointment.patient_name)}
+                                    </AvatarFallback>
+                                </Avatar>
 
-                            <div className="grid min-h-16 min-w-0 flex-1 grid-cols-1 gap-x-3 gap-y-1 border-b border-rule py-3 group-last/row:border-b-0 md:grid-cols-[minmax(0,1fr)_auto]">
-                                <div className="min-w-0">
-                                    <p className="text-base font-semibold break-words">
-                                        {appointment.patient_name}
-                                    </p>
-                                    <p className="text-sm break-words text-muted-foreground">
-                                        {appointment.doctor_name} ·{' '}
-                                        {appointment.branch_name}
-                                    </p>
-                                    <p className="text-sm break-words text-muted-foreground tabular-nums">
-                                        {formatLongDate(
-                                            appointment.starts_at,
-                                            appointment.branch_timezone,
-                                        )}{' '}
-                                        ·{' '}
-                                        <span className="whitespace-nowrap">
-                                            {formatSessionTime(appointment)}
-                                        </span>
-                                    </p>
+                                <div className="grid min-h-16 min-w-0 flex-1 grid-cols-1 gap-x-3 gap-y-1 border-b border-rule py-3 group-last/row:border-b-0 md:grid-cols-[minmax(0,1fr)_auto]">
+                                    <div className="min-w-0">
+                                        <p className="text-base font-semibold break-words">
+                                            {appointment.patient_name}
+                                        </p>
+                                        <p className="text-sm break-words text-muted-foreground">
+                                            {appointment.doctor_name} ·{' '}
+                                            {appointment.branch_name}
+                                        </p>
+                                        <p className="text-sm break-words text-muted-foreground tabular-nums">
+                                            {formatLongDate(
+                                                appointment.starts_at,
+                                                appointment.branch_timezone,
+                                            )}{' '}
+                                            ·{' '}
+                                            <span className="whitespace-nowrap">
+                                                {formatSessionTime(appointment)}
+                                            </span>
+                                        </p>
+                                    </div>
+
+                                    <Badge
+                                        tone={appointmentStatusTone(
+                                            appointment.status,
+                                        )}
+                                        className="md:col-start-2 md:row-start-1 md:self-start"
+                                    >
+                                        {appointment.status_label}
+                                    </Badge>
                                 </div>
-
-                                <Badge
-                                    tone={appointmentStatusTone(
-                                        appointment.status,
-                                    )}
-                                    className="md:col-start-2 md:row-start-1 md:self-start"
-                                >
-                                    {appointment.status_label}
-                                </Badge>
-                            </div>
+                            </Link>
                         </li>
                     ))}
                 </ul>

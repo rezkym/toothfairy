@@ -112,3 +112,46 @@ describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
         expect(screen.getByText('Isi halaman')).not.toBeNull();
     });
 });
+
+// D-139 butir 7b: `backHref` opsional diteruskan layout ke top bar ponsel; kerangka desktop tidak memakainya.
+describe('PatientLayout backHref (design/03 §3, D-139)', () => {
+    function renderWithBack(isMobile: boolean) {
+        mocks.isMobile = isMobile;
+
+        return render(
+            <TooltipProvider>
+                <PatientLayout
+                    breadcrumbs={[
+                        { title: 'Beranda', href: '/dashboard' },
+                        { title: 'Pendaftaran BK-1', href: '/appointments/1' },
+                    ]}
+                    backHref="/dashboard"
+                >
+                    <p>Isi halaman</p>
+                </PatientLayout>
+            </TooltipProvider>,
+        );
+    }
+
+    it('<1024px: top bar menampilkan tombol Kembali ke backHref', () => {
+        renderWithBack(true);
+
+        expect(
+            screen.getByRole('link', { name: 'Kembali' }).getAttribute('href'),
+        ).toBe('/dashboard');
+    });
+
+    it('≥1024px: tidak ada tombol Kembali (breadcrumb di kerangka aplikasi)', () => {
+        renderWithBack(false);
+
+        expect(
+            document.querySelector('[data-test="patient-top-bar-back"]'),
+        ).toBeNull();
+    });
+
+    it('tanpa backHref: top bar ponsel tidak memiliki tombol Kembali', () => {
+        renderLayout(true);
+
+        expect(screen.queryByRole('link', { name: 'Kembali' })).toBeNull();
+    });
+});
