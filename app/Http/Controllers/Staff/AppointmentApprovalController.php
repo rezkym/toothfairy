@@ -58,20 +58,16 @@ class AppointmentApprovalController extends Controller
     {
         return AppointmentSession::query()->selectRaw('count(*)')
             ->whereColumn('appointment_sessions.id', 'appointments.appointment_session_id')
-            ->where(function (Builder $sessions): void {
-                $this->onLocalDate($sessions, null);
-                $sessions->orWhere(fn (Builder $running) => $running->where('starts_at', '<=', now('UTC'))->where('ends_at', '>', now('UTC')));
-            });
+            ->whereIn('appointment_sessions.id', Appointment::query()->prioritySessions()->select('appointment_session_id'));
     }
 
     /** @param Builder<AppointmentSession> $sessions */
-    private function onLocalDate(Builder $sessions, ?string $date): void
+    private function onLocalDate(Builder $sessions, string $date): void
     {
         $timezones = Branch::query()->distinct()->pluck('timezone');
         $sessions->where(function (Builder $day) use ($timezones, $date): void {
             foreach ($timezones as $timezone) {
-                $midnight = $date === null ? ClinicClock::toBranchTimezone(now('UTC'), $timezone)->startOfDay()
-                    : CarbonImmutable::parse($date, $timezone)->startOfDay();
+                $midnight = CarbonImmutable::parse($date, $timezone)->startOfDay();
                 $day->orWhere(fn (Builder $local) => $local->whereHas('branch', fn (Builder $branch) => $branch->where('timezone', $timezone))
                     ->where('starts_at', '>=', ClinicClock::toUtc($midnight))->where('starts_at', '<', ClinicClock::toUtc($midnight->addDay())));
             }
