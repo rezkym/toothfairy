@@ -29,6 +29,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { dashboard as staffDashboard } from '@/routes/staff';
 import { index as branches } from '@/routes/admin/branches';
 import { index as doctors } from '@/routes/admin/doctors';
 import { index as settings } from '@/routes/admin/settings';
@@ -195,9 +196,14 @@ export function AppSidebar() {
         (auth.user.roles.includes('doctor') ||
             auth.user.roles.includes('assistant')) &&
         auth.user.permissions.includes('appointments.manage');
+    // Item Dashboard menuju `staff.dashboard` hanya untuk izin `appointments.manage` (sama dengan syarat pengalihan
+    // `/dashboard` D-123, D-124); lainnya tetap `/dashboard` agar tidak menuju halaman 403.
+    const dashboardItems = auth.user.permissions.includes('appointments.manage')
+        ? todayNavItems.map((item) => ({ ...item, href: staffDashboard() }))
+        : todayNavItems;
     const visibleTodayItems = showApprovals
         ? [
-              ...todayNavItems,
+              ...dashboardItems,
               {
                   title: 'Persetujuan',
                   href: approvals(),
@@ -206,7 +212,7 @@ export function AppSidebar() {
                   badge: pendingApprovalsCount,
               },
           ]
-        : todayNavItems;
+        : dashboardItems;
     // Menu Asisten mengikuti DoctorAssistantInvitePolicy: role `doctor` DAN izin `assistants.manage` (D-83, D-84).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showDoctorGroup =

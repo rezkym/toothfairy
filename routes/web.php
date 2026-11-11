@@ -7,6 +7,7 @@ use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\FamilyMemberController;
 use App\Http\Controllers\PublicScheduleController;
+use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Models\Appointment;
 use Illuminate\Support\Facades\Route;
 
@@ -22,7 +23,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:temporary-password')
         ->name('temporary-password.update');
 
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [StaffDashboardController::class, 'entry'])->name('dashboard');
 
     Route::get('booking', [BookingController::class, 'create'])->can('create', Appointment::class)->name('patient.booking.create');
     Route::post('appointments', [AppointmentController::class, 'store'])->name('patient.appointments.store');

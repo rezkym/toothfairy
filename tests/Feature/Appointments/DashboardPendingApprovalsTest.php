@@ -15,7 +15,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:00:00', 'UTC'));
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();
@@ -60,7 +59,7 @@ it('BOOK-17, D-123: pengingat hanya pending hari ini atau berjalan dan count sid
     }
     Appointment::factory()->create(); // Praktik lain tidak masuk scope dokter.
     $this->actingAs($this->staff)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 2)->where('pendingApprovalsCount', 4)
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 2)->where('pendingApprovalsCount', 4)
         ->missing('appointments')->missing('sessions')->missing('doctors'));
     expect(route('staff.dashboard', absolute: false))->toBe('/staff/dashboard');
 });
@@ -69,7 +68,7 @@ it('BOOK-17, D-123: sesi hari ini tetap dihitung tanpa syarat state atau selesai
     $this->session->update(['state' => $state, 'starts_at' => now()->subHours(2), 'ends_at' => now()->subHour()]);
     Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
     $this->actingAs($this->staff)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 1));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 1));
 })->with(['open', 'closed', 'cancelled']);
 
 it('BOOK-17, D-123: batas tanggal lokal inklusif awal dan eksklusif tengah malam berikutnya', function (string $timezone) {
@@ -84,7 +83,7 @@ it('BOOK-17, D-123: batas tanggal lokal inklusif awal dan eksklusif tengah malam
         Appointment::factory()->create(['appointment_session_id' => $session->id]);
     }
     $this->actingAs($this->staff)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 2)->where('pendingApprovalsCount', 4));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 2)->where('pendingApprovalsCount', 4));
 })->with(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']);
 
 it('BOOK-17, D-123: awal berjalan inklusif dan akhir eksklusif pada sesi mulai kemarin', function (string $instant, int $expected) {
@@ -92,7 +91,7 @@ it('BOOK-17, D-123: awal berjalan inklusif dan akhir eksklusif pada sesi mulai k
     Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
     $this->travelTo(CarbonImmutable::parse($instant, 'UTC'));
     $this->actingAs($this->staff)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', $expected));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', $expected));
 })->with([['2036-11-09 16:50:00', 1], ['2036-11-09 17:00:00', 1], ['2036-11-09 17:29:59', 1], ['2036-11-09 17:30:00', 0]]);
 
 it('BOOK-17, D-123: satu waktu UTC dihitung berbeda sesuai tanggal tiap cabang', function () {
@@ -108,7 +107,7 @@ it('BOOK-17, D-123: satu waktu UTC dihitung berbeda sesuai tanggal tiap cabang',
         Appointment::factory()->create(['appointment_session_id' => $session->id]);
     }
     $this->actingAs($user)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 1)->where('pendingApprovalsCount', 2));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 1)->where('pendingApprovalsCount', 2));
 });
 
 it('TC-36, BOOK-17, D-123: scope pasangan tepat untuk asisten dan pencabutan langsung tercermin', function () {
@@ -124,18 +123,18 @@ it('TC-36, BOOK-17, D-123: scope pasangan tepat untuk asisten dan pencabutan lan
         Appointment::factory()->create(['appointment_session_id' => $session->id]);
     }
     $this->actingAs($assistant)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 2));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 2));
     DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->where('doctor_id', $this->doctor->id)
         ->update(['status' => AssignmentStatus::Revoked]);
     $this->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 1));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 1));
 });
 
 it('D-123: praktik nonaktif dikeluarkan dari pengingat dokter', function (string $inactive) {
     Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
     $this->{$inactive}->update(['is_active' => false]);
     $this->actingAs($this->staff)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 0));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 0));
 })->with(['doctor', 'branch', 'practice']);
 
 it('D-123: user berizin tanpa scope mendapat nol tanpa memerlukan izin jadwal', function () {
@@ -143,7 +142,7 @@ it('D-123: user berizin tanpa scope mendapat nol tanpa memerlukan izin jadwal', 
     $user->givePermissionTo('appointments.manage');
     Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
     $this->actingAs($user)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 0));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 0));
 });
 
 it('D-123: superadmin berizin menghitung praktik nonaktif dan sesi tanpa pasangan', function () {
@@ -153,7 +152,7 @@ it('D-123: superadmin berizin menghitung praktik nonaktif dan sesi tanpa pasanga
     $session = AppointmentSession::factory()->create(['starts_at' => now(), 'ends_at' => now()->addHour()]);
     Appointment::factory()->create(['appointment_session_id' => $session->id]);
     $this->actingAs($user)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/dashboard', false)->where('pendingApprovalsReminderCount', 2));
+        ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 2));
 });
 
 it('D-123: gerbang onboarding asisten tetap mendahului dashboard', function () {

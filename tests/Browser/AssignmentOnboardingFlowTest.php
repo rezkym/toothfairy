@@ -290,7 +290,7 @@ it('TC-13, ACCESS-05, D-92/D-94: selesai dengan jadwal baru mengaktifkan assignm
         ->click('#schedules_confirmed')
         ->press('@complete-onboarding-button')
         ->assertSee('Onboarding berhasil diselesaikan.')
-        ->assertPathIs('/dashboard')
+        ->assertPathIs('/staff/dashboard')
         ->assertNoJavaScriptErrors();
 
     $assignment->refresh();
@@ -335,7 +335,7 @@ it('D-91/D-94: sheet Ubah jadwal berisi nilai saat ini, alert warning, dan perub
         ->click('#schedules_confirmed')
         ->press('@complete-onboarding-button')
         ->assertSee('Onboarding berhasil diselesaikan.')
-        ->assertPathIs('/dashboard');
+        ->assertPathIs('/staff/dashboard');
 
     $schedule->refresh();
     expect($schedule->default_capacity)->toBe(8)
@@ -395,7 +395,7 @@ it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@complete-onboarding-button', ['Enter'])
         ->assertSee('Onboarding berhasil diselesaikan.')
-        ->assertPathIs('/dashboard');
+        ->assertPathIs('/staff/dashboard');
 
     expect($assignment->refresh()->status)->toBe(AssignmentStatus::Active);
 });

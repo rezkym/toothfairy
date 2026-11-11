@@ -67,7 +67,7 @@ it('BOOK-14/15, TC-41: persetujuan memakai max nomor sesi termasuk yang dibatalk
     expect($event->event_type->value)->toBe('status_changed')->and($event->from_status->value)->toBe('pending_approval')
         ->and($event->to_status->value)->toBe('registered')->and($event->actor_user_id)->toBe($this->staff->id)
         ->and($event->reason)->toBeNull()->and($event->occurred_at->equalTo(now()))->toBeTrue();
-    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
+    $this->get(route('staff.dashboard'))->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
         'type' => 'success', 'message' => 'Pendaftaran Nadia disetujui. Nomor antrean 8.',
     ]));
 });

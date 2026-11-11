@@ -31,7 +31,7 @@ it('TC-14, SCHED-14, Q42: asisten A mengisi 15 dan B mengganti 30 untuk semua ca
         $this->actingAs($actor)->from('/dashboard')->patch($this->url, ['late_after_minutes' => $minutes])
             ->assertRedirect('/dashboard')->assertSessionHasNoErrors();
         expect($this->doctor->refresh()->late_after_minutes)->toBe($minutes);
-        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
+        $this->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
             'type' => 'success', 'message' => 'Toleransi keterlambatan berhasil diperbarui.',
         ]));
         $this->travel(1)->minute();
@@ -105,7 +105,7 @@ it('D-85: menyimpan nilai sama tetap sukses tanpa perubahan timestamp atau audit
     $this->travel(1)->minute();
     $this->actingAs($this->owner)->from('/dashboard')->patch($this->url, ['late_after_minutes' => 15])
         ->assertRedirect('/dashboard')->assertSessionHasNoErrors();
-    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
+    $this->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
         'type' => 'success', 'message' => 'Toleransi keterlambatan berhasil diperbarui.',
     ]));
     expect($this->doctor->refresh()->getRawOriginal())->toBe($before);

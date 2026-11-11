@@ -31,7 +31,7 @@ it('BOOK-14/15, TC-41: alasan tersimpan dan penolakan mengembalikan kuota tepat 
     $this->actingAs($this->staff)->from(route('dashboard'))->post(route('staff.appointments.reject', $this->appointment), [
         'rejection_reason' => '  Pilih sesi lain  ', 'queue_number' => 100, 'approved_by_user_id' => $this->staff->id,
     ])->assertRedirect(route('dashboard'))->assertSessionHasNoErrors();
-    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
+    $this->get(route('staff.dashboard'))->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
         'type' => 'success', 'message' => 'Pendaftaran Dodi ditolak.',
     ]));
 

@@ -104,7 +104,7 @@ it('TC-13, D-92: konfigurasi baru lengkap mengaktifkan assignment dan mencatat a
             'before' => ['status' => 'pending_configuration', 'configured_at' => null, 'revoked_at' => null],
             'after' => ['status' => 'active', 'configured_at' => now()->toISOString(), 'revoked_at' => null],
         ]);
-    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+    $this->get(route('staff.dashboard'))->assertInertia(fn (Assert $page) => $page
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Onboarding berhasil diselesaikan.']));
     expect($this->assistant->canOperatePractice($this->doctor, $this->branch))->toBeTrue();
 });
@@ -313,7 +313,7 @@ it('ACCESS-05, D-92: asisten tanpa assignment dialihkan ke langkah kode dan bole
 
 it('ACCESS-05, D-92: peran dokter atau Superadmin tidak dikunci gerbang onboarding', function (string $role) {
     $this->assistant->assignRole($role);
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('staff.dashboard'))->assertOk();
 })->with(['doctor', 'superadmin']);
 
 it('AUTH-07, D-92: gerbang password dan persetujuan tetap lebih dahulu dari onboarding', function () {
