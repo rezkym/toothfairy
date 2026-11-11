@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Patient;
 
+use App\Actions\Appointments\CancelAppointment;
 use App\Actions\Appointments\CreateOnlineAppointment;
+use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Patient\CancelAppointmentRequest;
 use App\Http\Requests\Patient\StoreOnlineAppointmentRequest;
 use App\Http\Resources\BookingSummaryResource;
 use App\Models\Appointment;
@@ -14,6 +17,15 @@ use Inertia\Inertia;
 
 class AppointmentController extends Controller
 {
+    public function cancel(CancelAppointmentRequest $request, Appointment $appointment, CancelAppointment $cancelAppointment): RedirectResponse
+    {
+        $cancelled = $cancelAppointment->handle($appointment, $request->user(), ['by_staff' => false, 'cancellation_reason' => null]);
+        $message = $cancelled->getPrevious()['status'] === AppointmentStatus::PendingApproval->value ? 'appointments.withdrawn' : 'appointments.cancelled';
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans($message, ['name' => $cancelled->patient->name])]);
+
+        return back();
+    }
+
     public function store(StoreOnlineAppointmentRequest $request, CreateOnlineAppointment $createOnlineAppointment): RedirectResponse
     {
         $appointment = $createOnlineAppointment->handle($request->user(), $request->patient(), $request->appointmentSession());
