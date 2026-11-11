@@ -15,6 +15,11 @@ class AppointmentPolicy
         return $this->create($user, $appointment->patient);
     }
 
+    public function viewForStaff(User $user, Appointment $appointment): Response
+    {
+        return $this->approve($user, $appointment);
+    }
+
     public function cancel(User $user, Appointment $appointment): Response
     {
         return $this->create($user, $appointment->patient);

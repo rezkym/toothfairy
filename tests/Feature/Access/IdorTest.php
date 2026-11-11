@@ -49,6 +49,22 @@ it('TC-36, D-138: detail pendaftaran asing offline atau hilang memberi 404 tanpa
     $this->assertDatabaseCount('activity_log', 0);
 });
 
+it('TC-36, D-141: detail pendaftaran petugas asing, offline, atau hilang memberi 404 tanpa data dan pasien 403', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    foreach ([User::factory()->create()->id, null] as $accountUserId) {
+        $appointment = Appointment::factory()->for(Patient::factory()->state(['account_user_id' => $accountUserId, 'name' => 'Identitas privat']))->create();
+        $this->actingAs($staff)->getJson(route('staff.appointments.show', $appointment))->assertNotFound()
+            ->assertDontSee('Identitas privat')->assertDontSee($appointment->reference_number);
+        $this->getJson(route('staff.appointments.show', $appointment->id + 1000))->assertNotFound();
+
+        $outsider = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+        $this->actingAs($outsider)->getJson(route('staff.appointments.show', $appointment))->assertForbidden()
+            ->assertDontSee('Identitas privat')->assertDontSee($appointment->reference_number);
+    }
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
 dataset('route pembatalan pendaftaran', [
     'batal pasien' => ['patient.appointments.cancel', false, []],
     'batal petugas' => ['staff.appointments.cancel', true, ['cancellation_reason' => 'Dokter berhalangan']],
