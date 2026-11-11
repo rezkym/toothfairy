@@ -8,6 +8,7 @@ use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\DoctorSettingController;
+use App\Http\Controllers\Staff\PatientController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
 use App\Http\Controllers\Staff\SessionController;
 use App\Http\Controllers\Staff\WalkInController;
@@ -19,6 +20,9 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::get('walk-in/patients', [WalkInController::class, 'searchPatients'])->name('walk-in.patients');
     Route::get('walk-in/accounts', [WalkInController::class, 'searchAccounts'])->name('walk-in.accounts');
     Route::post('walk-in', [WalkInController::class, 'store'])->name('walk-in.store');
+    Route::get('patients', [PatientController::class, 'index'])->name('patients.index');
+    Route::get('patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
+    Route::patch('patients/{patient}', [PatientController::class, 'update'])->name('patients.update');
     Route::get('dashboard', [DashboardController::class, 'index'])->can('viewAny', Appointment::class)->name('dashboard');
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
     Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');

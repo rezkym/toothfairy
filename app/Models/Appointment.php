@@ -88,9 +88,9 @@ class Appointment extends Model
     }
 
     /** @param Builder<Appointment> $query */
-    public function scopeOperableBy(Builder $query, User $user): void
+    public function scopeOperableBy(Builder $query, User $user, string $permission = 'appointments.manage'): void
     {
-        if (! $user->can('appointments.manage')) {
+        if (! $user->can($permission)) {
             $query->whereRaw('1 = 0');
 
             return;
@@ -100,7 +100,7 @@ class Appointment extends Model
         }
 
         $query->whereHas('session', fn (Builder $session) => $session->whereExists(
-            DoctorBranch::query()->operableBy($user, 'appointments.manage')->selectRaw('1')
+            DoctorBranch::query()->operableBy($user, $permission)->selectRaw('1')
                 ->whereColumn('doctor_branches.doctor_id', 'appointment_sessions.doctor_id')
                 ->whereColumn('doctor_branches.branch_id', 'appointment_sessions.branch_id')
         ));

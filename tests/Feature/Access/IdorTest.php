@@ -15,6 +15,26 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
+dataset('route halaman pasien petugas', [
+    'detail pasien' => ['GET', 'staff.patients.show', []],
+    'ubah identitas pasien' => ['PATCH', 'staff.patients.update', ['address' => 'Dicoba ubah']],
+]);
+
+it('TC-36, D-132: pasien di luar aturan detail atau hilang memberi 404 dan tanpa patients.manage 403 tanpa perubahan', function (string $method, string $routeName, array $payload) {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $patient = Patient::factory()->create(['name' => 'Identitas privat', 'nik' => '1234567890123456', 'address' => 'Alamat asli']);
+    Appointment::factory()->create(['patient_id' => $patient->id]);
+    $before = $patient->refresh()->getRawOriginal();
+    $this->actingAs($staff)->json($method, route($routeName, $patient), $payload)->assertNotFound()
+        ->assertDontSee('Identitas privat')->assertDontSee('1234567890123456');
+    $this->json($method, route($routeName, $patient->id + 1000), $payload)->assertNotFound();
+
+    $outsider = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($outsider)->json($method, route($routeName, $patient), $payload)->assertForbidden();
+    expect($patient->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route halaman pasien petugas');
+
 dataset('route pembatalan pendaftaran', [
     'batal pasien' => ['patient.appointments.cancel', false, []],
     'batal petugas' => ['staff.appointments.cancel', true, ['cancellation_reason' => 'Dokter berhalangan']],

@@ -79,14 +79,9 @@ class WalkInController extends Controller
         if (! $request->canSearchDirectory()) {
             return WalkInPatientResource::collection(new Collection);
         }
-        $phone = $request->normalizedPhone();
-        $patients = Patient::query()->with('accountUser')->where(function (Builder $query) use ($request, $phone): void {
-            $query->where('name', 'like', $request->namePattern())->orWhere('medical_record_number', $request->validated('q'))
-                ->orWhere('nik', $request->validated('q'));
-            if ($phone !== null) {
-                $query->orWhere('phone', $phone)->orWhereHas('accountUser', fn (Builder $accounts) => $accounts->where('phone', $phone));
-            }
-        })->orderBy('name')->orderBy('id')->limit(SearchWalkInPatientsRequest::RESULT_LIMIT)->get();
+        $patients = Patient::query()->with('accountUser')
+            ->searchIdentity($request->validated('q'), $request->namePattern(), $request->normalizedPhone())
+            ->orderBy('name')->orderBy('id')->limit(SearchWalkInPatientsRequest::RESULT_LIMIT)->get();
 
         return WalkInPatientResource::collection($patients);
     }
