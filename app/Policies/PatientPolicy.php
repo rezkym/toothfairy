@@ -44,6 +44,18 @@ class PatientPolicy
         return $this->viewForStaff($user, $patient);
     }
 
+    /** Pindah akun: izin `patients.move-account` + aturan detail D-132 (di luar aturan 404) [D-134]. */
+    public function moveAccountForStaff(User $user, Patient $patient): Response
+    {
+        return $user->can('patients.move-account') ? $this->viewForStaff($user, $patient) : Response::deny();
+    }
+
+    /** Tautkan akun: `patients.manage` + aturan detail D-132 [D-134]. */
+    public function linkAccountForStaff(User $user, Patient $patient): Response
+    {
+        return $this->viewForStaff($user, $patient);
+    }
+
     public function createForStaff(User $user, AppointmentSession $session): Response
     {
         if (! $user->can('patients.manage')) {
