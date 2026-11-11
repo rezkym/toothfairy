@@ -61,6 +61,41 @@ function formatCalendarDate(
 }
 
 /**
+ * Jam `HH.mm` 24 jam berpemisah titik (design/07 §3), mis. `14.31`, tanpa singkatan zona. Dipakai indikator kesegaran
+ * data (D-157). `timeZone` dari halaman (`branch_timezone` sesi atau shared prop `clinicTimezone`, D-73).
+ */
+export function formatTime(iso: string, timeZone: string): string {
+    return formatClock(iso, timeZone, false);
+}
+
+/** Jam `HH.mm.ss` (design/07 §3, "Diperbarui 14.32.05"), mis. `14.32.05`, tanpa zona; zona dari prop seperti `formatTime`. */
+export function formatTimeWithSeconds(iso: string, timeZone: string): string {
+    return formatClock(iso, timeZone, true);
+}
+
+function formatClock(
+    iso: string,
+    timeZone: string,
+    withSeconds: boolean,
+): string {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: withSeconds ? '2-digit' : undefined,
+            hourCycle: 'h23',
+            timeZone,
+        })
+            .formatToParts(new Date(iso))
+            .map((part) => [part.type, part.value]),
+    );
+
+    return withSeconds
+        ? `${parts.hour}.${parts.minute}.${parts.second}`
+        : `${parts.hour}.${parts.minute}`;
+}
+
+/**
  * Tanggal ringkas + jam `d MMM yyyy, HH.mm` locale `id`, jam 24 jam berpemisah titik (design/07 §3) di zona klinik.
  * `timeZone` wajib dari shared prop `clinicTimezone` (D-73).
  */

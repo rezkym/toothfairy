@@ -9,7 +9,9 @@ import {
     formatMonthYear,
     formatShortDate,
     formatPlainTimeRange,
+    formatTime,
     formatTimeRange,
+    formatTimeWithSeconds,
     formatWeekdayDayMonth,
     formatWeekdayShort,
 } from '@/lib/format-date';
@@ -208,5 +210,38 @@ describe('formatMonthShort (design/05 §5 kartu tanggal sheet: bulan singkat, lo
     it('membaca tanggal kalender apa adanya, tidak bergeser oleh zona', () => {
         expect(formatMonthShort('2026-12-01')).toBe('Des');
         expect(formatMonthShort('2026-01-01')).toBe('Jan');
+    });
+});
+
+// D-157 (MT-T5.5-01): jam saja untuk indikator kesegaran — 24 jam, titik, tanpa zona (design/07 §3 "Diperbarui 14.32.05").
+describe('formatTime dan formatTimeWithSeconds (design/07 §3: 24 jam berpemisah titik, zona dari prop — D-157)', () => {
+    it('formatTime memberi HH.mm di zona yang diberikan', () => {
+        expect(formatTime('2026-11-11T07:31:09.000000Z', 'Asia/Jakarta')).toBe(
+            '14.31',
+        );
+        expect(formatTime('2026-11-11T07:31:09.000000Z', 'Asia/Makassar')).toBe(
+            '15.31',
+        );
+    });
+
+    it('formatTimeWithSeconds memberi HH.mm.ss di zona yang diberikan', () => {
+        expect(
+            formatTimeWithSeconds(
+                '2026-11-11T07:32:05.000000Z',
+                'Asia/Jakarta',
+            ),
+        ).toBe('14.32.05');
+    });
+
+    it('jam, menit, dan detik selalu dua digit dan tengah malam = 00 (bukan 24)', () => {
+        expect(formatTime('2026-11-10T17:05:00.000000Z', 'Asia/Jakarta')).toBe(
+            '00.05',
+        );
+        expect(
+            formatTimeWithSeconds(
+                '2026-11-11T01:02:03.000000Z',
+                'Asia/Jakarta',
+            ),
+        ).toBe('08.02.03');
     });
 });

@@ -149,17 +149,26 @@ Spesifikasi umum [TASTE §7.6]:
 | `WhatsappDeliveryState` | `queued` (Dalam antrean) → neutral · `attempted` (Sedang dikirim) → info · `accepted_by_client` (Diterima layanan WhatsApp) → success · `failed` (Gagal) → danger · `connection_disconnected` (WhatsApp terputus) → danger [D-20] |
 | `AppointmentSource` | Bukan badge status: teks kecil "Online" / "Langsung (petugas)" di baris kedua |
 
-## 6. Indikator kesegaran data (`components/live/freshness-indicator`) [PRD §11.5, LIVE-06]
+## 6. Indikator kesegaran data (`components/live/freshness-indicator`) [PRD §11.5, LIVE-06, D-157]
 
-Dipakai pada setiap blok yang di-poll: sisa kuota, nomor sedang dilayani, status booking, antrean petugas. Kondisinya mengikuti `isStale` dari hook polling (`03-system-design.md` §7).
+Dipakai pada setiap blok yang di-poll: sisa kuota, nomor sedang dilayani, status booking, antrean petugas. Kondisinya mengikuti `isStale` dan `lastUpdatedAt` dari hook polling (`03-system-design.md` §7).
 
 | Keadaan | Tampilan |
 |---|---|
-| Segar | Teks 12px `--muted-foreground`: "Diperbarui 14.32.05" + titik 6px `--success-solid` |
-| Basi (gagal ≥ 2 kali atau data > 3× interval) | Alert `warning` kecil di dalam blok: "Data belum diperbarui sejak 14.31. Periksa koneksi internet." + tombol ghost "Muat ulang". Angka lama tetap tampil (tidak dikosongkan) |
-| Memuat pertama | Skeleton (§10) |
+| Segar | Teks 12px `--muted-foreground` `tabular-nums`: "Diperbarui 14.32.05" + titik 6px `--success-solid` (dekoratif, `aria-hidden`) |
+| Basi (gagal ≥ 2 kali, data > 3× interval, atau sesi berakhir) | Alert `warning` kecil di dalam blok: "Data belum diperbarui sejak 14.31. Periksa koneksi internet." + tombol ghost "Muat ulang". Angka lama tetap tampil (tidak dikosongkan) |
+| Basi, belum pernah ada data (`lastUpdatedAt` null) | Alert `warning` yang sama: "Data belum dapat dimuat. Periksa koneksi internet." + "Muat ulang" |
+| Memuat pertama | Balok skeleton `--muted` setinggi teks 12px (`h-4`, tanpa lompat layout) + teks tersembunyi "Memuat data"; akar `aria-busy="true"` (skeleton blok = §10, urusan halaman) |
 
 Tidak boleh ada klaim "real-time/langsung" bila data basi.
+
+**Props** (`FreshnessIndicatorProps`): `lastUpdatedAt: string | null` (ISO dari `usePolling`), `isStale: boolean`, `timeZone: string` (wajib dari halaman: `branch_timezone` sesi yang tampil di blok itu; halaman tanpa sesi memakai shared prop `clinicTimezone`, D-73), `onRetry: () => void` (biasanya `refresh` dari `usePolling`), `className?`. Keadaan **diturunkan** dari props (tanpa prop `isLoading`): `lastUpdatedAt === null` dan tidak basi = memuat pertama. Jam diformat lewat `formatTimeWithSeconds` ("14.32.05") dan `formatTime` ("14.31") di `lib/format-date.ts`, titik sebagai pemisah (design/07 §3), tanpa singkatan zona. Atribut uji: `data-test="freshness-indicator"` dengan `data-state="loading|fresh|stale"`, titik `data-test="freshness-dot"`.
+
+**Tata letak:** komponen tidak menentukan tempatnya; halaman menempatkannya di kaki/kanan atas blok yang di-poll (MT-T5.5-02) dan mengatur lebar lewat `className`. Alert basi memenuhi lebar tempatnya (`py-2`, isi `flex-wrap`); tombol "Muat ulang" `h-11` di ponsel, `h-8` di ≥768px (target sentuh §1).
+
+**Aksesibilitas** (design/07 §5): teks "Diperbarui …" **bukan** live region (berubah tiap 2 dtk). Alert basi memakai `role="status"` bawaan `ui/alert` (polite) sehingga diumumkan **sekali** saat muncul, bukan tiap poll; teks "sejak HH.mm" tidak berubah selama basi. Tombol "Muat ulang" dapat dioperasikan keyboard dengan cincin fokus D-114. Polling tidak memindah fokus atau scroll.
+
+Skeleton memakai `ui/skeleton` dengan `className="bg-muted"` (bawaan kit `bg-primary/10` tidak sesuai §10; `ui/skeleton.tsx` tidak diubah).
 
 ## 7. Tabel (`ui/table`) dan daftar baris
 

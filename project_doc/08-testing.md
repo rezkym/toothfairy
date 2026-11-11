@@ -162,6 +162,41 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.5-01 — Hook `usePolling` dan `freshness-indicator` (11 Nov 2026, D-157)
+
+**Rencana/batas disetujui:** jawaban Orca `msg_42ba7a11b9d0` atas ask `msg_ea0383b7df83`; branch `feat/t5-5-hook-polling` dari staging. Hanya Vitest (tanpa PHP, route, halaman, Browser test, paket baru): test dahulu → merah → implementasi → hijau → F2 penuh → dokumen → commit identitas user dan merge `--no-ff` staging. Hook dan komponen belum dipasang di halaman mana pun (MT-T5.5-02).
+
+**Test (Vitest, harapan dari 03 §7, design/04 §6, design/07 §3/§5, PRD LIVE-02/04/05/06, §8.3 dan D-157, bukan dari kode):** `resources/js/hooks/use-polling.test.tsx` (41 kasus: konstanta interval; fetch pertama dengan header/credentials/cache/redirect/signal; interval 2 dtk dan 10 dtk; tidak ada request tumpang tindih; versi lebih kecil diabaikan, sama/lebih besar diterima, `session.queue_version`, tanpa versi, respons yang diabaikan tidak mengubah hitungan gagal; tab tersembunyi berhenti + fetch sekali saat terlihat; basi setelah gagal 2× berturut-turut untuk jaringan/500/404/403/bukan JSON, gagal harus berturut-turut, pulih saat sukses, basi tepat pada 3× interval, umur direset tiap sukses, tab tersembunyi tetap menandai basi; 401/419/`opaqueredirect` basi langsung dan berhenti, `refresh()` mencoba lagi, 429 dengan/tanpa `Retry-After`; `initialData` tanpa skeleton, versi lebih kecil diabaikan, isi berubah diadopsi/tidak diadopsi, respons polling lama tidak menimpa data Inertia lebih baru; `enabled`, `url` berganti, `refresh()` dan no-op saat berjalan; pembersihan timer/listener/request saat unmount dan respons setelah unmount tanpa galat), `resources/js/components/live/freshness-indicator.test.tsx` (9 kasus: segar, zona dari prop, bukan live region, basi dengan teks persis `HH.mm` (bukan `14:31`), tombol ghost "Muat ulang" → `onRetry`, tanpa klaim real-time, basi tanpa data, memuat pertama `bg-muted`/`aria-busy`, `className`) dan 3 kasus baru di `resources/js/lib/format-date.test.tsx` (`formatTime`, `formatTimeWithSeconds`; harapan test format-date lama tidak diubah).
+
+**Merah sebelum implementasi:** `npm run test -- resources/js/hooks/use-polling.test.tsx resources/js/components/live resources/js/lib/format-date.test.tsx` → **Test Files 3 failed (3); Tests 3 failed | 23 passed (26)**: `Failed to resolve import "@/hooks/use-polling"` dan `"@/components/live/freshness-indicator"` (modul belum ada, 0 test jalan), `TypeError: formatTime is not a function` (3 kasus format-date). Log `storage/logs/mt-t5-5-01-red-vitest.log`.
+
+**Hijau:** tiga file yang sama → **Test Files 3 passed (3); Tests 76 passed (76)** (`storage/logs/mt-t5-5-01-green-vitest.log`). Seluruh test lama tetap hijau tanpa perubahan harapan. Test hook pertama kali hijau sekaligus; ketelitiannya dicek dengan membaca ulang setiap harapan terhadap dokumen (mis. kasus "respons yang diabaikan" memakai `initialData` agar tidak kebetulan lolos oleh timer umur data).
+
+**F2 penuh MT-T5.5-01 (seluruhnya exit 0):**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test --parallel --testsuite=Unit,Feature,Browser
+{"tool":"pest","result":"passed","tests":3165,"passed":3165,"assertions":23722,"duration_ms":139533}
+php artisan test --testsuite=Concurrency
+{"tool":"pest","result":"passed","tests":6,"passed":6,"assertions":426,"duration_ms":7328}
+npm run check
+pass: All 210 files are correctly formatted
+pass: Found no warnings or lint errors in 203 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 59 passed (59)
+Tests 538 passed (538)
+```
+
+Log lokal `storage/logs/mt-t5-5-01-{red,green}-vitest.log` dan `storage/logs/mt-t5-5-01-f2-{pint,phpstan,pest,concurrency,check,types,vitest}.log`, diabaikan git.
+
+**Belum dibuktikan (sengaja):** cek tampilan 390/768/1440 dan fokus keyboard di halaman nyata, `aria-live` nilai penting, fokus tetap setelah ≥ 2 siklus polling = `Browser/QueuePollingTest.php` MT-T5.5-02 (komponen belum terpasang di halaman); target ≤ 3 detik di T9.2.
+
 ### MT-T5.4-02 — Polling antrean petugas dan jumlah notifikasi belum dibaca (11 Nov 2026, D-156)
 
 **Rencana/batas disetujui:** jawaban Orca `msg_62065187c00b` atas ask `msg_1593e52dfacc`; branch `feat/t5-4-polling-petugas` dari staging. Feature baru dan dataset IDOR dahulu → merah → dua endpoint + ekstraksi `StaffQueueData` dari `QueueController` → hijau → seluruh F2 → review F3 sendiri → commit identitas user dan merge `--no-ff` staging. Izin ekstra refaktor hanya penyusun data, seluruh props/harapan test lama tetap; tanpa `.tsx`, Browser test baru, DB manual, paket atau subagent. Kontrak T5.5/T5.6 lengkap di 03 §2.2/§7; D-156 di decision log.
