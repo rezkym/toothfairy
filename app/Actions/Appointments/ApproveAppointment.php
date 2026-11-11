@@ -31,7 +31,7 @@ class ApproveAppointment
                 throw ValidationException::withMessages(['appointment_session_id' => __('appointments.session_closed')]);
             }
 
-            $nextQueueNumber = (int) $session->appointments()->max('queue_number') + 1;
+            $nextQueueNumber = $session->nextQueueNumber();
             $currentAppointment->update([
                 'status' => AppointmentStatus::Registered,
                 'approved_by_user_id' => $approver->id,

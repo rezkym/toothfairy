@@ -30,6 +30,21 @@ class AppointmentSession extends Model
         ];
     }
 
+    public function bookingHorizonEndsAt(): CarbonImmutable
+    {
+        $this->loadMissing('branch');
+
+        // D-116/126: seluruh tanggal terakhir lokal cabang tetap dapat dipesan.
+        return ClinicClock::toUtc(ClinicClock::toBranchTimezone(now('UTC'), $this->branch->timezone)
+            ->startOfDay()->addMonthsNoOverflow((int) config('clinic.booking_horizon_months'))->addDay());
+    }
+
+    public function nextQueueNumber(): int
+    {
+        // Pemanggil telah mengunci sesi; nomor yang dibatalkan tidak dipakai ulang.
+        return (int) $this->appointments()->max('queue_number') + 1;
+    }
+
     /**
      * @param  Builder<AppointmentSession>  $query
      * @param  Collection<int, Doctor>  $doctors
