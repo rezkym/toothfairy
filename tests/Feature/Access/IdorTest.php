@@ -12,8 +12,35 @@ use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
+use App\Notifications\AppointmentApproved;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
+
+dataset('route notifikasi berparameter', [
+    'tandai dibaca' => ['notifications.read'],
+]);
+
+it('TC-36, D-159: UUID notifikasi asing hilang dan morph lain 404 tanpa perubahan', function (string $routeName) {
+    $actor = User::factory()->withCurrentConsent()->create();
+    $other = User::factory()->create();
+    $notification = $other->notifications()->create([
+        'id' => (string) Str::uuid(), 'type' => AppointmentApproved::class,
+        'data' => ['message' => 'Identitas privat'],
+    ]);
+    $before = $notification->refresh()->getRawOriginal();
+    $morphId = (string) Str::uuid();
+    DB::table('notifications')->insert([
+        'id' => $morphId, 'type' => AppointmentApproved::class,
+        'notifiable_type' => Patient::class, 'notifiable_id' => $actor->id, 'data' => '{}',
+    ]);
+    foreach ([$notification->id, (string) Str::uuid(), $morphId] as $id) {
+        $this->actingAs($actor)->postJson(route($routeName, $id))->assertNotFound()->assertDontSee('Identitas privat');
+    }
+    expect($notification->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseHas('notifications', ['id' => $morphId, 'read_at' => null]);
+})->with('route notifikasi berparameter');
 
 dataset('route polling antrean petugas berparameter', [
     'antrean petugas' => ['polling.staff.sessions.queue'],
