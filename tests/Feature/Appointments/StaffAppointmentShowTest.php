@@ -17,10 +17,9 @@ use Spatie\Permission\Models\Role;
 
 /**
  * D-141, MT-T4.6-03 bagian A (BOOK-10, TC-36, DL-32): data halaman detail pendaftaran petugas.
- * Halaman `staff/appointments/show` belum ada (bagian B), jadi kontrak diperiksa dengan `withoutVite()` + `component(..., false)`.
+ * Halaman `staff/appointments/show` ada sejak bagian B (MT-T4.6-03): `withoutVite()` dan `component(..., false)` dilepas.
  */
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC'));
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();
@@ -54,7 +53,7 @@ it('D-141: route GET /staff/appointments/{appointment} bernama staff.appointment
 it('D-141, BOOK-10: petugas dalam scope membuka detail dengan props lengkap', function () {
     $patient = Patient::factory()->create(['name' => 'Nadia Putri']);
     $appointment = staffShowBooking($this, 'registered', ['patient_id' => $patient->id, 'queue_number' => 7, 'sort_order' => 7]);
-    staffShowPage($this, $appointment)->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/appointments/show', false)
+    staffShowPage($this, $appointment)->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/appointments/show')
         ->where('appointment', [
             'id' => $appointment->id, 'reference_number' => $appointment->reference_number,
             'source' => 'offline', 'source_label' => AppointmentSource::Offline->label(),
@@ -119,7 +118,7 @@ it('D-141: riwayat status urut waktu lalu id, tanpa event reordered dan tanpa ev
 
 it('D-141: semua status dapat dibuka petugas dalam scope', function (AppointmentStatus $status) {
     $appointment = staffShowBooking($this, 'registered', ['status' => $status]);
-    staffShowPage($this, $appointment)->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/appointments/show', false)
+    staffShowPage($this, $appointment)->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/appointments/show')
         ->where('appointment.status', $status->value)->etc());
 })->with(AppointmentStatus::cases());
 
