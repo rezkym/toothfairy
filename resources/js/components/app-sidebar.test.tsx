@@ -475,3 +475,49 @@ describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
         expect(screen.queryByRole('link', { name: /Persetujuan/ })).toBeNull();
     });
 });
+
+// D-124: item "Dashboard" menuju staff.dashboard hanya untuk izin appointments.manage (sama dengan syarat pengalihan
+// `/dashboard` D-123); pengguna lain tetap `/dashboard` agar tidak menuju halaman 403.
+describe('AppSidebar item Dashboard (D-124)', () => {
+    it.each(['doctor', 'assistant'])(
+        '%s dengan izin appointments.manage menuju /staff/dashboard',
+        (role) => {
+            renderSidebar({
+                roles: [role],
+                permissions: ['appointments.manage'],
+            });
+
+            expect(
+                screen
+                    .getByRole('link', { name: 'Dashboard' })
+                    .getAttribute('href'),
+            ).toBe('/staff/dashboard');
+        },
+    );
+
+    it('izin appointments.manage tanpa role doctor/assistant (superadmin) tetap menuju /staff/dashboard', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['appointments.manage'],
+        });
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Dashboard' })
+                .getAttribute('href'),
+        ).toBe('/staff/dashboard');
+    });
+
+    it('pasien dan pengguna tanpa izin appointments.manage tetap menuju /dashboard', () => {
+        renderSidebar({
+            roles: ['patient'],
+            permissions: ['appointments.book-own'],
+        });
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Dashboard' })
+                .getAttribute('href'),
+        ).toBe('/dashboard');
+    });
+});
