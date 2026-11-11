@@ -18,7 +18,6 @@ use Spatie\Permission\Models\Role;
  * D-148, MT-T5.1-03 bagian A (QUEUE-01/04/10, TC-36, TC-50): route POST aksi antrean memanggil Action D-147.
  */
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:10:00', 'UTC'));
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();

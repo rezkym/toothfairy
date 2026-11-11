@@ -162,6 +162,13 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.1-03 bagian B — halaman `staff/queue/show`, `queue-table`, `now-serving-number`, menu Antrean (11 Nov 2026, D-149)
+
+- **Sumber harapan:** PRD QUEUE-01/03/04/10; DL-36; design/06 §4 baris `staff/queue/show`; design/04 §1/§3/§4/§5.1/§7.1/§7.3/§9.4/§10; design/03 §2.1/§5/§6; design/07 §2–§5; kontrak D-148; keputusan orchestrator D-149 (`msg_cf397302c630`).
+- **Test-first:** Vitest `resources/js/components/queue/now-serving-number.test.tsx` (label, nilai 24px/700 `tabular-nums`, null "—"), `queue-table.test.tsx` (judul kolom, nomor, nama + No. RM, badge + tone, teks Waktu check-in/disetujui/"—" zona cabang, baris `in_service` `--primary-soft`, daftar dua baris ponsel, tombol aksi hanya bila `actions.*` true + `aria-label`, nonaktif saat memproses, menu "Menu {nama}"), describe "AppSidebar item Antrean" di `app-sidebar.test.tsx` (posisi setelah Persetujuan dan sebelum Daftar walk-in, ikon, syarat `queue.manage` + role); Browser `tests/Browser/StaffQueueShowTest.php` (judul/h1/header/meta/angka/kartu/urutan baris/tombol utama tunggal + alasan, menu aktif; alur keyboard check-in → selesai → Panggil berikutnya dengan toast, angka, DB, dan fokus D-149 butir 10, cincin fokus D-114; galat 422 sebagai alert tanpa toast; pemilih sesi + state kosong; tanpa sesi; menu "Lihat detail" ke `staff/appointments/show`); K1 antrean di `ResponsiveLayoutTest.php`. `QueuePageTest`/`QueueActionHttpTest`: `withoutVite()` dan `component(..., false)` dilepas tanpa mengubah assertion lain.
+- **Bukti merah:** Vitest 3 file gagal (`Failed to resolve import "@/components/queue/now-serving-number"`/`queue-table`; 3 test sidebar "Unable to find … link … Antrean"); Feature `tests/Feature/Queue` 38 test, 16 gagal (`ViteException: Unable to locate file in Vite manifest: resources/js/pages/staff/queue/show.tsx`); Browser 13 test, 7 gagal (Server Error/elemen antrean tidak ada) — `storage/logs/queue-red-browser.log`.
+- **Hijau:** F2 lengkap — Pest paralel 2982 lulus, Concurrency 6 lulus, Vitest 452 lulus, pint/phpstan/check/types lulus. Pemeriksaan visual 390/768/1440 menemukan pemilih sesi melebar keluar layar 390px dan No. RM terpotong di tengah nomor; diperbaiki dan K1 ditambah sesi kedua + asersi "pemilih sesi di dalam layar" (tambahan asersi, harapan lama tidak berubah).
+
 ### MT-T5.1-03 bagian A — `QueueController`, route, Policy, Resource, props `staff/queue/show` (11 Nov 2026, D-148)
 
 - **Sumber harapan:** PRD QUEUE-01/03/04/10; DL-32/36; TC-36/50; design/06 §4 baris `staff/queue/show`, design/03 §2.1; 03 §2.2/§5.3; keputusan orchestrator D-148 (`msg_3f49c4dd1748`).

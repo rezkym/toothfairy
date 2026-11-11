@@ -686,3 +686,67 @@ describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
         ).toBeTruthy();
     });
 });
+
+// design/03 §2.1 (grup "Hari ini": Antrean → staff/queue/show, assistant/doctor, setelah Persetujuan dan sebelum Daftar
+// walk-in), 03-system-design §2.2 D-148 (halaman memerlukan `queue.manage`; `appointments.manage` tidak menggantikan),
+// D-149 butir 11: ikon ListOrdered, data-test nav-queue, tanpa badge.
+describe('AppSidebar item Antrean (design/03 §2.1, D-149)', () => {
+    it.each(['doctor', 'assistant'])(
+        '%s dengan izin queue.manage melihat "Antrean" setelah Persetujuan dan sebelum Daftar walk-in',
+        (role) => {
+            renderSidebar({
+                roles: [role],
+                permissions: [
+                    'appointments.manage',
+                    'patients.manage',
+                    'queue.manage',
+                ],
+            });
+
+            const approvals = screen.getByRole('link', {
+                name: 'Persetujuan',
+            });
+            const queue = screen.getByRole('link', { name: 'Antrean' });
+            const walkIn = screen.getByRole('link', {
+                name: 'Daftar walk-in',
+            });
+
+            expect(queue.getAttribute('href')).toBe('/staff/queue');
+            expect(queue.getAttribute('data-test')).toBe('nav-queue');
+            expect(queue.querySelector('svg')?.getAttribute('class')).toContain(
+                'lucide-list-ordered',
+            );
+            expect(queue.querySelector('[data-slot="badge"]')).toBeNull();
+            expect(
+                approvals.compareDocumentPosition(queue) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+            expect(
+                queue.compareDocumentPosition(walkIn) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+        },
+    );
+
+    it('queue.manage saja (tanpa appointments.manage) tetap menampilkan Antrean di grup Hari ini', () => {
+        renderSidebar({ roles: ['assistant'], permissions: ['queue.manage'] });
+
+        expect(screen.getByRole('link', { name: 'Antrean' })).toBeTruthy();
+        expect(screen.getByText('Hari ini')).toBeTruthy();
+    });
+
+    it('tanpa izin queue.manage tidak tampil, walau punya appointments.manage', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['appointments.manage'],
+        });
+
+        expect(screen.queryByRole('link', { name: 'Antrean' })).toBeNull();
+    });
+
+    it('izin queue.manage tanpa role doctor/assistant tidak cukup', () => {
+        renderSidebar({ roles: ['superadmin'], permissions: ['queue.manage'] });
+
+        expect(screen.queryByRole('link', { name: 'Antrean' })).toBeNull();
+    });
+});

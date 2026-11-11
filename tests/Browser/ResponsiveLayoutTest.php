@@ -203,3 +203,89 @@ it('NFR-01, design/06 §3, design/04 §7.2, D-36 [D-137]: Beranda pasien — daf
         }
     }
 });
+
+it('NFR-01, design/06 §4, design/03 §5/§6, design/04 §3/§7.3 [D-149]: antrean petugas — header, kartu angka, tabel/daftar dua baris, tombol utama rapi di 390/768/1440 tanpa scroll horizontal', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $staff->doctor->update(['display_name' => 'drg. Rina Wijaya Kusumawardhani, Sp.KG']);
+    $branch = Branch::factory()->create(['name' => 'Cabang Utama Kota Padang Panjang', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id]);
+    $this->actingAs($staff);
+    $startsAt = CarbonImmutable::now('UTC')->subMinutes(30)->startOfMinute();
+    $session = AppointmentSession::factory()->create([
+        'doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id,
+        'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(3), 'capacity' => 10,
+    ]);
+    // Sesi kedua yang juga berjalan memunculkan pemilih sesi berteks panjang (D-149 butir 4).
+    AppointmentSession::factory()->create([
+        'doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id,
+        'starts_at' => $startsAt->addMinutes(10), 'ends_at' => $startsAt->addHours(3), 'capacity' => 10,
+    ]);
+    // Nama panjang menguji baris yang tidak boleh terpotong.
+    $statuses = [AppointmentStatus::Waiting, AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Completed];
+    foreach ($statuses as $index => $status) {
+        Appointment::factory()->registered()->create([
+            'patient_id' => Patient::factory()->create(['name' => 'Pasien Dengan Nama Sangat Panjang Wijayakusuma '.($index + 1)])->id,
+            'appointment_session_id' => $session->id, 'status' => $status, 'queue_number' => $index + 1, 'sort_order' => $index + 1,
+            'checked_in_at' => $status === AppointmentStatus::Waiting ? now() : null,
+        ]);
+    }
+
+    $page = visit('/staff/queue');
+
+    foreach (RESPONSIVE_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertPresent('[data-test="queue-table"]');
+
+        $box = $page->script(<<<'JS'
+            () => {
+                const inside = (r) => r.left >= 0 && r.right <= window.innerWidth;
+                const rows = [...document.querySelectorAll('[data-test="queue-table"] tbody tr')];
+                const button = document.querySelector('[data-test="queue-call-next"]').getBoundingClientRect();
+                const picker = document.querySelector('#queue-session').getBoundingClientRect();
+                const cards = [...document.querySelectorAll('[data-test^="queue-count-"]:not([data-test$="-value"])')]
+                    .map((card) => card.getBoundingClientRect());
+                const actions = [...document.querySelectorAll('[data-test^="queue-action-"], [data-test^="queue-menu-"]')]
+                    .map((el) => el.getBoundingClientRect());
+                return {
+                    rowCount: rows.length,
+                    rowsInside: rows.every((tr) => inside(tr.getBoundingClientRect())),
+                    badgesInsideRows: rows.every((tr) => {
+                        const badge = tr.querySelector('[data-slot="badge"]').getBoundingClientRect();
+                        const row = tr.getBoundingClientRect();
+                        return badge.left >= row.left && badge.right <= row.right;
+                    }),
+                    textClipped: rows.some((tr) => [...tr.querySelectorAll('p, span')].some((el) => el.scrollWidth > el.clientWidth + 1)),
+                    theadVisible: getComputedStyle(document.querySelector('[data-test="queue-table"] thead')).position !== 'absolute',
+                    cardTops: [...new Set(cards.map((r) => Math.round(r.top)))].length,
+                    cardCount: cards.length,
+                    minActionHeight: Math.round(Math.min(...actions.map((r) => r.height))),
+                    buttonHeight: Math.round(button.height),
+                    buttonWidth: Math.round(button.width),
+                    buttonInside: inside(button),
+                    pickerInside: inside(picker),
+                    visibleH1: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
+                };
+            }
+            JS);
+
+        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}: scroll horizontal")
+            ->and($box['rowCount'])->toBe(4, "lebar {$width}: jumlah baris")
+            ->and($box['rowsInside'])->toBeTrue("lebar {$width}: baris keluar layar")
+            ->and($box['badgesInsideRows'])->toBeTrue("lebar {$width}: badge terpotong")
+            ->and($box['textClipped'])->toBeFalse("lebar {$width}: teks baris terpotong")
+            ->and($box['cardCount'])->toBe(4, "lebar {$width}: kartu angka")
+            // 4 angka = 4 kolom (≥768px) / 2×2 (ponsel), design/04 §3.
+            ->and($box['cardTops'])->toBe($width === 390 ? 2 : 1, "lebar {$width}: baris kartu angka")
+            ->and($box['theadVisible'])->toBe($width !== 390, "lebar {$width}: tabel vs daftar dua baris")
+            ->and($box['minActionHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 32, "lebar {$width}: target sentuh aksi baris")
+            ->and($box['buttonInside'])->toBeTrue("lebar {$width}: tombol keluar layar")
+            ->and($box['pickerInside'])->toBeTrue("lebar {$width}: pemilih sesi keluar layar")
+            ->and($box['buttonHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 40, "lebar {$width}: tinggi tombol")
+            ->and($box['visibleH1'])->toBe(1, "lebar {$width}: jumlah h1");
+
+        if ($width === 390) {
+            // Ponsel: tombol utama melebar penuh di bawah judul (design/03 §5 butir 5).
+            expect($box['buttonWidth'])->toBeGreaterThan(300, "lebar {$width}: tombol tidak melebar");
+        }
+    }
+});

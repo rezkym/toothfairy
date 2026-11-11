@@ -1,0 +1,37 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
+
+import { NowServingNumber } from '@/components/queue/now-serving-number';
+
+// Harapan dari design/06 §4 baris `staff/queue/show` (angka kanan "Sedang dilayani N"), design/03 §5 butir 4 (label
+// 14px abu + nilai 20–24px/700 `tabular-nums`), 03-system-design §2.2 D-148 (`now_serving_number` null → "—") dan
+// D-149 butir 2.
+afterEach(() => cleanup());
+
+describe('NowServingNumber (design/06 §4, D-148, D-149)', () => {
+    it('menampilkan label "Sedang dilayani" dan nomor yang sedang diperiksa', () => {
+        render(<NowServingNumber value={4} />);
+
+        const block = document.querySelector('[data-test="now-serving"]');
+        const value = screen.getByText('4', {
+            selector: '[data-test="now-serving-value"]',
+        });
+
+        expect(block?.textContent).toContain('Sedang dilayani');
+        expect(screen.getByText('Sedang dilayani').className).toContain(
+            'text-muted-foreground',
+        );
+        expect(value.className).toContain('text-2xl');
+        expect(value.className).toContain('font-bold');
+        expect(value.className).toContain('tabular-nums');
+    });
+
+    it('null (belum ada yang diperiksa) menampilkan "—"', () => {
+        render(<NowServingNumber value={null} />);
+
+        expect(
+            document.querySelector('[data-test="now-serving-value"]')
+                ?.textContent,
+        ).toBe('—');
+    });
+});

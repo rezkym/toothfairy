@@ -14,10 +14,9 @@ use Spatie\Permission\Models\Role;
 
 /**
  * D-148, MT-T5.1-03 bagian A (QUEUE-01, QUEUE-03 sisi petugas, TC-36, DL-32): data halaman `staff/queue/show`.
- * Halaman .tsx dibuat bagian B: kontrak diuji tanpa file halaman (`withoutVite()` + `component(..., false)`).
+ * Sejak bagian B (D-149) halaman .tsx ada: `withoutVite()` dan `component(..., false)` dilepas.
  */
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:10:00', 'UTC'));
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();
@@ -86,7 +85,7 @@ it('QUEUE-01, DL-32, D-148: props halaman antrean lengkap, urut sort_order, hany
     ];
 
     $response = $this->actingAs($this->staff)->get('/staff/queue')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/queue/show', false)
+        ->component('staff/queue/show')
         ->where('filters', ['session_id' => $this->session->id])
         ->where('session', [
             'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
@@ -139,7 +138,7 @@ it('D-148: tanpa sesi hari ini props session null, daftar kosong, dan Panggil be
     $this->session->delete();
     ($this->makeSession)('2036-11-12 01:00:00', '2036-11-12 02:00:00');
     $this->actingAs($this->staff)->get('/staff/queue')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/queue/show', false)->where('session', null)->where('sessions', [])->where('appointments', [])
+        ->component('staff/queue/show')->where('session', null)->where('sessions', [])->where('appointments', [])
         ->where('counts', ['registered' => 0, 'waiting' => 0, 'late' => 0, 'completed' => 0])
         ->where('call_next', ['enabled' => false, 'reason' => null])->where('filters', ['session_id' => null]));
 });
