@@ -162,6 +162,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.1-02 — Check-in, panggil (buat kunjungan), selesai — backend (11 Nov 2026, D-147)
+
+- **Sumber harapan:** PRD QUEUE-01/04/10, DL-36, TC-50; 03 §5.3 (diagram + aturan Panggil/Selesai); 05 §4.3/§4.4/§4.8.1/§5.1; glossary §4 (`queue.manage`) dan §5.1 (D-48); keputusan orchestrator D-147.
+- **Test-first:** `tests/Feature/Queue/CheckInAppointmentTest.php` (registered/late → waiting + checked_in_at + event + versi; tanpa aturan waktu; 7 status lain termasuk `no_show` 422 D-48; model basi), `StartAppointmentServiceTest.php` (waiting → in_service, visit, pointer, event, versi; 8 status lain 422; satu in_service per sesi dengan pointer terisi/kosong + teks `queue.another_in_service`; sesi lain/completed/sort_order tidak menghalangi; panggil ganda), `CompleteAppointmentTest.php` (in_service → completed, finished_at, pointer null; pointer lain dibiarkan; visit hilang rollback; 8 status lain 422; panggil berikutnya setelah selesai), `QueueActionAccessTest.php` (dataset tiga Action: `queue.manage` wajib termasuk Superadmin, `appointments.manage` tidak dibutuhkan, scope asisten 404, scope dicabut 404, dokter nonaktif 404/Superadmin boleh, SELECT pertama `for update`, event gagal rollback), dan TC-50 bagian antrean di `tests/Feature/Access/DoctorWithoutAssistantTest.php` (lewat Action; route = MT-T5.1-03).
+- **Bukti merah:** `php artisan test tests/Feature/Queue tests/Feature/Access/DoctorWithoutAssistantTest.php` sebelum implementasi → 62 test, 2 lulus (TC-50 jadwal/persetujuan lama), sisanya gagal/error `Target class [App\Actions\Queue\…] does not exist` — `storage/logs/mt-t5-1-02-red.log`. Putaran pertama setelah implementasi: 61/62, check-in `no_show` lolos karena `no_show → waiting` sah di enum (jalur Pulihkan) → ditambah penolakan eksplisit sesuai D-147 butir 3.
+- **Hijau:** perintah yang sama → 62/62 (343 assertion).
+- **F2:** pint passed; phpstan 0 error; Pest paralel Unit,Feature,Browser 2.932/2.932 (21.274 assertion); Concurrency 6/6; `npm run check`, `types:check` bersih; Vitest 51 file/436 test.
+
 ### MT-T5.1-01 — Skema `visits`, model dan factory (11 Nov 2026, D-29)
 
 - **Sumber harapan:** 05 §1 dan §4.8.1 (kolom/null/unique/index/FK restrict), 04 ERD (`appointments` → `visits` 1:0..1), D-29.
@@ -973,7 +981,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-47 | Registrasi tanpa centang persetujuan | F | `Feature/Auth/RegistrationTest.php` |
 | TC-48 | Odontogram per gigi/permukaan, kondisi terakhir, tersembunyi default | U + F | `Unit/Support/FdiToothTest.php`, `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php` |
 | TC-49 | No. RM paralel tanpa ganda, format benar | C + U | `Concurrency/ParallelMedicalRecordNumberTest.php` |
-| TC-50 | Dokter tanpa asisten menjalankan semua alur | F | `Feature/Access/DoctorWithoutAssistantTest.php` — bagian jadwal di T3.1, persetujuan lulus MT-T4.3-01 (D-120), antrean di T5.1 [D-36] |
+| TC-50 | Dokter tanpa asisten menjalankan semua alur | F | `Feature/Access/DoctorWithoutAssistantTest.php` — bagian jadwal di T3.1, persetujuan lulus MT-T4.3-01 (D-120), antrean (check-in/panggil/selesai lewat Action) lulus MT-T5.1-02 (D-147) [D-36] |
 | TC-51 | Dokter membaca riwayat dokter lain, tidak bisa ubah, tercatat | F | `Feature/MedicalRecords/CrossDoctorHistoryTest.php` |
 | TC-52 | Pindah anak dari akun ibu | F | `Feature/Patients/MovePatientToAccountTest.php` |
 | TC-53 | Superadmin ubah teks persetujuan, persetujuan ulang | F | `Feature/Consents/ConsentTextVersionTest.php` |

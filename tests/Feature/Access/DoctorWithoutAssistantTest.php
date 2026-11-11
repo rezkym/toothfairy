@@ -1,5 +1,8 @@
 <?php
 
+use App\Actions\Queue\CheckInAppointment;
+use App\Actions\Queue\CompleteAppointment;
+use App\Actions\Queue\StartAppointmentService;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -8,6 +11,7 @@ use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
+use App\Models\Visit;
 
 it('TC-50, D-120: dokter tanpa asisten menyetujui dan menolak pendaftaran praktiknya', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
@@ -46,4 +50,27 @@ it('TC-50, ACCESS-11: dokter tanpa asisten membuat mengubah dan menonaktifkan ja
     expect(ScheduleException::query()->sole()->reason)->toBe('Cuti');
     $this->assertDatabaseCount('doctor_assistant_assignments', 0);
     $this->assertDatabaseCount('activity_log', 4);
+});
+
+it('TC-50, D-147: dokter tanpa asisten check-in, memanggil, dan menyelesaikan antrean sesinya sendiri', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $doctor = $owner->doctor()->sole();
+    $branch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $session = AppointmentSession::factory()->running()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $appointment = Appointment::factory()->registered()->create(['appointment_session_id' => $session->id]);
+
+    app(CheckInAppointment::class)->handle($appointment, $owner);
+    expect($appointment->refresh()->status)->toBe(AppointmentStatus::Waiting);
+    app(StartAppointmentService::class)->handle($appointment, $owner);
+    expect($appointment->refresh()->status)->toBe(AppointmentStatus::InService)
+        ->and($session->refresh()->current_appointment_id)->toBe($appointment->id);
+    app(CompleteAppointment::class)->handle($appointment, $owner);
+
+    expect($appointment->refresh()->status)->toBe(AppointmentStatus::Completed)
+        ->and($session->refresh()->current_appointment_id)->toBeNull()
+        ->and($session->queue_version)->toBe(3)
+        ->and(Visit::query()->sole()->finished_at)->not->toBeNull();
+    $this->assertDatabaseCount('doctor_assistant_assignments', 0);
+    $this->assertDatabaseCount('appointment_events', 3);
 });
