@@ -418,3 +418,48 @@ it('TC-36, PRD Q62: akun asal kehilangan daftar dan akses ubah segera setelah pa
         ->assertSessionHasNoErrors()->assertRedirect(route('patient.family-members.index'));
     expect($patient->refresh()->address)->toBe('Pemilik baru');
 });
+
+dataset('route aksi antrean', [
+    'check-in' => ['staff.appointments.check-in'],
+    'panggil' => ['staff.appointments.call'],
+    'selesai' => ['staff.appointments.complete'],
+]);
+
+it('TC-36, D-148: ID aksi antrean asing atau hilang memberi 404 dan tanpa queue.manage 403 tanpa perubahan', function (string $routeName) {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $appointment = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat']))->create();
+    $before = $appointment->refresh()->getRawOriginal();
+    $this->actingAs($staff)->postJson(route($routeName, $appointment))->assertNotFound()->assertDontSee('Identitas privat');
+    $this->postJson(route($routeName, $appointment->id + 1000))->assertNotFound();
+
+    $outsider = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($outsider)->postJson(route($routeName, $appointment))->assertForbidden();
+    expect($appointment->refresh()->getRawOriginal())->toBe($before)->and($appointment->session->queue_version)->toBe(0);
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('visits', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route aksi antrean');
+
+it('TC-36, D-148: sesi Panggil berikutnya asing atau hilang memberi 404 dan tanpa queue.manage 403 tanpa perubahan', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $waiting = Appointment::factory()->registered()->create(['status' => 'waiting']);
+    $session = $waiting->session;
+    $this->actingAs($staff)->postJson(route('staff.queue.call-next', $session))->assertNotFound();
+    $this->postJson(route('staff.queue.call-next', $session->id + 1000))->assertNotFound();
+
+    $outsider = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($outsider)->postJson(route('staff.queue.call-next', $session))->assertForbidden();
+    expect($waiting->refresh()->status->value)->toBe('waiting')->and($session->refresh()->queue_version)->toBe(0);
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('visits', 0);
+});
+
+it('TC-36, D-148: halaman antrean dengan session_id asing, hilang, atau bukan sesi hari ini memberi 404 tanpa data', function () {
+    $this->withoutVite();
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $foreign = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat']))->create()->session;
+    foreach ([$foreign->id, $foreign->id + 1000] as $id) {
+        $this->actingAs($staff)->get(route('staff.queue.show', ['session_id' => $id]))->assertNotFound()->assertDontSee('Identitas privat');
+    }
+});
