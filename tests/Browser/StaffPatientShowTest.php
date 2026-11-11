@@ -23,6 +23,13 @@ use Spatie\Permission\Models\Role;
  * izin + status akun pasien, galat 422 per field, toast server, keyboard D-114, K1 390/768/1440. Kontrak HTTP (Action,
  * Policy, audit) sudah dibuktikan `tests/Feature/Patients/{MovePatientToAccount,LinkPatientToAccount}Test.php`; isi
  * dialog per elemen di Vitest `{move,link}-account-dialog.test.tsx`. OQ-12 terbuka: tidak ada saran akun dari kesamaan HP.
+ *
+ * AUTH19-B (AUTH-19, TC-52, D-145 + butir tambahan UI): dialog "Pindahkan ke akun lain" punya pilihan "Akun tujuan" —
+ * "Akun yang sudah ada" (default) / "Buat akun baru" (Nama lengkap + Nomor HP pemilik akun baru, hubungan, alasan; POST
+ * `staff.patients.move-new-account`), galat 422 per field (nama, HP bentrok, hubungan, alasan), sukses → toast + pesan wajib
+ * akun sementara (`flash.temporaryAccountMessage`, alert warning di atas header + "Tutup"), keyboard D-114, K1 390/768/1440.
+ * Kontrak HTTP sudah dibuktikan `tests/Feature/Patients/MovePatientToNewAccountTest.php`; isi dialog dan pesan per elemen di
+ * Vitest `move-new-account.test.tsx` dan `temporary-account-notice.test.tsx`.
  */
 
 /** Dokter di Cabang Utama; "Siti Aminah" (lahir 1990-01-02, akun Budi) pasien praktiknya. */
@@ -434,4 +441,168 @@ it('NFR-01, design/04 §8.1, design/03 §6: dialog pindah/tautkan muat di 390/76
     expect($link->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse('tautkan 390')
         ->and($link->script("() => document.querySelector('label[for=\"identity_verified\"]').offsetHeight"))->toBeGreaterThanOrEqual(44, 'tautkan 390')
         ->and($link->script("() => document.querySelector('[role=\"dialog\"]').offsetHeight"))->toBeLessThanOrEqual(900, 'tautkan 390');
+});
+
+/** Pilih "Buat akun baru" di dialog pindah (segmented "Akun tujuan", butir tambahan D-145 AUTH19-B). */
+function chooseNewAccountTarget(mixed $page): mixed
+{
+    return $page->click('@account-target-new')->assertAttribute('@account-target-new', 'aria-checked', 'true');
+}
+
+/** Isi pemilik akun baru + hubungan "Anak" + alasan lalu kirim. */
+function submitNewAccount(mixed $page, string $name, string $phone): mixed
+{
+    $page->fill('#name', $name)->fill('#phone', $phone);
+
+    return chooseChildRelationship($page)->fill('#reason', 'Anak sudah dewasa dan punya HP sendiri')->press('@confirm-account-button');
+}
+
+it('AUTH-19, TC-52, D-145 [AUTH19-B]: "Buat akun baru" → nama + HP menggantikan pencarian; galat 422 per field (nama, HP bentrok, hubungan, alasan) + fokus; sukses → toast, pesan akun sementara di atas header, "Tutup"', function () {
+    [, $patient, $owner] = patientShowFixture();
+    User::factory()->create(['name' => 'Pemilik HP Lama', 'phone' => '6281377770000']);
+
+    $page = patientShowPage($patient)->click('@patient-menu')->click('Pindahkan ke akun lain')
+        // Default = perilaku lama: pilihan "Akun yang sudah ada", pencarian akun, belum ada field akun baru.
+        ->assertSeeIn('[role="dialog"]', 'Akun tujuan')
+        ->assertSeeIn('@account-target-existing', 'Akun yang sudah ada')
+        ->assertAttribute('@account-target-existing', 'aria-checked', 'true')
+        ->assertSeeIn('@account-target-new', 'Buat akun baru')
+        ->assertAttribute('@account-target-new', 'aria-checked', 'false')
+        ->assertPresent('#walk-in-account-search')
+        ->assertMissing('#name')
+        ->assertMissing('#phone');
+
+    chooseNewAccountTarget($page)
+        ->assertSeeIn('[role="dialog"]', 'Pemilik akun baru')
+        ->assertSeeIn('label[for="name"]', 'Nama lengkap')
+        ->assertSeeIn('label[for="phone"]', 'Nomor HP')
+        ->assertSeeIn('[role="dialog"]', 'Akun sementara dibuat otomatis. Pasien diminta mengganti password saat login pertama.')
+        ->assertDontSeeIn('[role="dialog"]', '12345678')
+        ->assertMissing('#walk-in-account-search')
+        ->assertSeeIn('label[for="relationship_to_account"]', 'Hubungan dengan pemilik akun')
+        ->assertSeeIn('label[for="reason"]', 'Alasan pemindahan')
+        ->assertSeeIn('@confirm-account-button', 'Pindahkan pasien')
+        ->assertScript('document.activeElement.id', 'name');
+
+    // Kosong: empat galat server di bawah field masing-masing, fokus ke field galat pertama (nama), tanpa akun baru.
+    $usersBefore = User::query()->count();
+    $page->press('@confirm-account-button')
+        ->assertSeeIn('#name-error', 'Nama lengkap wajib diisi.')
+        ->assertSeeIn('#phone-error', 'Nomor HP wajib diisi.')
+        ->assertSeeIn('#relationship_to_account-error', 'Pilih hubungan pasien dengan pemilik akun.')
+        ->assertSeeIn('#reason-error', 'Alasan pemindahan wajib diisi.')
+        ->assertAttribute('#name', 'aria-invalid', 'true')
+        ->assertAttribute('#name', 'aria-describedby', 'name-error')
+        ->assertAttribute('#phone', 'aria-invalid', 'true')
+        ->assertAttribute('#phone', 'aria-describedby', 'phone-error')
+        ->assertScript('document.activeElement.id', 'name')
+        ->assertDontSee('dipindahkan ke akun baru');
+    expect(User::query()->count())->toBe($usersBefore);
+
+    // HP sudah dipakai akun lain: galat di bawah Nomor HP, fokus ke Nomor HP, dialog tetap terbuka, tanpa akun/pindah.
+    submitNewAccount($page, 'Rina Anak Siti', '081377770000')
+        ->assertSeeIn('#phone-error', 'Nomor HP sudah dipakai.')
+        ->assertScript('document.activeElement.id', 'phone')
+        ->assertPresent('[role="dialog"]')
+        ->assertDontSee('dipindahkan ke akun baru');
+    expect(User::query()->count())->toBe($usersBefore)->and($patient->refresh()->account_user_id)->toBe($owner->id);
+
+    // Beralih pilihan lalu kembali: galat hilang, nama/HP tidak dibawa, hubungan + alasan dipertahankan.
+    $page->click('@account-target-existing')->assertMissing('#phone-error')->assertPresent('#walk-in-account-search')
+        ->assertMissing('#name')
+        ->assertValue('#reason', 'Anak sudah dewasa dan punya HP sendiri')
+        ->assertSeeIn('#relationship_to_account', 'Anak')
+        ->assertScript('document.activeElement.id', 'walk-in-account-search');
+    chooseNewAccountTarget($page)->assertValue('#name', '')->assertValue('#phone', '');
+
+    // HP baru: sukses → toast server, dialog tertutup, akun diperbarui, fokus ke "Lainnya", pesan wajib tampil.
+    $page->fill('#name', 'Rina Anak Siti')->fill('#phone', '081240009876')->press('@confirm-account-button')
+        ->assertSee('Pasien Siti Aminah dipindahkan ke akun baru Rina Anak Siti.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn('@temporary-account-message', 'Minta pasien login dan mengganti password sekarang di klinik.')
+        ->assertSeeIn('@patient-meta', 'Akun Rina Anak Siti (Anak)')
+        ->assertSeeIn('@patient-info-account', 'Rina Anak Siti (Anak)')
+        ->assertScript('document.activeElement.dataset.test', 'patient-menu')
+        ->assertNoJavaScriptErrors();
+
+    // Pesan tepat di atas header objek pasien (urutan pertama halaman) dan bukan bagian dari toast.
+    expect($page->script("() => document.querySelector('[data-test=\"temporary-account-message\"]').nextElementSibling.tagName"))->toBe('HEADER')
+        ->and($page->script("() => document.querySelector('[data-test=\"temporary-account-message\"]').getAttribute('data-slot')"))->toBe('alert');
+
+    $account = User::query()->where('phone', '6281240009876')->sole();
+    expect($patient->refresh())->account_user_id->toBe($account->id)->medical_record_number->toBe('RM-2036-00001')
+        ->and($account->name)->toBe('Rina Anak Siti')->and($account->must_change_password)->toBeTrue();
+
+    // "Tutup": pesan hilang; halaman tetap utuh.
+    $page->click('@temporary-account-close')->assertMissing('@temporary-account-message')->assertSeeIn('@patient-meta', 'Akun Rina Anak Siti (Anak)');
+});
+
+it('08-testing §5A, design/04 §8.1, design/07 §5, D-114 [AUTH19-B]: alur keyboard saja — pilih "Buat akun baru" lewat pilihan, fokus ke Nama lengkap, Tab berurutan, Esc mengembalikan fokus ke "Lainnya"', function () {
+    [, $patient] = patientShowFixture();
+
+    $page = patientShowPage($patient);
+
+    $page->script("() => document.querySelector('[data-test=\"patient-menu\"]').focus()");
+    $page->keys('@patient-menu', ['Enter'])->assertSeeIn('[role="menu"]', 'Pindahkan ke akun lain');
+    $page->keys('[role="menu"] [role="menuitem"]:nth-child(2)', ['Enter'])
+        ->assertSeeIn('[role="dialog"]', 'Pindahkan Siti Aminah ke akun lain?')
+        ->assertScript('document.activeElement.id', 'walk-in-account-search');
+
+    // Pilihan tujuan: fokus ke "Akun yang sudah ada" (cincin D-114), panah kanan → "Buat akun baru", Enter memilih.
+    $page->script("() => document.querySelector('[data-test=\"account-target-existing\"]').focus()");
+    $page->assertScript('document.activeElement.dataset.test', 'account-target-existing')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@account-target-existing', ['ArrowRight'])
+        ->assertScript('document.activeElement.dataset.test', 'account-target-new')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@account-target-new', ['Enter'])
+        ->assertAttribute('@account-target-new', 'aria-checked', 'true')
+        ->assertScript('document.activeElement.id', 'name');
+
+    // Urutan fokus = urutan visual: nama → HP → hubungan → alasan → "Kembali" → "Pindahkan pasien".
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('#name', ['Tab'])->assertScript('document.activeElement.id', 'phone')->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('#phone', ['Tab'])->assertScript('document.activeElement.id', 'relationship_to_account');
+    $page->keys('#relationship_to_account', ['Tab'])->assertScript('document.activeElement.id', 'reason');
+    $page->keys('#reason', ['Tab'])->assertScript('document.activeElement.dataset.test', 'cancel-account-button');
+    $page->keys('@cancel-account-button', ['Tab'])->assertScript('document.activeElement.dataset.test', 'confirm-account-button');
+
+    $page->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', 'patient-menu')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});
+
+it('NFR-01, design/04 §8.1, design/03 §6 [AUTH19-B]: mode "Buat akun baru" dan pesan akun sementara muat di 390/768/1440 (dialog ≤480px, tanpa scroll horizontal, kontrol 44/40px, "Tutup" 44/40px)', function () {
+    [, $patient] = patientShowFixture();
+
+    $page = visit("/staff/patients/{$patient->id}");
+
+    foreach ([390 => '081240001001', 768 => '081240001002', 1440 => '081240001003'] as $width => $phone) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->click('@patient-menu')->click('Pindahkan ke akun lain');
+        chooseNewAccountTarget($page)->assertPresent('#name');
+
+        // offsetWidth/offsetHeight (ukuran layout): getBoundingClientRect ikut terskala animasi zoom-in dialog.
+        $box = fn (string $selector) => $page->script("() => { const e = document.querySelector('{$selector}'); return {w: e.offsetWidth, h: e.offsetHeight}; }");
+        $dialog = $box('[role="dialog"]');
+        $minHeight = $width < 768 ? 44 : 40;
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("dialog {$width}")
+            ->and($dialog['w'])->toBeLessThanOrEqual(min(480, $width - 32) + 1, "dialog {$width}")
+            ->and($dialog['h'])->toBeLessThanOrEqual(900, "dialog {$width}")
+            ->and($box('[data-test="account-target-existing"]')['h'])->toBeGreaterThanOrEqual($minHeight, "pilihan {$width}")
+            ->and($box('[data-test="account-target-new"]')['h'])->toBeGreaterThanOrEqual($minHeight, "pilihan {$width}")
+            ->and($box('#name')['h'])->toBeGreaterThanOrEqual($minHeight, "nama {$width}")
+            ->and($box('#phone')['h'])->toBeGreaterThanOrEqual($minHeight, "HP {$width}")
+            ->and($box('#reason')['h'])->toBeGreaterThanOrEqual($minHeight, "alasan {$width}")
+            ->and($box('[data-test="confirm-account-button"]')['h'])->toBeGreaterThanOrEqual($minHeight, "tombol {$width}");
+
+        // Kirim: pesan akun sementara tampil di lebar ini, tanpa scroll horizontal, tombol "Tutup" ≥ tinggi minimum.
+        submitNewAccount($page, 'Rina Anak Siti', $phone)->assertMissing('[role="dialog"]')->assertPresent('@temporary-account-message');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("pesan {$width}")
+            ->and($box('[data-test="temporary-account-message"]')['w'])->toBeLessThanOrEqual($width, "pesan {$width}")
+            ->and($box('[data-test="temporary-account-close"]')['h'])->toBeGreaterThanOrEqual($minHeight, "tutup {$width}");
+    }
 });

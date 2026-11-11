@@ -5,11 +5,13 @@ import { AccountTransferDialog } from '@/components/patients/account-transfer-di
 import type { AccountTransferPatient } from '@/components/patients/account-transfer-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { moveAccount } from '@/routes/staff/patients';
+import { moveAccount, moveNewAccount } from '@/routes/staff/patients';
 
 /**
  * Dialog "Pindahkan {nama} ke akun lain?" (AUTH-19, TC-52, D-134, teks D-135 butir B): POST `staff.patients.move-account`
  * dengan akun tujuan, hubungan, dan alasan wajib. Akibatnya (akun lama kehilangan akses) tertulis di kalimat dialog.
+ * Pilihan "Akun tujuan" → "Buat akun baru" (D-145, AUTH19-B) mengirim nama + HP pemilik akun baru ke
+ * `staff.patients.move-new-account`; hubungan dan alasan sama.
  */
 export function MoveAccountDialog({
     patient,
@@ -34,6 +36,7 @@ export function MoveAccountDialog({
             description="No. RM dan seluruh riwayat ikut pindah. Akun lama langsung kehilangan akses ke pasien ini."
             submitLabel="Pindahkan pasien"
             url={moveAccount.url(patient.id)}
+            newAccountUrl={moveNewAccount.url(patient.id)}
             relationships={relationships}
             initialExtra={{ reason: '' }}
             extraFields={['reason']}
