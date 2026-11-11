@@ -28,4 +28,12 @@ class ClinicClock
     {
         return now('UTC')->greaterThanOrEqualTo(self::toUtc($endsAt));
     }
+
+    /** Batas terlambat [PRD §7.5 Q43, DL-16, D-150]: max(starts_at, approved_at) + toleransi dokter; dihitung, tidak disimpan. Hasil UTC. */
+    public static function lateDeadline(CarbonImmutable $startsAt, ?CarbonImmutable $approvedAt, int $lateAfterMinutes): CarbonImmutable
+    {
+        $start = $approvedAt !== null && $approvedAt->greaterThan($startsAt) ? $approvedAt : $startsAt;
+
+        return self::toUtc($start)->addMinutes($lateAfterMinutes);
+    }
 }

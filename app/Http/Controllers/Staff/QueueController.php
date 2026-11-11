@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Staff;
 
 use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
+use App\Actions\Queue\MarkLateAppointments;
 use App\Actions\Queue\StartAppointmentService;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionState;
@@ -39,11 +40,16 @@ class QueueController extends Controller
         AppointmentStatus::Late, AppointmentStatus::Completed, AppointmentStatus::NoShow,
     ];
 
-    public function show(QueueShowRequest $request): Response
+    public function show(QueueShowRequest $request, MarkLateAppointments $markLateAppointments): Response
     {
         $options = $this->optionSessions($request->user())->get();
         $session = $request->sessionId() === null ? $this->defaultSession($options) : $options->firstWhere('id', $request->sessionId());
         abort_if($session === null && $request->sessionId() !== null, 404);
+        if ($session !== null) {
+            // D-150 (PRD §7.5): evaluasi Terlambat sebelum baris dan props disusun; refresh agar queue_version mutakhir.
+            $markLateAppointments->handle($session);
+            $session->refresh();
+        }
 
         $rows = $session === null ? new Collection : Appointment::query()->with('patient')
             ->where('appointment_session_id', $session->id)->whereIn('status', self::ROW_STATUSES)

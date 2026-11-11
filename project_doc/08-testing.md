@@ -162,6 +162,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.2-01 — `MarkLateAppointments`, command tiap menit, evaluasi saat baca (11 Nov 2026, D-150)
+
+- **Sumber harapan:** PRD §7.5 (Q42–Q44), QUEUE-06/12, BR-18, DL-16, TC-24, TC-43; 03 §5.3; 02 §6; keputusan orchestrator D-150 (`msg_be450ef9a38f`).
+- **Test-first:** `tests/Unit/Support/LateDeadlineTest.php` (batas = `max(starts_at, approved_at) + menit`: disetujui sebelum sesi, saat sesi berjalan, tepat saat mulai, tanpa `approved_at`, hasil UTC tanpa mengubah input) dan `tests/Feature/Queue/MarkLateAppointmentsTest.php` (registered → late + event aktor null + versi +1; tepat di batas belum / +1 detik terlambat; sebelum sesi mulai tidak ada; disetujui saat sesi berjalan dihitung dari persetujuan; 8 status lain tidak disentuh termasuk `no_show`; toleransi null tidak dievaluasi; perubahan toleransi langsung berlaku (DL-16); idempoten; versi +1 per appointment dan toleransi per dokter; argumen sesi; command + output; `schedule:list` tiap menit tanpa menjalankan Action; GET `staff.queue.show` mengevaluasi sebelum props disusun; tanpa sesi tidak error).
+- **Bukti merah:** `php artisan test tests/Unit/Support/LateDeadlineTest.php tests/Feature/Queue/MarkLateAppointmentsTest.php` sebelum implementasi → 26 test, 1 lulus, **2 gagal + 23 error** (`Call to undefined method App\Support\ClinicClock::lateDeadline()`, `Target class [App\Actions\Queue\MarkLateAppointments] does not exist`, `The command "app:mark-late-appointments" does not exist`, `schedule:list` tanpa command, `counts.late` 0 ≠ 1). Dua kesalahan fixture/aritmetika saya sendiri diperbaiki tanpa mengubah maksud: nomor antrean ganda di factory (unique `appointment_session_id, queue_number`) dan toleransi 20 menit pada uji DL-16 yang jatuh tepat di batas (diganti 10).
+- **Hijau:** `php artisan test tests/Unit/Support/LateDeadlineTest.php tests/Feature/Queue` → 123 lulus; test antrean lama tidak diubah.
+- **F2:** pint/phpstan (0 galat) lulus; Pest paralel Unit+Feature 3003 lulus — Browser sempat timeout 5000 ms pada beberapa test saat mesin dibebani (35 gagal pada run pertama, 5 pada run kedua yang bersamaan dengan `npm run test`), lalu suite Browser dijalankan sendirian → 419 lulus; Concurrency 6 lulus; `npm run check`/`types:check` lulus; Vitest 452 lulus; `schedule:list` menampilkan `* * * * * php artisan app:mark-late-appointments`.
+
 ### MT-T5.1-03 bagian B — halaman `staff/queue/show`, `queue-table`, `now-serving-number`, menu Antrean (11 Nov 2026, D-149)
 
 - **Sumber harapan:** PRD QUEUE-01/03/04/10; DL-36; design/06 §4 baris `staff/queue/show`; design/04 §1/§3/§4/§5.1/§7.1/§7.3/§9.4/§10; design/03 §2.1/§5/§6; design/07 §2–§5; kontrak D-148; keputusan orchestrator D-149 (`msg_cf397302c630`).
