@@ -117,6 +117,8 @@ function useDirectorySearch<T>(url: (q: string) => string) {
 
 type WalkInPatientFieldProps = {
     selectedPatient: WalkInPatient | null;
+    /** Mode ubah jadwal (design/05 §6, D-143 butir 4): pasien terkunci, tanpa "Ganti pasien". */
+    locked?: boolean;
     mode: WalkInPatientMode;
     newPatient: WalkInNewPatient;
     errors: Partial<Record<string, string>>;
@@ -149,7 +151,7 @@ export function WalkInPatientField(props: WalkInPatientFieldProps) {
             ) : selectedPatient ? (
                 <SelectedPatient
                     patient={selectedPatient}
-                    onChange={props.onChangePatient}
+                    onChange={props.locked ? null : props.onChangePatient}
                 />
             ) : (
                 <PatientSearch {...props} />
@@ -172,7 +174,7 @@ function SelectedPatient({
     onChange,
 }: {
     patient: WalkInPatient;
-    onChange: () => void;
+    onChange: (() => void) | null;
 }) {
     return (
         <div
@@ -190,15 +192,17 @@ function SelectedPatient({
                     {patientMeta(patient)}
                 </p>
             </div>
-            <Button
-                type="button"
-                variant="outline"
-                data-test="walk-in-change-patient"
-                className={`${CONTROL_SIZE} self-start bg-card`}
-                onClick={onChange}
-            >
-                Ganti pasien
-            </Button>
+            {onChange && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    data-test="walk-in-change-patient"
+                    className={`${CONTROL_SIZE} self-start bg-card`}
+                    onClick={onChange}
+                >
+                    Ganti pasien
+                </Button>
+            )}
         </div>
     );
 }

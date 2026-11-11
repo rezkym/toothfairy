@@ -178,6 +178,7 @@ Saat server berhasil:
   - aturan sementara batas ubah jadwal 60 menit ditandai teks "Aturan sementara" [DL-45].
 - **Petugas:** dialog konfirmasi "Pindahkan Siti Aminah ke Sel 10 Nov 08.00?" — jadwal lama langsung dibatalkan dalam transaksi yang sama.
 - Sheet sukses sama dengan §5, judul "Permintaan ubah jadwal terkirim" (pasien) / "Jadwal dipindahkan" (petugas).
+- **Selesai [D-143, MT-T4.7-02]:** teks dan pola persis di decision log D-143 — h1/judul "Ubah jadwal" + kalimat konteks per varian; kartu "Jadwal saat ini" (`components/booking/reschedule-current-card`) di bawah header; pasien terkunci (teks hanya-baca / `walk-in-patient-field` `locked`); alert info pasien `components/booking/reschedule-notice` (judul = kalimat di atas, deskripsi "Aturan sementara: … yaitu {tanggal lengkap · jam zona}." dari `bookingRules` + `reschedule_deadline_at`; **OQ-05 tetap TERBUKA**); tombol kirim "Ubah jadwal"; dialog petugas `components/booking/reschedule-confirm-dialog` (kalimat akibat "Jadwal lama {BK-…} langsung dibatalkan dan pasien mendapat nomor antrean baru.", fokus awal "Kembali"; galat 422 di alert panel); sheet pasien footer "Lihat pendaftaran" → detail pendaftaran lama, sheet petugas subjudul "Dipindahkan oleh …".
 
 ## 7. Ponsel & tablet (<1024px)
 

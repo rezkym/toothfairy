@@ -427,3 +427,163 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
         }
     }
 });
+
+/*
+ * Mode ubah jadwal petugas (MT-T4.7-02): design/05 §6 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini",
+ * dialog konfirmasi "Pindahkan … ke …?" [D-35]), design/04 §8.1, kontrak GET/POST D-131 (03-system-design §2.2, kuota
+ * penuh pola D-128), teks D-143. Props/422/scope sudah dibuktikan Feature MT-T4.7-01; di sini hanya yang butuh browser.
+ */
+const RESCHEDULE_DIALOG = '[data-test="reschedule-confirm-dialog"]';
+
+/** "Siti Aminah" terdaftar (nomor 1) di sesi esok 08.00; sesi tujuan esok 16.00. */
+function walkInRescheduleFixture(array $target = []): array
+{
+    [, $practice, $patient] = walkInFixture();
+    $old = walkInSession($practice, '08:00');
+    $appointment = Appointment::factory()->registered()->create([
+        'patient_id' => $patient->id, 'appointment_session_id' => $old->id, 'queue_number' => 1, 'sort_order' => 1,
+    ]);
+
+    return [$practice, $patient, $appointment, $old, walkInSession($practice, '16:00', $target)];
+}
+
+function walkInReschedulePage(Appointment $appointment, int $width = 1440, int $height = 900): mixed
+{
+    return visit("/staff/walk-in/create?reschedule_appointment_id={$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+}
+
+/** "Sel 10 Nov" sesi esok (design/05 §6). */
+function walkInShortDate(int $days = 1): string
+{
+    return CarbonImmutable::parse(walkInDate($days), 'Asia/Jakarta')->locale('id')->isoFormat('ddd D MMM');
+}
+
+it('design/05 §6, D-131, D-143 butir 2–4/6: mode ubah jadwal petugas — judul, kartu "Jadwal saat ini", pasien terkunci tanpa "Ganti pasien", tanpa alert aturan sementara, tombol "Ubah jadwal"', function () {
+    [, $patient, $appointment, $old] = walkInRescheduleFixture();
+
+    $page = walkInReschedulePage($appointment)
+        ->assertTitleContains('Ubah jadwal')
+        ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal')
+        ->assertSee('Pilih sesi baru untuk Siti Aminah. Jadwal lama langsung dibatalkan setelah dipindahkan.')
+        ->assertSeeIn("nav[aria-label=\"breadcrumb\"] a[href=\"/staff/appointments/{$appointment->id}\"]", 'Pendaftaran')
+        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Ubah jadwal')
+        ->assertSeeIn('[data-test="reschedule-current"] h2', 'Jadwal saat ini')
+        ->assertSeeIn('@reschedule-current', 'Siti Aminah')
+        ->assertSeeIn('@reschedule-current', CarbonImmutable::parse(walkInDate(), 'Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y').' · 08.00–12.00 WIB')
+        ->assertSeeIn('@reschedule-current', $appointment->reference_number)
+        ->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
+        ->assertSeeIn('@walk-in-selected-patient', $patient->medical_record_number)
+        ->assertMissing('@walk-in-change-patient')
+        ->assertMissing('#walk-in-search')
+        ->assertMissing('@reschedule-notice')
+        ->assertSeeIn(WALK_IN_PICKER.' [role="radiogroup"][aria-label="Pilih dokter"] [aria-checked="true"]', 'drg. Rina Wijaya')
+        ->assertSeeIn("@session-card-{$old->id}", 'Siti Aminah sudah terdaftar di sesi ini')
+        ->assertSeeIn('@booking-checklist', 'Identitas pasien sudah dicek')
+        ->assertSeeIn('@booking-submit', 'Ubah jadwal')
+        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu');
+
+    expect($page->script('() => new URL(location.href).searchParams.get("reschedule_appointment_id")'))->toBe((string) $appointment->id);
+});
+
+it('BOOK-10, PRD Q61, D-35, design/04 §8.1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
+    [, $patient, $appointment, , $target] = walkInRescheduleFixture();
+
+    $page = walkInReschedulePage($appointment)
+        ->click("@session-card-{$target->id}")
+        ->click('#booking-identity-verified');
+    // Keyboard (D-114): fokus ke "Ubah jadwal", Enter membuka dialog.
+    $page->script('() => document.querySelector(\'[data-test="booking-submit"]\').focus()');
+    $page->keys('@booking-submit', ['Enter'])
+        ->assertPresent(RESCHEDULE_DIALOG)
+        ->assertSeeIn(RESCHEDULE_DIALOG, 'Pindahkan Siti Aminah ke '.walkInShortDate().' 16.00?')
+        ->assertSeeIn(RESCHEDULE_DIALOG, "Jadwal lama {$appointment->reference_number} langsung dibatalkan dan pasien mendapat nomor antrean baru.")
+        ->assertSeeIn('@reschedule-confirm-back', 'Kembali')
+        ->assertSeeIn('@reschedule-confirm-submit', 'Ubah jadwal')
+        ->assertScript('document.activeElement.dataset.test', 'reschedule-confirm-back')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertScript('document.querySelector(\'[data-test="reschedule-confirm-dialog"]\').getAnimations().length === 0', true)
+        ->keys(RESCHEDULE_DIALOG, ['Escape'])
+        ->assertMissing(RESCHEDULE_DIALOG)
+        ->assertScript('document.activeElement.dataset.test', 'booking-submit');
+    expect(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
+
+    $page->click('@booking-submit')->click('@reschedule-confirm-submit')
+        ->assertMissing(RESCHEDULE_DIALOG)
+        ->assertSeeIn(WALK_IN_SHEET, 'Jadwal dipindahkan')
+        ->assertScript('document.activeElement.dataset.test', 'booking-summary-title')
+        ->assertSeeIn(WALK_IN_SHEET, 'Dipindahkan oleh Rina Wijaya')
+        ->assertSeeIn('@booking-summary-queue-number', '1')
+        ->assertMissing('[data-sonner-toast]');
+
+    $replacement = Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->sole();
+    expect($replacement->status)->toBe(AppointmentStatus::Registered)
+        ->and($replacement->appointment_session_id)->toBe($target->id)
+        ->and($replacement->patient_id)->toBe($patient->id)
+        ->and($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
+});
+
+it('BOOK-04, DL-42, D-128, D-143 butir 6: kuota penuh saat konfirmasi → dialog tertutup, alert + sesi alternatif di panel, tanpa toast, jadwal lama tetap', function () {
+    [$practice, , $appointment, , $target] = walkInRescheduleFixture(['capacity' => 1]);
+    $alternative = walkInSession($practice, '09:00', ['capacity' => 3], days: 2);
+
+    $page = walkInReschedulePage($appointment)
+        ->click("@session-card-{$target->id}")
+        ->click('#booking-identity-verified')
+        ->click('@booking-submit')
+        ->assertPresent(RESCHEDULE_DIALOG);
+
+    Appointment::factory()->registered()->create(['appointment_session_id' => $target->id, 'queue_number' => 1]);
+    $page->click('@reschedule-confirm-submit')
+        ->assertMissing(RESCHEDULE_DIALOG)
+        ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
+        ->assertSeeIn("@walk-in-alternative-{$alternative->id}", '3 sisa')
+        ->assertMissing(WALK_IN_SHEET)
+        ->assertMissing('[data-sonner-toast]');
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
+});
+
+it('NFR-01, design/03 §6, design/04 §8.1, design/05 §6/§7 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1, kartu jadwal saat ini di atas, dialog muat ≤480px, tombol dialog 44/40px', function () {
+    [, , $appointment, , $target] = walkInRescheduleFixture();
+    $appointment->patient->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
+
+    $measure = <<<'JS'
+        () => {
+            const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+            const dialog = document.querySelector('[data-test="reschedule-confirm-dialog"]');
+            const dialogRect = dialog ? dialog.getBoundingClientRect() : null;
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                h1Visible: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
+                currentAbovePicker: box('[data-test="reschedule-current"]').top < box('[data-test="booking-picker"]').top,
+                clipped: [...document.querySelectorAll('main [data-test]')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+                dialogInside: dialogRect === null ? null : dialogRect.left >= 0 && dialogRect.right <= window.innerWidth && dialogRect.top >= 0 && dialogRect.bottom <= window.innerHeight,
+                dialogWidth: dialogRect === null ? null : Math.round(dialogRect.width),
+                buttonHeights: dialog ? [Math.round(box('[data-test="reschedule-confirm-back"]').height), Math.round(box('[data-test="reschedule-confirm-submit"]').height)] : null,
+                dialogClipped: dialog ? [...dialog.querySelectorAll('h2, p, button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length : null,
+            };
+        }
+        JS;
+
+    foreach ([390, 768, 1440] as $width) {
+        $phone = $width < 768;
+        $page = walkInReschedulePage($appointment, $width, 700)->click("@session-card-{$target->id}")->click('#booking-identity-verified');
+        $m = $page->script($measure);
+
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['h1Visible'])->toBe(1, "lebar {$width}: satu h1")
+            ->and($m['currentAbovePicker'])->toBeTrue("lebar {$width}: kartu jadwal saat ini di atas")
+            ->and($m['clipped'])->toBe(0, "lebar {$width}: tidak ada teks terpotong");
+
+        $page->click('@booking-submit')->assertPresent(RESCHEDULE_DIALOG)
+            ->assertScript('document.querySelector(\'[data-test="reschedule-confirm-dialog"]\').getAnimations().length === 0', true);
+        $m = $page->script($measure);
+
+        expect($m['overflow'])->toBeFalse("lebar {$width}: dialog tanpa scroll horizontal")
+            ->and($m['dialogInside'])->toBeTrue("lebar {$width}: dialog di dalam layar")
+            ->and($m['dialogWidth'])->toBeLessThanOrEqual(480, "lebar {$width}: dialog maks 480px")
+            ->and($m['buttonHeights'])->toBe($phone ? [44, 44] : [40, 40], "lebar {$width}: tinggi tombol dialog")
+            ->and($m['dialogClipped'])->toBe(0, "lebar {$width}: tidak ada teks dialog terpotong");
+    }
+});

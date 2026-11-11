@@ -295,3 +295,163 @@ it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px men
 
     bookingCreatePage(390)->assertMissing('@booking-back');
 });
+
+/*
+ * Mode ubah jadwal (MT-T4.7-02): design/05 §6 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini", alert info
+ * jadwal lama tetap berlaku + "Aturan sementara" [DL-45, OQ-05 TERBUKA]), design/07 §2/§3, kontrak GET/POST D-131
+ * (03-system-design §2.2), teks D-143. Props/422/Policy sudah dibuktikan `Feature/Appointments/RescheduleAppointmentTest`
+ * (MT-T4.7-01); di sini hanya yang butuh browser.
+ */
+const RESCHEDULE_SHEET = '[role="dialog"]';
+
+/** "Siti Aminah" (self) terdaftar di sesi esok 08.00; sesi tujuan esok 16.00. */
+function bookingRescheduleFixture(array $target = []): array
+{
+    [$owner, $self, , $practice] = bookingCreateFixture();
+    $old = bookingCreateSession($practice, '08:00');
+    $appointment = Appointment::factory()->registered()->create([
+        'created_by_user_id' => $owner->id, 'patient_id' => $self->id, 'appointment_session_id' => $old->id,
+        'queue_number' => 3, 'sort_order' => 3,
+    ]);
+
+    return [$self, $appointment, $old, bookingCreateSession($practice, '16:00', $target)];
+}
+
+function bookingReschedulePage(Appointment $appointment, int $width = 1440): mixed
+{
+    return visit("/booking?reschedule_appointment_id={$appointment->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+}
+
+it('design/05 §6, D-131, D-143 butir 2–6: mode ubah jadwal — judul, kartu "Jadwal saat ini", pasien terkunci, dokter/cabang terisi, alert info + "Aturan sementara", tombol "Ubah jadwal"', function () {
+    [$self, $appointment, $old] = bookingRescheduleFixture();
+    $deadlineDate = CarbonImmutable::parse(bookingCreateTomorrow(), 'Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y');
+
+    $page = bookingReschedulePage($appointment)
+        ->assertTitleContains('Ubah jadwal')
+        ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal')
+        ->assertSee('Pilih sesi baru untuk Siti Aminah. Permintaan dikirim ke petugas untuk disetujui.')
+        ->assertSeeIn("nav[aria-label=\"breadcrumb\"] a[href=\"/appointments/{$appointment->id}\"]", "Pendaftaran {$appointment->reference_number}")
+        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Ubah jadwal')
+        ->assertSeeIn('[data-test="reschedule-current"] h2', 'Jadwal saat ini')
+        ->assertSeeIn('@reschedule-current', 'Siti Aminah')
+        ->assertSeeIn('@reschedule-current', 'drg. Rina Wijaya')
+        ->assertSeeIn('@reschedule-current', 'Cabang Utama')
+        ->assertSeeIn('@reschedule-current', bookingCreateSessionText('08.00–12.00 WIB'))
+        ->assertSeeIn('@reschedule-current', $appointment->reference_number)
+        ->assertSeeIn('@booking-patient-locked', "Siti Aminah (Diri sendiri) · {$self->medical_record_number}")
+        ->assertMissing('#patient')
+        ->assertSeeIn(BOOKING_PICKER.' #branch', 'Cabang Utama')
+        ->assertSeeIn(BOOKING_PICKER.' [role="radiogroup"][aria-label="Pilih dokter"] [aria-checked="true"]', 'drg. Rina Wijaya')
+        ->assertSeeIn("@session-card-{$old->id}", 'Siti Aminah sudah terdaftar di sesi ini')
+        ->assertSeeIn('@reschedule-notice', 'Jadwal lama tetap berlaku sampai jadwal baru disetujui petugas. Bila ditolak, jadwal lama tidak berubah.')
+        ->assertSeeIn('@reschedule-notice', "Aturan sementara: ubah jadwal paling lambat 60 menit sebelum sesi lama dimulai, yaitu {$deadlineDate} · 07.00 WIB.")
+        ->assertSeeIn('@booking-checklist', 'Pasien: Siti Aminah')
+        ->assertSeeIn('@booking-submit', 'Ubah jadwal')
+        ->assertScript(bookingCreateSubmitDisabled(), true)
+        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu')
+        ->assertAttribute('@booking-back', 'href', "/appointments/{$appointment->id}");
+
+    expect($page->script('() => document.querySelector(\'[data-test="reschedule-notice"]\').getAttribute("role")'))->toBe('status');
+});
+
+it('BOOK-09, PRD Q61, design/05 §5/§6, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
+    [$self, $appointment, , $target] = bookingRescheduleFixture();
+
+    $page = bookingReschedulePage($appointment)
+        ->click("@session-card-{$target->id}")
+        ->assertScript(bookingCreateSubmitDisabled(), false)
+        ->click('@booking-submit')
+        ->assertSeeIn(RESCHEDULE_SHEET, 'Permintaan ubah jadwal terkirim')
+        ->assertScript('document.activeElement.dataset.test', 'booking-summary-title')
+        ->assertSeeIn(RESCHEDULE_SHEET, 'Menunggu persetujuan petugas')
+        ->assertMissing('@booking-summary-register-again')
+        ->assertMissing('[data-sonner-toast]');
+
+    $replacement = Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->sole();
+    expect($replacement->status)->toBe(AppointmentStatus::PendingApproval)
+        ->and($replacement->appointment_session_id)->toBe($target->id)
+        ->and($replacement->patient_id)->toBe($self->id)
+        ->and($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
+    $page->assertSeeIn(RESCHEDULE_SHEET, $replacement->reference_number);
+
+    $page->click('@booking-summary-view-appointment')
+        ->assertPathIs("/appointments/{$appointment->id}")
+        ->assertSeeIn('@appointment-notice-pending-reschedule', 'Permintaan ubah jadwal menunggu persetujuan')
+        ->assertMissing('@reschedule-appointment-link');
+});
+
+it('DL-35, DL-45, design/05 §4, D-143 butir 6: 422 server (batas ubah jadwal lewat setelah halaman dimuat) tampil di tempat tanpa toast', function () {
+    [, $appointment, $old, $target] = bookingRescheduleFixture();
+
+    $page = bookingReschedulePage($appointment)->click("@session-card-{$target->id}");
+
+    // Sesi lama dimajukan ke 30 menit lagi → batas sementara DL-45 lewat; server tetap memutuskan.
+    $old->update(['starts_at' => CarbonImmutable::now('UTC')->addMinutes(30), 'ends_at' => CarbonImmutable::now('UTC')->addMinutes(270)]);
+    $page->click('@booking-submit');
+
+    $page->assertSeeIn(BOOKING_DETAIL.' [role="alert"]', 'Ubah jadwal mandiri paling lambat 60 menit sebelum sesi dimulai. Silakan hubungi klinik.')
+        ->assertScript(bookingCreateSubmitDisabled(), true)
+        ->assertMissing(RESCHEDULE_SHEET)
+        ->assertMissing('[data-sonner-toast]');
+    expect(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
+});
+
+it('08-testing §5A, design/05 §9, D-114: mode ubah jadwal — keyboard saja, Spasi memilih sesi, Tab ke "Ubah jadwal", Enter mengirim, fokus ke judul sheet', function () {
+    [, $appointment, , $target] = bookingRescheduleFixture();
+
+    $page = bookingReschedulePage($appointment);
+    $page->script("() => document.querySelector('[data-test=\"session-card-{$target->id}\"]').focus()");
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys("@session-card-{$target->id}", ['Space'])
+        ->assertAttribute("@session-card-{$target->id}", 'aria-checked', 'true');
+
+    // Pasien terkunci tidak bisa difokus: dari sesi terakhir langsung ke tombol "Ubah jadwal".
+    $page->keys("@session-card-{$target->id}", ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'booking-submit')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@booking-submit', ['Enter'])
+        ->assertSeeIn(RESCHEDULE_SHEET, 'Permintaan ubah jadwal terkirim')
+        ->assertScript('document.activeElement.dataset.test', 'booking-summary-title');
+    $page->keys('html > body', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'booking-summary-view-appointment')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});
+
+it('NFR-01, design/03 §6, design/05 §6/§7 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1 (top bar "Ubah jadwal" <1024px), kartu jadwal saat ini paling atas, pasien terkunci di atas sesi, tombol menempel', function () {
+    [, $appointment, , $target] = bookingRescheduleFixture();
+
+    foreach ([390, 768, 1440] as $width) {
+        $page = bookingReschedulePage($appointment, $width)->click("@session-card-{$target->id}");
+        $m = $page->script(<<<'JS'
+            () => {
+                const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+                const topH1 = document.querySelector('[data-test="patient-top-bar"] h1');
+
+                return {
+                    overflow: document.documentElement.scrollWidth > window.innerWidth,
+                    h1Visible: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
+                    topTitle: topH1 && topH1.getClientRects().length > 0 ? topH1.textContent : null,
+                    topBack: document.querySelector('[data-test="patient-top-bar-back"]')?.getAttribute('href') ?? null,
+                    currentAbovePicker: box('[data-test="reschedule-current"]').top < box('[data-test="booking-picker"]').top,
+                    lockedAbovePicker: box('[data-test="booking-patient-locked"]').top < box('[data-test="booking-picker"]').top,
+                    clipped: [...document.querySelectorAll('main [data-test]')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+                    submitHeight: Math.round(box('[data-test="booking-submit"]').height),
+                    barBottom: document.querySelector('[data-test="booking-submit-bar"]') ? Math.round(box('[data-test="booking-submit-bar"]').bottom) : null,
+                };
+            }
+            JS);
+        $phone = $width < 1024;
+
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['h1Visible'])->toBe(1, "lebar {$width}: satu h1")
+            ->and($m['topTitle'])->toBe($phone ? 'Ubah jadwal' : null, "lebar {$width}: judul top bar")
+            ->and($m['topBack'])->toBe($phone ? "/appointments/{$appointment->id}" : null, "lebar {$width}: Kembali top bar")
+            ->and($m['currentAbovePicker'])->toBeTrue("lebar {$width}: kartu jadwal saat ini di atas")
+            ->and($m['clipped'])->toBe(0, "lebar {$width}: tidak ada teks terpotong")
+            ->and($m['submitHeight'])->toBe($width < 768 ? 44 : 40, "lebar {$width}: tinggi tombol")
+            ->and($m['barBottom'])->toBe($phone ? 900 - 56 : null, "lebar {$width}: tombol menempel di atas bottom nav");
+        if ($phone) {
+            expect($m['lockedAbovePicker'])->toBeTrue("lebar {$width}: pasien paling atas");
+        }
+    }
+});

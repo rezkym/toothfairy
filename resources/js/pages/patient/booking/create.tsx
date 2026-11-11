@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
@@ -19,6 +19,9 @@ import type {
     DateStripDate,
 } from '@/components/booking/date-strip';
 import type { DoctorChipDoctor } from '@/components/booking/doctor-chip';
+import { RescheduleCurrentCard } from '@/components/booking/reschedule-current-card';
+import type { RescheduleAppointment } from '@/components/booking/reschedule-current-card';
+import { RescheduleNotice } from '@/components/booking/reschedule-notice';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER,
@@ -35,7 +38,11 @@ import {
 } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { dashboard } from '@/routes';
-import { store } from '@/routes/patient/appointments';
+import {
+    reschedule as rescheduleRoute,
+    show as showAppointment,
+    store,
+} from '@/routes/patient/appointments';
 import { create } from '@/routes/patient/booking';
 
 type Filters = {
@@ -43,6 +50,10 @@ type Filters = {
     doctor_id: number | null;
     date: string;
 };
+
+type Query = Partial<
+    Record<keyof Filters | 'reschedule_appointment_id', number | string>
+>;
 
 type FamilyMember = {
     id: number;
@@ -67,7 +78,7 @@ type BookingSession = SessionPickerSession & {
     queue_version: number;
 };
 
-/** Props `patient/booking/create` (03-system-design §2.2, kontrak D-105 + D-117). */
+/** Props `patient/booking/create` (03-system-design §2.2, kontrak D-105 + D-117 + D-131 `rescheduleAppointment`). */
 type Props = {
     branches: { id: number; name: string; timezone: string }[];
     doctors: DoctorChipDoctor[];
@@ -80,6 +91,8 @@ type Props = {
     defaultPatientId: number | null;
     activeAppointments: ActiveAppointment[];
     bookingRules: { self_cancellation_cutoff_minutes: number };
+    /** Mode ubah jadwal (query `reschedule_appointment_id`, D-131): pendaftaran lama; null = mode normal. */
+    rescheduleAppointment: RescheduleAppointment | null;
 };
 
 type BookingForm = {
@@ -94,7 +107,7 @@ const SUBMIT_FAILED =
     'Gagal mengirim pendaftaran. Periksa koneksi lalu coba lagi.';
 
 /** Kunjungan GET filter seperti `public/schedule` (D-107 butir 4): state halaman (pasien terpilih) dipertahankan. */
-function visit(query: Partial<Record<keyof Filters, number | string>>): void {
+function visit(query: Query): void {
     router.get(
         create({ query }).url,
         {},
@@ -103,9 +116,7 @@ function visit(query: Partial<Record<keyof Filters, number | string>>): void {
 }
 
 /** Filter efektif yang dikirim ulang saat dokter/tanggal berganti. */
-function selection(
-    filters: Filters,
-): Partial<Record<keyof Filters, number | string>> {
+function selection(filters: Filters): Query {
     return {
         ...(filters.branch_id !== null && { branch_id: filters.branch_id }),
         ...(filters.doctor_id !== null && { doctor_id: filters.doctor_id }),
@@ -128,6 +139,9 @@ function patientOptionLabel(member: FamilyMember): string {
  * bottom nav (§7). Masalah 422 server tampil di tempat yang sama (§4, DL-35); gagal jaringan = toast error.
  * Sukses = flash `booking` (D-117) → sheet `booking-summary-sheet` tanpa toast (design/05 §5); sisa kuota kartu mengikuti
  * props hasil redirect (LIVE-04). Menutup sheet mengosongkan sesi terpilih (D-119). Polling sisa kuota di T5.5.
+ * Mode ubah jadwal (design/05 §6, D-131, teks D-143): judul "Ubah jadwal", kartu "Jadwal saat ini", pasien terkunci, alert
+ * info + "Aturan sementara" [DL-45, OQ-05 TERBUKA], tombol "Ubah jadwal" → POST `patient.appointments.reschedule`; query
+ * `reschedule_appointment_id` ikut di setiap kunjungan filter agar mode bertahan.
  */
 export default function BookingCreate({
     branches,
@@ -140,16 +154,39 @@ export default function BookingCreate({
     defaultPatientId,
     activeAppointments,
     bookingRules,
+    rescheduleAppointment,
 }: Props) {
     const isMobile = useIsMobile();
     const reasonId = useId();
+    const reschedule = rescheduleAppointment;
     const form = useForm<BookingForm>({
-        patient_id: defaultPatientId,
+        patient_id: reschedule?.patient_id ?? defaultPatientId,
         appointment_session_id: null,
     });
     const [sentAppointment, setSentAppointment] =
         useState<BookingSummary | null>(null);
     const [summaryOpen, setSummaryOpen] = useState(false);
+    const title = reschedule ? 'Ubah jadwal' : 'Daftar ke dokter';
+
+    // Breadcrumb dihitung setiap render: kunjungan preserveState tidak mengatur ulang props layout (D-46: judul top bar
+    // ponsel = breadcrumb terakhir). Mode ubah jadwal: "Pendaftaran BK-… › Ubah jadwal" + Kembali ke pendaftaran lama.
+    setLayoutProps({
+        breadcrumbs: reschedule
+            ? [
+                  {
+                      title: `Pendaftaran ${reschedule.reference_number}`,
+                      href: showAppointment(reschedule.id),
+                  },
+                  {
+                      title,
+                      href: create({
+                          query: { reschedule_appointment_id: reschedule.id },
+                      }),
+                  },
+              ]
+            : [{ title, href: create() }],
+        backHref: reschedule ? showAppointment(reschedule.id) : undefined,
+    });
 
     // Flash satu respons (D-117): sheet sukses terbuka sekali per pendaftaran, tanpa toast.
     useEffect(() => {
@@ -199,8 +236,12 @@ export default function BookingCreate({
 
     /** Urutan design/05 §4: pesan server lebih dulu (server yang memutuskan, DL-35), lalu deteksi dini klien. */
     function currentProblem(): Problem | null {
+        // `status` = galat bisnis ubah jadwal (D-131), bukan isian form, jadi dibaca sebagai kunci bebas.
+        const errors: Partial<Record<string, string>> = form.errors;
         const serverMessage =
-            form.errors.patient_id ?? form.errors.appointment_session_id;
+            form.errors.patient_id ??
+            form.errors.appointment_session_id ??
+            errors.status;
 
         if (serverMessage) {
             return { variant: 'danger', message: serverMessage };
@@ -234,12 +275,13 @@ export default function BookingCreate({
     }
 
     /** Ganti tanggal/dokter/cabang: sesi lama tidak lagi tampil, jadi pilihan sesi dan masalahnya dihapus. */
-    function changeFilters(
-        query: Partial<Record<keyof Filters, number | string>>,
-    ): void {
+    function changeFilters(query: Query): void {
         form.setData('appointment_session_id', null);
         form.clearErrors();
-        visit(query);
+        visit({
+            ...query,
+            ...(reschedule && { reschedule_appointment_id: reschedule.id }),
+        });
     }
 
     function selectPatient(value: string): void {
@@ -269,15 +311,41 @@ export default function BookingCreate({
     }
 
     function submit(): void {
-        form.post(store().url, {
-            preserveScroll: true,
-            preserveState: true,
-            onNetworkError: submitFailed,
-            onHttpException: submitFailed,
-        });
+        // Ubah jadwal: body hanya `appointment_session_id` (D-131); pasien = pasien pendaftaran lama.
+        form.transform((data) =>
+            reschedule
+                ? { appointment_session_id: data.appointment_session_id }
+                : data,
+        );
+        form.post(
+            reschedule ? rescheduleRoute(reschedule.id).url : store().url,
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onNetworkError: submitFailed,
+                onHttpException: submitFailed,
+            },
+        );
     }
 
-    const patientField = (
+    const lockedPatient = familyMembers.find(
+        (member) => member.id === reschedule?.patient_id,
+    );
+
+    // Mode ubah jadwal: pasien terkunci (design/05 §6, D-143 butir 4), teks hanya-baca.
+    const patientField = reschedule ? (
+        <div className="grid grid-cols-1 gap-2">
+            <p className="text-sm font-medium">Pasien</p>
+            <p
+                data-test="booking-patient-locked"
+                className="rounded-xl bg-muted px-4 py-3 text-sm font-medium break-words"
+            >
+                {lockedPatient
+                    ? patientOptionLabel(lockedPatient)
+                    : reschedule.patient_name}
+            </p>
+        </div>
+    ) : (
         <div className="grid grid-cols-1 gap-2">
             <Label htmlFor="patient">Pasien</Label>
             <Select
@@ -325,6 +393,14 @@ export default function BookingCreate({
         </dl>
     );
 
+    const rescheduleNotice = reschedule?.reschedule_deadline_at && (
+        <RescheduleNotice
+            deadlineAt={reschedule.reschedule_deadline_at}
+            timezone={reschedule.branch_timezone}
+            cutoffMinutes={bookingRules.self_cancellation_cutoff_minutes}
+        />
+    );
+
     const checklist = (
         <BookingChecklist
             patientName={patient?.name ?? null}
@@ -352,7 +428,7 @@ export default function BookingCreate({
                 aria-describedby={reason ? reasonId : undefined}
                 onClick={submit}
             >
-                Daftar
+                {reschedule ? 'Ubah jadwal' : 'Daftar'}
             </Button>
         </div>
     );
@@ -437,17 +513,25 @@ export default function BookingCreate({
             <div className="flex flex-col gap-1">
                 {/* Ponsel/tablet: h1 ada di top bar pasien (D-46); h1 ini hanya ≥1024px. */}
                 <h1 className="hidden text-2xl font-semibold lg:block">
-                    Daftar ke dokter
+                    {title}
                 </h1>
                 <p className="text-base text-muted-foreground">
-                    Pilih pasien, dokter, dan sesi. Pendaftaran dikirim ke
-                    petugas untuk disetujui.
+                    {reschedule
+                        ? `Pilih sesi baru untuk ${reschedule.patient_name}. Permintaan dikirim ke petugas untuk disetujui.`
+                        : 'Pilih pasien, dokter, dan sesi. Pendaftaran dikirim ke petugas untuk disetujui.'}
                 </p>
             </div>
             {/* design/05 §2 (tata letak desktop), D-118 butir 1, D-137: tombol Kembali ke Beranda; ponsel memakai bottom nav. */}
             {!isMobile && (
                 <Button asChild variant="outline" className="h-10 shrink-0">
-                    <Link href={dashboard()} data-test="booking-back">
+                    <Link
+                        href={
+                            reschedule
+                                ? showAppointment(reschedule.id)
+                                : dashboard()
+                        }
+                        data-test="booking-back"
+                    >
                         <ArrowLeft aria-hidden />
                         Kembali
                     </Link>
@@ -456,12 +540,17 @@ export default function BookingCreate({
         </header>
     );
 
+    const currentCard = reschedule && (
+        <RescheduleCurrentCard appointment={reschedule} />
+    );
+
     const successSheet = sentAppointment && (
         <BookingSummarySheet
             open={summaryOpen}
             onOpenChange={changeSummaryOpen}
             onCloseAutoFocus={focusSubmitArea}
             appointment={sentAppointment}
+            rescheduleAppointmentId={reschedule?.id ?? null}
         />
     );
 
@@ -469,10 +558,11 @@ export default function BookingCreate({
         // design/05 §7: pasien → dokter → tanggal → sesi → (alert tepat di bawah kartu sesi) detail → tombol menempel.
         return (
             <>
-                <Head title="Daftar ke dokter" />
+                <Head title={title} />
 
                 <div className="flex flex-1 flex-col gap-6">
                     {header}
+                    {currentCard}
                     {patientField}
                     {picker}
 
@@ -484,6 +574,7 @@ export default function BookingCreate({
                         {problemAlert}
                         {detailTitle}
                         {summary}
+                        {rescheduleNotice}
                         {checklist}
                     </section>
 
@@ -510,10 +601,11 @@ export default function BookingCreate({
 
     return (
         <>
-            <Head title="Daftar ke dokter" />
+            <Head title={title} />
 
             <div className="flex flex-col gap-6">
                 {header}
+                {currentCard}
 
                 <div className="grid grid-cols-[minmax(0,1fr)_calc(var(--spacing)*95)] items-start gap-4">
                     {picker}
@@ -527,6 +619,7 @@ export default function BookingCreate({
                         {patientField}
                         {summary}
                         {problemAlert}
+                        {rescheduleNotice}
                         {checklist}
                         {submitBlock}
                     </section>

@@ -427,3 +427,97 @@ it('NFR-01, design/03 §4/§5, design/04 §1/§3/§7.2/§8.1 K1: 390/768/1440 �
             ->and($m['dialogClipped'])->toBe(0, "lebar {$width}: tidak ada teks dialog terpotong");
     }
 });
+
+/*
+ * Tombol "Ubah jadwal" petugas (MT-T4.7-02): design/06 §4 ("Ubah jadwal" sekunder → halaman booking mode ubah jadwal
+ * [D-35]), 03-system-design §2.2 D-141 (`can_reschedule` = registered/late tanpa pengganti menunggu), D-143 butir 1.
+ */
+const STAFF_RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
+
+it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar/Terlambat → tombol outline "Ubah jadwal" ke walk-in mode ubah jadwal; ubah jadwal ditahan dan status lain → tidak tampil', function () {
+    $practice = staffDetailFixture();
+    $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
+
+    $page = staffDetailPage($appointment)
+        ->assertSeeIn(STAFF_RESCHEDULE_LINK, 'Ubah jadwal')
+        ->assertAttribute(STAFF_RESCHEDULE_LINK, 'href', "/staff/walk-in/create?reschedule_appointment_id={$appointment->id}");
+    $style = $page->script(<<<'JS'
+        () => {
+            const style = getComputedStyle(document.querySelector('[data-test="reschedule-appointment-link"]'));
+            const probe = document.createElement('span');
+            probe.className = 'text-danger-foreground';
+            document.body.append(probe);
+            const danger = getComputedStyle(probe).color;
+            probe.remove();
+
+            return { border: style.borderTopWidth, textIsDanger: style.color === danger };
+        }
+        JS);
+    expect($style)->toBe(['border' => '1px', 'textIsDanger' => false]);
+
+    $page->click(STAFF_RESCHEDULE_LINK)
+        ->assertPathIs('/staff/walk-in/create')
+        ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal');
+
+    staffDetailPage(staffDetailBooking($practice, AppointmentStatus::Late, [], 3))->assertPresent(STAFF_RESCHEDULE_LINK);
+
+    $original = staffDetailBooking($practice, AppointmentStatus::Registered, [], 4);
+    staffDetailBooking($practice, AppointmentStatus::PendingApproval, ['rescheduled_from_appointment_id' => $original->id], 5);
+    staffDetailPage($original)->assertPresent('@appointment-notice-pending-reschedule')
+        ->assertMissing(STAFF_RESCHEDULE_LINK)
+        ->assertPresent(STAFF_DETAIL_TRIGGER);
+
+    foreach ([AppointmentStatus::PendingApproval, AppointmentStatus::Waiting, AppointmentStatus::Completed] as $day => $status) {
+        staffDetailPage(staffDetailBooking($practice, $status, [], 6 + $day))->assertMissing(STAFF_RESCHEDULE_LINK);
+    }
+});
+
+it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
+    $practice = staffDetailFixture();
+    $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
+
+    $page = staffDetailPage($appointment);
+    $page->script('() => document.querySelector(\'[data-test="reschedule-appointment-link"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys(STAFF_RESCHEDULE_LINK, ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'cancel-appointment-button');
+    $page->script('() => document.querySelector(\'[data-test="reschedule-appointment-link"]\').focus()');
+    $page->keys(STAFF_RESCHEDULE_LINK, ['Enter'])
+        ->assertPathIs('/staff/walk-in/create')
+        ->assertSeeIn('@reschedule-current', $appointment->reference_number);
+});
+
+it('NFR-01, design/06 §4 K1, D-142 butir 1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar; ≥768px satu baris selebar isinya; tinggi 44/40px; tidak menempel', function () {
+    $practice = staffDetailFixture();
+    $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
+
+    foreach ([390, 768, 1440] as $width) {
+        $phone = $width < 768;
+        $m = staffDetailPage($appointment, $width, 700)->script(<<<'JS'
+            () => {
+                const link = document.querySelector('[data-test="reschedule-appointment-link"]').getBoundingClientRect();
+                const cancel = document.querySelector('[data-test="cancel-appointment-button"]').getBoundingClientRect();
+
+                return {
+                    overflow: document.documentElement.scrollWidth > window.innerWidth,
+                    heights: [Math.round(link.height), Math.round(cancel.height)],
+                    stacked: link.bottom <= cancel.top + 1,
+                    sameRow: Math.abs(link.top - cancel.top) < 1 && link.right <= cancel.left,
+                    widths: [Math.round(link.width), Math.round(cancel.width)],
+                    sticky: getComputedStyle(document.querySelector('[data-test="appointment-actions"]')).position === 'sticky',
+                };
+            }
+            JS);
+
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['heights'])->toBe($phone ? [44, 44] : [40, 40], "lebar {$width}: tinggi tombol")
+            ->and($m['sticky'])->toBeFalse("lebar {$width}: tidak menempel");
+        if ($phone) {
+            expect($m['stacked'])->toBeTrue("lebar {$width}: bertumpuk")
+                ->and($m['widths'][0])->toBe($m['widths'][1], "lebar {$width}: sama lebar (penuh)");
+        } else {
+            expect($m['sameRow'])->toBeTrue("lebar {$width}: satu baris, Ubah jadwal lebih dulu")
+                ->and($m['widths'][0])->toBeLessThan(320, "lebar {$width}: selebar isinya");
+        }
+    }
+});
