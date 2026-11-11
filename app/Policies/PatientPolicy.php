@@ -20,6 +20,30 @@ class PatientPolicy
         return $this->viewWalkIn($user) && DoctorBranch::query()->operableBy($user, 'appointments.manage')->exists();
     }
 
+    public function viewAnyForStaff(User $user): bool
+    {
+        return $user->can('patients.manage');
+    }
+
+    public function searchForStaff(User $user): bool
+    {
+        return $this->viewAnyForStaff($user) && DoctorBranch::query()->operableBy($user, 'patients.manage')->exists();
+    }
+
+    public function viewForStaff(User $user, Patient $patient): Response
+    {
+        if (! $this->viewAnyForStaff($user)) {
+            return Response::deny();
+        }
+
+        return Patient::query()->whereKey($patient->id)->visibleToStaff($user)->exists() ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    public function updateForStaff(User $user, Patient $patient): Response
+    {
+        return $this->viewForStaff($user, $patient);
+    }
+
     public function createForStaff(User $user, AppointmentSession $session): Response
     {
         if (! $user->can('patients.manage')) {

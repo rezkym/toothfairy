@@ -62,7 +62,7 @@ Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai 
 |---|---|
 | Ubah nomor HP sendiri | `RequirePassword` kit pada GET/PATCH `settings/phone` + audit `auth` description `change_phone`, properties `user_id`, `result = success`, `method = settings_phone`, tanpa nomor lama/baru/password [D-68]. Nomor akun dan kontak pasien `self` diperbarui dalam satu transaksi; anggota keluarga lain tetap. Kontrak lengkap system design §2.2 |
 | Reset password manual [D-24, mengganti DL-39] | Password pasien: dokter, asisten (permission `patients.manage`, pasien dalam scope), Superadmin. Password dokter/asisten: hanya Superadmin (Superadmin boleh mereset semua akun). Tanpa SOP dan tanpa config pengunci; **setiap** reset manual (termasuk oleh Superadmin) wajib isi teks bebas singkat "cara verifikasi" + "alasan", keduanya tercatat di activitylog `auth`; menghasilkan kode reset (§3a) yang diserahkan langsung ke pemilik akun; notifikasi in-app `ManualPasswordResetIssued` ke pemilik akun [D-36] |
-| Ubah identitas pasien oleh petugas [PRD AUTH-18] | Permission `patients.manage` + scope; audit before/after di log `patients` (halaman `staff/patients/show`, tiket T4.10) [D-28] |
+| Ubah identitas pasien oleh petugas [PRD AUTH-18] | Permission `patients.manage` + scope detail [D-132] (pasien pernah terdaftar di praktik operable atau dibuat petugas itu; Superadmin berizin semua; lainnya 404); audit before/after di log `patients` (halaman `staff/patients/show`, tiket T4.10) [D-28] |
 | Pindah pasien ke akun lain | Permission `patients.move-account` + alasan wajib + audit before/after `account_user_id` |
 | Tautkan pasien offline ke akun | Petugas memverifikasi identitas; tidak otomatis berdasarkan kesamaan HP [PRD AUTH-12] |
 
@@ -119,6 +119,7 @@ Risiko sisa tetap tercatat di decision log; jangan menuliskan fitur ini sebagai 
 |---|---|
 | Whitelist output | Semua data ke frontend lewat API Resource; resource pasien tidak punya field `internal_note` sama sekali [DL-32] |
 | Pencarian pasien oleh petugas (walk-in) | **Seluruh pasien klinik (identitas saja)** sesuai keputusan user [D-128]: wajib appointments.manage + patients.manage dan praktik operable (termasuk Superadmin berizin); tanpa praktik hasil kosong. Hanya whitelist identitas, tanpa NIK/data klinis pada respons; sesi/praktik pendaftaran tetap dalam scope. Kontrak 03 §2.2 |
+| Halaman Pasien petugas | **Cari global identitas saja**: seluruh pasien klinik, whitelist identitas tanpa NIK/data klinis, wajib `patients.manage` dan praktik operable (Superadmin berizin juga), tanpa praktik hasil kosong. **Detail dan ubah identitas dibatasi**: hanya pasien yang pernah terdaftar (status apa pun) di praktik operable petugas itu atau dibuat petugas itu; Superadmin berizin semua; lainnya 404 tanpa membocorkan identitas [D-132]. Kontrak 03 §2.2 |
 | Visibilitas field | `PatientVisitResource` hanya menyertakan field yang visible (§glossary 7), termasuk odontogram yang tersembunyi secara default dan hanya dikirim bila ditandai terlihat [PRD ODONTO-07]. Yang boleh mengubah: dokter kunjungan atau asisten dengan delegasi aktif `can_manage_visibility` [D-25]; asisten tanpa izin hanya bisa mengajukan permintaan izin ke dokter [D-36]; lampiran lewat `medical-files.manage` |
 | Data pasien lain di antrean | Pasien hanya menerima `current_queue_number` & `queue_number` miliknya — tanpa nama/ID pasien lain [PRD QUEUE-03] |
 | Akun keluarga | Pemilik akun hanya melihat pasien dengan `account_user_id = user.id`; setelah dipindah, akses hilang seketika [PRD Q62] |
@@ -156,7 +157,7 @@ Menggunakan `spatie/laravel-activitylog`. `log_name` per domain agar akses audit
 | (`appointment_events`) | transisi status & reorder antrean | tabel khusus, bukan activitylog [DL-09] |
 | `medical-records` | ubah catatan/odontogram/visibilitas, ubah tindak lanjut (riwayat versi MED-10 [D-28]), approval request, baca riwayat lintas dokter, cetak PDF ringkasan kunjungan (T6.10) [D-28] | field berubah, versi, metode (direct/delegation/approval); untuk cetak: kunjungan & pencetak |
 | `medical-files` | upload/unduh/visibilitas | file, kunjungan |
-| `patients` | ubah identitas oleh petugas, pindah akun, tautkan akun | before/after |
+| `patients` | ubah identitas oleh petugas (`update_patient_identity`, D-132), pindah akun, tautkan akun | before/after (identitas: hanya field yang berubah; nilai sama tanpa audit) |
 | `reports` | ekspor | filter, format |
 | `consents` | publikasi versi teks | versi |
 

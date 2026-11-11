@@ -6,6 +6,7 @@ use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
 use Database\Factories\PatientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,44 @@ class Patient extends Model
             'birth_date' => 'date',
             'gender' => Gender::class,
         ];
+    }
+
+    /**
+     * Pencarian identitas seluruh klinik (nama, No. RM, NIK, HP pasien atau HP pemilik akun) [D-128, D-132].
+     *
+     * @param  Builder<Patient>  $query
+     */
+    public function scopeSearchIdentity(Builder $query, string $term, string $namePattern, ?string $phone): void
+    {
+        $query->where(function (Builder $match) use ($term, $namePattern, $phone): void {
+            $match->where('name', 'like', $namePattern)->orWhere('medical_record_number', $term)->orWhere('nik', $term);
+            if ($phone !== null) {
+                $match->orWhere('phone', $phone)->orWhereHas('accountUser', fn (Builder $accounts) => $accounts->where('phone', $phone));
+            }
+        });
+    }
+
+    /**
+     * Pasien yang boleh dibuka/diubah identitasnya oleh petugas: dibuat petugas itu atau pernah terdaftar
+     * (status apa pun) di praktik yang dapat dioperasikannya; Superadmin berizin semua [D-132].
+     *
+     * @param  Builder<Patient>  $query
+     */
+    public function scopeVisibleToStaff(Builder $query, User $user): void
+    {
+        if (! $user->can('patients.manage')) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+        if ($user->hasRole('superadmin')) {
+            return;
+        }
+
+        $query->where(function (Builder $scope) use ($user): void {
+            $scope->where('patients.created_by_user_id', $user->id)
+                ->orWhereHas('appointments', fn (Builder $appointments) => $appointments->operableBy($user, 'patients.manage'));
+        });
     }
 
     /** @return BelongsTo<User, $this> */
