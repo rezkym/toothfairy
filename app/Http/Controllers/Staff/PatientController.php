@@ -15,9 +15,11 @@ use App\Http\Requests\Staff\MovePatientToNewAccountRequest;
 use App\Http\Requests\Staff\SearchStaffPatientsRequest;
 use App\Http\Requests\Staff\UpdateStaffPatientIdentityRequest;
 use App\Http\Resources\EnumOptionResource;
+use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffPatientListResource;
 use App\Http\Resources\StaffPatientResource;
 use App\Models\Patient;
+use App\Models\Visit;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,12 +49,24 @@ class PatientController extends Controller
     public function show(Request $request, Patient $patient): Response
     {
         Gate::authorize('viewForStaff', $patient);
+        // D-186: hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter = MT-T6.9-01.
+        $visits = Visit::query()->where('patient_id', $patient->id)->filesManageableBy($request->user());
 
         return Inertia::render('staff/patients/show', [
             'patient' => (new StaffPatientResource($patient->load('accountUser')))->resolve($request),
             'genders' => EnumOptionResource::collection(Gender::cases())->resolve($request),
             'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
+            'files' => StaffMedicalFileResource::listFor($visits, $request, withVisit: true),
+            'can_manage_files' => $this->mayManageFiles($request),
         ]);
+    }
+
+    /** Hak kelola lampiran tingkat role (D-186): doctor/assistant + `medical-files.manage`, Superadmin tidak; scope per kunjungan di query. */
+    private function mayManageFiles(Request $request): bool
+    {
+        $user = $request->user();
+
+        return ! $user->hasRole('superadmin') && ($user->hasRole('doctor') || $user->hasRole('assistant')) && $user->can('medical-files.manage');
     }
 
     public function update(UpdateStaffPatientIdentityRequest $request, Patient $patient, UpdatePatientIdentity $updatePatientIdentity): RedirectResponse

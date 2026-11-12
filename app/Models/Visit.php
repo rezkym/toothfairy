@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\AssignmentStatus;
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -29,6 +32,32 @@ class Visit extends Model implements HasMedia
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Kunjungan yang lampirannya boleh dikelola `user` [D-186]; padanan query `VisitPolicy::manageMedicalFiles` (role doctor/assistant
+     * + `medical-files.manage`; dokter = pemilik, asisten = assignment aktif pada praktik dan cabang aktif; Superadmin tidak).
+     *
+     * @param  Builder<Visit>  $query
+     */
+    public function scopeFilesManageableBy(Builder $query, User $user): void
+    {
+        $isDoctor = $user->hasRole('doctor');
+        if ($user->hasRole('superadmin') || ! ($isDoctor || $user->hasRole('assistant')) || ! $user->can('medical-files.manage')) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where(fn (Builder $scope) => $isDoctor
+            ? $scope->whereHas('doctor', fn (Builder $doctor) => $doctor->where('user_id', $user->id))
+            : $scope->whereExists(DB::table('doctor_branches')->selectRaw('1')
+                ->join('branches', 'branches.id', '=', 'doctor_branches.branch_id')
+                ->join('doctor_assistant_assignments as dsa', fn ($join) => $join
+                    ->on('dsa.doctor_id', '=', 'doctor_branches.doctor_id')->on('dsa.branch_id', '=', 'doctor_branches.branch_id'))
+                ->whereColumn('doctor_branches.doctor_id', 'visits.doctor_id')->whereColumn('doctor_branches.branch_id', 'visits.branch_id')
+                ->where('doctor_branches.is_active', true)->where('branches.is_active', true)
+                ->where('dsa.assistant_user_id', $user->id)->where('dsa.status', AssignmentStatus::Active->value)));
     }
 
     /** @return BelongsTo<Appointment, $this> */

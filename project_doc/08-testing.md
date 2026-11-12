@@ -162,6 +162,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.7-03 bagian A — Props tab Lampiran (backend) (12 Nov 2026, D-186)
+
+- **Sumber harapan:** FILE-02/05, D-184/185/186, 03 §2.2 dan §4 butir 4, glossary §4, design/06 baris `staff/visits/show` dan `staff/patients/show`.
+- **Test pertama:** `Feature/MedicalFiles/StaffMedicalFilesPropsTest.php` (9 test: bentuk tepat + urutan + `download_url` relatif + whitelist di visits/show, urutan id bila `created_at` sama, kosong, asisten dalam scope dan tanpa `medical-files.manage`, pengunggah tak dikenal = null tanpa kebocoran path/ID, patients/show lintas kunjungan + info kunjungan, tanpa kunjungan dokter lain/pasien lain, asisten/Superadmin/izin dicabut, jumlah query tetap).
+- **MERAH:** sebelum kode → 9 test, 0 lulus, 9 gagal (`Property [files] does not exist`). Setelah koreksi fixture sesi (unique `(doctor_id, starts_at)`) dan pemanasan cache izin di test N+1 (bukan harapan dokumen).
+- **HIJAU:** 9/9 (148 assertion).
+- **F2:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3850/3850 (30.485 assertion)** (run pertama gagal 508 karena bentrok database dengan run paralel lain yang tumpang-tindih — role/kolom hilang, tidak terkait kode; diulang sendirian hijau); Concurrency 6/6; `npm run check`, `npm run types:check`, `npm run test` lulus. Log `storage/logs/mt-t6-7-03a-*.log`.
+
 ### MT-T6.7-02 — Unduh terotorisasi + visibilitas per lampiran (12 Nov 2026, D-185, TC-30 bagian file)
 
 - **Sumber harapan:** FILE-04/05/07, TC-30/TC-36, PRD §12.4/§12.5, DL-05/18, D-25/28/36/181/184, schema §1 butir 7/§4.8.9, 07 §6/§7, glossary §4/§7, 08 §5 (baris URL publik).
