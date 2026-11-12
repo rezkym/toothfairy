@@ -1,5 +1,8 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
-import { Eye, Grid2x2, Stethoscope } from 'lucide-react';
+import { Eye, Grid2x2, Paperclip, Stethoscope } from 'lucide-react';
+
+import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
+import { VisitFilesPanel } from '@/components/medical-files/visit-files-panel';
 
 import type { StaffOdontogram } from '@/components/odontogram/odontogram-options';
 import { OdontogramPanel } from '@/components/odontogram/odontogram-panel';
@@ -21,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/staff';
 import { show } from '@/routes/staff/visits';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182). */
+/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182, D-186). */
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
@@ -30,11 +33,14 @@ type Props = {
     latestChangeRequest: LatestChangeRequest | null;
     odontogram: StaffOdontogram;
     visibility: StaffVisibility;
+    files: StaffMedicalFile[];
+    can_manage_files: boolean;
 };
 
 const TABS = [
     { value: 'examination', label: 'Pemeriksaan', icon: Stethoscope },
     { value: 'odontogram', label: 'Odontogram', icon: Grid2x2 },
+    { value: 'files', label: 'Lampiran', icon: Paperclip },
     { value: 'visibility', label: 'Visibilitas', icon: Eye },
 ] as const;
 
@@ -53,9 +59,9 @@ const FOCUS_RING =
 
 /**
  * `staff/visits/show` (design/06 §4, MED-02, MED-09, D-167, D-168): header objek kunjungan, tab pill ber-URL
- * "Pemeriksaan" | "Odontogram" (`?tab=odontogram`, D-180) | "Visibilitas" (`?tab=visibility`, D-183; Lampiran/Kontrol
- * dirender tiketnya, pola D-133). Tab Odontogram = `OdontogramPanel` (design/04 §12, D-178); tab Visibilitas =
- * `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
+ * "Pemeriksaan" | "Odontogram" (`?tab=odontogram`, D-180) | "Lampiran" (`?tab=files`, D-187) | "Visibilitas"
+ * (`?tab=visibility`, D-183; Kontrol dirender tiketnya, pola D-133). Tab Odontogram = `OdontogramPanel` (design/04 §12,
+ * D-178); tab Lampiran = `VisitFilesPanel` (D-186, D-187); tab Visibilitas = `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
  * (D-176, D-177); selain itu hanya-baca. Belum ada tautan masuk (MT-T6.9-02), tanpa "Cetak PDF" (MT-T6.10).
@@ -68,16 +74,21 @@ export default function StaffVisitShow({
     latestChangeRequest,
     odontogram,
     visibility,
+    files,
+    can_manage_files,
 }: Props) {
     const editable = can.update_medical_record || can.request_change;
     const tab = visitTab(usePage().url);
-    // Alert info hanya bagi yang mengajukan perubahan di tab aktif (D-177 a1, D-180 f); tab Visibilitas punya alertnya sendiri.
+    // Alert info hanya bagi yang mengajukan perubahan di tab aktif (D-177 a1, D-180 f); tab Lampiran dan Visibilitas tidak
+    // memakai permintaan perubahan (lampiran lewat `medical-files.manage`, DL-05; Visibilitas punya alertnya sendiri).
     const canSaveActiveTab =
         tab === 'odontogram'
             ? odontogram.can.update
             : can.update_medical_record;
     const showInfo =
-        tab !== 'visibility' && can.request_change && !canSaveActiveTab;
+        (tab === 'examination' || tab === 'odontogram') &&
+        can.request_change &&
+        !canSaveActiveTab;
 
     // Breadcrumb "Beranda › Kunjungan" (D-168 butir h, pola D-142); h1 <1024px di top bar = judul terakhir (D-46).
     setLayoutProps({
@@ -151,6 +162,14 @@ export default function StaffVisitShow({
                         branchTimezone={visit.branch_timezone}
                         odontogram={odontogram}
                         canRequestChange={can.request_change}
+                    />
+                )}
+                {tab === 'files' && (
+                    <VisitFilesPanel
+                        visitId={visit.id}
+                        branchTimezone={visit.branch_timezone}
+                        files={files}
+                        canManageFiles={can_manage_files}
                     />
                 )}
                 {tab === 'visibility' && (
