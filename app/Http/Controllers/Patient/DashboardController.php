@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Patient;
 use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PatientDashboardAppointmentResource;
+use App\Http\Resources\PatientFollowUpResource;
 use App\Models\Appointment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class DashboardController extends Controller
 {
     /**
      * Beranda pasien (D-136): semua pendaftaran mendatang seluruh anggota keluarga akun, tanpa batas jumlah [D-36].
+     * `nextFollowUp` = kontrol berikutnya (D-189), lihat `PatientFollowUpResource::nextFor`.
      * Mendatang = status aktif (bukan batal/ditolak/selesai/tidak hadir) dan sesi belum selesai.
      */
     public function index(Request $request): Response
@@ -30,6 +32,7 @@ class DashboardController extends Controller
 
         return Inertia::render('patient/dashboard', [
             'upcomingAppointments' => PatientDashboardAppointmentResource::collection($upcoming)->resolve($request),
+            'nextFollowUp' => PatientFollowUpResource::nextFor($request->user(), $request),
         ]);
     }
 }

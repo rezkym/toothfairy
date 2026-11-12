@@ -8,9 +8,11 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\FamilyMemberController;
+use App\Http\Controllers\Patient\FollowUpController;
 use App\Http\Controllers\PublicScheduleController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Models\Appointment;
+use App\Models\FollowUp;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -37,6 +39,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('appointments', [AppointmentController::class, 'store'])->name('patient.appointments.store');
     Route::post('appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->name('patient.appointments.cancel');
     Route::post('appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('patient.appointments.reschedule');
+
+    Route::get('follow-ups', [FollowUpController::class, 'index'])->can('viewAny', FollowUp::class)->name('patient.follow-ups.index');
 
     Route::get('family-members', [FamilyMemberController::class, 'index'])->name('patient.family-members.index');
     Route::post('family-members', [FamilyMemberController::class, 'store'])->name('patient.family-members.store');

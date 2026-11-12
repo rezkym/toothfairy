@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\StaffFollowUpResource;
 use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffMedicalRecordResource;
 use App\Http\Resources\StaffOdontogramResource;
@@ -23,6 +24,9 @@ class VisitController extends Controller
         // D-186: tanpa izin kelola lampiran → daftar kosong dan hak false (nama/ukuran file tidak dikirim).
         $canManageFiles = Gate::inspect('manageMedicalFiles', $visit)->allowed();
 
+        // D-189: tab Kontrol terlihat bagi siapa pun yang boleh membuka kunjungan; hak ubah = hanya dokter pemilik (D-188).
+        $canUpdateFollowUps = Gate::inspect('updateFollowUp', $visit)->allowed();
+
         return Inertia::render('staff/visits/show', [
             'visit' => (new StaffVisitResource($visit))->resolve($request),
             ...(new StaffMedicalRecordResource($visit))->resolve($request),
@@ -30,6 +34,8 @@ class VisitController extends Controller
             'visibility' => (new StaffVisibilityResource($visit))->resolve($request),
             'files' => $canManageFiles ? StaffMedicalFileResource::listFor(Visit::query()->whereKey($visit->id), $request) : [],
             'can_manage_files' => $canManageFiles,
+            'follow_ups' => StaffFollowUpResource::listFor(Visit::query()->whereKey($visit->id), $request, $canUpdateFollowUps),
+            'can_update_follow_ups' => $canUpdateFollowUps,
         ]);
     }
 }

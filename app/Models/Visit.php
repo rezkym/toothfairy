@@ -42,8 +42,25 @@ class Visit extends Model implements HasMedia
      */
     public function scopeFilesManageableBy(Builder $query, User $user): void
     {
+        $this->restrictToClinicalScope($query, $user, 'medical-files.manage');
+    }
+
+    /**
+     * Kunjungan yang boleh dibaca `user` [D-189]; padanan query `VisitPolicy::view` (permission `medical-records.view`, scope yang sama
+     * dengan `filesManageableBy`). Riwayat lintas dokter = MT-T6.9-01.
+     *
+     * @param  Builder<Visit>  $query
+     */
+    public function scopeClinicallyViewableBy(Builder $query, User $user): void
+    {
+        $this->restrictToClinicalScope($query, $user, 'medical-records.view');
+    }
+
+    /** @param  Builder<Visit>  $query */
+    private function restrictToClinicalScope(Builder $query, User $user, string $permission): void
+    {
         $isDoctor = $user->hasRole('doctor');
-        if ($user->hasRole('superadmin') || ! ($isDoctor || $user->hasRole('assistant')) || ! $user->can('medical-files.manage')) {
+        if ($user->hasRole('superadmin') || ! ($isDoctor || $user->hasRole('assistant')) || ! $user->can($permission)) {
             $query->whereRaw('1 = 0');
 
             return;
