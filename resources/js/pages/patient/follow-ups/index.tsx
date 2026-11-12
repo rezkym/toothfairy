@@ -4,6 +4,7 @@ import { CalendarPlus } from 'lucide-react';
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import { PatientFollowUpList } from '@/components/follow-ups/patient-follow-up-list';
 import { Button } from '@/components/ui/button';
+import { PatientHistoryTabs } from '@/components/visits-history/patient-history-tabs';
 import { create as booking } from '@/routes/patient/booking';
 import { index } from '@/routes/patient/follow-ups';
 
@@ -15,7 +16,7 @@ type Props = {
 /**
  * `patient/follow-ups/index` (design/06 §3, MED-07, PRD §11.1 Tindak lanjut, D-189, teks D-190 d): h1 "Jadwal kontrol",
  * tombol utama "Daftar ke dokter" (→ `patient.booking.create` tanpa prefill, D-189 c), daftar jadwal kontrol seluruh
- * keluarga. Tab tautan `Kunjungan | Kontrol` ditambahkan MT-T6.9-02 saat `patient/visits/index` dibuat [D-36].
+ * keluarga. Tab tautan `Kunjungan | Kontrol` (MT-T6.9-02, D-36, D-192 b) di bawah header.
  */
 export default function FollowUpIndex({ followUps }: Props) {
     return (
@@ -42,6 +43,8 @@ export default function FollowUpIndex({ followUps }: Props) {
                         </Link>
                     </Button>
                 </header>
+
+                <PatientHistoryTabs active="follow-ups" />
 
                 <PatientFollowUpList followUps={followUps} />
             </div>

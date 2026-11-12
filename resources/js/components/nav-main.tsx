@@ -31,7 +31,12 @@ export function NavMain({ label, items }: Props) {
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
-                                isActive={isCurrentUrl(item.href)}
+                                isActive={
+                                    isCurrentUrl(item.href) ||
+                                    (item.activePrefixes ?? []).some((prefix) =>
+                                        isCurrentUrl(prefix, undefined, true),
+                                    )
+                                }
                                 tooltip={{ children: item.title }}
                                 // Ruang kanan untuk badge agar label panjang terpotong rapi, tidak tertimpa (D-177).
                                 className={hasBadge ? 'pr-8' : undefined}

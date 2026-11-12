@@ -1,6 +1,7 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import {
     CalendarClock,
+    ClipboardList,
     EllipsisVertical,
     LayoutGrid,
     Paperclip,
@@ -24,6 +25,8 @@ import { accountText } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
 import { TemporaryAccountNotice } from '@/components/patients/temporary-account-notice';
 import { Badge } from '@/components/ui/badge';
+import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
+import { StaffVisitHistoryList } from '@/components/visits-history/staff-visit-history-list';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -36,7 +39,7 @@ import { cn } from '@/lib/utils';
 import { index, show } from '@/routes/staff/patients';
 import { create as walkIn } from '@/routes/staff/walk-in';
 
-/** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186, D-189). */
+/** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186, D-189, D-191 e). */
 type Props = {
     patient: StaffPatient;
     genders: EnumOption[];
@@ -44,11 +47,13 @@ type Props = {
     files: StaffPatientMedicalFile[];
     can_manage_files: boolean;
     follow_ups: StaffPatientFollowUp[];
+    visits: StaffVisitHistoryItem[];
 };
 
-/** Tab ber-URL (design/03 §7); Kunjungan (MT-T6.9-02) menyusul di antara Ringkasan dan Lampiran, tanpa Odontogram [D-36]. */
+/** Tab ber-URL (design/03 §7): Ringkasan | Kunjungan (D-192 e) | Lampiran | Kontrol, tanpa Odontogram [D-36]. */
 const TABS = [
     { value: 'summary', label: 'Ringkasan', icon: LayoutGrid },
+    { value: 'visits', label: 'Kunjungan', icon: ClipboardList },
     { value: 'files', label: 'Lampiran', icon: Paperclip },
     { value: 'follow-ups', label: 'Kontrol', icon: CalendarClock },
 ] as const;
@@ -72,8 +77,9 @@ const FOCUS_RING =
  * "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke sesi" (→ walk-in dengan
  * `patient_id`). Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca
  * (pengaturan lewat "Lihat kunjungan"). Tab Kontrol (`?tab=follow-ups`, D-189, D-190): jadwal kontrol lintas kunjungan dalam
- * scope, hanya-baca (ubah lewat "Lihat kunjungan" ke tab Kontrol kunjungan). Tab Kunjungan dan item reset password menyusul di
- * tiketnya masing-masing; tidak ada tab Odontogram [D-36].
+ * scope, hanya-baca (ubah lewat "Lihat kunjungan" ke tab Kontrol kunjungan). Tab Kunjungan (`?tab=visits`, D-191 e, D-192 e):
+ * kunjungan pasien dalam scope petugas → `staff/visits/show`. Item reset password menyusul di tiketnya; tidak ada tab
+ * Odontogram [D-36].
  */
 export default function PatientShow({
     patient,
@@ -82,6 +88,7 @@ export default function PatientShow({
     files,
     can_manage_files,
     follow_ups,
+    visits,
 }: Props) {
     const page = usePage();
     const { auth, clinicTimezone } = page.props;
@@ -272,6 +279,14 @@ export default function PatientShow({
                         </h2>
                         <PatientInfoCards patient={patient} />
                     </section>
+                )}
+                {tab === 'visits' && (
+                    <StaffVisitHistoryList
+                        testId="patient-visit-history"
+                        heading="Kunjungan"
+                        emptyText={`Belum ada kunjungan untuk ${patient.name}.`}
+                        visits={visits}
+                    />
                 )}
                 {tab === 'files' &&
                     (can_manage_files ? (

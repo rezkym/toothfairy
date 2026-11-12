@@ -28,7 +28,8 @@ it('DL-57 (a): pasien di desktop melihat grup Pasien berisi hanya Keluarga, akti
         ->assertAttribute(PATIENT_NAV_FAMILY, 'href', '/family-members')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-family-members')
         ->assertSeeIn(PATIENT_SIDEBAR, 'Beranda')
-        ->assertDontSeeIn(PATIENT_SIDEBAR, 'Riwayat')
+        // D-192 (a) [harapan lama "tanpa Riwayat" diubah atas izin D-192 g]: item "Riwayat" ke /visits.
+        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-patient-visits"]', 'href', '/visits')
         // D-190 (a) [harapan lama "tanpa Kontrol" diubah atas izin D-190 f]: item "Kontrol" ke /follow-ups.
         ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-patient-follow-ups"]', 'href', '/follow-ups');
 });

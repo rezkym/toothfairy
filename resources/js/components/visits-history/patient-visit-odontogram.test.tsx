@@ -1,0 +1,114 @@
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import { patientOdontogramEntry } from '@/components/visits-history/patient-visit-fixture';
+import { PatientVisitOdontogram } from '@/components/visits-history/patient-visit-odontogram';
+
+// Harapan: design/06 §3 `patient/visits/show` (odontogram chart hanya-baca bila ditandai terlihat, ODONTO-07), design/04 §12
+// (grafik FDI, mode "Jenis gigi", legenda "Keterangan", daftar baris), keputusan USER D-180 (b) singkatan glossary §6.2
+// (`symbol` klinik menang), D-192 (d2: `condition_code`/`symbol` dari server; tanpa dialog, tanpa tepi warning).
+afterEach(() => cleanup());
+
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
+});
+
+describe('PatientVisitOdontogram (design/06 §3, design/04 §12, D-180 b, D-192 d)', () => {
+    it('grafik hanya-baca dengan singkatan D-180 b (symbol klinik menang), legenda dari kondisi yang tampil, daftar entri', () => {
+        render(
+            <PatientVisitOdontogram
+                entries={[
+                    patientOdontogramEntry(),
+                    patientOdontogramEntry({
+                        tooth_number: 26,
+                        surface: null,
+                        surface_label: 'Seluruh gigi',
+                        condition_label: 'Tambalan',
+                        condition_code: 'filling',
+                        symbol: 'TB',
+                        note: null,
+                    }),
+                ]}
+            />,
+        );
+
+        expect(
+            screen.getByRole('heading', { name: 'Odontogram' }),
+        ).not.toBeNull();
+        expect(
+            screen.getByRole('group', { name: 'Grafik odontogram' }),
+        ).not.toBeNull();
+        expect(
+            screen.getByRole('radiogroup', { name: 'Jenis gigi' }),
+        ).not.toBeNull();
+
+        const caries = screen.getByRole('button', {
+            name: 'Gigi 16, Karies (berlubang), permukaan oklusal/insisal',
+        });
+        expect(caries.textContent).toBe('CAR');
+        expect(caries.dataset.warning).toBe('false');
+        expect(
+            screen.getByRole('button', {
+                name: 'Gigi 26, Tambalan, seluruh gigi',
+            }).textContent,
+        ).toBe('TB');
+
+        // Hanya-baca: klik gigi tidak membuka dialog.
+        fireEvent.click(caries);
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        const legend = within(
+            document.querySelector<HTMLElement>(
+                '[data-test="odontogram-legend"]',
+            )!,
+        );
+        expect(legend.getByText('Keterangan')).not.toBeNull();
+        expect(legend.getByText('CAR')).not.toBeNull();
+        expect(legend.getByText('Karies (berlubang)')).not.toBeNull();
+        expect(legend.getByText('TB')).not.toBeNull();
+        expect(legend.queryByText('Sehat/normal')).toBeNull();
+
+        expect(
+            document.querySelector('[data-test="odontogram-entry-16-occlusal"]')
+                ?.textContent,
+        ).toContain('Lubang dalam');
+        expect(
+            document.querySelector('[data-test="odontogram-entry-26-whole"]'),
+        ).not.toBeNull();
+        expect(screen.queryByText('Tidak tersedia')).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /Simpan|Ajukan/ }),
+        ).toBeNull();
+    });
+
+    it('terlihat tanpa entri: grafik kosong + "Belum ada kondisi gigi yang dicatat.", tanpa legenda', () => {
+        render(<PatientVisitOdontogram entries={[]} />);
+
+        expect(
+            screen.getByText('Belum ada kondisi gigi yang dicatat.'),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="odontogram-legend"]'),
+        ).toBeNull();
+    });
+});

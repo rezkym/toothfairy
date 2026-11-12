@@ -36,7 +36,8 @@ function renderAt(url: string) {
 
 // design/03 §3 (DL-49) dan D-47 butir (1) dan (3).
 describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
-    it('hanya menampilkan tujuan yang halamannya sudah ada, urutan design/03 §3: Beranda, Daftar, Keluarga, Akun', () => {
+    // D-192 (a) [harapan lama "Beranda, Daftar, Keluarga, Akun" + "Riwayat tidak ada" diubah atas izin D-192 g]: lima tujuan.
+    it('lima tujuan urutan design/03 §3: Beranda, Daftar, Keluarga, Riwayat, Akun', () => {
         renderAt('/settings/profile');
 
         const links = screen.getAllByRole('link');
@@ -46,15 +47,34 @@ describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
             'Beranda',
             'Daftar',
             'Keluarga',
+            'Riwayat',
             'Akun',
         ]);
         expect(links[0].getAttribute('href')).toBe('/dashboard');
         expect(links[1].getAttribute('href')).toBe('/booking');
         expect(links[2].getAttribute('href')).toBe('/family-members');
-        expect(links[3].getAttribute('href')).toBe('/settings/profile');
-
-        expect(screen.queryByText('Riwayat')).toBeNull();
+        expect(links[3].getAttribute('href')).toBe('/visits');
+        expect(links[4].getAttribute('href')).toBe('/settings/profile');
     });
+
+    // D-192 (a): Riwayat aktif di daftar, detail kunjungan, dan halaman Kontrol (dicapai lewat tab Riwayat, design/03 §3).
+    it.each(['/visits', '/visits/5', '/follow-ups'])(
+        'Riwayat aktif di %s',
+        (url) => {
+            renderAt(url);
+
+            expect(
+                screen
+                    .getByRole('link', { name: 'Riwayat' })
+                    .getAttribute('aria-current'),
+            ).toBe('page');
+            expect(
+                screen
+                    .getByRole('link', { name: 'Keluarga' })
+                    .getAttribute('aria-current'),
+            ).toBeNull();
+        },
+    );
 
     it('D-137: Beranda aktif di /dashboard: aria-current="page" hanya pada Beranda', () => {
         renderAt('/dashboard');

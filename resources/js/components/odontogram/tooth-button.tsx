@@ -60,6 +60,7 @@ export function ToothButton({
     conditions,
     tabIndex,
     invalid = false,
+    readOnly = false,
     onOpen,
     onKeyDown,
     ref,
@@ -70,15 +71,17 @@ export function ToothButton({
     conditions: ToothConditionOption[];
     tabIndex: number;
     invalid?: boolean;
-    onOpen: (tooth: number) => void;
+    /** Hanya-baca (portal pasien, D-192 d): tanpa dialog dan tanpa tepi warning "tidak tersedia"; tooltip tetap. */
+    readOnly?: boolean;
+    onOpen?: (tooth: number) => void;
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
     ref?: Ref<HTMLButtonElement>;
 }) {
     const sorted = sortEntries(entries);
     const filled = sorted.length > 0;
-    const warning = sorted.some((entry) =>
-        isInactiveCondition(entry, conditions),
-    );
+    const warning =
+        !readOnly &&
+        sorted.some((entry) => isInactiveCondition(entry, conditions));
     const number = (
         <span className="text-xs leading-4 text-muted-foreground tabular-nums">
             {toothNumber}
@@ -99,7 +102,9 @@ export function ToothButton({
                         aria-label={toothAriaLabel(toothNumber, sorted)}
                         aria-invalid={invalid || undefined}
                         tabIndex={tabIndex}
-                        onClick={() => onOpen(toothNumber)}
+                        onClick={
+                            readOnly ? undefined : () => onOpen?.(toothNumber)
+                        }
                         onKeyDown={onKeyDown}
                         className={cn(
                             'inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border text-xs font-semibold whitespace-nowrap text-foreground transition-colors md:size-10',

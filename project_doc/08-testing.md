@@ -162,6 +162,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.9-02 — Tampilan riwayat kunjungan pasien, riwayat lintas dokter, tab Kunjungan petugas (12 Nov 2026, D-192, MED-07, MED-11, FILE-05, ODONTO-07)
+
+- **Sumber harapan:** design/06 §3 (`patient/visits/index`, `patient/visits/show`, `patient/follow-ups/index`) + §4 (`staff/visits/show` riwayat dokter lain, `staff/patients/show` tab Kunjungan), design/03 §2.1/§3/§7, design/04 §3/§7.2/§10/§12, design/07 §3/§5/§6, glossary §7, kontrak D-181/D-191, keputusan D-180 b (singkatan), D-192 (teks baru disetujui).
+- **Test pertama:** Feature `tests/Feature/Patient/VisitHistoryPrivacyTest.php` (2 harapan bentuk entri odontogram + `condition_code`/`symbol`, izin D-192 d2); Vitest baru `resources/js/components/visits-history/{patient-history-tabs (2), family-member-chips (3), patient-visit-list (2), patient-visit-fields (2), patient-visit-file-list (2), patient-visit-follow-ups (2), patient-visit-odontogram (2), staff-visit-history-list (2)}.test.tsx` + 1 kasus `tooth-button.test.tsx` (readOnly), `app-sidebar.test.tsx` (Riwayat), `patient-bottom-nav.test.tsx` (lima tujuan + aktif di 3 URL); Browser baru `tests/Browser/PatientVisitsTest.php` (7: daftar + chip menyaring + detail + sidebar aktif; kosong; detail field/odontogram/lampiran/kontrol + tidak ada field tersembunyi/catatan internal di DOM; odontogram tersembunyi tidak disebut + tombol Kembali ponsel + bottom nav; tab "Kunjungan" dari halaman Kontrol; keyboard D-114; K1), + 1 it `StaffVisitShowTest.php` (riwayat dokter lain, zona cabang, buka kunjungan, asisten tanpa kartu), + 2 it `StaffPatientShowTest.php` (tab Kunjungan + 390px; kosong).
+- **Harapan lama → baru:** lihat D-192 (g) (sidebar, bottom nav, PatientShell/FollowUps/Home/Sidebar, StaffPatientShow it#1 + keyboard, VisitHistoryPrivacy).
+- **MERAH:** Feature 2 gagal (key `condition_code`/`symbol` belum ada); Vitest 11 file gagal (modul `visits-history/*` belum ada, Riwayat belum di menu, `readOnly` belum ada); Browser 5 file `{"tests":58,"passed":44,"failed":14}` (`/visits` Server Error karena halaman belum ada, tab/kartu/menu belum ada). Log `storage/logs/mt-t6-9-02/red-*.txt`.
+- **Koreksi test baru setelah merah (bukan harapan dokumen):** peran pengalih "Jenis gigi" `radiogroup` (bukan `group`); hari 1 Okt 2036 = "Rabu" (bukan "Kamis").
+- **HIJAU + F2 penuh:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` 3974/3974 (31.972 assertion); Concurrency 6/6 (426); `npm run check` pass; `npm run types:check` exit 0; `npm run test` 111 file / 812 test.
+- **Cek UI:** tangkapan 390/768/1440 (`/visits`, `/visits/{id}`, `/follow-ups`) — tanpa scroll horizontal, chip/tab/baris/"Unduh" 44/40px (dibuktikan K1), fokus D-114 dibuktikan Browser; warna hanya token.
+
 ### MT-T6.9-01 — Riwayat kunjungan pasien, riwayat lintas dokter, log baca ACCESS-12 (backend) (12 Nov 2026, D-191, MED-11, ACCESS-12, TC-51)
 
 - **Sumber harapan:** PRD MED-11, ACCESS-12, Q54; 03 §4 butir 4 dan §2.2 (D-167/D-178/D-181/D-186/D-189); 07 §5/§7; glossary §4/§7; keputusan D-191 (butir "pernah menangani", `internal_note` null, log setiap pembukaan, lampiran lintas dokter belum = keputusan user).

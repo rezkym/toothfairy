@@ -50,7 +50,9 @@ class PatientVisitResource extends JsonResource
             ->map(fn (OdontogramEntry $entry): array => [
                 'tooth_number' => $entry->tooth_number, 'surface' => $entry->surface?->value,
                 'surface_label' => OdontogramEntries::surfaceLabel($entry->surface?->value),
-                'condition_label' => $entry->toothCondition->label, 'note' => $entry->note,
+                // `condition_code`/`symbol` untuk singkatan grafik yang sama dengan staf (D-180 b, glossary §6.2) [D-192 d2].
+                'condition_label' => $entry->toothCondition->label, 'condition_code' => $entry->toothCondition->code,
+                'symbol' => $entry->toothCondition->symbol, 'note' => $entry->note,
             ])->all());
     }
 }

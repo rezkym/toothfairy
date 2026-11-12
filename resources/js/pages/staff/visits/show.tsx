@@ -28,12 +28,14 @@ import type {
     StaffVisitCan,
 } from '@/components/visits/staff-visit';
 import { VisibilityPanel } from '@/components/visits/visibility-panel';
+import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
+import { StaffVisitHistoryList } from '@/components/visits-history/staff-visit-history-list';
 import { VisitDetailHeader } from '@/components/visits/visit-detail-header';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/staff';
 import { show } from '@/routes/staff/visits';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182, D-186, D-189). */
+/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182, D-186, D-189, D-191 e). */
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
@@ -46,6 +48,7 @@ type Props = {
     can_manage_files: boolean;
     follow_ups: StaffFollowUp[];
     can_update_follow_ups: boolean;
+    history: StaffVisitHistoryItem[];
 };
 
 const TABS = [
@@ -76,7 +79,8 @@ const FOCUS_RING =
  * D-178); tab Lampiran = `VisitFilesPanel` (D-186, D-187); tab Visibilitas = `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
- * (D-176, D-177); selain itu hanya-baca. Belum ada tautan masuk (MT-T6.9-02), tanpa "Cetak PDF" (MT-T6.10).
+ * (D-176, D-177); selain itu hanya-baca. Di bawah isi Pemeriksaan: kartu "Riwayat kunjungan dari dokter lain" (hanya dokter,
+ * bila `history` berisi; ACCESS-12, D-191 e, D-192 e). Tanpa "Cetak PDF" (MT-T6.10).
  */
 export default function StaffVisitShow({
     visit,
@@ -90,6 +94,7 @@ export default function StaffVisitShow({
     can_manage_files,
     follow_ups,
     can_update_follow_ups,
+    history,
 }: Props) {
     const editable = can.update_medical_record || can.request_change;
     const tab = visitTab(usePage().url);
@@ -218,6 +223,14 @@ export default function StaffVisitShow({
                             medicalRecord={medicalRecord}
                         />
                     ))}
+                {tab === 'examination' && history.length > 0 && (
+                    <StaffVisitHistoryList
+                        testId="visit-history"
+                        heading="Riwayat kunjungan dari dokter lain"
+                        emptyText=""
+                        visits={history}
+                    />
+                )}
             </div>
         </>
     );

@@ -6,6 +6,7 @@ import {
     CalendarPlus,
     ClipboardCheck,
     FilePenLine,
+    History,
     House,
     KeyRound,
     LayoutGrid,
@@ -43,6 +44,7 @@ import { index as users } from '@/routes/admin/users';
 import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as followUps } from '@/routes/patient/follow-ups';
+import { index as visits } from '@/routes/patient/visits';
 import { index as approvals } from '@/routes/staff/approvals';
 import { index as assistants } from '@/routes/staff/assistants';
 import { index as changeRequests } from '@/routes/staff/change-requests';
@@ -79,8 +81,7 @@ const patientHomeNavItem = {
 };
 
 /**
- * Grup "Pasien" (design/03 §2.1, DL-57 a): hanya tujuan yang halamannya sudah ada (Daftar, Keluarga, Kontrol);
- * Riwayat ditambahkan di tiket yang membuat halamannya (MT-T6.9-02), sebelum Kontrol (Beranda: `patientHomeNavItem`).
+ * Grup "Pasien" (design/03 §2.1, DL-57 a): Daftar, Keluarga, Riwayat (D-192 a), Kontrol (Beranda: `patientHomeNavItem`).
  */
 const patientNavItems = [
     // "Daftar" (patient/booking/create), ikon CalendarPlus: D-118 butir 6.
@@ -96,7 +97,15 @@ const patientNavItems = [
         icon: UsersRound,
         testId: 'nav-family-members',
     },
-    // "Kontrol" (patient/follow-ups/index), ikon CalendarClock: D-190 (a); tanpa item bottom nav (design/03 §3).
+    // "Riwayat" (patient/visits/index), ikon History, aktif juga di detail `/visits/{id}`: D-192 (a), design/03 §2.1.
+    {
+        title: 'Riwayat',
+        href: visits(),
+        icon: History,
+        testId: 'nav-patient-visits',
+        activePrefixes: ['/visits/'],
+    },
+    // "Kontrol" (patient/follow-ups/index), ikon CalendarClock: D-190 (a); di ponsel dicapai lewat tab Riwayat (design/03 §3).
     {
         title: 'Kontrol',
         href: followUps(),
