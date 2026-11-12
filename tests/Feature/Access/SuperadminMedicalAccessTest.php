@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 dataset('endpoint klinis', [
     'lihat kunjungan', 'simpan catatan medis', 'simpan odontogram', 'ubah visibilitas', 'ajukan perubahan',
     'daftar permintaan perubahan', 'setujui perubahan', 'tolak perubahan', 'unggah lampiran', 'buat tindak lanjut', 'ubah tindak lanjut',
+    'cetak PDF ringkasan kunjungan',
 ]);
 
 beforeEach(function () {
@@ -42,6 +43,7 @@ beforeEach(function () {
         'unggah lampiran' => ['POST', $v.'/files', ['files' => []]],
         'buat tindak lanjut' => ['POST', $v.'/follow-ups', ['note' => 'Dicoba']],
         'ubah tindak lanjut' => ['PATCH', '/staff/follow-ups/'.$this->followUp->id, ['note' => 'Dicoba ubah']],
+        'cetak PDF ringkasan kunjungan' => ['GET', $v.'/summary.pdf', []],
     ];
 });
 

@@ -80,7 +80,7 @@ const FOCUS_RING =
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
  * (D-176, D-177); selain itu hanya-baca. Di bawah isi Pemeriksaan: kartu "Riwayat kunjungan dari dokter lain" (hanya dokter,
- * bila `history` berisi; ACCESS-12, D-191 e, D-192 e). Tanpa "Cetak PDF" (MT-T6.10).
+ * bila `history` berisi; ACCESS-12, D-191 e, D-192 e). Tombol sekunder "Cetak PDF" ada di `VisitDetailHeader` (ODONTO-09, D-193).
  */
 export default function StaffVisitShow({
     visit,
