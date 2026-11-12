@@ -203,11 +203,68 @@ export function formatWeekdayDayMonth(iso: string, timeZone: string): string {
     return `${parts.weekday} ${parts.day} ${parts.month}`;
 }
 
-/** Singkatan dari label `lib/branch-timezones` (satu sumber, D-77); zona lain tanpa singkatan. */
-function withZoneAbbreviation(text: string, timeZone: string): string {
-    const abbreviation = BRANCH_TIMEZONES.find(
+/**
+ * Singkatan zona dari label `lib/branch-timezones` (satu sumber, D-77); zona lain `undefined`.
+ * Juga dipakai teks bantuan "Waktu setempat cabang" form delegasi (D-171).
+ */
+export function zoneAbbreviation(timeZone: string): string | undefined {
+    return BRANCH_TIMEZONES.find(
         (zone) => zone.value === timeZone,
     )?.label.split(' — ')[0];
+}
+
+function withZoneAbbreviation(text: string, timeZone: string): string {
+    const abbreviation = zoneAbbreviation(timeZone);
 
     return abbreviation ? `${text} ${abbreviation}` : text;
+}
+
+/**
+ * Kebalikan format: nilai `datetime-local` (`YYYY-MM-DDTHH:mm`) dibaca sebagai jam setempat `timeZone`, lalu dikembalikan
+ * sebagai ISO-8601 ber-offset zona, mis. `2026-11-20T17:00:00+08:00` (D-171). Server mengonversi ke UTC (D-169 `valid_until`).
+ */
+export function zonedDateTimeToIso(local: string, timeZone: string): string {
+    const [date, time] = local.split('T');
+    const [year, month, day] = date.split('-').map(Number);
+    const [hour, minute] = time.split(':').map(Number);
+    const wallClock = Date.UTC(year, month - 1, day, hour, minute);
+    // Offset dihitung ulang pada instan hasil tebakan pertama agar tetap benar di zona yang mengenal pergantian jam.
+    const offset = offsetMinutes(
+        wallClock - offsetMinutes(wallClock, timeZone) * 60_000,
+        timeZone,
+    );
+    const sign = offset < 0 ? '-' : '+';
+    const absolute = Math.abs(offset);
+
+    return `${date}T${pad(hour)}:${pad(minute)}:00${sign}${pad(Math.floor(absolute / 60))}:${pad(absolute % 60)}`;
+}
+
+/** Selisih menit jam dinding `timeZone` terhadap UTC pada instan `epochMs`. */
+function offsetMinutes(epochMs: number, timeZone: string): number {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: 'numeric',
+            hourCycle: 'h23',
+            timeZone,
+        })
+            .formatToParts(new Date(epochMs))
+            .map((part) => [part.type, Number(part.value)]),
+    );
+    const wallClock = Date.UTC(
+        parts.year,
+        parts.month - 1,
+        parts.day,
+        parts.hour,
+        parts.minute,
+    );
+
+    return Math.round((wallClock - epochMs) / 60_000);
+}
+
+function pad(value: number): string {
+    return String(value).padStart(2, '0');
 }

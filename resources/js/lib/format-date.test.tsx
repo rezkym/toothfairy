@@ -15,6 +15,8 @@ import {
     formatTimeWithSeconds,
     formatWeekdayDayMonth,
     formatWeekdayShort,
+    zonedDateTimeToIso,
+    zoneAbbreviation,
 } from '@/lib/format-date';
 import formatDateSource from '@/lib/format-date.ts?raw';
 
@@ -294,5 +296,37 @@ describe('formatRelativeDateTime (design/07 §3 waktu relatif notifikasi, D-160)
         expect(formatRelativeDateTime(nearMidnight, 'Asia/Jakarta', now)).toBe(
             'Kemarin, 23.30',
         );
+    });
+});
+
+// D-171 (a): nilai `datetime-local` dibaca sebagai jam setempat zona cabang lalu dikirim sebagai ISO ber-offset
+// (server mengonversi ke UTC, 03-system-design §2.2 D-169 `valid_until`).
+describe('zonedDateTimeToIso (D-171)', () => {
+    it.each([
+        ['Asia/Jakarta', '2026-11-20T17:00:00+07:00'],
+        ['Asia/Makassar', '2026-11-20T17:00:00+08:00'],
+        ['Asia/Jayapura', '2026-11-20T17:00:00+09:00'],
+        ['UTC', '2026-11-20T17:00:00+00:00'],
+    ])('jam setempat %s → ISO dengan offset zona', (zone, expected) => {
+        expect(zonedDateTimeToIso('2026-11-20T17:00', zone)).toBe(expected);
+    });
+
+    it('instan yang dihasilkan sama dengan jam itu di zona cabang', () => {
+        const iso = zonedDateTimeToIso('2026-12-31T23:30', 'Asia/Makassar');
+
+        expect(new Date(iso).toISOString()).toBe('2026-12-31T15:30:00.000Z');
+        expect(formatDateTime(iso, 'Asia/Makassar')).toBe('31 Des 2026, 23.30');
+    });
+});
+
+// D-171 (c): teks bantuan "Waktu setempat cabang (…)." memakai singkatan dari label lib/branch-timezones (D-84).
+describe('zoneAbbreviation (D-171)', () => {
+    it.each([
+        ['Asia/Jakarta', 'WIB'],
+        ['Asia/Makassar', 'WITA'],
+        ['Asia/Jayapura', 'WIT'],
+        ['Europe/London', undefined],
+    ])('%s → %s', (zone, expected) => {
+        expect(zoneAbbreviation(zone)).toBe(expected);
     });
 });
