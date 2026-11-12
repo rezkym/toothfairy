@@ -162,6 +162,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.3-02 bagian A — Data halaman `staff/delegations/index` untuk dokter (12 Nov 2026, D-170)
+
+- **Sumber harapan:** ACCESS-10, PRD §11.3 Delegasi, design/06 §4, design/04 §5.2, glossary §5/§7, 03 §2.2 dan D-25/D-36/D-38/D-84/D-169/D-170.
+- **Test-first:** `tests/Feature/Assistants/DelegationIndexTest.php` (14 kasus): akses dokter 200 dengan kunci props; pasien/asisten/admin/superadmin/tanpa role 403, termasuk yang diberi `assistants.manage`; tamu ke login; hanya delegasi milik dokter itu, terbaru dulu, whitelist Resource tepat; status efektif Aktif/Kedaluwarsa/Dicabut (tepat di `valid_until` masih Aktif, DB tidak berubah); opsi asisten hanya assignment `Active` dokter itu dengan praktik dan cabang aktif; `fields` delapan tanpa `internal_note`; jumlah query tetap saat delegasi bertambah (tanpa N+1).
+- **Merah:** `php artisan test tests/Feature/Assistants/DelegationIndexTest.php` sebelum implementasi → `{"tool":"pest","result":"failed","tests":14,"passed":0,"assertions":17,"failed":14}` (route belum ada: 405 / bukan respons Inertia).
+- **Hijau:** perintah sama → `{"tool":"pest","result":"passed","tests":14,"passed":14,"assertions":75}`. Dua penyesuaian **setup** test (bukan harapan): asisten tanpa assignment dialihkan gerbang onboarding global sehingga kasus asisten memakai asisten ber-assignment aktif; hitungan query dilakukan setelah satu request pemanasan karena cache role/permission Spatie terisi pada request pertama.
+- **Verifikasi/kontrak:** kontrak props di 03 §2.2; label "Kedaluwarsa" delegasi di glossary §5 (D-170). Bagian tampilan (`.tsx`, menu "Delegasi", Browser test) = bagian B.
+
 ### MT-T6.3-01 — Delegasi beri/cabut + edit asisten berdelegasi, backend (12 Nov 2026, D-169)
 
 - **Sumber harapan:** ACCESS-10, MED-06, TC-28/TC-36, PRD §4.4, 03 §4 butir 4/§5.4, schema §4.8.4, glossary §4/§5/§7, D-25/D-36/D-38/D-86/D-165/D-167 dan D-169.

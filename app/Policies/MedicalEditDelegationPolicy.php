@@ -8,6 +8,12 @@ use Illuminate\Auth\Access\Response;
 
 class MedicalEditDelegationPolicy
 {
+    /** Halaman daftar delegasi dokter; asisten menyusul di MT-T6.3a-02 [D-170]. */
+    public function viewAny(User $user): bool
+    {
+        return $this->create($user);
+    }
+
     /** Tanpa bypass Superadmin/admin/asisten walau diberi permission [D-169, PRD §4.2]. */
     public function create(User $user): bool
     {
