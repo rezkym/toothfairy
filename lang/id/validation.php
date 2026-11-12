@@ -189,6 +189,14 @@ return [
     */
 
     'attributes' => [
+        'complaint' => 'Keluhan',
+        'findings' => 'Hasil pemeriksaan',
+        'diagnosis' => 'Diagnosis',
+        'treatment' => 'Tindakan',
+        'medication' => 'Obat/resep',
+        'summary' => 'Ringkasan pemeriksaan',
+        'recommendation' => 'Rekomendasi perawatan',
+        'internal_note' => 'Catatan internal',
         'q' => 'Pencarian',
         'patient_mode' => 'Pilihan pasien',
         'account_user_id' => 'Akun keluarga',
