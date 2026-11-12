@@ -5,6 +5,7 @@ import {
     CalendarClock,
     CalendarPlus,
     ClipboardCheck,
+    FilePenLine,
     House,
     KeyRound,
     LayoutGrid,
@@ -43,6 +44,7 @@ import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as approvals } from '@/routes/staff/approvals';
 import { index as assistants } from '@/routes/staff/assistants';
+import { index as changeRequests } from '@/routes/staff/change-requests';
 import { index as delegations } from '@/routes/staff/delegations';
 import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as patients } from '@/routes/staff/patients';
@@ -96,14 +98,21 @@ const patientNavItems = [
 ];
 
 /**
- * Item staf di grup "Pasien" (design/03 §2.1, D-133 butir 14): "Pasien" (staff/patients/index), ikon `Users`;
- * "Permintaan perubahan" ditambahkan di tiket yang membuat halamannya.
+ * Item staf di grup "Pasien" (design/03 §2.1, D-133 butir 14): "Pasien" (staff/patients/index), ikon `Users`; lalu
+ * "Permintaan perubahan" (staff/change-requests/index), ikon `FilePenLine` (D-177 d).
  */
 const staffPatientNavItem = {
     title: 'Pasien',
     href: patients(),
     icon: Users,
     testId: 'nav-patients',
+};
+
+const changeRequestsNavItem = {
+    title: 'Permintaan perubahan',
+    href: changeRequests(),
+    icon: FilePenLine,
+    testId: 'nav-change-requests',
 };
 
 /**
@@ -213,8 +222,12 @@ function OnboardingNav() {
 
 export function AppSidebar() {
     const { isMobile } = useSidebar();
-    const { auth, pendingApprovalsCount, pendingDelegationRequestsCount } =
-        usePage().props;
+    const {
+        auth,
+        pendingApprovalsCount,
+        pendingDelegationRequestsCount,
+        pendingMedicalChangeRequestsCount,
+    } = usePage().props;
     const onboardingMode = isOnboardingPage(usePage().component);
     // Menu Keluarga mengikuti PatientPolicy: role `patient` DAN izin `appointments.book-own` (D-73).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy di tiap endpoint.
@@ -264,10 +277,39 @@ export function AppSidebar() {
         (auth.user.roles.includes('doctor') ||
             auth.user.roles.includes('assistant')) &&
         auth.user.permissions.includes('patients.manage');
+    // Item Permintaan perubahan mengikuti MedicalChangeRequestPolicy::viewAny (D-176 a, D-177 d): dokter + medical-records.view
+    // + medical-records.edit (badge "Permintaan perubahan N" = shared `pendingMedicalChangeRequestsCount`) ATAU asisten +
+    // medical-records.view + medical-records.request-change (tanpa badge); multi-role satu item jalur dokter.
+    // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    const canViewMedicalRecords = auth.user.permissions.includes(
+        'medical-records.view',
+    );
+    const showDoctorChangeRequests =
+        auth.user.roles.includes('doctor') &&
+        canViewMedicalRecords &&
+        auth.user.permissions.includes('medical-records.edit');
+    const showAssistantChangeRequests =
+        auth.user.roles.includes('assistant') &&
+        canViewMedicalRecords &&
+        auth.user.permissions.includes('medical-records.request-change');
+    const changeRequestItems = [
+        ...(showDoctorChangeRequests
+            ? [
+                  {
+                      ...changeRequestsNavItem,
+                      badge: pendingMedicalChangeRequestsCount,
+                  },
+              ]
+            : []),
+        ...(!showDoctorChangeRequests && showAssistantChangeRequests
+            ? [changeRequestsNavItem]
+            : []),
+    ];
     const patientGroupItems = [
         ...(showPatientHome ? [patientHomeNavItem] : []),
         ...(showPatientGroup ? patientNavItems : []),
         ...(showStaffPatients ? [staffPatientNavItem] : []),
+        ...changeRequestItems,
     ];
     const visibleTodayItems = [
         ...dashboardItems,

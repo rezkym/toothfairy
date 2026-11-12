@@ -33,6 +33,8 @@ export function NavMain({ label, items }: Props) {
                                 asChild
                                 isActive={isCurrentUrl(item.href)}
                                 tooltip={{ children: item.title }}
+                                // Ruang kanan untuk badge agar label panjang terpotong rapi, tidak tertimpa (D-177).
+                                className={hasBadge ? 'pr-8' : undefined}
                             >
                                 <Link
                                     href={item.href}

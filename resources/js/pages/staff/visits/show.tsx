@@ -1,24 +1,28 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Stethoscope } from 'lucide-react';
 
+import { ChangeRequestAlerts } from '@/components/visits/change-request-alerts';
 import { MedicalRecordForm } from '@/components/visits/medical-record-form';
 import { MedicalRecordReadonly } from '@/components/visits/medical-record-readonly';
 import type {
+    LatestChangeRequest,
     MedicalRecordFieldVisibility,
     StaffMedicalRecord,
     StaffVisit,
+    StaffVisitCan,
 } from '@/components/visits/staff-visit';
 import { VisitDetailHeader } from '@/components/visits/visit-detail-header';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/staff';
 import { show } from '@/routes/staff/visits';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167). */
+/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176). */
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
     fields: MedicalRecordFieldVisibility[];
-    can: { update_medical_record: boolean };
+    can: StaffVisitCan;
+    latestChangeRequest: LatestChangeRequest | null;
 };
 
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
@@ -28,14 +32,19 @@ const FOCUS_RING =
 /**
  * `staff/visits/show` tab Pemeriksaan (design/06 §4, MED-02, MED-09, D-167, D-168): header objek kunjungan, tab pill
  * tunggal "Pemeriksaan" (Odontogram/Lampiran/Kontrol/Visibilitas dirender tiketnya, pola D-133), kartu per field. Dokter
- * pemilik: form + "Simpan"; asisten: hanya-baca. Belum ada tautan masuk (MT-T6.9-02), tanpa "Cetak PDF" (MT-T6.10).
+ * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
+ * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
+ * (D-176, D-177); selain itu hanya-baca. Belum ada tautan masuk (MT-T6.9-02), tanpa "Cetak PDF" (MT-T6.10).
  */
 export default function StaffVisitShow({
     visit,
     medicalRecord,
     fields,
     can,
+    latestChangeRequest,
 }: Props) {
+    const editable = can.update_medical_record || can.request_change;
+
     // Breadcrumb "Beranda › Kunjungan" (D-168 butir h, pola D-142); h1 <1024px di top bar = judul terakhir (D-46).
     setLayoutProps({
         breadcrumbs: [
@@ -78,11 +87,20 @@ export default function StaffVisitShow({
                     </ul>
                 </nav>
 
-                {can.update_medical_record ? (
+                <ChangeRequestAlerts
+                    showInfo={can.request_change && !can.update_medical_record}
+                    latestChangeRequest={latestChangeRequest}
+                    patientName={visit.patient_name}
+                />
+
+                {editable ? (
                     <MedicalRecordForm
                         visitId={visit.id}
+                        patientName={visit.patient_name}
                         fields={fields}
                         medicalRecord={medicalRecord}
+                        canSave={can.update_medical_record}
+                        canRequestChange={can.request_change}
                     />
                 ) : (
                     <MedicalRecordReadonly

@@ -33,3 +33,22 @@ export type MedicalRecordFieldVisibility = {
     label: string;
     is_visible_to_patient: boolean;
 };
+
+/** Flag aksi `staff/visits/show` (D-167, D-169, D-176 f): simpan langsung dan/atau mengajukan perubahan. */
+export type StaffVisitCan = {
+    update_medical_record: boolean;
+    request_change: boolean;
+};
+
+/** Permintaan terbaru asisten sesi pada catatan kunjungan ini (D-176); null untuk dokter/tanpa permintaan. */
+export type LatestChangeRequest = {
+    id: number;
+    status: string;
+    status_label: string;
+};
+
+/** Field yang diubah di form + nilainya (body `proposed_values` D-175), urut `fields`. */
+export type MedicalRecordChanges = {
+    fields: { key: MedicalRecordFieldKey; label: string }[];
+    proposedValues: Partial<Record<MedicalRecordFieldKey, string>>;
+};
