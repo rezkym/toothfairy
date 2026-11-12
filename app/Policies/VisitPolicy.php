@@ -22,6 +22,26 @@ class VisitPolicy
         return $this->updateByDoctorOrDelegate($user, $visit, [SaveOdontogram::FIELD]);
     }
 
+    /**
+     * D-25, D-181: dokter kunjungan (aturan hak edit D-165) atau asisten dalam scope dengan delegasi berlaku
+     * `can_manage_visibility = true`. Superadmin dan role lain 403.
+     */
+    public function updateVisibility(User $user, Visit $visit): Response
+    {
+        if ($user->hasRole('superadmin')) {
+            return Response::deny();
+        }
+
+        if ($user->hasRole('doctor')) {
+            return $this->doctorMayEdit($user, $visit);
+        }
+
+        $inScope = $user->hasRole('assistant') && $user->can('medical-records.view') && $user->canOperatePractice($visit->doctor, $visit->branch);
+
+        return $inScope && MedicalEditDelegation::query()->effectiveFor($user->id, $visit->doctor_id, $visit->branch_id)
+            ->where('can_manage_visibility', true)->exists() ? Response::allow() : Response::deny();
+    }
+
     /** @param list<string> $delegableFields */
     private function updateByDoctorOrDelegate(User $user, Visit $visit, array $delegableFields): Response
     {
