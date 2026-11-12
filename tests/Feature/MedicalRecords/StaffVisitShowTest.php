@@ -1,11 +1,13 @@
 <?php
 
 use App\Enums\AssignmentStatus;
+use App\Enums\DelegationStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
+use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordVisibility;
 use App\Models\User;
@@ -165,3 +167,23 @@ it('D-167: GET read-only tidak membuat record, visibilitas, log atau mengubah ku
     $this->assertDatabaseCount('medical_record_visibilities', 0);
     $this->assertDatabaseCount('activity_log', 0);
 });
+
+it('MED-06, ACCESS-10, D-169: can.update_medical_record true untuk asisten berdelegasi efektif dan false bila tidak berlaku', function (string $case, bool $expected) {
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    $attributes = ['doctor_id' => $this->doctor->id, 'assistant_user_id' => $assistant->id, 'branch_id' => $this->branch->id, 'valid_until' => now()->addDay()];
+    match ($case) {
+        'berlaku' => MedicalEditDelegation::factory()->create($attributes),
+        'kedaluwarsa' => MedicalEditDelegation::factory()->create([...$attributes, 'valid_until' => now()->subSecond()]),
+        'dicabut' => MedicalEditDelegation::factory()->create([...$attributes, 'status' => DelegationStatus::Revoked, 'revoked_at' => now()]),
+        'izin tampilan saja' => MedicalEditDelegation::factory()->create([...$attributes, 'allowed_fields' => [], 'can_manage_visibility' => true]),
+        'odontogram saja' => MedicalEditDelegation::factory()->create([...$attributes, 'allowed_fields' => ['odontogram']]),
+        'dokter lain' => MedicalEditDelegation::factory()->create([...$attributes, 'doctor_id' => User::factory()->doctor()->create()->doctor()->sole()->id]),
+        'tanpa delegasi' => null,
+    };
+    ($this->open)(($assistant))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page)
+        ->where('can', ['update_medical_record' => $expected]));
+})->with([
+    'berlaku' => ['berlaku', true], 'kedaluwarsa' => ['kedaluwarsa', false], 'dicabut' => ['dicabut', false],
+    'izin tampilan saja' => ['izin tampilan saja', false], 'odontogram saja' => ['odontogram saja', false],
+    'dokter lain' => ['dokter lain', false], 'tanpa delegasi' => ['tanpa delegasi', false],
+]);
