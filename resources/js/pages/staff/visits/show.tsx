@@ -1,5 +1,14 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
-import { Eye, Grid2x2, Paperclip, Stethoscope } from 'lucide-react';
+import {
+    CalendarClock,
+    Eye,
+    Grid2x2,
+    Paperclip,
+    Stethoscope,
+} from 'lucide-react';
+
+import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
+import { VisitFollowUpsPanel } from '@/components/follow-ups/visit-follow-ups-panel';
 
 import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
 import { VisitFilesPanel } from '@/components/medical-files/visit-files-panel';
@@ -24,7 +33,7 @@ import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/staff';
 import { show } from '@/routes/staff/visits';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182, D-186). */
+/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182, D-186, D-189). */
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
@@ -35,12 +44,15 @@ type Props = {
     visibility: StaffVisibility;
     files: StaffMedicalFile[];
     can_manage_files: boolean;
+    follow_ups: StaffFollowUp[];
+    can_update_follow_ups: boolean;
 };
 
 const TABS = [
     { value: 'examination', label: 'Pemeriksaan', icon: Stethoscope },
     { value: 'odontogram', label: 'Odontogram', icon: Grid2x2 },
     { value: 'files', label: 'Lampiran', icon: Paperclip },
+    { value: 'follow-ups', label: 'Kontrol', icon: CalendarClock },
     { value: 'visibility', label: 'Visibilitas', icon: Eye },
 ] as const;
 
@@ -59,8 +71,8 @@ const FOCUS_RING =
 
 /**
  * `staff/visits/show` (design/06 §4, MED-02, MED-09, D-167, D-168): header objek kunjungan, tab pill ber-URL
- * "Pemeriksaan" | "Odontogram" (`?tab=odontogram`, D-180) | "Lampiran" (`?tab=files`, D-187) | "Visibilitas"
- * (`?tab=visibility`, D-183; Kontrol dirender tiketnya, pola D-133). Tab Odontogram = `OdontogramPanel` (design/04 §12,
+ * "Pemeriksaan" | "Odontogram" (`?tab=odontogram`, D-180) | "Lampiran" (`?tab=files`, D-187) | "Kontrol"
+ * (`?tab=follow-ups`, D-190: `VisitFollowUpsPanel`) | "Visibilitas" (`?tab=visibility`, D-183). Tab Odontogram = `OdontogramPanel` (design/04 §12,
  * D-178); tab Lampiran = `VisitFilesPanel` (D-186, D-187); tab Visibilitas = `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
@@ -76,6 +88,8 @@ export default function StaffVisitShow({
     visibility,
     files,
     can_manage_files,
+    follow_ups,
+    can_update_follow_ups,
 }: Props) {
     const editable = can.update_medical_record || can.request_change;
     const tab = visitTab(usePage().url);
@@ -170,6 +184,15 @@ export default function StaffVisitShow({
                         branchTimezone={visit.branch_timezone}
                         files={files}
                         canManageFiles={can_manage_files}
+                    />
+                )}
+                {tab === 'follow-ups' && (
+                    <VisitFollowUpsPanel
+                        visitId={visit.id}
+                        patientName={visit.patient_name}
+                        branchTimezone={visit.branch_timezone}
+                        followUps={follow_ups}
+                        canUpdate={can_update_follow_ups}
                     />
                 )}
                 {tab === 'visibility' && (

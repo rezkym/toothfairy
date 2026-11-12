@@ -8,22 +8,28 @@ import {
 } from '@/components/appointments/queue-today-card';
 import { UpcomingAppointmentList } from '@/components/appointments/upcoming-appointment-list';
 import type { PatientDashboardAppointment } from '@/components/appointments/upcoming-appointment-list';
+import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
+import { NextFollowUpCard } from '@/components/follow-ups/next-follow-up-card';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import { create as booking } from '@/routes/patient/booking';
 
-/** Props `patient/dashboard` (03-system-design §2.2, D-136): hanya pendaftaran mendatang; sapaan dari `auth.user.name`. */
+/** Props `patient/dashboard` (03-system-design §2.2, D-136, D-189): pendaftaran mendatang + kontrol berikutnya; sapaan dari `auth.user.name`. */
 type Props = {
     upcomingAppointments: PatientDashboardAppointment[];
+    nextFollowUp: PatientFollowUp | null;
 };
 
 /**
  * `patient/dashboard` (Beranda, design/06 §3, BOOK-06, BOOK-19; teks D-137): sapaan nama pemilik akun tanpa emoji,
  * "Pendaftaran mendatang" seluruh keluarga, tombol utama "Daftar ke dokter". Kartu "Antrean hari ini" (MT-T5.5-02,
- * D-158) paling atas setelah sapaan: satu kartu ter-poll per pendaftaran hari ini yang bernomor aktif. "Kontrol
- * berikutnya" (T6.8) dikerjakan di tiketnya.
+ * D-158) paling atas setelah sapaan: satu kartu ter-poll per pendaftaran hari ini yang bernomor aktif. Kartu "Kontrol
+ * berikutnya" (butir 4, D-190 c) sesudah "Pendaftaran mendatang", selalu tampil (jalan masuk ke halaman Kontrol, design/03 §3).
  */
-export default function Dashboard({ upcomingAppointments }: Props) {
+export default function Dashboard({
+    upcomingAppointments,
+    nextFollowUp,
+}: Props) {
     const { auth } = usePage().props;
     const today = upcomingAppointments.filter((appointment) =>
         isQueueToday(appointment),
@@ -71,6 +77,8 @@ export default function Dashboard({ upcomingAppointments }: Props) {
                 )}
 
                 <UpcomingAppointmentList appointments={upcomingAppointments} />
+
+                <NextFollowUpCard followUp={nextFollowUp} />
             </div>
         </>
     );

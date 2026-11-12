@@ -29,7 +29,8 @@ it('DL-57 (a): pasien di desktop melihat grup Pasien berisi hanya Keluarga, akti
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-family-members')
         ->assertSeeIn(PATIENT_SIDEBAR, 'Beranda')
         ->assertDontSeeIn(PATIENT_SIDEBAR, 'Riwayat')
-        ->assertDontSeeIn(PATIENT_SIDEBAR, 'Kontrol');
+        // D-190 (a) [harapan lama "tanpa Kontrol" diubah atas izin D-190 f]: item "Kontrol" ke /follow-ups.
+        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-patient-follow-ups"]', 'href', '/follow-ups');
 });
 
 it('DL-57 (a): menu Keluarga di sidebar membuka halaman anggota keluarga', function () {

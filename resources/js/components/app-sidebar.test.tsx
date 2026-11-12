@@ -108,9 +108,19 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
 
-        for (const label of ['Riwayat', 'Kontrol']) {
-            expect(screen.queryByText(label)).toBeNull();
-        }
+        // D-190 (a) [harapan lama "Riwayat dan Kontrol tidak tampil" diubah atas izin D-190 f]: "Kontrol"
+        // (patient/follow-ups/index) sesudah Keluarga; Riwayat menyusul di MT-T6.9-02.
+        const followUps = screen.getByRole('link', { name: 'Kontrol' });
+
+        expect(followUps.getAttribute('href')).toBe('/follow-ups');
+        expect(followUps.getAttribute('data-test')).toBe(
+            'nav-patient-follow-ups',
+        );
+        expect(
+            link.compareDocumentPosition(followUps) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(screen.queryByText('Riwayat')).toBeNull();
     });
 
     it('pasien tanpa izin appointments.book-own tidak melihat grup Pasien', () => {

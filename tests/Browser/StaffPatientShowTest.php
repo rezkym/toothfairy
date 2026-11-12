@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\FamilyRelationship;
+use App\Enums\FollowUpStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\FollowUp;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
@@ -65,7 +67,7 @@ function patientShowPage(Patient $patient, int $width = 1440): mixed
     return visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g]: header objek pasien, tab Ringkasan aktif + Lampiran, kartu identitas, tombol utama "Daftarkan ke sesi"', function () {
+it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g dan D-190 f]: header objek pasien, tab Ringkasan aktif + Lampiran + Kontrol, kartu identitas, tombol utama "Daftarkan ke sesi"', function () {
     [, $patient] = patientShowFixture();
     $age = CarbonImmutable::parse('1990-01-02', 'Asia/Jakarta')->age;
 
@@ -76,9 +78,9 @@ it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan
         ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Siti Aminah')
         ->assertSeeIn('@patient-rm-badge', 'RM-2036-00001')
         ->assertSeeIn('@patient-meta', "{$age} th · Perempuan · Akun Budi Pemilik Akun")
-        // Tab ber-URL: "Ringkasan" aktif + "Lampiran" (D-187; Kunjungan/Kontrol menyusul di tiketnya; tanpa Odontogram [D-36]).
+        // Tab ber-URL: "Ringkasan" aktif + "Lampiran" + "Kontrol" (D-187, D-190; Kunjungan menyusul MT-T6.9-02; tanpa Odontogram [D-36]).
         ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Ringkasan')
-        ->assertScript('[...document.querySelectorAll(\'[data-test="patient-tabs"] a\')].map((a) => a.textContent).join("|")', 'Ringkasan|Lampiran')
+        ->assertScript('[...document.querySelectorAll(\'[data-test="patient-tabs"] a\')].map((a) => a.textContent).join("|")', 'Ringkasan|Lampiran|Kontrol')
         ->assertDontSeeIn('@patient-tabs', 'Odontogram')
         ->assertDontSeeIn('@patient-tabs', 'Kunjungan')
         ->assertSeeIn('@patient-info-heading', 'Identitas')
@@ -701,8 +703,9 @@ it('08-testing §5A, design/07 §5, D-114 [D-187]: alur keyboard tab Lampiran �
         ->assertPresent('@medical-file-list');
 
     $first = $files[1];
-    $page->script("() => document.querySelector('[data-test=\"patient-tabs\"] a[aria-current=\"page\"]').focus()");
-    $page->keys('[data-test="patient-tabs"] a[aria-current="page"]', ['Tab'])
+    // Titik awal = tab terakhir (diubah atas izin D-190: tab "Kontrol" kini sesudah "Lampiran"); harapan tetap.
+    $page->script("() => document.querySelector('[data-test=\"patient-tabs\"] li:last-child a').focus()");
+    $page->keys('[data-test="patient-tabs"] li:last-child a', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "medical-file-download-{$first->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("@medical-file-download-{$first->id}", ['Tab'])
@@ -724,4 +727,53 @@ it('NFR-01, design/03 §7, design/04 §7.2 (K1) [D-187]: daftar lampiran pasien 
             ->and($height("[data-test=\"medical-file-download-{$files[0]->id}\"]"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($height("[data-test=\"medical-file-visit-{$files[0]->id}\"]"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
+});
+
+/*
+ * MT-T6.8-02 bagian B (MED-07, D-189, D-190): tab "Kontrol" ber-URL `?tab=follow-ups` — jadwal kontrol pasien lintas kunjungan
+ * dalam scope baca klinis, hanya-baca (ubah lewat "Lihat kunjungan" ke tab Kontrol kunjungan), kosong bernama pasien. Props
+ * sudah dibuktikan `tests/Feature/FollowUps/*`; baris per elemen di Vitest `staff-follow-up-list.test.tsx`.
+ */
+it('MED-07, design/06 §4, design/03 §7 [D-189, D-190 d/e]: tab "Kontrol" — jadwal lintas kunjungan dengan kunjungan + dokter, badge, hanya-baca; "Lihat kunjungan" membuka tab Kontrol kunjungan; 390px tanpa scroll horizontal', function () {
+    [$staff, $patient, $visits] = patientFilesFixture();
+    $first = FollowUp::factory()->create(['visit_id' => $visits[0]->id, 'created_by_user_id' => $staff->id, 'due_on' => null, 'note' => 'Kontrol tambalan gigi geraham kiri.']);
+    $second = FollowUp::factory()->create([
+        'visit_id' => $visits[1]->id, 'created_by_user_id' => $staff->id, 'note' => null, 'status' => FollowUpStatus::Completed,
+        'due_on' => '2036-11-20',
+    ]);
+
+    $page = patientShowPage($patient)
+        ->click('[data-test="patient-tabs"] a:has-text("Kontrol")')
+        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kontrol')
+        ->assertScript('window.location.search', '?tab=follow-ups')
+        ->assertSeeIn('[data-test="staff-follow-up-list"] h2', 'Jadwal kontrol')
+        ->assertSeeIn('@staff-follow-up-list', '2 jadwal kontrol')
+        ->assertSeeIn("@staff-follow-up-{$first->id}", 'Tanpa tanggal kontrol')
+        ->assertSeeIn("@staff-follow-up-{$first->id}", 'Kontrol tambalan gigi geraham kiri.')
+        ->assertSeeIn("@staff-follow-up-{$first->id}", 'Kunjungan Senin, 10 November 2036 · drg. Rina')
+        ->assertSeeIn("@staff-follow-up-{$second->id}", 'Kamis, 20 November 2036')
+        ->assertSeeIn("[data-test=\"staff-follow-up-{$second->id}\"] [data-slot=\"badge\"]", 'Selesai')
+        ->assertSeeIn("@staff-follow-up-{$second->id}", 'Kunjungan Rabu, 12 November 2036 · drg. Rina')
+        ->assertMissing('@add-follow-up-button')
+        ->assertMissing("@follow-up-edit-{$first->id}")
+        ->assertMissing("@follow-up-menu-{$first->id}");
+
+    $page->resize(390, 900)->refresh()->assertPresent("@staff-follow-up-{$first->id}");
+    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse('lebar 390')
+        ->and($page->script("() => Math.round(document.querySelector('[data-test=\"follow-up-visit-{$first->id}\"]').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual(44);
+
+    $page->resize(1440, 900)->refresh()->click("@follow-up-visit-{$first->id}")
+        ->assertPathIs("/staff/visits/{$visits[0]->id}")
+        ->assertScript('window.location.search', '?tab=follow-ups')
+        ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Kontrol')
+        ->assertPresent("@follow-up-edit-{$first->id}");
+});
+
+it('design/04 §10 [D-190 d]: tab "Kontrol" kosong → satu kalimat bernama pasien, tanpa daftar', function () {
+    [, $patient] = patientShowFixture();
+
+    visit("/staff/patients/{$patient->id}?tab=follow-ups")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kontrol')
+        ->assertSeeIn('@staff-follow-up-list', 'Belum ada jadwal kontrol untuk Siti Aminah.')
+        ->assertMissing('[data-test="staff-follow-up-list"] ul');
 });
