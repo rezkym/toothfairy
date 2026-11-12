@@ -62,3 +62,20 @@ export type MedicalRecordChanges = {
         odontogram?: OdontogramPayloadEntry[];
     };
 };
+
+/** Kunci switch tab Visibilitas: tujuh field teks + `odontogram`, tanpa `internal_note` (D-182). */
+export type VisibilityFieldKey =
+    | Exclude<MedicalRecordFieldKey, 'internal_note'>
+    | 'odontogram';
+
+/** Props `visibility` tab Visibilitas (03-system-design §2.2, D-182). */
+export type StaffVisibility = {
+    fields: {
+        key: VisibilityFieldKey;
+        label: string;
+        is_visible_to_patient: boolean;
+    }[];
+    can_update: boolean;
+    record_exists: boolean;
+    request_permission_url: string | null;
+};

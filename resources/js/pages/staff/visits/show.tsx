@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
-import { Grid2x2, Stethoscope } from 'lucide-react';
+import { Eye, Grid2x2, Stethoscope } from 'lucide-react';
 
 import type { StaffOdontogram } from '@/components/odontogram/odontogram-options';
 import { OdontogramPanel } from '@/components/odontogram/odontogram-panel';
@@ -11,15 +11,17 @@ import type {
     LatestChangeRequest,
     MedicalRecordFieldVisibility,
     StaffMedicalRecord,
+    StaffVisibility,
     StaffVisit,
     StaffVisitCan,
 } from '@/components/visits/staff-visit';
+import { VisibilityPanel } from '@/components/visits/visibility-panel';
 import { VisitDetailHeader } from '@/components/visits/visit-detail-header';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/staff';
 import { show } from '@/routes/staff/visits';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176). */
+/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182). */
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
@@ -27,16 +29,22 @@ type Props = {
     can: StaffVisitCan;
     latestChangeRequest: LatestChangeRequest | null;
     odontogram: StaffOdontogram;
+    visibility: StaffVisibility;
 };
 
-type VisitTab = 'examination' | 'odontogram';
+const TABS = [
+    { value: 'examination', label: 'Pemeriksaan', icon: Stethoscope },
+    { value: 'odontogram', label: 'Odontogram', icon: Grid2x2 },
+    { value: 'visibility', label: 'Visibilitas', icon: Eye },
+] as const;
+
+type VisitTab = (typeof TABS)[number]['value'];
 
 /** Tab aktif dari query `?tab=` (design/03 §7); kosong/tak dikenal → tab pertama "Pemeriksaan". */
 function visitTab(url: string): VisitTab {
-    return new URL(url, 'http://localhost').searchParams.get('tab') ===
-        'odontogram'
-        ? 'odontogram'
-        : 'examination';
+    const value = new URL(url, 'http://localhost').searchParams.get('tab');
+
+    return TABS.find((item) => item.value === value)?.value ?? 'examination';
 }
 
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
@@ -45,8 +53,9 @@ const FOCUS_RING =
 
 /**
  * `staff/visits/show` (design/06 §4, MED-02, MED-09, D-167, D-168): header objek kunjungan, tab pill ber-URL
- * "Pemeriksaan" | "Odontogram" (`?tab=odontogram`, D-180; Lampiran/Kontrol/Visibilitas dirender tiketnya, pola D-133).
- * Tab Odontogram = `OdontogramPanel` (design/04 §12, D-178). Tab Pemeriksaan: kartu per field. Dokter
+ * "Pemeriksaan" | "Odontogram" (`?tab=odontogram`, D-180) | "Visibilitas" (`?tab=visibility`, D-183; Lampiran/Kontrol
+ * dirender tiketnya, pola D-133). Tab Odontogram = `OdontogramPanel` (design/04 §12, D-178); tab Visibilitas =
+ * `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
  * (D-176, D-177); selain itu hanya-baca. Belum ada tautan masuk (MT-T6.9-02), tanpa "Cetak PDF" (MT-T6.10).
@@ -58,19 +67,17 @@ export default function StaffVisitShow({
     can,
     latestChangeRequest,
     odontogram,
+    visibility,
 }: Props) {
     const editable = can.update_medical_record || can.request_change;
     const tab = visitTab(usePage().url);
-    const tabs = [
-        { value: 'examination', label: 'Pemeriksaan', icon: Stethoscope },
-        { value: 'odontogram', label: 'Odontogram', icon: Grid2x2 },
-    ] as const;
-    // Alert info hanya bagi yang mengajukan perubahan di tab aktif (D-177 a1, D-180 f).
+    // Alert info hanya bagi yang mengajukan perubahan di tab aktif (D-177 a1, D-180 f); tab Visibilitas punya alertnya sendiri.
+    const canSaveActiveTab =
+        tab === 'odontogram'
+            ? odontogram.can.update
+            : can.update_medical_record;
     const showInfo =
-        can.request_change &&
-        (tab === 'odontogram'
-            ? !odontogram.can.update
-            : !can.update_medical_record);
+        tab !== 'visibility' && can.request_change && !canSaveActiveTab;
 
     // Breadcrumb "Beranda › Kunjungan" (D-168 butir h, pola D-142); h1 <1024px di top bar = judul terakhir (D-46).
     setLayoutProps({
@@ -94,7 +101,7 @@ export default function StaffVisitShow({
                     className="-mx-1 overflow-x-auto"
                 >
                     <ul className="flex w-max gap-1 p-1">
-                        {tabs.map((item) => {
+                        {TABS.map((item) => {
                             const active = item.value === tab;
                             const Icon = item.icon;
 
@@ -144,6 +151,13 @@ export default function StaffVisitShow({
                         branchTimezone={visit.branch_timezone}
                         odontogram={odontogram}
                         canRequestChange={can.request_change}
+                    />
+                )}
+                {tab === 'visibility' && (
+                    <VisibilityPanel
+                        visitId={visit.id}
+                        patientName={visit.patient_name}
+                        visibility={visibility}
                     />
                 )}
                 {tab === 'examination' &&
