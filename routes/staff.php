@@ -26,6 +26,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::get('visits/{visit}', [VisitController::class, 'show'])->can('view', 'visit')->name('visits.show');
     Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
     Route::post('visits/{visit}/medical-record/change-requests', [MedicalChangeRequestController::class, 'store'])->name('visits.medical-record.change-requests.store');
+    Route::get('change-requests', [MedicalChangeRequestController::class, 'index'])->name('change-requests.index');
     Route::post('change-requests/{changeRequest}/approve', [MedicalChangeRequestController::class, 'approve'])->name('change-requests.approve');
     Route::post('change-requests/{changeRequest}/reject', [MedicalChangeRequestController::class, 'reject'])->name('change-requests.reject');
     Route::get('walk-in/create', [WalkInController::class, 'create'])->name('walk-in.create');

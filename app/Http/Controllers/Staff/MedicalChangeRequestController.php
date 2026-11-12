@@ -8,15 +8,37 @@ use App\Actions\MedicalRecords\RequestMedicalRecordChange;
 use App\Enums\ChangeRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\ApproveMedicalChangeRequest as ApproveChangeRequest;
+use App\Http\Requests\Staff\MedicalChangeRequestIndexRequest;
 use App\Http\Requests\Staff\RejectMedicalChangeRequest as RejectChangeRequest;
 use App\Http\Requests\Staff\RequestMedicalRecordChangeRequest;
+use App\Http\Resources\MedicalChangeRequestFiltersResource;
+use App\Http\Resources\StaffMedicalChangeRequestResource;
 use App\Models\MedicalChangeRequest;
 use App\Models\Visit;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class MedicalChangeRequestController extends Controller
 {
+    private const PER_PAGE = 20;
+
+    public function index(MedicalChangeRequestIndexRequest $request): Response
+    {
+        $status = $request->validated('status', ChangeRequestStatus::Pending->value);
+        $requests = MedicalChangeRequest::query()->visibleTo($request->user())
+            ->when($status === ChangeRequestStatus::Pending->value,
+                fn ($query) => $query->where('status', ChangeRequestStatus::Pending),
+                fn ($query) => $query->whereIn('status', [ChangeRequestStatus::Approved, ChangeRequestStatus::Rejected, ChangeRequestStatus::Conflict]))
+            ->with(['medicalRecord.visit.patient', 'medicalRecord.visit.doctor', 'medicalRecord.visit.branch', 'requestedByUser'])
+            ->orderByDesc('created_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+
+        return Inertia::render('staff/change-requests/index', [
+            'changeRequests' => StaffMedicalChangeRequestResource::collection($requests),
+            'filters' => MedicalChangeRequestFiltersResource::make($status)->resolve($request),
+        ]);
+    }
+
     public function store(RequestMedicalRecordChangeRequest $request, Visit $visit, RequestMedicalRecordChange $requestMedicalRecordChange): RedirectResponse
     {
         $submitted = $requestMedicalRecordChange->handle($visit, [

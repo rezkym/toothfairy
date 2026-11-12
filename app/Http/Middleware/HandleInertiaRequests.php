@@ -3,12 +3,15 @@
 namespace App\Http\Middleware;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\ChangeRequestStatus;
 use App\Enums\DelegationRequestStatus;
 use App\Http\Resources\NotificationResource;
 use App\Http\Resources\PendingApprovalsCountResource;
 use App\Http\Resources\PendingDelegationRequestsCountResource;
+use App\Http\Resources\PendingMedicalChangeRequestsCountResource;
 use App\Http\Resources\UserResource;
 use App\Models\Appointment;
+use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use Illuminate\Http\Request;
@@ -63,6 +66,10 @@ class HandleInertiaRequests extends Middleware
                     ? MedicalEditDelegationRequest::query()->where('doctor_id', $user->doctor()->sole()->id)
                         ->where('status', DelegationRequestStatus::Pending)->count() : 0
             )->resolve($request)['pendingDelegationRequestsCount'],
+            'pendingMedicalChangeRequestsCount' => fn (): int => PendingMedicalChangeRequestsCountResource::make(
+                $user && $user->can('reviewAny', MedicalChangeRequest::class)
+                    ? MedicalChangeRequest::query()->visibleTo($user)->where('status', ChangeRequestStatus::Pending)->count() : 0
+            )->resolve($request)['pendingMedicalChangeRequestsCount'],
             'auth' => [
                 'user' => fn (): ?array => $user ? UserResource::make($user->loadMissing([
                     'roles.permissions', 'permissions',

@@ -67,7 +67,7 @@ it('TC-25, MED-04, D-175: asisten tanpa delegasi mengajukan pending diff nyata d
     $httpRequest->setUserResolver(fn () => $this->owner);
     expect((new NotificationResource($notification))->resolve($httpRequest))->toBe([
         'id' => $notification->id, 'patient_name' => $this->visit->patient->name, 'message' => $notification->data['message'],
-        'created_at' => $notification->created_at->toISOString(), 'read_at' => null, 'url' => null,
+        'created_at' => $notification->created_at->toISOString(), 'read_at' => null, 'url' => '/staff/change-requests',
     ]);
     $this->assertDatabaseCount('notifications', 1);
     $this->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [

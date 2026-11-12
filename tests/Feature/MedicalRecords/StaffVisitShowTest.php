@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\AssignmentStatus;
+use App\Enums\ChangeRequestStatus;
 use App\Enums\DelegationStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
+use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordVisibility;
@@ -45,7 +47,7 @@ it('MED-02, D-167: dokter pemilik membuka halaman dengan header, catatan kosong 
             'complaint' => null, 'findings' => null, 'diagnosis' => null, 'treatment' => null, 'medication' => null,
             'summary' => null, 'recommendation' => null, 'internal_note' => null, 'version' => null,
         ])
-        ->where('can', ['update_medical_record' => true]));
+        ->where('can', ['update_medical_record' => true, 'request_change' => false]));
     $this->assertDatabaseCount('medical_records', 0);
     $this->assertDatabaseCount('activity_log', 0);
 });
@@ -63,7 +65,7 @@ it('MED-02, D-167: field memuat isi, version dan hanya kunci whitelist tanpa kol
         ->and($props['medicalRecord']['diagnosis'])->toBe('Diagnosis fiktif')
         ->and($props['medicalRecord']['internal_note'])->toBe('Catatan privat fiktif')
         ->and($props['medicalRecord']['version'])->toBe(3)
-        ->and(array_keys($props['can']))->toBe(['update_medical_record']);
+        ->and(array_keys($props['can']))->toBe(['update_medical_record', 'request_change']);
 });
 
 it('MED-09, DL-26, D-167: label visibilitas default, override tabel, internal_note selalu tersembunyi, odontogram tidak ikut', function () {
@@ -111,7 +113,7 @@ it('MED-02, D-167: asisten dalam scope 200 dengan internal_note dan tanpa hak si
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
     $props = ($this->open)(($assistant))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page))->inertiaProps();
     expect($props['medicalRecord']['internal_note'])->toBe('Catatan privat fiktif')
-        ->and($props['can'])->toBe(['update_medical_record' => false]);
+        ->and($props['can'])->toBe(['update_medical_record' => false, 'request_change' => true]);
 
     // Penugasan lain yang aktif agar gerbang onboarding global (D-167) tidak mengalihkan sebelum Policy.
     DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
@@ -181,9 +183,32 @@ it('MED-06, ACCESS-10, D-169: can.update_medical_record true untuk asisten berde
         'tanpa delegasi' => null,
     };
     ($this->open)(($assistant))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page)
-        ->where('can', ['update_medical_record' => $expected]));
+        ->where('can', ['update_medical_record' => $expected, 'request_change' => false]));
 })->with([
     'berlaku' => ['berlaku', true], 'kedaluwarsa' => ['kedaluwarsa', false], 'dicabut' => ['dicabut', false],
     'izin tampilan saja' => ['izin tampilan saja', false], 'odontogram saja' => ['odontogram saja', false],
     'dokter lain' => ['dokter lain', false], 'tanpa delegasi' => ['tanpa delegasi', false],
 ]);
+
+it('MED-04, D-176: pengajuan butuh record dan hak create, konflik hanya permintaan terakhir asisten sendiri di kunjungan ini', function () {
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    ($this->open)($assistant)->assertInertia(fn (Assert $page) => $page->where('can.request_change', false)->where('latestChangeRequest', null));
+    $record = MedicalRecord::factory()->create(['visit_id' => $this->visit->id]);
+    $conflict = MedicalChangeRequest::factory()->create([
+        'medical_record_id' => $record->id, 'requested_by_user_id' => $assistant->id, 'status' => ChangeRequestStatus::Conflict,
+    ]);
+    MedicalChangeRequest::factory()->create(['medical_record_id' => $record->id]);
+    MedicalChangeRequest::factory()->create(['requested_by_user_id' => $assistant->id]);
+    ($this->open)($assistant)->assertInertia(fn (Assert $page) => $page->where('can.request_change', true)->where('latestChangeRequest', [
+        'id' => $conflict->id, 'status' => 'conflict', 'status_label' => 'Konflik',
+    ]));
+    $pending = MedicalChangeRequest::factory()->create(['medical_record_id' => $record->id, 'requested_by_user_id' => $assistant->id]);
+    ($this->open)($assistant)->assertInertia(fn (Assert $page) => $page->where('latestChangeRequest', [
+        'id' => $pending->id, 'status' => 'pending', 'status_label' => 'Menunggu',
+    ]));
+    ($this->open)($this->actor)->assertInertia(fn (Assert $page) => $page->where('can.request_change', false)->where('latestChangeRequest', null));
+    MedicalEditDelegation::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'assistant_user_id' => $assistant->id]);
+    ($this->open)($assistant)->assertInertia(fn (Assert $page) => $page->where('can.update_medical_record', true)->where('can.request_change', true));
+    Role::findByName('assistant')->revokePermissionTo('medical-records.request-change');
+    ($this->open)($assistant)->assertInertia(fn (Assert $page) => $page->where('can.request_change', false));
+});

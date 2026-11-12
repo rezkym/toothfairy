@@ -60,7 +60,7 @@ it('TC-26, MED-05, D-175: approve atomik menerapkan usulan termasuk internal_not
     ]);
     $httpRequest = Request::create('/staff/dashboard');
     $httpRequest->setUserResolver(fn () => $this->assistant);
-    expect((new NotificationResource($notification))->resolve($httpRequest)['url'])->toBeNull();
+    expect((new NotificationResource($notification))->resolve($httpRequest)['url'])->toBe('/staff/change-requests');
     $this->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
         'type' => 'success', 'message' => 'Permintaan perubahan catatan medis untuk '.$this->visit->patient->name.' berhasil disetujui.',
     ]));
