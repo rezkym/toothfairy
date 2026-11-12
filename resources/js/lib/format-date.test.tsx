@@ -4,6 +4,7 @@ import {
     formatDateTime,
     formatDateTimeWithZone,
     formatDayOfMonth,
+    formatLongCalendarDate,
     formatLongDate,
     formatMonthShort,
     formatMonthYear,
@@ -49,6 +50,20 @@ describe('formatLongDate (design/07 §3: EEEE, d MMMM yyyy, locale id, zona klin
     it('tidak menyimpan salinan literal zona klinik di modul', () => {
         expect(formatDateSource).not.toContain('Asia/Jakarta');
         expect(formatDateSource).not.toContain('CLINIC_TIMEZONE');
+    });
+});
+
+describe('formatLongCalendarDate (design/07 §3: EEEE, d MMMM yyyy untuk tanggal kalender Y-m-d tanpa geser zona, D-190)', () => {
+    it('tanggal kontrol lokal cabang tampil apa adanya, hari dan bulan bahasa Indonesia', () => {
+        expect(formatLongCalendarDate('2026-11-10')).toBe(
+            'Selasa, 10 November 2026',
+        );
+        expect(formatLongCalendarDate('2036-11-18')).toBe(
+            'Selasa, 18 November 2036',
+        );
+        expect(formatLongCalendarDate('2026-12-31')).toBe(
+            'Kamis, 31 Desember 2026',
+        );
     });
 });
 

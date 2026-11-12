@@ -42,6 +42,7 @@ import { index as settings } from '@/routes/admin/settings';
 import { index as users } from '@/routes/admin/users';
 import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
+import { index as followUps } from '@/routes/patient/follow-ups';
 import { index as approvals } from '@/routes/staff/approvals';
 import { index as assistants } from '@/routes/staff/assistants';
 import { index as changeRequests } from '@/routes/staff/change-requests';
@@ -78,8 +79,8 @@ const patientHomeNavItem = {
 };
 
 /**
- * Grup "Pasien" (design/03 §2.1, DL-57 a): hanya tujuan yang halamannya sudah ada (Daftar, Keluarga);
- * Riwayat dan Kontrol ditambahkan di tiket yang membuat halamannya (Beranda: `patientHomeNavItem`).
+ * Grup "Pasien" (design/03 §2.1, DL-57 a): hanya tujuan yang halamannya sudah ada (Daftar, Keluarga, Kontrol);
+ * Riwayat ditambahkan di tiket yang membuat halamannya (MT-T6.9-02), sebelum Kontrol (Beranda: `patientHomeNavItem`).
  */
 const patientNavItems = [
     // "Daftar" (patient/booking/create), ikon CalendarPlus: D-118 butir 6.
@@ -94,6 +95,13 @@ const patientNavItems = [
         href: familyMembers(),
         icon: UsersRound,
         testId: 'nav-family-members',
+    },
+    // "Kontrol" (patient/follow-ups/index), ikon CalendarClock: D-190 (a); tanpa item bottom nav (design/03 §3).
+    {
+        title: 'Kontrol',
+        href: followUps(),
+        icon: CalendarClock,
+        testId: 'nav-patient-follow-ups',
     },
 ];
 

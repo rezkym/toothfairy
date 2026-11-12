@@ -1,5 +1,6 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import {
+    CalendarClock,
     EllipsisVertical,
     LayoutGrid,
     Paperclip,
@@ -7,6 +8,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
+import type { StaffPatientFollowUp } from '@/components/follow-ups/follow-up';
+import { StaffFollowUpList } from '@/components/follow-ups/staff-follow-up-list';
 import { focusTrigger } from '@/components/form-sheet';
 import type { StaffPatientMedicalFile } from '@/components/medical-files/medical-file';
 import {
@@ -33,19 +36,21 @@ import { cn } from '@/lib/utils';
 import { index, show } from '@/routes/staff/patients';
 import { create as walkIn } from '@/routes/staff/walk-in';
 
-/** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186). */
+/** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186, D-189). */
 type Props = {
     patient: StaffPatient;
     genders: EnumOption[];
     relationships: EnumOption[];
     files: StaffPatientMedicalFile[];
     can_manage_files: boolean;
+    follow_ups: StaffPatientFollowUp[];
 };
 
-/** Tab ber-URL (design/03 §7); Kunjungan (MT-T6.9-02) dan Kontrol (MT-T6.8-02) menyusul, tanpa Odontogram [D-36]. */
+/** Tab ber-URL (design/03 §7); Kunjungan (MT-T6.9-02) menyusul di antara Ringkasan dan Lampiran, tanpa Odontogram [D-36]. */
 const TABS = [
     { value: 'summary', label: 'Ringkasan', icon: LayoutGrid },
     { value: 'files', label: 'Lampiran', icon: Paperclip },
+    { value: 'follow-ups', label: 'Kontrol', icon: CalendarClock },
 ] as const;
 
 type PatientTab = (typeof TABS)[number]['value'];
@@ -66,8 +71,9 @@ const FOCUS_RING =
  * meta umur · jenis kelamin · akun), tab Ringkasan (kartu info identitas), menu "Lainnya" → "Ubah identitas" (sheet),
  * "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke sesi" (→ walk-in dengan
  * `patient_id`). Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca
- * (pengaturan lewat "Lihat kunjungan"). Tab Kunjungan/Kontrol dan item reset password menyusul di tiketnya masing-masing;
- * tidak ada tab Odontogram [D-36].
+ * (pengaturan lewat "Lihat kunjungan"). Tab Kontrol (`?tab=follow-ups`, D-189, D-190): jadwal kontrol lintas kunjungan dalam
+ * scope, hanya-baca (ubah lewat "Lihat kunjungan" ke tab Kontrol kunjungan). Tab Kunjungan dan item reset password menyusul di
+ * tiketnya masing-masing; tidak ada tab Odontogram [D-36].
  */
 export default function PatientShow({
     patient,
@@ -75,6 +81,7 @@ export default function PatientShow({
     relationships,
     files,
     can_manage_files,
+    follow_ups,
 }: Props) {
     const page = usePage();
     const { auth, clinicTimezone } = page.props;
@@ -279,6 +286,15 @@ export default function PatientShow({
                     ) : (
                         <NoFilePermissionAlert />
                     ))}
+                {tab === 'follow-ups' && (
+                    // Tanggal kunjungan tanpa zona cabang di item → zona klinik (D-73, pola D-187 f).
+                    <StaffFollowUpList
+                        variant="patient"
+                        emptyText={`Belum ada jadwal kontrol untuk ${patient.name}.`}
+                        timeZone={clinicTimezone}
+                        followUps={follow_ups}
+                    />
+                )}
             </div>
 
             <PatientIdentitySheet

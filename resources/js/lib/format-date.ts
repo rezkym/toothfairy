@@ -28,6 +28,19 @@ export function formatShortDate(date: string): string {
 }
 
 /**
+ * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` (design/07 §3) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang,
+ * mis. tanggal kontrol `due_on` (D-189, D-190). Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
+ */
+export function formatLongCalendarDate(date: string): string {
+    return formatCalendarDate(date, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
+/**
  * Nama hari singkat `EEE` locale `id` (design/07 §3, strip tanggal), mis. `Sel`, untuk tanggal kalender `Y-m-d`.
  * Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
  */

@@ -1,0 +1,160 @@
+import { router } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+
+import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
+import { CONTROL_SIZE } from '@/components/form-sheet';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+import { update } from '@/routes/staff/follow-ups';
+
+/** Aksi status final (D-188): selesai = `completed`, batal = `cancelled`. */
+export type FollowUpStatusTarget = {
+    followUp: StaffFollowUp;
+    kind: 'complete' | 'cancel';
+};
+
+/** Teks D-190 (d) per aksi. */
+const TEXT = {
+    complete: {
+        title: (name: string) => `Tandai jadwal kontrol ${name} selesai?`,
+        description: 'Jadwal yang sudah selesai tidak dapat diubah lagi.',
+        action: 'Tandai selesai',
+        status: 'completed',
+        variant: 'default',
+    },
+    cancel: {
+        title: (name: string) => `Batalkan jadwal kontrol ${name}?`,
+        description:
+            'Pasien akan menerima notifikasi. Jadwal yang dibatalkan tidak dapat diubah lagi.',
+        action: 'Batalkan jadwal kontrol',
+        status: 'cancelled',
+        variant: 'destructive',
+    },
+} as const;
+
+/** Isi dialog; Radix membuang isi saat tertutup, jadi membuka lagi selalu tanpa galat lama (pola D-87). */
+function FollowUpStatusBody({
+    target,
+    patientName,
+    onOpenChange,
+    cancelRef,
+}: {
+    target: FollowUpStatusTarget;
+    patientName: string;
+    onOpenChange: (open: boolean) => void;
+    cancelRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+    const [processing, setProcessing] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const text = TEXT[target.kind];
+
+    function confirm() {
+        router.patch(
+            update.url(target.followUp.id),
+            { status: text.status },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    setProcessing(true);
+                    setError(null);
+                },
+                // Toast sukses datang dari flash server (`page.flash.toast`, D-188).
+                onSuccess: () => onOpenChange(false),
+                // 422 key `status`: "Tindak lanjut yang sudah selesai atau dibatalkan tidak dapat diubah." (D-188).
+                onError: (errors) => setError(Object.values(errors)[0] ?? null),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }
+
+    return (
+        <>
+            <DialogHeader>
+                <DialogTitle>{text.title(patientName)}</DialogTitle>
+                <DialogDescription>{text.description}</DialogDescription>
+            </DialogHeader>
+
+            {error !== null && (
+                <Alert variant="danger" data-test="follow-up-status-error">
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
+
+            <DialogFooter>
+                <Button
+                    ref={cancelRef}
+                    type="button"
+                    variant="outline"
+                    data-test="cancel-follow-up-status-button"
+                    className={CONTROL_SIZE}
+                    onClick={() => onOpenChange(false)}
+                >
+                    Kembali
+                </Button>
+                <Button
+                    type="button"
+                    variant={text.variant}
+                    disabled={processing}
+                    data-test="confirm-follow-up-status-button"
+                    className={CONTROL_SIZE}
+                    onClick={confirm}
+                >
+                    {processing && <Spinner />}
+                    {text.action}
+                </Button>
+            </DialogFooter>
+        </>
+    );
+}
+
+/**
+ * Dialog konfirmasi "Tandai selesai" / "Batalkan jadwal kontrol" (design/04 §8.1, D-188 final, D-190 b/d): judul menyebut
+ * pasien, satu kalimat akibat, "Kembali" (outline, fokus awal — kedua aksi tidak dapat diurungkan) + aksi (default /
+ * destructive) → PATCH `staff.follow-ups.update` {status}; 422 = alert di dalam dialog. Fokus kembali ke pemicu diurus
+ * `onCloseAutoFocus` milik panel.
+ */
+export function FollowUpStatusDialog({
+    target,
+    patientName,
+    open,
+    onOpenChange,
+    onCloseAutoFocus,
+}: {
+    target: FollowUpStatusTarget | null;
+    patientName: string;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onCloseAutoFocus: (event: Event) => void;
+}) {
+    const cancelRef = useRef<HTMLButtonElement>(null);
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    cancelRef.current?.focus();
+                }}
+                onCloseAutoFocus={onCloseAutoFocus}
+            >
+                {target !== null && (
+                    <FollowUpStatusBody
+                        target={target}
+                        patientName={patientName}
+                        onOpenChange={onOpenChange}
+                        cancelRef={cancelRef}
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
