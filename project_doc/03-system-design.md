@@ -1417,10 +1417,41 @@ Data tampil = hasil polling bila sesi sama dan versinya ≥ versi props (`newerQ
 | `GET /internal/pairing-qr` | — | `200 { "qr": "data:image/png;base64,… \| null" }` — gambar QR dibuat service dari string QR Baileys dengan paket `qrcode` [D-36]; hanya diteruskan ke halaman Superadmin |
 
 Keamanan:
-- Header `X-Timestamp` (detik UNIX) dan `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`). Tolak bila selisih waktu > 300 dtk atau signature salah (`crypto.timingSafeEqual`).
+- Header `X-Timestamp` (detik UNIX) dan `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`). Tolak bila selisih waktu > 300 dtk atau signature salah (`crypto.timingSafeEqual`). **Berlaku untuk ketiga endpoint, termasuk `GET`**: untuk `GET` body kosong, jadi signature = HMAC atas `timestamp + "."` [D-196].
 - Service hanya listen di `127.0.0.1:3001`.
-- Idempotensi: service menyimpan `request_id` yang sudah diterima (Map in-memory, TTL 10 menit); request ulang dengan `request_id` sama tidak mengirim pesan kedua.
+- Idempotensi: service menyimpan `request_id` yang sudah diterima (Map in-memory, TTL 10 menit); request ulang dengan `request_id` sama tidak mengirim pesan kedua. Rincian perilaku di bawah [D-196].
 - Log service tidak pernah mencetak `message` atau nomor lengkap (masking `6281****7890`).
+
+### Status HTTP, `error_code`, dan perilaku service [D-196]
+
+Sumber kolom "Asal": **§8** = sudah tertulis di tabel endpoint di atas; **D-196** = dilengkapi keputusan MT-T7.1-02 (MT-T7.2-02 `WhatsappServiceClient` mengikuti tabel ini). Semua respons `Content-Type: application/json; charset=utf-8` dan `Cache-Control: no-store`. `error_code` ≤ 50 karakter (kolom `whatsapp_delivery_attempts.error_code`).
+
+| Kasus | Status | Body | Asal |
+|---|---|---|---|
+| send-otp berhasil (juga untuk request ulang setelah sukses) | 200 | `{ request_id, state: "accepted_by_client" }` | §8 |
+| `GET /internal/health` | 200 | `{ connection }` | §8 |
+| `GET /internal/pairing-qr` | 200 | `{ qr: "data:image/png;base64,…" \| null }` | §8 (PNG 320 px, margin 2 [D-196]) |
+| Path tak dikenal (dinilai sebelum signature) | 404 | `{ error_code: "not_found" }` | D-196 |
+| Method salah pada path dikenal | 405 + header `Allow` | `{ error_code: "method_not_allowed" }` | D-196 |
+| Signature/timestamp tidak ada, salah, atau basi (satu kode untuk semua penyebab) | 401 | `{ error_code: "invalid_signature" }` | tolak dari §8; kode D-196 |
+| Body > 16 KiB | 413 | `{ state: "failed", error_code: "payload_too_large" }` | D-196 |
+| JSON rusak atau bukan objek | 400 | `{ state: "failed", error_code: "invalid_json" }` | D-196 |
+| `request_id` bukan UUID (hex 8-4-4-4-12, versi apa pun) | 422 | `{ state: "failed", error_code: "invalid_request_id" }` (tanpa `request_id`) | D-196 |
+| `phone` tidak cocok `/^62\d{8,13}$/` (sama dengan `PhoneNumber::NORMALIZED_PATTERN`) | 422 | `{ request_id, state: "failed", error_code: "invalid_phone" }` | D-196 |
+| `message` bukan string atau kosong setelah trim | 422 | `{ request_id, state: "failed", error_code: "invalid_message" }` | D-196 |
+| Koneksi `disconnected` | 503 | `{ request_id, state: "connection_disconnected", error_code: "disconnected" }` | state §8; kode D-196 |
+| Koneksi `needs_pairing` | 503 | `{ request_id, state: "connection_disconnected", error_code: "needs_pairing" }` | state §8; kode D-196 |
+| Baileys gagal mengirim | 502 | `{ request_id, state: "failed", error_code: "send_failed" }` | state §8; kode D-196 |
+| Kirim lebih dari 20 dtk | 504 | `{ request_id, state: "failed", error_code: "send_timeout" }` | D-196 |
+| Kesalahan tak terduga | 500 | `{ state: "failed", error_code: "internal_error" }` | D-196 |
+
+Catatan untuk Laravel (MT-T7.2-02, MT-T7.3-01):
+
+- `needs_pairing` tidak perlu di-retry (butuh Superadmin); `disconnected`, `send_failed`, `send_timeout` kegagalan sementara yang boleh di-retry. Status `accepted_by_client` bukan bukti pesan sampai ke penerima [PRD §10.5].
+- `request_id` sama untuk semua percobaan satu challenge (schema §4.10). Karena itu service **hanya menyimpan hasil sukses**: sukses diulang dalam 10 menit → 200 yang sama tanpa kirim lagi (kedaluwarsa bila `now ≥ waktu sukses + 10 menit`); kegagalan (400/422/503/502/504) tidak disimpan sehingga percobaan berikutnya benar-benar mengirim; dua request bersamaan dengan `request_id` sama hanya mengirim sekali dan sama-sama mendapat hasilnya. `phone`/`message` berbeda dengan `request_id` sama mengembalikan hasil pertama (tanpa 409). Map hilang bila service restart.
+- Nomor yang tidak punya WhatsApp tidak diperiksa lebih dulu; pesan ke nomor itu tetap bisa berstatus `accepted_by_client`.
+
+Koneksi Baileys [D-196]: sesi di `whatsapp-service/storage/auth/` (700). Bila WhatsApp memutus tautan perangkat (`loggedOut`), sesi lama **dipindahkan** (bukan dihapus) ke `storage/auth-logged-out-<waktu>/`, folder `auth` baru dibuat, dan service menampilkan QR baru (`needs_pairing`). `connectionReplaced`, `forbidden`, `badSession`, dan `multideviceMismatch` tidak di-reconnect otomatis (status `disconnected`; perlu tindakan operator). Penyebab lain di-reconnect dengan jeda 1 → 30 dtk. Service tidak pernah memanggil `logout`.
 
 Struktur `whatsapp-service/`:
 ```
@@ -1429,12 +1460,13 @@ whatsapp-service/
 ├── tsconfig.json        strict, noEmit, erasableSyntaxOnly
 ├── .env.example         PORT, WHATSAPP_SERVICE_SECRET
 ├── src/
-│   ├── server.ts        node:http, routing 3 endpoint
+│   ├── server.ts        node:http, routing 3 endpoint, idempotensi, konfigurasi saat start
 │   ├── signature.ts     verifikasi HMAC
-│   ├── whatsapp-connection.ts   inisialisasi Baileys, status koneksi, QR terakhir
+│   ├── whatsapp-connection.ts   inisialisasi Baileys, status koneksi, QR terakhir, reconnect
+│   ├── types/qrcode.d.ts   deklarasi tipe `qrcode` (hanya `toDataURL`) [D-196]
 │   └── mask-phone.ts
 ├── test/                test `node --test` (mis. `signature.test.ts`) [08-testing §5]
-└── storage/auth/        sesi Baileys (gitignored)
+└── storage/auth/        sesi Baileys (gitignored); sesi lama bila logout: storage/auth-logged-out-<waktu>/
 ```
 
 ## 9. Notifikasi in-app [PRD LIVE-01]

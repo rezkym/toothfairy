@@ -1,0 +1,426 @@
+import assert from 'node:assert/strict';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import type { TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import {
+    prepareAuthDirectory,
+    startWhatsappConnection,
+} from '../src/whatsapp-connection.ts';
+import type {
+    ConnectionUpdate,
+    StartedConnection,
+    WhatsappSocket,
+} from '../src/whatsapp-connection.ts';
+
+// Harapan diambil dari keputusan D-196 (pemetaan event → state, aturan
+// reconnect, loggedOut → pindahkan sesi, sesi 700) dan 07-security.md §8.
+// Socket selalu palsu: tidak ada Baileys sungguhan dan tidak ada jaringan.
+const phone = '6281234567890';
+const message = 'Kode OTP RAHASIA-123456';
+const qrString = '2@string-qr-rahasia,kunci-publik,kunci-privat';
+const fixedNow = new Date('2026-11-13T01:02:03.456Z');
+const storageRoot = fileURLToPath(new URL('../storage', import.meta.url));
+
+// Kode berhenti Baileys (DisconnectReason, lib/Types/index.d.ts).
+const code = {
+    loggedOut: 401,
+    forbidden: 403,
+    timedOut: 408,
+    multideviceMismatch: 411,
+    connectionClosed: 428,
+    connectionReplaced: 440,
+    badSession: 500,
+    restartRequired: 515,
+};
+
+type FakeSocket = WhatsappSocket & {
+    emit: (update: ConnectionUpdate) => void;
+    sent: { jid: string; text: string }[];
+    ended: boolean;
+};
+
+type Harness = {
+    authDir: string;
+    root: string;
+    sockets: FakeSocket[];
+    scheduled: { run: () => void; delayMs: number }[];
+    logs: string[];
+    connection: StartedConnection;
+    settle: () => Promise<void>;
+    closeWith: (statusCode: number | undefined, index?: number) => void;
+};
+
+function createFakeSocket(): FakeSocket {
+    let listener: (update: ConnectionUpdate) => void = () => undefined;
+    const socket: FakeSocket = {
+        sent: [],
+        ended: false,
+        emit: (update) => {
+            listener(update);
+        },
+        onConnectionUpdate: (next) => {
+            listener = next;
+        },
+        sendText: (jid, text) => {
+            socket.sent.push({ jid, text });
+
+            return Promise.resolve();
+        },
+        end: () => {
+            socket.ended = true;
+
+            return Promise.resolve();
+        },
+    };
+
+    return socket;
+}
+
+function createRoot(t: TestContext): string {
+    mkdirSync(storageRoot, { recursive: true });
+    const root = mkdtempSync(join(storageRoot, 'test-'));
+
+    t.after(() => {
+        rmSync(root, { recursive: true, force: true });
+    });
+
+    return root;
+}
+
+function settle(): Promise<void> {
+    return new Promise((resolve) => {
+        setImmediate(resolve);
+    });
+}
+
+async function start(
+    t: TestContext,
+    options: { openFailures?: number } = {},
+): Promise<Harness> {
+    const root = createRoot(t);
+    const authDir = join(root, 'auth');
+    const sockets: FakeSocket[] = [];
+    const scheduled: Harness['scheduled'] = [];
+    const logs: string[] = [];
+    let failuresLeft = options.openFailures ?? 0;
+    const connection = startWhatsappConnection({
+        authDir,
+        log: (level, event, fields) => {
+            logs.push(JSON.stringify({ level, event, ...fields }));
+        },
+        now: () => fixedNow,
+        schedule: (run, delayMs) => {
+            scheduled.push({ run, delayMs });
+        },
+        openSocket: () => {
+            if (failuresLeft > 0) {
+                failuresLeft -= 1;
+
+                return Promise.reject(new Error(`gagal buka ${phone}`));
+            }
+
+            const socket = createFakeSocket();
+            sockets.push(socket);
+
+            return Promise.resolve(socket);
+        },
+    });
+
+    t.after(async () => {
+        await connection.stop();
+    });
+    await settle();
+
+    return {
+        authDir,
+        root,
+        sockets,
+        scheduled,
+        logs,
+        connection,
+        settle,
+        closeWith: (statusCode, index = sockets.length - 1) => {
+            sockets[index]?.emit({
+                connection: 'close',
+                lastDisconnect: {
+                    error:
+                        statusCode === undefined
+                            ? new Error('tanpa kode')
+                            : { output: { statusCode } },
+                },
+            });
+        },
+    };
+}
+
+function mode(path: string): number {
+    return statSync(path).mode & 0o777;
+}
+
+void describe('OPS-02, OPS-04, 07-security §8: folder sesi', () => {
+    void test('prepareAuthDirectory membuat folder 700 dan memperbaiki folder lama yang lebih longgar', (t) => {
+        const root = createRoot(t);
+        const fresh = join(root, 'baru', 'auth');
+        const loose = join(root, 'lama');
+        mkdirSync(loose, { mode: 0o755 });
+
+        prepareAuthDirectory(fresh);
+        prepareAuthDirectory(loose);
+
+        assert.equal(mode(fresh), 0o700);
+        assert.equal(mode(loose), 0o700);
+    });
+
+    void test('start membuat storage/auth 700 dan membuka tepat satu socket', async (t) => {
+        const h = await start(t);
+
+        assert.equal(mode(h.authDir), 0o700);
+        assert.equal(h.sockets.length, 1);
+        assert.equal(h.connection.getState(), 'disconnected');
+        assert.equal(h.connection.getQr(), null);
+    });
+});
+
+void describe('OPS-02, OPS-04: pemetaan event Baileys → status koneksi', () => {
+    void test('qr → needs_pairing dan QR terakhir disimpan; open → connected dan QR dikosongkan', async (t) => {
+        const h = await start(t);
+        const socket = h.sockets[0];
+
+        socket?.emit({ qr: 'qr-pertama' });
+        socket?.emit({ qr: qrString });
+
+        assert.equal(h.connection.getState(), 'needs_pairing');
+        assert.equal(h.connection.getQr(), qrString);
+
+        socket?.emit({ connection: 'open' });
+
+        assert.equal(h.connection.getState(), 'connected');
+        assert.equal(h.connection.getQr(), null);
+    });
+
+    void test('connecting tidak mengubah status; close biasa → disconnected, QR kosong, reconnect terjadwal 1 dtk', async (t) => {
+        const h = await start(t);
+        const socket = h.sockets[0];
+        socket?.emit({ connection: 'open' });
+
+        socket?.emit({ connection: 'connecting' });
+        assert.equal(h.connection.getState(), 'connected');
+
+        socket?.emit({ qr: qrString });
+        h.closeWith(code.timedOut);
+
+        assert.equal(h.connection.getState(), 'disconnected');
+        assert.equal(h.connection.getQr(), null);
+        assert.deepEqual(
+            h.scheduled.map((item) => item.delayMs),
+            [1000],
+        );
+    });
+});
+
+void describe('OPS-04: aturan reconnect', () => {
+    void test('backoff 1, 2, 4, 8, 16, 30, 30 dtk selama belum pernah open, lalu kembali 1 dtk setelah open', async (t) => {
+        const h = await start(t);
+        const delays: number[] = [];
+
+        for (let attempt = 0; attempt < 7; attempt += 1) {
+            h.closeWith(code.connectionClosed);
+            const next = h.scheduled.at(-1);
+            delays.push(next?.delayMs ?? -1);
+            next?.run();
+            await h.settle();
+        }
+
+        assert.deepEqual(delays, [1000, 2000, 4000, 8000, 16000, 30000, 30000]);
+        assert.equal(h.sockets.length, 8);
+
+        h.sockets.at(-1)?.emit({ connection: 'open' });
+        h.closeWith(code.connectionClosed);
+
+        assert.equal(h.scheduled.at(-1)?.delayMs, 1000);
+    });
+
+    void test('kode tak dikenal atau tanpa kode juga reconnect dengan backoff', async (t) => {
+        const h = await start(t);
+
+        h.closeWith(undefined);
+
+        assert.equal(h.connection.getState(), 'disconnected');
+        assert.equal(h.scheduled.length, 1);
+    });
+
+    void test('restartRequired (515, setelah pairing) membuka socket baru segera tanpa menunggu timer', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ qr: qrString });
+
+        h.closeWith(code.restartRequired);
+        await h.settle();
+
+        assert.equal(h.sockets.length, 2);
+        assert.equal(h.scheduled.length, 0);
+    });
+
+    void test('connectionReplaced, forbidden, badSession, multideviceMismatch tidak reconnect otomatis', async (t) => {
+        for (const statusCode of [
+            code.connectionReplaced,
+            code.forbidden,
+            code.badSession,
+            code.multideviceMismatch,
+        ]) {
+            const h = await start(t);
+            writeFileSync(join(h.authDir, 'creds.json'), '{}');
+            h.sockets[0]?.emit({ connection: 'open' });
+
+            h.closeWith(statusCode);
+            await h.settle();
+
+            assert.equal(
+                h.connection.getState(),
+                'disconnected',
+                String(statusCode),
+            );
+            assert.equal(h.sockets.length, 1, String(statusCode));
+            assert.equal(h.scheduled.length, 0, String(statusCode));
+            assert.equal(
+                existsSync(join(h.authDir, 'creds.json')),
+                true,
+                `sesi tidak disentuh ${statusCode}`,
+            );
+        }
+    });
+
+    void test('event dari socket lama diabaikan setelah socket baru dibuka', async (t) => {
+        const h = await start(t);
+
+        h.closeWith(code.restartRequired);
+        await h.settle();
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        assert.equal(h.connection.getState(), 'disconnected');
+
+        h.sockets[1]?.emit({ connection: 'open' });
+
+        assert.equal(h.connection.getState(), 'connected');
+    });
+
+    void test('gagal membuka socket dicatat terklasifikasi (tanpa pesan error) lalu dicoba lagi dengan backoff', async (t) => {
+        const h = await start(t, { openFailures: 1 });
+
+        assert.equal(h.sockets.length, 0);
+        assert.deepEqual(
+            h.scheduled.map((item) => item.delayMs),
+            [1000],
+        );
+        assert.equal(
+            h.logs.some((line) => line.includes('"error_class":"Error"')),
+            true,
+        );
+        assert.equal(h.logs.join('\n').includes(phone), false);
+
+        h.scheduled[0]?.run();
+        await h.settle();
+
+        assert.equal(h.sockets.length, 1);
+    });
+
+    void test('stop menutup socket aktif (tanpa logout)', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        await h.connection.stop();
+
+        assert.equal(h.sockets[0]?.ended, true);
+    });
+
+    void test('stop membatalkan reconnect yang sudah terjadwal', async (t) => {
+        const h = await start(t);
+        h.closeWith(code.connectionClosed);
+
+        await h.connection.stop();
+        h.scheduled[0]?.run();
+        await h.settle();
+
+        assert.equal(h.sockets.length, 1);
+    });
+});
+
+void describe('OPS-04, D-196: loggedOut → needs_pairing dan sesi dipindahkan, bukan dihapus', () => {
+    void test('401 memindahkan storage/auth ke auth-logged-out-<waktu>, membuat auth baru 700, dan membuka socket baru yang memancarkan QR', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        h.closeWith(code.loggedOut);
+        await h.settle();
+
+        const moved = join(h.root, 'auth-logged-out-2026-11-13T01-02-03-456Z');
+
+        assert.equal(h.connection.getState(), 'needs_pairing');
+        assert.equal(
+            existsSync(join(moved, 'creds.json')),
+            true,
+            'sesi lama utuh',
+        );
+        assert.equal(mode(moved), 0o700);
+        assert.deepEqual(readdirSync(h.authDir), [], 'folder auth baru kosong');
+        assert.equal(mode(h.authDir), 0o700);
+        assert.equal(h.sockets.length, 2);
+        assert.equal(h.scheduled.length, 0);
+
+        h.sockets[1]?.emit({ qr: qrString });
+
+        assert.equal(h.connection.getState(), 'needs_pairing');
+        assert.equal(h.connection.getQr(), qrString);
+    });
+});
+
+void describe('OPS-01, OPS-03: kirim teks', () => {
+    void test('mengirim { text } ke JID nomor@s.whatsapp.net lewat socket aktif', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        await h.connection.sendText(phone, message);
+
+        assert.deepEqual(h.sockets[0]?.sent, [
+            { jid: `${phone}@s.whatsapp.net`, text: message },
+        ]);
+    });
+
+    void test('menolak mengirim bila belum connected', async (t) => {
+        const h = await start(t);
+
+        await assert.rejects(() => h.connection.sendText(phone, message));
+        assert.deepEqual(h.sockets[0]?.sent, []);
+    });
+});
+
+void describe('OPS-01, PRD §10.5: log koneksi tidak memuat QR, pesan, atau nomor', () => {
+    void test('semua kejadian koneksi tercatat tanpa data sensitif', async (t) => {
+        const h = await start(t);
+        const socket = h.sockets[0];
+        socket?.emit({ qr: qrString });
+        socket?.emit({ connection: 'open' });
+        await h.connection.sendText(phone, message);
+        h.closeWith(code.loggedOut);
+        await h.settle();
+
+        const output = h.logs.join('\n');
+
+        assert.notEqual(output, '');
+        assert.equal(output.includes('string-qr-rahasia'), false, 'string QR');
+        assert.equal(output.includes('RAHASIA-123456'), false, 'isi pesan');
+        assert.equal(output.includes(phone), false, 'nomor lengkap');
+        assert.equal(output.includes('"status_code":401'), true);
+    });
+});

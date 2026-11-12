@@ -31,12 +31,12 @@ function check(
     });
 }
 
-describe('OPS-01, DL-23: verifikasi signature HMAC', () => {
-    test('menerima signature yang benar', () => {
+void describe('OPS-01, DL-23: verifikasi signature HMAC', () => {
+    void test('menerima signature yang benar', () => {
         assert.equal(check(), true);
     });
 
-    test('menerima body non-ASCII yang ditandatangani atas byte mentahnya', () => {
+    void test('menerima body non-ASCII yang ditandatangani atas byte mentahnya', () => {
         const utf8Body = Buffer.from('{"message":"é"}', 'utf8');
         const latin1Body = Buffer.from('{"message":"é"}', 'latin1');
         const timestamp = String(now);
@@ -66,7 +66,7 @@ describe('OPS-01, DL-23: verifikasi signature HMAC', () => {
         );
     });
 
-    test('menolak signature yang salah satu karakternya diubah', () => {
+    void test('menolak signature yang salah satu karakternya diubah', () => {
         const rawBody = Buffer.from('{"a":1}');
         const valid = sign(secret, String(now), rawBody);
         const tampered = `${valid.startsWith('0') ? '1' : '0'}${valid.slice(1)}`;
@@ -74,7 +74,7 @@ describe('OPS-01, DL-23: verifikasi signature HMAC', () => {
         assert.equal(check({ rawBody, signature: tampered }), false);
     });
 
-    test('menolak signature milik body lain', () => {
+    void test('menolak signature milik body lain', () => {
         const signature = sign(secret, String(now), Buffer.from('{"a":1}'));
 
         assert.equal(
@@ -83,14 +83,14 @@ describe('OPS-01, DL-23: verifikasi signature HMAC', () => {
         );
     });
 
-    test('menolak signature yang dibuat dengan secret lain', () => {
+    void test('menolak signature yang dibuat dengan secret lain', () => {
         const rawBody = Buffer.from('{"a":1}');
         const signature = sign('secret-lain', String(now), rawBody);
 
         assert.equal(check({ rawBody, signature }), false);
     });
 
-    test('menolak timestamp yang diubah setelah ditandatangani', () => {
+    void test('menolak timestamp yang diubah setelah ditandatangani', () => {
         const rawBody = Buffer.from('{"a":1}');
         const signature = sign(secret, String(now), rawBody);
 
@@ -100,7 +100,7 @@ describe('OPS-01, DL-23: verifikasi signature HMAC', () => {
         );
     });
 
-    test('menolak secret kosong walau signature cocok dengan secret kosong', () => {
+    void test('menolak secret kosong walau signature cocok dengan secret kosong', () => {
         const rawBody = Buffer.from('{"a":1}');
         const signature = sign('', String(now), rawBody);
 
@@ -108,7 +108,7 @@ describe('OPS-01, DL-23: verifikasi signature HMAC', () => {
     });
 });
 
-describe('OPS-01, DL-23: batas waktu 300 detik', () => {
+void describe('OPS-01, DL-23: batas waktu 300 detik', () => {
     function checkAt(timestampSeconds: number): boolean {
         const rawBody = Buffer.from('{"a":1}');
         const timestamp = String(timestampSeconds);
@@ -120,25 +120,25 @@ describe('OPS-01, DL-23: batas waktu 300 detik', () => {
         });
     }
 
-    test('menerima selisih tepat 300 detik (masa lalu dan masa depan)', () => {
+    void test('menerima selisih tepat 300 detik (masa lalu dan masa depan)', () => {
         assert.equal(checkAt(now - 300), true);
         assert.equal(checkAt(now + 300), true);
     });
 
-    test('menolak selisih 301 detik di masa lalu', () => {
+    void test('menolak selisih 301 detik di masa lalu', () => {
         assert.equal(checkAt(now - 301), false);
     });
 
-    test('menolak selisih 301 detik di masa depan', () => {
+    void test('menolak selisih 301 detik di masa depan', () => {
         assert.equal(checkAt(now + 301), false);
     });
 });
 
-describe('OPS-01, DL-23: format signature dan timestamp', () => {
+void describe('OPS-01, DL-23: format signature dan timestamp', () => {
     const rawBody = Buffer.from('{"a":1}');
     const validSignature = sign(secret, String(now), rawBody);
 
-    test('menolak signature dengan panjang atau format salah tanpa melempar error', () => {
+    void test('menolak signature dengan panjang atau format salah tanpa melempar error', () => {
         const badSignatures: Array<string | undefined> = [
             undefined,
             '',
@@ -159,7 +159,7 @@ describe('OPS-01, DL-23: format signature dan timestamp', () => {
         }
     });
 
-    test('menolak header timestamp kosong atau bukan bilangan bulat tak bertanda', () => {
+    void test('menolak header timestamp kosong atau bukan bilangan bulat tak bertanda', () => {
         const badTimestamps: Array<string | undefined> = [
             undefined,
             '',

@@ -1,0 +1,334 @@
+import { chmodSync, mkdirSync, renameSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import makeWASocket, {
+    DisconnectReason,
+    useMultiFileAuthState,
+} from '@whiskeysockets/baileys';
+
+export type ConnectionState = 'connected' | 'disconnected' | 'needs_pairing';
+
+export type LogLevel = 'info' | 'warn' | 'error';
+
+export type LogFields = Record<string, string | number | boolean | null>;
+
+export type Log = (level: LogLevel, event: string, fields?: LogFields) => void;
+
+export interface WhatsappConnection {
+    getState(): ConnectionState;
+    getQr(): string | null;
+    sendText(phone: string, message: string): Promise<void>;
+}
+
+export type StartedConnection = WhatsappConnection & {
+    stop(): Promise<void>;
+};
+
+export type ConnectionUpdate = {
+    connection?: 'open' | 'connecting' | 'close';
+    lastDisconnect?: { error?: unknown };
+    qr?: string;
+};
+
+/** Bagian socket Baileys yang dipakai service; palsu di test (D-196). */
+export type WhatsappSocket = {
+    onConnectionUpdate(listener: (update: ConnectionUpdate) => void): void;
+    sendText(jid: string, text: string): Promise<void>;
+    end(): Promise<void>;
+};
+
+type StartOptions = {
+    authDir: string;
+    log: Log;
+    openSocket?: (authDir: string) => Promise<WhatsappSocket>;
+    schedule?: (run: () => void, delayMs: number) => void;
+    now?: () => Date;
+};
+
+const SESSION_DIRECTORY_MODE = 0o700;
+const BASE_RECONNECT_DELAY_MS = 1000;
+const MAX_RECONNECT_DELAY_MS = 30_000;
+
+// Penyebab berhenti yang tidak membaik dengan reconnect otomatis: butuh
+// tindakan operator (D-196). loggedOut ditangani terpisah.
+const NO_RECONNECT_REASONS: ReadonlySet<number> = new Set([
+    DisconnectReason.connectionReplaced,
+    DisconnectReason.forbidden,
+    DisconnectReason.badSession,
+    DisconnectReason.multideviceMismatch,
+]);
+
+const noop = (): void => undefined;
+
+type SilentLogger = {
+    level: string;
+    child(bindings: Record<string, unknown>): SilentLogger;
+    trace(object: unknown, message?: string): void;
+    debug(object: unknown, message?: string): void;
+    info(object: unknown, message?: string): void;
+    warn(object: unknown, message?: string): void;
+    error(object: unknown, message?: string): void;
+};
+
+// Log internal Baileys bisa memuat JID/isi pesan; dibungkam seluruhnya.
+const silentLogger: SilentLogger = {
+    level: 'silent',
+    child: () => silentLogger,
+    trace: noop,
+    debug: noop,
+    info: noop,
+    warn: noop,
+    error: noop,
+};
+
+export function errorClass(error: unknown): string {
+    return error instanceof Error ? error.name : 'unknown';
+}
+
+function statusCodeOf(error: unknown): number | undefined {
+    if (typeof error !== 'object' || error === null || !('output' in error)) {
+        return undefined;
+    }
+
+    const { output } = error;
+
+    if (
+        typeof output === 'object' &&
+        output !== null &&
+        'statusCode' in output &&
+        typeof output.statusCode === 'number'
+    ) {
+        return output.statusCode;
+    }
+
+    return undefined;
+}
+
+/** Folder sesi Baileys: permission 700 (07-security.md §8). */
+export function prepareAuthDirectory(authDir: string): void {
+    mkdirSync(authDir, { recursive: true, mode: SESSION_DIRECTORY_MODE });
+    // `mode` pada mkdir tidak mengubah folder yang sudah ada dan tunduk umask.
+    chmodSync(authDir, SESSION_DIRECTORY_MODE);
+}
+
+async function openBaileysSocket(authDir: string): Promise<WhatsappSocket> {
+    const { state, saveCreds } = await useMultiFileAuthState(authDir);
+    // markOnlineOnConnect: false agar ponsel klinik tetap menerima notifikasi.
+    const socket = makeWASocket({
+        auth: state,
+        logger: silentLogger,
+        markOnlineOnConnect: false,
+    });
+
+    socket.ev.on('creds.update', saveCreds);
+
+    return {
+        onConnectionUpdate: (listener) => {
+            socket.ev.on('connection.update', listener);
+        },
+        sendText: async (jid, text) => {
+            await socket.sendMessage(jid, { text });
+        },
+        end: async () => {
+            await socket.end(undefined);
+        },
+    };
+}
+
+function scheduleWithTimer(run: () => void, delayMs: number): void {
+    setTimeout(run, delayMs);
+}
+
+/**
+ * Menyambung ke WhatsApp dan menjaga status koneksi + QR terakhir
+ * (03-system-design.md §8). Aturan reconnect: D-196.
+ */
+export function startWhatsappConnection(
+    options: StartOptions,
+): StartedConnection {
+    const {
+        authDir,
+        log,
+        openSocket = openBaileysSocket,
+        schedule = scheduleWithTimer,
+        now = () => new Date(),
+    } = options;
+
+    let state: ConnectionState = 'disconnected';
+    let qr: string | null = null;
+    let socket: WhatsappSocket | null = null;
+    let generation = 0;
+    let failures = 0;
+    let stopped = false;
+
+    const setState = (next: ConnectionState): void => {
+        if (next !== state) {
+            state = next;
+            log('info', 'connection_state', { state });
+        }
+    };
+
+    const scheduleReconnect = (): void => {
+        const delayMs = Math.min(
+            BASE_RECONNECT_DELAY_MS * 2 ** failures,
+            MAX_RECONNECT_DELAY_MS,
+        );
+        failures += 1;
+        schedule(() => {
+            void connect();
+        }, delayMs);
+    };
+
+    // Sesi lama dipindahkan, tidak dihapus: kredensial yang sudah ditolak
+    // WhatsApp tidak berguna, tetapi keputusan membuangnya ada pada operator.
+    const moveSessionAside = (): boolean => {
+        const stamp = now()
+            .toISOString()
+            .replaceAll(':', '-')
+            .replace('.', '-');
+
+        try {
+            renameSync(
+                authDir,
+                join(dirname(authDir), `auth-logged-out-${stamp}`),
+            );
+            prepareAuthDirectory(authDir);
+            log('warn', 'session_moved', {});
+
+            return true;
+        } catch (error) {
+            log('error', 'session_move_failed', {
+                error_class: errorClass(error),
+            });
+
+            return false;
+        }
+    };
+
+    const handleClose = (statusCode: number | undefined): void => {
+        qr = null;
+        socket = null;
+
+        if (statusCode === DisconnectReason.loggedOut) {
+            setState('needs_pairing');
+            log('warn', 'connection_closed', {
+                status_code: statusCode,
+                action: 'pair_again',
+            });
+
+            if (moveSessionAside()) {
+                void connect();
+            }
+
+            return;
+        }
+
+        setState('disconnected');
+
+        if (statusCode === DisconnectReason.restartRequired) {
+            log('info', 'connection_closed', {
+                status_code: statusCode,
+                action: 'reconnect_now',
+            });
+            void connect();
+
+            return;
+        }
+
+        if (statusCode !== undefined && NO_RECONNECT_REASONS.has(statusCode)) {
+            log('error', 'connection_closed', {
+                status_code: statusCode,
+                action: 'none',
+            });
+
+            return;
+        }
+
+        log('warn', 'connection_closed', {
+            status_code: statusCode ?? null,
+            action: 'reconnect_later',
+        });
+        scheduleReconnect();
+    };
+
+    const handleUpdate = (update: ConnectionUpdate): void => {
+        if (update.qr !== undefined) {
+            qr = update.qr;
+            setState('needs_pairing');
+        }
+
+        if (update.connection === 'open') {
+            qr = null;
+            failures = 0;
+            setState('connected');
+        }
+
+        if (update.connection === 'close') {
+            handleClose(statusCodeOf(update.lastDisconnect?.error));
+        }
+    };
+
+    async function connect(): Promise<void> {
+        if (stopped) {
+            return;
+        }
+
+        generation += 1;
+        const mine = generation;
+
+        try {
+            const opened = await openSocket(authDir);
+
+            if (stopped || mine !== generation) {
+                await opened.end();
+
+                return;
+            }
+
+            socket = opened;
+            opened.onConnectionUpdate((update) => {
+                if (mine === generation) {
+                    handleUpdate(update);
+                }
+            });
+        } catch (error) {
+            log('error', 'socket_open_failed', {
+                error_class: errorClass(error),
+            });
+
+            if (!stopped && mine === generation) {
+                scheduleReconnect();
+            }
+        }
+    }
+
+    prepareAuthDirectory(authDir);
+    void connect();
+
+    return {
+        getState: () => state,
+        getQr: () => qr,
+        sendText: async (phone, message) => {
+            if (socket === null || state !== 'connected') {
+                throw new Error('whatsapp not connected');
+            }
+
+            await socket.sendText(`${phone}@s.whatsapp.net`, message);
+        },
+        // Hanya menutup socket; tidak pernah logout (itu memutus tautan perangkat).
+        stop: async () => {
+            stopped = true;
+            generation += 1;
+
+            try {
+                await socket?.end();
+            } catch (error) {
+                log('error', 'socket_end_failed', {
+                    error_class: errorClass(error),
+                });
+            }
+
+            socket = null;
+        },
+    };
+}
