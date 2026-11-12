@@ -162,6 +162,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.11-01 — Arahan MED-12 di detail kunjungan pasien (12 Nov 2026, D-194, MED-12, OQ-10)
+
+- **Sumber harapan:** MED-12, PRD §12.6, 07 §12 (OQ-10), design/06 §3 `patient/visits/show` (teks alert persis), design/04 §4 (alert info, `role="status"`), design/07 §5, D-36/D-181/D-191/D-192.
+- **Test pertama:** Browser `tests/Browser/PatientVisitsTest.php` (+1 it: teks persis, `role=status`, urutan header → alert → kartu pertama, tanpa tombol/tautan/form di alert dan satu-satunya tombol halaman "Unduh", K1 390/768/1440 tanpa scroll horizontal, data tersembunyi tidak ada di DOM) + Feature `VisitHistoryPrivacyTest` (+1 it penjaga: props `visit/files/follow_ups` dengan whitelist tepat, tanpa field tersembunyi/kata permintaan, tanpa route permintaan data).
+- **MERAH:** Browser `{"tests":2,"passed":1,"failed":1}` (alert `patient-visit-info-notice` tidak ditemukan) — `storage/logs/mt-t6-11-01-red-browser.log`. Feature **hijau sejak awal** (21/21): tidak ada backend berubah, test berfungsi sebagai penjaga privasi, bukan penentu fitur.
+- **Koreksi test setelah merah (salah asumsi test, bukan harapan dokumen):** hitungan tombol di `main` semula 0, padahal "Unduh" lampiran (FILE-05) sah; diganti `['Unduh']`.
+- **HIJAU:** Browser `PatientVisitsTest` 8/8 (138 assertion) setelah `npm run build` — `storage/logs/mt-t6-11-01-green-browser.log`.
+
 ### MT-T6.10-01 — Cetak PDF ringkasan kunjungan + odontogram, internal (12 Nov 2026, D-193, ODONTO-09, D-28)
 
 - **Sumber harapan:** PRD §6.6A ODONTO-09 ("sesuai data kunjungan dan izin akses"), 07 §4/§7 (log cetak: kunjungan & pencetak; ACCESS-12), 03 §4 butir 4, D-28 butir 10, D-167/D-178/D-179/D-180 g/D-191/D-193, design/06 §4 (tombol sekunder "Cetak PDF" di kanan header), design/04 §1, design/07 §2/§3/§5, glossary §6/§7.

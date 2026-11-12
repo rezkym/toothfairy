@@ -1,6 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { ClipboardList } from 'lucide-react';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import type {
     PatientVisit,
@@ -24,7 +25,7 @@ type Props = {
  * `patient/visits/show` (design/06 §3, MED-07, FILE-05, ODONTO-07, D-192 d): header objek (tanggal kunjungan + pasien ·
  * dokter · cabang), kartu per field yang ditandai terlihat pasien, odontogram hanya-baca bila terlihat, lampiran terlihat
  * + "Unduh", jadwal kontrol kunjungan ini. Field tersembunyi tidak disebut sama sekali; `internal_note` tidak pernah dikirim
- * (design/07 §6). Alert MED-12 = MT-T6.11-01 (belum). Tanpa tombol utama.
+ * (design/07 §6). Alert info MED-12 di bawah header (MT-T6.11-01, D-194). Tanpa tombol utama.
  */
 export default function VisitShow({ visit, files, follow_ups }: Props) {
     const date = formatLongDate(visit.started_at, visit.branch_timezone);
@@ -69,6 +70,14 @@ export default function VisitShow({ visit, files, follow_ups }: Props) {
                         </p>
                     </div>
                 </header>
+
+                {/* MED-12: arahan tetap; prosedur formal menunggu OQ-10, tanpa tombol atau alur permintaan data. */}
+                <Alert variant="info" data-test="patient-visit-info-notice">
+                    <AlertDescription>
+                        Untuk informasi medis lengkap, silakan minta ke petugas
+                        klinik.
+                    </AlertDescription>
+                </Alert>
 
                 <PatientVisitFields fields={visit.fields} />
 
