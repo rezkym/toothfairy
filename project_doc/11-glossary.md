@@ -104,7 +104,7 @@ Catatan:
 - Superadmin **tidak** diberi permission `medical-records.*` secara default [PRD §4.2 "default tidak tanpa dasar akses klinis"].
 - Asisten yang punya delegasi aktif boleh edit field tertentu tanpa permission `medical-records.edit`; pemeriksaannya di Policy lewat tabel `medical_edit_delegations` [PRD ACCESS-10].
 - Asisten dengan delegasi aktif `can_manage_visibility = true` boleh mengatur field yang terlihat pasien (kecuali `internal_note`) untuk kunjungan dokter pemberi di cabang delegasi; dicek di Policy, bukan permission baru [D-25]. Asisten tanpa izin ini dapat mengajukan permintaan izin ke dokter (permintaan delegasi) [D-36]. Visibilitas lampiran tetap lewat `medical-files.manage`.
-- `internal_note` tidak pernah bisa didelegasikan atau diminta (`allowed_fields`/`requested_fields`) [D-36].
+- `internal_note` tidak pernah bisa didelegasikan atau diminta dalam **permintaan delegasi** (`allowed_fields`/`requested_fields`) [D-36]. **Keputusan user D-175 (12 Nov 2026):** asisten boleh mengusulkan perubahan `internal_note` **per kunjungan** lewat `MedicalChangeRequest.proposed_values`; baru diterapkan setelah dokter menyetujui. Ini tidak memberi delegasi edit langsung.
 - Role `admin` tidak diberi permission bawaan; Superadmin memberinya lewat UI bila diaktifkan [PRD ACCESS-09].
 
 ## 5. Enum (PHP backed enum, nilai `string`) [DL-04]
@@ -231,6 +231,8 @@ Simbol dan warna diisi **klinik lewat halaman pengaturan** [D-12] → kolom `sym
 | `internal_note` | Catatan internal | **tidak pernah** (tidak bisa diubah) | [PRD MED-09] |
 
 Tanggal pemeriksaan, nama dokter, dan jadwal kontrol (`follow_ups`) selalu terlihat [PRD Q34]. Lampiran: per file, default tersembunyi [PRD FILE-05].
+
+`internal_note` tetap tidak pernah dikirim kepada pasien atau didelegasikan [D-36]. Asisten dalam scope boleh membacanya [D-167] dan **mengusulkan perubahan per kunjungan** melalui `MedicalChangeRequest`, dengan persetujuan dokter sebelum berlaku [keputusan user D-175].
 
 ## 8. Format nomor
 

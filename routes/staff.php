@@ -11,6 +11,7 @@ use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\DelegationController;
 use App\Http\Controllers\Staff\DelegationRequestController;
 use App\Http\Controllers\Staff\DoctorSettingController;
+use App\Http\Controllers\Staff\MedicalChangeRequestController;
 use App\Http\Controllers\Staff\MedicalRecordController;
 use App\Http\Controllers\Staff\PatientController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
@@ -24,6 +25,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('visits/{visit}', [VisitController::class, 'show'])->can('view', 'visit')->name('visits.show');
     Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
+    Route::post('visits/{visit}/medical-record/change-requests', [MedicalChangeRequestController::class, 'store'])->name('visits.medical-record.change-requests.store');
+    Route::post('change-requests/{changeRequest}/approve', [MedicalChangeRequestController::class, 'approve'])->name('change-requests.approve');
+    Route::post('change-requests/{changeRequest}/reject', [MedicalChangeRequestController::class, 'reject'])->name('change-requests.reject');
     Route::get('walk-in/create', [WalkInController::class, 'create'])->name('walk-in.create');
     Route::get('walk-in/patients', [WalkInController::class, 'searchPatients'])->name('walk-in.patients');
     Route::get('walk-in/accounts', [WalkInController::class, 'searchAccounts'])->name('walk-in.accounts');
