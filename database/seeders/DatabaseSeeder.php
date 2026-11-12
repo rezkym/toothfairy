@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleAndPermissionSeeder::class,
             ClinicSeeder::class,
+            ToothConditionSeeder::class,
             ConsentTextSeeder::class,
             SystemSettingSeeder::class,
         ]);
