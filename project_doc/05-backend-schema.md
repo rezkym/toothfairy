@@ -369,6 +369,8 @@ Permintaan delegasi dari asisten ke dokter. Pola sama dengan `medical_change_req
 
 Index: `(doctor_id, status)`, `(assistant_user_id, status)`. Disetujui = dokter menerima isi **apa adanya** (tidak mengubah field/waktu/centang).
 
+Nama eksplisit pendek [D-172]: `medical_delegation_requests_doctor_status_index`, `medical_delegation_requests_assistant_status_index`; FK `medical_edit_delegation_id` memakai `medical_delegation_requests_delegation_foreign`. Menghindari batas identifier MySQL 64 karakter; kolom, null/default, non-unique dan restrict delete tetap sesuai tabel ini. Migration diverifikasi hanya melalui `php artisan test`; **tanpa perintah DB manual** pada MT-T6.3a-01.
+
 #### 4.8.5 `medical_change_requests` [PRD MED-04/05, §7.4]
 
 | Kolom | Tipe | Null | Default | Keterangan |
