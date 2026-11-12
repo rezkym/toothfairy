@@ -47,7 +47,7 @@ function staffVisitPage(Visit $visit, int $width = 1440): mixed
 
 const VISIT_FIELD_KEYS = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note'];
 
-it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h dan D-183 f]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram" + "Visibilitas", tanpa "Cetak PDF"', function () {
+it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h, D-183 f dan D-187 g]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram" + "Lampiran" + "Visibilitas", tanpa "Cetak PDF"', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -59,7 +59,7 @@ it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas i
         ->assertSeeIn('@visit-rm-badge', 'RM-2036-00001')
         ->assertSeeIn('@visit-meta', 'Senin, 10 November 2036 · drg. Rina · Cabang Utama')
         ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan')
-        ->assertScript('[...document.querySelectorAll(\'[data-test="visit-tabs"] a\')].map((a) => a.textContent).join("|")', 'Pemeriksaan|Odontogram|Visibilitas')
+        ->assertScript('[...document.querySelectorAll(\'[data-test="visit-tabs"] a\')].map((a) => a.textContent).join("|")', 'Pemeriksaan|Odontogram|Lampiran|Visibilitas')
         ->assertDontSee('Cetak PDF');
 });
 

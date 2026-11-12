@@ -1,8 +1,18 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
-import { EllipsisVertical, LayoutGrid, UserRound } from 'lucide-react';
+import {
+    EllipsisVertical,
+    LayoutGrid,
+    Paperclip,
+    UserRound,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
 import { focusTrigger } from '@/components/form-sheet';
+import type { StaffPatientMedicalFile } from '@/components/medical-files/medical-file';
+import {
+    MedicalFileList,
+    NoFilePermissionAlert,
+} from '@/components/medical-files/medical-file-list';
 import { LinkAccountDialog } from '@/components/patients/link-account-dialog';
 import { MoveAccountDialog } from '@/components/patients/move-account-dialog';
 import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
@@ -23,12 +33,29 @@ import { cn } from '@/lib/utils';
 import { index, show } from '@/routes/staff/patients';
 import { create as walkIn } from '@/routes/staff/walk-in';
 
-/** Props `staff/patients/show` (03-system-design §2.2, D-132). */
+/** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186). */
 type Props = {
     patient: StaffPatient;
     genders: EnumOption[];
     relationships: EnumOption[];
+    files: StaffPatientMedicalFile[];
+    can_manage_files: boolean;
 };
+
+/** Tab ber-URL (design/03 §7); Kunjungan (MT-T6.9-02) dan Kontrol (MT-T6.8-02) menyusul, tanpa Odontogram [D-36]. */
+const TABS = [
+    { value: 'summary', label: 'Ringkasan', icon: LayoutGrid },
+    { value: 'files', label: 'Lampiran', icon: Paperclip },
+] as const;
+
+type PatientTab = (typeof TABS)[number]['value'];
+
+/** Tab aktif dari query `?tab=`; kosong/tak dikenal → "Ringkasan". */
+function patientTab(url: string): PatientTab {
+    const value = new URL(url, 'http://localhost').searchParams.get('tab');
+
+    return TABS.find((item) => item.value === value)?.value ?? 'summary';
+}
 
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
 const FOCUS_RING =
@@ -38,15 +65,20 @@ const FOCUS_RING =
  * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133): header objek pasien (nama, badge No. RM,
  * meta umur · jenis kelamin · akun), tab Ringkasan (kartu info identitas), menu "Lainnya" → "Ubah identitas" (sheet),
  * "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke sesi" (→ walk-in dengan
- * `patient_id`). Tab Kunjungan/Lampiran/Kontrol dan item reset password menyusul di tiketnya masing-masing; tidak ada tab
- * Odontogram [D-36].
+ * `patient_id`). Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca
+ * (pengaturan lewat "Lihat kunjungan"). Tab Kunjungan/Kontrol dan item reset password menyusul di tiketnya masing-masing;
+ * tidak ada tab Odontogram [D-36].
  */
 export default function PatientShow({
     patient,
     genders,
     relationships,
+    files,
+    can_manage_files,
 }: Props) {
-    const { auth, clinicTimezone } = usePage().props;
+    const page = usePage();
+    const { auth, clinicTimezone } = page.props;
+    const tab = patientTab(page.url);
     const [identityOpen, setIdentityOpen] = useState(false);
     const [moveOpen, setMoveOpen] = useState(false);
     const [linkOpen, setLinkOpen] = useState(false);
@@ -179,42 +211,74 @@ export default function PatientShow({
                     </div>
                 </header>
 
-                {/* design/03 §7: tab pill ber-URL; baru "Ringkasan" yang ada, tab lain menyusul di tiketnya. */}
+                {/* design/03 §7: tab pill ber-URL; di ponsel bergulir di barisnya sendiri. */}
                 <nav
                     aria-label="Bagian pasien"
                     data-test="patient-tabs"
                     className="-mx-1 overflow-x-auto"
                 >
                     <ul className="flex w-max gap-1 p-1">
-                        <li>
-                            <Link
-                                href={show(patient.id)}
-                                preserveScroll
-                                aria-current="page"
-                                className={cn(
-                                    'inline-flex h-10 items-center rounded-full bg-tab-active px-4 text-sm font-medium whitespace-nowrap text-primary-foreground',
-                                    FOCUS_RING,
-                                )}
-                            >
-                                <LayoutGrid
-                                    aria-hidden
-                                    className="mr-2 size-4"
-                                />
-                                Ringkasan
-                            </Link>
-                        </li>
+                        {TABS.map((item) => {
+                            const active = item.value === tab;
+                            const Icon = item.icon;
+
+                            return (
+                                <li key={item.value}>
+                                    <Link
+                                        href={
+                                            item.value === 'summary'
+                                                ? show(patient.id)
+                                                : show(patient.id, {
+                                                      query: {
+                                                          tab: item.value,
+                                                      },
+                                                  })
+                                        }
+                                        preserveScroll
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
+                                        className={cn(
+                                            'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap',
+                                            FOCUS_RING,
+                                            active
+                                                ? 'bg-tab-active text-primary-foreground'
+                                                : 'text-muted-foreground hover:bg-accent',
+                                        )}
+                                    >
+                                        <Icon aria-hidden className="size-4" />
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </nav>
 
-                <section className="space-y-3">
-                    <h2
-                        data-test="patient-info-heading"
-                        className="text-base font-semibold"
-                    >
-                        Identitas
-                    </h2>
-                    <PatientInfoCards patient={patient} />
-                </section>
+                {tab === 'summary' && (
+                    <section className="space-y-3">
+                        <h2
+                            data-test="patient-info-heading"
+                            className="text-base font-semibold"
+                        >
+                            Identitas
+                        </h2>
+                        <PatientInfoCards patient={patient} />
+                    </section>
+                )}
+                {tab === 'files' &&
+                    (can_manage_files ? (
+                        // Item tanpa zona cabang → zona klinik (D-73), zona selalu ditulis (D-187 f).
+                        <MedicalFileList
+                            variant="patient"
+                            heading="Lampiran"
+                            emptyText={`Belum ada lampiran untuk ${patient.name}.`}
+                            timeZone={clinicTimezone}
+                            files={files}
+                        />
+                    ) : (
+                        <NoFilePermissionAlert />
+                    ))}
             </div>
 
             <PatientIdentitySheet

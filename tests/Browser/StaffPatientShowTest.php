@@ -7,7 +7,11 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
+use App\Models\Visit;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -30,6 +34,11 @@ use Spatie\Permission\Models\Role;
  * akun sementara (`flash.temporaryAccountMessage`, alert warning di atas header + "Tutup"), keyboard D-114, K1 390/768/1440.
  * Kontrak HTTP sudah dibuktikan `tests/Feature/Patients/MovePatientToNewAccountTest.php`; isi dialog dan pesan per elemen di
  * Vitest `move-new-account.test.tsx` dan `temporary-account-notice.test.tsx`.
+ *
+ * MT-T6.7-03 bagian B (FILE-02, FILE-05, D-186, D-187): tab "Lampiran" ber-URL `?tab=files` — daftar lampiran pasien lintas
+ * kunjungan dalam scope (hanya-baca: status, "Unduh", "Lihat kunjungan" → tab Lampiran kunjungan), kosong, tanpa izin →
+ * alert, keyboard D-114, K1 390/768/1440. Props sudah dibuktikan `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php`;
+ * baris per elemen di Vitest `medical-file-list.test.tsx`.
  */
 
 /** Dokter di Cabang Utama; "Siti Aminah" (lahir 1990-01-02, akun Budi) pasien praktiknya. */
@@ -56,7 +65,7 @@ function patientShowPage(Patient $patient, int $width = 1440): mixed
     return visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11]: header objek pasien, tab hanya Ringkasan, kartu identitas, tombol utama "Daftarkan ke sesi"', function () {
+it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g]: header objek pasien, tab Ringkasan aktif + Lampiran, kartu identitas, tombol utama "Daftarkan ke sesi"', function () {
     [, $patient] = patientShowFixture();
     $age = CarbonImmutable::parse('1990-01-02', 'Asia/Jakarta')->age;
 
@@ -67,8 +76,9 @@ it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11]: header
         ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Siti Aminah')
         ->assertSeeIn('@patient-rm-badge', 'RM-2036-00001')
         ->assertSeeIn('@patient-meta', "{$age} th · Perempuan · Akun Budi Pemilik Akun")
-        // Tab ber-URL: hanya "Ringkasan" yang ada (Kunjungan/Lampiran/Kontrol menyusul di tiketnya; tanpa Odontogram [D-36]).
+        // Tab ber-URL: "Ringkasan" aktif + "Lampiran" (D-187; Kunjungan/Kontrol menyusul di tiketnya; tanpa Odontogram [D-36]).
         ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Ringkasan')
+        ->assertScript('[...document.querySelectorAll(\'[data-test="patient-tabs"] a\')].map((a) => a.textContent).join("|")', 'Ringkasan|Lampiran')
         ->assertDontSeeIn('@patient-tabs', 'Odontogram')
         ->assertDontSeeIn('@patient-tabs', 'Kunjungan')
         ->assertSeeIn('@patient-info-heading', 'Identitas')
@@ -604,5 +614,114 @@ it('NFR-01, design/04 §8.1, design/03 §6 [AUTH19-B]: mode "Buat akun baru" dan
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("pesan {$width}")
             ->and($box('[data-test="temporary-account-message"]')['w'])->toBeLessThanOrEqual($width, "pesan {$width}")
             ->and($box('[data-test="temporary-account-close"]')['h'])->toBeGreaterThanOrEqual($minHeight, "tutup {$width}");
+    }
+});
+
+/**
+ * Dua kunjungan "Siti Aminah" milik dokter fixture (10 dan 12 Nov 2036, WIB) masing-masing dengan satu lampiran PDF.
+ *
+ * @return array{0: User, 1: Patient, 2: list<Visit>, 3: list<Media>}
+ */
+function patientFilesFixture(): array
+{
+    Storage::fake('medical');
+    [$staff, $patient] = patientShowFixture();
+    $staff->doctor->update(['display_name' => 'drg. Rina']);
+    $branchId = $staff->doctor->branches()->value('branches.id');
+    $visits = [];
+    $files = [];
+    foreach (['2036-11-10 03:00:00' => 'Rontgen panoramik', '2036-11-12 03:00:00' => 'Foto intraoral'] as $startedAt => $name) {
+        $session = AppointmentSession::factory()->create([
+            'doctor_id' => $staff->doctor->id, 'branch_id' => $branchId, 'starts_at' => $startedAt, 'ends_at' => CarbonImmutable::parse($startedAt)->addHour(),
+        ]);
+        $appointment = Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $session->id]);
+        $visit = Visit::factory()->create(['appointment_id' => $appointment->id, 'started_at' => $startedAt]);
+        $visits[] = $visit;
+        $files[] = $visit->addMediaFromString("%PDF-1.4\n%%EOF\n")->usingName($name)->usingFileName(Str::random(40).'.pdf')
+            ->withCustomProperties(['uploaded_by_user_id' => $staff->id, 'visible_to_patient' => $name === 'Foto intraoral'])
+            ->toMediaCollection('medical_files');
+    }
+
+    return [$staff, $patient, $visits, $files];
+}
+
+it('FILE-02, FILE-05, design/06 §4, design/03 §7 [D-186, D-187 c/d/e]: tab "Lampiran" ber-URL — lampiran lintas kunjungan dengan kunjungan + dokter, status, "Unduh"; tanpa unggah/switch; "Lihat kunjungan" membuka tab Lampiran kunjungan', function () {
+    [, $patient, $visits, $files] = patientFilesFixture();
+
+    $page = patientShowPage($patient)
+        ->click('[data-test="patient-tabs"] a:has-text("Lampiran")')
+        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Lampiran')
+        ->assertScript('window.location.search', '?tab=files')
+        ->assertMissing('@patient-info-heading')
+        ->assertSeeIn('[data-test="medical-file-list"] h2', 'Lampiran')
+        ->assertSeeIn('@medical-file-list', '2 lampiran')
+        ->assertSeeIn("@medical-file-{$files[0]->id}", 'Rontgen panoramik')
+        ->assertSeeIn("@medical-file-{$files[0]->id}", 'Kunjungan Senin, 10 November 2036 · drg. Rina')
+        ->assertSeeIn("@medical-file-status-{$files[0]->id}", 'Tersembunyi')
+        ->assertSeeIn("@medical-file-{$files[1]->id}", 'Kunjungan Rabu, 12 November 2036 · drg. Rina')
+        ->assertSeeIn("@medical-file-status-{$files[1]->id}", 'Terlihat pasien')
+        ->assertAttribute("@medical-file-download-{$files[1]->id}", 'href', "/files/{$files[1]->id}/download")
+        ->assertMissing('@medical-file-upload')
+        ->assertMissing('[role="switch"]');
+
+    $page->click("@medical-file-visit-{$files[0]->id}")
+        ->assertPathIs("/staff/visits/{$visits[0]->id}")
+        ->assertScript('window.location.search', '?tab=files')
+        ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Lampiran')
+        ->assertSeeIn("@medical-file-{$files[0]->id}", 'Rontgen panoramik');
+});
+
+it('design/04 §10, FILE-03, D-186 c [D-187 b/d]: tab "Lampiran" kosong → satu kalimat bernama pasien; tanpa medical-files.manage → alert saja', function () {
+    [, $patient] = patientShowFixture();
+
+    $page = visit("/staff/patients/{$patient->id}?tab=files")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertSeeIn('@medical-file-list', 'Belum ada lampiran untuk Siti Aminah.')
+        ->assertMissing('@medical-files-no-permission');
+
+    Role::findByName('doctor')->revokePermissionTo('medical-files.manage');
+
+    $page->refresh()->assertNoJavaScriptErrors()
+        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Lampiran')
+        ->assertSeeIn('@medical-files-no-permission', 'Anda belum punya izin melihat atau mengelola lampiran medis.')
+        ->assertMissing('@medical-file-list')
+        ->assertDontSee('Belum ada lampiran');
+});
+
+it('08-testing §5A, design/07 §5, D-114 [D-187]: alur keyboard tab Lampiran — Tab dari "Ringkasan" ke "Lampiran" + Enter, lalu Tab ke "Unduh" dan "Lihat kunjungan" dengan fokus terlihat', function () {
+    [, $patient, , $files] = patientFilesFixture();
+
+    $page = patientShowPage($patient);
+
+    $page->script("() => document.querySelector('[data-test=\"patient-tabs\"] a[aria-current=\"page\"]').focus()");
+    $page->keys('[data-test="patient-tabs"] a[aria-current="page"]', ['Tab'])
+        ->assertScript('document.activeElement.textContent', 'Lampiran')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-test="patient-tabs"] a:has-text("Lampiran")', ['Enter'])
+        ->assertScript('window.location.search', '?tab=files')
+        ->assertPresent('@medical-file-list');
+
+    $first = $files[1];
+    $page->script("() => document.querySelector('[data-test=\"patient-tabs\"] a[aria-current=\"page\"]').focus()");
+    $page->keys('[data-test="patient-tabs"] a[aria-current="page"]', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', "medical-file-download-{$first->id}")
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys("@medical-file-download-{$first->id}", ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', "medical-file-visit-{$first->id}")
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});
+
+it('NFR-01, design/03 §7, design/04 §7.2 (K1) [D-187]: daftar lampiran pasien rapi di 390/768/1440 tanpa scroll horizontal; "Unduh" dan "Lihat kunjungan" 44/40px', function () {
+    [, $patient, , $files] = patientFilesFixture();
+
+    $page = visit("/staff/patients/{$patient->id}?tab=files");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("@medical-file-{$files[0]->id}");
+
+        $height = fn (string $selector) => $page->script("() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().height)");
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($height("[data-test=\"medical-file-download-{$files[0]->id}\"]"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($height("[data-test=\"medical-file-visit-{$files[0]->id}\"]"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
 });
