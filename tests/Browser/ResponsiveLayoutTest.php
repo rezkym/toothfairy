@@ -289,3 +289,132 @@ it('NFR-01, design/06 §4, design/03 §5/§6, design/04 §3/§7.3 [D-149]: antre
         }
     }
 });
+
+it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161, D-162]: dashboard petugas — kartu angka, sesi hari ini, dokter & cabang, satu tombol utama rapi di 390/768/1440 tanpa scroll horizontal', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $staff->doctor->update(['display_name' => 'drg. Rina Wijaya Kusumawardhani, Sp.KG']);
+    $branches = collect(['Cabang Utama Kota Padang Panjang', 'Cabang Cempaka Bukittinggi'])
+        ->map(fn (string $name) => Branch::factory()->create(['name' => $name, 'timezone' => 'Asia/Jakarta']));
+    $branches->each(fn (Branch $branch) => DoctorBranch::factory()->create(['doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id]));
+    $this->actingAs($staff);
+    // Dua sesi yang sama-sama berjalan (tetap "hari ini" pada jam berapa pun test dijalankan); sesi terdekat = starts_at terkecil.
+    $startsAt = CarbonImmutable::now('UTC')->subMinutes(30)->startOfMinute();
+    $sessions = $branches->values()->map(fn (Branch $branch, int $index) => AppointmentSession::factory()->create([
+        'doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id, 'capacity' => 10,
+        'starts_at' => $startsAt->addMinutes($index * 10), 'ends_at' => $startsAt->addHours(3),
+    ]));
+    foreach ([AppointmentStatus::Waiting, AppointmentStatus::Registered, AppointmentStatus::Completed] as $index => $status) {
+        Appointment::factory()->registered()->create([
+            'appointment_session_id' => $sessions[0]->id, 'status' => $status,
+            'queue_number' => $index + 1, 'sort_order' => $index + 1,
+        ]);
+    }
+
+    $page = visit('/staff/dashboard');
+
+    foreach (RESPONSIVE_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn('[data-test="dashboard-sessions"] h2', 'Sesi hari ini')
+            ->assertSeeIn('[data-test="dashboard-doctors"] h2', 'Dokter & cabang yang Anda tangani');
+
+        $box = $page->script(<<<'JS'
+            () => {
+                const inside = (r) => r.left >= 0 && r.right <= window.innerWidth;
+                const cards = [...document.querySelectorAll('[data-test^="dashboard-count-"]:not([data-test$="-value"])')];
+                const values = [...document.querySelectorAll('[data-test^="dashboard-count-"][data-test$="-value"]')];
+                const rows = [...document.querySelectorAll('[data-test="dashboard-sessions"] li')];
+                const rowActions = rows.map((li) => li.querySelector('a'));
+                const primary = document.querySelectorAll('[data-test="dashboard-open-queue"]');
+                const button = primary[0]?.getBoundingClientRect();
+                const doctorRows = [...document.querySelectorAll('[data-test="dashboard-doctors"] li[data-test^="dashboard-doctor-"]')];
+                const chips = doctorRows.flatMap((li) => [...li.querySelectorAll('[data-slot="badge"]')]);
+                return {
+                    cardLabels: cards.map((c) => c.querySelector('p').textContent),
+                    cardTops: [...new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top)))].length,
+                    cardsInside: cards.every((c) => inside(c.getBoundingClientRect())),
+                    tabular: values.every((v) => getComputedStyle(v).fontVariantNumeric.includes('tabular-nums')),
+                    rowCount: rows.length,
+                    rowsInside: rows.every((li) => inside(li.getBoundingClientRect())),
+                    minRowHeight: Math.round(Math.min(...rows.map((li) => li.getBoundingClientRect().height))),
+                    rowActionTexts: rowActions.map((a) => a?.textContent ?? null),
+                    rowActionsOutline: rowActions.every((a) => a && !a.className.includes('bg-primary') && a.className.includes('border-input')),
+                    rowActionsInside: rowActions.every((a, i) => {
+                        const r = a.getBoundingClientRect();
+                        const row = rows[i].getBoundingClientRect();
+                        return r.left >= row.left && r.right <= row.right;
+                    }),
+                    minRowActionHeight: Math.round(Math.min(...rowActions.map((a) => a.getBoundingClientRect().height))),
+                    primaryCount: primary.length,
+                    primaryFilled: document.querySelectorAll('main a.bg-primary, main button.bg-primary').length,
+                    primaryText: primary[0]?.textContent ?? null,
+                    primaryHref: primary[0]?.getAttribute('href') ?? null,
+                    buttonHeight: Math.round(button.height),
+                    buttonWidth: Math.round(button.width),
+                    buttonInside: inside(button),
+                    doctorCount: doctorRows.length,
+                    chipTexts: chips.map((c) => c.textContent),
+                    chipsInside: chips.every((c) => inside(c.getBoundingClientRect())),
+                    textClipped: [...rows, ...doctorRows].some((li) => [...li.querySelectorAll('p, span')].some((el) => el.scrollWidth > el.clientWidth + 1)),
+                    visibleH1: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
+                };
+            }
+            JS);
+
+        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}: scroll horizontal")
+            ->and($box['cardLabels'])->toBe(['Menunggu persetujuan', 'Terdaftar hari ini', 'Sedang menunggu', 'Selesai hari ini'], "lebar {$width}: label kartu")
+            // 4 angka = 4 kolom (≥768px) / 2×2 (ponsel), design/04 §3.
+            ->and($box['cardTops'])->toBe($width === 390 ? 2 : 1, "lebar {$width}: baris kartu angka")
+            ->and($box['cardsInside'])->toBeTrue("lebar {$width}: kartu keluar layar")
+            ->and($box['tabular'])->toBeTrue("lebar {$width}: angka tabular-nums")
+            ->and($box['rowCount'])->toBe(2, "lebar {$width}: baris sesi")
+            ->and($box['rowsInside'])->toBeTrue("lebar {$width}: baris sesi keluar layar")
+            ->and($box['minRowHeight'])->toBeGreaterThanOrEqual(64, "lebar {$width}: tinggi baris")
+            ->and($box['rowActionTexts'])->toBe(['Buka antrean', 'Buka antrean'], "lebar {$width}: aksi baris")
+            ->and($box['rowActionsOutline'])->toBeTrue("lebar {$width}: aksi baris bukan tombol utama")
+            ->and($box['rowActionsInside'])->toBeTrue("lebar {$width}: aksi baris keluar dari baris")
+            ->and($box['minRowActionHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 40, "lebar {$width}: tinggi aksi baris")
+            ->and($box['primaryCount'])->toBe(1, "lebar {$width}: tombol Buka antrean utama")
+            ->and($box['primaryFilled'])->toBe(1, "lebar {$width}: satu tombol utama per layar")
+            ->and($box['primaryText'])->toBe('Buka antrean', "lebar {$width}: teks tombol utama")
+            ->and($box['primaryHref'])->toBe("/staff/queue?session_id={$sessions[0]->id}", "lebar {$width}: sesi terdekat")
+            ->and($box['buttonInside'])->toBeTrue("lebar {$width}: tombol keluar layar")
+            ->and($box['buttonHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 40, "lebar {$width}: tinggi tombol")
+            ->and($box['doctorCount'])->toBe(1, "lebar {$width}: baris dokter")
+            ->and($box['chipTexts'])->toBe(['Cabang Utama Kota Padang Panjang', 'Cabang Cempaka Bukittinggi'], "lebar {$width}: chip cabang")
+            ->and($box['chipsInside'])->toBeTrue("lebar {$width}: chip keluar layar")
+            ->and($box['textClipped'])->toBeFalse("lebar {$width}: teks baris terpotong")
+            ->and($box['visibleH1'])->toBe(1, "lebar {$width}: jumlah h1");
+
+        if ($width === 390) {
+            // Ponsel: tombol utama melebar penuh di bawah judul (design/03 §5 butir 5).
+            expect($box['buttonWidth'])->toBeGreaterThan(300, "lebar {$width}: tombol tidak melebar");
+        }
+
+        // Keyboard saja (D-114): Tab sampai tombol utama, cincin fokus terlihat.
+        for ($presses = 0; $presses < 60; $presses++) {
+            $page->keys('html > body', ['Tab']);
+            if ($page->script('() => document.activeElement.dataset.test') === 'dashboard-open-queue') {
+                break;
+            }
+        }
+        $page->assertScript('() => document.activeElement.dataset.test', 'dashboard-open-queue')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
+});
+
+it('design/06 §4, design/04 §10 [D-162]: dashboard petugas tanpa sesi hari ini — "Tidak ada sesi hari ini." + "Lihat jadwal", tanpa tombol utama', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    DoctorBranch::factory()->create([
+        'doctor_id' => $staff->doctor->id, 'branch_id' => Branch::factory()->create(['timezone' => 'Asia/Jakarta'])->id,
+    ]);
+    $this->actingAs($staff);
+
+    $page = visit('/staff/dashboard')->assertNoJavaScriptErrors()
+        ->assertSeeIn('[data-test="dashboard-sessions"] h2', 'Sesi hari ini')
+        ->assertSeeIn('[data-test="dashboard-sessions"]', 'Tidak ada sesi hari ini.')
+        ->assertAttribute('[data-test="dashboard-schedules-link"]', 'href', '/staff/schedules')
+        ->assertSeeIn('[data-test="dashboard-schedules-link"]', 'Lihat jadwal')
+        ->assertMissing('[data-test="dashboard-open-queue"]');
+
+    expect($page->script('() => document.querySelectorAll(\'[data-test="dashboard-sessions"] li\').length'))->toBe(0);
+});
