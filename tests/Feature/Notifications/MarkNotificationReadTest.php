@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Branch;
 use App\Models\Consent;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\Patient;
@@ -10,6 +11,8 @@ use App\Notifications\AppointmentCancelledByStaff;
 use App\Notifications\AppointmentCancelledBySystem;
 use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
+use App\Notifications\DelegationRequestReviewed;
+use App\Notifications\DelegationRequestSubmitted;
 use App\Notifications\SessionChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -17,6 +20,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
 
 /** @param array<string, mixed> $attributes */
 function panelNotification(User $user, array $attributes = []): DatabaseNotification
@@ -208,4 +212,47 @@ it('D-159: tanpa objek atau class dikenal URL null dan prop tamu maupun user tan
     auth()->forgetGuards();
     $this->get(route('login'), [...$this->partialHeaders, 'X-Inertia-Partial-Component' => 'auth/login'])
         ->assertOk()->assertJsonPath('props.notifications', []);
+});
+
+it('D-159, D-172, D-173: URL delegasi dihitung server untuk kedua class hanya bila viewAny diizinkan', function () {
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $assistant = User::factory()->assistantOf($doctor->doctor()->sole(), Branch::factory()->create())->withCurrentConsent()->create();
+    foreach ([$doctor, $assistant, $this->user] as $recipient) {
+        foreach ([DelegationRequestSubmitted::class, DelegationRequestReviewed::class] as $class) {
+            panelNotification($recipient, ['type' => $class, 'data' => [
+                'delegation_request_id' => 123, 'assistant_name' => 'Asisten Contoh', 'status' => 'pending',
+                'message' => 'Asisten Contoh mengajukan permintaan delegasi edit.', 'url' => 'https://example.invalid',
+            ]]);
+        }
+        $response = $this->actingAs($recipient)->get(route('profile.edit'), $this->partialHeaders)->assertOk()->assertJsonCount(2, 'props.notifications')
+            ->assertDontSee('example.invalid');
+        foreach ($response->json('props.notifications') as $item) {
+            expect(array_keys($item))->toBe(['id', 'patient_name', 'message', 'created_at', 'read_at', 'url'])
+                ->and($item['patient_name'])->toBeNull()->and($item['url'])->toBe($recipient === $this->user ? null : '/staff/delegations');
+        }
+    }
+    Role::findByName('doctor')->revokePermissionTo('assistants.manage');
+    $this->actingAs($doctor)->get(route('profile.edit'), $this->partialHeaders)->assertJsonPath('props.notifications.0.url', null);
+    Role::findByName('assistant')->revokePermissionTo('medical-records.request-change');
+    $this->actingAs($assistant)->get(route('profile.edit'), $this->partialHeaders)->assertJsonPath('props.notifications.0.url', null);
+});
+
+it('D-173: URL delegasi pada panel tidak menambah query otorisasi untuk setiap notifikasi', function () {
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create();
+    panelNotification($doctor, ['type' => DelegationRequestSubmitted::class]);
+    $count = function () use ($doctor): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->actingAs($doctor)->get(route('profile.edit'), $this->partialHeaders)->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+    $count();
+    $one = $count();
+    foreach (range(1, 4) as $index) {
+        panelNotification($doctor, ['type' => DelegationRequestReviewed::class]);
+    }
+    expect($count())->toBe($one);
 });

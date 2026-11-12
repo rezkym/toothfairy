@@ -1,15 +1,18 @@
 <?php
 
 use App\Enums\AssignmentStatus;
+use App\Enums\DelegationRequestStatus;
 use App\Enums\DelegationStatus;
 use App\Models\Branch;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
+use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -30,21 +33,21 @@ it('ACCESS-10, D-170: dokter dengan assistants.manage membuka halaman delegasi d
         ->component('staff/delegations/index', false)->has('delegations', 0)->has('assistants', 1)->has('fields', 8));
 });
 
-it('D-170: selain dokter berprofil dilarang', function (?string $role) {
+it('D-170, D-173: role selain dokter dan asisten dilarang', function (?string $role) {
     // Asisten tanpa assignment dialihkan gerbang onboarding global, jadi pakai asisten yang punya assignment aktif.
     $user = $role === 'assistant' ? $this->assistant : User::factory()->withCurrentConsent()->create();
     if ($role !== null) {
         $user->assignRole($role);
     }
     $this->actingAs($user)->get('/staff/delegations')->assertForbidden();
-})->with([null, 'patient', 'assistant', 'admin', 'superadmin']);
+})->with([null, 'patient', 'admin', 'superadmin']);
 
-it('D-170: asisten, admin, dan superadmin tetap dilarang walau diberi permission assistants.manage', function (string $role) {
+it('D-170, D-173: admin dan superadmin tetap dilarang walau diberi permission assistants.manage', function (string $role) {
     $user = $role === 'assistant' ? $this->assistant : User::factory()->withCurrentConsent()->create();
     $user->assignRole($role);
     $user->givePermissionTo('assistants.manage');
     $this->actingAs($user)->get('/staff/delegations')->assertForbidden();
-})->with(['assistant', 'admin', 'superadmin']);
+})->with(['admin', 'superadmin']);
 
 it('D-170: tamu diarahkan ke login', function () {
     $this->get('/staff/delegations')->assertRedirect('/login');
@@ -126,3 +129,158 @@ it('D-170: jumlah query tidak bertambah menurut jumlah delegasi (tanpa N+1)', fu
     }
     expect($count())->toBe($one);
 });
+
+it('ACCESS-10, D-173: asisten menerima hanya delegasi dan seluruh status permintaannya dengan whitelist persis', function () {
+    $delegation = ($this->delegate)(['allowed_fields' => ['diagnosis'], 'status' => DelegationStatus::Revoked, 'revoked_at' => now()]);
+    MedicalEditDelegation::factory()->create();
+    $requests = [];
+    foreach (DelegationRequestStatus::cases() as $status) {
+        $requests[] = MedicalEditDelegationRequest::factory()->create([
+            'doctor_id' => $this->doctor->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $this->branch->id,
+            'status' => $status, 'requested_fields' => ['diagnosis', 'complaint'], 'can_manage_visibility' => true,
+            'review_note' => $status === DelegationRequestStatus::Rejected ? 'Catatan penolakan fiktif' : null,
+        ]);
+    }
+    MedicalEditDelegationRequest::factory()->create(['doctor_id' => $this->doctor->id]);
+    $expected = array_map(fn (MedicalEditDelegationRequest $item): array => [
+        'id' => $item->id, 'doctor_id' => $this->doctor->id, 'doctor_name' => $this->doctor->display_name,
+        'assistant_name' => $this->assistant->name, 'branch_id' => $this->branch->id,
+        'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
+        'requested_fields' => [['value' => 'complaint', 'label' => 'Keluhan'], ['value' => 'diagnosis', 'label' => 'Diagnosis']],
+        'requested_valid_until' => $item->requested_valid_until->toISOString(), 'can_manage_visibility' => true,
+        'reason' => 'Alasan permintaan fiktif', 'status' => $item->status->value,
+        'status_label' => match ($item->status) {
+            DelegationRequestStatus::Pending => 'Menunggu', DelegationRequestStatus::Approved => 'Disetujui', DelegationRequestStatus::Rejected => 'Ditolak',
+        }, 'review_note' => $item->review_note,
+    ], array_reverse($requests));
+    $this->assistant->givePermissionTo('assistants.manage');
+    $this->actingAs($this->assistant)->get('/staff/delegations')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('staff/delegations/index', false)->where('delegations', [])->where('assistants', [])->where('requests', [])
+        ->where('myDelegations', [[
+            'id' => $delegation->id, 'assistant_name' => $this->assistant->name, 'branch_id' => $this->branch->id,
+            'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
+            'allowed_fields' => [['value' => 'diagnosis', 'label' => 'Diagnosis']], 'can_manage_visibility' => false,
+            'valid_until' => $delegation->valid_until->toISOString(), 'status' => 'revoked', 'status_label' => 'Dicabut',
+            'doctor_id' => $this->doctor->id, 'doctor_name' => $this->doctor->display_name,
+        ]])->where('myRequests', $expected)->where('doctorOptions', [[
+            'doctor_id' => $this->doctor->id, 'doctor_name' => $this->doctor->display_name,
+            'branch_id' => $this->branch->id, 'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
+        ]])->has('fields', 8)->where('prefill', null)->where('pendingDelegationRequestsCount', 0));
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('D-32, D-173: dokter hanya menerima pending sendiri termasuk yang basi, dengan key audiens asisten kosong', function () {
+    $pending = MedicalEditDelegationRequest::factory()->create([
+        'doctor_id' => $this->doctor->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $this->branch->id,
+        'requested_valid_until' => now()->subDay(), 'requested_fields' => [], 'can_manage_visibility' => true,
+    ]);
+    $latest = MedicalEditDelegationRequest::factory()->create(['doctor_id' => $this->doctor->id]);
+    foreach ([DelegationRequestStatus::Approved, DelegationRequestStatus::Rejected] as $status) {
+        MedicalEditDelegationRequest::factory()->create(['doctor_id' => $this->doctor->id, 'status' => $status]);
+    }
+    MedicalEditDelegationRequest::factory()->create();
+    DoctorAssistantAssignment::query()->where('assistant_user_id', $this->assistant->id)->update(['status' => AssignmentStatus::Revoked]);
+    $this->actingAs($this->owner)->get('/staff/delegations?request_doctor_id=1&request_branch_id=1')->assertInertia(fn (Assert $page) => $page
+        ->has('requests', 2)->where('requests.0.id', $latest->id)->where('requests.1.id', $pending->id)
+        ->where('requests.1.requested_fields', [])->where('requests.1.status_label', 'Menunggu')
+        ->where('requests.1.reason', 'Alasan permintaan fiktif')->where('requests.1.can_manage_visibility', true)
+        ->where('requests.1.review_note', null)->where('myDelegations', [])->where('myRequests', [])->where('doctorOptions', [])
+        ->where('prefill', null)->where('pendingDelegationRequestsCount', 2));
+});
+
+it('D-173: opsi dokter dibatasi assignment aktif dan praktik aktif, riwayat tetap ada saat praktik nonaktif', function () {
+    $delegation = ($this->delegate)();
+    $other = User::factory()->doctor()->create()->doctor()->sole();
+    $other->update(['display_name' => 'Aaa Dokter', 'is_active' => false]);
+    DoctorBranch::factory()->create(['doctor_id' => $other->id, 'branch_id' => $this->branch->id]);
+    DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $other->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $this->branch->id,
+        'status' => AssignmentStatus::Active, 'configured_at' => now(),
+    ]);
+    $inactive = Branch::factory()->create(['is_active' => false]);
+    DoctorBranch::factory()->create(['doctor_id' => $other->id, 'branch_id' => $inactive->id]);
+    DoctorAssistantAssignment::factory()->create([
+        'doctor_id' => $other->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $inactive->id, 'status' => AssignmentStatus::Active,
+    ]);
+    DoctorBranch::query()->where('doctor_id', $this->doctor->id)->update(['is_active' => false]);
+    $this->actingAs($this->assistant)->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page
+        ->has('doctorOptions', 1)->where('doctorOptions.0.doctor_id', $other->id)->where('myDelegations.0.id', $delegation->id));
+    DoctorAssistantAssignment::query()->where('doctor_id', $other->id)->update(['status' => AssignmentStatus::Revoked]);
+    $this->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page->where('doctorOptions', [])->has('myDelegations', 1));
+});
+
+it('D-173: prefill hanya dari pasangan opsi aktif dan parameter yang sah', function () {
+    $valid = ['request_doctor_id' => $this->doctor->id, 'request_branch_id' => $this->branch->id, 'request_can_manage_visibility' => '1'];
+    $this->actingAs($this->assistant)->get('/staff/delegations?'.http_build_query($valid))->assertInertia(fn (Assert $page) => $page
+        ->where('prefill', ['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'can_manage_visibility' => true]));
+    unset($valid['request_can_manage_visibility']);
+    $this->get('/staff/delegations?'.http_build_query($valid))->assertInertia(fn (Assert $page) => $page->where('prefill.can_manage_visibility', false));
+    foreach ([[], ['request_doctor_id' => $this->doctor->id], [...$valid, 'request_doctor_id' => 'abc'],
+        [...$valid, 'request_doctor_id' => ['1']], [...$valid, 'request_branch_id' => 999999],
+        [...$valid, 'request_can_manage_visibility' => 'true'], [...$valid, 'request_branch_id' => '-1'],
+        [...$valid, 'request_doctor_id' => '999999999999999999999999999999']] as $query) {
+        $this->get('/staff/delegations?'.http_build_query($query))->assertOk()->assertInertia(fn (Assert $page) => $page->where('prefill', null));
+    }
+    DoctorBranch::query()->update(['is_active' => false]);
+    $this->get('/staff/delegations?'.http_build_query($valid))->assertInertia(fn (Assert $page) => $page->where('prefill', null));
+});
+
+it('D-92, D-173: permission request-change dan gerbang global tetap berlaku bagi asisten', function () {
+    Role::findByName('assistant')->revokePermissionTo('medical-records.request-change');
+    $this->assistant->givePermissionTo('assistants.manage');
+    $this->actingAs($this->assistant)->get('/staff/delegations')->assertForbidden();
+    Role::findByName('assistant')->givePermissionTo('medical-records.request-change');
+    DoctorAssistantAssignment::query()->update(['status' => AssignmentStatus::PendingConfiguration]);
+    $this->get('/staff/delegations')->assertRedirect(route('staff.onboarding.show', DoctorAssistantAssignment::query()->sole()));
+    DoctorAssistantAssignment::query()->update(['status' => AssignmentStatus::Revoked]);
+    $this->get('/staff/delegations')->assertRedirect(route('staff.onboarding.index'));
+});
+
+it('D-32, D-173: shared count hanya pending dokter sendiri lintas halaman, selain dokter nol', function () {
+    $pending = MedicalEditDelegationRequest::factory()->create(['doctor_id' => $this->doctor->id]);
+    MedicalEditDelegationRequest::factory()->create(['doctor_id' => $this->doctor->id, 'status' => DelegationRequestStatus::Approved]);
+    MedicalEditDelegationRequest::factory()->create();
+    $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('pendingDelegationRequestsCount', 0));
+    $this->actingAs($this->owner)->get('/settings/profile')->assertInertia(fn (Assert $page) => $page->where('pendingDelegationRequestsCount', 1));
+    $this->post('/staff/delegation-requests/'.$pending->id.'/reject', ['review_note' => 'Tidak diperlukan'])->assertRedirect();
+    $this->get('/settings/profile')->assertInertia(fn (Assert $page) => $page->where('pendingDelegationRequestsCount', 0));
+    foreach ([$this->assistant, User::factory()->withCurrentConsent()->create()->assignRole('superadmin'),
+        User::factory()->withCurrentConsent()->create()->assignRole('patient'),
+        User::factory()->withCurrentConsent()->create()->assignRole('doctor')] as $actor) {
+        $actor->givePermissionTo('assistants.manage');
+        $this->actingAs($actor)->get('/settings/profile')->assertInertia(fn (Assert $page) => $page->where('pendingDelegationRequestsCount', 0));
+    }
+    MedicalEditDelegationRequest::factory()->create(['doctor_id' => $this->doctor->id]);
+    Role::findByName('doctor')->revokePermissionTo('assistants.manage');
+    $this->actingAs($this->owner)->get('/settings/profile')->assertInertia(fn (Assert $page) => $page->where('pendingDelegationRequestsCount', 0));
+});
+
+it('D-173: query permintaan delegasi dan opsi asisten tidak bertambah sesuai banyaknya baris', function (string $audience) {
+    $count = function () use ($audience): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($audience === 'doctor' ? $this->owner : $this->assistant)->get('/staff/delegations')->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+    $make = function (): void {
+        $other = User::factory()->doctor()->create()->doctor()->sole();
+        $branch = Branch::factory()->create();
+        DoctorBranch::factory()->create(['doctor_id' => $other->id, 'branch_id' => $branch->id]);
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => $other->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $branch->id, 'status' => AssignmentStatus::Active,
+        ]);
+        MedicalEditDelegation::factory()->create(['doctor_id' => $other->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $branch->id]);
+        MedicalEditDelegationRequest::factory()->create(['doctor_id' => $this->doctor->id]);
+        MedicalEditDelegationRequest::factory()->create(['doctor_id' => $other->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $branch->id]);
+    };
+    $make();
+    $count();
+    $one = $count();
+    foreach (range(1, 4) as $index) {
+        $make();
+    }
+    expect($count())->toBe($one);
+})->with(['doctor', 'assistant']);
