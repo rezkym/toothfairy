@@ -22,12 +22,14 @@ use App\Http\Controllers\Staff\PracticeScheduleController;
 use App\Http\Controllers\Staff\QueueController;
 use App\Http\Controllers\Staff\SessionController;
 use App\Http\Controllers\Staff\VisitController;
+use App\Http\Controllers\Staff\VisitSummaryPdfController;
 use App\Http\Controllers\Staff\WalkInController;
 use App\Models\Appointment;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('visits/{visit}', [VisitController::class, 'show'])->can('view', 'visit')->name('visits.show');
+    Route::get('visits/{visit}/summary.pdf', VisitSummaryPdfController::class)->can('view', 'visit')->name('visits.summary-pdf');
     Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
     Route::put('visits/{visit}/medical-record/visibility', [MedicalRecordVisibilityController::class, 'update'])->can('updateVisibility', 'visit')->name('visits.medical-record.visibility.update');
     Route::put('visits/{visit}/odontogram', [OdontogramController::class, 'update'])->can('updateOdontogram', 'visit')->name('visits.odontogram.update');

@@ -6,7 +6,7 @@ import { VisitDetailHeader } from '@/components/visits/visit-detail-header';
 
 // Harapan dari design/06 §4 baris `staff/visits/show` (header objek kunjungan: pasien, dokter, tanggal), design/03 §5
 // (kotak ikon netral, h1, badge netral No. RM, baris meta), design/07 §3 (tanggal lengkap zona cabang) dan D-168 butir
-// (h) (pola D-142: <1024px nama pasien sebagai paragraf karena top bar berjudul "Kunjungan"; tanpa tombol header).
+// (h) (pola D-142: <1024px nama pasien sebagai paragraf karena top bar berjudul "Kunjungan") serta tombol sekunder "Cetak PDF" di kanan header (design/06 §4, ODONTO-09, D-193).
 afterEach(() => cleanup());
 
 describe('VisitDetailHeader (design/06 §4, design/03 §5, D-168)', () => {
@@ -53,10 +53,21 @@ describe('VisitDetailHeader (design/06 §4, design/03 §5, D-168)', () => {
         ).toContain('Selasa, 11 November 2036');
     });
 
-    it('tanpa tombol di header ("Cetak PDF" = MT-T6.10)', () => {
+    it('tombol sekunder "Cetak PDF" (ODONTO-09, D-193 f): tautan outline ke PDF ringkasan di tab baru, ikon dekoratif, bukan tombol utama', () => {
         render(<VisitDetailHeader visit={staffVisit()} />);
 
+        const link = screen.getByRole('link', { name: 'Cetak PDF' });
+
+        expect(link.getAttribute('href')).toBe('/staff/visits/12/summary.pdf');
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(link.getAttribute('rel')).toBe('noopener');
+        expect(link.getAttribute('data-test')).toBe('visit-print-button');
+        expect(link.className).toContain('border-input');
+        expect(link.className).not.toContain('bg-primary');
+        expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+            'true',
+        );
+        expect(screen.getAllByRole('link')).toHaveLength(1);
         expect(screen.queryByRole('button')).toBeNull();
-        expect(screen.queryByRole('link')).toBeNull();
     });
 });

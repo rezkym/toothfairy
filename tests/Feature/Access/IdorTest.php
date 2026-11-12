@@ -32,6 +32,7 @@ dataset('route catatan medis berparameter', [
     'simpan odontogram' => ['PUT', 'staff.visits.odontogram.update', ['entries' => []]],
     'ubah visibilitas' => ['PUT', 'staff.visits.medical-record.visibility.update', ['field' => 'diagnosis', 'is_visible_to_patient' => true]],
     'unggah lampiran' => ['POST', 'staff.visits.files.store', ['files' => []]],
+    'cetak PDF ringkasan kunjungan' => ['GET', 'staff.visits.summary-pdf', []],
 ]);
 
 dataset('route pengajuan perubahan medis', [

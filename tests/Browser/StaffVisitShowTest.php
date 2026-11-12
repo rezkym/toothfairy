@@ -47,7 +47,7 @@ function staffVisitPage(Visit $visit, int $width = 1440): mixed
 
 const VISIT_FIELD_KEYS = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note'];
 
-it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h, D-183 f, D-187 g dan D-190 f]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram" + "Lampiran" + "Kontrol" + "Visibilitas", tanpa "Cetak PDF"', function () {
+it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h, D-183 f, D-187 g dan D-190 f]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram" + "Lampiran" + "Kontrol" + "Visibilitas"; harapan "tanpa Cetak PDF" dihapus atas izin D-193 (tombol ditambah MT-T6.10-01)', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -59,8 +59,48 @@ it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas i
         ->assertSeeIn('@visit-rm-badge', 'RM-2036-00001')
         ->assertSeeIn('@visit-meta', 'Senin, 10 November 2036 · drg. Rina · Cabang Utama')
         ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan')
-        ->assertScript('[...document.querySelectorAll(\'[data-test="visit-tabs"] a\')].map((a) => a.textContent).join("|")', 'Pemeriksaan|Odontogram|Lampiran|Kontrol|Visibilitas')
-        ->assertDontSee('Cetak PDF');
+        ->assertScript('[...document.querySelectorAll(\'[data-test="visit-tabs"] a\')].map((a) => a.textContent).join("|")', 'Pemeriksaan|Odontogram|Lampiran|Kontrol|Visibilitas');
+});
+
+it('ODONTO-09, design/06 §4, design/04 §1, design/07 §2, D-114 [D-193 f] (K1): "Cetak PDF" tombol sekunder di kanan header (ponsel: baris sendiri penuh lebar), tautan PDF di tab baru, tanpa scroll horizontal, fokus terlihat, urutan Tab header → tab', function () {
+    [$doctorUser, $visit] = staffVisitFixture();
+    test()->actingAs($doctorUser);
+
+    $page = visit("/staff/visits/{$visit->id}");
+    $box = fn (string $selector) => $page->script("() => { const r = document.querySelector('{$selector}').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width), Math.round(r.height)]; }");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn('@visit-print-button', 'Cetak PDF')
+            ->assertAttribute('@visit-print-button', 'href', "/staff/visits/{$visit->id}/summary.pdf")
+            ->assertAttribute('@visit-print-button', 'target', '_blank')
+            ->assertAttribute('@visit-print-button', 'rel', 'noopener');
+        [, $buttonTop, $buttonRight, , $buttonWidth, $buttonHeight] = $box('[data-test="visit-print-button"]');
+        [, $headerTop, $headerRight] = $box('[data-test="visit-detail-header"]');
+        [, , , $metaBottom] = $box('[data-test="visit-meta"]');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($buttonHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+
+        if ($width < 640) {
+            // Ponsel: di bawah meta, penuh lebar.
+            expect($buttonTop)->toBeGreaterThanOrEqual($metaBottom, "lebar {$width}")->and($buttonWidth)->toBeGreaterThan($width - 120, "lebar {$width}");
+        } else {
+            // Tablet/desktop: rata kanan header, sejajar baris judul (bukan di bawah meta).
+            expect($buttonRight)->toBe($headerRight, "lebar {$width}")->and($buttonTop)->toBeLessThan($metaBottom, "lebar {$width}")
+                ->and($buttonTop - $headerTop)->toBeLessThan(8, "lebar {$width}")->and($buttonWidth)->toBeLessThan(200, "lebar {$width}");
+        }
+    }
+
+    // Sekunder (outline), bukan tombol utama: latar berbeda dari "Simpan" (primary) dan bergaris.
+    $primaryBackground = $page->script('() => getComputedStyle(document.querySelector(\'[data-test="save-medical-record-button"]\')).backgroundColor');
+    expect($page->script('() => getComputedStyle(document.querySelector(\'[data-test="visit-print-button"]\')).backgroundColor'))->not->toBe($primaryBackground)
+        ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="visit-print-button"]\')).borderTopWidth'))->toBe('1px');
+
+    // Keyboard (design/07 §5, D-114): fokus terlihat, Tab berikutnya ke tab "Pemeriksaan".
+    $page->script("() => document.querySelector('[data-test=\"visit-print-button\"]').focus()");
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@visit-print-button', ['Tab'])->assertScript('document.activeElement.textContent', 'Pemeriksaan');
 });
 
 it('MED-09, DL-26, design/06 §4 [D-168 butir c]: kartu per field urut fields dengan label visibilitas dari server, catatan internal berlatar --muted + labelnya', function () {
