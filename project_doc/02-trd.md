@@ -63,13 +63,23 @@ Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa 
 | Komponen | Pilihan |
 |---|---|
 | Runtime | Node.js 24 |
-| Bahasa | TypeScript, dijalankan langsung oleh Node (type stripping) — hanya sintaks yang bisa di-*strip* (`erasableSyntaxOnly`: tanpa `enum`, `namespace`, parameter property) [DL-22] [VERIFIKASI] perilaku Node 24 |
-| Library WhatsApp | `@whiskeysockets/baileys` **`7.0.0-rc14` exact** (tanpa `^`) [D-03] [VERIFIKASI] `engines` & dependensi saat install |
+| Bahasa | TypeScript, dijalankan langsung oleh Node (type stripping) — hanya sintaks yang bisa di-*strip* (`erasableSyntaxOnly`: tanpa `enum`, `namespace`, parameter property) [DL-22]. Hasil VERIFIKASI (MT-T7.1-01, 12 Nov 2026): lihat di bawah tabel |
+| Library WhatsApp | `@whiskeysockets/baileys` **`7.0.0-rc14` exact** (tanpa `^`) [D-03]. Hasil VERIFIKASI (MT-T7.1-01): terpasang 7.0.0-rc14 persis, `engines` `node >=20.0.0` (cocok Node 24), lihat di bawah tabel |
 | HTTP server | Modul bawaan `node:http` (tanpa Express) — 3 endpoint (`send-otp`, `health`, `pairing-qr`) [DL-22, DL-23] |
-| Gambar QR pairing | `qrcode` (npm) — mengubah string QR Baileys menjadi data URL PNG untuk halaman `admin/whatsapp` (T7.4) [D-36] [VERIFIKASI versi saat install] |
-| Type check | `tsc --noEmit` — paket dev `typescript` + `@types/node` [D-36] [VERIFIKASI versi saat install] |
+| Gambar QR pairing | `qrcode` (npm) — mengubah string QR Baileys menjadi data URL PNG untuk halaman `admin/whatsapp` (T7.4) [D-36]. Terpasang `qrcode` **1.5.4** exact (engines `node >=10.13.0`); tanpa `@types/qrcode` — tipenya baru dibutuhkan saat `import` di MT-T7.1-02 (butuh izin) |
+| Type check | `tsc --noEmit` — paket dev `typescript` **5.9.3** (sama dengan root, bukan 7.x) + `@types/node` **24.19.2** (seri 24 = Node 24), exact [D-36, D-195] |
 | Test | `node --test` (bawaan Node), script `test` di `package.json` |
 | Penyimpanan sesi Baileys | Folder `whatsapp-service/storage/auth/` (gitignored, permission 700) |
+
+Hasil VERIFIKASI MT-T7.1-01 (12 Nov 2026, Node v24.19.0, npm 11.17.0; dibaca dari `whatsapp-service/package-lock.json` dan perintah yang dijalankan; keputusan D-195):
+
+- **Paket terpasang** (semua `--save-exact`, tanpa `^`/`~`): `@whiskeysockets/baileys` 7.0.0-rc14, `qrcode` 1.5.4 (dependencies); `typescript` 5.9.3, `@types/node` 24.19.2 (devDependencies). `npm install` menghasilkan 99 + 1 paket tambahan di pohon (126 entri lock), `found 0 vulnerabilities`, tanpa pesan `deprecated`. Versi terbaru di npm pada hari itu: `typescript` **7.0.2** (major baru; sengaja tidak dipakai agar sama dengan root 5.9.3 dan TRD §2.4), `@types/node` 26.6.6 (sengaja seri 24 mengikuti Node 24; root memakai 22.20.5), `qrcode` 1.5.4 (sama).
+- **`engines` Baileys:** `node >=20.0.0`. Dependensi langsung: `ws`, `pino`, `p-queue`, `libsignal`, `lru-cache`, `@hapi/boom`, `protobufjs`, `music-metadata`, `whatsapp-rust-bridge`, `async-mutex`, `@cacheable/node-cache`. Peer dependency `jimp`, `audio-decode`, `link-preview-js` ditandai opsional; `sharp` (`*`) tanpa penanda opsional tetapi tidak menimbulkan peringatan; tidak ada yang dipasang (tidak dibutuhkan untuk kirim teks OTP).
+- **Peringatan npm 11.17 `allow-scripts`:** dua paket punya skrip install yang tidak otomatis dijalankan — `@whiskeysockets/baileys@7.0.0-rc14` (`preinstall: node ./engine-requirements.js`, hanya pemeriksa versi Node) dan `protobufjs@7.6.6` (`postinstall`). Tidak disetujui/diubah di MT-T7.1-01 (butuh izin; `package.json` tidak memuat `allowScripts`). Dampak pada MT-T7.1-02 diperiksa saat koneksi Baileys dijalankan.
+- **Type stripping Node 24.19.0:** aktif **tanpa flag** (stabil; dokumentasi <https://nodejs.org/docs/latest-v24.x/api/typescript.html>). File `.ts` dijalankan langsung; `enum` ditolak dengan `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX: TypeScript enum is not supported in strip-only mode`. Node mengabaikan `tsconfig.json`; opsinya hanya dipakai `tsc`. Impor relatif wajib berekstensi `.ts`.
+- **`tsconfig.json`** = rekomendasi resmi Node untuk type stripping (`noEmit`, `target: esnext`, `module: nodenext`, `rewriteRelativeImportExtensions`, `erasableSyntaxOnly`, `verbatimModuleSyntax`) + `strict` dan `skipLibCheck`; `include`: `src`, `test`.
+- **Perintah:** `start` = `node --env-file-if-exists=.env src/server.ts` (bawaan Node, tanpa `dotenv`; berkas `server.ts` dibuat di MT-T7.1-02), `typecheck` = `tsc --noEmit`, `test` = `node --test "test/**/*.test.ts"` (glob dikutip; Node 24.19 mengembangkan glob sendiri). `engines`: `node >=24`.
+- **Dampak ke pemeriksaan root:** `npm run check` (Vite+) **ikut memeriksa** `whatsapp-service/**/*.ts` dan `package.json`/`tsconfig.json` di sana (format: gaya root 4 spasi, kutip tunggal, titik koma, lebar 80; lint typeAware lulus); `whatsapp-service/node_modules` **tidak** ikut tersapu. `npm run types:check` (include `resources/js`) dan `npm run test` (Vitest, include `resources/js/**/*.test.tsx`) tidak menyentuh folder ini. Konfigurasi root tidak diubah.
 
 Risiko RC: API Baileys 7 dapat berubah antar-RC. Upgrade hanya lewat entri decision log + uji kirim OTP ulang.
 
@@ -94,7 +104,10 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | maatwebsite/excel | 4.0.6 (menarik phpoffice/phpspreadsheet 5.10.0) |
 | barryvdh/laravel-dompdf | v3.1.2 (menarik dompdf/dompdf v3.1.6) |
 | laravel/chisel | v0.1.1 — masih tercantum di `composer.json` kit, tetapi tidak terpakai (skrip `chisel.php` sudah terhapus, lihat §3) |
-| @whiskeysockets/baileys | 7.0.0-rc14 |
+| @whiskeysockets/baileys (`whatsapp-service`) | 7.0.0-rc14 |
+| qrcode (`whatsapp-service`) | 1.5.4 |
+| typescript (dev, `whatsapp-service`) | 5.9.3 |
+| @types/node (dev, `whatsapp-service`) | 24.19.2 |
 | vitest (bawaan `vite-plus` 1.4.0, dipanggil lewat `vp test`; tidak dipasang langsung) [D-37] | 5.0.5 |
 | @testing-library/react (dev) [D-37] | 16.3.3 |
 | jsdom (dev) [D-37] | 31.0.0 |
@@ -103,7 +116,7 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
 
 - Perbedaan dengan "versi terbaru" di §2.2: `spatie/laravel-permission` 8.5.0 (bukan 8.4.0), `spatie/laravel-activitylog` 5.1.4 (bukan 5.1.3), dan `maatwebsite/excel` **4.0.6 — major baru**, bukan 3.1.x. Semua dipasang dengan `composer require <paket>` tanpa constraint manual (aturan §2.2); versi di atas adalah pilihan Composer sendiri (constraint yang tertulis di `composer.json`: `^8.5`, `^5.1`, `^4.0`).
-- `@whiskeysockets/baileys` belum terpasang (folder `whatsapp-service/` belum ada); nilainya adalah versi exact yang diputuskan [D-03], bukan hasil baca lock file.
+- `@whiskeysockets/baileys`, `qrcode`, `typescript` dan `@types/node` di `whatsapp-service/` terpasang 12 Nov 2026 (MT-T7.1-01, D-195); nilainya dibaca dari `whatsapp-service/package-lock.json` (detail VERIFIKASI di §2.3). Tabel ini sebelumnya mencatat Baileys sebagai versi yang diputuskan [D-03], belum hasil lock file.
 - `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang 7 Nov 2026 (MT-T0.9-03), dibaca dari `package-lock.json`.
 
 ## 3. Penyesuaian starter kit [DL-01, DL-02]
