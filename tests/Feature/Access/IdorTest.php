@@ -9,6 +9,7 @@ use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
+use App\Models\FollowUp;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
@@ -98,6 +99,27 @@ it('TC-36, D-165: kunjungan dokter lain atau hilang 404 dan pasien 403 tanpa dat
     $this->assertDatabaseCount('medical_records', 1);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route catatan medis berparameter');
+
+dataset('route tindak lanjut berparameter', [
+    'buat tindak lanjut' => ['POST', 'staff.visits.follow-ups.store', false],
+    'ubah tindak lanjut' => ['PATCH', 'staff.follow-ups.update', true],
+]);
+
+it('TC-36, D-188: tindak lanjut kunjungan dokter lain atau hilang 404, pasien 403 tanpa data klinis atau perubahan', function (string $method, string $routeName, bool $onFollowUp) {
+    $followUp = FollowUp::factory()->create(['note' => 'Saran privat']);
+    $target = $onFollowUp ? $followUp : $followUp->visit;
+    $actor = User::factory()->doctor()->withCurrentConsent()->create();
+    $before = $followUp->refresh()->getRawOriginal();
+    $payload = ['note' => 'Dicoba ubah'];
+    $this->actingAs($actor)->json($method, route($routeName, $target), $payload)->assertNotFound()->assertDontSee('Saran privat');
+    $this->json($method, route($routeName, $target->id + 1000), $payload)->assertNotFound();
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($patient)->json($method, route($routeName, $target), $payload)->assertForbidden()->assertDontSee('Saran privat');
+    expect($followUp->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('follow_ups', 1);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route tindak lanjut berparameter');
 
 dataset('route notifikasi berparameter', [
     'tandai dibaca' => ['notifications.read'],

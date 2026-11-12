@@ -5,6 +5,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\FollowUp;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 
 dataset('endpoint klinis', [
     'lihat kunjungan', 'simpan catatan medis', 'simpan odontogram', 'ubah visibilitas', 'ajukan perubahan',
-    'daftar permintaan perubahan', 'setujui perubahan', 'tolak perubahan', 'unggah lampiran',
+    'daftar permintaan perubahan', 'setujui perubahan', 'tolak perubahan', 'unggah lampiran', 'buat tindak lanjut', 'ubah tindak lanjut',
 ]);
 
 beforeEach(function () {
@@ -25,6 +26,7 @@ beforeEach(function () {
     $this->visit = Visit::factory()->for(Appointment::factory()->for($session, 'session'))->create();
     $this->record = MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat', 'internal_note' => 'Catatan privat']);
     $this->changeRequest = MedicalChangeRequest::factory()->create(['medical_record_id' => $this->record->id, 'status' => ChangeRequestStatus::Pending]);
+    $this->followUp = FollowUp::factory()->create(['visit_id' => $this->visit->id, 'note' => 'Saran privat']);
     $this->superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $v = '/staff/visits/'.$this->visit->id;
     $this->endpoints = [
@@ -37,14 +39,18 @@ beforeEach(function () {
         'setujui perubahan' => ['POST', '/staff/change-requests/'.$this->changeRequest->id.'/approve', []],
         'tolak perubahan' => ['POST', '/staff/change-requests/'.$this->changeRequest->id.'/reject', ['review_note' => 'Catatan']],
         'unggah lampiran' => ['POST', $v.'/files', ['files' => []]],
+        'buat tindak lanjut' => ['POST', $v.'/follow-ups', ['note' => 'Dicoba']],
+        'ubah tindak lanjut' => ['PATCH', '/staff/follow-ups/'.$this->followUp->id, ['note' => 'Dicoba ubah']],
     ];
 });
 
 it('ACCESS-07, D-28, D-181: superadmin tidak bisa membaca atau mengubah catatan medis lewat endpoint klinis mana pun', function (string $endpoint) {
     [$method, $url, $body] = $this->endpoints[$endpoint];
     $before = $this->record->refresh()->getRawOriginal();
-    $this->actingAs($this->superadmin)->json($method, $url, $body)->assertForbidden()->assertDontSee('Diagnosis privat')->assertDontSee('Catatan privat');
+    $this->actingAs($this->superadmin)->json($method, $url, $body)->assertForbidden()->assertDontSee('Diagnosis privat')->assertDontSee('Catatan privat')->assertDontSee('Saran privat');
     expect($this->record->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('follow_ups', 1);
+    expect($this->followUp->refresh()->note)->toBe('Saran privat');
     $this->assertDatabaseCount('medical_record_visibilities', 0);
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('media', 0);

@@ -197,6 +197,8 @@ return [
 
     'attributes' => [
         'files' => 'File',
+        'due_on' => 'Tanggal kontrol',
+        'note' => 'Saran kontrol',
         'files.*' => 'File',
         'field' => 'Bagian catatan',
         'is_visible_to_patient' => 'Terlihat pasien',
