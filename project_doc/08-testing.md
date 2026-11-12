@@ -171,6 +171,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 - **HIJAU:** `SaveFollowUpTest` 27/27 (diulang 5x stabil); bersama folder `Access` 154/154. **F2 penuh hijau:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3895/3895 (30.964 assertion)**; Concurrency 6/6 (426); `npm run check` pass (303/296 file); `npm run types:check` exit 0; `npm run test` 96 file / 768 test. `rg -n -e '->delete\(' app` hanya `InvalidateOtherSessions` (sesi login, bukan data medis).
 - **Tidak dikerjakan (sengaja):** halaman/Resource pasien, tab Kontrol, kartu "Kontrol berikutnya", pemetaan URL notifikasi (MT-T6.8-02); delegasi tindak lanjut (keputusan user: dokter saja); pembaca riwayat versi.
 
+### MT-T6.8-02 bagian A — Data kontrol pasien/petugas (backend) (12 Nov 2026, D-189, MED-07)
+
+- **Sumber harapan:** PRD MED-07 + tabel Q34, glossary §5.4/§7, design/06 §3 (`patient/follow-ups/index`, `patient/dashboard` butir 4) dan §4 (tab Kontrol), design/03 §3, D-173/D-176/D-186/D-188, jawaban orchestrator D-189.
+- **Test pertama:** `tests/Feature/FollowUps/PatientFollowUpsTest.php` (9 it) dan `StaffFollowUpsPropsTest.php` (9 it): akses (tamu/staf/asisten/Superadmin), urutan dan bentuk tepat, whitelist tanpa ID/catatan internal/recommendation, akun lain tidak bocor, `nextFollowUp` (zona cabang, status, lintas keluarga), url notifikasi, props tab Kontrol (hak ubah, asisten hanya-baca, scope dokter lain/pasien lain/Superadmin), query tetap (tanpa N+1).
+- **MERAH:** `php artisan test tests/Feature/FollowUps/PatientFollowUpsTest.php tests/Feature/FollowUps/StaffFollowUpsPropsTest.php` sebelum implementasi → `18 tests, 16 failed, 2 errors` (404 pada `/follow-ups`, `nextFollowUp`/`follow_ups` tidak ada, url notifikasi null). Percobaan pertama juga memunculkan galat setup (sesi unik dokter+waktu) yang diperbaiki di test (bukan harapan).
+- **Koreksi test setelah merah (bukan harapan dokumen):** sesi fixture diberi `starts_at` unik; tes query memanaskan satu request dulu (cache role/permission request pertama).
+- **HIJAU:** `php artisan test tests/Feature/FollowUps` 45/45 (termasuk `SaveFollowUpTest` tanpa perubahan harapan).
+- **F2 penuh hijau:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` 3913/3913 (percobaan pertama 5 Browser timeout 5000ms akibat beban paralel di `PatientBookingCreateTest`, `ResponsiveLayoutTest`, `ScheduleManagementFlowTest`, `StaffPatientShowTest`, `StaffVisitOdontogramTest`; kelima file lulus 83/83 diulang serial dan seluruh suite paralel diulang hijau); Concurrency 6/6; `npm run check`, `npm run types:check`, `npm run test` hijau.
+- **Tidak dikerjakan (sengaja):** `.tsx`, Browser test, tab `Kunjungan | Kontrol` (MT-T6.9-02), riwayat lintas dokter (MT-T6.9-01), prefill booking.
+
 ### MT-T6.7-03 bagian B — Tampilan tab Lampiran `staff/visits/show` + `staff/patients/show` (12 Nov 2026, D-187)
 
 - **Sumber harapan:** FILE-01/02/03/05/07, design/06 §4 baris `staff/visits/show` dan `staff/patients/show`, design/03 §7, design/04 §1/§2.1/§4/§5/§7.2/§10, design/07 §3/§5, kontrak D-184/D-185/D-186, keputusan D-187 (teks baru disetujui).

@@ -11,6 +11,7 @@ use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
 use App\Notifications\DelegationRequestReviewed;
 use App\Notifications\DelegationRequestSubmitted;
+use App\Notifications\FollowUpScheduled;
 use App\Notifications\MedicalChangeRequestReviewed;
 use App\Notifications\MedicalChangeRequestSubmitted;
 use App\Notifications\SessionChanged;
@@ -42,6 +43,14 @@ class NotificationResource extends JsonResource
 
         if (in_array($this->type, [MedicalChangeRequestSubmitted::class, MedicalChangeRequestReviewed::class], true)) {
             return $this->medicalChangeRequestDestinationUrl($request);
+        }
+
+        if ($this->type === FollowUpScheduled::class) {
+            $user = $request->user();
+
+            // D-189: penerimanya pemilik akun pasien; selain pasien tanpa tujuan.
+            return $user?->hasRole('patient') && $user->can('appointments.book-own')
+                ? route('patient.follow-ups.index', absolute: false) : null;
         }
 
         $appointmentId = $this->data['appointment_id'] ?? null;

@@ -15,6 +15,7 @@ use App\Http\Requests\Staff\MovePatientToNewAccountRequest;
 use App\Http\Requests\Staff\SearchStaffPatientsRequest;
 use App\Http\Requests\Staff\UpdateStaffPatientIdentityRequest;
 use App\Http\Resources\EnumOptionResource;
+use App\Http\Resources\StaffFollowUpResource;
 use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffPatientListResource;
 use App\Http\Resources\StaffPatientResource;
@@ -58,6 +59,11 @@ class PatientController extends Controller
             'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
             'files' => StaffMedicalFileResource::listFor($visits, $request, withVisit: true),
             'can_manage_files' => $this->mayManageFiles($request),
+            // D-189: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis); lintas dokter = MT-T6.9-01.
+            'follow_ups' => StaffFollowUpResource::listFor(
+                Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($request->user()),
+                $request, $this->mayEditFollowUps($request), withVisit: true, ownerUser: $request->user(),
+            ),
         ]);
     }
 
@@ -67,6 +73,14 @@ class PatientController extends Controller
         $user = $request->user();
 
         return ! $user->hasRole('superadmin') && ($user->hasRole('doctor') || $user->hasRole('assistant')) && $user->can('medical-files.manage');
+    }
+
+    /** Hak ubah tindak lanjut tingkat role (D-188, padanan `VisitPolicy::updateFollowUp`): dokter + `medical-records.edit`; pemilik kunjungan diperiksa per baris. */
+    private function mayEditFollowUps(Request $request): bool
+    {
+        $user = $request->user();
+
+        return ! $user->hasRole('superadmin') && $user->hasRole('doctor') && $user->can('medical-records.edit');
     }
 
     public function update(UpdateStaffPatientIdentityRequest $request, Patient $patient, UpdatePatientIdentity $updatePatientIdentity): RedirectResponse
