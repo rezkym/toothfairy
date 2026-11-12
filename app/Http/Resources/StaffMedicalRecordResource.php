@@ -6,6 +6,7 @@ use App\Enums\MedicalRecordField;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\Visit;
+use App\Support\MedicalRecordVisibilities;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,8 +16,8 @@ class StaffMedicalRecordResource extends JsonResource
     /** @return array{medicalRecord: array<string, mixed>, fields: list<array<string, mixed>>, can: array{update_medical_record: bool, request_change: bool}, latestChangeRequest: array{id: int, status: string, status_label: string}|null} */
     public function toArray(Request $request): array
     {
-        $record = MedicalRecord::query()->where('visit_id', $this->id)->with('visibilities')->first();
-        $overrides = $record?->visibilities->mapWithKeys(fn ($row) => [$row->field_key->value => $row->is_visible_to_patient]);
+        $record = MedicalRecord::query()->where('visit_id', $this->id)->first();
+        $visible = MedicalRecordVisibilities::for($record);
         $keys = array_filter(MedicalRecordField::cases(), fn (MedicalRecordField $field) => $field !== MedicalRecordField::Odontogram);
 
         $medicalRecord = [];
@@ -25,9 +26,7 @@ class StaffMedicalRecordResource extends JsonResource
             $medicalRecord[$field->value] = $record?->{$field->value};
             $fields[] = [
                 'key' => $field->value, 'label' => $field->label(),
-                // internal_note tidak pernah terlihat pasien (03 §4 butir 4), walau ada override.
-                'is_visible_to_patient' => $field !== MedicalRecordField::InternalNote
-                    && ($overrides?->get($field->value) ?? $field->isVisibleToPatientByDefault()),
+                'is_visible_to_patient' => $visible[$field->value],
             ];
         }
         $medicalRecord['version'] = $record?->version;

@@ -13,6 +13,7 @@ use App\Http\Controllers\Staff\DelegationRequestController;
 use App\Http\Controllers\Staff\DoctorSettingController;
 use App\Http\Controllers\Staff\MedicalChangeRequestController;
 use App\Http\Controllers\Staff\MedicalRecordController;
+use App\Http\Controllers\Staff\MedicalRecordVisibilityController;
 use App\Http\Controllers\Staff\OdontogramController;
 use App\Http\Controllers\Staff\PatientController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('visits/{visit}', [VisitController::class, 'show'])->can('view', 'visit')->name('visits.show');
     Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
+    Route::put('visits/{visit}/medical-record/visibility', [MedicalRecordVisibilityController::class, 'update'])->can('updateVisibility', 'visit')->name('visits.medical-record.visibility.update');
     Route::put('visits/{visit}/odontogram', [OdontogramController::class, 'update'])->can('updateOdontogram', 'visit')->name('visits.odontogram.update');
     Route::post('visits/{visit}/medical-record/change-requests', [MedicalChangeRequestController::class, 'store'])->name('visits.medical-record.change-requests.store');
     Route::get('change-requests', [MedicalChangeRequestController::class, 'index'])->name('change-requests.index');

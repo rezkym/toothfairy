@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Enums\MedicalRecordField;
+use App\Models\MedicalRecord;
+use App\Models\OdontogramEntry;
+use App\Models\Visit;
+use App\Support\MedicalRecordVisibilities;
+use App\Support\OdontogramEntries;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Kunjungan untuk pasien (B9, DL-32): whitelist tanpa `internal_note`, hanya field dan odontogram yang terlihat [D-181].
+ * Pemanggil memuat relasi `patient`, `doctor`, dan `branch`.
+ *
+ * @mixin Visit
+ */
+class PatientVisitResource extends JsonResource
+{
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        $record = MedicalRecord::query()->where('visit_id', $this->id)->first();
+        $visible = MedicalRecordVisibilities::for($record);
+        $fields = [];
+        foreach (MedicalRecordField::cases() as $field) {
+            if ($record === null || in_array($field, [MedicalRecordField::Odontogram, MedicalRecordField::InternalNote], true) || ! $visible[$field->value]) {
+                continue;
+            }
+            $fields[] = ['key' => $field->value, 'label' => $field->label(), 'value' => $record->{$field->value}];
+        }
+
+        return [
+            'id' => $this->id, 'patient_name' => $this->patient->name, 'doctor_name' => $this->doctor->display_name,
+            'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
+            'started_at' => $this->started_at->toISOString(),
+            'fields' => $fields,
+            'odontogram' => $record !== null && $visible[MedicalRecordField::Odontogram->value] ? ['entries' => $this->odontogramEntries()] : null,
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function odontogramEntries(): array
+    {
+        return array_values($this->resource->odontogramEntries()->with('toothCondition')->get()
+            ->sort(fn (OdontogramEntry $a, OdontogramEntry $b): int => OdontogramEntries::sortKey($a->tooth_number, $a->surface?->value)
+                <=> OdontogramEntries::sortKey($b->tooth_number, $b->surface?->value))
+            ->map(fn (OdontogramEntry $entry): array => [
+                'tooth_number' => $entry->tooth_number, 'surface' => $entry->surface?->value,
+                'surface_label' => OdontogramEntries::surfaceLabel($entry->surface?->value),
+                'condition_label' => $entry->toothCondition->label, 'note' => $entry->note,
+            ])->all());
+    }
+}

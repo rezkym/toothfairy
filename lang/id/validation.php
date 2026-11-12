@@ -196,6 +196,8 @@ return [
     */
 
     'attributes' => [
+        'field' => 'Bagian catatan',
+        'is_visible_to_patient' => 'Terlihat pasien',
         'entries' => 'Odontogram',
         'entries.*' => 'Entri gigi',
         'entries.*.tooth_number' => 'Nomor gigi',

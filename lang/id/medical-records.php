@@ -3,6 +3,10 @@
 return [
     'saved' => 'Catatan medis :name berhasil disimpan.',
     'odontogram_saved' => 'Odontogram :name berhasil disimpan.',
+    'visibility_shown' => 'Bagian :field untuk :name sekarang terlihat oleh pasien.',
+    'visibility_hidden' => 'Bagian :field untuk :name disembunyikan dari pasien.',
+    'visibility_internal_note' => 'Catatan internal tidak pernah dapat ditampilkan kepada pasien.',
+    'visibility_record_unavailable' => 'Catatan medis kunjungan ini belum tersedia. Simpan catatan medis terlebih dahulu agar pengaturan tampilan dapat disimpan.',
     'odontogram_tooth_invalid' => 'Nomor gigi tidak valid.',
     'odontogram_duplicate_entry' => 'Gigi dan permukaan ini sudah dipilih lebih dari sekali.',
     'odontogram_condition_unavailable' => 'Kondisi gigi yang dipilih tidak tersedia.',
