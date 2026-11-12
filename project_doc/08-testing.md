@@ -162,6 +162,15 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T7.2-01 — Migration `otp_challenges` dan `whatsapp_delivery_attempts` + model (13 Nov 2026, D-197, AUTH-11, OPS-03, DL-28)
+
+- **Sumber harapan:** 05-backend-schema §4.10 (kolom, tipe, null, default, index, unique) dan §1 (FK restrict, tanpa hard delete); 11-glossary §5 (enum); 03 §8/D-196 (`request_id` sama untuk semua percobaan); keputusan D-197 (FK restrict, cast, hash tersembunyi).
+- **Test pertama:** `tests/Feature/Database/OtpChallengesSchemaTest.php` dan `WhatsappDeliveryAttemptsSchemaTest.php` (kolom persis, index/unique/FK restrict, FK menolak referensi tak ada dan melindungi induk, unique `(request_id, attempt_number)`, factory valid, cast enum/tanggal, `otp_hash` hasil hash dan tersembunyi).
+- **MERAH:** 9 test → 4 gagal (tabel belum ada) + 5 error (`Class "App\\Models\\OtpChallenge"`/`WhatsappDeliveryAttempt` not found).
+- **HIJAU:** 9/9, 65 assertion.
+- **F2 penuh (seluruhnya exit 0):** `vendor/bin/pint --test` passed; `vendor/bin/phpstan analyse --memory-limit=1G` 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → 4.005/4.005, 32.245 assertion; `php artisan test --testsuite=Concurrency` → 6/6, 426 assertion; `npm run check` 351 file format, 342 file lint tanpa warning; `npm run types:check` exit 0; `npm run test` → 111 file, 812 test lulus. `php artisan migrate:fresh` (DB dev, tanpa seed) sukses termasuk dua migration baru.
+- **Catatan:** tanpa `.tsx`; `User.php` tidak diubah; `rg -n -e '->delete\(' app` hanya satu hasil lama (`InvalidateOtherSessions`, tabel sesi), tidak ada penghapusan data pelayanan baru.
+
 ### MT-T7.1-02 — `server.ts` 3 endpoint, idempotensi, koneksi Baileys (13 Nov 2026, D-196, OPS-01, OPS-02, OPS-04, DL-23)
 
 - **Sumber harapan:** 03 §8 (endpoint, HMAC termasuk GET, idempotensi 10 menit, log tanpa `message`/nomor lengkap), PRD §10.5, 07-security §8 (folder sesi 700), 06 Bagian D (menolak start bila secret kosong), 05-backend-schema §4.10 (`request_id` sama untuk semua percobaan → kegagalan tidak disimpan), keputusan D-196 (status HTTP, `error_code`, aturan reconnect). Koneksi selalu palsu; server nyata di `127.0.0.1:0` dipanggil dengan `fetch`.
