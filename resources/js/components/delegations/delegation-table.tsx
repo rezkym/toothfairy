@@ -1,8 +1,11 @@
 import {
     DELEGATION_STATUS_TONE,
-    MANAGE_VISIBILITY_LABEL,
+    delegationChips,
 } from '@/components/delegations/delegation-options';
-import type { Delegation } from '@/components/delegations/delegation-options';
+import type {
+    AssistantDelegation,
+    Delegation,
+} from '@/components/delegations/delegation-options';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTimeWithZone } from '@/lib/format-date';
@@ -17,14 +20,29 @@ const ROW =
  * teks D-25), cabang, berlaku sampai (tanggal + jam + singkatan zona cabang), badge `DelegationStatus` berlabel server.
  * Ponsel: daftar baris (nama + badge; cabang; chip; "Berlaku sampai:"; Cabut), pola `staff/assistants/index` (D-84).
  * Tombol "Cabut" hanya untuk status selain Dicabut (D-170); dialognya diurus halaman lewat `onRevoke`.
+ * Audiens asisten (D-173, D-174): kolom "Dokter" (`doctor_name`), tanpa Cabut dan tanpa kolom aksi, teks kosong sendiri.
  */
-export function DelegationTable({
-    delegations,
-    onRevoke,
-}: {
-    delegations: Delegation[];
-    onRevoke: (id: number) => void;
-}) {
+export function DelegationTable(
+    props:
+        | {
+              audience?: 'doctor';
+              delegations: Delegation[];
+              onRevoke: (id: number) => void;
+          }
+        | { audience: 'assistant'; delegations: AssistantDelegation[] },
+) {
+    const isAssistant = props.audience === 'assistant';
+    const rows = isAssistant
+        ? props.delegations.map((delegation) => ({
+              delegation,
+              name: delegation.doctor_name,
+          }))
+        : props.delegations.map((delegation) => ({
+              delegation,
+              name: delegation.assistant_name,
+          }));
+    const onRevoke = isAssistant ? undefined : props.onRevoke;
+
     return (
         <>
             <table
@@ -33,33 +51,39 @@ export function DelegationTable({
             >
                 <thead className="sr-only md:not-sr-only md:table-header-group">
                     <tr className="md:table-row">
-                        <th className={HEAD}>Asisten</th>
+                        <th className={HEAD}>
+                            {isAssistant ? 'Dokter' : 'Asisten'}
+                        </th>
                         <th className={HEAD}>Field</th>
                         <th className={HEAD}>Cabang</th>
                         <th className={HEAD}>Berlaku sampai</th>
                         <th className={HEAD}>Status</th>
-                        <th className={HEAD}>
-                            <span className="sr-only">Aksi</span>
-                        </th>
+                        {onRevoke && (
+                            <th className={HEAD}>
+                                <span className="sr-only">Aksi</span>
+                            </th>
+                        )}
                     </tr>
                 </thead>
                 <tbody className="block md:table-row-group">
-                    {delegations.map((delegation) => (
+                    {rows.map(({ delegation, name }) => (
                         <DelegationRow
                             key={delegation.id}
                             delegation={delegation}
+                            name={name}
                             onRevoke={onRevoke}
                         />
                     ))}
                 </tbody>
             </table>
-            {delegations.length === 0 && (
+            {rows.length === 0 && (
                 <p
                     data-test="delegation-empty"
                     className="text-sm text-muted-foreground"
                 >
-                    Belum ada delegasi. Beri delegasi agar asisten dapat
-                    mengubah catatan medis tertentu.
+                    {isAssistant
+                        ? 'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.'
+                        : 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.'}
                 </p>
             )}
         </>
@@ -68,23 +92,25 @@ export function DelegationTable({
 
 function DelegationRow({
     delegation,
+    name,
     onRevoke,
 }: {
     delegation: Delegation;
-    onRevoke: (id: number) => void;
+    name: string;
+    onRevoke?: (id: number) => void;
 }) {
     const id = delegation.id;
-    const chips = [
-        ...delegation.allowed_fields.map((field) => field.label),
-        ...(delegation.can_manage_visibility ? [MANAGE_VISIBILITY_LABEL] : []),
-    ];
+    const chips = delegationChips(
+        delegation.allowed_fields,
+        delegation.can_manage_visibility,
+    );
 
     return (
         <tr data-test={`delegation-${id}`} className={ROW}>
             <td
                 className={`col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium ${CELL}`}
             >
-                {delegation.assistant_name}
+                {name}
             </td>
             <td
                 data-test={`delegation-${id}-fields`}
@@ -122,22 +148,24 @@ function DelegationRow({
                     {delegation.status_label}
                 </Badge>
             </td>
-            <td
-                className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
-            >
-                {delegation.status !== 'revoked' && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        aria-label={`Cabut delegasi ${delegation.assistant_name}`}
-                        data-test={`revoke-delegation-${id}`}
-                        className="h-11 text-danger-foreground md:h-8"
-                        onClick={() => onRevoke(id)}
-                    >
-                        Cabut
-                    </Button>
-                )}
-            </td>
+            {onRevoke && (
+                <td
+                    className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
+                >
+                    {delegation.status !== 'revoked' && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            aria-label={`Cabut delegasi ${delegation.assistant_name}`}
+                            data-test={`revoke-delegation-${id}`}
+                            className="h-11 text-danger-foreground md:h-8"
+                            onClick={() => onRevoke(id)}
+                        >
+                            Cabut
+                        </Button>
+                    )}
+                </td>
+            )}
         </tr>
     );
 }

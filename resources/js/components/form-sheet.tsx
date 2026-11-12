@@ -112,15 +112,20 @@ export function FormSheet({
     );
 }
 
-/** Tombol footer: penuh lebar & bertumpuk di ponsel (utama di atas), rata kanan di desktop (design/04 §2.2). */
+/**
+ * Tombol footer: penuh lebar & bertumpuk di ponsel (utama di atas), rata kanan di desktop (design/04 §2.2).
+ * `saveLabel` bawaan "Simpan"; dipakai "Ajukan permintaan" oleh sheet permintaan delegasi (D-174).
+ */
 export function SheetActions({
     processing,
     saveTestId,
     cancelTestId,
+    saveLabel = 'Simpan',
 }: {
     processing: boolean;
     saveTestId: string;
     cancelTestId: string;
+    saveLabel?: string;
 }) {
     return (
         <SheetFooter className="mt-0 border-t border-border p-4 md:flex-row-reverse md:justify-start md:p-6">
@@ -131,7 +136,7 @@ export function SheetActions({
                 className={CONTROL_SIZE}
             >
                 {processing && <Spinner />}
-                Simpan
+                {saveLabel}
             </Button>
             <SheetClose asChild>
                 <Button

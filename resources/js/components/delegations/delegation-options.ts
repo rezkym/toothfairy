@@ -36,3 +36,67 @@ export const DELEGATION_STATUS_TONE: Record<
 
 /** Teks centang/chip izin tampilan persis D-25. */
 export const MANAGE_VISIBILITY_LABEL = 'Boleh mengatur apa yang dilihat pasien';
+
+/** Item `myDelegations` asisten (AssistantDelegationResource, D-173): bentuk StaffDelegationResource + dokter pemberi. */
+export type AssistantDelegation = Delegation & {
+    doctor_id: number;
+    doctor_name: string;
+};
+
+/**
+ * Item `requests` (dokter, hanya pending) dan `myRequests` (asisten, semua status) — StaffDelegationRequestResource D-173;
+ * `requested_valid_until` ISO UTC, diformat di `branch_timezone`; `review_note` terisi saat Ditolak.
+ */
+export type DelegationRequest = {
+    id: number;
+    doctor_id: number;
+    doctor_name: string;
+    assistant_name: string;
+    branch_id: number;
+    branch_name: string;
+    branch_timezone: string;
+    requested_fields: DelegationFieldOption[];
+    requested_valid_until: string;
+    can_manage_visibility: boolean;
+    reason: string;
+    status: 'pending' | 'approved' | 'rejected';
+    status_label: string;
+    review_note: string | null;
+};
+
+/** Opsi `doctorOptions` asisten (DelegationDoctorOptionResource, D-173): satu opsi = pasangan dokter + cabang assignment aktif. */
+export type DelegationDoctorOption = {
+    doctor_id: number;
+    doctor_name: string;
+    branch_id: number;
+    branch_name: string;
+    branch_timezone: string;
+};
+
+/** Isian awal sheet "Minta izin edit" dari query tab Visibilitas (DelegationRequestPrefillResource, D-173). */
+export type DelegationRequestPrefill = {
+    doctor_id: number;
+    branch_id: number;
+    can_manage_visibility: boolean;
+};
+
+/** design/04 §5.2: `DelegationRequestStatus` → tone badge (D-32, D-36). */
+export const DELEGATION_REQUEST_STATUS_TONE: Record<
+    DelegationRequest['status'],
+    'warning' | 'success' | 'danger'
+> = {
+    pending: 'warning',
+    approved: 'success',
+    rejected: 'danger',
+};
+
+/** Chip neutral per field + chip izin tampilan (teks D-25), dipakai tabel delegasi dan permintaan (D-171, D-174). */
+export function delegationChips(
+    fields: DelegationFieldOption[],
+    canManageVisibility: boolean,
+): string[] {
+    return [
+        ...fields.map((field) => field.label),
+        ...(canManageVisibility ? [MANAGE_VISIBILITY_LABEL] : []),
+    ];
+}

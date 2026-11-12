@@ -166,3 +166,38 @@ describe('DelegationTable (D-170, D-171)', () => {
         expect(document.querySelectorAll('tbody tr')).toHaveLength(0);
     });
 });
+
+// Harapan: design/06 §4 (Asisten: tabel delegasi miliknya), kontrak AssistantDelegationResource D-173 (+ doctor_id,
+// doctor_name; asisten tidak punya hak Cabut), teks D-174 (kolom "Dokter", teks kosong asisten).
+describe('DelegationTable audiens asisten (D-173, D-174)', () => {
+    const MINE = { ...ACTIVE, doctor_id: 9, doctor_name: 'drg. Rina' };
+
+    it('kolom Dokter menggantikan Asisten, baris menyebut nama dokter, tanpa tombol Cabut dan tanpa kolom aksi', () => {
+        render(<DelegationTable audience="assistant" delegations={[MINE]} />);
+
+        const headers = [
+            ...byTest('delegation-table').querySelectorAll('th'),
+        ].map((th) => th.textContent);
+        expect(headers).toEqual([
+            'Dokter',
+            'Field',
+            'Cabang',
+            'Berlaku sampai',
+            'Status',
+        ]);
+        expect(byTest('delegation-5').textContent).toContain('drg. Rina');
+        expect(byTest('delegation-5').textContent).not.toContain(
+            'Sari Asisten',
+        );
+        expect(screen.queryByRole('button', { name: /Cabut/ })).toBeNull();
+        expect(byTest('delegation-5-status').textContent).toBe('Aktif');
+    });
+
+    it('tanpa delegasi menampilkan teks kosong asisten', () => {
+        render(<DelegationTable audience="assistant" delegations={[]} />);
+
+        expect(byTest('delegation-empty').textContent).toBe(
+            'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.',
+        );
+    });
+});

@@ -127,22 +127,21 @@ const practiceNavItems = [
 
 /**
  * Grup "Dokter" (design/03 §2.1, D-84): "Asisten" (staff/assistants/index) lalu "Delegasi" (staff/delegations/index,
- * ikon KeyRound, tanpa badge; D-171). Hitungan "Delegasi N" = MT-T6.3a-02.
+ * ikon KeyRound; D-171). Asisten melihat grup ini berisi hanya "Delegasi"; hitungan "Delegasi N" hanya untuk dokter (D-174).
  */
-const doctorNavItems = [
-    {
-        title: 'Asisten',
-        href: assistants(),
-        icon: UserRoundCheck,
-        testId: 'nav-doctor-assistants',
-    },
-    {
-        title: 'Delegasi',
-        href: delegations(),
-        icon: KeyRound,
-        testId: 'nav-doctor-delegations',
-    },
-];
+const assistantsNavItem = {
+    title: 'Asisten',
+    href: assistants(),
+    icon: UserRoundCheck,
+    testId: 'nav-doctor-assistants',
+};
+
+const delegationsNavItem = {
+    title: 'Delegasi',
+    href: delegations(),
+    icon: KeyRound,
+    testId: 'nav-doctor-delegations',
+};
 
 /**
  * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81, D-109): hanya tujuan yang halamannya sudah ada
@@ -214,7 +213,8 @@ function OnboardingNav() {
 
 export function AppSidebar() {
     const { isMobile } = useSidebar();
-    const { auth, pendingApprovalsCount } = usePage().props;
+    const { auth, pendingApprovalsCount, pendingDelegationRequestsCount } =
+        usePage().props;
     const onboardingMode = isOnboardingPage(usePage().component);
     // Menu Keluarga mengikuti PatientPolicy: role `patient` DAN izin `appointments.book-own` (D-73).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy di tiap endpoint.
@@ -309,6 +309,27 @@ export function AppSidebar() {
     const showDoctorGroup =
         auth.user.roles.includes('doctor') &&
         auth.user.permissions.includes('assistants.manage');
+    // Asisten melihat item Delegasi untuk meminta izin edit (design/03 §2.1): role `assistant` DAN izin
+    // `medical-records.request-change` (jalur asisten MedicalEditDelegationPolicy::viewAny, D-173, D-174). Badge
+    // "Delegasi N" = shared `pendingDelegationRequestsCount`, hanya jalur dokter (D-174); multi-role mendapat satu item.
+    // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    const showAssistantDelegations =
+        auth.user.roles.includes('assistant') &&
+        auth.user.permissions.includes('medical-records.request-change');
+    const doctorGroupItems = [
+        ...(showDoctorGroup
+            ? [
+                  assistantsNavItem,
+                  {
+                      ...delegationsNavItem,
+                      badge: pendingDelegationRequestsCount,
+                  },
+              ]
+            : []),
+        ...(!showDoctorGroup && showAssistantDelegations
+            ? [delegationsNavItem]
+            : []),
+    ];
     // Menu Pengguna mengikuti UserPolicy (`users.manage`), Cabang dan Dokter mengikuti BranchPolicy/DoctorPolicy
     // (`branches.manage`), Pengaturan sistem mengikuti SystemSettingPolicy (`settings.manage`), tanpa syarat role
     // (D-76, D-77, D-78, D-80, D-81, D-108, D-109). Grup tampil bila ada item yang boleh dilihat.
@@ -342,8 +363,8 @@ export function AppSidebar() {
                         {showPracticeGroup && (
                             <NavMain label="Praktik" items={practiceNavItems} />
                         )}
-                        {showDoctorGroup && (
-                            <NavMain label="Dokter" items={doctorNavItems} />
+                        {doctorGroupItems.length > 0 && (
+                            <NavMain label="Dokter" items={doctorGroupItems} />
                         )}
                         {visibleAdminItems.length > 0 && (
                             <NavMain
