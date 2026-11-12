@@ -97,10 +97,39 @@ class VisitPolicy
             ->contains(fn (MedicalEditDelegation $delegation): bool => array_intersect($delegation->allowed_fields, $delegableFields) !== []);
     }
 
-    /** D-167: membaca halaman kunjungan petugas; 03 §4 butir 4 (dokter pemilik, asisten dalam scope, superadmin tidak). */
+    /**
+     * D-167, D-191 (b): membaca halaman kunjungan petugas; 03 §4 butir 4. Dokter pemilik, atau dokter lain yang pernah menangani pasien
+     * itu (≥1 kunjungan, tanpa batas cabang, tanggal, atau status; PRD Q54, ACCESS-12); asisten hanya dalam scope praktiknya; Superadmin 403.
+     * Yang lain 404. Hanya cabang `view` yang diperluas, bukan `inClinicalScope` bersama (lampiran D-186 tetap).
+     */
     public function view(User $user, Visit $visit): Response
     {
-        return $this->inClinicalScope($user, $visit, 'medical-records.view');
+        $response = $this->inClinicalScope($user, $visit, 'medical-records.view');
+
+        return $response->status() === 404 && $user->hasRole('doctor') && Visit::query()->where('patient_id', $visit->patient_id)->handledBy($user)->exists()
+            ? Response::allow() : $response;
+    }
+
+    /** D-191 (b4): dokter yang membaca kunjungan milik dokter lain; catatan internal disembunyikan dan pembacaan dicatat (ACCESS-12). */
+    public function readsAsOtherDoctor(User $user, Visit $visit): bool
+    {
+        return $user->hasRole('doctor') && ! $visit->doctor()->where('user_id', $user->id)->exists();
+    }
+
+    /** D-191 (a): daftar riwayat kunjungan di portal pasien = akun pasien yang boleh mendaftar sendiri (sama `PatientPolicy::viewAny`). */
+    public function viewAnyOwn(User $user): bool
+    {
+        return $user->hasRole('patient') && $user->can('appointments.book-own');
+    }
+
+    /** D-191 (a): detail riwayat kunjungan di portal; pasien kunjungan itu bukan dalam akun user → 404 (TC-36, Q62). */
+    public function viewOwn(User $user, Visit $visit): Response
+    {
+        if (! $this->viewAnyOwn($user)) {
+            return Response::deny();
+        }
+
+        return $user->ownsPatient($visit->patient) ? Response::allow() : Response::denyAsNotFound();
     }
 
     /**
@@ -129,7 +158,7 @@ class VisitPolicy
             return Response::deny();
         }
 
-        // Dokter lain 404: pembacaan lintas dokter + log activitylog = MT-T6.9-01.
+        // Dokter lain/di luar scope 404; perluasan pembacaan lintas dokter hanya di `view` [D-191].
         $allowed = $isDoctor
             ? $visit->doctor()->where('user_id', $user->id)->exists()
             : $user->canOperatePractice($visit->doctor, $visit->branch);

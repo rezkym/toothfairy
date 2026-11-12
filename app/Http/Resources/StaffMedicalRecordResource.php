@@ -18,12 +18,14 @@ class StaffMedicalRecordResource extends JsonResource
     {
         $record = MedicalRecord::query()->where('visit_id', $this->id)->first();
         $visible = MedicalRecordVisibilities::for($record);
+        // D-191 (b4): dokter lain membaca riwayat tanpa catatan internal; key tetap ada dengan nilai null (asisten dalam scope tetap membaca, D-167).
+        $hideInternalNote = $request->user()->can('readsAsOtherDoctor', $this->resource);
         $keys = array_filter(MedicalRecordField::cases(), fn (MedicalRecordField $field) => $field !== MedicalRecordField::Odontogram);
 
         $medicalRecord = [];
         $fields = [];
         foreach ($keys as $field) {
-            $medicalRecord[$field->value] = $record?->{$field->value};
+            $medicalRecord[$field->value] = $hideInternalNote && $field === MedicalRecordField::InternalNote ? null : $record?->{$field->value};
             $fields[] = [
                 'key' => $field->value, 'label' => $field->label(),
                 'is_visible_to_patient' => $visible[$field->value],

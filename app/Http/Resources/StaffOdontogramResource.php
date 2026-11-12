@@ -6,15 +6,26 @@ use App\Enums\ToothSurface;
 use App\Models\OdontogramEntry;
 use App\Models\ToothCondition;
 use App\Models\Visit;
-use App\Support\LatestOdontogram;
 use App\Support\OdontogramEntries;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** @mixin Visit */
 class StaffOdontogramResource extends JsonResource
 {
+    /**
+     * `$latest` = `LatestOdontogram::forVisit` untuk pembaca ini, dihitung pemanggil agar pembacaan lintas dokter bisa dicatat
+     * sebelum render dengan data yang sama [D-191 (c)].
+     *
+     * @param  Collection<int, OdontogramEntry>  $latest
+     */
+    public function __construct(Visit $resource, protected Collection $latest)
+    {
+        parent::__construct($resource);
+    }
+
     /** @return array{entries: list<array<string, mixed>>, latest: list<array<string, mixed>>, conditions: list<array<string, mixed>>, surfaces: list<array{value: string, label: string}>, can: array{update: bool}} */
     public function toArray(Request $request): array
     {
@@ -24,7 +35,7 @@ class StaffOdontogramResource extends JsonResource
 
         return [
             'entries' => array_values($entries->map(fn (OdontogramEntry $entry): array => $this->row($entry))->all()),
-            'latest' => array_values(LatestOdontogram::forVisit($this->resource)->map(fn (OdontogramEntry $entry): array => [
+            'latest' => array_values($this->latest->map(fn (OdontogramEntry $entry): array => [
                 ...$this->row($entry),
                 'recorded_on' => CarbonImmutable::parse($entry->getAttribute('source_started_at'), 'UTC')->toISOString(),
             ])->all()),

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -91,16 +92,32 @@ it('ODONTO-04, D-178: started_at sama antar kunjungan lebih awal dipilih dengan 
     expect($latest)->toHaveCount(1)->and($latest[0]['tooth_condition_id'])->toBe($this->filling->id);
 });
 
-it('ODONTO-04, D-178 pilihan A: hanya kunjungan pasien dengan dokter dan cabang sama, pasien lain tidak ikut', function () {
+it('ODONTO-04, ACCESS-12, D-191 (d)2: untuk dokter, kondisi terakhir ikut lintas dokter dan cabang beserta log; pasien lain tidak ikut', function () {
     $current = ($this->visitAt)('2036-03-01 03:00:00');
-    $otherDoctor = ($this->visitAt)('2036-01-01 03:00:00', ['doctor_id' => DoctorBranch::factory()->create(['branch_id' => $this->branch->id])->doctor_id]);
+    $otherDoctorId = DoctorBranch::factory()->create(['branch_id' => $this->branch->id])->doctor_id;
+    $otherDoctor = ($this->visitAt)('2036-01-01 03:00:00', ['doctor_id' => $otherDoctorId]);
     $otherBranch = ($this->visitAt)('2036-01-02 03:00:00', ['branch_id' => Branch::factory()->create()->id]);
     $otherPatient = ($this->visitAt)('2036-01-03 03:00:00', ['patient_id' => Patient::factory()->create()->id]);
     ($this->record)($otherDoctor, 11, null);
     ($this->record)($otherBranch, 12, null);
     ($this->record)($otherPatient, 13, null);
     ($this->record)(($this->visitAt)('2036-01-04 03:00:00'), 14, null);
-    expect(collect(($this->props)($current)['latest'])->pluck('tooth_number')->all())->toBe([14]);
+    expect(collect(($this->props)($current)['latest'])->pluck('tooth_number')->all())->toBe([11, 12, 14]);
+    $audit = Activity::query()->sole();
+    expect($audit->description)->toBe('view_cross_doctor_history')
+        ->and($audit->properties->toArray())->toEqual(['patient_id' => $this->patient->id, 'doctor_ids' => [$otherDoctorId], 'sources' => ['odontogram_latest']]);
+});
+
+it('ODONTO-04, D-191 (d)2: untuk asisten, aturan lama tetap: hanya dokter dan cabang sama, tanpa log', function () {
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    $current = ($this->visitAt)('2036-03-01 03:00:00');
+    $otherDoctor = ($this->visitAt)('2036-01-01 03:00:00', ['doctor_id' => DoctorBranch::factory()->create(['branch_id' => $this->branch->id])->doctor_id]);
+    $otherBranch = ($this->visitAt)('2036-01-02 03:00:00', ['branch_id' => Branch::factory()->create()->id]);
+    ($this->record)($otherDoctor, 11, null);
+    ($this->record)($otherBranch, 12, null);
+    ($this->record)(($this->visitAt)('2036-01-04 03:00:00'), 14, null);
+    expect(collect(($this->props)($current, $assistant)['latest'])->pluck('tooth_number')->all())->toBe([14]);
+    expect(Activity::query()->count())->toBe(0);
 });
 
 it('ODONTO-04, D-178: kunjungan pertama tanpa riwayat mendapat daftar kosong', function () {

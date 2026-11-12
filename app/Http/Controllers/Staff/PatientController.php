@@ -19,6 +19,7 @@ use App\Http\Resources\StaffFollowUpResource;
 use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffPatientListResource;
 use App\Http\Resources\StaffPatientResource;
+use App\Http\Resources\StaffVisitHistoryResource;
 use App\Models\Patient;
 use App\Models\Visit;
 use Illuminate\Database\Eloquent\Collection;
@@ -50,7 +51,7 @@ class PatientController extends Controller
     public function show(Request $request, Patient $patient): Response
     {
         Gate::authorize('viewForStaff', $patient);
-        // D-186: hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter = MT-T6.9-01.
+        // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter belum.
         $visits = Visit::query()->where('patient_id', $patient->id)->filesManageableBy($request->user());
 
         return Inertia::render('staff/patients/show', [
@@ -59,7 +60,9 @@ class PatientController extends Controller
             'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
             'files' => StaffMedicalFileResource::listFor($visits, $request, withVisit: true),
             'can_manage_files' => $this->mayManageFiles($request),
-            // D-189: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis); lintas dokter = MT-T6.9-01.
+            // D-191 (e): tab Kunjungan = kunjungan pasien dalam scope baca klinis petugas, tanpa lintas dokter.
+            'visits' => StaffVisitHistoryResource::listFor(Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($request->user()), $request),
+            // D-189, D-191 (d)4: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis, tanpa lintas dokter).
             'follow_ups' => StaffFollowUpResource::listFor(
                 Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($request->user()),
                 $request, $this->mayEditFollowUps($request), withVisit: true, ownerUser: $request->user(),

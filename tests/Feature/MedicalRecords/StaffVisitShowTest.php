@@ -101,11 +101,29 @@ it('MED-02, D-165/D-167: dokter pemilik tetap 200 untuk kunjungan selesai, prakt
     ($this->open)(($this->actor))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page));
 });
 
-it('D-167, 03 §4 butir 4: dokter lain 404 tanpa isi klinis dan tanpa log', function () {
+it('D-167, D-191 (d)1, 03 §4 butir 4: dokter yang tidak pernah menangani pasien itu 404 tanpa isi klinis dan tanpa log', function () {
     MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat']);
     $other = User::factory()->doctor()->withCurrentConsent()->create();
     ($this->open)(($other))->assertNotFound()->assertDontSee('Diagnosis privat');
     $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('D-191 (b)(d)1, ACCESS-12: dokter yang pernah menangani pasien itu 200 hanya-baca, catatan internal null, tercatat satu baris log', function () {
+    MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat', 'internal_note' => 'Catatan privat fiktif']);
+    $other = User::factory()->doctor()->withCurrentConsent()->create();
+    $otherDoctor = $other->doctor()->sole();
+    DoctorBranch::factory()->create(['doctor_id' => $otherDoctor->id, 'branch_id' => $this->branch->id]);
+    Visit::factory()->create([
+        'patient_id' => $this->visit->patient_id, 'doctor_id' => $otherDoctor->id, 'branch_id' => $this->branch->id, 'started_at' => now()->subYear(),
+    ]);
+
+    $props = ($this->open)(($other))->assertOk()->assertDontSee('Catatan privat fiktif')
+        ->assertInertia(fn (Assert $page) => ($this->contract)($page))->inertiaProps();
+    expect($props['medicalRecord']['diagnosis'])->toBe('Diagnosis privat')
+        ->and($props['medicalRecord']['internal_note'])->toBeNull()
+        ->and($props['can'])->toBe(['update_medical_record' => false, 'request_change' => false]);
+    $this->assertDatabaseCount('activity_log', 1);
+    $this->assertDatabaseHas('activity_log', ['log_name' => 'medical-records', 'description' => 'view_cross_doctor_history', 'causer_id' => $other->id, 'subject_id' => $this->visit->id]);
 });
 
 it('MED-02, D-167: asisten dalam scope 200 dengan internal_note dan tanpa hak simpan, selain itu 404', function () {

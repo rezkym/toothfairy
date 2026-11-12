@@ -748,3 +748,22 @@ it('TC-36, TC-30, D-185: lampiran kunjungan dokter lain atau hilang 404; pasien 
     expect($media->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route lampiran medis berparameter');
+
+dataset('route riwayat kunjungan pasien', [
+    'lihat detail riwayat kunjungan' => ['GET', 'patient.visits.show'],
+]);
+
+it('TC-36, MED-11, D-191: riwayat kunjungan akun lain atau hilang 404 tanpa isi klinis; staf 403; tanpa tulis atau log', function (string $method, string $routeName) {
+    $record = MedicalRecord::factory()->create(['summary' => 'Ringkasan privat', 'internal_note' => 'Catatan privat']);
+    $visit = $record->visit;
+    $visit->patient->update(['account_user_id' => User::factory()->create()->id]);
+    $stranger = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $before = $record->refresh()->getRawOriginal();
+    $this->actingAs($stranger)->json($method, route($routeName, $visit))->assertNotFound()->assertDontSee('Ringkasan privat')->assertDontSee('Catatan privat');
+    $this->json($method, route($routeName, $visit->id + 1000))->assertNotFound();
+    $doctor = $visit->doctor->user;
+    Consent::factory()->create(['user_id' => $doctor->id, 'consent_text_id' => ConsentText::query()->where('is_active', true)->sole()->id]);
+    $this->actingAs($doctor)->json($method, route($routeName, $visit))->assertForbidden()->assertDontSee('Ringkasan privat');
+    expect($record->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route riwayat kunjungan pasien');
