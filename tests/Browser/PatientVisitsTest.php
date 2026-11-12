@@ -229,3 +229,31 @@ it('NFR-01, design/03 §6/§7, design/04 §7.2 (K1) [D-192]: daftar dan detail r
         $page = patientVisitsPage('/visits', $width);
     }
 });
+
+it('MED-12, OQ-10, design/06 §3 `patient/visits/show`, design/04 §4, design/07 §5 [D-36, D-194]: alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik." di bawah header, sebelum kartu pertama; role status, tanpa tombol/tautan/alur permintaan data; rapi di 390/768/1440; data tersembunyi tidak ada di DOM', function () {
+    [, $self, , $mine] = patientVisitsFixture();
+    patientVisitRecord($mine, $self, true);
+    $notice = '[data-test="patient-visit-info-notice"]';
+
+    $page = patientVisitsPage("/visits/{$mine->id}")
+        ->assertSeeIn($notice, 'Untuk informasi medis lengkap, silakan minta ke petugas klinik.')
+        ->assertAttribute($notice, 'role', 'status');
+    expect($page->script("() => document.querySelector('{$notice}').textContent.trim()"))->toBe('Untuk informasi medis lengkap, silakan minta ke petugas klinik.')
+        ->and($page->script("() => document.querySelectorAll('{$notice} a, {$notice} button, {$notice} input, {$notice} form').length"))->toBe(0)
+        // Satu-satunya kontrol di halaman = "Unduh" lampiran (FILE-05); tanpa form atau tombol permintaan data.
+        ->and($page->script('() => [...document.querySelectorAll("main [data-slot=\"button\"]")].map((b) => b.textContent.trim())'))->toBe(['Unduh'])
+        ->and($page->script('() => document.querySelectorAll("main form").length'))->toBe(0);
+
+    foreach ([390, 768, 1440] as $width) {
+        $page = patientVisitsPage("/visits/{$mine->id}", $width)->assertPresent($notice);
+        // Urutan vertikal: header objek → alert → kartu field pertama.
+        expect($page->script("() => { const top = (s) => document.querySelector(s).getBoundingClientRect(); const h = top('[data-test=\"patient-visit-header\"]'); const a = top('{$notice}'); const f = top('[data-test=\"patient-visit-field-summary\"]'); return h.bottom <= a.top && a.bottom <= f.top; }"))->toBeTrue("lebar {$width} urutan")
+            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} scroll horizontal")
+            ->and($page->script("() => { const r = document.querySelector('{$notice}').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }"))->toBeTrue("lebar {$width} dalam layar");
+    }
+
+    $html = $page->script('() => document.documentElement.outerHTML');
+    foreach (['Diagnosis rahasia fiktif', 'Catatan privat fiktif', 'Foto rahasia'] as $hidden) {
+        expect($html)->not->toContain($hidden);
+    }
+});

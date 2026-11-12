@@ -341,3 +341,25 @@ it('MED-11, D-191 (a): membuka riwayat di portal tidak menulis data maupun log',
     expect(['records' => MedicalRecord::query()->count(), 'visits' => Visit::query()->count(), 'visibilities' => MedicalRecordVisibility::query()->count()])->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 });
+
+// MED-12, OQ-10, D-194: arahan "minta informasi lengkap ke petugas klinik" adalah teks tetap di tampilan; server tidak mengirim apa pun tambahan.
+it('MED-12, TC-30, D-194: detail hanya mengirim visit, files, follow_ups; arahan tidak membuka alur permintaan data dan field tersembunyi tidak ikut terkirim', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    MedicalRecord::factory()->create(['visit_id' => $mine->id, 'complaint' => 'Keluhan fiktif', 'diagnosis' => 'Diagnosis fiktif', 'summary' => 'Ringkasan fiktif', 'recommendation' => 'Rekomendasi fiktif', 'internal_note' => 'Catatan privat fiktif']);
+
+    $response = $this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/show', false)->has('visit')->has('files')->has('follow_ups'));
+    $props = $response->inertiaProps();
+
+    expect(array_keys($props))->toContain('visit', 'files', 'follow_ups')
+        ->and(array_keys($props['visit']))->toBe(['id', 'patient_name', 'doctor_name', 'branch_name', 'branch_timezone', 'started_at', 'fields', 'odontogram'])
+        ->and(array_column($props['visit']['fields'], 'key'))->toBe(['summary', 'recommendation']);
+    $json = json_encode($props, JSON_THROW_ON_ERROR);
+    foreach (['Keluhan fiktif', 'Diagnosis fiktif', 'Catatan privat fiktif', 'internal_note', 'minta ke petugas', 'request', 'permintaan'] as $absent) {
+        expect($json)->not->toContain($absent);
+    }
+    // Tidak ada route permintaan data medis (prosedur formal menunggu OQ-10).
+    expect(collect(app('router')->getRoutes()->getRoutes())->map->uri()->filter(fn (string $uri): bool => str_contains($uri, 'data-request') || str_contains($uri, 'information-request')))->toBeEmpty();
+});
