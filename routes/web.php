@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\TemporaryPasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MedicalFileDownloadController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\BookingController;
@@ -25,6 +26,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('temporary-password.update');
 
     Route::get('dashboard', [StaffDashboardController::class, 'entry'])->name('dashboard');
+
+    Route::get('files/{media}/download', MedicalFileDownloadController::class)->whereNumber('media')->can('download', 'media')->name('files.download');
 
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');

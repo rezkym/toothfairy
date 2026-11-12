@@ -9,6 +9,8 @@ use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\User;
 use App\Models\Visit;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 dataset('endpoint klinis', [
     'lihat kunjungan', 'simpan catatan medis', 'simpan odontogram', 'ubah visibilitas', 'ajukan perubahan',
@@ -66,3 +68,37 @@ it('ACCESS-07, D-181: pengguna tanpa peran klinis dan tanpa izin ditolak di semu
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('media', 0);
 })->with('endpoint klinis');
+
+dataset('endpoint lampiran klinis', ['unduh lampiran', 'ubah visibilitas lampiran']);
+
+// Lampiran dibuat di dalam test ini (bukan beforeEach) agar assertion `media` = 0 pada test endpoint klinis lain tetap berlaku.
+it('ACCESS-07, D-28, D-185: superadmin tidak bisa mengunduh atau mengatur visibilitas lampiran medis, juga dengan permission manual', function (string $endpoint, bool $manualPermission) {
+    Storage::fake('medical');
+    $content = "%PDF-1.4\n%%EOF\n% isi privat";
+    $media = $this->visit->addMediaFromString($content)->usingName('Lampiran privat')->usingFileName(Str::random(40).'.pdf')
+        ->withCustomProperties(['uploaded_by_user_id' => 1, 'visible_to_patient' => false])->toMediaCollection('medical_files');
+    if ($manualPermission) {
+        $this->superadmin->givePermissionTo(['medical-records.view', 'medical-files.manage']);
+    }
+    [$method, $url, $body] = $endpoint === 'unduh lampiran'
+        ? ['GET', '/files/'.$media->id.'/download', []]
+        : ['PUT', '/staff/files/'.$media->id.'/visibility', ['is_visible_to_patient' => true]];
+
+    $this->actingAs($this->superadmin)->json($method, $url, $body)->assertForbidden()->assertDontSee('isi privat')->assertDontSee('Lampiran privat');
+    expect($media->refresh()->getCustomProperty('visible_to_patient'))->toBeFalse();
+    $this->assertDatabaseCount('media', 1);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('endpoint lampiran klinis')->with([false, true]);
+
+it('ACCESS-07, D-185: pengguna tanpa peran klinis dan tanpa izin ditolak di endpoint lampiran', function (string $endpoint) {
+    Storage::fake('medical');
+    $media = $this->visit->addMediaFromString("%PDF-1.4\n%%EOF\n")->usingFileName(Str::random(40).'.pdf')
+        ->withCustomProperties(['uploaded_by_user_id' => 1, 'visible_to_patient' => true])->toMediaCollection('medical_files');
+    [$method, $url, $body] = $endpoint === 'unduh lampiran'
+        ? ['GET', '/files/'.$media->id.'/download', []]
+        : ['PUT', '/staff/files/'.$media->id.'/visibility', ['is_visible_to_patient' => false]];
+
+    $this->actingAs(User::factory()->withCurrentConsent()->create())->json($method, $url, $body)->assertForbidden();
+    expect($media->refresh()->getCustomProperty('visible_to_patient'))->toBeTrue();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('endpoint lampiran klinis');

@@ -31,6 +31,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::put('visits/{visit}/medical-record/visibility', [MedicalRecordVisibilityController::class, 'update'])->can('updateVisibility', 'visit')->name('visits.medical-record.visibility.update');
     Route::put('visits/{visit}/odontogram', [OdontogramController::class, 'update'])->can('updateOdontogram', 'visit')->name('visits.odontogram.update');
     Route::post('visits/{visit}/files', [MedicalFileController::class, 'store'])->can('uploadMedicalFile', 'visit')->name('visits.files.store');
+    Route::put('files/{media}/visibility', [MedicalFileController::class, 'updateVisibility'])->whereNumber('media')->can('updateVisibility', 'media')->name('files.visibility.update');
     Route::post('visits/{visit}/medical-record/change-requests', [MedicalChangeRequestController::class, 'store'])->name('visits.medical-record.change-requests.store');
     Route::get('change-requests', [MedicalChangeRequestController::class, 'index'])->name('change-requests.index');
     Route::post('change-requests/{changeRequest}/approve', [MedicalChangeRequestController::class, 'approve'])->name('change-requests.approve');
