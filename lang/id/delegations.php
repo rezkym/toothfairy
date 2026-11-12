@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'expired' => 'Kedaluwarsa',
     'granted' => 'Delegasi edit untuk :name berhasil diberikan.',
     'revoked' => 'Delegasi edit untuk :name berhasil dicabut.',
     'assistant_unavailable' => 'Asisten ini tidak memiliki penugasan aktif di cabang tersebut.',

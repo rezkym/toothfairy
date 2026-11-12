@@ -61,6 +61,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::patch('schedule-exceptions/{scheduleException}', [PracticeScheduleController::class, 'updateException'])->name('schedule-exceptions.update');
     Route::delete('assistant-assignments/{assignment}', [AssistantAssignmentController::class, 'destroy'])->name('assistant-assignments.destroy');
     Route::patch('doctors/{doctor}/late-tolerance', [DoctorSettingController::class, 'update'])->name('doctors.late-tolerance.update');
+    Route::get('delegations', [DelegationController::class, 'index'])->name('delegations.index');
     Route::post('delegations', [DelegationController::class, 'store'])->name('delegations.store');
     Route::delete('delegations/{delegation}', [DelegationController::class, 'destroy'])->name('delegations.destroy');
     Route::get('assistants', [AssistantInviteController::class, 'index'])->name('assistants.index');

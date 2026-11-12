@@ -160,7 +160,7 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 | `FamilyRelationship` | `patients.relationship_to_account` | `self` → Diri sendiri, `child` → Anak, `spouse` → Pasangan, `parent` → Orang tua, `other` → Lainnya |
 | `InviteStatus` | `doctor_assistant_invites.status` | `pending` → Menunggu, `accepted` → Diterima, `expired` → Kedaluwarsa, `revoked` → Dicabut |
 | `AssignmentStatus` | `doctor_assistant_assignments.status` | `pending_configuration` → Perlu Konfigurasi, `active` → Aktif, `revoked` → Dicabut |
-| `DelegationStatus` | `medical_edit_delegations.status` | `active` → Aktif, `revoked` → Dicabut (kedaluwarsa dihitung dari `valid_until`) |
+| `DelegationStatus` | `medical_edit_delegations.status` | `active` → Aktif, `revoked` → Dicabut (kedaluwarsa dihitung dari `valid_until`; label tampilan **Kedaluwarsa** — bukan nilai enum/kolom, hanya status efektif di Resource halaman delegasi [D-170]) |
 | `DelegationRequestStatus` | `medical_edit_delegation_requests.status` | `pending` → Menunggu, `approved` → Disetujui, `rejected` → Ditolak [D-32] |
 | `ChangeRequestStatus` | `medical_change_requests.status` | `pending` → Menunggu, `approved` → Disetujui, `rejected` → Ditolak, `conflict` → Konflik [PRD §7.4] |
 | `FollowUpStatus` | `follow_ups.status` | `scheduled` → Terjadwal, `completed` → Selesai, `cancelled` → Dibatalkan [DL-13] |
