@@ -9,6 +9,7 @@ use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
+use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use App\Models\MedicalRecord;
@@ -26,6 +27,58 @@ dataset('route catatan medis berparameter', [
     'simpan catatan medis' => ['PATCH', 'staff.visits.medical-record.update', ['diagnosis' => 'Dicoba ubah']],
     'lihat halaman kunjungan' => ['GET', 'staff.visits.show', []],
 ]);
+
+dataset('route pengajuan perubahan medis', [
+    'ajukan perubahan' => ['staff.visits.medical-record.change-requests.store'],
+]);
+
+it('TC-36, D-175: pengajuan kunjungan asing atau hilang 404, pasien 403 tanpa perubahan atau isi klinis', function (string $routeName) {
+    $record = MedicalRecord::factory()->create(['diagnosis' => 'Diagnosis privat']);
+    $visit = $record->visit;
+    $ownPractice = DoctorBranch::factory()->create();
+    $assistant = User::factory()->assistantOf($ownPractice->doctor, $ownPractice->branch)->withCurrentConsent()->create();
+    $before = $record->refresh()->getRawOriginal();
+    $body = ['proposed_values' => ['diagnosis' => 'Usulan'], 'reason' => 'Alasan'];
+    $this->actingAs($assistant)->postJson(route($routeName, $visit), $body)->assertNotFound()->assertDontSee('Diagnosis privat');
+    $this->postJson(route($routeName, $visit->id + 1000), $body)->assertNotFound();
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($patient)->postJson(route($routeName, $visit), $body)->assertForbidden();
+    expect($record->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('medical_change_requests', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route pengajuan perubahan medis');
+
+dataset('route keputusan perubahan medis', [
+    'setujui perubahan' => ['staff.change-requests.approve', []],
+    'tolak perubahan' => ['staff.change-requests.reject', ['review_note' => 'Catatan penolakan']],
+]);
+
+it('TC-36, D-175: request dokter lain atau hilang 404 dan tanpa hak termasuk permission manual 403 tanpa bocor atau tulis', function (string $routeName, array $body) {
+    $request = MedicalChangeRequest::factory()->create(['reason' => 'Alasan privat']);
+    $record = $request->medicalRecord;
+    $before = $request->refresh()->getRawOriginal();
+    $recordBefore = $record->getRawOriginal();
+    $other = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($other)->postJson(route($routeName, $request), $body)->assertNotFound()->assertDontSee('Alasan privat');
+    $this->postJson(route($routeName, $request->id + 1000), $body)->assertNotFound();
+    foreach (['patient', 'assistant', 'admin', 'superadmin'] as $role) {
+        $actor = User::factory()->withCurrentConsent()->create()->assignRole($role);
+        $actor->givePermissionTo('medical-records.edit');
+        if ($role === 'assistant') {
+            DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $actor->id, 'status' => 'active', 'configured_at' => now()]);
+        }
+        $this->actingAs($actor)->postJson(route($routeName, $request), $body)->assertForbidden()->assertDontSee('Alasan privat');
+    }
+    $owner = $record->visit->doctor->user;
+    Role::findByName('doctor')->revokePermissionTo('medical-records.edit');
+    $consent = ConsentText::query()->where('is_active', true)->sole();
+    Consent::factory()->create(['user_id' => $owner->id, 'consent_text_id' => $consent->id]);
+    $this->actingAs($owner)->postJson(route($routeName, $request), $body)->assertForbidden();
+    expect($request->refresh()->getRawOriginal())->toBe($before)->and($record->refresh()->getRawOriginal())->toBe($recordBefore);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route keputusan perubahan medis');
 
 it('TC-36, D-165: kunjungan dokter lain atau hilang 404 dan pasien 403 tanpa data klinis atau perubahan', function (string $method, string $routeName, array $payload) {
     $actor = User::factory()->doctor()->withCurrentConsent()->create();

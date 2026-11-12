@@ -196,6 +196,15 @@ return [
     */
 
     'attributes' => [
+        'proposed_values' => 'perubahan catatan medis',
+        'proposed_values.complaint' => 'Keluhan',
+        'proposed_values.findings' => 'Hasil pemeriksaan',
+        'proposed_values.diagnosis' => 'Diagnosis',
+        'proposed_values.treatment' => 'Tindakan',
+        'proposed_values.medication' => 'Obat/resep',
+        'proposed_values.summary' => 'Ringkasan pemeriksaan',
+        'proposed_values.recommendation' => 'Rekomendasi perawatan',
+        'proposed_values.internal_note' => 'Catatan internal',
         'complaint' => 'Keluhan',
         'findings' => 'Hasil pemeriksaan',
         'diagnosis' => 'Diagnosis',

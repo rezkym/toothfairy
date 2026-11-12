@@ -381,7 +381,7 @@ Nama eksplisit pendek [D-172]: `medical_delegation_requests_doctor_status_index`
 | `reviewed_by_user_id` | `foreignId` → `users` | ✓ | | |
 | `base_version` | `unsignedInteger` | | | `medical_records.version` saat diajukan |
 | `before_values` | `json` | | | Hanya field yang diubah |
-| `proposed_values` | `json` | | | Key = `MedicalRecordField`; key `odontogram` berisi daftar entri |
+| `proposed_values` | `json` | | | Key = `MedicalRecordField`; **boleh `internal_note`** per keputusan user D-175 (usulan asisten baru berlaku setelah approval dokter; bukan delegasi D-36); key `odontogram` berisi daftar entri (implementasi baru T6.5-01) |
 | `reason` | `text` | | | Wajib |
 | `status` | `string(20)` | | `pending` | `ChangeRequestStatus` |
 | `review_note` | `text` | ✓ | | |
