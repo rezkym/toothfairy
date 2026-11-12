@@ -9,6 +9,7 @@ use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\DoctorSettingController;
+use App\Http\Controllers\Staff\MedicalRecordController;
 use App\Http\Controllers\Staff\PatientController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
 use App\Http\Controllers\Staff\QueueController;
@@ -18,6 +19,7 @@ use App\Models\Appointment;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
+    Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
     Route::get('walk-in/create', [WalkInController::class, 'create'])->name('walk-in.create');
     Route::get('walk-in/patients', [WalkInController::class, 'searchPatients'])->name('walk-in.patients');
     Route::get('walk-in/accounts', [WalkInController::class, 'searchAccounts'])->name('walk-in.accounts');

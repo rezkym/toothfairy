@@ -8,6 +8,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
+use App\Models\MedicalRecord;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
@@ -17,6 +18,24 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
+
+dataset('route catatan medis berparameter', [
+    'simpan catatan medis' => ['PATCH', 'staff.visits.medical-record.update', ['diagnosis' => 'Dicoba ubah']],
+]);
+
+it('TC-36, D-165: kunjungan dokter lain atau hilang 404 dan pasien 403 tanpa data klinis atau perubahan', function (string $method, string $routeName, array $payload) {
+    $actor = User::factory()->doctor()->withCurrentConsent()->create();
+    $record = MedicalRecord::factory()->create(['diagnosis' => 'Diagnosis privat']);
+    $visit = $record->visit;
+    $before = $record->refresh()->getRawOriginal();
+    $this->actingAs($actor)->json($method, route($routeName, $visit), $payload)->assertNotFound()->assertDontSee('Diagnosis privat');
+    $this->json($method, route($routeName, $visit->id + 1000), $payload)->assertNotFound();
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($patient)->json($method, route($routeName, $visit), $payload)->assertForbidden()->assertDontSee('Diagnosis privat');
+    expect($record->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('medical_records', 1);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route catatan medis berparameter');
 
 dataset('route notifikasi berparameter', [
     'tandai dibaca' => ['notifications.read'],
