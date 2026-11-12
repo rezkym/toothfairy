@@ -12,7 +12,7 @@ use App\Models\Visit;
 
 dataset('endpoint klinis', [
     'lihat kunjungan', 'simpan catatan medis', 'simpan odontogram', 'ubah visibilitas', 'ajukan perubahan',
-    'daftar permintaan perubahan', 'setujui perubahan', 'tolak perubahan',
+    'daftar permintaan perubahan', 'setujui perubahan', 'tolak perubahan', 'unggah lampiran',
 ]);
 
 beforeEach(function () {
@@ -34,6 +34,7 @@ beforeEach(function () {
         'daftar permintaan perubahan' => ['GET', '/staff/change-requests', []],
         'setujui perubahan' => ['POST', '/staff/change-requests/'.$this->changeRequest->id.'/approve', []],
         'tolak perubahan' => ['POST', '/staff/change-requests/'.$this->changeRequest->id.'/reject', ['review_note' => 'Catatan']],
+        'unggah lampiran' => ['POST', $v.'/files', ['files' => []]],
     ];
 });
 
@@ -44,6 +45,7 @@ it('ACCESS-07, D-28, D-181: superadmin tidak bisa membaca atau mengubah catatan 
     expect($this->record->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('medical_record_visibilities', 0);
     $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('media', 0);
     $this->assertDatabaseCount('notifications', 0);
 })->with('endpoint klinis');
 
@@ -53,6 +55,7 @@ it('ACCESS-07, D-28, D-181: superadmin tetap ditolak walau permission klinis dib
     $this->actingAs($this->superadmin)->json($method, $url, $body)->assertForbidden()->assertDontSee('Diagnosis privat')->assertDontSee('Catatan privat');
     $this->assertDatabaseCount('medical_record_visibilities', 0);
     $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('media', 0);
 })->with('endpoint klinis');
 
 it('ACCESS-07, D-181: pengguna tanpa peran klinis dan tanpa izin ditolak di semua endpoint klinis', function (string $endpoint) {
@@ -61,4 +64,5 @@ it('ACCESS-07, D-181: pengguna tanpa peran klinis dan tanpa izin ditolak di semu
     $this->actingAs($plain)->json($method, $url, $body)->assertForbidden()->assertDontSee('Diagnosis privat');
     $this->assertDatabaseCount('medical_record_visibilities', 0);
     $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('media', 0);
 })->with('endpoint klinis');

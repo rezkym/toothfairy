@@ -162,6 +162,15 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.7-01 — Unggah lampiran medis ke disk privat (12 Nov 2026, D-184, TC-29)
+
+- **Sumber harapan:** FILE-01/02/03/06/08, NFR-13, TC-29/TC-36, DL-05/18, schema §1 butir 7/§4.8.9, 07 §6/§7, glossary §4, D-165/167/181/184.
+- **Test pertama:** `Feature/MedicalFiles/UploadMedicalFileTest.php` (JPG/JPEG/PNG/PDF sekaligus, tambah tanpa mengganti, 10 MB tepat/lebih, tipe salah, isi vs ekstensi, satu file buruk membatalkan semua, gagal unggah, kosong, metadata, nama acak/sanitasi, hanya disk `medical`, audit per file, toast, asisten, input tambahan diabaikan, matriks akses 404/403, otorisasi ulang Action, rollback + pembersihan file), `Feature/MedicalFiles/MedicalDiskConfigTest.php`, dataset `unggah lampiran` di `IdorTest` dan `SuperadminMedicalAccessTest` (juga cek `media` kosong).
+- **MERAH:** sebelum kode → `{"tests":129,"passed":88,"failed":32,"errors":9}` (route/Action/disk belum ada). Log `storage/logs/mt-t6-7-01-red.log`.
+- **Koreksi test setelah merah (bukan harapan dokumen):** perbandingan JSON `toBe` → `toEqual` (MySQL mengurutkan ulang key JSON); fixture "assignment dicabut" diberi assignment aktif lain agar gerbang onboarding (D-92) tidak menolak lebih dulu.
+- **HIJAU:** 129/129 (907 assertion). Mutasi sementara (tanpa pembersihan file) membuat test rollback gagal, lalu dikembalikan.
+- **F2:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3783/3783 (30.037 assertion)** (satu run sebelumnya gagal 1 Browser `StaffQueueShowTest` timeout 5 dtk di bawah beban paralel, tidak terkait; lulus sendirian 16/16 dan pada ulangan penuh); Concurrency 6/6; `npm run check`, `npm run types:check` lulus; `npm run test` 92 file / 753 test. Log `storage/logs/mt-t6-7-01-*.log`.
+
 ### MT-T6.6-02 bagian B — Tampilan tab Visibilitas `staff/visits/show` (12 Nov 2026, D-183)
 
 - **Sumber harapan:** MED-08, ODONTO-07, PRD §11.3, design/06 §4 baris `staff/visits/show` (tab Visibilitas) + `staff/delegations/index`, design/03 §7, design/04 §1/§2/§4/§5/§9.4, design/07 §5, kontrak D-181/D-182, prefill D-173/D-174, keputusan D-183 (teks baru disetujui).
@@ -1428,7 +1437,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-26 | Dokter approve/reject usulan sekali saja | F | `Feature/MedicalRecords/ReviewMedicalChangeRequestTest.php` — lulus MT-T6.4-01 (D-175), 22 kasus |
 | TC-27 | Dokter edit langsung, versi & audit | F | `Feature/MedicalRecords/SaveMedicalRecordTest.php` — lulus MT-T6.2-01 (D-165), 21 kasus; bukti di §4 |
 | TC-28 | Delegasi diberi & dicabut | F | `Feature/Assistants/MedicalEditDelegationTest.php` (termasuk: tanpa `valid_until` atau waktu lampau ditolak; lewat `valid_until` → delegasi tidak berlaku [D-38]) — lulus MT-T6.3-01 (D-169), 58 kasus (327 assertion); bukti di §4 |
-| TC-29 | Upload JPG/PNG/PDF ≤ 10 MB & file tidak valid | F | `Feature/MedicalFiles/UploadMedicalFileTest.php` |
+| TC-29 | Upload JPG/PNG/PDF ≤ 10 MB & file tidak valid | F | `Feature/MedicalFiles/UploadMedicalFileTest.php` — lulus MT-T6.7-01 (D-184) |
 | TC-30 | Pasien minta file/catatan tersembunyi / milik orang lain | F | `Feature/MedicalFiles/DownloadMedicalFileTest.php`, `Feature/Patient/VisitHistoryPrivacyTest.php` (bagian Resource di T6.6, bagian HTTP portal di T6.9 [D-36]); siapa yang boleh mengatur visibilitas (dokter, asisten dengan delegasi `can_manage_visibility`, asisten tanpa izin ditolak; odontogram tersembunyi default dan tampil di portal hanya bila ditandai terlihat [PRD ODONTO-07]) [D-25, D-36] di `Feature/MedicalRecords/UpdateMedicalRecordVisibilityTest.php` — bagian Resource, visibilitas dan superadmin lulus MT-T6.6-01 (D-181; `PatientVisitResource` diuji langsung, `Feature/Access/SuperadminMedicalAccessTest.php`); bagian HTTP portal = MT-T6.9-01, bagian file = MT-T6.7-02 |
 | TC-31 | Polling 2 dtk, ≤ 3 dtk | F + B + P | `Feature/Polling/SessionSummaryTest.php`, `Feature/Polling/MyAppointmentStatusTest.php`, `Feature/Polling/StaffQueuePollingTest.php` (backend D-155/156); `Browser/QueuePollingTest.php` (lulus MT-T5.5-02, D-158), `tests/Load/queue-polling.js` (k6; T9.2/M9) |
 | TC-32 | Baileys disconnected | F | `Feature/Otp/SendPasswordResetOtpJobTest.php` (Http::fake error), `Feature/Admin/WhatsappConnectionTest.php` |
