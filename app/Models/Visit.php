@@ -8,12 +8,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 #[Fillable(['appointment_id', 'patient_id', 'doctor_id', 'branch_id', 'started_at', 'finished_at'])]
-class Visit extends Model
+class Visit extends Model implements HasMedia
 {
     /** @use HasFactory<VisitFactory> */
     use HasFactory;
+
+    use InteractsWithMedia;
+
+    /** Lampiran medis kunjungan; disk `medical` [DL-18, schema §4.8.9]. */
+    public const MEDICAL_FILES_COLLECTION = 'medical_files';
 
     /** @return array{started_at: 'datetime', finished_at: 'datetime'} */
     protected function casts(): array
@@ -56,5 +63,10 @@ class Visit extends Model
     public function odontogramEntries(): HasMany
     {
         return $this->hasMany(OdontogramEntry::class)->active();
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(self::MEDICAL_FILES_COLLECTION)->useDisk('medical');
     }
 }

@@ -87,8 +87,23 @@ class VisitPolicy
     /** D-167: membaca halaman kunjungan petugas; 03 §4 butir 4 (dokter pemilik, asisten dalam scope, superadmin tidak). */
     public function view(User $user, Visit $visit): Response
     {
+        return $this->inClinicalScope($user, $visit, 'medical-records.view');
+    }
+
+    /**
+     * D-184, FILE-03: unggah lampiran memerlukan `medical-files.manage` (glossary §4) dengan scope yang sama seperti membaca
+     * kunjungan. Tanpa delegasi: delegasi hanya untuk field catatan (DL-05, D-25). Superadmin 403.
+     */
+    public function uploadMedicalFile(User $user, Visit $visit): Response
+    {
+        return $this->inClinicalScope($user, $visit, 'medical-files.manage');
+    }
+
+    /** Dokter pemilik atau asisten dalam scope praktik dengan permission yang diminta; dokter lain/di luar scope 404. */
+    private function inClinicalScope(User $user, Visit $visit, string $permission): Response
+    {
         $isDoctor = $user->hasRole('doctor');
-        if ($user->hasRole('superadmin') || ! ($isDoctor || $user->hasRole('assistant')) || ! $user->can('medical-records.view')) {
+        if ($user->hasRole('superadmin') || ! ($isDoctor || $user->hasRole('assistant')) || ! $user->can($permission)) {
             return Response::deny();
         }
 
