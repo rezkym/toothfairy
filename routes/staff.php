@@ -8,6 +8,7 @@ use App\Http\Controllers\Staff\AssignmentOnboardingController;
 use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
 use App\Http\Controllers\Staff\DashboardController;
+use App\Http\Controllers\Staff\DelegationController;
 use App\Http\Controllers\Staff\DoctorSettingController;
 use App\Http\Controllers\Staff\MedicalRecordController;
 use App\Http\Controllers\Staff\PatientController;
@@ -60,6 +61,8 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::patch('schedule-exceptions/{scheduleException}', [PracticeScheduleController::class, 'updateException'])->name('schedule-exceptions.update');
     Route::delete('assistant-assignments/{assignment}', [AssistantAssignmentController::class, 'destroy'])->name('assistant-assignments.destroy');
     Route::patch('doctors/{doctor}/late-tolerance', [DoctorSettingController::class, 'update'])->name('doctors.late-tolerance.update');
+    Route::post('delegations', [DelegationController::class, 'store'])->name('delegations.store');
+    Route::delete('delegations/{delegation}', [DelegationController::class, 'destroy'])->name('delegations.destroy');
     Route::get('assistants', [AssistantInviteController::class, 'index'])->name('assistants.index');
     Route::post('assistant-invites', [AssistantInviteController::class, 'store'])->name('assistant-invites.store');
     Route::post('assistant-invites/accept', [AssistantInviteController::class, 'accept'])->name('assistant-invites.accept');

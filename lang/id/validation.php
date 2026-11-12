@@ -177,7 +177,11 @@ return [
     |
     */
 
-    'custom' => [],
+    'custom' => [
+        'valid_until' => [
+            'after' => 'Berlaku sampai harus di masa depan.',
+        ],
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -245,6 +249,11 @@ return [
         'branch_ids' => 'cabang',
         'branch_ids.*' => 'cabang',
         'branch_id' => 'cabang',
+        'assistant_user_id' => 'asisten',
+        'allowed_fields' => 'field delegasi',
+        'allowed_fields.*' => 'field delegasi',
+        'can_manage_visibility' => 'izin mengatur tampilan',
+        'valid_until' => 'berlaku sampai',
         'valid_days' => 'masa berlaku',
     ],
 

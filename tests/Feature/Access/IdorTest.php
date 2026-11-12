@@ -589,3 +589,28 @@ it('TC-36, D-153: sesi reorder asing atau hilang memberi 404, tanpa queue.manage
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('notifications', 0);
 })->with('route reorder antrean per sesi');
+
+dataset('route delegasi medis berparameter', [
+    'cabut delegasi' => ['staff.delegations.destroy', 'delete', []],
+]);
+
+it('TC-36, ACCESS-10, D-169: delegasi dokter lain 404 tanpa perubahan delegasi atau audit', function (string $routeName, string $method, array $payload) {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $delegation = MedicalEditDelegation::factory()->create();
+    $before = $delegation->refresh()->getRawOriginal();
+    $this->actingAs($owner)->{$method}(route($routeName, $delegation), $payload)->assertNotFound();
+    expect($delegation->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route delegasi medis berparameter');
+
+it('TC-36, ACCESS-10, D-169: delegasi tanpa hak kelola ditolak 403 dan ID hilang 404', function (string $routeName, string $method, array $payload) {
+    $delegation = MedicalEditDelegation::factory()->create();
+    $assistant = User::factory()->withCurrentConsent()->create();
+    $assistant->assignRole('assistant');
+    $before = $delegation->refresh()->getRawOriginal();
+    $this->actingAs($assistant)->{$method}(route($routeName, $delegation), $payload)->assertForbidden();
+    expect($delegation->refresh()->getRawOriginal())->toBe($before);
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($owner)->{$method}(route($routeName, $delegation->id + 1000), $payload)->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route delegasi medis berparameter');

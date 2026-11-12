@@ -6,11 +6,13 @@ use App\Enums\DelegationStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\MedicalEditDelegationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * @property list<string> $allowed_fields
  * @property DelegationStatus $status
  * @property CarbonImmutable $valid_until
  * @property CarbonImmutable|null $revoked_at
@@ -49,5 +51,17 @@ class MedicalEditDelegation extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Delegasi yang berlaku untuk asisten pada praktik (dokter, cabang) tertentu. Kedaluwarsa dihitung dari
+     * valid_until, bukan disimpan sebagai status [glossary §5]; tepat di valid_until masih berlaku [D-38, D-169].
+     *
+     * @param  Builder<MedicalEditDelegation>  $query
+     */
+    public function scopeEffectiveFor(Builder $query, int $assistantUserId, int $doctorId, int $branchId): void
+    {
+        $query->where('assistant_user_id', $assistantUserId)->where('doctor_id', $doctorId)->where('branch_id', $branchId)
+            ->where('status', DelegationStatus::Active)->where('valid_until', '>=', now());
     }
 }
