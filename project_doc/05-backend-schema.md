@@ -415,13 +415,14 @@ Index: `(medical_record_id, status)`.
 | `tooth_condition_id` | `foreignId` → `tooth_conditions` | | |
 | `note` | `string(255)` | ✓ | |
 | `recorded_by_user_id` | `foreignId` → `users` | | |
+| `superseded_at` | `dateTime` | ✓ | `null` = entri aktif; terisi = entri sudah diganti penyimpanan berikutnya pada waktu itu (UTC), dipertahankan sebagai riwayat, tidak dihapus [D-179]. Tanpa kolom pelaku: aktor penggantian ada di activitylog `save_odontogram` |
 | timestamps | | | |
 
-Index: `(patient_id, tooth_number)` [PRD §9.3], `visit_id`. Kolom `version` PRD tidak dibuat: penyimpanan odontogram satu kunjungan bersifat *replace set* dan perubahan dicatat activitylog [DL-24].
+Index: `(patient_id, tooth_number)` [PRD §9.3], `visit_id`, `(visit_id, superseded_at)` [D-179] (baca entri aktif satu kunjungan dan penandaan penggantian). Kolom `version` PRD tidak dibuat: penyimpanan odontogram satu kunjungan bersifat *replace set* dan perubahan dicatat activitylog [DL-24].
 
 **Kondisi terakhir pasien** [PRD ODONTO-04]: untuk tiap pasangan `(tooth_number, surface)`, ambil entri dari kunjungan dengan `visits.started_at` terbaru yang memiliki entri untuk pasangan tersebut.
 
-Pelaksanaan [D-178]: untuk kunjungan V, hanya kunjungan pasien yang sama dengan `doctor_id` dan `branch_id` sama dengan V dan `started_at` lebih awal dari V (V sendiri tidak ikut); `started_at` sama → `visits.id` terbesar. Perluasan lintas dokter/cabang menunggu MT-T6.9-01 (log ACCESS-12). Tidak ada unique `(visit_id, tooth_number, surface)` di tabel; keunikan pasangan per kunjungan dijaga validasi simpan. Simpan = hapus semua entri kunjungan lalu insert seluruh set baru dalam satu transaksi (tanpa soft delete; jejaknya di activitylog `save_odontogram`).
+Pelaksanaan [D-178]: untuk kunjungan V, hanya kunjungan pasien yang sama dengan `doctor_id` dan `branch_id` sama dengan V dan `started_at` lebih awal dari V (V sendiri tidak ikut); `started_at` sama → `visits.id` terbesar. Perluasan lintas dokter/cabang menunggu MT-T6.9-01 (log ACCESS-12). Tidak ada unique `(visit_id, tooth_number, surface)` di tabel; keunikan pasangan per kunjungan dijaga validasi simpan. Simpan = dalam satu transaksi, tandai semua entri **aktif** kunjungan itu `superseded_at = now()` lalu insert seluruh set baru (`superseded_at` null); **tidak ada penghapusan baris** (§1 butir 7; koreksi D-179 atas D-178), riwayat utuh di tabel dan jejak lama/baru di activitylog `save_odontogram`. Semua pembaca isi odontogram (entri kunjungan, "kondisi terakhir", snapshot dan konflik change request, audit `old`) hanya memakai entri aktif (scope `OdontogramEntry::active()`, relasi `Visit::odontogramEntries()` hanya memuat yang aktif); kondisi terakhir menyaring entri aktif **sebelum** `ROW_NUMBER`. Tidak ada relasi/halaman pembaca riwayat sampai ada kebutuhan.
 
 #### 4.8.8 `follow_ups` [PRD MED-07, DL-13]
 

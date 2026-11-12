@@ -162,6 +162,15 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### FIX-ODONTO-NO-DELETE — Simpan odontogram tanpa hard delete: entri lama ditandai diganti (12 Nov 2026, D-179)
+
+- **Sumber harapan:** keputusan user 12 Nov 2026 (D-179), schema §1 butir 7 dan §4.8.7, 03 §5.4/§2.2, AGENTS.md §4, PRD ODONTO-04/06.
+- **Test pertama:** tambahan di `Feature/Odontogram/{SaveOdontogramTest, LatestOdontogramTest, OdontogramChangeRequestTest}.php` dan `Feature/Database/OdontogramEntriesSchemaTest.php`: simpan ulang tidak mengurangi jumlah baris (lama `superseded_at` terisi = waktu simpan, baru null, kunjungan lain tak tersentuh); tidak ditandai ulang pada simpan berikutnya; `[]` menandai semua tanpa hapus; no-op tidak menandai/menulis/mengubah `updated_at`; rollback bila audit gagal; audit `old` dan no-op hanya entri aktif; `entries` dan `latest` hanya entri aktif (kondisi terakhir jatuh ke kunjungan sebelumnya, disaring sebelum `ROW_NUMBER`); approve menandai bukan menghapus; snapshot dan konflik change request hanya entri aktif; skema kolom `superseded_at` + indeks `(visit_id, superseded_at)` + scope `active()` + factory `superseded()`.
+- **Harapan lama → baru (izin D-179):** helper `$this->stored` di `SaveOdontogramTest` dan `OdontogramChangeRequestTest` → hanya baris aktif (`->active()`); `OdontogramEntriesSchemaTest` kolom dan indeks 'persis' menambah kolom/indeks baru; `OdontogramChangeRequestTest` 'approve odontogram saja…' `pluck('recorded_by_user_id')` + `->active()`. Tidak ada harapan lain yang diubah.
+- **MERAH:** `php artisan test tests/Feature/Odontogram tests/Feature/Database/OdontogramEntriesSchemaTest.php` sebelum kode → `{"result":"failed","tests":95,"passed":70,"failed":7,"errors":18}` (kolom/indeks `superseded_at` belum ada, `Builder::active()` dan `OdontogramEntryFactory::superseded()` belum ada, baris lama masih terhapus). Log `storage/logs/fix-odonto-red.log`.
+- **HIJAU:** `tests/Feature/Odontogram`, `OdontogramEntriesSchemaTest`, `MedicalRecords`, `Access/IdorTest.php`, `Assistants` → 509/509 (4453 assertion). Satu koreksi test baru setelah merah (bukan harapan dokumen): `toEqual` untuk JSON `before_values` (urutan key MySQL). Satu harapan lama tambahan yang bergantung pada penghapusan ditandai di atas.
+- **F2 penuh hijau:** pint passed; phpstan passed 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3644/3644, 28.969 assertion**; Concurrency 6/6 (426); `npm run check`, `npm run types:check`, `npm run test` exit 0. `rg -n -e '->delete\(' app` hanya `InvalidateOtherSessions.php:16` (tabel `sessions`, bukan data medis). Log `storage/logs/fix-odonto-*.log`.
+
 ### MT-T6.5-01 — Simpan odontogram per kunjungan, kondisi terakhir, jalur change request (12 Nov 2026, D-178)
 
 - **Sumber harapan:** PRD §6.6A ODONTO-01..06, TC-48/TC-36, 03 §5.4/§2.2, 05 §4.8.5/§4.8.7, glossary §6/§7, D-12/165/169/175/176. Satu ask → D-178 (semua rekomendasi disetujui).

@@ -196,6 +196,7 @@ erDiagram
         tinyint tooth_number
         string surface "nullable"
         bigint tooth_condition_id FK
+        datetime superseded_at "nullable; null = aktif [D-179]"
     }
     MEDICAL_EDIT_DELEGATIONS {
         bigint id PK

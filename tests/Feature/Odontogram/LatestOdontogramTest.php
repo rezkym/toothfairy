@@ -189,3 +189,32 @@ it('ODONTO-04, D-178: sesi dan appointment lain tidak mempengaruhi hasil query k
     ($this->record)($visit, 16, null, $this->filling);
     expect(($this->props)(($this->visitAt)('2036-02-01 03:00:00'))['latest'])->toHaveCount(1);
 });
+
+it('D-179, ODONTO-04: entri yang sudah diganti tidak tampil di entries dan tidak ikut kondisi terakhir, kondisi kunjungan sebelumnya yang jadi dasar', function () {
+    $first = ($this->visitAt)('2036-01-01 03:00:00');
+    $second = ($this->visitAt)('2036-02-01 03:00:00');
+    $current = ($this->visitAt)('2036-03-01 03:00:00');
+    ($this->record)($first, 16, null, $this->caries, 'Dasar');
+    OdontogramEntry::factory()->superseded()->create([
+        'visit_id' => $second->id, 'patient_id' => $second->patient_id, 'tooth_number' => 16, 'surface' => null,
+        'tooth_condition_id' => $this->filling->id, 'note' => 'Sudah diganti',
+    ]);
+    OdontogramEntry::factory()->superseded()->create([
+        'visit_id' => $current->id, 'patient_id' => $current->patient_id, 'tooth_number' => 26, 'tooth_condition_id' => $this->filling->id,
+    ]);
+    ($this->record)($current, 36, null, $this->filling, 'Aktif');
+    $props = ($this->props)($current);
+    expect($props['latest'])->toBe([[...($this->row)(16, null, $this->caries, 'Dasar', 'Seluruh gigi'), 'recorded_on' => '2036-01-01T03:00:00.000000Z']])
+        ->and($props['entries'])->toBe([($this->row)(36, null, $this->filling, 'Aktif', 'Seluruh gigi')]);
+});
+
+it('D-179: kunjungan yang seluruh entrinya sudah diganti tidak menjadi sumber kondisi terakhir', function () {
+    $first = ($this->visitAt)('2036-01-01 03:00:00');
+    $second = ($this->visitAt)('2036-02-01 03:00:00');
+    ($this->record)($first, 11, null, $this->caries);
+    OdontogramEntry::factory()->superseded()->create([
+        'visit_id' => $second->id, 'patient_id' => $second->patient_id, 'tooth_number' => 12, 'tooth_condition_id' => $this->filling->id,
+    ]);
+    $latest = ($this->props)(($this->visitAt)('2036-03-01 03:00:00'))['latest'];
+    expect(collect($latest)->pluck('tooth_number')->all())->toBe([11]);
+});

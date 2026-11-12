@@ -24,6 +24,7 @@ it('ODONTO-03..05: kolom odontogram_entries persis schema §4.8 dan aturan umum 
         'tooth_condition_id' => ['bigint unsigned', false, null, false],
         'note' => ['varchar(255)', true, null, false],
         'recorded_by_user_id' => ['bigint unsigned', false, null, false],
+        'superseded_at' => ['datetime', true, null, false],
         'created_at' => ['timestamp', true, null, false],
         'updated_at' => ['timestamp', true, null, false],
     ]);
@@ -41,6 +42,7 @@ it('ODONTO-03..05: indeks dan FK restrict odontogram_entries persis schema §4.8
     $this->assertEqualsCanonicalizing([
         ['columns' => ['id'], 'unique' => true, 'primary' => true],
         ['columns' => ['visit_id'], 'unique' => false, 'primary' => false],
+        ['columns' => ['visit_id', 'superseded_at'], 'unique' => false, 'primary' => false],
         ['columns' => ['patient_id', 'tooth_number'], 'unique' => false, 'primary' => false],
         ['columns' => ['tooth_condition_id'], 'unique' => false, 'primary' => false],
         ['columns' => ['recorded_by_user_id'], 'unique' => false, 'primary' => false],
@@ -82,3 +84,12 @@ it('schema §1: FK OdontogramEntry melindungi induknya', function (string $relat
     expect(fn () => $parent->delete())->toThrow(QueryException::class);
     $this->assertModelExists($record);
 })->with(['visit', 'patient', 'toothCondition', 'recordedByUser']);
+
+it('D-179: superseded_at kosong secara bawaan (aktif), bisa diisi, dan factory superseded() mengisinya', function () {
+    $entry = OdontogramEntry::factory()->create()->refresh();
+    expect($entry->superseded_at)->toBeNull();
+    $moment = now('UTC')->startOfSecond();
+    $superseded = OdontogramEntry::factory()->superseded($moment)->create()->refresh();
+    expect($superseded->superseded_at->equalTo($moment))->toBeTrue()
+        ->and(OdontogramEntry::query()->active()->pluck('id')->all())->toBe([$entry->id]);
+});
