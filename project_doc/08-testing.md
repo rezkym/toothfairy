@@ -189,6 +189,13 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 - **HIJAU:** `tests/Feature/MedicalRecords tests/Feature/Patient tests/Feature/Access tests/Feature/Odontogram` → 318/318 (2.552 assertion). Perbaikan PHPStan setelah hijau: nullsafe tak perlu di `??`, `associate($actor)` untuk `changed_by_user_id`.
 - **F2 penuh hijau:** pint passed; phpstan passed 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3720/3720, 29.428 assertion**; Concurrency 6/6 (426); `npm run check` pass (290/283 file); `npm run types:check` exit 0; `npm run test` 90 file / 743 test. Log `storage/logs/mt-t6-6-01-*.log`.
 
+### MT-T6.6-02 bagian A — Props tab Visibilitas `staff/visits/show` (12 Nov 2026, D-182)
+
+- **Sumber harapan:** MED-08, ODONTO-07, PRD §11.3, design/06 baris `staff/visits/show` + `staff/delegations/index`, 03 §2.2/§5.4a, D-25/32/36/167/173/176/181. Satu ask → D-182 (semua rekomendasi disetujui).
+- **Test pertama:** `Feature/MedicalRecords/StaffVisitVisibilityTabTest.php` (11 kasus): dokter (delapan switch berlabel, odontogram, tanpa `internal_note`, kunci tetap), override tabel/odontogram terlihat, record belum ada (`record_exists=false`, default, tanpa tulis), asisten berizin, asisten tanpa izin (tanpa delegasi / kedaluwarsa / dicabut / izin edit tanpa izin tampilan) → `can_update=false` + URL prefill persis, tanpa `medical-records.request-change` → URL null, URL benar-benar membuka prefill D-173, jumlah query visibilitas konstan + GET tanpa log.
+- **MERAH:** sebelum kode → 11 gagal, `Property [visibility] does not exist.`
+- **HIJAU:** `php artisan test tests/Feature/MedicalRecords` → 129/129 (1.439 assertion); tidak ada harapan test lama yang diubah.
+
 ### MT-T6.5-01 — Simpan odontogram per kunjungan, kondisi terakhir, jalur change request (12 Nov 2026, D-178)
 
 - **Sumber harapan:** PRD §6.6A ODONTO-01..06, TC-48/TC-36, 03 §5.4/§2.2, 05 §4.8.5/§4.8.7, glossary §6/§7, D-12/165/169/175/176. Satu ask → D-178 (semua rekomendasi disetujui).

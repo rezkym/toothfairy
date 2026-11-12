@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StaffMedicalRecordResource;
 use App\Http\Resources\StaffOdontogramResource;
+use App\Http\Resources\StaffVisibilityResource;
 use App\Http\Resources\StaffVisitResource;
 use App\Models\Visit;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class VisitController extends Controller
             'visit' => (new StaffVisitResource($visit))->resolve($request),
             ...(new StaffMedicalRecordResource($visit))->resolve($request),
             'odontogram' => (new StaffOdontogramResource($visit))->resolve($request),
+            'visibility' => (new StaffVisibilityResource($visit))->resolve($request),
         ]);
     }
 }
