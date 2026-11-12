@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     user: null as null | { roles: string[]; permissions: string[] },
     component: 'dashboard',
     pendingApprovalsCount: 0,
+    pendingDelegationRequestsCount: 0,
 }));
 
 vi.mock('@/hooks/use-mobile', () => ({
@@ -25,6 +26,8 @@ vi.mock('@inertiajs/react', () => ({
             sidebarOpen: true,
             clinicTimezone: 'Asia/Jakarta',
             pendingApprovalsCount: mocks.pendingApprovalsCount,
+            pendingDelegationRequestsCount:
+                mocks.pendingDelegationRequestsCount,
             auth: {
                 user: mocks.user && { id: 1, name: 'Siti', ...mocks.user },
             },
@@ -53,6 +56,7 @@ afterEach(() => {
     cleanup();
     mocks.component = 'dashboard';
     mocks.pendingApprovalsCount = 0;
+    mocks.pendingDelegationRequestsCount = 0;
 });
 
 function renderSidebar(user: { roles: string[]; permissions: string[] }) {
@@ -762,5 +766,102 @@ describe('AppSidebar item Antrean (design/03 §2.1, D-149)', () => {
         renderSidebar({ roles: ['superadmin'], permissions: ['queue.manage'] });
 
         expect(screen.queryByRole('link', { name: 'Antrean' })).toBeNull();
+    });
+});
+
+// design/03 §2.1 (tabel "Isi menu per role": Delegasi → staff/delegations/index untuk assistant dan doctor; hitungan
+// "Delegasi N" = permintaan delegasi pending untuk dokter, badge neutral), D-173 (viewAny asisten = role assistant +
+// medical-records.request-change; shared `pendingDelegationRequestsCount`), D-174 (grup Dokter asisten hanya berisi Delegasi,
+// data-test sama, badge hanya jalur dokter, tidak tampil bila 0; pola badge D-122).
+describe('AppSidebar item Delegasi asisten dan hitungan Delegasi N (D-173, D-174)', () => {
+    it('asisten dengan medical-records.request-change melihat grup Dokter berisi hanya Delegasi, tanpa badge', () => {
+        mocks.pendingDelegationRequestsCount = 3;
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: ['medical-records.request-change'],
+        });
+
+        expect(screen.getByText('Dokter')).not.toBeNull();
+        expect(screen.queryByRole('link', { name: 'Asisten' })).toBeNull();
+        const delegations = screen.getByRole('link', { name: 'Delegasi' });
+        expect(delegations.getAttribute('href')).toBe('/staff/delegations');
+        expect(delegations.getAttribute('data-test')).toBe(
+            'nav-doctor-delegations',
+        );
+        expect(
+            document.querySelector(
+                '[data-test="nav-doctor-delegations-badge"]',
+            ),
+        ).toBeNull();
+    });
+
+    it('role assistant tanpa medical-records.request-change tidak melihat Delegasi', () => {
+        renderSidebar({ roles: ['assistant'], permissions: [] });
+
+        expect(screen.queryByRole('link', { name: /Delegasi/ })).toBeNull();
+    });
+
+    it('izin medical-records.request-change tanpa role assistant tidak cukup', () => {
+        renderSidebar({
+            roles: ['admin'],
+            permissions: ['medical-records.request-change'],
+        });
+
+        expect(screen.queryByRole('link', { name: /Delegasi/ })).toBeNull();
+    });
+
+    it('dokter: hitungan > 0 tampil sebagai badge neutral dan masuk aria-label', () => {
+        mocks.pendingDelegationRequestsCount = 2;
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['assistants.manage'],
+        });
+
+        const delegations = screen.getByRole('link', {
+            name: 'Delegasi, 2 menunggu',
+        });
+        const badge = document.querySelector(
+            '[data-test="nav-doctor-delegations-badge"]',
+        );
+
+        expect(delegations.getAttribute('data-test')).toBe(
+            'nav-doctor-delegations',
+        );
+        expect(badge?.textContent).toBe('2');
+        expect(badge?.className).toContain('bg-muted');
+        expect(badge?.className).toContain('text-neutral-foreground');
+    });
+
+    it('dokter: hitungan 0 tanpa badge', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['assistants.manage'],
+        });
+
+        expect(screen.getByRole('link', { name: 'Delegasi' })).not.toBeNull();
+        expect(
+            document.querySelector(
+                '[data-test="nav-doctor-delegations-badge"]',
+            ),
+        ).toBeNull();
+    });
+
+    it('dokter yang juga asisten mendapat satu item Delegasi saja (jalur dokter, dengan badge)', () => {
+        mocks.pendingDelegationRequestsCount = 1;
+        renderSidebar({
+            roles: ['doctor', 'assistant'],
+            permissions: [
+                'assistants.manage',
+                'medical-records.request-change',
+            ],
+        });
+
+        expect(screen.getAllByRole('link', { name: /^Delegasi/ }).length).toBe(
+            1,
+        );
+        expect(
+            screen.getByRole('link', { name: 'Delegasi, 1 menunggu' }),
+        ).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'Asisten' })).not.toBeNull();
     });
 });

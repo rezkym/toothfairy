@@ -1,13 +1,19 @@
 import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { MANAGE_VISIBILITY_LABEL } from '@/components/delegations/delegation-options';
+import {
+    FieldChecklist,
+    fieldItemError,
+    orderedFieldValues,
+    toggleValue,
+    ValidUntilField,
+    VisibilityCheckbox,
+} from '@/components/delegations/delegation-form-fields';
 import type {
     DelegationAssistantOption,
     DelegationFieldOption,
 } from '@/components/delegations/delegation-options';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -19,8 +25,6 @@ import {
     SELECT_ITEM,
     SELECT_TRIGGER,
 } from '@/components/schedules/practice-fields';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -29,7 +33,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { zonedDateTimeToIso, zoneAbbreviation } from '@/lib/format-date';
+import { zonedDateTimeToIso } from '@/lib/format-date';
 import { store } from '@/routes/staff/delegations';
 
 /** `id` elemen sekaligus kunci galat tampilan, urut seperti tampilan (design/04 §2.1: fokus ke galat pertama). */
@@ -48,29 +52,13 @@ const optionLabel = (option: DelegationAssistantOption) =>
 
 /** Kunci galat server (D-169) → field tampilan: asisten/cabang di pemilih gabungan, `allowed_fields.N` di checklist. */
 function displayErrors(errors: Errors): Errors {
-    const fieldItemError = Object.entries(errors).find(([key]) =>
-        key.startsWith('allowed_fields.'),
-    )?.[1];
-
     return {
         assistant_option: errors.assistant_user_id ?? errors.branch_id,
-        allowed_fields: errors.allowed_fields ?? fieldItemError,
+        allowed_fields:
+            errors.allowed_fields ?? fieldItemError(errors, 'allowed_fields'),
         can_manage_visibility: errors.can_manage_visibility,
         valid_until: errors.valid_until,
     };
-}
-
-/** `aria-describedby` dengan teks bantuan (bila ada) lebih dulu, lalu pesan galat. */
-function describedBy(errors: Errors, field: string, hasHelp: boolean) {
-    const ids = [
-        hasHelp && `${field}-help`,
-        errors[field] && `${field}-error`,
-    ].filter(Boolean);
-
-    return {
-        'aria-invalid': errors[field] ? true : undefined,
-        'aria-describedby': ids.length > 0 ? ids.join(' ') : undefined,
-    } as const;
 }
 
 function GrantDelegationForm({
@@ -93,17 +81,6 @@ function GrantDelegationForm({
     const [errors, setErrors] = useState<Errors>({});
     const selected =
         assistants.find((option) => optionKey(option) === selectedKey) ?? null;
-    const abbreviation = selected
-        ? zoneAbbreviation(selected.branch_timezone)
-        : undefined;
-
-    function toggleField(value: string, isChecked: boolean) {
-        setChecked((current) =>
-            isChecked
-                ? [...current, value]
-                : current.filter((item) => item !== value),
-        );
-    }
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -113,9 +90,7 @@ function GrantDelegationForm({
                 assistant_user_id: selected?.assistant_user_id ?? null,
                 branch_id: selected?.branch_id ?? null,
                 // Selalu hadir walau kosong (`present`, D-169); urut enum seperti props `fields`.
-                allowed_fields: fields
-                    .map((field) => field.value)
-                    .filter((value) => checked.includes(value)),
+                allowed_fields: orderedFieldValues(fields, checked),
                 can_manage_visibility: canManageVisibility,
                 // Jam setempat cabang → ISO ber-offset; server mengonversi ke UTC (D-171 a).
                 valid_until:
@@ -182,100 +157,32 @@ function GrantDelegationForm({
                     />
                 </div>
 
-                <fieldset className="grid gap-1">
-                    <legend className="mb-2 text-sm leading-none font-medium">
-                        Field yang boleh diubah
-                    </legend>
-                    {fields.map((field, index) => {
-                        // Kotak pertama ber-id `allowed_fields` agar fokus galat mendarat di sana (pola doctor-sheet).
-                        const id =
-                            index === 0
-                                ? 'allowed_fields'
-                                : `allowed_fields-${field.value}`;
+                <FieldChecklist
+                    name="allowed_fields"
+                    legend="Field yang boleh diubah"
+                    fields={fields}
+                    checked={checked}
+                    onToggle={(value, isChecked) =>
+                        setChecked((current) =>
+                            toggleValue(current, value, isChecked),
+                        )
+                    }
+                    errors={errors}
+                />
 
-                        return (
-                            <div
-                                key={field.value}
-                                className="flex min-h-11 items-center gap-3"
-                            >
-                                <Checkbox
-                                    id={id}
-                                    checked={checked.includes(field.value)}
-                                    onCheckedChange={(state) =>
-                                        toggleField(field.value, state === true)
-                                    }
-                                    data-test={`field-option-${field.value}`}
-                                    className="size-5"
-                                    {...errorProps(errors, 'allowed_fields')}
-                                />
-                                <Label
-                                    htmlFor={id}
-                                    className="flex min-h-11 flex-1 items-center text-base"
-                                >
-                                    {field.label}
-                                </Label>
-                            </div>
-                        );
-                    })}
-                    <InputError
-                        id="allowed_fields-error"
-                        message={errors.allowed_fields}
-                    />
-                </fieldset>
+                <VisibilityCheckbox
+                    checked={canManageVisibility}
+                    onCheckedChange={setCanManageVisibility}
+                    errors={errors}
+                />
 
-                <div className="grid gap-1">
-                    <div className="flex min-h-11 items-center gap-3">
-                        <Checkbox
-                            id="can_manage_visibility"
-                            checked={canManageVisibility}
-                            onCheckedChange={(state) =>
-                                setCanManageVisibility(state === true)
-                            }
-                            className="size-5"
-                            {...errorProps(errors, 'can_manage_visibility')}
-                        />
-                        <Label
-                            htmlFor="can_manage_visibility"
-                            className="flex min-h-11 flex-1 items-center text-base"
-                        >
-                            {MANAGE_VISIBILITY_LABEL}
-                        </Label>
-                    </div>
-                    <InputError
-                        id="can_manage_visibility-error"
-                        message={errors.can_manage_visibility}
-                    />
-                </div>
-
-                <div className="grid gap-2">
-                    <Label htmlFor="valid_until">Berlaku sampai</Label>
-                    <Input
-                        id="valid_until"
-                        type="datetime-local"
-                        value={validUntil}
-                        onChange={(event) => setValidUntil(event.target.value)}
-                        className={`${CONTROL_SIZE} bg-card tabular-nums`}
-                        {...describedBy(
-                            errors,
-                            'valid_until',
-                            selected !== null,
-                        )}
-                    />
-                    {selected && (
-                        <p
-                            id="valid_until-help"
-                            className="text-sm text-muted-foreground"
-                        >
-                            {abbreviation
-                                ? `Waktu setempat cabang (${abbreviation}).`
-                                : 'Waktu setempat cabang.'}
-                        </p>
-                    )}
-                    <InputError
-                        id="valid_until-error"
-                        message={errors.valid_until}
-                    />
-                </div>
+                <ValidUntilField
+                    id="valid_until"
+                    value={validUntil}
+                    onChange={setValidUntil}
+                    timeZone={selected?.branch_timezone ?? null}
+                    errors={errors}
+                />
             </div>
             <SheetActions
                 processing={processing}

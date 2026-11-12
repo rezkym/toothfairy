@@ -16,6 +16,8 @@ declare module '@inertiajs/core' {
             clinicTimezone: string;
             /** Jumlah PendingApproval dalam scope; 0 tanpa `appointments.manage` [D-121]. */
             pendingApprovalsCount: number;
+            /** Jumlah permintaan delegasi Pending milik profil dokter; 0 untuk lainnya [D-173]. */
+            pendingDelegationRequestsCount: number;
             [key: string]: unknown;
         };
     }
