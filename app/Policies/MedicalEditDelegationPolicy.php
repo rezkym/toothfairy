@@ -3,15 +3,16 @@
 namespace App\Policies;
 
 use App\Models\MedicalEditDelegation;
+use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class MedicalEditDelegationPolicy
 {
-    /** Halaman daftar delegasi dokter; asisten menyusul di MT-T6.3a-02 [D-170]. */
+    /** Riwayat asisten tetap terbaca ketika praktik nonaktif; gerbang onboarding global tetap berlaku [D-173]. */
     public function viewAny(User $user): bool
     {
-        return $this->create($user);
+        return $this->create($user) || $user->can('create', MedicalEditDelegationRequest::class);
     }
 
     /** Tanpa bypass Superadmin/admin/asisten walau diberi permission [D-169, PRD §4.2]. */

@@ -3,10 +3,14 @@
 namespace App\Http\Middleware;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\DelegationRequestStatus;
 use App\Http\Resources\NotificationResource;
 use App\Http\Resources\PendingApprovalsCountResource;
+use App\Http\Resources\PendingDelegationRequestsCountResource;
 use App\Http\Resources\UserResource;
 use App\Models\Appointment;
+use App\Models\MedicalEditDelegation;
+use App\Models\MedicalEditDelegationRequest;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -54,6 +58,11 @@ class HandleInertiaRequests extends Middleware
                 $user && $user->can('appointments.manage')
                     ? Appointment::query()->operableBy($user)->where('status', AppointmentStatus::PendingApproval)->count() : 0
             )->resolve($request)['pendingApprovalsCount'],
+            'pendingDelegationRequestsCount' => fn (): int => PendingDelegationRequestsCountResource::make(
+                $user && $user->can('create', MedicalEditDelegation::class)
+                    ? MedicalEditDelegationRequest::query()->where('doctor_id', $user->doctor()->sole()->id)
+                        ->where('status', DelegationRequestStatus::Pending)->count() : 0
+            )->resolve($request)['pendingDelegationRequestsCount'],
             'auth' => [
                 'user' => fn (): ?array => $user ? UserResource::make($user->loadMissing([
                     'roles.permissions', 'permissions',

@@ -2,11 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Models\MedicalEditDelegation;
 use App\Notifications\AppointmentApproved;
 use App\Notifications\AppointmentCancelledByStaff;
 use App\Notifications\AppointmentCancelledBySystem;
 use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
+use App\Notifications\DelegationRequestReviewed;
+use App\Notifications\DelegationRequestSubmitted;
 use App\Notifications\SessionChanged;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +33,10 @@ class NotificationResource extends JsonResource
 
     private function destinationUrl(Request $request): ?string
     {
+        if (in_array($this->type, [DelegationRequestSubmitted::class, DelegationRequestReviewed::class], true)) {
+            return $this->delegationDestinationUrl($request);
+        }
+
         $appointmentId = $this->data['appointment_id'] ?? null;
         if (! in_array($this->type, [AppointmentApproved::class, AppointmentRejected::class,
             AppointmentCancelledBySystem::class, AppointmentCancelledByStaff::class,
@@ -45,5 +52,19 @@ class NotificationResource extends JsonResource
 
         return $user?->can('appointments.manage')
             ? route('staff.appointments.show', $appointmentId, absolute: false) : null;
+    }
+
+    private function delegationDestinationUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        $key = self::class.':delegationViewAny:'.$user?->id;
+        $canView = $request->attributes->get($key);
+        if (! is_bool($canView)) {
+            // Satu panel berisi banyak notifikasi; pemeriksaan profil dokter cukup sekali per request dan user.
+            $canView = $user?->can('viewAny', MedicalEditDelegation::class) ?? false;
+            $request->attributes->set($key, $canView);
+        }
+
+        return $canView ? route('staff.delegations.index', absolute: false) : null;
     }
 }
