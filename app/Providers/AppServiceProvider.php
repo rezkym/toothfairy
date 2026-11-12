@@ -45,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMedicalFiles();
 
         DevCommands::artisan('schedule:work', 'scheduler');
+        // Antrean `otp` dibaca lebih dulu (02-trd.md §4, DL-56); nama `queue` menimpa proses bawaan framework.
+        DevCommands::artisan('queue:listen --queue=otp,default --tries=1 --timeout=0', 'queue');
     }
 
     /**

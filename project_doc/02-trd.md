@@ -172,7 +172,7 @@ Hasil VERIFIKASI isi proses (MT-T0.8-01, 7 Nov 2026):
 - Skrip `dev` di `composer.json`: `Composer\Config::disableProcessTimeout` lalu `@php artisan dev`.
 - `php artisan dev` (Laravel 13, `Illuminate\Foundation\Console\DevCommand`) menjalankan perintah yang terdaftar di `Illuminate\Foundation\DevCommands`. Bawaan framework (`DevCommands::registerDefaults()`): `server` → `php artisan serve`; `queue` → `php artisan queue:listen --tries=1 --timeout=0`; `logs` → `php artisan pail --timeout=0` (hanya bila ekstensi `pcntl` ada dan Pail terpasang); `vite` → `npm run dev` (= `vp dev`). Sebelum DL-56 daftarnya persis empat itu (tanpa scheduler); tidak ada paket yang mendaftarkan perintah tambahan.
 - Setelah DL-56, `php artisan dev:list` menampilkan lima proses: `scheduler` (`php artisan schedule:work`, dari `AppServiceProvider@boot`), `server`, `queue`, `logs`, `vite`. Test: `tests/Feature/AppServiceProviderTest.php` (DL-56).
-- Proses `queue` bawaan belum memakai `--queue=otp,default` seperti baris "Queue worker" di atas; diatur di M7 [DL-56].
+- Proses `queue` bawaan semula belum memakai `--queue=otp,default`; sejak MT-T7.3-01 (13 Nov 2026, D-199) `AppServiceProvider::boot` mendaftarkan ulang proses bernama `queue` sebagai `php artisan queue:listen --queue=otp,default --tries=1 --timeout=0` (menimpa bawaan framework; `php artisan dev:list` menampilkan lima proses). Test: `tests/Feature/AppServiceProviderTest.php`.
 
 **Alat load test k6 [D-13, D-34]:** dipakai di T9.2 (`tests/Load/`). Per 7 Nov 2026 belum terpasang di mesin developer (`which k6` → `k6 not found`). Dipasang **setelah izin user** saat T9.2 [D-28]. Cara instal resmi untuk macOS: [VERIFIKASI] — ditulis di sini oleh MT-T9.2-01 setelah dicek.
 

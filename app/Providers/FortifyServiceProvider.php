@@ -7,6 +7,7 @@ use App\Enums\ConsentType;
 use App\Models\ConsentText;
 use App\Models\User;
 use App\Support\PhoneNumber;
+use Closure;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -131,6 +132,27 @@ class FortifyServiceProvider extends ServiceProvider
                 });
         });
 
+        RateLimiter::for('otp-request', function (Request $request): array {
+            $limits = [];
+            $phone = $this->normalizedPhoneOrNull($request->input('phone'));
+
+            if ($phone !== null) {
+                // Jeda kirim ulang dinilai lebih dulu agar permintaan yang ditolak jeda tidak memakai kuota per jam.
+                $limits[] = (new Limit('', 1, config('clinic.otp_resend_seconds')))
+                    ->by('otp-resend|'.$phone)
+                    ->response($this->throttleResponse('otp.resend_throttle'));
+                $limits[] = Limit::perHour(config('clinic.otp_requests_per_hour'))
+                    ->by('otp-phone|'.$phone)
+                    ->response($this->throttleResponse('otp.request_throttle'));
+            }
+
+            $limits[] = Limit::perHour(config('clinic.otp_requests_per_hour'))
+                ->by('otp-ip|'.$request->ip())
+                ->response($this->throttleResponse('otp.request_throttle'));
+
+            return $limits;
+        });
+
         RateLimiter::for('login', function (Request $request): Limit {
             $phone = $request->input('phone');
             $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';
@@ -142,5 +164,29 @@ class FortifyServiceProvider extends ServiceProvider
                 ]);
             });
         });
+    }
+
+    /** Nomor ternormalisasi, atau null bila bukan teks/format salah (kesalahan formatnya dilaporkan FormRequest). */
+    private function normalizedPhoneOrNull(mixed $phone): ?string
+    {
+        if (! is_string($phone)) {
+            return null;
+        }
+
+        try {
+            return PhoneNumber::normalize($phone);
+        } catch (ValidationException) {
+            return null;
+        }
+    }
+
+    /** @return Closure(Request, array<string, mixed>): never */
+    private function throttleResponse(string $messageKey): Closure
+    {
+        return function (Request $request, array $headers) use ($messageKey): never {
+            throw ValidationException::withMessages([
+                'throttle' => trans($messageKey, ['seconds' => $headers['Retry-After']]),
+            ]);
+        };
     }
 }

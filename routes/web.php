@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\ConsentController;
+use App\Http\Controllers\Auth\OtpPasswordResetController;
 use App\Http\Controllers\Auth\TemporaryPasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MedicalFileDownloadController;
@@ -19,6 +20,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('jadwal', [PublicScheduleController::class, 'index'])->name('public.schedule');
+
+Route::middleware(['guest'])->group(function () {
+    Route::get('forgot-password', [OtpPasswordResetController::class, 'create'])->name('password.request');
+    Route::post('forgot-password', [OtpPasswordResetController::class, 'store'])
+        ->middleware('throttle:otp-request')
+        ->name('password.otp.request');
+    Route::get('verify-otp', [OtpPasswordResetController::class, 'verifyForm'])->name('password.otp.verify');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::get('consent', [ConsentController::class, 'edit'])->name('consent.edit');

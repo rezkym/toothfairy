@@ -24,3 +24,9 @@ it('DL-56: mendaftarkan scheduler ke daftar proses php artisan dev tanpa membuan
     expect($processes->get('scheduler'))->toBe('php artisan schedule:work')
         ->and($processes->keys()->all())->toContain('server', 'queue', 'vite');
 });
+
+it('MT-T7.3-01, DL-56: proses queue php artisan dev membaca antrean otp lebih dulu lalu default', function () {
+    $processes = collect(DevCommands::commands())->pluck('command', 'name');
+
+    expect($processes->get('queue'))->toBe('php artisan queue:listen --queue=otp,default --tries=1 --timeout=0');
+});

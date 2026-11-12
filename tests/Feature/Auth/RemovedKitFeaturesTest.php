@@ -116,7 +116,7 @@ it('DL-01: link reset password tidak dikirim lewat email (PRD §5.7)', function 
     Notification::fake();
     $user = User::factory()->create();
 
-    $this->post('/forgot-password', ['email' => 'pasien-fiktif@example.test'])->assertNotFound();
+    $this->post('/forgot-password', ['phone' => $user->phone]);
 
     Notification::assertNotSentTo($user, ResetPassword::class);
 });
