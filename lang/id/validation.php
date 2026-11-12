@@ -181,6 +181,9 @@ return [
         'valid_until' => [
             'after' => 'Berlaku sampai harus di masa depan.',
         ],
+        'requested_valid_until' => [
+            'after' => 'Berlaku sampai harus di masa depan.',
+        ],
     ],
 
     /*
@@ -252,6 +255,10 @@ return [
         'assistant_user_id' => 'asisten',
         'allowed_fields' => 'field delegasi',
         'allowed_fields.*' => 'field delegasi',
+        'requested_fields' => 'field delegasi',
+        'requested_fields.*' => 'field delegasi',
+        'requested_valid_until' => 'berlaku sampai',
+        'review_note' => 'catatan penolakan',
         'can_manage_visibility' => 'izin mengatur tampilan',
         'valid_until' => 'berlaku sampai',
         'valid_days' => 'masa berlaku',

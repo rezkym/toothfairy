@@ -3,11 +3,14 @@
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\Consent;
+use App\Models\ConsentText;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
+use App\Models\MedicalEditDelegationRequest;
 use App\Models\MedicalRecord;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
@@ -602,6 +605,37 @@ it('TC-36, ACCESS-10, D-169: delegasi dokter lain 404 tanpa perubahan delegasi a
     expect($delegation->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route delegasi medis berparameter');
+
+dataset('route keputusan permintaan delegasi', [
+    'setujui permintaan' => ['staff.delegation-requests.approve', []],
+    'tolak permintaan' => ['staff.delegation-requests.reject', ['review_note' => 'Catatan fiktif']],
+]);
+
+it('TC-36, D-32/D-172: request dokter lain dan ID hilang 404; tanpa hak termasuk permission manual 403 tanpa bocor atau tulis', function (string $routeName, array $payload) {
+    $request = MedicalEditDelegationRequest::factory()->create(['reason' => 'Alasan privat']);
+    $before = $request->refresh()->getRawOriginal();
+    $otherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($otherDoctor)->postJson(route($routeName, $request), $payload)->assertNotFound()->assertDontSee('Alasan privat');
+    $this->postJson(route($routeName, $request->id + 1000), $payload)->assertNotFound();
+    foreach (['patient', 'assistant', 'admin', 'superadmin'] as $role) {
+        $actor = User::factory()->withCurrentConsent()->create()->assignRole($role);
+        $actor->givePermissionTo('assistants.manage');
+        if ($role === 'assistant') {
+            DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $actor->id, 'status' => 'active', 'configured_at' => now()]);
+        }
+        $this->actingAs($actor)->postJson(route($routeName, $request), $payload)->assertForbidden()->assertDontSee('Alasan privat');
+    }
+    $owner = $request->doctor()->sole()->user()->sole();
+    Role::findByName('doctor')->revokePermissionTo('assistants.manage');
+    $owner->givePermissionTo('patients.manage');
+    $consent = ConsentText::query()->where('is_active', true)->sole();
+    Consent::factory()->create(['user_id' => $owner->id, 'consent_text_id' => $consent->id]);
+    $this->actingAs($owner)->postJson(route($routeName, $request), $payload)->assertForbidden();
+    expect($request->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('medical_edit_delegations', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route keputusan permintaan delegasi');
 
 it('TC-36, ACCESS-10, D-169: delegasi tanpa hak kelola ditolak 403 dan ID hilang 404', function (string $routeName, string $method, array $payload) {
     $delegation = MedicalEditDelegation::factory()->create();

@@ -9,6 +9,7 @@ use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\DelegationController;
+use App\Http\Controllers\Staff\DelegationRequestController;
 use App\Http\Controllers\Staff\DoctorSettingController;
 use App\Http\Controllers\Staff\MedicalRecordController;
 use App\Http\Controllers\Staff\PatientController;
@@ -64,6 +65,9 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::get('delegations', [DelegationController::class, 'index'])->name('delegations.index');
     Route::post('delegations', [DelegationController::class, 'store'])->name('delegations.store');
     Route::delete('delegations/{delegation}', [DelegationController::class, 'destroy'])->name('delegations.destroy');
+    Route::post('delegation-requests', [DelegationRequestController::class, 'store'])->name('delegation-requests.store');
+    Route::post('delegation-requests/{delegationRequest}/approve', [DelegationRequestController::class, 'approve'])->name('delegation-requests.approve');
+    Route::post('delegation-requests/{delegationRequest}/reject', [DelegationRequestController::class, 'reject'])->name('delegation-requests.reject');
     Route::get('assistants', [AssistantInviteController::class, 'index'])->name('assistants.index');
     Route::post('assistant-invites', [AssistantInviteController::class, 'store'])->name('assistant-invites.store');
     Route::post('assistant-invites/accept', [AssistantInviteController::class, 'accept'])->name('assistant-invites.accept');
