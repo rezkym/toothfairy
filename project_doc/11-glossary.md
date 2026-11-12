@@ -190,25 +190,27 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 
 Daftar ini data (bukan enum) karena dapat diubah lewat pengaturan tanpa mengubah kode [PRD ODONTO-02]. Kolom `code` dipakai stabil di kode/test; `label` boleh diubah.
 
-| `code` | `label` |
-|---|---|
-| `healthy` | Sehat/normal |
-| `caries` | Karies (berlubang) |
-| `filling` | Tambalan |
-| `temporary_filling` | Tambalan sementara |
-| `root_remnant` | Sisa akar |
-| `missing` | Gigi hilang |
-| `extracted` | Dicabut (pada kunjungan ini) |
-| `crown` | Mahkota/crown |
-| `bridge` | Jembatan/bridge |
-| `root_canal_treatment` | Perawatan saluran akar |
-| `denture` | Gigi tiruan |
-| `implant` | Implan |
-| `unerupted_impacted` | Belum erupsi/impaksi |
-| `mobile` | Goyang |
-| `fracture` | Fraktur |
+| `code` | `label` | Singkatan [D-180] |
+|---|---|---|
+| `healthy` | Sehat/normal | SOU |
+| `caries` | Karies (berlubang) | CAR |
+| `filling` | Tambalan | TMB |
+| `temporary_filling` | Tambalan sementara | TMS |
+| `root_remnant` | Sisa akar | RRX |
+| `missing` | Gigi hilang | MIS |
+| `extracted` | Dicabut (pada kunjungan ini) | CBT |
+| `crown` | Mahkota/crown | MKT |
+| `bridge` | Jembatan/bridge | JBT |
+| `root_canal_treatment` | Perawatan saluran akar | PSA |
+| `denture` | Gigi tiruan | GTR |
+| `implant` | Implan | IMP |
+| `unerupted_impacted` | Belum erupsi/impaksi | UNE |
+| `mobile` | Goyang | GYG |
+| `fracture` | Fraktur | FRK |
 
 Simbol dan warna diisi **klinik lewat halaman pengaturan** [D-12] → kolom `symbol` dan `color` nullable. Selama kosong, UI menampilkan label teks kondisi. Jangan mengarang simbol/warna di kode atau seeder.
+
+**Singkatan [keputusan user D-180, 12 Nov 2026]:** dipakai di grafik odontogram selama `symbol` klinik kosong (`symbol` terisi menang). Saat kursor diarahkan (hover) **atau** fokus keyboard pada gigi, tampil label lengkap tanpa singkatan; `aria-label` tombol gigi selalu memuat label lengkap; legenda "Keterangan" di bawah grafik memuat singkatan + label. Singkatan bukan data (tidak disimpan di tabel), satu sumber di `resources/js/components/odontogram/odontogram-options.ts`. `code` baru tanpa singkatan, atau kondisi tidak tersedia, memakai tiga huruf awal label (kapital). Warna (`color`) belum dipakai UI.
 
 ### 6.3 Nomor gigi FDI [PRD ODONTO-01]
 

@@ -31,6 +31,7 @@ export function changeRequest(
             complaint: 'Gigi nyeri saat minum dingin',
             internal_note: 'Pasien cemas',
         },
+        odontogram: null,
         can: { approve: true, reject: true },
         ...overrides,
     };

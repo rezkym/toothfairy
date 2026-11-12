@@ -162,6 +162,15 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.5-02 — Komponen odontogram, tab Odontogram (responsif), diff odontogram di sheet permintaan perubahan (12 Nov 2026, D-180)
+
+- **Sumber harapan:** PRD §6.6A ODONTO-01..08, design/04 §12 + §7.2, design/03 §7, design/06 §4, design/07 §5, glossary §6, kontrak D-178/D-179, D-177, keputusan D-180 (termasuk keputusan user singkatan + hover/fokus teks lengkap).
+- **Test pertama:** Vitest `resources/js/components/odontogram/{odontogram-options, tooth-button, odontogram-chart, tooth-condition-dialog, odontogram-panel}.test.tsx` + dua kasus Odontogram di `change-requests/change-request-sheet.test.tsx`; Browser baru `tests/Browser/StaffVisitOdontogramTest.php` (7 kasus: tab ber-URL + kuadran + pengalih + legenda; dokter titik awal + hover + dialog + Simpan; kondisi nonaktif 422; asisten tanpa delegasi Ajukan perubahan; asisten berdelegasi Simpan; keyboard D-114; K1 390/768/1440 bingkai bergulir) + 1 kasus `StaffChangeRequestsIndexTest` (diff odontogram berlatar token). Tanpa Feature baru (tidak ada props baru).
+- **Harapan lama → baru (izin D-180):** `StaffVisitShowTest` it#1 daftar tab 'Pemeriksaan' saja → 'Pemeriksaan|Odontogram'; it 'alur keyboard' fokus awal tab aktif + satu langkah Tab ke tautan Odontogram sebelum `#complaint`. Tidak ada harapan lain yang diubah.
+- **MERAH:** Vitest 6 file gagal (komponen belum ada; diff sheet menampilkan "—"); Browser `StaffVisitOdontogramTest` + `StaffVisitShowTest` + `StaffChangeRequestsIndexTest` → `{"result":"failed","tests":31,"passed":22,"failed":9}` (tab/komponen/diff belum ada). Satu kasus Vitest baru yang lulus sebelum kode diperketat (cek isi "Sesudah"). Log `storage/logs/mt-t6-5-02-red-*.log`.
+- **HIJAU:** Vitest odontogram/change-requests/visits 80/80; Browser `StaffVisitOdontogramTest` 7/7, `StaffChangeRequestsIndexTest` 11/11, `StaffVisitShowTest` 13/13. Koreksi test baru setelah merah (bukan harapan dokumen): helper `[data-test]` (proyek tidak memakai `data-testid`), stub `ResizeObserver` (Radix Tooltip di jsdom), role `radiogroup` pengalih Radix, `act()` untuk callback galat, urutan kanonik entri di harapan dialog, selector Browser `[data-test=...] h3` dan label "TMB Tambalan" (unik).
+- **F2 penuh hijau:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3652/3652, 29.079 assertion**; Concurrency 6/6 (426); `npm run check` pass (290/283 file); `npm run types:check` exit 0; `npm run test` 90 file / 743 test. Cek UI tangkapan layar 390/768/1440 + tooltip + dialog. Log `storage/logs/mt-t6-5-02-f2-*.log`.
+
 ### FIX-ODONTO-NO-DELETE — Simpan odontogram tanpa hard delete: entri lama ditandai diganti (12 Nov 2026, D-179)
 
 - **Sumber harapan:** keputusan user 12 Nov 2026 (D-179), schema §1 butir 7 dan §4.8.7, 03 §5.4/§2.2, AGENTS.md §4, PRD ODONTO-04/06.

@@ -8,6 +8,7 @@ use App\Models\DoctorBranch;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\Patient;
+use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
 
@@ -168,6 +169,51 @@ it('MED-04, MED-05, design/06 §4, D-175, D-177 b/c: sheet perbandingan Sebelum/
         ->and($record->refresh()->complaint)->toBe('Gigi nyeri saat minum dingin')
         ->and($record->internal_note)->toBe('Pasien cemas')
         ->and($record->version)->toBe(2);
+});
+
+it('MT-T6.5-02, D-178, D-180 g, design/06 §4: sheet perbandingan Odontogram — hanya baris berbeda di "Sebelum"/"Sesudah" berlatar token + "N entri lain tidak berubah."', function () {
+    [$doctorUser, $assistant, $record] = changeRequestFixture();
+    $caries = ToothCondition::factory()->create(['code' => 'caries', 'label' => 'Karies (berlubang)']);
+    $filling = ToothCondition::factory()->create(['code' => 'filling', 'label' => 'Tambalan']);
+    $healthy = ToothCondition::factory()->create(['code' => 'healthy', 'label' => 'Sehat/normal']);
+    $entry = fn (int $tooth, ?string $surface, ToothCondition $condition, ?string $note = null): array => [
+        'tooth_number' => $tooth, 'surface' => $surface, 'tooth_condition_id' => $condition->id, 'note' => $note,
+    ];
+    $request = changeRequestFor($record, $assistant, [
+        'before_values' => ['odontogram' => [$entry(11, null, $healthy), $entry(36, 'occlusal', $caries)]],
+        'proposed_values' => ['odontogram' => [$entry(11, null, $healthy), $entry(36, 'occlusal', $filling, 'Komposit')]],
+    ]);
+    test()->actingAs($doctorUser);
+
+    $page = changeRequestPage();
+    $page->assertSeeIn("@change-request-{$request->id}-fields", 'Odontogram')
+        ->click("@view-change-request-{$request->id}")
+        ->assertSeeIn('@change-request-comparison-odontogram', 'Odontogram')
+        ->assertSeeIn('@change-request-comparison-odontogram-before', 'Gigi 36 · Oklusal/Insisal · Karies (berlubang)')
+        ->assertDontSeeIn('@change-request-comparison-odontogram-before', 'Gigi 11')
+        ->assertSeeIn('@change-request-comparison-odontogram-after', 'Gigi 36 · Oklusal/Insisal · Tambalan')
+        ->assertSeeIn('@change-request-comparison-odontogram-after', 'Komposit')
+        ->assertSeeIn('@change-request-comparison-odontogram-unchanged', '1 entri lain tidak berubah.');
+
+    $colors = $page->script(<<<'JS'
+        () => {
+            const tone = (className) => {
+                const probe = document.createElement('div');
+                probe.className = className;
+                document.body.append(probe);
+                const color = getComputedStyle(probe).backgroundColor;
+                probe.remove();
+                return color;
+            };
+            const bg = (test) => getComputedStyle(document.querySelector(`[data-test="${test}"]`)).backgroundColor;
+            return {
+                before: bg('change-request-comparison-odontogram-before') === tone('bg-danger-soft'),
+                after: bg('change-request-comparison-odontogram-after') === tone('bg-success-soft'),
+                scroll: document.documentElement.scrollWidth > window.innerWidth,
+            };
+        }
+        JS);
+    expect($colors)->toBe(['before' => true, 'after' => true, 'scroll' => false]);
 });
 
 it('PRD §7.4, D-175, D-177 b: Setujui pada versi lama berujung toast warning konflik, status Konflik, catatan aktif tidak berubah', function () {

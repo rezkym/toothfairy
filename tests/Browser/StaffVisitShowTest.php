@@ -47,7 +47,7 @@ function staffVisitPage(Visit $visit, int $width = 1440): mixed
 
 const VISIT_FIELD_KEYS = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note'];
 
-it('design/06 §4, design/03 §5/§7 [D-168 butir a/h]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab hanya "Pemeriksaan", tanpa "Cetak PDF"', function () {
+it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram", tanpa "Cetak PDF"', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -59,8 +59,7 @@ it('design/06 §4, design/03 §5/§7 [D-168 butir a/h]: header objek kunjungan, 
         ->assertSeeIn('@visit-rm-badge', 'RM-2036-00001')
         ->assertSeeIn('@visit-meta', 'Senin, 10 November 2036 · drg. Rina · Cabang Utama')
         ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan')
-        ->assertScript('document.querySelectorAll(\'[data-test="visit-tabs"] a\').length', 1)
-        ->assertDontSeeIn('@visit-tabs', 'Odontogram')
+        ->assertScript('[...document.querySelectorAll(\'[data-test="visit-tabs"] a\')].map((a) => a.textContent).join("|")', 'Pemeriksaan|Odontogram')
         ->assertDontSee('Cetak PDF');
 });
 
@@ -165,15 +164,18 @@ it('design/04 §2.1, design/07 §5 [D-168 butir i]: galat 422 nyata tampil di ba
     $this->assertDatabaseCount('medical_records', 0);
 });
 
-it('08-testing §5A, design/07 §5, D-114: alur keyboard — Tab dari tab "Pemeriksaan" ke field pertama, fokus terlihat, Enter pada "Simpan" menyimpan', function () {
+it('08-testing §5A, design/07 §5, D-114 [langkah tab Odontogram ditambah atas izin D-180]: alur keyboard — Tab dari tab "Pemeriksaan" lewat tab "Odontogram" ke field pertama, fokus terlihat, Enter pada "Simpan" menyimpan', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
     $page = staffVisitPage($visit);
 
-    $page->script("() => document.querySelector('[data-test=\"visit-tabs\"] a').focus()");
+    $page->script("() => document.querySelector('[data-test=\"visit-tabs\"] a[aria-current=\"page\"]').focus()");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('[data-test="visit-tabs"] a', ['Tab'])
+    $page->keys('[data-test="visit-tabs"] a[aria-current="page"]', ['Tab'])
+        ->assertScript('document.activeElement.textContent', 'Odontogram')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-test="visit-tabs"] li:last-child a', ['Tab'])
         ->assertScript('document.activeElement.id', 'complaint')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->type('#complaint', 'Gigi nyeri');

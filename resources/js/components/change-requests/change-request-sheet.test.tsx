@@ -163,6 +163,109 @@ describe('ChangeRequestSheet (D-176, D-177)', () => {
         ).toBe('—');
     });
 
+    it('MT-T6.5-02, D-178, D-180 g: Odontogram — hanya baris berbeda di "Sebelum"/"Sesudah" + "N entri lain tidak berubah."', () => {
+        const row = (
+            tooth: number,
+            surface: string | null,
+            surfaceLabel: string,
+            condition: string,
+            note: string | null = null,
+        ) => ({
+            tooth_number: tooth,
+            surface,
+            surface_label: surfaceLabel,
+            condition_label: condition,
+            note,
+        });
+        const same = row(11, null, 'Seluruh gigi', 'Sehat/normal');
+        renderSheet(
+            changeRequest({
+                fields: [
+                    { value: 'complaint', label: 'Keluhan' },
+                    { value: 'odontogram', label: 'Odontogram' },
+                ],
+                before_values: { complaint: 'Gigi nyeri' },
+                proposed_values: { complaint: 'Gigi nyeri sekali' },
+                odontogram: {
+                    before: [
+                        same,
+                        row(
+                            36,
+                            'occlusal',
+                            'Oklusal/Insisal',
+                            'Karies (berlubang)',
+                        ),
+                    ],
+                    after: [
+                        same,
+                        row(
+                            36,
+                            'occlusal',
+                            'Oklusal/Insisal',
+                            'Tambalan',
+                            'Komposit',
+                        ),
+                    ],
+                },
+            }),
+        );
+
+        const before = byTest('change-request-comparison-odontogram-before');
+        const after = byTest('change-request-comparison-odontogram-after');
+        expect(
+            byTest('change-request-comparison-odontogram').textContent,
+        ).toContain('Odontogram');
+        expect(before.className).toContain('bg-danger-soft');
+        expect(after.className).toContain('bg-success-soft');
+        expect(before.textContent).toContain('Sebelum');
+        expect(before.textContent).toContain(
+            'Gigi 36 · Oklusal/Insisal · Karies (berlubang)',
+        );
+        expect(before.textContent).not.toContain('Gigi 11');
+        expect(after.textContent).toContain(
+            'Gigi 36 · Oklusal/Insisal · Tambalan',
+        );
+        expect(after.textContent).toContain('Komposit');
+        expect(
+            byTest('change-request-comparison-odontogram-unchanged')
+                .textContent,
+        ).toBe('1 entri lain tidak berubah.');
+    });
+
+    it('Odontogram: sisi tanpa baris berbeda ditulis "—"; tanpa entri tak berubah tidak ada keterangan', () => {
+        renderSheet(
+            changeRequest({
+                fields: [{ value: 'odontogram', label: 'Odontogram' }],
+                before_values: {},
+                proposed_values: {},
+                odontogram: {
+                    before: [],
+                    after: [
+                        {
+                            tooth_number: 48,
+                            surface: null,
+                            surface_label: 'Seluruh gigi',
+                            condition_label: 'Sisa akar',
+                            note: null,
+                        },
+                    ],
+                },
+            }),
+        );
+
+        expect(
+            byTest('change-request-comparison-odontogram-before').textContent,
+        ).toBe('Sebelum—');
+        expect(
+            byTest('change-request-comparison-odontogram-after').textContent,
+        ).toContain('Gigi 48 · Seluruh gigi · Sisa akar');
+        expect(
+            document.querySelector(
+                '[data-test="change-request-comparison-odontogram-unchanged"]',
+            ),
+        ).toBeNull();
+    });
+
     it('dokter berhak: "Setujui" utama dan "Tolak" outline merah memanggil handler', () => {
         renderSheet();
 
