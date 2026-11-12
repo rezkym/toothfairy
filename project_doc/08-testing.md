@@ -162,6 +162,43 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T5.7-01 — Data dashboard petugas: kartu angka, sesi dan praktik (12 Nov 2026, D-161)
+
+**Rencana/batas disetujui:** jawaban Orca `msg_b5450f34fe41` atas ask `msg_316d402aaa55`; butir A berasal dari **Keputusan USER 12 Nov 2026**. Branch `feat/t5-7-data-dashboard-petugas` dari staging; Feature dahulu → merah → query/Resource/controller → hijau → F2 penuh → self-review → commit identitas user/merge --no-ff staging. Izin tambahan `app/Support/StaffDashboardData.php`, baris pohon Support di 03 §2.2 dan catatan definisi kartu di design/06 §4. Tanpa .tsx/Browser baru/paket/DB manual/subagent/perubahan harapan test lama.
+
+**Sumber harapan:** REPORT-01/04/08, BOOK-17, PRD §11.2, ER-3.1, D-90/97/123/124/136/148/155/156/161, glossary status dan design/06 §4. `tests/Feature/Staff/StaffDashboardTest.php` berisi sembilan kasus: setiap sembilan status diperiksa melalui HTTP (registered_today mencakup **keenam** status disetujui; status kini pending/rejected/cancelled tidak dihitung), tanggal sesi bukan dibuat/approval, pending seluruh tanggal vs reminder prioritas; whitelist tepat sesi/praktik, kapasitas termasuk kuota negatif tanpa clamp dan nomor pointer in_service sesi sama/invalid/status lain; baca-saja tanpa event/visit; opsi sesi Open/Closed termasuk selesai/bukan Cancelled, urutan/default berjalan→mendatang→terakhir selesai; satu waktu UTC di Jakarta/Jayapura, awal hari inklusif/tengah malam berikutnya eksklusif dan sesi berjalan lintas hari/akhir eksklusif; scope dokter/asisten/Superadmin, pasangan tepat, nonaktif/pencabutan assignment, urutan cabang; tanpa scope kosong dan izin appointments.manage vs queue.manage; query HTTP tetap saat 1→6 sesi/praktik dan bertambah 20 appointment, agregasi SQL GROUP BY, tanpa SELECT pasien, penyusun ≤12 query. Matriks gerbang/pengingat lengkap tetap di test lama D-123 (tidak diduplikasi sesuai D-111).
+
+**Merah sebelum implementasi:** `php artisan test tests/Feature/Staff/StaffDashboardTest.php` → exit **1**, `{"tool":"pest","result":"failed","tests":9,"passed":0,"assertions":73,"duration_ms":2412,"failed":9}`; semua gagal assertion **Property [dashboardCounts] does not exist.** Log `storage/logs/mt-t5-7-01-red.log` (diabaikan git). Percobaan awal mengakses key prop yang belum tersedia langsung sehingga menghasilkan Undefined array key; penambahan assertion keberadaan props memberi kegagalan fitur yang jelas sebelum kode produksi, harapan bisnis tetap.
+
+**Hijau terarah akhir:** `php artisan test tests/Feature/Staff/StaffDashboardTest.php tests/Feature/Appointments/DashboardPendingApprovalsTest.php tests/Feature/Appointments/DashboardEntryTest.php tests/Feature/DashboardTest.php tests/Feature/Polling/StaffQueuePollingTest.php` → exit **0**, `{"tool":"pest","result":"passed","tests":57,"passed":57,"assertions":1145,"duration_ms":15980}`; log `storage/logs/mt-t5-7-01-green.log`. Run hijau sebelumnya tanpa polling = 46/46, 920 assertion. Seluruh harapan test lama tetap. Query memakai subquery scope prioritySessions sekali dan GROUP BY/status + conditional SUM SQL; tidak ada daftar pasien dimuat untuk menghitung. Enam status disetujui diturunkan dari enum pemakai kuota kecuali PendingApproval; setiap nilai dibuktikan dengan harapan eksplisit test. PHPStan pertama lulus 0 error. Kontrak lengkap dan nilai kosong MT-T5.7-02 di 03 §2.2; definisi kartu diselaraskan design/06 §4 dan D-161, hasil privasi 07 §5. Tidak ada penanda [VERIFIKASI] backend tugas ini yang tertunda; tampilan/responsivitas baru tetap tugas MT-T5.7-02.
+
+
+**F2 penuh MT-T5.7-01 (seluruhnya exit 0):**
+
+```text
+vendor/bin/pint --test
+{"tool":"pint","result":"passed"}
+vendor/bin/phpstan analyse --memory-limit=1G
+{"tool":"phpstan","result":"passed","errors":0}
+php artisan test --parallel --testsuite=Unit,Feature,Browser
+{"tool":"pest","result":"passed","tests":3195,"passed":3195,"assertions":24814,"duration_ms":128482}
+php artisan test --testsuite=Concurrency
+{"tool":"pest","result":"passed","tests":6,"passed":6,"assertions":426,"duration_ms":7603}
+npm run check
+pass: All 221 files are correctly formatted
+pass: Found no warnings or lint errors in 214 files
+npm run types:check
+> tsc --noEmit
+npm run test
+Test Files 65 passed (65)
+Tests 588 passed (588)
+Duration 12.07s
+```
+
+Log lokal `storage/logs/mt-t5-7-01-f2-{pint,phpstan,pest,concurrency,check,types,vitest}.log`, diabaikan git; Concurrency serial setelah suite paralel selesai. PHPStan/Pest/Docker/git memerlukan eskalasi akses lokal dari sandbox; perintah dan batas memori F2 tetap. MySQL `docker compose ps` healthy, tidak menjalankan perintah DB manual. Service WhatsApp tidak disentuh sehingga dua pemeriksaannya tidak berlaku. Browser `StaffDashboardTest` dan seluruh harapan test lama tetap hijau, tanpa perubahan file test lama.
+
+**Review F3 sendiri:** controller tipis dan entry tidak berubah; scope kartu/pengingat/praktik konsisten keputusan D-161, kuota/status dari enum/scope, query hari dan pilihan sesi tidak disalin. Resource whitelist tanpa data pasien/klinis, nomor pointer memakai summary yang sama, status label dari enum, tanpa evaluasi Terlambat/tulis pada GET. Seluruh 11 file dalam batas izin, `git diff --check` bersih. Pengelompokan dokter hanya membentuk JSON, angka transaksi dari SQL. Dokumen 03 §2.2/07 §5/08 §4/10 D-161/design06 §4 diperbarui; tidak ada kontrak schema/route/enum baru. Tidak ada usulan atau penyimpangan; implementasi UI lengkap dan Browser responsivitas baru tetap MT-T5.7-02 sesuai pembagian tugas, bukan bagian backend ini.
+
 ### MT-T5.6-02 — Lonceng + panel notifikasi di tempat (11 Nov 2026, D-160)
 
 **Rencana disetujui:** jawaban Orca `msg_190a99001981` atas ask `msg_73b1eb630c34` (Q1–Q12); branch `feat/t5-6-lonceng-notifikasi` dari staging `894c913`. Test lebih dulu: Vitest `components/notifications/notification-bell.test.tsx` (16 kasus), 4 kasus `formatRelativeDateTime` di `lib/format-date.test.tsx`, Browser `tests/Browser/NotificationPanelTest.php` (5 kasus). Harapan dari design/04 §8.3, design/03 §2.2/§3, design/07 §3/§5, LIVE-01/03/04, D-19/31/159/160; harapan test lama tidak diubah dan file test lama tidak disentuh.

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Staff;
 
-use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
-use App\Http\Resources\DashboardPendingApprovalsResource;
+use App\Http\Resources\StaffDashboardResource;
 use App\Models\Appointment;
+use App\Support\StaffDashboardData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,11 +34,8 @@ class DashboardController extends Controller
         return Inertia::render('dashboard');
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request, StaffDashboardData $dashboardData): Response
     {
-        $count = Appointment::query()->operableBy($request->user())
-            ->where('status', AppointmentStatus::PendingApproval)->prioritySessions()->count();
-
-        return Inertia::render('staff/dashboard', DashboardPendingApprovalsResource::make($count)->resolve($request));
+        return Inertia::render('staff/dashboard', (new StaffDashboardResource($dashboardData->build($request->user())))->resolve($request));
     }
 }
