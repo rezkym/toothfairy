@@ -7,7 +7,8 @@ use App\Models\Visit;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Kondisi gigi terakhir pasien sebagai titik awal kunjungan ini [PRD ODONTO-04, schema §4.8.7, D-178].
+ * Kondisi gigi terakhir pasien sebagai titik awal kunjungan ini [PRD ODONTO-04, schema §4.8.7, D-178]. Hanya entri aktif
+ * yang dihitung, dan penyaringannya sebelum ROW_NUMBER agar entri yang sudah diganti tidak memenangkan peringkat [D-179].
  */
 class LatestOdontogram
 {
@@ -20,7 +21,7 @@ class LatestOdontogram
      */
     public static function forVisit(Visit $visit): Collection
     {
-        $ranked = OdontogramEntry::query()
+        $ranked = OdontogramEntry::query()->active()
             ->join('visits', 'visits.id', '=', 'odontogram_entries.visit_id')
             ->where('visits.patient_id', $visit->patient_id)
             ->where('visits.doctor_id', $visit->doctor_id)

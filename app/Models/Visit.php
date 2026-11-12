@@ -48,9 +48,13 @@ class Visit extends Model
         return $this->belongsTo(Branch::class);
     }
 
-    /** @return HasMany<OdontogramEntry, $this> */
+    /**
+     * Hanya entri aktif; entri yang sudah diganti adalah riwayat dan tidak dimuat relasi ini [D-179].
+     *
+     * @return HasMany<OdontogramEntry, $this>
+     */
     public function odontogramEntries(): HasMany
     {
-        return $this->hasMany(OdontogramEntry::class);
+        return $this->hasMany(OdontogramEntry::class)->active();
     }
 }

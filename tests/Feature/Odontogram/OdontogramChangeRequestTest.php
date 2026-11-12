@@ -34,7 +34,7 @@ beforeEach(function () {
     ];
     $this->submit = fn (array $proposed, ?User $actor = null) => $this->actingAs($actor ?? $this->assistant)
         ->postJson($this->url, ['proposed_values' => $proposed, 'reason' => 'Alasan klinis privat']);
-    $this->stored = fn (): array => OdontogramEntry::query()->where('visit_id', $this->visit->id)->orderBy('tooth_number')->orderBy('id')
+    $this->stored = fn (): array => OdontogramEntry::query()->active()->where('visit_id', $this->visit->id)->orderBy('tooth_number')->orderBy('id')
         ->get()->map(fn (OdontogramEntry $entry): array => [
             'tooth_number' => $entry->tooth_number, 'surface' => $entry->surface?->value,
             'tooth_condition_id' => $entry->tooth_condition_id, 'note' => $entry->note,
@@ -144,7 +144,7 @@ it('TC-26, MED-05, D-178: approve odontogram saja menggantikan entri atomik tanp
     $this->actingAs($this->owner)->from('/staff/dashboard')->post('/staff/change-requests/'.$request->id.'/approve')
         ->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors();
     expect(($this->stored)())->toBe($proposed)
-        ->and(OdontogramEntry::query()->pluck('recorded_by_user_id')->unique()->all())->toBe([$this->owner->id])
+        ->and(OdontogramEntry::query()->active()->pluck('recorded_by_user_id')->unique()->all())->toBe([$this->owner->id])
         ->and($this->record->refresh()->getRawOriginal())->toBe($before)
         ->and($request->refresh()->status)->toBe(ChangeRequestStatus::Approved)->and($request->reviewed_by_user_id)->toBe($this->owner->id);
     $audit = Activity::query()->sole();
@@ -268,4 +268,40 @@ it('D-178: asisten pengaju melihat diff odontogram miliknya dan tanpa hak review
     ($this->pending)(['odontogram' => []], ['odontogram' => [($this->entry)(16, null, $this->filling)]]);
     $item = $this->actingAs($this->assistant)->get('/staff/change-requests')->inertiaProps()['changeRequests']['data'][0];
     expect($item['odontogram']['after'][0]['condition_label'])->toBe('Tambalan')->and($item['can'])->toBe(['approve' => false, 'reject' => false]);
+});
+
+it('D-179: approve odontogram menandai entri lama diganti, bukan menghapus, dan audit tetap sama', function () {
+    OdontogramEntry::factory()->create(['visit_id' => $this->visit->id, 'tooth_number' => 11, 'surface' => null, 'tooth_condition_id' => $this->caries->id]);
+    $proposed = [($this->entry)(16, 'occlusal', $this->filling, 'Tambal')];
+    $request = ($this->pending)(['odontogram' => [($this->entry)(11, null)]], ['odontogram' => $proposed]);
+    $this->actingAs($this->owner)->postJson('/staff/change-requests/'.$request->id.'/approve')->assertRedirect();
+    $this->assertDatabaseCount('odontogram_entries', 2);
+    $old = OdontogramEntry::query()->where('tooth_number', 11)->sole();
+    expect($old->superseded_at->equalTo(now()))->toBeTrue()
+        ->and(($this->stored)())->toBe($proposed)
+        ->and(OdontogramEntry::query()->where('tooth_number', 16)->sole()->superseded_at)->toBeNull()
+        ->and(Activity::query()->sole()->properties->all())->toEqual([
+            'old' => [($this->entry)(11, null)], 'new' => $proposed, 'method' => 'approval', 'change_request_id' => $request->id,
+        ]);
+});
+
+it('D-179: snapshot before_values dan deteksi konflik hanya memakai entri aktif, riwayat diganti diabaikan', function () {
+    OdontogramEntry::factory()->superseded()->create(['visit_id' => $this->visit->id, 'tooth_number' => 36, 'surface' => null, 'tooth_condition_id' => $this->caries->id]);
+    OdontogramEntry::factory()->create(['visit_id' => $this->visit->id, 'tooth_number' => 11, 'surface' => null, 'tooth_condition_id' => $this->caries->id]);
+    ($this->submit)(['odontogram' => [($this->entry)(16, null, $this->filling)]])->assertRedirect();
+    $request = MedicalChangeRequest::query()->sole();
+    expect($request->before_values)->toEqual(['odontogram' => [($this->entry)(11, null)]]);
+    OdontogramEntry::factory()->superseded()->create(['visit_id' => $this->visit->id, 'tooth_number' => 46, 'surface' => null, 'tooth_condition_id' => $this->caries->id]);
+    $this->actingAs($this->owner)->postJson('/staff/change-requests/'.$request->id.'/approve')->assertRedirect();
+    expect($request->refresh()->status)->toBe(ChangeRequestStatus::Approved)->and(($this->stored)())->toBe([($this->entry)(16, null, $this->filling)]);
+    $this->assertDatabaseCount('odontogram_entries', 4);
+});
+
+it('D-179: simpan langsung yang kembali ke snapshot pengajuan membuat approve tetap berlaku dan riwayat tetap utuh', function () {
+    $request = ($this->pending)(['odontogram' => []], ['odontogram' => [($this->entry)(16, null, $this->filling)]]);
+    $this->actingAs($this->owner)->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => [($this->entry)(18, null)]])->assertRedirect();
+    $this->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => []])->assertRedirect();
+    $this->postJson('/staff/change-requests/'.$request->id.'/approve')->assertRedirect();
+    expect($request->refresh()->status)->toBe(ChangeRequestStatus::Approved);
+    $this->assertDatabaseCount('odontogram_entries', 2);
 });

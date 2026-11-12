@@ -86,7 +86,7 @@ class OdontogramEntries
     /** @return list<array{tooth_number: int, surface: string|null, tooth_condition_id: int, note: string|null}> */
     public static function forVisit(int $visitId): array
     {
-        return self::canonical(OdontogramEntry::query()->where('visit_id', $visitId)->get()
+        return self::canonical(OdontogramEntry::query()->active()->where('visit_id', $visitId)->get()
             ->map(static fn (OdontogramEntry $entry): array => [
                 'tooth_number' => $entry->tooth_number, 'surface' => $entry->surface?->value,
                 'tooth_condition_id' => $entry->tooth_condition_id, 'note' => $entry->note,

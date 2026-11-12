@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ToothSurface;
 use Database\Factories\OdontogramEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,13 +16,25 @@ class OdontogramEntry extends Model
     /** @use HasFactory<OdontogramEntryFactory> */
     use HasFactory;
 
-    /** @return array{surface: ToothSurface::class, tooth_number: 'integer'} */
+    /** @return array{surface: ToothSurface::class, tooth_number: 'integer', superseded_at: 'datetime'} */
     protected function casts(): array
     {
         return [
             'surface' => ToothSurface::class,
             'tooth_number' => 'integer',
+            'superseded_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Entri aktif = belum diganti (superseded_at null). Baris yang diganti tetap di tabel sebagai riwayat [D-179];
+     * semua pembaca "isi odontogram" wajib lewat scope ini. Kolom dikualifikasi agar aman dipakai bersama join.
+     *
+     * @param  Builder<OdontogramEntry>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull($query->getModel()->qualifyColumn('superseded_at'));
     }
 
     /** @return BelongsTo<Visit, $this> */

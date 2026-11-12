@@ -32,7 +32,8 @@ class SaveOdontogram
     }
 
     /**
-     * Mengganti seluruh entri kunjungan (03 §5.4). Visit harus sudah terkunci dan pemanggil sudah mengotorisasi.
+     * Mengganti seluruh entri aktif kunjungan (03 §5.4): entri lama ditandai `superseded_at`, bukan dihapus [D-179],
+     * lalu set baru ditulis. Visit harus sudah terkunci dan pemanggil sudah mengotorisasi.
      * Mengembalikan false bila himpunan entri tidak berubah: tanpa tulis dan tanpa audit.
      *
      * @param  array<int, array<string, mixed>>  $entries
@@ -46,8 +47,8 @@ class SaveOdontogram
             return false;
         }
 
-        OdontogramEntry::query()->where('visit_id', $visit->id)->delete();
         $now = now();
+        OdontogramEntry::query()->active()->where('visit_id', $visit->id)->update(['superseded_at' => $now, 'updated_at' => $now]);
         OdontogramEntry::query()->insert(array_map(fn (array $entry): array => [
             ...$entry, 'visit_id' => $visit->id, 'patient_id' => $visit->patient_id,
             'recorded_by_user_id' => $actor->id, 'created_at' => $now, 'updated_at' => $now,
