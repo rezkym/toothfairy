@@ -46,14 +46,25 @@ class Visit extends Model implements HasMedia
     }
 
     /**
-     * Kunjungan yang boleh dibaca `user` [D-189]; padanan query `VisitPolicy::view` (permission `medical-records.view`, scope yang sama
-     * dengan `filesManageableBy`). Riwayat lintas dokter = MT-T6.9-01.
+     * Kunjungan yang boleh dibaca `user` dalam scope praktiknya [D-189]; padanan `VisitPolicy::view` tanpa perluasan "pernah menangani"
+     * lintas dokter (D-191 (e): daftar Kunjungan petugas dan tab Kontrol tetap dalam scope ini). Permission `medical-records.view`.
      *
      * @param  Builder<Visit>  $query
      */
     public function scopeClinicallyViewableBy(Builder $query, User $user): void
     {
         $this->restrictToClinicalScope($query, $user, 'medical-records.view');
+    }
+
+    /**
+     * Kunjungan yang ditangani dokter `user` (profil dokter milik user itu) [D-191]; dasar "pernah menangani", riwayat lintas dokter,
+     * dan daftar riwayat dokter lain.
+     *
+     * @param  Builder<Visit>  $query
+     */
+    public function scopeHandledBy(Builder $query, User $user): void
+    {
+        $query->whereHas('doctor', fn (Builder $doctor) => $doctor->where('user_id', $user->id));
     }
 
     /** @param  Builder<Visit>  $query */

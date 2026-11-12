@@ -1,17 +1,25 @@
 <?php
 
-// Bagian Resource [D-36]: serialisasi PatientVisitResource langsung. Bagian HTTP portal ditambahkan di MT-T6.9-01.
+// Bagian Resource [D-36]: serialisasi PatientVisitResource langsung. Bagian HTTP portal (D-191) ada di bagian bawah file ini.
 
 use App\Http\Resources\PatientVisitResource;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\FollowUp;
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordVisibility;
 use App\Models\OdontogramEntry;
+use App\Models\Patient;
 use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function () {
     $this->travelTo(now('UTC')->startOfSecond());
@@ -134,4 +142,199 @@ it('ODONTO-07: odontogram terlihat tanpa entri aktif mengirim daftar kosong, ent
     $data = ($this->serialize)();
     expect($data['odontogram'])->toBe(['entries' => []]);
     expect(json_encode($data, JSON_THROW_ON_ERROR))->not->toContain('Kunjungan lain privat');
+});
+
+// Bagian HTTP portal [D-191, MT-T6.9-01, MED-11, TC-30]: `patient/visits/index` dan `patient/visits/show`.
+const PORTAL_LIST_KEYS = ['id', 'patient_name', 'doctor_name', 'branch_name', 'branch_timezone', 'started_at'];
+
+/** Akun pasien dengan dirinya sendiri dan satu anak, plus pembuat kunjungan untuk dokter test. @return array{User, Patient, Patient, Closure} */
+function portalHistoryFixture(object $test): array
+{
+    $parent = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Budi Pemilik']);
+    $self = Patient::query()->where('account_user_id', $parent->id)->sole();
+    $child = Patient::factory()->create(['account_user_id' => $parent->id, 'name' => 'Anak Pertama']);
+    $visitFor = fn (Patient $patient, string $startedAt, array $attributes = []): Visit => Visit::factory()->create([
+        'patient_id' => $patient->id, 'doctor_id' => $test->doctor->id, 'branch_id' => $test->branch->id, 'started_at' => $startedAt, ...$attributes,
+    ]);
+
+    return [$parent, $self, $child, $visitFor];
+}
+
+it('MED-11, D-191 (a): daftar memuat kunjungan semua anggota akun, termasuk yang belum selesai, terbaru dulu, dengan key whitelist tepat', function () {
+    $this->withoutVite();
+    [$parent, $self, $child, $visitFor] = portalHistoryFixture($this);
+    $old = $visitFor($self, '2036-01-01 03:00:00', ['finished_at' => '2036-01-01 04:00:00']);
+    $mid = $visitFor($child, '2036-02-01 03:00:00');
+    $same = $visitFor($self, '2036-02-01 03:00:00');
+    $stranger = Patient::factory()->create(['account_user_id' => User::factory()->create()->id, 'name' => 'Pasien Akun Lain']);
+    $visitFor($stranger, '2036-03-01 03:00:00');
+    $this->visit->patient->update(['name' => 'Pasien Tanpa Akun']);
+
+    $props = $this->actingAs($parent)->get('/visits')->assertOk()->assertDontSee('Pasien Akun Lain')->assertDontSee('Pasien Tanpa Akun')
+        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/index', false)->has('visits')->has('members')->has('filters'))->inertiaProps();
+
+    expect(array_column($props['visits'], 'id'))->toBe([$same->id, $mid->id, $old->id])
+        ->and($props['visits'][1])->toBe([
+            'id' => $mid->id, 'patient_name' => 'Anak Pertama', 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama',
+            'branch_timezone' => 'Asia/Jakarta', 'started_at' => '2036-02-01T03:00:00.000000Z',
+        ])
+        ->and(array_keys($props['visits'][0]))->toBe(PORTAL_LIST_KEYS)
+        ->and($props['members'])->toBe([['id' => $child->id, 'name' => 'Anak Pertama'], ['id' => $self->id, 'name' => 'Budi Pemilik']])
+        ->and($props['filters'])->toBe(['patient' => null]);
+});
+
+it('MED-09, TC-30, D-191 (a): daftar tidak memuat internal_note, field catatan, odontogram, atau ID dokter, pasien, dan cabang', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    MedicalRecord::factory()->create(['visit_id' => $mine->id, 'diagnosis' => 'Diagnosis fiktif', 'summary' => 'Ringkasan fiktif', 'internal_note' => 'Catatan privat fiktif']);
+    $json = json_encode($this->actingAs($parent)->get('/visits')->assertOk()->inertiaProps(), JSON_THROW_ON_ERROR);
+    foreach (['internal_note', 'Catatan privat fiktif', 'Diagnosis fiktif', 'Ringkasan fiktif', 'odontogram', 'fields', 'doctor_id', 'patient_id', 'branch_id', 'medical_record_number'] as $forbidden) {
+        expect($json)->not->toContain($forbidden);
+    }
+});
+
+it('MED-11, D-191 (a): filter ?patient= hanya anggota akun; anggota luar akun atau bukan angka 404', function () {
+    $this->withoutVite();
+    [$parent, $self, $child, $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    $childs = $visitFor($child, '2036-02-01 03:00:00');
+    $stranger = Patient::factory()->create(['account_user_id' => User::factory()->create()->id]);
+    $visitFor($stranger, '2036-03-01 03:00:00');
+
+    $props = $this->actingAs($parent)->get('/visits?patient='.$child->id)->assertOk()->inertiaProps();
+    expect(array_column($props['visits'], 'id'))->toBe([$childs->id])->and($props['filters'])->toBe(['patient' => $child->id])
+        ->and(array_column($props['members'], 'id'))->toBe([$child->id, $self->id]);
+    expect(array_column($this->get('/visits?patient='.$self->id)->inertiaProps('visits'), 'id'))->toBe([$mine->id]);
+    $this->get('/visits?patient='.$stranger->id)->assertNotFound();
+    $this->get('/visits?patient='.($stranger->id + 1000))->assertNotFound();
+    $this->get('/visits?patient=abc')->assertNotFound();
+});
+
+it('MED-11, TC-30, D-191 (a): detail memuat PatientVisitResource, lampiran terlihat, dan jadwal kontrol kunjungan itu saja', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    MedicalRecord::factory()->create(['visit_id' => $mine->id, 'complaint' => 'Keluhan fiktif', 'diagnosis' => 'Diagnosis fiktif', 'summary' => 'Ringkasan fiktif', 'recommendation' => 'Rekomendasi fiktif', 'internal_note' => 'Catatan privat fiktif']);
+
+    $props = $this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()->assertDontSee('Catatan privat fiktif')->assertDontSee('Diagnosis fiktif')
+        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/show', false)->has('visit')->has('files')->has('follow_ups'))->inertiaProps();
+
+    expect(array_keys($props['visit']))->toBe(['id', 'patient_name', 'doctor_name', 'branch_name', 'branch_timezone', 'started_at', 'fields', 'odontogram'])
+        ->and($props['visit']['id'])->toBe($mine->id)->and($props['visit']['patient_name'])->toBe('Budi Pemilik')
+        ->and(array_column($props['visit']['fields'], 'key'))->toBe(['summary', 'recommendation'])
+        ->and($props['visit']['odontogram'])->toBeNull()
+        ->and($props['files'])->toBe([])->and($props['follow_ups'])->toBe([]);
+    $json = json_encode($props, JSON_THROW_ON_ERROR);
+    expect($json)->not->toContain('internal_note')->not->toContain('Keluhan fiktif')->not->toContain('Diagnosis fiktif');
+});
+
+it('ODONTO-07, D-191 (a): odontogram di detail tersembunyi secara default dan hanya entri aktif bila ditandai terlihat', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    $record = MedicalRecord::factory()->create(['visit_id' => $mine->id]);
+    $caries = ToothCondition::factory()->create(['label' => 'Karies (berlubang)']);
+    OdontogramEntry::factory()->create(['visit_id' => $mine->id, 'patient_id' => $self->id, 'tooth_number' => 16, 'surface' => 'occlusal', 'tooth_condition_id' => $caries->id, 'note' => 'Lubang dalam']);
+    OdontogramEntry::factory()->superseded()->create(['visit_id' => $mine->id, 'patient_id' => $self->id, 'tooth_number' => 11, 'tooth_condition_id' => $caries->id, 'note' => 'Entri lama privat']);
+
+    $this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()->assertDontSee('Lubang dalam')
+        ->assertInertia(fn (Assert $page) => $page->where('visit.odontogram', null));
+    MedicalRecordVisibility::factory()->create(['medical_record_id' => $record->id, 'field_key' => 'odontogram', 'is_visible_to_patient' => true]);
+    $this->get('/visits/'.$mine->id)->assertOk()->assertDontSee('Entri lama privat')->assertInertia(fn (Assert $page) => $page->where('visit.odontogram', ['entries' => [[
+        'tooth_number' => 16, 'surface' => 'occlusal', 'surface_label' => 'Oklusal/Insisal', 'condition_label' => 'Karies (berlubang)', 'note' => 'Lubang dalam',
+    ]]]));
+});
+
+it('FILE-05, TC-30, D-191 (a): detail hanya mengirim lampiran yang ditandai terlihat, terbaru dulu, tanpa path atau penanda visibilitas', function () {
+    Storage::fake('medical');
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    $other = $visitFor($self, '2036-02-01 03:00:00');
+    $attach = function (Visit $visit, string $name, string $createdAt, mixed $visible) {
+        $media = $visit->addMediaFromString("%PDF-1.4\n%%EOF\n")->usingName($name)->usingFileName(Str::random(40).'.pdf')
+            ->withCustomProperties(['uploaded_by_user_id' => 1, 'visible_to_patient' => $visible])->toMediaCollection('medical_files');
+        $media->forceFill(['created_at' => Carbon::parse($createdAt, 'UTC')])->save();
+
+        return $media;
+    };
+    $older = $attach($mine, 'Foto rontgen lama', '2036-01-01 05:00:00', true);
+    $newer = $attach($mine, 'Foto rontgen baru', '2036-01-01 06:00:00', true);
+    $attach($mine, 'Lampiran tersembunyi', '2036-01-01 07:00:00', false);
+    $attach($mine, 'Lampiran tanpa penanda tepat', '2036-01-01 08:00:00', 'true');
+    $attach($other, 'Lampiran kunjungan lain', '2036-01-01 09:00:00', true);
+
+    $files = $this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()->assertDontSee('Lampiran tersembunyi')->assertDontSee('Lampiran kunjungan lain')->inertiaProps('files');
+    expect(array_column($files, 'id'))->toBe([$newer->id, $older->id])
+        ->and($files[0])->toBe([
+            'id' => $newer->id, 'name' => 'Foto rontgen baru', 'size' => $newer->size, 'mime_type' => $newer->mime_type,
+            'created_at' => '2036-01-01T06:00:00.000000Z', 'download_url' => '/files/'.$newer->id.'/download',
+        ]);
+    expect(json_encode($files, JSON_THROW_ON_ERROR))->not->toContain('visible_to_patient')->not->toContain('custom_properties')->not->toContain('uploaded_by');
+});
+
+it('MED-07, D-189, D-191 (a): detail memuat tindak lanjut kunjungan itu dengan semua status dalam urutan D-189', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    $other = $visitFor($self, '2036-02-01 03:00:00');
+    $late = FollowUp::factory()->create(['visit_id' => $mine->id, 'due_on' => '2036-12-01', 'note' => 'Akhir tahun']);
+    $soon = FollowUp::factory()->create(['visit_id' => $mine->id, 'due_on' => '2036-11-20', 'note' => 'Cek tambalan']);
+    $done = FollowUp::factory()->create(['visit_id' => $mine->id, 'due_on' => '2036-10-01', 'status' => 'completed']);
+    FollowUp::factory()->create(['visit_id' => $other->id, 'note' => 'Kunjungan lain privat']);
+
+    $rows = $this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()->assertDontSee('Kunjungan lain privat')->inertiaProps('follow_ups');
+    expect(array_column($rows, 'id'))->toBe([$soon->id, $late->id, $done->id])
+        ->and($rows[0])->toBe([
+            'id' => $soon->id, 'patient_name' => 'Budi Pemilik', 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama',
+            'branch_timezone' => 'Asia/Jakarta', 'due_on' => '2036-11-20', 'note' => 'Cek tambalan', 'status' => 'scheduled', 'status_label' => 'Terjadwal',
+        ]);
+});
+
+it('MED-11, TC-36, Q62, D-191 (a): kunjungan akun lain, tanpa akun, atau hilang 404 tanpa isi klinis; akses hilang setelah pasien pindah akun', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    $this->record->update(['summary' => 'Ringkasan akun lain']);
+    $stranger = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($parent)->get('/visits/'.$this->visit->id)->assertNotFound()->assertDontSee('Ringkasan akun lain');
+    $this->get('/visits/'.($mine->id + 1000))->assertNotFound();
+    $this->actingAs($stranger)->get('/visits/'.$mine->id)->assertNotFound();
+    $self->update(['account_user_id' => $stranger->id]);
+    $this->actingAs($parent)->get('/visits/'.$mine->id)->assertNotFound();
+    $this->actingAs($stranger)->get('/visits/'.$mine->id)->assertOk();
+});
+
+it('MED-11, D-191 (a): tamu ke login; staf, Superadmin, dan pasien tanpa permission booking 403', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    $this->get('/visits')->assertRedirect('/login');
+    $this->get('/visits/'.$mine->id)->assertRedirect('/login');
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    $superadmin->givePermissionTo('appointments.book-own');
+    $noRole = User::factory()->withCurrentConsent()->create();
+    $doctorUser = User::factory()->doctor()->withCurrentConsent()->create();
+    foreach ([$doctorUser, $assistant, $superadmin, $noRole] as $user) {
+        $this->actingAs($user)->get('/visits')->assertForbidden();
+        $this->actingAs($user)->get('/visits/'.$mine->id)->assertForbidden();
+    }
+    Role::findByName('patient')->revokePermissionTo('appointments.book-own');
+    app()->make(PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->actingAs($parent)->get('/visits')->assertForbidden();
+    $this->get('/visits/'.$mine->id)->assertForbidden();
+});
+
+it('MED-11, D-191 (a): membuka riwayat di portal tidak menulis data maupun log', function () {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    MedicalRecord::factory()->create(['visit_id' => $mine->id]);
+    $before = ['records' => MedicalRecord::query()->count(), 'visits' => Visit::query()->count(), 'visibilities' => MedicalRecordVisibility::query()->count()];
+    $this->actingAs($parent)->get('/visits')->assertOk();
+    $this->get('/visits/'.$mine->id)->assertOk();
+    expect(['records' => MedicalRecord::query()->count(), 'visits' => Visit::query()->count(), 'visibilities' => MedicalRecordVisibility::query()->count()])->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
 });

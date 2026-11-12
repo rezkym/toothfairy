@@ -162,6 +162,17 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.9-01 — Riwayat kunjungan pasien, riwayat lintas dokter, log baca ACCESS-12 (backend) (12 Nov 2026, D-191, MED-11, ACCESS-12, TC-51)
+
+- **Sumber harapan:** PRD MED-11, ACCESS-12, Q54; 03 §4 butir 4 dan §2.2 (D-167/D-178/D-181/D-186/D-189); 07 §5/§7; glossary §4/§7; keputusan D-191 (butir "pernah menangani", `internal_note` null, log setiap pembukaan, lampiran lintas dokter belum = keputusan user).
+- **Test pertama:** `tests/Feature/MedicalRecords/CrossDoctorHistoryTest.php` (24 it, TC-51): dokter yang pernah menangani membaca isi tanpa catatan internal dan tanpa hak ubah; belum pernah menangani 404; syarat "pernah" lintas cabang/tanggal/status; log tanpa dedup, bentuk properti tepat, sumber `visit`/`odontogram_latest`, `doctor_ids` menaik, kasus tanpa log, gagal log = request gagal; tidak bisa mengubah (lima endpoint 404); lampiran/tindak lanjut; `history`; asisten tetap scope praktik; `staff/patients/show` `visits`; query tetap. Bagian HTTP portal di `Patient/VisitHistoryPrivacyTest.php` (10 it): daftar, filter anggota, detail, odontogram, lampiran terlihat, tindak lanjut, 404 akun lain/pindah akun, akses role, read-only. Dataset `IdorTest` (`route riwayat kunjungan pasien`) dan `SuperadminMedicalAccessTest` (lintas dokter tetap 403, portal 403).
+- **Harapan lama yang diubah (izin D-191 (d)):** `StaffVisitShowTest` "dokter lain 404 tanpa isi klinis dan tanpa log" dipecah (tidak pernah menangani tetap 404; pernah menangani 200 hanya-baca + 1 log); `LatestOdontogramTest` "pilihan A" menjadi dokter (lintas dokter/cabang + log) dan asisten (aturan lama).
+- **MERAH:** `php artisan test` atas enam file di atas sebelum implementasi → 185 tests, 28 failed, 5 errors (route `/visits` 404, `Route [patient.visits.show] not defined`, key `history`/`visits` tidak ada, dokter lain 404, tidak ada log). Log `storage/logs/mt-t6-9-01-red.log`.
+- **Koreksi test setelah merah (bukan harapan dokumen):** `withoutVite()` dipanggil di dalam test (method protected); properti log dibandingkan `toEqual` (MySQL JSON mengurutkan key); key Inertia tingkat atas tidak dibandingkan persis (ada shared props); duplikasi `medical_records` di fixture.
+- **HIJAU:** enam file 185/185 (log `storage/logs/mt-t6-9-01-green.log`), lalu CrossDoctorHistoryTest 24/24 setelah menambah tes gagal-log.
+- **F2 penuh hijau:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` **3964/3964 (31.821 assertion)**; Concurrency 6/6 (426); `npm run check` pass (320/313 file); `npm run types:check` exit 0; `npm run test` 103 file / 791 test.
+- **Tidak dikerjakan (sengaja):** `.tsx`, Browser test (MT-T6.9-02), arahan MED-12 (MT-T6.11-01), PDF (T6.10), lampiran lintas dokter (D-186 belum).
+
 ### MT-T6.8-01 — Tindak lanjut/kontrol + notifikasi `FollowUpScheduled` (backend) (12 Nov 2026, D-188, MED-07, MED-10)
 
 - **Sumber harapan:** PRD MED-07/MED-10 + tabel default Q34, schema §1 butir 7 dan §4.8.8, DL-13/DL-24/D-28, 03 §9 (`FollowUpScheduled`), glossary §5.4/§7, 07 §7, pola D-165/D-175/D-181, keputusan D-188 (hak edit dan aturan tanggal = keputusan user).
@@ -1517,7 +1528,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-48 | Odontogram per gigi/permukaan, kondisi terakhir, tersembunyi default | U + F | `Unit/Support/FdiToothTest.php`, `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php` | — bagian simpan + kondisi terakhir + jalur change request lulus MT-T6.5-01 (D-178), 71 kasus di tiga file; bagian tersembunyi dari pasien lulus MT-T6.6-01 (D-181): `Feature/Patient/VisitHistoryPrivacyTest.php` bagian Resource
 | TC-49 | No. RM paralel tanpa ganda, format benar | C + U | `Concurrency/ParallelMedicalRecordNumberTest.php` |
 | TC-50 | Dokter tanpa asisten menjalankan semua alur | F | `Feature/Access/DoctorWithoutAssistantTest.php` — bagian jadwal di T3.1, persetujuan lulus MT-T4.3-01 (D-120), antrean (check-in/panggil/selesai lewat Action) lulus MT-T5.1-02 (D-147) [D-36] |
-| TC-51 | Dokter membaca riwayat dokter lain, tidak bisa ubah, tercatat | F | `Feature/MedicalRecords/CrossDoctorHistoryTest.php` |
+| TC-51 | Dokter membaca riwayat dokter lain, tidak bisa ubah, tercatat | F | `Feature/MedicalRecords/CrossDoctorHistoryTest.php`; tambahan D-191: `Feature/Patient/VisitHistoryPrivacyTest.php` (bagian HTTP portal), `Feature/Odontogram/LatestOdontogramTest.php` (kondisi terakhir lintas dokter + log), dataset `Access/IdorTest.php` dan `Access/SuperadminMedicalAccessTest.php` |
 | TC-52 | Pindah anak dari akun ibu | F | `Feature/Patients/MovePatientToAccountTest.php` |
 | TC-53 | Superadmin ubah teks persetujuan, persetujuan ulang | F | `Feature/Consents/ConsentTextVersionTest.php` |
 | TC-54 | Pendaftaran oleh petugas langsung Terdaftar + nomor | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |

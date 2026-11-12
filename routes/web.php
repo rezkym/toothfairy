@@ -9,10 +9,12 @@ use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\FamilyMemberController;
 use App\Http\Controllers\Patient\FollowUpController;
+use App\Http\Controllers\Patient\VisitHistoryController;
 use App\Http\Controllers\PublicScheduleController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Models\Appointment;
 use App\Models\FollowUp;
+use App\Models\Visit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -41,6 +43,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('patient.appointments.reschedule');
 
     Route::get('follow-ups', [FollowUpController::class, 'index'])->can('viewAny', FollowUp::class)->name('patient.follow-ups.index');
+
+    Route::get('visits', [VisitHistoryController::class, 'index'])->can('viewAnyOwn', Visit::class)->name('patient.visits.index');
+    Route::get('visits/{visit}', [VisitHistoryController::class, 'show'])->can('viewOwn', 'visit')->name('patient.visits.show');
 
     Route::get('family-members', [FamilyMemberController::class, 'index'])->name('patient.family-members.index');
     Route::post('family-members', [FamilyMemberController::class, 'store'])->name('patient.family-members.store');

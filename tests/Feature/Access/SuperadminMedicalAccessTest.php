@@ -4,6 +4,7 @@ use App\Enums\ChangeRequestStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\FollowUp;
 use App\Models\MedicalChangeRequest;
@@ -108,3 +109,18 @@ it('ACCESS-07, D-185: pengguna tanpa peran klinis dan tanpa izin ditolak di endp
     expect($media->refresh()->getCustomProperty('visible_to_patient'))->toBeTrue();
     $this->assertDatabaseCount('activity_log', 0);
 })->with('endpoint lampiran klinis');
+
+it('ACCESS-07, ACCESS-12, D-191 (b): superadmin tetap 403 untuk riwayat lintas dokter, juga dengan permission dan profil dokter, tanpa log', function (bool $withDoctorProfile) {
+    $other = User::factory()->doctor()->withCurrentConsent()->create();
+    Visit::factory()->create([
+        'patient_id' => $this->visit->patient_id, 'doctor_id' => $other->doctor()->sole()->id, 'branch_id' => $this->visit->branch_id,
+    ]);
+    $this->superadmin->givePermissionTo(['medical-records.view', 'appointments.book-own']);
+    if ($withDoctorProfile) {
+        Doctor::factory()->for($this->superadmin)->create();
+    }
+    $this->actingAs($this->superadmin)->get('/staff/visits/'.$this->visit->id)->assertForbidden()->assertDontSee('Diagnosis privat')->assertDontSee('Catatan privat');
+    $this->get('/visits')->assertForbidden();
+    $this->get('/visits/'.$this->visit->id)->assertForbidden()->assertDontSee('Diagnosis privat');
+    $this->assertDatabaseCount('activity_log', 0);
+})->with([false, true]);
