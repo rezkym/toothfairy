@@ -42,6 +42,19 @@ class VisitPolicy
             ->where('can_manage_visibility', true)->exists() ? Response::allow() : Response::deny();
     }
 
+    /**
+     * D-188 (keputusan user 12 Nov 2026): tindak lanjut/kontrol hanya diubah dokter pemilik kunjungan (aturan hak edit D-165).
+     * Asisten (berdelegasi atau tidak), Superadmin, dan role lain 403; delegasi tindak lanjut belum ada (MED-10, keputusan terpisah nanti).
+     */
+    public function updateFollowUp(User $user, Visit $visit): Response
+    {
+        if ($user->hasRole('superadmin') || ! $user->hasRole('doctor')) {
+            return Response::deny();
+        }
+
+        return $this->doctorMayEdit($user, $visit);
+    }
+
     /** @param list<string> $delegableFields */
     private function updateByDoctorOrDelegate(User $user, Visit $visit, array $delegableFields): Response
     {
