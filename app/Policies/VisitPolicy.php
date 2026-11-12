@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Actions\MedicalRecords\SaveMedicalRecord;
+use App\Actions\MedicalRecords\SaveOdontogram;
 use App\Models\MedicalEditDelegation;
 use App\Models\User;
 use App\Models\Visit;
@@ -12,6 +13,18 @@ class VisitPolicy
 {
     public function updateMedicalRecord(User $user, Visit $visit): Response
     {
+        return $this->updateByDoctorOrDelegate($user, $visit, SaveMedicalRecord::DELEGABLE_FIELDS);
+    }
+
+    /** D-178: aturan hak edit sama dengan catatan medis [ODONTO-06], tetapi delegasi yang dihitung memuat field `odontogram`. */
+    public function updateOdontogram(User $user, Visit $visit): Response
+    {
+        return $this->updateByDoctorOrDelegate($user, $visit, [SaveOdontogram::FIELD]);
+    }
+
+    /** @param list<string> $delegableFields */
+    private function updateByDoctorOrDelegate(User $user, Visit $visit, array $delegableFields): Response
+    {
         if ($user->hasRole('superadmin')) {
             return Response::deny();
         }
@@ -20,7 +33,7 @@ class VisitPolicy
             return $this->doctorMayEdit($user, $visit);
         }
 
-        return $this->assistantMayEditByDelegation($user, $visit) ? Response::allow() : Response::deny();
+        return $this->assistantMayEditByDelegation($user, $visit, $delegableFields) ? Response::allow() : Response::deny();
     }
 
     private function doctorMayEdit(User $user, Visit $visit): Response
@@ -36,16 +49,19 @@ class VisitPolicy
 
     /**
      * D-169, 03 §4 butir 4 dan §5.4: asisten dalam scope (sama dengan membaca halaman, D-167) dan punya minimal satu
-     * delegasi berlaku yang memuat field teks. Field mana yang boleh diubah diperiksa Action setelah kunci.
+     * delegasi berlaku yang memuat salah satu field yang boleh didelegasikan untuk aksi ini. Field mana yang boleh
+     * diubah diperiksa Action setelah kunci.
+     *
+     * @param  list<string>  $delegableFields
      */
-    private function assistantMayEditByDelegation(User $user, Visit $visit): bool
+    private function assistantMayEditByDelegation(User $user, Visit $visit, array $delegableFields): bool
     {
         if (! $user->hasRole('assistant') || ! $user->can('medical-records.view') || ! $user->canOperatePractice($visit->doctor, $visit->branch)) {
             return false;
         }
 
         return MedicalEditDelegation::query()->effectiveFor($user->id, $visit->doctor_id, $visit->branch_id)->get()
-            ->contains(fn (MedicalEditDelegation $delegation): bool => array_intersect($delegation->allowed_fields, SaveMedicalRecord::DELEGABLE_FIELDS) !== []);
+            ->contains(fn (MedicalEditDelegation $delegation): bool => array_intersect($delegation->allowed_fields, $delegableFields) !== []);
     }
 
     /** D-167: membaca halaman kunjungan petugas; 03 §4 butir 4 (dokter pemilik, asisten dalam scope, superadmin tidak). */

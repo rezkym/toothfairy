@@ -2,6 +2,11 @@
 
 return [
     'saved' => 'Catatan medis :name berhasil disimpan.',
+    'odontogram_saved' => 'Odontogram :name berhasil disimpan.',
+    'odontogram_tooth_invalid' => 'Nomor gigi tidak valid.',
+    'odontogram_duplicate_entry' => 'Gigi dan permukaan ini sudah dipilih lebih dari sekali.',
+    'odontogram_condition_unavailable' => 'Kondisi gigi yang dipilih tidak tersedia.',
+    'change_request_condition_unavailable' => 'Kondisi gigi pada permintaan ini sudah tidak tersedia. Minta asisten mengajukan ulang.',
     'field_not_delegated' => 'Anda tidak memiliki izin delegasi untuk mengubah :field.',
     'change_request_invalid_field' => 'Field perubahan yang dipilih tidak valid.',
     'change_request_record_unavailable' => 'Catatan medis kunjungan ini belum tersedia. Minta dokter menyimpan catatan medis terlebih dahulu.',

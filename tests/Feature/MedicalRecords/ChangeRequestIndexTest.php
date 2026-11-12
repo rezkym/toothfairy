@@ -55,6 +55,7 @@ it('MED-05, DL-32, D-176: whitelist klinis hanya untuk dokter kunjungan atau asi
         'fields' => [['value' => 'diagnosis', 'label' => 'Diagnosis'], ['value' => 'internal_note', 'label' => 'Catatan internal']],
         'before_values' => ['diagnosis' => 'Diagnosis lama privat', 'internal_note' => 'Internal lama privat'],
         'proposed_values' => ['diagnosis' => 'Diagnosis baru privat', 'internal_note' => null],
+        'odontogram' => null,
         'can' => ['approve' => true, 'reject' => true],
     ];
     foreach ([$this->owner, $this->assistant] as $actor) {

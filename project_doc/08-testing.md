@@ -162,6 +162,15 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.5-01 — Simpan odontogram per kunjungan, kondisi terakhir, jalur change request (12 Nov 2026, D-178)
+
+- **Sumber harapan:** PRD §6.6A ODONTO-01..06, TC-48/TC-36, 03 §5.4/§2.2, 05 §4.8.5/§4.8.7, glossary §6/§7, D-12/165/169/175/176. Satu ask → D-178 (semua rekomendasi disetujui).
+- **Test pertama:** `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php`, `OdontogramChangeRequestTest.php` (71 kasus) + dataset `simpan odontogram` di `Feature/Access/IdorTest.php`. Mencakup FDI/permukaan/kondisi aktif/duplikat/`[]`/no-op, replace-set + rollback audit, hak edit dokter/asisten berdelegasi/tanpa delegasi/Superadmin/role lain, audit `save_odontogram`, kondisi terakhir (per pasangan, dokter+cabang sama, seri id, tanpa kunjungan ini/lebih baru, jumlah query konstan), change request (diff, cakupan delegasi, record wajib, approve atomik, konflik snapshot, validasi ulang kondisi, Resource).
+- **Harapan lama → baru (izin D-178):** `RequestMedicalRecordChangeTest` judul baris 92, item `['odontogram' => []]` dihapus dari daftar 422 (baris 97), assert pesan baris 104-105 memakai key asing `field_asing`; `ChangeRequestIndexTest` `$expected` + `'odontogram' => null`. Tidak ada harapan lain yang diubah.
+- **MERAH:** `php artisan test tests/Feature/Odontogram tests/Feature/Access/IdorTest.php tests/Feature/MedicalRecords/RequestMedicalRecordChangeTest.php tests/Feature/MedicalRecords/ChangeRequestIndexTest.php` sebelum kode → `{"result":"failed","tests":155,"passed":86,"failed":57}` (404 route belum ada, `Target class SaveOdontogram does not exist`, props `odontogram` belum ada, Resource belum memuat key).
+- **HIJAU:** `tests/Feature/Odontogram` → 71/71 (485 assertion); bersama `tests/Feature/MedicalRecords`, `Assistants`, `Access/IdorTest.php` → semua lulus. Koreksi test baru setelah merah (bukan harapan dokumen): urutan key JSON MySQL (`toEqual`), kasus entri non-array dipisah ke key `.0`, warm-up request sebelum hitung query.
+- **F2 penuh hijau:** pint passed; phpstan passed 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3631/3631, 28.893 assertion**; Concurrency 6/6 (426); `npm run check` pass (272/265 file); `npm run types:check` exit 0; `npm run test` exit 0. Log `storage/logs/mt-t6-5-01-f2-*.log`.
+
 ### MT-T6.4-02 bagian B — Tampilan permintaan perubahan medis, "Ajukan perubahan" di kunjungan, hitungan "Permintaan perubahan N" (12 Nov 2026, D-177)
 
 - **Bukti baca/sumber harapan:** SOUL/AGENTS/CLAUDE/DESIGN; README/plan §0/microtask README §3 dan MT-T6.4-02; 03 §2.2 (D-165/167/169/175/176); 06 C/F1–F5; 08 §0–§3; glossary; decision log ringkasan + D-168/174/175/176; design/README, design/02 §4–§5, design/03 §2.1/§7, design/04 §4/§5.2/§7.1/§8.1/§8.2/§9/§10, design/06 §4 (dua baris), design/07 §1–§6; tasteskill (app screens) + `reference/main_dashboard_ui_reference.png`. Tiga ask → D-177.
@@ -1394,7 +1403,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-45 | Walk-in kuota penuh → sesi alternatif | F | `Feature/Appointments/CreateStaffAppointmentTest.php` |
 | TC-46 | Booking 12 bulan ke depan & lebih | F | `Feature/Schedules/GenerateSessionsTest.php` (penerbitan horizon T3.2, D-98), `Feature/Appointments/CreateOnlineAppointmentTest.php` (booking T4.2) |
 | TC-47 | Registrasi tanpa centang persetujuan | F | `Feature/Auth/RegistrationTest.php` |
-| TC-48 | Odontogram per gigi/permukaan, kondisi terakhir, tersembunyi default | U + F | `Unit/Support/FdiToothTest.php`, `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php` |
+| TC-48 | Odontogram per gigi/permukaan, kondisi terakhir, tersembunyi default | U + F | `Unit/Support/FdiToothTest.php`, `Feature/Odontogram/SaveOdontogramTest.php`, `LatestOdontogramTest.php` | — bagian simpan + kondisi terakhir + jalur change request lulus MT-T6.5-01 (D-178), 71 kasus di tiga file; bagian tersembunyi dari pasien = MT-T6.6-01
 | TC-49 | No. RM paralel tanpa ganda, format benar | C + U | `Concurrency/ParallelMedicalRecordNumberTest.php` |
 | TC-50 | Dokter tanpa asisten menjalankan semua alur | F | `Feature/Access/DoctorWithoutAssistantTest.php` — bagian jadwal di T3.1, persetujuan lulus MT-T4.3-01 (D-120), antrean (check-in/panggil/selesai lewat Action) lulus MT-T5.1-02 (D-147) [D-36] |
 | TC-51 | Dokter membaca riwayat dokter lain, tidak bisa ubah, tercatat | F | `Feature/MedicalRecords/CrossDoctorHistoryTest.php` |
