@@ -5,8 +5,8 @@ import type {
 } from '@/components/visits/staff-visit';
 
 /**
- * Tab Pemeriksaan hanya-baca untuk asisten (D-167: boleh membaca termasuk catatan internal, tidak boleh mengedit; D-168
- * butir c). Tanpa "Simpan"; "Ajukan perubahan" menyusul di MT-T6.4-02.
+ * Tab Pemeriksaan hanya-baca (D-167: asisten boleh membaca termasuk catatan internal; D-168 butir c) untuk pengguna tanpa
+ * hak simpan maupun hak mengajukan perubahan, mis. kunjungan yang belum punya catatan medis (D-176 f, D-177 a3).
  */
 export function MedicalRecordReadonly({
     fields,

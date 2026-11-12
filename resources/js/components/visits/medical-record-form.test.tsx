@@ -1,0 +1,189 @@
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import { MedicalRecordForm } from '@/components/visits/medical-record-form';
+import {
+    medicalRecordFields,
+    staffMedicalRecord,
+} from '@/components/visits/staff-visit-fixture';
+
+const post = vi.hoisted(() => vi.fn());
+
+vi.mock('@inertiajs/react', () => ({
+    router: { post },
+    Form: ({
+        children,
+        options: _options,
+        ...props
+    }: {
+        children: (state: {
+            processing: boolean;
+            errors: Record<string, string>;
+        }) => ReactNode;
+        options?: unknown;
+    }) => <form {...props}>{children({ processing: false, errors: {} })}</form>,
+}));
+
+// Harapan: design/06 §4 baris `staff/visits/show` ("Dokter/delegasi: Simpan. Asisten tanpa delegasi: Ajukan perubahan"),
+// design/04 §2.2 (satu tombol utama), kontrak D-175/D-176 (POST `staff.visits.medical-record.change-requests.store` body
+// `{proposed_values, reason}`; `can.update_medical_record` dan `can.request_change` bisa sama-sama true), D-177 a1/a2
+// (asisten tanpa delegasi: form + "Ajukan perubahan" utama → dialog alasan, body hanya field yang berubah, tanpa
+// perubahan → alert danger teks lang "Tidak ada perubahan catatan medis yang diajukan." tanpa dialog, sukses → form
+// kembali ke catatan aktif; asisten berdelegasi: "Simpan" utama + "Ajukan perubahan" outline). D-167: asisten membaca
+// catatan internal.
+afterEach(() => {
+    cleanup();
+    post.mockReset();
+});
+
+function renderForm(canSave: boolean, canRequestChange: boolean) {
+    return render(
+        <MedicalRecordForm
+            visitId={12}
+            patientName="Siti Aminah"
+            fields={medicalRecordFields()}
+            medicalRecord={staffMedicalRecord()}
+            canSave={canSave}
+            canRequestChange={canRequestChange}
+        />,
+    );
+}
+
+function textarea(id: string): HTMLTextAreaElement {
+    return document.getElementById(id) as HTMLTextAreaElement;
+}
+
+describe('MedicalRecordForm (D-168, D-177)', () => {
+    it('dokter: hanya "Simpan", tanpa "Ajukan perubahan"', () => {
+        renderForm(true, false);
+
+        expect(screen.getByRole('button', { name: 'Simpan' })).not.toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'Ajukan perubahan' }),
+        ).toBeNull();
+    });
+
+    it('asisten berdelegasi: "Simpan" utama + "Ajukan perubahan" outline sekunder', () => {
+        renderForm(true, true);
+
+        const save = screen.getByRole('button', { name: 'Simpan' });
+        const request = screen.getByRole('button', {
+            name: 'Ajukan perubahan',
+        });
+        expect(save.getAttribute('type')).toBe('submit');
+        expect(request.getAttribute('type')).toBe('button');
+        expect(request.className).toContain('border');
+        expect(request.className).not.toContain('bg-primary');
+    });
+
+    it('asisten tanpa delegasi: isian terisi catatan aktif termasuk catatan internal, satu tombol utama "Ajukan perubahan", tanpa "Simpan"', () => {
+        renderForm(false, true);
+
+        expect(textarea('complaint').value).toBe('Gigi geraham kiri nyeri');
+        expect(textarea('internal_note').value).toBe('Catatan privat fiktif');
+        expect(textarea('findings').value).toBe('');
+        expect(screen.queryByRole('button', { name: 'Simpan' })).toBeNull();
+        const request = screen.getByRole('button', {
+            name: 'Ajukan perubahan',
+        });
+        expect(request.getAttribute('type')).toBe('submit');
+        expect(request.className).toContain('bg-primary');
+    });
+
+    it('tanpa perubahan: alert danger teks lang, dialog tidak dibuka, tidak ada POST', () => {
+        renderForm(false, true);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajukan perubahan' }),
+        );
+
+        const alert = document.querySelector(
+            '[data-test="request-change-empty"]',
+        );
+        expect(alert?.textContent).toBe(
+            'Tidak ada perubahan catatan medis yang diajukan.',
+        );
+        expect(alert?.getAttribute('role')).toBe('alert');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it('ada perubahan: dialog memuat chip field yang berubah saja; kirim body hanya field berubah + alasan; sukses → form kembali ke catatan aktif', () => {
+        renderForm(false, true);
+
+        fireEvent.change(textarea('complaint'), {
+            target: { value: 'Gigi nyeri saat minum dingin' },
+        });
+        fireEvent.change(textarea('internal_note'), {
+            target: { value: '' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajukan perubahan' }),
+        );
+
+        const dialog = screen.getByRole('dialog', {
+            name: 'Ajukan perubahan catatan medis Siti Aminah?',
+        });
+        expect(
+            [
+                ...dialog.querySelectorAll(
+                    '[data-test="request-change-fields"] [data-slot="badge"]',
+                ),
+            ].map((chip) => chip.textContent),
+        ).toEqual(['Keluhan', 'Catatan internal']);
+
+        fireEvent.change(screen.getByLabelText('Alasan perubahan'), {
+            target: { value: 'Pasien menyebut keluhan tambahan.' },
+        });
+        fireEvent.click(
+            dialog.querySelector<HTMLButtonElement>(
+                '[data-test="confirm-request-change-button"]',
+            )!,
+        );
+
+        expect(post.mock.calls[0][0]).toBe(
+            '/staff/visits/12/medical-record/change-requests',
+        );
+        expect(post.mock.calls[0][1]).toEqual({
+            proposed_values: {
+                complaint: 'Gigi nyeri saat minum dingin',
+                internal_note: '',
+            },
+            reason: 'Pasien menyebut keluhan tambahan.',
+        });
+
+        act(() => {
+            post.mock.calls[0][2].onSuccess();
+        });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(textarea('complaint').value).toBe('Gigi geraham kiri nyeri');
+        expect(textarea('internal_note').value).toBe('Catatan privat fiktif');
+    });
+
+    it('asisten berdelegasi: "Ajukan perubahan" membuka dialog dari isian form yang sama', () => {
+        renderForm(true, true);
+
+        fireEvent.change(textarea('internal_note'), {
+            target: { value: 'Catatan baru' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajukan perubahan' }),
+        );
+
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-test="request-change-fields"] [data-slot="badge"]',
+                ),
+            ].map((chip) => chip.textContent),
+        ).toEqual(['Catatan internal']);
+    });
+});

@@ -1,9 +1,12 @@
 <?php
 
+use App\Enums\ChangeRequestStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\MedicalChangeRequest;
+use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordVisibility;
 use App\Models\Patient;
@@ -128,20 +131,16 @@ it('MED-02, D-165 [D-168 butir b]: dokter mengisi field lalu "Simpan" → toast 
     $page->refresh()->assertValue('#complaint', 'Gigi geraham kiri nyeri');
 });
 
-it('D-167, design/06 §4 [D-168 butir c]: asisten dalam scope melihat isi hanya-baca termasuk catatan internal, tanpa isian dan tanpa "Simpan"', function () {
+it('D-167, design/06 §4 [D-168 butir c; fixture diubah atas izin D-177 → kasus a3]: asisten dalam scope pada kunjungan tanpa catatan medis melihat isi hanya-baca "—" termasuk kartu catatan internal, tanpa isian, tanpa "Simpan" dan tanpa "Ajukan perubahan"', function () {
     [, $visit, $doctor, $branch] = staffVisitFixture();
-    MedicalRecord::factory()->create([
-        'visit_id' => $visit->id, 'complaint' => 'Gigi geraham kiri nyeri', 'findings' => null,
-        'diagnosis' => null, 'treatment' => null, 'medication' => null, 'summary' => null, 'recommendation' => null,
-        'internal_note' => 'Catatan privat fiktif',
-    ]);
+    // D-176 f: tanpa record `can.request_change=false` (pengajuan D-175 perlu record) → tetap hanya-baca (D-177 a3).
     $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create();
     test()->actingAs($assistant);
 
     staffVisitPage($visit)
-        ->assertSeeIn('@medical-record-value-complaint', 'Gigi geraham kiri nyeri')
+        ->assertSeeIn('@medical-record-value-complaint', '—')
         ->assertSeeIn('@medical-record-value-findings', '—')
-        ->assertSeeIn('@medical-record-value-internal_note', 'Catatan privat fiktif')
+        ->assertSeeIn('@medical-record-value-internal_note', '—')
         ->assertSeeIn('@medical-record-internal_note', 'Catatan internal — tidak pernah terlihat pasien')
         ->assertMissing('textarea')
         ->assertMissing('@save-medical-record-button')
@@ -214,5 +213,168 @@ it('NFR-01, design/03 §5/§7, design/04 §2.2 (K1): header, tab, kartu dan "Sim
         } else {
             expect($buttonWidth)->toBeLessThan(200, "lebar {$width}");
         }
+    }
+});
+
+/**
+ * MT-T6.4-02 bagian B (D-177): asisten mengajukan perubahan. Catatan medis aktif versi 1 berisi keluhan dan catatan
+ * internal; asisten "Sari Asisten" dalam scope dokter kunjungan.
+ *
+ * @return array{0: Visit, 1: User, 2: MedicalRecord}
+ */
+function changeRequestVisitFixture(): array
+{
+    [, $visit, $doctor, $branch] = staffVisitFixture();
+    $record = MedicalRecord::factory()->create([
+        'visit_id' => $visit->id, 'complaint' => 'Gigi geraham kiri nyeri', 'findings' => null, 'diagnosis' => null,
+        'treatment' => null, 'medication' => null, 'summary' => null, 'recommendation' => null,
+        'internal_note' => 'Catatan privat fiktif', 'version' => 1,
+    ]);
+    $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
+    test()->actingAs($assistant);
+
+    return [$visit, $assistant, $record];
+}
+
+it('MED-04, D-167, design/06 §4, D-177 a1: asisten tanpa delegasi — form terisi catatan aktif termasuk catatan internal, alert info, satu tombol utama "Ajukan perubahan", tanpa "Simpan"', function () {
+    [$visit] = changeRequestVisitFixture();
+
+    staffVisitPage($visit)
+        ->assertValue('#complaint', 'Gigi geraham kiri nyeri')
+        ->assertValue('#internal_note', 'Catatan privat fiktif')
+        ->assertValue('#findings', '')
+        ->assertSeeIn('@request-change-info', 'Perubahan perlu persetujuan dokter.')
+        ->assertAttribute('@request-change-info', 'role', 'status')
+        ->assertSeeIn('@request-change-button', 'Ajukan perubahan')
+        ->assertMissing('@save-medical-record-button')
+        ->assertMissing('@change-request-conflict-alert');
+});
+
+it('MED-04, D-175, D-177 a1: tanpa perubahan → alert danger tanpa dialog; ubah field → dialog chip field berubah → alasan wajib (galat + fokus) → toast, permintaan Pending hanya field berubah, catatan aktif tetap', function () {
+    [$visit, $assistant, $record] = changeRequestVisitFixture();
+
+    $page = staffVisitPage($visit);
+    $page->press('@request-change-button')
+        ->assertSeeIn('@request-change-empty', 'Tidak ada perubahan catatan medis yang diajukan.')
+        ->assertMissing('@request-change-dialog');
+
+    $page->fill('#complaint', 'Gigi nyeri saat minum dingin')
+        ->press('@request-change-button')
+        ->assertSeeIn('[data-test="request-change-dialog"] h2', 'Ajukan perubahan catatan medis Siti Aminah?')
+        ->assertSeeIn('@request-change-fields', 'Keluhan')
+        ->assertDontSeeIn('@request-change-fields', 'Catatan internal')
+        ->assertScript('document.activeElement.id', 'reason')
+        ->press('@confirm-request-change-button')
+        ->assertSeeIn('#reason-error', 'Alasan wajib diisi.')
+        ->assertScript('document.activeElement.id', 'reason')
+        ->fill('#reason', 'Pasien menyebut keluhan tambahan.')
+        ->press('@confirm-request-change-button')
+        ->assertSee('Permintaan perubahan catatan medis untuk Siti Aminah berhasil diajukan.')
+        ->assertMissing('@request-change-dialog')
+        ->assertValue('#complaint', 'Gigi geraham kiri nyeri')
+        ->assertNoJavaScriptErrors();
+
+    $request = MedicalChangeRequest::query()->sole();
+    expect($request->status)->toBe(ChangeRequestStatus::Pending)
+        ->and($request->requested_by_user_id)->toBe($assistant->id)
+        ->and($request->proposed_values)->toBe(['complaint' => 'Gigi nyeri saat minum dingin'])
+        ->and($request->reason)->toBe('Pasien menyebut keluhan tambahan.')
+        ->and($record->refresh()->complaint)->toBe('Gigi geraham kiri nyeri')
+        ->and($record->version)->toBe(1);
+});
+
+it('D-175, D-176 f, D-177 a2: asisten berdelegasi — "Simpan" utama + "Ajukan perubahan" outline tanpa alert info; diff tercakup delegasi → 422 tampil di dialog; catatan internal → toast', function () {
+    [$visit, $assistant] = changeRequestVisitFixture();
+    MedicalEditDelegation::factory()->create([
+        'doctor_id' => $visit->doctor_id, 'branch_id' => $visit->branch_id, 'assistant_user_id' => $assistant->id,
+        'allowed_fields' => ['complaint'],
+    ]);
+
+    $page = staffVisitPage($visit)
+        ->assertSeeIn('@save-medical-record-button', 'Simpan')
+        ->assertSeeIn('@request-change-button', 'Ajukan perubahan')
+        ->assertMissing('@request-change-info');
+    $page->fill('#complaint', 'Gigi nyeri saat minum dingin')
+        ->press('@request-change-button')
+        ->fill('#reason', 'Tambahan.')
+        ->press('@confirm-request-change-button')
+        ->assertSeeIn('@request-change-error', 'Semua perubahan ini sudah tercakup delegasi. Silakan simpan catatan medis langsung.')
+        ->assertAttribute('@request-change-error', 'role', 'alert')
+        ->assertPresent('@request-change-dialog');
+    expect(MedicalChangeRequest::query()->count())->toBe(0);
+
+    $page->refresh()
+        ->fill('#internal_note', 'Pasien cemas, jelaskan pelan-pelan')
+        ->press('@request-change-button')
+        ->assertSeeIn('@request-change-fields', 'Catatan internal')
+        ->fill('#reason', 'Catatan untuk dokter.')
+        ->press('@confirm-request-change-button')
+        ->assertSee('Permintaan perubahan catatan medis untuk Siti Aminah berhasil diajukan.')
+        ->assertNoJavaScriptErrors();
+    expect(MedicalChangeRequest::query()->sole()->proposed_values)->toBe(['internal_note' => 'Pasien cemas, jelaskan pelan-pelan']);
+});
+
+it('PRD §7.4, design/06 §4 (konflik versi → alert danger), D-176, D-177 a4: permintaan terakhir Konflik → alert danger; hilang setelah mengajukan ulang', function () {
+    [$visit, $assistant, $record] = changeRequestVisitFixture();
+    MedicalChangeRequest::factory()->create([
+        'medical_record_id' => $record->id, 'requested_by_user_id' => $assistant->id, 'base_version' => 1,
+        'status' => ChangeRequestStatus::Conflict, 'reviewed_at' => now(), 'created_at' => now()->subHour(),
+    ]);
+
+    staffVisitPage($visit)
+        ->assertSeeIn('@change-request-conflict-alert', 'Permintaan perubahan konflik')
+        ->assertSeeIn('@change-request-conflict-alert', 'Permintaan perubahan catatan medis untuk Siti Aminah mengalami konflik. Silakan ajukan ulang berdasarkan catatan terbaru.')
+        ->assertAttribute('@change-request-conflict-alert', 'role', 'alert')
+        ->fill('#complaint', 'Gigi nyeri saat minum dingin')
+        ->press('@request-change-button')
+        ->fill('#reason', 'Ajukan ulang.')
+        ->press('@confirm-request-change-button')
+        ->assertSee('Permintaan perubahan catatan medis untuk Siti Aminah berhasil diajukan.')
+        ->assertMissing('@change-request-conflict-alert')
+        ->assertNoJavaScriptErrors();
+});
+
+it('08-testing §5A, design/07 §5, D-114, D-177 a1: keyboard asisten — Tab ke "Ajukan perubahan", Enter membuka dialog dengan fokus di Alasan, Esc menutup dan fokus kembali ke tombol bercincin fokus', function () {
+    [$visit] = changeRequestVisitFixture();
+
+    $page = staffVisitPage($visit);
+    $page->type('#complaint', ' bertambah');
+    $page->script("() => document.querySelector('#internal_note').focus()");
+    $page->keys('#internal_note', ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'request-change-button')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@request-change-button', ['Enter'])
+        ->assertPresent('@request-change-dialog')
+        ->assertScript('document.activeElement.id', 'reason')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        // Escape yang ditekan saat dialog masih beranimasi tidak menutupnya (pola AppointmentApprovalFlowTest, D-111 b).
+        ->assertScript('document.querySelector(\'[data-test="request-change-dialog"]\').getAnimations().length === 0', true);
+    $page->keys('#reason', ['Escape'])
+        ->assertMissing('@request-change-dialog')
+        ->assertScript('document.activeElement.dataset.test', 'request-change-button')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    expect(MedicalChangeRequest::query()->count())->toBe(0);
+});
+
+it('NFR-01, design/04 §2.2/§8.1 (K1), D-177 a1: tampilan asisten — alert, "Ajukan perubahan" dan dialog rapi di 390/768/1440 tanpa scroll horizontal; tombol penuh lebar di ponsel', function () {
+    [$visit] = changeRequestVisitFixture();
+
+    $page = visit("/staff/visits/{$visit->id}");
+
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() menutup dialog dan mengosongkan isian dari lebar sebelumnya.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@request-change-info');
+
+        $button = $page->script("() => { const r = document.querySelector('[data-test=\"request-change-button\"]').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }");
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($button[1])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+        if ($width < 768) {
+            expect($button[0])->toBeGreaterThan($width - 120, "lebar {$width}");
+        }
+
+        $page->fill('#complaint', 'Gigi nyeri saat minum dingin')->press('@request-change-button')->assertPresent('@request-change-dialog')
+            ->assertScript('(() => { const r = document.querySelector(\'[data-test="request-change-dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; })()', true);
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => document.querySelector(\'[data-test="confirm-request-change-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
 });

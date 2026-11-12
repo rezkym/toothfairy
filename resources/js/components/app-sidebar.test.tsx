@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     component: 'dashboard',
     pendingApprovalsCount: 0,
     pendingDelegationRequestsCount: 0,
+    pendingMedicalChangeRequestsCount: 0,
 }));
 
 vi.mock('@/hooks/use-mobile', () => ({
@@ -28,6 +29,8 @@ vi.mock('@inertiajs/react', () => ({
             pendingApprovalsCount: mocks.pendingApprovalsCount,
             pendingDelegationRequestsCount:
                 mocks.pendingDelegationRequestsCount,
+            pendingMedicalChangeRequestsCount:
+                mocks.pendingMedicalChangeRequestsCount,
             auth: {
                 user: mocks.user && { id: 1, name: 'Siti', ...mocks.user },
             },
@@ -57,6 +60,7 @@ afterEach(() => {
     mocks.component = 'dashboard';
     mocks.pendingApprovalsCount = 0;
     mocks.pendingDelegationRequestsCount = 0;
+    mocks.pendingMedicalChangeRequestsCount = 0;
 });
 
 function renderSidebar(user: { roles: string[]; permissions: string[] }) {
@@ -863,5 +867,117 @@ describe('AppSidebar item Delegasi asisten dan hitungan Delegasi N (D-173, D-174
             screen.getByRole('link', { name: 'Delegasi, 1 menunggu' }),
         ).not.toBeNull();
         expect(screen.getByRole('link', { name: 'Asisten' })).not.toBeNull();
+    });
+});
+
+// design/03 §2.1 (item "Permintaan perubahan" grup Pasien, role assistant/doctor; hitungan "Permintaan perubahan N" =
+// `pending` untuk dokter, badge neutral), kontrak D-176 (Policy viewAny: dokter view+edit ATAU asisten
+// view+request-change; shared `pendingMedicalChangeRequestsCount`), D-177 d (setelah "Pasien", ikon FilePenLine,
+// `nav-change-requests`, badge hanya jalur dokter, multi-role satu item).
+describe('AppSidebar item Permintaan perubahan dan hitungan (D-176, D-177)', () => {
+    const doctorPermissions = [
+        'medical-records.view',
+        'medical-records.edit',
+        'patients.manage',
+    ];
+
+    it('dokter: item di grup Pasien sesudah Pasien, menuju /staff/change-requests, badge neutral + aria-label', () => {
+        mocks.pendingMedicalChangeRequestsCount = 2;
+        renderSidebar({ roles: ['doctor'], permissions: doctorPermissions });
+
+        const link = screen.getByRole('link', {
+            name: 'Permintaan perubahan, 2 menunggu',
+        });
+        expect(link.getAttribute('href')).toBe('/staff/change-requests');
+        expect(link.getAttribute('data-test')).toBe('nav-change-requests');
+        const badge = document.querySelector(
+            '[data-test="nav-change-requests-badge"]',
+        );
+        expect(badge?.textContent).toBe('2');
+        expect(badge?.className).toContain('bg-muted');
+        expect(badge?.className).toContain('text-neutral-foreground');
+        // D-177: item berbadge memberi ruang kanan agar badge tidak menimpa label panjang (label terpotong rapi "…").
+        expect(link.className.split(' ')).toContain('pr-8');
+
+        const patients = screen.getByRole('link', { name: 'Pasien' });
+        expect(
+            patients.compareDocumentPosition(link) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(patients.closest('[data-sidebar="group"]')).toBe(
+            link.closest('[data-sidebar="group"]'),
+        );
+    });
+
+    it('dokter: hitungan 0 tanpa badge', () => {
+        renderSidebar({ roles: ['doctor'], permissions: doctorPermissions });
+
+        expect(
+            screen.getByRole('link', { name: 'Permintaan perubahan' }),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="nav-change-requests-badge"]'),
+        ).toBeNull();
+    });
+
+    it('asisten dengan view + request-change melihat item tanpa badge walau hitungan > 0', () => {
+        mocks.pendingMedicalChangeRequestsCount = 3;
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: [
+                'medical-records.view',
+                'medical-records.request-change',
+            ],
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Permintaan perubahan' }),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="nav-change-requests-badge"]'),
+        ).toBeNull();
+    });
+
+    it.each([
+        [['doctor'], ['medical-records.view']],
+        [['doctor'], ['medical-records.edit']],
+        [['assistant'], ['medical-records.request-change']],
+        [['assistant'], ['medical-records.view']],
+        [
+            ['admin'],
+            [
+                'medical-records.view',
+                'medical-records.edit',
+                'medical-records.request-change',
+            ],
+        ],
+    ])('role %j dengan izin %j tidak melihat item', (roles, permissions) => {
+        renderSidebar({ roles, permissions });
+
+        expect(
+            screen.queryByRole('link', { name: /Permintaan perubahan/ }),
+        ).toBeNull();
+    });
+
+    it('dokter yang juga asisten mendapat satu item (jalur dokter, dengan badge)', () => {
+        mocks.pendingMedicalChangeRequestsCount = 1;
+        renderSidebar({
+            roles: ['doctor', 'assistant'],
+            permissions: [
+                'medical-records.view',
+                'medical-records.edit',
+                'medical-records.request-change',
+            ],
+        });
+
+        expect(
+            screen.getAllByRole('link', { name: /^Permintaan perubahan/ })
+                .length,
+        ).toBe(1);
+        expect(
+            screen.getByRole('link', {
+                name: 'Permintaan perubahan, 1 menunggu',
+            }),
+        ).not.toBeNull();
     });
 });

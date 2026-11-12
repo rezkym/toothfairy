@@ -18,6 +18,8 @@ declare module '@inertiajs/core' {
             pendingApprovalsCount: number;
             /** Jumlah permintaan delegasi Pending milik profil dokter; 0 untuk lainnya [D-173]. */
             pendingDelegationRequestsCount: number;
+            /** Jumlah permintaan perubahan medis Pending pada kunjungan dokter; 0 untuk lainnya [D-176]. */
+            pendingMedicalChangeRequestsCount: number;
             [key: string]: unknown;
         };
     }
