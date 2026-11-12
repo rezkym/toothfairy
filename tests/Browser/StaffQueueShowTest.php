@@ -377,6 +377,29 @@ it('QUEUE-05, D-152, D-154 butir 1/2, design/04 §9.4: Tandai Tidak Hadir dari m
     expect($dodi->refresh()->status)->toBe(AppointmentStatus::Completed);
 });
 
+/*
+ * D-166: tick polling yang diproses server di antara POST dan GET redirect-nya dulu memakai flash galat, sehingga Inertia
+ * menganggap sukses dan dialog tertutup tanpa alert (flaky di suite paralel). Satu fetch polling dikirim tepat setelah
+ * POST agar urutan itu pasti. Kontrak server keempat endpoint: `Feature/Polling/PollingFlashTest` (D-111 butir 5).
+ */
+it('QUEUE-05, D-154 butir 2, design/04 §9.4 [D-166]: galat 422 Tidak Hadir tetap di dalam dialog walau satu permintaan polling diproses di antara POST dan muat ulang halaman', function () {
+    $session = queueSession(queueFixture());
+    $dodi = queueRow($session, AppointmentStatus::Waiting, 4, 'Dodi Pratama', ['checked_in_at' => now()]);
+
+    $page = queuePage();
+    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')->assertPresent(NO_SHOW_DIALOG);
+    $page->script("() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { send.apply(this, args); fetch('/polling/staff/sessions/{$session->id}/queue', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }); }; return true; }");
+    $dodi->update(['status' => AppointmentStatus::Completed]);
+    $page->click('@mark-no-show-confirm')
+        ->assertPresent('@mark-no-show-error')
+        ->assertAttribute('@mark-no-show-error', 'role', 'alert')
+        ->assertSeeIn('@mark-no-show-error', 'Tidak Hadir')
+        ->assertPresent(NO_SHOW_DIALOG)
+        ->assertMissing('[data-sonner-toast]:has-text("Dodi Pratama")');
+
+    expect($dodi->refresh()->status)->toBe(AppointmentStatus::Completed);
+});
+
 it('QUEUE-08, TC-23, D-152, D-154 butir 3, D-114: Pulihkan ke antrean dari menu (keyboard) — opsi posisi "Paling akhir"/"Setelah nomor N · nama", pilih posisi → toast, urutan, DB', function () {
     $session = queueSession(queueFixture());
     $lina = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');

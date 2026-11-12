@@ -1106,7 +1106,7 @@ Generator **hanya menambah**, tidak menghapus/mengubah sesi yang sudah terbit, t
 | `/polling/staff/sessions/{session}/queue` | 2 dtk | petugas dalam scope | `session, counts, appointments, call_next, reorder`; rekomendasi lewat baris `late` + `actions.mark_no_show` [D-156] |
 | `/polling/notifications/unread-count` | 10 dtk | login | `unread_count` |
 
-Prefix `/polling` (bukan `/api` seperti contoh PRD §10) karena endpoint memakai sesi web, bukan API token [DL-33]. Didefinisikan di `routes/polling.php`, middleware `web` + `auth` (kecuali summary publik [DL-43]), `throttle:polling` (`config('clinic.polling_requests_per_minute')` = 120 req/menit/pengguna).
+Prefix `/polling` (bukan `/api` seperti contoh PRD §10) karena endpoint memakai sesi web, bukan API token [DL-33]. Didefinisikan di `routes/polling.php`, middleware `web` + `auth` (kecuali summary publik [DL-43]), `throttle:polling` (`config('clinic.polling_requests_per_minute')` = 120 req/menit/pengguna). Grup polling juga memakai middleware `KeepFlashDataOnPolling` (`reflash()` sebelum request diproses): polling memakai sesi web tetapi tidak memakai flash (galat 422, toast) milik redirect Inertia yang GET-nya belum tiba [D-166].
 
 **DL-43 / D-105:** halaman publik **`GET /jadwal` (`public.schedule`)** beserta whitelist props sudah ditetapkan di §2.2 (MT-T3.5-01); tidak memakai Resource staf/data pasien atau cache/throttle tambahan. Endpoint summary dan status saya selesai di MT-T5.4-01 [D-155], limiter polling hanya untuk endpoint polling, dan pemasangan polling ke kartu publik tetap MT-T5.5-02. Data awal sisa kuota memakai satu query `withCount`, bukan endpoint polling.
 

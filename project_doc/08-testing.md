@@ -162,6 +162,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### FIX-QUEUE-DIALOG-POLLING — Flash galat 422 dan toast tetap sampai walau polling diproses sebelum GET redirect (12 Nov 2026, D-166)
+
+- **Sumber harapan:** QUEUE-05/08, LIVE-02, D-48, D-152, D-154 butir 2, DL-48, design/04 §9.4, 03 §7, D-166.
+- **Test-first:** Feature baru `tests/Feature/Polling/PollingFlashTest.php` (dua `it()` × dataset 4 endpoint polling: galat 422 Tidak Hadir dan toast sukses tetap sampai ke GET halaman walau satu polling diproses di antaranya, lalu tidak muncul lagi setelah beberapa polling berikutnya); satu `it()` Browser baru di `tests/Browser/StaffQueueShowTest.php` (fetch polling dikirim tepat setelah POST konfirmasi; alert `@mark-no-show-error` di dalam dialog yang tetap terbuka, tanpa toast). Test lama tidak diubah.
+- **Merah:** middleware dilepas sementara dari grup `routes/polling.php` → `PollingFlashTest` `{"result":"failed","tests":8,"passed":0,"failed":8}` (4× `Property [errors.status] does not exist`, 4× `Inertia Flash Data is missing key [toast]`); Browser `--filter="D-166"` `{"result":"failed","tests":1,"passed":0,"failed":1}` (`@mark-no-show-error` tidak ditemukan). Baris dikembalikan persis.
+- **Hijau:** `PollingFlashTest` 8/8 (140 assertion); Browser D-166 1/1 (9 assertion). Log lokal `storage/logs/fix-polling-flash-{red,green}-{feature,browser}.log` diabaikan git.
+- **Timeout `StaffWalkInCreateTest`:** dua timeout 5000 ms pada run paralel ke-2 sesi sebelumnya (run itu 216 dtk vs 125 dtk). File dijalankan sendiri dua kali → 13/13 lulus keduanya; dua run paralel penuh berikutnya tanpa timeout. Disimpulkan beban mesin, bukan perubahan ini (halaman walk-in hanya terkena lewat polling lonceng, dan middleware hanya mempertahankan flash).
+- **F2:** `vendor/bin/pint --test` passed; `vendor/bin/phpstan analyse --memory-limit=1G` 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` dua kali → keduanya 3270/3270, 25328 assertion (142 dtk dan 200 dtk), exit 0; `php artisan test --testsuite=Concurrency` 6/6, exit 0; `npm run check` 223 file format/216 file lint bersih; `npm run types:check` exit 0; `npm run test` 66 file/596 test lulus. Service WhatsApp tidak disentuh. Log lokal `storage/logs/fix-polling-flash-f2-*.log` diabaikan git.
+- **Catatan:** semua `Inertia::flash` di `app/` diikuti redirect (dicek `rg`), sehingga `reflash()` tidak membuat flash yang sudah tampil muncul lagi. Sisa risiko driver sesi `database` (read-modify-write antarpermintaan paralel) dilaporkan ke orchestrator, bukan DL/OQ.
+
 ### MT-T6.1-02 — Skema perubahan medis, kondisi gigi, odontogram dan kontrol (12 Nov 2026, D-164)
 
 - **Sumber harapan:** MED-04/07, ODONTO-02..05, 05 §1/§4.8.5–4.8.8/§6, glossary §5.4/§6.1–6.3, D-12/28/111/164, DL-13/24.
