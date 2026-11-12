@@ -380,3 +380,32 @@ it('NFR-01, design/04 §2.2/§8.1 (K1), D-177 a1: tampilan asisten — alert, "A
             ->and($page->script('() => document.querySelector(\'[data-test="confirm-request-change-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
 });
+
+it('ACCESS-12, MED-11, TC-51, design/06 §4 [D-191 b/e, D-192 e/f]: dokter melihat "Riwayat kunjungan dari dokter lain" di tab Pemeriksaan (tanggal zona cabang, dokter · cabang) dan membukanya; asisten dan dokter tanpa riwayat lain tidak melihat kartunya', function () {
+    [$doctorUser, $visit, $doctor, $branch] = staffVisitFixture();
+    $otherUser = User::factory()->doctor()->create();
+    $other = $otherUser->doctor()->sole();
+    $other->update(['display_name' => 'drg. Budi']);
+    $east = Branch::factory()->create(['name' => 'Cabang Timur', 'timezone' => 'Asia/Makassar']);
+    $session = AppointmentSession::factory()->create(['doctor_id' => $other->id, 'branch_id' => $east->id]);
+    // 17.30 UTC 30 Sep = 01.30 WITA 1 Okt: tanggal mengikuti zona cabang kunjungan itu.
+    $otherVisit = Visit::factory()->create([
+        'appointment_id' => Appointment::factory()->create(['patient_id' => $visit->patient_id, 'appointment_session_id' => $session->id])->id,
+        'started_at' => '2036-09-30 17:30:00',
+    ]);
+    test()->actingAs($doctorUser);
+
+    $page = staffVisitPage($visit)
+        ->assertSeeIn('[data-test="visit-history"] h2', 'Riwayat kunjungan dari dokter lain')
+        ->assertSeeIn("@visit-history-{$otherVisit->id}", 'Rabu, 1 Oktober 2036')
+        ->assertSeeIn("@visit-history-{$otherVisit->id}", 'drg. Budi · Cabang Timur');
+    // Kartu riwayat sesudah isi pemeriksaan (D-192 e).
+    expect($page->script('() => !!(document.querySelector(\'[data-test="medical-record-internal_note"]\').compareDocumentPosition(document.querySelector(\'[data-test="visit-history"]\')) & Node.DOCUMENT_POSITION_FOLLOWING)'))->toBeTrue();
+
+    $page->click("[data-test=\"visit-history-{$otherVisit->id}\"] a")->assertPathIs("/staff/visits/{$otherVisit->id}")
+        ->assertSeeIn('@visit-meta', 'drg. Budi · Cabang Timur');
+    $page->click('[data-test="visit-tabs"] a:has-text("Odontogram")')->assertMissing('@visit-history');
+
+    test()->actingAs(User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create());
+    staffVisitPage($visit)->assertPresent('@medical-record-internal_note')->assertMissing('@visit-history');
+});

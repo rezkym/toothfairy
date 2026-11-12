@@ -1,17 +1,24 @@
 import { Link } from '@inertiajs/react';
-import { CalendarPlus, CircleUserRound, House, UsersRound } from 'lucide-react';
+import {
+    CalendarPlus,
+    CircleUserRound,
+    History,
+    House,
+    UsersRound,
+} from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
+import { index as visits } from '@/routes/patient/visits';
 import { edit as profile } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
 /**
  * Tujuan bottom nav pasien (design/03 §3, DL-49): Beranda, Daftar, Keluarga, Riwayat, Akun.
- * Hanya tujuan yang halamannya sudah ada yang ditampilkan (D-47 butir 1); tujuan lain
- * ditambahkan di tiket yang membuat halamannya, dengan urutan tetap seperti di atas.
+ * Kelima tujuan sudah lengkap sejak "Riwayat" ditambahkan (D-192 a). `activePrefixes`: awalan path lain yang membuat
+ * item aktif — Riwayat juga aktif di detail kunjungan dan halaman Kontrol (dicapai lewat tab Riwayat, design/03 §3).
  */
 const patientNavItems: NavItem[] = [
     // "Beranda" (patient/dashboard di /dashboard), ikon House: D-137.
@@ -19,6 +26,13 @@ const patientNavItems: NavItem[] = [
     // Ikon CalendarPlus: keputusan orchestrator D-118 butir 6.
     { title: 'Daftar', href: booking(), icon: CalendarPlus },
     { title: 'Keluarga', href: familyMembers(), icon: UsersRound },
+    // "Riwayat" (patient/visits/index), ikon History: D-192 (a).
+    {
+        title: 'Riwayat',
+        href: visits(),
+        icon: History,
+        activePrefixes: ['/visits/', '/follow-ups'],
+    },
     { title: 'Akun', href: profile(), icon: CircleUserRound },
 ];
 
@@ -36,7 +50,11 @@ export function PatientBottomNav() {
         >
             <ul className="flex h-14 items-stretch justify-around">
                 {patientNavItems.map((item) => {
-                    const isActive = isCurrentUrl(item.href);
+                    const isActive =
+                        isCurrentUrl(item.href) ||
+                        (item.activePrefixes ?? []).some((prefix) =>
+                            isCurrentUrl(prefix, undefined, true),
+                        );
 
                     return (
                         <li key={item.title} className="flex">

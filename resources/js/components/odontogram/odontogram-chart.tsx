@@ -21,13 +21,16 @@ export function OdontogramChart({
     entries,
     conditions,
     invalidTeeth = [],
+    readOnly = false,
     onOpenTooth,
 }: {
     mode: OdontogramMode;
     entries: OdontogramDraftEntry[];
     conditions: ToothConditionOption[];
     invalidTeeth?: number[];
-    onOpenTooth: (tooth: number) => void;
+    /** Hanya-baca (portal pasien, D-192 d): gigi tidak membuka dialog; tooltip dan navigasi panah tetap. */
+    readOnly?: boolean;
+    onOpenTooth?: (tooth: number) => void;
 }) {
     const rows = odontogramLayout(mode);
     const order = rows.flatMap((row) =>
@@ -105,9 +108,10 @@ export function OdontogramChart({
                                             tabIndex={
                                                 tooth === current ? 0 : -1
                                             }
+                                            readOnly={readOnly}
                                             onOpen={(number) => {
                                                 setActive(number);
-                                                onOpenTooth(number);
+                                                onOpenTooth?.(number);
                                             }}
                                             onKeyDown={(event) =>
                                                 move(event, tooth)

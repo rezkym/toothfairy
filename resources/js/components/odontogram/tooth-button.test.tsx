@@ -116,4 +116,20 @@ describe('ToothButton', () => {
         expect(button.dataset.warning).toBe('true');
         expect(button.textContent).toBe('KAR');
     });
+    // D-192 (d): mode hanya-baca portal pasien — tanpa dialog, tanpa tepi warning "tidak tersedia"; label & tooltip tetap.
+    it('readOnly: klik/Enter tidak membuka apa pun, tanpa tepi warning, aria-label lengkap tetap', () => {
+        renderTooth([draftEntry({ tooth_condition_id: 999 })], {
+            readOnly: true,
+            onOpen: undefined,
+        });
+
+        const button = screen.getByRole('button', {
+            name: 'Gigi 36, Karies (berlubang), permukaan oklusal/insisal',
+        });
+        fireEvent.click(button);
+        expect(onOpen).not.toHaveBeenCalled();
+        expect(button.dataset.warning).toBe('false');
+        expect(button.className).not.toContain('border-warning-solid');
+        expect(button.getAttribute('tabindex')).toBe('0');
+    });
 });

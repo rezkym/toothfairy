@@ -120,7 +120,8 @@ it('DL-49, D-47, D-137: Beranda di menu — bottom nav ponsel (paling kiri, akti
     // Bottom nav <1024px: Beranda paling kiri dan aktif; dari /booking, mengetuk Beranda membuka Beranda.
     $page = visit('/booking')->resize(390, 900)->refresh()->assertNoJavaScriptErrors();
     expect($page->script('() => [...document.querySelectorAll(\'[data-test="patient-bottom-nav"] a\')].map((a) => a.textContent.trim())'))
-        ->toBe(['Beranda', 'Daftar', 'Keluarga', 'Akun']);
+        // Lima tujuan termasuk "Riwayat" (diubah atas izin D-192; lama: tanpa Riwayat).
+        ->toBe(['Beranda', 'Daftar', 'Keluarga', 'Riwayat', 'Akun']);
 
     $page->click('[data-test="patient-bottom-nav"] a[href$="/dashboard"]')
         ->assertPathIs('/dashboard')

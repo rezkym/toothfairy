@@ -120,7 +120,21 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
             link.compareDocumentPosition(followUps) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
-        expect(screen.queryByText('Riwayat')).toBeNull();
+
+        // D-192 (a) [harapan lama "Riwayat tidak tampil" diubah atas izin D-192 g]: "Riwayat" (patient/visits/index,
+        // /visits) sesudah Keluarga, sebelum Kontrol (design/03 §2.1).
+        const visits = screen.getByRole('link', { name: 'Riwayat' });
+
+        expect(visits.getAttribute('href')).toBe('/visits');
+        expect(visits.getAttribute('data-test')).toBe('nav-patient-visits');
+        expect(
+            link.compareDocumentPosition(visits) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            visits.compareDocumentPosition(followUps) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
     it('pasien tanpa izin appointments.book-own tidak melihat grup Pasien', () => {

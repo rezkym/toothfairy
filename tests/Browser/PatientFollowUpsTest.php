@@ -97,7 +97,7 @@ it('design/04 §10, design/06 §3 [D-190 d]: tanpa jadwal → "Belum ada jadwal 
         ->assertSeeIn(FOLLOW_UP_REGISTER, 'Daftar ke dokter');
 });
 
-it('design/03 §2.1/§3, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" di Beranda (ada/tidak ada) membuka halaman Kontrol; item sidebar desktop "Kontrol" aktif di halamannya; bottom nav tidak bertambah', function () {
+it('design/03 §2.1/§3, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" di Beranda (ada/tidak ada) membuka halaman Kontrol; item sidebar desktop "Kontrol" aktif di halamannya; bottom nav lima tujuan termasuk Riwayat [D-192 a; harapan lama "tidak bertambah" diubah atas izin D-192]', function () {
     [, , $child, $visits] = followUpsFixture();
 
     // Tanpa jadwal: kartu tetap tampil dengan kalimat kosong + tautan.
@@ -115,7 +115,7 @@ it('design/03 §2.1/§3, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontro
     // Kartu sesudah "Pendaftaran mendatang" (design/06 §3 urutan butir 3 → 4).
     expect($page->script('() => !!(document.querySelector(\'[data-test="upcoming-appointments"]\').compareDocumentPosition(document.querySelector(\'[data-test="next-follow-up"]\')) & Node.DOCUMENT_POSITION_FOLLOWING)'))->toBeTrue()
         ->and($page->script('() => [...document.querySelectorAll(\'[data-test="patient-bottom-nav"] a\')].map((a) => a.textContent.trim())'))
-        ->toBe(['Beranda', 'Daftar', 'Keluarga', 'Akun']);
+        ->toBe(['Beranda', 'Daftar', 'Keluarga', 'Riwayat', 'Akun']);
 
     $page->click('@next-follow-up-link')->assertPathIs('/follow-ups')->assertSeeIn("@patient-follow-up-{$next->id}", 'Dodi Pemilik');
 
