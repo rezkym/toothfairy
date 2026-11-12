@@ -96,6 +96,15 @@ class VisitPolicy
      */
     public function uploadMedicalFile(User $user, Visit $visit): Response
     {
+        return $this->manageMedicalFiles($user, $visit);
+    }
+
+    /**
+     * D-185: aturan staf untuk lampiran kunjungan (unggah, unduh, atur visibilitas) satu tempat; glossary §4:
+     * `medical-files.manage` + scope kunjungan. Dipakai `MedicalFilePolicy` dan `uploadMedicalFile`.
+     */
+    public function manageMedicalFiles(User $user, Visit $visit): Response
+    {
         return $this->inClinicalScope($user, $visit, 'medical-files.manage');
     }
 

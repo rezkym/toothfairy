@@ -17,8 +17,10 @@ use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
+use App\Models\Visit;
 use App\Notifications\AppointmentApproved;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
@@ -704,3 +706,23 @@ it('TC-36, ACCESS-10, D-169: delegasi tanpa hak kelola ditolak 403 dan ID hilang
     $this->actingAs($owner)->{$method}(route($routeName, $delegation->id + 1000), $payload)->assertNotFound();
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route delegasi medis berparameter');
+
+dataset('route lampiran medis berparameter', [
+    'unduh lampiran' => ['GET', 'files.download', [], 404],
+    'ubah visibilitas lampiran' => ['PUT', 'staff.files.visibility.update', ['is_visible_to_patient' => true], 403],
+]);
+
+it('TC-36, TC-30, D-185: lampiran kunjungan dokter lain atau hilang 404; pasien bukan pemilik tanpa isi file; tanpa perubahan atau audit', function (string $method, string $routeName, array $payload, int $patientStatus) {
+    Storage::fake('medical');
+    $visit = Visit::factory()->create();
+    $media = $visit->addMediaFromString("%PDF-1.4\n%%EOF\n")->usingName('Rahasia Privat')->usingFileName(Str::random(40).'.pdf')
+        ->withCustomProperties(['uploaded_by_user_id' => 1, 'visible_to_patient' => true])->toMediaCollection('medical_files');
+    $before = $media->refresh()->getRawOriginal();
+    $actor = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($actor)->json($method, route($routeName, $media), $payload)->assertNotFound()->assertDontSee('Rahasia Privat')->assertDontSee('%PDF', false);
+    $this->json($method, route($routeName, $media->id + 1000), $payload)->assertNotFound();
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($patient)->json($method, route($routeName, $media), $payload)->assertStatus($patientStatus)->assertDontSee('%PDF', false);
+    expect($media->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route lampiran medis berparameter');
