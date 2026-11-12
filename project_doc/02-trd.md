@@ -197,7 +197,7 @@ Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [D
 | `QUEUE_CONNECTION` | `database` | PRD §8.5 |
 | `CACHE_STORE` | `database` | |
 | `WHATSAPP_SERVICE_URL` | `http://127.0.0.1:3001` | PRD §8.5 |
-| `WHATSAPP_SERVICE_SECRET` | acak 64 hex | Kunci HMAC, sama di `whatsapp-service/.env` [DL-23] |
+| `WHATSAPP_SERVICE_SECRET` | acak 64 hex | Kunci HMAC, sama di `whatsapp-service/.env` [DL-23]; kosong → klien melempar `not_configured`. Dibaca lewat `config('services.whatsapp.url'/'secret')`; timeout `connect_timeout`/`send_timeout`/`status_timeout` (2/25/5 dtk) konstanta di `config/services.php`, bukan env [D-198] |
 | `CLINIC_PILOT_BRANCH_NAME` | `Cabang Utama` | Seeder melalui `config('clinic.pilot_branch_name')` [D-53] |
 
 Test memakai database `toothfairy_poli_gigi_testing` (dibuat oleh `docker/mysql/init/01-create-testing-database.sql`) lewat `phpunit.xml` `<env name="DB_DATABASE" value="toothfairy_poli_gigi_testing"/>` — **bukan** SQLite, karena test konkurensi butuh `SELECT … FOR UPDATE` MySQL [DL-08].
