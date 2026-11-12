@@ -1,0 +1,167 @@
+<?php
+
+use App\Enums\AssignmentStatus;
+use App\Models\Appointment;
+use App\Models\AppointmentSession;
+use App\Models\Branch;
+use App\Models\DoctorAssistantAssignment;
+use App\Models\DoctorBranch;
+use App\Models\MedicalRecord;
+use App\Models\MedicalRecordVisibility;
+use App\Models\User;
+use App\Models\Visit;
+use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $this->travelTo(Carbon::parse('2036-11-10 03:00:00', 'UTC'));
+    $this->actor = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->doctor = $this->actor->doctor()->sole();
+    $this->doctor->update(['display_name' => 'drg. Rina']);
+    $this->branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
+    $session = AppointmentSession::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
+    $this->visit = Visit::factory()->for(Appointment::factory()->for($session, 'session'))->create();
+    $this->url = '/staff/visits/'.$this->visit->id;
+    $this->open = fn (User $user) => $this->actingAs($user)->get($this->url);
+    $this->contract = fn (Assert $page) => $page->component('staff/visits/show', false)
+        ->has('visit')->has('medicalRecord')->has('fields')->has('can');
+});
+
+it('MED-02, D-167: dokter pemilik membuka halaman dengan header, catatan kosong dan version null bila belum disimpan', function () {
+    ($this->open)(($this->actor))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page)
+        ->where('visit', [
+            'id' => $this->visit->id, 'patient_name' => $this->visit->patient->name,
+            'medical_record_number' => $this->visit->patient->medical_record_number,
+            'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
+            'started_at' => '2036-11-10T03:00:00.000000Z',
+        ])
+        ->where('medicalRecord', [
+            'complaint' => null, 'findings' => null, 'diagnosis' => null, 'treatment' => null, 'medication' => null,
+            'summary' => null, 'recommendation' => null, 'internal_note' => null, 'version' => null,
+        ])
+        ->where('can', ['update_medical_record' => true]));
+    $this->assertDatabaseCount('medical_records', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('MED-02, D-167: field memuat isi, version dan hanya kunci whitelist tanpa kolom teknis', function () {
+    MedicalRecord::factory()->create([
+        'visit_id' => $this->visit->id, 'complaint' => 'Keluhan fiktif', 'findings' => 'Hasil fiktif', 'diagnosis' => 'Diagnosis fiktif',
+        'treatment' => 'Tindakan fiktif', 'medication' => 'Resep fiktif', 'summary' => 'Ringkasan fiktif',
+        'recommendation' => 'Rekomendasi fiktif', 'internal_note' => 'Catatan privat fiktif', 'version' => 3,
+        'updated_by_user_id' => $this->actor->id,
+    ]);
+    $props = ($this->open)(($this->actor))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page))->inertiaProps();
+    expect(array_keys($props['visit']))->toBe(['id', 'patient_name', 'medical_record_number', 'doctor_name', 'branch_name', 'branch_timezone', 'started_at'])
+        ->and(array_keys($props['medicalRecord']))->toBe(['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note', 'version'])
+        ->and($props['medicalRecord']['diagnosis'])->toBe('Diagnosis fiktif')
+        ->and($props['medicalRecord']['internal_note'])->toBe('Catatan privat fiktif')
+        ->and($props['medicalRecord']['version'])->toBe(3)
+        ->and(array_keys($props['can']))->toBe(['update_medical_record']);
+});
+
+it('MED-09, DL-26, D-167: label visibilitas default, override tabel, internal_note selalu tersembunyi, odontogram tidak ikut', function () {
+    $record = MedicalRecord::factory()->create(['visit_id' => $this->visit->id]);
+    $labels = [
+        'complaint' => 'Keluhan', 'findings' => 'Hasil pemeriksaan', 'diagnosis' => 'Diagnosis', 'treatment' => 'Tindakan',
+        'medication' => 'Obat/resep', 'summary' => 'Ringkasan pemeriksaan', 'recommendation' => 'Rekomendasi perawatan', 'internal_note' => 'Catatan internal',
+    ];
+    $expected = fn (array $visible) => array_map(
+        fn (string $key) => ['key' => $key, 'label' => $labels[$key], 'is_visible_to_patient' => in_array($key, $visible, true)],
+        array_keys($labels),
+    );
+    ($this->open)(($this->actor))->assertInertia(fn (Assert $page) => ($this->contract)($page)->where('fields', $expected(['summary', 'recommendation'])));
+    MedicalRecordVisibility::factory()->create(['medical_record_id' => $record->id, 'field_key' => 'diagnosis', 'is_visible_to_patient' => true]);
+    MedicalRecordVisibility::factory()->create(['medical_record_id' => $record->id, 'field_key' => 'summary', 'is_visible_to_patient' => false]);
+    MedicalRecordVisibility::factory()->create(['medical_record_id' => $record->id, 'field_key' => 'internal_note', 'is_visible_to_patient' => true]);
+    ($this->open)(($this->actor))->assertInertia(fn (Assert $page) => ($this->contract)($page)->where('fields', $expected(['diagnosis', 'recommendation'])));
+});
+
+it('MED-02, D-167: visibilitas record kunjungan lain tidak bocor', function () {
+    $other = MedicalRecord::factory()->create();
+    MedicalRecordVisibility::factory()->create(['medical_record_id' => $other->id, 'field_key' => 'diagnosis', 'is_visible_to_patient' => true]);
+    MedicalRecord::factory()->create(['visit_id' => $this->visit->id]);
+    $props = ($this->open)(($this->actor))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page))->inertiaProps();
+    expect(collect($props['fields'])->firstWhere('key', 'diagnosis')['is_visible_to_patient'])->toBeFalse();
+});
+
+it('MED-02, D-165/D-167: dokter pemilik tetap 200 untuk kunjungan selesai, praktik dan dokter nonaktif', function () {
+    $this->visit->update(['finished_at' => now()]);
+    DoctorBranch::query()->where('doctor_id', $this->doctor->id)->update(['is_active' => false]);
+    $this->branch->update(['is_active' => false]);
+    $this->doctor->update(['is_active' => false]);
+    ($this->open)(($this->actor))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page));
+});
+
+it('D-167, 03 §4 butir 4: dokter lain 404 tanpa isi klinis dan tanpa log', function () {
+    MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat']);
+    $other = User::factory()->doctor()->withCurrentConsent()->create();
+    ($this->open)(($other))->assertNotFound()->assertDontSee('Diagnosis privat');
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('MED-02, D-167: asisten dalam scope 200 dengan internal_note dan tanpa hak simpan, selain itu 404', function () {
+    MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'internal_note' => 'Catatan privat fiktif', 'diagnosis' => 'Diagnosis privat']);
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    $props = ($this->open)(($assistant))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page))->inertiaProps();
+    expect($props['medicalRecord']['internal_note'])->toBe('Catatan privat fiktif')
+        ->and($props['can'])->toBe(['update_medical_record' => false]);
+
+    // Penugasan lain yang aktif agar gerbang onboarding global (D-167) tidak mengalihkan sebelum Policy.
+    DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    $assignment = DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->where('doctor_id', $this->doctor->id)->sole();
+    $assignment->update(['status' => AssignmentStatus::Revoked]);
+    ($this->open)(($assistant))->assertNotFound()->assertDontSee('Diagnosis privat');
+    $assignment->update(['status' => AssignmentStatus::Active]);
+
+    DoctorBranch::query()->where('doctor_id', $this->doctor->id)->update(['is_active' => false]);
+    ($this->open)(($assistant))->assertNotFound();
+    DoctorBranch::query()->where('doctor_id', $this->doctor->id)->update(['is_active' => true]);
+    $this->branch->update(['is_active' => false]);
+    ($this->open)(($assistant))->assertNotFound();
+    $this->branch->update(['is_active' => true]);
+
+    $outside = User::factory()->assistantOf($this->doctor, Branch::factory()->create())->withCurrentConsent()->create();
+    ($this->open)(($outside))->assertNotFound()->assertDontSee('Diagnosis privat');
+    $this->doctor->update(['is_active' => false]);
+    ($this->open)(($assistant))->assertOk();
+});
+
+it('D-167: superadmin, role lain, tanpa permission, pasien dan tamu ditolak', function () {
+    MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat']);
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    ($this->open)(($superadmin))->assertForbidden()->assertDontSee('Diagnosis privat');
+    $superadmin->givePermissionTo('medical-records.view');
+    ($this->open)(($superadmin))->assertForbidden();
+
+    $plain = User::factory()->withCurrentConsent()->create();
+    ($this->open)(($plain))->assertForbidden();
+    $plain->givePermissionTo('medical-records.view');
+    ($this->open)(($plain))->assertForbidden();
+
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    ($this->open)(($patient))->assertForbidden()->assertDontSee('Diagnosis privat');
+
+    $this->actingAs($this->actor);
+    Role::findByName('doctor')->revokePermissionTo('medical-records.view');
+    app()->make(PermissionRegistrar::class)->forgetCachedPermissions();
+    ($this->open)(($this->actor))->assertForbidden();
+});
+
+it('D-167: tamu diarahkan ke login dan ID hilang 404', function () {
+    $this->get($this->url)->assertRedirect('/login');
+    $this->actingAs($this->actor)->get('/staff/visits/'.($this->visit->id + 1000))->assertNotFound();
+});
+
+it('D-167: GET read-only tidak membuat record, visibilitas, log atau mengubah kunjungan', function () {
+    $before = $this->visit->refresh()->getRawOriginal();
+    ($this->open)(($this->actor))->assertOk();
+    expect($this->visit->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('medical_records', 0);
+    $this->assertDatabaseCount('medical_record_visibilities', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+});
