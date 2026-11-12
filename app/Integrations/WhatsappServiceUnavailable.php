@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Integrations;
+
+use RuntimeException;
+use Throwable;
+
+/**
+ * Service WhatsApp tidak bisa dipakai: tidak dikonfigurasi, tidak terjangkau, menolak signature,
+ * atau menjawab sesuatu yang tidak dikenal. Pesan sengaja tetap (tanpa data) [06 A6, D-198];
+ * `errorCode` muat di whatsapp_delivery_attempts.error_code.
+ */
+final class WhatsappServiceUnavailable extends RuntimeException
+{
+    public const string NOT_CONFIGURED = 'not_configured';
+
+    public const string CONNECTION_FAILED = 'connection_failed';
+
+    public const string INVALID_SIGNATURE = 'invalid_signature';
+
+    public const string UNEXPECTED_RESPONSE = 'unexpected_response';
+
+    private function __construct(
+        public readonly string $errorCode,
+        string $message,
+        ?Throwable $previous = null,
+    ) {
+        parent::__construct($message, 0, $previous);
+    }
+
+    public static function notConfigured(): self
+    {
+        return new self(self::NOT_CONFIGURED, 'Layanan WhatsApp belum dikonfigurasi.');
+    }
+
+    public static function connectionFailed(Throwable $previous): self
+    {
+        return new self(self::CONNECTION_FAILED, 'Layanan WhatsApp tidak dapat dihubungi.', $previous);
+    }
+
+    public static function invalidSignature(): self
+    {
+        return new self(self::INVALID_SIGNATURE, 'Layanan WhatsApp menolak tanda tangan permintaan.');
+    }
+
+    public static function unexpectedResponse(): self
+    {
+        return new self(self::UNEXPECTED_RESPONSE, 'Layanan WhatsApp memberi jawaban yang tidak dikenal.');
+    }
+}

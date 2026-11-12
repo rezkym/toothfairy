@@ -162,6 +162,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T7.2-02 — `WhatsappServiceClient` (HTTP + HMAC) (13 Nov 2026, D-198, OPS-01, OPS-03, OPS-04)
+
+- **Sumber harapan:** 03 §8 (rumus signature `timestamp + "." + rawBody`, GET atas body kosong, tabel endpoint) dan tabel status/`error_code` D-196; keputusan D-198 (pemetaan, `retryable`, exception berkode, `not_configured`); 07-security §3 dan PRD §10.5 (secret/OTP/nomor tidak di pesan exception dan log). Signature dihitung ulang di test atas `$request->body()` yang benar-benar terkirim (waktu dibekukan dengan `travelTo`), bukan dari kode klien.
+- **Test pertama:** `tests/Feature/Integrations/WhatsappServiceClientTest.php` (`Http::fake` + `Http::preventStrayRequests()`): header POST dan GET (body kosong), URL dari config, nilai config timeout, 12 pemetaan `sendOtp` (`retryable` hanya `disconnected`/`send_failed`/`send_timeout`; satu request saja), 15 kasus `WhatsappServiceUnavailable` pada `sendOtp`, `health` (3 nilai + 5 kasus galat), `pairingQr` (data URL/null + 6 kasus galat), `not_configured` tanpa request keluar (4 kasus, `Http::assertNothingSent`), pesan exception dan `Log` tanpa secret/OTP/nomor.
+- **MERAH:** 53 test → 52 error (`Target class [App\Integrations\WhatsappServiceClient] does not exist`) + 1 gagal (kunci config timeout belum ada).
+- **HIJAU:** 53/53, 161 assertion.
+- **Tidak diuji langsung:** nilai timeout yang benar-benar dipakai Guzzle (objek `Request` di `Http::fake` tidak membuka opsi); yang dites adalah nilai config-nya. Dokumentasi resmi laravel.com/docs/13.x/http-client dicocokkan: `withBody`, `timeout`/`connectTimeout` (terlampaui → `ConnectionException`), `Http::fake`, `Http::failedConnection()`, `assertSent`, `assertNothingSent`, `preventStrayRequests`.
+- **F2 penuh (seluruhnya exit 0):** `vendor/bin/pint --test` passed; `vendor/bin/phpstan analyse --memory-limit=1G` 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → 4.058/4.058, 32.406 assertion; `php artisan test --testsuite=Concurrency` → 6/6, 426 assertion; `npm run check` 351 file format, 342 file lint tanpa warning; `npm run types:check` exit 0; `npm run test` → 111 file, 812 test lulus; `npm --prefix whatsapp-service run typecheck` bersih dan `npm --prefix whatsapp-service test` 58/58 (service tidak disentuh).
+- **Catatan:** tanpa `.tsx`, tanpa DB manual, `.env` dan `phpunit.xml` tidak diubah; klien tidak menulis ke database (itu Job MT-T7.3-01).
+
 ### MT-T7.2-01 — Migration `otp_challenges` dan `whatsapp_delivery_attempts` + model (13 Nov 2026, D-197, AUTH-11, OPS-03, DL-28)
 
 - **Sumber harapan:** 05-backend-schema §4.10 (kolom, tipe, null, default, index, unique) dan §1 (FK restrict, tanpa hard delete); 11-glossary §5 (enum); 03 §8/D-196 (`request_id` sama untuk semua percobaan); keputusan D-197 (FK restrict, cast, hash tersembunyi).
@@ -2087,6 +2097,7 @@ Harapan dari design/03 §1, design/04 §5.2/§10/§11, design/05 §2/§3.3/§7, 
 | Kode reset manual tidak ada di log/activitylog/DB plaintext; hanya tampil sekali di respons pembuatan [D-36] | `Feature/Auth/ManualPasswordResetTest.php` |
 | OTP tidak ada di log/DB plaintext | `Feature/Otp/PasswordResetOtpTest.php` — cek `otp_challenges`, `activity_log`, `whatsapp_delivery_attempts` |
 | Respons netral nomor tidak terdaftar | `Feature/Otp/PasswordResetOtpTest.php` |
+| Signature HMAC & timestamp di klien Laravel | `Feature/Integrations/WhatsappServiceClientTest.php` — sejak MT-T7.2-02 [D-198]: signature dihitung ulang di test atas body yang terkirim (POST dan GET body kosong), waktu dibekukan |
 | Signature HMAC & timestamp di service | Test unit Node (`node --test`) di `whatsapp-service/test/signature.test.ts` — ada sejak MT-T7.1-01 [D-195]: 12 kasus (benar, salah, 300/301 dtk, format hex/timestamp, body non-ASCII); penyamaran nomor di `whatsapp-service/test/mask-phone.test.ts` (5 kasus); hasil di §4; routing, signature di tiga endpoint, idempotensi, dan log bersih di `whatsapp-service/test/server.test.ts`, reconnect/sesi di `whatsapp-service/test/whatsapp-connection.test.ts` sejak MT-T7.1-02 [D-196] (58 test service seluruhnya) |
 | File tidak dapat diakses dari URL publik | `Feature/MedicalFiles/DownloadMedicalFileTest.php` |
 | Superadmin tidak bisa membaca catatan medis tanpa izin klinis | `Feature/Access/SuperadminMedicalAccessTest.php` (dibuat di tiket T6.6 [D-28]) |

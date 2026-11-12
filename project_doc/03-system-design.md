@@ -120,7 +120,7 @@ app/
 │   ├── Middleware/        EnsurePasswordIsChanged, EnsureConsentIsCurrent (+ bawaan kit)
 │   ├── Requests/{Patient,Staff,Admin,Auth}/   satu FormRequest per aksi tulis
 │   └── Resources/         API Resource untuk SEMUA data yang dikirim ke frontend [DL-32]
-├── Integrations/          WhatsappServiceClient (HTTP + HMAC ke whatsapp-service)
+├── Integrations/          WhatsappServiceClient (HTTP + HMAC ke whatsapp-service: sendOtp/health/pairingQr), WhatsappSendResult, WhatsappServiceUnavailable [D-198]
 ├── Jobs/                  SendPasswordResetOtp
 ├── Models/
 ├── Notifications/         (lihat §9)
@@ -1450,6 +1450,24 @@ Catatan untuk Laravel (MT-T7.2-02, MT-T7.3-01):
 - `needs_pairing` tidak perlu di-retry (butuh Superadmin); `disconnected`, `send_failed`, `send_timeout` kegagalan sementara yang boleh di-retry. Status `accepted_by_client` bukan bukti pesan sampai ke penerima [PRD §10.5].
 - `request_id` sama untuk semua percobaan satu challenge (schema §4.10). Karena itu service **hanya menyimpan hasil sukses**: sukses diulang dalam 10 menit → 200 yang sama tanpa kirim lagi (kedaluwarsa bila `now ≥ waktu sukses + 10 menit`); kegagalan (400/422/503/502/504) tidak disimpan sehingga percobaan berikutnya benar-benar mengirim; dua request bersamaan dengan `request_id` sama hanya mengirim sekali dan sama-sama mendapat hasilnya. `phone`/`message` berbeda dengan `request_id` sama mengembalikan hasil pertama (tanpa 409). Map hilang bila service restart.
 - Nomor yang tidak punya WhatsApp tidak diperiksa lebih dulu; pesan ke nomor itu tetap bisa berstatus `accepted_by_client`.
+
+### Sisi Laravel: `WhatsappServiceClient` [D-198]
+
+`App\Integrations\WhatsappServiceClient` (`sendOtp`, `health`, `pairingQr`) mengikuti tabel D-196 di atas. Penandatanganan: body = `json_encode($payload, JSON_THROW_ON_ERROR)`, signature atas `timestamp + "." + body` string yang sama persis dengan yang dikirim (`Http::withBody`); GET tanpa body (`timestamp + "."`). Config: `services.whatsapp.{url,secret,connect_timeout,send_timeout,status_timeout}` (2/25/5 detik; nilai usulan orchestrator, tidak berasal dari env). Klien tidak menulis log dan tidak mengulang request; keputusan retry ada di Job `SendPasswordResetOtp`.
+
+| Jawaban service | Hasil klien |
+|---|---|
+| 200 `accepted_by_client` | `WhatsappSendResult(AcceptedByClient, null, retryable: false)` |
+| 503 `disconnected` | `(ConnectionDisconnected, 'disconnected', retryable: true)` |
+| 503 `needs_pairing` | `(ConnectionDisconnected, 'needs_pairing', retryable: false)` |
+| 502 `send_failed`, 504 `send_timeout` | `(Failed, kode, retryable: true)` |
+| 422 `invalid_request_id`/`invalid_phone`/`invalid_message`, 400 `invalid_json`, 413 `payload_too_large`, 500 `internal_error`, kode lain berbentuk `^[a-z_]{1,50}$` pada status error tertulis | `(Failed atau ConnectionDisconnected sesuai state, kode, retryable: false)` |
+| Gagal koneksi / timeout jaringan | `WhatsappServiceUnavailable` `connection_failed` |
+| 401 | `WhatsappServiceUnavailable` `invalid_signature` (secret tidak sama dengan service) |
+| 404/405, bukan JSON/objek, 200 dengan state lain, status/state/`error_code` tak dikenal | `WhatsappServiceUnavailable` `unexpected_response` |
+| Secret atau URL kosong | `WhatsappServiceUnavailable` `not_configured` (tanpa mengirim request) |
+
+`health()` mengembalikan `WhatsappConnectionState` dan `pairingQr()` mengembalikan data URL PNG atau `null`; keduanya melempar `WhatsappServiceUnavailable` untuk non-200, 401, gagal koneksi, atau isi tidak valid. Pesan exception tetap (tanpa nomor, OTP, atau secret); `errorCode` (≤ 50 karakter) dapat disimpan di `whatsapp_delivery_attempts.error_code`.
 
 Koneksi Baileys [D-196]: sesi di `whatsapp-service/storage/auth/` (700). Bila WhatsApp memutus tautan perangkat (`loggedOut`), sesi lama **dipindahkan** (bukan dihapus) ke `storage/auth-logged-out-<waktu>/`, folder `auth` baru dibuat, dan service menampilkan QR baru (`needs_pairing`). `connectionReplaced`, `forbidden`, `badSession`, dan `multideviceMismatch` tidak di-reconnect otomatis (status `disconnected`; perlu tindakan operator). Penyebab lain di-reconnect dengan jeda 1 → 30 dtk. Service tidak pernah memanggil `logout`.
 
