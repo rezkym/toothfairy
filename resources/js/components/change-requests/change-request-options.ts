@@ -1,5 +1,9 @@
+import type { OdontogramDiffEntry } from '@/components/odontogram/odontogram-options';
 import type { BadgeTone } from '@/components/ui/badge';
-import type { MedicalRecordFieldKey } from '@/components/visits/staff-visit';
+import type {
+    ChangeRequestFieldKey,
+    MedicalRecordFieldKey,
+} from '@/components/visits/staff-visit';
 
 /** Nilai `ChangeRequestStatus` (glossary §5.4); label dari server (`status_label`). */
 export type ChangeRequestStatus =
@@ -24,9 +28,14 @@ export type ChangeRequest = {
     reason: string;
     review_note: string | null;
     reviewed_at: string | null;
-    fields: { value: MedicalRecordFieldKey; label: string }[];
+    fields: { value: ChangeRequestFieldKey; label: string }[];
     before_values: Partial<Record<MedicalRecordFieldKey, string | null>>;
     proposed_values: Partial<Record<MedicalRecordFieldKey, string | null>>;
+    /** Daftar lengkap sebelum/sesudah bila permintaan memuat odontogram (D-178); null bila tidak. */
+    odontogram: {
+        before: OdontogramDiffEntry[];
+        after: OdontogramDiffEntry[];
+    } | null;
     can: { approve: boolean; reject: boolean };
 };
 

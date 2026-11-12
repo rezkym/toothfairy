@@ -1,3 +1,5 @@
+import type { OdontogramPayloadEntry } from '@/components/odontogram/odontogram-options';
+
 /** Props `staff/visits/show` (03-system-design §2.2, D-167). */
 export type StaffVisit = {
     id: number;
@@ -47,8 +49,16 @@ export type LatestChangeRequest = {
     status_label: string;
 };
 
-/** Field yang diubah di form + nilainya (body `proposed_values` D-175), urut `fields`. */
+/** Field yang dapat diajukan: delapan field teks + `odontogram` (daftar entri lengkap, D-178). */
+export type ChangeRequestFieldKey = MedicalRecordFieldKey | 'odontogram';
+
+/**
+ * Field yang diubah + nilainya (body `proposed_values` D-175), urut `fields`. Tab Pemeriksaan mengisi field teks; tab
+ * Odontogram mengisi `odontogram` = daftar entri lengkap pengganti (D-178, D-180 f).
+ */
 export type MedicalRecordChanges = {
-    fields: { key: MedicalRecordFieldKey; label: string }[];
-    proposedValues: Partial<Record<MedicalRecordFieldKey, string>>;
+    fields: { key: ChangeRequestFieldKey; label: string }[];
+    proposedValues: Partial<Record<MedicalRecordFieldKey, string>> & {
+        odontogram?: OdontogramPayloadEntry[];
+    };
 };

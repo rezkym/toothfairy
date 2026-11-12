@@ -440,3 +440,15 @@ Dokumen ini hanya mengatur **tata letak dan state**, bukan simbol/warna kondisi.
   - dokter: "Simpan";
   - asisten tanpa delegasi: "Ajukan perubahan" [PRD ODONTO-06].
 - Riwayat per kunjungan berupa daftar baris (§7.2).
+
+**Perilaku yang diputuskan [D-180, MT-T6.5-02; singkatan = keputusan user 12 Nov 2026]**
+
+- **Mode:** pengalih "Jenis gigi" (segmented control) — Permanen = 18→11 | 21→28 / 48→41 | 31→38; Susu = 55→51 | 61→65 / 85→81 | 71→75; **Campuran = empat baris**: permanen atas, susu atas, susu bawah, permanen bawah (rata garis tengah). Mode hanya tampilan; mode awal dari data (susu + permanen → Campuran, hanya susu → Susu, selain itu Permanen).
+- **Tombol gigi:** 44×44 ponsel, 40×40 tablet/desktop; isi = singkatan kondisi (glossary §6.2; `symbol` klinik menang), seluruh gigi didahulukan, kondisi berbeda lainnya "+N" di baris kedua; gigi berisi berlatar `--primary-soft` + tepi `--primary`. **Hover atau fokus keyboard** menampilkan teks lengkap ("Gigi 36" + "kondisi · permukaan" per entri) di tooltip yang melayang, **tanpa menggeser** gigi lain. `aria-label` selalu lengkap: "Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi" / "Gigi 36, belum ada kondisi".
+- **Keyboard:** roving tabindex — satu gigi masuk urutan Tab; panah kiri/kanan berpindah gigi dalam urutan visual baris demi baris; Enter/Spasi membuka dialog; Esc mengembalikan fokus ke gigi.
+- **Legenda "Keterangan":** singkatan + label lengkap semua kondisi aktif, ditambah kondisi tidak tersedia yang masih tampil "(tidak tersedia)". Warna klinik belum dipakai.
+- **Titik awal:** kunjungan tanpa entri memakai kondisi terakhir (`latest`) sebagai draf awal + alert info "Odontogram kunjungan ini belum disimpan. Grafik menampilkan kondisi terakhir dari kunjungan sebelumnya sebagai titik awal." (hanya-baca: kalimat kedua saja); baris daftar diberi "Kondisi terakhir · {tanggal lengkap}". Menyimpan titik awal butuh tombol eksplisit.
+- **Kondisi tidak tersedia** (dinonaktifkan klinik): tombol gigi bertepi warning, badge "Tidak tersedia" di baris, alert warning "Kondisi {label} pada gigi {n} sudah tidak tersedia. Ganti kondisinya sebelum menyimpan."; galat 422 server tampil di baris + alert danger, fokus ke gigi bergalat.
+- **Dialog:** judul "Gigi {n}", daftar entri gigi itu ("Ubah" / "Hapus entri" — hanya draf; entri tersimpan ditandai diganti, tidak dihapus [D-179]), "Kondisi" (radio singkatan + label), "Permukaan" ("Seluruh gigi" + lima permukaan), "Catatan"; "Kembali" + "Terapkan" (mengubah draf, belum ke server). Hanya-baca: daftar + "Kembali".
+- **Tombol tab:** satu tombol utama — "Simpan" (dokter / asisten berdelegasi odontogram) atau "Ajukan perubahan" (asisten tanpa delegasi, dialog alasan D-177, chip "Odontogram") + status "Ada perubahan yang belum disimpan."; tanpa perubahan → alert "Tidak ada perubahan odontogram yang diajukan.".
+- **Riwayat:** saat ini daftar baris "Entri kunjungan ini"; riwayat antarkunjungan penuh menunggu backend (sisa D-180).

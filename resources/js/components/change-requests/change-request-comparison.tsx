@@ -1,5 +1,6 @@
 import { comparisonValueText } from '@/components/change-requests/change-request-options';
 import type { ChangeRequest } from '@/components/change-requests/change-request-options';
+import { OdontogramDiff } from '@/components/odontogram/odontogram-diff';
 import { cn } from '@/lib/utils';
 
 /** Satu kolom nilai: label teks + isi; latar token status (design/06 §4), teks `--foreground` (kontras ≥ 16:1). */
@@ -49,7 +50,8 @@ function ValueColumn({
 
 /**
  * Perbandingan sebelum/sesudah per field yang diubah (design/06 §4, D-176, D-177 c): label field dari server, dua kolom
- * berdampingan di semua lebar — "Sebelum" `--danger-soft`, "Sesudah" `--success-soft`; nilai kosong "—" abu.
+ * berdampingan di semua lebar — "Sebelum" `--danger-soft`, "Sesudah" `--success-soft`; nilai kosong "—" abu. Field
+ * `odontogram` memakai `OdontogramDiff` (hanya baris berbeda, D-180 g).
  */
 export function ChangeRequestComparison({
     changeRequest,
@@ -69,22 +71,34 @@ export function ChangeRequestComparison({
                         className="grid gap-2"
                     >
                         <h4 className="text-sm font-medium">{field.label}</h4>
-                        <div className="grid grid-cols-2 gap-2">
-                            <ValueColumn
-                                testId={`${prefix}-before`}
-                                label="Sebelum"
-                                value={changeRequest.before_values[field.value]}
-                                tone="danger"
+                        {field.value === 'odontogram' ? (
+                            <OdontogramDiff
+                                testId={prefix}
+                                before={changeRequest.odontogram?.before ?? []}
+                                after={changeRequest.odontogram?.after ?? []}
                             />
-                            <ValueColumn
-                                testId={`${prefix}-after`}
-                                label="Sesudah"
-                                value={
-                                    changeRequest.proposed_values[field.value]
-                                }
-                                tone="success"
-                            />
-                        </div>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-2">
+                                <ValueColumn
+                                    testId={`${prefix}-before`}
+                                    label="Sebelum"
+                                    value={
+                                        changeRequest.before_values[field.value]
+                                    }
+                                    tone="danger"
+                                />
+                                <ValueColumn
+                                    testId={`${prefix}-after`}
+                                    label="Sesudah"
+                                    value={
+                                        changeRequest.proposed_values[
+                                            field.value
+                                        ]
+                                    }
+                                    tone="success"
+                                />
+                            </div>
+                        )}
                     </li>
                 );
             })}
