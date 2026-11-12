@@ -497,7 +497,7 @@ Tanpa `timestamps()`. Unique: `(user_id, consent_text_id)`. Kolom PRD `consent_t
 | `used_at` | `dateTime` | ✓ | | |
 | timestamps | | | | |
 
-Index: `(phone, created_at)`, `reset_token_hash`. Kolom PRD `request_count` diganti Laravel `RateLimiter` (cache) [DL-28].
+Index: `(phone, created_at)`, `reset_token_hash`. Kolom PRD `request_count` diganti Laravel `RateLimiter` (cache) [DL-28]. FK `user_id` = `restrictOnDelete` dan model menyembunyikan `otp_hash` serta `reset_token_hash` dari serialisasi [D-197].
 
 #### `whatsapp_delivery_attempts`
 
@@ -511,7 +511,7 @@ Index: `(phone, created_at)`, `reset_token_hash`. Kolom PRD `request_count` diga
 | `error_code` | `string(50)` | ✓ | Tanpa isi OTP |
 | timestamps | | | |
 
-Unique: `(request_id, attempt_number)`.
+Unique: `(request_id, attempt_number)`. FK `otp_challenge_id` = `restrictOnDelete` [D-197].
 
 ### 4.10a Reset password manual [D-24, D-36]
 
