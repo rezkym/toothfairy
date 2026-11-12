@@ -13,6 +13,8 @@ use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
 use App\Notifications\DelegationRequestReviewed;
 use App\Notifications\DelegationRequestSubmitted;
+use App\Notifications\MedicalChangeRequestReviewed;
+use App\Notifications\MedicalChangeRequestSubmitted;
 use App\Notifications\SessionChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -255,4 +257,42 @@ it('D-173: URL delegasi pada panel tidak menambah query otorisasi untuk setiap n
         panelNotification($doctor, ['type' => DelegationRequestReviewed::class]);
     }
     expect($count())->toBe($one);
+});
+
+it('D-159/176: kedua notifikasi perubahan medis hanya memakai URL server jika viewAny lolos tanpa query per item', function () {
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $assistant = User::factory()->assistantOf($doctor->doctor()->sole(), Branch::factory()->create())->withCurrentConsent()->create();
+    foreach ([$doctor, $assistant, $this->user] as $actor) {
+        foreach ([MedicalChangeRequestSubmitted::class, MedicalChangeRequestReviewed::class] as $class) {
+            panelNotification($actor, ['type' => $class, 'data' => ['change_request_id' => 123, 'patient_name' => 'Pasien Fiktif',
+                'message' => 'Permintaan Pasien Fiktif berubah.', 'url' => 'https://example.invalid', 'before_values' => ['diagnosis' => 'RAHASIA_KLINIS']]]);
+        }
+        $response = $this->actingAs($actor)->get(route('profile.edit'), $this->partialHeaders)->assertOk()->assertJsonCount(2, 'props.notifications')
+            ->assertDontSee('RAHASIA_KLINIS')->assertDontSee('example.invalid');
+        foreach ($response->json('props.notifications') as $item) {
+            expect(array_keys($item))->toBe(['id', 'patient_name', 'message', 'created_at', 'read_at', 'url'])
+                ->and($item['url'])->toBe($actor === $this->user ? null : '/staff/change-requests');
+        }
+    }
+    $count = function () use ($doctor): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $this->actingAs($doctor)->get(route('profile.edit'), $this->partialHeaders)->assertOk();
+
+            return count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+        }
+    };
+    $count();
+    $one = $count();
+    foreach (range(1, 4) as $index) {
+        panelNotification($doctor, ['type' => MedicalChangeRequestSubmitted::class]);
+    }
+    expect($count())->toBe($one);
+    Role::findByName('doctor')->revokePermissionTo('medical-records.edit');
+    $this->actingAs($doctor)->get(route('profile.edit'), $this->partialHeaders)->assertJsonPath('props.notifications.0.url', null);
+    Role::findByName('assistant')->revokePermissionTo('medical-records.request-change');
+    $this->actingAs($assistant)->get(route('profile.edit'), $this->partialHeaders)->assertJsonPath('props.notifications.0.url', null);
 });

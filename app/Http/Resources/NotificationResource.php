@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Notifications\AppointmentApproved;
 use App\Notifications\AppointmentCancelledByStaff;
@@ -10,6 +11,8 @@ use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
 use App\Notifications\DelegationRequestReviewed;
 use App\Notifications\DelegationRequestSubmitted;
+use App\Notifications\MedicalChangeRequestReviewed;
+use App\Notifications\MedicalChangeRequestSubmitted;
 use App\Notifications\SessionChanged;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -37,6 +40,10 @@ class NotificationResource extends JsonResource
             return $this->delegationDestinationUrl($request);
         }
 
+        if (in_array($this->type, [MedicalChangeRequestSubmitted::class, MedicalChangeRequestReviewed::class], true)) {
+            return $this->medicalChangeRequestDestinationUrl($request);
+        }
+
         $appointmentId = $this->data['appointment_id'] ?? null;
         if (! in_array($this->type, [AppointmentApproved::class, AppointmentRejected::class,
             AppointmentCancelledBySystem::class, AppointmentCancelledByStaff::class,
@@ -52,6 +59,19 @@ class NotificationResource extends JsonResource
 
         return $user?->can('appointments.manage')
             ? route('staff.appointments.show', $appointmentId, absolute: false) : null;
+    }
+
+    private function medicalChangeRequestDestinationUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        $key = self::class.':medicalChangeRequestViewAny:'.$user?->id;
+        $canView = $request->attributes->get($key);
+        if (! is_bool($canView)) {
+            $canView = $user?->can('viewAny', MedicalChangeRequest::class) ?? false;
+            $request->attributes->set($key, $canView);
+        }
+
+        return $canView ? route('staff.change-requests.index', absolute: false) : null;
     }
 
     private function delegationDestinationUrl(Request $request): ?string

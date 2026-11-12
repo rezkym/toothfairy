@@ -223,6 +223,7 @@ return [
         'appointment_session_id' => 'Sesi',
         'capacity' => 'kuota sesi',
         'state' => 'status sesi',
+        'status' => 'status',
         'late_tolerance_confirmed' => 'konfirmasi toleransi keterlambatan',
         'schedules_confirmed' => 'konfirmasi jadwal praktik',
         'practice_schedules' => 'jadwal praktik',

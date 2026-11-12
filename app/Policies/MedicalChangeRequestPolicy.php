@@ -9,6 +9,23 @@ use Illuminate\Auth\Access\Response;
 
 class MedicalChangeRequestPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        if ($user->hasRole('superadmin') || ! $user->can('medical-records.view')) {
+            return false;
+        }
+
+        return $this->reviewAny($user)
+            || ($user->hasRole('assistant') && $user->can('medical-records.request-change'));
+    }
+
+    /** Jalur audiens dokter dipakai bersama daftar dan hitungan; histori tidak dibatasi praktik aktif. */
+    public function reviewAny(User $user): bool
+    {
+        return ! $user->hasRole('superadmin') && $user->hasRole('doctor')
+            && $user->can('medical-records.view') && $user->can('medical-records.edit') && $user->doctor()->exists();
+    }
+
     public function create(User $user, Visit $visit): Response
     {
         if ($user->hasRole('superadmin') || ! $user->hasRole('assistant')
