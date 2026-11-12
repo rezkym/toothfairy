@@ -451,8 +451,7 @@ it('ACCESS-03, design/03 §2.1, D-84: grup Dokter berisi Asisten, aktif di halam
         ->assertSeeIn(ASSISTANT_NAV, 'Asisten')
         ->assertCount(ASSISTANT_NAV, 1)
         ->assertAttribute(ASSISTANT_NAV, 'href', '/staff/assistants')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-doctor-assistants')
-        ->assertDontSeeIn(ASSISTANT_SIDEBAR, 'Delegasi');
+        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-doctor-assistants');
 
     visit('/dashboard')->resize(1440, 900)->refresh()
         ->click(ASSISTANT_NAV)

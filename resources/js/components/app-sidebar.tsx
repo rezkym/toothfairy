@@ -6,6 +6,7 @@ import {
     CalendarPlus,
     ClipboardCheck,
     House,
+    KeyRound,
     LayoutGrid,
     ListChecks,
     ListOrdered,
@@ -42,6 +43,7 @@ import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as approvals } from '@/routes/staff/approvals';
 import { index as assistants } from '@/routes/staff/assistants';
+import { index as delegations } from '@/routes/staff/delegations';
 import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as patients } from '@/routes/staff/patients';
 import { show as queue } from '@/routes/staff/queue';
@@ -124,8 +126,8 @@ const practiceNavItems = [
 ];
 
 /**
- * Grup "Dokter" (design/03 §2.1, D-84): hanya "Asisten" (staff/assistants/index); "Delegasi" ditambahkan di tiket
- * yang membuat halamannya.
+ * Grup "Dokter" (design/03 §2.1, D-84): "Asisten" (staff/assistants/index) lalu "Delegasi" (staff/delegations/index,
+ * ikon KeyRound, tanpa badge; D-171). Hitungan "Delegasi N" = MT-T6.3a-02.
  */
 const doctorNavItems = [
     {
@@ -133,6 +135,12 @@ const doctorNavItems = [
         href: assistants(),
         icon: UserRoundCheck,
         testId: 'nav-doctor-assistants',
+    },
+    {
+        title: 'Delegasi',
+        href: delegations(),
+        icon: KeyRound,
+        testId: 'nav-doctor-delegations',
     },
 ];
 
@@ -295,7 +303,8 @@ export function AppSidebar() {
               ]
             : []),
     ];
-    // Menu Asisten mengikuti DoctorAssistantInvitePolicy: role `doctor` DAN izin `assistants.manage` (D-83, D-84).
+    // Menu Asisten mengikuti DoctorAssistantInvitePolicy: role `doctor` DAN izin `assistants.manage` (D-83, D-84); Delegasi
+    // memakai syarat yang sama (MedicalEditDelegationPolicy::viewAny, D-170, D-171).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showDoctorGroup =
         auth.user.roles.includes('doctor') &&

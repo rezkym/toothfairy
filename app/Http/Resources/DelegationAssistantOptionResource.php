@@ -14,7 +14,7 @@ class DelegationAssistantOptionResource extends JsonResource
     {
         return [
             'assistant_user_id' => $this->assistant_user_id, 'name' => $this->assistantUser->name,
-            'branch_id' => $this->branch_id, 'branch_name' => $this->branch->name,
+            'branch_id' => $this->branch_id, 'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
         ];
     }
 }

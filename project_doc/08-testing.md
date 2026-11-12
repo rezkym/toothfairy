@@ -162,6 +162,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.3-02 bagian B — Halaman `staff/delegations/index` tampilan dokter + menu "Delegasi" (12 Nov 2026, D-171)
+
+- **Sumber harapan:** ACCESS-10, PRD §11.3 Delegasi, design/06 §4, design/04 §2.1/§5.2/§8.1/§8.2, design/03 §2.1/§6, design/07 §3/§5, kontrak D-169/D-170 (03 §2.2), teks dan bentuk D-171, D-25/D-36/D-38/D-114.
+- **Test-first:** `tests/Browser/StaffDelegationsIndexTest.php` (10 kasus: h1/title/tombol/kolom; kosong + tanpa asisten aktif; tabel chip/zona/badge/urutan/Cabut; alur Beri delegasi → toast + baris + DB UTC + fokus kembali; galat 422 + fokus galat pertama; Cabut → dialog → toast + Dicabut + fokus h2; 422 `delegation` di dialog; keyboard + cincin fokus D-114; item menu; K1 390/768/1440 termasuk sheet); Vitest `components/delegations/{delegation-table,grant-delegation-sheet,revoke-delegation-dialog}.test.tsx`, `lib/format-date.test.tsx` (`zonedDateTimeToIso`; `zoneAbbreviation` ditulis bersama ekstraksinya dari helper lama, bukan merah-dulu); `DelegationIndexTest` (+`branch_timezone`). Harapan lama yang diubah atas izin D-171 (d): `app-sidebar.test.tsx` (Delegasi null → Asisten lalu Delegasi) dan satu baris `assertDontSeeIn(..., 'Delegasi')` di `AssistantInviteFlowTest` dihapus.
+- **Merah:** Vitest 5 file merah (modul belum ada; 6 test gagal: zonedDateTimeToIso tidak ada, item Delegasi tidak ada); `php artisan test tests/Feature/Assistants/DelegationIndexTest.php tests/Browser/StaffDelegationsIndexTest.php` → `{"result":"failed","tests":24,"passed":13,"failed":11}` (Server Error — halaman belum ada; `branch_timezone` belum dikirim).
+- **Hijau:** perintah sama → `{"result":"passed","tests":24,"passed":24,"assertions":232}`; satu perbaikan tampilan sebelum hijau: tabel 768px melebar 88px → tanggal boleh turun baris. Cara tunggu animasi sheet di test K1 memakai `assertScript` berulang (bukan perubahan harapan).
+- **F2:** `pint --test` lulus; `phpstan --memory-limit=1G` 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → `{"result":"passed","tests":3401,"passed":3401,"assertions":26381}`; Concurrency 6/6 (426 assertion); `npm run check`, `npm run types:check` lulus; `npm run test` 73 file/638 test lulus.
+
 ### MT-T6.3-02 bagian A — Data halaman `staff/delegations/index` untuk dokter (12 Nov 2026, D-170)
 
 - **Sumber harapan:** ACCESS-10, PRD §11.3 Delegasi, design/06 §4, design/04 §5.2, glossary §5/§7, 03 §2.2 dan D-25/D-36/D-38/D-84/D-169/D-170.

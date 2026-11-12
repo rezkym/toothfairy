@@ -243,7 +243,9 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
 // ACCESS-03, design/03 §2.1 (grup "Dokter", item Asisten → staff/assistants/index, role doctor), D-84:
 // tampil bila role doctor DAN izin assistants.manage; hanya untuk menu, server tetap memeriksa Policy.
 describe('AppSidebar grup Dokter (D-84)', () => {
-    it('dokter dengan izin assistants.manage melihat grup Dokter berisi hanya Asisten', () => {
+    // D-171 (d): harapan lama "berisi hanya Asisten" + `queryByText('Delegasi')` null bersifat sementara (D-84);
+    // diganti menjadi Asisten lalu Delegasi (staff/delegations/index, KeyRound, nav-doctor-delegations, tanpa badge).
+    it('dokter dengan izin assistants.manage melihat grup Dokter berisi Asisten lalu Delegasi', () => {
         renderSidebar({
             roles: ['doctor'],
             permissions: ['assistants.manage'],
@@ -255,7 +257,17 @@ describe('AppSidebar grup Dokter (D-84)', () => {
 
         expect(link.getAttribute('href')).toBe('/staff/assistants');
         expect(link.getAttribute('data-test')).toBe('nav-doctor-assistants');
-        expect(screen.queryByText('Delegasi')).toBeNull();
+
+        const delegations = screen.getByRole('link', { name: 'Delegasi' });
+
+        expect(delegations.getAttribute('href')).toBe('/staff/delegations');
+        expect(delegations.getAttribute('data-test')).toBe(
+            'nav-doctor-delegations',
+        );
+        expect(
+            link.compareDocumentPosition(delegations) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
     it('dokter tanpa izin assistants.manage tidak melihat grup Dokter', () => {
@@ -263,6 +275,7 @@ describe('AppSidebar grup Dokter (D-84)', () => {
 
         expect(screen.queryByText('Dokter')).toBeNull();
         expect(screen.queryByRole('link', { name: 'Asisten' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Delegasi' })).toBeNull();
     });
 
     it('izin assistants.manage tanpa role doctor tidak cukup', () => {
@@ -273,6 +286,7 @@ describe('AppSidebar grup Dokter (D-84)', () => {
 
         expect(screen.queryByText('Dokter')).toBeNull();
         expect(screen.queryByRole('link', { name: 'Asisten' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Delegasi' })).toBeNull();
     });
 
     it('grup Dokter terpisah dari grup Administrasi: item "Dokter" admin tidak muncul tanpa branches.manage', () => {

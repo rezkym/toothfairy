@@ -80,7 +80,7 @@ it('D-38, D-170: status efektif Aktif, Kedaluwarsa (lewat valid_until), Dicabut;
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('D-169, D-170: opsi asisten hanya assignment Active dokter ini dengan praktik dan cabang aktif; field tanpa internal_note', function () {
+it('D-169, D-170, D-171: opsi asisten hanya assignment Active dokter ini dengan praktik dan cabang aktif; field tanpa internal_note', function () {
     $inactiveBranch = Branch::factory()->create(['is_active' => false]);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $inactiveBranch->id]);
     $pivotOff = Branch::factory()->create();
@@ -98,8 +98,10 @@ it('D-169, D-170: opsi asisten hanya assignment Active dokter ini dengan praktik
     $this->actingAs($this->owner)->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page
         ->where('assistants', [[
             'assistant_user_id' => $other->id, 'name' => 'Aaa Asisten', 'branch_id' => $second->id, 'branch_name' => $second->name,
+            'branch_timezone' => $second->timezone,
         ], [
             'assistant_user_id' => $this->assistant->id, 'name' => $this->assistant->name, 'branch_id' => $this->branch->id, 'branch_name' => $this->branch->name,
+            'branch_timezone' => $this->branch->timezone,
         ]])->where('fields', [
             ['value' => 'complaint', 'label' => 'Keluhan'], ['value' => 'findings', 'label' => 'Hasil pemeriksaan'],
             ['value' => 'diagnosis', 'label' => 'Diagnosis'], ['value' => 'treatment', 'label' => 'Tindakan'],
