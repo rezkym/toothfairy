@@ -196,6 +196,18 @@ return [
     */
 
     'attributes' => [
+        'entries' => 'Odontogram',
+        'entries.*' => 'Entri gigi',
+        'entries.*.tooth_number' => 'Nomor gigi',
+        'entries.*.surface' => 'Permukaan gigi',
+        'entries.*.tooth_condition_id' => 'Kondisi gigi',
+        'entries.*.note' => 'Catatan gigi',
+        'proposed_values.odontogram' => 'Odontogram',
+        'proposed_values.odontogram.*' => 'Entri gigi',
+        'proposed_values.odontogram.*.tooth_number' => 'Nomor gigi',
+        'proposed_values.odontogram.*.surface' => 'Permukaan gigi',
+        'proposed_values.odontogram.*.tooth_condition_id' => 'Kondisi gigi',
+        'proposed_values.odontogram.*.note' => 'Catatan gigi',
         'proposed_values' => 'perubahan catatan medis',
         'proposed_values.complaint' => 'Keluhan',
         'proposed_values.findings' => 'Hasil pemeriksaan',

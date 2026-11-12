@@ -9,6 +9,7 @@ use App\Models\MedicalRecord;
 use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\MedicalChangeRequestSubmitted;
+use App\Support\OdontogramEntries;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class RequestMedicalRecordChange
 {
-    /** @param array{proposed_values: array<string, string|null>, reason: string} $attributes */
+    /** @param array{proposed_values: array<string, mixed>, reason: string} $attributes */
     public function handle(Visit $visit, array $attributes, User $actor): MedicalChangeRequest
     {
         return DB::transaction(function () use ($visit, $attributes, $actor): MedicalChangeRequest {
@@ -29,10 +30,20 @@ class RequestMedicalRecordChange
 
             $proposed = Arr::only($attributes['proposed_values'], SaveMedicalRecord::FIELDS);
             $changes = array_filter($proposed, fn (?string $value, string $field): bool => $record->getAttribute($field) !== $value, ARRAY_FILTER_USE_BOTH);
+            $before = $record->only(array_keys($changes));
+            // D-178: daftar entri pengganti; snapshot kunjungan saat ini menjadi dasar konflik karena odontogram tanpa version.
+            if (array_key_exists(SaveOdontogram::FIELD, $attributes['proposed_values'])) {
+                $proposedOdontogram = OdontogramEntries::canonical($attributes['proposed_values'][SaveOdontogram::FIELD]);
+                $currentOdontogram = OdontogramEntries::forVisit($currentVisit->id);
+                if ($proposedOdontogram !== $currentOdontogram) {
+                    $changes[SaveOdontogram::FIELD] = $proposedOdontogram;
+                    $before[SaveOdontogram::FIELD] = $currentOdontogram;
+                }
+            }
             $this->ensureApprovalRequired($currentVisit, $actor, array_keys($changes));
             $request = MedicalChangeRequest::query()->create([
                 'medical_record_id' => $record->id, 'requested_by_user_id' => $actor->id, 'base_version' => $record->version,
-                'before_values' => $record->only(array_keys($changes)), 'proposed_values' => $changes,
+                'before_values' => $before, 'proposed_values' => $changes,
                 'reason' => $attributes['reason'], 'status' => ChangeRequestStatus::Pending,
             ]);
             $request->setRelation('medicalRecord', $record->setRelation('visit', $currentVisit->load('patient')));
@@ -54,7 +65,7 @@ class RequestMedicalRecordChange
         $coveredFields = MedicalEditDelegation::query()->effectiveFor($actor->id, $visit->doctor_id, $visit->branch_id)
             ->orderBy('id')->lockForUpdate()->get()->flatMap(fn (MedicalEditDelegation $delegation): array => $delegation->allowed_fields)->all();
         // D-175: internal_note boleh diusulkan, tetapi tetap tidak pernah tercakup delegasi (D-36).
-        $coveredFields = array_intersect($coveredFields, SaveMedicalRecord::DELEGABLE_FIELDS);
+        $coveredFields = array_intersect($coveredFields, [...SaveMedicalRecord::DELEGABLE_FIELDS, SaveOdontogram::FIELD]);
         if (array_diff($changedFields, $coveredFields) === []) {
             throw ValidationException::withMessages(['change_request' => trans('medical-records.change_request_delegated')]);
         }

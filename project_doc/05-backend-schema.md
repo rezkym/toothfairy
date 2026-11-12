@@ -381,7 +381,7 @@ Nama eksplisit pendek [D-172]: `medical_delegation_requests_doctor_status_index`
 | `reviewed_by_user_id` | `foreignId` → `users` | ✓ | | |
 | `base_version` | `unsignedInteger` | | | `medical_records.version` saat diajukan |
 | `before_values` | `json` | | | Hanya field yang diubah |
-| `proposed_values` | `json` | | | Key = `MedicalRecordField`; **boleh `internal_note`** per keputusan user D-175 (usulan asisten baru berlaku setelah approval dokter; bukan delegasi D-36); key `odontogram` berisi daftar entri (implementasi baru T6.5-01) |
+| `proposed_values` | `json` | | | Key = `MedicalRecordField`; **boleh `internal_note`** per keputusan user D-175 (usulan asisten baru berlaku setelah approval dokter; bukan delegasi D-36); key `odontogram` berisi daftar entri LENGKAP pengganti `[{tooth_number, surface, tooth_condition_id, note}]` dalam urutan kanonik (gigi naik, `surface` null dulu lalu urutan enum); `before_values.odontogram` = snapshot entri kunjungan saat diajukan dan dasar deteksi konflik odontogram [D-178] |
 | `reason` | `text` | | | Wajib |
 | `status` | `string(20)` | | `pending` | `ChangeRequestStatus` |
 | `review_note` | `text` | ✓ | | |
@@ -420,6 +420,8 @@ Index: `(medical_record_id, status)`.
 Index: `(patient_id, tooth_number)` [PRD §9.3], `visit_id`. Kolom `version` PRD tidak dibuat: penyimpanan odontogram satu kunjungan bersifat *replace set* dan perubahan dicatat activitylog [DL-24].
 
 **Kondisi terakhir pasien** [PRD ODONTO-04]: untuk tiap pasangan `(tooth_number, surface)`, ambil entri dari kunjungan dengan `visits.started_at` terbaru yang memiliki entri untuk pasangan tersebut.
+
+Pelaksanaan [D-178]: untuk kunjungan V, hanya kunjungan pasien yang sama dengan `doctor_id` dan `branch_id` sama dengan V dan `started_at` lebih awal dari V (V sendiri tidak ikut); `started_at` sama → `visits.id` terbesar. Perluasan lintas dokter/cabang menunggu MT-T6.9-01 (log ACCESS-12). Tidak ada unique `(visit_id, tooth_number, surface)` di tabel; keunikan pasangan per kunjungan dijaga validasi simpan. Simpan = hapus semua entri kunjungan lalu insert seluruh set baru dalam satu transaksi (tanpa soft delete; jejaknya di activitylog `save_odontogram`).
 
 #### 4.8.8 `follow_ups` [PRD MED-07, DL-13]
 

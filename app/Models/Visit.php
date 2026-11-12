@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['appointment_id', 'patient_id', 'doctor_id', 'branch_id', 'started_at', 'finished_at'])]
 class Visit extends Model
@@ -45,5 +46,11 @@ class Visit extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /** @return HasMany<OdontogramEntry, $this> */
+    public function odontogramEntries(): HasMany
+    {
+        return $this->hasMany(OdontogramEntry::class);
     }
 }

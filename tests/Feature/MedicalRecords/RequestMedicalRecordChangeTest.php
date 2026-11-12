@@ -89,19 +89,19 @@ it('D-175 keputusan user: delapan field termasuk internal_note boleh diusulkan d
         ->and($this->record->refresh()->getRawOriginal())->toBe($before);
 });
 
-it('TC-25, D-175: alasan dan perubahan wajib valid, hanya delapan key teks atau null tanpa odontogram', function () {
+it('TC-25, D-175: alasan dan perubahan wajib valid, hanya delapan key teks atau null (odontogram: OdontogramChangeRequestTest, D-178)', function () {
     foreach ([[], ['reason' => null], ['reason' => ' '], ['reason' => ['bukan teks']]] as $body) {
         $payload = $body === [] ? ['proposed_values' => ['diagnosis' => 'Baru']] : [...$this->payload, ...$body];
         $this->actingAs($this->assistant)->postJson($this->url, $payload)->assertUnprocessable()->assertJsonValidationErrors('reason');
     }
-    foreach ([null, [], 'teks', ['odontogram' => []], ['version' => 99], ['field_asing' => 'teks'], ['diagnosis']] as $proposed) {
+    foreach ([null, [], 'teks', ['version' => 99], ['field_asing' => 'teks'], ['diagnosis']] as $proposed) {
         $this->postJson($this->url, ['proposed_values' => $proposed, 'reason' => 'Alasan'])->assertUnprocessable()->assertJsonValidationErrors('proposed_values');
     }
     $this->postJson($this->url, ['reason' => 'Alasan'])->assertUnprocessable()->assertJsonValidationErrors('proposed_values');
     $response = $this->postJson($this->url, ['proposed_values' => ['diagnosis' => []], 'reason' => 'Alasan'])
         ->assertUnprocessable()->assertJsonValidationErrors('proposed_values.diagnosis');
     expect($response->json('errors')['proposed_values.diagnosis'][0])->toBe('Diagnosis harus berupa teks.');
-    $this->postJson($this->url, ['proposed_values' => ['odontogram' => []], 'reason' => 'Alasan'])
+    $this->postJson($this->url, ['proposed_values' => ['field_asing' => 'teks'], 'reason' => 'Alasan'])
         ->assertJsonPath('errors.proposed_values.0', 'Field perubahan yang dipilih tidak valid.');
     $this->assertDatabaseCount('medical_change_requests', 0);
     $this->assertDatabaseCount('notifications', 0);
