@@ -14,11 +14,13 @@ use App\Http\Controllers\Staff\PatientController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
 use App\Http\Controllers\Staff\QueueController;
 use App\Http\Controllers\Staff\SessionController;
+use App\Http\Controllers\Staff\VisitController;
 use App\Http\Controllers\Staff\WalkInController;
 use App\Models\Appointment;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('visits/{visit}', [VisitController::class, 'show'])->can('view', 'visit')->name('visits.show');
     Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
     Route::get('walk-in/create', [WalkInController::class, 'create'])->name('walk-in.create');
     Route::get('walk-in/patients', [WalkInController::class, 'searchPatients'])->name('walk-in.patients');

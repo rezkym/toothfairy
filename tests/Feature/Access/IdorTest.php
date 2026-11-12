@@ -21,6 +21,7 @@ use Spatie\Permission\Models\Role;
 
 dataset('route catatan medis berparameter', [
     'simpan catatan medis' => ['PATCH', 'staff.visits.medical-record.update', ['diagnosis' => 'Dicoba ubah']],
+    'lihat halaman kunjungan' => ['GET', 'staff.visits.show', []],
 ]);
 
 it('TC-36, D-165: kunjungan dokter lain atau hilang 404 dan pasien 403 tanpa data klinis atau perubahan', function (string $method, string $routeName, array $payload) {
