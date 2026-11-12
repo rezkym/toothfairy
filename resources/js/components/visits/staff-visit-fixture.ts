@@ -1,6 +1,7 @@
 import type {
     MedicalRecordFieldVisibility,
     StaffMedicalRecord,
+    StaffVisibility,
     StaffVisit,
 } from '@/components/visits/staff-visit';
 
@@ -51,4 +52,30 @@ export function medicalRecordFields(): MedicalRecordFieldVisibility[] {
         label: label as string,
         is_visible_to_patient: visible as boolean,
     }));
+}
+
+/** Props `visibility` dokter dengan catatan medis (D-182): delapan field urut enum, default DL-26, odontogram tersembunyi. */
+export function staffVisibility(
+    overrides: Partial<StaffVisibility> = {},
+): StaffVisibility {
+    return {
+        fields: [
+            ['complaint', 'Keluhan', false],
+            ['findings', 'Hasil pemeriksaan', false],
+            ['diagnosis', 'Diagnosis', false],
+            ['treatment', 'Tindakan', false],
+            ['medication', 'Obat/resep', false],
+            ['summary', 'Ringkasan pemeriksaan', true],
+            ['recommendation', 'Rekomendasi perawatan', true],
+            ['odontogram', 'Odontogram', false],
+        ].map(([key, label, visible]) => ({
+            key: key as StaffVisibility['fields'][number]['key'],
+            label: label as string,
+            is_visible_to_patient: visible as boolean,
+        })),
+        can_update: true,
+        record_exists: true,
+        request_permission_url: null,
+        ...overrides,
+    };
 }

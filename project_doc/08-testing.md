@@ -162,6 +162,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T6.6-02 bagian B — Tampilan tab Visibilitas `staff/visits/show` (12 Nov 2026, D-183)
+
+- **Sumber harapan:** MED-08, ODONTO-07, PRD §11.3, design/06 §4 baris `staff/visits/show` (tab Visibilitas) + `staff/delegations/index`, design/03 §7, design/04 §1/§2/§4/§5/§9.4, design/07 §5, kontrak D-181/D-182, prefill D-173/D-174, keputusan D-183 (teks baru disetujui).
+- **Test pertama:** Vitest `resources/js/components/ui/switch.test.tsx` (4 kasus) dan `resources/js/components/visits/visibility-panel.test.tsx` (6 kasus); Browser baru `tests/Browser/StaffVisitVisibilityTest.php` (8 kasus: tab ber-URL + 8 switch + status; dokter klik → toast → status + badge Pemeriksaan; asisten berizin; asisten tanpa izin → alert + "Minta izin ke dokter" → sheet prefill; record belum ada; 422 nyata (body diubah di event `inertia:before` menjadi `internal_note`); keyboard Tab/Spasi + D-114; K1 390/768/1440). Tanpa Feature baru (props sudah diuji bagian A).
+- **Harapan lama → baru (izin D-183 f):** `StaffVisitShowTest` it#1 daftar tab 'Pemeriksaan|Odontogram' → 'Pemeriksaan|Odontogram|Visibilitas'. It 'alur keyboard' tidak diubah dan tetap lulus.
+- **MERAH:** Browser `StaffVisitVisibilityTest` → `{"result":"failed","tests":8,"passed":0,"failed":8}` (tab/panel belum ada); Vitest 2 file gagal (modul `ui/switch`, `visibility-panel`, fixture belum ada). Log `storage/logs/mt-t6-6-02-red-*.log`.
+- **Koreksi test baru setelah merah (bukan harapan dokumen):** baris `assertDontSeeIn('Catatan internal tidak')` dihapus karena bertentangan dengan deskripsi D-183 c yang memang menyebut "Catatan internal tidak pernah terlihat pasien." (ketiadaan switch catatan internal tetap dibuktikan daftar 8 switch); ukuran tombol ponsel dibandingkan dengan lebar isi alert (tombol berada di dalam alert); Vitest "semua nonaktif selama proses" menerima `aria-disabled` untuk switch yang diklik (agar fokus keyboard tidak hilang, D-183 b).
+- **HIJAU:** Vitest visits + switch 36/36; Browser `StaffVisitVisibilityTest` 8/8 + `StaffVisitShowTest` 13/13.
+- **F2 penuh hijau:** pint passed; phpstan 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → **3739/3739, 29.737 assertion**; Concurrency 6/6 (426); `npm run check` pass (293/286 file); `npm run types:check` exit 0; `npm run test` 92 file / 753 test. Cek UI tangkapan layar 390/768/1440 + cincin fokus switch. Log `storage/logs/mt-t6-6-02-f2-*.log`.
+
 ### MT-T6.5-02 — Komponen odontogram, tab Odontogram (responsif), diff odontogram di sheet permintaan perubahan (12 Nov 2026, D-180)
 
 - **Sumber harapan:** PRD §6.6A ODONTO-01..08, design/04 §12 + §7.2, design/03 §7, design/06 §4, design/07 §5, glossary §6, kontrak D-178/D-179, D-177, keputusan D-180 (termasuk keputusan user singkatan + hover/fokus teks lengkap).

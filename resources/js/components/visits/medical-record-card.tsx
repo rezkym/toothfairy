@@ -1,10 +1,8 @@
-import { Eye, EyeOff } from 'lucide-react';
-
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { MedicalRecordFieldVisibility } from '@/components/visits/staff-visit';
+import { VisibilityBadge } from '@/components/visits/visibility-badge';
 import { cn } from '@/lib/utils';
 
 type MedicalRecordCardProps = {
@@ -47,7 +45,12 @@ export function MedicalRecordCard({
                 ) : (
                     <h3 className="text-sm font-medium">{label}</h3>
                 )}
-                {!internal && <VisibilityBadge field={field} />}
+                {!internal && (
+                    <VisibilityBadge
+                        visible={field.is_visible_to_patient}
+                        data-test={`visibility-badge-${field.key}`}
+                    />
+                )}
             </div>
 
             {editable ? (
@@ -72,19 +75,5 @@ export function MedicalRecordCard({
                 </p>
             )}
         </li>
-    );
-}
-
-function VisibilityBadge({ field }: { field: MedicalRecordFieldVisibility }) {
-    return field.is_visible_to_patient ? (
-        <Badge tone="info" data-test={`visibility-badge-${field.key}`}>
-            <Eye aria-hidden />
-            Terlihat pasien
-        </Badge>
-    ) : (
-        <Badge tone="neutral" data-test={`visibility-badge-${field.key}`}>
-            <EyeOff aria-hidden />
-            Tersembunyi
-        </Badge>
     );
 }
