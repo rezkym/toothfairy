@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BranchController;
+use App\Http\Controllers\Admin\ConsentTextController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\ToothConditionController;
@@ -16,6 +17,11 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('tooth-conditions', [ToothConditionController::class, 'index'])->name('tooth-conditions.index');
     Route::post('tooth-conditions', [ToothConditionController::class, 'store'])->name('tooth-conditions.store');
     Route::patch('tooth-conditions/{toothCondition}', [ToothConditionController::class, 'update'])->name('tooth-conditions.update');
+
+    Route::get('consent-texts', [ConsentTextController::class, 'index'])->name('consent-texts.index');
+    Route::get('consent-texts/{consentText}', [ConsentTextController::class, 'show'])->name('consent-texts.show');
+    Route::post('consent-texts', [ConsentTextController::class, 'store'])->name('consent-texts.store');
+    Route::post('consent-texts/{consentText}/activate', [ConsentTextController::class, 'activate'])->name('consent-texts.activate');
 
     Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
     Route::post('branches', [BranchController::class, 'store'])->name('branches.store');

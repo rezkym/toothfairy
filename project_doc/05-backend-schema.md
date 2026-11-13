@@ -466,6 +466,8 @@ Riwayat versi tindak lanjut (siapa, kapan, nilai lama/baru) [PRD MED-10] dicatat
 
 Unique: `(consent_type, version)`. Seed versi 1 = draf PRD §12.7.
 
+**Hasil MT-T8.3-03 bagian A [D-216] (14 Nov 2026):** tanpa perubahan schema/migration. Versi baru = `max(version)+1` per `consent_type` (`CreateConsentTextVersion`, dalam transaksi + `lockForUpdate`), `is_active=false`, `published_by_user_id/published_at` `null` sampai diaktifkan; baris versi tidak pernah diubah isinya atau dihapus (tidak ada route ubah/hapus; FK `consents.consent_text_id` `restrictOnDelete`). `PublishConsentText` menjaga "satu aktif per jenis" (kunci semua versi jenis itu urut id, nonaktifkan yang lain, aktifkan target, isi `published_by_user_id`/`published_at` = aktor/waktu aktivasi terakhir termasuk rollback ke versi lama). Batas `body` 20000 karakter ditegakkan di FormRequest (kolom `longText`).
+
 #### `consents`
 
 | Kolom | Tipe | Null | Keterangan |
