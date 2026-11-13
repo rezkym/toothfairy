@@ -17,11 +17,10 @@ use Spatie\Permission\Models\Role;
 
 /**
  * OPS-09, TC-53, PRD §12.7, D-216 (keputusan orchestrator + user untuk MT-T8.3-03 bagian A), schema §4.9,
- * 07-security §7 (`consents`). Halaman React dibuat bagian B: bagian A memakai `withoutVite()` + `component(..., false)`.
+ * 07-security §7 (`consents`). Halaman React dibuat bagian B (D-217): `withoutVite()` dan argumen `false` pada `component()` dilepas.
  * Pola mengikuti ToothConditionManagementTest.
  */
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2026-11-14 03:00:00', 'UTC'));
     $this->v1 = ConsentText::factory()->create([
         'version' => 1, 'title' => 'Judul Versi Satu', 'body' => 'Isi **versi satu**.', 'is_active' => true,
@@ -35,7 +34,7 @@ it('OPS-09, D-216: kontrak route dan props daftar versi urut versi terbesar deng
     $v2 = ConsentText::factory()->create(['version' => 2, 'title' => 'Versi Dua', 'body' => 'Rahasia isi dua', 'published_by_user_id' => $this->admin->id]);
 
     $this->actingAs($this->admin)->get('/admin/consent-texts')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/consent-texts/index', false)->has('consentTexts', 2)
+        ->component('admin/consent-texts/index')->has('consentTexts', 2)
         ->where('consentTexts.0', [
             'id' => $v2->id, 'consent_type' => 'privacy_notice', 'version' => 2, 'title' => 'Versi Dua', 'is_active' => false,
             'published_at' => null, 'created_at' => '2026-11-14T03:00:00.000000Z',
@@ -57,7 +56,7 @@ it('OPS-09, D-216: detail versi mengirim isi lengkap tanpa penerbit; versi lama 
     $old = ConsentText::factory()->create(['version' => 7, 'title' => 'Versi Lama', 'body' => "Paragraf.\n\n1. Satu\n2. Dua", 'is_active' => false]);
 
     $this->actingAs($this->admin)->get('/admin/consent-texts/'.$old->id)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/consent-texts/show', false)
+        ->component('admin/consent-texts/show')
         ->where('consentText', [
             'id' => $old->id, 'consent_type' => 'privacy_notice', 'version' => 7, 'title' => 'Versi Lama',
             'body' => "Paragraf.\n\n1. Satu\n2. Dua", 'is_active' => false, 'published_at' => null,

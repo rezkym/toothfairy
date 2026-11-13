@@ -14,6 +14,7 @@ import {
     ListChecks,
     ListOrdered,
     MessageCircle,
+    ScrollText,
     SlidersHorizontal,
     Smile,
     Stethoscope,
@@ -41,6 +42,7 @@ import {
 import { dashboard } from '@/routes';
 import { dashboard as staffDashboard } from '@/routes/staff';
 import { index as branches } from '@/routes/admin/branches';
+import { index as consentTexts } from '@/routes/admin/consent-texts';
 import { index as doctors } from '@/routes/admin/doctors';
 import { index as settings } from '@/routes/admin/settings';
 import { index as toothConditions } from '@/routes/admin/tooth-conditions';
@@ -184,7 +186,7 @@ const delegationsNavItem = {
 
 /**
  * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81, D-109, D-203): hanya tujuan yang halamannya sudah ada
- * (Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi [D-215], WhatsApp), urut seperti design/03; Teks persetujuan, dst. ditambahkan di
+ * (Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi [D-215], Teks persetujuan [D-217], WhatsApp), urut seperti design/03; Audit log, dst. ditambahkan di
  * tiket yang membuat halamannya (sebelum WhatsApp). Tiap item punya izin sendiri.
  */
 const adminNavItems = [
@@ -223,6 +225,15 @@ const adminNavItems = [
         icon: Smile,
         testId: 'nav-admin-tooth-conditions',
         permission: 'settings.manage',
+    },
+    // "Teks persetujuan" (admin/consent-texts), ikon ScrollText, izin consent-texts.manage, aktif juga di detail versi: D-217.
+    {
+        title: 'Teks persetujuan',
+        href: consentTexts(),
+        icon: ScrollText,
+        testId: 'nav-admin-consent-texts',
+        permission: 'consent-texts.manage',
+        activePrefixes: ['/admin/consent-texts/'],
     },
     // "WhatsApp" (admin/whatsapp), ikon MessageCircle, izin whatsapp.manage: D-203 (c).
     {
