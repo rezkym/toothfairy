@@ -239,7 +239,7 @@ it('ACCESS-08, design/03 §2.1, D-81: grup Administrasi berisi Pengguna, Cabang,
 
     $order = visit('/admin/users')->resize(1440, 900)->refresh()
         ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-whatsapp']);
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-whatsapp']);
 });
 
 it('ACCESS-08: menu Pengguna di sidebar membuka halaman pengguna', function () {

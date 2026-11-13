@@ -244,6 +244,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 - **Cek UI:** screenshot 390/768/1440 (`users`, `sheet`) di `tests/Browser/Screenshots/mt-t8-3-01b-*.png`; satu tombol utama ("Tambah pengguna"), tanpa scroll horizontal, kontrol cari/filter/paginasi/menu ≥ 44px ponsel, sheet dan dialog muat layar, cincin fokus D-114.
 - **Tidak ada** PHP, migration, paket, DB manual, atau halaman role. **Belum terverifikasi otomatis [UAT manual]:** tampilan di ponsel nyata dan pembacaan layar.
 
+### MT-T8.3-02 — Pengaturan kondisi gigi `admin/tooth-conditions` (13 Nov 2026, D-215; ODONTO-02, D-12, OPS-05, TC-36)
+
+- **Sumber harapan:** design/06 §5 baris `admin/tooth-conditions`, glossary §6.2, schema §4.8.6, 07 §7 (`tooth-conditions`), design/04 §2.1, §7.1, §8.2, §10, design/07 §5, D-114, jawaban orchestrator/user D-215 (a)–(h). Branch `feat/t8-3-kondisi-gigi` dari staging.
+- **Test pertama (merah):** Feature `tests/Feature/Admin/ToothConditionManagementTest.php` (kontrak GET/POST/PATCH, props whitelist + urutan, `code` otomatis/bentrok/dipotong 40, `code`/`sort_order` stabil, validasi (dataset label/simbol/warna/status), label unik, nilai sama tanpa write/audit, audit create/update + rollback bila audit gagal, role lain 403, admin berizin eksplisit, Superadmin tanpa izin 403, tamu, gerbang password/consent, tanpa route hapus, nonaktif + label surut pada odontogram) + dataset `route kondisi gigi admin berparameter` di `IdorTest`; Vitest `tooth-condition-color.test.tsx` + dua kasus sidebar; Browser `ToothConditionManagementFlowTest.php` (h1/judul/kolom/isi baris, swatch terhitung, "Belum diatur", kosong, sheet tambah/ubah + peringatan surut, pratinjau warna, toast, galat + fokus, status aktif, keyboard/fokus D-114, K1 390/768/1440, nav + visibilitas izin).
+- **Perubahan test lama (disetujui, D-215 h):** `UserManagementFlowTest`, `DoctorManagementFlowTest`, `SystemSettingFlowTest` — urutan `nav-admin-*` LAMA `[users, branches, doctors, settings, whatsapp]` → BARU `[users, branches, doctors, settings, tooth-conditions, whatsapp]`; `BranchManagementFlowTest` — LAMA `assertDontSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')` → BARU `assertSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')`.
+- **Cek UI:** screenshot 390/768/1440 (tabel dan sheet) dibaca; satu tombol utama; tanpa scroll horizontal; ponsel = daftar empat baris; pratinjau/kotak warna dengan tepi `border-input` dan hex tertulis; cincin fokus D-114.
+- **Tidak ada** migration, paket, hard delete, atau DB manual. **Belum terverifikasi otomatis [UAT manual]:** tampilan di ponsel nyata dan pembacaan layar; warna belum tampil di odontogram (D-180 b).
+
 ### MT-T7.6-01 — Perintah kunci bersama WhatsApp (13 Nov 2026, OPS-01, DL-58, D-207)
 
 - **Sumber harapan:** microtask MT-T7.6-01, TRD §2.3/§4/§5 (acak 64 hex), system design §8 (HMAC), security §7/§8, desain yang disetujui koordinator D-207.
