@@ -15,11 +15,13 @@ use Spatie\Permission\Models\Role;
 
 class DemoDataSeeder extends Seeder
 {
-    // Nomor fixture D-88, bukan tujuan pengiriman WhatsApp.
+    // Nomor fixture D-88, bukan tujuan pengiriman WhatsApp. Superadmin demo hanya
+    // local/testing [D-206]; di luar itu tetap lewat app:create-superadmin [PRD §4.1].
     private const ACCOUNT_PHONES = [
         'doctor' => ['6280000000101', '6280000000102'],
         'assistant' => ['6280000000201', '6280000000202'],
         'patient' => ['6280000000301', '6280000000302', '6280000000303', '6280000000304', '6280000000305'],
+        'superadmin' => ['6280000000001'],
     ];
 
     public function run(): void

@@ -214,7 +214,7 @@ Log aplikasi (`storage/logs`) tidak boleh berisi isi rekam medis, password, OTP,
 
 - `.env` tidak di-commit (`.gitignore`) dan nilainya tidak disalin ke dokumen; membaca `.env` boleh selama pengembangan [D-21]. `.env.example` tanpa nilai rahasia.
 - `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `WHATSAPP_SERVICE_SECRET` dibangkitkan acak per lingkungan.
-- Superadmin awal dibuat via `php artisan app:create-superadmin` (input interaktif), tidak ada kredensial di seeder/kode [PRD §4.1].
+- Superadmin awal dibuat via `php artisan app:create-superadmin` (input interaktif), tidak ada kredensial di seeder/kode [PRD §4.1]. Pengecualian khusus pengembangan [D-206]: `DemoDataSeeder` (hanya `local`/`testing`) membuat satu Superadmin fiktif `6280000000001` dengan password sementara yang wajib diganti saat login pertama; tidak berlaku di server sungguhan.
 - Folder sesi Baileys `whatsapp-service/storage/auth/` gitignored, permission 700.
 - MySQL container hanya listen `127.0.0.1` [D-06].
 

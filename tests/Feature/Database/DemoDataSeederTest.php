@@ -9,6 +9,7 @@ use App\Support\PhoneNumber;
 use App\Support\TemporaryPassword;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoDataSeeder;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Faker\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,17 +19,18 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
 });
 
-it('T2.8, D-88: membuat hanya 2 dokter 2 asisten dan 5 pasien fiktif di local/testing', function (string $environment) {
+it('T2.8, D-88, D-206: membuat hanya 2 dokter 2 asisten 5 pasien dan 1 Superadmin fiktif di local/testing', function (string $environment) {
     app()['env'] = $environment;
 
     $this->seed(DemoDataSeeder::class);
 
-    $this->assertDatabaseCount('users', 9);
+    $this->assertDatabaseCount('users', 10);
     $this->assertDatabaseCount('doctors', 2);
     $this->assertDatabaseCount('patients', 5);
     expect(User::role('doctor')->count())->toBe(2)
         ->and(User::role('assistant')->count())->toBe(2)
-        ->and(User::role('patient')->count())->toBe(5);
+        ->and(User::role('patient')->count())->toBe(5)
+        ->and(User::role('superadmin')->count())->toBe(1);
 
     foreach (User::query()->get() as $user) {
         expect($user->name)->toStartWith('Demo Fiktif ')
@@ -44,7 +46,9 @@ it('T2.8, D-88: membuat hanya 2 dokter 2 asisten dan 5 pasien fiktif di local/te
         ->and(User::role('assistant')->orderBy('phone')->pluck('phone')->all())
         ->toBe(['6280000000201', '6280000000202'])
         ->and(User::role('patient')->orderBy('phone')->pluck('phone')->all())
-        ->toBe(['6280000000301', '6280000000302', '6280000000303', '6280000000304', '6280000000305']);
+        ->toBe(['6280000000301', '6280000000302', '6280000000303', '6280000000304', '6280000000305'])
+        ->and(User::role('superadmin')->pluck('phone')->all())
+        ->toBe(['6280000000001']);
 
     foreach (Doctor::with('user')->get() as $doctor) {
         expect($doctor->display_name)->toBe('drg. '.$doctor->user->name)
@@ -97,7 +101,7 @@ it('NFR-18, testing §2.3, D-88: nama fiktif memakai Faker id_ID walaupun locale
     $expectedFaker = Factory::create('id_ID');
     $expectedFaker->seed(88);
     $expectedNames = [];
-    for ($index = 0; $index < 9; $index++) {
+    for ($index = 0; $index < 10; $index++) {
         $expectedNames[] = 'Demo Fiktif '.$expectedFaker->name();
     }
     fake('id_ID')->seed(88);
@@ -145,7 +149,7 @@ it('D-88: seed ulang tidak menggandakan data atau mereset perubahan akun dan pro
     }
 
     $this->artisan('db:seed', ['--class' => DemoDataSeeder::class])
-        ->expectsOutputToContain('dibuat: 0; dilewati: 9')
+        ->expectsOutputToContain('dibuat: 0; dilewati: 10')
         ->assertExitCode(0);
 
     foreach ($before as $table => $rows) {
@@ -163,7 +167,7 @@ it('D-88: nomor yang dipakai akun lain dilewati tanpa mengambil alih akun profil
     $consent = DB::table('consents')->get()->toArray();
 
     $this->artisan('db:seed', ['--class' => DemoDataSeeder::class])
-        ->expectsOutputToContain('dibuat: 8; dilewati: 1')
+        ->expectsOutputToContain('dibuat: 9; dilewati: 1')
         ->assertExitCode(0);
 
     expect($existing->refresh()->getRawOriginal() == $before)->toBeTrue()
@@ -171,7 +175,7 @@ it('D-88: nomor yang dipakai akun lain dilewati tanpa mengambil alih akun profil
         ->and($existing->doctor()->exists())->toBeFalse()
         ->and(Patient::query()->where('account_user_id', $existing->id)->sole()->getRawOriginal() == $profile)->toBeTrue()
         ->and(DB::table('consents')->get()->toArray() == $consent)->toBeTrue();
-    $this->assertDatabaseCount('users', 9);
+    $this->assertDatabaseCount('users', 10);
     $this->assertDatabaseCount('doctors', 1);
     $this->assertDatabaseCount('patients', 6);
 });
@@ -186,13 +190,30 @@ it('D-88: role dasar yang belum tersedia ditolak sebelum membuat data demo', fun
     $this->assertDatabaseCount('doctors', 0);
     $this->assertDatabaseCount('patients', 0);
     $this->assertDatabaseCount('roles', 4);
-})->with(['doctor']);
+})->with(['doctor', 'superadmin']);
 
 it('D-88: output hanya melaporkan jumlah akun dibuat dan dilewati', function () {
     $this->artisan('db:seed', ['--class' => DemoDataSeeder::class])
-        ->expectsOutput('Akun demo dibuat: 9; dilewati: 0.')
+        ->expectsOutput('Akun demo dibuat: 10; dilewati: 0.')
         ->doesntExpectOutputToContain(TemporaryPassword::VALUE)
         ->doesntExpectOutputToContain('6280000000')
         ->doesntExpectOutputToContain('Demo Fiktif ')
         ->assertExitCode(0);
+});
+
+it('ACCESS-02, D-206: Superadmin demo bisa login, wajib mengganti password, tanpa profil dokter/pasien', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $this->seed(DemoDataSeeder::class);
+    $superadmin = User::query()->where('phone', '6280000000001')->sole();
+
+    expect($superadmin->getRoleNames()->all())->toBe(['superadmin'])
+        ->and($superadmin->can('users.manage'))->toBeTrue()
+        ->and($superadmin->doctor()->exists())->toBeFalse()
+        ->and(Patient::query()->where('account_user_id', $superadmin->id)->exists())->toBeFalse();
+
+    $this->post(route('login.store'), ['phone' => '0800 0000 0001', 'password' => TemporaryPassword::VALUE])
+        ->assertSessionHasNoErrors();
+
+    $this->assertAuthenticatedAs($superadmin);
+    $this->get(route('dashboard'))->assertRedirect(route('temporary-password.edit'));
 });
