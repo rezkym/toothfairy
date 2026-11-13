@@ -28,6 +28,13 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    firstErrors,
+    postJson,
+    sessionExpired,
+    SUCCESS_TOAST_MS,
+    xsrfToken,
+} from '@/lib/json-post';
 import { store } from '@/routes/staff/assistant-invites';
 
 /** Bentuk BranchOptionResource dan `inviteSettings` (03-system-design §2.2, D-83). */
@@ -39,37 +46,7 @@ export type InviteSettings = {
 };
 
 const FIELDS = ['branch_id', 'valid_days'];
-const SESSION_EXPIRED =
-    'Sesi Anda berakhir. Halaman dimuat ulang, silakan coba lagi.';
 const CREATE_FAILED = 'Gagal membuat undangan. Periksa koneksi lalu coba lagi.';
-// Durasi toast klien sama dengan hook flash (design/04 §9.1): success 4 dtk, error tetap tampil.
-const SUCCESS_MS = 4000;
-
-/** Nilai cookie `XSRF-TOKEN` yang di-decode (kontrak 03-system-design §2.2); null bila tidak ada. */
-function xsrfToken(): string | null {
-    const entry = document.cookie
-        .split('; ')
-        .find((cookie) => cookie.startsWith('XSRF-TOKEN='));
-
-    return entry ? decodeURIComponent(entry.slice('XSRF-TOKEN='.length)) : null;
-}
-
-function firstErrors(
-    payload: { errors?: Record<string, string[]> } | null,
-): Errors {
-    const errors: Errors = {};
-
-    for (const [field, messages] of Object.entries(payload?.errors ?? {})) {
-        errors[field] = messages[0];
-    }
-
-    return errors;
-}
-
-function sessionExpired() {
-    toast.error(SESSION_EXPIRED, { duration: Infinity });
-    router.reload();
-}
 
 /**
  * Isi dialog. Seluruh state (termasuk kode polos) hidup di sini; Radix membuang isi saat dialog tertutup,
@@ -116,20 +93,14 @@ function InviteDialogBody({
 
         try {
             const days = validDays.trim();
-            const response = await fetch(store.url(), {
-                method: 'POST',
-                credentials: 'same-origin',
-                cache: 'no-store',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': token,
-                },
-                body: JSON.stringify({
+            const response = await postJson(
+                store.url(),
+                {
                     branch_id: branchId === '' ? null : Number(branchId),
                     valid_days: /^\d+$/.test(days) ? Number(days) : days,
-                }),
-            });
+                },
+                token,
+            );
 
             if (response.status === 201) {
                 const payload = (await response.json()) as {
@@ -138,7 +109,9 @@ function InviteDialogBody({
                 };
 
                 setCode(payload.code);
-                toast.success(payload.toast.message, { duration: SUCCESS_MS });
+                toast.success(payload.toast.message, {
+                    duration: SUCCESS_TOAST_MS,
+                });
                 router.reload({ only: ['invites'] });
             } else if (response.status === 422) {
                 setErrors(firstErrors(await response.json()));

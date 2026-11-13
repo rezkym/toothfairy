@@ -34,7 +34,6 @@ const MR_NEUTRAL = 'Kode tidak valid atau sudah tidak berlaku. Minta kode baru k
 const MR_ISSUE_BODY = ['verification_method' => 'Menunjukkan KTP asli di loket', 'reason' => 'Pasien lupa password dan WhatsApp tidak aktif'];
 
 beforeEach(function () {
-    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2026-11-13 10:00:00', 'UTC'));
     $this->doctorUser = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'drg. Rina']);
     $this->doctor = $this->doctorUser->doctor()->sole();
@@ -312,7 +311,7 @@ it('AUTH-14, D-36: tiap kode baru satu notifikasi; penolakan (403/422) tidak men
 
 it('AUTH-14, D-36: GET /reset-code untuk tamu menampilkan auth/reset-code tanpa props; pengguna login diarahkan ke dashboard', function () {
     $this->get(route('password.manual-code'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('auth/reset-code', false));
+        ->assertInertia(fn (Assert $page) => $page->component('auth/reset-code'));
     expect(route('password.manual-code', absolute: false))->toBe('/reset-code')
         ->and(route('password.manual-code.store', absolute: false))->toBe('/reset-code');
 
@@ -329,7 +328,7 @@ it('AUTH-14, D-36, TC-34: HP + kode benar mengarahkan ke auth/reset-password; id
         ->assertSessionHas('password_reset', ['manual_id' => $reset->id]);
 
     $response = $this->get(route('password.new'))->assertOk()->assertInertia(function (Assert $page): void {
-        $props = $page->component('auth/reset-password', false)->toArray()['props'];
+        $props = $page->component('auth/reset-password')->toArray()['props'];
         expect($props['passwordRules'])->toBe(Password::defaults()->toPasswordRulesString())
             ->and(array_keys($props))->not->toContain('code', 'manual_id', 'phone', 'token', 'otp');
     });

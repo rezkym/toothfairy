@@ -1,13 +1,21 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { EllipsisVertical, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { focusTrigger } from '@/components/form-sheet';
+import { ManualResetDialog } from '@/components/password-reset/manual-reset-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { UserSheet } from '@/components/users/user-sheet';
 import { formatDateTime } from '@/lib/format-date';
 import { formatPhone } from '@/lib/format-phone';
 import { index } from '@/routes/admin/users';
+import { store as passwordReset } from '@/routes/admin/users/password-reset';
 
 /** Bentuk AdminUserResource (03-system-design §2.2, D-80). */
 type AdminUser = {
@@ -29,13 +37,17 @@ const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
 
 /**
  * `admin/users` versi awal (design/06 §5, ACCESS-08; teks D-81): tabel nama, nomor HP, role (chip),
- * badge `AccountStatus`, login terakhir; di ponsel menjadi daftar (design/03 §6): baris 1 nama + status,
- * baris 2 nomor HP + role, baris 3 login terakhir. Hanya daftar + tambah asisten (D-80); cari, filter,
- * nonaktifkan, dan reset password milik T8.3/T7.5. Tanpa state kosong: daftar selalu memuat akun yang masuk.
+ * badge `AccountStatus`, login terakhir; di ponsel menjadi daftar (design/03 §6): baris 1 nama + status + menu,
+ * baris 2 nomor HP + role, baris 3 login terakhir. Daftar + tambah asisten (D-80) + menu baris "Reset password" untuk
+ * semua akun kecuali akun sendiri (UserPolicy::resetPassword D-204; akun nonaktif dijelaskan server di dialog, D-205);
+ * cari, filter, dan nonaktifkan milik T8.3. Tanpa state kosong: daftar selalu memuat akun yang masuk.
  */
 export default function Users({ users }: Props) {
-    const { clinicTimezone } = usePage().props;
+    const { auth, clinicTimezone } = usePage().props;
     const [isAddOpen, setAddOpen] = useState(false);
+    // Akun yang dialog reset-nya terbuka; tetap tersimpan saat dialog menutup agar fokus kembali ke menu barisnya.
+    const [resetUser, setResetUser] = useState<AdminUser | null>(null);
+    const [isResetOpen, setResetOpen] = useState(false);
 
     return (
         <>
@@ -69,6 +81,9 @@ export default function Users({ users }: Props) {
                             <th className={HEAD}>Role</th>
                             <th className={HEAD}>Status</th>
                             <th className={HEAD}>Login terakhir</th>
+                            <th className={HEAD}>
+                                <span className="sr-only">Aksi</span>
+                            </th>
                         </tr>
                     </thead>
                     <tbody className="block md:table-row-group">
@@ -76,7 +91,7 @@ export default function Users({ users }: Props) {
                             <tr
                                 key={user.id}
                                 data-test={`user-${user.id}`}
-                                className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
+                                className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
                             >
                                 <td
                                     className={`col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium ${CELL}`}
@@ -125,7 +140,7 @@ export default function Users({ users }: Props) {
                                 </td>
                                 <td
                                     data-test={`user-${user.id}-last-login`}
-                                    className={`col-span-2 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums ${CELL}`}
+                                    className={`col-span-3 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums ${CELL}`}
                                 >
                                     <span className="md:hidden">
                                         Login terakhir:{' '}
@@ -136,6 +151,40 @@ export default function Users({ users }: Props) {
                                               user.last_login_at,
                                               clinicTimezone,
                                           )}
+                                </td>
+                                <td
+                                    className={`col-start-3 row-span-2 row-start-1 ${CELL} md:w-px`}
+                                >
+                                    {user.id !== auth.user.id && (
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={`Menu ${user.name}`}
+                                                    data-test={`user-${user.id}-menu`}
+                                                    className="size-11 md:size-8"
+                                                >
+                                                    <EllipsisVertical
+                                                        aria-hidden
+                                                        className="size-5"
+                                                    />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem
+                                                    className="min-h-11 text-base md:min-h-10"
+                                                    onSelect={() => {
+                                                        setResetUser(user);
+                                                        setResetOpen(true);
+                                                    }}
+                                                >
+                                                    Reset password
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    )}
                                 </td>
                             </tr>
                         ))}
@@ -150,6 +199,18 @@ export default function Users({ users }: Props) {
                     focusTrigger(event, 'add-user-button')
                 }
             />
+            {resetUser !== null && (
+                <ManualResetDialog
+                    key={resetUser.id}
+                    open={isResetOpen}
+                    onOpenChange={setResetOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, `user-${resetUser.id}-menu`)
+                    }
+                    url={passwordReset.url(resetUser.id)}
+                    accountName={resetUser.name}
+                />
+            )}
         </>
     );
 }

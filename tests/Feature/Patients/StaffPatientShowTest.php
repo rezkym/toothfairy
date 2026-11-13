@@ -124,3 +124,26 @@ it('D-132: pemilik akun pasien tidak dapat memakai halaman petugas untuk pasienn
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->actingAs($owner)->get(route('staff.patients.show', Patient::query()->where('account_user_id', $owner->id)->sole()))->assertForbidden();
 });
+
+it('AUTH-14, D-24, D-204, D-205: prop can_reset_password ikut PatientPolicy::resetPasswordForStaff — berakun true, tanpa akun false, akun sendiri false, akun staf hanya Superadmin', function () {
+    $inScope = function (?User $owner): Patient {
+        $patient = Patient::factory()->create(['account_user_id' => $owner?->id, 'relationship_to_account' => $owner === null ? null : 'self']);
+        Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $this->session->id]);
+
+        return $patient;
+    };
+    $canReset = fn (User $actor, Patient $patient): mixed => $this->actingAs($actor)
+        ->get(route('staff.patients.show', $patient))->assertOk()->inertiaProps('can_reset_password');
+
+    $this->owner->assignRole('patient');
+    $staffOwner = User::factory()->create();
+    $staffOwner->assignRole('assistant');
+    $superadmin = User::factory()->withCurrentConsent()->create();
+    $superadmin->assignRole('superadmin');
+
+    expect($canReset($this->staff, $inScope($this->owner)))->toBeTrue()
+        ->and($canReset($this->staff, $inScope(null)))->toBeFalse()
+        ->and($canReset($this->staff, $inScope($this->staff)))->toBeFalse()
+        ->and($canReset($this->staff, $staffPatient = $inScope($staffOwner)))->toBeFalse()
+        ->and($canReset($superadmin, $staffPatient))->toBeTrue();
+});
