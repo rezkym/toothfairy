@@ -45,7 +45,7 @@ class OtpPasswordResetController extends Controller
         return to_route('password.otp.verify');
     }
 
-    public function verifyForm(Request $request): Response|RedirectResponse
+    public function showVerify(Request $request): Response|RedirectResponse
     {
         $phone = $request->session()->get(self::SESSION_KEY.'.phone');
         $requestedAt = $request->session()->get(self::SESSION_KEY.'.requested_at');
@@ -85,7 +85,7 @@ class OtpPasswordResetController extends Controller
         return to_route('password.new');
     }
 
-    public function resetForm(Request $request): Response|RedirectResponse
+    public function showReset(Request $request): Response|RedirectResponse
     {
         if (! is_string($request->session()->get(self::SESSION_KEY.'.token'))) {
             return to_route('password.request');
