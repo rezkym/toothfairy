@@ -7,6 +7,7 @@ import type {
     ReportFilterValues,
     ReportOptions,
 } from '@/components/reports/report-filters';
+import { ReportExportMenu } from '@/components/reports/report-export-menu';
 import { ReportTable } from '@/components/reports/report-table';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/reports';
@@ -67,25 +68,37 @@ const VISIT_EMPTY = 'Belum ada kunjungan selesai pada rentang ini.';
 /**
  * `staff/reports/index` (design/06 §4, REPORT-01..05/07/08, kontrak D-209, susunan & teks D-210): bar filter yang langsung
  * diterapkan, tujuh kartu angka dua kelompok ("Pendaftaran", "Pasien"), tabel kunjungan per dokter/cabang dan
- * "Tindakan terbanyak" (tidak dirender bila `can_view_treatments=false`, D-208). Tanpa grafik; tombol Ekspor = MT-T8.2-01.
+ * "Tindakan terbanyak" (tidak dirender bila `can_view_treatments=false`, D-208). Tanpa grafik. Aksi utama halaman = menu
+ * "Ekspor" (D-212), hanya bila `auth.user.permissions` memuat `reports.export`.
  */
 export default function Reports({ filters, report, options }: Props) {
     const { url, props } = usePage();
     const showTreatments = report.can_view_treatments;
+    const manualRange = isManualRange(url);
+    const canExport = props.auth.user.permissions.includes('reports.export');
 
     return (
         <>
             <Head title="Laporan" />
 
             <div className="space-y-6 md:space-y-8">
-                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                <h1 className="hidden text-2xl font-semibold lg:block">
-                    Laporan
-                </h1>
+                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. Ekspor = aksi utama di kanan header (design/03 §5);
+                    di ponsel baris sendiri selebar penuh (D-212 a). */}
+                <div className="flex justify-end lg:justify-between">
+                    <h1 className="hidden text-2xl font-semibold lg:block">
+                        Laporan
+                    </h1>
+                    {canExport && (
+                        <ReportExportMenu
+                            filters={filters}
+                            manualRange={manualRange}
+                        />
+                    )}
+                </div>
 
                 <ReportFilters
                     filters={filters}
-                    manualRange={isManualRange(url)}
+                    manualRange={manualRange}
                     options={options}
                     errors={props.errors}
                 />
