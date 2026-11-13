@@ -296,7 +296,7 @@ it('ACCESS-08, design/03 §2.1, D-77: superadmin melihat grup Administrasi beris
         ->assertAttribute(BRANCH_NAV, 'href', '/admin/branches')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-branches')
         ->assertSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')
-        ->assertDontSeeIn(BRANCH_SIDEBAR, 'Audit log')
+        ->assertSeeIn(BRANCH_SIDEBAR, 'Audit log')
         ->assertSeeIn(BRANCH_SIDEBAR, 'WhatsApp');
 });
 

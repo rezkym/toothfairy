@@ -6,6 +6,7 @@ import {
     CalendarPlus,
     ChartColumn,
     ClipboardCheck,
+    FileClock,
     FilePenLine,
     History,
     House,
@@ -41,6 +42,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { dashboard as staffDashboard } from '@/routes/staff';
+import { index as auditLog } from '@/routes/admin/audit-log';
 import { index as branches } from '@/routes/admin/branches';
 import { index as consentTexts } from '@/routes/admin/consent-texts';
 import { index as doctors } from '@/routes/admin/doctors';
@@ -186,8 +188,7 @@ const delegationsNavItem = {
 
 /**
  * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81, D-109, D-203): hanya tujuan yang halamannya sudah ada
- * (Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi [D-215], Teks persetujuan [D-217], WhatsApp), urut seperti design/03; Audit log, dst. ditambahkan di
- * tiket yang membuat halamannya (sebelum WhatsApp). Tiap item punya izin sendiri.
+ * (Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi [D-215], Teks persetujuan [D-217], Audit log [D-219], WhatsApp), urut seperti design/03. Tiap item punya izin sendiri.
  */
 const adminNavItems = [
     {
@@ -234,6 +235,14 @@ const adminNavItems = [
         testId: 'nav-admin-consent-texts',
         permission: 'consent-texts.manage',
         activePrefixes: ['/admin/consent-texts/'],
+    },
+    // "Audit log" (admin/audit-log), ikon FileClock, izin audit-log.view, satu route (tanpa activePrefixes): D-219.
+    {
+        title: 'Audit log',
+        href: auditLog(),
+        icon: FileClock,
+        testId: 'nav-admin-audit-log',
+        permission: 'audit-log.view',
     },
     // "WhatsApp" (admin/whatsapp), ikon MessageCircle, izin whatsapp.manage: D-203 (c).
     {
