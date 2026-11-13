@@ -21,6 +21,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::post('users', [UserController::class, 'store'])->name('users.store');
+    Route::put('users/{user}/access', [UserController::class, 'updateAccess'])->name('users.access.update');
+    Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status.update');
     Route::post('users/{user}/password-reset', [UserPasswordResetController::class, 'store'])->name('users.password-reset.store');
 
     Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->middleware('can:whatsapp.manage')->name('whatsapp.show');

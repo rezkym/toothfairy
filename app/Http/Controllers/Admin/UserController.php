@@ -3,26 +3,41 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\CreateAssistant;
+use App\Actions\Admin\ListUsers;
+use App\Actions\Admin\UpdateUserAccess;
+use App\Actions\Admin\UpdateUserAccountStatus;
+use App\Enums\AccountStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\IndexUserRequest;
 use App\Http\Requests\Admin\StoreUserRequest;
+use App\Http\Requests\Admin\UpdateUserAccessRequest;
+use App\Http\Requests\Admin\UpdateUserStatusRequest;
+use App\Http\Resources\AdminAccessOptionResource;
 use App\Http\Resources\AdminUserResource;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(IndexUserRequest $request, ListUsers $listUsers): Response
     {
-        Gate::authorize('viewAny', User::class);
-
-        $users = User::query()->with(['roles' => fn ($query) => $query->orderBy('name')])->orderBy('id')->get();
+        $users = $listUsers->handle($request->validated('search'), $request->validated('role'));
 
         return Inertia::render('admin/users', [
-            'users' => AdminUserResource::collection($users)->resolve($request),
+            'users' => AdminUserResource::collection($users->getCollection())->resolve($request),
+            'filters' => ['search' => $request->validated('search'), 'role' => $request->validated('role')],
+            'pagination' => [
+                'current_page' => $users->currentPage(), 'last_page' => $users->lastPage(), 'per_page' => $users->perPage(),
+                'total' => $users->total(), 'from' => $users->firstItem(), 'to' => $users->lastItem(),
+            ],
+            'role_options' => AdminAccessOptionResource::collection(collect(UpdateUserAccess::ROLE_LABELS)
+                ->map(fn (string $label, string $name): array => [
+                    'name' => $name, 'label' => $label, 'assignable' => in_array($name, UpdateUserAccess::ASSIGNABLE_ROLES, true),
+                ])->values())->resolve($request),
+            'permission_options' => AdminAccessOptionResource::collection(collect(UpdateUserAccess::ASSIGNABLE_PERMISSIONS)
+                ->map(fn (string $name): array => ['name' => $name, 'label' => trans('users.permissions')[$name]]))->resolve($request),
         ]);
     }
 
@@ -33,5 +48,26 @@ class UserController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('users.created', ['name' => $user->name])]);
 
         return to_route('admin.users.index');
+    }
+
+    public function updateAccess(UpdateUserAccessRequest $request, User $user, UpdateUserAccess $updateUserAccess): RedirectResponse
+    {
+        $updateUserAccess->handle($user, $request->validated('roles'), $request->validated('permissions'), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('users.access_updated', ['name' => $user->name])]);
+
+        return back(fallback: route('admin.users.index'));
+    }
+
+    public function updateStatus(UpdateUserStatusRequest $request, User $user, UpdateUserAccountStatus $updateUserAccountStatus): RedirectResponse
+    {
+        $status = AccountStatus::from($request->validated('account_status'));
+        $updateUserAccountStatus->handle($user, $status, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans(
+            $status === AccountStatus::Inactive ? 'users.deactivated' : 'users.reactivated', ['name' => $user->name],
+        )]);
+
+        return back(fallback: route('admin.users.index'));
     }
 }
