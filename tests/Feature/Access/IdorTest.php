@@ -194,6 +194,7 @@ dataset('route halaman pasien petugas', [
     'pindah akun pasien' => ['POST', 'staff.patients.move-account', ['account_user_id' => 1, 'reason' => 'Dicoba pindah', 'relationship_to_account' => 'other']],
     'tautkan akun pasien' => ['POST', 'staff.patients.link-account', ['account_user_id' => 1, 'relationship_to_account' => 'other', 'identity_verified' => true]],
     'pindah akun baru pasien' => ['POST', 'staff.patients.move-new-account', ['name' => 'Akun Dicoba', 'phone' => '081299990000', 'reason' => 'Dicoba pindah', 'relationship_to_account' => 'self']],
+    'buat kode reset password pasien' => ['POST', 'staff.patients.password-reset.store', ['verification_method' => 'KTP asli', 'reason' => 'Dicoba reset']],
 ]);
 
 it('TC-36, D-132: pasien di luar aturan detail atau hilang memberi 404 dan tanpa patients.manage 403 tanpa perubahan', function (string $method, string $routeName, array $payload) {
@@ -768,3 +769,20 @@ it('TC-36, MED-11, D-191: riwayat kunjungan akun lain atau hilang 404 tanpa isi 
     expect($record->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route riwayat kunjungan pasien');
+
+dataset('route reset password pengguna', [
+    'buat kode reset password pengguna' => ['POST', 'admin.users.password-reset.store', ['verification_method' => 'KTP asli', 'reason' => 'Dicoba reset']],
+]);
+
+it('TC-36, D-24, D-204: reset password pengguna — ID hilang 404; dokter, asisten, pasien dan tamu ditolak tanpa kode, audit atau notifikasi', function (string $method, string $routeName, array $payload) {
+    $target = User::factory()->create();
+    foreach ([User::factory()->doctor()->withCurrentConsent()->create(), User::factory()->patientWithSelfProfile()->withCurrentConsent()->create()] as $actor) {
+        $this->actingAs($actor)->json($method, route($routeName, $target), $payload)->assertForbidden();
+    }
+    $superadmin = User::factory()->withCurrentConsent()->create();
+    $superadmin->assignRole('superadmin');
+    $this->actingAs($superadmin)->json($method, route($routeName, User::query()->max('id') + 1000), $payload)->assertNotFound();
+    $this->assertDatabaseCount('manual_password_resets', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+})->with('route reset password pengguna');

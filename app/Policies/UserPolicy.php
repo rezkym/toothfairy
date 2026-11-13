@@ -15,4 +15,10 @@ class UserPolicy
     {
         return $this->viewAny($user);
     }
+
+    /** Reset password manual semua akun oleh Superadmin (`users.manage`); akun sendiri ditolak [D-24, D-204]. */
+    public function resetPassword(User $user, User $target): bool
+    {
+        return $this->viewAny($user) && $user->isNot($target);
+    }
 }

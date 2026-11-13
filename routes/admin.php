@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserPasswordResetController;
 use App\Http\Controllers\Admin\WhatsappConnectionController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::post('users', [UserController::class, 'store'])->name('users.store');
+    Route::post('users/{user}/password-reset', [UserPasswordResetController::class, 'store'])->name('users.password-reset.store');
 
     Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->middleware('can:whatsapp.manage')->name('whatsapp.show');
     Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->middleware('can:whatsapp.manage')->name('whatsapp.pairing-reset');

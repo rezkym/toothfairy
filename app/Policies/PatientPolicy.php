@@ -10,6 +10,9 @@ use Illuminate\Auth\Access\Response;
 
 class PatientPolicy
 {
+    /** Peran akun yang password-nya hanya boleh direset Superadmin [D-24, D-204]. */
+    private const array STAFF_ROLES = ['doctor', 'assistant', 'admin', 'superadmin'];
+
     public function viewWalkIn(User $user): bool
     {
         return $user->can('appointments.manage') && $user->can('patients.manage');
@@ -54,6 +57,29 @@ class PatientPolicy
     public function linkAccountForStaff(User $user, Patient $patient): Response
     {
         return $this->viewForStaff($user, $patient);
+    }
+
+    /**
+     * Reset password manual akun pemilik pasien [D-24, D-204]: `patients.manage` + scope D-132 (404 lebih dulu);
+     * akun sendiri ditolak; akun berperan staf (termasuk staf yang juga pasien) hanya oleh Superadmin.
+     */
+    public function resetPasswordForStaff(User $user, Patient $patient): Response
+    {
+        $view = $this->viewForStaff($user, $patient);
+        if (! $view->allowed()) {
+            return $view;
+        }
+
+        $owner = $patient->accountUser;
+        if ($owner === null) {
+            return Response::allow();
+        }
+
+        if ($owner->is($user)) {
+            return Response::deny();
+        }
+
+        return $user->hasRole('superadmin') || ! $owner->hasAnyRole(self::STAFF_ROLES) ? Response::allow() : Response::deny();
     }
 
     public function createForStaff(User $user, AppointmentSession $session): Response

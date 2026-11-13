@@ -196,6 +196,7 @@ return [
     */
 
     'attributes' => [
+        'verification_method' => 'cara verifikasi',
         'files' => 'File',
         'due_on' => 'Tanggal kontrol',
         'note' => 'Saran kontrol',
