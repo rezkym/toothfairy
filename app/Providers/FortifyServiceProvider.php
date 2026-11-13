@@ -153,6 +153,15 @@ class FortifyServiceProvider extends ServiceProvider
             return $limits;
         });
 
+        // 5/menit per nomor + IP untuk halaman auth/reset-code [D-37]; semua request yang sampai ke limiter terhitung.
+        RateLimiter::for('manual-reset-code', function (Request $request): Limit {
+            $phone = $this->normalizedPhoneOrNull($request->input('phone'));
+
+            return Limit::perMinute(config('clinic.manual_reset_code_requests_per_minute'))
+                ->by('manual-reset|'.($phone ?? '').'|'.$request->ip())
+                ->response($this->throttleResponse('manual-reset.throttle'));
+        });
+
         RateLimiter::for('login', function (Request $request): Limit {
             $phone = $request->input('phone');
             $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';

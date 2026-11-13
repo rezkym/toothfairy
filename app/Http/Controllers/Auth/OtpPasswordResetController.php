@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\ResetPasswordWithManualCode;
 use App\Actions\Otp\RequestPasswordResetOtp;
 use App\Actions\Otp\ResetPasswordWithToken;
 use App\Actions\Otp\VerifyPasswordResetOtp;
@@ -88,7 +89,9 @@ class OtpPasswordResetController extends Controller
 
     public function showReset(Request $request): Response|RedirectResponse
     {
-        if (! is_string($request->session()->get(self::SESSION_KEY.'.token'))) {
+        // Dua sumber yang boleh membuat password baru: token OTP, atau kode reset manual yang sudah terverifikasi [D-204].
+        if (! is_string($request->session()->get(self::SESSION_KEY.'.token'))
+            && ! is_int($request->session()->get(ManualResetCodeController::SESSION_KEY))) {
             return to_route('password.request');
         }
 
@@ -97,21 +100,32 @@ class OtpPasswordResetController extends Controller
         ]);
     }
 
-    public function reset(ResetPasswordRequest $request, ResetPasswordWithToken $resetPasswordWithToken): RedirectResponse
-    {
+    public function reset(
+        ResetPasswordRequest $request,
+        ResetPasswordWithToken $resetPasswordWithToken,
+        ResetPasswordWithManualCode $resetPasswordWithManualCode,
+    ): RedirectResponse {
+        $manualResetId = $request->session()->get(ManualResetCodeController::SESSION_KEY);
         $token = $request->session()->get(self::SESSION_KEY.'.token');
+        $password = $request->validated('password');
+        $sessionId = $request->session()->getId();
 
-        if (! is_string($token)) {
+        if (is_int($manualResetId)) {
+            $user = $resetPasswordWithManualCode->handle($manualResetId, $password, $sessionId);
+            $expiredRoute = 'password.manual-code';
+        } elseif (is_string($token)) {
+            $user = $resetPasswordWithToken->handle($token, $password, $sessionId);
+            $expiredRoute = 'password.request';
+        } else {
             return to_route('password.request');
         }
 
-        $user = $resetPasswordWithToken->handle($token, $request->validated('password'), $request->session()->getId());
         $request->session()->forget(self::SESSION_KEY);
 
         if ($user === null) {
             Inertia::flash('resetExpired', true);
 
-            return to_route('password.request');
+            return to_route($expiredRoute);
         }
 
         Auth::login($user);

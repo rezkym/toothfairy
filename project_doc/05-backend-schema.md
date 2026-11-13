@@ -531,6 +531,8 @@ Satu baris = satu kode reset yang dibuat petugas/Superadmin untuk satu akun. Isi
 | `revoked_at` | `dateTime` | ✓ | | Diisi saat kode baru dibuat untuk akun yang sama sebelum kode ini dipakai |
 | timestamps | | | | |
 
+**Catatan keputusan [D-204, MT-T7.5-01]:** migration `2026_11_13_100000_create_manual_password_resets_table.php`; kedua FK ke `users` = `restrictOnDelete` (§1 butir 8); model `ManualPasswordReset` (`#[Hidden(['code_hash'])]`, cast `datetime` untuk `expires_at`/`used_at`/`revoked_at`, relasi `user()` dan `issuer()`), factory default = kode aktif 15 menit. Kode lama dibatalkan dengan UPDATE `revoked_at` (tanpa hapus baris). Pencarian saat verifikasi: user (nomor, `Active`) → kode aktif terbaru, lalu `hash_equals` terhadap `code_hash` (indeks `code_hash` tetap sesuai schema).
+
 Index: `(user_id, used_at)`, `code_hash`. Kode berlaku bila `used_at` dan `revoked_at` kosong, `expires_at` belum lewat, dan `attempt_count` < batas. Alfabet kode: huruf besar + angka tanpa karakter mirip (`0/O`, `1/I/L`), dibangkitkan `random_int`.
 
 ### 4.11 FK sirkular

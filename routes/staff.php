@@ -18,6 +18,7 @@ use App\Http\Controllers\Staff\MedicalRecordController;
 use App\Http\Controllers\Staff\MedicalRecordVisibilityController;
 use App\Http\Controllers\Staff\OdontogramController;
 use App\Http\Controllers\Staff\PatientController;
+use App\Http\Controllers\Staff\PatientPasswordResetController;
 use App\Http\Controllers\Staff\PracticeScheduleController;
 use App\Http\Controllers\Staff\QueueController;
 use App\Http\Controllers\Staff\SessionController;
@@ -51,6 +52,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('patients/{patient}/move-account', [PatientController::class, 'moveAccount'])->name('patients.move-account');
     Route::post('patients/{patient}/move-new-account', [PatientController::class, 'moveToNewAccount'])->name('patients.move-new-account');
     Route::post('patients/{patient}/link-account', [PatientController::class, 'linkAccount'])->name('patients.link-account');
+    Route::post('patients/{patient}/password-reset', [PatientPasswordResetController::class, 'store'])->name('patients.password-reset.store');
     Route::get('dashboard', [DashboardController::class, 'index'])->can('viewAny', Appointment::class)->name('dashboard');
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
     Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->can('viewForStaff', 'appointment')->name('appointments.show');

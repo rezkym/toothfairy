@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\ConsentController;
+use App\Http\Controllers\Auth\ManualResetCodeController;
 use App\Http\Controllers\Auth\OtpPasswordResetController;
 use App\Http\Controllers\Auth\TemporaryPasswordController;
 use App\Http\Controllers\HomeController;
@@ -30,6 +31,10 @@ Route::middleware(['guest'])->group(function () {
     Route::post('verify-otp', [OtpPasswordResetController::class, 'verify'])->name('password.otp.verify.store');
     Route::get('reset-password', [OtpPasswordResetController::class, 'showReset'])->name('password.new');
     Route::post('reset-password', [OtpPasswordResetController::class, 'reset'])->name('password.new.store');
+    Route::get('reset-code', [ManualResetCodeController::class, 'show'])->name('password.manual-code');
+    Route::post('reset-code', [ManualResetCodeController::class, 'store'])
+        ->middleware('throttle:manual-reset-code')
+        ->name('password.manual-code.store');
 });
 
 Route::middleware(['auth'])->group(function () {
