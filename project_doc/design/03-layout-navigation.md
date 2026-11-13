@@ -75,7 +75,7 @@
 | | Permintaan perubahan → `staff/change-requests/index` | assistant, doctor |
 | Praktik | Jadwal → `staff/schedules/index` | assistant, doctor |
 | | Sesi → `staff/sessions/index` | assistant, doctor |
-| | Laporan → `staff/reports/index` | assistant, doctor |
+| | Laporan → `staff/reports/index` | izin `reports.view` (asisten, dokter, Superadmin) [D-209, D-210] |
 | Dokter | Asisten → `staff/assistants/index` | doctor |
 | | Delegasi → `staff/delegations/index` (asisten juga melihat item ini untuk meminta izin edit) [D-32] | assistant, doctor |
 | Administrasi | Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp → `admin/*` | admin, superadmin (sesuai permission glossary §4) |
@@ -104,6 +104,8 @@
 **Pemasangan item Pasien [D-133]:** grup "Pasien" memuat item "Pasien" (`staff/patients/index`, ikon `Users`, `data-test="nav-patients"`), tampil bila role doctor/assistant **dan** izin `patients.manage` (`PatientPolicy::viewAnyForStaff`, D-132). Grup "Pasien" sudah dipakai item pasien-akun ("Daftar", "Keluarga"); agar user ber-dua-peran tidak mendapat dua judul grup, kedua kelompok digabung dalam **satu** grup "Pasien" berurutan Daftar, Keluarga, lalu Pasien (urutan grup D-112 tidak berubah). "Permintaan perubahan" ditambahkan di tiket yang membuat halamannya (lihat paragraf D-177 di bawah). Hanya visibilitas menu; server tetap memeriksa Policy.
 
 **Pemasangan item Permintaan perubahan [D-177, MT-T6.4-02 bagian B]:** grup "Pasien" memuat "Permintaan perubahan" (`staff/change-requests/index`, ikon `FilePenLine`, `data-test="nav-change-requests"`) sesudah "Pasien". Tampil bila (role `doctor` + `medical-records.view` + `medical-records.edit`) **atau** (role `assistant` + `medical-records.view` + `medical-records.request-change`) — cermin `MedicalChangeRequestPolicy::viewAny` (D-176). Untuk jalur dokter item memakai field `badge` = shared prop `pendingMedicalChangeRequestsCount` (badge neutral `data-test="nav-change-requests-badge"`, `aria-label` "Permintaan perubahan, N menunggu", tidak tampil bila 0 atau saat diciutkan); asisten tanpa badge; user dokter + asisten mendapat satu item (jalur dokter). Item berbadge memberi ruang kanan (`pr-8` di `nav-main.tsx`) agar badge tidak menimpa label; label yang tidak muat di 248px terpotong dengan "…" (nama lengkap tetap di `aria-label`/tooltip). Hanya visibilitas menu; server tetap memeriksa Policy.
+
+**Pemasangan item Laporan [D-209 f, D-210, MT-T8.1-02 bagian B]:** grup "Praktik" memuat "Laporan" (`staff/reports/index`, ikon `ChartColumn`, `data-test="nav-practice-reports"`) sesudah "Sesi". Tampil berdasarkan izin `reports.view` pada `auth.user.permissions` saja, **tanpa syarat role** (berbeda dengan Jadwal/Sesi yang mensyaratkan role doctor/assistant + `schedules.manage`, D-91/D-102). Grup "Praktik" tampil bila punya minimal satu item; Superadmin berizin `reports.view` melihat grup "Praktik" berisi hanya "Laporan". Tanpa badge. Hanya visibilitas menu; server tetap memeriksa Gate `reports.view`. Dikunci `resources/js/components/app-sidebar.test.tsx` ("AppSidebar item Laporan").
 
 `staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].
 

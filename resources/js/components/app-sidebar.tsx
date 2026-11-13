@@ -4,6 +4,7 @@ import {
     CalendarCheck2,
     CalendarClock,
     CalendarPlus,
+    ChartColumn,
     ClipboardCheck,
     FilePenLine,
     History,
@@ -54,6 +55,7 @@ import { index as delegations } from '@/routes/staff/delegations';
 import { index as onboarding } from '@/routes/staff/onboarding';
 import { index as patients } from '@/routes/staff/patients';
 import { show as queue } from '@/routes/staff/queue';
+import { index as reports } from '@/routes/staff/reports';
 import { index as schedules } from '@/routes/staff/schedules';
 import { index as sessions } from '@/routes/staff/sessions';
 import { create as walkIn } from '@/routes/staff/walk-in';
@@ -136,7 +138,7 @@ const changeRequestsNavItem = {
 
 /**
  * Grup "Praktik" (design/03 §2.1, D-91, D-102): "Jadwal" (staff/schedules/index) lalu "Sesi" (staff/sessions/index);
- * "Laporan" ditambahkan di tiket yang membuat halamannya.
+ * "Laporan" (staff/reports/index) sesudahnya dengan syarat tampil sendiri (D-209, D-210).
  */
 const practiceNavItems = [
     {
@@ -152,6 +154,13 @@ const practiceNavItems = [
         testId: 'nav-practice-sessions',
     },
 ];
+
+const reportsNavItem = {
+    title: 'Laporan',
+    href: reports(),
+    icon: ChartColumn,
+    testId: 'nav-practice-reports',
+};
 
 /**
  * Grup "Dokter" (design/03 §2.1, D-84): "Asisten" (staff/assistants/index) lalu "Delegasi" (staff/delegations/index,
@@ -267,6 +276,14 @@ export function AppSidebar() {
         (auth.user.roles.includes('doctor') ||
             auth.user.roles.includes('assistant')) &&
         auth.user.permissions.includes('schedules.manage');
+    // Item Laporan berdasarkan izin `reports.view` saja, tanpa syarat role (Superadmin berizin ikut melihat; D-209 f,
+    // D-210). Hanya untuk menampilkan menu; server tetap memeriksa Gate `reports.view`.
+    const practiceGroupItems = [
+        ...(showPracticeGroup ? practiceNavItems : []),
+        ...(auth.user.permissions.includes('reports.view')
+            ? [reportsNavItem]
+            : []),
+    ];
     // Item Persetujuan untuk role doctor/assistant (design/03 §2.1) DAN izin `appointments.manage` (AppointmentPolicy::viewAny,
     // D-121, D-122 butir 2); badge = shared prop `pendingApprovalsCount`. Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showApprovals =
@@ -429,8 +446,11 @@ export function AppSidebar() {
                         {patientGroupItems.length > 0 && (
                             <NavMain label="Pasien" items={patientGroupItems} />
                         )}
-                        {showPracticeGroup && (
-                            <NavMain label="Praktik" items={practiceNavItems} />
+                        {practiceGroupItems.length > 0 && (
+                            <NavMain
+                                label="Praktik"
+                                items={practiceGroupItems}
+                            />
                         )}
                         {doctorGroupItems.length > 0 && (
                             <NavMain label="Dokter" items={doctorGroupItems} />
