@@ -1,11 +1,13 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import InputError from '@/components/input-error';
+import TextLink from '@/components/text-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { manualCode } from '@/routes/password';
 import { request } from '@/routes/password/otp';
 
 /** Flash khusus halaman ini (03-system-design §2.2, D-199/D-200). */
@@ -40,7 +42,8 @@ function FocusPhoneError({
 /**
  * Kontrak [D-199, 03-system-design §2.2]: sukses → `auth/verify-otp` + toast netral; `errors.phone` = format salah;
  * `errors.throttle` = jeda/batas permintaan (sisa detik di dalam pesan); flash `deliveryProblem` = layanan WhatsApp
- * bermasalah (OPS-08); flash `resetExpired` = token password baru tidak berlaku (D-200). Teks D-201.
+ * bermasalah (OPS-08); flash `resetExpired` = token password baru tidak berlaku (D-200). Teks D-201. Link ke
+ * `auth/reset-code` untuk kode reset dari klinik (D-36, D-205).
  */
 export default function ForgotPassword() {
     const flash = usePage().flash as ForgotPasswordFlash;
@@ -126,6 +129,13 @@ export default function ForgotPassword() {
                                 {processing && <Spinner />}
                                 Kirim kode
                             </Button>
+                        </div>
+
+                        {/* Jalur reset manual [D-36, design/06]: pemilik akun yang menerima kode dari petugas klinik. */}
+                        <div className="text-center text-sm">
+                            <TextLink href={manualCode()}>
+                                Punya kode reset dari klinik?
+                            </TextLink>
                         </div>
                     </>
                 )}

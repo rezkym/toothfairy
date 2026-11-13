@@ -61,7 +61,7 @@ it('AUTH-10, design/06: login menampilkan link "Lupa password?" di kanan label P
         ->assertNoJavaScriptErrors();
 });
 
-it('AUTH-10, design/06: halaman lupa password berisi h1, teks WhatsApp, field Nomor HP, dan tombol Kirim kode', function () {
+it('AUTH-10, design/06: halaman lupa password berisi h1, teks WhatsApp, field Nomor HP, dan tombol Kirim kode, dan link kode reset (D-205)', function () {
     visit('/forgot-password')
         ->assertNoJavaScriptErrors()
         ->assertSeeIn('[data-test="auth-card"] h1', 'Lupa password')
@@ -74,7 +74,7 @@ it('AUTH-10, design/06: halaman lupa password berisi h1, teks WhatsApp, field No
         ->assertSeeIn('@request-otp-button', 'Kirim kode')
         ->assertCount('button[type="submit"]', 1)
         ->assertMissing('[data-slot="alert"]')
-        ->assertDontSee('Punya kode reset dari klinik?');
+        ->assertSeeLink('Punya kode reset dari klinik?');
 });
 
 it('AUTH-10, PRD §5.7 butir 7: kirim kode menuju verifikasi dengan pesan netral dan isi halaman verifikasi', function () {

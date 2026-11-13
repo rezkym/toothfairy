@@ -75,15 +75,13 @@ it('ACCESS-08, D-80, D-81: semua akun urut ID dengan chip role berlabel, badge s
         ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"user-{$admin->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
 });
 
-it('D-81: versi awal tidak memuat cari, filter role, nonaktifkan, atau reset password (milik T8.3/T7.5)', function () {
+it('D-81, D-205: belum memuat cari, filter role, atau nonaktifkan (milik T8.3)', function () {
     userAdmin();
 
     userPage()
         ->assertMissing('input[type="search"]')
         ->assertDontSee('Cari')
-        ->assertDontSee('Reset password')
-        ->assertDontSee('Nonaktifkan')
-        ->assertMissing('[data-test="user-table"] tbody button');
+        ->assertDontSee('Nonaktifkan');
 });
 
 it('ACCESS-08, D-81: sheet tambah berisi judul, label field, bantuan, keterangan role Asisten, Simpan + Kembali', function () {

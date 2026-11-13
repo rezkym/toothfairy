@@ -57,6 +57,7 @@ function FocusFirstError({
 /**
  * Kontrak [D-200, 03-system-design §2.2]: `errors.password` = aturan password/konfirmasi; sukses → login + toast
  * success; token tidak berlaku → `auth/forgot-password` dengan alert `resetExpired`. Teks D-201 (pola D-63).
+ * Dipakai ulang alur kode reset manual (D-204): kode tidak berlaku saat disimpan → `auth/reset-code` + `resetExpired`.
  */
 export default function ResetPassword({ passwordRules }: Props) {
     const help = passwordHelp(passwordRules);

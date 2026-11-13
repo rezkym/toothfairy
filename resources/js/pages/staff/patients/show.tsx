@@ -17,6 +17,7 @@ import {
     MedicalFileList,
     NoFilePermissionAlert,
 } from '@/components/medical-files/medical-file-list';
+import { ManualResetDialog } from '@/components/password-reset/manual-reset-dialog';
 import { LinkAccountDialog } from '@/components/patients/link-account-dialog';
 import { MoveAccountDialog } from '@/components/patients/move-account-dialog';
 import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
@@ -37,6 +38,7 @@ import {
 import { formatPatientAge } from '@/lib/patient-age';
 import { cn } from '@/lib/utils';
 import { index, show } from '@/routes/staff/patients';
+import { store as passwordReset } from '@/routes/staff/patients/password-reset';
 import { create as walkIn } from '@/routes/staff/walk-in';
 
 /** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186, D-189, D-191 e). */
@@ -46,6 +48,8 @@ type Props = {
     relationships: EnumOption[];
     files: StaffPatientMedicalFile[];
     can_manage_files: boolean;
+    /** D-205: pasien berakun dan PatientPolicy::resetPasswordForStaff mengizinkan (D-204). */
+    can_reset_password: boolean;
     follow_ups: StaffPatientFollowUp[];
     visits: StaffVisitHistoryItem[];
 };
@@ -78,8 +82,8 @@ const FOCUS_RING =
  * `patient_id`). Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca
  * (pengaturan lewat "Lihat kunjungan"). Tab Kontrol (`?tab=follow-ups`, D-189, D-190): jadwal kontrol lintas kunjungan dalam
  * scope, hanya-baca (ubah lewat "Lihat kunjungan" ke tab Kontrol kunjungan). Tab Kunjungan (`?tab=visits`, D-191 e, D-192 e):
- * kunjungan pasien dalam scope petugas → `staff/visits/show`. Item reset password menyusul di tiketnya; tidak ada tab
- * Odontogram [D-36].
+ * kunjungan pasien dalam scope petugas → `staff/visits/show`. Item "Reset password" (paling bawah, hanya bila
+ * `can_reset_password`) membuka dialog kode reset sekali tampil (D-24, D-204, D-205); tidak ada tab Odontogram [D-36].
  */
 export default function PatientShow({
     patient,
@@ -87,6 +91,7 @@ export default function PatientShow({
     relationships,
     files,
     can_manage_files,
+    can_reset_password,
     follow_ups,
     visits,
 }: Props) {
@@ -96,6 +101,7 @@ export default function PatientShow({
     const [identityOpen, setIdentityOpen] = useState(false);
     const [moveOpen, setMoveOpen] = useState(false);
     const [linkOpen, setLinkOpen] = useState(false);
+    const [resetOpen, setResetOpen] = useState(false);
     // Tombol utama hanya bagi yang boleh membuka walk-in (syarat menu sidebar D-129 butir 3); server tetap memeriksa.
     const canWalkIn =
         auth.user.permissions.includes('appointments.manage') &&
@@ -203,6 +209,15 @@ export default function PatientShow({
                                         onSelect={() => setLinkOpen(true)}
                                     >
                                         Tautkan ke akun
+                                    </DropdownMenuItem>
+                                )}
+                                {/* Paling bawah (D-205); hanya bila server mengizinkan (pasien berakun + Policy D-204). */}
+                                {can_reset_password && (
+                                    <DropdownMenuItem
+                                        className="min-h-11 text-base md:min-h-10"
+                                        onSelect={() => setResetOpen(true)}
+                                    >
+                                        Reset password
                                     </DropdownMenuItem>
                                 )}
                             </DropdownMenuContent>
@@ -342,6 +357,17 @@ export default function PatientShow({
                     focusTrigger(event, 'patient-menu')
                 }
             />
+            {can_reset_password && (
+                <ManualResetDialog
+                    open={resetOpen}
+                    onOpenChange={setResetOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, 'patient-menu')
+                    }
+                    url={passwordReset.url(patient.id)}
+                    accountName={patient.account_name ?? patient.name}
+                />
+            )}
         </>
     );
 }
