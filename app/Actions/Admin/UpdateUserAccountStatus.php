@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class UpdateUserAccountStatus
@@ -39,7 +40,11 @@ class UpdateUserAccountStatus
                 $this->ensureCanBeDeactivated($lockedTarget);
             }
 
-            $lockedTarget->update(['account_status' => $status]);
+            // remember_token tidak ada di #[Fillable]; dirotasi agar cookie "ingat saya" tidak memulihkan akun nonaktif (pola D-199/D-204).
+            $lockedTarget->forceFill([
+                'account_status' => $status,
+                ...($status === AccountStatus::Inactive ? ['remember_token' => Str::random(60)] : []),
+            ])->save();
 
             activity('access')->causedBy($actor)->performedOn($lockedTarget)->withProperties([
                 'giver_user_id' => $actor->id,

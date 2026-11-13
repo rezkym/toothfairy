@@ -224,6 +224,14 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 - **F2 (setelah perubahan terakhir kode):** `npm run build` ok; Pint ok; PHPStan 0 error; Unit+Feature+Browser paralel: run pertama **4526/4546** (20 gagal, semuanya Browser, hampir semuanya `Timeout 5000ms` di file tak terkait seperti `ConfirmPasswordTest`, `ScheduleManagementFlowTest`, `ChangeTemporaryPasswordFlowTest`, plus satu `Failed to fetch dynamically imported module` saat mesin sibuk; log `storage/logs/mt-t8-3-f2-pest-run1.log`), diulang sekali **4546/4546 lulus (36.915 assertion)** (`mt-t8-3-f2-pest-run2.log`); Concurrency 6 lulus; `npm run check`, `types:check` ok; Vitest 866 lulus (118 file). `rg -n -e '->delete\(' app` hanya `InvalidateOtherSessions` yang lama (baris `sessions`).
 - **Tidak ada** `.tsx`, migration, paket, DB manual, atau halaman role. Kontrak untuk bagian B: `03-system-design.md` §2.2 ("Kontrak kelola role, izin langsung, dan status akun [D-213]").
 
+### MT-T8.3-01 bagian A — tambahan: putus cookie "ingat saya" saat akun dinonaktifkan (13 Nov 2026, D-213; ACCESS-08)
+
+- **Sumber harapan:** tinjauan orchestrator (akun nonaktif masih bisa masuk lewat cookie recaller), 07 §4 butir 6/D-82 (nonaktif = tidak bisa memakai akun), pola rotasi `remember_token` D-199/D-204.
+- **Test pertama:** `UserAccountStatusTest` +1 kasus: login `remember=1` → cookie `remember_web_*` ada; kontrol: cookie saja memulihkan akun di peramban baru (sesi dikosongkan); Superadmin menonaktifkan; sesi dikosongkan lagi; request ke `/dashboard` dengan cookie yang sama harus redirect ke login, tamu, dan `remember_token` berubah. Penguat: status sama (no-op) dan rollback audit tidak mengubah `remember_token`.
+- **MERAH:** `{"result":"failed","tests":1,"assertions":8}` (log `storage/logs/mt-t8-3-remember-red.json`): `Expected response status code [301, 302…] but received 200` — cookie lama masih memulihkan akun nonaktif. (Dua percobaan awal merah karena cara test, bukan fitur: `withCookie` mengenkripsi ulang nilai sehingga dipakai `withUnencryptedCookie`; tidak mengubah harapan.)
+- **HIJAU:** setelah `UpdateUserAccountStatus` memutar `remember_token` dalam transaksi yang sama: `UserAccountStatusTest` + `tests/Feature/Auth` 239/239 (1611 assertion).
+- **F2 setelah perubahan terakhir kode:** `npm run build` ok; Pint ok; PHPStan 0 error; Unit+Feature+Browser paralel **4547/4547 lulus (36.930 assertion)** pada run pertama (log `storage/logs/mt-t8-3b-pest-run1.log`); Concurrency 6/6; `npm run check` dan `types:check` ok; Vitest 866/866 (118 file). `rg -n -e '->delete\(' app`: hanya `InvalidateOtherSessions` yang lama.
+
 ### MT-T7.6-01 — Perintah kunci bersama WhatsApp (13 Nov 2026, OPS-01, DL-58, D-207)
 
 - **Sumber harapan:** microtask MT-T7.6-01, TRD §2.3/§4/§5 (acak 64 hex), system design §8 (HMAC), security §7/§8, desain yang disetujui koordinator D-207.
