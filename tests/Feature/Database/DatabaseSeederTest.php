@@ -20,7 +20,7 @@ it('T1.3, T2.8, D-88: menjalankan seeder awal dan demo secara idempoten hanya lo
     $this->assertDatabaseCount('system_settings', 1);
     $this->assertDatabaseCount('tooth_conditions', 15);
     $this->assertDatabaseHas('system_settings', ['key' => 'default_session_capacity', 'value' => $this->castAsJson('5')]);
-    $this->assertDatabaseCount('users', 9);
+    $this->assertDatabaseCount('users', 10);
     $this->assertDatabaseCount('doctors', 2);
     $this->assertDatabaseCount('patients', 5);
 })->with(['local', 'testing']);
