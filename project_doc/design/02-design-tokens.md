@@ -199,6 +199,7 @@ Hasil VERIFIKASI rumus radius (MT-T0.9-02, 7 Nov 2026):
 | `md` | 768px | Tablet: dua kolom kartu, tabel 4–5 kolom |
 | `lg` | 1024px | Desktop: sidebar tampil, panel kanan booking tampil berdampingan |
 | `xl` | 1280px | Desktop lebar |
+| `2xl` | 1536px | Desktop sangat lebar; dipakai bar filter `staff/reports/index` satu baris (keputusan user, D-210) |
 
 Tiga lebar uji wajib: **390px, 768px, 1440px** (`08-testing.md`).
 
