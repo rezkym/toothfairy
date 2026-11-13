@@ -36,6 +36,8 @@ return [
         'connect_timeout' => 2,
         'send_timeout' => 25,
         'status_timeout' => 5,
+        // Reset pairing (D-202): logout ke WhatsApp ≤ 3 dtk di service + pindah sesi, melebihi status_timeout.
+        'reset_timeout' => 10,
     ],
 
     'slack' => [

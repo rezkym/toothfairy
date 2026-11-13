@@ -18,6 +18,8 @@ final class WhatsappServiceClient
 {
     private const string QR_PREFIX = 'data:image/png;base64,';
 
+    private const string RESET_FAILED_CODE = 'reset_failed';
+
     private const string ERROR_CODE_FORMAT = '/^[a-z_]{1,50}$/';
 
     /** Status error yang tertulis di tabel 03 §8 / D-196 (selain 401, yang dinilai terpisah). */
@@ -81,6 +83,32 @@ final class WhatsappServiceClient
         }
 
         return $qr;
+    }
+
+    /**
+     * Paksa pairing ulang (D-202): service memutus tautan perangkat (best-effort), memindahkan sesi lama, dan
+     * menyiapkan QR baru. POST tanpa body (signature atas `timestamp + "."`, seperti GET).
+     *
+     * @return bool `device_unlinked`: false = tautan di ponsel belum terhapus (operator menghapusnya manual)
+     *
+     * @throws WhatsappServiceUnavailable
+     */
+    public function resetPairing(): bool
+    {
+        $response = $this->send($this->signedRequest('', 'reset_timeout'), 'POST', '/internal/pairing/reset');
+
+        if ($response->status() === 500 && is_array($response->json()) && ($response->json()['error_code'] ?? null) === self::RESET_FAILED_CODE) {
+            throw WhatsappServiceUnavailable::resetFailed();
+        }
+
+        $data = $this->successBody($response);
+        $unlinked = $data['device_unlinked'] ?? null;
+
+        if (($data['connection'] ?? null) !== WhatsappConnectionState::NeedsPairing->value || ! is_bool($unlinked)) {
+            throw WhatsappServiceUnavailable::unexpectedResponse();
+        }
+
+        return $unlinked;
     }
 
     private function get(string $path): Response

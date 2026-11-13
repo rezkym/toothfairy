@@ -268,3 +268,63 @@ it('PRD §10.5, 07-security §3: pesan exception dan log tidak memuat secret, OT
     '401' => [[401, ['error_code' => 'invalid_signature']]],
     'respons tak dikenal' => [[200, 'bukan json']],
 ]);
+
+it('OPS-04, D-202: resetPairing mengirim POST bertanda tangan body kosong (timestamp + ".") ke /internal/pairing/reset', function () {
+    Http::fake([WA_URL.'/*' => Http::response(['connection' => 'needs_pairing', 'device_unlinked' => true])]);
+
+    waClient()->resetPairing();
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST'
+        && $request->url() === WA_URL.'/internal/pairing/reset'
+        && $request->body() === ''
+        && $request->header('X-Timestamp') === [(string) $this->frozenTimestamp]
+        && $request->header('X-Signature') === [hash_hmac('sha256', $this->frozenTimestamp.'.', WA_SECRET)]);
+});
+
+it('D-202: reset_timeout config 10 detik (keputusan orchestrator, bukan env)', function () {
+    expect(config('services.whatsapp.reset_timeout'))->toBe(10);
+});
+
+it('OPS-04, D-202: resetPairing mengembalikan device_unlinked dari service', function (bool $unlinked) {
+    Http::fake([WA_URL.'/*' => Http::response(['connection' => 'needs_pairing', 'device_unlinked' => $unlinked])]);
+
+    expect(waClient()->resetPairing())->toBe($unlinked);
+})->with([true, false]);
+
+it('OPS-04, D-198, D-202: resetPairing yang gagal atau tidak valid melempar WhatsappServiceUnavailable berkode', function (string|array $fake, string $expectedCode) {
+    waFake($fake);
+
+    expect(waUnavailableCode(fn () => waClient()->resetPairing()))->toBe($expectedCode);
+})->with([
+    'gagal koneksi atau timeout' => ['gagal_koneksi', 'connection_failed'],
+    '401 invalid_signature' => [[401, ['error_code' => 'invalid_signature']], 'invalid_signature'],
+    '500 reset_failed' => [[500, ['error_code' => 'reset_failed']], 'reset_failed'],
+    '500 internal_error' => [[500, ['state' => 'failed', 'error_code' => 'internal_error']], 'unexpected_response'],
+    '404' => [[404, ['error_code' => 'not_found']], 'unexpected_response'],
+    '405' => [[405, ['error_code' => 'method_not_allowed']], 'unexpected_response'],
+    '200 bukan JSON' => [[200, 'bukan json'], 'unexpected_response'],
+    '200 connection bukan needs_pairing' => [[200, ['connection' => 'connected', 'device_unlinked' => true]], 'unexpected_response'],
+    '200 tanpa device_unlinked' => [[200, ['connection' => 'needs_pairing']], 'unexpected_response'],
+    '200 device_unlinked bukan boolean' => [[200, ['connection' => 'needs_pairing', 'device_unlinked' => 'ya']], 'unexpected_response'],
+]);
+
+it('D-202: pesan exception reset_failed tetap dan tanpa data', function () {
+    waFake([500, ['error_code' => 'reset_failed']]);
+
+    try {
+        waClient()->resetPairing();
+        $this->fail('Tidak melempar.');
+    } catch (WhatsappServiceUnavailable $e) {
+        expect($e->getMessage())->toBe('Layanan WhatsApp gagal memulai pairing ulang.')
+            ->and($e->errorCode)->toBe('reset_failed');
+    }
+});
+
+it('OPS-04, D-198, D-202: resetPairing menolak secret atau URL kosong sebelum request keluar (not_configured)', function (string $key) {
+    config([$key => '']);
+    Http::fake();
+
+    expect(waUnavailableCode(fn () => waClient()->resetPairing()))->toBe('not_configured');
+    Http::assertNothingSent();
+})->with(['services.whatsapp.secret', 'services.whatsapp.url']);

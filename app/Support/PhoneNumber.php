@@ -27,4 +27,12 @@ class PhoneNumber
 
         return $normalized;
     }
+
+    /** Nomor tersamar (design/07 §3): 4 digit awal + "••••" + 4 digit akhir, dalam bentuk lokal yang diawali 0. */
+    public static function mask(string $normalizedPhone): string
+    {
+        $localPhone = '0'.substr($normalizedPhone, 2);
+
+        return substr($localPhone, 0, 4).'••••'.substr($localPhone, -4);
+    }
 }

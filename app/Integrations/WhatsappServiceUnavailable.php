@@ -20,6 +20,8 @@ final class WhatsappServiceUnavailable extends RuntimeException
 
     public const string UNEXPECTED_RESPONSE = 'unexpected_response';
 
+    public const string RESET_FAILED = 'reset_failed';
+
     private function __construct(
         public readonly string $errorCode,
         string $message,
@@ -41,6 +43,11 @@ final class WhatsappServiceUnavailable extends RuntimeException
     public static function invalidSignature(): self
     {
         return new self(self::INVALID_SIGNATURE, 'Layanan WhatsApp menolak tanda tangan permintaan.');
+    }
+
+    public static function resetFailed(): self
+    {
+        return new self(self::RESET_FAILED, 'Layanan WhatsApp gagal memulai pairing ulang.');
     }
 
     public static function unexpectedResponse(): self

@@ -48,6 +48,8 @@ type FakeSocket = WhatsappSocket & {
     emit: (update: ConnectionUpdate) => void;
     sent: { jid: string; text: string }[];
     ended: boolean;
+    logoutCalls: number;
+    logoutBehavior: () => Promise<void>;
 };
 
 type Harness = {
@@ -66,6 +68,8 @@ function createFakeSocket(): FakeSocket {
     const socket: FakeSocket = {
         sent: [],
         ended: false,
+        logoutCalls: 0,
+        logoutBehavior: () => Promise.resolve(),
         emit: (update) => {
             listener(update);
         },
@@ -76,6 +80,11 @@ function createFakeSocket(): FakeSocket {
             socket.sent.push({ jid, text });
 
             return Promise.resolve();
+        },
+        logout: () => {
+            socket.logoutCalls += 1;
+
+            return socket.logoutBehavior();
         },
         end: () => {
             socket.ended = true;
@@ -106,7 +115,7 @@ function settle(): Promise<void> {
 
 async function start(
     t: TestContext,
-    options: { openFailures?: number } = {},
+    options: { openFailures?: number; logoutTimeoutMs?: number } = {},
 ): Promise<Harness> {
     const root = createRoot(t);
     const authDir = join(root, 'auth');
@@ -120,6 +129,9 @@ async function start(
             logs.push(JSON.stringify({ level, event, ...fields }));
         },
         now: () => fixedNow,
+        ...(options.logoutTimeoutMs === undefined
+            ? {}
+            : { logoutTimeoutMs: options.logoutTimeoutMs }),
         schedule: (run, delayMs) => {
             scheduled.push({ run, delayMs });
         },
@@ -382,6 +394,177 @@ void describe('OPS-04, D-196: loggedOut → needs_pairing dan sesi dipindahkan, 
 
         assert.equal(h.connection.getState(), 'needs_pairing');
         assert.equal(h.connection.getQr(), qrString);
+    });
+});
+
+void describe('OPS-04, D-202: reset pairing eksplisit (Superadmin)', () => {
+    const movedDir = (root: string): string =>
+        join(root, 'auth-logged-out-2026-11-13T01-02-03-456Z');
+
+    void test('connected → logout ke WhatsApp, sesi dipindah (tidak dihapus), socket baru memancarkan QR', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        const result = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.deepEqual(result, { ok: true, deviceUnlinked: true });
+        assert.equal(h.sockets[0]?.logoutCalls, 1);
+        assert.equal(h.sockets[0]?.ended, true);
+        assert.equal(
+            existsSync(join(movedDir(h.root), 'creds.json')),
+            true,
+            'sesi lama utuh',
+        );
+        assert.equal(mode(movedDir(h.root)), 0o700);
+        assert.deepEqual(readdirSync(h.authDir), [], 'folder auth baru kosong');
+        assert.equal(mode(h.authDir), 0o700);
+        assert.equal(h.sockets.length, 2);
+        assert.equal(h.connection.getState(), 'needs_pairing');
+        assert.equal(h.connection.getQr(), null);
+
+        // Event dari socket lama diabaikan.
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        assert.equal(h.connection.getState(), 'needs_pairing');
+
+        h.sockets[1]?.emit({ qr: qrString });
+
+        assert.equal(h.connection.getQr(), qrString);
+    });
+
+    void test('logout gagal → tetap pindah sesi dan buka socket baru, device_unlinked=false, log tanpa pesan error', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+        h.sockets[0]!.logoutBehavior = () =>
+            Promise.reject(new Error(`gagal ${phone} ${qrString}`));
+
+        const result = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.deepEqual(result, { ok: true, deviceUnlinked: false });
+        assert.equal(existsSync(join(movedDir(h.root), 'creds.json')), true);
+        assert.equal(h.sockets.length, 2);
+        assert.equal(h.connection.getState(), 'needs_pairing');
+
+        const output = h.logs.join('\n');
+
+        assert.equal(output.includes('logout_failed'), true);
+        assert.equal(output.includes(phone), false);
+        assert.equal(output.includes('string-qr-rahasia'), false);
+    });
+
+    void test('logout tidak selesai dalam batas waktu → dilanjutkan dengan device_unlinked=false', async (t) => {
+        const h = await start(t, { logoutTimeoutMs: 20 });
+        h.sockets[0]?.emit({ connection: 'open' });
+        h.sockets[0]!.logoutBehavior = () => new Promise<void>(() => undefined);
+
+        const result = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.deepEqual(result, { ok: true, deviceUnlinked: false });
+        assert.equal(existsSync(movedDir(h.root)), true);
+        assert.equal(h.sockets.length, 2);
+    });
+
+    void test('needs_pairing → no-op: tanpa logout, tanpa folder baru, tanpa socket baru', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ qr: qrString });
+
+        const result = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.deepEqual(result, { ok: true, deviceUnlinked: false });
+        assert.equal(h.sockets[0]?.logoutCalls, 0);
+        assert.equal(existsSync(movedDir(h.root)), false);
+        assert.equal(h.sockets.length, 1);
+        assert.equal(h.connection.getQr(), qrString, 'QR yang tampil dipakai');
+    });
+
+    void test('disconnected (menunggu reconnect) → reset tetap berjalan dan membuka socket baru', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+        h.closeWith(code.timedOut);
+
+        assert.equal(h.connection.getState(), 'disconnected');
+
+        const result = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.equal(result.ok, true);
+        assert.equal(existsSync(join(movedDir(h.root), 'creds.json')), true);
+        assert.equal(h.sockets.length, 2);
+        assert.equal(h.connection.getState(), 'needs_pairing');
+    });
+
+    void test('folder sesi gagal dipindah → ok=false, status disconnected, reconnect terjadwal', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ connection: 'open' });
+        rmSync(h.authDir, { recursive: true, force: true });
+
+        const result = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.deepEqual(result, { ok: false });
+        assert.equal(h.connection.getState(), 'disconnected');
+        assert.equal(h.scheduled.length, 1);
+        assert.equal(h.scheduled[0]?.delayMs, 1000);
+        assert.equal(h.logs.join('\n').includes('session_move_failed'), true);
+    });
+
+    void test('dua permintaan bersamaan berbagi satu reset: logout sekali, satu folder pindahan, hasil sama', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+        let release: () => void = () => undefined;
+        h.sockets[0]!.logoutBehavior = () =>
+            new Promise<void>((resolve) => {
+                release = resolve;
+            });
+
+        const first = h.connection.resetPairing();
+        const second = h.connection.resetPairing();
+        await h.settle();
+        release();
+        const [one, two] = await Promise.all([first, second]);
+        await h.settle();
+
+        assert.deepEqual(one, { ok: true, deviceUnlinked: true });
+        assert.deepEqual(two, one);
+        assert.equal(h.sockets[0]?.logoutCalls, 1);
+        assert.equal(h.sockets.length, 2);
+        assert.deepEqual(
+            readdirSync(h.root).filter((name) => name.startsWith('auth-')),
+            ['auth-logged-out-2026-11-13T01-02-03-456Z'],
+        );
+    });
+
+    void test('permintaan setelah reset selesai (status needs_pairing) adalah no-op', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        await h.connection.resetPairing();
+        await h.settle();
+        const again = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.deepEqual(again, { ok: true, deviceUnlinked: false });
+        assert.equal(h.sockets.length, 2);
+        assert.equal(h.sockets[0]?.logoutCalls, 1);
+        assert.equal(h.sockets[1]?.logoutCalls, 0);
+    });
+
+    void test('stop() tetap tidak pernah logout', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        await h.connection.stop();
+
+        assert.equal(h.sockets[0]?.ended, true);
+        assert.equal(h.sockets[0]?.logoutCalls, 0);
     });
 });
 

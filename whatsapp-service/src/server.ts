@@ -22,13 +22,15 @@ const UUID_FORMAT =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SEND_OTP_PATH = '/internal/messages/send-otp';
+const PAIRING_RESET_PATH = '/internal/pairing/reset';
 const ROUTES: ReadonlyMap<string, 'GET' | 'POST'> = new Map([
     [SEND_OTP_PATH, 'POST'],
     ['/internal/health', 'GET'],
     ['/internal/pairing-qr', 'GET'],
+    [PAIRING_RESET_PATH, 'POST'],
 ]);
 
-type JsonBody = Record<string, string | null>;
+type JsonBody = Record<string, string | boolean | null>;
 type SendResponse = { status: number; body: JsonBody };
 
 type IdempotencyEntry =
@@ -409,6 +411,24 @@ export function createRequestHandler(
 
             writeJson(res, 200, {
                 qr: qr === null ? null : await renderQr(qr),
+            });
+
+            return;
+        }
+
+        if (path === PAIRING_RESET_PATH) {
+            // Reset pairing eksplisit Superadmin (D-202); body diabaikan (tetap ikut signature).
+            const result = await connection.resetPairing();
+
+            if (!result.ok) {
+                writeJson(res, 500, { error_code: 'reset_failed' });
+
+                return;
+            }
+
+            writeJson(res, 200, {
+                connection: 'needs_pairing',
+                device_unlinked: result.deviceUnlinked,
             });
 
             return;

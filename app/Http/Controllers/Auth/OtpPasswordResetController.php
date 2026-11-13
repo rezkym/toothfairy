@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RequestPasswordResetOtpRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\VerifyPasswordResetOtpRequest;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -58,7 +59,7 @@ class OtpPasswordResetController extends Controller
         $codeExpired = $elapsedSeconds >= config()->integer('clinic.otp_valid_minutes') * 60;
 
         return Inertia::render('auth/verify-otp', [
-            'maskedPhone' => $this->maskPhone($phone),
+            'maskedPhone' => PhoneNumber::mask($phone),
             'resendAfterSeconds' => max(0, config()->integer('clinic.otp_resend_seconds') - $elapsedSeconds),
             // Dihitung dari cache dan session untuk SEMUA nomor (D-200), bukan dari challenge → tidak membocorkan akun.
             'remainingAttempts' => $codeExpired ? 0 : RateLimiter::remaining(
@@ -117,13 +118,5 @@ class OtpPasswordResetController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('auth.password_changed')]);
 
         return to_route('dashboard');
-    }
-
-    /** Nomor tersamar (design/07 §3): 4 digit awal + "••••" + 4 digit akhir, dalam bentuk lokal yang diawali 0. */
-    private function maskPhone(string $normalizedPhone): string
-    {
-        $localPhone = '0'.substr($normalizedPhone, 2);
-
-        return substr($localPhone, 0, 4).'••••'.substr($localPhone, -4);
     }
 }
