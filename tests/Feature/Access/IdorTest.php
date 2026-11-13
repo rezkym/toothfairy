@@ -583,6 +583,31 @@ it('TC-36, ODONTO-02, D-215: kondisi gigi tidak ditemukan memberi 404 pada admin
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route kondisi gigi admin berparameter');
 
+dataset('route teks persetujuan admin berparameter', [
+    'detail versi' => ['admin.consent-texts.show', 'get', []],
+    'aktifkan versi' => ['admin.consent-texts.activate', 'post', []],
+]);
+
+it('TC-36, OPS-09, D-216: mengganti ID teks persetujuan tidak membuka akses akun tanpa izin', function (string $routeName, string $method, array $payload) {
+    $user = User::factory()->withCurrentConsent()->create();
+    $user->assignRole('patient');
+    $inactive = ConsentText::factory()->create(['is_active' => false]);
+    $activeBefore = ConsentText::query()->where('is_active', true)->pluck('id')->all();
+    $before = $inactive->refresh()->getRawOriginal();
+    $this->actingAs($user)->{$method}(route($routeName, $inactive), $payload)->assertForbidden();
+    expect($inactive->refresh()->getRawOriginal())->toBe($before)
+        ->and(ConsentText::query()->where('is_active', true)->pluck('id')->all())->toBe($activeBefore);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route teks persetujuan admin berparameter');
+
+it('TC-36, OPS-09, D-216: teks persetujuan tidak ditemukan memberi 404 pada admin berizin tanpa audit', function (string $routeName, string $method, array $payload) {
+    $user = User::factory()->withCurrentConsent()->create();
+    $user->assignRole('superadmin');
+    $missingId = (ConsentText::query()->max('id') ?? 0) + 1;
+    $this->actingAs($user)->{$method}(route($routeName, $missingId), $payload)->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route teks persetujuan admin berparameter');
+
 dataset('route keluarga berparameter', [
     'lengkapi identitas' => ['patient.family-members.update', 'patch', ['address' => 'Sisipan']],
 ]);

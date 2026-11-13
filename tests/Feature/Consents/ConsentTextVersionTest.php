@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Consents\PublishConsentText;
 use App\Enums\ConsentType;
 use App\Http\Middleware\EnsureConsentIsCurrent;
 use App\Http\Middleware\EnsurePasswordIsChanged;
@@ -11,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
@@ -234,5 +236,70 @@ it('AUTH-15, TC-08, D-64: akun buatan petugas mengganti password dahulu lalu men
     $this->assertDatabaseHas('consents', [
         'user_id' => $user->id, 'consent_text_id' => $active->id,
         'accepted_at' => '2026-11-08 10:00:00', 'ip_address' => '127.0.0.1',
+    ]);
+});
+
+it('TC-53, OPS-09, D-216: Superadmin menyimpan lalu mengaktifkan versi baru; pengguna diminta setuju ulang dan bukti lama tetap terikat versi lama', function () {
+    $v1 = ConsentText::factory()->create(['version' => 1, 'is_active' => true]);
+    $user = User::factory()->create();
+    Consent::factory()->create(['user_id' => $user->id, 'consent_text_id' => $v1->id, 'accepted_at' => '2026-11-07 08:00:00', 'ip_address' => '192.0.2.1']);
+    $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+
+    $this->actingAs($user)->get('/dashboard')->assertOk();
+    $this->actingAs($admin)->post('/admin/consent-texts', ['consent_type' => 'privacy_notice', 'title' => 'Versi Dua', 'body' => 'Isi versi dua.'])
+        ->assertSessionHasNoErrors();
+    $v2 = ConsentText::query()->where('version', 2)->sole();
+    $this->actingAs($user)->get('/dashboard')->assertOk();
+    $this->actingAs($admin)->post('/admin/consent-texts/'.$v2->id.'/activate')->assertSessionHasNoErrors();
+
+    $this->actingAs($user)->get('/dashboard')->assertRedirect('/consent');
+    $this->actingAs($admin)->get('/dashboard')->assertRedirect('/consent');
+    expect(Consent::query()->where('user_id', $user->id)->pluck('consent_text_id')->all())->toBe([$v1->id]);
+
+    $this->actingAs($user)->post('/consent', ['consent_text_id' => $v2->id, 'consent_accepted' => true])
+        ->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+    $this->get('/dashboard')->assertOk();
+
+    expect(Consent::query()->where('user_id', $user->id)->orderBy('id')->pluck('consent_text_id')->all())->toBe([$v1->id, $v2->id])
+        ->and(Consent::query()->where('consent_text_id', $v1->id)->where('user_id', $user->id)->sole()->accepted_at->toDateTimeString())
+        ->toBe('2026-11-07 08:00:00');
+});
+
+it('TC-53, PRD §12.7, D-216: login berikutnya sesudah versi baru aktif berakhir di persetujuan', function () {
+    $v1 = ConsentText::factory()->create(['version' => 1, 'is_active' => true]);
+    $user = User::factory()->create();
+    Consent::factory()->create(['user_id' => $user->id, 'consent_text_id' => $v1->id]);
+    $v2 = ConsentText::factory()->create(['version' => 2]);
+    app(PublishConsentText::class)->handle($v2, User::factory()->create());
+
+    $this->post('/login', ['phone' => $user->phone, 'password' => 'password'])->assertRedirect('/dashboard');
+    $this->get('/dashboard')->assertRedirect('/consent');
+});
+
+it('OPS-09, TC-53, D-216 (keputusan USER): rollback ke versi lama menilai ulang bukti per versi aktif dan tiap langkah tercatat di audit consents', function () {
+    $v1 = ConsentText::factory()->create(['version' => 1, 'is_active' => true]);
+    $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    $onlyV1 = User::factory()->create();
+    Consent::factory()->create(['user_id' => $onlyV1->id, 'consent_text_id' => $v1->id]);
+    $v2 = ConsentText::factory()->create(['version' => 2]);
+    $onlyV2 = User::factory()->create();
+    Consent::factory()->create(['user_id' => $onlyV2->id, 'consent_text_id' => $v2->id]);
+    Consent::factory()->create(['user_id' => $admin->id, 'consent_text_id' => $v2->id]);
+
+    $this->actingAs($admin)->post('/admin/consent-texts/'.$v2->id.'/activate')->assertSessionHasNoErrors();
+    $this->actingAs($onlyV1)->get('/dashboard')->assertRedirect('/consent');
+    $this->actingAs($onlyV2)->get('/dashboard')->assertOk();
+
+    $this->actingAs($admin)->post('/admin/consent-texts/'.$v1->id.'/activate')->assertSessionHasNoErrors();
+    $this->actingAs($onlyV1)->get('/dashboard')->assertOk();
+    $this->actingAs($onlyV2)->get('/dashboard')->assertRedirect('/consent');
+
+    expect(ConsentText::query()->where('is_active', true)->pluck('id')->all())->toBe([$v1->id])
+        ->and(Consent::query()->count())->toBe(4);
+    expect(Activity::query()->where('log_name', 'consents')->orderBy('id')->get()->map(fn (Activity $audit) => [
+        $audit->description, $audit->causer_id, $audit->subject_id, $audit->properties->all(),
+    ])->all())->toEqual([
+        ['publish_consent_text', $admin->id, $v2->id, ['consent_type' => 'privacy_notice', 'version' => 2, 'previous_version' => 1]],
+        ['publish_consent_text', $admin->id, $v1->id, ['consent_type' => 'privacy_notice', 'version' => 1, 'previous_version' => 2]],
     ]);
 });
