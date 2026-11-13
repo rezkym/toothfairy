@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\AppointmentSource;
+use App\Enums\AppointmentStatus;
 use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
 use App\Enums\MedicalRecordField;
@@ -14,7 +16,7 @@ class EnumOptionResource extends JsonResource
     /** @return array{value: string, label: string} */
     public function toArray(Request $request): array
     {
-        /** @var FamilyRelationship|Gender|MedicalRecordField|SessionState $option */
+        /** @var AppointmentSource|AppointmentStatus|FamilyRelationship|Gender|MedicalRecordField|SessionState $option */
         $option = $this->resource;
 
         return ['value' => $option->value, 'label' => $option->label()];
