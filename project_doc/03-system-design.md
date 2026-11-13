@@ -1470,6 +1470,8 @@ Data tampil = hasil polling bila sesi sama dan versinya ≥ versi props (`newerQ
 
 ## 8. Kontrak internal Laravel ↔ whatsapp-service [PRD §10.5, DL-23]
 
+**Persiapan kunci bersama [DL-58, D-207]:** `php artisan app:whatsapp-setup` membuat `bin2hex(random_bytes(32))` dan mengisi `WHATSAPP_SERVICE_SECRET` di `.env` root serta `whatsapp-service/.env` tanpa mencetak, mencatat log, atau mengaudit nilainya. `.env` layanan yang belum ada dibuat dari `whatsapp-service/.env.example` (termasuk `PORT=3001`), izin file layanan baru maupun lama `0600`; izin root dipertahankan. Root/template yang diperlukan atau baris kunci yang hilang menyebabkan FAILURE sebelum penulisan. Salah satu kunci sudah terisi menyebabkan FAILURE tanpa perubahan kecuali `--force` (mengganti keduanya). Command memakai `ConfirmableTrait`: production meminta konfirmasi, `--force` juga melewati konfirmasi seperti `key:generate`. Penulisan atomik per file melalui `File::replace`; bila penulisan layanan gagal, root dipulihkan, dan kegagalan pemulihan dilaporkan tanpa nilai kunci. Ini bukan transaksi atomik dua file. Bila konfigurasi di-cache, command memberi petunjuk `php artisan config:clear`, tanpa menjalankannya. Nyalakan ulang `composer run dev` dan layanan WhatsApp yang tetap **manual di terminal kedua**, `npm --prefix whatsapp-service run start`; tidak ada pengaturan kunci lewat halaman web.
+
 | Endpoint | Request | Respons |
 |---|---|---|
 | `POST /internal/messages/send-otp` | JSON `{ "request_id": "uuid", "phone": "6281…", "message": "…" }` | `200 { "request_id", "state": "accepted_by_client" }` atau `4xx/5xx { "request_id", "state": "failed" \| "connection_disconnected", "error_code": "…" }` |

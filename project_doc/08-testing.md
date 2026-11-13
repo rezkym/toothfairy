@@ -162,6 +162,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T7.6-01 — Perintah kunci bersama WhatsApp (13 Nov 2026, OPS-01, DL-58, D-207)
+
+- **Sumber harapan:** microtask MT-T7.6-01, TRD §2.3/§4/§5 (acak 64 hex), system design §8 (HMAC), security §7/§8, desain yang disetujui koordinator D-207.
+- **Test pertama:** `tests/Feature/Console/WhatsappSetupCommandTest.php`: 19 kasus untuk kunci sama 64 hex, seluruh output tidak memuat kunci, komentar/urutan/LF/CRLF/newline akhir utuh, nilai kosong termasuk petik/spasi, izin root tetap dan layanan `0600`, pembuatan dari contoh, penolakan kunci di salah satu file, `--force` atas nilai berkutip/spasi assignment, production menolak/menerima dan bypass `--force`, baris hilang, root/contoh hilang, petunjuk cache, serta gagal tulis layanan dengan rollback berhasil/gagal tanpa pesan exception.
+- **MERAH:** `php artisan test tests/Feature/Console/WhatsappSetupCommandTest.php` → exit 2, `{"tool":"pest","result":"failed","tests":19,"passed":0,"assertions":19,"errors":19}`; semua karena `The command "app:whatsapp-setup" does not exist.` Log lokal `storage/logs/mt-t7-6-01-red.log`. Percobaan sandbox (MySQL/port Pest ditolak) tidak dihitung sebagai bukti merah fitur.
+- **HIJAU:** perintah yang sama → exit 0, `{"tool":"pest","result":"passed","tests":19,"passed":19,"assertions":82}`; log `storage/logs/mt-t7-6-01-green.log`. Koreksi adapter test tanpa mengubah harapan: baca `Artisan::output()` sekali karena buffer dikosongkan saat dibaca; subclass fixture mempertahankan fallback prompt test ketika environment production membuat `runningUnitTests()` false.
+- **Isolasi:** path root melalui `useEnvironmentPath()` setelah bootstrap; path service melalui subclass anonim `serviceDirectory()`, tanpa mengubah base path/config. Seluruh fixture dibuat di `storage/framework/testing/whatsapp-setup-<acak>` dan dibersihkan `afterEach`, yang juga memulihkan environment path. Tidak menjalankan command pada `.env` asli. Cap waktu sebelum kerja: `.env` **1794041872**; `whatsapp-service/.env` **belum ada**. Pemeriksaan ulang cap waktu dan status git dilaporkan pada hasil akhir.
+- **Pemeriksaan F2:** log lokal `storage/logs/mt-t7-6-01-f2-*.log` menyimpan keluaran Pint, PHPStan `--memory-limit=1G`, build (sebelum types), Pest paralel Unit/Feature/Browser, Concurrency serial, check, types, Vitest, typecheck/test service; hasil akhir dilaporkan bersama keluaran pada `worker_done` setelah seluruh perubahan selesai.
+- **UAT user tersisa:** jalankan command terhadap lingkungan asli, nyalakan aplikasi dan layanan di dua terminal, lalu buka `/admin/whatsapp` untuk memeriksa QR dengan ponsel nyata. Uji otomatis tidak menyalakan layanan atau mengirim WhatsApp sungguhan.
+
 ### MT-T7.5-02 — Halaman `auth/reset-code` + dialog kode reset di `staff/patients/show` dan `admin/users` (13 Nov 2026, D-205, AUTH-14; TC-34 tampilan)
 
 - **Sumber harapan:** design/06 §1 baris `auth/forgot-password`, `auth/reset-code`, `auth/reset-password`; §4 `staff/patients/show`, `staff/assistants/index` (pola kode sekali); §5 `admin/users`; design/04 §2.1, §4, §8.1, §9.4; design/07 §2, §4, §5; kontrak 03 §2.2 [D-204]; PRD §12.3, AUTH-14; 07 §3a; teks dan aturan tampil D-205.

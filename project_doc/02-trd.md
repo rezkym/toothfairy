@@ -165,6 +165,8 @@ Hasil VERIFIKASI cara pakai chisel (MT-T0.5-01, 7 Nov 2026):
 | WhatsApp service | `npm --prefix whatsapp-service run start` | OTP |
 | MySQL | `docker compose up -d` | Database |
 
+**Persiapan kunci WhatsApp sekali per lingkungan [DL-58, D-207]:** setelah `.env` root tersedia, jalankan `php artisan app:whatsapp-setup` sebelum menyalakan layanan. Perintah mengisi `WHATSAPP_SERVICE_SECRET` yang sama di `.env` dan `whatsapp-service/.env` tanpa menampilkan nilainya; file layanan dibuat dari `.env.example`-nya bila belum ada. Kunci yang sudah terisi ditolak kecuali memakai `--force`. Layanan WhatsApp tetap dinyalakan **manual di terminal kedua** dengan `npm --prefix whatsapp-service run start`, terpisah dari `composer run dev`. Setelah mengganti kunci, nyalakan ulang keduanya; bila konfigurasi di-cache, jalankan `php artisan config:clear` lebih dulu (perintah setup hanya memberi petunjuk, tidak menghapus cache otomatis).
+
 Scheduler ikut dijalankan `composer run dev` dengan cara Laravel 13: `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()` [DL-56] (dokumentasi resmi <https://laravel.com/docs/13.x/artisan#customizing-dev-processes>). Skrip `dev` di `composer.json` tidak diubah. Daftar proses bisa dilihat dengan `php artisan dev:list`.
 
 Hasil VERIFIKASI isi proses (MT-T0.8-01, 7 Nov 2026):
@@ -197,7 +199,7 @@ Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [D
 | `QUEUE_CONNECTION` | `database` | PRD §8.5 |
 | `CACHE_STORE` | `database` | |
 | `WHATSAPP_SERVICE_URL` | `http://127.0.0.1:3001` | PRD §8.5 |
-| `WHATSAPP_SERVICE_SECRET` | acak 64 hex | Kunci HMAC, sama di `whatsapp-service/.env` [DL-23]; kosong → klien melempar `not_configured`. Dibaca lewat `config('services.whatsapp.url'/'secret')`; timeout `connect_timeout`/`send_timeout`/`status_timeout` (2/25/5 dtk) konstanta di `config/services.php`, bukan env [D-198] |
+| `WHATSAPP_SERVICE_SECRET` | acak 64 hex | Isi melalui `php artisan app:whatsapp-setup` (sekali per lingkungan; `--force` untuk mengganti kunci) [DL-58, D-207]. Kunci HMAC, sama di `whatsapp-service/.env` [DL-23]; kosong → klien melempar `not_configured`. Dibaca lewat `config('services.whatsapp.url'/'secret')`; timeout `connect_timeout`/`send_timeout`/`status_timeout` (2/25/5 dtk) konstanta di `config/services.php`, bukan env [D-198] |
 | `CLINIC_PILOT_BRANCH_NAME` | `Cabang Utama` | Seeder melalui `config('clinic.pilot_branch_name')` [D-53] |
 
 Test memakai database `toothfairy_poli_gigi_testing` (dibuat oleh `docker/mysql/init/01-create-testing-database.sql`) lewat `phpunit.xml` `<env name="DB_DATABASE" value="toothfairy_poli_gigi_testing"/>` — **bukan** SQLite, karena test konkurensi butuh `SELECT … FOR UPDATE` MySQL [DL-08].
