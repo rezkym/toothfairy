@@ -452,6 +452,55 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
     });
 });
 
+// design/03 §2.1, 03-system-design §10 [D-209 f], D-210: item "Laporan" (staff/reports/index) di grup Praktik setelah
+// "Sesi", tampil berdasarkan izin `reports.view` saja (tanpa syarat role; Superadmin berizin ikut melihat). Hanya untuk
+// menu; server tetap memeriksa Gate. Baris lama "tanpa reports.view → tanpa Laporan" di blok D-91/D-102 tetap berlaku.
+describe('AppSidebar item Laporan (D-209, D-210)', () => {
+    it.each(['doctor', 'assistant'])(
+        '%s dengan schedules.manage dan reports.view melihat Jadwal, Sesi, lalu Laporan',
+        (role) => {
+            renderSidebar({
+                roles: [role],
+                permissions: ['schedules.manage', 'reports.view'],
+            });
+
+            const sessions = screen.getByRole('link', { name: 'Sesi' });
+            const reports = screen.getByRole('link', { name: 'Laporan' });
+
+            expect(reports.getAttribute('href')).toBe('/staff/reports');
+            expect(reports.getAttribute('data-test')).toBe(
+                'nav-practice-reports',
+            );
+            expect(
+                sessions.compareDocumentPosition(reports) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+        },
+    );
+
+    it('superadmin dengan reports.view melihat grup Praktik berisi hanya Laporan', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['schedules.manage', 'reports.view'],
+        });
+
+        expect(screen.getByText('Praktik')).not.toBeNull();
+        expect(
+            screen.getByRole('link', { name: 'Laporan' }).getAttribute('href'),
+        ).toBe('/staff/reports');
+        expect(screen.queryByRole('link', { name: 'Jadwal' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Sesi' })).toBeNull();
+    });
+
+    it('dokter dengan reports.view tanpa schedules.manage melihat Praktik berisi hanya Laporan', () => {
+        renderSidebar({ roles: ['doctor'], permissions: ['reports.view'] });
+
+        expect(screen.getByText('Praktik')).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'Laporan' })).not.toBeNull();
+        expect(screen.queryByRole('link', { name: 'Jadwal' })).toBeNull();
+    });
+});
+
 // design/03 §8, D-94 A1/A2: kerangka onboarding — sidebar hanya "Onboarding" + "Keluar".
 describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
     it('di halaman staff/onboarding/show hanya menampilkan Onboarding lalu Keluar', () => {

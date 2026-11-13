@@ -464,7 +464,11 @@ it('design/03 §2.1, D-91: menu Jadwal hanya untuk doctor/assistant dengan izin 
     if ($visible) {
         $page->assertSeeIn(SCHEDULE_NAV, 'Jadwal')->assertSeeIn(SCHEDULE_SIDEBAR, 'Praktik');
     } else {
-        $page->assertMissing(SCHEDULE_NAV)->assertDontSeeIn(SCHEDULE_SIDEBAR, 'Praktik');
+        $page->assertMissing(SCHEDULE_NAV)->assertMissing('[data-test="nav-practice-sessions"]');
+        // Superadmin berizin reports.view melihat Praktik berisi hanya Laporan (D-209 f, D-210).
+        if ($role !== 'superadmin') {
+            $page->assertDontSeeIn(SCHEDULE_SIDEBAR, 'Praktik');
+        }
     }
 })->with([
     'pasien' => ['patient', false],

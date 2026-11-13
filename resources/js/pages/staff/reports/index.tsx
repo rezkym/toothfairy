@@ -1,0 +1,213 @@
+import { Head, usePage } from '@inertiajs/react';
+import {
+    ReportFilters,
+    isManualRange,
+} from '@/components/reports/report-filters';
+import type {
+    ReportFilterValues,
+    ReportOptions,
+} from '@/components/reports/report-filters';
+import { ReportTable } from '@/components/reports/report-table';
+import { cn } from '@/lib/utils';
+import { index } from '@/routes/staff/reports';
+
+type ReportCounts = {
+    registered: number;
+    completed: number;
+    cancelled: number;
+    ever_late: number;
+    no_show: number;
+    new_patients: number;
+    returning_patients: number;
+};
+
+/** Prop `report` (OperationalReportResource, 03-system-design §10, D-208/D-209). */
+type Report = {
+    timezone: string;
+    counts: ReportCounts;
+    status_counts: Record<string, { label: string; count: number }>;
+    visits_by_doctor: {
+        doctor_id: number;
+        doctor_name: string;
+        visit_count: number;
+    }[];
+    visits_by_branch: {
+        branch_id: number;
+        branch_name: string;
+        visit_count: number;
+    }[];
+    top_treatments: { treatment: string; visit_count: number }[];
+    can_view_treatments: boolean;
+};
+
+type Props = {
+    filters: ReportFilterValues;
+    report: Report;
+    options: ReportOptions;
+};
+
+type CountCard = { key: keyof ReportCounts; label: string };
+
+/** Kartu angka design/06 §4 dalam dua kelompok (D-210 a); "Terlambat" = `ever_late` (D-208 b). */
+const REGISTRATION_CARDS: CountCard[] = [
+    { key: 'registered', label: 'Terdaftar' },
+    { key: 'completed', label: 'Selesai' },
+    { key: 'cancelled', label: 'Dibatalkan' },
+    { key: 'ever_late', label: 'Terlambat' },
+    { key: 'no_show', label: 'Tidak Hadir' },
+];
+const PATIENT_CARDS: CountCard[] = [
+    { key: 'new_patients', label: 'Pasien baru' },
+    { key: 'returning_patients', label: 'Kunjungan ulang' },
+];
+
+const VISIT_NOTE = 'Dihitung dari kunjungan yang selesai.';
+const VISIT_EMPTY = 'Belum ada kunjungan selesai pada rentang ini.';
+
+/**
+ * `staff/reports/index` (design/06 §4, REPORT-01..05/07/08, kontrak D-209, susunan & teks D-210): bar filter yang langsung
+ * diterapkan, tujuh kartu angka dua kelompok ("Pendaftaran", "Pasien"), tabel kunjungan per dokter/cabang dan
+ * "Tindakan terbanyak" (tidak dirender bila `can_view_treatments=false`, D-208). Tanpa grafik; tombol Ekspor = MT-T8.2-01.
+ */
+export default function Reports({ filters, report, options }: Props) {
+    const { url, props } = usePage();
+    const showTreatments = report.can_view_treatments;
+
+    return (
+        <>
+            <Head title="Laporan" />
+
+            <div className="space-y-6 md:space-y-8">
+                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
+                <h1 className="hidden text-2xl font-semibold lg:block">
+                    Laporan
+                </h1>
+
+                <ReportFilters
+                    filters={filters}
+                    manualRange={isManualRange(url)}
+                    options={options}
+                    errors={props.errors}
+                />
+
+                {/* Kartu angka (design/04 §3): ≥1024px kedua kelompok satu baris (5:2), tanpa kartu yatim. */}
+                <div className="grid gap-6 lg:grid-cols-[5fr_2fr] lg:gap-4">
+                    <CountGroup
+                        testId="report-group-registrations"
+                        title="Pendaftaran"
+                        cards={REGISTRATION_CARDS}
+                        counts={report.counts}
+                        className="md:grid-cols-5"
+                    />
+                    <CountGroup
+                        testId="report-group-patients"
+                        title="Pasien"
+                        cards={PATIENT_CARDS}
+                        counts={report.counts}
+                    />
+                </div>
+
+                <div
+                    className={cn(
+                        'grid gap-4 md:grid-cols-2',
+                        showTreatments && 'xl:grid-cols-3',
+                    )}
+                >
+                    <ReportTable
+                        testId="report-doctors"
+                        title="Kunjungan per dokter"
+                        note={VISIT_NOTE}
+                        nameHeader="Dokter"
+                        rows={report.visits_by_doctor.map((row) => ({
+                            key: row.doctor_id,
+                            name: row.doctor_name,
+                            count: row.visit_count,
+                        }))}
+                        emptyText={VISIT_EMPTY}
+                    />
+                    <ReportTable
+                        testId="report-branches"
+                        title="Kunjungan per cabang"
+                        note={VISIT_NOTE}
+                        nameHeader="Cabang"
+                        rows={report.visits_by_branch.map((row) => ({
+                            key: row.branch_id,
+                            name: row.branch_name,
+                            count: row.visit_count,
+                        }))}
+                        emptyText={VISIT_EMPTY}
+                    />
+                    {showTreatments && (
+                        <ReportTable
+                            testId="report-treatments"
+                            title="Tindakan terbanyak"
+                            nameHeader="Tindakan"
+                            rows={report.top_treatments.map((row) => ({
+                                key: row.treatment,
+                                name: row.treatment,
+                                count: row.visit_count,
+                            }))}
+                            emptyText="Tidak ada data"
+                            className="md:col-span-2 xl:col-span-1"
+                        />
+                    )}
+                </div>
+            </div>
+        </>
+    );
+}
+
+/** Satu kelompok kartu angka (gaya kartu dashboard D-162: latar muted, tanpa ikon/sparkline). */
+function CountGroup({
+    testId,
+    title,
+    cards,
+    counts,
+    className,
+}: {
+    testId: string;
+    title: string;
+    cards: CountCard[];
+    counts: ReportCounts;
+    className?: string;
+}) {
+    const titleId = `${testId}-title`;
+
+    return (
+        <section
+            data-test={testId}
+            aria-labelledby={titleId}
+            className="min-w-0 space-y-3"
+        >
+            <h2 id={titleId} className="text-base font-semibold">
+                {title}
+            </h2>
+            <div className={cn('grid grid-cols-2 gap-3 md:gap-4', className)}>
+                {cards.map(({ key, label }) => (
+                    <div
+                        key={key}
+                        data-test={`report-count-${key}`}
+                        className="min-w-0 rounded-2xl bg-muted p-4 max-md:last:odd:col-span-2"
+                    >
+                        <p className="text-sm text-muted-foreground">{label}</p>
+                        <p
+                            data-test={`report-count-${key}-value`}
+                            className="text-2xl font-bold tabular-nums"
+                        >
+                            {counts[key].toLocaleString('id-ID')}
+                        </p>
+                    </div>
+                ))}
+            </div>
+        </section>
+    );
+}
+
+Reports.layout = {
+    breadcrumbs: [
+        {
+            title: 'Laporan',
+            href: index(),
+        },
+    ],
+};
