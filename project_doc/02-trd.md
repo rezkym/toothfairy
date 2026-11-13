@@ -50,7 +50,7 @@ TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikk
 | `spatie/laravel-permission` | Role & permission | 8.4.0 |
 | `spatie/laravel-activitylog` | Audit log | 5.1.3 |
 | `spatie/laravel-medialibrary` | Lampiran medis privat | 11.23.x |
-| `maatwebsite/excel` | Ekspor XLSX/CSV | 3.1.x |
+| `maatwebsite/excel` | Ekspor XLSX/CSV | 3.1.x (rencana awal); terpasang **4.0.6** — lihat §2.4 |
 | `barryvdh/laravel-dompdf` | Ekspor PDF | 3.1.2 |
 | `@fontsource-variable/plus-jakarta-sans` (npm) | Font aplikasi di-host sendiri [DL-46] | versi terbaru saat M0, dicatat di §2.4 |
 
