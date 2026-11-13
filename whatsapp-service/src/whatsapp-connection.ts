@@ -191,8 +191,16 @@ export function startWhatsappConnection(
             MAX_RECONNECT_DELAY_MS,
         );
         failures += 1;
+
+        // Timer membawa generation saat dijadwalkan: bila sejak itu ada socket
+        // baru (mis. reset pairing, D-202) atau ada socket aktif, timer basi
+        // dan dilewati agar tidak ada dua socket memakai kredensial yang sama.
+        const scheduledGeneration = generation;
+
         schedule(() => {
-            void connect();
+            if (scheduledGeneration === generation && socket === null) {
+                void connect();
+            }
         }, delayMs);
     };
 
