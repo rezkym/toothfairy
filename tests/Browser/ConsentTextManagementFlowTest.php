@@ -369,11 +369,11 @@ it('OPS-09, design/03 §2.1, D-217: grup Administrasi memuat Teks persetujuan se
         ->assertCount(CONSENT_NAV, 1)
         ->assertAttribute(CONSENT_NAV, 'href', '/admin/consent-texts')
         ->assertAttribute(CONSENT_ACTIVE_NAV, 'data-test', 'nav-admin-consent-texts')
-        ->assertDontSeeIn(CONSENT_SIDEBAR, 'Audit log');
+        ->assertSeeIn(CONSENT_SIDEBAR, 'Audit log');
 
     $order = visit('/admin/consent-texts')->resize(1440, 900)->refresh()
         ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp']);
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-audit-log', 'nav-admin-whatsapp']);
 
     consentShowPage($v2)->assertAttribute(CONSENT_ACTIVE_NAV, 'data-test', 'nav-admin-consent-texts');
 });

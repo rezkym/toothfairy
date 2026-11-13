@@ -287,7 +287,7 @@ it('ODONTO-02, design/03 §2.1, D-215: grup Administrasi memuat Kondisi gigi ses
         ->assertCount(TOOTH_CONDITION_NAV, 1)
         ->assertAttribute(TOOTH_CONDITION_NAV, 'href', '/admin/tooth-conditions')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-tooth-conditions')
-        ->assertDontSeeIn(TOOTH_CONDITION_SIDEBAR, 'Audit log');
+        ->assertSeeIn(TOOTH_CONDITION_SIDEBAR, 'Audit log');
 });
 
 it('ODONTO-02: menu Kondisi gigi di sidebar membuka halaman kondisi gigi', function () {

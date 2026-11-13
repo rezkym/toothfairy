@@ -372,6 +372,52 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByText('Teks persetujuan')).toBeNull();
     });
 
+    // design/03 §2.1, D-219: "Audit log" (admin/audit-log, audit-log.view) sesudah Teks persetujuan, sebelum WhatsApp.
+    it('izin audit-log.view menampilkan Audit log sesudah Teks persetujuan dan sebelum WhatsApp', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: [
+                'users.manage',
+                'consent-texts.manage',
+                'audit-log.view',
+                'whatsapp.manage',
+            ],
+        });
+
+        const consentLink = screen.getByRole('link', {
+            name: 'Teks persetujuan',
+        });
+        const auditLink = screen.getByRole('link', { name: 'Audit log' });
+        const whatsappLink = screen.getByRole('link', { name: 'WhatsApp' });
+
+        expect(auditLink.getAttribute('href')).toBe('/admin/audit-log');
+        expect(auditLink.getAttribute('data-test')).toBe('nav-admin-audit-log');
+        expect(
+            consentLink.compareDocumentPosition(auditLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            auditLink.compareDocumentPosition(whatsappLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('audit-log.view saja menampilkan grup Administrasi hanya berisi Audit log, tanpa syarat role; tanpa izin itu tidak tampil', () => {
+        renderSidebar({ roles: ['admin'], permissions: ['audit-log.view'] });
+
+        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'Audit log' })).not.toBeNull();
+        expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
+
+        cleanup();
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['users.manage', 'consent-texts.manage'],
+        });
+
+        expect(screen.queryByText('Audit log')).toBeNull();
+    });
+
     // design/03 §2.1, D-203 (c): "WhatsApp" (admin/whatsapp, whatsapp.manage) item terakhir grup Administrasi.
     it('izin whatsapp.manage menampilkan WhatsApp sesudah Pengaturan sistem', () => {
         renderSidebar({

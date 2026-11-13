@@ -11,12 +11,11 @@ use Spatie\Permission\Models\Role;
 
 /**
  * OPS-05, NFR-15, PRD §11.4/§12.5, 07-security §7, design/06 §5 (`admin/audit-log`), D-218 (keputusan orchestrator + user untuk
- * MT-T8.4-01 bagian A). Halaman React dibuat bagian B: test kontrak ini memakai `withoutVite()` + `component('admin/audit-log', false)`.
+ * MT-T8.4-01 bagian A). Halaman React dibuat bagian B (D-219): `withoutVite()` dan argumen `false` dilepas (A2).
  * Fixture log dibuat langsung (kolom `activity_log`) agar waktu, pelaku, dan isi properti terkendali.
  */
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-14 03:00:00', 'UTC'));
-    $this->withoutVite();
     $this->admin = User::factory()->withCurrentConsent()->create(['name' => 'Zeta Superadmin', 'phone' => '6280000000001'])->assignRole('superadmin');
 });
 
@@ -55,7 +54,7 @@ it('OPS-05, D-218: tamu ke login; pasien, dokter, asisten, dan admin tanpa audit
 });
 
 it('OPS-05, D-218: Superadmin dan admin yang diberi audit-log.view eksplisit boleh; izin Superadmin dicabut 403 tanpa bypass role', function () {
-    $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/audit-log', false));
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/audit-log'));
 
     $granted = User::factory()->withCurrentConsent()->create()->assignRole('admin');
     $granted->givePermissionTo('audit-log.view');
@@ -93,7 +92,7 @@ it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk b
         $actor, 'App\Models\ConsentText', 7, '2026-11-14 01:00:00');
 
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/audit-log', false)->has('logs', 3)
+        ->component('admin/audit-log')->has('logs', 3)
         ->where('logs.0.id', $sameTimeB->id)->where('logs.1.id', $sameTimeA->id)->where('logs.2.id', $old->id)
         ->where('logs.0', [
             'id' => $sameTimeB->id, 'created_at' => '2026-11-14T01:00:00.000000Z', 'log_name' => 'consents', 'log_label' => 'Teks persetujuan',
