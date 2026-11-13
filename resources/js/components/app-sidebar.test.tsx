@@ -271,6 +271,51 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
 
+    // design/03 §2.1, D-215: "Kondisi gigi" (admin/tooth-conditions, settings.manage) menyusul Pengaturan sistem.
+    it('izin settings.manage menampilkan Kondisi gigi sesudah Pengaturan sistem dan sebelum WhatsApp', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: [
+                'users.manage',
+                'branches.manage',
+                'settings.manage',
+                'whatsapp.manage',
+            ],
+        });
+
+        const settingsLink = screen.getByRole('link', {
+            name: 'Pengaturan sistem',
+        });
+        const conditionLink = screen.getByRole('link', {
+            name: 'Kondisi gigi',
+        });
+        const whatsappLink = screen.getByRole('link', { name: 'WhatsApp' });
+
+        expect(conditionLink.getAttribute('href')).toBe(
+            '/admin/tooth-conditions',
+        );
+        expect(conditionLink.getAttribute('data-test')).toBe(
+            'nav-admin-tooth-conditions',
+        );
+        expect(
+            settingsLink.compareDocumentPosition(conditionLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            conditionLink.compareDocumentPosition(whatsappLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('tanpa settings.manage Kondisi gigi tidak tampil', () => {
+        renderSidebar({
+            roles: ['admin'],
+            permissions: ['users.manage', 'branches.manage'],
+        });
+
+        expect(screen.queryByText('Kondisi gigi')).toBeNull();
+    });
+
     // design/03 §2.1, D-203 (c): "WhatsApp" (admin/whatsapp, whatsapp.manage) item terakhir grup Administrasi.
     it('izin whatsapp.manage menampilkan WhatsApp sesudah Pengaturan sistem', () => {
         renderSidebar({

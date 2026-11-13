@@ -395,10 +395,10 @@ Index: `(medical_record_id, status)`.
 | Kolom | Tipe | Null | Default | Keterangan |
 |---|---|:-:|---|---|
 | `id` | `id()` | | | |
-| `code` | `string(40)` | | | **unique**, stabil (lihat glossary §6.2) |
-| `label` | `string(100)` | | | |
-| `symbol` | `string(10)` | ✓ | | Belum ditetapkan klinik |
-| `color` | `string(20)` | ✓ | | Belum ditetapkan klinik |
+| `code` | `string(40)` | | | **unique**, stabil (lihat glossary §6.2); kondisi baru dibuat otomatis dari label oleh server, tidak pernah diubah [D-215] |
+| `label` | `string(100)` | | | Unik tanpa membedakan huruf besar/kecil (validasi aplikasi, bukan indeks DB) [D-215] |
+| `symbol` | `string(10)` | ✓ | | Belum ditetapkan klinik; validasi maks 10 karakter [D-215] |
+| `color` | `string(20)` | ✓ | | Belum ditetapkan klinik; format **hanya `#RRGGBB`**, disimpan huruf besar [D-215] |
 | `sort_order` | `unsignedSmallInteger` | | `0` | |
 | `is_active` | `boolean` | | `true` | |
 | timestamps | | | | |

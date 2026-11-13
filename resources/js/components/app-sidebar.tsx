@@ -15,6 +15,7 @@ import {
     ListOrdered,
     MessageCircle,
     SlidersHorizontal,
+    Smile,
     Stethoscope,
     UserCog,
     UserPlus,
@@ -42,6 +43,7 @@ import { dashboard as staffDashboard } from '@/routes/staff';
 import { index as branches } from '@/routes/admin/branches';
 import { index as doctors } from '@/routes/admin/doctors';
 import { index as settings } from '@/routes/admin/settings';
+import { index as toothConditions } from '@/routes/admin/tooth-conditions';
 import { index as users } from '@/routes/admin/users';
 import { show as whatsapp } from '@/routes/admin/whatsapp';
 import { create as booking } from '@/routes/patient/booking';
@@ -182,7 +184,7 @@ const delegationsNavItem = {
 
 /**
  * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81, D-109, D-203): hanya tujuan yang halamannya sudah ada
- * (Pengguna, Cabang, Dokter, Pengaturan sistem, WhatsApp), urut seperti design/03; Kondisi gigi, dst. ditambahkan di
+ * (Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi [D-215], WhatsApp), urut seperti design/03; Teks persetujuan, dst. ditambahkan di
  * tiket yang membuat halamannya (sebelum WhatsApp). Tiap item punya izin sendiri.
  */
 const adminNavItems = [
@@ -212,6 +214,14 @@ const adminNavItems = [
         href: settings(),
         icon: SlidersHorizontal,
         testId: 'nav-admin-settings',
+        permission: 'settings.manage',
+    },
+    // "Kondisi gigi" (admin/tooth-conditions), ikon Smile (lucide tidak punya ikon gigi), izin settings.manage: D-215 (f).
+    {
+        title: 'Kondisi gigi',
+        href: toothConditions(),
+        icon: Smile,
+        testId: 'nav-admin-tooth-conditions',
         permission: 'settings.manage',
     },
     // "WhatsApp" (admin/whatsapp), ikon MessageCircle, izin whatsapp.manage: D-203 (c).

@@ -17,6 +17,7 @@ use App\Models\MedicalRecord;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
+use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\AppointmentApproved;
@@ -558,6 +559,29 @@ it('TC-36, ACCESS-08, D-76: cabang tidak ditemukan memberi 404 pada admin berizi
     $missingId = (Branch::query()->max('id') ?? 0) + 1;
     $this->actingAs($user)->{$method}(route($routeName, $missingId), $payload)->assertNotFound();
 })->with('route cabang admin berparameter');
+
+dataset('route kondisi gigi admin berparameter', [
+    'ubah kondisi gigi' => ['admin.tooth-conditions.update', 'patch', ['label' => 'Sisipan']],
+]);
+
+it('TC-36, ODONTO-02, D-215: mengganti ID kondisi gigi tidak membuka akses akun tanpa izin', function (string $routeName, string $method, array $payload) {
+    $user = User::factory()->withCurrentConsent()->create();
+    $user->assignRole('patient');
+    foreach (ToothCondition::factory()->count(2)->create() as $condition) {
+        $before = $condition->refresh()->getRawOriginal();
+        $this->actingAs($user)->{$method}(route($routeName, $condition), $payload)->assertForbidden();
+        expect($condition->refresh()->getRawOriginal())->toBe($before);
+    }
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route kondisi gigi admin berparameter');
+
+it('TC-36, ODONTO-02, D-215: kondisi gigi tidak ditemukan memberi 404 pada admin berizin', function (string $routeName, string $method, array $payload) {
+    $user = User::factory()->withCurrentConsent()->create();
+    $user->assignRole('superadmin');
+    $missingId = (ToothCondition::query()->max('id') ?? 0) + 1;
+    $this->actingAs($user)->{$method}(route($routeName, $missingId), $payload)->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route kondisi gigi admin berparameter');
 
 dataset('route keluarga berparameter', [
     'lengkapi identitas' => ['patient.family-members.update', 'patch', ['address' => 'Sisipan']],
