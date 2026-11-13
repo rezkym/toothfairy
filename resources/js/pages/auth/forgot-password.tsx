@@ -1,0 +1,140 @@
+import { Form, Head, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
+import InputError from '@/components/input-error';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { request } from '@/routes/password/otp';
+
+/** Flash khusus halaman ini (03-system-design §2.2, D-199/D-200). */
+type ForgotPasswordFlash = {
+    deliveryProblem?: boolean;
+    resetExpired?: boolean;
+};
+
+function describedBy(...ids: Array<string | false | undefined>) {
+    const value = ids.filter(Boolean).join(' ');
+
+    return value === '' ? undefined : value;
+}
+
+/** Setelah submit gagal, fokus pindah ke field Nomor HP bila formatnya tidak valid (design/04 §2.1). */
+function FocusPhoneError({
+    error,
+    processing,
+}: {
+    error?: string;
+    processing: boolean;
+}) {
+    useEffect(() => {
+        if (!processing && error) {
+            document.getElementById('phone')?.focus();
+        }
+    }, [error, processing]);
+
+    return null;
+}
+
+/**
+ * Kontrak [D-199, 03-system-design §2.2]: sukses → `auth/verify-otp` + toast netral; `errors.phone` = format salah;
+ * `errors.throttle` = jeda/batas permintaan (sisa detik di dalam pesan); flash `deliveryProblem` = layanan WhatsApp
+ * bermasalah (OPS-08); flash `resetExpired` = token password baru tidak berlaku (D-200). Teks D-201.
+ */
+export default function ForgotPassword() {
+    const flash = usePage().flash as ForgotPasswordFlash;
+
+    return (
+        <>
+            <Head title="Lupa password" />
+
+            <Form
+                {...request.form()}
+                disableWhileProcessing
+                className="flex flex-col gap-6"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <FocusPhoneError
+                            error={errors.phone}
+                            processing={processing}
+                        />
+                        <div className="grid gap-4">
+                            {flash.deliveryProblem === true && (
+                                <Alert variant="warning">
+                                    <AlertDescription>
+                                        Pengiriman kode sedang bermasalah.
+                                        Hubungi asisten klinik.
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+
+                            {flash.resetExpired === true && (
+                                <Alert variant="warning">
+                                    <AlertDescription>
+                                        Waktu membuat password baru sudah habis.
+                                        Minta kode baru di bawah ini.
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+
+                            {errors.throttle && (
+                                <Alert variant="warning">
+                                    <AlertDescription>
+                                        {errors.throttle}
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">Nomor HP</Label>
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    name="phone"
+                                    required
+                                    autoFocus
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    aria-invalid={
+                                        errors.phone ? true : undefined
+                                    }
+                                    aria-describedby={describedBy(
+                                        errors.phone && 'phone-error',
+                                        'phone-help',
+                                    )}
+                                />
+                                <InputError
+                                    id="phone-error"
+                                    message={errors.phone}
+                                />
+                                <p
+                                    id="phone-help"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    Contoh: 0812 3456 7890
+                                </p>
+                            </div>
+
+                            <Button
+                                type="submit"
+                                className="mt-2 w-full"
+                                disabled={processing}
+                                data-test="request-otp-button"
+                            >
+                                {processing && <Spinner />}
+                                Kirim kode
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </Form>
+        </>
+    );
+}
+
+ForgotPassword.layout = {
+    title: 'Lupa password',
+    description: 'Masukkan nomor HP akun Anda. Kode dikirim lewat WhatsApp.',
+};

@@ -8,7 +8,7 @@ use Spatie\Activitylog\Models\Activity;
  * TC-06 (login HP, browser), AUTH-02, AUTH-03, AUTH-13, NFR-02;
  * isi halaman design/06 §1 baris `auth/login` + teks D-61; kontrak login 03-system-design §2.2 (D-60).
  */
-it('TC-06, AUTH-02: halaman login berisi Nomor HP, Password, tombol Masuk, dan link Daftar tanpa Lupa password', function () {
+it('TC-06, AUTH-02: halaman login berisi Nomor HP, Password, tombol Masuk, link Daftar, dan link Lupa password? (D-201)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     $page->assertSeeIn('[data-test="auth-card"] h1', 'Masuk')
@@ -21,7 +21,7 @@ it('TC-06, AUTH-02: halaman login berisi Nomor HP, Password, tombol Masuk, dan l
         ->assertSeeIn('@login-button', 'Masuk')
         ->assertSee('Belum punya akun?')
         ->assertSeeLink('Daftar')
-        ->assertDontSee('Lupa password')
+        ->assertSeeLink('Lupa password?')
         ->assertDontSee('Ingat saya')
         ->assertMissing('input[name="remember"]')
         ->assertMissing('[role="alert"]')
@@ -91,8 +91,12 @@ it('08-testing §5A, design/07 §5: login bisa diselesaikan dengan keyboard saja
 
     $page->assertScript('document.activeElement.id', 'phone');
 
+    // D-201: link "Lupa password?" di baris label Password berada di antara Nomor HP dan Password (urutan DOM = visual).
     $page->type('#phone', '0812 3456 7890')
         ->keys('#phone', ['Tab'])
+        ->assertScript('document.activeElement.textContent.trim()', 'Lupa password?')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Tab'])
         ->assertScript('document.activeElement.id', 'password');
 
     // DL-57 (b1): tombol tampil/sembunyi password ada di urutan Tab, tepat setelah field Password.

@@ -26,9 +26,9 @@ Route::middleware(['guest'])->group(function () {
     Route::post('forgot-password', [OtpPasswordResetController::class, 'store'])
         ->middleware('throttle:otp-request')
         ->name('password.otp.request');
-    Route::get('verify-otp', [OtpPasswordResetController::class, 'verifyForm'])->name('password.otp.verify');
+    Route::get('verify-otp', [OtpPasswordResetController::class, 'showVerify'])->name('password.otp.verify');
     Route::post('verify-otp', [OtpPasswordResetController::class, 'verify'])->name('password.otp.verify.store');
-    Route::get('reset-password', [OtpPasswordResetController::class, 'resetForm'])->name('password.new');
+    Route::get('reset-password', [OtpPasswordResetController::class, 'showReset'])->name('password.new');
     Route::post('reset-password', [OtpPasswordResetController::class, 'reset'])->name('password.new.store');
 });
 

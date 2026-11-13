@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
+import { request } from '@/routes/password';
 
 /** Setelah submit gagal, fokus pindah ke field Nomor HP bila formatnya tidak valid (design/04 §2.1). */
 function FocusPhoneError({
@@ -90,7 +91,16 @@ export default function Login() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
+                                {/* Link di kanan label Password (design/06 baris login, D-201). */}
+                                <div className="flex items-center justify-between gap-2">
+                                    <Label htmlFor="password">Password</Label>
+                                    <TextLink
+                                        href={request()}
+                                        className="text-sm"
+                                    >
+                                        Lupa password?
+                                    </TextLink>
+                                </div>
                                 <PasswordInput
                                     id="password"
                                     name="password"

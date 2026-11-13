@@ -162,6 +162,17 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T7.3-03 — Halaman lupa password, verifikasi OTP, password baru + link login (13 Nov 2026, D-201, AUTH-10, AUTH-11, OPS-08)
+
+- **Sumber harapan:** design/06 §1 baris `auth/login`, `auth/forgot-password`, `auth/verify-otp`, `auth/reset-password`; design/04 §2.1 (field, OTP satu input `one-time-code`); design/07 §3 (nomor tersamar), §5 (urutan fokus, cincin fokus D-114); PRD §5.7 butir 7, OPS-08; kontrak 03 §2.2 (D-199, D-200); teks D-201.
+- **Test pertama:** `tests/Browser/ForgotPasswordFlowTest.php` (16 test: link "Lupa password?" di kanan label Password; isi tiap halaman; respons netral sama untuk nomor tak terdaftar; alert warning OPS-08 `deliveryProblem`; galat `phone` di bawah field + fokus; jeda kirim ulang `throttle`; kode salah + sisa percobaan; terkunci dan kedaluwarsa → alert danger + "Minta kode baru"; hitung mundur habis → "Kirim ulang kode"; kode benar → password baru → dashboard + toast; galat password; `resetExpired`; alur keyboard + cincin fokus; K1 390/768/1440 tiga halaman); `resources/js/hooks/use-countdown.test.tsx` (Vitest, 9 test). Kontrak props/flash tidak diulang (sudah di `Feature/Otp/PasswordResetOtpTest.php`, D-111). Urutan `aria-describedby` = galat lalu bantuan (pola `auth/register`).
+- **MERAH:** Vitest → `Failed to resolve import "@/hooks/use-countdown"`; Browser `ForgotPasswordFlowTest` + `LoginFlowTest` → 26 test, 9 lulus, **17 gagal** (halaman tidak ada di manifest Vite, link "Lupa password?" tidak ditemukan; ringkasan `storage/logs/mt-t7-3-03-red-summary.log`).
+- **HIJAU:** `ForgotPasswordFlowTest` + `LoginFlowTest` + `Feature/Otp` 125/125 (1.285 assertion); Vitest `use-countdown` 9/9.
+- **Test lama diubah (izin D-201 butir h):** `tests/Browser/LoginFlowTest.php` — it pertama `assertDontSee('Lupa password')` → `assertSeeLink('Lupa password?')` (+ judul); it alur keyboard: Tab dari `#phone` kini ke link "Lupa password?" (teks + cincin fokus) lalu Tab ke `#password`.
+- **F2 penuh (seluruhnya exit 0, setelah perubahan kode terakhir, Wayfinder diregenerasi lewat `npm run build` sebelum `types:check`):** `vendor/bin/pint --test` passed; `vendor/bin/phpstan analyse --memory-limit=1G` 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` → 4.174/4.174, 33.614 assertion; `php artisan test --testsuite=Concurrency` → 6/6, 426 assertion; `npm run check` 347 file tanpa warning; `npm run types:check` exit 0; `npm run test` → 112 file, 821 test.
+- **Cek UI:** screenshot 390/768/1440 tiap halaman di `storage/logs/mt-t7-3-03-ui/` (diambil test K1), tanpa scroll horizontal; hanya kelas token, tanpa `dark:`, satu tombol utama per layar.
+- **Catatan:** PHP hanya rename murni `verifyForm`/`resetForm` → `showVerify`/`showReset` (D-201 butir i); tanpa paket baru, tanpa DB manual.
+
 ### MT-T7.3-01 — Minta OTP (respons netral, rate limit, jeda 60 dtk) + job kirim dengan retry (13 Nov 2026, D-199, AUTH-10, AUTH-11, OPS-03, OPS-08; TC-32 bagian retry, TC-33 bagian kirim ulang)
 
 - **Sumber harapan:** PRD §5.7 butir 2/4/5/7 dan §8.4; 03 §5.6 (diagram, OTP 6 digit DL-34, teks pesan, backoff 10/30 dtk, kegagalan permanen tanpa retry) dan §8 (kegagalan sementara); 07 §3 (respons netral, hash, rate limit, OTP tidak di log) dan §7 (`auth`); 05 §4.10 (`request_id` sama, `attempt_number` 1..3, `error_code` tanpa OTP); design/07 §3 (nomor tersamar); keputusan D-199.
