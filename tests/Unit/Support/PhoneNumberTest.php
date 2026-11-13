@@ -53,3 +53,11 @@ it('AUTH-03/TC-07/D-49: menolak nomor tidak valid dengan pesan field phone', fun
     'baris baru di akhir' => ["6281234567890\n"],
     'tab' => ["0812\t34567890"],
 ]);
+
+it('D-202, design/07 §3: mask menyamarkan nomor ternormalisasi menjadi 4 digit awal bentuk lokal + •••• + 4 digit akhir', function (string $normalized, string $expected) {
+    expect(PhoneNumber::mask($normalized))->toBe($expected);
+})->with([
+    'nomor 12 digit' => ['6281234567890', '0812••••7890'],
+    'batas bawah 8 digit setelah 62' => ['6281234567', '0812••••4567'],
+    'batas atas 13 digit setelah 62' => ['628123456789012', '0812••••9012'],
+]);
