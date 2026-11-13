@@ -162,6 +162,18 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T8.1-01 — Agregasi laporan operasional (13 Nov 2026, D-208; TC-04 dan TC-35 bagian angka)
+
+**Sumber harapan:** REPORT-01..05/07/08, REPORT-10 (batas klinis), DL-44/32, D-73/161/208, schema §4.3–§4.5/§4.7/§4.8.1–2 dan design/06 §4. Ask `msg_b93b2da37cc9` dijawab `msg_441d817438c9`; **keputusan USER**: klasifikasi baru/ulang dari riwayat completed seluruh klinik (angka saja), tindakan hanya dokter/asisten berizin klinis dan bukan Superadmin. Definisi lain/kontrak disetujui orchestrator; lengkap di 03 §10 dan decision log D-208. Branch `feat/t8-1-laporan-operasional` dari staging `edc18a9`.
+
+**Test:** `tests/Feature/Reports/OperationalReportTest.php`, 12 kasus, 143 assertion. Membuktikan sembilan status berlabel/nol, enam status Terdaftar, pernah terlambat sekali walau event berulang/status akhir berubah, baca ulang tanpa cache/tulisan, pasien unik dari completed Visit (termasuk riwayat luar scope/filter), tabel completed per dokter/cabang berurut/nonaktif untuk Superadmin, angka aditif hari/minggu/bulan dan pasien konsisten pada rentang sama, batas hari klinik Jakarta/Jayapura inklusif awal/eksklusif akhir tanpa running tambahan, semua filter diterapkan ke seluruh metrik, tindakan trim whitespace/case-sensitive/spasi internal/top-10/urutan, scope dokter/asisten dan filter asing/silang/hilang, pencabutan assignment/nonaktif langsung berlaku, izin reports.view termasuk Superadmin, izin klinis dan larangan tindakan Superadmin walau diberi izin manual, serta query tetap saat data bertambah. Tidak ada perubahan harapan test lama; tidak membuat Browser test/HTTP/Resource/UI pada bagian Action ini.
+
+**Merah (sebelum Action dibuat):** `php artisan test tests/Feature/Reports/OperationalReportTest.php` → exit 2, `{"result":"failed","tests":12,"passed":0,"assertions":1,"failed":1,"errors":11}`; sebab `Target class [App\\Actions\\Reports\\BuildOperationalReport] does not exist` (test izin menerima BindingResolutionException alih-alih AuthorizationException karena class belum ada). Log `storage/logs/mt-t8-1-01-red.log`.
+
+**Hijau:** perintah yang sama → exit 0, `{"result":"passed","tests":12,"passed":12,"assertions":143,"duration_ms":4272}`; log `storage/logs/mt-t8-1-01-green.log`. PHPStan awal melaporkan tipe daftar hasil SQL dan nullsafe berlebih; diperbaiki pada pembentukan output tanpa suppression/baseline atau perubahan assertion. PHPStan sesudahnya exit 0, 0 error. F2 penuh setelah perubahan terakhir dilaporkan dalam hasil worker; log lokal `storage/logs/mt-t8-1-01-f2-*`.
+
+**Hasil verifikasi:** agregasi SQL COUNT/GROUP BY/COUNT DISTINCT/EXISTS, enam SELECT pada dokter berizin tindakan setelah role/izin dihangatkan, tetap **6 → 6** ketika kosong → 20 appointment/visit/catatan; log pengukuran lokal `storage/logs/mt-t8-1-01-query-count.json` (instrumentasi sementara dilepas, tidak masuk kode final). Tanpa query tindakan bila tidak berizin. Target waktu ≤5 detik tetap uji performa T9.2; TC-35 bagian ekspor tetap MT-T8.2-01. Tanpa cache/migration/katalog OQ-13/hard delete/DB manual, tanpa paket/subagent. Kontrak MT-T8.1-02 di 03 §10; validasi HTTP maksimal 366 hari (orchestrator), minggu ISO Senin–Minggu, total tanpa deret grafik.
+
 ### MT-T7.6-01 — Perintah kunci bersama WhatsApp (13 Nov 2026, OPS-01, DL-58, D-207)
 
 - **Sumber harapan:** microtask MT-T7.6-01, TRD §2.3/§4/§5 (acak 64 hex), system design §8 (HMAC), security §7/§8, desain yang disetujui koordinator D-207.
