@@ -1,0 +1,89 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
+import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
+import { WhatsappPairingResetDialog } from '@/components/admin/whatsapp-pairing-reset-dialog';
+import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
+import type {
+    WhatsappConnection,
+    WhatsappServiceError,
+} from '@/components/admin/whatsapp-status-card';
+import { show } from '@/routes/admin/whatsapp';
+
+/** Props kontrak D-202 (03-system-design §2.2): tepat lima key. */
+type Props = {
+    connection: WhatsappConnection | null;
+    qr: string | null;
+    serviceError: WhatsappServiceError | null;
+    checkedAt: string;
+    deliveries: WhatsappDelivery[];
+};
+
+/**
+ * `admin/whatsapp` (design/06 §5, OPS-02, OPS-04, D-202, teks D-203): kartu status koneksi lalu kartu pengiriman terakhir.
+ * Tanpa polling; "Muat ulang" = `router.reload`. Tanpa tombol utama: "Pairing ulang" (outline merah) membuka dialog
+ * konfirmasi. Fokus setelah dialog ditutup: kembali ke pemicu, atau ke judul kartu status bila pemicu sudah hilang
+ * (status berubah menjadi Perlu pairing), agar fokus tidak jatuh ke body (design/04 §8.1).
+ */
+export default function Whatsapp({
+    connection,
+    qr,
+    serviceError,
+    checkedAt,
+    deliveries,
+}: Props) {
+    const { clinicTimezone } = usePage().props;
+    const [isResetOpen, setResetOpen] = useState(false);
+
+    return (
+        <>
+            <Head title="WhatsApp" />
+
+            <div className="space-y-6">
+                <header>
+                    {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
+                    <h1 className="hidden text-2xl font-semibold lg:block">
+                        WhatsApp
+                    </h1>
+                </header>
+
+                <WhatsappStatusCard
+                    connection={connection}
+                    qr={qr}
+                    serviceError={serviceError}
+                    checkedAt={checkedAt}
+                    timeZone={clinicTimezone}
+                    onReload={() => router.reload()}
+                    onPairingReset={() => setResetOpen(true)}
+                />
+
+                <WhatsappDeliveryTable
+                    deliveries={deliveries}
+                    timeZone={clinicTimezone}
+                />
+            </div>
+
+            <WhatsappPairingResetDialog
+                open={isResetOpen}
+                onOpenChange={setResetOpen}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    (
+                        document.querySelector<HTMLElement>(
+                            '[data-test="pairing-reset-button"]',
+                        ) ?? document.getElementById('whatsapp-status-title')
+                    )?.focus();
+                }}
+            />
+        </>
+    );
+}
+
+Whatsapp.layout = {
+    breadcrumbs: [
+        {
+            title: 'WhatsApp',
+            href: show(),
+        },
+    ],
+};

@@ -178,7 +178,7 @@ it('ACCESS-08, design/03 §2.1, D-109: superadmin melihat menu Pengaturan sistem
 
     $order = visit('/admin/settings')->resize(1440, 900)->refresh()
         ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings']);
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-whatsapp']);
 });
 
 it('ACCESS-08: menu Pengaturan sistem di sidebar membuka halaman pengaturan', function () {

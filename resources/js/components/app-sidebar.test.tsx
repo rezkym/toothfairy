@@ -270,6 +270,52 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByRole('link', { name: 'Cabang' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
+
+    // design/03 §2.1, D-203 (c): "WhatsApp" (admin/whatsapp, whatsapp.manage) item terakhir grup Administrasi.
+    it('izin whatsapp.manage menampilkan WhatsApp sesudah Pengaturan sistem', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: [
+                'users.manage',
+                'branches.manage',
+                'settings.manage',
+                'whatsapp.manage',
+            ],
+        });
+
+        const settingsLink = screen.getByRole('link', {
+            name: 'Pengaturan sistem',
+        });
+        const whatsappLink = screen.getByRole('link', { name: 'WhatsApp' });
+
+        expect(whatsappLink.getAttribute('href')).toBe('/admin/whatsapp');
+        expect(whatsappLink.getAttribute('data-test')).toBe(
+            'nav-admin-whatsapp',
+        );
+        expect(
+            settingsLink.compareDocumentPosition(whatsappLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('whatsapp.manage saja menampilkan grup Administrasi hanya berisi WhatsApp, tanpa syarat role', () => {
+        renderSidebar({ roles: ['admin'], permissions: ['whatsapp.manage'] });
+
+        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'WhatsApp' })).not.toBeNull();
+        expect(
+            screen.queryByRole('link', { name: 'Pengaturan sistem' }),
+        ).toBeNull();
+    });
+
+    it('tanpa whatsapp.manage WhatsApp tidak tampil', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['users.manage', 'branches.manage', 'settings.manage'],
+        });
+
+        expect(screen.queryByRole('link', { name: 'WhatsApp' })).toBeNull();
+    });
 });
 
 // ACCESS-03, design/03 §2.1 (grup "Dokter", item Asisten → staff/assistants/index, role doctor), D-84:

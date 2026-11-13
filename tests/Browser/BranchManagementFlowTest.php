@@ -297,7 +297,7 @@ it('ACCESS-08, design/03 §2.1, D-77: superadmin melihat grup Administrasi beris
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-branches')
         ->assertDontSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')
         ->assertDontSeeIn(BRANCH_SIDEBAR, 'Audit log')
-        ->assertDontSeeIn(BRANCH_SIDEBAR, 'WhatsApp');
+        ->assertSeeIn(BRANCH_SIDEBAR, 'WhatsApp');
 });
 
 it('ACCESS-08: menu Cabang di sidebar membuka halaman cabang', function () {

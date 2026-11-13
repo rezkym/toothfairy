@@ -12,6 +12,7 @@ import {
     LayoutGrid,
     ListChecks,
     ListOrdered,
+    MessageCircle,
     SlidersHorizontal,
     Stethoscope,
     UserCog,
@@ -41,6 +42,7 @@ import { index as branches } from '@/routes/admin/branches';
 import { index as doctors } from '@/routes/admin/doctors';
 import { index as settings } from '@/routes/admin/settings';
 import { index as users } from '@/routes/admin/users';
+import { show as whatsapp } from '@/routes/admin/whatsapp';
 import { create as booking } from '@/routes/patient/booking';
 import { index as familyMembers } from '@/routes/patient/family-members';
 import { index as followUps } from '@/routes/patient/follow-ups';
@@ -170,9 +172,9 @@ const delegationsNavItem = {
 };
 
 /**
- * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81, D-109): hanya tujuan yang halamannya sudah ada
- * (Pengguna, Cabang, Dokter, Pengaturan sistem), urut seperti design/03; Kondisi gigi, dst. ditambahkan di tiket
- * yang membuat halamannya. Tiap item punya izin sendiri.
+ * Grup "Administrasi" (design/03 §2.1, D-77, D-79, D-81, D-109, D-203): hanya tujuan yang halamannya sudah ada
+ * (Pengguna, Cabang, Dokter, Pengaturan sistem, WhatsApp), urut seperti design/03; Kondisi gigi, dst. ditambahkan di
+ * tiket yang membuat halamannya (sebelum WhatsApp). Tiap item punya izin sendiri.
  */
 const adminNavItems = [
     {
@@ -202,6 +204,14 @@ const adminNavItems = [
         icon: SlidersHorizontal,
         testId: 'nav-admin-settings',
         permission: 'settings.manage',
+    },
+    // "WhatsApp" (admin/whatsapp), ikon MessageCircle, izin whatsapp.manage: D-203 (c).
+    {
+        title: 'WhatsApp',
+        href: whatsapp(),
+        icon: MessageCircle,
+        testId: 'nav-admin-whatsapp',
+        permission: 'whatsapp.manage',
     },
 ];
 
