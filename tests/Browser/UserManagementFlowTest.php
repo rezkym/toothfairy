@@ -7,7 +7,8 @@ use App\Support\TemporaryPassword;
 /**
  * ACCESS-08/09, DL-38; halaman `admin/users` versi awal (design/06 §5, teks D-81): tabel & daftar
  * design/04 §7.1 + design/03 §6, sheet design/04 §8.2, field design/04 §2.1, menu design/03 §2.1,
- * kontrak D-80 (03-system-design §2.2). Cari/filter/nonaktif/reset milik T8.3/T7.5, tidak diuji di sini.
+ * kontrak D-80 (03-system-design §2.2). Cari/filter/paginasi/ubah role/nonaktif diuji di UserAccessManagementFlowTest (D-214), reset password di
+ * ManualPasswordResetFlowTest.
  */
 const USER_SIDEBAR = '[data-sidebar="sidebar"]';
 const USER_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-users"]';
@@ -73,15 +74,6 @@ it('ACCESS-08, D-80, D-81: semua akun urut ID dengan chip role berlabel, badge s
         ->toBe(["user-{$admin->id}", "user-{$patient->id}", "user-{$staff->id}", "user-{$plain->id}"])
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"user-{$patient->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"))
         ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"user-{$admin->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
-});
-
-it('D-81, D-205: belum memuat cari, filter role, atau nonaktifkan (milik T8.3)', function () {
-    userAdmin();
-
-    userPage()
-        ->assertMissing('input[type="search"]')
-        ->assertDontSee('Cari')
-        ->assertDontSee('Nonaktifkan');
 });
 
 it('ACCESS-08, D-81: sheet tambah berisi judul, label field, bantuan, keterangan role Asisten, Simpan + Kembali', function () {
