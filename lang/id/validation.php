@@ -291,6 +291,13 @@ return [
         'can_manage_visibility' => 'izin mengatur tampilan',
         'valid_until' => 'berlaku sampai',
         'valid_days' => 'masa berlaku',
+        'roles' => 'role',
+        'roles.*' => 'role',
+        'permissions' => 'izin',
+        'permissions.*' => 'izin',
+        'account_status' => 'status akun',
+        'search' => 'kata kunci',
+        'role' => 'role',
     ],
 
 ];

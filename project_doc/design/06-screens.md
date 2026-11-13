@@ -103,6 +103,7 @@ Kebutuhan PRD §11.1 "Notifikasi" (daftar pesan dalam aplikasi, ditandai telah d
 Catatan PRD §11.4:
 
 - **Role & permission** (tiket T8.3) dikelola dari `admin/users`: role tampil sebagai chip dan diubah di sheet. Pohon halaman tidak memuat halaman role terpisah. Bila T8.3 ternyata membutuhkannya, tambahkan ke `03-system-design.md` §2.3 dan file ini lewat usulan baru, jangan diam-diam.
+- **Hasil MT-T8.3-01 bagian A [D-213]:** sheet role/izin mengubah **role** (hanya Asisten, Admin, Superadmin; Dokter dan Pasien tampil sebagai chip tetapi tidak dapat diubah) dan **izin langsung per pengguna** (13 izin non-klinis; isi izin milik role tidak diubah); halaman role tetap tidak dibuat. Nonaktifkan = dialog, dan **aktifkan kembali** tersedia lewat route status yang sama (tombol/teksnya ditentukan bagian B). Aksi hanya untuk Superadmin dan tidak untuk akun sendiri (`can_update_access`/`can_update_status`). Cari (nama atau nomor HP), filter role, dan paginasi 20 per halaman memakai query `search`, `role`, `page`. Kontrak: `03-system-design.md` §2.2.
 
 ## 6. Pengaturan akun (bawaan kit, diubah)
 

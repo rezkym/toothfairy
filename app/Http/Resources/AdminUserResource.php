@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Admin\UpdateUserAccess;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,18 +20,14 @@ class AdminUserResource extends JsonResource
             'phone' => $this->phone,
             'roles' => $this->getRoleNames()->map(fn (string $role): array => [
                 'name' => $role,
-                'label' => match ($role) {
-                    'patient' => 'Pasien',
-                    'assistant' => 'Asisten',
-                    'doctor' => 'Dokter',
-                    'admin' => 'Admin',
-                    'superadmin' => 'Superadmin',
-                    default => throw new LogicException('Role pengguna tidak dikenal.'),
-                },
+                'label' => UpdateUserAccess::ROLE_LABELS[$role] ?? throw new LogicException('Role pengguna tidak dikenal.'),
             ])->all(),
+            'permissions' => $this->getDirectPermissions()->pluck('name')->sort()->values()->all(),
             'account_status' => $this->account_status->value,
             'account_status_label' => $this->account_status->label(),
             'last_login_at' => $this->last_login_at?->toISOString(),
+            'can_update_access' => $request->user()?->can('updateAccess', $this->resource) ?? false,
+            'can_update_status' => $request->user()?->can('updateStatus', $this->resource) ?? false,
         ];
     }
 }

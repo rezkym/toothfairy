@@ -786,3 +786,33 @@ it('TC-36, D-24, D-204: reset password pengguna — ID hilang 404; dokter, asist
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('notifications', 0);
 })->with('route reset password pengguna');
+
+dataset('route kelola pengguna berparameter', [
+    'ubah role dan izin pengguna' => ['PUT', 'admin.users.access.update', ['roles' => ['admin'], 'permissions' => ['reports.view']]],
+    'ubah status akun pengguna' => ['PATCH', 'admin.users.status.update', ['account_status' => 'inactive']],
+]);
+
+it('TC-36, ACCESS-08, D-213: kelola pengguna — ID hilang 404; role lain, admin ber-users.manage, dan tamu ditolak tanpa perubahan atau audit', function (string $method, string $routeName, array $payload) {
+    $target = User::factory()->create();
+    $target->assignRole('patient');
+    $before = $target->refresh()->getRawOriginal();
+    $admin = User::factory()->withCurrentConsent()->create();
+    $admin->assignRole('admin');
+    $admin->givePermissionTo('users.manage');
+    $actors = [
+        User::factory()->doctor()->withCurrentConsent()->create(),
+        User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(),
+        $admin,
+    ];
+    foreach ($actors as $actor) {
+        $this->actingAs($actor)->json($method, route($routeName, $target), $payload)->assertForbidden();
+    }
+    $superadmin = User::factory()->withCurrentConsent()->create();
+    $superadmin->assignRole('superadmin');
+    $this->actingAs($superadmin)->json($method, route($routeName, User::query()->max('id') + 1000), $payload)->assertNotFound();
+    auth()->forgetGuards();
+    $this->json($method, route($routeName, $target), $payload)->assertUnauthorized();
+    expect($target->refresh()->getRawOriginal())->toBe($before)->and($target->getRoleNames()->all())->toBe(['patient'])
+        ->and($target->getDirectPermissions())->toHaveCount(0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route kelola pengguna berparameter');

@@ -7,12 +7,13 @@ use Illuminate\Support\Facades\DB;
 
 class InvalidateOtherSessions
 {
-    public function handle(User $user, string $currentSessionId): void
+    /** `$currentSessionId = null` menghapus semua sesi akun (nonaktifkan akun, D-213). */
+    public function handle(User $user, ?string $currentSessionId = null): void
     {
         DB::connection(config('session.connection'))
             ->table(config('session.table'))
             ->where('user_id', $user->id)
-            ->where('id', '!=', $currentSessionId)
+            ->when($currentSessionId !== null, fn ($query) => $query->where('id', '!=', $currentSessionId))
             ->delete();
     }
 }

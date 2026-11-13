@@ -21,4 +21,16 @@ class UserPolicy
     {
         return $this->viewAny($user) && $user->isNot($target);
     }
+
+    /** Ubah role dan izin langsung: hanya Superadmin ber-`users.manage`, bukan akun sendiri [D-213]. */
+    public function updateAccess(User $user, User $target): bool
+    {
+        return $user->hasRole('superadmin') && $this->viewAny($user) && $user->isNot($target);
+    }
+
+    /** Nonaktifkan/aktifkan akun: aturan sama dengan ubah role dan izin [D-213]. */
+    public function updateStatus(User $user, User $target): bool
+    {
+        return $this->updateAccess($user, $target);
+    }
 }
