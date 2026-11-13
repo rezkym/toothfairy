@@ -1,6 +1,9 @@
 <?php
 
+use App\Actions\Auth\InvalidateOtherSessions;
 use App\Actions\Otp\RequestPasswordResetOtp;
+use App\Actions\Otp\ResetPasswordWithToken;
+use App\Actions\Otp\VerifyPasswordResetOtp;
 use App\Enums\AccountStatus;
 use App\Enums\OtpStatus;
 use App\Jobs\SendPasswordResetOtp;
@@ -11,10 +14,13 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
@@ -409,4 +415,508 @@ it('AUTH-10: pengguna login diarahkan dari halaman verify-otp ke dashboard', fun
 it('DL-01, 03 §5.6: route reset password lewat email tetap tidak ada', function () {
     expect(Route::has('password.email'))->toBeFalse()
         ->and(Route::has('password.reset'))->toBeFalse();
+});
+
+/*
+| Bagian "verifikasi OTP" dan "reset password dengan token" (MT-T7.3-02, keputusan D-200). Harapan dari: AUTH-10,
+| AUTH-11 (maks 5 kesalahan), PRD §5.7 butir 4 dan 7, 03 §5.6, 07 §2 (Sesi), §3, §7, TC-33 (OTP expired, percobaan
+| ke-6). Bagian di atas (minta OTP) tidak diubah.
+*/
+
+const OTP_TEST_CODE_INVALID_MESSAGE = 'Kode tidak valid atau sudah tidak berlaku.';
+const OTP_TEST_VERIFY_THROTTLE_MESSAGE = 'Terlalu banyak percobaan. Minta kode baru.';
+const OTP_TEST_NEW_PASSWORD = 'SandiBaru!927';
+
+/** Meminta OTP untuk akun terdaftar; mengembalikan akun dan kode OTP asli dari job. @return array{0: User, 1: string} */
+function otpStartedFlow(bool $temporaryAccount = false): array
+{
+    $factory = $temporaryAccount ? User::factory()->temporaryAccount() : User::factory();
+    $user = $factory->create(['phone' => OTP_TEST_PHONE]);
+    otpRequest();
+
+    return [$user, otpPushedJobs()[0]->otp];
+}
+
+function otpVerify(string $code): TestResponse
+{
+    return test()->from(route('password.otp.verify'))->post(route('password.otp.verify.store'), ['code' => $code]);
+}
+
+function otpWrongCode(string $realCode): string
+{
+    return $realCode === '000000' ? '111111' : '000000';
+}
+
+/** @return array{0: OtpChallenge, 1: string} challenge `verified` dengan token reset yang masih berlaku */
+function otpVerifiedChallenge(User $user, array $overrides = []): array
+{
+    $token = bin2hex(random_bytes(32));
+    $challenge = OtpChallenge::factory()->create(array_merge([
+        'user_id' => $user->id,
+        'status' => OtpStatus::Verified,
+        'verified_at' => now(),
+        'reset_token_hash' => hash('sha256', $token),
+        'reset_token_expires_at' => now()->addMinutes(15),
+    ], $overrides));
+
+    return [$challenge, $token];
+}
+
+function otpResetPost(?string $token, array $body = []): TestResponse
+{
+    $session = ['phone' => OTP_TEST_PHONE, 'requested_at' => now()->getTimestamp()];
+    if ($token !== null) {
+        $session['token'] = $token;
+    }
+
+    return test()->withSession(['password_reset' => $session])
+        ->from(route('password.new'))
+        ->post(route('password.new.store'), $body + [
+            'password' => OTP_TEST_NEW_PASSWORD,
+            'password_confirmation' => OTP_TEST_NEW_PASSWORD,
+        ]);
+}
+
+it('AUTH-10, D-200: route verifikasi dan reset ada dengan nama yang disepakati, hanya untuk tamu', function () {
+    expect(route('password.otp.verify.store', absolute: false))->toBe('/verify-otp')
+        ->and(route('password.new', absolute: false))->toBe('/reset-password')
+        ->and(route('password.new.store', absolute: false))->toBe('/reset-password');
+
+    $user = User::factory()->withCurrentConsent()->create();
+    $this->actingAs($user)->post(route('password.otp.verify.store'), ['code' => '123456'])->assertRedirect(route('dashboard'));
+    $this->actingAs($user)->get(route('password.new'))->assertRedirect(route('dashboard'));
+    $this->actingAs($user)->post(route('password.new.store'), [])->assertRedirect(route('dashboard'));
+});
+
+it('AUTH-10: verifikasi tanpa nomor di session diarahkan ke forgot-password tanpa mengubah data', function () {
+    [, $otp] = otpStartedFlow();
+    $this->flushSession();
+
+    otpVerify($otp)->assertRedirect(route('password.request'));
+
+    expect(OtpChallenge::query()->sole()->status)->toBe(OtpStatus::Pending);
+});
+
+it('AUTH-10, AUTH-11, 07 §3: kode benar → token 64 hex di session, hanya SHA-256 di database, berlaku 15 menit, status verified', function () {
+    [$user, $otp] = otpStartedFlow();
+    $sessionIdBefore = session()->getId();
+
+    otpVerify($otp)->assertRedirect(route('password.new'))->assertSessionHasNoErrors();
+
+    $token = session('password_reset.token');
+    $challenge = OtpChallenge::query()->sole();
+
+    expect($token)->toMatch('/^[0-9a-f]{64}$/D')
+        ->and($challenge->status)->toBe(OtpStatus::Verified)
+        ->and($challenge->verified_at->equalTo(now()))->toBeTrue()
+        ->and($challenge->attempt_count)->toBe(0)
+        ->and($challenge->getRawOriginal('reset_token_hash'))->toBe(hash('sha256', $token))
+        ->and($challenge->reset_token_expires_at->equalTo(now()->addMinutes(config('clinic.otp_reset_token_valid_minutes'))))->toBeTrue()
+        ->and(config('clinic.otp_reset_token_valid_minutes'))->toBe(15)
+        ->and($challenge->used_at)->toBeNull()
+        ->and(session()->getId())->not->toBe($sessionIdBefore)
+        ->and(session('password_reset.phone'))->toBe(OTP_TEST_PHONE);
+
+    $activity = Activity::query()->where('description', 'verify_password_reset_otp')->sole();
+    expect($activity->log_name)->toBe('auth')
+        ->and($activity->causer_id)->toBeNull()
+        ->and($activity->subject_id)->toBe($user->id)
+        ->and($activity->properties->toArray())->toEqual(['user_id' => $user->id, 'result' => 'success', 'method' => 'whatsapp_otp']);
+});
+
+it('07 §3: OTP dan token reset tidak ada di activity_log, database (selain hash), log, props, atau flash', function () {
+    Log::spy();
+    [, $otp] = otpStartedFlow(temporaryAccount: true);
+
+    $verify = otpVerify($otp);
+    $token = session('password_reset.token');
+    $form = $this->get(route('password.new'));
+    $reset = otpResetPost($token);
+    $hash = OtpChallenge::query()->sole()->getRawOriginal('reset_token_hash');
+
+    $stored = [
+        'activity_log' => DB::table('activity_log')->get()->toJson(),
+        'otp_challenges' => DB::table('otp_challenges')->get()->toJson(),
+        'whatsapp_delivery_attempts' => DB::table('whatsapp_delivery_attempts')->get()->toJson(),
+        'respons verifikasi' => $verify->getContent().json_encode($verify->headers->all()),
+        'halaman reset (props)' => $form->getContent(),
+        'respons reset' => $reset->getContent().json_encode($reset->headers->all()),
+    ];
+
+    foreach ($stored as $where => $content) {
+        expect($content)->not->toContain($token, "Token reset ditemukan di {$where}.")
+            ->and($content)->not->toContain($otp, "OTP asli ditemukan di {$where}.")
+            ->and($content)->not->toContain(OTP_TEST_NEW_PASSWORD, "Password baru ditemukan di {$where}.");
+    }
+    expect($hash)->toBe(hash('sha256', $token));
+    foreach (['debug', 'info', 'notice', 'warning', 'error', 'critical'] as $level) {
+        Log::shouldNotHaveReceived($level);
+    }
+});
+
+it('AUTH-11: kode salah menaikkan attempt_count, error netral di field code, challenge tetap pending, audit failed', function () {
+    [$user, $otp] = otpStartedFlow();
+
+    otpVerify(otpWrongCode($otp))
+        ->assertRedirect(route('password.otp.verify'))
+        ->assertSessionHasErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+
+    $challenge = OtpChallenge::query()->sole();
+    expect($challenge->attempt_count)->toBe(1)
+        ->and($challenge->status)->toBe(OtpStatus::Pending)
+        ->and($challenge->reset_token_hash)->toBeNull()
+        ->and(session('password_reset.token'))->toBeNull();
+
+    $activity = Activity::query()->where('description', 'verify_password_reset_otp')->sole();
+    expect($activity->properties->toArray())->toEqual(['user_id' => $user->id, 'result' => 'failed', 'method' => 'whatsapp_otp'])
+        ->and($activity->toJson())->not->toContain($otp, OTP_TEST_PHONE);
+});
+
+it('AUTH-11, TC-33: kesalahan ke-5 mengunci challenge (satu audit locked); percobaan ke-6 dengan kode benar ditolak', function () {
+    [$user, $otp] = otpStartedFlow();
+
+    foreach (range(1, 5) as $attempt) {
+        otpVerify(otpWrongCode($otp))->assertSessionHasErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+        expect(OtpChallenge::query()->sole()->attempt_count)->toBe($attempt);
+    }
+
+    expect(OtpChallenge::query()->sole()->status)->toBe(OtpStatus::Locked)
+        ->and(Activity::query()->where('description', 'verify_password_reset_otp')->orderBy('id')->get()
+            ->map(fn (Activity $activity): string => $activity->properties['result'])->all())
+        ->toBe(['failed', 'failed', 'failed', 'failed', 'locked']);
+
+    otpVerify($otp)->assertSessionHasErrors(['throttle' => OTP_TEST_VERIFY_THROTTLE_MESSAGE]);
+
+    $challenge = OtpChallenge::query()->sole();
+    expect($challenge->status)->toBe(OtpStatus::Locked)
+        ->and($challenge->attempt_count)->toBe(5)
+        ->and($challenge->reset_token_hash)->toBeNull()
+        ->and(session('password_reset.token'))->toBeNull();
+});
+
+it('AUTH-11, TC-33: percobaan ke-6 ditolak berbentuk 422 JSON dengan key throttle', function () {
+    [, $otp] = otpStartedFlow();
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson(route('password.otp.verify.store'), ['code' => otpWrongCode($otp)])
+            ->assertUnprocessable()->assertJsonValidationErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+    }
+
+    $this->postJson(route('password.otp.verify.store'), ['code' => $otp])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['throttle' => OTP_TEST_VERIFY_THROTTLE_MESSAGE]);
+});
+
+it('AUTH-11: Action menolak kode benar bila challenge sudah locked/expired/verified/used, tanpa mengubah apa pun', function (OtpStatus $status) {
+    $user = User::factory()->create(['phone' => OTP_TEST_PHONE]);
+    $challenge = OtpChallenge::factory()->create(['user_id' => $user->id, 'status' => $status, 'attempt_count' => 2]);
+
+    expect(fn () => app(VerifyPasswordResetOtp::class)->handle(OTP_TEST_PHONE, '123456'))
+        ->toThrow(ValidationException::class);
+
+    $challenge->refresh();
+    expect($challenge->status)->toBe($status)
+        ->and($challenge->attempt_count)->toBe(2)
+        ->and($challenge->reset_token_hash)->toBeNull();
+})->with([OtpStatus::Locked, OtpStatus::Expired, OtpStatus::Verified, OtpStatus::Used]);
+
+it('AUTH-11: kesalahan ke-5 langsung tersimpan sebagai locked walau Action melempar error (tidak ikut rollback)', function () {
+    $user = User::factory()->create(['phone' => OTP_TEST_PHONE]);
+    OtpChallenge::factory()->create(['user_id' => $user->id, 'attempt_count' => 4]);
+
+    expect(fn () => app(VerifyPasswordResetOtp::class)->handle(OTP_TEST_PHONE, '000000'))
+        ->toThrow(ValidationException::class);
+
+    $challenge = OtpChallenge::query()->sole();
+    expect($challenge->attempt_count)->toBe(5)->and($challenge->status)->toBe(OtpStatus::Locked);
+});
+
+it('AUTH-11, TC-33: OTP berlaku sampai 1 detik sebelum expires_at; tepat pada expires_at ditolak dan challenge menjadi expired', function () {
+    [$user, $otp] = otpStartedFlow();
+    $this->travel(config('clinic.otp_valid_minutes') * 60 - 1)->seconds();
+
+    otpVerify($otp)->assertRedirect(route('password.new'));
+    expect(OtpChallenge::query()->sole()->status)->toBe(OtpStatus::Verified);
+
+    OtpChallenge::query()->update(['status' => OtpStatus::Pending, 'verified_at' => null, 'reset_token_hash' => null, 'reset_token_expires_at' => null]);
+    Activity::query()->delete();
+    $this->travel(1)->seconds();
+
+    otpVerify($otp)->assertSessionHasErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+
+    $challenge = OtpChallenge::query()->sole();
+    expect($challenge->status)->toBe(OtpStatus::Expired)
+        ->and($challenge->attempt_count)->toBe(0)
+        ->and($challenge->reset_token_hash)->toBeNull();
+    $activity = Activity::query()->where('description', 'verify_password_reset_otp')->sole();
+    expect($activity->properties->toArray())->toEqual(['user_id' => $user->id, 'result' => 'expired', 'method' => 'whatsapp_otp']);
+});
+
+it('AUTH-11: kode benar hanya sekali pakai — verifikasi kedua dengan kode yang sama ditolak', function () {
+    [, $otp] = otpStartedFlow();
+    otpVerify($otp)->assertRedirect(route('password.new'));
+    $firstHash = OtpChallenge::query()->sole()->getRawOriginal('reset_token_hash');
+
+    otpVerify($otp)->assertSessionHasErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+
+    expect(OtpChallenge::query()->sole()->getRawOriginal('reset_token_hash'))->toBe($firstHash);
+});
+
+it('AUTH-11: kode dengan spasi disamakan; format salah ditolak dengan pesan netral tanpa menaikkan attempt_count', function () {
+    [, $otp] = otpStartedFlow();
+
+    foreach (['', '12345', '1234567', 'abcdef'] as $invalid) {
+        otpVerify($invalid)->assertSessionHasErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+    }
+    expect(OtpChallenge::query()->sole()->attempt_count)->toBe(0);
+
+    otpVerify(substr($otp, 0, 3).' '.substr($otp, 3))->assertRedirect(route('password.new'));
+    expect(OtpChallenge::query()->sole()->status)->toBe(OtpStatus::Verified);
+});
+
+it('D-200 (keputusan user): sisa percobaan dan alert terkunci/kedaluwarsa netral — sama untuk nomor terdaftar, tidak terdaftar, nonaktif', function (string $scenario) {
+    if ($scenario !== 'tidak terdaftar') {
+        User::factory()->create(['phone' => OTP_TEST_PHONE, 'account_status' => $scenario === 'nonaktif' ? AccountStatus::Inactive : AccountStatus::Active]);
+    }
+    otpRequest();
+    $otp = $scenario === 'terdaftar' ? otpPushedJobs()[0]->otp : '123456';
+
+    $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page
+        ->where('remainingAttempts', 5)->where('codeExpired', false));
+
+    foreach ([4, 3, 2, 1, 0] as $remaining) {
+        otpVerify(otpWrongCode($otp))
+            ->assertRedirect(route('password.otp.verify'))
+            ->assertSessionHasErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+        $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page->where('remainingAttempts', $remaining));
+    }
+
+    otpVerify($otp)->assertSessionHasErrors(['throttle' => OTP_TEST_VERIFY_THROTTLE_MESSAGE]);
+    expect(session('password_reset.token'))->toBeNull();
+
+    $this->travel(config('clinic.otp_valid_minutes') * 60 - 1)->seconds();
+    $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page->where('codeExpired', false));
+    $this->travel(1)->seconds();
+    $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page
+        ->where('codeExpired', true)->where('remainingAttempts', 0));
+})->with(['terdaftar', 'tidak terdaftar', 'nonaktif']);
+
+it('D-200: nomor tidak terdaftar/nonaktif tanpa audit atau challenge, dan Hash::check tetap dijalankan (pemerataan waktu)', function () {
+    User::factory()->create(['phone' => OTP_TEST_PHONE, 'account_status' => AccountStatus::Inactive]);
+    otpRequest();
+    Hash::shouldReceive('check')->once()->andReturnFalse();
+
+    otpVerify('123456')->assertSessionHasErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
+
+    expect(OtpChallenge::query()->count())->toBe(0)
+        ->and(Activity::query()->count())->toBe(0);
+});
+
+it('D-200: props verify-otp memuat remainingAttempts dan codeExpired tanpa key terlarang; format salah ikut terhitung di limiter', function () {
+    otpRequest();
+    otpVerify('abc')->assertSessionHasErrors('code');
+
+    $this->get(route('password.otp.verify'))->assertInertia(function (Assert $page): void {
+        $props = $page->toArray()['props'];
+
+        expect($props['remainingAttempts'])->toBe(4)
+            ->and($props['codeExpired'])->toBeFalse()
+            ->and(array_keys($props))->not->toContain('challenge', 'status', 'attemptsLeft', 'otp', 'phone', 'token');
+    });
+});
+
+it('D-200: permintaan OTP baru memulai hitungan sisa percobaan dari awal (key limiter memuat requested_at)', function () {
+    otpRequest();
+    otpVerify('000000');
+    otpVerify('000000');
+
+    $this->travel(config('clinic.otp_resend_seconds'))->seconds();
+    otpRequest();
+
+    $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page->where('remainingAttempts', 5));
+});
+
+it('AUTH-10: GET /reset-password tanpa token di session diarahkan ke forgot-password', function () {
+    $this->get(route('password.new'))->assertRedirect(route('password.request'));
+    $this->withSession(['password_reset' => ['phone' => OTP_TEST_PHONE, 'requested_at' => now()->getTimestamp()]])
+        ->get(route('password.new'))->assertRedirect(route('password.request'));
+});
+
+it('AUTH-10, D-200: GET /reset-password dengan token di session menampilkan auth/reset-password; props tanpa token atau nomor', function () {
+    $token = bin2hex(random_bytes(32));
+
+    $response = $this->withSession(['password_reset' => ['phone' => OTP_TEST_PHONE, 'requested_at' => now()->getTimestamp(), 'token' => $token]])
+        ->get(route('password.new'))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->component('auth/reset-password', false)->toArray()['props'];
+
+            expect($props['passwordRules'])->toBe(Password::defaults()->toPasswordRulesString())
+                ->and(array_keys($props))->not->toContain('token', 'phone', 'maskedPhone', 'otp');
+        });
+
+    expect($response->getContent())->not->toContain($token, OTP_TEST_PHONE);
+});
+
+it('AUTH-10, AUTH-14, 07 §2: reset sukses — hash password baru, must_change_password false, status used, sesi dirotasi, sesi lain dan remember_token dibersihkan, login otomatis, audit', function () {
+    $user = User::factory()->temporaryAccount()->withCurrentConsent()->create(['phone' => OTP_TEST_PHONE]);
+    $user->forceFill(['remember_token' => 'token-ingat-lama'])->save();
+    [$challenge, $token] = otpVerifiedChallenge($user);
+    $other = User::factory()->create();
+    foreach ([['sesi-lain', $user->id], ['sesi-orang-lain', $other->id]] as [$id, $userId]) {
+        DB::table('sessions')->insert(['id' => $id, 'user_id' => $userId, 'payload' => '', 'last_activity' => now()->timestamp]);
+    }
+    $sessionIdBefore = session()->getId();
+
+    otpResetPost($token)
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHasNoErrors()
+        ->assertSessionMissing('password_reset')
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Password Anda berhasil diubah.']);
+
+    $user->refresh();
+    $challenge->refresh();
+    expect(Hash::check(OTP_TEST_NEW_PASSWORD, $user->password))->toBeTrue()
+        ->and($user->must_change_password)->toBeFalse()
+        ->and($user->remember_token)->not->toBe('token-ingat-lama')
+        ->and(strlen((string) $user->remember_token))->toBe(60)
+        ->and($user->last_login_at)->toBeNull()
+        ->and($challenge->status)->toBe(OtpStatus::Used)
+        ->and($challenge->used_at->equalTo(now()))->toBeTrue()
+        ->and(session()->getId())->not->toBe($sessionIdBefore);
+    $this->assertAuthenticatedAs($user);
+    $this->assertDatabaseMissing('sessions', ['id' => 'sesi-lain']);
+    $this->assertDatabaseHas('sessions', ['id' => 'sesi-orang-lain', 'user_id' => $other->id]);
+
+    $activity = Activity::query()->where('description', 'reset_password')->sole();
+    expect($activity->log_name)->toBe('auth')
+        ->and($activity->causer_id)->toBe($user->id)
+        ->and($activity->subject_id)->toBe($user->id)
+        ->and($activity->properties->toArray())->toEqual(['user_id' => $user->id, 'result' => 'success', 'method' => 'whatsapp_otp'])
+        ->and($activity->toJson())->not->toContain($token, OTP_TEST_NEW_PASSWORD, OTP_TEST_PHONE, $challenge->reset_token_hash);
+});
+
+it('AUTH-10, TC-33: alur lengkap — minta OTP, verifikasi, reset, lalu login dengan password baru; token tidak bisa dipakai lagi', function () {
+    [$user, $otp] = otpStartedFlow(temporaryAccount: true);
+    otpVerify($otp)->assertRedirect(route('password.new'));
+    $token = session('password_reset.token');
+
+    $this->post(route('password.new.store'), ['password' => OTP_TEST_NEW_PASSWORD, 'password_confirmation' => OTP_TEST_NEW_PASSWORD])
+        ->assertRedirect(route('dashboard'));
+    $this->assertAuthenticatedAs($user);
+
+    auth()->logout();
+    otpResetPost($token)->assertRedirect(route('password.request'))->assertInertiaFlash('resetExpired', true);
+
+    expect(Hash::check(OTP_TEST_NEW_PASSWORD, $user->refresh()->password))->toBeTrue()
+        ->and(OtpChallenge::query()->sole()->status)->toBe(OtpStatus::Used);
+    $this->assertGuest();
+});
+
+it('AUTH-10, 07 §3: token kedaluwarsa/dipakai/diganti/salah/akun nonaktif ditolak netral tanpa mengubah data', function (string $scenario) {
+    $user = User::factory()->temporaryAccount()->create([
+        'phone' => OTP_TEST_PHONE,
+        'account_status' => $scenario === 'akun nonaktif' ? AccountStatus::Inactive : AccountStatus::Active,
+    ]);
+    $previousPassword = $user->password;
+    [$challenge, $token] = otpVerifiedChallenge($user, match ($scenario) {
+        'token kedaluwarsa tepat pada batas' => ['reset_token_expires_at' => now()],
+        'token sudah dipakai' => ['status' => OtpStatus::Used, 'used_at' => now()->subMinute()],
+        'diganti permintaan OTP baru' => ['status' => OtpStatus::Expired],
+        default => [],
+    });
+    if ($scenario === 'token salah') {
+        $token = bin2hex(random_bytes(32));
+    }
+
+    otpResetPost($token)
+        ->assertRedirect(route('password.request'))
+        ->assertSessionMissing('password_reset')
+        ->assertInertiaFlash('resetExpired', true);
+
+    expect(OtpChallenge::query()->sole()->getRawOriginal())->toEqual($challenge->getRawOriginal())
+        ->and($user->refresh()->password)->toBe($previousPassword)
+        ->and($user->must_change_password)->toBeTrue()
+        ->and(Activity::query()->where('description', 'reset_password')->count())->toBe(0);
+    $this->assertGuest();
+})->with(['token kedaluwarsa tepat pada batas', 'token sudah dipakai', 'diganti permintaan OTP baru', 'token salah', 'akun nonaktif']);
+
+it('AUTH-10: token berlaku sampai 1 detik sebelum reset_token_expires_at', function () {
+    $user = User::factory()->create(['phone' => OTP_TEST_PHONE]);
+    [, $token] = otpVerifiedChallenge($user, ['reset_token_expires_at' => now()->addSecond()]);
+
+    otpResetPost($token)->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+it('AUTH-10: permintaan OTP baru setelah verifikasi membatalkan token yang sudah terbit', function () {
+    [, $otp] = otpStartedFlow();
+    otpVerify($otp);
+    $token = session('password_reset.token');
+
+    $this->travel(config('clinic.otp_resend_seconds'))->seconds();
+    otpRequest();
+    otpResetPost($token)->assertRedirect(route('password.request'))->assertInertiaFlash('resetExpired', true);
+
+    $this->assertGuest();
+});
+
+it('AUTH-10: POST /reset-password tanpa token di session diarahkan ke forgot-password tanpa mengubah data', function () {
+    $user = User::factory()->temporaryAccount()->create(['phone' => OTP_TEST_PHONE]);
+    $previousPassword = $user->password;
+    otpVerifiedChallenge($user);
+
+    otpResetPost(null)->assertRedirect(route('password.request'));
+
+    expect($user->refresh()->password)->toBe($previousPassword);
+    $this->assertGuest();
+});
+
+it('AUTH-10, D-62: password tidak valid ditolak di field password; token tetap berlaku untuk mencoba lagi', function (array $body) {
+    $user = User::factory()->temporaryAccount()->create(['phone' => OTP_TEST_PHONE]);
+    $previousPassword = $user->password;
+    [$challenge, $token] = otpVerifiedChallenge($user);
+
+    otpResetPost($token, $body)->assertRedirect(route('password.new'))->assertSessionHasErrors('password');
+
+    expect($user->refresh()->password)->toBe($previousPassword)
+        ->and($challenge->refresh()->status)->toBe(OtpStatus::Verified)
+        ->and($challenge->used_at)->toBeNull();
+    $this->assertGuest();
+})->with([
+    'konfirmasi berbeda' => [['password_confirmation' => 'SandiLain!927']],
+    'terlalu pendek' => [['password' => 'abc12', 'password_confirmation' => 'abc12']],
+    'kosong' => [['password' => '', 'password_confirmation' => '']],
+    'password sementara' => [['password' => '12345678', 'password_confirmation' => '12345678']],
+]);
+
+it('D-62: password sementara ditolak dengan pesan khusus', function () {
+    $user = User::factory()->temporaryAccount()->create(['phone' => OTP_TEST_PHONE]);
+    [, $token] = otpVerifiedChallenge($user);
+
+    otpResetPost($token, ['password' => '12345678', 'password_confirmation' => '12345678'])
+        ->assertSessionHasErrors(['password' => 'Buat password baru yang berbeda dari password sementara.']);
+});
+
+it('07 §2, D-66: kegagalan invalidasi sesi membatalkan password, status used, dan audit', function () {
+    $user = User::factory()->temporaryAccount()->create(['phone' => OTP_TEST_PHONE]);
+    $previousPassword = $user->password;
+    [$challenge, $token] = otpVerifiedChallenge($user);
+    $this->mock(InvalidateOtherSessions::class)->shouldReceive('handle')->once()->andThrow(new RuntimeException('Invalidasi gagal.'));
+
+    expect(fn () => app(ResetPasswordWithToken::class)->handle($token, OTP_TEST_NEW_PASSWORD, 'sesi-aktif'))
+        ->toThrow(RuntimeException::class, 'Invalidasi gagal.');
+
+    expect($user->refresh()->password)->toBe($previousPassword)
+        ->and($user->must_change_password)->toBeTrue()
+        ->and($challenge->refresh()->status)->toBe(OtpStatus::Verified);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('AUTH-11, 05 §1: verifikasi dan reset tidak menghapus baris otp_challenges maupun user (tanpa hard delete)', function () {
+    [$user, $otp] = otpStartedFlow(temporaryAccount: true);
+    otpVerify($otp);
+    $this->post(route('password.new.store'), ['password' => OTP_TEST_NEW_PASSWORD, 'password_confirmation' => OTP_TEST_NEW_PASSWORD]);
+
+    expect(OtpChallenge::query()->count())->toBe(1)->and(User::query()->whereKey($user->id)->exists())->toBeTrue();
 });
