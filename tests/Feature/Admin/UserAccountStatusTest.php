@@ -102,6 +102,30 @@ it('D-213: akun aktif tetap bisa masuk', function () {
     $this->assertAuthenticatedAs($this->target);
 });
 
+it('ACCESS-08, D-213: cookie "ingat saya" tidak lagi memulihkan akun yang dinonaktifkan; token ingat diputar', function () {
+    $login = $this->post(route('login.store'), ['phone' => '081234567890', 'password' => 'password', 'remember' => 1]);
+    $login->assertSessionHasNoErrors();
+    $cookie = collect($login->headers->getCookies())->first(fn ($issued) => str_starts_with($issued->getName(), 'remember_web_'));
+    $tokenBefore = User::query()->findOrFail($this->target->id)->remember_token;
+    expect($cookie)->not->toBeNull()->and($tokenBefore)->not->toBeNull();
+
+    // Kontrol: sebelum dinonaktifkan, cookie saja memulihkan akun di peramban baru.
+    $this->flushSession();
+    app('auth')->forgetGuards();
+    $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())->get(route('dashboard'));
+    $this->assertAuthenticatedAs(User::query()->findOrFail($this->target->id));
+
+    $this->flushSession();
+    app('auth')->forgetGuards();
+    usPatch($this->superadmin, $this->target, 'inactive')->assertRedirect();
+
+    $this->flushSession();
+    app('auth')->forgetGuards();
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->assertGuest();
+    expect(User::query()->findOrFail($this->target->id)->remember_token)->not->toBe($tokenBefore)->not->toBeNull();
+});
+
 it('ACCESS-08, D-213: aktifkan kembali mengubah status, tidak menghapus sesi, dan tidak mengubah password', function () {
     config(['session.driver' => 'database']);
     $this->target->update(['account_status' => AccountStatus::Inactive]);
@@ -138,13 +162,14 @@ it('OPS-05, ACCESS-08, D-213: perubahan status tercatat activitylog access befor
 it('D-213: status yang sama tidak menulis perubahan, audit, atau menghapus sesi', function (string $status) {
     config(['session.driver' => 'database']);
     $this->target->update(['account_status' => $status]);
+    $tokenBefore = $this->target->refresh()->remember_token;
     usInsertSession('sesi-tetap', $this->target->id);
 
     usPatch($this->superadmin, $this->target, $status)->assertRedirect();
 
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseHas('sessions', ['id' => 'sesi-tetap']);
-    expect(usStatus($this->target))->toBe($status);
+    expect(usStatus($this->target))->toBe($status)->and(User::query()->findOrFail($this->target->id)->remember_token)->toBe($tokenBefore);
 })->with(['active', 'inactive']);
 
 it('D-213: toast sesuai arah perubahan dan kembali ke halaman asal', function (string $to, string $message) {
@@ -231,6 +256,7 @@ it('D-213: Superadmin boleh dinonaktifkan selama masih ada Superadmin aktif lain
 it('D-213: kegagalan audit membatalkan perubahan status dan penghapusan sesi', function () {
     config(['session.driver' => 'database']);
     usInsertSession('sesi-target', $this->target->id);
+    $tokenBefore = $this->target->refresh()->remember_token;
     $event = 'eloquent.creating: '.Activity::class;
     Event::listen($event, function (): void {
         throw new RuntimeException('Audit gagal.');
@@ -242,7 +268,7 @@ it('D-213: kegagalan audit membatalkan perubahan status dan penghapusan sesi', f
         Event::forget($event);
     }
 
-    expect(usStatus($this->target))->toBe('active');
+    expect(usStatus($this->target))->toBe('active')->and(User::query()->findOrFail($this->target->id)->remember_token)->toBe($tokenBefore);
     $this->assertDatabaseHas('sessions', ['id' => 'sesi-target']);
     $this->assertDatabaseCount('activity_log', 0);
 });
