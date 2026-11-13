@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Actions\Admin;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Spatie\Activitylog\Models\Activity;
+
+class ListAuditLogs
+{
+    public const PER_PAGE = 20;
+
+    /**
+     * Daftar audit terbaru dulu [D-218]. Pelaku diisi ke relasi `causer` (hanya id dan nama akun) dengan satu query, subjek tidak dimuat.
+     *
+     * @param  array{log_name: ?string, causer: ?string, date_from: ?string, date_to: ?string}  $filters
+     * @return LengthAwarePaginator<int, Activity>
+     */
+    public function handle(array $filters): LengthAwarePaginator
+    {
+        $logs = Activity::query()
+            ->when($filters['log_name'] !== null, fn ($query) => $query->where('log_name', $filters['log_name']))
+            ->when($filters['causer'] !== null, fn ($query) => $query->where('causer_type', (new User)->getMorphClass())
+                ->whereIn('causer_id', User::query()->where('name', 'like', '%'.addcslashes((string) $filters['causer'], '\\%_').'%')->select('id')))
+            ->when($filters['date_from'] !== null && $filters['date_to'] !== null, fn ($query) => $query
+                ->where('created_at', '>=', $this->startOfClinicDay((string) $filters['date_from']))
+                ->where('created_at', '<', $this->startOfClinicDay((string) $filters['date_to'])->addDay()))
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate(self::PER_PAGE)->withQueryString();
+
+        $this->attachCausers($logs);
+
+        return $logs;
+    }
+
+    /** Awal hari kalender zona klinik, dalam UTC. */
+    private function startOfClinicDay(string $date): CarbonImmutable
+    {
+        return CarbonImmutable::createFromFormat('!Y-m-d', $date, config()->string('clinic.timezone'))->utc();
+    }
+
+    /** @param  LengthAwarePaginator<int, Activity>  $logs */
+    private function attachCausers(LengthAwarePaginator $logs): void
+    {
+        $userType = (new User)->getMorphClass();
+        $ids = $logs->getCollection()->where('causer_type', $userType)->pluck('causer_id')->unique()->all();
+        $users = User::query()->whereIn('id', $ids)->select(['id', 'name'])->get()->keyBy('id');
+
+        foreach ($logs->getCollection() as $log) {
+            $log->setRelation('causer', $log->causer_type === $userType ? $users->get($log->causer_id) : null);
+        }
+    }
+}
