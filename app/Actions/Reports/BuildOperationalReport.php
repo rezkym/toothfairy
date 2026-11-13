@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Actions\Reports;
+
+use App\Enums\AppointmentStatus;
+use App\Models\Appointment;
+use App\Models\User;
+use App\Models\Visit;
+use App\Support\ClinicClock;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * D-208: laporan baca-saja, tanggal sesi dalam rentang tetap zona klinik; bukan rentang sesi berjalan dashboard.
+ *
+ * @phpstan-type ReportFilters array{date_from: string, date_to: string, period: 'day'|'week'|'month', branch_id: int|null, doctor_id: int|null, status: string|null, source: string|null}
+ * @phpstan-type ReportCounts array{registered: int, completed: int, cancelled: int, ever_late: int, no_show: int, new_patients: int, returning_patients: int}
+ * @phpstan-type ReportResult array{filters: ReportFilters, timezone: string, counts: ReportCounts, status_counts: array<string, array{label: string, count: int}>, visits_by_doctor: list<array{doctor_id: int, doctor_name: string, visit_count: int}>, visits_by_branch: list<array{branch_id: int, branch_name: string, visit_count: int}>, top_treatments: list<array{treatment: string, visit_count: int}>, can_view_treatments: bool}
+ */
+class BuildOperationalReport
+{
+    private const TOP_TREATMENTS_LIMIT = 10;
+
+    /**
+     * @param  ReportFilters  $filters  Nilai tervalidasi dari pemanggil; period tidak mengubah rentang eksplisit.
+     * @return ReportResult
+     */
+    public function handle(array $filters, User $actor): array
+    {
+        Gate::forUser($actor)->authorize('reports.view');
+        $timezone = config()->string('clinic.timezone');
+        $from = ClinicClock::toUtc(CarbonImmutable::parse($filters['date_from'], $timezone)->startOfDay());
+        $until = ClinicClock::toUtc(CarbonImmutable::parse($filters['date_to'], $timezone)->startOfDay()->addDay());
+        $appointments = $this->filteredAppointments($filters, $actor, $from, $until);
+        $visits = $this->completedVisits($appointments);
+        $canViewTreatments = ! $actor->hasRole('superadmin') && $actor->hasAnyRole(['doctor', 'assistant']) && $actor->can('medical-records.view');
+
+        return [
+            'filters' => $filters,
+            'timezone' => $timezone,
+            'counts' => [...$this->appointmentCounts($appointments), ...$this->patientCounts($visits, $from)],
+            'status_counts' => $this->statusCounts($appointments),
+            'visits_by_doctor' => $this->visitsByDoctor($visits),
+            'visits_by_branch' => $this->visitsByBranch($visits),
+            'top_treatments' => $canViewTreatments ? $this->topTreatments($visits, $actor) : [],
+            'can_view_treatments' => $canViewTreatments,
+        ];
+    }
+
+    /**
+     * @param  ReportFilters  $filters
+     * @return Builder<Appointment>
+     */
+    private function filteredAppointments(array $filters, User $actor, CarbonImmutable $from, CarbonImmutable $until): Builder
+    {
+        return Appointment::query()->operableBy($actor, 'reports.view')
+            ->join('appointment_sessions', 'appointment_sessions.id', '=', 'appointments.appointment_session_id')
+            ->where('appointment_sessions.starts_at', '>=', $from)->where('appointment_sessions.starts_at', '<', $until)
+            ->when($filters['branch_id'] !== null, fn (Builder $query) => $query->where('appointment_sessions.branch_id', $filters['branch_id']))
+            ->when($filters['doctor_id'] !== null, fn (Builder $query) => $query->where('appointment_sessions.doctor_id', $filters['doctor_id']))
+            ->when($filters['status'] !== null, fn (Builder $query) => $query->where('appointments.status', $filters['status']))
+            ->when($filters['source'] !== null, fn (Builder $query) => $query->where('appointments.source', $filters['source']));
+    }
+
+    /**
+     * @param  Builder<Appointment>  $appointments
+     * @return array{registered: int, completed: int, cancelled: int, ever_late: int, no_show: int}
+     */
+    private function appointmentCounts(Builder $appointments): array
+    {
+        // Definisi enam status disetujui sama dengan StaffDashboardData (D-161).
+        $approvedStatuses = array_values(array_diff(AppointmentStatus::capacityConsumingValues(), [AppointmentStatus::PendingApproval->value]));
+        $placeholders = implode(', ', array_fill(0, count($approvedStatuses), '?'));
+        $counts = (clone $appointments)->toBase()
+            ->selectRaw('COALESCE(SUM(CASE WHEN appointments.status IN ('.$placeholders.') THEN 1 ELSE 0 END), 0) AS registered', $approvedStatuses)
+            ->selectRaw('COUNT(CASE WHEN appointments.status = ? THEN 1 END) AS completed', [AppointmentStatus::Completed->value])
+            ->selectRaw('COUNT(CASE WHEN appointments.status = ? THEN 1 END) AS cancelled', [AppointmentStatus::Cancelled->value])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN EXISTS (SELECT 1 FROM appointment_events WHERE appointment_events.appointment_id = appointments.id AND appointment_events.to_status = ?) THEN appointments.id END) AS ever_late', [AppointmentStatus::Late->value])
+            ->selectRaw('COUNT(CASE WHEN appointments.status = ? THEN 1 END) AS no_show', [AppointmentStatus::NoShow->value])->sole();
+
+        return ['registered' => (int) $counts->registered, 'completed' => (int) $counts->completed,
+            'cancelled' => (int) $counts->cancelled, 'ever_late' => (int) $counts->ever_late, 'no_show' => (int) $counts->no_show];
+    }
+
+    /**
+     * @param  Builder<Appointment>  $appointments
+     * @return array<string, array{label: string, count: int}>
+     */
+    private function statusCounts(Builder $appointments): array
+    {
+        $counts = (clone $appointments)->toBase()->select('appointments.status')->selectRaw('COUNT(*) AS status_count')
+            ->groupBy('appointments.status')->get()->keyBy('status');
+        $statuses = [];
+        foreach (AppointmentStatus::cases() as $status) {
+            // Hanya membentuk sembilan slot output; jumlah transaksi sudah dihitung SQL.
+            $statuses[$status->value] = ['label' => $status->label(), 'count' => (int) ($counts->get($status->value)->status_count ?? 0)];
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * @param  Builder<Appointment>  $appointments
+     * @return Builder<Visit>
+     */
+    private function completedVisits(Builder $appointments): Builder
+    {
+        return Visit::query()->whereIn('visits.appointment_id', (clone $appointments)
+            ->where('appointments.status', AppointmentStatus::Completed)->select('appointments.id'));
+    }
+
+    /**
+     * @param  Builder<Visit>  $visits
+     * @return array{new_patients: int, returning_patients: int}
+     */
+    private function patientCounts(Builder $visits, CarbonImmutable $from): array
+    {
+        // Keputusan USER D-208: hanya klasifikasi angka memakai histori SELURUH klinik, tanpa scope/filter pemanggil.
+        $history = DB::table('visits as history_visits')
+            ->join('appointments as history_appointments', 'history_appointments.id', '=', 'history_visits.appointment_id')
+            ->join('appointment_sessions as history_sessions', 'history_sessions.id', '=', 'history_appointments.appointment_session_id')
+            ->where('history_appointments.status', AppointmentStatus::Completed->value)->select('history_visits.patient_id')
+            ->selectRaw('MIN(history_sessions.starts_at) AS first_starts_at')->groupBy('history_visits.patient_id');
+        $counts = (clone $visits)->toBase()->joinSub($history, 'history', 'history.patient_id', '=', 'visits.patient_id')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN history.first_starts_at >= ? THEN visits.patient_id END) AS new_patients', [$from])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN history.first_starts_at < ? THEN visits.patient_id END) AS returning_patients', [$from])->sole();
+
+        return ['new_patients' => (int) $counts->new_patients, 'returning_patients' => (int) $counts->returning_patients];
+    }
+
+    /**
+     * @param  Builder<Visit>  $visits
+     * @return list<array{doctor_id: int, doctor_name: string, visit_count: int}>
+     */
+    private function visitsByDoctor(Builder $visits): array
+    {
+        return array_values((clone $visits)->toBase()->join('doctors', 'doctors.id', '=', 'visits.doctor_id')
+            ->select('visits.doctor_id', 'doctors.display_name')->selectRaw('COUNT(*) AS visit_count')
+            ->groupBy('visits.doctor_id', 'doctors.display_name')->orderByDesc('visit_count')->orderBy('visits.doctor_id')
+            ->get()->map(fn (object $row): array => ['doctor_id' => (int) $row->doctor_id, 'doctor_name' => (string) $row->display_name,
+                'visit_count' => (int) $row->visit_count])->all());
+    }
+
+    /**
+     * @param  Builder<Visit>  $visits
+     * @return list<array{branch_id: int, branch_name: string, visit_count: int}>
+     */
+    private function visitsByBranch(Builder $visits): array
+    {
+        return array_values((clone $visits)->toBase()->join('branches', 'branches.id', '=', 'visits.branch_id')
+            ->select('visits.branch_id', 'branches.name')->selectRaw('COUNT(*) AS visit_count')
+            ->groupBy('visits.branch_id', 'branches.name')->orderByDesc('visit_count')->orderBy('visits.branch_id')
+            ->get()->map(fn (object $row): array => ['branch_id' => (int) $row->branch_id, 'branch_name' => (string) $row->name,
+                'visit_count' => (int) $row->visit_count])->all());
+    }
+
+    /**
+     * @param  Builder<Visit>  $visits
+     * @return list<array{treatment: string, visit_count: int}>
+     */
+    private function topTreatments(Builder $visits, User $actor): array
+    {
+        $treatments = (clone $visits)->clinicallyViewableBy($actor)->toBase()
+            ->join('medical_records', 'medical_records.visit_id', '=', 'visits.id')
+            ->selectRaw('REGEXP_REPLACE(medical_records.treatment, ?, ?) COLLATE utf8mb4_bin AS treatment', ['^[[:space:]]+|[[:space:]]+$', '']);
+
+        return array_values(DB::query()->fromSub($treatments, 'treatments')->whereNotNull('treatment')->where('treatment', '<>', '')
+            ->select('treatment')->selectRaw('COUNT(*) AS visit_count')->groupBy('treatment')
+            ->orderByDesc('visit_count')->orderBy('treatment')->limit(self::TOP_TREATMENTS_LIMIT)
+            ->get()->map(fn (object $row): array => ['treatment' => (string) $row->treatment, 'visit_count' => (int) $row->visit_count])->all());
+    }
+}

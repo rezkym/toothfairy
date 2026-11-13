@@ -1675,3 +1675,61 @@ URL hanya dibuat untuk enam class yang sudah ada (`AppointmentApproved`, `Appoin
 - `BuildOperationalReport` menerima filter (`date_from`, `date_to`, `period` day/week/month, `branch_id`, `doctor_id`, `status`, `source`) dan scope pengguna; semua agregasi via SQL.
 - Metrik [DL-44]: jumlah per status (terdaftar, selesai, dibatalkan, tidak hadir), jumlah "pernah terlambat" (dari `appointment_events` `to_status = late`), pasien baru (kunjungan `completed` pertama pasien dalam rentang), pasien kunjungan ulang (sudah punya kunjungan `completed` sebelum rentang), kunjungan per dokter/cabang, tindakan terbanyak (dari `medical_records.treatment` non-kosong — teks bebas, valid hanya bila katalog tindakan ada [TERBUKA OQ-13]).
 - Ekspor: PDF (dompdf), XLSX & CSV (maatwebsite) **sinkron** — tanpa tabel `export_jobs` [DL-19]; tiap unduhan dicatat activitylog (`reports`, filter, format) [PRD REPORT-10].
+
+### Kontrak laporan operasional [D-208, MT-T8.1-01]
+
+**Signature:** `App\Actions\Reports\BuildOperationalReport::handle(array $filters, User $actor): array`. Nilai sudah tervalidasi dari pemanggil, tanpa request/auth/session atau response HTTP di Action. Kontrak ini dipakai HTTP/Resource MT-T8.1-02 dan ekspor MT-T8.2-01.
+
+**Input (semua key wajib, filter opsional bernilai `null`):**
+
+```php
+array{
+    date_from: string, // Y-m-d
+    date_to: string,   // Y-m-d, >= date_from
+    period: 'day'|'week'|'month',
+    branch_id: int|null,
+    doctor_id: int|null,
+    status: string|null, // nilai AppointmentStatus
+    source: string|null, // nilai AppointmentSource
+}
+```
+
+- **Tanggal:** acuan seluruh metrik = `appointment_sessions.starts_at` melalui appointment, bukan tanggal dibuat/disetujui atau `visits.started_at/finished_at`. Awal `date_from` pukul 00.00 inklusif sampai awal hari setelah `date_to` eksklusif dalam `config('clinic.timezone')`; `CarbonImmutable` + `ClinicClock::toUtc` mengubah batas ke UTC sebelum SQL. Tanggal kalender tidak dikonversi dua kali [D-73]; zona cabang tidak menentukan batas laporan.
+- **Periode:** minggu ISO Senin–Minggu, bulan kalender (keputusan orchestrator). `period` memilih rentang bawaan pemanggil; rentang eksplisit selalu dipakai persis, tanpa perluasan atau deret grafik. Laporan historis **tidak** menambah sesi kemarin yang masih berjalan; berbeda dengan dashboard D-161 yang memakai hari lokal cabang **atau** masih berjalan. Definisi status Terdaftar tetap sama. Action tidak membatasi panjang rentang; **FormRequest MT-T8.1-02 wajib membatasi maksimal 366 hari kalender inklusif**, memvalidasi format/urutan tanggal, enum dan ID (keputusan orchestrator). Default/validasi HTTP belum dibuat pada MT-T8.1-01.
+- **Scope:** `Gate::forUser($actor)->authorize('reports.view')` lebih dulu, termasuk Superadmin; tanpa izin `AuthorizationException` (HTTP 403). Semua metrik berawal dari `Appointment::operableBy($actor, 'reports.view')`: dokter/asisten hanya pasangan praktik/dokter/cabang aktif, asisten assignment Active; Superadmin berizin semua termasuk nonaktif. Seluruh filter di-AND ke himpunan ini **sebelum** agregasi, termasuk status/sumber pada pasien, kunjungan dan tindakan. ID hilang/asing/silang menghasilkan nol/daftar kosong pada Action, tanpa metadata luar scope; validasi HTTP/404 ditetapkan MT-T8.1-02. Scope pencarian pasien/riwayat lintas dokter tidak menggantikan scope operasional.
+
+**Definisi SQL [REPORT-04/05/07, DL-44, D-161/208]:**
+
+| Key | Definisi |
+|---|---|
+| `counts.registered` | Jumlah appointment status kini registered/waiting/in_service/completed/late/no_show; diturunkan dari `AppointmentStatus::capacityConsumingValues()` kecuali PendingApproval, sama D-161. Pending/rejected/cancelled tidak masuk |
+| `counts.completed` / `cancelled` / `no_show` | Jumlah appointment dengan status kini masing-masing completed/cancelled/no_show |
+| `counts.ever_late` | `COUNT(DISTINCT appointments.id)` yang memiliki event `to_status = late`, sekali per janji meski event berulang dan status akhirnya berubah. Tanggal event tidak menjadi filter kedua |
+| `status_counts` | `COUNT(*) GROUP BY appointments.status`, kesembilan status kini; tanpa data nol, label `AppointmentStatus::label()`, urut `cases()`. Status late kini terpisah dari ever_late |
+| `counts.new_patients` | Pasien unik dari **Visit dengan appointment completed** dalam himpunan terfilter, kunjungan completed pertamanya dalam rentang; `COUNT(DISTINCT patient_id)`, sekali walau beberapa kunjungan dalam rentang |
+| `counts.returning_patients` | Pasien unik dari himpunan completed yang sama, sudah punya kunjungan completed sebelum awal rentang |
+| `visits_by_doctor` / `visits_by_branch` | Hanya Visit dengan appointment completed dalam himpunan terfilter; `GROUP BY visits.doctor_id/branch_id`, label doctors.display_name/branches.name. Hanya kelompok berkunjungan, tanpa filter aktif tambahan; jumlah turun lalu ID naik |
+| `top_treatments` | Satu medical_records.treatment = satu record/kunjungan completed; trim whitespace tepi termasuk tab/newline dengan `REGEXP_REPLACE`, null/kosong/whitespace tidak dihitung. `COLLATE utf8mb4_bin` membedakan case dan mempertahankan spasi internal; tanpa lowercase/pemisahan teks/sinonim. Jumlah turun lalu teks naik, maksimal 10 (`TOP_TREATMENTS_LIMIT`) |
+
+**Keputusan USER D-208 — riwayat pasien:** klasifikasi baru/ulang memakai riwayat kunjungan completed dari **seluruh klinik tanpa scope/filter apa pun**. Query histori hanya menghasilkan tanggal pertama per pasien untuk menghitung angka, tanpa mengirim detail riwayat/identitas luar scope. In_service atau completed tanpa Visit belum merupakan kunjungan completed. Pasien tidak masuk kedua kategori dalam rentang sama. Pasien unik **tidak aditif antarhari**: konsistensi metrik pasien dibandingkan pada rentang sama, sementara jumlah appointment/kunjungan dapat dijumlahkan antarhari.
+
+**Keputusan USER D-208 — tindakan:** wajib reports.view **dan** medical-records.view, role dokter/asisten, bukan Superadmin; kunjungannya diiris lagi dengan `Visit::clinicallyViewableBy`. Delegasi edit tidak dibutuhkan untuk membaca dalam scope klinis. Superadmin selalu `can_view_treatments=false` dan `top_treatments=[]`, walau diberi permission klinis manual; angka operasional tetap sesuai scope. Tanpa izin tindakan, query teks klinis tidak dijalankan. Ini mengikuti security §4/§5 dan REPORT-10; izin operasional bukan izin ekspor klinis. Katalog tindakan tetap **[TERBUKA OQ-13]**, tidak dibuat; teks bebas belum menjamin kualitas pengelompokan jenis tindakan.
+
+**Hasil Action (array datar, nama key persis; bukan model Eloquent):**
+
+```text
+filters: input filter persis
+timezone: string zona klinik
+counts: {registered:int, completed:int, cancelled:int, ever_late:int,
+         no_show:int, new_patients:int, returning_patients:int}
+status_counts: {<setiap nilai AppointmentStatus>: {label:string, count:int}}
+visits_by_doctor: [{doctor_id:int, doctor_name:string, visit_count:int}]
+visits_by_branch: [{branch_id:int, branch_name:string, visit_count:int}]
+top_treatments: [{treatment:string, visit_count:int}]
+can_view_treatments: bool
+```
+
+- Angka integer, nol saat kosong; daftar selalu list (`[]` saat kosong). Urut tujuh kartu menurut design/06: Terdaftar, Selesai, Dibatalkan, Terlambat (`ever_late`), Tidak Hadir, Pasien baru, Kunjungan ulang. Resource MT-T8.1-02 wajib whitelist [DL-32]; tidak ada diagnosis/catatan internal/identitas pasien dalam hasil Action.
+- Bila boleh melihat tindakan tetapi daftar kosong, UI menampilkan **“Tidak ada data”** [design/06, REPORT-07]. `can_view_treatments=false`: UI tidak menyamakan ketiadaan izin dengan ketiadaan data.
+- **Query terukur MT-T8.1-01:** enam SELECT agregat setelah role/izin dihangatkan (appointment, pasien, status, per dokter, per cabang, tindakan), tetap enam saat kosong → 20 appointment/visit/catatan; tanpa tindakan query terakhir dilewati. Tanpa cache hasil/evaluasi Terlambat/tulisan. Loop sembilan enum dan mapping baris agregat hanya membentuk output, tidak menghitung transaksi di PHP. Indeks existing tanpa migration; target ≤5 detik diukur T9.2, bukan diklaim dari test angka.
+- Referensi implementasi: [subquery join/agregasi Laravel 13](https://laravel.com/docs/13.x/queries#subquery-joins), [REGEXP_REPLACE MySQL 8.4](https://dev.mysql.com/doc/refman/8.4/en/regexp.html#function_regexp-replace). Bukti TDD/TC-04/TC-35 bagian angka di `08-testing.md` §4. Controller/route/Policy/Resource/halaman MT-T8.1-02; ekspor/log unduhan MT-T8.2-01.
