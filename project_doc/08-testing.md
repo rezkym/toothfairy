@@ -162,6 +162,16 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T7.4-01 bagian B — Halaman `admin/whatsapp` + menu (13 Nov 2026, D-203, OPS-02, OPS-04; TC-32 bagian status)
+
+- **Sumber harapan:** 03 §2.2 kontrak D-202; design/06 §5 baris `admin/whatsapp`; design/03 §2.1; design/04 §1, §4, §5.2, §7, §8.1, §9, §10; design/07 §2–§5; teks D-203 (langkah pairing dari FAQ resmi WhatsApp).
+- **Test pertama:** Vitest `resources/js/components/admin/whatsapp-status-card.test.tsx` (7: tone per state, aturan tampil "Pairing ulang", QR + langkah, QR belum tersedia, `serviceError` dengan/tanpa `connection`, callback), `whatsapp-delivery-table.test.tsx` (3: kolom/isi/"—", tone per `WhatsappDeliveryState`, kosong), `app-sidebar.test.tsx` (+3 item WhatsApp); Browser `tests/Browser/WhatsappConnectionFlowTest.php` (6: terhubung + tabel + menu aktif; QR/alt/langkah + tanpa storage browser, layanan mati → alert in-place; Muat ulang; dialog keyboard/Escape/fokus kembali/konfirmasi POST → toast + QR + fokus judul kartu; reset gagal → toast galat; K1 390/768/1440). Feature `WhatsappConnectionTest` tidak diubah (D-203 f).
+- **MERAH:** Vitest 2 file komponen gagal impor (komponen belum ada) + 2 test menu gagal; Browser 7 gagal (`Unable to locate file in Vite manifest: resources/js/pages/admin/whatsapp.tsx`, termasuk urutan menu `SystemSettingFlowTest`). Log `storage/logs/mt-t7-4-01b-red-*.log`.
+- **HIJAU:** Vitest 79/79 (3 file); Browser 6/6. Satu perbaikan cara ukur (bukan harapan): lebar QR diukur dari isi gambar (`clientWidth` − padding), bukan `getBoundingClientRect` yang ikut padding 16px + border; harapan tetap 256px.
+- **Test lama diubah dengan izin (D-203 h):** urutan menu Administrasi `DoctorManagementFlowTest`, `SystemSettingFlowTest`, `UserManagementFlowTest` (+`nav-admin-whatsapp` di akhir) dan `BranchManagementFlowTest` (`assertDontSeeIn` → `assertSeeIn` 'WhatsApp').
+- **F2 penuh (setelah perubahan terakhir; `npm run build` sebelum `types:check`):** pint passed; phpstan 0 error; `npm run check` hijau (sempat gagal format 4 file baru → `vp check --fix`, diulang hijau); `types:check` exit 0; Vitest 114 file / 834 test; Pest paralel Unit/Feature/Browser 4.243/4.243 (34.166 assertion); Concurrency 6/6. Log `storage/logs/mt-t7-4-01b-f2.log`.
+- **Cek UI:** screenshot 390/768/1440 (perlu pairing, terputus, dialog) di `storage/logs/mt-t7-4-01b-ui/`; tanpa scroll horizontal, satu h1, tanpa tombol utama filled.
+
 ### MT-T7.4-01 bagian A — Backend status koneksi WhatsApp + paksa pairing ulang (13 Nov 2026, D-202, OPS-02, OPS-04, OPS-08; TC-32 bagian status)
 
 - **Sumber harapan:** design/06 §5 baris `admin/whatsapp`; 03 §8 (D-196, D-198); glossary §4–5 (`whatsapp.manage`, label D-20); design/04 §5.2; design/07 §3; PRD OPS-02/04, §10.5; 07 §7; keputusan D-202 (props, otorisasi, `no-store`, pairing ulang, audit `whatsapp`).
