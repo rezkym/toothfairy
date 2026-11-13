@@ -16,7 +16,7 @@ M8 bergantung pada M6 **dan** M7 (diagram dependensi plan §0).
   2. Buat Action dengan agregasi SQL (`GROUP BY`), bukan loop PHP.
   3. Tindakan terbanyak memakai teks bebas `medical_records.treatment`; validitasnya menunggu katalog tindakan [TERBUKA OQ-13] — jangan membuat katalog.
 - **File boleh diubah/dibuat:** `app/Actions/Reports/BuildOperationalReport.php`, `tests/Feature/Reports/OperationalReportTest.php`
-- **Bergantung pada:** MT-T7.5-02
+- **Bergantung pada:** MT-T7.6-01
 - **Bukti selesai:** test sempat merah lalu hijau; TC-04 (ketepatan angka), TC-35 (bagian angka) lulus; F2 hijau. Target ≤ 5 detik diukur di T9.2.
 - **Blokir:** Siap (OQ-13 dikunci sebelum UAT laporan)
 

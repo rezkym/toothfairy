@@ -179,6 +179,7 @@ Requirement: AUTH-10, AUTH-11, AUTH-14 (reset), OPS-01, OPS-02, OPS-03, OPS-04, 
 | T7.3 | Alur lupa password: minta OTP (netral, rate limit, jeda 60 dtk), job kirim + retry, verifikasi, reset dengan token | TC-33, TC-32 |
 | T7.4 | Halaman Superadmin status koneksi & QR pairing (gambar QR dibuat service dengan paket `qrcode` [D-36]) | TC-32 |
 | T7.5 | Reset password manual [D-24, D-36]: pasien oleh dokter/asisten (menu "Lainnya" `staff/patients/show`, `patients.manage`) dan Superadmin; dokter/asisten hanya oleh Superadmin (`admin/users`); isian wajib "cara verifikasi" + "alasan" tercatat di audit. Migration `manual_password_resets`; kode reset 8 karakter tampil sekali ke yang mereset (diserahkan langsung ke pemilik akun), disimpan SHA-256, 15 menit, sekali pakai, maks 5 salah, kode baru membatalkan kode lama; halaman baru `auth/reset-code` (Nomor HP + kode) → `auth/reset-password`; notifikasi `ManualPasswordResetIssued`. Tanpa config pengunci — `03-system-design.md` §5.6 | TC-34 |
+| T7.6 | Perintah `php artisan app:whatsapp-setup` [DL-58]: buat kunci acak 64 hex dan tulis ke `.env` root dan `whatsapp-service/.env` tanpa menampilkan nilainya; layanan WhatsApp tetap dinyalakan manual | Feature command (folder sementara, `.env` asli tidak disentuh) |
 
 ## M8 — Laporan, admin, audit (PRD tahap G)
 
