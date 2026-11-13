@@ -186,7 +186,7 @@ it('design/06 §4, REPORT-01..05, D-210: h1, bar filter berlabel, tujuh kartu ur
         ->and($page->script('() => [...document.querySelectorAll(\'[data-test="report-treatments"] thead th\')].map((cell) => cell.textContent.trim())'))
         ->toBe(['Tindakan', 'Kunjungan'])
         ->and($page->script('() => document.querySelectorAll("main h1").length'))->toBe(1)
-        ->and($page->script('() => document.querySelectorAll(\'main button[data-slot="button"].bg-primary\').length'))->toBe(0)
+        ->and($page->script('() => document.querySelectorAll(\'main button.bg-primary\').length'))->toBe(1)
         ->and($page->script('() => document.querySelector(\'[data-sidebar="menu-button"][data-test="nav-practice-reports"]\').getAttribute("href")'))->toEndWith('/staff/reports')
         ->and($page->script('() => document.querySelector(\'[data-sidebar="menu-button"][data-test="nav-practice-reports"]\').dataset.active'))->toBe('true');
 

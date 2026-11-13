@@ -58,6 +58,25 @@ export function isManualRange(url: string): boolean {
 }
 
 /**
+ * Query filter laporan: mode rentang mengirim `date_from`/`date_to` tanpa `period`, mode periode mengirim `period` saja;
+ * nilai null ("Semua …") tidak dikirim. Dipakai URL halaman (`reportsUrl`) dan tautan ekspor (D-211, D-212 b).
+ */
+export function reportQuery(
+    filters: ReportFilterValues,
+    useRange: boolean,
+): Record<string, string | number> {
+    return {
+        ...(useRange
+            ? { date_from: filters.date_from, date_to: filters.date_to }
+            : { period: filters.period }),
+        ...(filters.branch_id !== null && { branch_id: filters.branch_id }),
+        ...(filters.doctor_id !== null && { doctor_id: filters.doctor_id }),
+        ...(filters.status !== null && { status: filters.status }),
+        ...(filters.source !== null && { source: filters.source }),
+    };
+}
+
+/**
  * URL laporan untuk perubahan filter (D-210 b): memilih periode mengirim `period` saja (server menghitung hari/minggu/
  * bulan ini), mengubah tanggal mengirim pasangan `date_from`/`date_to` tanpa `period`; perubahan lain mempertahankan
  * mode yang sedang dipakai. Nilai null ("Semua …") tidak dikirim.
@@ -67,21 +86,12 @@ export function reportsUrl(
     manualRange: boolean,
     changes: Partial<ReportFilterValues>,
 ): string {
-    const next = { ...filters, ...changes };
     const useRange =
         !('period' in changes) &&
         (manualRange || 'date_from' in changes || 'date_to' in changes);
 
     return index({
-        query: {
-            ...(useRange
-                ? { date_from: next.date_from, date_to: next.date_to }
-                : { period: next.period }),
-            ...(next.branch_id !== null && { branch_id: next.branch_id }),
-            ...(next.doctor_id !== null && { doctor_id: next.doctor_id }),
-            ...(next.status !== null && { status: next.status }),
-            ...(next.source !== null && { source: next.source }),
-        },
+        query: reportQuery({ ...filters, ...changes }, useRange),
     }).url;
 }
 

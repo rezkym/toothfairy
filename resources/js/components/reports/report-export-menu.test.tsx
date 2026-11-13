@@ -1,0 +1,83 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
+
+import {
+    ReportExportMenu,
+    exportUrl,
+} from '@/components/reports/report-export-menu';
+import type { ReportFilterValues } from '@/components/reports/report-filters';
+
+afterEach(cleanup);
+
+const FILTERS: ReportFilterValues = {
+    period: 'week',
+    date_from: '2036-11-10',
+    date_to: '2036-11-16',
+    branch_id: 2,
+    doctor_id: 3,
+    status: null,
+    source: 'online',
+};
+
+function query(url: string): Record<string, string> {
+    const parsed = new URL(url, 'http://localhost');
+
+    expect(parsed.pathname).toBe('/staff/reports/export');
+
+    return Object.fromEntries(parsed.searchParams);
+}
+
+// 03-system-design §10 [D-211]: query ekspor = filter TERPAKAI (aturan sama dengan URL halaman, D-210 b) + `format`.
+// Mode periode mengirim `period` saja; rentang manual mengirim date_from/date_to tanpa `period`; null tidak dikirim.
+describe('exportUrl (D-211, D-212)', () => {
+    it('mode periode mengirim period saja beserta filter aktif, tanpa tanggal, lalu format', () => {
+        expect(query(exportUrl(FILTERS, false, 'pdf'))).toEqual({
+            period: 'week',
+            branch_id: '2',
+            doctor_id: '3',
+            source: 'online',
+            format: 'pdf',
+        });
+    });
+
+    it('rentang manual mengirim date_from/date_to tanpa period', () => {
+        expect(query(exportUrl(FILTERS, true, 'xlsx'))).toEqual({
+            date_from: '2036-11-10',
+            date_to: '2036-11-16',
+            branch_id: '2',
+            doctor_id: '3',
+            source: 'online',
+            format: 'xlsx',
+        });
+    });
+
+    it('filter null ("Semua …") tidak dikirim dan format csv ikut', () => {
+        expect(
+            query(
+                exportUrl(
+                    {
+                        ...FILTERS,
+                        branch_id: null,
+                        doctor_id: null,
+                        source: null,
+                        status: 'completed',
+                    },
+                    false,
+                    'csv',
+                ),
+            ),
+        ).toEqual({ period: 'week', status: 'completed', format: 'csv' });
+    });
+});
+
+describe('ReportExportMenu (design/06 §4, design/07 §2)', () => {
+    it('menampilkan pemicu "Ekspor" yang menutup menu (aria-haspopup menu)', () => {
+        render(<ReportExportMenu filters={FILTERS} manualRange={false} />);
+
+        const trigger = screen.getByRole('button', { name: 'Ekspor' });
+
+        expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(trigger.getAttribute('data-test')).toBe('report-export');
+    });
+});

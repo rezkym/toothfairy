@@ -32,6 +32,7 @@ Aturan fokus berlaku untuk semua komponen:
   - latar `--muted`, teks `--muted-foreground` (tetap terbaca 6.95:1, **bukan** abu pudar tak terbaca [TASTE §8.1]);
   - alasan nonaktif harus terlihat di dekatnya (alert/teks bantuan), seperti tombol "Book appointment" di MP4.
 - Tombol berwarna oranye/gradasi seperti PNG/MP4 **tidak** dipakai.
+- Pengecualian: di `staff/reports/index` Ekspor adalah aksi utama (design/06, D-212).
 
 ## 2. Form
 
