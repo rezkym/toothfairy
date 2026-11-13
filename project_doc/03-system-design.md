@@ -1733,3 +1733,36 @@ can_view_treatments: bool
 - Bila boleh melihat tindakan tetapi daftar kosong, UI menampilkan **“Tidak ada data”** [design/06, REPORT-07]. `can_view_treatments=false`: UI tidak menyamakan ketiadaan izin dengan ketiadaan data.
 - **Query terukur MT-T8.1-01:** enam SELECT agregat setelah role/izin dihangatkan (appointment, pasien, status, per dokter, per cabang, tindakan), tetap enam saat kosong → 20 appointment/visit/catatan; tanpa tindakan query terakhir dilewati. Tanpa cache hasil/evaluasi Terlambat/tulisan. Loop sembilan enum dan mapping baris agregat hanya membentuk output, tidak menghitung transaksi di PHP. Indeks existing tanpa migration; target ≤5 detik diukur T9.2, bukan diklaim dari test angka.
 - Referensi implementasi: [subquery join/agregasi Laravel 13](https://laravel.com/docs/13.x/queries#subquery-joins), [REGEXP_REPLACE MySQL 8.4](https://dev.mysql.com/doc/refman/8.4/en/regexp.html#function_regexp-replace). Bukti TDD/TC-04/TC-35 bagian angka di `08-testing.md` §4. Controller/route/Policy/Resource/halaman MT-T8.1-02; ekspor/log unduhan MT-T8.2-01.
+
+### Kontrak halaman laporan [D-209, MT-T8.1-02 bagian A — untuk bagian B/tampilan dan MT-T8.2-01]
+
+**Route:** `GET /staff/reports` → nama `staff.reports.index`, `Staff\ReportController::index(ReportIndexRequest, BuildOperationalReport): Response` (render `staff/reports/index`; nama method tidak berakhiran `Form`, D-201). Di grup `auth` + prefix `staff` pada `routes/staff.php`, **tanpa** middleware `can` di route; gerbang password sementara/persetujuan berlaku global. Wayfinder (`resources/js/routes/staff/reports`, `resources/js/actions/.../ReportController`) dibuat `npm run build`: `index()` dengan query di bawah. Tanpa parameter URL → tanpa dataset `IdorTest`; filter ID lewat query dibuktikan di `ReportPageTest`.
+
+**Izin & urutan galat:** `ReportIndexRequest::authorize()` = `Gate::authorize('reports.view')` (permission, bukan role; Superadmin berizin langsung 200, izin dicabut 403, pasien 403, tamu redirect login). Urutan: **403 → 422 (format) → 404 (scope)**.
+
+**Query string (semua opsional; nama = error key validasi):**
+
+| Query | Aturan | Bawaan / catatan |
+|---|---|---|
+| `period` | `day`/`week`/`month` | Tanpa nilai = `week`. Tanpa tanggal: `day` = hari ini, `week` = Senin–Minggu minggu ini, `month` = tanggal 1–akhir bulan ini, menurut tanggal kalender zona `config('clinic.timezone')` (bukan UTC) |
+| `date_from`, `date_to` | `Y-m-d` nyata (30 Feb ditolak); **wajib berpasangan** (satu saja = 422 pada key yang kosong); `date_to >= date_from` (key `date_to`); **maksimal 366 hari kalender inklusif** (key `date_to`, pesan "…harus berupa tanggal sebelum atau sama dengan …") | Rentang manual dipakai **persis**; `period` yang ikut terkirim hanya di-echo di `filters.period` (tanpa period → `week`), **tidak** memperluas/mengubah rentang dan tidak diturunkan dari panjang rentang |
+| `branch_id`, `doctor_id` | integer (bukan angka → 422) | Hilang/asing/pasangan silang di luar scope → **404** (pola `SessionIndexRequest`: dokter/asisten lewat `DoctorBranch::operableBy($user,'reports.view')` dengan dokter dan cabang sekaligus `firstOrFail()`; Superadmin hanya 404 bila ID tidak ada, praktik/dokter/cabang nonaktif boleh) |
+| `status` | nilai `AppointmentStatus` | tidak sah → 422 |
+| `source` | nilai `AppointmentSource` | tidak sah → 422 |
+
+**Props Inertia (key persis, tanpa prop lain; tidak ada prop `can` — gunakan shared `auth.user.permissions`, mis. `reports.export` untuk MT-T8.2-01):**
+
+```text
+filters: {period, date_from, date_to, branch_id, doctor_id, status, source}   // nilai TERPAKAI (ReportFiltersResource); id null bila tak difilter
+report: {timezone, counts{registered,completed,cancelled,ever_late,no_show,new_patients,returning_patients},
+         status_counts{<nilai AppointmentStatus>:{label,count}}, visits_by_doctor[{doctor_id,doctor_name,visit_count}],
+         visits_by_branch[{branch_id,branch_name,visit_count}], top_treatments[{treatment,visit_count}],
+         can_view_treatments}                                                 // OperationalReportResource, whitelist; tanpa `filters` (ada di prop filters)
+options: {branches:[{id,name}], doctors:[{id,display_name}],
+          statuses:[{value,label}], sources:[{value,label}]}
+```
+
+- `options.branches` (urut `name`, `id`) dan `options.doctors` (urut `display_name`, `id`): dokter/asisten = hanya cabang/dokter dari praktik dalam scope `DoctorBranch::operableBy($user,'reports.view')`; Superadmin = seluruh cabang dan dokter. `options.statuses` = sembilan `AppointmentStatus::cases()` (label enum, mis. `pending_approval` → "Menunggu Persetujuan"); `options.sources` = `online` → "Online", `offline` → "Langsung (petugas)". Semua label dari server (PRD §11.5).
+- Teks tetap UI (label tujuh kartu: Terdaftar, Selesai, Dibatalkan, Terlambat [`counts.ever_late`], Tidak Hadir, Pasien baru, Kunjungan ulang; judul tabel; "Tidak ada data") ditulis halaman sesuai design/06, bukan data server. `can_view_treatments=false` ≠ kosong (lihat aturan di atas).
+- **Navigasi (bagian B):** item "Laporan" (grup Praktik) ditampilkan berdasarkan permission `reports.view` pada `auth.user.permissions` (Superadmin berizin ikut melihat; glossary memberi `reports.view` ke Superadmin); tidak ada shared prop baru. Bagian B memperbarui `app-sidebar.test.tsx` (baris yang kini menegaskan "Laporan" tidak ada) dan menyelaraskan `design/03` §6.
+- Error key validasi untuk form filter: `period`, `date_from`, `date_to`, `doctor_id`, `branch_id`, `status`, `source` (request GET; di Inertia kembali dengan `errors` standar).
