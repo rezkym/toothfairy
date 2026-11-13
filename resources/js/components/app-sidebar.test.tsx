@@ -316,6 +316,62 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByText('Kondisi gigi')).toBeNull();
     });
 
+    // design/03 §2.1, D-217: "Teks persetujuan" (admin/consent-texts, consent-texts.manage) sesudah Kondisi gigi, sebelum WhatsApp.
+    it('izin consent-texts.manage menampilkan Teks persetujuan sesudah Kondisi gigi dan sebelum WhatsApp', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: [
+                'users.manage',
+                'branches.manage',
+                'settings.manage',
+                'consent-texts.manage',
+                'whatsapp.manage',
+            ],
+        });
+
+        const conditionLink = screen.getByRole('link', {
+            name: 'Kondisi gigi',
+        });
+        const consentLink = screen.getByRole('link', {
+            name: 'Teks persetujuan',
+        });
+        const whatsappLink = screen.getByRole('link', { name: 'WhatsApp' });
+
+        expect(consentLink.getAttribute('href')).toBe('/admin/consent-texts');
+        expect(consentLink.getAttribute('data-test')).toBe(
+            'nav-admin-consent-texts',
+        );
+        expect(
+            conditionLink.compareDocumentPosition(consentLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            consentLink.compareDocumentPosition(whatsappLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('consent-texts.manage saja menampilkan grup Administrasi hanya berisi Teks persetujuan; tanpa izin itu tidak tampil', () => {
+        renderSidebar({
+            roles: ['admin'],
+            permissions: ['consent-texts.manage'],
+        });
+
+        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(
+            screen.getByRole('link', { name: 'Teks persetujuan' }),
+        ).not.toBeNull();
+        expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
+
+        cleanup();
+        renderSidebar({
+            roles: ['admin'],
+            permissions: ['users.manage', 'settings.manage'],
+        });
+
+        expect(screen.queryByText('Teks persetujuan')).toBeNull();
+    });
+
     // design/03 §2.1, D-203 (c): "WhatsApp" (admin/whatsapp, whatsapp.manage) item terakhir grup Administrasi.
     it('izin whatsapp.manage menampilkan WhatsApp sesudah Pengaturan sistem', () => {
         renderSidebar({
