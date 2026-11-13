@@ -4,7 +4,7 @@ Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-impl
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **173 microtask** untuk **77 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **174 microtask** untuk **78 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -101,7 +101,7 @@ Ringkasan setelah D-21..D-37: **Siap 169 · Izin user 2** (MT-T9.2-01 memasang k
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 22 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 10 · M8 7 · M9 11.
+Jumlah per milestone: M0 28 · M1 22 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 7 · M9 11.
 
 | File | Milestone |
 |---|---|
@@ -276,7 +276,8 @@ Kolom "No" = urutan pengerjaan.
 | 151 | `MT-T7.4-01` | Halaman Superadmin status koneksi & QR pairing | T7.4 | MT-T7.3-03 | Siap | [m7-otp-whatsapp.md](m7-otp-whatsapp.md) |
 | 152 | `MT-T7.5-01` | Reset password manual: kode reset, verifikasi, password baru (backend) | T7.5 | MT-T7.4-01 | Siap | [m7-otp-whatsapp.md](m7-otp-whatsapp.md) |
 | 153 | `MT-T7.5-02` | Halaman `auth/reset-code` + dialog kode reset di `staff/patients/show` dan `admin/users` | T7.5 | MT-T7.5-01 | Siap | [m7-otp-whatsapp.md](m7-otp-whatsapp.md) |
-| 154 | `MT-T8.1-01` | Action `BuildOperationalReport` (filter, periode, scope, agregasi SQL) | T8.1 | MT-T7.5-02 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 153a | `MT-T7.6-01` | Perintah `app:whatsapp-setup` (kunci bersama WhatsApp) | T7.6 | MT-T7.5-02 | Siap | [m7-otp-whatsapp.md](m7-otp-whatsapp.md) |
+| 154 | `MT-T8.1-01` | Action `BuildOperationalReport` (filter, periode, scope, agregasi SQL) | T8.1 | MT-T7.6-01 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 155 | `MT-T8.1-02` | `ReportController` + halaman `staff/reports/index` | T8.1 | MT-T8.1-01 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 156 | `MT-T8.2-01` | Ekspor PDF/CSV/XLSX + activitylog `reports` | T8.2 | MT-T8.1-02 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 157 | `MT-T8.3-01` | Admin: kelola pengguna, role, permission | T8.3 | MT-T8.2-01 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |

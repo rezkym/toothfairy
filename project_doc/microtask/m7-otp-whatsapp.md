@@ -156,3 +156,17 @@ Catatan urutan:
 - **Bergantung pada:** MT-T7.5-01
 - **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README).
 - **Blokir:** Siap
+
+### MT-T7.6-01 — Perintah `app:whatsapp-setup` (kunci bersama WhatsApp)
+
+- **Tiket induk:** T7.6
+- **Requirement / TC:** OPS-01; DL-58, DL-23
+- **Baca dulu:** [`02-trd.md`](../02-trd.md) §2.3, §4, §5 (baris `WHATSAPP_SERVICE_*`); [`03-system-design.md`](../03-system-design.md) §8; [`07-security.md`](../07-security.md) §8 dan baris secret acak per lingkungan; [`06-code-style.md`](../06-code-style.md); `app/Console/Commands/CreateSuperadminCommand.php` (pola command); `config/services.php`; `.env.example`; `whatsapp-service/.env.example`, `whatsapp-service/package.json` (`--env-file-if-exists=.env`)
+- **Pekerjaan:**
+  1. Tulis `tests/Feature/Console/WhatsappSetupCommandTest.php` lebih dulu (folder sementara; `.env` asli tidak pernah disentuh) → merah: kedua file berisi `WHATSAPP_SERVICE_SECRET` yang sama, 64 hex; baris lain utuh; output tidak memuat kunci; `whatsapp-service/.env` dibuat dari `.env.example`-nya bila belum ada; menolak bila salah satu file sudah berisi kunci kecuali `--force`; `--force` mengganti kunci di kedua file; production meminta konfirmasi.
+  2. `app/Console/Commands/WhatsappSetupCommand.php` (`app:whatsapp-setup`, `--force`, `ConfirmableTrait`): kunci `bin2hex(random_bytes(32))`; nilai tidak pernah dicetak, di-log, atau diaudit; pesan selesai meminta menyalakan ulang `composer run dev` dan layanan WhatsApp.
+  3. Perbarui `02-trd.md` §4/§5 (langkah sekali jalan) dan `03-system-design.md` §8.
+- **File boleh diubah/dibuat:** `app/Console/Commands/WhatsappSetupCommand.php`, `tests/Feature/Console/WhatsappSetupCommandTest.php`, `02-trd.md` §4/§5, `03-system-design.md` §8, `10-decision-log.md`, `08-testing.md` §4
+- **Bergantung pada:** MT-T7.5-02
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; uji manual user (perintah → dua terminal → `/admin/whatsapp` menampilkan QR).
+- **Blokir:** Siap (DL-58 Disetujui user)
