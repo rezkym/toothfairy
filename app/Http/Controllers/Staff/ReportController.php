@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Actions\Reports\BuildOperationalReport;
+use App\Actions\Reports\ExportOperationalReport;
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Staff\ReportExportRequest;
 use App\Http\Requests\Staff\ReportIndexRequest;
 use App\Http\Resources\BranchOptionResource;
 use App\Http\Resources\EnumOptionResource;
@@ -16,6 +18,7 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\User;
+use Illuminate\Http\Response as FileResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,6 +33,28 @@ class ReportController extends Controller
             'report' => OperationalReportResource::make($report)->resolve($request),
             'options' => $this->options($request, $request->user()),
         ]);
+    }
+
+    /** Unduh PDF/XLSX/CSV dengan filter dan angka yang sama dengan halaman; izin `reports.export`, tercatat di log `reports` [REPORT-06/10, D-211]. */
+    public function export(ReportExportRequest $request, ExportOperationalReport $exportOperationalReport): FileResponse
+    {
+        $filters = $request->filters();
+        $format = $request->exportFormat();
+        $content = $exportOperationalReport->handle($filters, $format, $request->user());
+
+        $response = new FileResponse($content, 200, [
+            'Content-Type' => match ($format) {
+                'pdf' => 'application/pdf',
+                'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'csv' => 'text/csv; charset=UTF-8',
+            },
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+        // Tanpa nama dokter/cabang/pasien: hanya rentang tanggal terpakai.
+        $response->headers->set('Content-Disposition', $response->headers->makeDisposition('attachment', 'laporan-operasional-'.$filters['date_from'].'-'.$filters['date_to'].'.'.$format));
+
+        return $response;
     }
 
     /** @return array<string, mixed> */

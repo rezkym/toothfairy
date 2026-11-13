@@ -73,6 +73,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('sessions', [SessionController::class, 'store'])->name('sessions.store');
     Route::patch('sessions/{session}', [SessionController::class, 'update'])->name('sessions.update');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
     Route::get('onboarding', [AssignmentOnboardingController::class, 'index'])->name('onboarding.index');
     Route::get('onboarding/{assignment}', [AssignmentOnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('onboarding/{assignment}/complete', [AssignmentOnboardingController::class, 'complete'])->name('onboarding.complete');
