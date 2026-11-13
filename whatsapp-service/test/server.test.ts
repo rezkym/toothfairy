@@ -7,6 +7,7 @@ import type { TestContext } from 'node:test';
 import { createServer, readConfig } from '../src/server.ts';
 import type {
     ConnectionState,
+    PairingResetResult,
     WhatsappConnection,
 } from '../src/whatsapp-connection.ts';
 
@@ -26,6 +27,8 @@ type FakeConnection = WhatsappConnection & {
     qr: string | null;
     calls: { phone: string; message: string }[];
     behavior: () => Promise<void>;
+    resetCalls: number;
+    resetBehavior: () => Promise<PairingResetResult>;
 };
 
 function createFakeConnection(): FakeConnection {
@@ -34,12 +37,20 @@ function createFakeConnection(): FakeConnection {
         qr: null,
         calls: [],
         behavior: () => Promise.resolve(),
+        resetCalls: 0,
+        resetBehavior: () =>
+            Promise.resolve({ ok: true, deviceUnlinked: true }),
         getState: () => fake.state,
         getQr: () => fake.qr,
         sendText: (to, text) => {
             fake.calls.push({ phone: to, message: text });
 
             return fake.behavior();
+        },
+        resetPairing: () => {
+            fake.resetCalls += 1;
+
+            return fake.resetBehavior();
         },
     };
 
@@ -220,6 +231,11 @@ void describe('OPS-01, DL-23: signature di semua endpoint', () => {
         const targets = [
             { path: '/internal/health', method: 'GET', body: undefined },
             { path: '/internal/pairing-qr', method: 'GET', body: undefined },
+            {
+                path: '/internal/pairing/reset',
+                method: 'POST',
+                body: undefined,
+            },
             { path: '/internal/messages/send-otp', method: 'POST', body },
         ];
 
@@ -256,6 +272,7 @@ void describe('OPS-01, DL-23: signature di semua endpoint', () => {
         }
 
         assert.equal(ctx.connection.calls.length, 0);
+        assert.equal(ctx.connection.resetCalls, 0);
         // Pembanding: body yang sama dengan signature benar diterima.
         assert.equal((await sendOtp(ctx)).status, 200);
     });
@@ -281,6 +298,7 @@ void describe('OPS-01: routing', () => {
             },
             { path: '/internal/health', method: 'POST', allow: 'GET' },
             { path: '/internal/pairing-qr', method: 'DELETE', allow: 'GET' },
+            { path: '/internal/pairing/reset', method: 'GET', allow: 'POST' },
         ];
 
         for (const item of cases) {
@@ -294,6 +312,61 @@ void describe('OPS-01: routing', () => {
                 error_code: 'method_not_allowed',
             });
         }
+    });
+});
+
+void describe('OPS-04, D-202: POST /internal/pairing/reset', () => {
+    const reset = (ctx: Context): Promise<CallResult> =>
+        call(ctx, '/internal/pairing/reset', { method: 'POST' });
+
+    void test('sukses → 200 needs_pairing dengan device_unlinked dari koneksi, no-store', async (t) => {
+        const ctx = await startTestServer(t);
+
+        const linked = await reset(ctx);
+
+        assert.equal(linked.status, 200);
+        assert.deepEqual(linked.json, {
+            connection: 'needs_pairing',
+            device_unlinked: true,
+        });
+        assert.equal(linked.headers.get('cache-control'), 'no-store');
+
+        ctx.connection.resetBehavior = () =>
+            Promise.resolve({ ok: true, deviceUnlinked: false });
+        const notLinked = await reset(ctx);
+
+        assert.equal(notLinked.status, 200);
+        assert.deepEqual(notLinked.json, {
+            connection: 'needs_pairing',
+            device_unlinked: false,
+        });
+        assert.equal(ctx.connection.resetCalls, 2);
+    });
+
+    void test('sesi gagal dipindah → 500 reset_failed', async (t) => {
+        const ctx = await startTestServer(t);
+        ctx.connection.resetBehavior = () => Promise.resolve({ ok: false });
+
+        const response = await reset(ctx);
+
+        assert.equal(response.status, 500);
+        assert.deepEqual(response.json, { error_code: 'reset_failed' });
+    });
+
+    void test('log tidak memuat QR, nomor, atau rahasia', async (t) => {
+        const ctx = await startTestServer(t);
+        ctx.connection.qr = '2@string-qr-rahasia,kunci-publik,kunci-privat';
+
+        await reset(ctx);
+        ctx.connection.resetBehavior = () => Promise.resolve({ ok: false });
+        await reset(ctx);
+
+        const output = ctx.logs.join('\n');
+
+        assert.notEqual(output, '');
+        assert.equal(output.includes('string-qr-rahasia'), false);
+        assert.equal(output.includes(secret), false);
+        assert.equal(output.includes(phone), false);
     });
 });
 
