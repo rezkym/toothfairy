@@ -355,6 +355,24 @@ void describe('OPS-04: aturan reconnect', () => {
         assert.equal(h.sockets[0]?.ended, true);
     });
 
+    void test('stop membatalkan semua reconnect yang sudah terjadwal (timer lama tidak membuka socket)', async (t) => {
+        const h = await start(t);
+        h.closeWith(code.connectionClosed);
+        h.scheduled[0]?.run();
+        await h.settle();
+        h.closeWith(code.connectionClosed);
+
+        assert.equal(h.scheduled.length, 2);
+
+        await h.connection.stop();
+        for (const item of h.scheduled) {
+            item.run();
+        }
+        await h.settle();
+
+        assert.equal(h.sockets.length, 2);
+    });
+
     void test('stop membatalkan reconnect yang sudah terjadwal', async (t) => {
         const h = await start(t);
         h.closeWith(code.connectionClosed);
@@ -555,6 +573,54 @@ void describe('OPS-04, D-202: reset pairing eksplisit (Superadmin)', () => {
         assert.equal(h.sockets.length, 2);
         assert.equal(h.sockets[0]?.logoutCalls, 1);
         assert.equal(h.sockets[1]?.logoutCalls, 0);
+    });
+
+    void test('reconnect lama yang sudah terjadwal diabaikan setelah reset: hanya socket reset yang hidup, status tetap needs_pairing', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+        h.closeWith(code.timedOut);
+
+        assert.equal(h.scheduled.length, 1, 'reconnect terjadwal');
+
+        await h.connection.resetPairing();
+        await h.settle();
+
+        assert.equal(h.sockets.length, 2);
+
+        h.scheduled[0]?.run();
+        await h.settle();
+
+        assert.equal(h.sockets.length, 2, 'timer lama tidak membuka socket');
+        assert.equal(h.sockets[1]?.ended, false, 'socket reset tetap hidup');
+        assert.equal(h.connection.getState(), 'needs_pairing');
+
+        h.sockets[1]?.emit({ qr: qrString });
+
+        assert.equal(h.connection.getQr(), qrString);
+    });
+
+    void test('reset yang gagal memindah sesi menjadwalkan reconnect baru yang tetap berlaku, timer lama diabaikan', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ connection: 'open' });
+        h.closeWith(code.timedOut);
+        rmSync(h.authDir, { recursive: true, force: true });
+
+        const result = await h.connection.resetPairing();
+        await h.settle();
+
+        assert.deepEqual(result, { ok: false });
+        assert.equal(h.scheduled.length, 2);
+
+        h.scheduled[0]?.run();
+        await h.settle();
+
+        assert.equal(h.sockets.length, 1, 'timer lama diabaikan');
+
+        h.scheduled[1]?.run();
+        await h.settle();
+
+        assert.equal(h.sockets.length, 2, 'timer baru membuka socket');
     });
 
     void test('stop() tetap tidak pernah logout', async (t) => {
