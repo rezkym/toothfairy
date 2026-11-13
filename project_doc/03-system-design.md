@@ -89,7 +89,7 @@ app/
 │   ├── Auth/              ChangeTemporaryPassword, ChangePassword [D-66], ChangePhone [D-68], InvalidateOtherSessions, IssueManualPasswordReset,
 │   │                      VerifyManualResetCode, ResetPasswordWithManualCode [D-36]
 │   ├── Consents/          AcceptConsent, PublishConsentText
-│   ├── Reports/           BuildOperationalReport
+│   ├── Reports/           BuildOperationalReport, ExportOperationalReport [D-211]
 │   └── Numbering/         ReserveNextNumber
 ├── Console/Commands/      GenerateSessionsCommand, MarkLateAppointmentsCommand,
 │                          CancelUndecidedAppointmentsCommand, CreateSuperadminCommand
@@ -1674,7 +1674,7 @@ URL hanya dibuat untuk enam class yang sudah ada (`AppointmentApproved`, `Appoin
 
 - `BuildOperationalReport` menerima filter (`date_from`, `date_to`, `period` day/week/month, `branch_id`, `doctor_id`, `status`, `source`) dan scope pengguna; semua agregasi via SQL.
 - Metrik [DL-44]: jumlah per status (terdaftar, selesai, dibatalkan, tidak hadir), jumlah "pernah terlambat" (dari `appointment_events` `to_status = late`), pasien baru (kunjungan `completed` pertama pasien dalam rentang), pasien kunjungan ulang (sudah punya kunjungan `completed` sebelum rentang), kunjungan per dokter/cabang, tindakan terbanyak (dari `medical_records.treatment` non-kosong — teks bebas, valid hanya bila katalog tindakan ada [TERBUKA OQ-13]).
-- Ekspor: PDF (dompdf), XLSX & CSV (maatwebsite) **sinkron** — tanpa tabel `export_jobs` [DL-19]; tiap unduhan dicatat activitylog (`reports`, filter, format) [PRD REPORT-10].
+- Ekspor: PDF (dompdf), XLSX & CSV (maatwebsite) **sinkron** — tanpa tabel `export_jobs` [DL-19]; tiap unduhan dicatat activitylog (`reports`, filter, format) [PRD REPORT-10]. Kontrak lengkap: "Kontrak ekspor laporan" di bawah [D-211].
 
 ### Kontrak laporan operasional [D-208, MT-T8.1-01]
 
@@ -1766,3 +1766,17 @@ options: {branches:[{id,name}], doctors:[{id,display_name}],
 - Teks tetap UI (label tujuh kartu: Terdaftar, Selesai, Dibatalkan, Terlambat [`counts.ever_late`], Tidak Hadir, Pasien baru, Kunjungan ulang; judul tabel; "Tidak ada data") ditulis halaman sesuai design/06, bukan data server. `can_view_treatments=false` ≠ kosong (lihat aturan di atas).
 - **Navigasi (bagian B):** item "Laporan" (grup Praktik) ditampilkan berdasarkan permission `reports.view` pada `auth.user.permissions` (Superadmin berizin ikut melihat; glossary memberi `reports.view` ke Superadmin); tidak ada shared prop baru. Bagian B memperbarui `app-sidebar.test.tsx` (baris yang kini menegaskan "Laporan" tidak ada) dan menyelaraskan `design/03` §6.
 - Error key validasi untuk form filter: `period`, `date_from`, `date_to`, `doctor_id`, `branch_id`, `status`, `source` (request GET; di Inertia kembali dengan `errors` standar).
+
+### Kontrak ekspor laporan [D-211, MT-T8.2-01 bagian A — untuk bagian B/tampilan]
+
+**Route:** `GET /staff/reports/export` → nama `staff.reports.export`, `Staff\ReportController::export(ReportExportRequest, ExportOperationalReport): Response` (di grup `auth` + prefix `staff`, tanpa middleware `can` di route). Wayfinder (setelah `npm run build`): `exportMethod()` dari `@/routes/staff/reports` (kata cadangan JS `export` otomatis menjadi `exportMethod`); tanpa parameter URL → tanpa dataset `IdorTest`.
+
+**Query:** semua query halaman `staff/reports/index` (`period`, `date_from`, `date_to`, `branch_id`, `doctor_id`, `status`, `source`; aturan, bawaan, dan batas 366 hari **sama persis** karena `ReportExportRequest extends ReportIndexRequest`) **ditambah `format` wajib**: `pdf`, `xlsx`, atau `csv` (huruf kecil). Bagian B mengirim nilai TERPAKAI dari prop `filters` (rentang manual = `date_from`+`date_to` tanpa `period`; pilihan Periode = `period` saja), ditambah `format`.
+
+**Izin & urutan galat:** `reports.view` **dan** `reports.export` (permission, bukan role; seeder: assistant, doctor, superadmin). Urutan **403 → 422 → 404**: tanpa salah satu izin = 403 (sebelum validasi, tanpa berkas dan tanpa log); tamu → redirect login; `format` kosong/tak dikenal atau filter tak sah = 422 (key `format`, `period`, `date_from`, `date_to`, `branch_id`, `doctor_id`, `status`, `source`); dokter/cabang di luar scope, silang, atau hilang = 404. Tidak ada prop baru; tampilkan menu Ekspor hanya bila `auth.user.permissions` memuat `reports.export` (selain `reports.view`).
+
+**Respons:** berkas biner (bukan Inertia/JSON) → bagian B memakai tautan biasa (`<a href={exportMethod.url({ query })}>`, `download`), **bukan** `router.get`/Inertia visit (Inertia akan menganggapnya halaman). Header: `Content-Disposition: attachment; filename=laporan-operasional-<date_from>-<date_to>.<format>` (tanggal `Y-m-d` filter terpakai, tanpa nama dokter/cabang/pasien); `Content-Type` `application/pdf` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | `text/csv; charset=UTF-8`; `X-Content-Type-Options: nosniff`; `Cache-Control: private, no-store`. Menu (design/07 §2): "Ekspor PDF", "Ekspor Excel (XLSX)", "Ekspor CSV".
+
+**Isi berkas (satu sumber `OperationalReportExport::sections()`, urutan sama di ketiga format):** bagian `Filter` (Tanggal mulai, Tanggal akhir [`l, j F Y`], Cabang, Dokter [nama atau "Semua cabang"/"Semua dokter"], Status, Sumber [label enum atau "Semua status"/"Semua sumber"], Zona waktu, Dibuat oleh, Dibuat pada [`l, j F Y H.i T` zona klinik]), `Ringkasan` (Terdaftar, Selesai, Dibatalkan, Terlambat, Tidak Hadir, Pasien baru, Kunjungan ulang = angka yang sama dengan kartu layar), `Kunjungan per dokter`, `Kunjungan per cabang` (kosong → "Belum ada kunjungan selesai pada rentang ini."), dan `Tindakan terbanyak` **hanya bila `report.can_view_treatments=true`** (kosong → "Tidak ada data"; **keputusan USER**: Superadmin/tanpa izin klinis → bagian tidak ada). Tanpa `status_counts`, tanpa `period`, tanpa nama klinik, tanpa kolom klinis lain/nama pasien/HP/No. RM. CSV/XLSX: tabel datar `Bagian | Keterangan | Nilai` (angka bilangan murni; CSV `;` + BOM UTF-8; sel teks diawali `=+-@` diberi awalan `'`). PDF: view `pdf.operational-report` (data `sections`, `created_by`, `created_at`; angka berpemisah ribuan titik dan rata kanan).
+
+**Audit:** `activity('reports')`, description `export_operational_report`, causer user, subject null, properti `filters` (tujuh key nilai terpakai), `format`, `includes_treatments` (bool); tanpa isi laporan; satu baris per unduhan, atomik dengan pembuatan berkas (gagal log = tanpa berkas). Action `ExportOperationalReport::handle(array $filters, string $format, User $actor): string` memakai `BuildOperationalReport` yang sama dengan layar (tanpa menghitung ulang).
