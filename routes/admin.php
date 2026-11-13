@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ConsentTextController;
 use App\Http\Controllers\Admin\DoctorController;
@@ -35,6 +36,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::put('users/{user}/access', [UserController::class, 'updateAccess'])->name('users.access.update');
     Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status.update');
     Route::post('users/{user}/password-reset', [UserPasswordResetController::class, 'store'])->name('users.password-reset.store');
+
+    Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
 
     Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->middleware('can:whatsapp.manage')->name('whatsapp.show');
     Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->middleware('can:whatsapp.manage')->name('whatsapp.pairing-reset');
