@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 class UpdateUserAccountStatus
 {
     /** Status "belum selesai" yang menahan penonaktifan akun dokter [D-213]. */
-    private const UNFINISHED_STATUSES = [
+    public const UNFINISHED_STATUSES = [
         AppointmentStatus::PendingApproval, AppointmentStatus::Registered, AppointmentStatus::Waiting,
         AppointmentStatus::InService, AppointmentStatus::Late,
     ];

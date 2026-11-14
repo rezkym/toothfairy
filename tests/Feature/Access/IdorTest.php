@@ -513,6 +513,33 @@ it('TC-36, D-85: tanpa permission ditolak dan ID dokter hilang memberi 404', fun
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route toleransi dokter berparameter');
 
+dataset('route dokter admin berparameter', [
+    'ubah cabang praktik' => ['admin.doctors.branches.update', 'put', ['branch_ids' => []]],
+    'ubah status dokter' => ['admin.doctors.status.update', 'patch', ['is_active' => false]],
+]);
+
+it('TC-36, D-222: tanpa branches.manage ditolak dan ID dokter hilang memberi 404 tanpa perubahan atau audit', function (string $routeName, string $method, array $payload) {
+    $branch = Branch::factory()->create();
+    $doctor = Doctor::factory()->create();
+    $pair = DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $doctorBefore = $doctor->refresh()->getRawOriginal();
+    $pairBefore = $pair->refresh()->getRawOriginal();
+    $outsiders = [
+        User::factory()->withCurrentConsent()->create(),
+        User::factory()->doctor()->withCurrentConsent()->create(),
+        User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create(),
+    ];
+    $outsiders[0]->assignRole('patient');
+    foreach ($outsiders as $actor) {
+        $this->actingAs($actor)->{$method}(route($routeName, $doctor), $payload)->assertForbidden();
+    }
+    expect($doctor->refresh()->getRawOriginal())->toBe($doctorBefore)->and($pair->refresh()->getRawOriginal())->toBe($pairBefore);
+    $superadmin = User::factory()->withCurrentConsent()->create();
+    $superadmin->assignRole('superadmin');
+    $this->actingAs($superadmin)->{$method}(route($routeName, Doctor::query()->max('id') + 1), $payload)->assertNotFound();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route dokter admin berparameter');
+
 dataset('route undangan asisten berparameter', [
     'cabut undangan' => ['staff.assistant-invites.destroy', 'delete', []],
 ]);

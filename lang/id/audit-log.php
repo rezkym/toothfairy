@@ -56,6 +56,8 @@ return [
         'assign_role' => 'Beri role',
         'update_user_access' => 'Ubah role dan izin',
         'update_account_status' => 'Ubah status akun',
+        'update_doctor_branches' => 'Ubah cabang praktik dokter',
+        'update_doctor_status' => 'Ubah status dokter',
         'create_assistant_invite' => 'Buat undangan asisten',
         'accept_assistant_invite' => 'Terima undangan asisten',
         'revoke_assistant_invite' => 'Cabut undangan asisten',

@@ -19,6 +19,7 @@ class DoctorResource extends JsonResource
             'branches' => BranchOptionResource::collection($this->branches)->resolve($request),
             'late_after_minutes' => $this->late_after_minutes,
             'assistants_count' => (int) $this->resource->getAttribute('assistants_count'),
+            'is_active' => $this->is_active,
         ];
     }
 }
