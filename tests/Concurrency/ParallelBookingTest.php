@@ -18,7 +18,7 @@ it('TC-17/18, BOOK-03/04: hanya satu booking paralel diterima tanpa kelebihan ku
         ->and(DB::connection()->getDatabaseName())->toBe('toothfairy_poli_gigi_testing');
     $owner = User::factory()->create();
     $owner->assignRole('patient');
-    $session = AppointmentSession::factory()->withCapacity(5)->create();
+    $session = AppointmentSession::factory()->withPractice()->withCapacity(5)->create();
     $initialBookings = $samePatient ? 0 : 4;
     for ($index = 0; $index < $initialBookings; $index++) {
         $patient = Patient::factory()->create(['account_user_id' => $owner->id]);

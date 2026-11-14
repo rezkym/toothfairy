@@ -144,12 +144,13 @@ it('D-128: asisten hanya melihat pasangan tepat dan pencabutan menutup direktori
     $this->postJson('/staff/walk-in', $this->payload)->assertNotFound();
 });
 
-it('D-128: praktik nonaktif tidak membuka direktori dokter tetapi tetap boleh Superadmin', function (string $inactive) {
+it('D-128, D-232: praktik nonaktif tidak membuka direktori dokter; Superadmin tetap boleh mencari tetapi pendaftaran baru ditolak', function (string $inactive) {
     $this->{$inactive}->update(['is_active' => false]);
     $this->actingAs($this->staff)->getJson('/staff/walk-in/patients?q=Siti')->assertExactJson(['data' => []]);
     $user = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($user)->getJson('/staff/walk-in/patients?q=Siti')->assertJsonPath('data.0.id', $this->patient->id);
-    $this->postJson('/staff/walk-in', $this->payload)->assertCreated();
+    $this->postJson('/staff/walk-in', $this->payload)->assertUnprocessable()->assertJsonValidationErrors(['appointment_session_id' => 'Sesi ini sudah ditutup']);
+    $this->assertDatabaseCount('appointments', 0);
 })->with(['doctor', 'branch', 'practice']);
 
 it('D-128: empat jalur memanggil Action dengan aktor dan sesi tanpa membocorkan kredensial', function (string $mode) {

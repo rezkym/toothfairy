@@ -286,13 +286,22 @@ it('ACCESS-07, D-126: asisten aktif hanya beroperasi pada pasangan dokter dan ca
     expect($this->session->fresh()->queue_version)->toBe(7);
 })->with(['aktif', 'cabang lain', 'dokter lain', 'dicabut', 'belum konfigurasi', 'dokter nonaktif', 'cabang nonaktif', 'pasangan nonaktif']);
 
-it('D-126: Superadmin berizin dapat memakai praktik nonaktif', function () {
+it('D-126, D-232: Superadmin melewati scope praktik tetapi pendaftaran baru ke praktik nonaktif ditolak', function () {
     $superadmin = User::factory()->create();
     $superadmin->assignRole('superadmin');
+    expect(app(CreateStaffAppointment::class)->handle($superadmin, $this->patient, $this->session)->approved_by_user_id)->toBe($superadmin->id);
+
+    $other = Patient::factory()->create();
     $this->doctor->update(['is_active' => false]);
     $this->branch->update(['is_active' => false]);
     DoctorBranch::query()->where('doctor_id', $this->doctor->id)->where('branch_id', $this->branch->id)->update(['is_active' => false]);
-    expect(app(CreateStaffAppointment::class)->handle($superadmin, $this->patient, $this->session)->approved_by_user_id)->toBe($superadmin->id);
+    try {
+        app(CreateStaffAppointment::class)->handle($superadmin, $other, $this->session);
+        $this->fail('Praktik nonaktif harus ditolak untuk Superadmin.');
+    } catch (ValidationException $exception) {
+        expect($exception->status)->toBe(422)->and($exception->errors())->toBe(['appointment_session_id' => ['Sesi ini sudah ditutup']]);
+    }
+    expect(Appointment::query()->where('patient_id', $other->id)->exists())->toBeFalse();
 });
 
 it('D-126: ID pasien atau sesi hilang ditolak dan pasien dibaca ulang', function (string $missing) {

@@ -39,6 +39,19 @@ class AppointmentSession extends Model
             ->startOfDay()->addMonthsNoOverflow((int) config('clinic.booking_horizon_months'))->addDay());
     }
 
+    /**
+     * D-230/232: pendaftaran baru hanya ke praktik aktif; sama dengan aturan sembunyi jadwal publik
+     * (dokter aktif, pasangan dokter–cabang aktif, cabang aktif). Dibaca ulang tiap panggilan tanpa cache.
+     */
+    public function hasActivePractice(): bool
+    {
+        return DoctorBranch::query()->where('doctor_id', $this->doctor_id)->where('branch_id', $this->branch_id)
+            ->where('is_active', true)
+            ->whereHas('doctor', fn (Builder $doctor) => $doctor->where('is_active', true))
+            ->whereHas('branch', fn (Builder $branch) => $branch->where('is_active', true))
+            ->exists();
+    }
+
     public function nextQueueNumber(): int
     {
         // Pemanggil telah mengunci sesi; nomor yang dibatalkan tidak dipakai ulang.
