@@ -19,6 +19,7 @@ it('DL-20, D-29: menyimpan kolom users persis schema §1 dan §3.1', function ()
         'password' => ['varchar(255)', false, null, false],
         'must_change_password' => ['tinyint(1)', false, '0', false],
         'account_status' => ['varchar(20)', false, 'active', false],
+        'is_primary_superadmin' => ['tinyint(1)', false, '0', false],
         'last_login_at' => ['timestamp', true, null, false],
         'remember_token' => ['varchar(100)', true, null, false],
         'created_at' => ['timestamp', true, null, false],

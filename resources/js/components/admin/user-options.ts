@@ -1,6 +1,6 @@
 import { index } from '@/routes/admin/users';
 
-/** Bentuk AdminUserResource (03-system-design §2.2, D-80, D-213): satu baris `admin/users`. */
+/** Bentuk AdminUserResource (03-system-design §2.2, D-80, D-213, D-220 1): satu baris `admin/users`. */
 export type AdminUser = {
     id: number;
     name: string;
@@ -13,6 +13,8 @@ export type AdminUser = {
     last_login_at: string | null;
     can_update_access: boolean;
     can_update_status: boolean;
+    /** Reset password manual (UserPolicy::resetPassword, D-220 1); false untuk akun sendiri dan Superadmin yang tidak boleh disentuh. */
+    can_reset_password: boolean;
 };
 
 /** `role_options` (D-213 g): `assignable: false` = Dokter dan Pasien, tampil tetapi tidak dapat diubah. */

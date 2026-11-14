@@ -51,11 +51,13 @@
 | `password` | `string` | | | Hash (cast `hashed`) |
 | `must_change_password` | `boolean` | | `false` | `true` untuk akun dibuat petugas [PRD AUTH-06] |
 | `account_status` | `string(20)` | | `active` | `AccountStatus` |
+| `is_primary_superadmin` | `boolean` | | `false` | Penanda **Superadmin utama** [D-220 (1), D-221 a]; tepat setelah `account_status`; **bukan** `#[Fillable]` (diisi eksplisit oleh `app:create-superadmin`, `DemoDataSeeder`, dan migration); tanpa unique index; tidak dapat diubah dari aplikasi |
 | `last_login_at` | `timestamp` | ✓ | | |
 | `remember_token` | `rememberToken()` | ✓ | | |
 | timestamps | | | | |
 
 - Kolom `email`, `email_verified_at`, `two_factor_*` dihapus [DL-01]. Riwayat: MT-T1.2-01 membuat `email` nullable [D-34], lalu MT-T1.6-01 menghapusnya beserta unique index melalui migration baru `2026_11_08_000000_drop_email_from_users_table.php` [D-29, D-60]; migration kit dan migration transisi tetap utuh. `down()` mengembalikan kolom nullable dan unique index, tanpa mengembalikan nilai lama.
+- `is_primary_superadmin`: migration `2026_11_14_090000_add_is_primary_superadmin_to_users_table.php` menambah kolom lalu menandai Superadmin (role `superadmin`, guard `web`, status apa pun) ber-id terkecil bila ada dan belum ada akun bertanda [D-221 b]. `down()` menghapus kolom. Aturan aksi per pelaku: `03-system-design.md` §2.2.
 - `phone` unique global (termasuk akun nonaktif). Bila nomor perlu dipakai ulang, Superadmin mengganti nomor akun nonaktif terlebih dahulu (aksi sensitif, diaudit) [DL-20].
 
 ### 3.2 `clinics`

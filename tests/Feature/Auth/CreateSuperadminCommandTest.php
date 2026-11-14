@@ -101,3 +101,32 @@ it('D-54, code style B4: membatalkan pembuatan akun jika pemberian role gagal', 
     $this->assertDatabaseCount('users', 0);
     $this->assertDatabaseCount('model_has_roles', 0);
 });
+
+it('D-220 (1), D-221 c: akun pertama ditandai Superadmin utama, akun kedua tidak; pesan keluaran sama', function () {
+    foreach ([['Pengelola Satu', '081234567890'], ['Pengelola Dua', '081234567891']] as [$name, $phone]) {
+        $this->artisan('app:create-superadmin')
+            ->expectsQuestion('Nama lengkap', $name)
+            ->expectsQuestion('Nomor HP', $phone)
+            ->expectsQuestion('Password', 'SandiFiktif!927')
+            ->expectsQuestion('Konfirmasi password', 'SandiFiktif!927')
+            ->expectsOutput('Akun Superadmin berhasil dibuat.')
+            ->assertSuccessful();
+    }
+
+    expect(User::query()->where('name', 'Pengelola Satu')->sole()->is_primary_superadmin)->toBeTrue()
+        ->and(User::query()->where('name', 'Pengelola Dua')->sole()->is_primary_superadmin)->toBeFalse();
+});
+
+it('D-221 c: bila sudah ada akun bertanda (mis. Superadmin demo), akun baru dari command tidak ditandai', function () {
+    User::factory()->primarySuperadmin()->create();
+
+    $this->artisan('app:create-superadmin')
+        ->expectsQuestion('Nama lengkap', 'Pengelola Baru')
+        ->expectsQuestion('Nomor HP', '081234567892')
+        ->expectsQuestion('Password', 'SandiFiktif!927')
+        ->expectsQuestion('Konfirmasi password', 'SandiFiktif!927')
+        ->assertSuccessful();
+
+    expect(User::query()->where('name', 'Pengelola Baru')->sole()->is_primary_superadmin)->toBeFalse()
+        ->and(User::query()->where('is_primary_superadmin', true)->count())->toBe(1);
+});

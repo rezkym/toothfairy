@@ -841,7 +841,7 @@ dataset('route kelola pengguna berparameter', [
     'ubah status akun pengguna' => ['PATCH', 'admin.users.status.update', ['account_status' => 'inactive']],
 ]);
 
-it('TC-36, ACCESS-08, D-213: kelola pengguna — ID hilang 404; role lain, admin ber-users.manage, dan tamu ditolak tanpa perubahan atau audit', function (string $method, string $routeName, array $payload) {
+it('TC-36, ACCESS-08, D-213, D-220 (1): kelola pengguna — ID hilang 404; dokter, pasien, dan tamu ditolak (admin ber-users.manage hanya untuk ubah role) tanpa perubahan atau audit', function (string $method, string $routeName, array $payload) {
     $target = User::factory()->create();
     $target->assignRole('patient');
     $before = $target->refresh()->getRawOriginal();
@@ -851,8 +851,10 @@ it('TC-36, ACCESS-08, D-213: kelola pengguna — ID hilang 404; role lain, admin
     $actors = [
         User::factory()->doctor()->withCurrentConsent()->create(),
         User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(),
-        $admin,
     ];
+    if ($routeName === 'admin.users.access.update') {
+        $actors[] = $admin; // D-220 (1): Admin ber-users.manage boleh nonaktifkan/aktifkan akun non-Superadmin, ubah role tetap hanya Superadmin.
+    }
     foreach ($actors as $actor) {
         $this->actingAs($actor)->json($method, route($routeName, $target), $payload)->assertForbidden();
     }

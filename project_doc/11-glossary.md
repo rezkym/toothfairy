@@ -62,6 +62,7 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Kode reset (dari klinik) | `ManualPasswordReset` / `manual_password_resets` | Kode 8 karakter sekali pakai, 15 menit, dibuat petugas/Superadmin saat reset password manual dan diserahkan langsung ke pemilik akun [D-24, D-36] |
 | Password sementara | `App\Support\TemporaryPassword::VALUE` | `12345678` untuk semua akun yang dibuat petugas/Superadmin; wajib diganti saat login pertama [PRD AUTH-06, D-35, D-36] |
 | Permintaan izin tampilan | permintaan delegasi dengan `can_manage_visibility = true` | Asisten meminta izin dokter untuk mengatur apa yang dilihat pasien (termasuk odontogram); tombol "Minta izin ke dokter" di tab Visibilitas [D-36] |
+| Superadmin utama | `users.is_primary_superadmin` (boolean) | Akun Superadmin pertama (`app:create-superadmin`) atau Superadmin demo (`DemoDataSeeder`); tidak dapat diubah dari aplikasi dan tidak dapat disentuh akun lain (reset password, ubah role/izin, nonaktif) [D-220 (1), D-221] |
 | Service WhatsApp | folder `whatsapp-service/` | Node.js + Baileys, hanya kirim OTP [D-05] |
 
 ## 3. Role (Spatie) [PRD §4.1]

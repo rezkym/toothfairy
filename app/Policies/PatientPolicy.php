@@ -7,10 +7,11 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Gate;
 
 class PatientPolicy
 {
-    /** Peran akun yang password-nya hanya boleh direset Superadmin [D-24, D-204]. */
+    /** Peran akun staf: reset passwordnya mengikuti `UserPolicy::resetPassword` [D-24, D-204, D-220 (1)]. */
     private const array STAFF_ROLES = ['doctor', 'assistant', 'admin', 'superadmin'];
 
     public function viewWalkIn(User $user): bool
@@ -60,8 +61,9 @@ class PatientPolicy
     }
 
     /**
-     * Reset password manual akun pemilik pasien [D-24, D-204]: `patients.manage` + scope D-132 (404 lebih dulu);
-     * akun sendiri ditolak; akun berperan staf (termasuk staf yang juga pasien) hanya oleh Superadmin.
+     * Reset password manual akun pemilik pasien [D-24, D-204, D-220 (1)]: `patients.manage` + scope D-132 (404 lebih dulu);
+     * akun sendiri ditolak; akun berperan staf (termasuk staf yang juga pasien) mengikuti `UserPolicy::resetPassword`
+     * (Superadmin utama tidak dapat direset siapa pun); pemilik akun pasien murni tidak berubah.
      */
     public function resetPasswordForStaff(User $user, Patient $patient): Response
     {
@@ -79,7 +81,11 @@ class PatientPolicy
             return Response::deny();
         }
 
-        return $user->hasRole('superadmin') || ! $owner->hasAnyRole(self::STAFF_ROLES) ? Response::allow() : Response::deny();
+        if ($owner->hasAnyRole(self::STAFF_ROLES) && ! Gate::forUser($user)->allows('resetPassword', $owner)) {
+            return Response::deny();
+        }
+
+        return Response::allow();
     }
 
     public function createForStaff(User $user, AppointmentSession $session): Response

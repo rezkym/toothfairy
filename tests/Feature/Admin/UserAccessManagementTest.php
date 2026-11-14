@@ -164,7 +164,7 @@ it('ACCESS-09: role admin tidak punya izin bawaan dan tidak membuka akses apa pu
     }
 });
 
-it('ACCESS-09, D-213: admin dengan users.manage langsung boleh melihat daftar tetapi tidak boleh mengubah role, izin, atau status', function () {
+it('ACCESS-09, D-213, D-220 (1): admin dengan users.manage langsung boleh melihat daftar dan menonaktifkan akun non-Superadmin, tetapi tidak boleh mengubah role atau izin', function () {
     uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => ['users.manage']])->assertRedirect();
     $admin = User::query()->findOrFail($this->target->id);
     $other = User::factory()->create();
@@ -172,8 +172,8 @@ it('ACCESS-09, D-213: admin dengan users.manage langsung boleh melihat daftar te
 
     $this->actingAs($admin)->get('/admin/users')->assertOk();
     uaPut($admin, $other, ['roles' => ['admin'], 'permissions' => []])->assertForbidden();
-    $this->actingAs($admin)->patchJson(route('admin.users.status.update', $other), ['account_status' => 'inactive'])->assertForbidden();
-    expect(uaRoleNames($other))->toBe(['patient']);
+    $this->actingAs($admin)->patchJson(route('admin.users.status.update', $other), ['account_status' => 'inactive'])->assertRedirect();
+    expect(uaRoleNames($other))->toBe(['patient'])->and(User::query()->findOrFail($other->id)->account_status->value)->toBe('inactive');
 });
 
 it('ACCESS-08, ACCESS-09, D-213: hanya Superadmin yang boleh; role lain atau tanpa role 403 walau diberi izin', function (?string $role) {

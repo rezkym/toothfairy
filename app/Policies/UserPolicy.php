@@ -16,21 +16,37 @@ class UserPolicy
         return $this->viewAny($user);
     }
 
-    /** Reset password manual semua akun oleh Superadmin (`users.manage`); akun sendiri ditolak [D-24, D-204]. */
+    /**
+     * Reset password manual [D-24, D-204, D-220 (1)]: pemegang `users.manage` (Superadmin atau izin langsung) terhadap akun
+     * lain; akun sendiri ditolak; Superadmin sebagai sasaran hanya oleh Superadmin lain (lihat `canManage`).
+     */
     public function resetPassword(User $user, User $target): bool
     {
-        return $this->viewAny($user) && $user->isNot($target);
+        return $this->canManage($user, $target);
     }
 
-    /** Ubah role dan izin langsung: hanya Superadmin ber-`users.manage`, bukan akun sendiri [D-213]. */
+    /** Ubah role dan izin langsung: hanya Superadmin, dengan batas sasaran yang sama [D-213, D-220 (1)]. */
     public function updateAccess(User $user, User $target): bool
     {
-        return $user->hasRole('superadmin') && $this->viewAny($user) && $user->isNot($target);
+        return $user->hasRole('superadmin') && $this->canManage($user, $target);
     }
 
-    /** Nonaktifkan/aktifkan akun: aturan sama dengan ubah role dan izin [D-213]. */
+    /** Nonaktifkan/aktifkan akun: aturan sama dengan reset password, termasuk pemegang `users.manage` non-Superadmin [D-220 (1)]. */
     public function updateStatus(User $user, User $target): bool
     {
-        return $this->updateAccess($user, $target);
+        return $this->canManage($user, $target);
+    }
+
+    /**
+     * Aturan sasaran bersama D-220 (1): `users.manage`, bukan akun sendiri, dan Superadmin hanya oleh Superadmin lain
+     * terhadap Superadmin yang bukan utama (akun utama tidak disentuh siapa pun; dua akun utama saling terkunci).
+     */
+    private function canManage(User $user, User $target): bool
+    {
+        if (! $this->viewAny($user) || $user->is($target)) {
+            return false;
+        }
+
+        return ! $target->hasRole('superadmin') || ($user->hasRole('superadmin') && ! $target->is_primary_superadmin);
     }
 }

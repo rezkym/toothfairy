@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Role;
 class DemoDataSeeder extends Seeder
 {
     // Nomor fixture D-88, bukan tujuan pengiriman WhatsApp. Superadmin demo hanya
-    // local/testing [D-206]; di luar itu tetap lewat app:create-superadmin [PRD §4.1].
+    // local/testing [D-206], selalu ditandai Superadmin utama [D-220 (1)]; di luar itu tetap lewat app:create-superadmin [PRD §4.1].
     private const ACCOUNT_PHONES = [
         'doctor' => ['6280000000101', '6280000000102'],
         'assistant' => ['6280000000201', '6280000000202'],
@@ -41,7 +41,12 @@ class DemoDataSeeder extends Seeder
         DB::transaction(function () use (&$created, &$skipped): void {
             foreach (self::ACCOUNT_PHONES as $role => $phones) {
                 foreach ($phones as $phone) {
-                    if (User::query()->where('phone', $phone)->exists()) {
+                    $existing = User::query()->where('phone', $phone)->first();
+                    if ($existing !== null) {
+                        // Superadmin demo selalu utama, juga bila sudah ada tetapi belum bertanda [D-220 (1), D-221 b].
+                        if ($role === 'superadmin' && $existing->hasRole('superadmin') && ! $existing->is_primary_superadmin) {
+                            $existing->forceFill(['is_primary_superadmin' => true])->save();
+                        }
                         $skipped++;
 
                         continue;
@@ -55,6 +60,10 @@ class DemoDataSeeder extends Seeder
                         'account_status' => AccountStatus::Active,
                     ]);
                     $user->assignRole($role);
+
+                    if ($role === 'superadmin') {
+                        $user->forceFill(['is_primary_superadmin' => true])->save();
+                    }
 
                     if ($role === 'doctor') {
                         Doctor::query()->create([

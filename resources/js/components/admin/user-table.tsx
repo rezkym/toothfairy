@@ -20,9 +20,10 @@ const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 /**
  * Tabel pengguna `admin/users` (design/06 §5, teks D-81; menu D-205, D-214 b): nama, nomor HP, role (chip), badge
  * `AccountStatus`, login terakhir; di ponsel menjadi daftar (design/03 §6): baris 1 nama + status + menu, baris 2 nomor
- * HP + role, baris 3 login terakhir. Menu "Menu {nama}" (tidak ada di akun sendiri): "Ubah role dan izin" (bila
- * `can_update_access`), "Reset password" (semua kecuali akun sendiri, D-204), lalu "Nonaktifkan"/"Aktifkan kembali"
- * (bila `can_update_status`). Dialog/sheet-nya dimiliki halaman.
+ * HP + role, baris 3 login terakhir. Menu "Menu {nama}" mengikuti tiga flag server (D-220 1): "Ubah role dan izin" (bila
+ * `can_update_access`), "Reset password" (bila `can_reset_password`, D-204), lalu "Nonaktifkan"/"Aktifkan kembali" (bila
+ * `can_update_status`); tombolnya hanya dirender bila salah satu flag true (akun sendiri dan baris Superadmin yang tidak
+ * boleh disentuh semuanya false). Dialog/sheet-nya dimiliki halaman.
  */
 export function UserTable({
     users,
@@ -35,7 +36,7 @@ export function UserTable({
     onResetPassword: (user: AdminUser) => void;
     onToggleStatus: (user: AdminUser) => void;
 }) {
-    const { auth, clinicTimezone } = usePage().props;
+    const { clinicTimezone } = usePage().props;
 
     return (
         <table data-test="user-table" className="block w-full text-sm md:table">
@@ -116,7 +117,9 @@ export function UserTable({
                         <td
                             className={`col-start-3 row-span-2 row-start-1 ${CELL} md:w-px`}
                         >
-                            {user.id !== auth.user.id && (
+                            {(user.can_update_access ||
+                                user.can_reset_password ||
+                                user.can_update_status) && (
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <Button
@@ -145,15 +148,17 @@ export function UserTable({
                                                 Ubah role dan izin
                                             </DropdownMenuItem>
                                         )}
-                                        <DropdownMenuItem
-                                            data-test={`user-${user.id}-reset`}
-                                            className={MENU_ITEM}
-                                            onSelect={() =>
-                                                onResetPassword(user)
-                                            }
-                                        >
-                                            Reset password
-                                        </DropdownMenuItem>
+                                        {user.can_reset_password && (
+                                            <DropdownMenuItem
+                                                data-test={`user-${user.id}-reset`}
+                                                className={MENU_ITEM}
+                                                onSelect={() =>
+                                                    onResetPassword(user)
+                                                }
+                                            >
+                                                Reset password
+                                            </DropdownMenuItem>
+                                        )}
                                         {user.can_update_status && (
                                             <>
                                                 <DropdownMenuSeparator />

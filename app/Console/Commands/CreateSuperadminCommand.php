@@ -51,6 +51,10 @@ class CreateSuperadminCommand extends Command
                 'account_status' => AccountStatus::Active,
             ]);
 
+            // Superadmin utama = akun pertama bila belum ada akun bertanda; tidak fillable, diisi eksplisit [D-220 (1), D-221 c].
+            $user->forceFill([
+                'is_primary_superadmin' => ! User::query()->where('is_primary_superadmin', true)->lockForUpdate()->exists(),
+            ])->save();
             $user->assignRole('superadmin');
         });
 
