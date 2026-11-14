@@ -23,7 +23,7 @@ export type PatientVisitField = {
     value: string | null;
 };
 
-/** Entri odontogram terlihat pasien (D-181 + D-192: kode dan simbol kondisi untuk singkatan D-180 b). */
+/** Entri odontogram terlihat pasien (D-181 + D-192: kode dan simbol kondisi untuk singkatan D-180 b; + D-228: warna klinik). */
 export type PatientOdontogramEntry = {
     tooth_number: number;
     surface: string | null;
@@ -31,6 +31,7 @@ export type PatientOdontogramEntry = {
     condition_label: string;
     condition_code: string;
     symbol: string | null;
+    color: string | null;
     note: string | null;
 };
 

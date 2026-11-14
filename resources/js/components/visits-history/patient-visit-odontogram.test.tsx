@@ -111,4 +111,46 @@ describe('PatientVisitOdontogram (design/06 §3, design/04 §12, D-180 b, D-192 
             document.querySelector('[data-test="odontogram-legend"]'),
         ).toBeNull();
     });
+
+    it('D-220 (7), D-228 (f): `color` entri dari server menjadi garis tombol gigi + kotak legenda; null → tanpa', () => {
+        render(
+            <PatientVisitOdontogram
+                entries={[
+                    patientOdontogramEntry({ color: '#D97706' }),
+                    patientOdontogramEntry({
+                        tooth_number: 26,
+                        surface: null,
+                        surface_label: 'Seluruh gigi',
+                        condition_label: 'Tambalan',
+                        condition_code: 'filling',
+                        symbol: 'TB',
+                        note: null,
+                    }),
+                ]}
+            />,
+        );
+
+        const caries = screen.getByRole('button', {
+            name: 'Gigi 16, Karies (berlubang), permukaan oklusal/insisal',
+        });
+        expect(
+            caries
+                .querySelector<HTMLElement>(
+                    '[data-test="tooth-condition-marker"]',
+                )
+                ?.style.getPropertyValue('--condition-color'),
+        ).toBe('#D97706');
+        expect(
+            screen
+                .getByRole('button', {
+                    name: 'Gigi 26, Tambalan, seluruh gigi',
+                })
+                .querySelector('[data-test="tooth-condition-marker"]'),
+        ).toBeNull();
+        expect(
+            document.querySelectorAll(
+                '[data-test="odontogram-legend"] [data-test="tooth-condition-swatch"]',
+            ),
+        ).toHaveLength(1);
+    });
 });

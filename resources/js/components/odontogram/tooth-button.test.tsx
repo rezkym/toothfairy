@@ -132,4 +132,99 @@ describe('ToothButton', () => {
         expect(button.className).not.toContain('border-warning-solid');
         expect(button.getAttribute('tabindex')).toBe('0');
     });
+
+    // D-220 (7), D-228: warna klinik = garis kecil di tepi bawah tombol (penanda pelengkap, aria-hidden); singkatan tetap
+    // penanda utama (design/07 §5, WCAG 1.4.1); latar tombol tidak berubah.
+    describe('garis warna kondisi (D-220 7, D-228)', () => {
+        const colored = toothConditions.map((condition) =>
+            condition.id === 2
+                ? { ...condition, color: '#D97706' }
+                : condition.id === 3
+                  ? { ...condition, color: '#FFFFFF' }
+                  : condition,
+        );
+        const marker = () =>
+            document.querySelector<HTMLElement>(
+                '[data-test="tooth-condition-marker"]',
+            );
+
+        it('warna sah: garis aria-hidden membawa warna data; singkatan, aria-label, latar tetap', () => {
+            renderTooth([draftEntry()], { conditions: colored });
+            const button = screen.getByRole('button', {
+                name: 'Gigi 36, Karies (berlubang), permukaan oklusal/insisal',
+            });
+
+            expect(marker()?.style.getPropertyValue('--condition-color')).toBe(
+                '#D97706',
+            );
+            expect(marker()?.getAttribute('aria-hidden')).toBe('true');
+            expect(marker()?.className).toContain('border-input');
+            expect(button.contains(marker())).toBe(true);
+            expect(button.textContent).toBe('CAR');
+            expect(button.className).toContain('bg-primary-soft');
+            expect(button.className).toContain('size-11');
+        });
+
+        it('color null atau tidak sah → tanpa garis', () => {
+            renderTooth([draftEntry()]);
+            expect(marker()).toBeNull();
+            cleanup();
+
+            renderTooth([draftEntry()], {
+                conditions: toothConditions.map((condition) => ({
+                    ...condition,
+                    color: 'merah',
+                })),
+            });
+            expect(marker()).toBeNull();
+            expect(screen.getByRole('button').textContent).toBe('CAR');
+        });
+
+        it('beberapa kondisi: warna kondisi yang singkatannya tampil pertama (seluruh gigi didahulukan)', () => {
+            renderTooth(
+                [
+                    draftEntry(),
+                    draftEntry({
+                        surface: null,
+                        surface_label: 'Seluruh gigi',
+                        tooth_condition_id: 3,
+                        condition_label: 'Tambalan',
+                    }),
+                ],
+                { conditions: colored },
+            );
+
+            expect(screen.getByRole('button').textContent).toBe('TMB+1');
+            expect(marker()?.style.getPropertyValue('--condition-color')).toBe(
+                '#FFFFFF',
+            );
+        });
+
+        it('kondisi yang tampil pertama tanpa warna → tanpa garis walau kondisi lain berwarna', () => {
+            renderTooth(
+                [
+                    draftEntry(),
+                    draftEntry({
+                        surface: null,
+                        surface_label: 'Seluruh gigi',
+                        tooth_condition_id: 1,
+                        condition_label: 'Sehat/normal',
+                    }),
+                ],
+                { conditions: colored },
+            );
+
+            expect(screen.getByRole('button').textContent).toBe('SOU+1');
+            expect(marker()).toBeNull();
+        });
+
+        it('kondisi tidak tersedia → tanpa garis, tepi warning tetap', () => {
+            renderTooth([draftEntry({ tooth_condition_id: 99 })], {
+                conditions: colored,
+            });
+
+            expect(marker()).toBeNull();
+            expect(screen.getByRole('button').dataset.warning).toBe('true');
+        });
+    });
 });
