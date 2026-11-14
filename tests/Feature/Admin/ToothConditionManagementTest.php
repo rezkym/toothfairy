@@ -179,7 +179,7 @@ it('ODONTO-02, D-215, pola system-settings: nilai sama (termasuk huruf warna) ta
 dataset('input kondisi gigi invalid', [
     'label kosong' => ['label', ''], 'label null' => ['label', null], 'label bukan teks' => ['label', []],
     'label 101 karakter' => ['label', str_repeat('a', 101)],
-    'simbol bukan teks' => ['symbol', []], 'simbol 11 karakter' => ['symbol', str_repeat('a', 11)],
+    'simbol bukan teks' => ['symbol', []], 'simbol 5 karakter' => ['symbol', str_repeat('a', 5)],
     'warna nama' => ['color', 'merah'], 'warna tiga digit' => ['color', '#FFF'], 'warna tanpa #' => ['color', 'FF0000'],
     'warna bukan heksa' => ['color', '#GGGGGG'], 'warna tujuh digit' => ['color', '#FF00001'],
     'warna rgb' => ['color', 'rgb(1,2,3)'], 'warna sisipan css' => ['color', '#FF0000;background:red'],
@@ -209,8 +209,8 @@ it('ODONTO-02, D-215: ubah menolak input invalid tanpa mengubah atau mengaudit',
 it('ODONTO-02, D-215: label wajib dan batas simbol/warna memakai pesan Indonesia', function () {
     $this->actingAs($this->admin)->postJson('/admin/tooth-conditions', [])
         ->assertUnprocessable()->assertJsonValidationErrors(['label' => 'Label wajib diisi.']);
-    $this->postJson('/admin/tooth-conditions', ['label' => 'Baru', 'symbol' => str_repeat('a', 11)])
-        ->assertUnprocessable()->assertJsonValidationErrors(['symbol' => 'Simbol tidak boleh lebih dari 10 karakter.']);
+    $this->postJson('/admin/tooth-conditions', ['label' => 'Baru', 'symbol' => str_repeat('a', 5)])
+        ->assertUnprocessable()->assertJsonValidationErrors(['symbol' => 'Simbol tidak boleh lebih dari 4 karakter.']);
     $this->postJson('/admin/tooth-conditions', ['label' => 'Baru', 'color' => 'merah'])
         ->assertUnprocessable()->assertJsonValidationErrors(['color' => 'Warna harus berformat #RRGGBB, contoh #D97706.']);
 });
@@ -347,4 +347,15 @@ it('ODONTO-02, D-12, D-215: nonaktif menutup pilihan baru tetapi entri lama teta
         ['tooth_number' => 17, 'surface' => null, 'tooth_condition_id' => $condition->id, 'note' => null],
     ]])->assertUnprocessable()->assertJsonValidationErrors('entries.0.tooth_condition_id');
     expect(OdontogramEntry::query()->active()->where('visit_id', $visit->id)->pluck('tooth_number')->all())->toBe([16]);
+});
+
+it('ODONTO-02, D-220 (6): simbol tepat 4 karakter diterima saat tambah dan ubah', function () {
+    $this->actingAs($this->admin)->post('/admin/tooth-conditions', ['label' => 'Empat Huruf', 'symbol' => 'ABCD'])
+        ->assertRedirect(route('admin.tooth-conditions.index'));
+    $condition = ToothCondition::query()->where('label', 'Empat Huruf')->firstOrFail();
+    expect($condition->symbol)->toBe('ABCD');
+
+    $this->patch('/admin/tooth-conditions/'.$condition->id, ['symbol' => 'WXYZ'])
+        ->assertRedirect(route('admin.tooth-conditions.index'));
+    expect($condition->refresh()->symbol)->toBe('WXYZ');
 });

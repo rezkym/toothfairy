@@ -192,6 +192,7 @@ export function ToothConditionSheet({
                                 <Input
                                     id="symbol"
                                     name="symbol"
+                                    maxLength={4}
                                     autoComplete="off"
                                     defaultValue={condition?.symbol ?? ''}
                                     className={`${CONTROL_SIZE} bg-card`}
@@ -199,7 +200,7 @@ export function ToothConditionSheet({
                                 />
                                 <p className={HELP}>
                                     Singkatan di grafik odontogram. Disarankan 3
-                                    huruf, maksimal 10.
+                                    huruf, maksimal 4.
                                 </p>
                                 <InputError
                                     id="symbol-error"

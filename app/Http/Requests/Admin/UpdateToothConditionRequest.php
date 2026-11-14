@@ -22,7 +22,7 @@ class UpdateToothConditionRequest extends FormRequest
 
         return [
             'label' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('tooth_conditions', 'label')->ignore($toothCondition)],
-            'symbol' => ['sometimes', 'nullable', 'string', 'max:10'],
+            'symbol' => ['sometimes', 'nullable', 'string', 'max:4'],
             'color' => ['sometimes', 'nullable', 'string', 'regex:'.ToothCondition::COLOR_PATTERN],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];
@@ -40,7 +40,7 @@ class UpdateToothConditionRequest extends FormRequest
         return [
             'label.required' => trans('tooth-conditions.label.required'),
             'label.unique' => trans('tooth-conditions.label.unique'),
-            'symbol.max' => trans('tooth-conditions.symbol.max', ['max' => 10]),
+            'symbol.max' => trans('tooth-conditions.symbol.max', ['max' => 4]),
             'color.regex' => trans('tooth-conditions.color.regex'),
         ];
     }

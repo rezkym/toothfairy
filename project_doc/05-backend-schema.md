@@ -399,7 +399,7 @@ Index: `(medical_record_id, status)`.
 | `id` | `id()` | | | |
 | `code` | `string(40)` | | | **unique**, stabil (lihat glossary §6.2); kondisi baru dibuat otomatis dari label oleh server, tidak pernah diubah [D-215] |
 | `label` | `string(100)` | | | Unik tanpa membedakan huruf besar/kecil (validasi aplikasi, bukan indeks DB) [D-215] |
-| `symbol` | `string(10)` | ✓ | | Belum ditetapkan klinik; validasi maks 10 karakter [D-215] |
+| `symbol` | `string(10)` | ✓ | | Belum ditetapkan klinik; kolom tetap 10, tetapi validasi aplikasi maks **4** karakter agar muat di tombol gigi odontogram [D-220 (6), D-227] |
 | `color` | `string(20)` | ✓ | | Belum ditetapkan klinik; format **hanya `#RRGGBB`**, disimpan huruf besar [D-215] |
 | `sort_order` | `unsignedSmallInteger` | | `0` | |
 | `is_active` | `boolean` | | `true` | |

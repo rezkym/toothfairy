@@ -2342,6 +2342,15 @@ Harapan dari design/03 §1, design/04 §5.2/§10/§11, design/05 §2/§3.3/§7, 
 - **Perubahan harapan test lama (disetujui D-226 f, lama → baru):** tiga test `schedule:list` (`GenerateSessionsCommandTest` SCHED-05, `MarkLateAppointmentsTest` QUEUE-06, `CancelUndecidedAppointmentsTest` BOOK-16) menormalkan spasi keluaran sebelum `toContain` (string yang dicocokkan sama persis) karena `schedule:list` menyejajarkan kolom cron antar-event dan jadwal baru berjam dua digit melebarkan kolom jam. Harapan lain tidak diubah.
 - **F2 (setelah perubahan terakhir):** angka di laporan `worker_done`.
 
+### MT-T8.6-05 — Simbol kondisi gigi maksimal 4 karakter (14 Nov 2026, D-220 (6), D-227; ODONTO-02)
+
+- **Sumber harapan:** D-220 butir (6) (keputusan user). Branch `fix/t8.6-simbol-kondisi-gigi` dari `staging`.
+- **Test pertama:** `tests/Feature/Admin/ToothConditionManagementTest.php` (dataset "simbol 5 karakter" ditolak saat tambah/ubah, pesan "…lebih dari 4 karakter.", test baru simbol 4 karakter diterima saat tambah dan ubah) dan `tests/Browser/ToothConditionManagementFlowTest.php` (bantuan "maksimal 4.", `#symbol` `maxlength` 4). Tanpa Vitest baru: sheet tidak punya test komponen, `assertAttribute` di Browser test yang sudah ada paling ringan [D-111].
+- **MERAH:** `storage/logs/orca/mt-t8-6-05-red.log` — Feature 62 test, 3 gagal (dataset 5 karakter ×2 + pesan); Browser 17 test, 1 gagal (teks bantuan). Test "4 karakter diterima" lulus sejak awal (batas lama 10 juga menerima 4).
+- **HIJAU:** `storage/logs/orca/mt-t8-6-05-green.log` — Feature 62/62, Browser 17/17.
+- **Perubahan harapan test lama (D-220 (6), lama → baru):** lihat D-227 (d) — dataset 11 → 5 karakter, pesan 10 → 4, teks bantuan 10 → 4, fixture `ABCDEFGHIJ` → `ABCD`.
+- **F2 (setelah perubahan terakhir):** angka di laporan `worker_done`.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest`; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.
