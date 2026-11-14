@@ -21,6 +21,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $password
  * @property bool $must_change_password
  * @property AccountStatus $account_status
+ * @property bool $is_primary_superadmin Penanda Superadmin utama; tidak fillable, diisi eksplisit [D-220 (1), D-221]
  * @property CarbonImmutable|null $last_login_at
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
@@ -78,6 +79,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'account_status' => AccountStatus::class,
+            'is_primary_superadmin' => 'boolean',
             'last_login_at' => 'datetime',
         ];
     }

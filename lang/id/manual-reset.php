@@ -10,4 +10,5 @@ return [
     'role_doctor' => 'Dokter',
     'role_assistant' => 'Asisten',
     'role_superadmin' => 'Superadmin',
+    'role_admin' => 'Admin',
 ];

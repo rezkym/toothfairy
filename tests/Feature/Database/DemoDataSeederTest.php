@@ -217,3 +217,29 @@ it('ACCESS-02, D-206: Superadmin demo bisa login, wajib mengganti password, tanp
     $this->assertAuthenticatedAs($superadmin);
     $this->get(route('dashboard'))->assertRedirect(route('temporary-password.edit'));
 });
+
+it('D-220 (1), D-221 b: hanya Superadmin demo yang ditandai Superadmin utama', function () {
+    $this->seed(DemoDataSeeder::class);
+
+    expect(User::query()->where('is_primary_superadmin', true)->pluck('phone')->all())->toBe(['6280000000001']);
+});
+
+it('D-221 b: seed ulang menandai Superadmin demo yang sudah ada tetapi belum bertanda, tanpa mengubah hitungan dibuat/dilewati', function () {
+    $this->seed(DemoDataSeeder::class);
+    DB::table('users')->where('phone', '6280000000001')->update(['is_primary_superadmin' => false]);
+
+    $this->artisan('db:seed', ['--class' => DemoDataSeeder::class])
+        ->expectsOutputToContain('dibuat: 0; dilewati: 10')
+        ->assertExitCode(0);
+
+    expect(User::query()->where('is_primary_superadmin', true)->pluck('phone')->all())->toBe(['6280000000001']);
+});
+
+it('D-221 b: Superadmin demo tetap ditandai walau sudah ada akun utama lain (dua akun utama diterima di local)', function () {
+    $other = User::factory()->primarySuperadmin()->create();
+
+    $this->seed(DemoDataSeeder::class);
+
+    expect(User::query()->where('is_primary_superadmin', true)->orderBy('id')->pluck('phone')->all())
+        ->toBe([$other->phone, '6280000000001']);
+});

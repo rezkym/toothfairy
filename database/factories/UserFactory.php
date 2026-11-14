@@ -41,6 +41,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'must_change_password' => false,
             'account_status' => AccountStatus::Active,
+            'is_primary_superadmin' => false,
             'last_login_at' => null,
             'remember_token' => Str::random(10),
         ];
@@ -52,6 +53,13 @@ class UserFactory extends Factory
             'password' => Hash::make(TemporaryPassword::VALUE),
             'must_change_password' => true,
         ]);
+    }
+
+    /** Superadmin utama [D-220 (1)]: penanda true + role `superadmin`. */
+    public function primarySuperadmin(): static
+    {
+        return $this->state(['is_primary_superadmin' => true])
+            ->afterCreating(fn (User $user) => $user->assignRole('superadmin'));
     }
 
     public function patientWithSelfProfile(): static

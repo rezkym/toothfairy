@@ -5,22 +5,24 @@ namespace App\Notifications;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Notification;
-use LogicException;
 
-/** Kode reset manual dibuat untuk akun penerima (03 §9, D-24, D-204). Tanpa kode, nama pembuat, nomor HP, atau URL. */
+/**
+ * Kode reset manual dibuat untuk akun penerima (03 §9, D-24, D-204). Tanpa kode, nama pembuat, nomor HP, atau URL.
+ * Pembuat selain Superadmin, dokter, dan asisten adalah pemegang `users.manage` (Admin dan lainnya) → peran `admin` [D-220 (1), D-221].
+ */
 class ManualPasswordResetIssued extends Notification
 {
     /** @var array{issued_by_role: string, issued_at: string, message: string} */
     private readonly array $data;
 
-    /** Payload dibekukan saat kode dibuat; peran pembuat diambil dari role aktor. */
+    /** Payload dibekukan saat kode dibuat; peran pembuat diambil dari role aktor (urutan: superadmin, doctor, assistant, lainnya `admin`). */
     public function __construct(User $issuer)
     {
         $role = match (true) {
             $issuer->hasRole('superadmin') => 'superadmin',
             $issuer->hasRole('doctor') => 'doctor',
             $issuer->hasRole('assistant') => 'assistant',
-            default => throw new LogicException('Pembuat kode reset harus Superadmin, dokter, atau asisten.'),
+            default => 'admin',
         };
         $issuedAt = CarbonImmutable::now('UTC');
 

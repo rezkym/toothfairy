@@ -57,6 +57,7 @@ function user(overrides: Partial<AdminUser> = {}): AdminUser {
         last_login_at: null,
         can_update_access: true,
         can_update_status: true,
+        can_reset_password: true,
         ...overrides,
     };
 }

@@ -142,18 +142,25 @@ it('ACCESS-08, D-213: tiap baris memuat izin langsung urut abjad dan flag kewena
 
     $this->actingAs($this->admin)->get('/admin/users?role=admin')->assertInertia(fn (Assert $page) => $page
         ->where('users.0.permissions', ['audit-log.view', 'reports.view'])
-        ->where('users.0.can_update_access', true)->where('users.0.can_update_status', true));
+        ->where('users.0.can_update_access', true)->where('users.0.can_update_status', true)->where('users.0.can_reset_password', true));
     $this->get('/admin/users?role=superadmin')->assertInertia(fn (Assert $page) => $page
-        ->where('users.0.id', $this->admin->id)->where('users.0.can_update_access', false)->where('users.0.can_update_status', false));
+        ->where('users.0.id', $this->admin->id)->where('users.0.can_update_access', false)->where('users.0.can_update_status', false)
+        ->where('users.0.can_reset_password', false));
 });
 
-it('D-213: admin dengan users.manage melihat daftar tetapi semua flag kewenangan false', function () {
+it('D-213, D-220 (1): admin dengan users.manage melihat daftar; flag ubah role selalu false, nonaktif dan reset hanya untuk akun non-Superadmin', function () {
+    $patient = ulUser('Pasien Uji', '6281211110009');
     $actor = User::factory()->withCurrentConsent()->create();
     $actor->assignRole('admin');
     $actor->givePermissionTo('users.manage');
 
     $this->actingAs($actor)->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('users.0.can_update_access', false)->where('users.0.can_update_status', false));
+        ->where('users.0.id', $this->admin->id)
+        ->where('users.0.can_update_access', false)->where('users.0.can_update_status', false)->where('users.0.can_reset_password', false)
+        ->where('users.1.id', $patient->id)
+        ->where('users.1.can_update_access', false)->where('users.1.can_update_status', true)->where('users.1.can_reset_password', true)
+        ->where('users.2.id', $actor->id)
+        ->where('users.2.can_update_access', false)->where('users.2.can_update_status', false)->where('users.2.can_reset_password', false));
 });
 
 it('ACCESS-08, D-213: cari dan filter tetap memerlukan users.manage', function () {

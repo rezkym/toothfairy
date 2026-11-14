@@ -200,12 +200,29 @@ it('D-213: status akun hilang dari kiriman ditolak', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('account_status');
 });
 
-it('ACCESS-08, ACCESS-09, D-213: hanya Superadmin yang boleh; role lain atau tanpa role 403 walau diberi users.manage', function (?string $role) {
+it('ACCESS-08, ACCESS-09, D-220 (1): pemegang users.manage non-Superadmin boleh nonaktifkan/aktifkan akun non-Superadmin; tanpa users.manage 403; Superadmin mana pun 403', function (?string $role) {
     $actor = User::factory()->withCurrentConsent()->create();
     if ($role !== null) {
         $actor->assignRole($role);
     }
     $actor->givePermissionTo('users.manage');
+
+    usPatch($actor, $this->target, 'inactive')->assertRedirect();
+    expect(usStatus($this->target))->toBe('inactive');
+    usPatch($actor, $this->target, 'active')->assertRedirect();
+    expect(usStatus($this->target))->toBe('active');
+    $this->assertDatabaseCount('activity_log', 2);
+
+    usPatch($actor, $this->superadmin, 'inactive')->assertForbidden();
+    expect(usStatus($this->superadmin))->toBe('active');
+    $this->assertDatabaseCount('activity_log', 2);
+})->with([null, 'patient', 'doctor', 'admin']);
+
+it('ACCESS-08, ACCESS-09, D-213: tanpa users.manage 403 walau berperan staf', function (?string $role) {
+    $actor = User::factory()->withCurrentConsent()->create();
+    if ($role !== null) {
+        $actor->assignRole($role);
+    }
 
     usPatch($actor, $this->target, 'inactive')->assertForbidden();
 

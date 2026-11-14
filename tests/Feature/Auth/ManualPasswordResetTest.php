@@ -126,7 +126,7 @@ it('AUTH-14, D-24: Superadmin membuat kode untuk semua akun lewat admin/users', 
     expect(ManualPasswordReset::query()->sole()->user_id)->toBe($target->id);
 })->with([[['patient']], [['doctor']], [['assistant']], [['admin']], [['superadmin']], [[]]]);
 
-it('AUTH-14, D-24, D-204: akun staf (dokter, asisten, admin, superadmin, atau staf yang juga pasien) hanya direset Superadmin — dokter dan asisten 403 tanpa tulis', function (array $roles) {
+it('AUTH-14, D-24, D-204, D-220 (1): akun staf (dokter, asisten, admin, superadmin, atau staf yang juga pasien) tidak direset dokter dan asisten — 403 tanpa tulis; Superadmin boleh (Admin ber-users.manage juga, D-220 (1))', function (array $roles) {
     $staffOwner = User::factory()->create();
     $staffOwner->assignRole($roles);
     $patient = mrPatientInScope($staffOwner);
@@ -278,8 +278,13 @@ it('AUTH-14, D-204: kegagalan audit membatalkan kode baru, pembatalan kode lama 
 // ---------------------------------------------------------------- notifikasi
 
 it('AUTH-14, D-36, 03 §9: notifikasi ManualPasswordResetIssued ke pemilik akun — waktu dan peran pembuat, tanpa kode, nama, nomor, URL', function (string $actorKey, string $roleLabel, string $role) {
-    $actor = ['doctor' => $this->doctorUser, 'assistant' => $this->assistantUser, 'superadmin' => $this->superadmin][$actorKey];
-    $code = mrIssueForPatient($actor, $this->patient)->assertCreated()->json('code');
+    $admin = User::factory()->withCurrentConsent()->create();
+    $admin->assignRole('admin');
+    $admin->givePermissionTo('users.manage');
+    $actor = ['doctor' => $this->doctorUser, 'assistant' => $this->assistantUser, 'superadmin' => $this->superadmin, 'admin' => $admin][$actorKey];
+    // Admin ber-users.manage membuat kode lewat admin/users (D-220 1); petugas lain lewat halaman pasien.
+    $response = $actorKey === 'admin' ? mrIssueForUser($actor, $this->owner) : mrIssueForPatient($actor, $this->patient);
+    $code = $response->assertCreated()->json('code');
 
     $notification = $this->owner->notifications()->sole();
     expect($notification->type)->toBe(ManualPasswordResetIssued::class)->and($notification->read_at)->toBeNull()
@@ -295,7 +300,7 @@ it('AUTH-14, D-36, 03 §9: notifikasi ManualPasswordResetIssued ke pemilik akun 
     expect(array_keys($item))->toBe(['id', 'patient_name', 'message', 'created_at', 'read_at', 'url'])
         ->and($item['patient_name'])->toBeNull()->and($item['url'])->toBeNull()->and($item['message'])->toBe($notification->data['message']);
 })->with([
-    ['doctor', 'Dokter', 'doctor'], ['assistant', 'Asisten', 'assistant'], ['superadmin', 'Superadmin', 'superadmin'],
+    ['doctor', 'Dokter', 'doctor'], ['assistant', 'Asisten', 'assistant'], ['superadmin', 'Superadmin', 'superadmin'], ['admin', 'Admin', 'admin'],
 ]);
 
 it('AUTH-14, D-36: tiap kode baru satu notifikasi; penolakan (403/422) tidak mengirim notifikasi', function () {
