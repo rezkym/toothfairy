@@ -285,3 +285,47 @@ it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1): 390 grafik bergulir d
         }
     }
 });
+
+it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1): warna klinik = garis 4px di tepi bawah tombol gigi + kotak legenda; ukuran gigi 44/40 tetap, tanpa scroll halaman, fokus tetap', function () {
+    [$doctorUser, $visit] = odontogramVisitFixture();
+    odontogramCondition('mobile')->update(['color' => '#D97706']);
+    test()->actingAs($doctorUser);
+
+    $page = visit("/staff/visits/{$visit->id}?tab=odontogram");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSeeIn('@tooth-46', 'GYG');
+
+        $state = $page->script(<<<'JS'
+            () => {
+                const tooth = document.querySelector('[data-test="tooth-46"]');
+                const box = tooth.getBoundingClientRect();
+                const marker = tooth.querySelector('[data-test="tooth-condition-marker"]');
+                const line = marker.getBoundingClientRect();
+                return {
+                    pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+                    tooth: [Math.round(box.width), Math.round(box.height)],
+                    marker: [Math.round(line.height), Math.round(line.bottom) <= Math.round(box.bottom), Math.round(line.width) >= Math.round(box.width) - 2],
+                    color: getComputedStyle(marker).backgroundColor,
+                    hidden: marker.getAttribute('aria-hidden'),
+                    otherMarkers: document.querySelectorAll('[data-test="odontogram-chart"] [data-test="tooth-condition-marker"]').length,
+                    swatches: document.querySelectorAll('[data-test="odontogram-legend"] [data-test="tooth-condition-swatch"]').length,
+                };
+            }
+            JS);
+
+        $size = $width < 768 ? 44 : 40;
+        expect($state['pageScroll'])->toBeFalse("lebar {$width}")
+            ->and($state['tooth'])->toBe([$size, $size], "lebar {$width}")
+            ->and($state['marker'])->toBe([4, true, true], "lebar {$width}")
+            ->and($state['color'])->toBe('rgb(217, 119, 6)', "lebar {$width}")
+            ->and($state['hidden'])->toBe('true', "lebar {$width}")
+            ->and($state['otherMarkers'])->toBe(1, "lebar {$width}")
+            ->and($state['swatches'])->toBe(1, "lebar {$width}");
+    }
+
+    $page->assertAttribute('@tooth-46', 'aria-label', 'Gigi 46, Goyang, seluruh gigi');
+    $page->script('() => document.querySelector(\'[data-test="tooth-46"]\').focus()');
+    $page->assertScript('document.activeElement.dataset.test', 'tooth-46')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});

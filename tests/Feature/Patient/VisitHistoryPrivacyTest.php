@@ -38,9 +38,10 @@ beforeEach(function () {
     $this->show = fn (string $field, bool $visible) => MedicalRecordVisibility::factory()->create([
         'medical_record_id' => $this->record->id, 'field_key' => $field, 'is_visible_to_patient' => $visible,
     ]);
-    // D-192 (d2): `code` dan `symbol` kondisi ikut ke entri pasien agar singkatan portal sama dengan D-180 b (glossary §6.2).
-    $this->caries = ToothCondition::factory()->create(['label' => 'Karies (berlubang)', 'code' => 'caries', 'symbol' => null]);
-    $this->filling = ToothCondition::factory()->create(['label' => 'Tambalan', 'code' => 'filling', 'symbol' => 'TB']);
+    // D-192 (d2): `code` dan `symbol` kondisi ikut ke entri pasien agar singkatan portal sama dengan D-180 b (glossary §6.2);
+    // D-228 (f): `color` klinik ikut untuk garis penanda tombol gigi dan kotak legenda (D-220 (7)).
+    $this->caries = ToothCondition::factory()->create(['label' => 'Karies (berlubang)', 'code' => 'caries', 'symbol' => null, 'color' => null]);
+    $this->filling = ToothCondition::factory()->create(['label' => 'Tambalan', 'code' => 'filling', 'symbol' => 'TB', 'color' => '#D97706']);
     $this->tooth = fn (int $number, ?string $surface, ToothCondition $condition, ?string $note = null, bool $superseded = false) => OdontogramEntry::factory()
         ->state(['visit_id' => $this->visit->id, 'tooth_number' => $number, 'surface' => $surface, 'tooth_condition_id' => $condition->id, 'note' => $note])
         ->when($superseded, fn ($factory) => $factory->superseded())->create();
@@ -121,8 +122,9 @@ it('ODONTO-07, D-36: odontogram yang ditandai tersembunyi tetap null', function 
     expect(($this->serialize)()['odontogram'])->toBeNull();
 });
 
-// Harapan bentuk "tepat" D-181 diubah atas izin D-192 (d2): + `condition_code` dan `symbol` (lama: lima key tanpa keduanya).
-it('ODONTO-07, D-36, D-179, D-192: odontogram terlihat mengirim hanya entri aktif berlabel (+ kode dan simbol kondisi) dalam urutan kanonik, tanpa ID teknis', function () {
+// Harapan bentuk "tepat" D-181 diubah atas izin D-192 (d2): + `condition_code` dan `symbol` (lama: lima key tanpa keduanya);
+// lalu atas izin D-228 (h): + `color` (lama: tujuh key tanpa `color`).
+it('ODONTO-07, D-36, D-179, D-192, D-228: odontogram terlihat mengirim hanya entri aktif berlabel (+ kode, simbol, dan warna kondisi) dalam urutan kanonik, tanpa ID teknis', function () {
     ($this->show)('odontogram', true);
     ($this->tooth)(26, 'mesial', $this->filling);
     ($this->tooth)(16, 'occlusal', $this->caries, 'Lubang dalam');
@@ -130,9 +132,9 @@ it('ODONTO-07, D-36, D-179, D-192: odontogram terlihat mengirim hanya entri akti
     ($this->tooth)(11, 'distal', $this->caries, 'Entri lama privat', true);
     $data = ($this->serialize)();
     expect($data['odontogram'])->toBe(['entries' => [
-        ['tooth_number' => 16, 'surface' => null, 'surface_label' => 'Seluruh gigi', 'condition_label' => 'Tambalan', 'condition_code' => 'filling', 'symbol' => 'TB', 'note' => null],
-        ['tooth_number' => 16, 'surface' => 'occlusal', 'surface_label' => 'Oklusal/Insisal', 'condition_label' => 'Karies (berlubang)', 'condition_code' => 'caries', 'symbol' => null, 'note' => 'Lubang dalam'],
-        ['tooth_number' => 26, 'surface' => 'mesial', 'surface_label' => 'Mesial', 'condition_label' => 'Tambalan', 'condition_code' => 'filling', 'symbol' => 'TB', 'note' => null],
+        ['tooth_number' => 16, 'surface' => null, 'surface_label' => 'Seluruh gigi', 'condition_label' => 'Tambalan', 'condition_code' => 'filling', 'symbol' => 'TB', 'color' => '#D97706', 'note' => null],
+        ['tooth_number' => 16, 'surface' => 'occlusal', 'surface_label' => 'Oklusal/Insisal', 'condition_label' => 'Karies (berlubang)', 'condition_code' => 'caries', 'symbol' => null, 'color' => null, 'note' => 'Lubang dalam'],
+        ['tooth_number' => 26, 'surface' => 'mesial', 'surface_label' => 'Mesial', 'condition_label' => 'Tambalan', 'condition_code' => 'filling', 'symbol' => 'TB', 'color' => '#D97706', 'note' => null],
     ]]);
     $json = json_encode($data, JSON_THROW_ON_ERROR);
     expect($json)->not->toContain('Entri lama privat')->not->toContain('tooth_condition_id')->not->toContain('recorded_by')->not->toContain('superseded');
@@ -231,7 +233,7 @@ it('MED-11, TC-30, D-191 (a): detail memuat PatientVisitResource, lampiran terli
     expect($json)->not->toContain('internal_note')->not->toContain('Keluhan fiktif')->not->toContain('Diagnosis fiktif');
 });
 
-// Harapan entri diubah atas izin D-192 (d2): + `condition_code` dan `symbol`.
+// Harapan entri diubah atas izin D-192 (d2): + `condition_code` dan `symbol`; lalu atas izin D-228 (h): + `color`.
 it('ODONTO-07, D-191 (a): odontogram di detail tersembunyi secara default dan hanya entri aktif bila ditandai terlihat', function () {
     $this->withoutVite();
     [$parent, $self, , $visitFor] = portalHistoryFixture($this);
@@ -245,7 +247,7 @@ it('ODONTO-07, D-191 (a): odontogram di detail tersembunyi secara default dan ha
         ->assertInertia(fn (Assert $page) => $page->where('visit.odontogram', null));
     MedicalRecordVisibility::factory()->create(['medical_record_id' => $record->id, 'field_key' => 'odontogram', 'is_visible_to_patient' => true]);
     $this->get('/visits/'.$mine->id)->assertOk()->assertDontSee('Entri lama privat')->assertInertia(fn (Assert $page) => $page->where('visit.odontogram', ['entries' => [[
-        'tooth_number' => 16, 'surface' => 'occlusal', 'surface_label' => 'Oklusal/Insisal', 'condition_label' => 'Karies (berlubang)', 'condition_code' => 'caries', 'symbol' => null, 'note' => 'Lubang dalam',
+        'tooth_number' => 16, 'surface' => 'occlusal', 'surface_label' => 'Oklusal/Insisal', 'condition_label' => 'Karies (berlubang)', 'condition_code' => 'caries', 'symbol' => null, 'color' => null, 'note' => 'Lubang dalam',
     ]]]));
 });
 

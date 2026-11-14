@@ -31,6 +31,7 @@ export function patientOdontogramEntry(
         condition_label: 'Karies (berlubang)',
         condition_code: 'caries',
         symbol: null,
+        color: null,
         note: 'Lubang dalam',
         ...overrides,
     };
