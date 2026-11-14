@@ -76,7 +76,8 @@ it('ODONTO-02, D-215: sheet tambah berisi judul, label, bantuan, status aktif ba
         ->assertSeeIn('label[for="label"]', 'Label')
         ->assertDontSeeIn('label[for="label"]', '(opsional)')
         ->assertSeeIn('label[for="symbol"]', 'Simbol (opsional)')
-        ->assertSeeIn('[role="dialog"]', 'Singkatan di grafik odontogram. Disarankan 3 huruf, maksimal 10.')
+        ->assertSeeIn('[role="dialog"]', 'Singkatan di grafik odontogram. Disarankan 3 huruf, maksimal 4.')
+        ->assertAttribute('#symbol', 'maxlength', '4')
         ->assertSeeIn('label[for="color"]', 'Warna (opsional)')
         ->assertSeeIn('[role="dialog"]', 'Contoh: #D97706. Kosongkan bila belum diatur.')
         ->assertSeeIn('label[for="is_active"]', 'Kondisi aktif')
@@ -244,7 +245,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, kota
     $condition = ToothCondition::factory()->create([
         'code' => str_repeat('kode', 10),
         'label' => 'Kondisi Dengan Label Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Halaman',
-        'symbol' => 'ABCDEFGHIJ', 'color' => '#D97706',
+        'symbol' => 'ABCD', 'color' => '#D97706',
     ]);
 
     $page = visit('/admin/tooth-conditions');
@@ -255,7 +256,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, kota
 
         $page->assertScript("document.querySelector('{$heading}').textContent", 'Kondisi gigi')
             ->assertSeeIn("@tooth-condition-{$condition->id}", 'Kondisi Dengan Label Yang Cukup Panjang')
-            ->assertSeeIn("@tooth-condition-{$condition->id}", 'ABCDEFGHIJ')
+            ->assertSeeIn("@tooth-condition-{$condition->id}", 'ABCD')
             ->assertSeeIn("@tooth-condition-{$condition->id}", '#D97706')
             ->assertSeeIn("@tooth-condition-{$condition->id}", 'Aktif');
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
