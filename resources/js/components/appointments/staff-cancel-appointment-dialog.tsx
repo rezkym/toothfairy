@@ -18,6 +18,9 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { cancel } from '@/routes/staff/appointments';
 
+/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+const HELP = 'text-sm text-muted-foreground';
+
 /** Bagian pendaftaran yang dipakai dialog (nama pasien untuk judul, id untuk route). */
 export type StaffCancelTarget = { id: number; patientName: string };
 
@@ -100,9 +103,15 @@ function StaffCancelDialogBody({
                     className={`${CONTROL_SIZE} bg-card`}
                     aria-invalid={fieldError ? true : undefined}
                     aria-describedby={
-                        fieldError ? 'cancellation_reason-error' : undefined
+                        fieldError
+                            ? 'cancellation_reason-hint cancellation_reason-error'
+                            : 'cancellation_reason-hint'
                     }
                 />
+                {/* D-220 (3): teks alasan tampil di audit log (D-218). */}
+                <p id="cancellation_reason-hint" className={HELP}>
+                    Jangan menulis NIK, alamat, atau data medis.
+                </p>
                 <InputError
                     id="cancellation_reason-error"
                     message={fieldError}

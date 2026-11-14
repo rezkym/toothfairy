@@ -208,7 +208,9 @@ describe('MoveAccountDialog (D-134, D-135)', () => {
         );
         const reason = screen.getByLabelText('Alasan pemindahan');
         expect(reason.getAttribute('aria-invalid')).toBe('true');
-        expect(reason.getAttribute('aria-describedby')).toBe('reason-error');
+        expect(reason.getAttribute('aria-describedby')).toBe(
+            'reason-hint reason-error',
+        );
         expect(
             screen
                 .getByLabelText('Hubungan dengan pemilik akun')
@@ -216,6 +218,21 @@ describe('MoveAccountDialog (D-134, D-135)', () => {
         ).toBe('relationship_to_account-error');
         // Urutan tampilan: akun tujuan paling atas → fokus ke kolom cari akun.
         expect(document.activeElement?.id).toBe('walk-in-account-search');
+    });
+
+    it('D-220 (3): petunjuk "Jangan menulis NIK, alamat, atau data medis." di bawah "Alasan pemindahan", terhubung aria-describedby', () => {
+        renderDialog();
+
+        const hint = screen.getByText(
+            'Jangan menulis NIK, alamat, atau data medis.',
+        );
+        expect(hint.id).toBe('reason-hint');
+        expect(hint.className).toContain('text-muted-foreground');
+        expect(
+            screen
+                .getByLabelText('Alasan pemindahan')
+                .getAttribute('aria-describedby'),
+        ).toBe('reason-hint');
     });
 
     it('galat selain field (mis. izin/status) tampil sebagai alert danger di atas field', () => {

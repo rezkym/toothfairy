@@ -314,7 +314,7 @@ it('AUTH-19, TC-52, D-134 [D-135 butir B/D]: "Pindahkan ke akun lain" → dialog
         ->assertSeeIn('#relationship_to_account-error', 'Pilih hubungan pasien dengan pemilik akun.')
         ->assertSeeIn('#reason-error', 'Alasan pemindahan wajib diisi.')
         ->assertAttribute('#reason', 'aria-invalid', 'true')
-        ->assertAttribute('#reason', 'aria-describedby', 'reason-error')
+        ->assertAttribute('#reason', 'aria-describedby', 'reason-hint reason-error')
         ->assertAttribute('#relationship_to_account', 'aria-describedby', 'relationship_to_account-error')
         ->assertScript('document.activeElement.id', 'walk-in-account-search')
         ->assertDontSee('dipindahkan ke akun');
