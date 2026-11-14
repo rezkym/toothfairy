@@ -198,4 +198,18 @@ M8 bergantung pada M6 **dan** M7 (diagram dependensi plan §0).
 - **File boleh diubah/dibuat:** file di "Baca dulu", `routes/admin.php`, Action/Request/Resource baru di `app/*/Admin/`, test terkait (`tests/Feature/*`, `tests/Browser/*`), dokumen di butir 3, `10-decision-log.md`
 - **Bergantung pada:** MT-T8.6-06
 - **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README) 390/768/1440.
-- **Blokir:** Siap (D-222 keputusan user)
+- **Blokir:** Siap (D-222 keputusan user). Bagian tampilan juga melebarkan kolom singkatan legenda odontogram (D-230 butir 2).
+
+### MT-T8.6-08 — Tolak pendaftaran ke sesi dokter nonaktif atau pasangan dokter–cabang terlepas
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** BOOK (ketersediaan sesi), OPS-07; D-230, D-222, D-229
+- **Baca dulu:** D-229, D-230 di [`10-decision-log.md`](../10-decision-log.md); [`03-system-design.md`](../03-system-design.md) kontrak pendaftaran online, walk-in, dan pindah jadwal; `app/Actions/Appointments/EnsureAppointmentSessionAvailable.php`, `CreateOnlineAppointment.php`, `CreateStaffAppointment.php`, Action pindah jadwal, `app/Http/Requests/Patient/StoreOnlineAppointmentRequest.php`, `app/Http/Requests/Staff/StoreWalkInAppointmentRequest.php`, `app/Http/Requests/Patient/RescheduleAppointmentRequest.php`, `app/Http/Requests/PublicScheduleRequest.php` (aturan sembunyikan yang sudah ada), `app/Models/DoctorBranch.php`
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: pendaftaran online, oleh petugas, dan pindah jadwal ke sesi milik dokter nonaktif atau pasangan dokter–cabang yang dilepas/cabang nonaktif ditolak; sesi normal tetap bisa.
+  2. Perbaikan di satu tempat pemeriksaan bersama (rincian lewat ask); pesan galat memakai pesan "sesi tidak tersedia" yang sudah ada bila cocok.
+  3. Perbarui 03, 08 §4.
+- **File boleh diubah/dibuat:** file di "Baca dulu" yang perlu diubah, test terkait (`tests/Feature/*`), dokumen di butir 3, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.6-07
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau.
+- **Blokir:** Siap (D-230 keputusan user)
