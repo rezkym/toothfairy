@@ -58,8 +58,15 @@ class ConsentTextController extends Controller
     {
         Gate::authorize('publish', $consentText);
 
+        // Dibaca sebelum handle(): Action menimpa published_at. Versi yang pernah diterbitkan (rollback) tidak meminta ulang
+        // pengguna yang sudah menyetujuinya, jadi kalimatnya berbeda [D-220 (2), D-223].
+        $previouslyPublished = $consentText->published_at !== null;
+
         $consentText = $publishConsentText->handle($consentText, $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans('consent-texts.published', ['version' => $consentText->version])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans(
+            $previouslyPublished ? 'consent-texts.published_again' : 'consent-texts.published',
+            ['version' => $consentText->version],
+        )]);
 
         return to_route('admin.consent-texts.index');
     }

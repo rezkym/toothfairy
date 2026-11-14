@@ -163,6 +163,25 @@ it('OPS-09, D-216 (keputusan USER): mengaktifkan versi lama (rollback) boleh dan
         ->toEqual(['consent_type' => 'privacy_notice', 'version' => 1, 'previous_version' => 2]);
 });
 
+it('OPS-09, D-220 (2), D-223: rollback ke versi yang pernah diterbitkan memakai toast baru; versi yang belum pernah diterbitkan memakai toast lama', function () {
+    $v2 = ConsentText::factory()->create(['version' => 2, 'is_active' => true, 'published_at' => '2026-11-10 00:00:00']);
+    $v3 = ConsentText::factory()->create(['version' => 3, 'is_active' => false, 'published_at' => null]);
+    $this->v1->update(['is_active' => false]);
+    Consent::factory()->create(['user_id' => $this->admin->id, 'consent_text_id' => $v2->id]);
+
+    $this->actingAs($this->admin)->post('/admin/consent-texts/'.$this->v1->id.'/activate')
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', [
+            'type' => 'success', 'message' => 'Versi 1 teks persetujuan diaktifkan. Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.',
+        ]);
+
+    $this->actingAs($this->admin)->post('/admin/consent-texts/'.$v3->id.'/activate')
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', [
+            'type' => 'success', 'message' => 'Versi 3 teks persetujuan diaktifkan. Semua pengguna akan diminta menyetujui ulang.',
+        ]);
+});
+
 it('OPS-09, D-216: Action mencatat previous_version null bila tidak ada versi aktif sebelumnya', function () {
     $this->v1->update(['is_active' => false]);
     $v2 = ConsentText::factory()->create(['version' => 2, 'is_active' => false]);
@@ -180,7 +199,7 @@ it('OPS-09, D-216, pola system-settings: mengaktifkan versi yang sudah aktif = t
     $this->actingAs($this->admin)->post('/admin/consent-texts/'.$this->v1->id.'/activate')
         ->assertSessionHasNoErrors()->assertRedirect('/admin/consent-texts')
         ->assertInertiaFlash('toast', [
-            'type' => 'success', 'message' => 'Versi 1 teks persetujuan diaktifkan. Semua pengguna akan diminta menyetujui ulang.',
+            'type' => 'success', 'message' => 'Versi 1 teks persetujuan diaktifkan. Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.',
         ]);
 
     expect($this->v1->refresh()->getRawOriginal())->toBe($before);

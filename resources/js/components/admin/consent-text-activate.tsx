@@ -22,11 +22,13 @@ import { activate } from '@/routes/admin/consent-texts';
 function ActivateBody({
     id,
     version,
+    previouslyPublished,
     onOpenChange,
     cancelRef,
 }: {
     id: number;
     version: number;
+    previouslyPublished: boolean;
     onOpenChange: (open: boolean) => void;
     cancelRef: React.RefObject<HTMLButtonElement | null>;
 }) {
@@ -59,8 +61,9 @@ function ActivateBody({
                     Aktifkan versi {version} teks persetujuan?
                 </DialogTitle>
                 <DialogDescription>
-                    Semua pengguna akan diminta menyetujui ulang. Anda juga akan
-                    diminta menyetujui ulang segera setelah ini.
+                    {previouslyPublished
+                        ? 'Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.'
+                        : 'Semua pengguna akan diminta menyetujui ulang. Anda juga akan diminta menyetujui ulang segera setelah ini.'}
                 </DialogDescription>
             </DialogHeader>
 
@@ -105,10 +108,12 @@ export function ConsentTextActivate({
     id,
     version,
     disabled,
+    previouslyPublished = false,
 }: {
     id: number;
     version: number;
     disabled: boolean;
+    previouslyPublished?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const cancelRef = useRef<HTMLButtonElement>(null);
@@ -140,6 +145,7 @@ export function ConsentTextActivate({
                     <ActivateBody
                         id={id}
                         version={version}
+                        previouslyPublished={previouslyPublished}
                         onOpenChange={setOpen}
                         cancelRef={cancelRef}
                     />
