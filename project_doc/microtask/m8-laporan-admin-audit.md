@@ -185,3 +185,17 @@ M8 bergantung pada M6 **dan** M7 (diagram dependensi plan §0).
 - **Bergantung pada:** MT-T8.6-05
 - **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README) 390/768/1440.
 - **Blokir:** Siap
+
+### MT-T8.6-07 — Superadmin mengubah cabang praktik dan status dokter
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** OPS-07, ACCESS-08; D-222, D-79, D-88
+- **Baca dulu:** D-79, D-88, D-213, D-222 di [`10-decision-log.md`](../10-decision-log.md); [`design/06-screens.md`](../design/06-screens.md) §5 baris `admin/doctors`; [`03-system-design.md`](../03-system-design.md) kontrak `admin/doctors`; [`05-backend-schema.md`](../05-backend-schema.md) `doctors`, `doctor_branches`; [`07-security.md`](../07-security.md) §7 (`access`/audit); `app/Http/Controllers/Admin/DoctorController.php`, `app/Actions/Admin/CreateDoctor.php`, `app/Http/Requests/Admin/StoreDoctorRequest.php`, `app/Policies/DoctorPolicy.php`, `app/Models/Doctor.php`, `app/Models/DoctorBranch.php` (`scopeOperableBy`), `resources/js/pages/admin/doctors.tsx`, `resources/js/components/doctors/doctor-sheet.tsx`
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: Superadmin mengubah cabang praktik dokter yang sudah ada (hubungkan/lepas cabang aktif); melepas cabang dengan jadwal rutin aktif atau pendaftaran belum selesai ditolak; menonaktifkan/mengaktifkan dokter; audit; non-`branches.manage` 403; dataset `IdorTest`; Browser test aksi "Ubah" di `admin/doctors`.
+  2. Backend (route, FormRequest, Action, audit) lalu tampilan (aksi per baris + sheet), rinciannya diputuskan lewat ask.
+  3. Perbarui 03, design/06 §5, 07 §7, 08 §4.
+- **File boleh diubah/dibuat:** file di "Baca dulu", `routes/admin.php`, Action/Request/Resource baru di `app/*/Admin/`, test terkait (`tests/Feature/*`, `tests/Browser/*`), dokumen di butir 3, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.6-06
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README) 390/768/1440.
+- **Blokir:** Siap (D-222 keputusan user)
