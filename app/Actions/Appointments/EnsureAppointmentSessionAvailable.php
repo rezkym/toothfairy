@@ -13,6 +13,11 @@ class EnsureAppointmentSessionAvailable
 {
     public function handle(Patient $patient, AppointmentSession $session): void
     {
+        // D-230/232: dicek paling awal, untuk semua pelaku termasuk Superadmin; pendaftaran lama tidak disentuh.
+        if (! $session->hasActivePractice()) {
+            throw ValidationException::withMessages(['appointment_session_id' => __('appointments.session_closed')]);
+        }
+
         if ($session->state !== SessionState::Open || ClinicClock::isSessionFinished($session->ends_at)) {
             throw ValidationException::withMessages(['appointment_session_id' => __('appointments.session_closed')]);
         }

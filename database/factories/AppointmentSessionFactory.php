@@ -6,6 +6,7 @@ use App\Enums\SessionState;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\DoctorBranch;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<AppointmentSession> */
@@ -43,6 +44,17 @@ class AppointmentSessionFactory extends Factory
             'starts_at' => now('UTC')->subMinutes(60),
             'ends_at' => now('UTC')->subMinutes(30),
         ]);
+    }
+
+    /** D-232: pasangan dokter–cabang aktif untuk sesi ini (default factory tetap tanpa pasangan). */
+    public function withPractice(): static
+    {
+        return $this->afterCreating(function (AppointmentSession $session): void {
+            DoctorBranch::query()->firstOrCreate(
+                ['doctor_id' => $session->doctor_id, 'branch_id' => $session->branch_id],
+                ['is_active' => true],
+            );
+        });
     }
 
     public function withCapacity(int $capacity): static

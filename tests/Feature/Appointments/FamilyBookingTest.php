@@ -16,7 +16,7 @@ it('TC-39, BOOK-03/19: pemilik dan dua anggota keluarga dapat mendaftar sesi sam
     $self = Patient::query()->where('account_user_id', $owner->id)->sole();
     $firstChild = app(AddFamilyMember::class)->handle($owner, ['name' => 'Anak Pertama', 'relationship_to_account' => FamilyRelationship::Child]);
     $secondChild = app(AddFamilyMember::class)->handle($owner, ['name' => 'Anak Kedua', 'relationship_to_account' => FamilyRelationship::Child]);
-    $session = AppointmentSession::factory()->for(Branch::factory()->state(['timezone' => 'Asia/Jakarta']))
+    $session = AppointmentSession::factory()->withPractice()->for(Branch::factory()->state(['timezone' => 'Asia/Jakarta']))
         ->withCapacity(3)->create(['starts_at' => '2026-11-20 08:00:00', 'ends_at' => '2026-11-20 08:30:00']);
     $references = [];
     foreach ([$self, $firstChild, $secondChild] as $patient) {

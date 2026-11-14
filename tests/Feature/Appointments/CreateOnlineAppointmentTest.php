@@ -30,7 +30,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-10 10:00:00', 'UTC'));
     $this->owner = User::factory()->patientWithSelfProfile()->create();
     $this->patient = Patient::query()->where('account_user_id', $this->owner->id)->sole();
-    $this->session = AppointmentSession::factory()->for(Branch::factory()->state(['timezone' => 'Asia/Jakarta']))
+    $this->session = AppointmentSession::factory()->withPractice()->for(Branch::factory()->state(['timezone' => 'Asia/Jakarta']))
         ->create(['starts_at' => '2026-11-20 08:00:00', 'ends_at' => '2026-11-20 08:30:00', 'queue_version' => 7]);
 });
 
@@ -88,7 +88,7 @@ it('TC-03, BOOK-03/04, D-97/116: ganda dan kuota mengikuti tujuh status pemakai 
         [AppointmentStatus::Cancelled, 'Dibatalkan', false],
     ];
     foreach ($statuses as [$status, $label, $consumesCapacity]) {
-        $session = AppointmentSession::factory()->withCapacity(1)->create();
+        $session = AppointmentSession::factory()->withPractice()->withCapacity(1)->create();
         Appointment::factory()->for($session, 'session')->create(['patient_id' => $this->patient->id, 'status' => $status]);
 
         if ($consumesCapacity) {
@@ -149,9 +149,9 @@ it('TC-46, D-98/105/116: menerima seluruh tanggal horizon lokal dan menolak tang
     $branch = Branch::factory()->create(['timezone' => $timezone]);
     // Tanggal harapan literal ditetapkan dari keputusan, bukan menghitung ulang algoritme Action.
     $lastStart = CarbonImmutable::parse($lastLocalDate.' 23:59:59', $timezone)->setTimezone('UTC');
-    $session = AppointmentSession::factory()->for($branch)->create(['starts_at' => $lastStart, 'ends_at' => $lastStart->addMinutes(30)]);
+    $session = AppointmentSession::factory()->withPractice()->for($branch)->create(['starts_at' => $lastStart, 'ends_at' => $lastStart->addMinutes(30)]);
     $afterStart = $lastStart->addSecond();
-    $afterSession = AppointmentSession::factory()->for($branch)->create(['starts_at' => $afterStart, 'ends_at' => $afterStart->addMinutes(30)]);
+    $afterSession = AppointmentSession::factory()->withPractice()->for($branch)->create(['starts_at' => $afterStart, 'ends_at' => $afterStart->addMinutes(30)]);
 
     $appointment = app(CreateOnlineAppointment::class)->handle($this->owner, $this->patient, $session);
 
@@ -175,8 +175,8 @@ it('TC-46, D-98/105/116: menerima seluruh tanggal horizon lokal dan menolak tang
 it('TC-40, BOOK-13/15: satu pasien dapat mengajukan banyak sesi dengan kuota dan referensi masing-masing', function () {
     $sessions = [
         $this->session,
-        AppointmentSession::factory()->for($this->session->branch)->create(['starts_at' => '2026-11-20 09:00:00', 'ends_at' => '2026-11-20 09:30:00']),
-        AppointmentSession::factory()->for($this->session->branch)->create(['starts_at' => '2026-11-21 08:00:00', 'ends_at' => '2026-11-21 08:30:00']),
+        AppointmentSession::factory()->withPractice()->for($this->session->branch)->create(['starts_at' => '2026-11-20 09:00:00', 'ends_at' => '2026-11-20 09:30:00']),
+        AppointmentSession::factory()->withPractice()->for($this->session->branch)->create(['starts_at' => '2026-11-21 08:00:00', 'ends_at' => '2026-11-21 08:30:00']),
     ];
     $references = [];
     foreach ($sessions as $session) {
