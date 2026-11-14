@@ -1,11 +1,20 @@
 import { Head } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { EllipsisVertical, Plus } from 'lucide-react';
 import { useState } from 'react';
+import type { BranchOption } from '@/components/doctors/branch-field';
+import { DoctorBranchesSheet } from '@/components/doctors/doctor-branches-sheet';
 import { DoctorSheet } from '@/components/doctors/doctor-sheet';
-import type { BranchOption } from '@/components/doctors/doctor-sheet';
+import { DoctorStatusDialog } from '@/components/doctors/doctor-status-dialog';
 import { focusTrigger } from '@/components/form-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { index } from '@/routes/admin/doctors';
 
 /** Bentuk DoctorResource (03-system-design §2.2, D-78). */
@@ -16,6 +25,7 @@ type Doctor = {
     branches: BranchOption[];
     late_after_minutes: number | null;
     assistants_count: number;
+    is_active: boolean;
 };
 
 type Props = {
@@ -25,14 +35,24 @@ type Props = {
 
 const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
 const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
+const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /**
- * `admin/doctors` (design/06 §5, SCHED-02; teks D-79): tabel nama, cabang (chip), toleransi
- * keterlambatan, jumlah asisten; di ponsel menjadi daftar dua baris (design/03 §6): baris 1 nama +
- * jumlah asisten, baris 2 cabang + toleransi. Hanya daftar + tambah (D-78).
+ * `admin/doctors` (design/06 §5, SCHED-02, OPS-07; teks D-79, D-231): tabel nama, cabang (chip), toleransi
+ * keterlambatan, jumlah asisten, status (badge); di ponsel menjadi daftar tiga baris (design/03 §6): baris 1 nama +
+ * status + menu, baris 2 cabang + toleransi, baris 3 jumlah asisten. Menu "Menu {nama tampil}" (pola `UserTable`, D-214):
+ * "Ubah cabang praktik" (sheet) lalu "Nonaktifkan"/"Aktifkan kembali" (dialog); izin halaman = izin aksi (D-229).
  */
 export default function Doctors({ doctors, branches }: Props) {
     const [isAddOpen, setAddOpen] = useState(false);
+    const [branchesId, setBranchesId] = useState<number | null>(null);
+    const [isBranchesOpen, setBranchesOpen] = useState(false);
+    const [statusId, setStatusId] = useState<number | null>(null);
+    const [isStatusOpen, setStatusOpen] = useState(false);
+    const branchesDoctor =
+        doctors.find((doctor) => doctor.id === branchesId) ?? null;
+    const statusDoctor =
+        doctors.find((doctor) => doctor.id === statusId) ?? null;
 
     return (
         <>
@@ -75,6 +95,10 @@ export default function Doctors({ doctors, branches }: Props) {
                                 <th className={`${HEAD} md:text-right`}>
                                     Asisten
                                 </th>
+                                <th className={HEAD}>Status</th>
+                                <th className={HEAD}>
+                                    <span className="sr-only">Aksi</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="block md:table-row-group">
@@ -82,7 +106,7 @@ export default function Doctors({ doctors, branches }: Props) {
                                 <tr
                                     key={doctor.id}
                                     data-test={`doctor-${doctor.id}`}
-                                    className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
+                                    className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
                                 >
                                     <td
                                         className={`col-start-1 row-start-1 min-w-0 ${CELL}`}
@@ -134,12 +158,76 @@ export default function Doctors({ doctors, branches }: Props) {
                                     </td>
                                     <td
                                         data-test={`doctor-${doctor.id}-assistants`}
-                                        className={`col-start-2 row-start-1 text-sm text-muted-foreground tabular-nums md:text-right md:text-foreground ${CELL}`}
+                                        className={`col-span-2 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums md:text-right md:text-foreground ${CELL}`}
                                     >
                                         <span className="md:hidden">
                                             Asisten{' '}
                                         </span>
                                         {doctor.assistants_count}
+                                    </td>
+                                    <td
+                                        data-test={`doctor-${doctor.id}-status`}
+                                        className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
+                                    >
+                                        <Badge
+                                            tone={
+                                                doctor.is_active
+                                                    ? 'success'
+                                                    : 'neutral'
+                                            }
+                                        >
+                                            {doctor.is_active
+                                                ? 'Aktif'
+                                                : 'Nonaktif'}
+                                        </Badge>
+                                    </td>
+                                    <td
+                                        className={`col-start-3 row-span-2 row-start-1 self-center ${CELL} md:w-px`}
+                                    >
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={`Menu ${doctor.display_name}`}
+                                                    data-test={`doctor-${doctor.id}-menu`}
+                                                    className="size-11 md:size-8"
+                                                >
+                                                    <EllipsisVertical
+                                                        aria-hidden
+                                                        className="size-5"
+                                                    />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem
+                                                    data-test={`doctor-${doctor.id}-edit-branches`}
+                                                    className={MENU_ITEM}
+                                                    onSelect={() => {
+                                                        setBranchesId(
+                                                            doctor.id,
+                                                        );
+                                                        setBranchesOpen(true);
+                                                    }}
+                                                >
+                                                    Ubah cabang praktik
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    data-test={`doctor-${doctor.id}-toggle-status`}
+                                                    className={MENU_ITEM}
+                                                    onSelect={() => {
+                                                        setStatusId(doctor.id);
+                                                        setStatusOpen(true);
+                                                    }}
+                                                >
+                                                    {doctor.is_active
+                                                        ? 'Nonaktifkan'
+                                                        : 'Aktifkan kembali'}
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </td>
                                 </tr>
                             ))}
@@ -154,6 +242,27 @@ export default function Doctors({ doctors, branches }: Props) {
                 onOpenChange={setAddOpen}
                 onCloseAutoFocus={(event) =>
                     focusTrigger(event, 'add-doctor-button')
+                }
+            />
+
+            {branchesDoctor !== null && (
+                <DoctorBranchesSheet
+                    doctor={branchesDoctor}
+                    branches={branches}
+                    open={isBranchesOpen}
+                    onOpenChange={setBranchesOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, `doctor-${branchesDoctor.id}-menu`)
+                    }
+                />
+            )}
+
+            <DoctorStatusDialog
+                target={statusDoctor}
+                open={isStatusOpen}
+                onOpenChange={setStatusOpen}
+                onCloseAutoFocus={(event) =>
+                    focusTrigger(event, `doctor-${statusDoctor?.id}-menu`)
                 }
             />
         </>

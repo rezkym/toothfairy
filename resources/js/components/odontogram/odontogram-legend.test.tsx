@@ -66,4 +66,27 @@ describe('OdontogramLegend warna kondisi (D-220 7, D-228 e)', () => {
         ).toBeNull();
         expect(rows()[1].children).toHaveLength(2);
     });
+
+    it('D-230 (2), D-227: kolom singkatan semua baris selebar w-12 (bukan w-9) agar simbol 4 karakter tidak menempel ke label', () => {
+        render(
+            <OdontogramLegend
+                conditions={toothConditions.map((condition) => ({
+                    ...condition,
+                    symbol: condition.id === 2 ? 'ABCD' : null,
+                }))}
+                inactiveLabels={['Abrasi']}
+            />,
+        );
+
+        const columns = rows().map((row) =>
+            row.querySelector('span.font-semibold')!,
+        );
+        expect(columns).toHaveLength(16);
+        expect(columns[1].textContent).toBe('ABCD');
+        for (const column of columns) {
+            expect(column.classList.contains('w-12')).toBe(true);
+            expect(column.classList.contains('w-9')).toBe(false);
+            expect(column.classList.contains('shrink-0')).toBe(true);
+        }
+    });
 });

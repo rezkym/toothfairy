@@ -9,7 +9,8 @@ import type { ToothConditionOption } from '@/components/odontogram/odontogram-op
  * Legenda "Keterangan" di bawah grafik (design/04 §12, D-12, D-180 b): singkatan + label lengkap semua kondisi aktif,
  * ditambah kondisi tidak tersedia yang masih tampil di grafik ("(tidak tersedia)", D-180 e). Warna klinik (D-220 (7), D-228 e):
  * kotak `ToothConditionSwatch` di depan singkatan untuk warna sah; slot `size-4` (kosong bila tanpa warna) hanya ada bila
- * minimal satu kondisi bewarna sah, agar kolom singkatan tetap sejajar.
+ * minimal satu kondisi bewarna sah, agar kolom singkatan tetap sejajar. Kolom singkatan `w-12` (48px) agar simbol 4
+ * karakter (D-227) tidak menempel ke label (D-230 butir 2).
  */
 export function OdontogramLegend({
     conditions,
@@ -53,7 +54,7 @@ export function OdontogramLegend({
                                 )}
                             </span>
                         )}
-                        <span className="w-9 shrink-0 font-semibold">
+                        <span className="w-12 shrink-0 font-semibold">
                             {item.abbreviation}
                         </span>
                         <span className="min-w-0 break-words text-muted-foreground">
