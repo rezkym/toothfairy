@@ -100,3 +100,88 @@ M8 bergantung pada M6 **dan** M7 (diagram dependensi plan §0).
 - **Blokir:** Siap
 
 > **MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).** Nomor tidak dipakai ulang.
+
+---
+
+> **T8.6 — perbaikan temuan pasca-M8 [DL-59, keputusan user D-220].** Dikerjakan berurutan setelah MT-T8.4-01. Aturan dan isi keputusan ada di D-220; jangan menambah perilaku di luar itu.
+
+### MT-T8.6-01 — Superadmin utama + aturan aksi pengguna per pelaku
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** ACCESS-08, TC-53; DL-59, D-220 (1), D-204, D-206, D-213
+- **Baca dulu:** D-220 butir (1), D-204, D-206, D-213 di [`10-decision-log.md`](../10-decision-log.md); [`03-system-design.md`](../03-system-design.md) §5.6 dan kontrak `admin/users`; [`05-backend-schema.md`](../05-backend-schema.md) tabel `users`; [`07-security.md`](../07-security.md) bagian akses & reset password; [`11-glossary.md`](../11-glossary.md) §3–4; `app/Policies/UserPolicy.php`, `app/Policies/PatientPolicy.php` (`resetPasswordForStaff`), `app/Actions/Admin/UpdateUserAccess.php`, `app/Actions/Admin/UpdateUserAccountStatus.php`, `app/Actions/Admin/EnsureActiveSuperadminRemains.php`, `app/Console/Commands/CreateSuperadminCommand.php`, `database/seeders/DemoDataSeeder.php`, resource dan komponen halaman `admin/users` (`resources/js/components/admin/user-table.tsx` dan sekitarnya)
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: matriks pelaku × target × aksi D-220 (1) (Superadmin utama, Superadmin lain, Admin ber-`users.manage`, akun sendiri) untuk reset password manual, ubah role & izin, nonaktif/aktifkan; route `admin/users` dan `staff/patients/{patient}/password-reset` (pemilik akun Superadmin utama ditolak); `app:create-superadmin` menandai hanya Superadmin pertama; `DemoDataSeeder` menandai Superadmin demo; role `superadmin` akun utama tidak bisa dicabut; tombol/aksi di halaman Pengguna mengikuti izin backend.
+  2. Migration baru kolom penanda di `users` (nama diusulkan lewat ask, ikut glossary), policy/action/command/seeder sesuai D-220 (1).
+  3. Perbarui dokumen yang kontraknya berubah (03, 05, 07, 11; 08 §4).
+- **File boleh diubah/dibuat:** file di "Baca dulu", migration baru, test terkait (`tests/Feature/*`, `tests/Browser/*` bila tombol berubah), dokumen di butir 3, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.4-01
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; harapan test lama yang berubah karena D-220 (1) dicatat lama→baru.
+- **Blokir:** Siap (DL-59 Disetujui user)
+
+### MT-T8.6-02 — Kalimat saat mengaktifkan versi lama teks persetujuan
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** TC-53; D-220 (2), D-216, D-217
+- **Baca dulu:** D-216, D-217, D-220 (2); [`design/06-screens.md`](../design/06-screens.md) §5 baris `admin/consent-texts`; `app/Actions/Consents/PublishConsentText.php`, `app/Http/Controllers/Admin/ConsentTextController.php`, `lang/id/consent-texts.php`, `resources/js/components/admin/consent-text-activate.tsx` (+ test-nya), `app/Http/Middleware/EnsureConsentIsCurrent.php`
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: versi yang **pernah diterbitkan** → dialog berisi tepat "Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya." dan toast "Versi :version teks persetujuan diaktifkan. Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya."; versi yang belum pernah diterbitkan → teks lama tidak berubah.
+  2. Implementasi minimal (key `lang` baru; teks lama tetap).
+- **File boleh diubah/dibuat:** file di "Baca dulu" kecuali middleware (hanya dibaca), test terkait, design/06 §5 bila perlu, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.6-01
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README).
+- **Blokir:** Siap
+
+### MT-T8.6-03 — Teks petunjuk di kolom alasan teks bebas
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** D-220 (3), D-218
+- **Baca dulu:** D-218, D-220 (3); [`design/04-components.md`](../design/04-components.md) bagian form/teks bantuan; `app/Http/Resources/AuditLogResource.php` (`RULES`, hanya dibaca); `resources/js/components/password-reset/manual-reset-dialog.tsx`, `resources/js/components/appointments/staff-cancel-appointment-dialog.tsx`, `resources/js/components/patients/move-account-dialog.tsx`, `resources/js/components/schedules/exception-sheet.tsx`; pola teks bantuan `resources/js/components/admin/tooth-condition-sheet.tsx` (`HELP`)
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: teks "Jangan menulis NIK, alamat, atau data medis." tampil di bawah kolom "Cara verifikasi" + "Alasan" (satu teks untuk keduanya), "Alasan pembatalan", "Alasan pemindahan", "Alasan (opsional)", dan terhubung `aria-describedby`.
+  2. Implementasi memakai pola teks bantuan yang ada; tanpa perubahan backend.
+- **File boleh diubah/dibuat:** empat komponen di atas + test-nya, `tests/Browser/*` bila perlu, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.6-02
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README).
+- **Blokir:** Siap
+
+### MT-T8.6-04 — Pembersihan audit log terjadwal + indeks `activity_log.created_at`
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** OPS-05, NFR-15; D-220 (4)(5), OQ-14
+- **Baca dulu:** D-220 (4)(5); [`02-trd.md`](../02-trd.md) §6 (tugas berkala); [`05-backend-schema.md`](../05-backend-schema.md) bagian `activity_log`; [`07-security.md`](../07-security.md) §7 (log); `database/migrations/2026_11_07_112110_create_activity_log_table.php`, `app/Actions/Admin/ListAuditLogs.php`, `routes/console.php`, `vendor/spatie/laravel-activitylog` (config `clean_after_days`, `CleanActivitylogCommand`, `CleanActivityLogAction`)
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: log lebih tua dari 365 hari terhapus; log `medical-records`/`medical-files` lama tetap; log baru tetap; jadwal terdaftar; indeks `created_at` ada.
+  2. Migration baru indeks `created_at` (migration lama tidak diubah); pembersihan memakai cara paling sederhana (bawaan paket bila bisa mengecualikan log, bila tidak command kecil `app:`), diusulkan lewat ask; `EXPLAIN` query daftar sebelum/sesudah di DB testing.
+  3. Perbarui 02-trd §6, 05, 07 §7, 08 §4.
+- **File boleh diubah/dibuat:** migration baru, `routes/console.php`, command/config baru bila disetujui, test terkait, dokumen di butir 3, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.6-03
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; `migrate` di DB development hanya atas izin user.
+- **Blokir:** Siap
+
+### MT-T8.6-05 — Simbol kondisi gigi maksimal 4 karakter
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** ODONTO-02; D-220 (6), D-215
+- **Baca dulu:** D-215, D-220 (6); [`03-system-design.md`](../03-system-design.md) kontrak `admin/tooth-conditions`; `app/Http/Requests/Admin/StoreToothConditionRequest.php`, `app/Http/Requests/Admin/UpdateToothConditionRequest.php`, `lang/id/tooth-conditions.php`, `resources/js/components/admin/tooth-condition-sheet.tsx` (+ test-nya)
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: simbol 5 karakter ditolak, 4 diterima; input `maxLength` 4; teks bantuan menyebut 4.
+  2. Ubah batas 10 → 4 (kolom DB tetap, tanpa migration).
+- **File boleh diubah/dibuat:** file di "Baca dulu", test terkait, 03, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.6-04
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; harapan test lama yang berubah dicatat lama→baru.
+- **Blokir:** Siap
+
+### MT-T8.6-06 — Warna kondisi gigi di odontogram
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** ODONTO-02; D-220 (7), D-180 b, D-192, D-215
+- **Baca dulu:** D-180, D-192, D-215, D-220 (7); [`design/02-design-tokens.md`](../design/02-design-tokens.md); [`design/04-components.md`](../design/04-components.md) §12; [`design/07-ux-writing-accessibility.md`](../design/07-ux-writing-accessibility.md) §5; [`11-glossary.md`](../11-glossary.md) §6.2; `resources/js/components/odontogram/*`, `resources/js/components/admin/tooth-condition-color.tsx`, `resources/js/components/visits-history/patient-visit-odontogram.tsx`, resource backend yang mengirim kondisi ke odontogram
+- **Pekerjaan:**
+  1. Bentuk, posisi, ukuran, tepi untuk warna terang, dan kasus beberapa kondisi per gigi diusulkan lewat ask sebelum test.
+  2. Test lebih dulu → merah (Vitest + Browser), lalu implementasi; `color` kosong → tanpa penanda; singkatan tetap.
+  3. Perbarui design/04 §12 dan glossary §6.2.
+- **File boleh diubah/dibuat:** komponen odontogram + test-nya, resource backend hanya bila warna belum dikirim (lewat ask), `tests/Browser/*`, dokumen di butir 3, `10-decision-log.md`
+- **Bergantung pada:** MT-T8.6-05
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README) 390/768/1440.
+- **Blokir:** Siap

@@ -4,7 +4,7 @@ Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-impl
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **174 microtask** untuk **78 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **180 microtask** untuk **79 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..06 perbaikan pasca-M8). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -101,7 +101,7 @@ Ringkasan setelah D-21..D-37: **Siap 169 · Izin user 2** (MT-T9.2-01 memasang k
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 22 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 7 · M9 11.
+Jumlah per milestone: M0 28 · M1 22 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 13 · M9 11.
 
 | File | Milestone |
 |---|---|
@@ -284,7 +284,13 @@ Kolom "No" = urutan pengerjaan.
 | 158 | `MT-T8.3-02` | Admin: pengaturan kondisi gigi | T8.3 | MT-T8.3-01 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 159 | `MT-T8.3-03` | Admin: teks persetujuan berversi | T8.3 | MT-T8.3-02 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 160 | `MT-T8.4-01` | Halaman audit log dengan pembatasan isi klinis | T8.4 | MT-T8.3-03 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
-| 161 | `MT-T9.1-01` | Jalankan seluruh TC-01..TC-54 dan buat laporan hasil | T9.1 | MT-T8.4-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 160a | `MT-T8.6-01` | Superadmin utama + aturan aksi pengguna per pelaku | T8.6 | MT-T8.4-01 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 160b | `MT-T8.6-02` | Kalimat saat mengaktifkan versi lama teks persetujuan | T8.6 | MT-T8.6-01 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 160c | `MT-T8.6-03` | Teks petunjuk di kolom alasan teks bebas | T8.6 | MT-T8.6-02 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 160d | `MT-T8.6-04` | Pembersihan audit log terjadwal + indeks `activity_log.created_at` | T8.6 | MT-T8.6-03 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 160e | `MT-T8.6-05` | Simbol kondisi gigi maksimal 4 karakter | T8.6 | MT-T8.6-04 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 160f | `MT-T8.6-06` | Warna kondisi gigi di odontogram | T8.6 | MT-T8.6-05 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 161 | `MT-T9.1-01` | Jalankan seluruh TC-01..TC-54 dan buat laporan hasil | T9.1 | MT-T8.6-06 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 162 | `MT-T9.1-02` | Perbaikan temuan T9.1 (satu temuan per sesi) | T9.1 | MT-T9.1-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 163 | `MT-T9.2-01` | Siapkan k6 dan skrip load test | T9.2 | MT-T9.1-02 | Izin user | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 164 | `MT-T9.2-02` | Jalankan load test dan tulis laporan performa | T9.2 | MT-T9.2-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
