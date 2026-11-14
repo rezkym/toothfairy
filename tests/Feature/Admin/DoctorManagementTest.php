@@ -62,11 +62,11 @@ it('SCHED-02, D-78: Resource memuat semua dokter urut ID dan chip cabang aktif t
             [
                 'id' => $first->id, 'name' => $firstUser->name, 'display_name' => 'Z Dokter',
                 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name]],
-                'late_after_minutes' => 17, 'assistants_count' => 0,
+                'late_after_minutes' => 17, 'assistants_count' => 0, 'is_active' => false,
             ],
             [
                 'id' => $second->id, 'name' => $secondUser->name, 'display_name' => 'A Dokter',
-                'branches' => [], 'late_after_minutes' => null, 'assistants_count' => 0,
+                'branches' => [], 'late_after_minutes' => null, 'assistants_count' => 0, 'is_active' => true,
             ],
         ])->where('branches', [
             ['id' => $this->branch->id, 'name' => $this->branch->name],

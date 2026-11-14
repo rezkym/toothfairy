@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\CreateDoctor;
+use App\Actions\Admin\UpdateDoctorBranches;
+use App\Actions\Admin\UpdateDoctorStatus;
 use App\Enums\AssignmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreDoctorRequest;
+use App\Http\Requests\Admin\UpdateDoctorBranchesRequest;
+use App\Http\Requests\Admin\UpdateDoctorStatusRequest;
 use App\Http\Resources\BranchOptionResource;
 use App\Http\Resources\DoctorResource;
 use App\Models\Branch;
@@ -43,6 +47,25 @@ class DoctorController extends Controller
         $doctor = $createDoctor->handle($request->validated(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('doctors.created', ['name' => $doctor->display_name])]);
+
+        return to_route('admin.doctors.index');
+    }
+
+    public function updateBranches(UpdateDoctorBranchesRequest $request, Doctor $doctor, UpdateDoctorBranches $updateDoctorBranches): RedirectResponse
+    {
+        $doctor = $updateDoctorBranches->handle($doctor, $request->validated('branch_ids'), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('doctors.branches_updated', ['name' => $doctor->display_name])]);
+
+        return to_route('admin.doctors.index');
+    }
+
+    public function updateStatus(UpdateDoctorStatusRequest $request, Doctor $doctor, UpdateDoctorStatus $updateDoctorStatus): RedirectResponse
+    {
+        $isActive = $request->boolean('is_active');
+        $doctor = $updateDoctorStatus->handle($doctor, $isActive, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans($isActive ? 'doctors.status_activated' : 'doctors.status_deactivated', ['name' => $doctor->display_name])]);
 
         return to_route('admin.doctors.index');
     }

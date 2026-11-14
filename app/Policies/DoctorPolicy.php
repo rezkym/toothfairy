@@ -19,6 +19,16 @@ class DoctorPolicy
         return $this->viewAny($user);
     }
 
+    public function updateBranches(User $user, Doctor $doctor): bool
+    {
+        return $this->viewAny($user);
+    }
+
+    public function updateStatus(User $user, Doctor $doctor): bool
+    {
+        return $this->viewAny($user);
+    }
+
     public function updateLateTolerance(User $user, Doctor $doctor): Response
     {
         if (! $user->can('schedules.manage')) {

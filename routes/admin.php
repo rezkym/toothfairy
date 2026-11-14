@@ -30,6 +30,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('doctors', [DoctorController::class, 'index'])->name('doctors.index');
     Route::post('doctors', [DoctorController::class, 'store'])->name('doctors.store');
+    Route::put('doctors/{doctor}/branches', [DoctorController::class, 'updateBranches'])->name('doctors.branches.update');
+    Route::patch('doctors/{doctor}/status', [DoctorController::class, 'updateStatus'])->name('doctors.status.update');
 
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::post('users', [UserController::class, 'store'])->name('users.store');

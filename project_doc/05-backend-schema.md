@@ -108,6 +108,8 @@ Riwayat perubahan `late_after_minutes` dicatat oleh activitylog (log name `docto
 
 Unique: `(doctor_id, branch_id)`.
 
+[D-222, D-229] `is_active` pasangan dipakai sebagai **pelepasan cabang praktik**: Superadmin melepas cabang dengan `is_active = false` (baris tidak dihapus; riwayat pasangan, sesi, jadwal, dan penugasan asisten tetap merujuk `(doctor_id, branch_id)`); menghubungkan kembali mengaktifkan baris yang sama (unique menjamin tidak ada baris ganda). Pasangan nonaktif ditolak oleh `scopeOperableBy`, `GenerateSessions`, dan `canOperatePractice` (D-82). Tanpa migration.
+
 ### 3.6 `doctor_assistant_invites` [PRD §4.3]
 
 | Kolom | Tipe | Null | Default | Keterangan |
