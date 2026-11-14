@@ -33,6 +33,8 @@ import {
 /** Isian wajib D-24 (teks bebas, tanpa contoh agar tidak terbaca sebagai SOP — D-205). */
 const FIELDS = ['verification_method', 'reason'];
 const NO_ACCESS = 'Anda tidak memiliki akses untuk mereset password akun ini.';
+/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+const HELP = 'text-sm text-muted-foreground';
 const CREATE_FAILED =
     'Gagal membuat kode reset. Periksa koneksi lalu coba lagi.';
 
@@ -218,6 +220,11 @@ function ManualResetBody({
                     }
                     className={`${CONTROL_SIZE} bg-card`}
                     {...errorProps(errors, 'verification_method')}
+                    aria-describedby={
+                        errors.verification_method
+                            ? 'reason-hint verification_method-error'
+                            : 'reason-hint'
+                    }
                 />
                 <InputError
                     id="verification_method-error"
@@ -236,9 +243,19 @@ function ManualResetBody({
                     onChange={(event) => setReason(event.target.value)}
                     className={`${CONTROL_SIZE} bg-card`}
                     {...errorProps(errors, 'reason')}
+                    aria-describedby={
+                        errors.reason
+                            ? 'reason-hint reason-error'
+                            : 'reason-hint'
+                    }
                 />
                 <InputError id="reason-error" message={errors.reason} />
             </div>
+
+            {/* D-220 (3): satu petunjuk untuk "Cara verifikasi" dan "Alasan"; teksnya tampil di audit log (D-218). */}
+            <p id="reason-hint" className={HELP}>
+                Jangan menulis NIK, alamat, atau data medis.
+            </p>
 
             <DialogFooter className="flex-col sm:flex-row-reverse sm:justify-start">
                 <Button

@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { moveAccount, moveNewAccount } from '@/routes/staff/patients';
 
+/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+const HELP = 'text-sm text-muted-foreground';
+
 /**
  * Dialog "Pindahkan {nama} ke akun lain?" (AUTH-19, TC-52, D-134, teks D-135 butir B): POST `staff.patients.move-account`
  * dengan akun tujuan, hubungan, dan alasan wajib. Akibatnya (akun lama kehilangan akses) tertulis di kalimat dialog.
@@ -53,7 +56,16 @@ export function MoveAccountDialog({
                         }
                         className={`${CONTROL_SIZE} bg-card`}
                         {...errorProps(errors, 'reason')}
+                        aria-describedby={
+                            errors.reason
+                                ? 'reason-hint reason-error'
+                                : 'reason-hint'
+                        }
                     />
+                    {/* D-220 (3): teks alasan tampil di audit log (D-218). */}
+                    <p id="reason-hint" className={HELP}>
+                        Jangan menulis NIK, alamat, atau data medis.
+                    </p>
                     <InputError id="reason-error" message={errors.reason} />
                 </div>
             )}

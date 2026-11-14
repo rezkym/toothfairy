@@ -128,6 +128,31 @@ describe('ManualResetDialog — tahap isian', () => {
         });
     });
 
+    it('D-220 (3): satu petunjuk "Jangan menulis NIK, alamat, atau data medis." untuk "Cara verifikasi" dan "Alasan", dirujuk aria-describedby keduanya', () => {
+        renderDialog();
+
+        expect(
+            screen.getAllByText('Jangan menulis NIK, alamat, atau data medis.'),
+        ).toHaveLength(1);
+        const hint = screen.getByText(
+            'Jangan menulis NIK, alamat, atau data medis.',
+        );
+        expect(hint.id).toBe('reason-hint');
+        expect(hint.className).toContain('text-muted-foreground');
+        // Letak: setelah blok "Alasan", sebelum tombol aksi.
+        const reason = screen.getByLabelText('Alasan');
+        expect(
+            reason.compareDocumentPosition(hint) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            screen
+                .getByLabelText('Cara verifikasi')
+                .getAttribute('aria-describedby'),
+        ).toBe('reason-hint');
+        expect(reason.getAttribute('aria-describedby')).toBe('reason-hint');
+    });
+
     it('422 field: pesan di bawah field, aria-invalid, fokus ke field galat pertama', async () => {
         fetchMock.mockResolvedValueOnce(
             jsonResponse(422, {
@@ -147,9 +172,13 @@ describe('ManualResetDialog — tahap isian', () => {
         expect(screen.getByText('Alasan wajib diisi.')).toBeTruthy();
         const method = screen.getByLabelText('Cara verifikasi');
         expect(method.getAttribute('aria-invalid')).toBe('true');
+        // D-225: petunjuk D-220 (3) dulu, galat kemudian.
         expect(method.getAttribute('aria-describedby')).toBe(
-            'verification_method-error',
+            'reason-hint verification_method-error',
         );
+        expect(
+            screen.getByLabelText('Alasan').getAttribute('aria-describedby'),
+        ).toBe('reason-hint reason-error');
         await waitFor(() =>
             expect(document.activeElement?.id).toBe('verification_method'),
         );

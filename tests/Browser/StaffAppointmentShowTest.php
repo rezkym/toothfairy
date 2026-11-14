@@ -246,7 +246,7 @@ it('BOOK-10, D-142 butir 1, design/04 §1/§8.1: Terdaftar — tombol outline me
         ->click('@cancel-appointment-confirm')
         ->assertSeeIn('#cancellation_reason-error', 'Alasan pembatalan wajib diisi.')
         ->assertAttribute('#cancellation_reason', 'aria-invalid', 'true')
-        ->assertAttribute('#cancellation_reason', 'aria-describedby', 'cancellation_reason-error')
+        ->assertAttribute('#cancellation_reason', 'aria-describedby', 'cancellation_reason-hint cancellation_reason-error')
         ->assertScript('document.activeElement.id', 'cancellation_reason')
         ->assertPresent(STAFF_DETAIL_DIALOG)
         ->assertMissing('[data-sonner-toast]');

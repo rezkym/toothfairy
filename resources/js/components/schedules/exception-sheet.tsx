@@ -20,6 +20,9 @@ import type {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+const HELP = 'text-sm text-muted-foreground';
+
 const FIELDS = ['doctor_id', 'branch_id', 'date', 'reason'];
 
 /**
@@ -119,7 +122,16 @@ export function ExceptionSheet({
                                     defaultValue={exception?.reason ?? ''}
                                     className={`${CONTROL_SIZE} bg-card`}
                                     {...errorProps(errors, 'reason')}
+                                    aria-describedby={
+                                        errors.reason
+                                            ? 'reason-hint reason-error'
+                                            : 'reason-hint'
+                                    }
                                 />
+                                {/* D-220 (3): teks alasan tampil di audit log (D-218). */}
+                                <p id="reason-hint" className={HELP}>
+                                    Jangan menulis NIK, alamat, atau data medis.
+                                </p>
                                 <InputError
                                     id="reason-error"
                                     message={errors.reason}
