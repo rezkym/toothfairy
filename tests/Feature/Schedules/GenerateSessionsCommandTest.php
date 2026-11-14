@@ -49,5 +49,5 @@ it('SCHED-05: menampilkan jadwal generator pada schedule:list tanpa menjalankan 
     });
 
     expect(Artisan::call('schedule:list'))->toBe(0)
-        ->and(Artisan::output())->toContain('0 1 * * *', 'app:generate-sessions');
+        ->and(preg_replace('/\s+/', ' ', Artisan::output()))->toContain('0 1 * * *', 'app:generate-sessions');
 });

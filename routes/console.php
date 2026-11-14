@@ -14,3 +14,5 @@ Artisan::command('inspire', function () {
 Schedule::command(GenerateSessionsCommand::class)->dailyAt('01:00');
 Schedule::command(CancelUndecidedAppointmentsCommand::class)->everyMinute();
 Schedule::command(MarkLateAppointmentsCommand::class)->everyMinute();
+// Harian 03:00 zona klinik (di luar jam praktik). `--force` agar tidak menunggu konfirmasi di production [D-220 (4)].
+Schedule::command('activitylog:clean', ['--force'])->dailyAt('03:00')->timezone(config('clinic.timezone'));
