@@ -329,3 +329,36 @@ it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1): warna klinik = 
     $page->assertScript('document.activeElement.dataset.test', 'tooth-46')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
+
+it('D-230 (2), D-227, design/04 §12: kolom singkatan legenda muat simbol 4 karakter tanpa meluap dan tidak menempel ke label; tanpa scroll halaman', function () {
+    [$doctorUser, $visit] = odontogramVisitFixture();
+    odontogramCondition('mobile')->update(['symbol' => 'ABCD']);
+    test()->actingAs($doctorUser);
+
+    $page = visit("/staff/visits/{$visit->id}?tab=odontogram");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSeeIn('@odontogram-legend', 'ABCD');
+
+        $state = $page->script(<<<'JS'
+            () => {
+                const row = [...document.querySelectorAll('[data-test="odontogram-legend"] li')]
+                    .find((li) => li.textContent.startsWith('ABCD'));
+                const [abbreviation, label] = row.querySelectorAll('span.font-semibold, span.text-muted-foreground');
+                const text = document.createRange();
+                text.selectNodeContents(abbreviation);
+                return {
+                    pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+                    overflow: abbreviation.scrollWidth > abbreviation.clientWidth,
+                    gap: Math.round(label.getBoundingClientRect().left - text.getBoundingClientRect().right),
+                    column: Math.round(abbreviation.getBoundingClientRect().width),
+                };
+            }
+            JS);
+
+        expect($state['pageScroll'])->toBeFalse("lebar {$width}")
+            ->and($state['overflow'])->toBeFalse("lebar {$width}")
+            ->and($state['gap'])->toBeGreaterThanOrEqual(8, "lebar {$width}")
+            ->and($state['column'])->toBe(48, "lebar {$width}");
+    }
+});

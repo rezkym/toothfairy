@@ -1,5 +1,7 @@
 import { Form } from '@inertiajs/react';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
+import { BranchField } from '@/components/doctors/branch-field';
+import type { BranchOption } from '@/components/doctors/branch-field';
 import {
     CONTROL_SIZE,
     errorProps,
@@ -9,12 +11,8 @@ import {
 } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-
-/** Bentuk BranchOptionResource (03-system-design §2.2, D-78): pilihan cabang aktif dan chip. */
-export type BranchOption = { id: number; name: string };
 
 /** Urut seperti tampilan; `branch_ids` memfokuskan kotak centang cabang pertama (id `branch_ids`). */
 const FIELDS = ['name', 'phone', 'display_name', 'speciality', 'branch_ids'];
@@ -27,59 +25,6 @@ function helpProps(errors: Errors, field: string) {
             ? `${field}-help ${field}-error`
             : `${field}-help`,
     } as const;
-}
-
-/**
- * Daftar kotak centang cabang aktif (min. 1, D-78). Radix Checkbox mengirim `branch_ids[]` lewat
- * input tersembunyi bawaannya. Kotak pertama ber-id `branch_ids` agar fokus galat mendarat di sana.
- */
-function BranchField({
-    branches,
-    errors,
-}: {
-    branches: BranchOption[];
-    errors: Errors;
-}) {
-    return (
-        <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm leading-none font-medium">
-                Cabang praktik
-            </legend>
-            {branches.length === 0 ? (
-                <p className="text-muted-foreground">
-                    Belum ada cabang aktif. Tambah cabang dulu.
-                </p>
-            ) : (
-                branches.map((branch, index) => {
-                    const id =
-                        index === 0 ? 'branch_ids' : `branch_ids-${branch.id}`;
-
-                    return (
-                        <div
-                            key={branch.id}
-                            className="flex min-h-11 items-center gap-3"
-                        >
-                            <Checkbox
-                                id={id}
-                                name="branch_ids[]"
-                                value={String(branch.id)}
-                                data-test={`branch-option-${branch.id}`}
-                                className="size-5"
-                                {...errorProps(errors, 'branch_ids')}
-                            />
-                            <Label
-                                htmlFor={id}
-                                className="flex min-h-11 flex-1 items-center text-base break-words"
-                            >
-                                {branch.name}
-                            </Label>
-                        </div>
-                    );
-                })
-            )}
-            <InputError id="branch_ids-error" message={errors.branch_ids} />
-        </fieldset>
-    );
 }
 
 /**
