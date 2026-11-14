@@ -35,7 +35,7 @@
 | `passkeys` | Starter kit | **Dihapus** [DL-01] |
 | Kolom `two_factor_*` di `users` | Starter kit | **Dihapus** [DL-01] |
 | `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions` | spatie/laravel-permission | Migration dari paket, tidak diubah |
-| `activity_log` | spatie/laravel-activitylog | Migration dari paket, tidak diubah |
+| `activity_log` | spatie/laravel-activitylog | Migration dari paket, tidak diubah. Ditambah migration terpisah `2026_11_14_210000_add_created_at_index_to_activity_log_table.php`: indeks `activity_log_created_at_index` pada `created_at` [D-220 (5), D-226] (dipakai urutan terbaru + filter rentang tanggal halaman audit, dan pembersihan `created_at < batas`; InnoDB otomatis menyertakan PK `id` sehingga `ORDER BY created_at DESC, id DESC` dilayani indeks ini). Indeks gabungan `log_name + created_at` belum ditambah (diukur di uji beban T9.2). Baris `log_name` `medical-records`/`medical-files` tidak pernah dihapus pembersihan [07 §7] |
 | `media` | spatie/laravel-medialibrary | Migration dari paket, tidak diubah |
 | `notifications` | Laravel (`php artisan make:notifications-table`) | Notifikasi in-app [PRD LIVE-01]; migration dibuat di tiket T3.4 [D-28] |
 

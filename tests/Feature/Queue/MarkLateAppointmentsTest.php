@@ -179,7 +179,7 @@ it('QUEUE-06: schedule:list menampilkan cron tiap menit tanpa menjalankan Action
     $appointment = ($this->makeAppointment)();
 
     expect(Artisan::call('schedule:list'))->toBe(0)
-        ->and(Artisan::output())->toContain('* * * * *', 'app:mark-late-appointments')
+        ->and(preg_replace('/\s+/', ' ', Artisan::output()))->toContain('* * * * *', 'app:mark-late-appointments')
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 

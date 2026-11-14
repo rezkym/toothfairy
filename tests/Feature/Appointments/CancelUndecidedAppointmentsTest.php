@@ -261,5 +261,5 @@ it('D-125: scheduler mendaftarkan tepat satu command tiap menit tanpa mutex tamb
 
 it('BOOK-16: schedule:list menampilkan cron tiap menit tanpa menjalankan Action', function () {
     $this->mock(CancelUndecidedAppointments::class, fn (MockInterface $mock) => $mock->shouldNotReceive('handle'));
-    expect(Artisan::call('schedule:list'))->toBe(0)->and(Artisan::output())->toContain('* * * * *', 'app:cancel-undecided-appointments');
+    expect(Artisan::call('schedule:list'))->toBe(0)->and(preg_replace('/\s+/', ' ', Artisan::output()))->toContain('* * * * *', 'app:cancel-undecided-appointments');
 });
