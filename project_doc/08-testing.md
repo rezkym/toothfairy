@@ -2311,7 +2311,7 @@ Harapan dari design/03 §1, design/04 §5.2/§10/§11, design/05 §2/§3.3/§7, 
 - **HIJAU:** `tests/Feature/Admin Auth Database Access Patients` `{"tests":1668,"passed":1667,"failed":1}` (hanya `UsersSchemaTest` karena kolom baru; diperbarui, 7/7), Vitest `user-table.test.tsx` 6/6.
 - **Perubahan harapan test lama (disetujui D-221 g, lama → baru):** lihat D-221 (g) butir 1–7 + `UsersSchemaTest` (+ baris kolom). Tidak ada harapan lain yang diubah.
 - **F2 (14 Nov 2026, setelah perubahan kode terakhir):** `npm run build` ok; `vendor/bin/pint --test` lulus; `vendor/bin/phpstan analyse --memory-limit=1G` 0 error; `php artisan test --parallel --testsuite=Unit,Feature,Browser` **4873/4873 lulus** (39.669 assertion; `storage/logs/mt-t8-6-01-f2-pest.log`); Concurrency 6/6; `npm run check` ok (setelah `vp fmt` satu file test baru); `npm run types:check` ok; `npm run test` Vitest 968/968 (132 file). `rg -n -e '->delete\(' app`: hanya `InvalidateOtherSessions` yang lama (tanpa penghapusan baru).
-- **Catatan:** `migrate` di DB development belum dijalankan (hanya atas izin user); setelah `migrate`, akun demo (satu-satunya Superadmin di DB dev) otomatis ditandai utama. Teks baru: `role_admin` = "Admin" (notifikasi reset). Tanpa paket, hard delete, atau perubahan `RoleAndPermissionSeeder`/migration lama.
+- **Catatan:** `migrate` di DB development dijalankan orchestrator 14 Nov 2026 atas izin user (D-224); setelah `migrate`, akun demo (satu-satunya Superadmin di DB dev) otomatis ditandai utama. Teks baru: `role_admin` = "Admin" (notifikasi reset). Tanpa paket, hard delete, atau perubahan `RoleAndPermissionSeeder`/migration lama.
 
 ### MT-T8.6-02 — Kalimat saat mengaktifkan versi lama teks persetujuan (14 Nov 2026, D-220 (2), D-223; OPS-09, TC-53)
 
