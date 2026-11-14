@@ -240,9 +240,12 @@ it('OPS-09, D-216, D-217: rollback — versi lama dapat diaktifkan kembali; pela
         ->assertSeeIn('[data-test="consent-text-header"] [data-slot="badge"]', 'Nonaktif')
         ->click('@activate-consent-text-button')
         ->assertSeeIn('[role="dialog"]', 'Aktifkan versi 1 teks persetujuan?')
+        ->assertSeeIn('[role="dialog"]', 'Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.')
+        ->assertDontSee('Anda juga akan diminta menyetujui ulang segera setelah ini.')
+        ->assertScript('document.activeElement.dataset.test', 'cancel-activate-button')
         ->press('@confirm-activate-button')
         ->assertPathIs('/admin/consent-texts')
-        ->assertSee('Versi 1 teks persetujuan diaktifkan. Semua pengguna akan diminta menyetujui ulang.')
+        ->assertSee('Versi 1 teks persetujuan diaktifkan. Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.')
         ->assertSeeIn("[data-test=\"consent-text-{$v1->id}\"] [data-slot=\"badge\"]", 'Aktif')
         ->assertSeeIn("[data-test=\"consent-text-{$v2->id}\"] [data-slot=\"badge\"]", 'Nonaktif')
         ->assertNoJavaScriptErrors();
@@ -356,6 +359,24 @@ it('NFR-01, design/03 §6, D-217 b: detail versi — dua kolom mulai 1280px, ber
         expect($page->script(consentHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="confirm-activate-button"]\').getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+        $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+    }
+});
+
+it('NFR-01, D-220 (2), D-223: dialog rollback (versi pernah terbit) muat di 390/768/1440px, teks tidak terpotong, fokus awal Kembali', function () {
+    ['v1' => $v1] = consentFixtures();
+
+    $page = visit('/admin/consent-texts/'.$v1->id);
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->click('@activate-consent-text-button')
+            ->assertSeeIn('[role="dialog"]', 'Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.')
+            ->assertScript('document.querySelector(\'[role="dialog"]\').getAnimations().length', 0)
+            ->assertScript('document.activeElement.dataset.test', 'cancel-activate-button');
+        expect($page->script(consentHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => { const d = document.querySelector(\'[role="dialog"]\'); const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && d.scrollWidth <= d.clientWidth; }'))
+            ->toBeTrue("lebar {$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
 });

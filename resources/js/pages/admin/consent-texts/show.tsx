@@ -64,6 +64,7 @@ function ConsentTextShowContent({
                         id={consentText.id}
                         version={consentText.version}
                         disabled={changed}
+                        previouslyPublished={consentText.published_at !== null}
                     />
                 )}
             </header>

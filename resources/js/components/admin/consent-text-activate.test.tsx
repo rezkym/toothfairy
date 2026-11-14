@@ -28,8 +28,15 @@ afterEach(() => {
     toast.error.mockReset();
 });
 
-function open(disabled = false) {
-    render(<ConsentTextActivate id={7} version={3} disabled={disabled} />);
+function open(disabled = false, previouslyPublished?: boolean) {
+    render(
+        <ConsentTextActivate
+            id={7}
+            version={3}
+            disabled={disabled}
+            previouslyPublished={previouslyPublished}
+        />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Aktifkan' }));
 }
 
@@ -88,6 +95,32 @@ describe('ConsentTextActivate (D-217 b, c)', () => {
         });
         expect(confirm.className).not.toContain('bg-destructive');
         expect(confirm.className).toContain('bg-primary');
+    });
+
+    it('versi yang pernah diterbitkan (rollback, D-220 2): dialog berisi satu kalimat baru persis, tanpa kalimat lama dan tanpa kalimat pelaku', () => {
+        open(false, true);
+
+        expect(
+            screen.getByText(
+                'Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.',
+            ),
+        ).not.toBeNull();
+        expect(screen.queryByText(/Semua pengguna akan diminta/)).toBeNull();
+        expect(screen.queryByText(/Anda juga akan diminta/)).toBeNull();
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Kembali' }),
+        );
+    });
+
+    it('previouslyPublished=false eksplisit: kalimat lama tetap', () => {
+        open(false, false);
+
+        expect(
+            screen.getByText(/Semua pengguna akan diminta menyetujui ulang\./),
+        ).not.toBeNull();
+        expect(
+            screen.queryByText(/Pengguna yang belum pernah menyetujui/),
+        ).toBeNull();
     });
 
     it('konfirmasi mengirim POST activate tanpa body dan menjaga scroll', () => {
