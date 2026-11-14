@@ -20,7 +20,7 @@ Catatan milestone:
   2. Buat tabel TC → file test → hasil (lulus/gagal/belum ada/manual). TC berlevel M/P dicatat sebagai "menunggu T9.2/T9.4" bila belum dijalankan.
   3. Jangan memperbaiki apa pun di microtask ini. Catat juga TC yang test-nya **lulus tanpa pernah merah** atau harapannya tidak cocok dengan PRD/dokumen sebagai temuan (TDD [D-36], `08-testing.md` §0).
 - **File boleh diubah/dibuat:** laporan hasil test di `project_doc/serah-terima/` [D-28]
-- **Bergantung pada:** MT-T8.6-06
+- **Bergantung pada:** MT-T8.6-07
 - **Bukti selesai:** laporan berisi keluaran perintah dan status tiap TC (TC-37 dicatat "dihapus, D-26").
 - **Blokir:** Siap
 

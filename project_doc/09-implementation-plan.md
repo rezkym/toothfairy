@@ -192,7 +192,7 @@ Requirement: REPORT-01, REPORT-02, REPORT-03, REPORT-04, REPORT-05, REPORT-06, R
 | T8.3 | Admin: kelola user/role/permission (Admin opsional), kondisi gigi, teks persetujuan berversi | TC-53 |
 | T8.4 | Halaman audit log (filter log_name, aktor, waktu) dengan pembatasan isi klinis | OPS-05 |
 | T8.5 | **Dihapus (D-26)** — nomor tidak dipakai ulang | — |
-| T8.6 | Perbaikan temuan pasca-M8 [DL-59, D-220]: penanda Superadmin utama + aturan aksi pengguna; kalimat aktifkan versi lama teks persetujuan; teks petunjuk kolom alasan; pembersihan audit log terjadwal (365 hari, kecuali log medis) + indeks `activity_log.created_at`; simbol kondisi gigi ≤4; warna kondisi di odontogram | Feature/Vitest/Browser per microtask |
+| T8.6 | Perbaikan temuan pasca-M8 [DL-59, D-220]: penanda Superadmin utama + aturan aksi pengguna; kalimat aktifkan versi lama teks persetujuan; teks petunjuk kolom alasan; pembersihan audit log terjadwal (365 hari, kecuali log medis) + indeks `activity_log.created_at`; simbol kondisi gigi ≤4; warna kondisi di odontogram; ubah cabang praktik dan status dokter oleh Superadmin [D-222] | Feature/Vitest/Browser per microtask |
 
 ## M9 — QA, UAT, serah terima (PRD tahap H–J)
 
