@@ -230,4 +230,61 @@ Tidak ada nilai `.env` yang ditampilkan atau disalin ke laporan ini.
 
 ## 8. Kelengkapan fitur M0–M8 (diisi orchestrator)
 
-Diisi orchestrator setelah penelusuran selesai.
+**Cara periksa (15 Nov 2026, commit `d3be75a`, baca kode saja):**
+- 6 penelusur memeriksa setiap microtask M0–M8, ditambah perbaikan T1.10, T7.6, T8.6, FIX-\*, AUTH19 dan keputusan D-207..D-236. Untuk tiap butir mereka mencatat letak kode dan file test-nya.
+- 2 pemeriksa membuka ulang kode dan dokumen untuk:
+  - semua temuan;
+  - 110 sampel butir "Ada" (minimal satu per tiket, termasuk semua butir keamanan, akses, data medis dan kuota).
+- Orchestrator menilai hasil akhirnya.
+- Laporan rinci (tidak di-commit): `storage/logs/orca/m9/trace-P1..P6.md` dan `verify-V1.md`, `verify-V2.md`.
+
+**Hasil:**
+- **185 butir diperiksa** (microtask + perbaikan tambahan): 179 Ada, 6 Tidak berlaku (5 microtask proses atau dihapus, ditambah MT-T8.5 yang dihapus D-26).
+- **Sampel "Ada":** semuanya terbukti. Tidak ada klaim "Ada" yang ternyata kosong.
+- **Bug** (kode bertentangan dengan PRD atau keputusan terbaru): **0**.
+- **Hard delete data medis:** tidak ditemukan.
+
+**Temuan yang dibuang karena salah lapor** (kode sudah sesuai keputusan):
+- AUTH-14 dianggap bertentangan dengan PRD §12.3, padahal sama-sama mengikuti D-24.
+- Status `in_service` tidak bisa ke `no_show`. Ini sesuai PRD §7.3 dan D-152.
+- Antrean tidak menaut ke detail pendaftaran: salah. Tautan "Lihat detail" ada di `resources/js/components/queue/queue-table.tsx:183-190`.
+- FILE-03: menjawab 404, bukan 403. Ini sesuai D-184/D-185 dan PRD TC-36.
+- MED-10 sesuai D-28 butir 9.
+- Sesi hari ini yang jamnya sudah lewat tetap diterbitkan. Ini sesuai D-98.
+
+### 8.1 Butuh keputusan user (fitur atau alur yang belum ada; bukan bug)
+
+| No | Temuan | Bukti | Dampak |
+|---|---|---|---|
+| K-01 | Tidak ada pintasan dari antrean atau detail pendaftaran ke halaman kunjungan (`staff/visits/show`, tempat mengisi pemeriksaan). Detail pendaftaran juga tidak menaut ke halaman pasien. | `queue-table.tsx:183-190` (menu hanya "Lihat detail"); `design/06-screens.md:76,78` tidak memintanya | Dokter harus membuka Pasien → cari nama → tab Kunjungan |
+| K-02 | Nomor HP akun nonaktif terkunci selamanya. Nomor itu tidak bisa dipakai daftar ulang, dan tidak ada fitur Superadmin untuk mengganti nomor akun nonaktif (dijanjikan schema). PRD AUTH-03 menulis "unik untuk akun login yang aktif". | `app/Actions/Fortify/CreateNewUser.php:39-41`; `05-backend-schema.md:61`; `01-prd.md:366`; D-51/D-54/D-68 | Pasien yang akunnya dinonaktifkan tidak bisa membuat akun baru dengan nomornya sendiri |
+| K-03 | ODONTO-05 "dikaitkan dengan tindakan" per gigi belum ada. Yang ada hanya catatan singkat per gigi dan satu kolom Tindakan per kunjungan. | `database/migrations/2026_11_12_013014_create_odontogram_entries_table.php:18`; `01-prd.md:502` | Dokter tidak bisa menandai tindakan mana untuk gigi mana, kecuali lewat catatan |
+| K-04 | Cabut undangan asisten tidak punya tombol. Backend sudah ada, dan design/06 sudah mencatatnya sebagai temuan terbuka. | `routes/staff.php:96`; `resources/js/pages/staff/assistants/index.tsx:72-73`; `design/06-screens.md:85` | Undangan yang salah dikirim hanya bisa ditunggu sampai kedaluwarsa |
+| K-05 | Admin tanpa izin pendaftaran dan akun tanpa peran mendarat di halaman "Dashboard" kosong bawaan starter kit (pola placeholder). | `app/Http/Controllers/Staff/DashboardController.php:34`; `resources/js/pages/dashboard.tsx`; `03-system-design.md:634` (D-124) | Admin melihat halaman kosong setelah login; menu sidebar tetap bisa dipakai |
+| K-06 (rendah) | Bila pengiriman OTP gagal setelah pemeriksaan layanan lolos, pasien tidak diberi tahu. | `app/Actions/Otp/RequestPasswordResetOtp.php:31-46`; `app/Jobs/SendPasswordResetOtp.php:76-78`; D-199(f) | Pasien menunggu OTP yang tidak datang, lalu harus minta ulang |
+| K-07 (rendah, tidak pasti) | Akun yang punya peran pasien sekaligus staf diperlakukan sebagai pasien saat mengunduh lampiran. | `app/Policies/MedicalFilePolicy.php:20-39` | Kasus langka; staf itu hanya melihat lampiran yang terlihat pasien |
+| K-08 (info) | Tambah/ubah cabang tidak dicatat di audit log. PRD §12.5 tidak mewajibkannya. | `app/Actions/Admin/CreateBranch.php`, `UpdateBranch.php` | Tidak ada jejak siapa yang mengubah cabang |
+
+### 8.2 Sebelum go-live (bukan bug, sudah diketahui)
+
+- Teks persetujuan aktif masih memuat `[alamat klinik]` dan `[nomor kontak klinik]`. Superadmin mengisinya lewat `admin/consent-texts` (OQ-18, D-220) di `database/seeders/ConsentTextSeeder.php:28`.
+- OPS-02 (identitas nomor pengirim WhatsApp) ditunda oleh D-202 butir b.
+- Pertanyaan terbuka yang masih memakai aturan sementara (decision log baris 382), misalnya OQ-05 batas ubah jadwal (DL-45) dan OQ-12. Dikunci saat UAT.
+- Rencana T9.2 baru punya skrip beban halaman jadwal dan polling antrean. Skrip untuk rekap dashboard (NFR-08 / REPORT-09) belum direncanakan (`m9-qa-uat-serah-terima.md:48-49` vs `:58-62`).
+
+### 8.3 Dokumen belum sinkron dengan keputusan terbaru (kode sudah benar)
+
+- `05-backend-schema.md:635,639`: Superadmin demo (D-206).
+- `design/06-screens.md:82`, `:94` dan `01-prd.md:1095`: aturan reset akun staf (D-204 butir 2 sudah diganti D-220/D-221).
+- `01-prd.md:1356`: OQ-14 belum ditandai terjawab sebagian (D-220 butir 4).
+- `microtask/m1-akun-auth.md` MT-T1.4-01 masih menyebut `lockForUpdate`, padahal kode memakai upsert (D-57).
+- PRD §8.5: nama variabel disk berbeda dengan `.env.example` dan TRD §5.
+- `project_doc/README.md` menulis 173 microtask, padahal `microtask/README.md` menulis 184 (T91-04).
+- `08-testing.md` §5 menulis 58 test service, padahal jumlahnya 73 (T91-03). Baris TC-48 di tabel §4 rusak (T91-02).
+- Sisa kode starter kit yang tidak terpakai (`app-header-layout.tsx`, `auth-split-layout.tsx`, dll.) masih ada.
+
+### 8.4 Bukti TDD
+
+Temuan T91-05..T91-10 (§6): enam test fondasi M0/M1 lulus, tetapi bukti "sempat merah"-nya tidak tertulis di 08 §4. Bukti itu tidak bisa dibuat ulang sekarang tanpa membongkar kode. Usulan: cukup dicatat, tanpa tindakan.
+
+**Kesimpulan:** semua fitur yang diminta microtask M0–M8 dan perbaikan tambahannya sudah ada di kode dan diuji. Sisa temuan berupa alur yang belum dirancang (8.1), persiapan go-live (8.2) dan dokumen yang tertinggal (8.3). Perbaikan menunggu pilihan user (MT-T9.1-02).
