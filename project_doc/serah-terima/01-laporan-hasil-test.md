@@ -239,7 +239,7 @@ Tidak ada nilai `.env` yang ditampilkan atau disalin ke laporan ini.
 - Laporan rinci (tidak di-commit): `storage/logs/orca/m9/trace-P1..P6.md` dan `verify-V1.md`, `verify-V2.md`.
 
 **Hasil:**
-- **185 butir diperiksa** (microtask + perbaikan tambahan): 179 Ada, 6 Tidak berlaku (5 microtask proses atau dihapus, ditambah MT-T8.5 yang dihapus D-26).
+- **186 baris diperiksa** (microtask, perbaikan tambahan, dan 4 baris keputusan susulan M2/M3): 180 Ada, 6 Tidak berlaku. Yang tidak berlaku: 3 microtask proses M0, ditambah MT-T0.7-06, MT-T8.5-01 dan MT-T8.5-02 yang dihapus D-26.
 - **Sampel "Ada":** semuanya terbukti. Tidak ada klaim "Ada" yang ternyata kosong.
 - **Bug** (kode bertentangan dengan PRD atau keputusan terbaru): **0**.
 - **Hard delete data medis:** tidak ditemukan.
