@@ -164,7 +164,7 @@ Hasil VERIFIKASI cara pakai chisel (MT-T0.5-01, 7 Nov 2026):
 | Scheduler | `php artisan schedule:work` | Tugas berkala (§6) |
 | WhatsApp service | `npm --prefix whatsapp-service run start` | OTP |
 | MySQL | `docker compose up -d` | Database |
-| Seeder uji jadwal & sesi dekat jam sekarang (hanya local/testing) [D-233] | `php artisan db:seed --class=NearNowScheduleSeeder` | Alat uji visual: jadwal + 4 sesi per dokter aktif; detail `08-testing.md` §2.3a |
+| Seeder uji jadwal & sesi dekat jam sekarang + minggu penuh (hanya local/testing) [D-233, D-235] | `php artisan db:seed --class=NearNowScheduleSeeder` | Alat uji visual: per dokter aktif jadwal + 4 sesi dekat jam sekarang (hari ini) dan jadwal penuh 08:00–16:00 + 16 sesi untuk 6 hari berikutnya; detail `08-testing.md` §2.3a |
 
 **Persiapan kunci WhatsApp sekali per lingkungan [DL-58, D-207]:** setelah `.env` root tersedia, jalankan `php artisan app:whatsapp-setup` sebelum menyalakan layanan. Perintah mengisi `WHATSAPP_SERVICE_SECRET` yang sama di `.env` dan `whatsapp-service/.env` tanpa menampilkan nilainya; file layanan dibuat dari `.env.example`-nya bila belum ada. Kunci yang sudah terisi ditolak kecuali memakai `--force`. Layanan WhatsApp tetap dinyalakan **manual di terminal kedua** dengan `npm --prefix whatsapp-service run start`, terpisah dari `composer run dev`. Setelah mengganti kunci, nyalakan ulang keduanya; bila konfigurasi di-cache, jalankan `php artisan config:clear` lebih dulu (perintah setup hanya memberi petunjuk, tidak menghapus cache otomatis).
 
