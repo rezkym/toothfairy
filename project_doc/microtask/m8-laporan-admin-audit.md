@@ -213,3 +213,17 @@ M8 bergantung pada M6 **dan** M7 (diagram dependensi plan §0).
 - **Bergantung pada:** MT-T8.6-07
 - **Bukti selesai:** test sempat merah lalu hijau; F2 hijau.
 - **Blokir:** Siap (D-230 keputusan user)
+
+### MT-T8.6-09 — Seeder uji jadwal dan sesi dekat jam sekarang (local/testing)
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** alat pengujian visual (bukan fitur); D-233, D-206, D-229, D-232
+- **Baca dulu:** D-233 di [`10-decision-log.md`](../10-decision-log.md); [`08-testing.md`](../08-testing.md) §2 (seeder); `database/seeders/DemoDataSeeder.php`, `DatabaseSeeder.php`, `ClinicSeeder.php`; `app/Actions/Schedules/GenerateSessions.php`, `SaveSession.php`, `SavePracticeSchedule.php`; `app/Models/{PracticeSchedule,AppointmentSession,DoctorBranch,Doctor,Branch,ScheduleException}.php`; `app/Support/ClinicClock.php`; `config/clinic.php`; `tests/Feature/Database/DemoDataSeederTest.php`
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: `tests/Feature/Database/NearNowScheduleSeederTest.php` (waktu dibekukan) sesuai D-233.
+  2. Seeder `database/seeders/NearNowScheduleSeeder.php` sampai hijau.
+  3. Perbarui 08 (cara menjalankan + entri §4), 02 §4 bila daftar perintah lokal ada di sana, 10 (entri persetujuan rancangan).
+- **File boleh diubah/dibuat:** seeder baru, test baru, dokumen di butir 3
+- **Bergantung pada:** MT-T8.6-08
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau.
+- **Blokir:** Siap (D-233 keputusan user)
