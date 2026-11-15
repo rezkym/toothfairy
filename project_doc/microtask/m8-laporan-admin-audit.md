@@ -227,3 +227,17 @@ M8 bergantung pada M6 **dan** M7 (diagram dependensi plan §0).
 - **Bergantung pada:** MT-T8.6-08
 - **Bukti selesai:** test sempat merah lalu hijau; F2 hijau.
 - **Blokir:** Siap (D-233 keputusan user)
+
+### MT-T8.6-10 — Seeder uji: jadwal dan sesi penuh satu minggu ke depan
+
+- **Tiket induk:** T8.6
+- **Requirement / TC:** alat pengujian visual (bukan fitur); D-235, D-233, D-234
+- **Baca dulu:** D-233, D-234, D-235 di [`10-decision-log.md`](../10-decision-log.md); [`08-testing.md`](../08-testing.md) §2.3a; `database/seeders/NearNowScheduleSeeder.php`; `tests/Feature/Database/NearNowScheduleSeederTest.php`; `app/Actions/Schedules/GenerateSessions.php`; `database/factories/PracticeScheduleFactory.php`
+- **Pekerjaan:**
+  1. Test lebih dulu → merah: kasus minggu penuh sesuai D-235 di test seeder yang ada.
+  2. Perluas `NearNowScheduleSeeder` sampai hijau.
+  3. Perbarui 08 §2.3a + entri §4, 10 (entri persetujuan rancangan).
+- **File boleh diubah/dibuat:** seeder dan test di "Baca dulu", dokumen di butir 3
+- **Bergantung pada:** MT-T8.6-09
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau.
+- **Blokir:** Siap (D-235 keputusan user)

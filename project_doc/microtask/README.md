@@ -4,7 +4,7 @@ Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-impl
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **183 microtask** untuk **79 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **184 microtask** untuk **79 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -293,7 +293,8 @@ Kolom "No" = urutan pengerjaan.
 | 160g | `MT-T8.6-07` | Superadmin mengubah cabang praktik dan status dokter | T8.6 | MT-T8.6-06 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 160h | `MT-T8.6-08` | Tolak pendaftaran ke sesi dokter nonaktif atau pasangan dokter–cabang terlepas | T8.6 | MT-T8.6-07 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 160i | `MT-T8.6-09` | Seeder uji jadwal dan sesi dekat jam sekarang (local/testing) | T8.6 | MT-T8.6-08 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
-| 161 | `MT-T9.1-01` | Jalankan seluruh TC-01..TC-54 dan buat laporan hasil | T9.1 | MT-T8.6-09 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 160j | `MT-T8.6-10` | Seeder uji: jadwal dan sesi penuh satu minggu ke depan | T8.6 | MT-T8.6-09 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
+| 161 | `MT-T9.1-01` | Jalankan seluruh TC-01..TC-54 dan buat laporan hasil | T9.1 | MT-T8.6-10 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 162 | `MT-T9.1-02` | Perbaikan temuan T9.1 (satu temuan per sesi) | T9.1 | MT-T9.1-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 163 | `MT-T9.2-01` | Siapkan k6 dan skrip load test | T9.2 | MT-T9.1-02 | Izin user | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 164 | `MT-T9.2-02` | Jalankan load test dan tulis laporan performa | T9.2 | MT-T9.2-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
