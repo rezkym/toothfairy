@@ -288,3 +288,5 @@ Tidak ada nilai `.env` yang ditampilkan atau disalin ke laporan ini.
 Temuan T91-05..T91-10 (§6): enam test fondasi M0/M1 lulus, tetapi bukti "sempat merah"-nya tidak tertulis di 08 §4. Bukti itu tidak bisa dibuat ulang sekarang tanpa membongkar kode. Usulan: cukup dicatat, tanpa tindakan.
 
 **Kesimpulan:** semua fitur yang diminta microtask M0–M8 dan perbaikan tambahannya sudah ada di kode dan diuji. Sisa temuan berupa alur yang belum dirancang (8.1), persiapan go-live (8.2) dan dokumen yang tertinggal (8.3). Perbaikan menunggu pilihan user (MT-T9.1-02).
+
+Keputusan user atas temuan ini (16 Nov 2026): D-237. Butir yang ditunda dicatat sebagai OQ-25..OQ-33.
