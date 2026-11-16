@@ -155,7 +155,7 @@ Catatan milestone:
 - **Requirement / TC:** PRD §6.6B; DL-15
 - **Baca dulu:** [`05-backend-schema.md`](../05-backend-schema.md) §4.6, §5.2; [`06-code-style.md`](../06-code-style.md) B4
 - **Pekerjaan:**
-  1. Tulis test Feature: baris dibuat bila belum ada, `last_number` naik, angka dikembalikan, dipanggil di dalam transaksi pemanggil dengan `lockForUpdate`.
+  1. Tulis test Feature: baris dibuat bila belum ada, `last_number` naik, angka dikembalikan, dipanggil di dalam transaksi pemanggil dengan `lockForUpdate`. (diganti D-57: memakai satu upsert `INSERT … ON DUPLICATE KEY UPDATE`, bukan `lockForUpdate`)
   2. Buat `App\Actions\Numbering\ReserveNextNumber`.
 - **File boleh diubah/dibuat:** `app/Actions/Numbering/ReserveNextNumber.php`, test terkait
 - **Bergantung pada:** MT-T1.3-03
@@ -168,7 +168,7 @@ Catatan milestone:
 - **Requirement / TC:** AUTH-17; TC-49
 - **Baca dulu:** [`11-glossary.md`](../11-glossary.md) §8; [`01-prd.md`](../01-prd.md) §6.6B; [`08-testing.md`](../08-testing.md) §2.2, §4 baris TC-49; [`03-system-design.md`](../03-system-design.md) §2.2 (`Patients/CreatePatient`)
 - **Pekerjaan:**
-  1. Tulis test unit format (`RM-2026-00001`; digit bertambah bila > 99.999).
+  1. Tulis test unit format (`RM-2026-00001`; digit bertambah bila > 99.999). (lokasi nyata: `tests/Feature/Patients/CreatePatientTest.php`)
   2. Tulis `tests/Concurrency/ParallelMedicalRecordNumberTest.php` dengan `Process::pool` + skrip di `tests/Support/` (pola 08 §2.2; nama skrip belum ditentukan dokumen — laporkan nama yang dipakai).
   3. Implementasi pembuatan No. RM memakai `ReserveNextNumber` (key `medical_record:YYYY`) di dalam transaksi insert pasien.
 - **File boleh diubah/dibuat:** Action pembuat pasien/No. RM di `app/Actions/Patients/`, `tests/Concurrency/ParallelMedicalRecordNumberTest.php`, `tests/Support/*`
