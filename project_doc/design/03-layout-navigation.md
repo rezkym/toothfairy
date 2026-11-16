@@ -123,7 +123,7 @@
 - Kiri: logo + nama produk ("Poli Gigi" + nama klinik kecil di bawahnya). Logo berupa **teks saja**: "Poli Gigi" (16px/600) + "Klinik Dr. Edrizal Anis" (12px/500 `--muted-foreground`); belum ada logo gambar [D-46].
 - Kanan, dengan jarak 8px antarelemen:
   1. **Lonceng notifikasi**:
-     - tombol ikon bulat 40px berlatar putih;
+     - tombol ikon bulat berlatar putih, 44px di ponsel dan 40px di ≥1024px;
      - bila ada yang belum dibaca, tampil titik `--danger-solid` + angka di `aria-label` ("Notifikasi, 3 belum dibaca");
      - jumlah diambil dari `/polling/notifications/unread-count` tiap 10 dtk;
      - klik membuka **panel daftar notifikasi langsung di bawah lonceng** — tidak pindah halaman, untuk semua role [D-19]. Spesifikasi panel: `04-components.md` §8.3.
@@ -281,4 +281,4 @@ Kapan tab dipakai vs halaman terpisah:
 | Wajib ganti password sementara [PRD AUTH-07] | Kerangka auth; menu dan bottom nav tidak tampil |
 | Wajib setujui teks persetujuan baru | Kerangka auth; idem |
 | Onboarding asisten belum selesai | Kerangka aplikasi dengan sidebar hanya "Onboarding" + "Keluar" |
-| Halaman 403/404/500/503 | Kerangka sesuai login; lembar berisi judul, satu kalimat, tombol "Kembali ke Beranda". Halaman error kit dipakai bila ada [VERIFIKASI] |
+| Halaman 403/404/500/503 | Kerangka sesuai login; lembar berisi judul, satu kalimat, tombol "Kembali ke Beranda". Hasil VERIFIKASI (16 Nov 2026): kit tidak punya halaman error dan halaman ini **belum dibuat**; kode memakai halaman error bawaan Laravel (bahasa Inggris, tanpa tombol "Kembali ke Beranda"). Belum ada tiket; tercatat OQ-35. |

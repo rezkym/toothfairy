@@ -127,7 +127,7 @@ Pesan error untuk pengguna: bahasa Indonesia, sopan, menyebut apa yang bisa dila
 
 ```php
 // routes/staff.php
-Route::middleware(['auth', EnsurePasswordIsChanged::class, EnsureConsentIsCurrent::class])
+Route::middleware(['auth'])
     ->prefix('staff')
     ->name('staff.')
     ->group(function () {
@@ -135,6 +135,8 @@ Route::middleware(['auth', EnsurePasswordIsChanged::class, EnsureConsentIsCurren
             ->name('appointments.approve');
     });
 ```
+
+Gerbang `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, dan `EnsureAssignmentOnboardingIsComplete` tidak ditulis per route: ketiganya dipasang global di grup `web` (`bootstrap/app.php`, urutan password → persetujuan → onboarding) [D-92; `03-system-design.md` §1].
 
 - Route model binding, bukan `findOrFail($id)` manual di controller.
 - Satu route = satu method controller; nama route wajib.
@@ -153,15 +155,17 @@ class AppointmentApprovalController extends Controller
     ): RedirectResponse {
         $approveAppointment->handle($appointment, $request->user());
 
-        return back()->with('toast', [
+        Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Pendaftaran disetujui.',
-        ]); // bentuk flash persis: 03-system-design.md §3 butir 4 [DL-48]
+        ]); // bentuk flash: Inertia::flash, dibaca di page.flash.toast (03-system-design.md §3 butir 4, [DL-48])
+
+        return back();
     }
 }
 ```
 
-Controller hanya: terima request tervalidasi → panggil Action → kembalikan response. Tidak ada query builder, tidak ada `if` aturan bisnis. Untuk halaman baca, controller boleh melakukan query sederhana dengan scope model + eager loading lalu mengembalikan Resource.
+Controller hanya: terima request tervalidasi → panggil Action → kembalikan response. Tidak ada `if` aturan bisnis dan tidak ada transaksi/kunci di controller. Untuk halaman baca, controller boleh menyusun query (scope model, filter, subquery, eager loading) lalu mengembalikan Resource; penulisan, transaksi, dan kunci ada di Action. **Pengecualian yang ada di kode per 16 Nov 2026:** `Staff/WalkInController::createAppointment` dan `Staff/QueueController::callNext` masih membuka `DB::transaction` di controller (belum dipindah ke Action).
 
 ### B4. Action
 
@@ -176,7 +180,7 @@ class ApproveAppointment
 
     public function handle(Appointment $appointment, User $approver): Appointment
     {
-        $approvedAppointment = DB::transaction(function () use ($appointment, $approver) {
+        return DB::transaction(function () use ($appointment, $approver) {
             $session = AppointmentSession::query()
                 ->lockForUpdate()
                 ->findOrFail($appointment->appointment_session_id);
@@ -201,13 +205,14 @@ class ApproveAppointment
             );
             $session->increment('queue_version');
 
+            // Notifikasi lewat DB::afterCommit: terkirim hanya bila transaksi terluar commit [D-103, D-120].
+            $accountUser = $appointment->patient->accountUser;
+            if ($accountUser !== null) {
+                DB::afterCommit(fn () => $accountUser->notify(new AppointmentApproved($appointment)));
+            }
+
             return $appointment;
         });
-
-        // Notifikasi dikirim setelah commit agar tidak ada pemberitahuan untuk transaksi yang batal.
-        $approvedAppointment->patient->accountUser?->notify(new AppointmentApproved($approvedAppointment));
-
-        return $approvedAppointment;
     }
 }
 ```
@@ -216,8 +221,8 @@ Aturan Action:
 - Satu class, satu method publik `handle()`; nama class = kata kerja + objek.
 - Menerima model / nilai tervalidasi / aktor — **tidak** memanggil `request()`, `auth()`, `session()`.
 - Semua tulis yang saling bergantung di dalam `DB::transaction`. Kunci sesi sesuai `05-backend-schema.md` §5.1.
-- `refresh()` model setelah mengunci, agar memakai data terbaru.
-- Efek samping ke luar (notifikasi, dispatch job) dilakukan **setelah** transaksi commit.
+- Setelah mengunci, baca ulang model yang akan diubah dari database (`Model::query()->findOrFail($id)` atau `lockForUpdate()->findOrFail($id)`) dan jangan memakai instance lama dari request; `refresh()` boleh bila instance memang sudah diambil setelah kunci.
+- Efek samping ke luar (notifikasi, dispatch job) dijadwalkan dengan `DB::afterCommit` agar hanya jalan setelah transaksi terluar commit [D-103, D-120].
 - Pencatatan `appointment_events` selalu lewat Action `RecordAppointmentEvent` (method `statusChanged()`, `reordered()`), tidak menulis tabel itu langsung.
 - Tidak mengembalikan response HTTP.
 - Tidak ada `static` method untuk logika bisnis (sulit di-test/inject).
@@ -257,10 +262,9 @@ class StoreOnlineAppointmentRequest extends FormRequest
 ### B7. Model Eloquent
 
 ```php
+#[Fillable([ /* daftar eksplisit */ ])]
 class Appointment extends Model
 {
-    protected $fillable = [ /* daftar eksplisit */ ];
-
     protected function casts(): array
     {
         return [
@@ -283,7 +287,7 @@ class Appointment extends Model
 }
 ```
 
-- `$fillable` eksplisit (tidak memakai `$guarded = []`).
+- Daftar kolom yang boleh diisi massal ditulis eksplisit lewat atribut `#[Fillable([...])]` di atas class (bukan `$fillable`; tidak memakai `$guarded`) [D-197, pola FollowUp].
 - Cast semua enum, tanggal, boolean, json.
 - Tipe return relasi wajib (`BelongsTo`, `HasMany`, …).
 - Query yang dipakai ulang → local scope (`scopeConsumingCapacity`), bukan disalin.
@@ -355,7 +359,7 @@ Label UI, aturan kuota, dan transisi status ada di enum (satu sumber). `ensureCa
 
 ### C1. Gaya dasar [KIT]
 
-- TypeScript `strict`; **tanpa `any`**. Data dari server diberi tipe di `resources/js/types/models.ts` sesuai Resource.
+- TypeScript `strict`; **tanpa `any`**. Data dari server diberi tipe sesuai Resource: tipe props halaman didefinisikan di berkas halaman (`resources/js/pages/**`); tipe yang dipakai banyak halaman ada di `resources/js/types/` (`auth.ts`, `navigation.ts`, `ui.ts`). Tidak ada `models.ts`.
 - Format & lint: `npm run check` (`vp check`), `npm run types:check` — harus bersih (warning = gagal karena `denyWarnings`).
 - Format kit: lebar 80, indent 4 spasi, single quote, titik koma.
 - Hanya function component + hooks. Tidak ada class component.
@@ -365,9 +369,9 @@ Label UI, aturan kuota, dan transisi status ada di enum (satu sumber). `ensureCa
 ### C2. Struktur komponen
 
 ```tsx
-// resources/js/components/appointments/appointment-status-badge.tsx
+// Contoh struktur (berkas ini belum ada; contoh nyata yang mirip: resources/js/components/follow-ups/follow-up-status-badge.tsx)
 import { Badge, type BadgeTone } from '@/components/ui/badge';
-import type { AppointmentStatus } from '@/types/models';
+import type { AppointmentStatus } from '@/types/models'; // (contoh: tipe didefinisikan lokal atau di `@/types/*` yang ada)
 
 type AppointmentStatusBadgeProps = {
     status: AppointmentStatus;
@@ -496,7 +500,7 @@ Format: `<tipe>(<modul>): <ringkasan bahasa Indonesia, kalimat perintah>` — ti
 Membuat branch boleh; **push dilarang**.
 
 - Format: `<tipe>/<id-tiket>-<ringkasan-kebab-case>` — tipe sama dengan §F4 (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
-- Titik pada ID tiket diganti tanda hubung, huruf kecil. Contoh: `feat/t1-5-registrasi-hp` (tiket T1.5).
+- Titik pada ID tiket diganti tanda hubung, huruf kecil. Contoh: `feat/t1-5-registrasi-hp` (tiket T1.5). Praktik per 16 Nov 2026: 87 branch T0–T8.4 mengikuti aturan ini; 18 branch T8.6 dan T9.1 memakai titik (mis. `docs/t8.6-seeder-sesi-uji`). Git menerima keduanya dan branch lama tidak diganti nama (riwayat tidak diubah); aturan tanda hubung tetap untuk branch baru.
 - Branch tetap: `main` dan `staging`. `staging` dibuat dari `main` setelah commit awal T0.2.
 - Satu branch per tiket, dibuat dari `staging`.
 - Merge branch tiket ke `staging` **boleh langsung**, tanpa izin.

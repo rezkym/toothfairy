@@ -99,9 +99,11 @@ Ringkasan saat dibuat: Siap 137 · Tanya dulu 17 · Izin user 3 · OQ-08 2 · DL
 
 Ringkasan setelah D-21..D-37: **Siap 169 · Izin user 2** (MT-T9.2-01 memasang k6, MT-T9.4-02 UAT bersama klinik). Tidak ada lagi status Tanya dulu, OQ, atau DL.
 
+Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 184). Baris di atas tetap sebagai catatan.
+
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 22 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 15 · M9 11.
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 (total 184; M10 belum berisi microtask).
 
 | File | Milestone |
 |---|---|

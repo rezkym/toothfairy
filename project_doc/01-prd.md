@@ -196,13 +196,13 @@ Legenda: **M** = membaca; **T** = menulis/mengeksekusi; **S** = berdasarkan scop
 | Atur toleransi keterlambatan dokter | - | T-S | T-sendiri | K | K |
 | Atur jadwal, sesi, kuota | - | T-S | T-S | K | K |
 | Mengubah urutan dan status antrean | M-sendiri | T-S | T-S (jika diberi fungsi) | K | K |
-| Membuat invite asisten | - | - | T-S | K | K |
+| Membuat invite asisten [diubah D-83: undangan asisten hanya dibuat, dicabut, dan dikelola oleh dokter pemilik (role doctor + izin assistants.manage + profil dokter); tidak ada jalur Superadmin atau Admin, walau diberi izin. Kolom Admin dan Superadmin pada baris ini tidak berlaku.] | - | - | T-S | K | K |
 | Lihat catatan medis privat | M-bagian yang terlihat milik pasien di akunnya | M-S dengan kewenangan kerja | M, **termasuk riwayat dari dokter lain** [Q54] | K, default tidak | K, default tidak tanpa dasar akses klinis |
 | Ubah catatan medis | - | A-S | T-S dan diaudit | K, default tidak | K, default tidak untuk perubahan klinis |
 | Upload lampiran medis | - | T-S | T-S | K | K |
 | Laporan operasional | M-data sendiri | M-S | M-S | K | K |
 | Kelola role, permission, sistem | - | - | - kecuali delegasi asisten | K | T |
-| Audit log sistem | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
+| Audit log sistem [sekarang hanya Superadmin/Admin ber-izin `audit-log.view`; akses dokter/asisten dikerjakan M10, D-238 butir 2] | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
 
 **Aturan penerapan:** izin Spatie saja tidak cukup; setiap permintaan server juga wajib memeriksa *ownership*, `branch_id`, `doctor_id`, relasi dokter-asisten yang aktif, status persetujuan, dan visibilitas data. Contoh: seorang asisten yang boleh membaca jadwal tidak otomatis boleh membaca seluruh catatan pasien semua dokter.
 
@@ -301,7 +301,7 @@ flowchart TD
 - **[DISEPAKATI Q61]** Pendaftaran yang masih **Menunggu Persetujuan** dapat ditarik/dibatalkan pasien kapan saja sebelum sesi selesai, karena belum menjadi pendaftaran pasti.
 - **Ubah jadwal:** pasien memilih sesi baru dengan kuota tersedia; sistem harus menghindari kehilangan booking lama jika sesi baru ternyata penuh. [USUL TEKNIS] Pakai transaksi atomik untuk pemindahan sesi. **[DISEPAKATI Q61]** Karena setiap pendaftaran perlu persetujuan, booking baru berstatus Menunggu Persetujuan dan **booking lama tetap berlaku sampai booking baru disetujui**; bila booking baru ditolak, booking lama tidak hilang.
 - Asisten dapat mengubah/membatalkan jadwal dalam situasi khusus sesuai permission, wajib mengisi alasan dan menghasilkan audit log.
-- [TERBUKA] Cutoff untuk reschedule mandiri disarankan sama dengan pembatalan (1 jam) tetapi belum diputuskan secara eksplisit; perlu dikunci sebelum fitur reschedule dipublikasikan.
+- [TERBUKA] Cutoff untuk reschedule mandiri disarankan sama dengan pembatalan (1 jam) tetapi belum diputuskan secara eksplisit; perlu dikunci sebelum fitur reschedule dipublikasikan. [sementara DL-45 (D-10): batas reschedule mandiri = batas pembatalan mandiri 60 menit sebelum sesi, ditandai "aturan sementara" di UI. OQ-05 tetap terbuka.]
 
 ### 5.5 Antrean, check-in, dan no-show
 
@@ -325,7 +325,7 @@ flowchart TD
 - **[DISEPAKATI Q43] Definisi terlambat:** pasien dianggap **Terlambat** apabila **sesinya sudah berjalan** tetapi pasien **belum di-check-in** oleh asisten dokter/dokter setelah melewati **toleransi keterlambatan milik dokter** tersebut. Contoh: sesi mulai 08.00, toleransi dokter 15 menit; pukul 08.15 pasien belum check-in maka status berubah menjadi Terlambat.
 - **[DISEPAKATI Q43]** Untuk pendaftaran yang **disetujui ketika sesi sudah berjalan**, toleransi dihitung **sejak waktu persetujuan**, bukan sejak awal sesi.
 - **[DISEPAKATI Q44] Tidak hadir bukan status otomatis.** Setelah batas toleransi terlewati, sistem hanya **memberi rekomendasi** kepada asisten dokter/dokter (mis. *"Pasien no. 3 sudah lewat 15 menit. Tandai Tidak Hadir?"*). Keputusan akhir tetap pada asisten dokter/dokter.
-- **[DISEPAKATI Q44]** Asisten dokter/dokter dapat **langsung menandai Tidak Hadir kapan saja (override)** dan melanjutkan memanggil pasien berikutnya.
+- **[DISEPAKATI Q44]** Asisten dokter/dokter dapat **langsung menandai Tidak Hadir kapan saja (override)** dan melanjutkan memanggil pasien berikutnya. [lihat D-152 butir 2: asal registered/late/waiting]
 - Antrean berikutnya dapat dipanggil apabila pasien sebelumnya belum hadir; sistem **tidak** menunggu pasien terlambat/tidak hadir.
 - Jika pasien terlambat datang, asisten bisa memasukkannya kembali ke posisi antrean yang tersedia, tanpa memutus pelayanan pasien lain.
 - Status **nomor antrean sedang dilayani** tampil untuk pasien dan diperbarui tanpa reload halaman.
@@ -363,7 +363,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 |---|---|---|
 | AUTH-01 | Pasien dapat registrasi dengan **nama lengkap, nomor HP, password**; field tambahan ditunda ke profil. | Ketiga data valid menghasilkan satu akun; tidak meminta alamat/tanggal lahir saat awal. |
 | AUTH-02 | Login memakai **nomor HP + password**, bukan email. | Kredensial benar mengembalikan sesi login; salah menghasilkan pesan aman. |
-| AUTH-03 | Nomor HP distandarkan (mis. format nomor Indonesia) dan unik untuk akun login yang aktif. | Variasi penulisan nomor yang sama tidak membuat dua akun login. |
+| AUTH-03 | Nomor HP distandarkan (mis. format nomor Indonesia) dan unik untuk akun login yang aktif. [diubah DL-20: nomor HP unik untuk semua akun, termasuk nonaktif; Superadmin mengganti nomor akun nonaktif lewat fitur M10, D-237 butir 2] | Variasi penulisan nomor yang sama tidak membuat dua akun login. |
 | AUTH-04 | Registrasi mandiri **tidak memerlukan OTP/verifikasi HP**. | Tidak ada layar OTP pada registrasi; status kepemilikan nomor tidak dianggap terverifikasi. |
 | AUTH-05 | Setelah registrasi, pasien dapat menambah informasi profil dan kontak lain secara opsional. | Penyimpanan profil tidak memengaruhi booking yang sudah ada. |
 | AUTH-06 | Akun pasien yang dibuat oleh petugas berwenang menerima password sementara **`12345678`**. | Akun berstatus `must_change_password=true` dan password tersimpan sebagai hash. |
@@ -449,7 +449,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | QUEUE-02 | Asisten dapat mengubah urutan antrean dan mencatat alasan. | Urutan baru diterapkan konsisten; data asal dan perubahan disimpan. |
 | QUEUE-03 | Pasien melihat nomor antreannya dan **nomor yang sedang dilayani**. | Tidak membocorkan identitas/rekam medis pasien lain. |
 | QUEUE-04 | Mendukung status menunggu persetujuan, terdaftar, check-in/menunggu, sedang diperiksa, selesai, terlambat, tidak hadir, ditolak, dibatalkan. | Setiap transisi memvalidasi state sebelumnya; transisi ilegal ditolak. |
-| QUEUE-05 | Asisten dokter/dokter dapat mengubah status secara manual, termasuk **menandai Tidak Hadir kapan saja** [Q44]. | Perubahan langsung memengaruhi tampilan terotorisasi dan tercatat di log. |
+| QUEUE-05 | Asisten dokter/dokter dapat mengubah status secara manual, termasuk **menandai Tidak Hadir kapan saja** [Q44]. [diubah D-152 butir 2: "kapan saja" = tanpa menunggu toleransi; asal status yang boleh ditandai Tidak Hadir: registered, late, waiting. Pendaftaran in_service dan completed tidak dapat ditandai Tidak Hadir.] | Perubahan langsung memengaruhi tampilan terotorisasi dan tercatat di log. |
 | QUEUE-06 | Sistem memberi status **Terlambat otomatis** bila sesi sudah berjalan dan pasien belum check-in melewati toleransi dokter (untuk booking yang disetujui saat sesi berjalan: sejak waktu persetujuan) [Q42, Q43]. | Batas waktu diambil dari pengaturan dokter, tidak dikodekan tetap; tugas penilaian terjadwal dapat diuji. |
 | QUEUE-12 | Setelah status Terlambat, sistem **merekomendasikan** penandaan Tidak Hadir, tetapi **tidak mengubahnya otomatis** [Q44]. | Rekomendasi tampil di dashboard antrean; status Tidak Hadir hanya berubah setelah dikonfirmasi petugas. |
 | QUEUE-07 | Pasien yang tidak hadir tidak memblokir pemanggilan berikutnya. | Asisten dapat lanjut memanggil pasien eligible berikutnya. |
@@ -596,7 +596,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | BR-16 | Untuk pilot, seluruh pemberitahuan non-OTP cukup tampil di website. | [DISEPAKATI] |
 | BR-17 | Data cabang tersedia sejak awal, pilot hanya satu klinik. | [DISEPAKATI] |
 | BR-18 | Pasien **Terlambat** = sesi sudah berjalan dan belum check-in melewati toleransi dokter; untuk booking yang disetujui saat sesi berjalan, dihitung sejak waktu persetujuan. | [DISEPAKATI Q43] |
-| BR-19 | **Tidak Hadir** hanya ditetapkan oleh asisten dokter/dokter; sistem sebatas memberi rekomendasi. Petugas boleh menandai Tidak Hadir kapan saja. | [DISEPAKATI Q44] |
+| BR-19 | **Tidak Hadir** hanya ditetapkan oleh asisten dokter/dokter; sistem sebatas memberi rekomendasi. Petugas boleh menandai Tidak Hadir kapan saja. [lihat D-152 butir 2: asal registered/late/waiting] | [DISEPAKATI Q44] |
 | BR-20 | Durasi sesi diatur asisten dokter/dokter; pasien dapat mendaftar hingga 12 bulan ke depan. | [DISEPAKATI Q45, Q46] |
 | BR-21 | Pendaftaran online terbuka selama kuota tersedia, termasuk saat sesi berjalan. | [DISEPAKATI Q47] |
 | BR-22 | Satu akun (nomor HP) dapat mengelola beberapa pasien; informasi semua pasien itu tampil di akun tersebut. | [DISEPAKATI Q48] |
@@ -631,7 +631,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | `cancelled` | Dibatalkan | Terminal; kuota dilepas bila sesuai aturan |
 | `rescheduled` | Diganti ke sesi lain | Booking lama terminal; booking baru ditautkan sebagai pengganti |
 
-> **[USUL TEKNIS]** Detail nama dan jumlah status internal bisa berbeda, selama UI membedakan kondisi **Menunggu Persetujuan, Ditolak, Terdaftar, Check-in/Menunggu, Sedang Diperiksa, Selesai, Terlambat, Tidak Hadir, Dibatalkan** dan riwayat transisinya tetap dapat ditelusuri. `rescheduled` boleh menjadi event historis alih-alih status tersendiri.
+> **[USUL TEKNIS]** Detail nama dan jumlah status internal bisa berbeda, selama UI membedakan kondisi **Menunggu Persetujuan, Ditolak, Terdaftar, Check-in/Menunggu, Sedang Diperiksa, Selesai, Terlambat, Tidak Hadir, Dibatalkan** dan riwayat transisinya tetap dapat ditelusuri. `rescheduled` boleh menjadi event historis alih-alih status tersendiri. [diubah DL-30 (D-10): 9 status sesuai §11.5 (pending_approval, rejected, registered, waiting, in_service, completed, late, no_show, cancelled). checked_in digabung ke waiting (+ kolom checked_in_at). rescheduled menjadi peristiwa: booking lama cancelled dan booking pengganti menyimpan rescheduled_from_appointment_id.]
 
 ### 7.4 Persetujuan perubahan klinis
 
@@ -787,6 +787,8 @@ WHATSAPP_SERVICE_TOKEN=...
 FILESYSTEM_DISK=private
 ```
 
+[diubah D-184, DL-58 (D-207): FILESYSTEM_DISK memakai default framework (local). Berkas medis memakai disk khusus medical (privat, storage/app/private/medical, tanpa URL publik, D-184). Kunci layanan WhatsApp bernama WHATSAPP_SERVICE_SECRET (64 hex), diisi php artisan app:whatsapp-setup.]
+
 **Catatan:** contoh `http://localhost` untuk pengembangan lokal saja. Sebelum situs dapat diakses pengguna nyata, persyaratan HTTPS TLS 1.2+ dan kontrol keamanan lainnya harus diberlakukan. Jangan memakai informasi pasien nyata di setup yang belum terlindungi.
 
 ## 9. Rancangan Data dan Relasi Entitas
@@ -832,6 +834,8 @@ FILESYSTEM_DISK=private
 | `system_settings` | `key`, `value`, `scope`, `updated_by` | Konfigurasi yang boleh diubah melalui UI |
 | `export_jobs` | `id`, `requested_by`, `report_type`, `filters_json`, `status`, `file_path`, `expires_at` | Ekspor skala besar dengan akses terbatas |
 
+[diubah keputusan tercatat (D-10 dan lainnya; §9 berstatus [USUL TEKNIS], nama tabel/kolom boleh berubah). Kontrak final: 05-backend-schema.md dan 04-erd.md. Tabel tidak dibuat: doctor_setting_changes (DL-17, pakai activitylog), queue_service_states (DL-10, memakai current_appointment_id dan queue_version di appointment_sessions), medical_record_number_sequences (DL-15, memakai number_sequences), media_visibility (DL-18, memakai custom_properties media), export_jobs (DL-19, ekspor sinkron). Diganti nama: queue_events menjadi appointment_events (DL-09); medical_visibility menjadi medical_record_visibilities. Kolom tidak dibuat: clinics.status (DL-27), appointment_sessions.lock_version (DL-07), schedule_exceptions.kind (DL-12), appointments.late_deadline_at (DL-16), medical_records.follow_up_plan dan next_control_at (DL-13), odontogram_entries.version (DL-24; riwayat lewat superseded_at, D-179), otp_challenges.request_count (DL-28), system_settings.scope (satu klinik). Kolom diganti nama: users.full_name menjadi name dan phone_normalized menjadi phone, unik global (DL-20); patients.full_name menjadi name dan created_by menjadi created_by_user_id; branches/doctors/doctor_branches.status, practice_schedules.active, tooth_conditions.active menjadi is_active; otp_challenges.consumed_at menjadi used_at; whatsapp_delivery_attempts.attempt_no menjadi attempt_number; consents.consent_type + consent_text_version diganti consent_text_id (FK ke consent_texts, D-30); follow_ups.recommendation menjadi note dan due_at menjadi due_on (DL-13); appointments.session_id menjadi appointment_session_id, approved_by menjadi approved_by_user_id, rejected_reason menjadi rejection_reason; doctor_assistant_invites.invite_token_hash menjadi code_hash dan usage_limit menjadi max_uses + used_count; consent_texts.published_by menjadi published_by_user_id; system_settings.updated_by menjadi updated_by_user_id. Daftar ini bukan kamus lengkap; nama final per tabel ada di 05.]
+
 ### 9.2 Relasi utama (konseptual)
 
 ```mermaid
@@ -862,7 +866,7 @@ Catatan: diagram menunjukkan hubungan operasional, bukan ERD final yang mencakup
 
 ### 9.3 Indeks, constraints, dan konsistensi data
 
-- Unique untuk `users.phone_normalized` pada akun aktif dengan strategi penanganan nomor yang dinonaktifkan; nomor HP tidak boleh dipakai sebagai satu-satunya bukti identitas.
+- Unique untuk `users.phone_normalized` pada akun aktif dengan strategi penanganan nomor yang dinonaktifkan; nomor HP tidak boleh dipakai sebagai satu-satunya bukti identitas. [diubah DL-20: kolom users.phone (bukan phone_normalized) unik global termasuk akun nonaktif; "strategi penanganan nomor nonaktif" = Superadmin mengganti nomor akun nonaktif, dibuat di M10 (D-237 butir 2).]
 - Unique untuk `patients.medical_record_number` dan `appointments.reference_number`.
 - Indeks `patients(account_user_id)` untuk menampilkan anggota keluarga, serta `odontogram_entries(patient_id, tooth_number)`.
 - Indeks `appointments(session_id, status)` dipakai juga untuk menghitung pendaftaran `pending_approval` dan pengingat persetujuan.
@@ -881,7 +885,7 @@ Catatan: diagram menunjukkan hubungan operasional, bukan ERD final yang mencakup
 
 ## 10. Kontrak Endpoint dan Integrasi (Usulan)
 
-**[USUL TEKNIS]** Contoh URL ini adalah rencana kontrak untuk backend/frontend, bukan keputusan endpoint final. Halaman dapat memakai Inertia dan form actions; endpoint JSON digunakan untuk polling atau integrasi ringan. Seluruh endpoint perlu auth, authorization policy, validasi, perlindungan CSRF untuk sesi browser, dan respons error konsisten.
+**[USUL TEKNIS]** Contoh URL ini adalah rencana kontrak untuk backend/frontend, bukan keputusan endpoint final. Halaman dapat memakai Inertia dan form actions; endpoint JSON digunakan untuk polling atau integrasi ringan. Seluruh endpoint perlu auth, authorization policy, validasi, perlindungan CSRF untuk sesi browser, dan respons error konsisten. [Kontrak final mengikuti routes/*.php dan 03-system-design §2.2; beda utama: /forgot-password, /verify-otp, /reset-password (bukan /password/*); /settings/profile; /staff/reports/export (GET); /polling/* memakai sesi web (DL-33), bukan /api/*; tidak ada endpoint JSON /admin/whatsapp/health (D-202 a).]
 
 ### 10.1 Autentikasi dan profil
 
@@ -1000,7 +1004,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 | Detail booking | Nama pasien, lokasi, dokter, sesi, status persetujuan, nomor antrean, status, cancel/reschedule sesuai cutoff |
 | Riwayat kunjungan | Daftar kunjungan serta catatan yang memang boleh dilihat pasien |
 | Tindak lanjut | Rekomendasi dan jadwal kontrol berikutnya |
-| Profil | Lengkapi informasi tambahan, ubah password, permintaan perubahan nomor HP |
+| Profil | Lengkapi informasi tambahan, ubah password, permintaan perubahan nomor HP [diubah D-68 (rujuk AUTH-14): pasien mengubah nomor HP sendiri di Pengaturan, langsung berlaku setelah konfirmasi password; tidak ada alur permintaan ke petugas. Nomor HP profil self ikut berubah.] |
 | Notifikasi | Daftar pesan dalam aplikasi; ditandai telah dibaca |
 
 ### 11.2 Dashboard asisten
@@ -1060,7 +1064,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 
 - Simpan password menggunakan **hash password yang sesuai Laravel**, bukan plaintext atau enkripsi yang dapat dibalik.
 - Semua fitur dan file sensitif hanya dilayani setelah autentikasi, otorisasi per role **dan** per konteks data.
-- Terapkan rate limit pada login, permintaan OTP, verifikasi OTP, invite join, dan perubahan password.
+- Terapkan rate limit pada login, permintaan OTP, verifikasi OTP, invite join, dan perubahan password. [belum diterapkan; dikerjakan M10, D-238 butir 1]
 - Password reset membatalkan atau merotasi sesi yang relevan; gunakan token reset sekali pakai dan masa berlaku pendek.
 - Simpan OTP sebagai hash dan jangan pernah memasukkannya ke log audit, respons API setelah penerbitan, pesan error, atau hasil ekspor.
 - Konten klinis dan data pasien tidak boleh muncul di notifikasi umum atau log error tanpa alasan pemrosesan yang sah.
@@ -1092,7 +1096,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 4. Sistem menyediakan jalur pemulihan terbatas (misalnya token aktivasi/reset sekali pakai) dan mengharuskan pasien membuat password baru.
 5. Semua aktivitas terekam dan pasien mendapat pemberitahuan in-app bila akun dapat diakses.
 
-**[DISEPAKATI v1.3, D-24 — menjawab OQ-02]** Tidak ada SOP verifikasi baku. Password **pasien** boleh direset oleh **dokter, asisten, dan Superadmin**; password **dokter dan asisten** direset oleh Superadmin. Cara memeriksa identitas ditentukan sendiri oleh yang mereset; setiap reset manual **wajib** mengisi teks bebas singkat "cara verifikasi" dan "alasan", keduanya tercatat di log audit.
+**[DISEPAKATI v1.3, D-24 — menjawab OQ-02]** Tidak ada SOP verifikasi baku. Password **pasien** boleh direset oleh **dokter, asisten, dan Superadmin**; password **dokter dan asisten** direset oleh Superadmin. Cara memeriksa identitas ditentukan sendiri oleh yang mereset; setiap reset manual **wajib** mengisi teks bebas singkat "cara verifikasi" dan "alasan", keduanya tercatat di log audit. [diubah D-220 butir 1 dan D-221 (menggantikan D-204 butir 2): password akun berperan staf (dokter, asisten, Admin, Superadmin) direset menurut aturan UserPolicy. Akun sendiri tidak dapat direset siapa pun (D-204 butir 1). Superadmin utama tidak dapat disentuh siapa pun; Superadmin lain tidak dapat menyentuh Superadmin utama; pemegang users.manage yang bukan Superadmin hanya boleh terhadap akun non-Superadmin.]
 
 ### 12.4 Keamanan informasi medis dan pengelolaan file
 
@@ -1282,7 +1286,7 @@ UAT dilakukan **bersama pihak klinik**, minimal dokter PIC dan asisten pengguna,
 ### 15.3 Seed, migrasi, dan data uji
 
 1. Seed role Pasien, Asisten, Dokter, Superadmin; Admin bila diperlukan.
-2. Seed permission per fitur dan satu Superadmin awal dengan kredensial yang dibangkitkan secara aman.
+2. Seed permission per fitur dan satu Superadmin awal dengan kredensial yang dibangkitkan secara aman. [diubah (usulan PRD §4.1 diadopsi, 10-decision-log §3; D-206): Superadmin awal dibuat lewat php artisan app:create-superadmin dengan kredensial yang diisi operator secara interaktif (tidak dibangkitkan otomatis, tidak ditanam di kode). Di local/testing, DemoDataSeeder juga membuat satu Superadmin fiktif (D-206).]
 3. Seed organisasi klinik, satu cabang pilot, dan konfigurasi awal kapasitas sesi = 5; dokter dapat ditambah.
 4. Gunakan **data pasien fiktif** untuk local development dan pengujian.
 5. Jangan memindahkan data riil manual tanpa persetujuan, pemetaan kualitas data, dan mekanisme perlindungan.
@@ -1344,8 +1348,8 @@ UAT dilakukan **bersama pihak klinik**, minimal dokter PIC dan asisten pengguna,
 | OQ-02 | Apa SOP asisten memverifikasi identitas untuk reset manual? | **Terjawab v1.3 (D-24):** tanpa SOP; password pasien boleh direset dokter, asisten, dan Superadmin; password dokter/asisten oleh Superadmin; cara memeriksa identitas ditentukan yang mereset; wajib isian teks bebas "cara verifikasi" + "alasan", tercatat di audit. | - |
 | OQ-03 | Jika beberapa asisten punya toleransi berbeda untuk dokter yang sama, nilai mana efektif? | **Terjawab v1.1 (Q42):** satu nilai milik dokter; asisten yang ingin nilai lain mengubah nilai tersebut. | - |
 | OQ-04 | Toleransi dihitung dari awal sesi, jam estimasi kedatangan, atau panggilan? | **Terjawab v1.1 (Q43, Q44):** dari awal sesi (atau waktu persetujuan bila disetujui saat sesi berjalan); Tidak Hadir hanya rekomendasi. | - |
-| OQ-05 | Batas reschedule mandiri, dan apakah kasus setelah cutoff dapat di-override staf? | Disarankan mengikuti pembatalan (1 jam), override staf dengan alasan. Booking baru hasil reschedule perlu persetujuan; booking lama dipertahankan sampai disetujui **[DISEPAKATI Q61]**. Batas waktu reschedule mandiri masih perlu dikunci. | UAT reschedule |
-| OQ-06 | Bagaimana jika kapasitas sesi dikurangi di bawah jumlah booking yang ada? | Tolak perubahan atau minta proses pemindahan/penanganan pasien eksplisit. | UAT jadwal |
+| OQ-05 | Batas reschedule mandiri, dan apakah kasus setelah cutoff dapat di-override staf? | Disarankan mengikuti pembatalan (1 jam), override staf dengan alasan. Booking baru hasil reschedule perlu persetujuan; booking lama dipertahankan sampai disetujui **[DISEPAKATI Q61]**. Batas waktu reschedule mandiri masih perlu dikunci. [sementara DL-45: 60 menit; OQ-05 tetap terbuka.] | UAT reschedule |
+| OQ-06 | Bagaimana jika kapasitas sesi dikurangi di bawah jumlah booking yang ada? | Tolak perubahan atau minta proses pemindahan/penanganan pasien eksplisit. [sementara dijawab: perubahan kuota di bawah jumlah pendaftar yang memakai kuota ditolak (05 §5.3; 10-decision-log §4). OQ-06 tetap tercatat terbuka.] | UAT jadwal |
 | OQ-07 | Jika jadwal dokter berubah sesudah ada booking, siapa menyetujui reschedule massal? | Buat daftar pasien terdampak, hak override dan notifikasi in-app. | UAT jadwal |
 | OQ-08 | Lama berlaku invite, single-use/multi-use, dan apakah dokter perlu approve lagi sesudah asisten join? | **Terjawab sebagian v1.3 (D-23):** masa berlaku dipilih dokter saat membuat undangan, 1-30 hari, bawaan 7 hari; satu kode sekali pakai (1 asisten). **Masih terbuka:** perlu approve lagi sesudah join? Usulan: invite bisa dicabut, kedaluwarsa, konfigurasi onboarding tetap wajib. | UAT undangan |
 | OQ-09 | Batas edit medan klinis yang didelegasikan vs selalu butuh approval | Disarankan field- dan doctor-scoped; perlu keputusan dokter/klinik. **Bagian masa berlaku terjawab (`10-decision-log.md` D-38): delegasi wajib punya tanggal berakhir.** | UAT medis |
@@ -1353,7 +1357,7 @@ UAT dilakukan **bersama pihak klinik**, minimal dokter PIC dan asisten pengguna,
 | OQ-11 | Nilai minimum/maksimum kapasitas, durasi sesi, dan jumlah hari penerbitan sesi ke depan | **Sebagian terjawab (Q45, Q46):** durasi sesi diatur asisten dokter/dokter; sesi dibuka hingga 12 bulan ke depan. Batas min/maks kapasitas dan durasi tetap di pengaturan tervalidasi. | UAT jadwal |
 | OQ-12 | Penanganan pasien offline tanpa akun yang kemudian mengklaim akun atau nomor yang sama | Prosedur verifikasi dan deduplikasi aman, tidak auto-link. | UAT pendaftaran offline |
 | OQ-13 | Apakah analitik tindakan memerlukan katalog tindakan baku? | Agar laporan terbanyak valid, disarankan katalog tindakan; dapat dimulai dari entri terstruktur. | UAT laporan |
-| OQ-14 | Durasi penyimpanan log, infrastruktur publik dan biaya riil (topik lain di baris ini dikeluarkan dari MVP, D-26) | Tetapkan bersama klinik/PM ketika pindah dari lokal ke hosting. | Deployment |
+| OQ-14 | Durasi penyimpanan log, infrastruktur publik dan biaya riil (topik lain di baris ini dikeluarkan dari MVP, D-26) [terjawab sebagian D-220 butir 4 dan D-226: audit log dihapus otomatis setelah 365 hari (harian 03.00 zona klinik), kecuali log medical-records dan medical-files. Infrastruktur publik dan biaya riil tetap terbuka.] | Tetapkan bersama klinik/PM ketika pindah dari lokal ke hosting. | Deployment |
 | OQ-15 | Versi runtime, package dan desain API final | Validasi kompatibilitas saat membuat repositori, kunci lockfile. | Awal implementasi |
 | OQ-16 | Bolehkah anggota keluarga (mis. anak yang sudah dewasa) dipindahkan ke akun sendiri beserta riwayatnya? | **Terjawab v1.2 (Q62):** boleh, beserta seluruh riwayat, melalui petugas, tercatat di audit. | - |
 | OQ-17 | Daftar kondisi gigi final untuk odontogram dan simbol/warnanya | **Terjawab v1.2 (Q63):** daftar kondisi pada ODONTO-02 disetujui. | - |

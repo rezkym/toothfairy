@@ -65,7 +65,7 @@ Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa 
 | Runtime | Node.js 24 |
 | Bahasa | TypeScript, dijalankan langsung oleh Node (type stripping) — hanya sintaks yang bisa di-*strip* (`erasableSyntaxOnly`: tanpa `enum`, `namespace`, parameter property) [DL-22]. Hasil VERIFIKASI (MT-T7.1-01, 12 Nov 2026): lihat di bawah tabel |
 | Library WhatsApp | `@whiskeysockets/baileys` **`7.0.0-rc14` exact** (tanpa `^`) [D-03]. Hasil VERIFIKASI (MT-T7.1-01): terpasang 7.0.0-rc14 persis, `engines` `node >=20.0.0` (cocok Node 24), lihat di bawah tabel |
-| HTTP server | Modul bawaan `node:http` (tanpa Express) — 3 endpoint (`send-otp`, `health`, `pairing-qr`) [DL-22, DL-23] |
+| HTTP server | Modul bawaan `node:http` (tanpa Express) — 4 endpoint (`send-otp`, `health`, `pairing-qr`, `pairing/reset` [D-202 c]) [DL-22, DL-23] |
 | Gambar QR pairing | `qrcode` (npm) — mengubah string QR Baileys menjadi data URL PNG untuk halaman `admin/whatsapp` (T7.4) [D-36]. Terpasang `qrcode` **1.5.4** exact (engines `node >=10.13.0`); tanpa `@types/qrcode` — tipe fungsi yang dipakai (`toDataURL`) dideklarasikan lokal di `whatsapp-service/src/types/qrcode.d.ts` [D-196]; QR dibuat dengan `margin: 2`, `width: 320` |
 | Type check | `tsc --noEmit` — paket dev `typescript` **5.9.3** (sama dengan root, bukan 7.x) + `@types/node` **24.19.2** (seri 24 = Node 24), exact [D-36, D-195] |
 | Test | `node --test` (bawaan Node), script `test` di `package.json` |
@@ -187,7 +187,7 @@ Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [D
 
 | Variabel | Nilai lokal | Sumber |
 |---|---|---|
-| `APP_NAME` | `"Poli Gigi Dr. Edrizal"` | |
+| `APP_NAME` | `Poli Gigi Dr. Edrizal` (nilai yang disarankan; `.env.example` memakai bawaan Laravel) | |
 | `APP_ENV` | `local` | PRD §8.5 |
 | `APP_URL` | `http://localhost:8000` | PRD §8.5 |
 | `APP_TIMEZONE` | — (tidak dipakai) | PRD §9.3. Hasil VERIFIKASI (MT-T0.3-01, 7 Nov 2026): Laravel 13 **tidak** membaca `APP_TIMEZONE` — `config/app.php` kit dan `vendor/laravel/framework/config/app.php` menulis `'timezone' => 'UTC'` langsung tanpa `env()`, dan `.env`/`.env.example` kit tidak memuat variabel ini. Timezone diatur di `config/app.php` (`UTC`); variabel tidak ditambahkan ke `.env` |

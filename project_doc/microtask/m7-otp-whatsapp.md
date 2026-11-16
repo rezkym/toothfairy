@@ -128,7 +128,7 @@ Catatan urutan:
 - **Baca dulu:** [`07-security.md`](../07-security.md) §2.2 (baris Reset password manual), §3a, §7 (`auth`); [`01-prd.md`](../01-prd.md) §12.3; [`03-system-design.md`](../03-system-design.md) §5.6 (butir Reset manual + rincian token), §9 (`ManualPasswordResetIssued`); [`05-backend-schema.md`](../05-backend-schema.md) §4.10a, §4.12; [`11-glossary.md`](../11-glossary.md) §2, §4 (`patients.manage`, `users.manage`); [`08-testing.md`](../08-testing.md) §0, §4 baris TC-34, §5
 - **Pekerjaan:**
   1. Tulis `tests/Feature/Auth/ManualPasswordResetTest.php` dari spesifikasi (bukan dari kode), lalu jalankan → merah:
-     - dokter/asisten (`patients.manage`, pasien dalam scope) dan Superadmin bisa membuat kode reset untuk akun pasien; akun dokter/asisten hanya oleh Superadmin (dokter/asisten mencoba → ditolak); Superadmin bisa semua akun;
+     - dokter/asisten (`patients.manage`, pasien dalam scope) dan Superadmin bisa membuat kode reset untuk akun pasien; akun dokter/asisten hanya oleh Superadmin (dokter/asisten mencoba → ditolak); Superadmin bisa semua akun; (diganti D-220 butir 1 dan D-221: pemegang `users.manage` boleh mereset akun lain selain akun sendiri, termasuk Admin, Dokter, Asisten, dan Pasien; Superadmin hanya boleh disentuh Superadmin lain dan Superadmin utama tidak pernah boleh disentuh; D-204 butir 2 diganti)
      - isian "cara verifikasi" + "alasan" wajib (kosong → 422) untuk **semua** pelaku; keduanya tercatat di activitylog `auth` tanpa kode;
      - kode 8 karakter dari alfabet tanpa karakter mirip; tersimpan SHA-256 di `manual_password_resets`; kode asli hanya ada di respons pembuatan (flash), tidak di DB/log/activitylog/notifikasi;
      - kode baru membatalkan kode lama yang belum dipakai (`revoked_at`);

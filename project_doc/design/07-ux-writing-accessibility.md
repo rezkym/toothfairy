@@ -36,7 +36,7 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 | Antrean | Check-in · Panggil · Selesai · Tandai Tidak Hadir · Pulihkan ke antrean · Atur urutan | Proses, Next |
 | Masuk/keluar | Masuk · Keluar | Login, Logout, Sign in |
 | Ekspor | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV | Download |
-| Menutup sheet/toast | Tutup (ikon ×, `aria-label="Tutup"`) | — |
+| Menutup sheet/toast | Dialog dan sheet: Tutup (ikon ×, teks tersembunyi "Tutup" untuk pembaca layar). Toast: tombol tutup bawaan Sonner, label masih "Close toast" (`04-components.md` §9.1 catatan). | — |
 | Sidebar (tombol ikon, `aria-label` + tooltip) [D-46] | Desktop: Ciutkan menu · Lebarkan menu. Ponsel/tablet: Buka menu (judul sheet tersembunyi: "Menu") | Toggle sidebar |
 
 Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Batalkan pendaftaran", bukan "Ya").
@@ -69,7 +69,7 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 | Gagal teknis | Apa yang gagal + langkah | "Gagal menyimpan. Periksa koneksi lalu coba lagi." |
 | Kosong | Apa yang belum ada + (opsional) aksi | "Belum ada anggota keluarga." |
 | Konfirmasi | Judul pertanyaan bernama objek + satu kalimat akibat | "Tolak pendaftaran Siti Aminah?" / "Pasien akan menerima notifikasi beserta alasannya." |
-| Tidak berizin (403) | Netral, tanpa detail | "Anda tidak memiliki akses ke halaman ini." |
+| Tidak berizin (403) | Netral, tanpa detail | "Anda tidak memiliki akses ke halaman ini." (belum diterapkan: halaman 403 sekarang bawaan Laravel; lihat `03` §8; tercatat OQ-35) |
 
 - Pesan validasi Laravel memakai `lang/id/validation.php` (tiket T0.3).
 - Nama atribut field ditulis dalam bahasa Indonesia ("nomor HP", bukan "phone").
@@ -90,7 +90,7 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 | Reflow 1.4.10 | Tidak ada scroll horizontal halaman di lebar 320–390px | Browser test 390px |
 | Ukuran teks 1.4.4 | Satuan `rem`; halaman tetap bisa dipakai pada zoom 200% | Manual (UAT) |
 | Target sentuh (2.5.5 AAA, diadopsi sebagai aturan) | ≥ 44×44px di ponsel | Token tinggi kontrol |
-| Gerak 2.3.3 | `prefers-reduced-motion` dihormati | Token motion |
+| Gerak 2.3.3 | `prefers-reduced-motion` dihormati (belum diterapkan di kode per 16 Nov 2026; tercatat OQ-34) | Token motion |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
 | Judul halaman 2.4.2 | `<title>` = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (komponen `Head` Inertia) | Review |
 
