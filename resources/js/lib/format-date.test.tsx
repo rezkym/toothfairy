@@ -9,17 +9,42 @@ import {
     formatMonthShort,
     formatMonthYear,
     formatShortDate,
+    formatShortDateInZone,
     formatPlainTimeRange,
     formatRelativeDateTime,
     formatTime,
     formatTimeRange,
     formatTimeWithSeconds,
+    formatTimeWithZone,
     formatWeekdayDayMonth,
     formatWeekdayShort,
     zonedDateTimeToIso,
     zoneAbbreviation,
 } from '@/lib/format-date';
 import formatDateSource from '@/lib/format-date.ts?raw';
+
+// D-240 butir 2, D-102/D-149, design/07 §3: helper bersama menjaga tanggal dan jam tampilan di zona cabang.
+describe('formatShortDateInZone (D-102, D-240)', () => {
+    it.each([
+        ['Asia/Jakarta', '31 Des 2026'],
+        ['Asia/Makassar', '1 Jan 2027'],
+        ['Asia/Jayapura', '1 Jan 2027'],
+        ['UTC', '31 Des 2026'],
+    ])('D-102: tanggal ringkas mengikuti pergantian tahun di %s', (zone, expected) => {
+        expect(formatShortDateInZone('2026-12-31T16:05:00Z', zone)).toBe(expected);
+    });
+});
+
+describe('formatTimeWithZone (D-149, D-240)', () => {
+    it.each([
+        ['Asia/Jakarta', '23.05 WIB'],
+        ['Asia/Makassar', '00.05 WITA'],
+        ['Asia/Jayapura', '01.05 WIT'],
+        ['Europe/London', '16.05'],
+    ])('D-149: jam dua digit dan singkatan zona %s', (zone, expected) => {
+        expect(formatTimeWithZone('2026-11-10T16:05:00Z', zone)).toBe(expected);
+    });
+});
 
 // D-73/DL-57 (b5): zona klinik datang dari shared prop `clinicTimezone`; modul tidak menyimpan literal zona.
 describe('formatLongDate (design/07 §3: EEEE, d MMMM yyyy, locale id, zona klinik dari prop)', () => {
