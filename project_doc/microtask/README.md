@@ -117,7 +117,7 @@ Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 2
 | [`m7-otp-whatsapp.md`](m7-otp-whatsapp.md) | M7 OTP WhatsApp |
 | [`m8-laporan-admin-audit.md`](m8-laporan-admin-audit.md) | M8 Laporan, admin, audit |
 | [`m9-qa-uat-serah-terima.md`](m9-qa-uat-serah-terima.md) | M9 QA, UAT, serah terima |
-| [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2 (perbaikan lanjutan; microtask menyusul) [D-237, D-239] |
+| [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2 (T10.0 kerapian kode D-240, lalu perbaikan lanjutan; microtask menyusul) [D-237, D-239, D-240] |
 | [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2 lanjutan (microtask menyusul) [D-239] |
 
 Kolom "No" = urutan pengerjaan.
