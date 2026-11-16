@@ -239,6 +239,7 @@ export default function WalkInCreate({
         appointment_session_id: null,
         identity_verified: false,
     });
+    const { setData } = form;
     const [booking, setBooking] = useState<WalkInBooking | null>(null);
     const [summaryOpen, setSummaryOpen] = useState(false);
     const [alternatives, setAlternatives] = useState<
@@ -256,7 +257,7 @@ export default function WalkInCreate({
 
             if (success) {
                 // Redirect sukses membawa patient_id pasien itu: kembali ke mode "existing", isian baru dikosongkan.
-                form.setData({
+                setData({
                     ...EMPTY_NEW_PATIENT,
                     patient_mode: 'existing',
                     appointment_session_id: null,
@@ -271,9 +272,7 @@ export default function WalkInCreate({
                 setAlternatives(offered);
             }
         });
-        // `form.setData` dari useForm stabil; efek cukup sekali.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [setData]);
 
     const mode = form.data.patient_mode;
     const existingPatient = mode === 'existing' ? selectedPatient : null;
