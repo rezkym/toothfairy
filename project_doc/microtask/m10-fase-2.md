@@ -9,8 +9,8 @@ Catatan milestone:
   - K-02 "Ganti nomor HP" akun nonaktif oleh Superadmin (D-237 butir 2);
   - K-04 tombol "Cabut undangan" untuk dokter (D-237 butir 4);
   - batas percobaan kode undangan asisten (D-238 butir 1);
-  - audit log untuk dokter dan asisten, rincian diputuskan bersama user (D-238 butir 2);
   - tinggi tombol dan kolom isian 44px di ponsel (D-238 butir 3).
+- Audit log untuk dokter dan asisten, halaman galat, dan alert ubah jadwal pindah ke M11 ([`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md), D-239).
 - Sisa M9 (T9.2–T9.5) dikerjakan setelah semua fitur rampung (D-237 butir 7).
 
 ## Menunggu diskusi dengan user
@@ -29,6 +29,4 @@ Butir berikut belum dikerjakan dan belum punya microtask. Rinciannya ada di [`..
 | OQ-32 | Persiapan go-live |
 | OQ-33 | Bukti TDD lama dan sisa kode starter kit |
 | OQ-34 | Dukungan `prefers-reduced-motion` dan token gerak |
-| OQ-35 | Halaman error 403/404/500/503 berbahasa Indonesia |
-| OQ-36 | Alert ubah jadwal pada pendaftaran yang sudah batal |
 | OQ-37 | Kerapian kode usulan pemeriksa |
