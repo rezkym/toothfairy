@@ -217,6 +217,8 @@ class ApproveAppointment
 }
 ```
 
+Contoh ini disederhanakan; `ApproveAppointment` juga menerima `RescheduleAppointment` untuk menyelesaikan perpindahan jadwal [D-131].
+
 Aturan Action:
 - Satu class, satu method publik `handle()`; nama class = kata kerja + objek.
 - Menerima model / nilai tervalidasi / aktor — **tidak** memanggil `request()`, `auth()`, `session()`.
@@ -250,7 +252,7 @@ class StoreOnlineAppointmentRequest extends FormRequest
 
 - Satu FormRequest per aksi tulis; array rule (bukan string `'required|integer'`) agar konsisten dan mudah ditambah objek `Rule`.
 - Pesan validasi bahasa Indonesia lewat file `lang/id/validation.php` (atribut di `attributes`), bukan ditulis ulang per request.
-- `authorize()` memanggil Policy, tidak menulis logika izin sendiri.
+- `authorize()` memanggil Policy, tidak menulis logika izin sendiri. `authorize()` boleh mengembalikan `bool` atau `Illuminate\Auth\Access\Response`; gunakan `Gate::inspect` bila respons otorisasi perlu dipertahankan. Pemeriksaan `app/Http/Requests` menemukan 69 deklarasi `: bool` dan 10 `: Response` (79 total).
 - Aturan bisnis yang butuh kunci DB (kuota, duplikat) **tidak** di FormRequest — di Action.
 
 ### B6. Policy
@@ -395,7 +397,7 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 - Komponen > ~150–200 baris atau punya > 1 tanggung jawab → pecah.
 - Kondisional render sederhana (`&&`, ternary satu level). Ternary bersarang dilarang.
 - Teks UI bahasa Indonesia; label status dari server (`status_label`), bukan dari peta label di frontend.
-- Tidak ada inline style; Tailwind class. Gabungkan class kondisional dengan `cn()` dari `@/lib/utils` [KIT].
+- Tidak ada inline style; gunakan kelas Tailwind. Pengecualian [D-228]: warna kondisi gigi yang berasal dari data klinik diteruskan melalui variabel CSS `--condition-color` pada `style`, lalu dipakai kelas `bg-(--condition-color)`. Gabungkan class kondisional dengan `cn()` dari `@/lib/utils` [KIT].
 
 ### C3. Data, form, navigasi
 
@@ -408,6 +410,8 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 | Error validasi | `form.errors.field` + komponen `InputError` kit | `alert()` |
 | Notifikasi hasil aksi | Flash `toast` 4 jenis → `sonner` (kit) sesuai `design/04` §9 [DL-48] | State toast buatan sendiri, paket toast lain, toast untuk error validasi field |
 | Konfirmasi aksi kritis | `Dialog` shadcn | `window.confirm` |
+
+**Pengecualian [D-83, D-204, D-205]:** gunakan `lib/json-post.ts` untuk alur JSON yang telah diputuskan, seperti kode undangan asisten dan kode reset password manual yang hanya ditampilkan sekali; form biasa tetap memakai Inertia.
 
 ### C4. State
 
