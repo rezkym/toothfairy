@@ -69,7 +69,7 @@ Aturan fokus berlaku untuk semua komponen:
 
 | Komponen | Asal | Spesifikasi | Dipakai untuk |
 |---|---|---|---|
-| **Kartu dasar** (`ui/card`) | PNG P5/P11 | Putih, border `--border`, radius 16, padding 20 (ponsel 16), **tanpa bayangan** | Wadah seksi (default `ui/card` bawaan kit: `rounded-xl py-6 shadow-sm`; semua pemakaian di kode menimpa dengan `rounded-2xl p-4 md:p-5 shadow-none`) |
+| **Kartu dasar** (`ui/card`) | PNG P5/P11 | Putih, border `--border`, radius 16, padding 20 (ponsel 16), **tanpa bayangan** | Wadah seksi (default `ui/card`: `rounded-2xl p-4 md:p-5 shadow-none`, diselaraskan MT-T10.0-02 [D-240]; kedua pemakai tetap menimpa dengan nilai yang sama, sehingga tampilan tetap) |
 | **Kartu info** | PNG P11 | Kotak ikon netral 40px + judul 16px/600 + deskripsi 14px abu, satu baris; grid 2 kolom (desktop) / 1 kolom (ponsel); semua kartu dalam satu baris sama tinggi | Ringkasan identitas pasien, info sesi (dokter, cabang, jam), info cabang |
 | **Kartu angka** | PNG P12 | Latar `--muted`, tanpa border, radius 16, padding 16. Label 14px abu di kiri atas, angka 24px/700 `tabular-nums` di kanan atau di bawah label; garis `--rule`; baris kaki label + nilai 12–14px. **Tanpa** ikon berwarna, **tanpa** sparkline, **tanpa** persen hijau otomatis [TASTE §5] | Dashboard petugas (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai), laporan |
 | **Sumur key-value** | MP4 detik 7 | Latar `--muted`, radius 10, baris 32–40px: ikon 16px + label abu di kiri, nilai `--foreground` di kanan | Ringkasan booking di sheet sukses, detail booking |

@@ -165,6 +165,8 @@ Hasil VERIFIKASI rumus radius (MT-T0.9-02, 7 Nov 2026):
 - Nilai `--radius` kit sebelumnya `0.625rem`, yang sama dengan 10px. Jadi ukuran sudut tidak berubah, hanya ditulis dalam px.
 - Catatan untuk microtask komponen berikutnya (tidak diubah di MT-T0.9-02): komponen kit masih memakai `rounded-md` (8px) di tombol dan `rounded-xl` (12px) di `Card`. Nilai itu berbeda dari `--radius-control` (10px) dan `--radius-card` (16px).
 
+  **Pembaruan MT-T10.0-02 [D-240]:** default `Card` kini `rounded-2xl` (16px), `p-4 md:p-5`, dan `shadow-none`, sesuai token kartu. Kedua pemakai sudah menimpa dengan nilai yang sama sebelum perubahan; tampilannya tetap. Catatan tombol di atas tetap berlaku.
+
 ## 8. Border, bayangan, permukaan
 
 - **Pemisah permukaan = border 1px `--border` ATAU beda warna latar.** Tidak keduanya ditambah bayangan [TASTE §9.4].

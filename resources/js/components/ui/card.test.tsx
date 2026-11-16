@@ -1,0 +1,46 @@
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
+
+import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
+import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+
+afterEach(() => cleanup());
+
+describe('Card (design/04 §3, D-240)', () => {
+    it('D-240: default radius, padding responsif, dan tanpa bayangan sesuai design/04 §3', () => {
+        const { container } = render(<Card />);
+        const classes = container.firstElementChild?.classList;
+
+        for (const token of ['rounded-2xl', 'p-4', 'md:p-5', 'shadow-none']) {
+            expect(classes?.contains(token)).toBe(true);
+        }
+    });
+
+    it.each(['status', 'delivery'])('D-240: kelas efektif pemakai %s sama dengan sebelum refactor setelah twMerge', (kind) => {
+        const { container } = render(
+            kind === 'status' ? (
+                <WhatsappStatusCard
+                    connection={null}
+                    qr={null}
+                    serviceError={null}
+                    checkedAt="2026-11-13T10:00:00Z"
+                    timeZone="Asia/Jakarta"
+                    onReload={() => {}}
+                    onPairingReset={() => {}}
+                />
+            ) : (
+                <WhatsappDeliveryTable deliveries={[]} timeZone="Asia/Jakarta" />
+            ),
+        );
+        // Kelas default kit lama + override pada kedua pemakai; urutan kelas tidak memengaruhi CSS.
+        const before = cn(
+            'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',
+            'gap-4 rounded-2xl p-4 shadow-none md:p-5',
+        );
+        const after = container.querySelector('[data-slot="card"]')?.className;
+
+        expect(after?.split(/\s+/).sort()).toEqual(before.split(/\s+/).sort());
+    });
+});
