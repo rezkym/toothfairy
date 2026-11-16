@@ -142,7 +142,7 @@ Klien boleh mendeteksi lebih awal dari data yang dimiliki (kuota 0, sudah terdaf
 |---|---|---|---|
 | Sesi tidak dibuka | `state ≠ open` atau `now ≥ ends_at` | Kartu sesi berubah state; alert danger "Sesi ini sudah ditutup" | Pilih sesi lain |
 | Lewat 12 bulan | `starts_at > now + 12 bulan` | Tanggal tidak bisa dipilih (dicegah di strip) | — |
-| Sudah terdaftar | Pasien punya pendaftaran aktif di sesi itu [PRD BOOK-03] | Kartu sesi ber-border danger + alert danger "Siti Aminah sudah terdaftar di sesi ini (Menunggu Persetujuan)" + link "Lihat pendaftaran" | Ganti pasien atau sesi |
+| Sudah terdaftar | Pasien punya pendaftaran aktif di sesi itu [PRD BOOK-03] | Kartu sesi ber-border danger + alert danger "Siti Aminah sudah terdaftar di sesi ini (Menunggu Persetujuan)" (tautan "Lihat pendaftaran" ditunda sejak D-118 butir 3 dan belum dibuat) | Ganti pasien atau sesi |
 | Kuota penuh | Kuota habis, termasuk **berubah penuh saat sedang mengisi** (polling) [PRD BOOK-04] | Alert danger "Sesi pagi Sel 10 Nov sudah penuh" + **"Sesi lain yang masih tersedia"**: maks 5 tombol sesi (tanggal + jam + sisa) [DL-42], meniru "Open times that fit" | Klik tombol → sesi itu langsung terpilih, alert hilang |
 | Tidak ada sesi alternatif | Daftar alternatif kosong | Alert danger + kalimat "Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain." | — |
 | Kuota tinggal sedikit | Sisa 1 saat dipilih | Alert warning (tidak memblokir) "Kuota tinggal 1. Segera kirim pendaftaran." | — |
@@ -163,7 +163,7 @@ Saat server berhasil:
 | Sumur key-value | Pasien, Dokter, Cabang, No. referensi `BK-…` | Sama + No. RM |
 | Status | Badge **Menunggu Persetujuan** + kalimat "Nomor antrean diberikan setelah disetujui. Kami kabari lewat notifikasi di aplikasi." | Badge **Terdaftar** + **Nomor antrean 7** (24px/700) |
 | Daftar sesi | — (tidak ada data orang lain) | "Antrean sesi ini": daftar baris nomor + nama + status; baris baru berlatar `--primary-soft` + badge "Baru" berupa **isian pink muda `--brand-pink-soft` bertuliskan teks gelap `--foreground`** (penanda kecil, DESIGN.md aturan emas 3; bukan tone `brand` karena `--primary-soft` akan menyatu dengan latar baris) (meniru "Booked now" MP4) **[Keputusan USER 11 Nov 2026, D-144]** |
-| Tombol | "Daftar lagi" (outline) · "Lihat pendaftaran" (utama → `patient/appointments/show`) | "Daftarkan pasien lain" (outline) · "Selesai" (utama → kembali ke dashboard antrean) |
+| Tombol | "Daftar lagi" (outline) saja pada pendaftaran biasa; "Lihat pendaftaran" (utama → `patient/appointments/show`) hanya pada sheet "Permintaan ubah jadwal terkirim" (D-143 butir 7); untuk pendaftaran biasa ditunda sejak D-119 butir 1 dan belum dibuat | "Daftarkan pasien lain" (outline) · "Selesai" (utama → kembali ke dashboard antrean) |
 
 **Tidak ada toast** saat sheet terbuka: sheet sudah menjadi konfirmasi, dan satu kejadian cukup dikonfirmasi satu kali.
 
