@@ -1,5 +1,5 @@
 import { formatSessionTime } from '@/components/sessions/session-options';
-import { BRANCH_TIMEZONES } from '@/lib/branch-timezones';
+import { formatTimeWithZone } from '@/lib/format-date';
 
 /** Aksi baris antrean = kunci `actions` dari server (03-system-design §2.2, D-148). */
 export type QueueAction = 'check_in' | 'call' | 'complete';
@@ -100,37 +100,17 @@ export const QUEUE_COUNT_CARDS: { key: keyof QueueCounts; label: string }[] = [
     { key: 'completed', label: 'Selesai' },
 ];
 
-/** Jam `HH.mm` + singkatan zona cabang (design/07 §3), mis. `08.10 WIB`. */
-function clockWithZone(iso: string, timeZone: string): string {
-    const parts = Object.fromEntries(
-        new Intl.DateTimeFormat('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23',
-            timeZone,
-        })
-            .formatToParts(new Date(iso))
-            .map((part) => [part.type, part.value]),
-    );
-    const abbreviation = BRANCH_TIMEZONES.find(
-        (zone) => zone.value === timeZone,
-    )?.label.split(' — ')[0];
-    const clock = `${parts.hour}.${parts.minute}`;
-
-    return abbreviation ? `${clock} ${abbreviation}` : clock;
-}
-
 /** Kolom "Waktu" (D-149 butir 6): check-in bila ada, selain itu waktu disetujui, keduanya kosong "—". */
 export function queueTimeText(
     appointment: Pick<QueueAppointment, 'approved_at' | 'checked_in_at'>,
     timeZone: string,
 ): string {
     if (appointment.checked_in_at !== null) {
-        return `Check-in ${clockWithZone(appointment.checked_in_at, timeZone)}`;
+        return `Check-in ${formatTimeWithZone(appointment.checked_in_at, timeZone)}`;
     }
 
     if (appointment.approved_at !== null) {
-        return `Disetujui ${clockWithZone(appointment.approved_at, timeZone)}`;
+        return `Disetujui ${formatTimeWithZone(appointment.approved_at, timeZone)}`;
     }
 
     return '—';

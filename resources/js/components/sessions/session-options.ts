@@ -1,4 +1,4 @@
-import { formatTimeRange } from '@/lib/format-date';
+import { formatShortDateInZone, formatTimeRange } from '@/lib/format-date';
 
 /** Bentuk AffectedAppointmentResource (03-system-design §2.2, D-103): whitelist booking terdampak, tanpa HP/klinis. */
 export type AffectedAppointment = {
@@ -121,12 +121,7 @@ export function sessionLocalTime(iso: string, timeZone: string): string {
 
 /** Tanggal ringkas tabel `d MMM yyyy` di zona cabang (design/07 §3, D-102 butir 5). */
 export function formatSessionDate(iso: string, timeZone: string): string {
-    return new Intl.DateTimeFormat('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone,
-    }).format(new Date(iso));
+    return formatShortDateInZone(iso, timeZone);
 }
 
 /** Rentang `HH.mm–HH.mm` + singkatan zona cabang (design/07 §3), memakai ulang `formatTimeRange`. */

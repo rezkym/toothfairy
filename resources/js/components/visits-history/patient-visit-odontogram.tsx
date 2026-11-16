@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { OdontogramChart } from '@/components/odontogram/odontogram-chart';
 import { OdontogramEntryList } from '@/components/odontogram/odontogram-entry-list';
@@ -60,7 +60,7 @@ export function PatientVisitOdontogram({
 }: {
     entries: PatientOdontogramEntry[];
 }) {
-    const { conditions, rows } = useMemo(() => toChart(entries), [entries]);
+    const { conditions, rows } = toChart(entries);
     const [mode, setMode] = useState(() =>
         initialOdontogramMode(entries.map((entry) => entry.tooth_number)),
     );

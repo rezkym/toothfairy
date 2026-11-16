@@ -89,8 +89,8 @@ type BookingSummarySheetProps = {
 /**
  * Sheet sukses (design/05 §5, design/04 §8.2). Varian pasien (D-119): "Pendaftaran terkirim", subjudul dengan jam
  * kirim di zona cabang, kartu tanggal `--primary`, sumur key-value, badge status dari server + kalimat nomor antrean,
- * tanpa nomor antrean dan tanpa data orang lain; footer hanya "Daftar lagi" (tautan "Lihat pendaftaran" menunggu
- * T4.9-02). Varian petugas (D-129 butir 1B/2g): "Pasien terdaftar", pembuat + jam, pesan akun sementara, No. RM, badge
+ * tanpa nomor antrean dan tanpa data orang lain; footer hanya "Daftar lagi".
+ * Varian petugas (D-129 butir 1B/2g): "Pasien terdaftar", pembuat + jam, pesan akun sementara, No. RM, badge
  * Terdaftar + nomor antrean, "Antrean sesi ini" (baris baru disorot + "Baru"), footer "Daftarkan pasien lain" +
  * "Selesai" (staff.dashboard). Fokus pindah ke judul saat terbuka; × dan Esc memanggil `onOpenChange(false)`.
  */

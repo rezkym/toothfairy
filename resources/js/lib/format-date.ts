@@ -27,6 +27,16 @@ export function formatShortDate(date: string): string {
     }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** Tanggal ringkas `d MMM yyyy` dari instan ISO di zona cabang (design/07 §3, D-102). */
+export function formatShortDateInZone(iso: string, timeZone: string): string {
+    return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone,
+    }).format(new Date(iso));
+}
+
 /**
  * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` (design/07 §3) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang,
  * mis. tanggal kontrol `due_on` (D-189, D-190). Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
@@ -79,6 +89,11 @@ function formatCalendarDate(
  */
 export function formatTime(iso: string, timeZone: string): string {
     return formatClock(iso, timeZone, false);
+}
+
+/** Jam `HH.mm` + singkatan zona cabang (design/07 §3, D-149), mis. `08.10 WIB`. */
+export function formatTimeWithZone(iso: string, timeZone: string): string {
+    return withZoneAbbreviation(formatTime(iso, timeZone), timeZone);
 }
 
 /** Jam `HH.mm.ss` (design/07 §3, "Diperbarui 14.32.05"), mis. `14.32.05`, tanpa zona; zona dari prop seperti `formatTime`. */
