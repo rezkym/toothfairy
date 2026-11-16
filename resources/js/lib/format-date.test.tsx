@@ -30,9 +30,14 @@ describe('formatShortDateInZone (D-102, D-240)', () => {
         ['Asia/Makassar', '1 Jan 2027'],
         ['Asia/Jayapura', '1 Jan 2027'],
         ['UTC', '31 Des 2026'],
-    ])('D-102: tanggal ringkas mengikuti pergantian tahun di %s', (zone, expected) => {
-        expect(formatShortDateInZone('2026-12-31T16:05:00Z', zone)).toBe(expected);
-    });
+    ])(
+        'D-102: tanggal ringkas mengikuti pergantian tahun di %s',
+        (zone, expected) => {
+            expect(formatShortDateInZone('2026-12-31T16:05:00Z', zone)).toBe(
+                expected,
+            );
+        },
+    );
 });
 
 describe('formatTimeWithZone (D-149, D-240)', () => {
