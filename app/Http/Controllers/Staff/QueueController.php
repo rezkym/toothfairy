@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Actions\Queue\CallNextAppointment;
 use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
 use App\Actions\Queue\MarkAppointmentNoShow;
 use App\Actions\Queue\ReorderQueue;
 use App\Actions\Queue\RestoreAppointmentToQueue;
 use App\Actions\Queue\StartAppointmentService;
-use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\CallNextAppointmentRequest;
 use App\Http\Requests\Staff\CheckInAppointmentRequest;
@@ -23,9 +23,6 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Support\StaffQueueData;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -70,19 +67,9 @@ class QueueController extends Controller
         return $this->done('restored', $restoreAppointmentToQueue->handle($appointment, $request->user(), $request->afterAppointmentId()));
     }
 
-    public function callNext(CallNextAppointmentRequest $request, AppointmentSession $session, StartAppointmentService $startAppointmentService): RedirectResponse
+    public function callNext(CallNextAppointmentRequest $request, AppointmentSession $session, CallNextAppointment $callNextAppointment): RedirectResponse
     {
-        $called = DB::transaction(function () use ($request, $session, $startAppointmentService): Appointment {
-            // D-153: pilih setelah kunci agar reorder yang mendahului aksi ini sudah tercermin pada urutan.
-            $currentSession = AppointmentSession::query()->with(['doctor', 'branch'])->lockForUpdate()->findOrFail($session->id);
-            Gate::forUser($request->user())->authorize('callNext', $currentSession);
-            $next = $currentSession->appointments()->where('status', AppointmentStatus::Waiting)->orderBy('sort_order')->orderBy('id')->first();
-            if ($next === null) {
-                throw ValidationException::withMessages(['status' => trans('queue.no_waiting')]);
-            }
-
-            return $startAppointmentService->handle($next, $request->user());
-        });
+        $called = $callNextAppointment->handle($session, $request->user());
 
         return $this->done('called', $called);
     }
