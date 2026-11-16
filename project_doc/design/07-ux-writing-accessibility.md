@@ -90,7 +90,7 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 | Reflow 1.4.10 | Tidak ada scroll horizontal halaman di lebar 320–390px | Browser test 390px |
 | Ukuran teks 1.4.4 | Satuan `rem`; halaman tetap bisa dipakai pada zoom 200% | Manual (UAT) |
 | Target sentuh (2.5.5 AAA, diadopsi sebagai aturan) | ≥ 44×44px di ponsel | Token tinggi kontrol |
-| Gerak 2.3.3 | `prefers-reduced-motion` dihormati (belum diterapkan di kode per 16 Nov 2026; tercatat OQ-34) | Token motion |
+| Gerak 2.3.3 | Dukungan preferensi pengurangan gerak tidak diterapkan; animasi bawaan komponen tetap [D-240] | Keputusan D-240 |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
 | Judul halaman 2.4.2 | `<title>` = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (komponen `Head` Inertia) | Review |
 
