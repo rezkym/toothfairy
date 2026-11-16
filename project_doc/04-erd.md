@@ -6,7 +6,7 @@
 | Sumber | PRD §9.2 (konseptual), detail kolom di `05-backend-schema.md` |
 | Aturan | Diagram ini **harus** sama dengan `05-backend-schema.md`. Jika berbeda, schema yang benar dan diagram diperbaiki. |
 
-Tabel bawaan paket (`roles`, `permissions`, `activity_log`, `notifications`, `sessions`, `jobs`, `cache`) tidak digambar agar diagram fokus pada domain. `media` digambar karena terhubung ke kunjungan.
+Tabel bawaan paket (`roles`, `permissions`, `activity_log`, `notifications`, `sessions`, `jobs`, `cache`) tidak digambar agar diagram fokus pada domain. `media` digambar karena terhubung ke kunjungan. Kolom audit ke users bernama `<peran>_user_id` (mis. `created_by_user_id`, `approved_by_user_id`, `updated_by_user_id`) umumnya tidak digambar sebagai garis agar diagram ringkas; daftar lengkap per tabel ada di 05-backend-schema.md.
 
 ## 1. Akun, pasien, organisasi
 
@@ -170,6 +170,7 @@ erDiagram
     TOOTH_CONDITIONS ||--o{ ODONTOGRAM_ENTRIES : kondisi
     VISITS ||--o{ FOLLOW_UPS : "tindak lanjut"
     PATIENTS ||--o{ FOLLOW_UPS : kontrol
+    DOCTORS ||--o{ FOLLOW_UPS : "dokter pemberi saran"
     VISITS ||--o{ MEDIA : "lampiran (polimorfik)"
 
     VISITS {
@@ -231,6 +232,7 @@ erDiagram
         bigint id PK
         bigint visit_id FK
         bigint patient_id FK
+        bigint doctor_id FK
         date due_on "nullable"
         string status
     }
@@ -251,7 +253,7 @@ erDiagram
 | `visits` → `medical_records` | 1 : 0..1 | Dibuat saat dokter pertama kali menyimpan catatan | PRD MED-01 |
 | `visits` → `odontogram_entries` | 1 : N | Odontogram melekat pada kunjungan | PRD ODONTO-04 |
 | `users` → `manual_password_resets` | 1 : 0..N | Kode reset manual; kode baru membatalkan kode lama yang belum dipakai | D-24, D-36 |
-| `medical_edit_delegation_requests` → `medical_edit_delegations` | 0..1 : 0..1 | Permintaan yang disetujui membentuk tepat satu delegasi dengan isi persis permintaan | D-32 |
+| `medical_edit_delegation_requests` → `medical_edit_delegations` | 0..1 : 0..1 | Permintaan yang disetujui membentuk tepat satu delegasi dengan isi persis permintaan (dijaga aplikasi: permintaan hanya dapat ditinjau sekali di dalam transaksi terkunci; kolom medical_edit_delegation_id tidak unique di database, 05 §4.8.4a) | D-32 |
 | `appointment_sessions.current_appointment_id` | 0..1 | Menunjuk appointment `in_service`; FK sirkular (lihat schema §4.11) | DL-10 |
 
 Kontrak model MT-T2.1-01 [D-74]: `User::doctor(): HasOne`, `Doctor::user(): BelongsTo`; `Doctor::branches()` dan `Branch::doctors(): BelongsToMany` melalui tabel `doctor_branches`, memuat pivot `id`, `is_active`, `created_at`, `updated_at` tanpa menyaring praktik nonaktif. `DoctorBranch` adalah model biasa dengan relasi `doctor()` dan `branch(): BelongsTo` serta cast boolean `is_active`. Relasi many-to-many memakai `withTimestamps()` agar waktu pivot terisi saat pasangan dibuat melalui relasi. Rujukan: [relasi many-to-many Laravel 13](https://laravel.com/docs/13.x/eloquent-relationships#retrieving-intermediate-table-columns).
