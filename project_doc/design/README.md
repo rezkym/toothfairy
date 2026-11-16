@@ -7,7 +7,7 @@ Folder ini adalah acuan **tampilan dan pengalaman pengguna** aplikasi Poli Gigi.
 | No | File | Isi | Dibaca saat |
 |---|---|---|---|
 | 01 | [`01-reference-analysis.md`](01-reference-analysis.md) | Uraian PNG & MP4 referensi, apa yang diadopsi / diadaptasi / dibuang dan alasannya | Ingin tahu asal sebuah pola |
-| 02 | [`02-design-tokens.md`](02-design-tokens.md) | **Satu-satunya sumber nilai**: warna (dengan angka kontras), font, ukuran, spasi, radius, bayangan, ikon, gerak, breakpoint | Menulis CSS/kelas Tailwind apa pun |
+| 02 | [`02-design-tokens.md`](02-design-tokens.md) | **Satu-satunya sumber nilai**: warna (dengan angka kontras), font, ukuran, spasi, radius, bayangan, ikon, breakpoint; keputusan gerak [D-240] | Menulis CSS/kelas Tailwind apa pun |
 | 03 | [`03-layout-navigation.md`](03-layout-navigation.md) | Kerangka aplikasi, sidebar, top bar, bottom nav pasien, header halaman, tab, tabel di ponsel | Membuat layout/halaman baru |
 | 04 | [`04-components.md`](04-components.md) | Tombol, form, kartu, alert, badge status, indikator kesegaran, tabel, dialog, sheet, **toast**, state memuat/kosong/galat, odontogram | Membuat/memakai komponen |
 | 05 | [`05-booking-flow.md`](05-booking-flow.md) | Alur pendaftaran pasien & walk-in petugas (dari MP4), semua state dan masalah | Tiket M4 (booking, walk-in, reschedule) |

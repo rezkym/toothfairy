@@ -188,16 +188,7 @@ Hasil VERIFIKASI rumus radius (MT-T0.9-02, 7 Nov 2026):
 
 ## 10. Gerak (motion)
 
-**Selaras kode (D-237 butir 6):** tiga token ini belum dibuat di `app.css`; komponen memakai durasi Tailwind (mis. `duration-150`, `duration-200`, `duration-300`). Aturan `prefers-reduced-motion` di bawah **belum diterapkan di kode** (per 16 Nov 2026); tercatat OQ-34.
-
-| Token | Nilai | Pemakaian |
-|---|---|---|
-| `--duration-fast` | 150ms | Hover, tekan, fokus |
-| `--duration-base` | 200ms | Buka/tutup dialog, sheet, dropdown, toast |
-| `--ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Semua transisi masuk |
-
-- Hanya `opacity` dan `transform`. Tidak ada animasi saat data polling berubah selain pergantian angka biasa (agar tidak mengganggu dan tidak memindah fokus [PRD §11.5]).
-- `@media (prefers-reduced-motion: reduce)`: transisi menjadi instan (hanya opacity).
+**Gerak [D-240]:** Token gerak dan dukungan `prefers-reduced-motion` tidak diterapkan. Animasi bawaan komponen tetap seperti sekarang. Tidak ada animasi saat data polling berubah selain pergantian angka biasa.
 
 ## 11. Breakpoint [KIT — default Tailwind v4]
 

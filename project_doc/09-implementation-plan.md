@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; disesuaikan D-21..D-38 (6–7 November 2026). **Status pelaksanaan per 16 November 2026:** M0–M8 selesai; M9 tahap 1 (MT-T9.1-01, laporan hasil test) selesai dan temuannya diputuskan user di D-237 (sebagian ke M10, sebagian ditunda ke OQ-25..OQ-33); sisa M9 (T9.2–T9.5) dan M10 belum dikerjakan (D-237 butir 7). |
+| Status | Baseline v1.0 — 6 November 2026; disesuaikan D-21..D-38 (6–7 November 2026). **Status pelaksanaan per 16 November 2026:** M0–M8 selesai; M9 tahap 1 (MT-T9.1-01, laporan hasil test) selesai dan temuannya diputuskan user di D-237 (sebagian ke M10, sebagian ditunda ke OQ-25..OQ-33); T10.0 selesai (MT-T10.0-01, MT-T10.0-02, MT-T10.0-03 selesai, D-240); pekerjaan M10 lainnya, M11, dan sisa M9 (T9.2–T9.5) belum dikerjakan (D-237 butir 7, D-239). |
 | Sumber | PRD §15 (tahap A–J), §19 (DoD), seluruh requirement PRD §6 |
 | Cara pakai | Kerjakan **berurutan** per milestone. Satu tiket = satu sesi kerja AI yang bisa diverifikasi. Jangan memulai tiket yang dependensinya belum selesai. |
 
@@ -211,11 +211,15 @@ Aturan simpan dokumen M9 [D-28]: laporan hasil test (T9.1), laporan performa (T9
 
 ## M10 — Fase 2 (perbaikan lanjutan, D-237)
 
-Isi: K-02 "Ganti nomor HP" akun nonaktif oleh Superadmin (D-237 butir 2) dan K-04 tombol "Cabut undangan" untuk dokter (D-237 butir 4); dua butir D-238: batas percobaan kode undangan asisten dan tinggi tombol/kolom isian 44px di ponsel. Microtask: `microtask/m10-fase-2.md` (isinya menyusul).
+Isi: K-02 "Ganti nomor HP" akun nonaktif oleh Superadmin (D-237 butir 2) dan K-04 tombol "Cabut undangan" untuk dokter (D-237 butir 4); dua butir D-238: batas percobaan kode undangan asisten dan tinggi tombol/kolom isian 44px di ponsel. Microtask: `microtask/m10-fase-2.md` (MT-T10.0-01..03 tersedia dan selesai; rincian microtask M10 lain menyusul).
+
+| Tiket | Pekerjaan | Status pelaksanaan |
+|---|---|---|
+| T10.0 | Kerapian kode dan penyelarasan dokumen [D-240] | Selesai: MT-T10.0-01, MT-T10.0-02, MT-T10.0-03 selesai; bukti di `08-testing.md` §4 |
 
 ## M11 — Fase 2 lanjutan (D-239)
 
-Isi: audit log untuk dokter dan asisten (D-238 butir 2, rincian diputuskan bersama user), halaman galat 403/404/500/503 berbahasa Indonesia (OQ-35), dan perbaikan alert ubah jadwal pada pendaftaran yang sudah batal (OQ-36). Microtask: `microtask/m11-fase-2-lanjutan.md` (isinya menyusul). Butir lain menunggu diskusi (OQ-25..OQ-34, OQ-37).
+Isi: audit log untuk dokter dan asisten (D-238 butir 2, rincian diputuskan bersama user), halaman galat 403/404/500/503 berbahasa Indonesia (OQ-35), dan perbaikan alert ubah jadwal pada pendaftaran yang sudah batal (OQ-36). Microtask: `microtask/m11-fase-2-lanjutan.md` (isinya menyusul). Butir lain menunggu diskusi (OQ-25..OQ-33); OQ-34 dan OQ-37 terjawab D-240.
 
 ---
 
