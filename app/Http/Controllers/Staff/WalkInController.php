@@ -2,10 +2,7 @@
 
 namespace App\Http\Controllers\Staff;
 
-use App\Actions\Appointments\CreateStaffAppointment;
-use App\Actions\Patients\AddFamilyMember;
-use App\Actions\Patients\CreatePatient;
-use App\Actions\Patients\CreateTemporaryAccount;
+use App\Actions\Appointments\CreateWalkInAppointment;
 use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
 use App\Exceptions\AppointmentCapacityExceeded;
@@ -33,19 +30,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class WalkInController extends Controller
 {
-    public function __construct(
-        private readonly CreateStaffAppointment $createStaffAppointment,
-        private readonly CreateTemporaryAccount $createTemporaryAccount,
-        private readonly CreatePatient $createPatient,
-        private readonly AddFamilyMember $addFamilyMember,
-    ) {}
-
     public function create(WalkInCreateRequest $request): Response
     {
         $schedule = (new PublicScheduleResource($request, $this->sessions($request)))->resolve($request);
@@ -103,10 +92,10 @@ class WalkInController extends Controller
         return WalkInAccountResource::collection($accounts);
     }
 
-    public function store(StoreWalkInAppointmentRequest $request): RedirectResponse|JsonResponse
+    public function store(StoreWalkInAppointmentRequest $request, CreateWalkInAppointment $createWalkInAppointment): RedirectResponse|JsonResponse
     {
         try {
-            $appointment = $this->createAppointment($request);
+            $appointment = $createWalkInAppointment->handle($request->user(), $request->appointmentSession(), $request->patientMode(), $request->validated());
         } catch (AppointmentCapacityExceeded $exception) {
             return $this->capacityExceeded($request, $exception);
         }
@@ -121,24 +110,6 @@ class WalkInController extends Controller
             'date' => ClinicClock::toBranchTimezone($appointment->session->starts_at, $appointment->session->branch->timezone)->toDateString(),
             'patient_id' => $appointment->patient_id,
         ]);
-    }
-
-    private function createAppointment(StoreWalkInAppointmentRequest $request): Appointment
-    {
-        return DB::transaction(function () use ($request): Appointment {
-            // Kunci sesi sebelum lookup pasien/pemilik agar seluruh jalur memakai urutan kunci yang sama.
-            $session = AppointmentSession::query()->lockForUpdate()->findOrFail($request->appointmentSession()->id);
-            $actor = $request->user();
-            $attributes = $request->validated();
-            $patient = match ($request->patientMode()) {
-                'existing' => $request->patient(),
-                'temporary_account' => Patient::query()->where('account_user_id', $this->createTemporaryAccount->handle($attributes, $actor, $session)->id)->sole(),
-                'offline' => $this->createPatient->handle($attributes, $actor, $session),
-                'family_member' => $this->addFamilyMember->handle($request->owner(), $attributes, $actor, $session),
-            };
-
-            return $this->createStaffAppointment->handle($actor, $patient, $session);
-        });
     }
 
     /** @return array<string, mixed> */
