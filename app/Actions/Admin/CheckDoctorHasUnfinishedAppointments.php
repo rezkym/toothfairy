@@ -6,7 +6,7 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use Illuminate\Database\Eloquent\Builder;
 
-class DoctorHasUnfinishedAppointments
+class CheckDoctorHasUnfinishedAppointments
 {
     /** Definisi "pendaftaran belum selesai" sama dengan penonaktifan akun dokter [D-213]; `$branchId` menyempitkan ke satu cabang. */
     public function handle(Doctor $doctor, ?int $branchId = null): bool

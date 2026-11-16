@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateDoctorBranches
 {
-    public function __construct(private readonly DoctorHasUnfinishedAppointments $hasUnfinishedAppointments) {}
+    public function __construct(private readonly CheckDoctorHasUnfinishedAppointments $hasUnfinishedAppointments) {}
 
     /**
      * `$branchIds` = himpunan cabang AKTIF yang diinginkan; pasangan dengan cabang nonaktif tidak disentuh.
