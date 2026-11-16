@@ -24,7 +24,7 @@ Aturan fokus berlaku untuk semua komponen:
 | `destructive` | Isi `--danger-solid`, teks putih | Aksi merusak/menolak **di dalam dialog konfirmasi** (Batalkan pendaftaran, Tolak, Cabut). Di halaman biasa, pemicunya berupa `outline` bertuliskan merah `--danger-foreground` |
 | `link` | Teks `--primary`, tanpa garis bawah; garis bawah saat hover | Tautan di dalam kalimat |
 
-- **Ukuran:** default 40px (ponsel 44px), `sm` 32px hanya di dalam baris tabel desktop, `icon` 40×40.
+- **Ukuran:** default 40px (ponsel 44px), `sm` 32px hanya di dalam baris tabel desktop, `icon` 40×40. [bawaan kit masih 36px; diperbaiki M10, D-238 butir 3]
 - **Radius:** `--radius-control`.
 - **Ikon:** 16px, jarak 8px ke teks. Panah "→" di tombol utama seperti PNG **hanya** untuk aksi yang berpindah halaman.
 - **Memuat:** label tetap, ikon spinner 16px menggantikan ikon kiri, tombol nonaktif, lebar tidak berubah.
@@ -32,6 +32,7 @@ Aturan fokus berlaku untuk semua komponen:
   - latar `--muted`, teks `--muted-foreground` (tetap terbaca 6.95:1, **bukan** abu pudar tak terbaca [TASTE §8.1]);
   - alasan nonaktif harus terlihat di dekatnya (alert/teks bantuan), seperti tombol "Book appointment" di MP4.
 - Tombol berwarna oranye/gradasi seperti PNG/MP4 **tidak** dipakai.
+- **Selaras kode (D-237 butir 6):** `ui/button` bawaan kit memakai `rounded-md` (8px, bukan 10px) dan tombol nonaktif memakai `disabled:opacity-50` (bukan latar `--muted`); `Input` dan `Select` juga `rounded-md`. Tinggi tombol/isian: lihat butir Ukuran di atas (D-238 butir 3).
 - Pengecualian: di `staff/reports/index` Ekspor adalah aksi utama (design/06, D-212).
 
 ## 2. Form
@@ -68,7 +69,7 @@ Aturan fokus berlaku untuk semua komponen:
 
 | Komponen | Asal | Spesifikasi | Dipakai untuk |
 |---|---|---|---|
-| **Kartu dasar** (`ui/card`) | PNG P5/P11 | Putih, border `--border`, radius 16, padding 20 (ponsel 16), **tanpa bayangan** | Wadah seksi |
+| **Kartu dasar** (`ui/card`) | PNG P5/P11 | Putih, border `--border`, radius 16, padding 20 (ponsel 16), **tanpa bayangan** | Wadah seksi (default `ui/card` bawaan kit: `rounded-xl py-6 shadow-sm`; semua pemakaian di kode menimpa dengan `rounded-2xl p-4 md:p-5 shadow-none`) |
 | **Kartu info** | PNG P11 | Kotak ikon netral 40px + judul 16px/600 + deskripsi 14px abu, satu baris; grid 2 kolom (desktop) / 1 kolom (ponsel); semua kartu dalam satu baris sama tinggi | Ringkasan identitas pasien, info sesi (dokter, cabang, jam), info cabang |
 | **Kartu angka** | PNG P12 | Latar `--muted`, tanpa border, radius 16, padding 16. Label 14px abu di kiri atas, angka 24px/700 `tabular-nums` di kanan atau di bawah label; garis `--rule`; baris kaki label + nilai 12–14px. **Tanpa** ikon berwarna, **tanpa** sparkline, **tanpa** persen hijau otomatis [TASTE §5] | Dashboard petugas (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai), laporan |
 | **Sumur key-value** | MP4 detik 7 | Latar `--muted`, radius 10, baris 32–40px: ikon 16px + label abu di kiri, nilai `--foreground` di kanan | Ringkasan booking di sheet sukses, detail booking |
@@ -260,7 +261,7 @@ Spesifikasi:
 
 ### 8.2 Sheet samping (MP4 detik 6–12)
 
-- Masuk dari kanan, lebar 440px (ponsel: penuh layar dari bawah), radius 16 di sisi dalam.
+- Masuk dari kanan, lebar 440px (ponsel: penuh layar dari bawah), radius 16 di sisi dalam. (Selaras kode: default `ui/sheet` bawaan kit 384px dari kanan; sheet fitur menimpa menjadi 440px dari kanan, dan penuh layar dari bawah di ponsel lewat `side={isPhone ? 'bottom' : 'right'}`; sheet menu navigasi ponsel tetap dari kiri selebar sidebar [D-46].)
 - Header: ikon status 20px + judul 20px/600 + cap waktu 12px abu + tombol tutup (×) berlabel "Tutup".
 - Isi bergulir; footer tombol menempel di bawah.
 - Dipakai untuk:

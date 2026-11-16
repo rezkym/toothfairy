@@ -85,9 +85,9 @@ Isi `reference/` lainnya **belum dibaca** dan tidak boleh dijadikan acuan tanpa 
 | Di video | Di aplikasi kita | Alasan |
 |---|---|---|
 | Linimasa slot per jam | **Daftar kartu sesi** per hari: jam mulai–selesai (zona cabang), cabang, sisa kuota "3 dari 5 tersisa", status Penuh/Ditutup | Booking berbasis **sesi + kuota**, bukan slot jam [PRD BOOK-01, §7.2] |
-| Strip 7 hari + titik ketersediaan | **Dipakai.** Titik diganti tulisan kecil sisa kuota total hari itu ("8 tersisa" / "Penuh" / "Tidak ada sesi"); geser per minggu sampai 12 bulan + pemilih bulan | [PRD Q46] batas 12 bulan |
+| Strip 7 hari + titik ketersediaan | **Dipakai.** Titik diganti tulisan kecil sisa kuota total hari itu ("8 sisa" / "Penuh" / "Tidak ada sesi"); geser per minggu sampai 12 bulan + pemilih bulan | [PRD Q46] batas 12 bulan |
 | Hari "Closed" | "Tidak ada sesi" (abu, tidak bisa dipilih) | Mengikuti jadwal dokter [PRD SCHED] |
-| Chip dokter "3 open today" | Chip dokter: nama + cabang + "x kuota tersisa minggu ini" | |
+| Chip dokter "3 open today" | Chip dokter: nama + cabang + "x sisa" (sisa kuota dokter pada tanggal yang dipilih, sama dengan `05` §3.2) | |
 | Chip "Any cardiologist" | **Dibuang** | PRD tidak meminta "dokter mana saja" |
 | Panel "Appointment details" | Panel **"Detail pendaftaran"**: pasien (pilih anggota keluarga / hasil cari petugas), dokter, cabang, sesi terpilih | [PRD §5.3, §5.1A] |
 | Visit type, Duration, Room | **Dibuang** | Tidak ada di PRD |

@@ -101,6 +101,8 @@ Hasil VERIFIKASI (MT-T0.9-03, 7 Nov 2026):
 | `text-small` | 14px / 20px | 400–500 | 0 | Sel tabel, deskripsi kartu, meta, label field, tombol, item sidebar |
 | `text-caption` | 12px / 16px | 500 | 0 | Badge, keterangan sumbu, cap waktu "terakhir diperbarui". **Batas bawah: tidak ada teks < 12px** |
 
+**Selaras kode (D-237 butir 6):** nama kolom Token adalah istilah dokumen, bukan kelas CSS. Kode memakai kelas Tailwind (`text-2xl`, `text-xl`, `text-lg`, `text-base`, `text-sm`, `text-xs`); judul seksi `h2` di halaman saat ini umumnya `text-base` (16px) atau `text-lg` (18px), bukan 20px. Batas bawah 12px tetap berlaku.
+
 Pengecualian angka (tetap memakai skala di atas, hanya beratnya):
 
 - Nomor antrean besar dan angka KPI memakai `text-title` 24px **700** `tabular-nums`.
@@ -152,6 +154,8 @@ Radius bertingkat turun dari wadah ke isi:
 | `--radius-control` | 10px | Tombol, input, select, item sidebar, kotak ikon netral |
 | `--radius-chip` | 9999px | Badge, chip dokter, tab *pill*, avatar |
 
+**Selaras kode (D-237 butir 6):** empat nama di kolom Token adalah istilah dokumen, bukan variabel CSS. Di kode: lembar = `rounded-3xl`, kartu/dialog/sheet = `rounded-2xl`, kontrol = `rounded-lg` (10px dari `--radius`), chip/badge/avatar = `rounded-full`. Rujukan `--radius-card`/`--radius-control` di `04-components.md` dan `06-screens.md` dibaca dengan arti yang sama.
+
 shadcn memakai satu variabel dasar `--radius`. Set `--radius: 10px` (= kontrol). Turunan mengikuti rumus kit. Kartu dan lembar memakai kelas radius eksplisit (`rounded-2xl` = 16px, `rounded-3xl` = 24px).
 
 Hasil VERIFIKASI rumus radius (MT-T0.9-02, 7 Nov 2026):
@@ -165,6 +169,7 @@ Hasil VERIFIKASI rumus radius (MT-T0.9-02, 7 Nov 2026):
 
 - **Pemisah permukaan = border 1px `--border` ATAU beda warna latar.** Tidak keduanya ditambah bayangan [TASTE §9.4].
 - **Bayangan hanya untuk yang melayang**: dropdown/menu, popover, tooltip, dialog, sheet samping, toast. Nilai tunggal `--shadow-float: 0 8px 24px rgb(17 24 39 / 0.12)`. Kartu diam **tanpa bayangan**.
+- **Selaras kode (D-237 butir 6):** sheet dan toast memakai `--shadow-float`; menu dropdown dan daftar pilihan `Select` memakai bayangan bawaan Tailwind (`shadow-md`, submenu `shadow-lg`). Tombol berisi (`default`/`destructive`/`secondary`/`outline`), `Input`, dan pemicu `Select` masih memakai `shadow-xs` bawaan kit.
 - **Dilarang:** gradasi di latar/tombol/kartu/teks [D-16, TASTE], efek kaca/blur, glow, garis dekoratif.
 - Overlay di belakang dialog/sheet: `rgb(17 24 39 / 0.40)` polos.
 
@@ -180,6 +185,8 @@ Hasil VERIFIKASI rumus radius (MT-T0.9-02, 7 Nov 2026):
 - Ikon tanpa teks wajib punya `aria-label` dan tooltip.
 
 ## 10. Gerak (motion)
+
+**Selaras kode (D-237 butir 6):** tiga token ini belum dibuat di `app.css`; komponen memakai durasi Tailwind (mis. `duration-150`, `duration-200`, `duration-300`). Aturan `prefers-reduced-motion` di bawah **belum diterapkan di kode** (per 16 Nov 2026); tercatat OQ-34.
 
 | Token | Nilai | Pemakaian |
 |---|---|---|
