@@ -28,7 +28,7 @@
 | Tabel | Asal | Tindakan |
 |---|---|---|
 | `users` | Starter kit | **Diubah** (lihat §3.1) |
-| `password_reset_tokens` | Starter kit | **Dihapus** — reset password via OTP (`otp_challenges`, §4.10) atau kode reset manual (`manual_password_resets`, §4.10a [D-36]), bukan link email [DL-01] |
+| `password_reset_tokens` | Starter kit | **Dihapus** — reset password via OTP (`otp_challenges`, §4.10) atau kode reset manual (`manual_password_resets`, §4.10a [D-36]), bukan link email [DL-01]. Konfigurasi broker usang `auth.defaults.passwords`, `auth.passwords`, dan `fortify.passwords` dihapus di MT-T10.0-01 setelah fitur Fortify reset terbukti nonaktif dan tidak ada pemakai broker aplikasi; `password_timeout` tetap untuk konfirmasi password |
 | `sessions` | Starter kit | Dipakai (session driver `database`) |
 | `cache`, `cache_locks` | Starter kit | Dipakai (cache driver `database`; dibutuhkan juga oleh rate limiter) |
 | `jobs`, `job_batches`, `failed_jobs` | Starter kit | Dipakai (`QUEUE_CONNECTION=database`) [PRD §8.5] |

@@ -41,7 +41,7 @@ Butir berikut belum dikerjakan dan belum punya microtask. Rinciannya ada di [`..
   1. Pindahkan transaksi + kunci dari `app/Http/Controllers/Staff/WalkInController.php` (pembuatan pendaftaran walk-in) dan `app/Http/Controllers/Staff/QueueController.php` (panggil pasien berikutnya) ke Action (KataKerja+Objek). Controller hanya memanggil Action.
   2. `app/Http/Controllers/NotificationController.php`: logika tandai dibaca/tandai semua dibaca dipindah ke Action kecil, dengan route model binding bila tidak mengubah respons (404 tetap 404).
   3. `app/Notifications/ManualPasswordResetIssued.php`: konversi zona lewat ClinicClock, bukan `setTimezone(config(...))`. Teks dan nilai keluaran sama persis.
-  4. Ganti nama `app/Actions/Admin/DoctorHasUnfinishedAppointments.php` menjadi nama kata kerja (mis. `CheckDoctorHasUnfinishedAppointments`) beserta semua pemakainya.
+  4. Ganti nama `app/Actions/Admin/DoctorHasUnfinishedAppointments.php` (nama diganti MT-T10.0-01) menjadi nama kata kerja (mis. `CheckDoctorHasUnfinishedAppointments`) beserta semua pemakainya.
   5. `config/auth.php`: hapus broker reset password email lama (`password_reset_tokens`) **hanya bila** terbukti tidak dipakai Fortify/aplikasi; bila dipakai, biarkan dan laporkan.
   6. `tests/Feature/Access/IdorTest.php`: hapus `withoutVite()` yang tidak perlu (3 tempat) tanpa mengubah harapan test.
 - **File boleh diubah/dibuat:** file di butir 1–6, Action baru di `app/Actions/**`, test Unit/Feature baru untuk Action baru, dokumen yang menyebut nama kelas/alur yang berubah (`03`, `05`, `06`, `08`)

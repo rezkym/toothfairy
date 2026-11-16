@@ -138,7 +138,7 @@ Route::middleware(['auth'])
 
 Gerbang `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, dan `EnsureAssignmentOnboardingIsComplete` tidak ditulis per route: ketiganya dipasang global di grup `web` (`bootstrap/app.php`, urutan password → persetujuan → onboarding) [D-92; `03-system-design.md` §1].
 
-- Route model binding, bukan `findOrFail($id)` manual di controller.
+- Route model binding, bukan `findOrFail($id)` manual di controller. Pengecualian notifikasi [D-159, MT-T10.0-01]: parameter UUID tetap string dan lookup melalui relasi user di `MarkNotificationAsRead`, agar UUID asing/hilang/morph lain tetap 404 serta gerbang global mendahuluinya.
 - Satu route = satu method controller; nama route wajib.
 - Controller resource standar (`index, create, store, show, edit, update, destroy`) dipakai bila cocok; aksi non-CRUD memakai method bernama kata kerja (`approve`, `reject`, `checkIn`).
 - Tidak ada closure route selain halaman statis.
@@ -165,7 +165,7 @@ class AppointmentApprovalController extends Controller
 }
 ```
 
-Controller hanya: terima request tervalidasi → panggil Action → kembalikan response. Tidak ada `if` aturan bisnis dan tidak ada transaksi/kunci di controller. Untuk halaman baca, controller boleh menyusun query (scope model, filter, subquery, eager loading) lalu mengembalikan Resource; penulisan, transaksi, dan kunci ada di Action. **Pengecualian yang ada di kode per 16 Nov 2026:** `Staff/WalkInController::createAppointment` dan `Staff/QueueController::callNext` masih membuka `DB::transaction` di controller (belum dipindah ke Action).
+Controller hanya: terima request tervalidasi → panggil Action → kembalikan response. Tidak ada `if` aturan bisnis dan tidak ada transaksi/kunci di controller. Untuk halaman baca, controller boleh menyusun query (scope model, filter, subquery, eager loading) lalu mengembalikan Resource; penulisan, transaksi, dan kunci ada di Action. MT-T10.0-01: transaksi walk-in dan panggil berikutnya berada di `CreateWalkInAppointment` dan `CallNextAppointment`; controller mempertahankan penanganan galat dan respons.
 
 ### B4. Action
 
