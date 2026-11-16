@@ -211,7 +211,11 @@ Aturan simpan dokumen M9 [D-28]: laporan hasil test (T9.1), laporan performa (T9
 
 ## M10 — Fase 2 (perbaikan lanjutan, D-237)
 
-Isi: K-02 "Ganti nomor HP" akun nonaktif oleh Superadmin (D-237 butir 2) dan K-04 tombol "Cabut undangan" untuk dokter (D-237 butir 4); tiga butir D-238: batas percobaan kode undangan asisten, audit log untuk dokter dan asisten, dan tinggi tombol/kolom isian 44px di ponsel. Microtask: `microtask/m10-fase-2.md` (isinya menyusul). Butir lain menunggu diskusi (OQ-25..OQ-37).
+Isi: K-02 "Ganti nomor HP" akun nonaktif oleh Superadmin (D-237 butir 2) dan K-04 tombol "Cabut undangan" untuk dokter (D-237 butir 4); dua butir D-238: batas percobaan kode undangan asisten dan tinggi tombol/kolom isian 44px di ponsel. Microtask: `microtask/m10-fase-2.md` (isinya menyusul).
+
+## M11 — Fase 2 lanjutan (D-239)
+
+Isi: audit log untuk dokter dan asisten (D-238 butir 2, rincian diputuskan bersama user), halaman galat 403/404/500/503 berbahasa Indonesia (OQ-35), dan perbaikan alert ubah jadwal pada pendaftaran yang sudah batal (OQ-36). Microtask: `microtask/m11-fase-2-lanjutan.md` (isinya menyusul). Butir lain menunggu diskusi (OQ-25..OQ-34, OQ-37).
 
 ---
 

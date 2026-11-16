@@ -202,7 +202,7 @@ Legenda: **M** = membaca; **T** = menulis/mengeksekusi; **S** = berdasarkan scop
 | Upload lampiran medis | - | T-S | T-S | K | K |
 | Laporan operasional | M-data sendiri | M-S | M-S | K | K |
 | Kelola role, permission, sistem | - | - | - kecuali delegasi asisten | K | T |
-| Audit log sistem [sekarang hanya Superadmin/Admin ber-izin `audit-log.view`; akses dokter/asisten dikerjakan M10, D-238 butir 2] | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
+| Audit log sistem [sekarang hanya Superadmin/Admin ber-izin `audit-log.view`; akses dokter/asisten dikerjakan M11, D-238 butir 2 dan D-239] | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
 
 **Aturan penerapan:** izin Spatie saja tidak cukup; setiap permintaan server juga wajib memeriksa *ownership*, `branch_id`, `doctor_id`, relasi dokter-asisten yang aktif, status persetujuan, dan visibilitas data. Contoh: seorang asisten yang boleh membaca jadwal tidak otomatis boleh membaca seluruh catatan pasien semua dokter.
 
