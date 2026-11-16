@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateDoctorStatus
 {
-    public function __construct(private readonly DoctorHasUnfinishedAppointments $hasUnfinishedAppointments) {}
+    public function __construct(private readonly CheckDoctorHasUnfinishedAppointments $hasUnfinishedAppointments) {}
 
     /** @throws ValidationException */
     public function handle(Doctor $doctor, bool $isActive, User $actor): Doctor

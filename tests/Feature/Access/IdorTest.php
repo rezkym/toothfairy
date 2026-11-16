@@ -285,7 +285,6 @@ it('TC-36, D-131: ID ubah jadwal asing offline atau hilang memberi 404 tanpa per
 })->with('route ubah jadwal pendaftaran');
 
 it('TC-36, D-131: ID query mode ubah jadwal asing offline atau hilang memberi 404', function () {
-    $this->withoutVite();
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     foreach ([User::factory()->create()->id, null] as $accountUserId) {
@@ -321,7 +320,6 @@ it('TC-36, D-128: ID body walk-in hilang atau sesi asing tetap 404 tanpa perubah
 })->with('identitas walk-in');
 
 it('TC-36, D-128: ID filter walk-in asing atau hilang ditolak tanpa membuka identitas', function () {
-    $this->withoutVite();
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     $own = DoctorBranch::factory()->create(['doctor_id' => $staff->doctor()->sole()->id]);
     $foreign = DoctorBranch::factory()->create();
@@ -708,7 +706,6 @@ it('TC-36, D-148: sesi Panggil berikutnya asing atau hilang memberi 404 dan tanp
 });
 
 it('TC-36, D-148: halaman antrean dengan session_id asing, hilang, atau bukan sesi hari ini memberi 404 tanpa data', function () {
-    $this->withoutVite();
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     $foreign = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat']))->create()->session;
     foreach ([$foreign->id, $foreign->id + 1000] as $id) {

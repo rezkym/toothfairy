@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Notification;
 
@@ -32,7 +33,7 @@ class ManualPasswordResetIssued extends Notification
             'message' => trans('manual-reset.issued_notification', [
                 'role' => trans('manual-reset.role_'.$role),
                 // design/07 §3: tanggal ringkas `d MMM yyyy`, jam 24 jam dengan pemisah titik, zona klinik [D-56].
-                'time' => $issuedAt->setTimezone(config()->string('clinic.timezone'))->translatedFormat('j M Y, H.i'),
+                'time' => ClinicClock::toBranchTimezone($issuedAt, config()->string('clinic.timezone'))->translatedFormat('j M Y, H.i'),
             ]),
         ];
     }
