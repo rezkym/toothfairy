@@ -14,11 +14,11 @@ Dokumen acuan pengembangan **Website Pendaftaran & Operasional Poli Gigi Klinik 
 | 06 | [`06-code-style.md`](06-code-style.md) | Clean code Laravel/React/Node, penamaan, larangan, checklist review | **Sebelum menulis kode apa pun** |
 | 07 | [`07-security.md`](07-security.md) | Kontrol keamanan, privasi, OTP, file, audit | Fitur auth, medis, file, admin |
 | 08 | [`08-testing.md`](08-testing.md) | Strategi test, pemetaan TC-01..TC-54 ke file test (TC-37 dihapus, D-26) | Setiap tiket |
-| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M9 & tiket berurutan | Memilih pekerjaan berikutnya |
+| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M9 & tiket berurutan (M10 fase 2 menyusul, D-237) | Memilih pekerjaan berikutnya |
 | 10 | [`10-decision-log.md`](10-decision-log.md) | Keputusan user & usulan tim (status Disetujui/Diusulkan) | Sebelum mengerjakan tiket yang terdampak usulan |
 | 11 | [`11-glossary.md`](11-glossary.md) | Istilah, nama enum/role/permission, label UI | Saat memberi nama apa pun |
 | — | [`design/`](design/README.md) | Kebutuhan UI/UX: analisis referensi, design token, layout, komponen, toast, alur booking, kebutuhan per halaman, teks UI & aksesibilitas | **Sebelum membuat tampilan apa pun** |
-| — | [`microtask/`](microtask/README.md) | Pecahan seluruh tiket M0–M9 menjadi 173 microtask (satu agent, satu sesi pendek, berurutan) + indeks, dependensi, status blokir | Memilih pekerjaan berikutnya untuk satu agent |
+| — | [`microtask/`](microtask/README.md) | Pecahan seluruh tiket M0–M9 menjadi 184 microtask (satu agent, satu sesi pendek, berurutan) + indeks, dependensi, status blokir. Fase 2 (M10, D-237) memakai file `m10-fase-2.md`; isinya menyusul. | Memilih pekerjaan berikutnya untuk satu agent |
 
 File di root repo:
 
@@ -61,6 +61,7 @@ File di root repo:
 | 2026-11-07 | D-36: hasil audit keselarasan A/B/C diperbaiki — odontogram bisa ditampilkan dokter/asisten berizin + permintaan izin tampilan; token reset manual (`manual_password_resets`, halaman `auth/reset-code`); M7 setelah M6; konstanta tunggal `App\Support\TemporaryPassword::VALUE` di T1.7; TDD wajib dan penempatan test diperbaiki; 13 rekomendasi orchestrator disetujui; ERD, TRD (paket service), key `config/clinic.php`, rujukan §, dan teks usang diperbaiki. Microtask 169 → 170 (T7.5 dipecah). |
 | 2026-11-07 | D-37: izin tampil oleh asisten = izin tetap (dikonfirmasi); Vitest + React Testing Library ditambahkan untuk test-first komponen React (microtask baru MT-T0.4-03, total 171), pengecualian TDD dihapus; satu agent pemeriksa baca-saja diizinkan. |
 | 2026-11-07 | D-38: delegasi wajib punya tanggal berakhir (bagian OQ-09); UAT bersama klinik setelah seluruh pekerjaan selesai; internet tersedia. HANDOFF diperbarui untuk sesi baru. |
+| 2026-11-16 | Penyelarasan dokumen dengan kode (D-237 butir 6, D-238): kode menjadi patokan dan dokumen disesuaikan lewat anotasi dan teks pengganti; isi microtask dan D-xx lama tidak ditulis ulang. Tiga butir yang kodenya perlu diperbaiki (batas percobaan kode undangan, audit log dokter/asisten, tinggi tombol/isian) dikerjakan di M10 (D-238). |
 
 ## Infrastruktur lokal yang sudah ada
 
