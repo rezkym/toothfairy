@@ -1,10 +1,10 @@
-# Microtask — Pecahan kerja M0–M9
+# Microtask — Pecahan kerja M0–M9 dan T10.0
 
-Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-implementation-plan.md) (milestone M0–M9) menjadi microtask: potongan kerja kecil yang bisa dikerjakan **satu agent dalam satu sesi pendek** dan bisa dicek hasilnya.
+Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-implementation-plan.md) (milestone M0–M9 dan T10.0) menjadi microtask: potongan kerja kecil yang bisa dikerjakan **satu agent dalam satu sesi pendek** dan bisa dicek hasilnya.
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total **184 microtask** untuk **79 tiket** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total terkini **187 microtask** untuk **80 tiket yang sudah ditulis** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu; D-240 menambah MT-T10.0-01..03). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -103,7 +103,7 @@ Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 18
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 (total 184; M10 belum berisi microtask).
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 3 · M11 0 (total 187). Hasil hitungan judul `### MT-` per file `m*.md`; microtask M10 lain dan M11 menyusul.
 
 | File | Milestone |
 |---|---|
@@ -117,10 +117,10 @@ Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 2
 | [`m7-otp-whatsapp.md`](m7-otp-whatsapp.md) | M7 OTP WhatsApp |
 | [`m8-laporan-admin-audit.md`](m8-laporan-admin-audit.md) | M8 Laporan, admin, audit |
 | [`m9-qa-uat-serah-terima.md`](m9-qa-uat-serah-terima.md) | M9 QA, UAT, serah terima |
-| [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2 (T10.0 kerapian kode D-240, lalu perbaikan lanjutan; microtask menyusul) [D-237, D-239, D-240] |
+| [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2 (T10.0 kerapian kode D-240, lalu perbaikan lanjutan; MT-T10.0-01..03 tersedia dan selesai, microtask lain menyusul) [D-237, D-239, D-240] |
 | [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2 lanjutan (microtask menyusul) [D-239] |
 
-Kolom "No" = urutan pengerjaan.
+Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T10.0 dikerjakan setelah M9 tahap 1 dan sebelum sisa M9 [D-237, D-240]. Kolom "Blokir" tetap menyatakan blokir, bukan status pelaksanaan; ketiga microtask T10.0 selesai (bukti di `m10-fase-2.md` dan `08-testing.md` §4). Pekerjaan M10 lainnya, M11, dan sisa M9 belum dikerjakan.
 
 <!-- INDEX:START -->
 | No | ID | Judul | Tiket | Bergantung pada | Blokir | File |
@@ -299,6 +299,9 @@ Kolom "No" = urutan pengerjaan.
 | 160i | `MT-T8.6-09` | Seeder uji jadwal dan sesi dekat jam sekarang (local/testing) | T8.6 | MT-T8.6-08 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 160j | `MT-T8.6-10` | Seeder uji: jadwal dan sesi penuh satu minggu ke depan | T8.6 | MT-T8.6-09 | Siap | [m8-laporan-admin-audit.md](m8-laporan-admin-audit.md) |
 | 161 | `MT-T9.1-01` | Jalankan seluruh TC-01..TC-54 dan buat laporan hasil | T9.1 | MT-T8.6-10 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 161a | `MT-T10.0-01` | Kerapian kode backend (refactor tanpa ubah perilaku) | T10.0 | D-240 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 161b | `MT-T10.0-02` | Kerapian kode tampilan (refactor tanpa ubah perilaku) | T10.0 | MT-T10.0-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 161c | `MT-T10.0-03` | Periksa ulang dan selaraskan project_doc setelah T10.0 | T10.0 | MT-T10.0-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 162 | `MT-T9.1-02` | Perbaikan temuan T9.1 (satu temuan per sesi) | T9.1 | MT-T9.1-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 163 | `MT-T9.2-01` | Siapkan k6 dan skrip load test | T9.2 | MT-T9.1-02 | Izin user | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 164 | `MT-T9.2-02` | Jalankan load test dan tulis laporan performa | T9.2 | MT-T9.2-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |

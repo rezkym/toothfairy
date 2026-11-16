@@ -14,6 +14,8 @@ Catatan milestone:
 - Sisa M9 (T9.2–T9.5) dikerjakan setelah semua fitur rampung (D-237 butir 7).
 - **T10.0 (kerapian kode, D-240) dikerjakan lebih dulu**, sebelum microtask M10 lainnya. Refactor tanpa mengubah perilaku dan tanpa mengubah harapan test lama.
 
+**Status pelaksanaan:** T10.0 selesai (MT-T10.0-01, MT-T10.0-02, MT-T10.0-03 selesai). Pekerjaan M10 lainnya, M11, dan sisa M9 belum dikerjakan.
+
 ## Menunggu diskusi dengan user
 
 Butir berikut belum dikerjakan dan belum punya microtask. Rinciannya ada di [`../10-decision-log.md`](../10-decision-log.md) §4.
@@ -48,6 +50,7 @@ Butir berikut belum dikerjakan dan belum punya microtask. Rinciannya ada di [`..
 - **Bergantung pada:** D-240
 - **Bukti selesai:** semua test lama hijau tanpa perubahan harapan; F2 penuh hijau; dokumen yang menyebut nama lama diperbarui.
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai; bukti di `08-testing.md` §4 MT-T10.0-01.
 
 ### MT-T10.0-02 — Kerapian kode tampilan (refactor tanpa ubah perilaku)
 
@@ -64,6 +67,7 @@ Butir berikut belum dikerjakan dan belum punya microtask. Rinciannya ada di [`..
 - **Bergantung pada:** MT-T10.0-01
 - **Bukti selesai:** Vitest, Browser test, dan F2 penuh hijau tanpa perubahan harapan; tampilan 390/768/1440 tidak berubah.
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai; bukti di `08-testing.md` §4 MT-T10.0-02.
 
 ### MT-T10.0-03 — Periksa ulang dan selaraskan project_doc setelah T10.0
 
@@ -78,4 +82,5 @@ Butir berikut belum dikerjakan dan belum punya microtask. Rinciannya ada di [`..
 - **Bergantung pada:** MT-T10.0-02
 - **Bukti selesai:** tidak ada rujukan nama lama di `project_doc/`; tabel markdown utuh.
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai; bukti: commit dokumen `docs(status): selaraskan indeks dan status T10.0 (MT-T10.0-03)` dan laporan `storage/logs/orca/sync/trace-T10.0-03.md`.
 
