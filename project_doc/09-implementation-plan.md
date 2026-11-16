@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; disesuaikan D-21..D-38 (6–7 November 2026) |
+| Status | Baseline v1.0 — 6 November 2026; disesuaikan D-21..D-38 (6–7 November 2026). **Status pelaksanaan per 16 November 2026:** M0–M8 selesai; M9 tahap 1 (MT-T9.1-01, laporan hasil test) selesai dan temuannya diputuskan user di D-237 (sebagian ke M10, sebagian ditunda ke OQ-25..OQ-33); sisa M9 (T9.2–T9.5) dan M10 belum dikerjakan (D-237 butir 7). |
 | Sumber | PRD §15 (tahap A–J), §19 (DoD), seluruh requirement PRD §6 |
 | Cara pakai | Kerjakan **berurutan** per milestone. Satu tiket = satu sesi kerja AI yang bisa diverifikasi. Jangan memulai tiket yang dependensinya belum selesai. |
 
@@ -38,7 +38,7 @@ M7 dikerjakan **setelah M6**, tidak paralel [D-36]: halaman yang dipakai M7 (are
 
 | Pekerjaan | Dikerjakan | Alasan |
 |---|---|---|
-| T0.2 (git) | langsung setelah T0.1 | Commit awal harus berisi scaffold murni |
+| T0.2 (git) | langsung setelah T0.1 | Commit awal berisi scaffold dan dokumen awal (`d5fdb07`) |
 | Konstanta `App\Support\TemporaryPassword::VALUE` (`12345678`) | dibuat di T1.7 [D-36] | Dipakai pertama kali oleh aturan "password baru tidak boleh `12345678`" (T1.7), lalu T2.2 dan T4.5; satu konstanta untuk semua akun sementara |
 | Penghapusan kolom `users.email` | di T1.6 (bukan T1.2); di T1.2 kolom dibuat **nullable** bila kolom kit NOT NULL [D-34] | Login HP baru ada di T1.6; email tetap tersedia untuk autentikasi kit; registrasi HP di T1.5 tanpa email tidak gagal [D-34]. Pengecualian D-51: test registrasi kit dibiarkan merah dari T1.2 sampai MT-T1.5-01 karena `phone` langsung wajib; jangan skip atau mengubah harapan test. Semua test lain wajib hijau |
 | Bukti "superadmin login" T1.3 | dicek di T1.6 | Login HP baru ada di T1.6 |
@@ -60,10 +60,10 @@ M7 dikerjakan **setelah M6**, tidak paralel [D-36]: halaman yang dipakai M7 (are
 | Tiket | Pekerjaan | Selesai bila |
 |---|---|---|
 | T0.1 | Cek `laravel new --help` untuk memastikan opsi React starter kit & Pest [VERIFIKASI]. Scaffold ke folder sementara di luar root (root sudah berisi `project_doc/`, `reference/`, `docker/`, `.env`), mis. `laravel new toothfairy-scaffold --react --pest --no-interaction` di folder induk, lalu pindahkan isinya ke root **tanpa menimpa** `project_doc/`, `reference/`, `docker/`, `docker-compose.yml`, `SOUL.md`, `AGENTS.md`, `DESIGN.md`, `CLAUDE.md`, `HANDOFF.md` (bila scaffold membawa file bernama sama, laporkan ke user dulu). Gabungkan `.gitignore` (tambahkan `.env`, `whatsapp-service/storage/`, `whatsapp-service/node_modules/`). Gabungkan `.env`: ambil `.env` hasil scaffold, set nilai `DB_*` dari `.env` yang sudah ada (membaca `.env` boleh [D-21]; nilainya tidak disalin ke dokumen/laporan), pertahankan `DB_ROOT_PASSWORD`. Gabungkan `.env.example` [D-30]: pakai `.env.example` scaffold sebagai dasar, set nama & nilai contoh `DB_*` mengikuti `.env.example` lama (termasuk `DB_ROOT_PASSWORD` tanpa nilai rahasia), dan baris komentar lama "Salin ke .env lalu isi password. Jangan commit .env." dipertahankan [D-35], lihat `02-trd.md` §5. Hapus folder sementara | `php artisan --version` = Laravel 13.x; `.env` berisi `DB_*` lama; `.env.example` berisi `DB_*` contoh tanpa nilai rahasia; folder dokumen utuh |
-| T0.2 | Inisialisasi git [D-22], **langsung setelah T0.1**; commit awal hasil scaffold murni. Setiap commit **hanya atas nama user** (`git config` user); **dilarang** trailer `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor. Branch utama bernama `main` [Hasil VERIFIKASI (MT-T0.2-01): `git init` langsung membuat `main` karena `git config init.defaultBranch` = `main`; tidak perlu rename]; setelah commit awal buat branch tetap `staging` dari `main`; tiket berikutnya dikerjakan di branch sendiri dari `staging` lalu di-merge ke `staging` (boleh langsung) (`06-code-style.md` §F5); push dilarang, merge ke `main` hanya atas izin user [D-35] | Riwayat git dimulai dari kit asli; `git branch` memuat `main` dan `staging`; `git log --format='%an <%ae>%n%b'` hanya berisi identitas user, tanpa trailer Claude/AI |
+| T0.2 | Inisialisasi git [D-22], **langsung setelah T0.1**; commit awal berisi scaffold kit dan dokumen proyek yang sudah ada (`d5fdb07`; riwayat tidak diubah). Setiap commit **hanya atas nama user** (`git config` user); **dilarang** trailer `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor. Branch utama bernama `main` [Hasil VERIFIKASI (MT-T0.2-01): `git init` langsung membuat `main` karena `git config init.defaultBranch` = `main`; tidak perlu rename]; setelah commit awal buat branch tetap `staging` dari `main`; tiket berikutnya dikerjakan di branch sendiri dari `staging` lalu di-merge ke `staging` (boleh langsung) (`06-code-style.md` §F5); push dilarang, merge ke `main` hanya atas izin user [D-35] | Riwayat git dimulai dari commit `d5fdb07` (kit + dokumen awal); `git branch` memuat `main` dan `staging`; `git log --format='%an <%ae>%n%b'` hanya berisi identitas user, tanpa trailer Claude/AI |
 | T0.3 | Atur `config/app.php` timezone `UTC`, locale `id`; buat `lang/id/validation.php`; `config/clinic.php` (semua key di schema §4.12, termasuk `invite_*` [D-23]) | Test unit membaca config |
 | T0.4 | `phpunit.xml` ke MySQL testing, testsuite `Concurrency` & `Browser`; pasang Pest Browser plugin + Playwright [VERIFIKASI nama paket & langkah]; pasang Vitest + React Testing Library + `jsdom` untuk test komponen React [D-37] | `php artisan test` hijau dengan test bawaan kit; `npm run test` (Vitest) bisa dijalankan |
-| T0.5 | Hapus fitur kit yang ditolak (2FA, passkeys, verifikasi email, reset password email, hapus akun) beserta test, route, komponen, migration/kolom [DL-01]; cek `grep -ri "two.factor\|passkey\|verify-email\|email_verified" app resources routes tests database config` kosong | Semua pemeriksaan F2 hijau |
+| T0.5 | Hapus fitur kit yang ditolak (2FA, passkeys, verifikasi email, reset password email, hapus akun) beserta test, route, komponen, migration/kolom [DL-01]; cek `grep -ri "two.factor\|passkey\|verify-email\|email_verified" app resources routes tests database config` kosong di `app resources routes database config`; di `tests` hanya tes negatif yang boleh memuat nama itu (`RemovedKitFeaturesTest.php`, `SecurityUpdateTest.php`) | Semua pemeriksaan F2 hijau |
 | T0.6 | `AppServiceProvider`: `Model::preventLazyLoading(! app()->isProduction())`, `Date::use(CarbonImmutable::class)` [DL-40] | Test lazy-loading melempar exception di testing |
 | T0.7 | Pasang paket satu per satu: permission, activitylog, medialibrary, excel, dompdf (publish migration/config seperlunya) | Composer sukses tanpa memaksa platform; isi `02-trd.md` §2.4 |
 | T0.8 | Isi `02-trd.md` §2.4 versi terkunci; catat hasil VERIFIKASI (`strict_types`, `phpunit.xml`, chisel, `composer run dev`) di dokumen terkait | Dokumen ter-update |
@@ -208,6 +208,10 @@ Aturan simpan dokumen M9 [D-28]: laporan hasil test (T9.1), laporan performa (T9
 | T9.3a | Audit tampilan & aksesibilitas: checklist `design/07` §5 per halaman `design/06`, kontras token, zoom 200%, tiga lebar layar | Checklist terisi |
 | T9.4 | Template UAT di `project_doc/uat/`, pelaksanaan bersama klinik | Berita acara |
 | T9.5 | README setup lokal (MySQL docker, queue, scheduler, service WA, troubleshooting Baileys), manual pengguna per role | Dokumen |
+
+## M10 — Fase 2 (perbaikan lanjutan, D-237)
+
+Isi: K-02 "Ganti nomor HP" akun nonaktif oleh Superadmin (D-237 butir 2) dan K-04 tombol "Cabut undangan" untuk dokter (D-237 butir 4); tiga butir D-238: batas percobaan kode undangan asisten, audit log untuk dokter dan asisten, dan tinggi tombol/kolom isian 44px di ponsel. Microtask: `microtask/m10-fase-2.md` (isinya menyusul). Butir lain menunggu diskusi (OQ-25..OQ-37).
 
 ---
 
