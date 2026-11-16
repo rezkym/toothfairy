@@ -21,7 +21,10 @@ class CreateWalkInAppointment
         private readonly AddFamilyMember $addFamilyMember,
     ) {}
 
-    /** @param array<string, mixed> $attributes */
+    /**
+     * @param  'existing'|'temporary_account'|'offline'|'family_member'  $patientMode
+     * @param  array<string, scalar|null>  $attributes
+     */
     public function handle(User $actor, AppointmentSession $session, string $patientMode, array $attributes): Appointment
     {
         return DB::transaction(function () use ($actor, $session, $patientMode, $attributes): Appointment {
