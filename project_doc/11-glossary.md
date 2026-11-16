@@ -40,7 +40,7 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Jadwal khusus | `AppointmentSession` dengan `practice_schedule_id = null` | Sesi yang dibuat manual [DL-12] |
 | Sesi | `AppointmentSession` / `appointment_sessions` | Unit waktu yang dapat dipesan, punya kapasitas |
 | Kuota / kapasitas | `appointment_sessions.capacity` | Jumlah maksimum pendaftaran yang memakai kuota |
-| Sisa kuota | `remainingCapacity` (dihitung, tidak disimpan) | `capacity − jumlah appointment yang memakai kuota` [PRD §7.2] |
+| Sisa kuota | `remaining_capacity` (kunci Resource/props, dihitung dari capacity − filled_capacity; tidak disimpan; PHP tidak punya atribut `remainingCapacity`) | `capacity − jumlah appointment yang memakai kuota` [PRD §7.2] |
 | Pendaftaran / booking | `Appointment` / `appointments` | Pendaftaran satu pasien ke satu sesi |
 | Nomor referensi pendaftaran | `reference_number` | Format `BK-YYYYMMDD-NNNN` [PRD §6.6B] |
 | Nomor antrean | `queue_number` | Angka 1, 2, 3… per sesi, diberikan saat disetujui [PRD Q61] |
@@ -94,7 +94,7 @@ Format: `resource.action`, huruf kecil, kebab-case untuk kata majemuk. Permissio
 | `assistants.manage` | Undang asisten, cabut assignment, kelola delegasi, setujui/tolak permintaan delegasi [D-32] | | | ✓ | |
 | `reports.view` | Melihat dashboard laporan (dalam scope) | | ✓ | ✓ | ✓ |
 | `reports.export` | Ekspor PDF/CSV/XLSX | | ✓ | ✓ | ✓ |
-| `users.manage` | Kelola akun, role, permission, reset password manual semua akun [D-24] | | | | ✓ |
+| `users.manage` | Kelola akun, role, permission, reset password manual, dan nonaktif/aktif akun, sesuai aturan pelaku (Superadmin utama tidak dapat disentuh; pemegang izin langsung non-Superadmin hanya reset dan nonaktif/aktif akun non-Superadmin; ubah role/izin hanya Superadmin) [D-24, D-213, D-220 butir 1, D-221] | | | | ✓ |
 | `branches.manage` | Kelola klinik & cabang, dokter | | | | ✓ |
 | `settings.manage` | Pengaturan sistem, kondisi gigi | | | | ✓ |
 | `consent-texts.manage` | Kelola teks persetujuan [PRD OPS-09] | | | | ✓ |
