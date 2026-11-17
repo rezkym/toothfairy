@@ -104,7 +104,7 @@ Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 18
 
 Ringkasan per 17 Nov 2026 (setelah D-241/D-242): **Siap 203 · Tanya dulu 2 · Ditunda 10** (total 215, hanya microtask di indeks), dengan rincian:
 - Tanya dulu: MT-T10.4-04 menunggu rancangan teknis ditinjau orchestrator. (MT-T10.1-02 menjadi Siap setelah D-244.)
-- Progres paralel [D-243]: T11.6 (MT-T11.6-01) di staging `f71a183`; T11.5 (MT-T11.5-01) di staging `331127c`; T10.2 (MT-T10.2-01..02) di staging `3cccd28`; T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
+- Progres paralel [D-243]: T11.7 (MT-T11.7-01) di staging `8d952c9`; T11.6 (MT-T11.6-01) di staging `f71a183`; T11.5 (MT-T11.5-01) di staging `331127c`; T10.2 (MT-T10.2-01..02) di staging `3cccd28`; T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
 - Ditunda: sisa M9, No 162–171.
 
 ## 5A. Eksekusi paralel M10 ∥ M11 [D-243]
