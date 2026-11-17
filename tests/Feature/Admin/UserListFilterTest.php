@@ -148,10 +148,10 @@ it('ACCESS-08, D-213: tiap baris memuat izin langsung urut abjad dan flag kewena
         ->where('users.0.can_reset_password', false));
 });
 
-it('D-213, D-220 (1): admin dengan users.manage melihat daftar; flag ubah role selalu false, nonaktif dan reset hanya untuk akun non-Superadmin', function () {
+it('D-213, D-220 (1), D-244 (P4): pemegang users.manage non-Admin melihat daftar; flag ubah role selalu false, nonaktif dan reset hanya untuk akun non-Superadmin', function () {
     $patient = ulUser('Pasien Uji', '6281211110009');
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin langsung non-Admin (tanpa role) tetap global.
     $actor = User::factory()->withCurrentConsent()->create();
-    $actor->assignRole('admin');
     $actor->givePermissionTo('users.manage');
 
     $this->actingAs($actor)->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page

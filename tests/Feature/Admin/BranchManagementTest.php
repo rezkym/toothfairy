@@ -166,10 +166,11 @@ it('ACCESS-08, D-76: role bawaan selain superadmin ditolak tanpa perubahan', fun
     expect($branch->refresh()->getRawOriginal())->toBe($before)->and(Branch::query()->count())->toBe(1);
 })->with(['patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-76: admin yang diberi permission eksplisit dapat mengelola cabang', function () {
+it('ACCESS-09, D-76, D-244 (P4): pemegang permission eksplisit non-Admin dapat mengelola cabang', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
     Clinic::factory()->create();
     $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole('admin')->givePermissionTo('branches.manage');
+    $user->givePermissionTo('branches.manage');
     $this->actingAs($user)->get('/admin/branches')->assertOk();
     $this->post('/admin/branches', ['name' => 'Cabang Admin'])->assertSessionHasNoErrors()->assertRedirect('/admin/branches');
     $branch = Branch::query()->sole();

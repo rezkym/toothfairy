@@ -258,9 +258,9 @@ it('ACCESS-08, ACCESS-09, D-78: akun tanpa branches.manage ditolak walaupun puny
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 'patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-78: admin dengan izin branches.manage eksplisit boleh mengelola dokter', function () {
+it('ACCESS-09, D-78, D-244 (P4): pemegang izin branches.manage eksplisit non-Admin boleh mengelola dokter', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
     $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole('admin');
     $user->givePermissionTo('branches.manage');
     $this->actingAs($user)->get('/admin/doctors')->assertOk();
     $this->post('/admin/doctors', $this->attributes)->assertSessionHasNoErrors()->assertRedirect('/admin/doctors');

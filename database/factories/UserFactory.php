@@ -62,6 +62,15 @@ class UserFactory extends Factory
             ->afterCreating(fn (User $user) => $user->assignRole('superadmin'));
     }
 
+    /** Admin cabang [D-244 butir 1]: role `admin` + kaitan ke cabang yang diberikan; tanpa argumen = Admin tanpa cabang. */
+    public function adminOf(Branch ...$branches): static
+    {
+        return $this->afterCreating(function (User $user) use ($branches): void {
+            $user->assignRole('admin');
+            $user->adminBranches()->attach(collect($branches)->pluck('id')->all());
+        });
+    }
+
     public function patientWithSelfProfile(): static
     {
         return $this->afterCreating(function (User $user): void {

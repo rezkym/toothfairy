@@ -102,8 +102,9 @@ it('OPS-07, D-108: role lain tanpa permission ditolak sebelum validasi', functio
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['patient', 'doctor', 'assistant', 'admin']);
 
-it('ACCESS-09, D-108: admin dengan permission eksplisit boleh membaca dan menyimpan', function () {
-    $user = User::factory()->withCurrentConsent()->create()->assignRole('admin')->givePermissionTo('settings.manage');
+it('ACCESS-09, D-108, D-244 (P4): pemegang permission eksplisit non-Admin boleh membaca dan menyimpan', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang, jadi pemegang izin eksplisit memakai akun non-Admin (maksud: izin = lingkup, tanpa bypass role; P4).
+    $user = User::factory()->withCurrentConsent()->create()->givePermissionTo('settings.manage');
     $this->actingAs($user)->get('/admin/settings')->assertOk();
     $this->patch('/admin/settings', $this->payload)->assertRedirect('/admin/settings')->assertSessionHasNoErrors();
     expect($this->setting->refresh()->updated_by_user_id)->toBe($user->id)->and($this->setting->value)->toBe(12);

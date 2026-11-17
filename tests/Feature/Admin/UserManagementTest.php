@@ -181,9 +181,9 @@ it('ACCESS-08/09, D-80: branches.manage atau nama role saja tidak membuka pengel
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 'patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-80: admin dengan users.manage eksplisit boleh daftar dan tambah akun asisten', function () {
+it('ACCESS-09, D-80, D-244 (P4): pemegang users.manage eksplisit non-Admin boleh daftar dan tambah akun asisten', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
     $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole('admin');
     $user->givePermissionTo('users.manage');
     $this->actingAs($user)->get('/admin/users')->assertOk();
     $this->post('/admin/users', $this->attributes)->assertSessionHasNoErrors()->assertRedirect('/admin/users');

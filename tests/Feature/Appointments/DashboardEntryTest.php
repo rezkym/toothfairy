@@ -24,7 +24,7 @@ it('D-123: dokter, asisten, dan superadmin berizin dialihkan ke staff.dashboard'
     expect(route('staff.dashboard', absolute: false))->toBe('/staff/dashboard');
 })->with(['doctor', 'assistant', 'superadmin']);
 
-it('D-123: admin tanpa izin tetap menerima halaman kit dashboard', function () {
+it('D-123, D-244 (3): admin tanpa cabang (paket izin ditolak gerbang) tetap menerima halaman kit dashboard', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole('admin');
     $this->actingAs($user)->get('/dashboard')->assertOk()
