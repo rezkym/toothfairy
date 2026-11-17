@@ -30,7 +30,7 @@ Catatan milestone:
   until mkdir /tmp/toothfairy-f2.lock 2>/dev/null; do sleep 20; done; echo "m11 $(date)" > /tmp/toothfairy-f2.lock/owner
   php artisan test --configuration=phpunit.lane.xml --parallel --testsuite=Unit,Feature,Browser
   php artisan test --testsuite=Concurrency      # phpunit.xml asli, DB bersama (D-110)
-  rm -rf /tmp/toothfairy-f2.lock                # lepas kunci, juga bila test gagal
+  rm -f /tmp/toothfairy-f2.lock/owner && rmdir /tmp/toothfairy-f2.lock   # lepas kunci, juga bila test gagal
   ```
   Pemeriksaan F2 lain (`pint`, `phpstan`, `npm run check`, `types:check`, `npm run test`, service WhatsApp) tidak perlu kunci.
 - **Port lokal:** aplikasi 8011, Vite 5184. Sesi WhatsApp klinik (`whatsapp-service/storage/`) tidak boleh disalin ke worktree.
