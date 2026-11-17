@@ -37,13 +37,13 @@ it('ACCESS-08, D-80: daftar semua akun memakai whitelist Resource urut ID termas
                 'roles' => [['name' => 'superadmin', 'label' => 'Superadmin']], 'permissions' => [], 'branches' => [],
                 'account_status' => 'active', 'account_status_label' => 'Aktif',
                 'last_login_at' => '2026-11-08T03:04:05.000000Z',
-                'can_update_access' => false, 'can_update_status' => false, 'can_reset_password' => false,
+                'can_update_access' => false, 'can_update_status' => false, 'can_reset_password' => false, 'can_change_phone' => false,
             ],
             [
                 'id' => $patient->id, 'name' => $patient->name, 'phone' => $patient->phone,
                 'roles' => [['name' => 'patient', 'label' => 'Pasien']], 'permissions' => [], 'branches' => [], // D-244 (1): kunci baru
                 'account_status' => 'inactive', 'account_status_label' => 'Nonaktif', 'last_login_at' => null,
-                'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true,
+                'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true, 'can_change_phone' => true, // D-237 butir 2: hanya target nonaktif
             ],
             [
                 'id' => $staff->id, 'name' => $staff->name, 'phone' => $staff->phone,
@@ -53,12 +53,12 @@ it('ACCESS-08, D-80: daftar semua akun memakai whitelist Resource urut ID termas
                 ],
                 'permissions' => [], 'branches' => [], // admin tanpa cabang di fixture ini
                 'account_status' => 'active', 'account_status_label' => 'Aktif', 'last_login_at' => null,
-                'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true,
+                'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true, 'can_change_phone' => false,
             ],
             [
                 'id' => $withoutRole->id, 'name' => $withoutRole->name, 'phone' => $withoutRole->phone,
                 'roles' => [], 'permissions' => [], 'branches' => [], 'account_status' => 'active', 'account_status_label' => 'Aktif',
-                'last_login_at' => null, 'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true,
+                'last_login_at' => null, 'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true, 'can_change_phone' => false,
             ],
         ])->missing('users.0.password')->missing('users.0.remember_token')
             ->missing('users.0.must_change_password')->missing('users.0.created_at')->missing('users.0.patients'));
