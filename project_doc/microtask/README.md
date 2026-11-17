@@ -1,10 +1,10 @@
-# Microtask — Pecahan kerja M0–M9 dan T10.0
+# Microtask — Pecahan kerja M0–M11
 
-Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-implementation-plan.md) (milestone M0–M9 dan T10.0) menjadi microtask: potongan kerja kecil yang bisa dikerjakan **satu agent dalam satu sesi pendek** dan bisa dicek hasilnya.
+Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-implementation-plan.md) (milestone M0–M11; T11.8 menyusul) menjadi microtask: potongan kerja kecil yang bisa dikerjakan **satu agent dalam satu sesi pendek** dan bisa dicek hasilnya.
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total terkini **187 microtask** untuk **80 tiket yang sudah ditulis** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu; D-240 menambah MT-T10.0-01..03). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total terkini **215 microtask** untuk **96 tiket yang sudah ditulis** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu; D-240 menambah MT-T10.0-01..03; D-241/D-242 menambah MT-T10.1-01..MT-T10.8-01 dan MT-T11.1-01..MT-T11.9-01; T11.8 belum punya microtask). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -94,6 +94,7 @@ Tidak diulang di tiap microtask:
 | **DL-xx** | Bergantung pada usulan yang masih **Diusulkan** (saat ini tidak ada) | Tunggu user menyetujui/menolak |
 | **OQ-xx** | Bergantung pada pertanyaan terbuka `[TERBUKA OQ-xx]` di decision log §4 / PRD §16.3 | Tanyakan nilai/keputusan ke user; jangan menebak |
 | **Tanya dulu** | Dokumen tidak jelas, bertentangan, atau urutan tiket di plan tidak cocok dengan kebutuhan microtask | Orchestrator menanyakan ke user sebelum dispatch |
+| **Ditunda** | Ditunda atau tidak dikerjakan atas keputusan user (D-241); keterangan dalam kurung menyebut alasannya | Jangan dikerjakan sampai user memutuskan lain |
 
 Ringkasan saat dibuat: Siap 137 · Tanya dulu 17 · Izin user 3 · OQ-08 2 · DL-53 2 · OQ-02 1 · OQ-14 1.
 
@@ -101,9 +102,41 @@ Ringkasan setelah D-21..D-37: **Siap 169 · Izin user 2** (MT-T9.2-01 memasang k
 
 Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 184). Baris di atas tetap sebagai catatan.
 
+Ringkasan per 17 Nov 2026 (setelah D-241/D-242): **Siap 203 · Tanya dulu 2 · Ditunda 10** (total 215, hanya microtask di indeks), dengan rincian:
+- Tanya dulu: MT-T10.1-02 menunggu D-244; MT-T10.4-04 menunggu rancangan teknis ditinjau orchestrator.
+- Ditunda: sisa M9, No 162–171.
+
+## 5A. Eksekusi paralel M10 ∥ M11 [D-243]
+
+M10 dan M11 dikerjakan **bersamaan** oleh dua worker Orca. Orchestrator utama memberi tugas, meninjau, menggabungkan ke `staging`, dan menjaga dokumen keputusan.
+
+| Jalur | Worktree Orca | Folder | Branch jalur | Database dev / test | Port aplikasi / Vite |
+|---|---|---|---|---|---|
+| M10 | `feature#m10` | `/Users/rezky/orca/workspaces/toothfairy/feature-m10` | `feature-m10` | `toothfairy_poli_gigi_wt_m10` / `..._wt_m10_testing` | 8010 / 5183 |
+| M11 | `feature#m11` | `/Users/rezky/orca/workspaces/toothfairy/feature-m11` | `feature-m11` | `toothfairy_poli_gigi_wt_m11` / `..._wt_m11_testing` | 8011 / 5184 |
+
+| Siapa | Boleh mengubah |
+|---|---|
+| Worker M10 | Daftar "File milik jalur ini" di kepala [`m10-fase-2.md`](m10-fase-2.md) + catatan [`jalur/m10-catatan.md`](jalur/m10-catatan.md) |
+| Worker M11 | Daftar "File milik jalur ini" di kepala [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) + catatan [`jalur/m11-catatan.md`](jalur/m11-catatan.md) |
+| Orchestrator | `10-decision-log.md`, `09-implementation-plan.md`, file ini (status indeks), merge ke `staging` |
+| Penyelarasan dokumen (MT-T10.8-01, MT-T11.9-01) | Dokumen bersama `03`, `05`, `07`, `08`, `11`, `design/*`, `DESIGN.md`; bergiliran atas aba-aba orchestrator |
+
+Alur satu microtask:
+
+| Langkah | Siapa | Isi |
+|---|---|---|
+| 1 | Orchestrator | Kirim spec microtask lewat `orca orchestration` |
+| 2 | Worker | Tarik `staging` ke branch jalur bila ada commit baru (`git merge --no-ff staging`, tanpa rebase) |
+| 3 | Worker | Branch microtask dari branch jalur → test merah → kode → F2 (Pest penuh bergiliran dengan kunci `/tmp/toothfairy-f2.lock`) → commit atas nama user → merge `--no-ff` ke branch jalur → isi catatan jalur → `worker_done` |
+| 4 | Orchestrator | Tinjau diff (F3, tanpa hapus permanen data medis, tanpa file jalur lain, perubahan harapan test berdasar D-xx) |
+| 5 | Orchestrator | Tiket selesai → merge `--no-ff` branch jalur ke `staging`; uji gabungan F2 di `staging` bila berisi hasil jalur lain → perbarui status indeks |
+
+Perintah test jalur dan daftar file terlarang tertulis di kepala file microtask masing-masing.
+
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 3 · M11 0 (total 187). Hasil hitungan judul `### MT-` per file `m*.md`; microtask M10 lain dan M11 menyusul.
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 11 (total 215). Hasil hitungan judul `### MT-` per file `m*.md`. Microtask T11.8 (audit log dokter/asisten) menyusul setelah rinciannya diputuskan user [D-241]; dikerjakan di jalur M10 setelah MT-T10.4-04 [D-243].
 
 | File | Milestone |
 |---|---|
@@ -117,10 +150,10 @@ Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 2
 | [`m7-otp-whatsapp.md`](m7-otp-whatsapp.md) | M7 OTP WhatsApp |
 | [`m8-laporan-admin-audit.md`](m8-laporan-admin-audit.md) | M8 Laporan, admin, audit |
 | [`m9-qa-uat-serah-terima.md`](m9-qa-uat-serah-terima.md) | M9 QA, UAT, serah terima |
-| [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2 (T10.0 kerapian kode D-240, lalu perbaikan lanjutan; MT-T10.0-01..03 tersedia dan selesai, microtask lain menyusul) [D-237, D-239, D-240] |
-| [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2 lanjutan (microtask menyusul) [D-239] |
+| [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2: Admin per cabang dan akun (T10.0 selesai; T10.1–T10.8) [D-237, D-240, D-241, D-242] |
+| [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2: perbaikan lanjutan (T11.1–T11.9; T11.8 menunggu rincian user) [D-238, D-239, D-241] |
 
-Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T10.0 dikerjakan setelah M9 tahap 1 dan sebelum sisa M9 [D-237, D-240]. Kolom "Blokir" tetap menyatakan blokir, bukan status pelaksanaan; ketiga microtask T10.0 selesai (bukti di `m10-fase-2.md` dan `08-testing.md` §4). Pekerjaan M10 lainnya, M11, dan sisa M9 belum dikerjakan.
+Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T10.0 dikerjakan setelah M9 tahap 1 dan sebelum sisa M9 [D-237, D-240]. **Sisa M9 (No 162–171) berstatus Ditunda [D-241]**; M10 dan M11 (No 172–199) dikerjakan lebih dulu, berurutan. Kolom "Blokir" tetap menyatakan blokir, bukan status pelaksanaan; ketiga microtask T10.0 selesai (bukti di `m10-fase-2.md` dan `08-testing.md` §4). Microtask M10 lain dan M11 belum dikerjakan.
 
 <!-- INDEX:START -->
 | No | ID | Judul | Tiket | Bergantung pada | Blokir | File |
@@ -302,14 +335,42 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 161a | `MT-T10.0-01` | Kerapian kode backend (refactor tanpa ubah perilaku) | T10.0 | D-240 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 161b | `MT-T10.0-02` | Kerapian kode tampilan (refactor tanpa ubah perilaku) | T10.0 | MT-T10.0-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 161c | `MT-T10.0-03` | Periksa ulang dan selaraskan project_doc setelah T10.0 | T10.0 | MT-T10.0-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
-| 162 | `MT-T9.1-02` | Perbaikan temuan T9.1 (satu temuan per sesi) | T9.1 | MT-T9.1-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 163 | `MT-T9.2-01` | Siapkan k6 dan skrip load test | T9.2 | MT-T9.1-02 | Izin user | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 164 | `MT-T9.2-02` | Jalankan load test dan tulis laporan performa | T9.2 | MT-T9.2-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 165 | `MT-T9.3-01` | Uji keamanan (IDOR, privasi, OTP, file) sesuai checklist 07 §11 | T9.3 | MT-T9.2-02 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 166 | `MT-T9.3a-01` | Audit tampilan & aksesibilitas: auth, publik, portal pasien | T9.3a | MT-T9.3-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 167 | `MT-T9.3a-02` | Audit tampilan & aksesibilitas: petugas dan admin | T9.3a | MT-T9.3a-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 168 | `MT-T9.4-01` | Template UAT di `project_doc/uat/` | T9.4 | MT-T9.3a-02 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 169 | `MT-T9.4-02` | Pelaksanaan UAT bersama klinik | T9.4 | MT-T9.4-01 | Izin user | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 170 | `MT-T9.5-01` | README setup lokal | T9.5 | MT-T9.4-01 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
-| 171 | `MT-T9.5-02` | Manual pengguna per role | T9.5 | MT-T9.5-01, MT-T9.4-02 | Siap | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 162 | `MT-T9.1-02` | Perbaikan temuan T9.1 (satu temuan per sesi) | T9.1 | MT-T9.1-01 | Ditunda (D-241: tergantikan M10/M11) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 163 | `MT-T9.2-01` | Siapkan k6 dan skrip load test | T9.2 | MT-T9.1-02 | Ditunda (D-241: tidak dikerjakan) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 164 | `MT-T9.2-02` | Jalankan load test dan tulis laporan performa | T9.2 | MT-T9.2-01 | Ditunda (D-241: tidak dikerjakan) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 165 | `MT-T9.3-01` | Uji keamanan (IDOR, privasi, OTP, file) sesuai checklist 07 §11 | T9.3 | MT-T9.2-02 | Ditunda (D-241: tidak dikerjakan) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 166 | `MT-T9.3a-01` | Audit tampilan & aksesibilitas: auth, publik, portal pasien | T9.3a | MT-T9.3-01 | Ditunda (D-241: diuji langsung user) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 167 | `MT-T9.3a-02` | Audit tampilan & aksesibilitas: petugas dan admin | T9.3a | MT-T9.3a-01 | Ditunda (D-241: diuji langsung user) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 168 | `MT-T9.4-01` | Template UAT di `project_doc/uat/` | T9.4 | MT-T9.3a-02 | Ditunda (D-241: nanti) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 169 | `MT-T9.4-02` | Pelaksanaan UAT bersama klinik | T9.4 | MT-T9.4-01 | Ditunda (D-241: nanti) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 170 | `MT-T9.5-01` | README setup lokal | T9.5 | MT-T9.4-01 | Ditunda (D-241: tidak dikerjakan) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 171 | `MT-T9.5-02` | Manual pengguna per role | T9.5 | MT-T9.5-01, MT-T9.4-02 | Ditunda (D-241: nanti) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
+| 172 | `MT-T10.1-01` | Penelusuran: peta perubahan Admin per cabang (baca saja) | T10.1 | MT-T10.0-03 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 173 | `MT-T10.1-02` | Tabel penghubung Admin–cabang dan paket izin role Admin | T10.1 | MT-T10.1-01, D-244 | Tanya dulu (menunggu D-244) | [m10-fase-2.md](m10-fase-2.md) |
+| 174 | `MT-T10.1-03` | Aturan lingkup praktik mengenali Admin cabang | T10.1 | MT-T10.1-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 175 | `MT-T10.2-01` | Backend: Superadmin menetapkan cabang Admin | T10.2 | MT-T10.1-03 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 176 | `MT-T10.2-02` | Tampilan: pilihan cabang Admin di sheet akses pengguna | T10.2 | MT-T10.2-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 177 | `MT-T10.3-01` | Backend: area kerja harian untuk Admin cabang | T10.3 | MT-T10.2-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 178 | `MT-T10.3-02` | Tampilan: menu samping dan halaman untuk Admin cabang | T10.3 | MT-T10.3-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 179 | `MT-T10.4-01` | Cabang: Admin mengubah cabangnya + audit tambah/ubah cabang | T10.4 | MT-T10.3-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 180 | `MT-T10.4-02` | Dokter: Admin mengatur praktik dokter di cabangnya | T10.4 | MT-T10.4-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 181 | `MT-T10.4-03` | Pengguna: Admin mengurus akun dokter dan asisten cabangnya | T10.4 | MT-T10.4-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 182 | `MT-T10.4-04` | Audit log per cabang untuk Admin | T10.4 | MT-T10.4-03 | Tanya dulu (rancangan ditinjau orchestrator) | [m10-fase-2.md](m10-fase-2.md) |
+| 183 | `MT-T10.5-01` | Backend: pembatalan undangan asisten dan batas percobaan kode | T10.5 | MT-T10.4-04 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 184 | `MT-T10.5-02` | Tampilan: tombol batalkan undangan | T10.5 | MT-T10.5-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 185 | `MT-T10.6-01` | Halaman pertama setelah login: Admin dan akun tanpa role | T10.6 | MT-T10.5-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 186 | `MT-T10.7-01` | Backend: Superadmin mengganti nomor HP akun nonaktif | T10.7 | MT-T10.6-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 187 | `MT-T10.7-02` | Tampilan: menu "Ganti nomor HP" di halaman Pengguna | T10.7 | MT-T10.7-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 188 | `MT-T10.8-01` | Periksa ulang dan selaraskan project_doc setelah M10 | T10.8 | MT-T10.7-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 189 | `MT-T11.1-01` | Backend: data pintasan ke halaman kunjungan dan halaman pasien | T11.1 | — (jalur M11 paralel, D-243) | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 190 | `MT-T11.1-02` | Tampilan: "Buka pemeriksaan" dan tautan pasien | T11.1 | MT-T11.1-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 191 | `MT-T11.2-01` | whatsapp-service: identitas akun pengirim di health | T11.2 | MT-T11.1-02 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 192 | `MT-T11.2-02` | Laravel: ringkasan sehat/bermasalah dan akun pengirim | T11.2 | MT-T11.2-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 193 | `MT-T11.2-03` | Tampilan: kartu status WhatsApp | T11.2 | MT-T11.2-02 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 194 | `MT-T11.3-01` | Lampiran untuk akun pasien sekaligus staf | T11.3 | MT-T11.2-03 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 195 | `MT-T11.4-01` | Alert ubah jadwal pada pendaftaran asal yang sudah selesai statusnya | T11.4 | MT-T11.3-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 196 | `MT-T11.5-01` | Halaman galat 403/404/500/503 berbahasa Indonesia | T11.5 | MT-T11.4-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 197 | `MT-T11.6-01` | Tinggi bawaan tombol dan kolom isian 44px di ponsel | T11.6 | MT-T11.5-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 198 | `MT-T11.7-01` | Hapus file sisa starter kit yang tidak dipakai | T11.7 | MT-T11.6-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199 | `MT-T11.9-01` | Periksa ulang dan selaraskan project_doc setelah M11 | T11.9 | MT-T11.7-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 <!-- INDEX:END -->

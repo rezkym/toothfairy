@@ -174,7 +174,7 @@ Angka tersebut berasal dari dokumen proyek, **bukan pengukuran ulang yang dilaku
 | **Pasien** | Role tersedia dari awal | Profil sendiri, daftar/cancel/reschedule sesuai aturan, antrean, notifikasi, riwayat dan bagian catatan medis sendiri yang boleh ditampilkan |
 | **Asisten** | Role tersedia dari awal | Mendaftar pasien, mengurus dokter/cabang yang ditugaskan, jadwal, antrean, laporan, lampiran medis, pengajuan edit klinis/delegasi |
 | **Dokter** | Role tersedia dari awal | Jadwal sendiri, invite asisten, antrean pasien sendiri, mengisi/edit data medis, mendelegasikan izin atau memutuskan permintaan perubahan |
-| **Admin** | **Opsional**, tidak wajib disemai atau diaktifkan | Pengelolaan operasional dan akun sesuai permission yang dikonfigurasi, bukan otomatis akses rekam medis |
+| **Admin** | **Opsional**, tidak wajib disemai atau diaktifkan | Pengelolaan operasional dan akun sesuai permission yang dikonfigurasi, bukan otomatis akses rekam medis [diubah D-242: Admin berbasis cabang — satu atau lebih cabang ditetapkan Superadmin; paket izin operasional otomatis hanya untuk cabangnya; halaman cabang, dokter, pengguna, dan audit log terbatas cabangnya; tetap tanpa akses klinis] |
 | **Superadmin** | **Wajib ada sejak initial seeding** | Mengelola sistem, pengguna, role, permission, klinik/cabang, konfigurasi, audit dan pemulihan operasional; akses konten medis tetap tunduk kebijakan akses sensitif |
 
 **Dokter tanpa asisten [DISEPAKATI Q60]:** dokter memiliki seluruh kemampuan operasional asisten untuk praktiknya sendiri, sehingga sistem tetap dapat berjalan walaupun dokter belum/tidak mengundang asisten.
@@ -184,6 +184,8 @@ Angka tersebut berasal dari dokumen proyek, **bukan pengukuran ulang yang dilaku
 ### 4.2 Matriks hak akses garis besar
 
 Legenda: **M** = membaca; **T** = menulis/mengeksekusi; **S** = berdasarkan scope dokter/cabang; **A** = perlu persetujuan/delegasi; **K** = konfigurasi permission eksplisit; **-** = tidak berwenang.
+
+[Diubah D-242: kolom Admin untuk baris operasional (profil/registrasi pasien, booking, persetujuan, keluarga, toleransi, jadwal/sesi, antrean, laporan) dibaca **T-S/M-S untuk cabang miliknya**, bukan K; baris klinis tetap "default tidak".]
 
 | Fitur / data | Pasien | Asisten | Dokter | Admin opsional | Superadmin |
 |---|---|---|---|---|---|
@@ -196,7 +198,7 @@ Legenda: **M** = membaca; **T** = menulis/mengeksekusi; **S** = berdasarkan scop
 | Atur toleransi keterlambatan dokter | - | T-S | T-sendiri | K | K |
 | Atur jadwal, sesi, kuota | - | T-S | T-S | K | K |
 | Mengubah urutan dan status antrean | M-sendiri | T-S | T-S (jika diberi fungsi) | K | K |
-| Membuat invite asisten [diubah D-83: undangan asisten hanya dibuat, dicabut, dan dikelola oleh dokter pemilik (role doctor + izin assistants.manage + profil dokter); tidak ada jalur Superadmin atau Admin, walau diberi izin. Kolom Admin dan Superadmin pada baris ini tidak berlaku.] | - | - | T-S | K | K |
+| Membuat invite asisten [diubah D-83: undangan asisten hanya dibuat, dicabut, dan dikelola oleh dokter pemilik (role doctor + izin assistants.manage + profil dokter); tidak ada jalur Superadmin atau Admin, walau diberi izin. Kolom Admin dan Superadmin pada baris ini tidak berlaku.] [diubah D-241/D-242: undangan yang belum dipakai juga boleh **dibatalkan** Admin cabang undangan dan Superadmin; membuat undangan tetap hanya dokter pemilik] | - | - | T-S | K | K |
 | Lihat catatan medis privat | M-bagian yang terlihat milik pasien di akunnya | M-S dengan kewenangan kerja | M, **termasuk riwayat dari dokter lain** [Q54] | K, default tidak | K, default tidak tanpa dasar akses klinis |
 | Ubah catatan medis | - | A-S | T-S dan diaudit | K, default tidak | K, default tidak untuk perubahan klinis |
 | Upload lampiran medis | - | T-S | T-S | K | K |
@@ -393,7 +395,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | ACCESS-06 | Dokter dapat mencabut akses asisten. | Asisten yang dicabut segera kehilangan akses terhadap data/aksi baru milik dokter tersebut. |
 | ACCESS-07 | Akses dibatasi menurut dokter, cabang, kepemilikan pasien, dan tindakan klinis. | Mengubah ID pada URL/API tidak dapat membuka data di luar scope. |
 | ACCESS-08 | Superadmin dapat mengelola akun, izin, cabang, konfigurasi, dan audit. | Setiap perubahan privilege dilog, dan akses konten klinis memerlukan kebijakan khusus. |
-| ACCESS-09 | Hak Admin dapat dikonfigurasi apabila role diaktifkan. | Tidak ada akses otomatis hanya karena label Admin; izin aktual menentukan tindakan. |
+| ACCESS-09 | Hak Admin dapat dikonfigurasi apabila role diaktifkan. | Tidak ada akses otomatis hanya karena label Admin; izin aktual menentukan tindakan. [diubah D-242: izin aktual Admin = paket izin role `admin` + cabang yang ditetapkan Superadmin; Admin tanpa cabang tidak berwenang apa pun] |
 | ACCESS-10 | Dokter dapat mendelegasikan aksi edit medis secara terbatas kepada asisten terkait. | Delegasi hanya berlaku untuk bidang, waktu, dokter, dan cabang yang ditentukan. |
 | ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri [Q60]. | Dokter tanpa assignment asisten tetap bisa mengatur jadwal, toleransi, persetujuan pendaftaran, check-in, dan antrean. |
 | ACCESS-12 | Dokter boleh melihat riwayat kunjungan dan catatan medis pasien yang ditangani **dokter lain** [Q54]. | Dokter dapat membuka riwayat lintas dokter; mengedit catatan milik kunjungan dokter lain tetap tidak diizinkan; akses tercatat di audit. |
