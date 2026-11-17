@@ -27,10 +27,12 @@ export type RevokeInviteTarget = {
 function RevokeInviteBody({
     target,
     onOpenChange,
+    onSuccess,
     cancelRef,
 }: {
     target: RevokeInviteTarget;
     onOpenChange: (open: boolean) => void;
+    onSuccess?: () => void;
     cancelRef: React.RefObject<HTMLButtonElement | null>;
 }) {
     const [processing, setProcessing] = useState(false);
@@ -44,7 +46,10 @@ function RevokeInviteBody({
                 setError(null);
             },
             // Toast sukses datang dari flash server (D-249, MT-T10.5-01).
-            onSuccess: () => onOpenChange(false),
+            onSuccess: () => {
+                onOpenChange(false);
+                onSuccess?.();
+            },
             // 422 key `invite`: "Undangan ini tidak dapat dicabut."
             onError: (errors) => setError(Object.values(errors)[0] ?? null),
             onFinish: () => setProcessing(false),
@@ -105,10 +110,13 @@ export function RevokeInviteDialog({
     open,
     onOpenChange,
     onCloseAutoFocus,
+    onSuccess,
 }: {
     target: RevokeInviteTarget | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    /** Dipanggil setelah pembatalan berhasil (mis. sheet daftar memuat ulang). */
+    onSuccess?: () => void;
     onCloseAutoFocus: (event: Event) => void;
 }) {
     const cancelRef = useRef<HTMLButtonElement>(null);
@@ -126,6 +134,7 @@ export function RevokeInviteDialog({
                     <RevokeInviteBody
                         target={target}
                         onOpenChange={onOpenChange}
+                        onSuccess={onSuccess}
                         cancelRef={cancelRef}
                     />
                 )}
