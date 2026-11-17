@@ -220,7 +220,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 | T10.0 | Kerapian kode dan penyelarasan dokumen [D-240] | Selesai: MT-T10.0-01, MT-T10.0-02, MT-T10.0-03 selesai; bukti di `08-testing.md` §4 |
 | T10.1 | Fondasi Admin per cabang: penelusuran, tabel penghubung Admin–cabang, paket izin role `admin`, aturan lingkup praktik mengenali Admin cabang [D-242 butir 1–2] | Selesai (jalur M10, D-243): MT-T10.1-01 (D-244), MT-T10.1-02, MT-T10.1-03; staging `15e0a22`; bukti di `microtask/jalur/m10-catatan.md` |
 | T10.2 | Superadmin menetapkan cabang Admin dari `admin/users` [D-242 butir 1] | Selesai (jalur M10, D-243): MT-T10.2-01, MT-T10.2-02; staging `3cccd28`; uji gabungan dengan T11.4 lulus (Pest 5.308, Concurrency 6, Vitest 1.042) |
-| T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Belum |
+| T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Selesai (jalur M10, D-243): MT-T10.3-01, MT-T10.3-02 (termasuk audit kelengkapan menu samping per peran, permintaan user); staging `0108361`; uji gabungan dengan T11.6/T11.7 lulus (Pest 5.349, Concurrency 6, Vitest 1.069) |
 | T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Belum |
 | T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Belum |
 | T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Belum |
