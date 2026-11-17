@@ -69,7 +69,32 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 | Gagal teknis | Apa yang gagal + langkah | "Gagal menyimpan. Periksa koneksi lalu coba lagi." |
 | Kosong | Apa yang belum ada + (opsional) aksi | "Belum ada anggota keluarga." |
 | Konfirmasi | Judul pertanyaan bernama objek + satu kalimat akibat | "Tolak pendaftaran Siti Aminah?" / "Pasien akan menerima notifikasi beserta alasannya." |
-| Tidak berizin (403) | Netral, tanpa detail | "Anda tidak memiliki akses ke halaman ini." (belum diterapkan: halaman 403 sekarang bawaan Laravel; lihat `03` §8; tercatat OQ-35) |
+| Tidak berizin (403) | Netral, tanpa detail | "Anda tidak memiliki akses ke halaman ini." (diterapkan MT-T11.5-01 [OQ-35, D-245]: halaman `errors/show`, tabel di bawah) |
+
+**Teks halaman galat [OQ-35, D-239, D-245, MT-T11.5-01]** (`lang/id/errors.php`; satu tombol utama "Kembali ke Beranda"; netral, tanpa detail teknis; kalimat 404 sama untuk rute tak ada dan lingkup/IDOR):
+
+| Status | Judul (h1, juga `<title>`) | Kalimat |
+|---|---|---|
+| 403 | Akses ditolak | Anda tidak memiliki akses ke halaman ini. |
+| 404 | Halaman tidak ditemukan | Halaman yang Anda cari tidak ada atau sudah dipindahkan. |
+| 500 | Terjadi kesalahan | Terjadi kesalahan pada server kami. Coba lagi beberapa saat lagi. |
+| 503 | Layanan sedang tidak tersedia | Layanan sedang dalam pemeliharaan. Coba lagi beberapa saat lagi. |
+
+Teks 404/500/503 ditetapkan D-245 (usulan worker, disetujui orchestrator atas penyerahan user); teks 403 dari tabel pola di atas.
+
+**Teks halaman keterangan `dashboard` [OQ-28, D-241 butir 1, MT-T10.6-01, D-247]** (`lang/id/dashboard.php`; aksi: tautan outline "Pengaturan akun"):
+
+| Kasus | Judul (h2) | Kalimat |
+|---|---|---|
+| Admin tanpa cabang (`no_branch`) | Belum ada cabang | Akun Anda belum ditetapkan ke cabang. Hubungi Superadmin. |
+| Akun tanpa role (`no_role`) | Belum ada peran | Akun Anda belum memiliki peran. Hubungi Superadmin. |
+| Berperan tetapi tanpa izin halaman (`no_access`) | Belum ada akses | Akun Anda belum memiliki akses ke halaman ini. Hubungi Superadmin. |
+
+Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalimat `no_access` = usulan disetujui orchestrator.
+
+**Teks catatan pendaftaran asal selesai di daftar persetujuan [OQ-38, D-246 butir 1, MT-T11.4-02]:** baris tabel (teks warning kecil + ikon `aria-hidden`, di bawah No. RM): "Pendaftaran asal sudah Dibatalkan." / "Pasien tidak hadir di pendaftaran asal."; sheet detail (alert warning, tanpa `role=alert`): judul = kalimat yang sama, keterangan "Permintaan ubah jadwal ini tetap menunggu keputusan Anda. Kuota sesi ini masih terpakai sampai Anda menyetujui atau menolaknya." Status berupa teks, bukan warna saja; kontras ≥ 4,5:1 diuji.
+
+**Teks ringkasan status WhatsApp [D-241 butir 2–3, D-246 butir 2, MT-T11.2-02/03]** (`lang/id/whatsapp.php` + komponen kartu): status besar "Sehat" / "Bermasalah"; alasan "Alasan: Terputus", "Alasan: Perlu pairing", "Alasan: Layanan tidak dapat dihubungi"; baris "Nomor pengirim" dan "Nama akun" ("tidak diketahui" bila kosong); keterangan "Tidak ada pengiriman OTP gagal dalam 24 jam terakhir." atau "{n} pengiriman OTP gagal dalam 24 jam terakhir · terakhir {d MMM yyyy, HH.mm}" (tanpa pluralisasi).
 
 - Pesan validasi Laravel memakai `lang/id/validation.php` (tiket T0.3).
 - Nama atribut field ditulis dalam bahasa Indonesia ("nomor HP", bukan "phone").
