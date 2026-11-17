@@ -223,7 +223,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 | T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Selesai (jalur M10, D-243): MT-T10.3-01, MT-T10.3-02 (termasuk audit kelengkapan menu samping per peran, permintaan user); staging `0108361`; uji gabungan dengan T11.6/T11.7 lulus (Pest 5.349, Concurrency 6, Vitest 1.069) |
 | T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Belum |
 | T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Belum |
-| T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Belum |
+| T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Selesai (dikerjakan jalur M11, D-247): MT-T10.6-01; staging `d128dc7`; juga memperbaiki test mode pemeliharaan MT-T11.5-01 yang memakai file bersama antar-proses paralel (sumber kegagalan acak) |
 | T10.7 | Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2] | Belum |
 | T10.8 | Periksa ulang dan selaraskan `project_doc/` setelah M10 | Belum |
 
