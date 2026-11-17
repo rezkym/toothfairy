@@ -46,6 +46,7 @@ function row(id: number, status: string, name: string): QueueAppointment {
         status_label: status === 'waiting' ? 'Menunggu' : 'Terdaftar',
         approved_at: null,
         checked_in_at: null,
+        visit_url: null,
         actions: NO_ACTIONS,
     };
 }

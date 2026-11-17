@@ -16,3 +16,28 @@ Format satu bagian:
 ```
 
 ---
+
+## MT-T11.1-01 — Backend: data pintasan ke halaman kunjungan dan halaman pasien
+
+- **Branch / commit:** `feat/t11-1-01-data-pintasan-kunjungan`, hash merge ke `feature-m11` dicatat di laporan `worker_done`.
+- **Test merah lebih dulu:** `tests/Feature/Appointments/StaffShortcutLinksTest.php` (9 test awal; 6 gagal, mis. "Property [appointments.0.visit_url] does not exist", "Property [appointment.visit_url] does not exist", "array has the key [visit_url]"; 1 lulus = penjaga jumlah query; log `storage/logs/orca/mt-t11-1-01-merah.log`). Ditambah 1 test (semua baris berkunjungan mendapat `visit_url`) = 10 test.
+- **F2:** lihat laporan `worker_done`; log `storage/logs/orca/mt-t11-1-01-*.log`.
+- **Test lama yang harapannya berubah (aditif saja, dasar D-241 butir 2 + pola D-153):**
+  - `tests/Feature/Appointments/StaffAppointmentShowTest.php` (props lengkap, ~baris 65): menambah `'visit_url' => null, 'patient_url' => route('staff.patients.show', $patient, absolute: false)`.
+  - `StaffAppointmentShowTest.php` (whitelist `hasAll`, ~baris 79): menambah key `visit_url`, `patient_url`.
+  - `tests/Feature/Queue/QueuePageTest.php` (closure `$row`, ~baris 72): menambah `'visit_url' => null` sebelum `actions`.
+  - `tests/Feature/Polling/StaffQueuePollingTest.php` (JSON baris antrean persis, ~baris 54): menambah `'visit_url' => null` sebelum `actions` (ditemukan saat F2 penuh).
+- **Kebutuhan perubahan dokumen bersama:** `03-system-design.md` §2.2: baris antrean `staff/queue/show` mendapat `visit_url: string|null` (relatif; hanya bila kunjungan ada dan `VisitPolicy::view` mengizinkan; diperiksa sekali per halaman karena satu sesi = satu dokter × cabang, D-147); `staff/appointments/show` mendapat `visit_url: string|null` dan `patient_url: string|null` (`PatientPolicy::viewForStaff`); antrean tetap tanpa ID/URL pasien. Daftar key `staff/appointments/show` di D-141 bertambah dua (dicatat orchestrator).
+- **Catatan lain untuk orchestrator:** uji HTTP Admin cabang untuk `visit_url`/`patient_url` menyusul di uji gabungan setelah M10 masuk staging (Admin kini diuji lewat Resource langsung). `QueueAppointmentResource` mendapat argumen konstruktor ketiga `bool $canOpenVisits` (default `false`). Pemeriksaan policy antrean dilakukan sekali per halaman di `StaffQueueData::canOpenVisits`.
+
+## MT-T11.1-02 — Tampilan: "Buka pemeriksaan" dan tautan pasien
+
+- **Branch / commit:** `feat/t11-1-02-tautan-pemeriksaan`, hash merge ke `feature-m11` dicatat di laporan `worker_done`.
+- **Test merah lebih dulu:** Vitest 4 gagal (`queue-table`: item "Buka pemeriksaan" tak ada; `staff-appointment-info-cards`: tautan "Buka halaman pasien Dodi Pemilik" tak ada; `staff-appointment-actions`: tautan "Buka pemeriksaan" tak ada, blok aksi tak tampil bila hanya ada `visit_url`); Browser `tests/Browser/StaffShortcutLinksFlowTest.php` 3 dari 4 gagal awal (menu antrean tanpa "Buka pemeriksaan", klik tautan nama pasien timeout, tombol detail tak ada). Log: `storage/logs/orca/mt-t11-1-02-merah-*.log`. Setelah itu ditambah 1 test Vitest satu-tombol-utama dan 1 test Browser fokus/kontras/tanpa scroll horizontal.
+- **F2:** lihat laporan `worker_done`; log `storage/logs/orca/mt-t11-1-02-*.log`. Tangkapan layar 390/768/1440 (detail pendaftaran dan antrean dengan menu terbuka): `storage/logs/orca/mt-t11-1-02/`.
+- **Test lama yang harapannya berubah:** tidak ada. Fixture tipe ditambah `visit_url: null` (aditif, agar `types:check` hijau) di `queue-table.test.tsx`, `queue-reorder-panel.test.tsx`, `restore-to-queue-dialog.test.tsx`, dan `staff-appointment-fixture.ts` (`visit_url`, `patient_url`).
+- **Kebutuhan perubahan dokumen bersama:**
+  - `design/06-screens.md` baris `staff/queue/show`: ganti "Menu baris memuat "Lihat detail" → `staff/appointments/show` [D-28]" menjadi memuat "Lihat detail" → `staff/appointments/show` [D-28] dan "Buka pemeriksaan" → `staff/visits/show` (hanya bila `visit_url` ada, yaitu kunjungan sudah ada dan pengguna boleh membuka; Admin/Superadmin tidak melihatnya) [OQ-25, D-241 butir 2]; urutan menu: Lihat detail, Buka pemeriksaan, aksi status.
+  - `design/06-screens.md` baris `staff/appointments/show`: tambah aksi "Buka pemeriksaan" = **tombol utama** (satu-satunya; paling depan di blok aksi; tampil bila `visit_url` ada, yaitu status Sedang Diperiksa/Selesai dan pengguna berhak) dan "nama pasien di kartu Pasien menjadi tautan ke halaman pasien bila `patient_url` ada (gaya `link` design/04, nama aksesibel "Buka halaman pasien {nama}"), selain itu teks biasa" [OQ-25]. Blok aksi tampil bila `can_cancel`, "Ubah jadwal", atau `visit_url`.
+  - `design/04-components.md` §7.3: menu baris antrean dapat memuat "Buka pemeriksaan".
+- **Catatan lain untuk orchestrator:** kontras `--primary` #007599 pada kartu putih = 5,24:1 (dihitung; test Browser menghitung ulang dari gaya terhitung, harus >= 4,5); fokus tautan dan tombol memakai ring token (`DESIGN_FOCUS_RING`). Tanpa scroll horizontal di 390/768/1440 (diuji). Uji HTTP Admin cabang menyusul setelah M10 (catatan MT-T11.1-01).

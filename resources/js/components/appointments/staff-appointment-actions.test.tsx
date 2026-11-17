@@ -118,3 +118,65 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
         ).not.toBeNull();
     });
 });
+
+describe('StaffAppointmentActions "Buka pemeriksaan" (OQ-25, D-241 butir 2)', () => {
+    it('visit_url ada → tautan "Buka pemeriksaan" ke URL server, tombol utama (satu-satunya), sebelum aksi lain', () => {
+        renderActions({ visit_url: '/staff/visits/9', can_reschedule: false });
+
+        const link = screen.getByRole('link', { name: 'Buka pemeriksaan' });
+
+        expect(link.getAttribute('href')).toBe('/staff/visits/9');
+        expect(link.getAttribute('data-test')).toBe('open-visit-link');
+        expect(link.className).toContain('bg-primary');
+        expect(
+            screen.getByRole('button', { name: 'Batalkan pendaftaran' })
+                .className,
+        ).toContain('border-input');
+    });
+
+    it('visit_url null → tanpa "Buka pemeriksaan"', () => {
+        renderActions({ visit_url: null });
+
+        expect(
+            screen.queryByRole('link', { name: 'Buka pemeriksaan' }),
+        ).toBeNull();
+    });
+
+    it('visit_url ada walau tak ada aksi lain (tidak bisa dibatalkan) → blok aksi tetap tampil', () => {
+        renderActions({
+            visit_url: '/staff/visits/9',
+            can_cancel: false,
+            can_reschedule: false,
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Buka pemeriksaan' }),
+        ).not.toBeNull();
+    });
+});
+
+describe('StaffAppointmentActions satu tombol utama (design/04 §1, OQ-25)', () => {
+    it('visit_url bersama "Ubah jadwal" dan "Batalkan pendaftaran" → hanya "Buka pemeriksaan" bertombol utama, urutan pertama', () => {
+        renderActions({
+            visit_url: '/staff/visits/9',
+            status: 'late',
+            can_reschedule: true,
+        });
+
+        const container = document.querySelector(
+            '[data-test="appointment-actions"]',
+        ) as HTMLElement;
+        const controls = [...container.querySelectorAll('a, button')];
+
+        expect(controls.map((control) => control.textContent)).toEqual([
+            'Buka pemeriksaan',
+            'Ubah jadwal',
+            'Batalkan pendaftaran',
+        ]);
+        expect(
+            controls.filter((control) =>
+                control.className.includes('bg-primary'),
+            ),
+        ).toHaveLength(1);
+    });
+});

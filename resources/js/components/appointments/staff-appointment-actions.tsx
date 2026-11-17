@@ -18,7 +18,7 @@ const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
  * petugas tidak punya bottom nav); tombol penuh lebar <768px. Dialog tetap terpasang selama terbuka walau props baru
  * mematikan `can_cancel`. Fokus saat dialog ditutup: kembali ke pemicu (design/04 §8.1); bila pemicu sudah hilang
  * (pendaftaran berubah status) ke `contentRef`, agar fokus tidak jatuh ke body. "Ubah jadwal" (MT-T4.7-02, D-143 butir 1) =
- * outline sekunder sebelum tombol batal, tautan ke walk-in mode ubah jadwal bila `registered`/`late` + `can_reschedule`.
+ * outline sekunder sebelum tombol batal, "Buka pemeriksaan" (OQ-25) = satu-satunya tombol utama, paling depan bila `visit_url` ada, tautan ke walk-in mode ubah jadwal bila `registered`/`late` + `can_reschedule`.
  */
 export function StaffAppointmentActions({
     appointment,
@@ -46,11 +46,26 @@ export function StaffAppointmentActions({
 
     return (
         <>
-            {(appointment.can_cancel || reschedulable) && (
+            {(appointment.can_cancel ||
+                reschedulable ||
+                appointment.visit_url) && (
                 <div
                     data-test="appointment-actions"
                     className="flex flex-col gap-2 md:flex-row"
                 >
+                    {appointment.visit_url && (
+                        <Button
+                            asChild
+                            className={`${CONTROL_SIZE} w-full md:w-auto`}
+                        >
+                            <Link
+                                href={appointment.visit_url}
+                                data-test="open-visit-link"
+                            >
+                                Buka pemeriksaan
+                            </Link>
+                        </Button>
+                    )}
                     {reschedulable && (
                         <Button
                             asChild
