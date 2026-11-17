@@ -35,3 +35,27 @@ describe('Button (D-37)', () => {
         expect(className).toContain('border-input');
     });
 });
+
+// D-238 butir 3, design/04 §1, DL-52: ukuran bawaan tombol = 44px di ponsel, 40px ≥768px (bawaan kit 36px diperbaiki).
+describe('Button ukuran bawaan (D-238 butir 3)', () => {
+    it('size default memuat h-11 md:h-10, bukan h-9', () => {
+        render(<Button>Masuk</Button>);
+        const { className } = screen.getByRole('button', { name: 'Masuk' });
+
+        expect(className).toContain('h-11');
+        expect(className).toContain('md:h-10');
+        expect(className).not.toContain('h-9');
+    });
+
+    it('size sm dan lg tidak berubah (sm hanya baris tabel desktop)', () => {
+        render(
+            <>
+                <Button size="sm">Kecil</Button>
+                <Button size="lg">Besar</Button>
+            </>,
+        );
+
+        expect(screen.getByRole('button', { name: 'Kecil' }).className).toContain('h-8');
+        expect(screen.getByRole('button', { name: 'Besar' }).className).toContain('h-10');
+    });
+});
