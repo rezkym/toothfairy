@@ -39,8 +39,11 @@ it('props undangan tetap tanpa kode atau hash; hanya satu kunci baru can_revoke'
     $invite = ($this->make)();
 
     $response = $this->actingAs($this->owner)->get('/staff/assistants')->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->where('invites.0', fn ($row) => array_keys((array) $row) === [
-        'id', 'masked_code', 'branch_id', 'branch_name', 'branch_timezone', 'status', 'status_label', 'expires_at', 'can_revoke',
-    ]));
+    $response->assertInertia(fn (Assert $page) => $page->where('invites.0', function ($row) {
+        $keys = collect($row)->keys()->all();
+        sort($keys);
+
+        return $keys === ['branch_id', 'branch_name', 'branch_timezone', 'can_revoke', 'expires_at', 'id', 'masked_code', 'status', 'status_label'];
+    }));
     expect($response->getContent())->not->toContain($invite->code_hash);
 });
