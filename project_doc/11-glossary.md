@@ -63,6 +63,11 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Password sementara | `App\Support\TemporaryPassword::VALUE` | `12345678` untuk semua akun yang dibuat petugas/Superadmin; wajib diganti saat login pertama [PRD AUTH-06, D-35, D-36] |
 | Permintaan izin tampilan | permintaan delegasi dengan `can_manage_visibility = true` | Asisten meminta izin dokter untuk mengatur apa yang dilihat pasien (termasuk odontogram); tombol "Minta izin ke dokter" di tab Visibilitas [D-36] |
 | Superadmin utama | `users.is_primary_superadmin` (boolean) | Akun Superadmin pertama (`app:create-superadmin`) atau Superadmin demo (`DemoDataSeeder`); tidak dapat diubah dari aplikasi dan tidak dapat disentuh akun lain (reset password, ubah role/izin, nonaktif) [D-220 (1), D-221] |
+| Admin cabang | role `admin` + baris `admin_branches` | Akun Admin yang memegang satu atau lebih cabang (ditetapkan Superadmin lewat sheet akses `admin/users`); paket izin operasional, halaman cabang/dokter/pengguna/audit log terbatas cabangnya; tanpa akses klinis [D-242, D-244 butir 1–2] |
+| Admin tanpa cabang | role `admin` tanpa baris `admin_branches` (bukan `superadmin`/`doctor`/`assistant`) | Ditolak semua kemampuan oleh `Gate::before` (403); hanya halaman profil/ganti password dan halaman keterangan akun [D-244 butir 3, D-247] |
+| Lingkup cabang | `User::administersBranch`, `canOperatePractice`, `DoctorBranch::scopeOperableBy` | Batas data/aksi Admin cabang: praktik (dokter × cabang) di cabang miliknya; objek di luar lingkup 404 [D-244 butir 4] |
+| Akun di cabangnya | `UserPolicy::inBranchScope`, `ListUsers` | Bagi Admin cabang: dokter dengan pasangan `doctor_branches` aktif atau asisten dengan assignment `Active` di cabang Admin; bukan Admin/Superadmin/pasien/akun sendiri [D-242 butir 3c, MT-T10.4-03] |
+| Riwayat perubahan per cabang | tabel `activity_log_branches` | Audit log yang dibatasi catatan berkaitan dengan cabang Admin, hanya jenis operasional P7, tanpa `medical-*` [D-242 butir 3d, D-244 butir 5 + P7] |
 | Service WhatsApp | folder `whatsapp-service/` | Node.js + Baileys, hanya kirim OTP [D-05] |
 
 ## 3. Role (Spatie) [PRD §4.1]
@@ -72,41 +77,41 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Pasien | `patient` | Diberikan otomatis saat registrasi / akun dibuat petugas |
 | Asisten | `assistant` | |
 | Dokter | `doctor` | |
-| Admin | `admin` | Opsional; role dibuat oleh seeder tetapi tanpa akun [PRD ACCESS-02] |
+| Admin | `admin` | Opsional; role dibuat oleh seeder. **[diubah D-242, D-244]:** Admin berbasis cabang — memegang paket 10 izin (§4) yang berlaku hanya untuk cabang yang ditetapkan Superadmin (`admin_branches`); tanpa cabang = ditolak semua; tanpa akses klinis [PRD ACCESS-02, ACCESS-09] |
 | Superadmin | `superadmin` | Wajib di-seed |
 
 ## 4. Permission (Spatie) [DL-05]
 
 Format: `resource.action`, huruf kecil, kebab-case untuk kata majemuk. Permission **hanya menjawab "boleh melakukan jenis aksi ini?"**; batas dokter/cabang/pasien tetap diperiksa di Policy [PRD §4.2 aturan penerapan].
 
-| Permission | Arti | patient | assistant | doctor | superadmin |
-|---|---|:-:|:-:|:-:|:-:|
-| `appointments.book-own` | Mendaftar untuk pasien dalam akun sendiri | ✓ | | | |
-| `appointments.manage` | Membuat pendaftaran untuk pasien lain, menyetujui/menolak, override batal/reschedule | | ✓ | ✓ | ✓ |
-| `patients.manage` | Cari/buat pasien, akun sementara, anggota keluarga, data identitas, tautkan akun, reset password manual akun pasien [D-24] | | ✓ | ✓ | ✓ |
-| `patients.move-account` | Pindahkan pasien ke akun lain [PRD Q62] | | ✓ | ✓ | ✓ |
-| `schedules.manage` | Jadwal rutin, pengecualian, sesi, kuota, durasi, toleransi | | ✓ | ✓ | ✓ |
-| `queue.manage` | Check-in, panggil, status, reorder, tidak hadir, restore | | ✓ | ✓ | ✓ |
-| `medical-records.view` | Membaca catatan medis (dalam scope) | | ✓ | ✓ | |
-| `medical-records.edit` | Edit langsung catatan medis & odontogram | | | ✓ | |
-| `medical-records.request-change` | Mengajukan perubahan medis dan permintaan delegasi [D-32] | | ✓ | | |
-| `medical-files.manage` | Upload, atur visibilitas, unduh lampiran | | ✓ | ✓ | |
-| `assistants.manage` | Undang asisten, cabut assignment, kelola delegasi, setujui/tolak permintaan delegasi [D-32] | | | ✓ | |
-| `reports.view` | Melihat dashboard laporan (dalam scope) | | ✓ | ✓ | ✓ |
-| `reports.export` | Ekspor PDF/CSV/XLSX | | ✓ | ✓ | ✓ |
-| `users.manage` | Kelola akun, role, permission, reset password manual, dan nonaktif/aktif akun, sesuai aturan pelaku (Superadmin utama tidak dapat disentuh; pemegang izin langsung non-Superadmin hanya reset dan nonaktif/aktif akun non-Superadmin; ubah role/izin hanya Superadmin) [D-24, D-213, D-220 butir 1, D-221] | | | | ✓ |
-| `branches.manage` | Kelola klinik & cabang, dokter | | | | ✓ |
-| `settings.manage` | Pengaturan sistem, kondisi gigi | | | | ✓ |
-| `consent-texts.manage` | Kelola teks persetujuan [PRD OPS-09] | | | | ✓ |
-| `audit-log.view` | Melihat audit log | | | | ✓ |
-| `whatsapp.manage` | Status & re-pairing Baileys [PRD OPS-04] | | | | ✓ |
+| Permission | Arti | patient | assistant | doctor | admin | superadmin |
+|---|---|:-:|:-:|:-:|:-:|:-:|
+| `appointments.book-own` | Mendaftar untuk pasien dalam akun sendiri | ✓ | | | | |
+| `appointments.manage` | Membuat pendaftaran untuk pasien lain, menyetujui/menolak, override batal/reschedule | | ✓ | ✓ | ✓ | ✓ |
+| `patients.manage` | Cari/buat pasien, akun sementara, anggota keluarga, data identitas, tautkan akun, reset password manual akun pasien [D-24] | | ✓ | ✓ | ✓ | ✓ |
+| `patients.move-account` | Pindahkan pasien ke akun lain [PRD Q62] | | ✓ | ✓ | ✓ | ✓ |
+| `schedules.manage` | Jadwal rutin, pengecualian, sesi, kuota, durasi, toleransi | | ✓ | ✓ | ✓ | ✓ |
+| `queue.manage` | Check-in, panggil, status, reorder, tidak hadir, restore | | ✓ | ✓ | ✓ | ✓ |
+| `medical-records.view` | Membaca catatan medis (dalam scope) | | ✓ | ✓ | | |
+| `medical-records.edit` | Edit langsung catatan medis & odontogram | | | ✓ | | |
+| `medical-records.request-change` | Mengajukan perubahan medis dan permintaan delegasi [D-32] | | ✓ | | | |
+| `medical-files.manage` | Upload, atur visibilitas, unduh lampiran | | ✓ | ✓ | | |
+| `assistants.manage` | Undang asisten, cabut assignment, kelola delegasi, setujui/tolak permintaan delegasi [D-32] | | | ✓ | | |
+| `reports.view` | Melihat dashboard laporan (dalam scope) | | ✓ | ✓ | ✓ | ✓ |
+| `reports.export` | Ekspor PDF/CSV/XLSX | | ✓ | ✓ | ✓ | ✓ |
+| `users.manage` | [diubah D-242 butir 3c, D-244 butir 2: role `admin` memegangnya, terbatas akun dokter/asisten di cabangnya — reset password dan nonaktif/aktif saja; ubah role/izin, buat akun, dan ganti nomor HP tetap Superadmin] Kelola akun, role, permission, reset password manual, dan nonaktif/aktif akun, sesuai aturan pelaku (Superadmin utama tidak dapat disentuh; pemegang izin langsung non-Superadmin hanya reset dan nonaktif/aktif akun non-Superadmin; ubah role/izin hanya Superadmin) [D-24, D-213, D-220 butir 1, D-221] | | | | ✓ | ✓ |
+| `branches.manage` | Kelola klinik & cabang, dokter [diubah D-242 butir 3a–3b: Admin cabang hanya nama/alamat cabangnya dan aktif/nonaktif praktik dokter di cabangnya; buat cabang, zona waktu/status, tambah dokter, status global tetap Superadmin] | | | | ✓ | ✓ |
+| `settings.manage` | Pengaturan sistem, kondisi gigi | | | | | ✓ |
+| `consent-texts.manage` | Kelola teks persetujuan [PRD OPS-09] | | | | | ✓ |
+| `audit-log.view` | Melihat audit log [diubah D-242 butir 3d: Admin cabang hanya catatan cabangnya (jenis P7, tanpa `medical-*`)] | | | | ✓ | ✓ |
+| `whatsapp.manage` | Status & re-pairing Baileys [PRD OPS-04] | | | | | ✓ |
 
 Catatan:
 - Superadmin **tidak** diberi permission `medical-records.*` secara default [PRD §4.2 "default tidak tanpa dasar akses klinis"].
 - Asisten yang punya delegasi aktif boleh edit field tertentu tanpa permission `medical-records.edit`; pemeriksaannya di Policy lewat tabel `medical_edit_delegations` [PRD ACCESS-10].
 - Asisten dengan delegasi aktif `can_manage_visibility = true` boleh mengatur field yang terlihat pasien (kecuali `internal_note`) untuk kunjungan dokter pemberi di cabang delegasi; dicek di Policy, bukan permission baru [D-25]. Asisten tanpa izin ini dapat mengajukan permintaan izin ke dokter (permintaan delegasi) [D-36]. Visibilitas lampiran tetap lewat `medical-files.manage`.
 - `internal_note` tidak pernah bisa didelegasikan atau diminta dalam **permintaan delegasi** (`allowed_fields`/`requested_fields`) [D-36]. **Keputusan user D-175 (12 Nov 2026):** asisten boleh mengusulkan perubahan `internal_note` **per kunjungan** lewat `MedicalChangeRequest.proposed_values`; baru diterapkan setelah dokter menyetujui. Ini tidak memberi delegasi edit langsung.
-- Role `admin` tidak diberi permission bawaan; Superadmin memberinya lewat UI bila diaktifkan [PRD ACCESS-09].
+- ~~Role `admin` tidak diberi permission bawaan; Superadmin memberinya lewat UI bila diaktifkan [PRD ACCESS-09].~~ **[diganti D-242 butir 2, D-244 butir 2]:** role `admin` mendapat **paket 10 izin** bawaan (kolom `admin` di atas; dipasang bertahap bersama lingkupnya: 7 operasional MT-T10.1-02, `branches.manage` MT-T10.4-01, `audit-log.view` MT-T10.4-04, `users.manage` MT-T10.4-03) yang berlaku hanya untuk cabang Admin; Superadmin tidak lagi memberi izin tambahan satu per satu kepada Admin (izin langsung pada akun `admin` ditolak dan dibersihkan, P8). Izin klinis tidak pernah dipasang ke Admin.
 
 ## 5. Enum (PHP backed enum, nilai `string`) [DL-04]
 
