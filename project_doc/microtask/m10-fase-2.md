@@ -52,10 +52,10 @@ Catatan milestone:
 - **Perintah test jalur** (ganti perintah Pest §F2):
   ```bash
   sed 's/toothfairy_poli_gigi_testing"/toothfairy_poli_gigi_wt_m10_testing"/g' phpunit.xml > phpunit.lane.xml   # selalu buat ulang dulu
-  php artisan test --configuration=phpunit.lane.xml tests/Feature/...                  # test kecil TDD, kapan saja
+  php artisan test -c phpunit.lane.xml tests/Feature/...                  # test kecil TDD, kapan saja
   # F2 Pest penuh: bergiliran dengan jalur lain
   until mkdir /tmp/toothfairy-f2.lock 2>/dev/null; do sleep 20; done; echo "m10 $(date)" > /tmp/toothfairy-f2.lock/owner
-  php artisan test --configuration=phpunit.lane.xml --parallel --testsuite=Unit,Feature,Browser
+  php artisan test -c phpunit.lane.xml --parallel --testsuite=Unit,Feature,Browser
   php artisan test --testsuite=Concurrency      # phpunit.xml asli, DB bersama (D-110)
   rm -f /tmp/toothfairy-f2.lock/owner && rmdir /tmp/toothfairy-f2.lock   # lepas kunci, juga bila test gagal
   ```
