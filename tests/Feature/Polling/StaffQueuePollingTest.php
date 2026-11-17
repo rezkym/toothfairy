@@ -52,6 +52,7 @@ it('LIVE-02, D-148/151/152/153/156: JSON datar persis lima props halaman dengan 
             'patient_name' => 'Nadia Putri', 'medical_record_number' => $patient->medical_record_number,
             'status' => $status->value, 'status_label' => $status->label(),
             'approved_at' => '2036-11-10T00:30:00.000000Z', 'checked_in_at' => null,
+            'visit_url' => null,
             'actions' => array_combine(['check_in', 'call', 'complete', 'mark_no_show', 'restore'], $actions),
         ];
     }

@@ -38,11 +38,12 @@ class StaffQueueData
             $session->refresh();
         }
 
-        $rows = $session === null ? new Collection : Appointment::query()->with('patient')
+        $rows = $session === null ? new Collection : Appointment::query()->with(['patient', 'visit'])
             ->where('appointment_session_id', $session->id)->whereIn('status', self::ROW_STATUSES)
             ->orderBy('sort_order')->orderBy('id')->get();
         $serving = $rows->where('status', AppointmentStatus::InService)->sortBy('id')->first();
         $someoneInService = $serving !== null;
+        $canOpenVisits = $this->canOpenVisits($request, $rows);
         $reorderIds = $rows->whereIn('status', ReorderQueue::REORDERABLE_STATUSES)->values()->modelKeys();
 
         return [
@@ -53,10 +54,24 @@ class StaffQueueData
                 'late' => $rows->where('status', AppointmentStatus::Late)->count(),
                 'completed' => $rows->where('status', AppointmentStatus::Completed)->count(),
             ],
-            'appointments' => $rows->map(fn (Appointment $row): array => (new QueueAppointmentResource($row, $someoneInService))->resolve($request))->all(),
+            'appointments' => $rows->map(fn (Appointment $row): array => (new QueueAppointmentResource($row, $someoneInService, $canOpenVisits))->resolve($request))->all(),
             'call_next' => $this->callNextState($session, $rows, $serving),
             'reorder' => ['enabled' => count($reorderIds) >= ReorderQueue::MIN_APPOINTMENTS, 'appointment_ids' => $reorderIds],
         ];
+    }
+
+    /**
+     * OQ-25: satu pemeriksaan VisitPolicy::view untuk seluruh halaman. Semua baris satu sesi = satu dokter × cabang, dan
+     * kunjungan menyalin doctor_id/branch_id dari sesi (D-147), jadi hasilnya sama untuk semua baris; cabang "dokter lain
+     * yang pernah menangani" tidak berlaku karena antrean hanya terbuka bagi pengguna praktik itu (queue.manage). Tanpa kunjungan, policy tidak dipanggil.
+     *
+     * @param  Collection<int, Appointment>  $rows
+     */
+    private function canOpenVisits(Request $request, Collection $rows): bool
+    {
+        $visit = $rows->first(fn (Appointment $row): bool => $row->visit !== null)?->visit;
+
+        return $visit !== null && $request->user()?->can('view', $visit) === true;
     }
 
     /**

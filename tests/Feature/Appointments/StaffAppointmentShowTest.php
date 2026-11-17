@@ -63,6 +63,7 @@ it('D-141, BOOK-10: petugas dalam scope membuka detail dengan props lengkap', fu
             'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
             'starts_at' => '2036-11-10T08:00:00.000000Z', 'ends_at' => '2036-11-10T09:00:00.000000Z',
             'can_cancel' => true, 'can_reschedule' => true, 'has_pending_reschedule' => false,
+            'visit_url' => null, 'patient_url' => route('staff.patients.show', $patient, absolute: false),
         ])->has('events', 0)->etc());
 });
 
@@ -76,7 +77,7 @@ it('D-141, DL-32: props appointment dan events hanya field whitelist tanpa HP, N
             'id', 'reference_number', 'source', 'source_label', 'status', 'status_label', 'queue_number',
             'rejection_reason', 'cancellation_reason', 'patient_name', 'medical_record_number',
             'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at',
-            'can_cancel', 'can_reschedule', 'has_pending_reschedule',
+            'can_cancel', 'can_reschedule', 'has_pending_reschedule', 'visit_url', 'patient_url',
         ]))
         ->has('events.0', fn (Assert $e) => $e->hasAll(['id', 'to_status', 'to_status_label', 'reason', 'occurred_at']))
         ->has('events', 1)->missing('appointment.patient_id')->missing('events.0.actor_user_id')->missing('events.0.actor_name'));

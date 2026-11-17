@@ -14,6 +14,7 @@ class StaffAppointmentDetailResource extends JsonResource
     public function toArray(Request $request): array
     {
         $session = $this->session;
+        $user = $request->user();
         $hasPendingReschedule = Appointment::query()->where('rescheduled_from_appointment_id', $this->id)
             ->where('status', AppointmentStatus::PendingApproval)->exists();
 
@@ -31,6 +32,9 @@ class StaffAppointmentDetailResource extends JsonResource
             'can_cancel' => in_array(AppointmentStatus::Cancelled, $this->status->allowedTransitions(), true),
             'can_reschedule' => in_array($this->status, [AppointmentStatus::Registered, AppointmentStatus::Late], true) && ! $hasPendingReschedule,
             'has_pending_reschedule' => $hasPendingReschedule,
+            // OQ-25: pintasan hanya bila kunjungan sudah ada dan Policy mengizinkan; null bila tidak berhak.
+            'visit_url' => $this->visit !== null && $user?->can('view', $this->visit) ? route('staff.visits.show', $this->visit, absolute: false) : null,
+            'patient_url' => $user?->can('viewForStaff', $this->patient) ? route('staff.patients.show', $this->patient, absolute: false) : null,
         ];
     }
 }
