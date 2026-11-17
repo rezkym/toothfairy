@@ -7,7 +7,7 @@ use Spatie\Activitylog\Models\Activity;
 
 /**
  * MT-T10.4-01, D-242 butir 3a, D-244 (2) dan P2: Admin cabang di `admin/branches` — hanya cabangnya, tanpa "Tambah cabang",
- * form ubah hanya nama dan alamat (zona waktu/status baca-saja), menu Cabang tampil dan Dokter tidak; perubahan tercatat.
+ * form ubah hanya nama dan alamat (zona waktu/status baca-saja), menu Cabang dan Dokter tampil; perubahan tercatat.
  * Cek tampilan 390/768/1440 (design/03 §6, design/04 §8, design/07 §5).
  */
 function adminBranchFixture(): array
@@ -29,7 +29,8 @@ it('D-242 (3a): Admin hanya melihat cabangnya, tanpa "Tambah cabang"; menu Caban
         ->assertDontSee('Cabang Beta')
         ->assertMissing('[data-test="add-branch-button"]')
         ->assertPresent('[data-sidebar="sidebar"] [data-test="nav-admin-branches"]')
-        ->assertMissing('[data-sidebar="sidebar"] [data-test="nav-admin-doctors"]');
+        // MT-T10.4-02, D-242 (3b): Dokter per cabang kini tampil bagi Admin (lama: disembunyikan sementara).
+        ->assertPresent('[data-sidebar="sidebar"] [data-test="nav-admin-doctors"]');
 });
 
 it('P2: Admin mengubah nama dan alamat lewat sheet terbatas; zona waktu dan status baca-saja; audit tersimpan', function () {
