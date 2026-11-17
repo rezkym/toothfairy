@@ -79,6 +79,7 @@ return [
         'update_late_tolerance' => 'Ubah toleransi terlambat',
         'update_system_setting' => 'Ubah pengaturan sistem',
         'create_tooth_condition' => 'Tambah kondisi gigi',
+        'update_doctor_branch_status' => 'Ubah praktik dokter di cabang',
         'create_branch' => 'Tambah cabang',
         'update_branch' => 'Ubah cabang',
         'update_tooth_condition' => 'Ubah kondisi gigi',

@@ -2,6 +2,8 @@ import { Head } from '@inertiajs/react';
 import { EllipsisVertical, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { BranchOption } from '@/components/doctors/branch-field';
+import { DoctorPracticeDialog } from '@/components/doctors/doctor-practice-dialog';
+import type { DoctorPracticeTarget } from '@/components/doctors/doctor-practice-dialog';
 import { DoctorBranchesSheet } from '@/components/doctors/doctor-branches-sheet';
 import { DoctorSheet } from '@/components/doctors/doctor-sheet';
 import { DoctorStatusDialog } from '@/components/doctors/doctor-status-dialog';
@@ -22,7 +24,8 @@ type Doctor = {
     id: number;
     name: string;
     display_name: string;
-    branches: BranchOption[];
+    /** Admin cabang: hanya cabangnya, dengan status praktik di cabang itu (D-244 P6). */
+    branches: (BranchOption & { practice_active?: boolean })[];
     late_after_minutes: number | null;
     assistants_count: number;
     is_active: boolean;
@@ -31,6 +34,8 @@ type Doctor = {
 type Props = {
     doctors: Doctor[];
     branches: BranchOption[];
+    /** False untuk Admin cabang: tanpa tambah dokter, cabang praktik, dan status global (D-242 butir 3b). */
+    can_manage_all: boolean;
 };
 
 const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
@@ -43,7 +48,9 @@ const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
  * status + menu, baris 2 cabang + toleransi, baris 3 jumlah asisten. Menu "Menu {nama tampil}" (pola `UserTable`, D-214):
  * "Ubah cabang praktik" (sheet) lalu "Nonaktifkan"/"Aktifkan kembali" (dialog); izin halaman = izin aksi (D-229).
  */
-export default function Doctors({ doctors, branches }: Props) {
+export default function Doctors({ doctors, branches, can_manage_all }: Props) {
+    const [practice, setPractice] = useState<DoctorPracticeTarget | null>(null);
+    const [isPracticeOpen, setPracticeOpen] = useState(false);
     const [isAddOpen, setAddOpen] = useState(false);
     const [branchesId, setBranchesId] = useState<number | null>(null);
     const [isBranchesOpen, setBranchesOpen] = useState(false);
@@ -64,15 +71,17 @@ export default function Doctors({ doctors, branches }: Props) {
                     <h1 className="hidden text-2xl font-semibold lg:block">
                         Dokter
                     </h1>
-                    <Button
-                        type="button"
-                        data-test="add-doctor-button"
-                        className="h-11 w-full md:ml-auto md:h-10 md:w-auto"
-                        onClick={() => setAddOpen(true)}
-                    >
-                        <Plus aria-hidden />
-                        Tambah dokter
-                    </Button>
+                    {can_manage_all && (
+                        <Button
+                            type="button"
+                            data-test="add-doctor-button"
+                            className="h-11 w-full md:ml-auto md:h-10 md:w-auto"
+                            onClick={() => setAddOpen(true)}
+                        >
+                            <Plus aria-hidden />
+                            Tambah dokter
+                        </Button>
+                    )}
                 </header>
 
                 {doctors.length === 0 ? (
@@ -141,7 +150,10 @@ export default function Doctors({ doctors, branches }: Props) {
                                                                 tone="neutral"
                                                                 className="max-w-full text-left break-words whitespace-normal"
                                                             >
-                                                                {branch.name}
+                                                                {branch.practice_active ===
+                                                                false
+                                                                    ? `${branch.name} (nonaktif)`
+                                                                    : branch.name}
                                                             </Badge>
                                                         </li>
                                                     ),
@@ -201,31 +213,82 @@ export default function Doctors({ doctors, branches }: Props) {
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    data-test={`doctor-${doctor.id}-edit-branches`}
-                                                    className={MENU_ITEM}
-                                                    onSelect={() => {
-                                                        setBranchesId(
-                                                            doctor.id,
-                                                        );
-                                                        setBranchesOpen(true);
-                                                    }}
-                                                >
-                                                    Ubah cabang praktik
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem
-                                                    data-test={`doctor-${doctor.id}-toggle-status`}
-                                                    className={MENU_ITEM}
-                                                    onSelect={() => {
-                                                        setStatusId(doctor.id);
-                                                        setStatusOpen(true);
-                                                    }}
-                                                >
-                                                    {doctor.is_active
-                                                        ? 'Nonaktifkan'
-                                                        : 'Aktifkan kembali'}
-                                                </DropdownMenuItem>
+                                                {can_manage_all ? (
+                                                    <>
+                                                        <DropdownMenuItem
+                                                            data-test={`doctor-${doctor.id}-edit-branches`}
+                                                            className={
+                                                                MENU_ITEM
+                                                            }
+                                                            onSelect={() => {
+                                                                setBranchesId(
+                                                                    doctor.id,
+                                                                );
+                                                                setBranchesOpen(
+                                                                    true,
+                                                                );
+                                                            }}
+                                                        >
+                                                            Ubah cabang praktik
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            data-test={`doctor-${doctor.id}-toggle-status`}
+                                                            className={
+                                                                MENU_ITEM
+                                                            }
+                                                            onSelect={() => {
+                                                                setStatusId(
+                                                                    doctor.id,
+                                                                );
+                                                                setStatusOpen(
+                                                                    true,
+                                                                );
+                                                            }}
+                                                        >
+                                                            {doctor.is_active
+                                                                ? 'Nonaktifkan'
+                                                                : 'Aktifkan kembali'}
+                                                        </DropdownMenuItem>
+                                                    </>
+                                                ) : (
+                                                    doctor.branches.map(
+                                                        (branch) => (
+                                                            <DropdownMenuItem
+                                                                key={branch.id}
+                                                                data-test={`doctor-${doctor.id}-practice-${branch.id}`}
+                                                                className={
+                                                                    MENU_ITEM
+                                                                }
+                                                                onSelect={() => {
+                                                                    setPractice(
+                                                                        {
+                                                                            doctorId:
+                                                                                doctor.id,
+                                                                            doctorName:
+                                                                                doctor.display_name,
+                                                                            branchId:
+                                                                                branch.id,
+                                                                            branchName:
+                                                                                branch.name,
+                                                                            active:
+                                                                                branch.practice_active !==
+                                                                                false,
+                                                                        },
+                                                                    );
+                                                                    setPracticeOpen(
+                                                                        true,
+                                                                    );
+                                                                }}
+                                                            >
+                                                                {branch.practice_active ===
+                                                                false
+                                                                    ? `Aktifkan kembali di ${branch.name}`
+                                                                    : `Nonaktifkan di ${branch.name}`}
+                                                            </DropdownMenuItem>
+                                                        ),
+                                                    )
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </td>
@@ -236,12 +299,24 @@ export default function Doctors({ doctors, branches }: Props) {
                 )}
             </div>
 
-            <DoctorSheet
-                branches={branches}
-                open={isAddOpen}
-                onOpenChange={setAddOpen}
+            {can_manage_all && (
+                <DoctorSheet
+                    branches={branches}
+                    open={isAddOpen}
+                    onOpenChange={setAddOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, 'add-doctor-button')
+                    }
+                />
+            )}
+
+            <DoctorPracticeDialog
+                target={practice}
+                open={isPracticeOpen}
+                onOpenChange={setPracticeOpen}
                 onCloseAutoFocus={(event) =>
-                    focusTrigger(event, 'add-doctor-button')
+                    practice &&
+                    focusTrigger(event, `doctor-${practice.doctorId}-menu`)
                 }
             />
 
