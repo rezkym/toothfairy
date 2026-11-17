@@ -364,6 +364,8 @@ Catatan milestone:
 
 ### MT-T10.5-01 — Backend: pembatalan undangan asisten dan batas percobaan kode
 
+> **[D-249]** Dikerjakan oleh **jalur M11**; catatan bukti di [`jalur/m11-catatan.md`](jalur/m11-catatan.md).
+
 - **Tiket induk:** T10.5
 - **Requirement / TC:** D-241 butir 1, D-242 butir 5, D-238 butir 1; PRD §12.1; ACCESS-03; TC-12, TC-36
 - **Baca dulu:** D-83, D-238, D-241, D-242; `app/Policies/DoctorAssistantInvitePolicy.php`; `app/Actions/Assistants/RevokeAssistantInvite.php`; limiter di `app/Providers/FortifyServiceProvider.php`
@@ -385,6 +387,8 @@ Catatan milestone:
 - **Blokir:** Siap
 
 ### MT-T10.5-02 — Tampilan: tombol batalkan undangan
+
+> **[D-249]** Dikerjakan oleh **jalur M11**; catatan bukti di [`jalur/m11-catatan.md`](jalur/m11-catatan.md).
 
 - **Tiket induk:** T10.5
 - **Requirement / TC:** D-237 butir 4, D-241 butir 1
