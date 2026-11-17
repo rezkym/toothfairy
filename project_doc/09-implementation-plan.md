@@ -223,7 +223,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 | T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Selesai (jalur M10, D-243): MT-T10.3-01, MT-T10.3-02 (termasuk audit kelengkapan menu samping per peran, permintaan user); staging `0108361`; uji gabungan dengan T11.6/T11.7 lulus (Pest 5.349, Concurrency 6, Vitest 1.069) |
 | T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Belum |
 | T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Belum |
-| T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Belum |
+| T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Selesai (dikerjakan jalur M11, D-247): MT-T10.6-01; staging `d128dc7`; juga memperbaiki test mode pemeliharaan MT-T11.5-01 yang memakai file bersama antar-proses paralel (sumber kegagalan acak) |
 | T10.7 | Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2] | Belum |
 | T10.8 | Periksa ulang dan selaraskan `project_doc/` setelah M10 | Belum |
 
@@ -242,7 +242,7 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 | T11.1 | Pintasan antrean/detail pendaftaran → halaman kunjungan, detail pendaftaran → halaman pasien [OQ-25] | Selesai (jalur M11, D-243): MT-T11.1-01, MT-T11.1-02; staging `5d9d2d7`; bukti di `microtask/jalur/m11-catatan.md`. Uji HTTP Admin cabang menyusul di uji gabungan setelah M10 |
 | T11.2 | Halaman `admin/whatsapp`: ringkasan sehat/bermasalah dan nomor/nama akun pengirim [OQ-29, OPS-02, D-241 butir 2–3] | Selesai (jalur M11, D-243): MT-T11.2-01..03; staging `e5e2d68`; kegagalan OTP 24 jam hanya keterangan (tidak mengubah Sehat/Bermasalah) — menunggu konfirmasi user |
 | T11.3 | Lampiran untuk akun pasien sekaligus staf [OQ-30] | Selesai (jalur M11, D-243): MT-T11.3-01; staging `ce097c7` |
-| T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Selesai (jalur M11, D-243): MT-T11.4-01; staging `6267b73`; OQ-38 diputuskan D-246 (catatan untuk petugas di daftar persetujuan) → MT-T11.4-02 menyusul setelah MT-T11.7-01 |
+| T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Selesai (jalur M11, D-243): MT-T11.4-01; staging `6267b73`; OQ-38 diputuskan D-246 → MT-T11.4-02 selesai (catatan "pendaftaran asal sudah berakhir" di daftar persetujuan), staging `fb6bcb8`; uji gabungan dengan T10.3 lulus (Pest 5.367, Concurrency 6, Vitest 1.074) |
 | T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Selesai (jalur M11, D-243): MT-T11.5-01; staging `331127c`; teks 404/500/503 usulan disetujui orchestrator, dilaporkan ke user; halaman 419 bawaan Laravel (Inggris) belum ditangani |
 | T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Selesai (jalur M11, D-243): MT-T11.6-01 (Button default + icon [D-245], Input, Select); staging `f71a183`; uji gabungan lulus (Pest 5.329, Concurrency 6, Vitest 1.055) |
 | T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Selesai (jalur M11, D-243): MT-T11.7-01, 8 file dihapus dengan bukti grep (termasuk jalur M10); paket npm @radix-ui/react-collapsible dan @radix-ui/react-navigation-menu mungkin tak terpakai (tidak diubah); staging `8d952c9` |
