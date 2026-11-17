@@ -13,7 +13,7 @@ import {
     formatSessionTime,
     SESSION_STATE_TONE,
 } from '@/components/sessions/session-options';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,6 +59,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
         </div>
     );
 }
+
+/** D-246: permintaan tetap menunggu dan kuota sesi tujuan tetap terpakai sampai petugas memutuskan. */
+const ORIGINAL_ENDED_EXPLANATION =
+    'Permintaan ubah jadwal ini tetap menunggu keputusan Anda. Kuota sesi ini masih terpakai sampai Anda menyetujui atau menolaknya.';
 
 /**
  * Sheet detail cepat pendaftaran (design/04 §8.2, design/06 §4, D-122 butir 7–8): pasien, sesi, sisa kuota, riwayat
@@ -162,6 +166,19 @@ function ApprovalSheetBody({
                 {error !== null && (
                     <Alert variant="danger" data-test="approval-error">
                         <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
+
+                {approval.original_ended !== null && (
+                    <Alert
+                        variant="warning"
+                        role="note"
+                        data-test="approval-sheet-original-ended"
+                    >
+                        <AlertTitle>{approval.original_ended.note}</AlertTitle>
+                        <AlertDescription>
+                            {ORIGINAL_ENDED_EXPLANATION}
+                        </AlertDescription>
                     </Alert>
                 )}
 

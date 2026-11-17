@@ -51,6 +51,7 @@ enum AppointmentStatus: string
     /**
      * OQ-36, D-239: pendaftaran asal yang sudah Dibatalkan/Tidak Hadir tidak lagi menahan ubah jadwal, jadi alert
      * "permintaan ubah jadwal menunggu persetujuan" tidak ditampilkan (hanya flag alert; `can_reschedule` tidak terpengaruh).
+     * Dipakai juga oleh catatan "pendaftaran asal sudah berakhir" di daftar persetujuan (OQ-38, D-246).
      */
     public function suppressesPendingRescheduleNotice(): bool
     {
