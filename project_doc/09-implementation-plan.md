@@ -218,7 +218,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
 | T10.0 | Kerapian kode dan penyelarasan dokumen [D-240] | Selesai: MT-T10.0-01, MT-T10.0-02, MT-T10.0-03 selesai; bukti di `08-testing.md` §4 |
-| T10.1 | Fondasi Admin per cabang: penelusuran, tabel penghubung Admin–cabang, paket izin role `admin`, aturan lingkup praktik mengenali Admin cabang [D-242 butir 1–2] | Sedang dikerjakan (jalur M10): MT-T10.1-01 selesai (D-244 tercatat); MT-T10.1-02 berjalan |
+| T10.1 | Fondasi Admin per cabang: penelusuran, tabel penghubung Admin–cabang, paket izin role `admin`, aturan lingkup praktik mengenali Admin cabang [D-242 butir 1–2] | Selesai (jalur M10, D-243): MT-T10.1-01 (D-244), MT-T10.1-02, MT-T10.1-03; staging `15e0a22`; bukti di `microtask/jalur/m10-catatan.md` |
 | T10.2 | Superadmin menetapkan cabang Admin dari `admin/users` [D-242 butir 1] | Belum |
 | T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Belum |
 | T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Belum |
