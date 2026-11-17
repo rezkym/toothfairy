@@ -34,6 +34,7 @@ class AuditLogResource extends JsonResource
      */
     private const RULES = [
         'auth' => ['*' => ['info' => ['user_id', 'result', 'method', 'verification_method', 'reason']]],
+        'branches' => ['*' => ['info' => ['branch_id'], 'diff' => true]],
         'access' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
         'schedules' => ['*' => ['info' => ['doctor_id', 'branch_id', 'affected_appointment_ids'], 'diff' => true]],
         'system-settings' => ['*' => ['info' => ['key'], 'diff' => true]],

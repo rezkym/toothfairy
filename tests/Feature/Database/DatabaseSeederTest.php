@@ -10,7 +10,7 @@ it('T1.3, T2.8, D-88: menjalankan seeder awal dan demo secara idempoten hanya lo
 
     $this->assertDatabaseCount('roles', 5);
     $this->assertDatabaseCount('permissions', 19);
-    $this->assertDatabaseCount('role_has_permissions', 42);
+    $this->assertDatabaseCount('role_has_permissions', 43);
     $this->assertDatabaseCount('clinics', 1);
     $this->assertDatabaseHas('clinics', ['name' => 'Klinik Dr. Edrizal Anis']);
     $this->assertDatabaseCount('branches', 1);

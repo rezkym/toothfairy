@@ -22,6 +22,16 @@ class Branch extends Model
         return ['is_active' => 'boolean'];
     }
 
+    /**
+     * Nilai yang dicatat audit tambah/ubah cabang [D-241, OQ-31].
+     *
+     * @return array{name: string, address: string|null, timezone: string, is_active: bool}
+     */
+    public function auditValues(): array
+    {
+        return ['name' => $this->name, 'address' => $this->address, 'timezone' => $this->timezone, 'is_active' => $this->is_active];
+    }
+
     /** @return BelongsTo<Clinic, $this> */
     public function clinic(): BelongsTo
     {

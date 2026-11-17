@@ -75,7 +75,7 @@ it('ACCESS-01, ACCESS-09, DL-05: memberi permission bawaan role persis matriks g
     // D-242 (2), D-244 (2): paket operasional Admin; izin halaman pengelolaan menyusul di T10.4.
     'admin' => ['admin', [
         'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
-        'queue.manage', 'reports.view', 'reports.export',
+        'queue.manage', 'reports.view', 'reports.export', 'branches.manage', // MT-T10.4-01, D-244 (2)
     ]],
     'superadmin' => ['superadmin', [
         'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
@@ -107,7 +107,7 @@ it('T1.3: dua kali seed tidak menggandakan role permission atau pemberian izin',
         ->and(DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all())->toEqual($assignments);
     $this->assertDatabaseCount('roles', 5);
     $this->assertDatabaseCount('permissions', 19);
-    $this->assertDatabaseCount('role_has_permissions', 42);
+    $this->assertDatabaseCount('role_has_permissions', 43);
 });
 
 it('ACCESS-09: seed ulang mempertahankan permission admin yang sudah dikonfigurasi', function () {
@@ -119,7 +119,7 @@ it('ACCESS-09: seed ulang mempertahankan permission admin yang sudah dikonfigura
 
     $this->assertEqualsCanonicalizing([
         'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
-        'queue.manage', 'reports.view', 'reports.export', 'whatsapp.manage',
+        'queue.manage', 'reports.view', 'reports.export', 'branches.manage', 'whatsapp.manage',
     ], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
 });
 

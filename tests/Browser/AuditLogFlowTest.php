@@ -329,7 +329,7 @@ it('NFR-15, D-218 K4/K5, D-219 b: identitas pasien dan nama berkas asli tidak pe
         ->assertSeeIn('@audit-log-sheet', 'Ubah identitas pasien')
         ->assertSeeIn('@audit-log-restricted-note', 'Isi klinis tetap butuh izin eksplisit.')
         ->assertSeeIn('@audit-log-changed-fields', 'nik')
-        ->assertSeeIn('@audit-log-changed-fields', 'address')
+        ->assertSeeIn('@audit-log-changed-fields', 'Alamat') // MT-T10.4-01: label properti `address` kini 'Alamat' (log branches, OQ-31); nama field klinis/identitas tetap tanpa nilai
         ->assertMissing('@audit-log-before');
     $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
 

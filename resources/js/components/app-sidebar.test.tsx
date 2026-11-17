@@ -243,7 +243,8 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     });
 
     it('izin branches.manage saja menampilkan Cabang dan Dokter tanpa Pengguna', () => {
-        renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
+        // D-244 (2), MT-T10.4-01: pemegang izin non-Admin (P4) tidak berubah; Admin cabang tidak melihat Dokter (sementara).
+        renderSidebar({ roles: [], permissions: ['branches.manage'] });
 
         expect(screen.getByText('Administrasi')).not.toBeNull();
         expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
@@ -1393,9 +1394,10 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
             ],
         ],
         [
+            // MT-T10.4-01, D-244 (2): + `branches.manage` → item Cabang; item Dokter TIDAK tampil bagi Admin sampai MT-T10.4-02.
             'Admin cabang',
             ['admin'],
-            ADMIN_PACKAGE,
+            [...ADMIN_PACKAGE, 'branches.manage'],
             [
                 'nav-dashboard',
                 'nav-approvals',
@@ -1405,6 +1407,7 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
                 'nav-practice-schedules',
                 'nav-practice-sessions',
                 'nav-practice-reports',
+                'nav-admin-branches',
             ],
         ],
         ['Admin tanpa cabang', ['admin'], [], ['nav-dashboard']],
@@ -1435,4 +1438,20 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
             expect(menuIds()).toEqual(expected);
         },
     );
+});
+
+describe('AppSidebar Admin cabang tidak melihat Dokter sampai MT-T10.4-02 (D-244 butir 2)', () => {
+    it('Admin ber-branches.manage melihat Cabang tetapi bukan Dokter; Superadmin melihat keduanya', () => {
+        renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
+
+        expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
+        expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
+        cleanup();
+
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['branches.manage'],
+        });
+        expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
+    });
 });

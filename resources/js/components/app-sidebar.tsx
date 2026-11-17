@@ -211,6 +211,8 @@ const adminNavItems = [
         icon: Stethoscope,
         testId: 'nav-admin-doctors',
         permission: 'branches.manage',
+        // SEMENTARA [D-244 butir 2, MT-T10.4-01]: halaman Dokter belum terbuka bagi Admin cabang; MT-T10.4-02 menghapus penanda ini.
+        hideForBranchAdmin: true,
     },
     {
         title: 'Pengaturan sistem',
@@ -449,8 +451,13 @@ export function AppSidebar() {
     // (`branches.manage`), Pengaturan sistem mengikuti SystemSettingPolicy (`settings.manage`), tanpa syarat role
     // (D-76, D-77, D-78, D-80, D-81, D-108, D-109). Grup tampil bila ada item yang boleh dilihat.
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
-    const visibleAdminItems = adminNavItems.filter((item) =>
-        auth.user.permissions.includes(item.permission),
+    const isBranchAdmin =
+        auth.user.roles.includes('admin') &&
+        !auth.user.roles.includes('superadmin');
+    const visibleAdminItems = adminNavItems.filter(
+        (item) =>
+            auth.user.permissions.includes(item.permission) &&
+            !(isBranchAdmin && 'hideForBranchAdmin' in item),
     );
 
     return (

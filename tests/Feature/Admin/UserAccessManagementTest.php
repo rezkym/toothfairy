@@ -156,14 +156,15 @@ it('07 §4 butir 5, D-213: cache izin di-reset saat role superadmin diberikan', 
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertOk();
 });
 
-it('ACCESS-09, D-242 (2), D-244 (2): role admin hanya punya paket 7 izin operasional dan tidak membuka halaman pengelolaan hanya karena labelnya', function () {
-    expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(7);
+it('ACCESS-09, D-242 (2), D-244 (2): role admin hanya punya paket 8 izin (7 operasional + branches.manage) dan tidak membuka halaman pengelolaan hanya karena labelnya', function () {
+    expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(8);
     $plain = User::factory()->withCurrentConsent()->create();
 
     uaPut($this->superadmin, $plain, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [Branch::factory()->create()->id]])->assertRedirect(); // D-244 (1): cabang wajib
 
-    expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(7);
-    foreach (['/admin/users', '/admin/branches', '/admin/settings', '/admin/whatsapp'] as $url) {
+    expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(8);
+    // D-244 (2), MT-T10.4-01: /admin/branches kini terbuka bagi Admin ber-cabang (lingkup cabangnya); halaman lain tetap tertutup.
+    foreach (['/admin/users', '/admin/settings', '/admin/whatsapp', '/admin/doctors'] as $url) {
         $this->actingAs(User::query()->findOrFail($plain->id))->get($url)->assertForbidden();
     }
 });

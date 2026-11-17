@@ -32,7 +32,7 @@ class RoleAndPermissionSeeder extends Seeder
             'reports.view' => ['assistant', 'doctor', 'admin', 'superadmin'],
             'reports.export' => ['assistant', 'doctor', 'admin', 'superadmin'],
             'users.manage' => ['superadmin'],
-            'branches.manage' => ['superadmin'],
+            'branches.manage' => ['admin', 'superadmin'],
             'settings.manage' => ['superadmin'],
             'consent-texts.manage' => ['superadmin'],
             'audit-log.view' => ['superadmin'],

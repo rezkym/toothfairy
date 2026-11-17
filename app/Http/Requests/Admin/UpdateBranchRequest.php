@@ -2,14 +2,16 @@
 
 namespace App\Http\Requests\Admin;
 
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Validator;
 
 class UpdateBranchRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return Gate::allows('update', $this->route('branch'));
+        return Gate::inspect('update', $this->route('branch'));
     }
 
     /** @return array<string, array<int, string>> */
@@ -21,6 +23,25 @@ class UpdateBranchRequest extends FormRequest
             'timezone' => ['sometimes', 'required', 'string', 'max:64', 'timezone'],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];
+    }
+
+    /** @return list<callable(Validator): void> */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if (! $this->user()?->isBranchScopedAdmin()) {
+                return;
+            }
+
+            // P2 [D-244]: Admin cabang hanya nama dan alamat; zona waktu dan status ditolak, bukan diabaikan diam-diam.
+            if ($this->has('timezone')) {
+                $validator->errors()->add('timezone', trans('branches.timezone_superadmin_only'));
+            }
+
+            if ($this->has('is_active')) {
+                $validator->errors()->add('is_active', trans('branches.status_superadmin_only'));
+            }
+        }];
     }
 
     /** @return array<string, string> */

@@ -65,5 +65,5 @@ it('D-244 P8: cache izin dibersihkan sehingga izin langsung yang dilepas tidak l
     radMigration()->up();
 
     expect(User::query()->findOrFail($admin->id)->getDirectPermissions())->toHaveCount(0);
-    expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(7);
+    expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(8); // + branches.manage (MT-T10.4-01)
 });

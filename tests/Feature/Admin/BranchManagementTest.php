@@ -203,16 +203,16 @@ it('AUTH-07, AUTH-15, D-76: gerbang password dan persetujuan melindungi admin ca
 
 it('SCHED-01, D-76: Action tidak memilih klinik saat organisasi kosong atau lebih dari satu', function (int $clinicCount, string $exception) {
     Clinic::factory()->count($clinicCount)->create();
-    expect(fn () => app(CreateBranch::class)->handle(['name' => 'Tidak tersimpan']))->toThrow($exception);
+    expect(fn () => app(CreateBranch::class)->handle(['name' => 'Tidak tersimpan'], $this->admin))->toThrow($exception);
     expect(Branch::query()->count())->toBe(0);
 })->with([[0, ModelNotFoundException::class], [2, MultipleRecordsFoundException::class]]);
 
 it('SCHED-01, D-76: Action mempertahankan whitelist juga saat dipanggil langsung', function () {
     $clinic = Clinic::factory()->create();
-    $branch = app(CreateBranch::class)->handle(['name' => 'Cabang Aman', 'clinic_id' => $clinic->id + 1, 'id' => 999999]);
+    $branch = app(CreateBranch::class)->handle(['name' => 'Cabang Aman', 'clinic_id' => $clinic->id + 1, 'id' => 999999], $this->admin); // D-241: pelaku untuk audit
     expect($branch->clinic_id)->toBe($clinic->id)->and($branch->id)->not->toBe(999999);
 
-    app(UpdateBranch::class)->handle($branch, ['address' => 'Alamat Baru', 'clinic_id' => $clinic->id + 1, 'id' => 999999]);
+    app(UpdateBranch::class)->handle($branch, ['address' => 'Alamat Baru', 'clinic_id' => $clinic->id + 1, 'id' => 999999], $this->admin);
     expect($branch->refresh()->clinic_id)->toBe($clinic->id)->and($branch->id)->not->toBe(999999)
         ->and($branch->address)->toBe('Alamat Baru');
 });
