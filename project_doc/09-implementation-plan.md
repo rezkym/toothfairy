@@ -227,6 +227,8 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 | T10.7 | Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2] | Selesai (dikerjakan jalur M11, D-248): MT-T10.7-01, MT-T10.7-02; dokumen T10.7 sudah dituangkan; staging `6357181` |
 | T10.8 | Periksa ulang dan selaraskan `project_doc/` setelah M10 | Selesai (jalur M10, D-243): MT-T10.8-01, dokumen T10.1–T10.4 dituangkan; staging `3f799b9`. Dokumen T10.5 dituangkan jalur M11 di akhir MT-T10.5-02 (D-249) |
 
+**Uji gabungan akhir (18 Nov 2026, staging `0c66c16`, F2 penuh oleh orchestrator):** pint, phpstan, build, Pest paralel **5.577/5.577**, Concurrency **6/6**, `npm run check`, `types:check`, Vitest **1.115/1.115**, WhatsApp typecheck + **86/86** — semua exit 0. M10 dan M11 selesai; tersisa T11.8 (menunggu user).
+
 **Eksekusi paralel M10 ∥ M11 [D-243].** M10 dikerjakan worker Orca di worktree `feature#m10` (branch jalur `feature-m10`), M11 di `feature#m11` (branch jalur `feature-m11`), bersamaan.
 - Di dalam tiap jalur, microtask tetap berurutan.
 - Hanya orchestrator yang menggabungkan branch jalur ke `staging`, per tiket yang selesai.
