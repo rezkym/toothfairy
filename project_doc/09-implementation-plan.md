@@ -219,7 +219,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 |---|---|---|
 | T10.0 | Kerapian kode dan penyelarasan dokumen [D-240] | Selesai: MT-T10.0-01, MT-T10.0-02, MT-T10.0-03 selesai; bukti di `08-testing.md` §4 |
 | T10.1 | Fondasi Admin per cabang: penelusuran, tabel penghubung Admin–cabang, paket izin role `admin`, aturan lingkup praktik mengenali Admin cabang [D-242 butir 1–2] | Selesai (jalur M10, D-243): MT-T10.1-01 (D-244), MT-T10.1-02, MT-T10.1-03; staging `15e0a22`; bukti di `microtask/jalur/m10-catatan.md` |
-| T10.2 | Superadmin menetapkan cabang Admin dari `admin/users` [D-242 butir 1] | Belum |
+| T10.2 | Superadmin menetapkan cabang Admin dari `admin/users` [D-242 butir 1] | Selesai (jalur M10, D-243): MT-T10.2-01, MT-T10.2-02; staging `3cccd28`; uji gabungan dengan T11.4 lulus (Pest 5.308, Concurrency 6, Vitest 1.042) |
 | T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Belum |
 | T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Belum |
 | T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Belum |
@@ -243,7 +243,7 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 | T11.2 | Halaman `admin/whatsapp`: ringkasan sehat/bermasalah dan nomor/nama akun pengirim [OQ-29, OPS-02, D-241 butir 2–3] | Selesai (jalur M11, D-243): MT-T11.2-01..03; staging `e5e2d68`; kegagalan OTP 24 jam hanya keterangan (tidak mengubah Sehat/Bermasalah) — menunggu konfirmasi user |
 | T11.3 | Lampiran untuk akun pasien sekaligus staf [OQ-30] | Selesai (jalur M11, D-243): MT-T11.3-01; staging `ce097c7` |
 | T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Selesai (jalur M11, D-243): MT-T11.4-01; staging `6267b73`; temuan lanjutan OQ-38 terbuka |
-| T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Belum |
+| T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Selesai (jalur M11, D-243): MT-T11.5-01; staging `331127c`; teks 404/500/503 usulan disetujui orchestrator, dilaporkan ke user; halaman 419 bawaan Laravel (Inggris) belum ditangani |
 | T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Belum |
 | T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Belum |
 | T11.8 | Audit log untuk dokter dan asisten [D-238 butir 2]; dikerjakan di jalur M10 setelah MT-T10.4-04 karena memakai file audit log jalur itu [D-243] | Menunggu rincian dari user; microtask belum ditulis |
