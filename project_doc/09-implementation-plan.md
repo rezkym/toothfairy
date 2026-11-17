@@ -240,7 +240,7 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
 | T11.1 | Pintasan antrean/detail pendaftaran → halaman kunjungan, detail pendaftaran → halaman pasien [OQ-25] | Selesai (jalur M11, D-243): MT-T11.1-01, MT-T11.1-02; staging `5d9d2d7`; bukti di `microtask/jalur/m11-catatan.md`. Uji HTTP Admin cabang menyusul di uji gabungan setelah M10 |
-| T11.2 | Halaman `admin/whatsapp`: ringkasan sehat/bermasalah dan nomor/nama akun pengirim [OQ-29, OPS-02, D-241 butir 2–3] | Belum |
+| T11.2 | Halaman `admin/whatsapp`: ringkasan sehat/bermasalah dan nomor/nama akun pengirim [OQ-29, OPS-02, D-241 butir 2–3] | Selesai (jalur M11, D-243): MT-T11.2-01..03; staging `e5e2d68`; kegagalan OTP 24 jam hanya keterangan (tidak mengubah Sehat/Bermasalah) — menunggu konfirmasi user |
 | T11.3 | Lampiran untuk akun pasien sekaligus staf [OQ-30] | Belum |
 | T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Belum |
 | T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Belum |
