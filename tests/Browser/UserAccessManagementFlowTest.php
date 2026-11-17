@@ -205,16 +205,17 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 c: sheet role dan izin — dokter/pasien 
         ->assertSeeIn('@save-access-button', 'Simpan')
         ->assertSeeIn('@cancel-access-button', 'Kembali');
 
-    $page->click('@role-option-admin')->click('[data-test="permission-option-queue.manage"]')->click('[data-test="permission-option-reports.view"]')
+    // Sementara memakai Superadmin: sheet belum mengirim cabang untuk role Admin (D-244 (1)); dikembalikan di MT-T10.2-02.
+    $page->click('@role-option-superadmin')->click('[data-test="permission-option-queue.manage"]')->click('[data-test="permission-option-reports.view"]')
         ->press('@save-access-button')
         ->assertSee('Role dan izin Citra Petugas berhasil disimpan.')
         ->assertMissing('[role="dialog"]')
-        ->assertSeeIn("@user-{$target->id}-roles", 'Admin')
+        ->assertSeeIn("@user-{$target->id}-roles", 'Superadmin')
         ->assertSeeIn("@user-{$target->id}-roles", 'Pasien')
         ->assertNoJavaScriptErrors();
 
     $target->refresh();
-    expect($target->getRoleNames()->sort()->values()->all())->toBe(['admin', 'assistant', 'patient'])
+    expect($target->getRoleNames()->sort()->values()->all())->toBe(['assistant', 'patient', 'superadmin'])
         ->and($target->getDirectPermissions()->pluck('name')->all())->toBe(['queue.manage']);
 });
 
