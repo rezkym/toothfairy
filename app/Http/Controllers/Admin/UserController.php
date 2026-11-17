@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\ChangeInactiveUserPhone;
 use App\Actions\Admin\CreateAssistant;
 use App\Actions\Admin\ListUsers;
 use App\Actions\Admin\UpdateUserAccess;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\IndexUserRequest;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserAccessRequest;
+use App\Http\Requests\Admin\UpdateUserPhoneRequest;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Http\Resources\AdminAccessOptionResource;
 use App\Http\Resources\AdminUserResource;
@@ -72,6 +74,16 @@ class UserController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trans(
             $status === AccountStatus::Inactive ? 'users.deactivated' : 'users.reactivated', ['name' => $user->name],
         )]);
+
+        return back(fallback: route('admin.users.index'));
+    }
+
+    /** Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2, D-248]. */
+    public function updatePhone(UpdateUserPhoneRequest $request, User $user, ChangeInactiveUserPhone $changeInactiveUserPhone): RedirectResponse
+    {
+        $changeInactiveUserPhone->handle($user, $request->validated('phone'), $request->validated('reason'), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans('users.phone_changed', ['name' => $user->name])]);
 
         return back(fallback: route('admin.users.index'));
     }

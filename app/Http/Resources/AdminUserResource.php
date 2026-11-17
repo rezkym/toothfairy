@@ -34,6 +34,7 @@ class AdminUserResource extends JsonResource
             'can_update_access' => $request->user()?->can('updateAccess', $this->resource) ?? false,
             'can_update_status' => $request->user()?->can('updateStatus', $this->resource) ?? false,
             'can_reset_password' => $request->user()?->can('resetPassword', $this->resource) ?? false,
+            'can_change_phone' => $request->user()?->can('changePhone', $this->resource) ?? false,
         ];
     }
 }

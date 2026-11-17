@@ -12,11 +12,7 @@ class ChangePhone
     public function handle(User $user, string $phone): void
     {
         DB::transaction(function () use ($user, $phone): void {
-            $user->update(['phone' => $phone]);
-
-            Patient::query()->where('account_user_id', $user->id)
-                ->where('relationship_to_account', FamilyRelationship::Self)
-                ->update(['phone' => $phone]);
+            $this->applyPhone($user, $phone);
 
             activity('auth')->causedBy($user)->withProperties([
                 'user_id' => $user->id,
@@ -24,5 +20,18 @@ class ChangePhone
                 'method' => 'settings_phone',
             ])->log('change_phone');
         });
+    }
+
+    /**
+     * Menulis nomor baru ke akun dan profil pasien `Self` miliknya (tanpa audit); pemanggil membuka transaksi.
+     * Dipakai juga oleh `Admin\ChangeInactiveUserPhone` (D-237 butir 2).
+     */
+    public function applyPhone(User $user, string $phone): void
+    {
+        $user->update(['phone' => $phone]);
+
+        Patient::query()->where('account_user_id', $user->id)
+            ->where('relationship_to_account', FamilyRelationship::Self)
+            ->update(['phone' => $phone]);
     }
 }
