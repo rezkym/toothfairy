@@ -20,6 +20,9 @@ final class WhatsappServiceClient
 
     private const string RESET_FAILED_CODE = 'reset_failed';
 
+    /** Nomor tersimpan glossary §8 / D-196 (`PhoneNumber::NORMALIZED_PATTERN`). */
+    private const string PHONE_FORMAT = '/^62\d{8,13}$/';
+
     private const string ERROR_CODE_FORMAT = '/^[a-z_]{1,50}$/';
 
     /** Status error yang tertulis di tabel 03 §8 / D-196 (selain 401, yang dinilai terpisah). */
@@ -49,6 +52,17 @@ final class WhatsappServiceClient
     /** @throws WhatsappServiceUnavailable */
     public function health(): WhatsappConnectionState
     {
+        return $this->status()->state;
+    }
+
+    /**
+     * Status koneksi + akun pengirim (D-241 butir 2). Jawaban lama tanpa `account`, atau `account` berbentuk tak valid,
+     * dibaca sebagai tanpa akun (bukan error): hanya `connection` yang menentukan keabsahan jawaban.
+     *
+     * @throws WhatsappServiceUnavailable
+     */
+    public function status(): WhatsappServiceStatus
+    {
         $data = $this->successBody($this->get('/internal/health'));
         $connection = $data['connection'] ?? null;
 
@@ -56,7 +70,25 @@ final class WhatsappServiceClient
             throw WhatsappServiceUnavailable::unexpectedResponse();
         }
 
-        return WhatsappConnectionState::tryFrom($connection) ?? throw WhatsappServiceUnavailable::unexpectedResponse();
+        $state = WhatsappConnectionState::tryFrom($connection) ?? throw WhatsappServiceUnavailable::unexpectedResponse();
+
+        return new WhatsappServiceStatus($state, $this->account($data['account'] ?? null));
+    }
+
+    private function account(mixed $account): ?WhatsappAccount
+    {
+        if (! is_array($account) || ! array_key_exists('phone', $account) || ! array_key_exists('name', $account)) {
+            return null;
+        }
+
+        $phone = $account['phone'];
+        $name = $account['name'];
+
+        if (($phone !== null && (! is_string($phone) || preg_match(self::PHONE_FORMAT, $phone) !== 1)) || ($name !== null && ! is_string($name))) {
+            return null;
+        }
+
+        return new WhatsappAccount($phone, $name);
     }
 
     /**
