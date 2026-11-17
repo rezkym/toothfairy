@@ -321,6 +321,8 @@ Catatan milestone:
 
 ### MT-T10.4-03 — Pengguna: Admin mengurus akun dokter dan asisten cabangnya
 
+> **[D-248]** Mulai setelah T10.7 (jalur M11) digabung ke `staging` dan ditarik ke `feature-m10`.
+
 - **Tiket induk:** T10.4
 - **Requirement / TC:** D-242 butir 3c; D-213, D-220 butir 1; ACCESS-08; TC-36
 - **Baca dulu:** D-213, D-220, D-242, D-244; `app/Policies/UserPolicy.php`; `app/Actions/Admin/ListUsers.php`
@@ -422,6 +424,8 @@ Catatan milestone:
 
 ### MT-T10.7-01 — Backend: Superadmin mengganti nomor HP akun nonaktif
 
+> **[D-248]** Dikerjakan oleh **jalur M11**; catatan bukti di [`jalur/m11-catatan.md`](jalur/m11-catatan.md).
+
 - **Tiket induk:** T10.7
 - **Requirement / TC:** D-237 butir 2; DL-20; AUTH-14; D-218, D-220
 - **Baca dulu:** D-218, D-220, D-237; `app/Actions/Auth/ChangePhone.php`; [`07-security.md`](../07-security.md) §2.2, §7; [`05-backend-schema.md`](../05-backend-schema.md) §3.1
@@ -441,6 +445,8 @@ Catatan milestone:
 - **Blokir:** Siap
 
 ### MT-T10.7-02 — Tampilan: menu "Ganti nomor HP" di halaman Pengguna
+
+> **[D-248]** Dikerjakan oleh **jalur M11**; catatan bukti di [`jalur/m11-catatan.md`](jalur/m11-catatan.md).
 
 - **Tiket induk:** T10.7
 - **Requirement / TC:** D-237 butir 2; D-220 butir 3
