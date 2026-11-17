@@ -22,7 +22,8 @@ class UserResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
             'roles' => $this->getRoleNames()->values()->all(),
-            'permissions' => $this->getAllPermissions()->pluck('name')->values()->all(),
+            // Admin tanpa cabang menerima daftar izin kosong agar menu berbasis izin tidak tampil [D-244 butir 3].
+            'permissions' => $this->isAdminWithoutBranch() ? [] : $this->getAllPermissions()->pluck('name')->values()->all(),
         ];
     }
 }

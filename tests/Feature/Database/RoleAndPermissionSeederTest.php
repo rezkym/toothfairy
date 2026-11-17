@@ -72,7 +72,11 @@ it('ACCESS-01, ACCESS-09, DL-05: memberi permission bawaan role persis matriks g
         'queue.manage', 'medical-records.view', 'medical-records.edit', 'medical-files.manage',
         'assistants.manage', 'reports.view', 'reports.export',
     ]],
-    'admin' => ['admin', []],
+    // D-242 (2), D-244 (2): paket operasional Admin; izin halaman pengelolaan menyusul di T10.4.
+    'admin' => ['admin', [
+        'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
+        'queue.manage', 'reports.view', 'reports.export',
+    ]],
     'superadmin' => ['superadmin', [
         'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
         'queue.manage', 'reports.view', 'reports.export', 'users.manage', 'branches.manage',
@@ -103,16 +107,20 @@ it('T1.3: dua kali seed tidak menggandakan role permission atau pemberian izin',
         ->and(DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all())->toEqual($assignments);
     $this->assertDatabaseCount('roles', 5);
     $this->assertDatabaseCount('permissions', 19);
-    $this->assertDatabaseCount('role_has_permissions', 35);
+    $this->assertDatabaseCount('role_has_permissions', 42);
 });
 
 it('ACCESS-09: seed ulang mempertahankan permission admin yang sudah dikonfigurasi', function () {
     $this->seed(RoleAndPermissionSeeder::class);
-    Role::findByName('admin', 'web')->givePermissionTo('reports.view');
+    // D-244 (2): reports.view kini bagian paket; pakai izin di luar paket untuk membuktikan izin manual dipertahankan.
+    Role::findByName('admin', 'web')->givePermissionTo('whatsapp.manage');
 
     $this->seed(RoleAndPermissionSeeder::class);
 
-    expect(Role::findByName('admin', 'web')->permissions()->pluck('name')->all())->toBe(['reports.view']);
+    $this->assertEqualsCanonicalizing([
+        'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
+        'queue.manage', 'reports.view', 'reports.export', 'whatsapp.manage',
+    ], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
 });
 
 it('07-security §4.5: seed memperbarui cache permission meskipun model events dinonaktifkan', function () {

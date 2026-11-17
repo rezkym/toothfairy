@@ -266,9 +266,10 @@ it('ACCESS-08, D-215: role bawaan selain superadmin ditolak tanpa perubahan atau
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-215: admin yang diberi settings.manage secara eksplisit dapat mengelola kondisi gigi', function () {
+it('ACCESS-09, D-215, D-244 (P4): pemegang settings.manage eksplisit non-Admin dapat mengelola kondisi gigi', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang, jadi pemegang izin eksplisit memakai akun non-Admin (maksud: izin = lingkup, tanpa bypass role; P4).
     $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole('admin')->givePermissionTo('settings.manage');
+    $user->givePermissionTo('settings.manage');
 
     $this->actingAs($user)->get('/admin/tooth-conditions')->assertOk();
     $this->post('/admin/tooth-conditions', ['label' => 'Kondisi Admin'])->assertSessionHasNoErrors()->assertRedirect('/admin/tooth-conditions');

@@ -131,15 +131,17 @@ it('D-213: isian sisipan (id, status, password, isi role) diabaikan', function (
 });
 
 it('07 §4 butir 5, D-213: cache izin Spatie di-reset sehingga izin langsung berlaku pada request target berikutnya', function () {
-    $this->target->assignRole('admin');
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; target memakai role asisten (penugasan aktif) agar izin langsung yang teruji.
+    $this->target->assignRole('assistant');
+    DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $this->target->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
     $targetId = $this->target->id;
 
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertForbidden();
 
-    uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => ['branches.manage']])->assertRedirect();
+    uaPut($this->superadmin, $this->target, ['roles' => ['assistant'], 'permissions' => ['branches.manage']])->assertRedirect();
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertOk();
 
-    uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => []])->assertRedirect();
+    uaPut($this->superadmin, $this->target, ['roles' => ['assistant'], 'permissions' => []])->assertRedirect();
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertForbidden();
 });
 
@@ -152,28 +154,28 @@ it('07 §4 butir 5, D-213: cache izin di-reset saat role superadmin diberikan', 
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertOk();
 });
 
-it('ACCESS-09: role admin tidak punya izin bawaan dan tidak membuka akses apa pun hanya karena labelnya', function () {
-    expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(0);
+it('ACCESS-09, D-242 (2), D-244 (2): role admin hanya punya paket 7 izin operasional dan tidak membuka halaman pengelolaan hanya karena labelnya', function () {
+    expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(7);
     $plain = User::factory()->withCurrentConsent()->create();
 
     uaPut($this->superadmin, $plain, ['roles' => ['admin'], 'permissions' => []])->assertRedirect();
 
-    expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(0);
+    expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(7);
     foreach (['/admin/users', '/admin/branches', '/admin/settings', '/admin/whatsapp'] as $url) {
         $this->actingAs(User::query()->findOrFail($plain->id))->get($url)->assertForbidden();
     }
 });
 
-it('ACCESS-09, D-213, D-220 (1): admin dengan users.manage langsung boleh melihat daftar dan menonaktifkan akun non-Superadmin, tetapi tidak boleh mengubah role atau izin', function () {
+it('ACCESS-09, D-213, D-220 (1), D-244 (3): admin tanpa cabang ber-users.manage langsung ditolak gerbang di semua aksi pengguna', function () {
     uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => ['users.manage']])->assertRedirect();
     $admin = User::query()->findOrFail($this->target->id);
     $other = User::factory()->create();
     $other->assignRole('patient');
 
-    $this->actingAs($admin)->get('/admin/users')->assertOk();
+    $this->actingAs($admin)->get('/admin/users')->assertForbidden();
     uaPut($admin, $other, ['roles' => ['admin'], 'permissions' => []])->assertForbidden();
-    $this->actingAs($admin)->patchJson(route('admin.users.status.update', $other), ['account_status' => 'inactive'])->assertRedirect();
-    expect(uaRoleNames($other))->toBe(['patient'])->and(User::query()->findOrFail($other->id)->account_status->value)->toBe('inactive');
+    $this->actingAs($admin)->patchJson(route('admin.users.status.update', $other), ['account_status' => 'inactive'])->assertForbidden();
+    expect(uaRoleNames($other))->toBe(['patient'])->and(User::query()->findOrFail($other->id)->account_status->value)->toBe('active');
 });
 
 it('ACCESS-08, ACCESS-09, D-213: hanya Superadmin yang boleh; role lain atau tanpa role 403 walau diberi izin', function (?string $role) {

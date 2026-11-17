@@ -53,10 +53,10 @@ it('OPS-05, D-218: tamu ke login; pasien, dokter, asisten, dan admin tanpa audit
     $this->get('/admin/audit-log')->assertRedirect(route('login'));
 });
 
-it('OPS-05, D-218: Superadmin dan admin yang diberi audit-log.view eksplisit boleh; izin Superadmin dicabut 403 tanpa bypass role', function () {
+it('OPS-05, D-218, D-244 (P4): Superadmin dan pemegang audit-log.view eksplisit non-Admin boleh; izin Superadmin dicabut 403 tanpa bypass role', function () {
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/audit-log'));
 
-    $granted = User::factory()->withCurrentConsent()->create()->assignRole('admin');
+    $granted = User::factory()->withCurrentConsent()->create(); // D-244 (3): non-Admin; Admin tanpa cabang ditolak gerbang (P4).
     $granted->givePermissionTo('audit-log.view');
     $this->actingAs($granted)->get('/admin/audit-log')->assertOk();
 
@@ -291,7 +291,7 @@ it('NFR-15, D-218 (K1/K6): nilai klinis tetap tersembunyi walau pemegang audit-l
     auditLogRow('medical-records', 'save_medical_record', ['old' => ['diagnosis' => 'RAHASIA-LAMA'], 'new' => ['diagnosis' => 'RAHASIA-BARU'], 'version' => 2, 'method' => 'direct'],
         subjectType: 'App\Models\MedicalRecord', subjectId: 3);
     $this->admin->givePermissionTo(['medical-records.view', 'medical-records.edit']);
-    $assistantWithBoth = User::factory()->withCurrentConsent()->create()->assignRole('admin');
+    $assistantWithBoth = User::factory()->withCurrentConsent()->create(); // D-244 (3): non-Admin (Admin tanpa cabang ditolak gerbang).
     $assistantWithBoth->givePermissionTo(['audit-log.view', 'medical-records.view']);
 
     foreach ([$this->admin, $assistantWithBoth] as $viewer) {

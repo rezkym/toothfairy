@@ -278,8 +278,8 @@ it('AUTH-14, D-204: kegagalan audit membatalkan kode baru, pembatalan kode lama 
 // ---------------------------------------------------------------- notifikasi
 
 it('AUTH-14, D-36, 03 §9: notifikasi ManualPasswordResetIssued ke pemilik akun — waktu dan peran pembuat, tanpa kode, nama, nomor, URL', function (string $actorKey, string $roleLabel, string $role) {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang users.manage non-Admin tanpa role tetap diberi label peran `admin` (D-221).
     $admin = User::factory()->withCurrentConsent()->create();
-    $admin->assignRole('admin');
     $admin->givePermissionTo('users.manage');
     $actor = ['doctor' => $this->doctorUser, 'assistant' => $this->assistantUser, 'superadmin' => $this->superadmin, 'admin' => $admin][$actorKey];
     // Admin ber-users.manage membuat kode lewat admin/users (D-220 1); petugas lain lewat halaman pasien.

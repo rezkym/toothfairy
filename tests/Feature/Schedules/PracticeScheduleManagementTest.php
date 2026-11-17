@@ -256,8 +256,9 @@ it('D-90: Superadmin berizin memulihkan praktik nonaktif, admin berizin tetap ta
     $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index')->has('practiceSchedules', 1)->has('doctors', 1));
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->assignRole('admin')->givePermissionTo('schedules.manage');
-    $this->actingAs($admin)->patch(route('staff.schedules.update', $schedule), ['is_active' => true])->assertNotFound();
-    $this->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page->component('staff/schedules/index')->where('doctors', [])->where('practiceSchedules', []));
+    // D-244 (3): Admin tanpa cabang ditolak gerbang (403), bukan lagi 404/kosong.
+    $this->actingAs($admin)->patch(route('staff.schedules.update', $schedule), ['is_active' => true])->assertForbidden();
+    $this->get(route('staff.schedules.index'))->assertForbidden();
 });
 
 it('TC-11/15, D-90: input tanggal duplikat di luar scope tetap 404 tanpa membocorkan pengecualian', function () {

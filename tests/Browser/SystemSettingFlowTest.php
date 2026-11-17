@@ -221,5 +221,6 @@ it('ACCESS-08, ACCESS-09, D-108: role lain tidak melihat menu maupun halaman; ad
     'asisten' => ['assistant', false, false],
     'dokter' => ['doctor', false, false],
     'admin tanpa izin' => ['admin', false, false],
-    'admin berizin eksplisit' => ['admin', true, true],
+    // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
+    'admin berizin eksplisit' => ['admin', true, false],
 ]);

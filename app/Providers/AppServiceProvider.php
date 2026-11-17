@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Models\Visit;
 use App\Policies\MedicalFilePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
@@ -25,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->configureAdminWithoutBranchGate();
     }
 
     /**
@@ -61,6 +64,19 @@ class AppServiceProvider extends ServiceProvider
             ->where('collection_name', Visit::MEDICAL_FILES_COLLECTION)
             ->where('model_type', Visit::class)
             ->findOrFail($id));
+    }
+
+    /**
+     * Admin tanpa cabang ditutup terpusat [D-244 butir 3, ACCESS-09]: semua kemampuan ditolak. Tidak pernah mengembalikan `true`;
+     * selain itu `null` agar pemeriksaan izin dan Policy berjalan seperti biasa. Didaftarkan di `register()` (callback saat Gate
+     * dibuat) agar berjalan SEBELUM `before` milik Spatie Permission (didaftarkan di `boot()` paket), yang mengembalikan `true`
+     * untuk pemegang izin dan mengakhiri evaluasi.
+     */
+    protected function configureAdminWithoutBranchGate(): void
+    {
+        $this->callAfterResolving(GateContract::class, fn (GateContract $gate) => $gate->before(
+            fn (?Authenticatable $user): ?bool => $user instanceof User && $user->isAdminWithoutBranch() ? false : null,
+        ));
     }
 
     /**
