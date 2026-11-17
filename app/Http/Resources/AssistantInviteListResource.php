@@ -7,7 +7,11 @@ use App\Models\DoctorAssistantInvite;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Whitelist daftar undangan tertunda untuk Admin/Superadmin: tanpa kode, hash, atau pembuat [D-241 butir 1]. @mixin DoctorAssistantInvite */
+/**
+ * Whitelist daftar undangan tertunda untuk Admin/Superadmin: tanpa kode, hash, atau pembuat [D-241 butir 1].
+ *
+ * @mixin DoctorAssistantInvite
+ */
 class AssistantInviteListResource extends JsonResource
 {
     /** @return array<string, mixed> */
