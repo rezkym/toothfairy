@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\Audit\BranchAuditScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -18,12 +19,22 @@ class IndexAuditLogRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'log_name' => ['nullable', Rule::in(array_keys(trans('audit-log.logs')))],
+            'log_name' => ['nullable', Rule::in($this->allowedLogNames())],
             'causer' => ['nullable', 'string', 'max:100'],
             'date_from' => ['nullable', 'required_with:date_to', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'required_with:date_from', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
+    }
+
+    /**
+     * Admin cabang hanya boleh memilih jenis log P7 [D-244 P7]; lainnya semua jenis.
+     *
+     * @return list<int|string>
+     */
+    public function allowedLogNames(): array
+    {
+        return $this->user()?->isBranchScopedAdmin() === true ? BranchAuditScope::adminFilterLogNames() : array_keys(trans('audit-log.logs'));
     }
 
     /** @return array<string, string> */

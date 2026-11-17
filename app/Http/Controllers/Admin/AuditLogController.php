@@ -17,7 +17,7 @@ class AuditLogController extends Controller
             'log_name' => $request->validated('log_name'), 'causer' => $request->validated('causer'),
             'date_from' => $request->validated('date_from'), 'date_to' => $request->validated('date_to'),
         ];
-        $logs = $listAuditLogs->handle($filters);
+        $logs = $listAuditLogs->handle($filters, $request->user());
 
         return Inertia::render('admin/audit-log', [
             'logs' => AuditLogResource::collection($logs->getCollection())->resolve($request),
@@ -27,10 +27,11 @@ class AuditLogController extends Controller
                 'total' => $logs->total(), 'from' => $logs->firstItem(), 'to' => $logs->lastItem(),
             ],
             'options' => [
-                'log_names' => collect(trans('audit-log.logs'))
+                'log_names' => collect(trans('audit-log.logs'))->only($request->allowedLogNames())
                     ->map(fn (string $label, string $value): array => ['value' => $value, 'label' => $label])
                     ->sortBy('label')->values()->all(),
             ],
+            'scoped_to_branches' => $request->user()?->isBranchScopedAdmin() === true,
             'property_labels' => trans('audit-log.properties'),
         ]);
     }

@@ -44,7 +44,9 @@ it('D-242 (2): Admin cabang melihat menu kerja harian, membuka Antrean dan Pasie
         $page->assertPresent(ADMIN_WORK_SIDEBAR." [data-test=\"{$id}\"]");
     }
     $page->assertMissing(ADMIN_WORK_SIDEBAR.' [data-test="nav-doctor-assistants"]')
-        ->assertDontSeeIn(ADMIN_WORK_SIDEBAR, 'Administrasi');
+        // D-244 (2), MT-T10.4-01/02: Admin cabang punya Cabang dan Dokter (Administrasi).
+        ->assertPresent(ADMIN_WORK_SIDEBAR.' [data-test="nav-admin-branches"]')
+        ->assertPresent(ADMIN_WORK_SIDEBAR.' [data-test="nav-admin-doctors"]');
 
     $page->click(ADMIN_WORK_SIDEBAR.' [data-test="nav-queue"]')->assertPathBeginsWith('/staff/queue')->assertNoJavaScriptErrors();
     visit(route('staff.patients.show', $appointment->patient, absolute: false))->resize(1440, 900)->assertSee('Pasien Alpha')

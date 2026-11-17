@@ -107,7 +107,7 @@ it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk b
         ->where('filters', ['log_name' => null, 'causer' => null, 'date_from' => null, 'date_to' => null])
         ->where('pagination', ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 3, 'from' => 1, 'to' => 3])
         ->where('options.log_names', collect([
-            'auth' => 'Akun & login', 'medical-files' => 'Berkas medis', 'patients' => 'Data pasien', 'access' => 'Hak akses',
+            'auth' => 'Akun & login', 'medical-files' => 'Berkas medis', 'branches' => 'Cabang', 'patients' => 'Data pasien', 'access' => 'Hak akses',
             'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
             'doctor-settings' => 'Pengaturan dokter', 'system-settings' => 'Pengaturan sistem', 'medical-records' => 'Rekam medis',
             'consents' => 'Teks persetujuan', 'whatsapp' => 'WhatsApp',
@@ -453,7 +453,8 @@ it('OPS-05, D-218: setiap log_name yang ditulis aplikasi punya label jenis log',
     $names = array_values(array_unique($names));
     sort($names);
 
-    expect($names)->toHaveCount(13)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
+    // D-241 (OQ-31): 14 jenis log (+ branches)
+    expect($names)->toHaveCount(14)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
 });
 
 it('OPS-05, D-218: jumlah query tetap saat log bertambah (tanpa N+1; subjek tidak dimuat)', function () {

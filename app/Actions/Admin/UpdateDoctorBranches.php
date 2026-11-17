@@ -5,7 +5,6 @@ namespace App\Actions\Admin;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
-use App\Models\PracticeSchedule;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateDoctorBranches
 {
-    public function __construct(private readonly CheckDoctorHasUnfinishedAppointments $hasUnfinishedAppointments) {}
+    public function __construct(private readonly EnsureDoctorBranchCanBeReleased $ensureCanRelease) {}
 
     /**
      * `$branchIds` = himpunan cabang AKTIF yang diinginkan; pasangan dengan cabang nonaktif tidak disentuh.
@@ -66,15 +65,7 @@ class UpdateDoctorBranches
     private function ensureCanRelease(Doctor $doctor, Collection $toRelease, Collection $activeBranches): void
     {
         foreach ($toRelease as $pair) {
-            $name = $activeBranches->get($pair->branch_id);
-
-            if (PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('branch_id', $pair->branch_id)->where('is_active', true)->exists()) {
-                throw ValidationException::withMessages(['branch_ids' => trans('doctors.branch_has_active_schedule', ['branch' => $name])]);
-            }
-
-            if ($this->hasUnfinishedAppointments->handle($doctor, $pair->branch_id)) {
-                throw ValidationException::withMessages(['branch_ids' => trans('doctors.branch_has_open_appointments', ['branch' => $name])]);
-            }
+            $this->ensureCanRelease->handle($doctor, $pair->branch_id, (string) $activeBranches->get($pair->branch_id), 'branch_ids');
         }
     }
 
