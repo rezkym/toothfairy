@@ -33,6 +33,14 @@ class DoctorAssistantInvite extends Model
         ];
     }
 
+    /** Satu-satunya aturan "boleh dibatalkan" [D-83, D-249]: tertunda, belum kedaluwarsa, belum habis dipakai. */
+    public function isRevocable(): bool
+    {
+        return $this->status === InviteStatus::Pending
+            && $this->expires_at->greaterThan(now())
+            && $this->used_count < $this->max_uses;
+    }
+
     /** @return BelongsTo<Doctor, $this> */
     public function doctor(): BelongsTo
     {

@@ -339,7 +339,7 @@ it('D-83, design/06: props tabel dibatasi dokter pemilik dan whitelist Resource 
         ]])->where('invites', [[
             'id' => $this->invite->id, 'masked_code' => '********', 'branch_id' => $this->branch->id,
             'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
-            'status' => 'expired', 'status_label' => 'Kedaluwarsa', 'expires_at' => now()->toISOString(),
+            'status' => 'expired', 'status_label' => 'Kedaluwarsa', 'expires_at' => now()->toISOString(), 'can_revoke' => false,
         ]])->where('branches', [['id' => $this->branch->id, 'name' => $this->branch->name], ['id' => $secondBranch->id, 'name' => $secondBranch->name]])
         ->where('inviteSettings', ['valid_days_default' => 7, 'valid_days_min' => 1, 'valid_days_max' => 30]));
     expect($this->invite->refresh()->status)->toBe(InviteStatus::Pending);
