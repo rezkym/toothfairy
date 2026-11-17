@@ -90,6 +90,11 @@ class User extends Authenticatable
             return true;
         }
 
+        // Admin cabang [D-242, D-244 butir 4]: praktik aktif di cabang miliknya; Admin tanpa cabang tidak punya baris `admin_branches`.
+        if ($this->hasRole('admin') && $this->administersBranch($branch)) {
+            return true;
+        }
+
         return $this->hasRole('assistant') && DoctorAssistantAssignment::query()
             ->where('assistant_user_id', $this->id)
             ->where('doctor_id', $doctor->id)
