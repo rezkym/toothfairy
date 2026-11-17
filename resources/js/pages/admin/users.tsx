@@ -12,6 +12,7 @@ import type {
     UserPaginationMeta,
 } from '@/components/admin/user-options';
 import { UserPagination } from '@/components/admin/user-pagination';
+import { UserPhoneSheet } from '@/components/admin/user-phone-sheet';
 import { UserStatusDialog } from '@/components/admin/user-status-dialog';
 import { UserTable } from '@/components/admin/user-table';
 import { focusTrigger } from '@/components/form-sheet';
@@ -55,6 +56,8 @@ export default function Users({
     const [isStatusOpen, setStatusOpen] = useState(false);
     const [resetUser, setResetUser] = useState<AdminUser | null>(null);
     const [isResetOpen, setResetOpen] = useState(false);
+    const [phoneUser, setPhoneUser] = useState<AdminUser | null>(null);
+    const [isPhoneOpen, setPhoneOpen] = useState(false);
 
     return (
         <>
@@ -110,6 +113,10 @@ export default function Users({
                                 setStatusUser(user);
                                 setStatusOpen(true);
                             }}
+                            onChangePhone={(user) => {
+                                setPhoneUser(user);
+                                setPhoneOpen(true);
+                            }}
                         />
                     )}
 
@@ -145,6 +152,16 @@ export default function Users({
                     focusTrigger(event, `user-${statusUser?.id}-menu`)
                 }
             />
+            {phoneUser !== null && (
+                <UserPhoneSheet
+                    user={phoneUser}
+                    open={isPhoneOpen}
+                    onOpenChange={setPhoneOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, `user-${phoneUser.id}-menu`)
+                    }
+                />
+            )}
             {resetUser !== null && (
                 <ManualResetDialog
                     key={resetUser.id}
