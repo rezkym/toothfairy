@@ -35,7 +35,7 @@
 | `passkeys` | Starter kit | **Dihapus** [DL-01] |
 | Kolom `two_factor_*` di `users` | Starter kit | **Dihapus** [DL-01] |
 | `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions` | spatie/laravel-permission | Migration dari paket, tidak diubah |
-| `activity_log` | spatie/laravel-activitylog | Migration dari paket, tidak diubah. Ditambah migration terpisah `2026_11_14_210000_add_created_at_index_to_activity_log_table.php`: indeks `activity_log_created_at_index` pada `created_at` [D-220 (5), D-226] (dipakai urutan terbaru + filter rentang tanggal halaman audit, dan pembersihan `created_at < batas`; InnoDB otomatis menyertakan PK `id` sehingga `ORDER BY created_at DESC, id DESC` dilayani indeks ini). Indeks gabungan `log_name + created_at` belum ditambah (diukur di uji beban T9.2). Baris `log_name` `medical-records`/`medical-files` tidak pernah dihapus pembersihan [07 §7] |
+| `activity_log` | spatie/laravel-activitylog | Migration dari paket, tidak diubah. Ditambah migration terpisah `2026_11_14_210000_add_created_at_index_to_activity_log_table.php`: indeks `activity_log_created_at_index` pada `created_at` [D-220 (5), D-226] (dipakai urutan terbaru + filter rentang tanggal halaman audit, dan pembersihan `created_at < batas`; InnoDB otomatis menyertakan PK `id` sehingga `ORDER BY created_at DESC, id DESC` dilayani indeks ini). Indeks gabungan `log_name + created_at` belum ditambah (diukur di uji beban T9.2). Baris `log_name` `medical-records`/`medical-files` tidak pernah dihapus pembersihan [07 §7] [ditambah D-244 butir 5, MT-T10.4-04: tabel penghubung `activity_log_branches`, lihat §3.9; tabel ini sendiri tidak diubah] |
 | `media` | spatie/laravel-medialibrary | Migration dari paket, tidak diubah |
 | `notifications` | Laravel (`php artisan make:notifications-table`) | Notifikasi in-app [PRD LIVE-01]; migration dibuat di tiket T3.4 [D-28] |
 
@@ -150,6 +150,37 @@ Unique: `(doctor_id, assistant_user_id, branch_id)`. Undangan ulang setelah dica
 Nama unique index: `doctor_assistant_assignments_scope_unique` (nama bawaan Laravel melebihi batas identifier MySQL 64 karakter; disetujui orchestrator MT-T2.1-02).
 
 [D-86, MT-T2.7-01 bagian A] Pencabutan Active/PendingConfiguration mengisi status Revoked dan `revoked_at = now()` UTC, mempertahankan `configured_at`, FK undangan dan `created_at`. Action mengunci/membaca ulang assignment; seluruh delegasi medis Active pada `(doctor_id, assistant_user_id, branch_id)` yang sama ikut Revoked dengan timestamp sama, termasuk delegasi kedaluwarsa. Semua perubahan dan audit access berada dalam satu transaksi; tidak hard delete. Pencabutan ulang ditolak tanpa perubahan/audit baru. Scope lain/akun/role/permission/undangan tetap; undangan ulang tidak menghidupkan delegasi lama. Tidak ada perubahan kolom/constraint/migration. Kontrak HTTP/audit lengkap di system design §2.2.
+
+### 3.8 `admin_branches` [D-242 butir 1, D-244 butir 1, MT-T10.1-02]
+
+Kaitan Admin ↔ cabang (satu Admin boleh memegang satu atau lebih cabang; ditetapkan Superadmin dari `admin/users`).
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `admin_user_id` | `foreignId` → `users` | | `restrictOnDelete` |
+| `branch_id` | `foreignId` → `branches` | | `restrictOnDelete` |
+| timestamps | | | |
+
+- Unik `(admin_user_id, branch_id)`; **tanpa** kolom `is_active` dan tanpa model penghubung. Relasi `User::adminBranches()` / `Branch::admins()` (`BelongsToMany` `withTimestamps`), helper `User::administersBranch(Branch|int)` (relasi dimuat sekali per instance), `User::isAdminWithoutBranch()`, `User::isBranchScopedAdmin()` (role `admin` bukan Superadmin), state `UserFactory::adminOf(...)` (tanpa argumen = Admin tanpa cabang).
+- Hanya akun ber-role `admin` yang memiliki baris. Melepas kaitan (role admin dicabut atau cabang dilepas lewat `sync()`) menghapus baris penghubung — **bukan data medis** — dan diaudit pada `update_user_access` (`before/after.branches`). Cabang nonaktif yang sudah terkait dipertahankan; cabang baru hanya dari cabang aktif.
+- **Migration data P8** `2026_11_17_130000_release_direct_permissions_from_admin_accounts.php` [D-244 P8, MT-T10.2-01]: melepas 13 izin non-klinis (nama ditulis tetap) yang diberikan langsung kepada akun ber-role `admin` (`model_type` `App\Models\User`); idempoten, `forgetCachedPermissions`, `down()` kosong, tanpa audit. Izin klinis di luar 13 itu tidak disentuh.
+- Relasi aditif lain: `User::assistantAssignments()` (HasMany `doctor_assistant_assignments.assistant_user_id`, MT-T10.4-03) dan `Doctor::activeBranches()` (`BelongsToMany` pasangan `doctor_branches.is_active = true`, MT-T10.4-03).
+
+### 3.9 `activity_log_branches` [D-244 butir 5, MT-T10.4-04]
+
+Penghubung catatan audit ↔ cabang untuk audit log Admin cabang. Baris hanya berisi id catatan dan id cabang — **bukan data medis**; `activity_log` sendiri juga bukan data medis (log `medical-*` tetap dikecualikan dari penghapusan retensi dan tidak pernah diberi cabang).
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `activity_log_id` | `foreignId` → `activity_log` | | `cascadeOnDelete` |
+| `branch_id` | `foreignId` → `branches` | | `restrictOnDelete` |
+
+- Unik `(activity_log_id, branch_id)`; indeks `(branch_id, activity_log_id)` (dipakai `EXISTS` pembacaan Admin); tanpa timestamps.
+- **Retensi [D-220 (4)]:** `CleanAuditLogs` (query builder, tanpa event model) tidak diubah; baris penghubung ikut terhapus lewat **FK cascade** saat `activity_log` dihapus, tanpa baris yatim (dibuktikan test); log `medical-records`/`medical-files` tetap tidak pernah dihapus.
+- **Diisi** satu titik oleh `App\Support\Audit\LogActivityWithBranches` (config `activitylog.actions.log_activity`) di transaksi penulis log, memakai `App\Actions\Audit\ResolveActivityBranchIds`; aturan penentu cabang dan jenis log yang diberi baris: `03` §2.2 (kontrak `admin/audit-log`).
+- **Backfill satu kali** `2026_11_18_100100_backfill_activity_log_branches.php` memanggil `BackfillActivityLogBranches`: hanya catatan P7 yang cabangnya **pasti** (jenis A/B: properti, sesi, subject cabang), idempoten (`insertOrIgnore`, hanya catatan yang belum punya baris), `chunkById(500)`, tidak menghapus apa pun. Jenis C (cabang hanya dari kaitan terkini) dan D (tanpa cabang) serta `medical-*` tidak diberi baris sehingga tidak tampil bagi Admin.
 
 ## 4. Tabel jadwal, pendaftaran, antrean
 
@@ -625,12 +656,12 @@ Kapasitas baru < jumlah appointment yang memakai kuota → **ditolak** (HTTP 422
 
 | Seeder | Isi |
 |---|---|
-| `RoleAndPermissionSeeder` | Role & permission persis seperti `11-glossary.md` §3–4 |
+| `RoleAndPermissionSeeder` | Role & permission persis seperti `11-glossary.md` §3–4. **[diubah D-242 butir 2, D-244 butir 2]:** role `admin` mendapat **paket 10 izin** — 7 operasional (`appointments.manage`, `patients.manage`, `patients.move-account`, `schedules.manage`, `queue.manage`, `reports.view`, `reports.export`) + `branches.manage` (MT-T10.4-01) + `audit-log.view` (MT-T10.4-04) + `users.manage` (MT-T10.4-03), dipasang bertahap bersama lingkupnya; total izin tetap 19, `role_has_permissions` 35 → 42 (T10.1-02) → 43 → 44 → 45; idempoten dan mempertahankan izin manual di luar paket pada role |
 | `ClinicSeeder` | 1 klinik + 1 cabang pilot (nama cabang dari `.env` `CLINIC_PILOT_BRANCH_NAME`, default "Cabang Utama") |
 | `ToothConditionSeeder` | 15 kondisi glossary §6.2 |
 | `ConsentTextSeeder` | Versi 1 draf PRD §12.7, `is_active = true` |
 | `SystemSettingSeeder` | `default_session_capacity = 5` |
-| `DemoDataSeeder` (local/testing saja) | Dokter, asisten, pasien **fiktif** [PRD §15.3] — tidak pernah dijalankan di produksi; dibuat di tiket T2.8 [D-28, D-88] |
+| `DemoDataSeeder` (local/testing saja) | Dokter, asisten, pasien **fiktif** [PRD §15.3] — tidak pernah dijalankan di produksi; dibuat di tiket T2.8 [D-28, D-88]. **[ditambah D-244, MT-T10.1-02]:** satu **Admin demo** `6280000000401` terhubung ke cabang pilot (memanggil `ClinicSeeder`, sehingga `clinics`/`branches` 1 baris dan `admin_branches` 1 baris) |
 
 **Kontrak/rencana T2.8 [D-88]:** `DemoDataSeeder::run()` membuat 2 dokter, 2 asisten, 5 pasien fiktif dengan 10 akun aktif (termasuk 1 Superadmin demo, D-206) berpassword sementara dari `TemporaryPassword::VALUE`, wajib ganti saat login pertama, tanpa bukti consent otomatis. Nama akun/pasien diawali `Demo Fiktif ` dan nama Faker `id_ID`; dokter memiliki `display_name = drg. ` + nama akun, aktif, speciality/toleransi null. Setiap pasien memiliki akun role patient dan satu profil self melalui `CreatePatient`, HP sama dengan akun; NIK/tanggal lahir/gender/alamat/pembuat null. Nomor dummy tetap: dokter `6280000000101`–`6280000000102`, asisten `6280000000201`–`6280000000202`, pasien `6280000000301`–`6280000000305`, Superadmin demo `6280000000001` (nama diawali `Demo Fiktif `, role superadmin, tanpa profil dokter/pasien, ditandai Superadmin utama; D-206, D-220); semuanya harus lolos normalisasi/form login dan tidak boleh dikirimi WhatsApp (catatan M7). Nomor fixture bukan klaim rentang telekomunikasi resmi. Nomor sudah ada → akun beserta profil/role/consent/password dilewati tanpa perubahan (kecuali Superadmin demo yang sudah ada tetapi belum bertanda Superadmin utama: penandanya diisi, D-220 butir 1 dan D-221 b); output hanya jumlah dibuat/dilewati. Role doctor/assistant/patient/superadmin guard web menjadi prasyarat; galat jelas bila belum tersedia, tanpa memanggil seeder role. Di luar local/testing langsung kembali tanpa query/perubahan/output; `DatabaseSeeder` memanggil demo setelah lima seeder dasar hanya local/testing. Tidak membuat klinik/cabang/doctor_branches/jadwal/assignment/pendaftaran/medis/delegasi. Rencana verifikasi: Feature test merah dulu (isi, lokal/testing, production/environment lain, Faker, login, idempotensi/bentrok, prasyarat role) → implementasi → test hijau/F2 → satu kali perintah bukti `php artisan db:seed --class=DemoDataSeeder` ke dev setelah persetujuan manual.
 
