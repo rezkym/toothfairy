@@ -57,6 +57,7 @@ function user(overrides: Partial<AdminUser> = {}): AdminUser {
         can_update_access: true,
         can_update_status: true,
         can_reset_password: true,
+        can_change_phone: false,
         ...overrides,
     };
 }
@@ -274,6 +275,7 @@ describe('UserTable — cabang Admin (D-244)', () => {
                 onEditAccess={() => {}}
                 onResetPassword={() => {}}
                 onToggleStatus={() => {}}
+                onChangePhone={() => {}}
             />,
         );
     }
