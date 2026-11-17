@@ -173,9 +173,47 @@ Latar: evaluasi menemukan biaya tetap ±0,29 dtk per test Feature dan 64% kasus 
 7. **Setiap `it()` menyebut ID sumber** (TC/requirement/D-xx), seperti konvensi di atas.
 8. **Pemeriksaan cincin fokus di Browser** memakai helper bersama `activeElementFocusRing()` + `DESIGN_FOCUS_RING` di `tests/Pest.php` lewat `$page->assertScript(...)` (diulang otomatis sampai nilai akhir), bukan helper per file [D-114].
 
+9. **Mode pemeliharaan di test** memakai driver cache `array` per proses (`config(['app.maintenance.driver' => 'cache', 'app.maintenance.store' => 'array'])` sebelum `app()->maintenanceMode()->activate()`), **bukan** driver file bawaan: file `storage/framework/down` dibagi semua proses uji paralel dalam satu worktree dan membuat test lain sesekali menerima 503 (kegagalan acak yang ditemukan di MT-T10.6-01 dari `Feature/Errors/ErrorPagesTest.php`, MT-T11.5-01).
+
 Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib dipertahankan**. Test skema per migration, TC PRD, §5, §5A, dan Concurrency tidak dikurangi.
 
 ## 4. Pemetaan TC PRD → test
+
+### Jalur M11 (D-243) — MT-T11.1-01 … MT-T11.7-01, MT-T11.4-02, MT-T10.6-01 (17 Nov 2026)
+
+**Sumber harapan:** D-241 (butir 2, 3, 6), D-243, D-245, D-246, D-247, OQ-25/28/29/30/35/36/38/39, D-238 butir 3; sumber rinci per microtask di `project_doc/microtask/jalur/m11-catatan.md`. Semua microtask TDD [D-36]: test ditulis lebih dulu dan **sempat merah** (ringkasan gagal awal di kolom "Merah"), lalu hijau; F2 penuh (Pest paralel dengan konfigurasi jalur `-c phpunit.lane.xml`, Concurrency serial, Vitest, `pint`, `phpstan`, `check`, `types:check`, build, WhatsApp) exit 0. Angka F2 = Pest paralel / Vitest / WhatsApp; Concurrency tetap **6/6, 426 assertion** di semua microtask. Merge ke branch jalur `feature-m11` (`--no-ff`); log di `storage/logs/orca/mt-t11-*-*.log`.
+
+| Microtask | Test baru | Merah awal | Pest / Vitest / WhatsApp (sebelum → sesudah) |
+|---|---|---|---|
+| MT-T11.1-01 (pintasan data) | `Feature/Appointments/StaffShortcutLinksTest.php` (10) | 6 gagal (`visit_url`/`patient_url` belum ada); 1 penjaga jumlah query | 5.070 → 5.080 / 1.015 / 73 |
+| MT-T11.1-02 (tampilan pintasan) | Vitest `queue-table`, `staff-appointment-info-cards`, `staff-appointment-actions` (+8); `Browser/StaffShortcutLinksFlowTest.php` (5) | Vitest 4 gagal; Browser 3 dari 4 gagal | 5.080 → 5.085 / 1.015 → 1.023 / 73 |
+| MT-T11.2-01 (health `account`) | `whatsapp-service/test/*` (+13) | 10 gagal dari 86 | 5.085 / 1.023 / 73 → 86 |
+| MT-T11.2-02 (ringkasan WhatsApp) | `Feature/Integrations/WhatsappServiceClientAccountTest.php`, `Feature/Admin/WhatsappHealthSummaryTest.php` (28) | 25 merah, 3 penjaga | 5.085 → 5.113 / 1.023 / 86 |
+| MT-T11.2-03 (kartu status) | Vitest `whatsapp-status-card` (+8); `Browser/WhatsappHealthSummaryFlowTest.php` (5) | Vitest 8 gagal; Browser 4 gagal | 5.113 → 5.236 (termasuk T10.1 dari staging) / 1.023 → 1.032 / 86 |
+| MT-T11.3-01 (lampiran akun ganda) | `Feature/MedicalFiles/DownloadMedicalFileDualRoleTest.php` (6 test, 18 kasus) | 2 gagal (dokter/asisten + pasien 404 → harus 200) | 5.236 → 5.252 / 1.032 / 86 |
+| MT-T11.4-01 (flag alert) | `Feature/Appointments/PendingRescheduleAlertFlagTest.php` (21) | 6 gagal (asal Dibatalkan/Tidak Hadir masih `true`); 15 penjaga | 5.252 → 5.273 / 1.032 / 86 |
+| MT-T11.5-01 (halaman galat) | `Feature/Errors/ErrorPagesTest.php` (14), Vitest `pages/errors/show.test.tsx` (6), `Browser/ErrorPagesFlowTest.php` (3) | Feature 10 gagal; Vitest modul belum ada; Browser gagal | 5.273 → 5.290 / 1.032 → 1.038 / 86 |
+| MT-T11.6-01 (ukuran kontrol) | Vitest `ui/button` (+3), `ui/input`, `ui/select` (baru); `Browser/TouchTargetSizeTest.php` (4) | Vitest 4 gagal; Browser "36 vs 44" | 5.290 → 5.294 / 1.038 → 1.045 / 86 |
+| MT-T11.7-01 (hapus sisa kit) | tidak ada (bukti grep 4 lokasi, `storage/logs/orca/mt-t11-7-01/grep-*.txt`) | tidak berlaku | 5.294 → 5.329 (T10.2 dari staging) / 1.045 → 1.055 / 86 |
+| MT-T11.4-02 (catatan persetujuan) | `Feature/Appointments/ApprovalOriginEndedTest.php` (15), Vitest `approval-table`/`approval-sheet` (5), `Browser/ApprovalOriginEndedFlowTest.php` (3) | Feature 11 merah; Vitest 3 gagal; Browser gagal | 5.329 → 5.347 / 1.055 → 1.060 / 86 |
+| MT-T10.6-01 (jalur M11, D-247; halaman pertama) | `Feature/Appointments/DashboardEntryTest.php` (+5), Vitest `pages/dashboard.test.tsx` (4), `Browser/FirstPageNoAccessFlowTest.php` (2) | Feature 4 gagal; Vitest 4 gagal; Browser gagal | 5.347 → 5.374 (T10.3 dari staging) / 1.060 → 1.078 / 86 |
+
+**Test lama yang harapannya berubah (semua aditif atau penyempitan, tanpa melonggarkan):**
+
+| Test lama | Lama → baru | Dasar |
+|---|---|---|
+| `Feature/Appointments/StaffAppointmentShowTest.php` (props lengkap + `hasAll`) | + `visit_url`, `patient_url` | D-241 butir 2, pola D-153 (MT-T11.1-01) |
+| `Feature/Queue/QueuePageTest.php`, `Feature/Polling/StaffQueuePollingTest.php` (baris antrean persis) | + `'visit_url' => null` sebelum `actions` | D-241 butir 2 (MT-T11.1-01) |
+| fixture tipe Vitest `queue-table`, `queue-reorder-panel`, `restore-to-queue-dialog`, `staff-appointment-fixture.ts` | + `visit_url: null` (`patient_url: null`) | agar `types:check` hijau (MT-T11.1-02) |
+| `whatsapp-service/test/server.test.ts` ("GET /internal/health … tiap state") | `{connection}` → `{connection, account: null}` + fixture `getUser`/`getAccount` | D-241 butir 2 (MT-T11.2-01) |
+| `Feature/Admin/WhatsappConnectionTest.php` baris 56 (`hasAll` lima props) | + `account`, `summary`, `deliveryFailures` | D-241 butir 2–3 (MT-T11.2-02); baris ~210–230 (perubahan M10, D-244 butir 3) tidak disentuh |
+| fixture Vitest `whatsapp-status-card.test.tsx`, `ui/card.test.tsx` | + tiga props wajib `account`, `summary`, `deliveryFailures` | MT-T11.2-03 |
+| `Feature/Appointments/AppointmentApprovalIndexTest.php` (`approvals.data` persis) | + `'original_ended' => null` | D-246 butir 1 (MT-T11.4-02) |
+| `Feature/Appointments/DashboardEntryTest.php` ("admin tanpa cabang … halaman kit dashboard") | `component('dashboard', false)` → `component('dashboard')` + `reason`/`title`/`message` (diperketat) | D-241 butir 1, D-244 P1 (MT-T10.6-01) |
+
+Matriks lama `DownloadMedicalFileTest` (MT-T11.3-01) dan `AppShellTest` (MT-T10.6-01) **tidak berubah** dan tetap hijau; Vitest penuh + Browser penuh (683 test) hijau setelah perubahan ukuran default Button/Input (MT-T11.6-01), tanpa harapan lama berubah.
+
+**Temuan F2 yang diperbaiki di jalur (bukan perubahan harapan):** (1) aset build basah setelah menarik `staging` membuat Browser M10 gagal (`UserAccessManagementFlowTest`, MT-T11.7-01): jalankan `npm run build` **sebelum** Pest Browser setiap kali `staging` ditarik; (2) test mode pemeliharaan `Feature/Errors/ErrorPagesTest.php` memakai file `storage/framework/down` yang dibagi proses paralel dan menimbulkan 503 acak pada test lain (`ManualPasswordResetTest`): kini driver cache `array` per proses (aturan 9 di §3); (3) test Browser timeout sesekali (`StaffVisitFilesTest`, `StaffQueueShowTest`) lulus saat dijalankan ulang sendiri, sesuai praktik §6.
 
 ### MT-T10.0-03 — Penyelarasan dokumen setelah T10.0 (16 Nov 2026, D-240)
 
@@ -1829,7 +1867,7 @@ Kolom "Level": U = Unit, F = Feature, C = Concurrency, B = Browser, P = Performa
 | TC-27 | Dokter edit langsung, versi & audit | F | `Feature/MedicalRecords/SaveMedicalRecordTest.php` — lulus MT-T6.2-01 (D-165), 21 kasus; bukti di §4 |
 | TC-28 | Delegasi diberi & dicabut | F | `Feature/Assistants/MedicalEditDelegationTest.php` (termasuk: tanpa `valid_until` atau waktu lampau ditolak; lewat `valid_until` → delegasi tidak berlaku [D-38]) — lulus MT-T6.3-01 (D-169), 58 kasus (327 assertion); bukti di §4 |
 | TC-29 | Upload JPG/PNG/PDF ≤ 10 MB & file tidak valid | F | `Feature/MedicalFiles/UploadMedicalFileTest.php` — lulus MT-T6.7-01 (D-184) |
-| TC-30 | Pasien minta file/catatan tersembunyi / milik orang lain | F | `Feature/MedicalFiles/DownloadMedicalFileTest.php`, `Feature/Patient/VisitHistoryPrivacyTest.php` (bagian Resource di T6.6, bagian HTTP portal di T6.9 [D-36]); siapa yang boleh mengatur visibilitas (dokter, asisten dengan delegasi `can_manage_visibility`, asisten tanpa izin ditolak; odontogram tersembunyi default dan tampil di portal hanya bila ditandai terlihat [PRD ODONTO-07]) [D-25, D-36] di `Feature/MedicalRecords/UpdateMedicalRecordVisibilityTest.php` — bagian Resource, visibilitas dan superadmin lulus MT-T6.6-01 (D-181; `PatientVisitResource` diuji langsung, `Feature/Access/SuperadminMedicalAccessTest.php`); bagian HTTP portal = MT-T6.9-01, bagian file lulus MT-T6.7-02 (D-185: `Feature/MedicalFiles/DownloadMedicalFileTest.php`, `UpdateMedicalFileVisibilityTest.php`, dataset `route lampiran medis berparameter` + `endpoint lampiran klinis`) |
+| TC-30 | Pasien minta file/catatan tersembunyi / milik orang lain | F | `Feature/MedicalFiles/DownloadMedicalFileTest.php`, `Feature/Patient/VisitHistoryPrivacyTest.php` (bagian Resource di T6.6, bagian HTTP portal di T6.9 [D-36]); siapa yang boleh mengatur visibilitas (dokter, asisten dengan delegasi `can_manage_visibility`, asisten tanpa izin ditolak; odontogram tersembunyi default dan tampil di portal hanya bila ditandai terlihat [PRD ODONTO-07]) [D-25, D-36] di `Feature/MedicalRecords/UpdateMedicalRecordVisibilityTest.php` — bagian Resource, visibilitas dan superadmin lulus MT-T6.6-01 (D-181; `PatientVisitResource` diuji langsung, `Feature/Access/SuperadminMedicalAccessTest.php`); bagian HTTP portal = MT-T6.9-01, akun ganda pasien + dokter/asisten (staf lebih dulu, selain itu aturan pasien; Admin cabang/Superadmin + pasien hanya aturan pasien) [OQ-30, D-241 butir 2, MT-T11.3-01]: `Feature/MedicalFiles/DownloadMedicalFileDualRoleTest.php`; bagian file lulus MT-T6.7-02 (D-185: `Feature/MedicalFiles/DownloadMedicalFileTest.php`, `UpdateMedicalFileVisibilityTest.php`, dataset `route lampiran medis berparameter` + `endpoint lampiran klinis`) |
 | TC-31 | Polling 2 dtk, ≤ 3 dtk | F + B + P | `Feature/Polling/SessionSummaryTest.php`, `Feature/Polling/MyAppointmentStatusTest.php`, `Feature/Polling/StaffQueuePollingTest.php` (backend D-155/156); `Browser/QueuePollingTest.php` (lulus MT-T5.5-02, D-158), `tests/Load/queue-polling.js` (k6; T9.2/M9) |
 | TC-32 | Baileys disconnected | F | `Feature/Otp/SendPasswordResetOtpJobTest.php` (Http::fake error), `Feature/Admin/WhatsappConnectionTest.php` — bagian status/QR/pairing ulang lulus MT-T7.4-01 A (D-202); `whatsapp-service/test/{server,whatsapp-connection}.test.ts` (reset pairing) |
 | TC-33 | OTP expired, percobaan ke-6, resend terlalu cepat | F | `Feature/Otp/PasswordResetOtpTest.php` |
