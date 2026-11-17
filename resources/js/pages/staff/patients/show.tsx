@@ -1,12 +1,5 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
-import {
-    CalendarClock,
-    ClipboardList,
-    EllipsisVertical,
-    LayoutGrid,
-    Paperclip,
-    UserRound,
-} from 'lucide-react';
+import { EllipsisVertical, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
 import type { StaffPatientFollowUp } from '@/components/follow-ups/follow-up';
@@ -20,6 +13,7 @@ import {
 import { ManualResetDialog } from '@/components/password-reset/manual-reset-dialog';
 import { LinkAccountDialog } from '@/components/patients/link-account-dialog';
 import { MoveAccountDialog } from '@/components/patients/move-account-dialog';
+import { PatientTabs, patientTab } from '@/components/patients/patient-tabs';
 import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
 import { PatientInfoCards } from '@/components/patients/patient-info-cards';
 import { accountText } from '@/components/patients/patient-options';
@@ -36,7 +30,6 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { formatPatientAge } from '@/lib/patient-age';
-import { cn } from '@/lib/utils';
 import { index, show } from '@/routes/staff/patients';
 import { store as passwordReset } from '@/routes/staff/patients/password-reset';
 import { create as walkIn } from '@/routes/staff/walk-in';
@@ -48,32 +41,13 @@ type Props = {
     relationships: EnumOption[];
     files: StaffPatientMedicalFile[];
     can_manage_files: boolean;
+    /** D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bila server mengizinkan; Admin dan Superadmin tidak. */
+    can_view_clinical: boolean;
     /** D-205: pasien berakun dan PatientPolicy::resetPasswordForStaff mengizinkan (D-204). */
     can_reset_password: boolean;
     follow_ups: StaffPatientFollowUp[];
     visits: StaffVisitHistoryItem[];
 };
-
-/** Tab ber-URL (design/03 §7): Ringkasan | Kunjungan (D-192 e) | Lampiran | Kontrol, tanpa Odontogram [D-36]. */
-const TABS = [
-    { value: 'summary', label: 'Ringkasan', icon: LayoutGrid },
-    { value: 'visits', label: 'Kunjungan', icon: ClipboardList },
-    { value: 'files', label: 'Lampiran', icon: Paperclip },
-    { value: 'follow-ups', label: 'Kontrol', icon: CalendarClock },
-] as const;
-
-type PatientTab = (typeof TABS)[number]['value'];
-
-/** Tab aktif dari query `?tab=`; kosong/tak dikenal → "Ringkasan". */
-function patientTab(url: string): PatientTab {
-    const value = new URL(url, 'http://localhost').searchParams.get('tab');
-
-    return TABS.find((item) => item.value === value)?.value ?? 'summary';
-}
-
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
-const FOCUS_RING =
-    'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
  * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133): header objek pasien (nama, badge No. RM,
@@ -91,13 +65,14 @@ export default function PatientShow({
     relationships,
     files,
     can_manage_files,
+    can_view_clinical,
     can_reset_password,
     follow_ups,
     visits,
 }: Props) {
     const page = usePage();
     const { auth, clinicTimezone } = page.props;
-    const tab = patientTab(page.url);
+    const tab = patientTab(page.url, can_view_clinical);
     const [identityOpen, setIdentityOpen] = useState(false);
     const [moveOpen, setMoveOpen] = useState(false);
     const [linkOpen, setLinkOpen] = useState(false);
@@ -240,49 +215,11 @@ export default function PatientShow({
                     </div>
                 </header>
 
-                {/* design/03 §7: tab pill ber-URL; di ponsel bergulir di barisnya sendiri. */}
-                <nav
-                    aria-label="Bagian pasien"
-                    data-test="patient-tabs"
-                    className="-mx-1 overflow-x-auto"
-                >
-                    <ul className="flex w-max gap-1 p-1">
-                        {TABS.map((item) => {
-                            const active = item.value === tab;
-                            const Icon = item.icon;
-
-                            return (
-                                <li key={item.value}>
-                                    <Link
-                                        href={
-                                            item.value === 'summary'
-                                                ? show(patient.id)
-                                                : show(patient.id, {
-                                                      query: {
-                                                          tab: item.value,
-                                                      },
-                                                  })
-                                        }
-                                        preserveScroll
-                                        aria-current={
-                                            active ? 'page' : undefined
-                                        }
-                                        className={cn(
-                                            'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap',
-                                            FOCUS_RING,
-                                            active
-                                                ? 'bg-tab-active text-primary-foreground'
-                                                : 'text-muted-foreground hover:bg-accent',
-                                        )}
-                                    >
-                                        <Icon aria-hidden className="size-4" />
-                                        {item.label}
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </nav>
+                <PatientTabs
+                    patientId={patient.id}
+                    active={tab}
+                    canViewClinical={can_view_clinical}
+                />
 
                 {tab === 'summary' && (
                     <section className="space-y-3">

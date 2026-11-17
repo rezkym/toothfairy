@@ -70,6 +70,15 @@ class User extends Authenticatable
             && $this->loadMissing('adminBranches')->adminBranches->isEmpty();
     }
 
+    /**
+     * Hak baca klinis tingkat role [03 §4 butir 4, D-244 butir 4]: dokter atau asisten berizin `medical-records.view`, bukan
+     * Superadmin dan bukan Admin (kecuali akun itu juga dokter/asisten). Scope per kunjungan tetap diperiksa Policy/query.
+     */
+    public function mayViewClinicalRecords(): bool
+    {
+        return ! $this->hasRole('superadmin') && $this->hasAnyRole(['doctor', 'assistant']) && $this->can('medical-records.view');
+    }
+
     public function ownsPatient(Patient $patient): bool
     {
         return $patient->account_user_id === $this->id;
