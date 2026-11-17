@@ -20,6 +20,7 @@ class AssistantInviteResource extends JsonResource
             'id' => $this->id, 'masked_code' => '********',
             'branch_id' => $this->branch_id, 'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
             'status' => $status->value, 'status_label' => $status->label(), 'expires_at' => $this->expires_at->toISOString(),
+            'can_revoke' => $this->isRevocable(),
         ];
     }
 }

@@ -1,0 +1,46 @@
+<?php
+
+use App\Enums\InviteStatus;
+use App\Models\Branch;
+use App\Models\DoctorAssistantInvite;
+use App\Models\DoctorBranch;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/*
+| MT-T10.5-02 bagian 1 (jalur M11, D-249; D-237 butir 4, D-241 butir 1): penanda `can_revoke` pada props `invites` halaman
+| `staff/assistants/index` mengikuti aturan server (tertunda, belum kedaluwarsa, belum habis), sehingga frontend tidak menyalin aturan.
+*/
+beforeEach(function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-18 12:00:00', 'UTC'));
+    $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->branch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $this->owner->doctor->id, 'branch_id' => $this->branch->id]);
+    $this->make = fn (array $attributes = []) => DoctorAssistantInvite::factory()->create([
+        'doctor_id' => $this->owner->doctor->id, 'branch_id' => $this->branch->id, 'created_by_user_id' => $this->owner->id, ...$attributes,
+    ]);
+});
+
+it('can_revoke true hanya untuk undangan tertunda yang belum kedaluwarsa dan belum habis', function () {
+    $pending = ($this->make)();
+    $revoked = ($this->make)(['status' => InviteStatus::Revoked]);
+    $accepted = ($this->make)(['status' => InviteStatus::Accepted]);
+    $expired = ($this->make)(['expires_at' => now()]);
+    $used = ($this->make)(['used_count' => 1, 'max_uses' => 1]);
+
+    $this->actingAs($this->owner)->get('/staff/assistants')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('invites', fn ($invites) => collect($invites)->pluck('can_revoke', 'id')->all() === [
+            $pending->id => true, $revoked->id => false, $accepted->id => false, $expired->id => false, $used->id => false,
+        ]));
+});
+
+it('props undangan tetap tanpa kode atau hash; hanya satu kunci baru can_revoke', function () {
+    $invite = ($this->make)();
+
+    $response = $this->actingAs($this->owner)->get('/staff/assistants')->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->where('invites.0', fn ($row) => array_keys((array) $row) === [
+        'id', 'masked_code', 'branch_id', 'branch_name', 'branch_timezone', 'status', 'status_label', 'expires_at', 'can_revoke',
+    ]));
+    expect($response->getContent())->not->toContain($invite->code_hash);
+});

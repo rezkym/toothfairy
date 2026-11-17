@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
  * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (design/06 §4, teks D-84):
  * tabel design/04 §7.1 + design/03 §6, dialog design/04 §8.1, field design/04 §2.1, menu design/03 §2.1,
  * kontrak undangan 03-system-design §2.2 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment + dialog konfirmasi
- * (MT-T2.7-01 bagian B, D-86/D-87, design/06 §4, design/04 §8.1) ada di bagian akhir berkas; cabut undangan tidak ada UI.
+ * (MT-T2.7-01 bagian B, D-86/D-87, design/06 §4, design/04 §8.1) ada di bagian akhir berkas; cabut undangan oleh dokter (MT-T10.5-02 bagian 1, D-237 butir 4) ada di bagian tengah berkas.
  */
 const ASSISTANT_SIDEBAR = '[data-sidebar="sidebar"]';
 const ASSISTANT_NAV = '[data-sidebar="sidebar"] [data-test="nav-doctor-assistants"]';
@@ -149,13 +149,102 @@ it('ACCESS-03, D-83, D-84: tabel undangan berisi kode tersamar, cabang, badge In
         ->toBe(["invite-{$pending->id}", "invite-{$expired->id}", "invite-{$accepted->id}", "invite-{$revoked->id}"]);
 });
 
-it('D-84, D-87: tabel undangan tidak punya tombol cabut undangan (UI-nya tidak ada di design/06)', function () {
+it('D-237 butir 4: tombol Batalkan hanya pada undangan yang masih bisa dibatalkan (menunggu, belum kedaluwarsa)', function () {
     $owner = inviteDoctor();
-    DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id]);
+    $branchId = $owner->doctor->branches()->value('branches.id');
+    $make = fn (array $attributes) => DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branchId, 'expires_at' => FAR_FUTURE, ...$attributes]);
+    $pending = $make([]);
+    $expired = $make(['expires_at' => '2020-01-01 03:04:00']);
+    $accepted = $make(['status' => InviteStatus::Accepted]);
+    $revoked = $make(['status' => InviteStatus::Revoked]);
 
     invitePage()
-        ->assertMissing('[data-test="invite-table"] button')
-        ->assertDontSeeIn('[data-test="invite-table"]', 'Cabut');
+        ->assertPresent("@revoke-invite-{$pending->id}")
+        ->assertMissing("@revoke-invite-{$expired->id}")
+        ->assertMissing("@revoke-invite-{$accepted->id}")
+        ->assertMissing("@revoke-invite-{$revoked->id}")
+        ->assertCount('[data-test="invite-table"] tbody button', 1)
+        ->assertSeeIn('[data-test="invite-table"] thead', 'Aksi')
+        ->assertAttribute("@revoke-invite-{$pending->id}", 'aria-label', 'Batalkan undangan Cabang Cempaka');
+});
+
+it('D-237 butir 4, design/04 §8.1: dialog Batalkan undangan menyebut cabang dan kedaluwarsa tanpa kode; fokus awal di Kembali; Kembali tidak mengubah apa pun', function () {
+    $owner = inviteDoctor();
+    $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $owner->doctor->branches()->value('branches.id'), 'expires_at' => FAR_FUTURE]);
+
+    $page = invitePage();
+    $page->click("@revoke-invite-{$invite->id}")
+        ->assertSeeIn('[role="dialog"] h2', 'Batalkan undangan?')
+        ->assertSeeIn('[role="dialog"]', 'Undangan untuk Cabang Cempaka (berlaku sampai 15 Nov 2036, 19.00 WIB) tidak dapat dipakai lagi. Kode yang sudah Anda berikan menjadi tidak berlaku.')
+        ->assertSeeIn('@cancel-revoke-invite-button', 'Kembali')
+        ->assertSeeIn('@confirm-revoke-invite-button', 'Batalkan undangan')
+        ->assertScript('document.activeElement.dataset.test', 'cancel-revoke-invite-button')
+        ->assertDontSeeIn('[role="dialog"]', '********')
+        ->press('@cancel-revoke-invite-button')
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', "revoke-invite-{$invite->id}")
+        ->assertSeeIn("@invite-{$invite->id}-status", 'Menunggu');
+
+    expect($invite->refresh()->status)->toBe(InviteStatus::Pending);
+});
+
+it('D-237 butir 4, D-241 butir 1: konfirmasi membatalkan undangan — toast server, badge Dicabut, tombol hilang, dialog tertutup, undangan lain tetap', function () {
+    $owner = inviteDoctor();
+    $make = fn () => DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'expires_at' => FAR_FUTURE]);
+    $target = $make();
+    $other = $make();
+
+    $page = invitePage();
+    $page->click("@revoke-invite-{$target->id}")
+        ->press('@confirm-revoke-invite-button')
+        ->assertSee('Undangan asisten berhasil dicabut.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn("@invite-{$target->id}-status", 'Dicabut')
+        ->assertMissing("@revoke-invite-{$target->id}")
+        ->assertPresent("@revoke-invite-{$other->id}")
+        ->assertScript('document.activeElement.dataset.test', 'invites-heading')
+        ->assertNoJavaScriptErrors();
+
+    expect($target->refresh()->status)->toBe(InviteStatus::Revoked)->and($other->refresh()->status)->toBe(InviteStatus::Pending);
+    $this->assertDatabaseHas('doctor_assistant_invites', ['id' => $target->id]);
+});
+
+it('D-237 butir 4: galat `invite` (sudah dibatalkan di tempat lain) tampil di dalam dialog sebagai alert, dialog tetap terbuka', function () {
+    $owner = inviteDoctor();
+    $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'expires_at' => FAR_FUTURE]);
+
+    $page = invitePage();
+    $page->click("@revoke-invite-{$invite->id}");
+    $invite->update(['status' => InviteStatus::Revoked]);
+    $page->press('@confirm-revoke-invite-button')
+        ->assertPresent('[role="dialog"]')
+        ->assertSeeIn('@revoke-invite-error', 'Undangan ini tidak dapat dicabut.')
+        ->assertNoJavaScriptErrors();
+});
+
+it('NFR-01, design/03 §6, design/04 §1/§8.1: tombol Batalkan dan dialognya tanpa scroll horizontal di 390/768/1440; target sentuh sesuai lebar', function () {
+    $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
+    $owner = inviteDoctor([$branch]);
+    $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => FAR_FUTURE]);
+
+    $page = visit('/staff/assistants');
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $trigger = "[data-test=\"revoke-invite-{$invite->id}\"]";
+        $minTrigger = $width < 768 ? 44 : 32;
+        $minDialog = $width < 768 ? 44 : 40;
+
+        expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => Math.round(document.querySelector('{$trigger}').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($minTrigger, "lebar {$width}")
+            ->and($page->script("() => { const row = document.querySelector('[data-test=\"invite-{$invite->id}\"]').getBoundingClientRect(); const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.top >= row.top && b.bottom <= row.bottom && b.left >= 0 && b.right <= window.innerWidth; }"))->toBeTrue("lebar {$width}");
+
+        $page->click("@revoke-invite-{$invite->id}")->assertPresent('[role="dialog"]')->assertSee('Batalkan undangan?');
+        expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => document.querySelector(\'[data-test="confirm-revoke-invite-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
+            ->and($page->script('() => document.querySelector(\'[data-test="cancel-revoke-invite-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
+            ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width <= 480; }'))->toBeTrue("lebar {$width}");
+    }
 });
 
 it('ACCESS-03, D-23, D-84: dialog buat undangan berisi judul, pilih cabang tanpa nilai awal, masa berlaku bawaan 7, Buat undangan + Kembali', function () {
