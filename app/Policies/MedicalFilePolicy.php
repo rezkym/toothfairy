@@ -16,7 +16,8 @@ class MedicalFilePolicy
 {
     /**
      * Staf: `medical-files.manage` + scope kunjungan (sama dengan unggah, D-184). Pasien: pemilik akun pasien kunjungan
-     * dan lampiran ditandai terlihat (FILE-05); selain itu 404 agar keberadaan file tidak bocor [TC-30, TC-36].
+     * dan lampiran ditandai terlihat (FILE-05); selain itu 404 agar keberadaan file tidak bocor [TC-30, TC-36]. Akun
+     * berperan pasien yang juga staf berhak (izin + scope) mengunduh seperti staf [OQ-30]; Admin/Superadmin tanpa akses klinis.
      */
     public function download(User $user, Media $media): Response
     {
@@ -25,8 +26,15 @@ class MedicalFilePolicy
             return Response::denyAsNotFound();
         }
 
+        $staff = $this->manage($user, $visit);
         if (! $user->hasRole('patient')) {
-            return $this->manage($user, $visit);
+            return $staff;
+        }
+
+        // OQ-30, D-241 butir 2: akun pasien sekaligus staf memakai aturan staf lebih dulu (Gate/VisitPolicy, tanpa salinan
+        // aturan); bila staf tidak berhak, aturan pasien berlaku dan penolakan tetap 404.
+        if ($staff->allowed()) {
+            return $staff;
         }
 
         return $user->ownsPatient($visit->patient) && $media->getCustomProperty('visible_to_patient') === true
