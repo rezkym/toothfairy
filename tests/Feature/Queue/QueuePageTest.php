@@ -81,7 +81,7 @@ it('QUEUE-01, DL-32, D-148: props halaman antrean lengkap, urut sort_order, hany
         'patient_name' => $appointment->patient->name, 'medical_record_number' => $appointment->patient->medical_record_number,
         'status' => $appointment->status->value, 'status_label' => $appointment->status->label(),
         'approved_at' => $appointment->approved_at?->toISOString(), 'checked_in_at' => $appointment->checked_in_at?->toISOString(),
-        'actions' => $actions,
+        'visit_url' => null, 'actions' => $actions,
     ];
 
     $response = $this->actingAs($this->staff)->get('/staff/queue')->assertOk()->assertInertia(fn (Assert $page) => $page
