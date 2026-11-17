@@ -84,6 +84,8 @@ it('OQ-35: APP_DEBUG=true — exception tak tertangani (500) tetap memakai halam
 });
 
 it('OQ-35: mode pemeliharaan nyata tetap 503 dan merender halaman galat', function () {
+    // Driver cache (array, per proses): mode pemeliharaan berbasis file (`storage/framework/down`) bersama semua proses uji paralel.
+    config(['app.maintenance.driver' => 'cache', 'app.maintenance.store' => 'array']);
     app()->maintenanceMode()->activate(['retry' => 60]);
 
     try {

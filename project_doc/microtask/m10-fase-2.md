@@ -401,6 +401,8 @@ Catatan milestone:
 
 ### MT-T10.6-01 — Halaman pertama setelah login: Admin dan akun tanpa role
 
+> **[D-247]** Dikerjakan oleh **jalur M11** (worktree `feature#m11`); catatan bukti di [`jalur/m11-catatan.md`](jalur/m11-catatan.md). Jalur M10 melewati microtask ini dan tidak menyentuh file-filenya.
+
 - **Tiket induk:** T10.6
 - **Requirement / TC:** OQ-28, D-241 butir 1, D-242 butir 1
 - **Baca dulu:** D-241, D-242; `app/Http/Controllers/Staff/DashboardController.php:22-35`; [`design/03-layout-navigation.md`](../design/03-layout-navigation.md); [`design/07-ux-writing-accessibility.md`](../design/07-ux-writing-accessibility.md)

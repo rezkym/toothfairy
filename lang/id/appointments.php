@@ -25,5 +25,8 @@ return [
     'reschedule_cutoff' => 'Ubah jadwal mandiri paling lambat :minutes menit sebelum sesi dimulai. Silakan hubungi klinik.',
     'reschedule_pending' => 'Permintaan ubah jadwal untuk pendaftaran ini masih menunggu persetujuan.',
     'reschedule_original_in_progress' => 'Pendaftaran tidak dapat disetujui karena jadwal lama :reference_number sudah berjalan.',
+    // OQ-38, D-246: catatan di daftar persetujuan bila pendaftaran asal permintaan ubah jadwal sudah berakhir.
+    'approval_origin_cancelled' => 'Pendaftaran asal sudah Dibatalkan.',
+    'approval_origin_no_show' => 'Pasien tidak hadir di pendaftaran asal.',
     'rescheduled_notification' => 'Jadwal pendaftaran :previous_reference_number untuk :name dipindahkan ke :reference_number. Nomor antrean :number.',
 ];
