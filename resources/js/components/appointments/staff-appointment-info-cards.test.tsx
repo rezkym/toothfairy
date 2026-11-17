@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { StaffAppointmentInfoCards } from '@/components/appointments/staff-appointment-info-cards';
@@ -81,5 +81,35 @@ describe('StaffAppointmentInfoCards (D-142 butir 2, keputusan USER (a))', () => 
                 .querySelector('[data-test="appointment-info-doctor"]')
                 ?.className.includes('md:col-span-2'),
         ).toBe(false);
+    });
+});
+
+describe('StaffAppointmentInfoCards tautan pasien (OQ-25, D-241 butir 2)', () => {
+    it('patient_url ada → nama pasien menjadi tautan bernama "Buka halaman pasien {nama}"', () => {
+        render(
+            <StaffAppointmentInfoCards
+                appointment={staffAppointment({
+                    patient_url: '/staff/patients/12',
+                })}
+            />,
+        );
+
+        const link = screen.getByRole('link', {
+            name: 'Buka halaman pasien Dodi Pemilik',
+        });
+
+        expect(link.getAttribute('href')).toBe('/staff/patients/12');
+        expect(link.textContent).toBe('Dodi Pemilik');
+    });
+
+    it('patient_url null → nama tetap teks biasa, tanpa tautan', () => {
+        render(
+            <StaffAppointmentInfoCards
+                appointment={staffAppointment({ patient_url: null })}
+            />,
+        );
+
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(value('patient').textContent).toContain('Dodi Pemilik');
     });
 });

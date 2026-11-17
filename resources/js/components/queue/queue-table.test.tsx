@@ -46,6 +46,7 @@ function row(overrides: Partial<QueueAppointment> = {}): QueueAppointment {
         status_label: 'Terdaftar',
         approved_at: '2026-11-10T00:30:00.000000Z',
         checked_in_at: null,
+        visit_url: null,
         actions: { ...NO_ACTIONS, check_in: true },
         ...overrides,
     };
@@ -441,5 +442,48 @@ describe('QueueTable item menu Tidak Hadir dan Pulihkan (D-152, D-154 butir 1)',
 
         openMenu('Ani');
         expect(menuItems()).toEqual(['Lihat detail']);
+    });
+});
+
+describe('QueueTable item menu "Buka pemeriksaan" (OQ-25, D-241 butir 2)', () => {
+    function openRowMenu(name: string) {
+        const trigger = screen.getByRole('button', { name: `Menu ${name}` });
+        fireEvent.keyDown(trigger, { key: 'Enter' });
+    }
+
+    function renderOne(overrides: Partial<QueueAppointment>) {
+        render(
+            <QueueTable
+                appointments={[row({ patient_name: 'Ani', ...overrides })]}
+                timeZone="Asia/Jakarta"
+                processing={false}
+                onAction={vi.fn()}
+            />,
+        );
+        openRowMenu('Ani');
+    }
+
+    it('visit_url ada → "Buka pemeriksaan" setelah "Lihat detail", tautan ke URL dari server', () => {
+        renderOne({ visit_url: '/staff/visits/9' });
+
+        expect(
+            screen.getAllByRole('menuitem').map((item) => item.textContent),
+        ).toEqual(['Lihat detail', 'Buka pemeriksaan']);
+        expect(
+            screen
+                .getByRole('menuitem', { name: 'Buka pemeriksaan' })
+                .getAttribute('href'),
+        ).toBe('/staff/visits/9');
+    });
+
+    it('visit_url null → tanpa "Buka pemeriksaan"', () => {
+        renderOne({ visit_url: null });
+
+        expect(
+            screen.queryByRole('menuitem', { name: 'Buka pemeriksaan' }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('menuitem', { name: 'Lihat detail' }),
+        ).not.toBeNull();
     });
 });
