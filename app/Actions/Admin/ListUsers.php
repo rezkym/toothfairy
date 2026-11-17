@@ -14,7 +14,7 @@ class ListUsers
     public function handle(?string $search, ?string $role): LengthAwarePaginator
     {
         return User::query()
-            ->with(['roles' => fn ($query) => $query->orderBy('name'), 'permissions'])
+            ->with(['roles' => fn ($query) => $query->orderBy('name'), 'permissions', 'adminBranches'])
             ->when($role !== null, fn ($query) => $query->role($role))
             ->when($search !== null, fn ($query) => $query->where(fn ($match) => $this->matchSearch($match, $search ?? '')))
             ->orderBy('id')

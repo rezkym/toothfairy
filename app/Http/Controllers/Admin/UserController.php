@@ -14,6 +14,7 @@ use App\Http\Requests\Admin\UpdateUserAccessRequest;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Http\Resources\AdminAccessOptionResource;
 use App\Http\Resources\AdminUserResource;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -36,6 +37,10 @@ class UserController extends Controller
                 ->map(fn (string $label, string $name): array => [
                     'name' => $name, 'label' => $label, 'assignable' => in_array($name, UpdateUserAccess::ASSIGNABLE_ROLES, true),
                 ])->values())->resolve($request),
+            // Pilihan cabang sheet akses [D-244 butir 1]: cabang aktif, hanya bagi Superadmin (pelaku role superadmin).
+            'branch_options' => $request->user()?->hasRole('superadmin')
+                ? Branch::query()->where('is_active', true)->orderBy('id')->get(['id', 'name'])->map(fn (Branch $branch): array => ['id' => $branch->id, 'name' => $branch->name])->all()
+                : [],
             'permission_options' => AdminAccessOptionResource::collection(collect(UpdateUserAccess::ASSIGNABLE_PERMISSIONS)
                 ->map(fn (string $name): array => ['name' => $name, 'label' => trans('users.permissions')[$name]]))->resolve($request),
         ]);
@@ -52,7 +57,7 @@ class UserController extends Controller
 
     public function updateAccess(UpdateUserAccessRequest $request, User $user, UpdateUserAccess $updateUserAccess): RedirectResponse
     {
-        $updateUserAccess->handle($user, $request->validated('roles'), $request->validated('permissions'), $request->user());
+        $updateUserAccess->handle($user, $request->validated('roles'), $request->validated('permissions'), $request->user(), $request->validated('branch_ids') ?? []);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('users.access_updated', ['name' => $user->name])]);
 

@@ -9,6 +9,10 @@ return [
     'assistant_has_assignments' => 'Asisten ini masih memiliki penugasan aktif. Minta dokter mencabutnya lebih dulu.',
     'last_superadmin' => 'Tidak dapat dilakukan karena ini Superadmin aktif terakhir.',
     'doctor_has_open_appointments' => 'Dokter ini masih memiliki pendaftaran pada sesi yang belum selesai. Batalkan atau pindahkan pendaftarannya lebih dulu.',
+    'admin_branch_required' => 'Pilih minimal satu cabang untuk Admin.',
+    'branch_only_admin' => 'Cabang hanya berlaku untuk role Admin.',
+    'admin_no_permissions' => 'Admin tidak menerima izin tambahan; izin Admin mengikuti paket role dan cabangnya.',
+    'admin_superadmin_conflict' => 'Admin tidak dapat digabung dengan Superadmin.',
     'permissions' => [
         'appointments.manage' => 'Mengelola pendaftaran pasien',
         'patients.manage' => 'Mengelola data pasien',

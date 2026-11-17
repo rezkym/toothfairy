@@ -137,6 +137,8 @@ return [
         'cancellation_reason' => 'Alasan pembatalan',
         'roles' => 'Role',
         'permissions' => 'Izin langsung',
+        'branches' => 'Cabang',
+        'name' => 'Nama',
         'account_status' => 'Status akun',
         'status' => 'Status',
         'allowed_fields' => 'Bagian yang boleh diubah',

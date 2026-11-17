@@ -87,6 +87,35 @@ export function UserTable({
                                     ))}
                                 </ul>
                             )}
+                            {user.roles.some((role) => role.name === 'admin') &&
+                                (user.branches.length === 0 ? (
+                                    <p
+                                        data-test={`user-${user.id}-branches`}
+                                        className="mt-1.5 text-right text-sm text-muted-foreground md:text-left"
+                                    >
+                                        Belum ada cabang
+                                    </p>
+                                ) : (
+                                    <ul
+                                        aria-label="Cabang"
+                                        data-test={`user-${user.id}-branches`}
+                                        className="mt-1.5 flex flex-wrap justify-end gap-1.5 md:justify-start"
+                                    >
+                                        {user.branches.map((branch) => (
+                                            <li
+                                                key={branch.id}
+                                                className="min-w-0"
+                                            >
+                                                <Badge
+                                                    tone="neutral"
+                                                    className="h-auto min-h-6 max-w-full rounded-xl py-0.5 text-left break-words whitespace-normal"
+                                                >
+                                                    {branch.name}
+                                                </Badge>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ))}
                         </td>
                         <td
                             data-test={`user-${user.id}-status`}

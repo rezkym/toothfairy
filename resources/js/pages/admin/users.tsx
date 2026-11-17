@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { UserAccessSheet } from '@/components/admin/user-access-sheet';
 import { UserFilters } from '@/components/admin/user-filters';
 import type {
+    AdminBranch,
     AdminUser,
     PermissionOption,
     RoleOption,
@@ -27,6 +28,8 @@ type Props = {
     pagination: UserPaginationMeta;
     role_options: RoleOption[];
     permission_options: PermissionOption[];
+    /** Cabang aktif untuk sheet akses; hanya terisi bagi Superadmin (D-244 butir 1). */
+    branch_options: AdminBranch[];
 };
 
 /**
@@ -42,6 +45,7 @@ export default function Users({
     pagination,
     role_options: roleOptions,
     permission_options: permissionOptions,
+    branch_options: branchOptions,
 }: Props) {
     const [isAddOpen, setAddOpen] = useState(false);
     // Akun yang sheet/dialognya terbuka; tetap tersimpan saat menutup agar fokus kembali ke menu barisnya.
@@ -125,6 +129,7 @@ export default function Users({
                     user={accessUser}
                     roleOptions={roleOptions}
                     permissionOptions={permissionOptions}
+                    branchOptions={branchOptions}
                     open={isAccessOpen}
                     onOpenChange={setAccessOpen}
                     onCloseAutoFocus={(event) =>
