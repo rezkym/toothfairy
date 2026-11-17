@@ -21,7 +21,7 @@ const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
  * Tabel pengguna `admin/users` (design/06 §5, teks D-81; menu D-205, D-214 b): nama, nomor HP, role (chip), badge
  * `AccountStatus`, login terakhir; di ponsel menjadi daftar (design/03 §6): baris 1 nama + status + menu, baris 2 nomor
  * HP + role, baris 3 login terakhir. Menu "Menu {nama}" mengikuti tiga flag server (D-220 1): "Ubah role dan izin" (bila
- * `can_update_access`), "Reset password" (bila `can_reset_password`, D-204), lalu "Nonaktifkan"/"Aktifkan kembali" (bila
+ * `can_update_access`), "Reset password" (bila `can_reset_password`, D-204), "Ganti nomor HP" (bila `can_change_phone`, D-237 butir 2, akun nonaktif, Superadmin), lalu "Nonaktifkan"/"Aktifkan kembali" (bila
  * `can_update_status`); tombolnya hanya dirender bila salah satu flag true (akun sendiri dan baris Superadmin yang tidak
  * boleh disentuh semuanya false). Dialog/sheet-nya dimiliki halaman.
  */
@@ -30,11 +30,13 @@ export function UserTable({
     onEditAccess,
     onResetPassword,
     onToggleStatus,
+    onChangePhone,
 }: {
     users: AdminUser[];
     onEditAccess: (user: AdminUser) => void;
     onResetPassword: (user: AdminUser) => void;
     onToggleStatus: (user: AdminUser) => void;
+    onChangePhone: (user: AdminUser) => void;
 }) {
     const { clinicTimezone } = usePage().props;
 
@@ -148,6 +150,7 @@ export function UserTable({
                         >
                             {(user.can_update_access ||
                                 user.can_reset_password ||
+                                user.can_change_phone ||
                                 user.can_update_status) && (
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -186,6 +189,17 @@ export function UserTable({
                                                 }
                                             >
                                                 Reset password
+                                            </DropdownMenuItem>
+                                        )}
+                                        {user.can_change_phone && (
+                                            <DropdownMenuItem
+                                                data-test={`user-${user.id}-change-phone`}
+                                                className={MENU_ITEM}
+                                                onSelect={() =>
+                                                    onChangePhone(user)
+                                                }
+                                            >
+                                                Ganti nomor HP
                                             </DropdownMenuItem>
                                         )}
                                         {user.can_update_status && (
