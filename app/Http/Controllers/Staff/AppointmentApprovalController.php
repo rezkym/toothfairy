@@ -41,7 +41,7 @@ class AppointmentApprovalController extends Controller
                 }
             });
         $appointments->addSelect(['is_priority' => $this->prioritySessions()])->withAggregate('session', 'starts_at')
-            ->with(['patient', 'events' => fn ($events) => $events->orderBy('occurred_at')->orderBy('id'),
+            ->with(['patient', 'rescheduledFromAppointment:id,status', 'events' => fn ($events) => $events->orderBy('occurred_at')->orderBy('id'),
                 'session' => fn ($sessions) => $sessions->with(['doctor', 'branch'])
                     ->withCount(['appointments as filled_capacity' => fn ($appointments) => $appointments->consumingCapacity()])]);
 

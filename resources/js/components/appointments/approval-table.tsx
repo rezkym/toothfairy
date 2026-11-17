@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import {
     canApprove,
@@ -86,6 +87,20 @@ export function ApprovalTable({
                                 <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
                                     {patient.medical_record_number}
                                 </p>
+                                {approval.original_ended !== null && (
+                                    <p
+                                        data-test={`approval-original-ended-${approval.id}`}
+                                        className="mt-1 flex items-start gap-1.5 text-sm text-warning-foreground"
+                                    >
+                                        <TriangleAlert
+                                            aria-hidden
+                                            className="mt-0.5 size-4 shrink-0"
+                                        />
+                                        <span className="min-w-0 break-words">
+                                            {approval.original_ended.note}
+                                        </span>
+                                    </p>
+                                )}
                             </td>
                             <td
                                 className={`col-start-1 row-start-2 self-center text-sm text-muted-foreground ${CELL}`}
