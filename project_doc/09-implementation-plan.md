@@ -242,7 +242,7 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 | T11.1 | Pintasan antrean/detail pendaftaran → halaman kunjungan, detail pendaftaran → halaman pasien [OQ-25] | Selesai (jalur M11, D-243): MT-T11.1-01, MT-T11.1-02; staging `5d9d2d7`; bukti di `microtask/jalur/m11-catatan.md`. Uji HTTP Admin cabang menyusul di uji gabungan setelah M10 |
 | T11.2 | Halaman `admin/whatsapp`: ringkasan sehat/bermasalah dan nomor/nama akun pengirim [OQ-29, OPS-02, D-241 butir 2–3] | Selesai (jalur M11, D-243): MT-T11.2-01..03; staging `e5e2d68`; kegagalan OTP 24 jam hanya keterangan (tidak mengubah Sehat/Bermasalah) — menunggu konfirmasi user |
 | T11.3 | Lampiran untuk akun pasien sekaligus staf [OQ-30] | Selesai (jalur M11, D-243): MT-T11.3-01; staging `ce097c7` |
-| T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Selesai (jalur M11, D-243): MT-T11.4-01; staging `6267b73`; temuan lanjutan OQ-38 terbuka |
+| T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Selesai (jalur M11, D-243): MT-T11.4-01; staging `6267b73`; OQ-38 diputuskan D-246 (catatan untuk petugas di daftar persetujuan) → MT-T11.4-02 menyusul setelah MT-T11.7-01 |
 | T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Selesai (jalur M11, D-243): MT-T11.5-01; staging `331127c`; teks 404/500/503 usulan disetujui orchestrator, dilaporkan ke user; halaman 419 bawaan Laravel (Inggris) belum ditangani |
 | T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Belum |
 | T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Belum |

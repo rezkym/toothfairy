@@ -172,6 +172,23 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
 - **Blokir:** Siap
 
+### MT-T11.4-02 — Catatan di daftar persetujuan untuk ubah jadwal dari pendaftaran asal yang sudah selesai
+
+- **Tiket induk:** T11.4
+- **Requirement / TC:** OQ-38, D-246 butir 1; BOOK-14..17; D-131, D-138
+- **Baca dulu:** D-246; OQ-38; `app/Http/Controllers/Staff/AppointmentApprovalController.php`; `app/Http/Resources/AppointmentApprovalResource.php`; komponen `resources/js/components/appointments/approval-*`; [`design/06-screens.md`](../design/06-screens.md) baris `staff/approvals/index`; [`design/07-ux-writing-accessibility.md`](../design/07-ux-writing-accessibility.md)
+- **Pekerjaan:**
+  1. Test lebih dulu:
+     - Resource persetujuan mengirim penanda (mis. `original_ended_status`) **hanya** untuk permintaan ubah jadwal yang pendaftaran asalnya Dibatalkan/Tidak Hadir, beserta label statusnya; selain itu null;
+     - tanpa query berulang per baris;
+     - status permintaan dan kuota **tidak berubah** (tidak ada penolakan otomatis, D-246);
+     - Vitest/Browser: baris dan sheet detail menampilkan catatan teks (bukan warna saja), mis. "Pendaftaran asal sudah Dibatalkan." / "Pasien tidak hadir di pendaftaran asal.".
+  2. Implementasi di Resource/controller persetujuan dan komponen daftar persetujuan. Pakai aturan enum yang ada (`AppointmentStatus::suppressesPendingRescheduleNotice`) bila cocok; jangan menyalin daftar status.
+- **File boleh diubah/dibuat:** `AppointmentApprovalResource.php` (+ Resource persetujuan terkait), `Staff/AppointmentApprovalController.php` (hanya pemuatan relasi), komponen `resources/js/components/appointments/approval-*` + test, test Feature/Browser baru, `project_doc/microtask/jalur/m11-catatan.md` — **[D-243]** dokumen bersama tidak diubah langsung
+- **Bergantung pada:** MT-T11.7-01
+- **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
+- **Blokir:** Siap
+
 ### MT-T11.5-01 — Halaman galat 403/404/500/503 berbahasa Indonesia
 
 - **Tiket induk:** T11.5
@@ -243,6 +260,6 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
      - file starter kit yang sudah dihapus.
   2. Perbarui status M11 di file ini; usulkan teks status untuk `09-implementation-plan.md` dan indeks README ke orchestrator (D-243).
 - **File boleh diubah/dibuat:** `project_doc/**` (kecuali isi entri D-xx lama; cukup anotasi), `DESIGN.md` bila ada butir
-- **Bergantung pada:** MT-T11.7-01
+- **Bergantung pada:** MT-T11.4-02 (dikerjakan setelah MT-T11.7-01, D-246)
 - **Bukti selesai:** tidak ada rujukan yang bertentangan; tabel markdown utuh.
 - **Blokir:** Siap
