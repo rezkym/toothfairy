@@ -32,12 +32,12 @@ beforeEach(function () {
 
 // ---------------------------------------------------------------- izin dan daftar
 
-it('D-244 (2): role admin mendapat branches.manage (tetap tanpa users.manage dan audit-log.view)', function () {
+it('D-244 (2): role admin mendapat branches.manage (tetap tanpa users.manage; audit-log.view menyusul di MT-T10.4-04)', function () {
     $admin = Role::findByName('admin', 'web');
 
     expect($admin->hasPermissionTo('branches.manage', 'web'))->toBeTrue()
         ->and($admin->hasPermissionTo('users.manage', 'web'))->toBeFalse()
-        ->and($admin->hasPermissionTo('audit-log.view', 'web'))->toBeFalse();
+        ->and($admin->hasPermissionTo('audit-log.view', 'web'))->toBeTrue(); // MT-T10.4-04
 });
 
 it('D-242 (3a): daftar cabang Admin hanya cabangnya; Superadmin dan pemegang non-Admin melihat semua; flag can_manage_all', function () {

@@ -8,7 +8,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 /*
 | Paket izin role admin (MT-T10.1-02). Harapan dari D-242 butir 2 dan D-244 butir 2 ("urutan pemasangan"): pada microtask ini
-| role admin hanya 7 izin operasional; branches.manage, users.manage, audit-log.view belum dipasang (menyusul T10.4).
+| role admin: 7 izin operasional + branches.manage (T10.4-01) + audit-log.view (T10.4-04); users.manage belum dipasang (menyusul T10.4-03).
 */
 
 const ADMIN_PACKAGE = [
@@ -25,17 +25,17 @@ beforeEach(function () {
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 });
 
-it('D-242 (2), D-244 (2): role admin mendapat 7 izin operasional + branches.manage (MT-T10.4-01)', function () {
+it('D-242 (2), D-244 (2): role admin mendapat 7 izin operasional + branches.manage (MT-T10.4-01) + audit-log.view (MT-T10.4-04)', function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->assertEqualsCanonicalizing([...ADMIN_PACKAGE, 'branches.manage'], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
+    $this->assertEqualsCanonicalizing([...ADMIN_PACKAGE, 'branches.manage', 'audit-log.view'], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
 });
 
-it('D-244 (2): users.manage dan audit-log.view (menyusul T10.4-03/04) serta izin klinis belum dipasang ke role admin', function () {
+it('D-244 (2): users.manage (menyusul T10.4-03) serta izin klinis belum dipasang ke role admin', function () {
     $this->seed(RoleAndPermissionSeeder::class);
     $admin = Role::findByName('admin', 'web');
 
-    foreach (['users.manage', 'audit-log.view', 'settings.manage', 'consent-texts.manage', 'whatsapp.manage',
+    foreach (['users.manage', 'settings.manage', 'consent-texts.manage', 'whatsapp.manage',
         'medical-records.view', 'medical-records.edit', 'medical-records.request-change', 'medical-files.manage',
         'assistants.manage', 'appointments.book-own'] as $permission) {
         expect($admin->hasPermissionTo($permission, 'web'))->toBeFalse($permission);
@@ -50,7 +50,7 @@ it('D-244 (2): total izin tetap 19 dan seed dua kali idempoten', function () {
 
     expect(Permission::query()->count())->toBe(19)
         ->and(DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all())->toEqual($assignments)
-        ->and(DB::table('role_has_permissions')->count())->toBe(43);
+        ->and(DB::table('role_has_permissions')->count())->toBe(44);
 });
 
 it('ACCESS-09, D-244 (2): seed ulang mempertahankan izin manual di luar paket pada role admin', function () {
@@ -59,5 +59,5 @@ it('ACCESS-09, D-244 (2): seed ulang mempertahankan izin manual di luar paket pa
 
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->assertEqualsCanonicalizing([...ADMIN_PACKAGE, 'branches.manage', 'whatsapp.manage'], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
+    $this->assertEqualsCanonicalizing([...ADMIN_PACKAGE, 'branches.manage', 'audit-log.view', 'whatsapp.manage'], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
 });
