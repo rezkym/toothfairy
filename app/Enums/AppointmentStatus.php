@@ -49,6 +49,15 @@ enum AppointmentStatus: string
     }
 
     /**
+     * OQ-36, D-239: pendaftaran asal yang sudah Dibatalkan/Tidak Hadir tidak lagi menahan ubah jadwal, jadi alert
+     * "permintaan ubah jadwal menunggu persetujuan" tidak ditampilkan (hanya flag alert; `can_reschedule` tidak terpengaruh).
+     */
+    public function suppressesPendingRescheduleNotice(): bool
+    {
+        return in_array($this, [self::Cancelled, self::NoShow], true);
+    }
+
+    /**
      * Transisi sah, persis diagram 03-system-design.md §5.3.
      *
      * @return list<self>
