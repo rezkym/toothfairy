@@ -5,9 +5,11 @@ use App\Enums\AppointmentStatus;
 use App\Enums\AssignmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
+use Spatie\Activitylog\Models\Activity;
 
 /**
  * ACCESS-08, ACCESS-09, OPS-05; halaman `admin/users` bagian B MT-T8.3-01 (D-214): cari (nama/HP) + filter role + paginasi
@@ -185,6 +187,9 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 b: menu baris Superadmin berisi tiga item
 
 it('ACCESS-08, ACCESS-09, D-213, D-214 c: sheet role dan izin — dokter/pasien tercentang tapi terkunci, simpan menampilkan toast, chip dan izin berubah', function () {
     uamSuperadmin();
+    // Cabang dibuat sebelum halaman dimuat: `branch_options` datang dari props.
+    $branchA = Branch::factory()->create(['name' => 'Cabang Alpha']);
+    $branchB = Branch::factory()->create(['name' => 'Cabang Beta']);
     $target = uamUser('Citra Petugas', ['patient', 'assistant'], '628136666002');
     $target->givePermissionTo('reports.view');
 
@@ -205,18 +210,77 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 c: sheet role dan izin — dokter/pasien 
         ->assertSeeIn('@save-access-button', 'Simpan')
         ->assertSeeIn('@cancel-access-button', 'Kembali');
 
-    // Sementara memakai Superadmin: sheet belum mengirim cabang untuk role Admin (D-244 (1)); dikembalikan di MT-T10.2-02.
-    $page->click('@role-option-superadmin')->click('[data-test="permission-option-queue.manage"]')->click('[data-test="permission-option-reports.view"]')
+    // D-242 butir 1–2, D-244: Admin dicentang → grup Cabang muncul, Izin tambahan diganti catatan, izin lama dilepas saat simpan.
+    $page->click('@role-option-admin')
+        ->assertSeeIn('[role="dialog"] fieldset:nth-of-type(2) legend', 'Cabang')
+        ->assertSeeIn('[role="dialog"]', 'Admin hanya mengelola cabang yang dipilih. Pilih minimal satu cabang.')
+        ->assertSeeIn('[role="dialog"]', 'Admin tidak menerima izin tambahan. Izin Admin mengikuti paket role dan cabangnya.')
+        ->assertMissing('[data-test="permission-option-reports.view"]')
+        ->assertAttribute('@role-option-superadmin', 'data-disabled', '')
+        ->click("@branch-option-{$branchB->id}")->click("@branch-option-{$branchA->id}")
         ->press('@save-access-button')
         ->assertSee('Role dan izin Citra Petugas berhasil disimpan.')
         ->assertMissing('[role="dialog"]')
-        ->assertSeeIn("@user-{$target->id}-roles", 'Superadmin')
+        ->assertSeeIn("@user-{$target->id}-roles", 'Admin')
         ->assertSeeIn("@user-{$target->id}-roles", 'Pasien')
+        ->assertSeeIn("@user-{$target->id}-branches", 'Cabang Alpha')
+        ->assertSeeIn("@user-{$target->id}-branches", 'Cabang Beta')
         ->assertNoJavaScriptErrors();
 
     $target->refresh();
-    expect($target->getRoleNames()->sort()->values()->all())->toBe(['assistant', 'patient', 'superadmin'])
-        ->and($target->getDirectPermissions()->pluck('name')->all())->toBe(['queue.manage']);
+    expect($target->getRoleNames()->sort()->values()->all())->toBe(['admin', 'assistant', 'patient'])
+        ->and($target->getDirectPermissions()->pluck('name')->all())->toBe([])
+        ->and($target->adminBranches()->orderBy('branches.id')->pluck('branches.name')->all())->toBe(['Cabang Alpha', 'Cabang Beta']);
+    $log = Activity::query()->where('description', 'update_user_access')->sole();
+    expect($log->properties['after']['branches'])->toBe([['id' => $branchA->id, 'name' => 'Cabang Alpha'], ['id' => $branchB->id, 'name' => 'Cabang Beta']]);
+});
+
+it('ACCESS-09, D-242 (1), D-244, design/04 §2.1: Admin tanpa cabang — galat di grup Cabang terhubung aria-describedby, fokus ke kotak pertama, tidak menyimpan', function () {
+    uamSuperadmin();
+    Branch::factory()->create(['name' => 'Cabang Alpha']);
+    $target = uamUser('Citra Petugas', 'assistant', '628136666002');
+    DoctorAssistantAssignment::factory()->create(['doctor_id' => Doctor::factory(), 'assistant_user_id' => $target->id, 'status' => AssignmentStatus::Active]);
+
+    uamPage()->click("@user-{$target->id}-menu")->click('Ubah role dan izin')
+        ->click('@role-option-admin')->press('@save-access-button')
+        ->assertSeeIn('#branch_ids-error', 'Pilih minimal satu cabang untuk Admin.')
+        ->assertAttribute('#branch_ids', 'aria-invalid', 'true')
+        ->assertScript('document.getElementById("branch_ids").getAttribute("aria-describedby").split(" ").includes("branch_ids-error")', true)
+        ->assertScript('document.activeElement.id', 'branch_ids')
+        ->assertPresent('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect($target->refresh()->hasRole('admin'))->toBeFalse();
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('NFR-01, design/03 §6, design/04 §8, design/07 §5: sheet Admin + cabang dan chip cabang tanpa scroll horizontal di 390/768/1440, kotak cabang bertarget sentuh, fokus keyboard bercincin', function () {
+    uamSuperadmin();
+    $branches = collect(['Cabang Alpha Dengan Nama Sangat Panjang Untuk Menguji Tata Letak Sheet', 'Cabang Beta'])
+        ->map(fn (string $name): Branch => Branch::factory()->create(['name' => $name]));
+    $admin = uamUser('Nama Admin Yang Sangat Panjang Untuk Menguji Tata Letak Baris Daftar Pengguna', 'admin', '628136666003');
+    $admin->adminBranches()->attach($branches->pluck('id')->all());
+    $inactive = Branch::factory()->create(['name' => 'Cabang Tutup', 'is_active' => false]);
+    $admin->adminBranches()->attach($inactive->id);
+
+    $page = visit('/admin/users');
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        expect($page->script(uamHorizontalScroll()))->toBeFalse("lebar {$width}");
+        $page->assertSeeIn("@user-{$admin->id}-branches", 'Cabang Beta');
+
+        $page->click("@user-{$admin->id}-menu")->click('Ubah role dan izin')->assertPresent('[role="dialog"]')
+            ->assertSeeIn('[role="dialog"]', 'Cabang Tutup (nonaktif)')
+            ->assertSeeIn('[role="dialog"]', 'Cabang nonaktif tetap terkait dan tidak dapat diubah dari sini.');
+        expect($page->script(uamHorizontalScroll()))->toBeFalse("lebar {$width} sheet")
+            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"branch-option-{$branches[1]->id}\"]').closest(\"div\").getBoundingClientRect().height)"))->toBeGreaterThanOrEqual(44, "lebar {$width}");
+        $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
+        $page->script("() => document.querySelector('[data-test=\"branch-option-{$branches[1]->id}\"]').focus()");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->screenshot(filename: "mt-t10-2-02-sheet-admin-{$width}");
+        $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+        $page->screenshot(filename: "mt-t10-2-02-users-{$width}");
+    }
 });
 
 it('ACCESS-08, D-213, design/04 §2.1: galat 422 role tampil di bawah fieldset Role dengan fokus ke kotak pertama; sheet tetap terbuka', function () {
@@ -318,7 +382,7 @@ it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjak
 
 it('NFR-01, design/03 §6, design/04 §1/§7.1/§8: tanpa scroll horizontal, satu h1, kontrol cari/filter/menu bertarget sentuh, sheet dan dialog muat layar di 390/768/1440', function () {
     uamSuperadmin();
-    $long = uamUser('Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna', ['doctor', 'assistant', 'admin'], '628136666002');
+    $long = uamUser('Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna', ['doctor', 'assistant'], '628136666002'); // D-244: Admin diuji di tes sheet Admin + cabang (kotak izin disembunyikan untuk Admin)
     User::factory()->count(22)->create();
 
     $page = visit('/admin/users');
