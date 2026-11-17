@@ -244,8 +244,8 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 | T11.3 | Lampiran untuk akun pasien sekaligus staf [OQ-30] | Selesai (jalur M11, D-243): MT-T11.3-01; staging `ce097c7` |
 | T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Selesai (jalur M11, D-243): MT-T11.4-01; staging `6267b73`; OQ-38 diputuskan D-246 (catatan untuk petugas di daftar persetujuan) → MT-T11.4-02 menyusul setelah MT-T11.7-01 |
 | T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Selesai (jalur M11, D-243): MT-T11.5-01; staging `331127c`; teks 404/500/503 usulan disetujui orchestrator, dilaporkan ke user; halaman 419 bawaan Laravel (Inggris) belum ditangani |
-| T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Belum |
-| T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Belum |
+| T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Selesai (jalur M11, D-243): MT-T11.6-01 (Button default + icon [D-245], Input, Select); staging `f71a183`; uji gabungan lulus (Pest 5.329, Concurrency 6, Vitest 1.055) |
+| T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Selesai (jalur M11, D-243): MT-T11.7-01, 8 file dihapus dengan bukti grep (termasuk jalur M10); paket npm @radix-ui/react-collapsible dan @radix-ui/react-navigation-menu mungkin tak terpakai (tidak diubah); staging `8d952c9` |
 | T11.8 | Audit log untuk dokter dan asisten [D-238 butir 2]; dikerjakan di jalur M10 setelah MT-T10.4-04 karena memakai file audit log jalur itu [D-243] | Menunggu rincian dari user; microtask belum ditulis |
 | T11.9 | Periksa ulang dan selaraskan `project_doc/` setelah M11 | Belum |
 
