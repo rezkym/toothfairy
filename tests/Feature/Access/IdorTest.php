@@ -3,6 +3,7 @@
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\Clinic;
 use App\Models\Consent;
 use App\Models\ConsentText;
 use App\Models\Doctor;
@@ -1015,3 +1016,16 @@ it('TC-36, D-153, D-148, D-244 (4): Admin cabang lain mendapat 404 pada antrean 
     expect($scope['sessionB']->refresh()->queue_version)->toBe(0);
     $this->assertDatabaseCount('appointment_events', 0);
 });
+
+it('TC-36, ACCESS-08, D-242 (3a), D-244 (2): Admin cabang lain mendapat 404 pada ubah cabang, tanpa perubahan atau audit', function (string $routeName, string $method, array $payload) {
+    $clinic = Clinic::factory()->create();
+    $own = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $foreign = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+    $before = $foreign->refresh()->getRawOriginal();
+
+    $this->actingAs($admin)->json($method, route($routeName, $foreign), ['name' => 'Dicoba ubah'])->assertNotFound();
+
+    expect($foreign->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route cabang admin berparameter');
