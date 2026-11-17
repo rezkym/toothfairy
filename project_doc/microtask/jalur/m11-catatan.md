@@ -41,3 +41,18 @@ Format satu bagian:
   - `design/06-screens.md` baris `staff/appointments/show`: tambah aksi "Buka pemeriksaan" = **tombol utama** (satu-satunya; paling depan di blok aksi; tampil bila `visit_url` ada, yaitu status Sedang Diperiksa/Selesai dan pengguna berhak) dan "nama pasien di kartu Pasien menjadi tautan ke halaman pasien bila `patient_url` ada (gaya `link` design/04, nama aksesibel "Buka halaman pasien {nama}"), selain itu teks biasa" [OQ-25]. Blok aksi tampil bila `can_cancel`, "Ubah jadwal", atau `visit_url`.
   - `design/04-components.md` §7.3: menu baris antrean dapat memuat "Buka pemeriksaan".
 - **Catatan lain untuk orchestrator:** kontras `--primary` #007599 pada kartu putih = 5,24:1 (dihitung; test Browser menghitung ulang dari gaya terhitung, harus >= 4,5); fokus tautan dan tombol memakai ring token (`DESIGN_FOCUS_RING`). Tanpa scroll horizontal di 390/768/1440 (diuji). Uji HTTP Admin cabang menyusul setelah M10 (catatan MT-T11.1-01).
+
+## MT-T11.2-01 — whatsapp-service: identitas akun pengirim di health
+
+- **Branch / commit:** `feat/t11-2-01-akun-pengirim-health`, hash merge ke `feature-m11` dicatat di laporan `worker_done`.
+- **Test merah lebih dulu:** `whatsapp-service/test/whatsapp-connection.test.ts` (describe "identitas akun pengirim di koneksi", 9 test) dan `whatsapp-service/test/server.test.ts` (describe "health memuat identitas akun pengirim", 4 test): 86 test, 10 gagal (mis. `h.connection.getAccount is not a function`, health tanpa `account`); 2 test (HMAC tanpa bocor, log tanpa nomor) lulus sebagai penjaga. Log `storage/logs/orca/mt-t11-2-01-merah.log`.
+- **F2:** lihat laporan `worker_done`; log `storage/logs/orca/mt-t11-2-01-*.log`.
+- **Test lama yang harapannya berubah (aditif):** `whatsapp-service/test/server.test.ts` ("GET /internal/health mengembalikan status koneksi tiap state"): `{ connection: state }` → `{ connection: state, account: null }` (dasar D-241 butir 2; pola D-153). Fixture `FakeSocket` (`getUser`/`user`) dan `FakeConnection` (`getAccount`/`account`) ditambah.
+- **Kebutuhan perubahan dokumen bersama:** `03-system-design.md` §8: kontrak `GET /internal/health` menjadi `{"connection": "connected"|"disconnected"|"needs_pairing", "account": {"phone": string|null, "name": string|null} | null}`.
+  - `account` non-null hanya saat `connection = connected` dan WhatsApp memberi data akun; selain itu `null` (terputus, perlu pairing, reset pairing).
+  - `phone` = `62…` tanpa `+`, sufiks perangkat, atau domain (pola `^62\d{8,13}$`, sama D-196); `null` bila nomor tidak diketahui (akun hanya punya LID; nomor tidak pernah ditebak dari LID).
+  - `name` = nama tampilan akun (urutan `notify` → `verifiedName` → `name`, di-trim; kosong → `null`).
+  - Sumber Baileys: `socket.user` = `authState.creds.me` (`Contact`).
+  - Nomor/JID/nama tidak pernah ditulis ke log service.
+  - D-202 butir (b) "nomor pengirim TIDAK ditampilkan" dibalik oleh D-241 butir 2 (sudah tercatat di D-241).
+- **Catatan lain untuk orchestrator / MT-T11.2-02:** `account.phone` bisa `null` walau `connection = connected` (akun LID); Laravel/tampilan harus menampilkan "tidak diketahui" dan TIDAK menganggap layanan bermasalah. `account.name` juga bisa `null`. Bentuk jawaban lama tanpa `account` tetap harus diterima klien Laravel.
