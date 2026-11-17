@@ -22,8 +22,27 @@ export type PairingResetResult =
     | { ok: true; deviceUnlinked: boolean }
     | { ok: false };
 
+/**
+ * Akun WhatsApp pengirim (OPS-02, D-241 butir 2). `phone` = `62…` tanpa `+`, sufiks perangkat, atau domain; null bila
+ * nomor tidak diketahui (mis. akun hanya punya LID). `name` = nama tampilan akun, null bila tidak ada.
+ */
+export type ConnectionAccount = {
+    phone: string | null;
+    name: string | null;
+};
+
+/** Bagian `Contact` Baileys (`socket.user` = `authState.creds.me`) yang dipakai untuk identitas akun. */
+export type SocketUser = {
+    id: string;
+    phoneNumber?: string;
+    name?: string;
+    notify?: string;
+    verifiedName?: string;
+};
+
 export interface WhatsappConnection {
     getState(): ConnectionState;
+    getAccount(): ConnectionAccount | null;
     getQr(): string | null;
     sendText(phone: string, message: string): Promise<void>;
     resetPairing(): Promise<PairingResetResult>;
@@ -43,6 +62,7 @@ export type ConnectionUpdate = {
 export type WhatsappSocket = {
     onConnectionUpdate(listener: (update: ConnectionUpdate) => void): void;
     sendText(jid: string, text: string): Promise<void>;
+    getUser(): SocketUser | undefined;
     logout(): Promise<void>;
     end(): Promise<void>;
 };
@@ -69,6 +89,42 @@ const NO_RECONNECT_REASONS: ReadonlySet<number> = new Set([
     DisconnectReason.badSession,
     DisconnectReason.multideviceMismatch,
 ]);
+
+const PHONE_PATTERN = /^62\d{8,13}$/;
+const PHONE_JID_DOMAIN = 's.whatsapp.net';
+
+/** `62xxx:NN@s.whatsapp.net` → `62xxx`; LID, domain lain, atau bentuk tak valid → null (nomor tidak pernah ditebak dari LID). */
+function phoneFromJid(jid: string | undefined): string | null {
+    if (jid === undefined) {
+        return null;
+    }
+
+    const [userPart, domain, ...rest] = jid.split('@');
+    const digits = userPart?.split(':')[0] ?? '';
+
+    if (domain !== PHONE_JID_DOMAIN || rest.length > 0) {
+        return null;
+    }
+
+    return PHONE_PATTERN.test(digits) ? digits : null;
+}
+
+function accountFromUser(
+    user: SocketUser | undefined,
+): ConnectionAccount | null {
+    if (user === undefined) {
+        return null;
+    }
+
+    const name = [user.notify, user.verifiedName, user.name]
+        .map((candidate) => candidate?.trim() ?? '')
+        .find((candidate) => candidate !== '');
+
+    return {
+        phone: phoneFromJid(user.phoneNumber) ?? phoneFromJid(user.id),
+        name: name ?? null,
+    };
+}
 
 const noop = (): void => undefined;
 
@@ -141,6 +197,7 @@ async function openBaileysSocket(authDir: string): Promise<WhatsappSocket> {
         sendText: async (jid, text) => {
             await socket.sendMessage(jid, { text });
         },
+        getUser: () => socket.user,
         logout: async () => {
             await socket.logout();
         },
@@ -172,6 +229,7 @@ export function startWhatsappConnection(
 
     let state: ConnectionState = 'disconnected';
     let qr: string | null = null;
+    let account: ConnectionAccount | null = null;
     let socket: WhatsappSocket | null = null;
     let generation = 0;
     let failures = 0;
@@ -232,6 +290,7 @@ export function startWhatsappConnection(
 
     const handleClose = (statusCode: number | undefined): void => {
         qr = null;
+        account = null;
         socket = null;
 
         if (statusCode === DisconnectReason.loggedOut) {
@@ -279,12 +338,14 @@ export function startWhatsappConnection(
     const handleUpdate = (update: ConnectionUpdate): void => {
         if (update.qr !== undefined) {
             qr = update.qr;
+            account = null;
             setState('needs_pairing');
         }
 
         if (update.connection === 'open') {
             qr = null;
             failures = 0;
+            account = accountFromUser(socket?.getUser());
             setState('connected');
         }
 
@@ -375,6 +436,7 @@ export function startWhatsappConnection(
         }
 
         qr = null;
+        account = null;
 
         if (!moveSessionAside()) {
             setState('disconnected');
@@ -404,6 +466,7 @@ export function startWhatsappConnection(
     return {
         getState: () => state,
         getQr: () => qr,
+        getAccount: () => account,
         sendText: async (phone, message) => {
             if (socket === null || state !== 'connected') {
                 throw new Error('whatsapp not connected');

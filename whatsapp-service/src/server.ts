@@ -401,7 +401,11 @@ export function createRequestHandler(
         }
 
         if (path === '/internal/health') {
-            writeJson(res, 200, { connection: connection.getState() });
+            // OPS-02, D-241 butir 2: `account` = {phone, name} bila tersambung, selain itu null.
+            writeJson(res, 200, {
+                connection: connection.getState(),
+                account: connection.getAccount(),
+            });
 
             return;
         }

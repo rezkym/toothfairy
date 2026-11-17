@@ -10,6 +10,19 @@ import type { WhatsappStatusCardProps } from '@/components/admin/whatsapp-status
 // needs_pairing warning), design/04 §1 (pemicu aksi merusak = outline bertuliskan merah), design/04 §4 (alert),
 // design/07 §3 (jam zona klinik), teks D-203 (a) (langkah pairing dari FAQ resmi WhatsApp, versi aman).
 const QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA';
+const PROBLEM_UNREACHABLE = {
+    status: 'problem',
+    label: 'Bermasalah',
+    reason: 'unreachable',
+    reason_label: 'Layanan tidak dapat dihubungi',
+} as const;
+const HEALTHY = {
+    status: 'healthy',
+    label: 'Sehat',
+    reason: null,
+    reason_label: null,
+} as const;
+const NO_FAILURES = { count: 0, last_failed_at: null };
 const onReload = vi.fn();
 const onPairingReset = vi.fn();
 
@@ -27,6 +40,9 @@ function renderCard(props: Partial<WhatsappStatusCardProps>) {
     return render(
         <WhatsappStatusCard
             connection={null}
+            account={null}
+            summary={PROBLEM_UNREACHABLE}
+            deliveryFailures={NO_FAILURES}
             qr={null}
             serviceError={null}
             checkedAt="2026-11-13T10:00:00.000000Z"
@@ -179,5 +195,112 @@ describe('WhatsappStatusCard (D-202, D-203)', () => {
 
         expect(onReload).toHaveBeenCalledTimes(1);
         expect(onPairingReset).toHaveBeenCalledTimes(1);
+    });
+});
+
+// MT-T11.2-03 (OPS-02, D-241 butir 2–3, OQ-29): ringkasan Sehat/Bermasalah, akun pengirim, keterangan gagal 24 jam.
+describe('WhatsappStatusCard ringkasan dan akun pengirim (D-241)', () => {
+    const connected = { state: 'connected', label: 'Terhubung' } as const;
+
+    it('Sehat: status besar berupa teks "Sehat" tanpa alasan; badge koneksi lama tetap', () => {
+        renderCard({ connection: connected, summary: HEALTHY });
+
+        expect(byTest('whatsapp-summary')?.textContent).toContain('Sehat');
+        expect(byTest('whatsapp-summary')?.className).toContain('text-2xl');
+        expect(byTest('whatsapp-summary-reason')).toBeNull();
+        expect(byTest('whatsapp-connection-badge')?.textContent).toBe(
+            'Terhubung',
+        );
+    });
+
+    it.each([
+        ['disconnected', 'Terputus'],
+        ['needs_pairing', 'Perlu pairing'],
+        ['unreachable', 'Layanan tidak dapat dihubungi'],
+    ] as const)(
+        'Bermasalah: teks "Bermasalah" dan alasan "%s"',
+        (reason, label) => {
+            renderCard({
+                summary: {
+                    status: 'problem',
+                    label: 'Bermasalah',
+                    reason,
+                    reason_label: label,
+                },
+            });
+
+            expect(byTest('whatsapp-summary')?.textContent).toContain(
+                'Bermasalah',
+            );
+            expect(byTest('whatsapp-summary-reason')?.textContent).toBe(
+                `Alasan: ${label}`,
+            );
+        },
+    );
+
+    it('akun ada: "Nomor pengirim" apa adanya dan "Nama akun"', () => {
+        renderCard({
+            connection: connected,
+            summary: HEALTHY,
+            account: { phone: '6281234567890', name: 'Klinik Edrizal' },
+        });
+
+        expect(byTest('whatsapp-account')?.textContent).toContain(
+            'Nomor pengirim',
+        );
+        expect(byTest('whatsapp-account-phone')?.textContent).toBe(
+            '6281234567890',
+        );
+        expect(byTest('whatsapp-account')?.textContent).toContain('Nama akun');
+        expect(byTest('whatsapp-account-name')?.textContent).toBe(
+            'Klinik Edrizal',
+        );
+    });
+
+    it('nomor atau nama null → "tidak diketahui", status tetap Sehat', () => {
+        renderCard({
+            connection: connected,
+            summary: HEALTHY,
+            account: { phone: null, name: null },
+        });
+
+        expect(byTest('whatsapp-account-phone')?.textContent).toBe(
+            'tidak diketahui',
+        );
+        expect(byTest('whatsapp-account-name')?.textContent).toBe(
+            'tidak diketahui',
+        );
+        expect(byTest('whatsapp-summary')?.textContent).toContain('Sehat');
+    });
+
+    it('account null (tidak terhubung): blok akun tidak ditampilkan', () => {
+        renderCard({ account: null });
+
+        expect(byTest('whatsapp-account')).toBeNull();
+    });
+
+    it('tanpa kegagalan: "Tidak ada pengiriman OTP gagal dalam 24 jam terakhir."', () => {
+        renderCard({ connection: connected, summary: HEALTHY });
+
+        expect(byTest('whatsapp-delivery-failures')?.textContent).toBe(
+            'Tidak ada pengiriman OTP gagal dalam 24 jam terakhir.',
+        );
+    });
+
+    it('beberapa kegagalan: jumlah + waktu terakhir di zona klinik', () => {
+        renderCard({
+            connection: connected,
+            summary: HEALTHY,
+            deliveryFailures: {
+                count: 3,
+                last_failed_at: '2026-11-13T09:15:00.000000Z',
+            },
+        });
+
+        expect(byTest('whatsapp-delivery-failures')?.textContent).toBe(
+            '3 pengiriman OTP gagal dalam 24 jam terakhir · terakhir 13 Nov 2026, 16.15',
+        );
+        // Kegagalan hanya keterangan: status tetap Sehat (keputusan orchestrator MT-T11.2-02).
+        expect(byTest('whatsapp-summary')?.textContent).toContain('Sehat');
     });
 });

@@ -53,7 +53,7 @@ it('OPS-04, D-202: kontrak route GET /admin/whatsapp, nama admin.whatsapp.show, 
     expect(route('admin.whatsapp.show', absolute: false))->toBe('/admin/whatsapp');
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp', false)
-            ->hasAll(['connection', 'qr', 'serviceError', 'checkedAt', 'deliveries']));
+            ->hasAll(['connection', 'qr', 'serviceError', 'checkedAt', 'deliveries', 'account', 'summary', 'deliveryFailures']));
 });
 
 it('OPS-02, OPS-04, D-202: status terhubung — label, tanpa QR, tanpa panggilan QR, checkedAt UTC, no-store', function () {

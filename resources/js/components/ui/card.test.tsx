@@ -23,6 +23,14 @@ describe('Card (design/04 §3, D-240)', () => {
             kind === 'status' ? (
                 <WhatsappStatusCard
                     connection={null}
+                    account={null}
+                    summary={{
+                        status: 'problem',
+                        label: 'Bermasalah',
+                        reason: 'unreachable',
+                        reason_label: 'Layanan tidak dapat dihubungi',
+                    }}
+                    deliveryFailures={{ count: 0, last_failed_at: null }}
                     qr={null}
                     serviceError={null}
                     checkedAt="2026-11-13T10:00:00Z"

@@ -9,6 +9,7 @@ use App\Http\Resources\WhatsappDeliveryAttemptResource;
 use App\Integrations\WhatsappServiceClient;
 use App\Integrations\WhatsappServiceUnavailable;
 use App\Models\WhatsappDeliveryAttempt;
+use App\Support\WhatsappStatusData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,14 +23,18 @@ class WhatsappConnectionController extends Controller
      * Status koneksi + QR pairing + pengiriman terakhir [D-202]. Read-only; service dihubungi setiap halaman dibuka
      * (tanpa cache). `no-store` karena QR adalah kredensial pairing akun WhatsApp klinik.
      */
-    public function show(Request $request, WhatsappServiceClient $whatsappServiceClient): Response
+    public function show(Request $request, WhatsappServiceClient $whatsappServiceClient, WhatsappStatusData $statusData): Response
     {
         $connection = null;
+        $state = null;
+        $account = null;
         $qr = null;
         $serviceError = null;
 
         try {
-            $state = $whatsappServiceClient->health();
+            $status = $whatsappServiceClient->status();
+            $state = $status->state;
+            $account = $status->account;
             $connection = ['state' => $state->value, 'label' => $state->label()];
 
             if ($state === WhatsappConnectionState::NeedsPairing) {
@@ -52,6 +57,10 @@ class WhatsappConnectionController extends Controller
             'serviceError' => $serviceError,
             'checkedAt' => now()->toISOString(),
             'deliveries' => WhatsappDeliveryAttemptResource::collection($deliveries)->resolve($request),
+            // D-241 butir 2–3: akun pengirim, ringkasan Sehat/Bermasalah, kegagalan OTP 24 jam terakhir.
+            'account' => $statusData->account($state, $account),
+            'summary' => $statusData->summary($state),
+            'deliveryFailures' => $statusData->deliveryFailures(),
         ])->toResponse($request);
         $response->headers->set('Cache-Control', 'no-store');
 

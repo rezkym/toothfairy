@@ -1,4 +1,4 @@
-import { RotateCw } from 'lucide-react';
+import { CircleCheck, RotateCw, TriangleAlert } from 'lucide-react';
 import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -15,8 +15,30 @@ export type WhatsappConnection = {
 
 export type WhatsappServiceError = { code: string; message: string };
 
+/** Akun pengirim (D-241 butir 2): `phone` format glossary §8 atau null bila tidak diketahui; null seluruhnya bila tidak terhubung. */
+export type WhatsappAccount = { phone: string | null; name: string | null };
+
+/** Ringkasan Sehat/Bermasalah dari server (MT-T11.2-02); `label` dan `reason_label` dipakai apa adanya. */
+export type WhatsappSummary =
+    | { status: 'healthy'; label: string; reason: null; reason_label: null }
+    | {
+          status: 'problem';
+          label: string;
+          reason: 'disconnected' | 'needs_pairing' | 'unreachable';
+          reason_label: string;
+      };
+
+/** Pengiriman OTP gagal 24 jam terakhir (OQ-29): keterangan saja, tidak mengubah status. */
+export type WhatsappDeliveryFailures = {
+    count: number;
+    last_failed_at: string | null;
+};
+
 export type WhatsappStatusCardProps = {
     connection: WhatsappConnection | null;
+    account: WhatsappAccount | null;
+    summary: WhatsappSummary;
+    deliveryFailures: WhatsappDeliveryFailures;
     qr: string | null;
     serviceError: WhatsappServiceError | null;
     checkedAt: string;
@@ -51,6 +73,9 @@ const PAIRING_STEPS = [
  */
 export function WhatsappStatusCard({
     connection,
+    account,
+    summary,
+    deliveryFailures,
     qr,
     serviceError,
     checkedAt,
@@ -76,6 +101,7 @@ export function WhatsappStatusCard({
                         >
                             Status koneksi
                         </h2>
+                        <SummaryStatus summary={summary} />
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             {connection !== null && (
                                 <Badge
@@ -119,6 +145,15 @@ export function WhatsappStatusCard({
                     </div>
                 </div>
 
+                {account !== null && <SenderAccount account={account} />}
+
+                <p
+                    data-test="whatsapp-delivery-failures"
+                    className="text-sm text-muted-foreground tabular-nums"
+                >
+                    {failuresText(deliveryFailures, timeZone)}
+                </p>
+
                 {serviceError !== null && (
                     <Alert variant="danger" data-test="whatsapp-service-error">
                         <AlertTitle>Status tidak dapat diperiksa</AlertTitle>
@@ -156,6 +191,74 @@ export function WhatsappStatusCard({
             </Card>
         </section>
     );
+}
+
+/** Status besar berupa teks (ikon hanya pendukung, aria-hidden); tanpa live region karena halaman tidak polling. */
+function SummaryStatus({ summary }: { summary: WhatsappSummary }) {
+    const healthy = summary.status === 'healthy';
+    const Icon = healthy ? CircleCheck : TriangleAlert;
+
+    return (
+        <div className="space-y-1">
+            <p
+                data-test="whatsapp-summary"
+                className={`flex items-center gap-2 text-2xl font-bold ${
+                    healthy
+                        ? 'text-success-foreground'
+                        : 'text-danger-foreground'
+                }`}
+            >
+                <Icon aria-hidden className="size-6 shrink-0" />
+                {summary.label}
+            </p>
+            {summary.reason_label !== null && (
+                <p
+                    data-test="whatsapp-summary-reason"
+                    className="text-sm text-foreground"
+                >
+                    Alasan: {summary.reason_label}
+                </p>
+            )}
+        </div>
+    );
+}
+
+const UNKNOWN = 'tidak diketahui';
+
+/** Nomor pengirim apa adanya (glossary §8, nomor klinik sendiri) dan nama akun; null → "tidak diketahui". */
+function SenderAccount({ account }: { account: WhatsappAccount }) {
+    return (
+        <dl
+            data-test="whatsapp-account"
+            className="grid gap-x-6 gap-y-2 border-t border-rule pt-4 text-sm md:grid-cols-[auto_1fr]"
+        >
+            <dt className="text-muted-foreground">Nomor pengirim</dt>
+            <dd
+                data-test="whatsapp-account-phone"
+                className="font-medium break-words tabular-nums"
+            >
+                {account.phone ?? UNKNOWN}
+            </dd>
+            <dt className="text-muted-foreground">Nama akun</dt>
+            <dd
+                data-test="whatsapp-account-name"
+                className="font-medium break-words"
+            >
+                {account.name ?? UNKNOWN}
+            </dd>
+        </dl>
+    );
+}
+
+function failuresText(
+    failures: WhatsappDeliveryFailures,
+    timeZone: string,
+): string {
+    if (failures.count === 0 || failures.last_failed_at === null) {
+        return 'Tidak ada pengiriman OTP gagal dalam 24 jam terakhir.';
+    }
+
+    return `${failures.count} pengiriman OTP gagal dalam 24 jam terakhir · terakhir ${formatDateTime(failures.last_failed_at, timeZone)}`;
 }
 
 /** QR (latar putih, padding 16, 256px) + langkah berurutan; ≥768px berdampingan, ponsel bertumpuk (D-203 d). */
