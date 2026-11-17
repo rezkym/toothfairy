@@ -235,7 +235,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 
 ## M11 — Fase 2: perbaikan lanjutan (D-241)
 
-Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`) [D-243]. Susunan ini **menggantikan** susunan M11 di D-239 butir 3. Microtask: `microtask/m11-fase-2-lanjutan.md`.
+Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`) [D-243]. **Status 17 Nov 2026: M11 selesai** (T11.1–T11.7, T11.4 lanjutan MT-T11.4-02 [D-246], T11.9; T10.6 juga dikerjakan jalur ini [D-247]); tersisa T11.8 (audit log dokter/asisten, jalur M10, menunggu pembahasan user). Susunan ini **menggantikan** susunan M11 di D-239 butir 3. Microtask: `microtask/m11-fase-2-lanjutan.md`.
 
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
@@ -247,7 +247,7 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 | T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Selesai (jalur M11, D-243): MT-T11.6-01 (Button default + icon [D-245], Input, Select); staging `f71a183`; uji gabungan lulus (Pest 5.329, Concurrency 6, Vitest 1.055) |
 | T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Selesai (jalur M11, D-243): MT-T11.7-01, 8 file dihapus dengan bukti grep (termasuk jalur M10); paket npm @radix-ui/react-collapsible dan @radix-ui/react-navigation-menu mungkin tak terpakai (tidak diubah); staging `8d952c9` |
 | T11.8 | Audit log untuk dokter dan asisten [D-238 butir 2]; dikerjakan di jalur M10 setelah MT-T10.4-04 karena memakai file audit log jalur itu [D-243] | Menunggu rincian dari user; microtask belum ditulis |
-| T11.9 | Periksa ulang dan selaraskan `project_doc/` setelah M11 | Belum |
+| T11.9 | Periksa ulang dan selaraskan `project_doc/` setelah M11 | Selesai (jalur M11, D-243): MT-T11.9-01, 10 dokumen bersama diselaraskan; staging `ecd2ade` |
 
 **Menunggu pembahasan dengan user (belum menjadi tiket):** usulan perbaikan tampilan/UX berikutnya dan rancangan ulang odontogram (OQ-26, ditunda D-241 butir 4).
 
