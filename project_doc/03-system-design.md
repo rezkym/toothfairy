@@ -1249,6 +1249,8 @@ resources/js/
 │   │                      delegations/index, reports/index
 │   ├── admin/             users, branches, doctors, settings, tooth-conditions, consent-texts/{index,show} [D-216],
 │   │                      audit-log, whatsapp
+│   ├── errors/            show (halaman galat 403/404/500/503 [OQ-35, MT-T11.5-01]; kerangka lewat `components/error-frame.tsx`)
+│   ├── dashboard.tsx      halaman keterangan akun tanpa halaman pertama (Admin tanpa cabang, tanpa role, tanpa izin) [OQ-28, MT-T10.6-01]; menggantikan halaman kit
 │   └── settings/          (profile, security dari kit; phone [D-68]; appearance dihapus [D-17])
 ├── components/
 │   ├── ui/                shadcn — dihasilkan generator, jangan diedit manual kecuali perlu
