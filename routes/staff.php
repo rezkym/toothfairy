@@ -92,6 +92,6 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('delegation-requests/{delegationRequest}/reject', [DelegationRequestController::class, 'reject'])->name('delegation-requests.reject');
     Route::get('assistants', [AssistantInviteController::class, 'index'])->name('assistants.index');
     Route::post('assistant-invites', [AssistantInviteController::class, 'store'])->name('assistant-invites.store');
-    Route::post('assistant-invites/accept', [AssistantInviteController::class, 'accept'])->name('assistant-invites.accept');
+    Route::post('assistant-invites/accept', [AssistantInviteController::class, 'accept'])->middleware('throttle:assistant-invite-accept')->name('assistant-invites.accept');
     Route::delete('assistant-invites/{invite}', [AssistantInviteController::class, 'destroy'])->name('assistant-invites.destroy');
 });

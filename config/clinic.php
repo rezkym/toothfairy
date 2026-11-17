@@ -19,6 +19,9 @@ return [
 
     'settings_password_changes_per_minute' => 6,
 
+    // Per akun asisten, POST staff/assistant-invites/accept [D-238 butir 1].
+    'assistant_invite_accepts_per_minute' => 5,
+
     'otp_valid_minutes' => 5,
 
     'otp_max_attempts' => 5,

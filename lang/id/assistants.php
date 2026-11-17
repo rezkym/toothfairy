@@ -11,6 +11,7 @@ return [
     'assignment_already_revoked' => 'Penugasan asisten ini sudah dicabut.',
     'invalid_code' => 'Kode undangan tidak dapat digunakan. Silakan minta kode baru kepada dokter.',
     'existing_assignment' => 'Anda sudah bergabung dengan praktik ini.',
+    'accept_throttle' => 'Terlalu banyak percobaan. Coba lagi dalam :seconds detik.',
     'unavailable_invite' => 'Undangan ini tidak dapat dicabut.',
     'unavailable_branch' => 'Cabang praktik tidak tersedia. Silakan pilih cabang lain.',
 ];
