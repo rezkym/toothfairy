@@ -36,7 +36,7 @@ class PatientAppointmentDetailResource extends JsonResource
             },
             'can_reschedule' => $this->status === AppointmentStatus::Registered && ! $pastCutoff && ! $hasPendingReschedule,
             'cancellation_cutoff_passed' => $pastCutoff,
-            'has_pending_reschedule' => $hasPendingReschedule,
+            'has_pending_reschedule' => $hasPendingReschedule && ! $this->status->suppressesPendingRescheduleNotice(),
         ];
     }
 

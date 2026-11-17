@@ -31,7 +31,7 @@ class StaffAppointmentDetailResource extends JsonResource
             // D-141: aturan sama dengan CancelAppointment (transisi ke Cancelled, D-130) dan RescheduleAppointment petugas (D-131).
             'can_cancel' => in_array(AppointmentStatus::Cancelled, $this->status->allowedTransitions(), true),
             'can_reschedule' => in_array($this->status, [AppointmentStatus::Registered, AppointmentStatus::Late], true) && ! $hasPendingReschedule,
-            'has_pending_reschedule' => $hasPendingReschedule,
+            'has_pending_reschedule' => $hasPendingReschedule && ! $this->status->suppressesPendingRescheduleNotice(),
             // OQ-25: pintasan hanya bila kunjungan sudah ada dan Policy mengizinkan; null bila tidak berhak.
             'visit_url' => $this->visit !== null && $user?->can('view', $this->visit) ? route('staff.visits.show', $this->visit, absolute: false) : null,
             'patient_url' => $user?->can('viewForStaff', $this->patient) ? route('staff.patients.show', $this->patient, absolute: false) : null,
