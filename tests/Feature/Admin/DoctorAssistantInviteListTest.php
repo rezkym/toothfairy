@@ -108,3 +108,12 @@ it('DL-32: jumlah query tetap sama untuk satu dan banyak undangan (tanpa N+1)', 
 
     expect($many)->toBe($single);
 });
+
+it('D-241 butir 1: pemegang branches.manage non-Admin non-Superadmin ditolak 403 (otorisasi di server, bukan hanya tampilan)', function () {
+    ($this->makeInvite)($this->branchA);
+    $holder = User::factory()->withCurrentConsent()->create();
+    $holder->assignRole('patient');
+    $holder->givePermissionTo('branches.manage');
+
+    $this->actingAs($holder)->getJson(($this->url)())->assertForbidden();
+});

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\InviteStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AssistantInviteListResource;
 use App\Models\Doctor;
@@ -19,9 +18,7 @@ class DoctorAssistantInviteController extends Controller
         Gate::authorize('viewAnyForDoctor', [DoctorAssistantInvite::class, $doctor]);
         $user = $request->user();
 
-        $invites = DoctorAssistantInvite::query()->where('doctor_id', $doctor->id)
-            ->where('status', InviteStatus::Pending)->where('expires_at', '>', now())
-            ->whereColumn('used_count', '<', 'max_uses')
+        $invites = DoctorAssistantInvite::query()->where('doctor_id', $doctor->id)->revocable()
             ->when($user->hasRole('superadmin') === false, fn ($query) => $query->whereIn('branch_id', $user->adminBranches()->select('branches.id')))
             ->with('branch')->orderBy('id')->get();
 
