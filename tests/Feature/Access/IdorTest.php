@@ -864,6 +864,7 @@ it('TC-36, D-24, D-204: reset password pengguna — ID hilang 404; dokter, asist
 dataset('route kelola pengguna berparameter', [
     'ubah role dan izin pengguna' => ['PUT', 'admin.users.access.update', ['roles' => ['admin'], 'permissions' => ['reports.view']]],
     'ubah status akun pengguna' => ['PATCH', 'admin.users.status.update', ['account_status' => 'inactive']],
+    'ganti nomor HP pengguna' => ['PATCH', 'admin.users.phone.update', ['phone' => '081299990000', 'reason' => 'Pasien meminta nomor baru']],
 ]);
 
 it('TC-36, ACCESS-08, D-213, D-220 (1): kelola pengguna — ID hilang 404; dokter, pasien, dan tamu ditolak (admin ber-users.manage hanya untuk ubah role) tanpa perubahan atau audit', function (string $method, string $routeName, array $payload) {

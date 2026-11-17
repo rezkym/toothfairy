@@ -172,7 +172,7 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 b: menu baris Superadmin berisi tiga item
     $page = uamPage()->assertMissing("@user-{$admin->id}-menu");
     expect(uamMenuItems($page, $active->id))->toBe(['Ubah role dan izin', 'Reset password', 'Nonaktifkan']);
     $page->keys('[role="menu"]', ['Escape']);
-    expect(uamMenuItems($page, $inactive->id))->toBe(['Ubah role dan izin', 'Reset password', 'Aktifkan kembali']);
+    expect(uamMenuItems($page, $inactive->id))->toBe(['Ubah role dan izin', 'Reset password', 'Ganti nomor HP', 'Aktifkan kembali']);
 
     // Pemegang users.manage lewat izin langsung, D-220 (1): reset dan nonaktifkan boleh, ubah role dan izin 403.
     // D-244 (3): bukan role admin (Admin tanpa cabang ditolak gerbang); pelaku non-Admin tanpa role (P4).

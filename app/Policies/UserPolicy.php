@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\AccountStatus;
 use App\Models\User;
 
 class UserPolicy
@@ -35,6 +36,15 @@ class UserPolicy
     public function updateStatus(User $user, User $target): bool
     {
         return $this->canManage($user, $target);
+    }
+
+    /**
+     * Ganti nomor HP akun NONAKTIF [D-237 butir 2, D-248]: hanya Superadmin (role + `users.manage`), dengan batas sasaran yang sama
+     * (bukan akun sendiri, Superadmin utama tak tersentuh); target harus nonaktif.
+     */
+    public function changePhone(User $user, User $target): bool
+    {
+        return $user->hasRole('superadmin') && $this->canManage($user, $target) && $target->account_status === AccountStatus::Inactive;
     }
 
     /**

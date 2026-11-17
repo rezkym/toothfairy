@@ -224,7 +224,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 | T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Belum |
 | T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Belum |
 | T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Selesai (dikerjakan jalur M11, D-247): MT-T10.6-01; staging `d128dc7`; juga memperbaiki test mode pemeliharaan MT-T11.5-01 yang memakai file bersama antar-proses paralel (sumber kegagalan acak) |
-| T10.7 | Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2] | Belum |
+| T10.7 | Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2] | Selesai (dikerjakan jalur M11, D-248): MT-T10.7-01, MT-T10.7-02; dokumen T10.7 sudah dituangkan; staging `6357181` |
 | T10.8 | Periksa ulang dan selaraskan `project_doc/` setelah M10 | Belum |
 
 **Eksekusi paralel M10 ∥ M11 [D-243].** M10 dikerjakan worker Orca di worktree `feature#m10` (branch jalur `feature-m10`), M11 di `feature#m11` (branch jalur `feature-m11`), bersamaan.

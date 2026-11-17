@@ -38,6 +38,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('users', [UserController::class, 'store'])->name('users.store');
     Route::put('users/{user}/access', [UserController::class, 'updateAccess'])->name('users.access.update');
     Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status.update');
+    Route::patch('users/{user}/phone', [UserController::class, 'updatePhone'])->name('users.phone.update');
     Route::post('users/{user}/password-reset', [UserPasswordResetController::class, 'store'])->name('users.password-reset.store');
 
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');

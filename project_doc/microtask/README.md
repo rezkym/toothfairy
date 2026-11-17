@@ -104,7 +104,7 @@ Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 18
 
 Ringkasan per 17 Nov 2026 (setelah D-241/D-242): **Siap 203 · Tanya dulu 2 · Ditunda 10** (total 215, hanya microtask di indeks), dengan rincian:
 - Tanya dulu: MT-T10.4-04 menunggu rancangan teknis ditinjau orchestrator. (MT-T10.1-02 menjadi Siap setelah D-244.)
-- Progres paralel [D-243]: **M11 selesai** — T11.9 (MT-T11.9-01) di staging `ecd2ade`; T10.6 (MT-T10.6-01, jalur M11) di staging `d128dc7`; MT-T11.4-02 di staging `fb6bcb8`; T10.3 (MT-T10.3-01..02) di staging `0108361`; T11.7 (MT-T11.7-01) di staging `8d952c9`; T11.6 (MT-T11.6-01) di staging `f71a183`; T11.5 (MT-T11.5-01) di staging `331127c`; T10.2 (MT-T10.2-01..02) di staging `3cccd28`; T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
+- Progres paralel [D-243]: T10.7 (MT-T10.7-01..02, jalur M11) di staging `6357181`; **M11 selesai** — T11.9 (MT-T11.9-01) di staging `ecd2ade`; T10.6 (MT-T10.6-01, jalur M11) di staging `d128dc7`; MT-T11.4-02 di staging `fb6bcb8`; T10.3 (MT-T10.3-01..02) di staging `0108361`; T11.7 (MT-T11.7-01) di staging `8d952c9`; T11.6 (MT-T11.6-01) di staging `f71a183`; T11.5 (MT-T11.5-01) di staging `331127c`; T10.2 (MT-T10.2-01..02) di staging `3cccd28`; T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
 - Ditunda: sisa M9, No 162–171.
 
 ## 5A. Eksekusi paralel M10 ∥ M11 [D-243]
@@ -357,8 +357,8 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 180 | `MT-T10.4-02` | Dokter: Admin mengatur praktik dokter di cabangnya | T10.4 | MT-T10.4-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 181 | `MT-T10.4-03` | Pengguna: Admin mengurus akun dokter dan asisten cabangnya | T10.4 | MT-T10.4-02 | Siap (mulai setelah T10.7 di staging, D-248) | [m10-fase-2.md](m10-fase-2.md) |
 | 182 | `MT-T10.4-04` | Audit log per cabang untuk Admin | T10.4 | MT-T10.4-03 | Tanya dulu (rancangan ditinjau orchestrator) | [m10-fase-2.md](m10-fase-2.md) |
-| 183 | `MT-T10.5-01` | Backend: pembatalan undangan asisten dan batas percobaan kode | T10.5 | MT-T10.4-04 | Siap | [m10-fase-2.md](m10-fase-2.md) |
-| 184 | `MT-T10.5-02` | Tampilan: tombol batalkan undangan | T10.5 | MT-T10.5-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 183 | `MT-T10.5-01` | Backend: pembatalan undangan asisten dan batas percobaan kode | T10.5 | MT-T10.4-04 | Siap (dikerjakan jalur M11, D-249) | [m10-fase-2.md](m10-fase-2.md) |
+| 184 | `MT-T10.5-02` | Tampilan: tombol batalkan undangan | T10.5 | MT-T10.5-01 | Siap (dikerjakan jalur M11, D-249) | [m10-fase-2.md](m10-fase-2.md) |
 | 185 | `MT-T10.6-01` | Halaman pertama setelah login: Admin dan akun tanpa role | T10.6 | MT-T10.5-02 | Siap (dikerjakan jalur M11, D-247) | [m10-fase-2.md](m10-fase-2.md) |
 | 186 | `MT-T10.7-01` | Backend: Superadmin mengganti nomor HP akun nonaktif | T10.7 | MT-T10.6-01 | Siap (dikerjakan jalur M11, D-248) | [m10-fase-2.md](m10-fase-2.md) |
 | 187 | `MT-T10.7-02` | Tampilan: menu "Ganti nomor HP" di halaman Pengguna | T10.7 | MT-T10.7-01 | Siap (dikerjakan jalur M11, D-248) | [m10-fase-2.md](m10-fase-2.md) |
