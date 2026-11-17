@@ -1394,10 +1394,15 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
             ],
         ],
         [
-            // MT-T10.4-01/02/04, D-244 (2): + `branches.manage` → Cabang dan Dokter; + `audit-log.view` → Audit log (per cabang, MT-T10.4-04).
+            // MT-T10.4-01/02/04, D-244 (2): + `branches.manage` → Cabang dan Dokter; + `audit-log.view` → Audit log (per cabang, MT-T10.4-04); + `users.manage` → Pengguna (MT-T10.4-03).
             'Admin cabang',
             ['admin'],
-            [...ADMIN_PACKAGE, 'branches.manage', 'audit-log.view'],
+            [
+                ...ADMIN_PACKAGE,
+                'users.manage',
+                'branches.manage',
+                'audit-log.view',
+            ],
             [
                 'nav-dashboard',
                 'nav-approvals',
@@ -1407,6 +1412,7 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
                 'nav-practice-schedules',
                 'nav-practice-sessions',
                 'nav-practice-reports',
+                'nav-admin-users',
                 'nav-admin-branches',
                 'nav-admin-doctors',
                 'nav-admin-audit-log',

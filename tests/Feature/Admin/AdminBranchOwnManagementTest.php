@@ -32,11 +32,11 @@ beforeEach(function () {
 
 // ---------------------------------------------------------------- izin dan daftar
 
-it('D-244 (2): role admin mendapat branches.manage (tetap tanpa users.manage; audit-log.view menyusul di MT-T10.4-04)', function () {
+it('D-244 (2): role admin mendapat branches.manage (+ audit-log.view MT-T10.4-04, users.manage MT-T10.4-03)', function () {
     $admin = Role::findByName('admin', 'web');
 
     expect($admin->hasPermissionTo('branches.manage', 'web'))->toBeTrue()
-        ->and($admin->hasPermissionTo('users.manage', 'web'))->toBeFalse()
+        ->and($admin->hasPermissionTo('users.manage', 'web'))->toBeTrue() // MT-T10.4-03
         ->and($admin->hasPermissionTo('audit-log.view', 'web'))->toBeTrue(); // MT-T10.4-04
 });
 

@@ -102,7 +102,7 @@ it('D-244 (4): operableBy memberi Admin hanya praktik di cabangnya, gabungan unt
 
 it('D-244 (4): operableBy tidak memberi apa pun tanpa izin yang diminta (izin di luar paket Admin)', function (string $permission) {
     expect(DoctorBranch::query()->operableBy($this->adminA, $permission)->count())->toBe(0);
-})->with(['users.manage', 'medical-records.view']); // D-244 (2): branches.manage kini bagian paket Admin (MT-T10.4-01)
+})->with(['whatsapp.manage', 'medical-records.view']); // MT-T10.4-03: users.manage kini bagian paket Admin // D-244 (2): branches.manage kini bagian paket Admin (MT-T10.4-01)
 
 it('D-244 (4): operableBy menolak pasangan atau cabang atau dokter nonaktif untuk Admin, tidak untuk Superadmin', function (string $kind) {
     match ($kind) {

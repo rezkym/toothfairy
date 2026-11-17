@@ -26,7 +26,13 @@ class UserController extends Controller
 {
     public function index(IndexUserRequest $request, ListUsers $listUsers): Response
     {
-        $users = $listUsers->handle($request->validated('search'), $request->validated('role'));
+        $scoped = $request->user()?->isBranchScopedAdmin() === true;
+        $users = $listUsers->handle($request->validated('search'), $request->validated('role'), $request->user());
+        $roleOptions = collect(UpdateUserAccess::ROLE_LABELS)
+            ->when($scoped, fn ($roles) => $roles->only(['doctor', 'assistant'])) // Admin cabang: filter hanya Dokter dan Asisten [MT-T10.4-03]
+            ->map(fn (string $label, string $name): array => [
+                'name' => $name, 'label' => $label, 'assignable' => in_array($name, UpdateUserAccess::ASSIGNABLE_ROLES, true),
+            ])->values();
 
         return Inertia::render('admin/users', [
             'users' => AdminUserResource::collection($users->getCollection())->resolve($request),
@@ -35,15 +41,14 @@ class UserController extends Controller
                 'current_page' => $users->currentPage(), 'last_page' => $users->lastPage(), 'per_page' => $users->perPage(),
                 'total' => $users->total(), 'from' => $users->firstItem(), 'to' => $users->lastItem(),
             ],
-            'role_options' => AdminAccessOptionResource::collection(collect(UpdateUserAccess::ROLE_LABELS)
-                ->map(fn (string $label, string $name): array => [
-                    'name' => $name, 'label' => $label, 'assignable' => in_array($name, UpdateUserAccess::ASSIGNABLE_ROLES, true),
-                ])->values())->resolve($request),
+            // False untuk Admin cabang: tanpa "Tambah pengguna" dan tanpa sheet akses (D-242 3c, D-244 butir 2).
+            'can_manage_all' => ! $scoped,
+            'role_options' => AdminAccessOptionResource::collection($roleOptions)->resolve($request),
             // Pilihan cabang sheet akses [D-244 butir 1]: cabang aktif, hanya bagi Superadmin (pelaku role superadmin).
             'branch_options' => $request->user()?->hasRole('superadmin')
                 ? Branch::query()->where('is_active', true)->orderBy('id')->get(['id', 'name'])->map(fn (Branch $branch): array => ['id' => $branch->id, 'name' => $branch->name])->all()
                 : [],
-            'permission_options' => AdminAccessOptionResource::collection(collect(UpdateUserAccess::ASSIGNABLE_PERMISSIONS)
+            'permission_options' => $scoped ? [] : AdminAccessOptionResource::collection(collect(UpdateUserAccess::ASSIGNABLE_PERMISSIONS)
                 ->map(fn (string $name): array => ['name' => $name, 'label' => trans('users.permissions')[$name]]))->resolve($request),
         ]);
     }
