@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Actions\Patients\CreatePatient;
 use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
+use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\User;
 use App\Support\TemporaryPassword;
@@ -22,6 +23,7 @@ class DemoDataSeeder extends Seeder
         'assistant' => ['6280000000201', '6280000000202'],
         'patient' => ['6280000000301', '6280000000302', '6280000000303', '6280000000304', '6280000000305'],
         'superadmin' => ['6280000000001'],
+        'admin' => ['6280000000401'],
     ];
 
     public function run(): void
@@ -65,6 +67,10 @@ class DemoDataSeeder extends Seeder
                         $user->forceFill(['is_primary_superadmin' => true])->save();
                     }
 
+                    if ($role === 'admin') {
+                        $user->adminBranches()->syncWithoutDetaching([$this->pilotBranch()->id]);
+                    }
+
                     if ($role === 'doctor') {
                         Doctor::query()->create([
                             'user_id' => $user->id,
@@ -95,5 +101,13 @@ class DemoDataSeeder extends Seeder
         });
 
         $this->command?->info("Akun demo dibuat: {$created}; dilewati: {$skipped}.");
+    }
+
+    /** Cabang demo Admin = cabang pilot (ClinicSeeder idempoten; hanya dipanggil di local/testing) [D-242, D-244]. */
+    private function pilotBranch(): Branch
+    {
+        $this->callSilent(ClinicSeeder::class);
+
+        return Branch::query()->where('name', config()->string('clinic.pilot_branch_name'))->firstOrFail();
     }
 }
