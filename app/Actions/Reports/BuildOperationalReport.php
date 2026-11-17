@@ -35,7 +35,7 @@ class BuildOperationalReport
         $until = ClinicClock::toUtc(CarbonImmutable::parse($filters['date_to'], $timezone)->startOfDay()->addDay());
         $appointments = $this->filteredAppointments($filters, $actor, $from, $until);
         $visits = $this->completedVisits($appointments);
-        $canViewTreatments = ! $actor->hasRole('superadmin') && $actor->hasAnyRole(['doctor', 'assistant']) && $actor->can('medical-records.view');
+        $canViewTreatments = $actor->mayViewClinicalRecords();
 
         return [
             'filters' => $filters,

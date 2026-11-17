@@ -49,6 +49,7 @@ it('TC-15, D-90: halaman mengirim kontrak whitelist dan kapasitas awal dari peng
             'id' => $this->doctor->id, 'display_name' => $this->doctor->display_name,
             'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => $this->branch->timezone]],
             'late_after_minutes' => null, 'late_tolerance_last_change' => null,
+            'late_tolerance_applies_to_other_branches' => false, // D-244 P5: kunci baru
         ]])
         ->where('scheduleSettings', ['default_session_capacity' => 9])
         ->missing('onboarding')->missing('lateTolerance'));

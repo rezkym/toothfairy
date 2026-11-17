@@ -33,6 +33,7 @@ it('R-03, D-95: nilai aktif dan riwayat kosong memiliki kontrak whitelist per do
             'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => $this->branch->timezone]],
             'late_after_minutes' => $minutes,
             'late_tolerance_last_change' => null,
+            'late_tolerance_applies_to_other_branches' => false, // D-244 P5: kunci baru
         ]]));
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 15]);
@@ -129,6 +130,8 @@ it('ACCESS-07, R-03, D-95: dokter dan cabang di luar scope tidak masuk props tol
             'id' => $this->doctor->id, 'display_name' => $this->doctor->display_name,
             'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => $this->branch->timezone]],
             'late_after_minutes' => 20, 'late_tolerance_last_change' => null,
+            // D-244 P5: dokter juga praktik di cabang lain di luar scope asisten → true (tanpa menyebut cabangnya, P6).
+            'late_tolerance_applies_to_other_branches' => true,
         ]]));
 });
 
