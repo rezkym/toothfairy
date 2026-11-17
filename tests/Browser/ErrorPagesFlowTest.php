@@ -1,0 +1,44 @@
+<?php
+
+use App\Models\User;
+
+/**
+ * MT-T11.5-01 (OQ-35; design/03 §8, design/07 §5): halaman galat di browser — teks, tombol "Kembali ke Beranda"
+ * (tamu → login, pengguna login → beranda sesuai peran lewat rute masuk yang ada), fokus keyboard, tanpa scroll horizontal.
+ * Teks dan props per status dibuktikan Feature `Errors/ErrorPagesTest` dan Vitest `errors/show.test.tsx`.
+ */
+beforeEach(function () {
+    config(['app.debug' => false]);
+});
+
+it('OQ-35: tamu membuka alamat yang tidak ada — judul, kalimat, tombol; "Kembali ke Beranda" membawa ke login', function () {
+    visit('/tidak-ada-halaman-ini')->resize(1440, 900)->assertNoJavaScriptErrors()
+        ->assertTitleContains('Halaman tidak ditemukan')
+        ->assertScript('document.querySelector("main h1").textContent', 'Halaman tidak ditemukan')
+        ->assertSee('Halaman yang Anda cari tidak ada atau sudah dipindahkan.')
+        ->assertSee('Kembali ke Beranda')
+        ->click('@error-home-link')
+        ->assertPathIs('/login');
+});
+
+it('OQ-35: dokter login membuka halaman yang tidak ada — "Kembali ke Beranda" membawa ke beranda sesuai perannya', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($staff);
+
+    visit('/tidak-ada-halaman-ini')->resize(1440, 900)->assertNoJavaScriptErrors()
+        ->assertSee('Halaman tidak ditemukan')
+        ->click('@error-home-link')
+        ->assertPathIs('/staff/dashboard');
+});
+
+it('OQ-35, design/07 §5: fokus keyboard terlihat pada tombol, dan tanpa scroll horizontal di 390/768/1440', function () {
+    foreach ([390, 768, 1440] as $width) {
+        visit('/tidak-ada-halaman-ini')->resize($width, 900)->assertNoJavaScriptErrors()
+            ->assertSee('Kembali ke Beranda')
+            ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+    }
+
+    $page = visit('/tidak-ada-halaman-ini')->resize(1440, 900);
+    $page->script('() => document.querySelector(\'[data-test="error-home-link"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});
