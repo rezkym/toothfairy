@@ -359,7 +359,7 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 182 | `MT-T10.4-04` | Audit log per cabang untuk Admin | T10.4 | MT-T10.4-03 | Tanya dulu (rancangan ditinjau orchestrator) | [m10-fase-2.md](m10-fase-2.md) |
 | 183 | `MT-T10.5-01` | Backend: pembatalan undangan asisten dan batas percobaan kode | T10.5 | MT-T10.4-04 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 184 | `MT-T10.5-02` | Tampilan: tombol batalkan undangan | T10.5 | MT-T10.5-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
-| 185 | `MT-T10.6-01` | Halaman pertama setelah login: Admin dan akun tanpa role | T10.6 | MT-T10.5-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
+| 185 | `MT-T10.6-01` | Halaman pertama setelah login: Admin dan akun tanpa role | T10.6 | MT-T10.5-02 | Siap (dikerjakan jalur M11, D-247) | [m10-fase-2.md](m10-fase-2.md) |
 | 186 | `MT-T10.7-01` | Backend: Superadmin mengganti nomor HP akun nonaktif | T10.7 | MT-T10.6-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 187 | `MT-T10.7-02` | Tampilan: menu "Ganti nomor HP" di halaman Pengguna | T10.7 | MT-T10.7-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 188 | `MT-T10.8-01` | Periksa ulang dan selaraskan project_doc setelah M10 | T10.8 | MT-T10.7-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
