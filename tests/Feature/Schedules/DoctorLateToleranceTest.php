@@ -125,7 +125,7 @@ it('TC-14, D-82, D-85: asisten di luar scope aktif ditolak tanpa perubahan', fun
         'praktik tidak ada' => $practice->delete(),
         'dokter nonaktif' => $this->doctor->update(['is_active' => false]),
         'asisten lain' => $assignment->update(['assistant_user_id' => User::factory()->create()->id]),
-        'bukan asisten lagi' => $assistant->syncRoles('admin'),
+        'bukan asisten lagi' => $assistant->syncRoles('patient'), // D-244 (3): bukan 'admin' (Admin tanpa cabang ditolak gerbang, bukan 404)
     };
     $assistant->givePermissionTo('schedules.manage');
     if (in_array($kind, ['revoked', 'asisten lain'], true)) {
@@ -178,7 +178,8 @@ it('D-85: admin berizin tanpa scope tetap ditolak', function () {
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->assignRole('admin');
     $admin->givePermissionTo('schedules.manage');
-    $this->actingAs($admin)->patch($this->url, ['late_after_minutes' => 15])->assertNotFound();
+    // D-244 (3): Admin tanpa cabang ditolak gerbang (403), bukan lagi 404.
+    $this->actingAs($admin)->patch($this->url, ['late_after_minutes' => 15])->assertForbidden();
     expect($this->doctor->refresh()->late_after_minutes)->toBeNull();
     $this->assertDatabaseCount('activity_log', 0);
 });

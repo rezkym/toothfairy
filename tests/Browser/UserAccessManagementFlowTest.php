@@ -162,7 +162,7 @@ it('ACCESS-08, D-81, D-214 a: chip role berlabel glossary per role; dokter/pasie
     expect($page->script("() => document.querySelectorAll('[data-test=\"user-{$staff->id}-roles\"] [data-slot=\"badge\"]').length"))->toBe(3);
 });
 
-it('ACCESS-08, ACCESS-09, D-213, D-214 b: menu baris Superadmin berisi tiga item berurutan; tanpa tombol di akun sendiri; Admin ber-users.manage hanya Reset password dan Nonaktifkan, tanpa menu di baris Superadmin', function () {
+it('ACCESS-08, ACCESS-09, D-213, D-214 b: menu baris Superadmin berisi tiga item berurutan; tanpa tombol di akun sendiri; pemegang users.manage non-Admin hanya Reset password dan Nonaktifkan, tanpa menu di baris Superadmin', function () {
     $admin = uamSuperadmin();
     $active = uamUser('Citra Petugas', 'assistant', '628136666002');
     $inactive = uamUser('Dedi Nonaktif', 'assistant', '628137777003', ['account_status' => AccountStatus::Inactive]);
@@ -172,9 +172,9 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 b: menu baris Superadmin berisi tiga item
     $page->keys('[role="menu"]', ['Escape']);
     expect(uamMenuItems($page, $inactive->id))->toBe(['Ubah role dan izin', 'Reset password', 'Aktifkan kembali']);
 
-    // Admin biasa (users.manage lewat izin langsung), D-220 (1): reset dan nonaktifkan boleh, ubah role dan izin 403.
+    // Pemegang users.manage lewat izin langsung, D-220 (1): reset dan nonaktifkan boleh, ubah role dan izin 403.
+    // D-244 (3): bukan role admin (Admin tanpa cabang ditolak gerbang); pelaku non-Admin tanpa role (P4).
     $actor = User::factory()->withCurrentConsent()->create(['name' => 'Fajar Admin']);
-    $actor->assignRole('admin');
     $actor->givePermissionTo('users.manage');
     test()->actingAs($actor);
 

@@ -388,9 +388,10 @@ it('D-90/100: admin berizin tanpa scope kosong sedangkan Superadmin dapat memuli
     $this->practice->delete();
     $admin = User::factory()->withCurrentConsent()->create()->assignRole('admin');
     $admin->givePermissionTo('schedules.manage');
-    $this->actingAs($admin)->get(route('staff.sessions.index'))->assertInertia(fn (Assert $page) => $page->has('sessions', 0)->has('doctors', 0));
-    $this->post(route('staff.sessions.store'), $this->attributes)->assertNotFound();
-    $this->patch(route('staff.sessions.update', $session), ['capacity' => 8])->assertNotFound();
+    // D-244 (3): Admin tanpa cabang ditolak gerbang (403), bukan lagi 404/kosong.
+    $this->actingAs($admin)->get(route('staff.sessions.index'))->assertForbidden();
+    $this->post(route('staff.sessions.store'), $this->attributes)->assertForbidden();
+    $this->patch(route('staff.sessions.update', $session), ['capacity' => 8])->assertForbidden();
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($superadmin)->patch(route('staff.sessions.update', $session), ['capacity' => 8])->assertSessionHasNoErrors();
     $this->get(route('staff.sessions.index', ['date' => '2036-11-10', 'doctor_id' => $this->doctor->id]))->assertInertia(fn (Assert $page) => $page->has('sessions', 1));
