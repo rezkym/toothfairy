@@ -198,6 +198,8 @@ Requirement: REPORT-01, REPORT-02, REPORT-03, REPORT-04, REPORT-05, REPORT-06, R
 
 **UAT bersama klinik (T9.4 pelaksanaan) dijalankan setelah seluruh pekerjaan lain selesai** [D-38]; tidak ada UAT antara.
 
+**Status sisa M9 [D-241]:** T9.1 tahap 1 selesai; temuannya dikerjakan lewat M10/M11 (menggantikan MT-T9.1-02). T9.2 (uji beban), T9.3 (uji keamanan resmi), dan README developer (T9.5) **tidak dikerjakan**; T9.3a diuji langsung oleh user tanpa microtask; T9.4 (UAT) dan manual pengguna (T9.5) **nanti**. Semua microtask sisa M9 berstatus Ditunda (D-241).
+
 Aturan simpan dokumen M9 [D-28]: laporan hasil test (T9.1), laporan performa (T9.2), checklist keamanan (T9.3), checklist tampilan & aksesibilitas (T9.3a), dan manual pengguna (T9.5) disimpan di folder `project_doc/serah-terima/` (nama file bernomor kebab-case [D-02]). Template UAT tetap di `project_doc/uat/` (T9.4).
 
 | Tiket | Pekerjaan | Bukti |
@@ -209,17 +211,45 @@ Aturan simpan dokumen M9 [D-28]: laporan hasil test (T9.1), laporan performa (T9
 | T9.4 | Template UAT di `project_doc/uat/`, pelaksanaan bersama klinik | Berita acara |
 | T9.5 | README setup lokal (MySQL docker, queue, scheduler, service WA, troubleshooting Baileys), manual pengguna per role | Dokumen |
 
-## M10 — Fase 2 (perbaikan lanjutan, D-237)
+## M10 — Fase 2: Admin per cabang dan akun (D-241, D-242)
 
-Isi: K-02 "Ganti nomor HP" akun nonaktif oleh Superadmin (D-237 butir 2) dan K-04 tombol "Cabut undangan" untuk dokter (D-237 butir 4); dua butir D-238: batas percobaan kode undangan asisten dan tinggi tombol/kolom isian 44px di ponsel. Microtask: `microtask/m10-fase-2.md` (MT-T10.0-01..03 tersedia dan selesai; rincian microtask M10 lain menyusul).
+Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitur fase sebelumnya, tampilan/UX, dan perbaikan lain [D-241]. M10 berisi paket yang mengubah aturan dasar "siapa boleh apa", karena itu dikerjakan lebih dulu. Susunan ini **menggantikan** susunan M10 di D-239 butir 2. Microtask: `microtask/m10-fase-2.md`.
 
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
 | T10.0 | Kerapian kode dan penyelarasan dokumen [D-240] | Selesai: MT-T10.0-01, MT-T10.0-02, MT-T10.0-03 selesai; bukti di `08-testing.md` §4 |
+| T10.1 | Fondasi Admin per cabang: penelusuran, tabel penghubung Admin–cabang, paket izin role `admin`, aturan lingkup praktik mengenali Admin cabang [D-242 butir 1–2] | Belum |
+| T10.2 | Superadmin menetapkan cabang Admin dari `admin/users` [D-242 butir 1] | Belum |
+| T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Belum |
+| T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Belum |
+| T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Belum |
+| T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Belum |
+| T10.7 | Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2] | Belum |
+| T10.8 | Periksa ulang dan selaraskan `project_doc/` setelah M10 | Belum |
 
-## M11 — Fase 2 lanjutan (D-239)
+**Eksekusi paralel M10 ∥ M11 [D-243].** M10 dikerjakan worker Orca di worktree `feature#m10` (branch jalur `feature-m10`), M11 di `feature#m11` (branch jalur `feature-m11`), bersamaan.
+- Di dalam tiap jalur, microtask tetap berurutan.
+- Hanya orchestrator yang menggabungkan branch jalur ke `staging`, per tiket yang selesai.
+- Pembagian pemilik file, database per jalur, giliran F2, dan catatan jalur: [`microtask/README.md`](microtask/README.md) §5A dan kepala file microtask masing-masing.
+- Dokumen bersama diselaraskan di T10.8/T11.9 secara bergiliran.
 
-Isi: audit log untuk dokter dan asisten (D-238 butir 2, rincian diputuskan bersama user), halaman galat 403/404/500/503 berbahasa Indonesia (OQ-35), dan perbaikan alert ubah jadwal pada pendaftaran yang sudah batal (OQ-36). Microtask: `microtask/m11-fase-2-lanjutan.md` (isinya menyusul). Butir lain menunggu diskusi (OQ-25..OQ-33); OQ-34 dan OQ-37 terjawab D-240.
+## M11 — Fase 2: perbaikan lanjutan (D-241)
+
+Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`) [D-243]. Susunan ini **menggantikan** susunan M11 di D-239 butir 3. Microtask: `microtask/m11-fase-2-lanjutan.md`.
+
+| Tiket | Pekerjaan | Status pelaksanaan |
+|---|---|---|
+| T11.1 | Pintasan antrean/detail pendaftaran → halaman kunjungan, detail pendaftaran → halaman pasien [OQ-25] | Belum |
+| T11.2 | Halaman `admin/whatsapp`: ringkasan sehat/bermasalah dan nomor/nama akun pengirim [OQ-29, OPS-02, D-241 butir 2–3] | Belum |
+| T11.3 | Lampiran untuk akun pasien sekaligus staf [OQ-30] | Belum |
+| T11.4 | Alert ubah jadwal pada pendaftaran asal yang sudah Dibatalkan/Tidak Hadir [OQ-36] | Belum |
+| T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Belum |
+| T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Belum |
+| T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Belum |
+| T11.8 | Audit log untuk dokter dan asisten [D-238 butir 2]; dikerjakan di jalur M10 setelah MT-T10.4-04 karena memakai file audit log jalur itu [D-243] | Menunggu rincian dari user; microtask belum ditulis |
+| T11.9 | Periksa ulang dan selaraskan `project_doc/` setelah M11 | Belum |
+
+**Menunggu pembahasan dengan user (belum menjadi tiket):** usulan perbaikan tampilan/UX berikutnya dan rancangan ulang odontogram (OQ-26, ditunda D-241 butir 4).
 
 ---
 
