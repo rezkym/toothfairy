@@ -218,9 +218,10 @@ it('OPS-04, ACCESS-09, D-202: role lain tanpa permission ditolak 403 dan service
     Http::assertNothingSent();
 })->with(['patient', 'doctor', 'assistant', 'admin']);
 
-it('OPS-04, D-202: admin dengan permission eksplisit whatsapp.manage boleh membuka', function () {
+it('OPS-04, D-202, D-244 (P4): pemegang permission eksplisit whatsapp.manage non-Admin boleh membuka', function () {
     wacFake([200, ['connection' => 'connected']]);
-    $user = User::factory()->withCurrentConsent()->create()->assignRole('admin')->givePermissionTo('whatsapp.manage');
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; pelaku non-Admin menjaga maksud 'izin = lingkup'.
+    $user = User::factory()->withCurrentConsent()->create()->givePermissionTo('whatsapp.manage');
 
     $this->withoutVite()->actingAs($user)->get('/admin/whatsapp')->assertOk();
 });

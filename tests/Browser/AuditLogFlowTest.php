@@ -473,5 +473,6 @@ it('ACCESS-09, D-219: menu Audit log tampil hanya bila izin audit-log.view dimil
     'pasien' => ['patient', false, false],
     'dokter' => ['doctor', false, false],
     'admin tanpa izin' => ['admin', false, false],
-    'admin berizin eksplisit' => ['admin', true, true],
+    // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
+    'admin berizin eksplisit' => ['admin', true, false],
 ]);

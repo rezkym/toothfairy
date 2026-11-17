@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -40,6 +41,35 @@ class User extends Authenticatable
         return $this->hasOne(Doctor::class);
     }
 
+    /** @return BelongsToMany<Branch, $this> */
+    public function adminBranches(): BelongsToMany
+    {
+        return $this->belongsToMany(Branch::class, 'admin_branches', 'admin_user_id', 'branch_id')->withTimestamps();
+    }
+
+    /**
+     * Cabang yang dipegang Admin [D-244 butir 1]. Relasi dimuat sekali dan dipakai ulang oleh setiap pemeriksaan izin
+     * pada instance yang sama (`Gate::before`); `refresh()` memuat ulang relasi yang sudah dimuat.
+     */
+    public function administersBranch(Branch|int $branch): bool
+    {
+        $branchId = $branch instanceof Branch ? $branch->id : $branch;
+
+        return $this->loadMissing('adminBranches')->adminBranches->contains('id', $branchId);
+    }
+
+    /**
+     * Admin tanpa cabang [D-244 butir 3, ACCESS-09]: ber-role `admin`, bukan Superadmin/dokter/asisten, dan tanpa baris
+     * `admin_branches`. Akun seperti ini ditolak semua kemampuan dan menerima daftar izin kosong di frontend.
+     * Role dicek lebih dulu agar pengguna non-Admin tidak pernah menyentuh `admin_branches`.
+     */
+    public function isAdminWithoutBranch(): bool
+    {
+        return $this->hasRole('admin')
+            && ! $this->hasAnyRole(['superadmin', 'doctor', 'assistant'])
+            && $this->loadMissing('adminBranches')->adminBranches->isEmpty();
+    }
+
     public function ownsPatient(Patient $patient): bool
     {
         return $patient->account_user_id === $this->id;
@@ -57,6 +87,11 @@ class User extends Authenticatable
         }
 
         if ($doctor->user_id === $this->id) {
+            return true;
+        }
+
+        // Admin cabang [D-242, D-244 butir 4]: praktik aktif di cabang miliknya; Admin tanpa cabang tidak punya baris `admin_branches`.
+        if ($this->hasRole('admin') && $this->administersBranch($branch)) {
             return true;
         }
 

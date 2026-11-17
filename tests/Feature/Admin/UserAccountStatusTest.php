@@ -216,7 +216,7 @@ it('ACCESS-08, ACCESS-09, D-220 (1): pemegang users.manage non-Superadmin boleh 
     usPatch($actor, $this->superadmin, 'inactive')->assertForbidden();
     expect(usStatus($this->superadmin))->toBe('active');
     $this->assertDatabaseCount('activity_log', 2);
-})->with([null, 'patient', 'doctor', 'admin']);
+})->with([null, 'patient', 'doctor']); // D-244 (3): 'admin' dikeluarkan — Admin tanpa cabang ditolak gerbang (lihat AdminWithoutBranchGateTest); pemegang non-Admin tetap teruji (P4).
 
 it('ACCESS-08, ACCESS-09, D-213: tanpa users.manage 403 walau berperan staf', function (?string $role) {
     $actor = User::factory()->withCurrentConsent()->create();

@@ -36,6 +36,12 @@ class Branch extends Model
             ->withTimestamps();
     }
 
+    /** @return BelongsToMany<User, $this> */
+    public function admins(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'admin_branches', 'branch_id', 'admin_user_id')->withTimestamps();
+    }
+
     /** @return HasMany<PracticeSchedule, $this> */
     public function practiceSchedules(): HasMany
     {

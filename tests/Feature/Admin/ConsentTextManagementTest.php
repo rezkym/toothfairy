@@ -284,9 +284,10 @@ it('ACCESS-08, D-216: role bawaan selain superadmin ditolak tanpa perubahan atau
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-216: admin yang diberi consent-texts.manage secara eksplisit dapat mengelola teks persetujuan', function () {
+it('ACCESS-09, D-216, D-244 (P4): pemegang consent-texts.manage eksplisit non-Admin dapat mengelola teks persetujuan', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang, jadi pemegang izin eksplisit memakai akun non-Admin (maksud: izin = lingkup, tanpa bypass role; P4).
     $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole('admin')->givePermissionTo('consent-texts.manage');
+    $user->givePermissionTo('consent-texts.manage');
 
     $this->actingAs($user)->get('/admin/consent-texts')->assertOk();
     $this->post('/admin/consent-texts', $this->payload)->assertSessionHasNoErrors();

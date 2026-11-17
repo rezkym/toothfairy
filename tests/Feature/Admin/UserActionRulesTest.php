@@ -68,7 +68,8 @@ dataset('matriks aksi pengguna D-220 (1)', function () {
     foreach ($nonSuperadmin as $target) {
         $rows["Superadmin utama → $target"] = ['primary', $target, [true, true, true]];
         $rows["Superadmin lain → $target"] = ['other', $target, [true, true, true]];
-        $rows["Admin → $target"] = ['admin', $target, [true, false, true]];
+        // D-244 (3): pelaku 'admin' di sini tanpa cabang → ditolak gerbang untuk semua target; lingkup cabang Admin menyusul T10.4-03.
+        $rows["Admin → $target"] = ['admin', $target, [false, false, false]];
     }
     foreach (['holder-doctor', 'holder-assistant', 'holder-patient', 'holder-norole'] as $holder) {
         $rows["$holder → Superadmin utama"] = [$holder, 'primary', [false, false, false]];
@@ -151,15 +152,15 @@ it('D-220 (1), TC-36: route admin/users menolak 403 tanpa tulis — Superadmin l
     }
 });
 
-it('D-220 (1): Admin ber-users.manage boleh reset password dan nonaktifkan akun non-Superadmin, tetapi 403 untuk ubah role dan izin', function (string $targetRole) {
+it('D-220 (1), D-244 (3): Admin tanpa cabang ber-users.manage ditolak gerbang untuk reset password, nonaktifkan, dan ubah role (lingkup cabang menyusul T10.4-03)', function (string $targetRole) {
     $admin = uarActor('admin');
     $target = uarUser([$targetRole]);
 
     uarSend($admin, 'access', $target)->assertForbidden();
-    uarSend($admin, 'reset', $target)->assertCreated();
-    uarSend($admin, 'status', $target)->assertRedirect();
+    uarSend($admin, 'reset', $target)->assertForbidden();
+    uarSend($admin, 'status', $target)->assertForbidden();
 
-    expect(User::query()->findOrFail($target->id)->account_status)->toBe(AccountStatus::Inactive)
+    expect(User::query()->findOrFail($target->id)->account_status)->toBe(AccountStatus::Active)
         ->and(User::query()->findOrFail($target->id)->getRoleNames()->all())->toBe([$targetRole]);
 })->with(['admin', 'assistant', 'patient']);
 
@@ -226,10 +227,10 @@ it('D-220 (1): reset lewat halaman pasien — Superadmin lain boleh untuk pemili
 
     uarStaffReset($other, uarPatientOf(uarUser(['superadmin']), $other))->assertCreated();
     uarStaffReset($other, uarPatientOf(uarUser(['doctor']), $other))->assertCreated();
-    uarStaffReset($admin, uarPatientOf(uarUser(['doctor']), $admin))->assertCreated();
-    uarStaffReset($admin, uarPatientOf(uarUser(['admin']), $admin))->assertCreated();
-    uarStaffReset($admin, uarPatientOf(uarUser(['patient']), $admin))->assertCreated();
-    uarStaffReset($admin, uarPatientOf(uarUser(['superadmin']), $admin))->assertForbidden();
+    // D-244 (3): Admin tanpa cabang ditolak gerbang untuk semua pemilik akun.
+    foreach (['doctor', 'admin', 'patient', 'superadmin'] as $ownerRole) {
+        uarStaffReset($admin, uarPatientOf(uarUser([$ownerRole]), $admin))->assertForbidden();
+    }
 });
 
 it('D-220 (1), D-24: dokter dan asisten (tanpa users.manage) tetap 403 untuk pemilik akun staf lewat halaman pasien, pemilik pasien murni tetap boleh', function (string $actorKey) {
@@ -261,9 +262,6 @@ it('D-220 (1): AdminUserResource memuat can_reset_password setelah can_update_st
         $second->id => [true, true, true], $patient->id => [true, true, true],
     ]);
 
-    $admin = uarActor('admin');
-    expect($rows($admin))->toBe([
-        $other->id => [false, false, false], $primary->id => [false, false, false], $second->id => [false, false, false],
-        $patient->id => [false, true, true], $admin->id => [false, false, false],
-    ]);
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; daftar berbatas cabang menyusul T10.4-03.
+    test()->actingAs(uarActor('admin'))->get('/admin/users')->assertForbidden();
 });
