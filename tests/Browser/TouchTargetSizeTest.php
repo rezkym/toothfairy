@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ConsentText;
+use App\Models\Patient;
 use App\Models\User;
 
 /**
@@ -41,5 +42,19 @@ it('D-238 butir 3, design/04 §2: trigger Select (filter Role di admin/users) se
 
         expect($page->script("() => document.getElementById('user-role-filter').offsetHeight"))->toBe($expected, "lebar {$width} Select")
             ->and($page->script("() => document.querySelector('input[type=search], input[name=q]').offsetHeight"))->toBe($expected, "lebar {$width} Input");
+    }
+});
+
+it('D-245: tombol ikon (menu titik tiga anggota keluarga) — 44x44 di 390px, 40x40 di >= 768px, tanpa scroll horizontal', function () {
+    $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $member = Patient::factory()->create(['account_user_id' => $owner->id]);
+    $this->actingAs($owner);
+
+    foreach ([[390, 44], [768, 40], [1440, 40]] as [$width, $expected]) {
+        $page = visit('/family-members')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $box = $page->script("() => { const e = document.querySelector('[data-test=\"family-member-menu-{$member->id}\"]'); return [e.offsetWidth, e.offsetHeight]; }");
+
+        expect($box)->toBe([$expected, $expected], "lebar {$width}");
+        $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
     }
 });

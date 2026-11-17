@@ -59,3 +59,15 @@ describe('Button ukuran bawaan (D-238 butir 3)', () => {
         expect(screen.getByRole('button', { name: 'Besar' }).className).toContain('h-10');
     });
 });
+
+// D-245 (dasar design/04 §1 dan DESIGN.md aturan 10): tombol ikon 44×44 di ponsel, 40×40 mulai 768px (bawaan kit size-9 = 36px).
+describe('Button size icon (D-245)', () => {
+    it('size icon memuat size-11 dan md:size-10, bukan size-9', () => {
+        render(<Button size="icon" aria-label="Menu" />);
+        const { className } = screen.getByRole('button', { name: 'Menu' });
+
+        expect(className).toContain('size-11');
+        expect(className).toContain('md:size-10');
+        expect(className).not.toMatch(/(^| )size-9( |$)/);
+    });
+});
