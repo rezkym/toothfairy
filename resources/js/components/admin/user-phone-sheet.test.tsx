@@ -137,7 +137,9 @@ describe('UserPhoneSheet (D-237 butir 2, D-220 butir 3)', () => {
         fill('0813 0000 2222', 'Alasan');
         submit();
 
-        act(() => patch.mock.calls[0][2].onSuccess());
+        act(() => {
+            patch.mock.calls[0][2].onSuccess();
+        });
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
@@ -147,12 +149,12 @@ describe('UserPhoneSheet (D-237 butir 2, D-220 butir 3)', () => {
         fill('12345', '');
         submit();
 
-        act(() =>
+        act(() => {
             patch.mock.calls[0][2].onError({
                 phone: 'Nomor HP tidak valid. Contoh: 0812 3456 7890.',
                 reason: 'Alasan wajib diisi.',
-            }),
-        );
+            });
+        });
 
         expect(
             screen.getByText('Nomor HP tidak valid. Contoh: 0812 3456 7890.'),
@@ -171,12 +173,12 @@ describe('UserPhoneSheet (D-237 butir 2, D-220 butir 3)', () => {
         fill('0813 0000 2222', 'Alasan');
         submit();
 
-        act(() =>
+        act(() => {
             patch.mock.calls[0][2].onError({
                 account_status:
                     'Nomor HP hanya dapat diganti untuk akun yang nonaktif.',
-            }),
-        );
+            });
+        });
 
         expect(
             screen.getByText(
