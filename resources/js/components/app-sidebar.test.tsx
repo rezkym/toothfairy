@@ -1247,3 +1247,192 @@ describe('AppSidebar item Permintaan perubahan dan hitungan (D-176, D-177)', () 
         ).not.toBeNull();
     });
 });
+
+// MT-T10.3-02, D-242 butir 2, D-244 butir 3: Admin cabang (role admin + paket 7 izin operasional) melihat menu kerja harian;
+// Admin tanpa cabang menerima `permissions: []` dari server (UserResource) sehingga tidak melihatnya; menu khusus dokter tetap
+// khusus dokter. Lama (D-242 sebelum): menu kerja harian hanya untuk role doctor/assistant → baru: ditambah role admin.
+const ADMIN_PACKAGE = [
+    'appointments.manage',
+    'patients.manage',
+    'patients.move-account',
+    'schedules.manage',
+    'queue.manage',
+    'reports.view',
+    'reports.export',
+];
+const DAILY_WORK_TEST_IDS = [
+    'nav-dashboard',
+    'nav-approvals',
+    'nav-walk-in',
+    'nav-queue',
+    'nav-patients',
+    'nav-practice-schedules',
+    'nav-practice-sessions',
+    'nav-practice-reports',
+];
+
+const navTest = (id: string) => document.querySelector(`[data-test="${id}"]`);
+
+describe('AppSidebar menu kerja harian Admin cabang (D-242 butir 2)', () => {
+    it('Admin ber-cabang (role admin + paket izin) melihat Dashboard, Persetujuan, Daftar walk-in, Antrean, Pasien, Jadwal, Sesi, dan Laporan', () => {
+        renderSidebar({ roles: ['admin'], permissions: ADMIN_PACKAGE });
+
+        for (const id of DAILY_WORK_TEST_IDS) {
+            expect(navTest(id), id).not.toBeNull();
+        }
+        expect(navTest('nav-dashboard')?.getAttribute('href')).toBe(
+            '/staff/dashboard',
+        );
+    });
+
+    it('Admin tanpa cabang (permissions kosong dari server) tidak melihat menu kerja harian maupun grup Administrasi', () => {
+        renderSidebar({ roles: ['admin'], permissions: [] });
+
+        for (const id of DAILY_WORK_TEST_IDS) {
+            if (id !== 'nav-dashboard') {
+                expect(navTest(id), id).toBeNull();
+            }
+        }
+        expect(screen.queryByText('Administrasi')).toBeNull();
+    });
+
+    it('menu khusus dokter dan asisten tetap tidak tampil untuk Admin', () => {
+        renderSidebar({ roles: ['admin'], permissions: ADMIN_PACKAGE });
+
+        for (const id of [
+            'nav-doctor-assistants',
+            'nav-doctor-delegations',
+            'nav-change-requests',
+        ]) {
+            expect(navTest(id), id).toBeNull();
+        }
+        expect(screen.queryByText('Administrasi')).toBeNull();
+    });
+});
+
+// Audit menu (storage/logs/orca/mt-t10-3-02/audit-menu.md): daftar item menu PERSIS per peran, urut tampilan (design/03 §2.1).
+// Halaman di dalam fitur lain (detail pendaftaran/pasien/kunjungan, sheet, dialog) tidak boleh muncul sebagai item menu.
+function menuIds(): string[] {
+    return [
+        ...document.querySelectorAll(
+            '[data-sidebar="content"] [data-test^="nav-"]',
+        ),
+    ].map((element) => element.getAttribute('data-test') ?? '');
+}
+
+const ASSISTANT_PERMISSIONS = [
+    ...ADMIN_PACKAGE,
+    'medical-records.view',
+    'medical-records.request-change',
+    'medical-files.manage',
+];
+const DOCTOR_PERMISSIONS = [
+    ...ADMIN_PACKAGE,
+    'medical-records.view',
+    'medical-records.edit',
+    'medical-files.manage',
+    'assistants.manage',
+];
+const SUPERADMIN_PERMISSIONS = [
+    ...ADMIN_PACKAGE,
+    'users.manage',
+    'branches.manage',
+    'settings.manage',
+    'consent-texts.manage',
+    'audit-log.view',
+    'whatsapp.manage',
+];
+
+describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
+    const cases: [string, string[], string[], string[]][] = [
+        [
+            'Pasien',
+            ['patient'],
+            ['appointments.book-own'],
+            [
+                'nav-patient-home',
+                'nav-booking',
+                'nav-family-members',
+                'nav-patient-visits',
+                'nav-patient-follow-ups',
+            ],
+        ],
+        [
+            'Asisten',
+            ['assistant'],
+            ASSISTANT_PERMISSIONS,
+            [
+                'nav-dashboard',
+                'nav-approvals',
+                'nav-queue',
+                'nav-walk-in',
+                'nav-patients',
+                'nav-change-requests',
+                'nav-practice-schedules',
+                'nav-practice-sessions',
+                'nav-practice-reports',
+                'nav-doctor-delegations',
+            ],
+        ],
+        [
+            'Dokter',
+            ['doctor'],
+            DOCTOR_PERMISSIONS,
+            [
+                'nav-dashboard',
+                'nav-approvals',
+                'nav-queue',
+                'nav-walk-in',
+                'nav-patients',
+                'nav-change-requests',
+                'nav-practice-schedules',
+                'nav-practice-sessions',
+                'nav-practice-reports',
+                'nav-doctor-assistants',
+                'nav-doctor-delegations',
+            ],
+        ],
+        [
+            'Admin cabang',
+            ['admin'],
+            ADMIN_PACKAGE,
+            [
+                'nav-dashboard',
+                'nav-approvals',
+                'nav-queue',
+                'nav-walk-in',
+                'nav-patients',
+                'nav-practice-schedules',
+                'nav-practice-sessions',
+                'nav-practice-reports',
+            ],
+        ],
+        ['Admin tanpa cabang', ['admin'], [], ['nav-dashboard']],
+        [
+            'Superadmin',
+            ['superadmin'],
+            SUPERADMIN_PERMISSIONS,
+            [
+                'nav-dashboard',
+                'nav-practice-reports',
+                'nav-admin-users',
+                'nav-admin-branches',
+                'nav-admin-doctors',
+                'nav-admin-settings',
+                'nav-admin-tooth-conditions',
+                'nav-admin-consent-texts',
+                'nav-admin-audit-log',
+                'nav-admin-whatsapp',
+            ],
+        ],
+    ];
+
+    it.each(cases)(
+        '%s: item menu persis sesuai matriks',
+        (_label, roles, permissions, expected) => {
+            renderSidebar({ roles, permissions });
+
+            expect(menuIds()).toEqual(expected);
+        },
+    );
+});
