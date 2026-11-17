@@ -2,6 +2,7 @@
 
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\Branch;
 use App\Models\ConsentText;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
@@ -34,6 +35,7 @@ return [
         'schedules' => 'Jadwal & sesi',
         'system-settings' => 'Pengaturan sistem',
         'tooth-conditions' => 'Kondisi gigi',
+        'branches' => 'Cabang',
         'doctor-settings' => 'Pengaturan dokter',
         'appointments' => 'Pendaftaran',
         'medical-records' => 'Rekam medis',
@@ -77,6 +79,8 @@ return [
         'update_late_tolerance' => 'Ubah toleransi terlambat',
         'update_system_setting' => 'Ubah pengaturan sistem',
         'create_tooth_condition' => 'Tambah kondisi gigi',
+        'create_branch' => 'Tambah cabang',
+        'update_branch' => 'Ubah cabang',
         'update_tooth_condition' => 'Ubah kondisi gigi',
         'cancel_appointment' => 'Batalkan pendaftaran',
         'reschedule_appointment' => 'Ubah jadwal pendaftaran',
@@ -119,6 +123,7 @@ return [
         MedicalEditDelegationRequest::class => 'Permintaan delegasi',
         ConsentText::class => 'Teks persetujuan',
         ToothCondition::class => 'Kondisi gigi',
+        Branch::class => 'Cabang',
     ],
     'properties' => [
         'before' => 'Sebelum',
@@ -138,6 +143,8 @@ return [
         'roles' => 'Role',
         'permissions' => 'Izin langsung',
         'branches' => 'Cabang',
+        'address' => 'Alamat',
+        'timezone' => 'Zona waktu',
         'name' => 'Nama',
         'account_status' => 'Status akun',
         'status' => 'Status',

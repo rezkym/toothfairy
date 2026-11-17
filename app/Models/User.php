@@ -79,6 +79,15 @@ class User extends Authenticatable
         return ! $this->hasRole('superadmin') && $this->hasAnyRole(['doctor', 'assistant']) && $this->can('medical-records.view');
     }
 
+    /**
+     * Admin yang dibatasi cabang [D-242, D-244]: ber-role `admin` dan bukan Superadmin. Pemegang izin non-Admin (D-244 P4)
+     * dan Superadmin tidak dibatasi.
+     */
+    public function isBranchScopedAdmin(): bool
+    {
+        return $this->hasRole('admin') && ! $this->hasRole('superadmin');
+    }
+
     public function ownsPatient(Patient $patient): bool
     {
         return $patient->account_user_id === $this->id;

@@ -9,9 +9,13 @@ use Illuminate\Auth\Access\Response;
 
 class DoctorPolicy
 {
+    /**
+     * Penahanan SEMENTARA [D-244 butir 2, MT-T10.4-01]: `branches.manage` kini dimiliki role Admin, tetapi halaman Dokter per cabang
+     * baru dikerjakan MT-T10.4-02, jadi Admin ditolak di semua aksi Dokter sampai aturan per cabang menggantikan penahanan ini.
+     */
     public function viewAny(User $user): bool
     {
-        return $user->can('branches.manage');
+        return $user->can('branches.manage') && ! $user->isBranchScopedAdmin();
     }
 
     public function create(User $user): bool
