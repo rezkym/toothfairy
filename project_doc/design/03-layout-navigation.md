@@ -67,18 +67,18 @@
 
 | Grup | Item (label UI) → halaman | Role |
 |---|---|---|
-| Hari ini | Dashboard → `staff/dashboard` | assistant, doctor |
-| | Persetujuan → `staff/approvals/index` | assistant, doctor |
-| | Antrean → `staff/queue/show` (sesi yang sedang/akan berjalan hari ini; sesi dipilih di header bila lebih dari satu) | assistant, doctor |
-| | Daftar walk-in → `staff/walk-in/create` | assistant, doctor |
-| Pasien | Pasien → `staff/patients/index` | assistant, doctor |
+| Hari ini | Dashboard → `staff/dashboard` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
+| | Persetujuan → `staff/approvals/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
+| | Antrean → `staff/queue/show` (sesi yang sedang/akan berjalan hari ini; sesi dipilih di header bila lebih dari satu) | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
+| | Daftar walk-in → `staff/walk-in/create` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
+| Pasien | Pasien → `staff/patients/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
 | | Permintaan perubahan → `staff/change-requests/index` | assistant, doctor |
-| Praktik | Jadwal → `staff/schedules/index` | assistant, doctor |
-| | Sesi → `staff/sessions/index` | assistant, doctor |
-| | Laporan → `staff/reports/index` | izin `reports.view` (asisten, dokter, Superadmin) [D-209, D-210] |
+| Praktik | Jadwal → `staff/schedules/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
+| | Sesi → `staff/sessions/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
+| | Laporan → `staff/reports/index` | izin `reports.view` (asisten, dokter, Admin cabang, Superadmin) [D-209, D-210; diubah D-242 butir 2] |
 | Dokter | Asisten → `staff/assistants/index` | doctor |
 | | Delegasi → `staff/delegations/index` (asisten juga melihat item ini untuk meminta izin edit) [D-32] | assistant, doctor |
-| Administrasi | Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp → `admin/*` | admin, superadmin (sesuai permission glossary §4) |
+| Administrasi | Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp → `admin/*` | admin (cabang: Pengguna, Cabang, Dokter, Audit log — [diubah D-242 butir 3, D-244 butir 2]), superadmin (semua; sesuai permission glossary §4) |
 | Pasien (desktop) | Beranda, Daftar, Keluarga, Riwayat, Kontrol | patient |
 
 **Pemasangan grup Administrasi [D-77]:** `components/app-sidebar.tsx` menampilkan grup "Administrasi" bila `auth.user.permissions` memuat `branches.manage` (tanpa syarat role; hanya visibilitas menu, server tetap memeriksa Policy). Isinya baru "Cabang" (`admin/branches`, ikon `Building2`) lalu "Dokter" (`admin/doctors`, ikon `Stethoscope`) [D-79]; item lain (Pengguna, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp) ditambahkan di tiket yang membuat halamannya, dengan izin masing-masing.
@@ -94,6 +94,8 @@
 **Pembaruan grup Administrasi [D-217]:** item "Teks persetujuan" (`admin/consent-texts`, ikon `ScrollText`, `data-test="nav-admin-consent-texts"`, izin `consent-texts.manage`, tanpa syarat role, aktif juga di `/admin/consent-texts/{id}`) berada **setelah** "Kondisi gigi" dan **sebelum** "WhatsApp". Isi saat ini berurutan: Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, WhatsApp. Hanya visibilitas menu; server tetap memeriksa `ConsentTextPolicy`.
 
 **Pembaruan grup Administrasi [D-219]:** item "Audit log" (`admin/audit-log`, ikon `FileClock`, `data-test="nav-admin-audit-log"`, izin `audit-log.view`, tanpa syarat role, satu route sehingga tanpa `activePrefixes`) berada **setelah** "Teks persetujuan" dan **sebelum** "WhatsApp". Isi saat ini berurutan: Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp. Hanya visibilitas menu; server tetap memeriksa `Gate::authorize('audit-log.view')` (tanpa bypass role).
+
+**Menu Admin cabang [D-242 butir 2–3, D-244 butir 2–3, MT-T10.3-02, MT-T10.4-01..04]:** Admin ber-cabang (role `admin` + izin paketnya) melihat **persis** daftar ini, urut grup: **Hari ini** — Dashboard, Persetujuan, Antrean, Daftar walk-in; **Pasien** — Pasien (tanpa "Permintaan perubahan"); **Praktik** — Jadwal, Sesi, Laporan; **Administrasi** — Pengguna, Cabang, Dokter, Audit log (tanpa Pengaturan sistem, Kondisi gigi, Teks persetujuan, WhatsApp); tanpa grup Dokter (Asisten/Delegasi) dan tanpa menu klinis. Syarat tampil menu kerja harian: (role doctor ATAU assistant ATAU admin) + izin yang sama seperti sebelumnya (konstanta `hasDailyWorkRole` di `app-sidebar.tsx`); item Administrasi tetap berbasis izin (`users.manage`, `branches.manage`, `audit-log.view`) sehingga hadir bertahap per microtask. Menu "Dokter" Admin sempat ditahan (`hideForBranchAdmin`) di MT-T10.4-01 dan dihapus di MT-T10.4-02. **Admin tanpa cabang** menerima `permissions: []` dan hanya melihat item Dashboard menuju halaman keterangan akun [D-244 butir 3, D-247]. Daftar persis per peran (6 peran) dikunci test Vitest `app-sidebar.test.tsx`. Keputusan audit menu (MT-T10.3-02): Jadwal publik `/jadwal` **tidak** ditambahkan ke menu pasien login (pasien ke jadwal lewat "Daftar").
 
 **Pemasangan grup Dokter [D-84]:** `components/app-sidebar.tsx` menampilkan grup "Dokter" bila `auth.user.roles` memuat `doctor` **dan** `auth.user.permissions` memuat `assistants.manage` (hanya visibilitas menu; server tetap memeriksa Policy). Isi: "Asisten" (`staff/assistants/index`, ikon `UserRoundCheck`, `data-test="nav-doctor-assistants"`) lalu "Delegasi" (`staff/delegations/index`, ikon `KeyRound`, `data-test="nav-doctor-delegations"`, syarat tampil sama dengan grup = `MedicalEditDelegationPolicy::viewAny`, tanpa badge) [D-171, MT-T6.3-02]. Grup berada di bawah "Hari ini" dan di atas "Administrasi".
 
