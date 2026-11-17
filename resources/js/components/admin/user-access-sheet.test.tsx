@@ -52,6 +52,7 @@ function user(overrides: Partial<AdminUser> = {}): AdminUser {
         phone: '6281234567890',
         roles: [{ name: 'assistant', label: 'Asisten' }],
         permissions: ['reports.view'],
+        branches: [],
         account_status: 'active',
         account_status_label: 'Aktif',
         last_login_at: null,
@@ -93,6 +94,7 @@ function renderSheet(target: AdminUser = user()) {
             user={target}
             roleOptions={ROLE_OPTIONS}
             permissionOptions={PERMISSION_OPTIONS}
+            branchOptions={[]}
             open
             onOpenChange={onOpenChange}
             onCloseAutoFocus={() => {}}
@@ -216,6 +218,7 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
                 'reports.view',
                 'reports.export',
             ],
+            branch_ids: [],
         });
         expect(lastOptions()).toMatchObject({ preserveScroll: true });
     });
@@ -227,7 +230,11 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
         fireEvent.click(screen.getByLabelText('Lihat laporan'));
         submit();
 
-        expect(put.mock.calls[0][1]).toEqual({ roles: [], permissions: [] });
+        expect(put.mock.calls[0][1]).toEqual({
+            roles: [],
+            permissions: [],
+            branch_ids: [],
+        });
     });
 
     it('422: galat roles di bawah fieldset Role dan permissions.N di fieldset Izin tambahan, aria + fokus ke kotak pertama yang bergalat', () => {
