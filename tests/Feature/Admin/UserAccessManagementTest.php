@@ -164,7 +164,7 @@ it('ACCESS-09, D-242 (2), D-244 (2): role admin hanya punya paket 8 izin (7 oper
 
     expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(8);
     // D-244 (2), MT-T10.4-01: /admin/branches kini terbuka bagi Admin ber-cabang (lingkup cabangnya); halaman lain tetap tertutup.
-    foreach (['/admin/users', '/admin/settings', '/admin/whatsapp', '/admin/doctors'] as $url) {
+    foreach (['/admin/users', '/admin/settings', '/admin/whatsapp'] as $url) { // /admin/doctors terbuka terbatas sejak MT-T10.4-02
         $this->actingAs(User::query()->findOrFail($plain->id))->get($url)->assertForbidden();
     }
 });

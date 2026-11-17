@@ -98,11 +98,12 @@ it('P4, D-76: Superadmin dan pemegang izin non-Admin tetap membuat dan mengubah 
 
 // ---------------------------------------------------------------- halaman Dokter tetap tertutup bagi Admin (sampai MT-T10.4-02)
 
-it('D-244 (2): Admin ber-branches.manage tetap ditolak di semua aksi halaman Dokter; pemegang non-Admin tidak berubah', function () {
+it('D-244 (2), MT-T10.4-02: halaman Dokter terbuka terbatas bagi Admin; tambah dokter, set penuh, dan status global tetap 403; pemegang non-Admin tidak berubah', function () {
+    // Lama (MT-T10.4-01): GET admin/doctors 403 (penahanan sementara) → baru: 200 terbatas cabangnya (D-242 butir 3b).
     $doctor = Doctor::factory()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $this->branchA->id]);
 
-    $this->actingAs($this->adminA)->get('/admin/doctors')->assertForbidden();
+    $this->actingAs($this->adminA)->get('/admin/doctors')->assertOk();
     $this->post('/admin/doctors', ['name' => 'Dokter Baru'])->assertForbidden();
     $this->putJson("/admin/doctors/{$doctor->id}/branches", ['branch_ids' => [$this->branchA->id]])->assertForbidden();
     $this->patchJson("/admin/doctors/{$doctor->id}/status", ['is_active' => false])->assertForbidden();

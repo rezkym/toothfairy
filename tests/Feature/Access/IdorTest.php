@@ -1029,3 +1029,18 @@ it('TC-36, ACCESS-08, D-242 (3a), D-244 (2): Admin cabang lain mendapat 404 pada
     expect($foreign->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route cabang admin berparameter');
+
+it('TC-36, D-242 (3b), D-244 (2): Admin cabang lain mendapat 404 pada aktif/nonaktif praktik dokter di cabang lain, tanpa perubahan atau audit', function () {
+    $clinic = Clinic::factory()->create();
+    $own = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $foreign = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $doctor = Doctor::factory()->create();
+    $pair = DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $foreign->id]);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    $this->actingAs($admin)->patchJson("/admin/doctors/{$doctor->id}/branches/{$foreign->id}/status", ['is_active' => false])->assertNotFound();
+    $this->patchJson("/admin/doctors/{$doctor->id}/branches/{$own->id}/status", ['is_active' => false])->assertNotFound();
+
+    expect($pair->refresh()->is_active)->toBeTrue();
+    $this->assertDatabaseCount('activity_log', 0);
+});

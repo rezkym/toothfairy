@@ -4,33 +4,47 @@ namespace App\Policies;
 
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\DoctorBranch;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class DoctorPolicy
 {
-    /**
-     * Penahanan SEMENTARA [D-244 butir 2, MT-T10.4-01]: `branches.manage` kini dimiliki role Admin, tetapi halaman Dokter per cabang
-     * baru dikerjakan MT-T10.4-02, jadi Admin ditolak di semua aksi Dokter sampai aturan per cabang menggantikan penahanan ini.
-     */
     public function viewAny(User $user): bool
     {
-        return $user->can('branches.manage') && ! $user->isBranchScopedAdmin();
+        return $user->can('branches.manage');
     }
 
+    /** Tambah dokter, hubungkan cabang (set penuh), dan status global: khusus Superadmin/pemegang non-Admin [D-242 butir 3b, D-244 P4]. */
     public function create(User $user): bool
     {
-        return $this->viewAny($user);
+        return $this->viewAny($user) && ! $user->isBranchScopedAdmin();
     }
 
     public function updateBranches(User $user, Doctor $doctor): bool
     {
-        return $this->viewAny($user);
+        return $this->create($user);
     }
 
     public function updateStatus(User $user, Doctor $doctor): bool
     {
-        return $this->viewAny($user);
+        return $this->create($user);
+    }
+
+    /**
+     * Aktif/nonaktif praktik di satu cabang [D-242 butir 3b]: pasangan harus ada; Admin hanya di cabangnya (lainnya 404).
+     */
+    public function updatePractice(User $user, Doctor $doctor, Branch $branch): Response
+    {
+        if (! $this->viewAny($user)) {
+            return Response::deny();
+        }
+
+        if (! DoctorBranch::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)->exists()) {
+            return Response::denyAsNotFound();
+        }
+
+        return ! $user->isBranchScopedAdmin() || $user->administersBranch($branch) ? Response::allow() : Response::denyAsNotFound();
     }
 
     public function updateLateTolerance(User $user, Doctor $doctor): Response

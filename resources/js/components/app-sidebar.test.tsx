@@ -1394,7 +1394,7 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
             ],
         ],
         [
-            // MT-T10.4-01, D-244 (2): + `branches.manage` → item Cabang; item Dokter TIDAK tampil bagi Admin sampai MT-T10.4-02.
+            // MT-T10.4-01/02, D-244 (2): + `branches.manage` → item Cabang dan Dokter (Dokter per cabang sejak MT-T10.4-02).
             'Admin cabang',
             ['admin'],
             [...ADMIN_PACKAGE, 'branches.manage'],
@@ -1408,6 +1408,7 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
                 'nav-practice-sessions',
                 'nav-practice-reports',
                 'nav-admin-branches',
+                'nav-admin-doctors',
             ],
         ],
         ['Admin tanpa cabang', ['admin'], [], ['nav-dashboard']],
@@ -1440,12 +1441,12 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
     );
 });
 
-describe('AppSidebar Admin cabang tidak melihat Dokter sampai MT-T10.4-02 (D-244 butir 2)', () => {
-    it('Admin ber-branches.manage melihat Cabang tetapi bukan Dokter; Superadmin melihat keduanya', () => {
+describe('AppSidebar Admin cabang melihat Cabang dan Dokter (MT-T10.4-02, D-242 butir 3)', () => {
+    it('Admin ber-branches.manage melihat Cabang dan Dokter (per cabang); Superadmin juga', () => {
         renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
 
         expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
-        expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
         cleanup();
 
         renderSidebar({
