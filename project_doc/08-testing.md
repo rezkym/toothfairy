@@ -179,6 +179,26 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+### MT-T10.7-01 dan MT-T10.7-02 (jalur M11, D-248) — Superadmin mengganti nomor HP akun nonaktif (18 Nov 2026)
+
+**Sumber harapan:** D-237 butir 2 (K-02), DL-20 (`users.phone` unique), D-218/D-36 (audit tanpa nomor), D-220 (aturan sasaran, butir 3 petunjuk alasan), D-244, D-245, D-248. TDD [D-36]: test sempat merah, lalu hijau; F2 penuh exit 0 (Concurrency tetap 6/6).
+
+| Microtask | Test baru | Merah awal | Pest / Vitest / WhatsApp (sebelum → sesudah) |
+|---|---|---|---|
+| MT-T10.7-01 (backend) | `Feature/Admin/UserPhoneChangeTest.php` (29 test/dataset: route, matriks pelaku × target, normalisasi, unik, alasan, transaksi + profil `Self`, audit tanpa nomor, nomor lama bebas, flag); +1 dataset `IdorTest` ("ganti nomor HP pengguna") | 29 error "Route [admin.users.phone.update] not defined" + 1 gagal (flag) | 5.374 → 5.404 (termasuk perubahan M10 dari staging) / 1.078 / 86 |
+| MT-T10.7-02 (tampilan) | Vitest `user-phone-menu.test.tsx` (4), `user-phone-sheet.test.tsx` (6); `Browser/UserPhoneChangeFlowTest.php` (4) | Vitest 2 + modul belum ada; Browser gagal | 5.404 → 5.408 / 1.078 → 1.088 / 86 |
+
+**Test lama yang harapannya berubah:**
+
+| Test lama | Lama → baru | Dasar |
+|---|---|---|
+| `Feature/Admin/UserManagementTest.php` (array baris `users` persis, ~baris 40–61) | + `'can_change_phone'` per baris | D-237 butir 2, D-248 (MT-T10.7-01) |
+| `Feature/Access/IdorTest.php` | + 1 baris dataset | MT-T10.7-01 |
+| `Browser/UserAccessManagementFlowTest.php` baris 175 (**file jalur M10**; izin eksplisit orchestrator) | menu akun nonaktif `['Ubah role dan izin', 'Reset password', 'Aktifkan kembali']` → `['Ubah role dan izin', 'Reset password', 'Ganti nomor HP', 'Aktifkan kembali']` | D-237 butir 2, D-248 (MT-T10.7-02); akibat sah fitur, bukan pelonggaran |
+| fixture Vitest `user-table.test.tsx`, `user-access-sheet.test.tsx`, `user-access-branches.test.tsx` (file jalur M10) | + `can_change_phone: false` pada `user()`; `renderTable` + `onChangePhone` (`user-table.test.tsx` dan `user-access-branches.test.tsx` ~baris 273–277); harapan tidak berubah | tipe `AdminUser` + prop `onChangePhone` (MT-T10.7-02, pengecualian minimal disetujui orchestrator) |
+
+**Pemeriksaan UI (MT-T10.7-02):** menu dan sheet di 390/768/1440px tanpa scroll horizontal, fokus ring kolom nomor diuji (`activeElementFocusRing`), galat 422 di bawah field dengan fokus ke kolom nomor; tangkapan layar `storage/logs/orca/mt-t10-7-02/m1007-*.png`.
+
 ### Jalur M11 (D-243) — MT-T11.1-01 … MT-T11.7-01, MT-T11.4-02, MT-T10.6-01 (17 Nov 2026)
 
 **Sumber harapan:** D-241 (butir 2, 3, 6), D-243, D-245, D-246, D-247, OQ-25/28/29/30/35/36/38/39, D-238 butir 3; sumber rinci per microtask di `project_doc/microtask/jalur/m11-catatan.md`. Semua microtask TDD [D-36]: test ditulis lebih dulu dan **sempat merah** (ringkasan gagal awal di kolom "Merah"), lalu hijau; F2 penuh (Pest paralel dengan konfigurasi jalur `-c phpunit.lane.xml`, Concurrency serial, Vitest, `pint`, `phpstan`, `check`, `types:check`, build, WhatsApp) exit 0. Angka F2 = Pest paralel / Vitest / WhatsApp; Concurrency tetap **6/6, 426 assertion** di semua microtask. Merge ke branch jalur `feature-m11` (`--no-ff`); log di `storage/logs/orca/mt-t11-*-*.log`.

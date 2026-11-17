@@ -20,6 +20,8 @@ export type AdminUser = {
     can_update_status: boolean;
     /** Reset password manual (UserPolicy::resetPassword, D-220 1); false untuk akun sendiri dan Superadmin yang tidak boleh disentuh. */
     can_reset_password: boolean;
+    /** Ganti nomor HP akun nonaktif (UserPolicy::changePhone, D-237 butir 2, D-248): hanya Superadmin, target nonaktif non-utama. */
+    can_change_phone: boolean;
 };
 
 /** `role_options` (D-213 g): `assignable: false` = Dokter dan Pasien, tampil tetapi tidak dapat diubah. */
