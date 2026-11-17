@@ -15,6 +15,8 @@ export type QueueAppointment = {
     status_label: string;
     approved_at: string | null;
     checked_in_at: string | null;
+    /** URL relatif halaman kunjungan dari server; null bila belum ada kunjungan atau tanpa hak membuka (OQ-25). */
+    visit_url: string | null;
     /** `mark_no_show`/`restore` (D-152) membuka dialog, bukan tombol aksi baris. */
     actions: Record<QueueAction | 'mark_no_show' | 'restore', boolean>;
 };

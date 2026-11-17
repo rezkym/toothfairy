@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import {
     CalendarDays,
     MapPin,
@@ -40,7 +41,19 @@ export function StaffAppointmentInfoCards({
             icon: UserRound,
             value: (
                 <>
-                    <span className="block">{appointment.patient_name}</span>
+                    {appointment.patient_url ? (
+                        <Link
+                            href={appointment.patient_url}
+                            aria-label={`Buka halaman pasien ${appointment.patient_name}`}
+                            className="block rounded-sm text-primary outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                        >
+                            {appointment.patient_name}
+                        </Link>
+                    ) : (
+                        <span className="block">
+                            {appointment.patient_name}
+                        </span>
+                    )}
                     <span className="block tabular-nums">
                         No. RM {appointment.medical_record_number}
                     </span>

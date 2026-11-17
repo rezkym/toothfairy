@@ -23,6 +23,10 @@ export type StaffAppointmentDetail = {
     can_cancel: boolean;
     can_reschedule: boolean;
     has_pending_reschedule: boolean;
+    /** URL relatif halaman kunjungan; null bila belum ada kunjungan atau tanpa hak (OQ-25, D-241 butir 2). */
+    visit_url: string | null;
+    /** URL relatif halaman pasien; null bila tanpa hak (OQ-25). */
+    patient_url: string | null;
 };
 
 /** Whitelist `events[]` petugas (D-141): hanya perubahan status, tanpa aktor; bentuknya sama dengan sisi pasien. */
