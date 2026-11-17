@@ -618,6 +618,7 @@ Aturan bisnis yang **tetap** (bukan setting UI) ada di `config/clinic.php` [D-36
 | `alternative_sessions_max` | 5 | system design §5 (DL-42) |
 | `notification_panel_limit` | 20 | system design §9, D-19 |
 | `polling_requests_per_minute` | 120 | system design §7 |
+| `assistant_invite_accepts_per_minute` | 5 (per akun, `POST staff/assistant-invites/accept`) | D-238 butir 1, D-249 |
 
 Password sementara `12345678` **bukan** key config: nilainya hanya di konstanta `App\Support\TemporaryPassword::VALUE` [D-36, security §2.1]. Reset manual tidak punya config pengunci (on/off) [D-24]. Menambah key baru wajib update tabel ini.
 

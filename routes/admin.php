@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ConsentTextController;
+use App\Http\Controllers\Admin\DoctorAssistantInviteController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\ToothConditionController;
@@ -31,6 +32,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('doctors', [DoctorController::class, 'index'])->name('doctors.index');
     Route::post('doctors', [DoctorController::class, 'store'])->name('doctors.store');
     Route::put('doctors/{doctor}/branches', [DoctorController::class, 'updateBranches'])->name('doctors.branches.update');
+    Route::get('doctors/{doctor}/assistant-invites', [DoctorAssistantInviteController::class, 'index'])->name('doctors.assistant-invites.index');
     Route::patch('doctors/{doctor}/branches/{branch}/status', [DoctorController::class, 'updateBranchStatus'])->name('doctors.branches.status.update');
     Route::patch('doctors/{doctor}/status', [DoctorController::class, 'updateStatus'])->name('doctors.status.update');
 

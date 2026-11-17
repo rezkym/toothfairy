@@ -151,7 +151,8 @@ it('ACCESS-03, B6, D-83: permission tanpa role dan profil dokter tidak membuka k
     }
     $this->actingAs($user)->get('/staff/assistants')->assertForbidden();
     $this->postJson('/staff/assistant-invites', ['branch_id' => $this->branch->id])->assertForbidden();
-    $this->delete('/staff/assistant-invites/'.$this->invite->id)->assertForbidden();
+    // D-241 butir 1: Superadmin boleh mencabut (lewat role, bukan izin); selain itu pemegang izin tanpa kedudukan tetap 403.
+    $this->delete('/staff/assistant-invites/'.$this->invite->id)->{$role === 'superadmin' ? 'assertRedirect' : 'assertForbidden'}();
 })->with([null, 'patient', 'assistant', 'admin', 'superadmin', 'doctor']);
 
 it('ACCESS-03, D-83: dokter tanpa permission tidak mengelola undangan', function () {
@@ -338,7 +339,7 @@ it('D-83, design/06: props tabel dibatasi dokter pemilik dan whitelist Resource 
         ]])->where('invites', [[
             'id' => $this->invite->id, 'masked_code' => '********', 'branch_id' => $this->branch->id,
             'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
-            'status' => 'expired', 'status_label' => 'Kedaluwarsa', 'expires_at' => now()->toISOString(),
+            'status' => 'expired', 'status_label' => 'Kedaluwarsa', 'expires_at' => now()->toISOString(), 'can_revoke' => false,
         ]])->where('branches', [['id' => $this->branch->id, 'name' => $this->branch->name], ['id' => $secondBranch->id, 'name' => $secondBranch->name]])
         ->where('inviteSettings', ['valid_days_default' => 7, 'valid_days_min' => 1, 'valid_days_max' => 30]));
     expect($this->invite->refresh()->status)->toBe(InviteStatus::Pending);

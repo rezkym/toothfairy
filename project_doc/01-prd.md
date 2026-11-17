@@ -1066,7 +1066,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 
 - Simpan password menggunakan **hash password yang sesuai Laravel**, bukan plaintext atau enkripsi yang dapat dibalik.
 - Semua fitur dan file sensitif hanya dilayani setelah autentikasi, otorisasi per role **dan** per konteks data.
-- Terapkan rate limit pada login, permintaan OTP, verifikasi OTP, invite join, dan perubahan password. [belum diterapkan; dikerjakan M10, D-238 butir 1]
+- Terapkan rate limit pada login, permintaan OTP, verifikasi OTP, invite join, dan perubahan password. [sudah diterapkan untuk invite join: 5 percobaan/menit per akun, jalur M11, D-238 butir 1, D-249]
 - Password reset membatalkan atau merotasi sesi yang relevan; gunakan token reset sekali pakai dan masa berlaku pendek.
 - Simpan OTP sebagai hash dan jangan pernah memasukkannya ke log audit, respons API setelah penerbitan, pesan error, atau hasil ekspor.
 - Konten klinis dan data pasien tidak boleh muncul di notifikasi umum atau log error tanpa alasan pemrosesan yang sah.

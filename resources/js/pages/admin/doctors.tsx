@@ -1,9 +1,10 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { EllipsisVertical, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { BranchOption } from '@/components/doctors/branch-field';
 import { DoctorPracticeDialog } from '@/components/doctors/doctor-practice-dialog';
 import type { DoctorPracticeTarget } from '@/components/doctors/doctor-practice-dialog';
+import { DoctorInvitesSheet } from '@/components/doctors/doctor-invites-sheet';
 import { DoctorBranchesSheet } from '@/components/doctors/doctor-branches-sheet';
 import { DoctorSheet } from '@/components/doctors/doctor-sheet';
 import { DoctorStatusDialog } from '@/components/doctors/doctor-status-dialog';
@@ -54,10 +55,18 @@ export default function Doctors({ doctors, branches, can_manage_all }: Props) {
     const [isAddOpen, setAddOpen] = useState(false);
     const [branchesId, setBranchesId] = useState<number | null>(null);
     const [isBranchesOpen, setBranchesOpen] = useState(false);
+    const [invitesId, setInvitesId] = useState<number | null>(null);
+    const [isInvitesOpen, setInvitesOpen] = useState(false);
+    // Visibilitas saja (pola sidebar); otorisasi tetap di server: `viewAnyForDoctor` (D-241 butir 1, D-242 butir 5).
+    const roles = usePage().props.auth.user.roles;
+    const canSeeInvites =
+        roles.includes('superadmin') || roles.includes('admin');
     const [statusId, setStatusId] = useState<number | null>(null);
     const [isStatusOpen, setStatusOpen] = useState(false);
     const branchesDoctor =
         doctors.find((doctor) => doctor.id === branchesId) ?? null;
+    const invitesDoctor =
+        doctors.find((doctor) => doctor.id === invitesId) ?? null;
     const statusDoctor =
         doctors.find((doctor) => doctor.id === statusId) ?? null;
 
@@ -289,6 +298,29 @@ export default function Doctors({ doctors, branches, can_manage_all }: Props) {
                                                         ),
                                                     )
                                                 )}
+                                                {canSeeInvites &&
+                                                    doctor.branches.length >
+                                                        0 && (
+                                                        <>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem
+                                                                data-test={`doctor-${doctor.id}-invites`}
+                                                                className={
+                                                                    MENU_ITEM
+                                                                }
+                                                                onSelect={() => {
+                                                                    setInvitesId(
+                                                                        doctor.id,
+                                                                    );
+                                                                    setInvitesOpen(
+                                                                        true,
+                                                                    );
+                                                                }}
+                                                            >
+                                                                Undangan asisten
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </td>
@@ -328,6 +360,17 @@ export default function Doctors({ doctors, branches, can_manage_all }: Props) {
                     onOpenChange={setBranchesOpen}
                     onCloseAutoFocus={(event) =>
                         focusTrigger(event, `doctor-${branchesDoctor.id}-menu`)
+                    }
+                />
+            )}
+
+            {invitesDoctor !== null && (
+                <DoctorInvitesSheet
+                    doctor={invitesDoctor}
+                    open={isInvitesOpen}
+                    onOpenChange={setInvitesOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, `doctor-${invitesDoctor.id}-menu`)
                     }
                 />
             )}

@@ -7,6 +7,7 @@ import type {
     InviteSettings,
 } from '@/components/assistants/invite-dialog';
 import { RevokeDialog } from '@/components/assistants/revoke-dialog';
+import { RevokeInviteDialog } from '@/components/assistants/revoke-invite-dialog';
 import { focusTrigger } from '@/components/form-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ type Invite = {
     status: 'pending' | 'accepted' | 'expired' | 'revoked';
     status_label: string;
     expires_at: string;
+    can_revoke: boolean;
 };
 
 type Props = {
@@ -70,7 +72,8 @@ const EMPTY = 'text-sm text-muted-foreground';
  * `AssignmentStatus`, sejak) dan seksi "Undangan" (kode tersamar, cabang, badge `InviteStatus`, kedaluwarsa);
  * di ponsel tabel menjadi daftar (design/03 §6). Tombol "Buat undangan" membuka dialog yang menampilkan kode
  * sekali (DL-37, D-23). Tombol "Cabut" per baris Aktif/Perlu Konfigurasi membuka dialog konfirmasi yang
- * menyebut nama asisten (D-86, D-87); cabut undangan belum punya tombol.
+ * menyebut nama asisten (D-86, D-87). Tombol "Batalkan" per undangan `can_revoke` (aturan dari server) membuka dialog
+ * konfirmasi tanpa kode undangan (D-237 butir 4, D-249).
  */
 export default function Assistants({
     assistants,
@@ -84,6 +87,10 @@ export default function Assistants({
     const [revokeId, setRevokeId] = useState<number | null>(null);
     const revokeTarget =
         assistants.find((item) => item.id === revokeId) ?? null;
+    const [isRevokeInviteOpen, setRevokeInviteOpen] = useState(false);
+    const [revokeInviteId, setRevokeInviteId] = useState<number | null>(null);
+    const revokeInviteTarget =
+        invites.find((item) => item.id === revokeInviteId) ?? null;
     const hasBranch = branches.length > 0;
 
     return (
@@ -221,7 +228,12 @@ export default function Assistants({
                 </section>
 
                 <section className="space-y-3" aria-labelledby="invites-h">
-                    <h2 id="invites-h" className="text-lg font-semibold">
+                    <h2
+                        id="invites-h"
+                        tabIndex={-1}
+                        data-test="invites-heading"
+                        className="text-lg font-semibold outline-none"
+                    >
                         Undangan
                     </h2>
                     <table
@@ -234,6 +246,9 @@ export default function Assistants({
                                 <th className={HEAD}>Cabang</th>
                                 <th className={HEAD}>Status</th>
                                 <th className={HEAD}>Kedaluwarsa</th>
+                                <th className={HEAD}>
+                                    <span className="sr-only">Aksi</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="block md:table-row-group">
@@ -277,6 +292,27 @@ export default function Assistants({
                                             invite.branch_timezone,
                                         )}
                                     </td>
+                                    <td
+                                        className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
+                                    >
+                                        {invite.can_revoke && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                aria-label={`Batalkan undangan ${invite.branch_name}`}
+                                                data-test={`revoke-invite-${invite.id}`}
+                                                className="h-11 text-danger-foreground md:h-8"
+                                                onClick={() => {
+                                                    setRevokeInviteId(
+                                                        invite.id,
+                                                    );
+                                                    setRevokeInviteOpen(true);
+                                                }}
+                                            >
+                                                Batalkan
+                                            </Button>
+                                        )}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
@@ -312,6 +348,24 @@ export default function Assistants({
                         ) ??
                         document.querySelector<HTMLElement>(
                             '[data-test="assistants-heading"]',
+                        )
+                    )?.focus();
+                }}
+            />
+
+            <RevokeInviteDialog
+                target={revokeInviteTarget}
+                open={isRevokeInviteOpen}
+                onOpenChange={setRevokeInviteOpen}
+                onCloseAutoFocus={(event) => {
+                    // Pemicu hilang bila undangan menjadi Dicabut: fokus ke judul seksi Undangan agar tidak jatuh ke body (D-87).
+                    event.preventDefault();
+                    (
+                        document.querySelector<HTMLElement>(
+                            `[data-test="revoke-invite-${revokeInviteId}"]`,
+                        ) ??
+                        document.querySelector<HTMLElement>(
+                            '[data-test="invites-heading"]',
                         )
                     )?.focus();
                 }}
