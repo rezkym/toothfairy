@@ -66,7 +66,7 @@ it('BOOK-14/17, DL-32, D-121: props daftar dan sheet hanya whitelist dengan kuot
         ->where('approvals.data', [[
             'id' => $appointment->id, 'reference_number' => $appointment->reference_number,
             'source' => 'online', 'source_label' => 'Online', 'status' => 'pending_approval', 'status_label' => 'Menunggu Persetujuan',
-            'created_at' => '2036-11-10T01:00:00.000000Z', 'is_priority' => true,
+            'created_at' => '2036-11-10T01:00:00.000000Z', 'is_priority' => true, 'original_ended' => null,
             'patient' => ['id' => $appointment->patient_id, 'name' => $appointment->patient->name, 'medical_record_number' => $appointment->patient->medical_record_number],
             'session' => ['id' => $this->session->id, 'doctor_id' => $this->doctor->id, 'doctor_name' => $this->doctor->display_name,
                 'branch_id' => $this->branch->id, 'branch_name' => $this->branch->name, 'branch_timezone' => 'Asia/Jakarta',

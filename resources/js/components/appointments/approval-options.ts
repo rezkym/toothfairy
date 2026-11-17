@@ -34,6 +34,13 @@ export type ApprovalSession = {
     is_finished: boolean;
 };
 
+/** Catatan pendaftaran asal yang sudah berakhir; `note` dari server apa adanya. */
+export type ApprovalOriginEnded = {
+    status: string;
+    label: string;
+    note: string;
+};
+
 /** Whitelist `approvals.data[]` (03-system-design §2.2, D-121). */
 export type Approval = {
     id: number;
@@ -47,6 +54,8 @@ export type Approval = {
     patient: { id: number; name: string; medical_record_number: string };
     session: ApprovalSession;
     events: ApprovalEvent[];
+    /** OQ-38, D-246: catatan bila pendaftaran asal permintaan ubah jadwal sudah Dibatalkan/Tidak Hadir; selain itu null. */
+    original_ended: ApprovalOriginEnded | null;
 };
 
 export type ApprovalFilters = {
