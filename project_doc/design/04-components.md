@@ -24,7 +24,7 @@ Aturan fokus berlaku untuk semua komponen:
 | `destructive` | Isi `--danger-solid`, teks putih | Aksi merusak/menolak **di dalam dialog konfirmasi** (Batalkan pendaftaran, Tolak, Cabut). Di halaman biasa, pemicunya berupa `outline` bertuliskan merah `--danger-foreground` |
 | `link` | Teks `--primary`, tanpa garis bawah; garis bawah saat hover | Tautan di dalam kalimat |
 
-- **Ukuran:** default 40px (ponsel 44px), `sm` 32px hanya di dalam baris tabel desktop, `icon` 40×40. [bawaan kit masih 36px; diperbaiki M10, D-238 butir 3]
+- **Ukuran:** default 40px (ponsel 44px), `sm` 32px hanya di dalam baris tabel desktop, `icon` 40×40 di desktop dan 44×44 di ponsel. Kelas: default `h-11 md:h-10`, `icon` `size-11 md:size-10`; `sm` (`h-8`) dan `lg` (`h-10`) tidak berubah. [bawaan kit 36px **diperbaiki** di `ui/button`: default (`h-11 md:h-10`, MT-T11.6-01, D-238 butir 3) dan `icon` (`size-11 md:size-10`, D-245 butir 2, dasar DESIGN.md aturan 10)]
 - **Radius:** `--radius-control`.
 - **Ikon:** 16px, jarak 8px ke teks. Panah "→" di tombol utama seperti PNG **hanya** untuk aksi yang berpindah halaman.
 - **Memuat:** label tetap, ikon spinner 16px menggantikan ikon kiri, tombol nonaktif, lebar tidak berubah.
@@ -41,7 +41,7 @@ Aturan fokus berlaku untuk semua komponen:
 
 - **Label di atas field**, 14px/500 `--foreground`, jarak 8px. Placeholder **bukan** pengganti label.
 - **Isian:**
-  - latar putih, border `--input`, radius kontrol, tinggi 40px (ponsel 44px);
+  - latar putih, border `--input`, radius kontrol, tinggi 40px (ponsel 44px) — `ui/input` dan trigger `ui/select` ukuran default memakai `h-11 md:h-10` (bawaan kit 36px diperbaiki, MT-T11.6-01, D-238 butir 3; `Select` ukuran `sm` tetap `h-8`);
   - teks 16px (wajib 16px di ponsel [DL-52]), placeholder `--placeholder`.
 - **Teks bantuan** (opsional) di bawah field: 14px `--muted-foreground`.
 - **Error:**
@@ -231,6 +231,7 @@ Skeleton memakai `ui/skeleton` dengan `className="bg-muted"` (bawaan kit `bg-pri
 | `late` | Check-in + rekomendasi |
 
 - Baris `in_service` berlatar `--primary-soft`.
+- **Menu baris [OQ-25, D-241 butir 2, MT-T11.1-02]:** menu titik tiga berisi "Lihat detail" (→ `staff/appointments/show`), lalu "Buka pemeriksaan" (→ `staff/visits/show`, **hanya** bila `visit_url` dari server ada: kunjungan sudah ada dan pengguna boleh membukanya; Admin/Superadmin tidak melihatnya), lalu aksi status ("Tandai Tidak Hadir", "Pulihkan ke antrean"). Tautan memakai URL dari server (`visit_url`), bukan dibangun frontend.
 - **Rekomendasi Tidak Hadir:** alert `warning` kecil di bawah baris `late`: "Belum check-in setelah batas toleransi. Tandai tidak hadir?" (tanpa angka menit: props baris tidak memuat batas, PRD Q44 hanya contoh [D-151]) + tombol `outline` "Tandai Tidak Hadir" (membuka dialog konfirmasi; tombol baru dirender setelah aksinya dipasang, MT-T5.3-03) [PRD Q44]. Alert berada di sel Pasien, di bawah "No. RM" dalam baris `late` [D-151].
 - **Reorder:** mode "Atur urutan" dengan tombol naik/turun per baris (bisa keyboard) + kolom alasan wajib sebelum simpan [PRD QUEUE-02]. Seret-lepas (drag-and-drop) **tidak** wajib (YAGNI); bila ditambah kelak, tetap harus bisa dengan keyboard.
 - **Selesai [D-154, MT-T5.3-03]:** "Tandai Tidak Hadir" (bila `actions.mark_no_show`) dan "Pulihkan ke antrean" (bila `actions.restore`) = item menu baris setelah "Lihat detail"; tombol rekomendasi baris `late` kini dipasang. Dialog Tidak Hadir (destructive, fokus awal "Kembali") dan dialog Pulihkan (pemilih "Posisi di antrean": "Paling akhir" / "Setelah nomor N · nama"). Mode "Atur urutan" mengganti tabel dengan panel berisi baris `reorder.appointment_ids` saja, tombol ikon "Naikkan/Turunkan {nama}", fokus mengikuti baris + pengumuman `aria-live`, alasan inline "Alasan perubahan urutan" lalu "Kembali" / "Simpan urutan"; selama mode, "Panggil berikutnya" nonaktif beralasan. Teks persis: D-154.

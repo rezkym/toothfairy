@@ -167,6 +167,7 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 | `FollowUpStatus` | `follow_ups.status` | `scheduled` → Terjadwal, `completed` → Selesai, `cancelled` → Dibatalkan [DL-13] |
 | `OtpStatus` | `otp_challenges.status` | `pending` → Menunggu, `verified` → Terverifikasi, `used` → Terpakai, `expired` → Kedaluwarsa, `locked` → Terkunci |
 | `WhatsappConnectionState` | respons `GET /internal/health` (tidak disimpan di database) | `connected` → Terhubung, `disconnected` → Terputus, `needs_pairing` → Perlu pairing [D-36] |
+| Ringkasan status WhatsApp (`summary.status` di props `admin/whatsapp`; bukan enum database) | dihitung server dari `WhatsappConnectionState` + keterjangkauan layanan | `healthy` → Sehat (layanan terjangkau **dan** Terhubung); `problem` → Bermasalah dengan alasan `disconnected` → Terputus, `needs_pairing` → Perlu pairing, `unreachable` → Layanan tidak dapat dihubungi. Nomor pengirim tidak diketahui dan kegagalan OTP **tidak** mengubah status [D-241 butir 2–3, D-246 butir 2, MT-T11.2-02] |
 | `WhatsappDeliveryState` | `whatsapp_delivery_attempts.delivery_state` | `queued` → Dalam antrean, `attempted` → Sedang dikirim, `accepted_by_client` → Diterima layanan WhatsApp, `failed` → Gagal, `connection_disconnected` → WhatsApp terputus [PRD §8.4, D-20]. **Jangan** memakai label "Terkirim"/"Sampai": sistem tidak punya bukti pesan sampai ke penerima [07-security §3] |
 | `AppointmentEventType` | `appointment_events.event_type` | `status_changed` → Status berubah, `reordered` → Urutan diubah [DL-09] |
 | `ConsentType` | `consent_texts.consent_type` (tabel `consents` tidak punya kolom ini; versi & jenis diikat lewat FK `consent_text_id`, `05-backend-schema.md` §4.9) [D-30] | `privacy_notice` → Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi |
@@ -245,6 +246,7 @@ Tanggal pemeriksaan, nama dokter, dan jadwal kontrol (`follow_ups`) selalu terli
 | Referensi pendaftaran | `BK-YYYYMMDD-NNNN` | `BK-20261120-0003` | `YYYYMMDD` = tanggal sesi (zona cabang); urut per tanggal; bertambah digit bila > 9.999 [PRD §6.6B] |
 | Nomor antrean | bilangan bulat | `3` | Per sesi, mulai 1, urutan persetujuan [PRD Q61] |
 | Nomor HP tersimpan | `62` + digit | `6281234567890` | Hasil normalisasi [DL-14] |
+| Nomor pengirim WhatsApp (nomor klinik sendiri, `account.phone` di `/internal/health` dan props `admin/whatsapp`) | `62` + digit | `6281234567890` | Format sama dengan nomor tersimpan, tanpa `+`, sufiks perangkat, atau domain; `null` ("tidak diketahui") bila WhatsApp hanya memberi LID; tampil **penuh** hanya untuk pemegang `whatsapp.manage` [D-241 butir 2, MT-T11.2-01/02] |
 
 Tahun No. RM mengikuti jam klinik WIB (`config('clinic.timezone') = 'Asia/Jakarta'`); pergantian tahun terjadi pada 31 Desember pukul 17.00 UTC [D-56].
 

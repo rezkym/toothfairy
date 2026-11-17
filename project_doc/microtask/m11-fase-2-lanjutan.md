@@ -36,7 +36,7 @@ Catatan milestone:
   Pemeriksaan F2 lain (`pint`, `phpstan`, `npm run check`, `types:check`, `npm run test`, service WhatsApp) tidak perlu kunci.
 - **Port lokal:** aplikasi 8011, Vite 5184. Sesi WhatsApp klinik (`whatsapp-service/storage/`) tidak boleh disalin ke worktree.
 
-**Status pelaksanaan:** belum dikerjakan.
+**Status pelaksanaan:** **MT-T11.1-01 s.d. MT-T11.7-01 (T11.1–T11.7) selesai** dan digabung ke `feature-m11` (ditinjau dan digabung ke `staging` per tiket oleh orchestrator); **MT-T10.6-01 (halaman pertama setelah login) selesai di jalur ini atas D-247** (bagian khusus di `jalur/m11-catatan.md`; baris tiketnya tetap di [`m10-fase-2.md`](m10-fase-2.md)); **MT-T11.4-02** (catatan persetujuan, D-246) ditambahkan setelah penyusunan awal. **MT-T11.9-01 (penyelarasan dokumen) selesai** oleh worker jalur M11 (commit `docs(...)` pada branch `docs/t11-9-01-selaraskan-dokumen-m11`), menunggu tinjau. T11.8 (audit log dokter/asisten) tetap dikerjakan di jalur M10 setelah MT-T10.4-04. Catatan bukti per microtask: [`jalur/m11-catatan.md`](jalur/m11-catatan.md); entri bukti merah→hijau: [`../08-testing.md`](../08-testing.md) §4 "Jalur M11".
 
 ## Menunggu pembahasan dengan user
 
@@ -66,7 +66,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `app/Http/Resources/QueueAppointmentResource.php`, `app/Http/Resources/StaffAppointmentDetailResource.php`, `app/Support/StaffQueueData.php` dan controller terkait, test Feature antrean/detail pendaftaran, `03-system-design.md` §2.2 — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** — (jalur M11 mulai paralel dengan M10, D-243)
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `9139a91` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.1-02 — Tampilan: "Buka pemeriksaan" dan tautan pasien
 
@@ -83,7 +83,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `resources/js/components/queue/queue-table.tsx`, komponen `resources/js/components/appointments/staff-appointment-*`, test Vitest/Browser terkait, `design/06-screens.md` — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.1-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `1d36573` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.2-01 — whatsapp-service: identitas akun pengirim di health
 
@@ -101,7 +101,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `whatsapp-service/src/*.ts` terkait, `whatsapp-service/test/*.test.ts` terkait, `03-system-design.md` §8 — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.1-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau, termasuk `npm --prefix whatsapp-service run typecheck` dan `npm --prefix whatsapp-service test`.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `006345f` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.2-02 — Laravel: ringkasan sehat/bermasalah dan akun pengirim
 
@@ -121,7 +121,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `app/Integrations/WhatsappServiceClient.php` (+ objek nilai baru bila perlu), `app/Http/Controllers/Admin/WhatsappConnectionController.php`, Resource terkait, `tests/Feature/Admin/WhatsappConnectionTest.php`, `tests/Feature/Integrations/WhatsappServiceClientTest.php`, test OTP terkait, `03-system-design.md` §2.2/§8 — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.2-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `df58c11` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.2-03 — Tampilan: kartu status WhatsApp
 
@@ -139,7 +139,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `resources/js/components/admin/whatsapp-status-card.tsx`, `resources/js/pages/admin/whatsapp.tsx`, test Vitest/Browser terkait, `design/06-screens.md` — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.2-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `9a0e2c9` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.3-01 — Lampiran untuk akun pasien sekaligus staf
 
@@ -157,7 +157,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `app/Policies/MedicalFilePolicy.php`, `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php`, `07-security.md` §6 — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.2-03
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `d6779eb` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.4-01 — Alert ubah jadwal pada pendaftaran asal yang sudah selesai statusnya
 
@@ -170,7 +170,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** kedua Resource di atas, test Feature detail pendaftaran pasien/petugas
 - **Bergantung pada:** MT-T11.3-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `12604f6` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.4-02 — Catatan di daftar persetujuan untuk ubah jadwal dari pendaftaran asal yang sudah selesai
 
@@ -187,7 +187,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `AppointmentApprovalResource.php` (+ Resource persetujuan terkait), `Staff/AppointmentApprovalController.php` (hanya pemuatan relasi), komponen `resources/js/components/appointments/approval-*` + test, test Feature/Browser baru, `project_doc/microtask/jalur/m11-catatan.md` — **[D-243]** dokumen bersama tidak diubah langsung
 - **Bergantung pada:** MT-T11.7-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `7227ea2` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.5-01 — Halaman galat 403/404/500/503 berbahasa Indonesia
 
@@ -205,7 +205,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `bootstrap/app.php`, halaman galat baru di `resources/js/pages/`, test Feature/Vitest/Browser terkait, `design/06-screens.md`, `03-system-design.md` §3 — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.4-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `ed991bf` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.6-01 — Tinggi bawaan tombol dan kolom isian 44px di ponsel
 
@@ -220,7 +220,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `resources/js/components/ui/button.tsx`, `resources/js/components/ui/input.tsx`, test Vitest/Browser terkait, `design/04-components.md` — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.5-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `62e8c95` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.7-01 — Hapus file sisa starter kit yang tidak dipakai
 
@@ -243,7 +243,7 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** hanya penghapusan file di butir 1; dokumen yang menyebut file itu (`06-code-style.md`, `design/*`) — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m11-catatan.md`](jalur/m11-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T11.6-01
 - **Bukti selesai:** keluaran grep per file; `npm run types:check`, `npm run build`, dan F2 hijau. Tidak ada test baru, karena ini penghapusan kode mati; test lama tetap hijau.
-- **Blokir:** Siap
+- **Blokir:** Selesai (merge `1c68cc3` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.9-01 — Periksa ulang dan selaraskan project_doc setelah M11
 
@@ -262,4 +262,4 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **File boleh diubah/dibuat:** `project_doc/**` (kecuali isi entri D-xx lama; cukup anotasi), `DESIGN.md` bila ada butir
 - **Bergantung pada:** MT-T11.4-02 (dikerjakan setelah MT-T11.7-01, D-246)
 - **Bukti selesai:** tidak ada rujukan yang bertentangan; tabel markdown utuh.
-- **Blokir:** Siap
+- **Blokir:** Selesai (penyelarasan dokumen jalur M11; menunggu tinjau orchestrator)

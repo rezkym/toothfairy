@@ -256,19 +256,19 @@ Tidak ada nilai `.env` yang ditampilkan atau disalin ke laporan ini.
 
 | No | Temuan | Bukti | Dampak |
 |---|---|---|---|
-| K-01 | Tidak ada pintasan dari antrean atau detail pendaftaran ke halaman kunjungan (`staff/visits/show`, tempat mengisi pemeriksaan). Detail pendaftaran juga tidak menaut ke halaman pasien. | `queue-table.tsx:183-190` (menu hanya "Lihat detail"); `design/06-screens.md:76,78` tidak memintanya | Dokter harus membuka Pasien → cari nama → tab Kunjungan |
+| K-01 | Tidak ada pintasan dari antrean atau detail pendaftaran ke halaman kunjungan (`staff/visits/show`, tempat mengisi pemeriksaan). Detail pendaftaran juga tidak menaut ke halaman pasien. | `queue-table.tsx:183-190` (menu hanya "Lihat detail"); `design/06-screens.md:76,78` tidak memintanya | Dokter harus membuka Pasien → cari nama → tab Kunjungan **[Anotasi Fase 2, M11: dikerjakan OQ-25, D-241 butir 2, MT-T11.1-01/02 — menu antrean "Buka pemeriksaan" dan tautan pasien di detail pendaftaran.]** |
 | K-02 | Nomor HP akun nonaktif terkunci selamanya. Nomor itu tidak bisa dipakai daftar ulang, dan tidak ada fitur Superadmin untuk mengganti nomor akun nonaktif (dijanjikan schema). PRD AUTH-03 menulis "unik untuk akun login yang aktif". | `app/Actions/Fortify/CreateNewUser.php:39-41`; `05-backend-schema.md:61`; `01-prd.md:366`; D-51/D-54/D-68 | Pasien yang akunnya dinonaktifkan tidak bisa membuat akun baru dengan nomornya sendiri |
 | K-03 | ODONTO-05 "dikaitkan dengan tindakan" per gigi belum ada. Yang ada hanya catatan singkat per gigi dan satu kolom Tindakan per kunjungan. | `database/migrations/2026_11_12_013014_create_odontogram_entries_table.php:18`; `01-prd.md:502` | Dokter tidak bisa menandai tindakan mana untuk gigi mana, kecuali lewat catatan |
 | K-04 | Cabut undangan asisten tidak punya tombol. Backend sudah ada, dan design/06 sudah mencatatnya sebagai temuan terbuka. | `routes/staff.php:96`; `resources/js/pages/staff/assistants/index.tsx:72-73`; `design/06-screens.md:85` | Undangan yang salah dikirim hanya bisa ditunggu sampai kedaluwarsa |
-| K-05 | Admin tanpa izin pendaftaran dan akun tanpa peran mendarat di halaman "Dashboard" kosong bawaan starter kit (pola placeholder). | `app/Http/Controllers/Staff/DashboardController.php:34`; `resources/js/pages/dashboard.tsx`; `03-system-design.md:634` (D-124) | Admin melihat halaman kosong setelah login; menu sidebar tetap bisa dipakai |
-| K-06 (rendah) | Bila pengiriman OTP gagal setelah pemeriksaan layanan lolos, pasien tidak diberi tahu. | `app/Actions/Otp/RequestPasswordResetOtp.php:31-46`; `app/Jobs/SendPasswordResetOtp.php:76-78`; D-199(f) | Pasien menunggu OTP yang tidak datang, lalu harus minta ulang |
-| K-07 (rendah, tidak pasti) | Akun yang punya peran pasien sekaligus staf diperlakukan sebagai pasien saat mengunduh lampiran. | `app/Policies/MedicalFilePolicy.php:20-39` | Kasus langka; staf itu hanya melihat lampiran yang terlihat pasien |
+| K-05 | Admin tanpa izin pendaftaran dan akun tanpa peran mendarat di halaman "Dashboard" kosong bawaan starter kit (pola placeholder). | `app/Http/Controllers/Staff/DashboardController.php:34`; `resources/js/pages/dashboard.tsx`; `03-system-design.md:634` (D-124) | Admin melihat halaman kosong setelah login; menu sidebar tetap bisa dipakai **[Anotasi Fase 2, M11: dikerjakan OQ-28, D-241 butir 1, MT-T10.6-01 (jalur M11, D-247) — halaman keterangan menggantikan halaman kit.]** |
+| K-06 (rendah) | Bila pengiriman OTP gagal setelah pemeriksaan layanan lolos, pasien tidak diberi tahu. | `app/Actions/Otp/RequestPasswordResetOtp.php:31-46`; `app/Jobs/SendPasswordResetOtp.php:76-78`; D-199(f) | Pasien menunggu OTP yang tidak datang, lalu harus minta ulang **[Anotasi Fase 2, M11: diputuskan OQ-29, D-241 butir 3 — pasien tetap tidak diberi tahu; halaman `admin/whatsapp` kini menunjukkan Sehat/Bermasalah dan jumlah OTP gagal 24 jam (MT-T11.2-02/03).]** |
+| K-07 (rendah, tidak pasti) | Akun yang punya peran pasien sekaligus staf diperlakukan sebagai pasien saat mengunduh lampiran. | `app/Policies/MedicalFilePolicy.php:20-39` | Kasus langka; staf itu hanya melihat lampiran yang terlihat pasien **[Anotasi Fase 2, M11: dikerjakan OQ-30, D-241 butir 2, MT-T11.3-01 — akun ganda memakai aturan staf lebih dulu saat mengunduh lampiran.]** |
 | K-08 (info) | Tambah/ubah cabang tidak dicatat di audit log. PRD §12.5 tidak mewajibkannya. | `app/Actions/Admin/CreateBranch.php`, `UpdateBranch.php` | Tidak ada jejak siapa yang mengubah cabang |
 
 ### 8.2 Sebelum go-live (bukan bug, sudah diketahui)
 
 - Teks persetujuan aktif masih memuat `[alamat klinik]` dan `[nomor kontak klinik]`. Superadmin mengisinya lewat `admin/consent-texts` (OQ-18, D-220) di `database/seeders/ConsentTextSeeder.php:28`.
-- OPS-02 (identitas nomor pengirim WhatsApp) ditunda oleh D-202 butir b.
+- OPS-02 (identitas nomor pengirim WhatsApp) ditunda oleh D-202 butir b. **[Anotasi Fase 2, M11: dibalik D-241 butir 2 — nomor dan nama akun pengirim kini tampil di `admin/whatsapp` (MT-T11.2-01..03).]**
 - Pertanyaan terbuka yang masih memakai aturan sementara (decision log baris 382), misalnya OQ-05 batas ubah jadwal (DL-45) dan OQ-12. Dikunci saat UAT.
 - Rencana T9.2 baru punya skrip beban halaman jadwal dan polling antrean. Skrip untuk rekap dashboard (NFR-08 / REPORT-09) belum direncanakan (`m9-qa-uat-serah-terima.md:48-49` vs `:58-62`).
 
@@ -281,7 +281,7 @@ Tidak ada nilai `.env` yang ditampilkan atau disalin ke laporan ini.
 - PRD §8.5: nama variabel disk berbeda dengan `.env.example` dan TRD §5.
 - `project_doc/README.md` menulis 173 microtask, padahal `microtask/README.md` menulis 184 (T91-04).
 - `08-testing.md` §5 menulis 58 test service, padahal jumlahnya 73 (T91-03). Baris TC-48 di tabel §4 rusak (T91-02).
-- Sisa kode starter kit yang tidak terpakai (`app-header-layout.tsx`, `auth-split-layout.tsx`, dll.) masih ada.
+- Sisa kode starter kit yang tidak terpakai (`app-header-layout.tsx`, `auth-split-layout.tsx`, dll.) masih ada. **[Anotasi Fase 2, M11: dihapus OQ-33 b, D-241 butir 2, MT-T11.7-01 (8 file).]**
 
 ### 8.4 Bukti TDD
 
