@@ -7,6 +7,7 @@ import type { TestContext } from 'node:test';
 import { createServer, readConfig } from '../src/server.ts';
 import type {
     ConnectionState,
+    ConnectionAccount,
     PairingResetResult,
     WhatsappConnection,
 } from '../src/whatsapp-connection.ts';
@@ -29,6 +30,7 @@ type FakeConnection = WhatsappConnection & {
     behavior: () => Promise<void>;
     resetCalls: number;
     resetBehavior: () => Promise<PairingResetResult>;
+    account: ConnectionAccount | null;
 };
 
 function createFakeConnection(): FakeConnection {
@@ -41,6 +43,8 @@ function createFakeConnection(): FakeConnection {
         resetBehavior: () =>
             Promise.resolve({ ok: true, deviceUnlinked: true }),
         getState: () => fake.state,
+        account: null,
+        getAccount: () => fake.account,
         getQr: () => fake.qr,
         sendText: (to, text) => {
             fake.calls.push({ phone: to, message: text });
@@ -186,7 +190,11 @@ void describe('OPS-01, DL-23: endpoint health dan pairing-qr', () => {
             const response = await call(ctx, '/internal/health');
 
             assert.equal(response.status, 200, state);
-            assert.deepEqual(response.json, { connection: state }, state);
+            assert.deepEqual(
+                response.json,
+                { connection: state, account: null },
+                state,
+            );
             assert.equal(
                 response.headers.get('content-type'),
                 'application/json; charset=utf-8',
@@ -771,5 +779,65 @@ void describe('OPS-01, D-196: konfigurasi saat start', () => {
                 port,
             );
         }
+    });
+});
+
+// MT-T11.2-01 (OPS-02, D-241 butir 2): `GET /internal/health` = `{connection, account}`.
+void describe('OPS-02, D-241: health memuat identitas akun pengirim', () => {
+    void test('tersambung dengan akun → {connection, account: {phone, name}}', async (t) => {
+        const ctx = await startTestServer(t);
+        ctx.connection.account = {
+            phone: '6281234567890',
+            name: 'Klinik Edrizal',
+        };
+
+        const response = await call(ctx, '/internal/health');
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(response.json, {
+            connection: 'connected',
+            account: { phone: '6281234567890', name: 'Klinik Edrizal' },
+        });
+    });
+
+    void test('tidak tersambung → account null; field connection tetap persis', async (t) => {
+        const ctx = await startTestServer(t);
+        ctx.connection.state = 'needs_pairing';
+
+        const response = await call(ctx, '/internal/health');
+
+        assert.deepEqual(response.json, {
+            connection: 'needs_pairing',
+            account: null,
+        });
+    });
+
+    void test('HMAC tetap wajib: health tanpa tanda tangan ditolak 401 tanpa account', async (t) => {
+        const ctx = await startTestServer(t);
+        ctx.connection.account = {
+            phone: '6281234567890',
+            name: 'Klinik Edrizal',
+        };
+
+        const response = await fetch(`${ctx.baseUrl}/internal/health`);
+        const text = await response.text();
+
+        assert.equal(response.status, 401);
+        assert.equal(text.includes('6281234567890'), false);
+        assert.equal(text.includes('Klinik Edrizal'), false);
+    });
+
+    void test('nomor dan nama akun tidak pernah masuk log server', async (t) => {
+        const ctx = await startTestServer(t);
+        ctx.connection.account = {
+            phone: '6281234567890',
+            name: 'Klinik Edrizal',
+        };
+
+        await call(ctx, '/internal/health');
+
+        const text = ctx.logs.join('\n');
+        assert.equal(text.includes('6281234567890'), false);
+        assert.equal(text.includes('Klinik Edrizal'), false);
     });
 });
