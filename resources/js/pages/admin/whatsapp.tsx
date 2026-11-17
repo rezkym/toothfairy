@@ -5,18 +5,24 @@ import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-tabl
 import { WhatsappPairingResetDialog } from '@/components/admin/whatsapp-pairing-reset-dialog';
 import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
 import type {
+    WhatsappAccount,
     WhatsappConnection,
+    WhatsappDeliveryFailures,
     WhatsappServiceError,
+    WhatsappSummary,
 } from '@/components/admin/whatsapp-status-card';
 import { show } from '@/routes/admin/whatsapp';
 
-/** Props kontrak D-202 (03-system-design §2.2): tepat lima key. */
+/** Props kontrak D-202 + D-241 (03-system-design §2.2): lima key lama ditambah `account`, `summary`, `deliveryFailures`. */
 type Props = {
     connection: WhatsappConnection | null;
     qr: string | null;
     serviceError: WhatsappServiceError | null;
     checkedAt: string;
     deliveries: WhatsappDelivery[];
+    account: WhatsappAccount | null;
+    summary: WhatsappSummary;
+    deliveryFailures: WhatsappDeliveryFailures;
 };
 
 /**
@@ -31,6 +37,9 @@ export default function Whatsapp({
     serviceError,
     checkedAt,
     deliveries,
+    account,
+    summary,
+    deliveryFailures,
 }: Props) {
     const { clinicTimezone } = usePage().props;
     const [isResetOpen, setResetOpen] = useState(false);
@@ -49,6 +58,9 @@ export default function Whatsapp({
 
                 <WhatsappStatusCard
                     connection={connection}
+                    account={account}
+                    summary={summary}
+                    deliveryFailures={deliveryFailures}
                     qr={qr}
                     serviceError={serviceError}
                     checkedAt={checkedAt}
