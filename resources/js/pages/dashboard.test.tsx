@@ -51,7 +51,7 @@ describe('dashboard (halaman keterangan, OQ-28)', () => {
             );
 
             expect(
-                screen.getByRole('heading', { level: 1, name: title }),
+                screen.getByRole('heading', { level: 2, name: title }),
             ).not.toBeNull();
             expect(screen.getByText(message)).not.toBeNull();
             expect(

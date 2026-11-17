@@ -17,20 +17,24 @@ type Props = {
  * tanpa tombol utama). Tidak memuat data lain.
  */
 export default function Dashboard({ title, message }: Props) {
-    // <1024px judul ada di top bar (D-46, breadcrumb terakhir); h1 di bawah hanya ≥1024px.
-    setLayoutProps({ breadcrumbs: [{ title, href: dashboard() }] });
+    // Nama halaman tetap "Dashboard" (D-46: <1024px di top bar, ≥1024px h1 di bawah); judul keterangan = h2 yang selalu tampil.
+    setLayoutProps({
+        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+    });
 
     return (
         <>
             <Head title={title} />
 
+            <h1 className="hidden text-2xl font-semibold lg:block">
+                Dashboard
+            </h1>
+
             <section
                 data-test="no-access-page"
                 className="mx-auto flex max-w-xl flex-col items-center gap-3 py-12 text-center md:py-16"
             >
-                <h1 className="hidden text-2xl font-semibold break-words lg:block">
-                    {title}
-                </h1>
+                <h2 className="text-2xl font-semibold break-words">{title}</h2>
                 <p className="text-base break-words">{message}</p>
                 <Button
                     asChild
