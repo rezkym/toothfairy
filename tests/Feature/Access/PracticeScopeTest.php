@@ -163,7 +163,8 @@ it('ACCESS-05/06, D-82: perubahan assignment menjadi belum dikonfigurasi atau di
     expect($assistant->canOperatePractice($this->firstDoctor, $this->firstBranch))->toBeFalse();
 })->with([AssignmentStatus::PendingConfiguration, AssignmentStatus::Revoked]);
 
-it('ACCESS-07: role tanpa kepemilikan dokter atau assignment tidak mendapat scope praktik', function (?string $role) {
+// D-244 (4): dataset `admin` di sini = Admin TANPA cabang (tidak ada baris admin_branches) → tetap false; Admin ber-cabang diuji di AdminBranchScopeTest.
+it('ACCESS-07: role tanpa kepemilikan dokter atau assignment (termasuk Admin tanpa cabang) tidak mendapat scope praktik', function (?string $role) {
     User::factory()->assistantOf($this->firstDoctor, $this->firstBranch)->create();
     $user = User::factory()->create();
 

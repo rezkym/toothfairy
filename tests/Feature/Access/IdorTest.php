@@ -891,3 +891,127 @@ it('TC-36, ACCESS-08, D-213, D-220 (1): kelola pengguna — ID hilang 404; dokte
         ->and($target->getDirectPermissions())->toHaveCount(0);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route kelola pengguna berparameter');
+
+// ---------------------------------------------------------------- Admin cabang lain → 404 (MT-T10.1-03, D-244 butir 4)
+
+dataset('route aksi pendaftaran Admin cabang lain', [
+    'setujui' => ['POST', 'staff.appointments.approve', 'pendingApproval', []],
+    'tolak' => ['POST', 'staff.appointments.reject', 'pendingApproval', ['rejection_reason' => 'Dokter berhalangan']],
+    'batal petugas' => ['POST', 'staff.appointments.cancel', 'registered', ['cancellation_reason' => 'Dokter berhalangan']],
+    'detail pendaftaran' => ['GET', 'staff.appointments.show', 'registered', []],
+    'check-in' => ['POST', 'staff.appointments.check-in', 'registered', []],
+    'panggil' => ['POST', 'staff.appointments.call', 'registered', []],
+    'selesai' => ['POST', 'staff.appointments.complete', 'registered', []],
+    'tidak hadir' => ['POST', 'staff.appointments.no-show', 'registered', []],
+    'pulihkan' => ['POST', 'staff.appointments.restore', 'registered', []],
+]);
+
+dataset('route sesi dan jadwal Admin cabang lain', [
+    'ubah sesi' => ['PATCH', 'staff.sessions.update', AppointmentSession::class, ['capacity' => 8]],
+    'ubah jadwal rutin' => ['PATCH', 'staff.schedules.update', PracticeSchedule::class, ['is_active' => false]],
+    'ubah pengecualian' => ['PATCH', 'staff.schedule-exceptions.update', ScheduleException::class, ['reason' => 'Sisipan']],
+]);
+
+dataset('route halaman pasien petugas Admin cabang lain', [
+    'detail pasien' => ['GET', 'staff.patients.show', []],
+    'ubah identitas pasien' => ['PATCH', 'staff.patients.update', ['address' => 'Dicoba ubah']],
+    'pindah akun pasien' => ['POST', 'staff.patients.move-account', ['account_user_id' => 1, 'reason' => 'Dicoba pindah', 'relationship_to_account' => 'other']],
+    'tautkan akun pasien' => ['POST', 'staff.patients.link-account', ['account_user_id' => 1, 'relationship_to_account' => 'other', 'identity_verified' => true]],
+    'pindah akun baru pasien' => ['POST', 'staff.patients.move-new-account', ['name' => 'Akun Dicoba', 'phone' => '081299990000', 'reason' => 'Dicoba pindah', 'relationship_to_account' => 'self']],
+    'buat kode reset password pasien' => ['POST', 'staff.patients.password-reset.store', ['verification_method' => 'KTP asli', 'reason' => 'Dicoba reset']],
+]);
+
+/** Dua cabang, satu dokter per cabang, satu Admin cabang A; semua data uji ada di cabang B (milik Admin lain). */
+function idorAdminBranches(): array
+{
+    $branchA = Branch::factory()->create();
+    $branchB = Branch::factory()->create();
+    $doctorB = Doctor::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctorB->id, 'branch_id' => $branchB->id]);
+    $doctorA = Doctor::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctorA->id, 'branch_id' => $branchA->id]);
+
+    return [
+        'adminA' => User::factory()->withCurrentConsent()->adminOf($branchA)->create(),
+        'branchA' => $branchA, 'branchB' => $branchB, 'doctorA' => $doctorA, 'doctorB' => $doctorB,
+        'sessionB' => AppointmentSession::factory()->create(['doctor_id' => $doctorB->id, 'branch_id' => $branchB->id]),
+    ];
+}
+
+function idorAdminAppointment(AppointmentSession $session, string $state = 'registered', array $attributes = []): Appointment
+{
+    return Appointment::factory()->{$state}()->for(Patient::factory()->state(['name' => 'Identitas privat']))
+        ->create(['appointment_session_id' => $session->id, ...$attributes]);
+}
+
+it('TC-36, D-244 (4): Admin cabang lain mendapat 404 pada aksi pendaftaran, tanpa perubahan atau identitas', function (string $method, string $routeName, string $state, array $payload) {
+    $scope = idorAdminBranches();
+    $appointment = idorAdminAppointment($scope['sessionB'], $state);
+    $before = $appointment->refresh()->getRawOriginal();
+
+    $this->actingAs($scope['adminA'])->json($method, route($routeName, $appointment), $payload)->assertNotFound()->assertDontSee('Identitas privat');
+    $this->json($method, route($routeName, $appointment->id + 1000), $payload)->assertNotFound();
+
+    expect($appointment->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route aksi pendaftaran Admin cabang lain');
+
+it('TC-36, D-131, D-244 (4): Admin cabang lain mendapat 404 pada ubah jadwal pendaftaran', function () {
+    $scope = idorAdminBranches();
+    $appointment = idorAdminAppointment($scope['sessionB']);
+    $target = AppointmentSession::factory()->create(['doctor_id' => $scope['doctorA']->id, 'branch_id' => $scope['branchA']->id]);
+    $before = $appointment->refresh()->getRawOriginal();
+
+    $this->actingAs($scope['adminA'])->postJson(route('staff.appointments.reschedule', $appointment), ['appointment_session_id' => $target->id])->assertNotFound();
+
+    expect($appointment->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('appointment_events', 0);
+});
+
+it('TC-36, D-100, D-90, D-244 (4): Admin cabang lain mendapat 404 pada sesi, jadwal, dan pengecualian jadwal', function (string $method, string $routeName, string $modelClass, array $payload) {
+    $scope = idorAdminBranches();
+    $record = $modelClass === AppointmentSession::class ? $scope['sessionB']
+        : $modelClass::factory()->create(['doctor_id' => $scope['doctorB']->id, 'branch_id' => $scope['branchB']->id]);
+    $before = $record->refresh()->getRawOriginal();
+
+    $this->actingAs($scope['adminA'])->json($method, route($routeName, $record), $payload)->assertNotFound();
+
+    expect($record->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route sesi dan jadwal Admin cabang lain');
+
+it('TC-36, D-132, D-244 (4): Admin cabang lain mendapat 404 pada halaman dan aksi pasien petugas', function (string $method, string $routeName, array $payload) {
+    $scope = idorAdminBranches();
+    $patient = idorAdminAppointment($scope['sessionB'])->patient;
+    $before = $patient->refresh()->getRawOriginal();
+
+    $this->actingAs($scope['adminA'])->json($method, route($routeName, $patient), $payload)->assertNotFound()->assertDontSee('Identitas privat');
+
+    expect($patient->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route halaman pasien petugas Admin cabang lain');
+
+it('TC-36, D-85, D-244 (4): Admin cabang lain mendapat 404 pada toleransi dokter di luar cabangnya', function () {
+    $scope = idorAdminBranches();
+    $before = $scope['doctorB']->refresh()->getRawOriginal();
+
+    $this->actingAs($scope['adminA'])->patch(route('staff.doctors.late-tolerance.update', $scope['doctorB']), ['late_after_minutes' => 30])->assertNotFound();
+
+    expect($scope['doctorB']->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('TC-36, D-153, D-148, D-244 (4): Admin cabang lain mendapat 404 pada antrean sesi cabang lain (halaman, panggil, atur urutan, polling)', function () {
+    $scope = idorAdminBranches();
+    $first = idorAdminAppointment($scope['sessionB'], 'registered', ['queue_number' => 1, 'sort_order' => 1]);
+    $second = idorAdminAppointment($scope['sessionB'], 'registered', ['queue_number' => 2, 'sort_order' => 2]);
+
+    $this->actingAs($scope['adminA'])->postJson(route('staff.queue.call-next', $scope['sessionB']))->assertNotFound()->assertDontSee('Identitas privat');
+    $this->postJson(route('staff.queue.reorder', $scope['sessionB']), ['ordered_appointment_ids' => [$second->id, $first->id], 'reason' => 'Dicoba'])->assertNotFound();
+    $this->getJson(route('polling.staff.sessions.queue', $scope['sessionB']))->assertNotFound()->assertDontSee('Identitas privat');
+    $this->get(route('staff.queue.show', ['session_id' => $scope['sessionB']->id]))->assertNotFound();
+
+    expect($scope['sessionB']->refresh()->queue_version)->toBe(0);
+    $this->assertDatabaseCount('appointment_events', 0);
+});
