@@ -151,7 +151,8 @@ it('ACCESS-03, B6, D-83: permission tanpa role dan profil dokter tidak membuka k
     }
     $this->actingAs($user)->get('/staff/assistants')->assertForbidden();
     $this->postJson('/staff/assistant-invites', ['branch_id' => $this->branch->id])->assertForbidden();
-    $this->delete('/staff/assistant-invites/'.$this->invite->id)->assertForbidden();
+    // D-241 butir 1: Superadmin boleh mencabut (lewat role, bukan izin); selain itu pemegang izin tanpa kedudukan tetap 403.
+    $this->delete('/staff/assistant-invites/'.$this->invite->id)->{$role === 'superadmin' ? 'assertRedirect' : 'assertForbidden'}();
 })->with([null, 'patient', 'assistant', 'admin', 'superadmin', 'doctor']);
 
 it('ACCESS-03, D-83: dokter tanpa permission tidak mengelola undangan', function () {
