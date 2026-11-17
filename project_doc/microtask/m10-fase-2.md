@@ -45,6 +45,7 @@ Catatan milestone:
 - **Tempat kerja:** worktree Orca `feature#m10` (`/Users/rezky/orca/workspaces/toothfairy/feature-m10`), branch jalur `feature-m10`. Jalur M11 dikerjakan bersamaan oleh worker lain.
 - **Branch microtask:** dibuat dari `feature-m10` (bukan dari `staging`), nama format `06-code-style.md` §F5, lalu merge `--no-ff` ke `feature-m10`. Di awal microtask, bila `staging` punya commit baru: `git merge --no-ff staging` ke branch jalur (tanpa rebase); konflik dilaporkan ke orchestrator. **Hanya orchestrator** yang menggabungkan ke `staging`. Push dan merge ke `main` dilarang.
 - **File milik jalur ini:** model `User`/`Branch`/`DoctorBranch`, migration, seeder, factory; semua Policy kecuali `MedicalFilePolicy`; `routes/*.php`; `app/Providers/*`; `HandleInertiaRequests.php`; `app-sidebar.tsx`; `lang/id/audit-log.php`, `AuditLogResource`; area `admin/users`, `admin/branches`, `admin/doctors`, `admin/audit-log`, `staff/assistants`; `Staff/DashboardController`, `pages/dashboard.tsx`; `tests/Feature/Access/IdorTest.php`.
+- **Tambahan milik jalur ini [D-244 butir 7]:** `UserResource`, `DoctorResource`, `BranchResource`, `Staff/PatientController`, `pages/staff/patients/show.tsx`, `types/auth.ts`, `StaffDashboardData`, `config/activitylog.php` + Action audit baru, `lang/id/{users,branches,doctors,assistants}.php`, `app/Http/Requests/Admin/*`, `app/Actions/Admin/*`, `app/Http/Controllers/Admin/*`, `tests/Feature/Admin/*` — kecuali file WhatsApp (milik M11).
 - **File milik jalur M11 (dilarang diubah tanpa izin orchestrator):** `QueueAppointmentResource`, `StaffAppointmentDetailResource`, `PatientAppointmentDetailResource`, `StaffQueueData`; `queue-table.tsx`, `components/appointments/staff-appointment-*`; `whatsapp-service/**`, `WhatsappServiceClient`, `WhatsappConnectionController`, `whatsapp-status-card.tsx`, `pages/admin/whatsapp.tsx`; `MedicalFilePolicy`; `bootstrap/app.php` dan halaman galat; `ui/button.tsx`, `ui/input.tsx`; 8 file sisa template (MT-T11.7-01).
 - **Dokumen:** `10-decision-log.md`, `09-implementation-plan.md`, `microtask/README.md` hanya diubah orchestrator (usulan lewat `ask`). Dokumen bersama (`03`, `05`, `07`, `08`, `11`, `design/*`, `DESIGN.md`) tidak diubah selama microtask; bukti F2, test lama yang harapannya berubah ("lama → baru" + dasar D-xx), dan kebutuhan perubahan dokumen dicatat di [`jalur/m10-catatan.md`](jalur/m10-catatan.md).
 - **File di luar kedua daftar:** tanya orchestrator dulu. Test baru sebaiknya file baru.
@@ -52,10 +53,10 @@ Catatan milestone:
 - **Perintah test jalur** (ganti perintah Pest §F2):
   ```bash
   sed 's/toothfairy_poli_gigi_testing"/toothfairy_poli_gigi_wt_m10_testing"/g' phpunit.xml > phpunit.lane.xml   # selalu buat ulang dulu
-  php artisan test --configuration=phpunit.lane.xml tests/Feature/...                  # test kecil TDD, kapan saja
+  php artisan test -c phpunit.lane.xml tests/Feature/...                  # test kecil TDD, kapan saja
   # F2 Pest penuh: bergiliran dengan jalur lain
   until mkdir /tmp/toothfairy-f2.lock 2>/dev/null; do sleep 20; done; echo "m10 $(date)" > /tmp/toothfairy-f2.lock/owner
-  php artisan test --configuration=phpunit.lane.xml --parallel --testsuite=Unit,Feature,Browser
+  php artisan test -c phpunit.lane.xml --parallel --testsuite=Unit,Feature,Browser
   php artisan test --testsuite=Concurrency      # phpunit.xml asli, DB bersama (D-110)
   rm -f /tmp/toothfairy-f2.lock/owner && rmdir /tmp/toothfairy-f2.lock   # lepas kunci, juga bila test gagal
   ```
@@ -170,7 +171,7 @@ Catatan milestone:
 - **File boleh diubah/dibuat:** migration baru di `database/migrations/`, `app/Models/User.php`, `app/Models/Branch.php`, model penghubung bila D-244 memintanya, `database/seeders/RoleAndPermissionSeeder.php`, `database/seeders/DemoDataSeeder.php`, `database/factories/UserFactory.php` (state `adminOf(...)`), test skema/seeder terkait, `05-backend-schema.md`, `11-glossary.md` §3–§4 — **[D-243]** dokumen bersama di daftar ini **tidak diubah langsung**; kebutuhan perubahannya dicatat di [`jalur/m10-catatan.md`](jalur/m10-catatan.md) dan dituangkan di microtask penyelarasan dokumen
 - **Bergantung pada:** MT-T10.1-01 dan D-244
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; daftar harapan test lama yang diubah (lama → baru, dasar D-242).**
-- **Blokir:** Tanya dulu (menunggu D-244 dari hasil MT-T10.1-01)
+- **Blokir:** Siap (D-244 tercatat 17 Nov 2026)
 
 ### MT-T10.1-03 — Aturan lingkup praktik mengenali Admin cabang
 

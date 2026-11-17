@@ -103,7 +103,8 @@ Ringkasan setelah D-21..D-37: **Siap 169 · Izin user 2** (MT-T9.2-01 memasang k
 Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 184). Baris di atas tetap sebagai catatan.
 
 Ringkasan per 17 Nov 2026 (setelah D-241/D-242): **Siap 203 · Tanya dulu 2 · Ditunda 10** (total 215, hanya microtask di indeks), dengan rincian:
-- Tanya dulu: MT-T10.1-02 menunggu D-244; MT-T10.4-04 menunggu rancangan teknis ditinjau orchestrator.
+- Tanya dulu: MT-T10.4-04 menunggu rancangan teknis ditinjau orchestrator. (MT-T10.1-02 menjadi Siap setelah D-244.)
+- Selesai di jalur (belum di staging): MT-T10.1-01 (penelusur, tanpa perubahan kode).
 - Ditunda: sisa M9, No 162–171.
 
 ## 5A. Eksekusi paralel M10 ∥ M11 [D-243]
@@ -346,7 +347,7 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 170 | `MT-T9.5-01` | README setup lokal | T9.5 | MT-T9.4-01 | Ditunda (D-241: tidak dikerjakan) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 171 | `MT-T9.5-02` | Manual pengguna per role | T9.5 | MT-T9.5-01, MT-T9.4-02 | Ditunda (D-241: nanti) | [m9-qa-uat-serah-terima.md](m9-qa-uat-serah-terima.md) |
 | 172 | `MT-T10.1-01` | Penelusuran: peta perubahan Admin per cabang (baca saja) | T10.1 | MT-T10.0-03 | Siap | [m10-fase-2.md](m10-fase-2.md) |
-| 173 | `MT-T10.1-02` | Tabel penghubung Admin–cabang dan paket izin role Admin | T10.1 | MT-T10.1-01, D-244 | Tanya dulu (menunggu D-244) | [m10-fase-2.md](m10-fase-2.md) |
+| 173 | `MT-T10.1-02` | Tabel penghubung Admin–cabang dan paket izin role Admin | T10.1 | MT-T10.1-01, D-244 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 174 | `MT-T10.1-03` | Aturan lingkup praktik mengenali Admin cabang | T10.1 | MT-T10.1-02 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 175 | `MT-T10.2-01` | Backend: Superadmin menetapkan cabang Admin | T10.2 | MT-T10.1-03 | Siap | [m10-fase-2.md](m10-fase-2.md) |
 | 176 | `MT-T10.2-02` | Tampilan: pilihan cabang Admin di sheet akses pengguna | T10.2 | MT-T10.2-01 | Siap | [m10-fase-2.md](m10-fase-2.md) |
