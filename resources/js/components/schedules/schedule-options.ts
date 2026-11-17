@@ -38,6 +38,8 @@ export type ScheduleDoctor = {
     branches: { id: number; name: string; timezone: string }[];
     late_after_minutes: number | null;
     late_tolerance_last_change: LateToleranceLastChange | null;
+    /** Dokter juga praktik aktif di cabang di luar scope pengguna (D-244 P5); tanpa nama/ID cabang lain (P6). */
+    late_tolerance_applies_to_other_branches: boolean;
 };
 
 export type ScheduleTab = 'routine' | 'exceptions' | 'late-tolerance';

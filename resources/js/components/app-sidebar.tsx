@@ -302,10 +302,14 @@ export function AppSidebar() {
         auth.user.permissions.includes('appointments.book-own');
     // Menu Jadwal & Sesi untuk role doctor/assistant (design/03 §2.1) DAN izin `schedules.manage` (Policy jadwal/sesi, D-90, D-91, D-100, D-102).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
+    // Menu kerja harian: role doctor, assistant, atau admin (Admin cabang, D-242 butir 2) + izin. Admin tanpa cabang menerima
+    // `permissions: []` dari server (D-244 butir 3), jadi tidak butuh prop "punya cabang".
+    const hasDailyWorkRole =
+        auth.user.roles.includes('doctor') ||
+        auth.user.roles.includes('assistant') ||
+        auth.user.roles.includes('admin');
     const showPracticeGroup =
-        (auth.user.roles.includes('doctor') ||
-            auth.user.roles.includes('assistant')) &&
-        auth.user.permissions.includes('schedules.manage');
+        hasDailyWorkRole && auth.user.permissions.includes('schedules.manage');
     // Item Laporan berdasarkan izin `reports.view` saja, tanpa syarat role (Superadmin berizin ikut melihat; D-209 f,
     // D-210). Hanya untuk menampilkan menu; server tetap memeriksa Gate `reports.view`.
     const practiceGroupItems = [
@@ -317,8 +321,7 @@ export function AppSidebar() {
     // Item Persetujuan untuk role doctor/assistant (design/03 §2.1) DAN izin `appointments.manage` (AppointmentPolicy::viewAny,
     // D-121, D-122 butir 2); badge = shared prop `pendingApprovalsCount`. Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showApprovals =
-        (auth.user.roles.includes('doctor') ||
-            auth.user.roles.includes('assistant')) &&
+        hasDailyWorkRole &&
         auth.user.permissions.includes('appointments.manage');
     // Item Dashboard menuju `staff.dashboard` hanya untuk izin `appointments.manage` (sama dengan syarat pengalihan
     // `/dashboard` D-123, D-124); lainnya tetap `/dashboard` agar tidak menuju halaman 403.
@@ -341,16 +344,12 @@ export function AppSidebar() {
     // D-148; `appointments.manage` tidak menggantikan), tanpa badge (D-149 butir 11). Hanya untuk menampilkan menu;
     // server tetap memeriksa Policy.
     const showQueue =
-        (auth.user.roles.includes('doctor') ||
-            auth.user.roles.includes('assistant')) &&
-        auth.user.permissions.includes('queue.manage');
+        hasDailyWorkRole && auth.user.permissions.includes('queue.manage');
     // Item Pasien untuk role doctor/assistant DAN izin `patients.manage` (PatientPolicy::viewAnyForStaff, D-132, D-133
     // butir 14). Satu grup "Pasien" bersama item pasien-akun (user ber-dua-peran tidak mendapat dua judul grup).
     // Hanya untuk menampilkan menu; server tetap memeriksa Policy.
     const showStaffPatients =
-        (auth.user.roles.includes('doctor') ||
-            auth.user.roles.includes('assistant')) &&
-        auth.user.permissions.includes('patients.manage');
+        hasDailyWorkRole && auth.user.permissions.includes('patients.manage');
     // Item Permintaan perubahan mengikuti MedicalChangeRequestPolicy::viewAny (D-176 a, D-177 d): dokter + medical-records.view
     // + medical-records.edit (badge "Permintaan perubahan N" = shared `pendingMedicalChangeRequestsCount`) ATAU asisten +
     // medical-records.view + medical-records.request-change (tanpa badge); multi-role satu item jalur dokter.
