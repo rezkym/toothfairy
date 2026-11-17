@@ -60,6 +60,8 @@ class PatientController extends Controller
             'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
             'files' => StaffMedicalFileResource::listFor($visits, $request, withVisit: true),
             'can_manage_files' => $this->mayManageFiles($request),
+            // D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bagi pengguna berhak baca klinis; Admin tidak, datanya kosong di server.
+            'can_view_clinical' => $request->user()->mayViewClinicalRecords(),
             // D-205: menu "Reset password" hanya bila pasien berakun dan Policy D-204 mengizinkan (tanpa membocorkan peran pemilik).
             'can_reset_password' => $patient->account_user_id !== null && Gate::allows('resetPasswordForStaff', $patient),
             // D-191 (e): tab Kunjungan = kunjungan pasien dalam scope baca klinis petugas, tanpa lintas dokter.
