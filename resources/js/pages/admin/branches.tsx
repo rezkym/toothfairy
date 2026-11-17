@@ -11,6 +11,8 @@ import { index } from '@/routes/admin/branches';
 /** Props kontrak D-76 (03-system-design §2.2). */
 type Props = {
     branches: Branch[];
+    /** False untuk Admin cabang: tanpa "Tambah cabang", sheet ubah terbatas nama dan alamat (P2, D-244). */
+    can_manage_all: boolean;
 };
 
 const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
@@ -19,7 +21,7 @@ const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
  * `admin/branches` (design/06 §5, SCHED-01, OPS-07; teks D-77): tabel nama, alamat, zona waktu (+ status);
  * di ponsel menjadi daftar dua baris (design/03 §6): baris 1 nama + status, baris 2 alamat · zona waktu.
  */
-export default function Branches({ branches }: Props) {
+export default function Branches({ branches, can_manage_all }: Props) {
     const [isAddOpen, setAddOpen] = useState(false);
     const [editId, setEditId] = useState<number | null>(null);
     const [isEditOpen, setEditOpen] = useState(false);
@@ -35,15 +37,17 @@ export default function Branches({ branches }: Props) {
                     <h1 className="hidden text-2xl font-semibold lg:block">
                         Cabang
                     </h1>
-                    <Button
-                        type="button"
-                        data-test="add-branch-button"
-                        className="h-11 w-full md:ml-auto md:h-10 md:w-auto"
-                        onClick={() => setAddOpen(true)}
-                    >
-                        <Plus aria-hidden />
-                        Tambah cabang
-                    </Button>
+                    {can_manage_all && (
+                        <Button
+                            type="button"
+                            data-test="add-branch-button"
+                            className="h-11 w-full md:ml-auto md:h-10 md:w-auto"
+                            onClick={() => setAddOpen(true)}
+                        >
+                            <Plus aria-hidden />
+                            Tambah cabang
+                        </Button>
+                    )}
                 </header>
 
                 {branches.length === 0 ? (
@@ -138,17 +142,20 @@ export default function Branches({ branches }: Props) {
                 )}
             </div>
 
-            <BranchSheet
-                branch={null}
-                open={isAddOpen}
-                onOpenChange={setAddOpen}
-                onCloseAutoFocus={(event) =>
-                    focusTrigger(event, 'add-branch-button')
-                }
-            />
+            {can_manage_all && (
+                <BranchSheet
+                    branch={null}
+                    open={isAddOpen}
+                    onOpenChange={setAddOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, 'add-branch-button')
+                    }
+                />
+            )}
 
             <BranchSheet
                 branch={editBranch}
+                limited={!can_manage_all}
                 open={isEditOpen && editBranch !== null}
                 onOpenChange={setEditOpen}
                 onCloseAutoFocus={(event) =>

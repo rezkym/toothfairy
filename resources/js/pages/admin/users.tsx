@@ -13,6 +13,7 @@ import type {
 } from '@/components/admin/user-options';
 import { UserPagination } from '@/components/admin/user-pagination';
 import { UserPhoneSheet } from '@/components/admin/user-phone-sheet';
+import { UserScopeNote } from '@/components/admin/user-scope-note';
 import { UserStatusDialog } from '@/components/admin/user-status-dialog';
 import { UserTable } from '@/components/admin/user-table';
 import { focusTrigger } from '@/components/form-sheet';
@@ -31,6 +32,8 @@ type Props = {
     permission_options: PermissionOption[];
     /** Cabang aktif untuk sheet akses; hanya terisi bagi Superadmin (D-244 butir 1). */
     branch_options: AdminBranch[];
+    /** False untuk Admin cabang: tanpa "Tambah pengguna" dan sheet akses (D-242 butir 3c, D-244 butir 2). */
+    can_manage_all: boolean;
 };
 
 /**
@@ -47,6 +50,7 @@ export default function Users({
     role_options: roleOptions,
     permission_options: permissionOptions,
     branch_options: branchOptions,
+    can_manage_all: canManageAll,
 }: Props) {
     const [isAddOpen, setAddOpen] = useState(false);
     // Akun yang sheet/dialognya terbuka; tetap tersimpan saat menutup agar fokus kembali ke menu barisnya.
@@ -69,16 +73,20 @@ export default function Users({
                     <h1 className="hidden text-2xl font-semibold lg:block">
                         Pengguna
                     </h1>
-                    <Button
-                        type="button"
-                        data-test="add-user-button"
-                        className="h-11 w-full md:ml-auto md:h-10 md:w-auto"
-                        onClick={() => setAddOpen(true)}
-                    >
-                        <Plus aria-hidden />
-                        Tambah pengguna
-                    </Button>
+                    {canManageAll && (
+                        <Button
+                            type="button"
+                            data-test="add-user-button"
+                            className="h-11 w-full md:ml-auto md:h-10 md:w-auto"
+                            onClick={() => setAddOpen(true)}
+                        >
+                            <Plus aria-hidden />
+                            Tambah pengguna
+                        </Button>
+                    )}
                 </header>
+
+                <UserScopeNote scoped={!canManageAll} />
 
                 <UserFilters filters={filters} roleOptions={roleOptions} />
 
@@ -95,8 +103,11 @@ export default function Users({
                             data-test="user-empty"
                             className="text-muted-foreground"
                         >
-                            Tidak ada pengguna yang cocok. Periksa kata kunci
-                            atau pilih Semua role.
+                            {!canManageAll &&
+                            filters.search === null &&
+                            filters.role === null
+                                ? 'Belum ada dokter atau asisten di cabang Anda.'
+                                : 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.'}
                         </p>
                     ) : (
                         <UserTable
@@ -124,13 +135,15 @@ export default function Users({
                 </section>
             </div>
 
-            <UserSheet
-                open={isAddOpen}
-                onOpenChange={setAddOpen}
-                onCloseAutoFocus={(event) =>
-                    focusTrigger(event, 'add-user-button')
-                }
-            />
+            {canManageAll && (
+                <UserSheet
+                    open={isAddOpen}
+                    onOpenChange={setAddOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, 'add-user-button')
+                    }
+                />
+            )}
             {accessUser !== null && (
                 <UserAccessSheet
                     user={accessUser}

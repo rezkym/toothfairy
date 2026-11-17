@@ -204,7 +204,7 @@ Legenda: **M** = membaca; **T** = menulis/mengeksekusi; **S** = berdasarkan scop
 | Upload lampiran medis | - | T-S | T-S | K | K |
 | Laporan operasional | M-data sendiri | M-S | M-S | K | K |
 | Kelola role, permission, sistem | - | - | - kecuali delegasi asisten | K | T |
-| Audit log sistem [sekarang hanya Superadmin/Admin ber-izin `audit-log.view`; akses dokter/asisten dikerjakan M11, D-238 butir 2 dan D-239] | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
+| Audit log sistem [sekarang hanya Superadmin/Admin ber-izin `audit-log.view`; akses dokter/asisten dikerjakan M11, D-238 butir 2 dan D-239] [diubah D-242 butir 3d, D-244 butir 5 + P7: kolom Admin = catatan operasional yang berkaitan dengan **cabangnya** saja, tanpa log `medical-records`/`medical-files`] | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
 
 **Aturan penerapan:** izin Spatie saja tidak cukup; setiap permintaan server juga wajib memeriksa *ownership*, `branch_id`, `doctor_id`, relasi dokter-asisten yang aktif, status persetujuan, dan visibilitas data. Contoh: seorang asisten yang boleh membaca jadwal tidak otomatis boleh membaca seluruh catatan pasien semua dokter.
 
@@ -394,7 +394,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | ACCESS-05 | Saat assignment pertama ke dokter, asisten **wajib mengisi (atau meninjau dan mengonfirmasi) toleransi keterlambatan dokter** dan **konfigurasi jadwal praktik**. | Tidak dapat menyelesaikan onboarding assignment bila salah satu belum lengkap/terkonfirmasi. |
 | ACCESS-06 | Dokter dapat mencabut akses asisten. | Asisten yang dicabut segera kehilangan akses terhadap data/aksi baru milik dokter tersebut. |
 | ACCESS-07 | Akses dibatasi menurut dokter, cabang, kepemilikan pasien, dan tindakan klinis. | Mengubah ID pada URL/API tidak dapat membuka data di luar scope. |
-| ACCESS-08 | Superadmin dapat mengelola akun, izin, cabang, konfigurasi, dan audit. | Setiap perubahan privilege dilog, dan akses konten klinis memerlukan kebijakan khusus. |
+| ACCESS-08 | Superadmin dapat mengelola akun, izin, cabang, konfigurasi, dan audit. | Setiap perubahan privilege dilog, dan akses konten klinis memerlukan kebijakan khusus. [diubah D-242 butir 3, D-244 butir 2: Admin cabang mengelola cabangnya (nama/alamat), praktik dokter di cabangnya, akun dokter/asisten di cabangnya (reset password, nonaktif/aktifkan), dan melihat audit cabangnya; membuat cabang/akun/dokter, ubah role/izin, dan konfigurasi tetap Superadmin] |
 | ACCESS-09 | Hak Admin dapat dikonfigurasi apabila role diaktifkan. | Tidak ada akses otomatis hanya karena label Admin; izin aktual menentukan tindakan. [diubah D-242: izin aktual Admin = paket izin role `admin` + cabang yang ditetapkan Superadmin; Admin tanpa cabang tidak berwenang apa pun] |
 | ACCESS-10 | Dokter dapat mendelegasikan aksi edit medis secara terbatas kepada asisten terkait. | Delegasi hanya berlaku untuk bidang, waktu, dokter, dan cabang yang ditentukan. |
 | ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri [Q60]. | Dokter tanpa assignment asisten tetap bisa mengatur jadwal, toleransi, persetujuan pendaftaran, check-in, dan antrean. |
@@ -1043,7 +1043,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 - Konfigurasi default kapasitas, parameter sistem yang aman, dan monitoring layanan.
 - **Kelola teks persetujuan data dan pemberitahuan privasi**: ubah, simpan sebagai versi baru, dan aktifkan [Q64].
 - Status koneksi Baileys dan permintaan re-pairing terbatas.
-- Audit log serta riwayat perubahan permission dan aktivitas penting.
+- Audit log serta riwayat perubahan permission dan aktivitas penting. [diubah D-242 butir 3d, D-244 butir 5 + P7: Admin cabang hanya melihat catatan yang berkaitan dengan cabangnya (jenis operasional, tanpa log medis)]
 - Laporan agregat lintas cabang sesuai hak akses.
 - **Akses teknis tingkat tinggi tidak otomatis membenarkan membaca/mengubah isi klinis**; tetap memerlukan permission dan dasar akses eksplisit.
 
@@ -1098,7 +1098,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 4. Sistem menyediakan jalur pemulihan terbatas (misalnya token aktivasi/reset sekali pakai) dan mengharuskan pasien membuat password baru.
 5. Semua aktivitas terekam dan pasien mendapat pemberitahuan in-app bila akun dapat diakses.
 
-**[DISEPAKATI v1.3, D-24 — menjawab OQ-02]** Tidak ada SOP verifikasi baku. Password **pasien** boleh direset oleh **dokter, asisten, dan Superadmin**; password **dokter dan asisten** direset oleh Superadmin. Cara memeriksa identitas ditentukan sendiri oleh yang mereset; setiap reset manual **wajib** mengisi teks bebas singkat "cara verifikasi" dan "alasan", keduanya tercatat di log audit. [diubah D-220 butir 1 dan D-221 (menggantikan D-204 butir 2): password akun berperan staf (dokter, asisten, Admin, Superadmin) direset menurut aturan UserPolicy. Akun sendiri tidak dapat direset siapa pun (D-204 butir 1). Superadmin utama tidak dapat disentuh siapa pun; Superadmin lain tidak dapat menyentuh Superadmin utama; pemegang users.manage yang bukan Superadmin hanya boleh terhadap akun non-Superadmin.]
+**[DISEPAKATI v1.3, D-24 — menjawab OQ-02]** Tidak ada SOP verifikasi baku. Password **pasien** boleh direset oleh **dokter, asisten, dan Superadmin**; password **dokter dan asisten** direset oleh Superadmin. Cara memeriksa identitas ditentukan sendiri oleh yang mereset; setiap reset manual **wajib** mengisi teks bebas singkat "cara verifikasi" dan "alasan", keduanya tercatat di log audit. [diubah D-220 butir 1 dan D-221 (menggantikan D-204 butir 2): password akun berperan staf (dokter, asisten, Admin, Superadmin) direset menurut aturan UserPolicy. Akun sendiri tidak dapat direset siapa pun (D-204 butir 1). Superadmin utama tidak dapat disentuh siapa pun; Superadmin lain tidak dapat menyentuh Superadmin utama; pemegang users.manage yang bukan Superadmin hanya boleh terhadap akun non-Superadmin.] [diubah D-242 butir 3c, D-244 butir 2 + P3/P4, MT-T10.4-03: **Admin** memegang `users.manage` terbatas cabangnya — hanya reset password dan nonaktif/aktifkan akun **dokter dan asisten di cabangnya**; akun pasien tetap lewat halaman pasien petugas; pemegang izin langsung non-Admin tetap global]
 
 ### 12.4 Keamanan informasi medis dan pengelolaan file
 

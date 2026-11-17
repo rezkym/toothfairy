@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -39,6 +40,16 @@ class User extends Authenticatable
     public function doctor(): HasOne
     {
         return $this->hasOne(Doctor::class);
+    }
+
+    /**
+     * Penugasan akun ini sebagai asisten dokter (semua status) [MT-T10.4-03: lingkup Admin cabang atas akun asisten].
+     *
+     * @return HasMany<DoctorAssistantAssignment, $this>
+     */
+    public function assistantAssignments(): HasMany
+    {
+        return $this->hasMany(DoctorAssistantAssignment::class, 'assistant_user_id');
     }
 
     /** @return BelongsToMany<Branch, $this> */
@@ -77,6 +88,15 @@ class User extends Authenticatable
     public function mayViewClinicalRecords(): bool
     {
         return ! $this->hasRole('superadmin') && $this->hasAnyRole(['doctor', 'assistant']) && $this->can('medical-records.view');
+    }
+
+    /**
+     * Admin yang dibatasi cabang [D-242, D-244]: ber-role `admin` dan bukan Superadmin. Pemegang izin non-Admin (D-244 P4)
+     * dan Superadmin tidak dibatasi.
+     */
+    public function isBranchScopedAdmin(): bool
+    {
+        return $this->hasRole('admin') && ! $this->hasRole('superadmin');
     }
 
     public function ownsPatient(Patient $patient): bool

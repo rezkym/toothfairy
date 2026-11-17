@@ -17,7 +17,7 @@ Catatan milestone:
   - halaman cabang, dokter, pengguna, dan audit log terbatas cabangnya;
   - **tanpa akses klinis**;
   - Admin tanpa cabang tidak berwenang apa pun.
-- **Fakta kode saat M10 ditulis (17 Nov 2026):**
+- **Fakta kode saat M10 ditulis (17 Nov 2026) — keadaan SEBELUM M10, sudah berubah (lihat "Status pelaksanaan" di bawah, `03-system-design.md` §4, `05` §3.8, `11-glossary.md` §3–§4):**
   - `users` tidak punya kaitan ke cabang.
   - Role `admin` tanpa izin bawaan (`database/seeders/RoleAndPermissionSeeder.php`).
   - Aturan lingkup praktik hanya mengenal Superadmin, dokter pemilik, dan asisten ber-assignment aktif:
@@ -63,7 +63,7 @@ Catatan milestone:
   Pemeriksaan F2 lain (`pint`, `phpstan`, `npm run check`, `types:check`, `npm run test`, service WhatsApp) tidak perlu kunci.
 - **Port lokal:** aplikasi 8010, Vite 5183. Sesi WhatsApp klinik (`whatsapp-service/storage/`) tidak boleh disalin ke worktree.
 
-**Status pelaksanaan:** T10.0 selesai (MT-T10.0-01, MT-T10.0-02, MT-T10.0-03). T10.1–T10.8 belum dikerjakan.
+**Status pelaksanaan:** T10.0 selesai (MT-T10.0-01, MT-T10.0-02, MT-T10.0-03). T10.1–T10.4 selesai (jalur M10, digabung ke `staging`). T10.5 dipindah ke jalur M11 (D-249; sedang dikerjakan). T10.6 selesai di jalur M11 (D-247). T10.7 selesai di jalur M11 (D-248). T10.8 (MT-T10.8-01, penyelarasan dokumen M10) selesai di jalur M10; penyelarasan dokumen T10.5 menyusul oleh jalur M11.
 
 ---
 
@@ -153,6 +153,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.0-03
 - **Bukti selesai:** laporan butir 1–7 lengkap dengan file:baris. Orchestrator mencatat **D-244** (rincian teknis) dari laporan ini. Bila ada pilihan yang mengubah perilaku untuk user, orchestrator menanyakannya ke user dulu.
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (penelusuran baca saja); laporan `storage/logs/orca/sync/trace-T10.1-01.md`; hasilnya menjadi D-244.
 
 ### MT-T10.1-02 — Tabel penghubung Admin–cabang dan paket izin role Admin
 
@@ -172,6 +173,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.1-01 dan D-244
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; daftar harapan test lama yang diubah (lama → baru, dasar D-242).**
 - **Blokir:** Siap (D-244 tercatat 17 Nov 2026)
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; tuangan dokumen `03` §4, `05` §3.8/§6, `07` §4 butir 10–11, `11` §3–§4.
 
 ### MT-T10.1-03 — Aturan lingkup praktik mengenali Admin cabang
 
@@ -196,6 +198,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.1-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; dataset IDOR baru tercantum; daftar harapan test lama yang diubah.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; `03` §4 butir 2, `07` §4 butir 10.
 
 ### MT-T10.2-01 — Backend: Superadmin menetapkan cabang Admin
 
@@ -215,6 +218,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.1-03
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; kontrak `03` §2.2 "Admin cabang di `admin/users`", `05` §3.8 (migration P8).
 
 ### MT-T10.2-02 — Tampilan: pilihan cabang Admin di sheet akses pengguna
 
@@ -233,6 +237,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.2-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; teks `design/06` (`admin/users`) dan `design/07` §4.
 
 ### MT-T10.3-01 — Backend: area kerja harian untuk Admin cabang
 
@@ -257,6 +262,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.2-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; kontrak `03` §2.2 (`can_view_clinical`, `late_tolerance_applies_to_other_branches`).
 
 ### MT-T10.3-02 — Tampilan: menu samping dan halaman untuk Admin cabang
 
@@ -276,6 +282,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.3-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; menu persis di `design/03` §2.1 "Menu Admin cabang".
 
 ### MT-T10.4-01 — Cabang: Admin mengubah cabangnya + audit tambah/ubah cabang
 
@@ -298,6 +305,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.3-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; kontrak `03` §2.2 "Admin cabang di `admin/branches`". Penahanan sementara menu/halaman Dokter diganti di MT-T10.4-02.
 
 ### MT-T10.4-02 — Dokter: Admin mengatur praktik dokter di cabangnya
 
@@ -318,6 +326,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.4-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; kontrak `03` §2.2 "Admin cabang di `admin/doctors`".
 
 ### MT-T10.4-03 — Pengguna: Admin mengurus akun dokter dan asisten cabangnya
 
@@ -339,6 +348,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.4-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; kontrak `03` §2.2 "Admin cabang di `admin/users`".
 
 ### MT-T10.4-04 — Audit log per cabang untuk Admin
 
@@ -361,6 +371,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.4-03
 - **Bukti selesai: rancangan disetujui; test sempat merah lalu hijau; F2 hijau.**
 - **Blokir:** Tanya dulu (rancangan teknis ditinjau orchestrator sebelum kode)
+- **Status pelaksanaan:** selesai (jalur M10); bukti `08-testing.md` §4 "Jalur M10"; kontrak `03` §2.2 (audit log), `05` §3.9, `07` §7 "Audit per cabang untuk Admin".
 
 ### MT-T10.5-01 — Backend: pembatalan undangan asisten dan batas percobaan kode
 
@@ -385,6 +396,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.4-04
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** dipindah ke jalur M11 (D-249); status dan tuangan dokumen dicatat jalur M11.
 
 ### MT-T10.5-02 — Tampilan: tombol batalkan undangan
 
@@ -404,6 +416,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.5-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** dipindah ke jalur M11 (D-249); status dan tuangan dokumen dicatat jalur M11.
 
 ### MT-T10.6-01 — Halaman pertama setelah login: Admin dan akun tanpa role
 
@@ -425,6 +438,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.5-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai di jalur M11 (D-247); bukti `08-testing.md` §4 "Jalur M11".
 
 ### MT-T10.7-01 — Backend: Superadmin mengganti nomor HP akun nonaktif
 
@@ -447,6 +461,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.6-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai di jalur M11 (D-248); bukti `08-testing.md` §4 "MT-T10.7-01 dan MT-T10.7-02".
 
 ### MT-T10.7-02 — Tampilan: menu "Ganti nomor HP" di halaman Pengguna
 
@@ -464,6 +479,7 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.7-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai di jalur M11 (D-248); bukti `08-testing.md` §4 "MT-T10.7-01 dan MT-T10.7-02".
 
 ### MT-T10.8-01 — Periksa ulang dan selaraskan project_doc setelah M10
 
@@ -485,3 +501,4 @@ Catatan milestone:
 - **Bergantung pada:** MT-T10.7-02
 - **Bukti selesai:** tidak ada rujukan yang bertentangan dengan D-242; tabel markdown utuh.
 - **Blokir:** Siap
+- **Status pelaksanaan:** selesai (jalur M10, branch `docs/t10-8-01-selaraskan-dokumen-m10`); seluruh catatan jalur M10 (T10.1–T10.4) dituangkan ke `01`, `03`, `05`, `07`, `08`, `11`, `design/03`, `design/06`, `design/07`; T10.5–T10.7 tidak ditulis di sini (dokumennya milik jalur M11).

@@ -243,7 +243,8 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     });
 
     it('izin branches.manage saja menampilkan Cabang dan Dokter tanpa Pengguna', () => {
-        renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
+        // D-244 (2), MT-T10.4-01: pemegang izin non-Admin (P4) tidak berubah; Admin cabang tidak melihat Dokter (sementara).
+        renderSidebar({ roles: [], permissions: ['branches.manage'] });
 
         expect(screen.getByText('Administrasi')).not.toBeNull();
         expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
@@ -1393,9 +1394,15 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
             ],
         ],
         [
+            // MT-T10.4-01/02/04, D-244 (2): + `branches.manage` → Cabang dan Dokter; + `audit-log.view` → Audit log (per cabang, MT-T10.4-04); + `users.manage` → Pengguna (MT-T10.4-03).
             'Admin cabang',
             ['admin'],
-            ADMIN_PACKAGE,
+            [
+                ...ADMIN_PACKAGE,
+                'users.manage',
+                'branches.manage',
+                'audit-log.view',
+            ],
             [
                 'nav-dashboard',
                 'nav-approvals',
@@ -1405,6 +1412,10 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
                 'nav-practice-schedules',
                 'nav-practice-sessions',
                 'nav-practice-reports',
+                'nav-admin-users',
+                'nav-admin-branches',
+                'nav-admin-doctors',
+                'nav-admin-audit-log',
             ],
         ],
         ['Admin tanpa cabang', ['admin'], [], ['nav-dashboard']],
@@ -1435,4 +1446,20 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
             expect(menuIds()).toEqual(expected);
         },
     );
+});
+
+describe('AppSidebar Admin cabang melihat Cabang dan Dokter (MT-T10.4-02, D-242 butir 3)', () => {
+    it('Admin ber-branches.manage melihat Cabang dan Dokter (per cabang); Superadmin juga', () => {
+        renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
+
+        expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
+        cleanup();
+
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['branches.manage'],
+        });
+        expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
+    });
 });

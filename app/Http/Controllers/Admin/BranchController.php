@@ -20,15 +20,20 @@ class BranchController extends Controller
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Branch::class);
+        $user = $request->user();
+        $branches = Branch::query()->orderBy('id')
+            ->when($user->isBranchScopedAdmin(), fn ($query) => $query->whereIn('id', $user->adminBranches()->select('branches.id')));
 
         return Inertia::render('admin/branches', [
-            'branches' => BranchResource::collection(Branch::query()->orderBy('id')->get())->resolve($request),
+            'branches' => BranchResource::collection($branches->get())->resolve($request),
+            // Satu sumber aturan P2: Admin cabang tidak membuat cabang dan tidak mengubah zona waktu/status [D-244 P2].
+            'can_manage_all' => ! $user->isBranchScopedAdmin(),
         ]);
     }
 
     public function store(StoreBranchRequest $request, CreateBranch $createBranch): RedirectResponse
     {
-        $branch = $createBranch->handle($request->validated());
+        $branch = $createBranch->handle($request->validated(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('branches.created', ['name' => $branch->name])]);
 
@@ -37,7 +42,7 @@ class BranchController extends Controller
 
     public function update(UpdateBranchRequest $request, Branch $branch, UpdateBranch $updateBranch): RedirectResponse
     {
-        $branch = $updateBranch->handle($branch, $request->validated());
+        $branch = $updateBranch->handle($branch, $request->validated(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('branches.updated', ['name' => $branch->name])]);
 

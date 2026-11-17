@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\AccountStatus;
 use App\Enums\AssignmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\Clinic;
 use App\Models\Consent;
 use App\Models\ConsentText;
 use App\Models\Doctor;
@@ -1041,3 +1043,54 @@ it('TC-36, D-153, D-148, D-244 (4): Admin cabang lain mendapat 404 pada antrean 
     expect($scope['sessionB']->refresh()->queue_version)->toBe(0);
     $this->assertDatabaseCount('appointment_events', 0);
 });
+
+it('TC-36, ACCESS-08, D-242 (3a), D-244 (2): Admin cabang lain mendapat 404 pada ubah cabang, tanpa perubahan atau audit', function (string $routeName, string $method, array $payload) {
+    $clinic = Clinic::factory()->create();
+    $own = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $foreign = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+    $before = $foreign->refresh()->getRawOriginal();
+
+    $this->actingAs($admin)->json($method, route($routeName, $foreign), ['name' => 'Dicoba ubah'])->assertNotFound();
+
+    expect($foreign->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route cabang admin berparameter');
+
+it('TC-36, D-242 (3b), D-244 (2): Admin cabang lain mendapat 404 pada aktif/nonaktif praktik dokter di cabang lain, tanpa perubahan atau audit', function () {
+    $clinic = Clinic::factory()->create();
+    $own = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $foreign = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $doctor = Doctor::factory()->create();
+    $pair = DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $foreign->id]);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    $this->actingAs($admin)->patchJson("/admin/doctors/{$doctor->id}/branches/{$foreign->id}/status", ['is_active' => false])->assertNotFound();
+    $this->patchJson("/admin/doctors/{$doctor->id}/branches/{$own->id}/status", ['is_active' => false])->assertNotFound();
+
+    expect($pair->refresh()->is_active)->toBeTrue();
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+dataset('route akun Admin cabang lain', [
+    'buat kode reset password' => ['POST', 'admin.users.password-reset.store', ['verification_method' => 'KTP asli', 'reason' => 'Dicoba reset']],
+    'ubah status akun' => ['PATCH', 'admin.users.status.update', ['account_status' => 'inactive']],
+]);
+
+it('TC-36, D-242 (3c), D-244 (2): Admin cabang lain mendapat 404 pada reset password dan status akun dokter/asisten di luar cabangnya, tanpa perubahan atau audit', function (string $method, string $routeName, array $payload) {
+    $clinic = Clinic::factory()->create();
+    $own = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $foreign = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $doctor = Doctor::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $foreign->id]);
+    $assistant = User::factory()->create();
+    DoctorAssistantAssignment::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $foreign->id, 'assistant_user_id' => $assistant->id, 'status' => 'active']);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    foreach ([$doctor->user, $assistant] as $target) {
+        $this->actingAs($admin)->json($method, route($routeName, $target), $payload)->assertNotFound();
+        expect($target->refresh()->account_status)->toBe(AccountStatus::Active);
+    }
+    $this->assertDatabaseCount('manual_password_resets', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route akun Admin cabang lain');

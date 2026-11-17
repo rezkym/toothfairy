@@ -39,6 +39,16 @@ class Doctor extends Model
             ->withTimestamps();
     }
 
+    /**
+     * Cabang dengan pasangan praktik AKTIF [D-244 P9; lingkup akun dokter Admin cabang, MT-T10.4-03].
+     *
+     * @return BelongsToMany<Branch, $this>
+     */
+    public function activeBranches(): BelongsToMany
+    {
+        return $this->branches()->wherePivot('is_active', true);
+    }
+
     /** @return HasMany<PracticeSchedule, $this> */
     public function practiceSchedules(): HasMany
     {
