@@ -19,6 +19,7 @@ import {
 } from '../src/whatsapp-connection.ts';
 import type {
     ConnectionUpdate,
+    SocketUser,
     StartedConnection,
     WhatsappSocket,
 } from '../src/whatsapp-connection.ts';
@@ -30,6 +31,8 @@ const phone = '6281234567890';
 const message = 'Kode OTP RAHASIA-123456';
 const qrString = '2@string-qr-rahasia,kunci-publik,kunci-privat';
 const fixedNow = new Date('2026-11-13T01:02:03.456Z');
+const jid = `${phone}:12@s.whatsapp.net`;
+const accountName = 'Klinik Dr. Edrizal Anis';
 const storageRoot = fileURLToPath(new URL('../storage', import.meta.url));
 
 // Kode berhenti Baileys (DisconnectReason, lib/Types/index.d.ts).
@@ -50,6 +53,7 @@ type FakeSocket = WhatsappSocket & {
     ended: boolean;
     logoutCalls: number;
     logoutBehavior: () => Promise<void>;
+    user: SocketUser | undefined;
 };
 
 type Harness = {
@@ -70,6 +74,8 @@ function createFakeSocket(): FakeSocket {
         ended: false,
         logoutCalls: 0,
         logoutBehavior: () => Promise.resolve(),
+        user: undefined,
+        getUser: () => socket.user,
         emit: (update) => {
             listener(update);
         },
@@ -671,5 +677,132 @@ void describe('OPS-01, PRD §10.5: log koneksi tidak memuat QR, pesan, atau nomo
         assert.equal(output.includes('RAHASIA-123456'), false, 'isi pesan');
         assert.equal(output.includes(phone), false, 'nomor lengkap');
         assert.equal(output.includes('"status_code":401'), true);
+    });
+});
+
+// MT-T11.2-01 (OPS-02, D-241 butir 2): identitas akun pengirim. Sumber Baileys: `socket.user` = `authState.creds.me`
+// (`Contact`: `id` JID/LID `62xxx:NN@s.whatsapp.net`, `phoneNumber?`, `name?`, `notify?`, `verifiedName?`).
+void describe('OPS-02, D-241: identitas akun pengirim di koneksi', () => {
+    function open(h: Harness, user: SocketUser | undefined): void {
+        const socket = h.sockets.at(-1);
+        assert.ok(socket);
+        socket.user = user;
+        socket.emit({ connection: 'open' });
+    }
+
+    void test('belum tersambung: getAccount() null', async (t) => {
+        const h = await start(t);
+
+        assert.equal(h.connection.getAccount(), null);
+    });
+
+    void test('tersambung: nomor dari JID tanpa sufiks perangkat dan domain (format 62…), nama dari notify', async (t) => {
+        const h = await start(t);
+
+        open(h, { id: jid, notify: accountName });
+
+        assert.deepEqual(h.connection.getAccount(), {
+            phone,
+            name: accountName,
+        });
+    });
+
+    void test('id berupa LID: nomor diambil dari phoneNumber (PN) tanpa sufiks perangkat', async (t) => {
+        const h = await start(t);
+
+        open(h, {
+            id: '1234567890123:5@lid',
+            phoneNumber: `${phone}:5@s.whatsapp.net`,
+            name: accountName,
+        });
+
+        assert.deepEqual(h.connection.getAccount(), {
+            phone,
+            name: accountName,
+        });
+    });
+
+    void test('nama: notify, lalu verifiedName, lalu name; kosong/spasi → null', async (t) => {
+        const h = await start(t);
+
+        open(h, { id: jid, verifiedName: 'Nama Bisnis', name: 'Tersimpan' });
+        assert.equal(h.connection.getAccount()?.name, 'Nama Bisnis');
+
+        open(h, { id: jid, name: 'Tersimpan' });
+        assert.equal(h.connection.getAccount()?.name, 'Tersimpan');
+
+        open(h, { id: jid, notify: '   ' });
+        assert.deepEqual(h.connection.getAccount(), { phone, name: null });
+
+        open(h, { id: jid });
+        assert.deepEqual(h.connection.getAccount(), { phone, name: null });
+    });
+
+    void test('hanya LID tanpa nomor, atau id bukan nomor 62: phone null (tidak menebak dari LID)', async (t) => {
+        const h = await start(t);
+
+        open(h, { id: '1234567890123:5@lid', notify: accountName });
+        assert.deepEqual(h.connection.getAccount(), {
+            phone: null,
+            name: accountName,
+        });
+
+        open(h, { id: 'abc@s.whatsapp.net' });
+        assert.equal(h.connection.getAccount()?.phone, null);
+    });
+
+    void test('tersambung tetapi socket belum punya user: account null', async (t) => {
+        const h = await start(t);
+
+        open(h, undefined);
+
+        assert.equal(h.connection.getState(), 'connected');
+        assert.equal(h.connection.getAccount(), null);
+    });
+
+    void test('dikosongkan saat terputus, saat perlu pairing (QR), dan saat loggedOut', async (t) => {
+        const h = await start(t);
+
+        open(h, { id: jid, notify: accountName });
+        h.closeWith(code.connectionClosed);
+        assert.equal(h.connection.getAccount(), null);
+
+        h.scheduled.at(-1)?.run();
+        await h.settle();
+        open(h, { id: jid, notify: accountName });
+        h.sockets.at(-1)?.emit({ qr: qrString });
+        assert.equal(h.connection.getState(), 'needs_pairing');
+        assert.equal(h.connection.getAccount(), null);
+
+        open(h, { id: jid, notify: accountName });
+        h.closeWith(code.loggedOut);
+        assert.equal(h.connection.getAccount(), null);
+    });
+
+    void test('dikosongkan saat reset pairing', async (t) => {
+        const h = await start(t);
+
+        open(h, { id: jid, notify: accountName });
+        assert.notEqual(h.connection.getAccount(), null);
+
+        await h.connection.resetPairing();
+
+        assert.equal(h.connection.getAccount(), null);
+    });
+
+    void test('07-security: nomor, JID, dan nama akun tidak pernah masuk log', async (t) => {
+        const h = await start(t);
+
+        open(h, { id: jid, notify: accountName });
+        h.closeWith(code.connectionClosed);
+        open(h, { id: jid, notify: accountName });
+        await h.connection.resetPairing();
+
+        const text = h.logs.join('\n');
+        assert.ok(h.logs.length > 0);
+        assert.equal(text.includes(phone), false);
+        assert.equal(text.includes('s.whatsapp.net'), false);
+        assert.equal(text.includes(accountName), false);
+        assert.equal(text.includes('8123456'), false);
     });
 });
