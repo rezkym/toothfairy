@@ -24,6 +24,8 @@ export function staffAppointment(
         can_cancel: true,
         can_reschedule: true,
         has_pending_reschedule: false,
+        visit_url: null,
+        patient_url: null,
         ...overrides,
     };
 }

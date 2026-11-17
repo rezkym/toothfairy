@@ -24,7 +24,7 @@ const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 /**
  * Tabel antrean petugas (design/04 §7.1, §7.3; teks D-149 butir 6–8): No. (24px/700 `tabular-nums`), Pasien (+ "No. RM"),
  * Status (badge `status_label`, tone design/04 §5.1), Waktu (check-in/disetujui di zona cabang), lalu aksi utama per status
- * (`outline` sm, hanya bila `actions.*` dari server true) + menu titik tiga "Lihat detail" [D-28], lalu "Tandai Tidak Hadir" /
+ * (`outline` sm, hanya bila `actions.*` dari server true) + menu titik tiga "Lihat detail" [D-28] + "Buka pemeriksaan" bila `visit_url` ada (OQ-25), lalu "Tandai Tidak Hadir" /
  * "Pulihkan ke antrean" bila flag server + handler ada (D-152, D-154 butir 1). Baris `in_service` berlatar
  * `--primary-soft`. Ponsel (<768px): daftar dua baris (design/03 §6) — nomor di kiri, nama + badge baris 1, waktu + aksi
  * baris 2.
@@ -189,6 +189,20 @@ export function QueueTable({
                                                     Lihat detail
                                                 </Link>
                                             </DropdownMenuItem>
+                                            {appointment.visit_url !== null && (
+                                                <DropdownMenuItem
+                                                    asChild
+                                                    className={MENU_ITEM}
+                                                >
+                                                    <Link
+                                                        href={
+                                                            appointment.visit_url
+                                                        }
+                                                    >
+                                                        Buka pemeriksaan
+                                                    </Link>
+                                                </DropdownMenuItem>
+                                            )}
                                             {onMarkNoShow &&
                                                 appointment.actions
                                                     .mark_no_show && (

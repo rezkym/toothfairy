@@ -7,10 +7,10 @@ use App\Models\Appointment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Baris antrean petugas (D-148, DL-32): hanya whitelist; tanpa HP, NIK, akun, referensi, atau data klinis. */
+/** Baris antrean petugas (D-148, DL-32): hanya whitelist; tanpa HP, NIK, akun, referensi, atau data klinis; `visit_url` hanya tautan relatif (OQ-25). */
 class QueueAppointmentResource extends JsonResource
 {
-    public function __construct(private readonly Appointment $appointment, private readonly bool $someoneInService)
+    public function __construct(private readonly Appointment $appointment, private readonly bool $someoneInService, private readonly bool $canOpenVisits = false)
     {
         parent::__construct($appointment);
     }
@@ -25,6 +25,8 @@ class QueueAppointmentResource extends JsonResource
             'patient_name' => $this->appointment->patient->name, 'medical_record_number' => $this->appointment->patient->medical_record_number,
             'status' => $status->value, 'status_label' => $status->label(),
             'approved_at' => $this->appointment->approved_at?->toISOString(), 'checked_in_at' => $this->appointment->checked_in_at?->toISOString(),
+            // OQ-25: tautan ke halaman kunjungan hanya bila kunjungan sudah ada dan VisitPolicy::view mengizinkan (diperiksa sekali per halaman).
+            'visit_url' => $this->canOpenVisits && $this->appointment->visit !== null ? route('staff.visits.show', $this->appointment->visit, absolute: false) : null,
             'actions' => [
                 'check_in' => in_array($status, [AppointmentStatus::Registered, AppointmentStatus::Late], true),
                 'call' => $status === AppointmentStatus::Waiting && ! $this->someoneInService,

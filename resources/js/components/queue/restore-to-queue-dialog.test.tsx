@@ -51,6 +51,7 @@ function row(
         status_label: status,
         approved_at: null,
         checked_in_at: null,
+        visit_url: null,
         actions: NO_ACTIONS,
     };
 }

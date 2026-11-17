@@ -16,7 +16,7 @@ class AppointmentController extends Controller
     /** Detail pendaftaran untuk petugas (D-141); izin lewat Policy `viewForStaff` di route. */
     public function show(Request $request, Appointment $appointment): Response
     {
-        $appointment->load(['patient', 'session.doctor', 'session.branch']);
+        $appointment->load(['patient', 'visit', 'session.doctor', 'session.branch']);
         $events = $appointment->events()->where('event_type', AppointmentEventType::StatusChanged)
             ->orderBy('occurred_at')->orderBy('id')->get();
 
