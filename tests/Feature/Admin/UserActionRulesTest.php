@@ -1,6 +1,11 @@
 <?php
 
 use App\Enums\AccountStatus;
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
+use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -61,15 +66,15 @@ dataset('matriks aksi pengguna D-220 (1)', function () {
         'Superadmin lain → Superadmin utama' => ['other', 'primary', [false, false, false]],
         'Superadmin lain → diri sendiri' => ['other', 'self', [false, false, false]],
         'Superadmin lain → Superadmin lain' => ['other', 'superadmin', [true, true, true]],
-        'Admin → Superadmin utama' => ['admin', 'primary', [false, false, false]],
-        'Admin → Superadmin lain' => ['admin', 'superadmin', [false, false, false]],
-        'Admin → diri sendiri' => ['admin', 'self', [false, false, false]],
+        'Admin tanpa cabang → Superadmin utama' => ['admin', 'primary', [false, false, false]],
+        'Admin tanpa cabang → Superadmin lain' => ['admin', 'superadmin', [false, false, false]],
+        'Admin tanpa cabang → diri sendiri' => ['admin', 'self', [false, false, false]],
     ];
     foreach ($nonSuperadmin as $target) {
         $rows["Superadmin utama → $target"] = ['primary', $target, [true, true, true]];
         $rows["Superadmin lain → $target"] = ['other', $target, [true, true, true]];
-        // D-244 (3): pelaku 'admin' di sini tanpa cabang → ditolak gerbang untuk semua target; lingkup cabang Admin menyusul T10.4-03.
-        $rows["Admin → $target"] = ['admin', $target, [false, false, false]];
+        // D-244 (3): pelaku 'admin' di sini tanpa cabang → ditolak gerbang untuk semua target; Admin ber-cabang: matriks terpisah di bawah (MT-T10.4-03).
+        $rows["Admin tanpa cabang → $target"] = ['admin', $target, [false, false, false]];
     }
     foreach (['holder-doctor', 'holder-assistant', 'holder-patient', 'holder-norole'] as $holder) {
         $rows["$holder → Superadmin utama"] = [$holder, 'primary', [false, false, false]];
@@ -95,6 +100,40 @@ it('D-220 (1), D-213: matriks policy resetPassword (R), updateAccess (A), update
         uarAllows($actor, 'updateStatus', $target),
     ])->toBe($expected);
 })->with('matriks aksi pengguna D-220 (1)');
+
+// MT-T10.4-03, D-242 (3c), D-244 (2): Admin ber-cabang (role admin memegang users.manage). Lama: semua target ditolak (Admin tanpa cabang
+// atau pemegang izin langsung). Baru: dokter/asisten di cabangnya boleh R dan S (bukan A); selain itu ditolak (A selalu hanya Superadmin).
+dataset('matriks aksi Admin ber-cabang (D-242 3c)', [
+    'dokter cabangnya' => ['doctor-in', [true, false, true]],
+    'asisten cabangnya (Active)' => ['assistant-in', [true, false, true]],
+    'dokter cabang lain' => ['doctor-out', [false, false, false]],
+    'dokter pasangan nonaktif di cabangnya' => ['doctor-inactive-pair', [false, false, false]],
+    'asisten assignment belum aktif' => ['assistant-pending', [false, false, false]],
+    'asisten cabang lain' => ['assistant-out', [false, false, false]],
+    'pasien' => ['patient', [false, false, false]],
+    'Admin lain di cabang yang sama' => ['admin-same-branch', [false, false, false]],
+    'Superadmin lain' => ['superadmin', [false, false, false]],
+    'Superadmin utama' => ['primary', [false, false, false]],
+    'diri sendiri' => ['self', [false, false, false]],
+]);
+
+it('D-242 (3c), D-244 (2): matriks Admin ber-cabang — resetPassword (R), updateAccess (A), updateStatus (S), changePhone ditolak untuk semua', function (string $targetKey, array $expected) {
+    $clinic = Clinic::factory()->create();
+    $a = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $b = Branch::factory()->create(['clinic_id' => $clinic->id]);
+    $actor = User::factory()->withCurrentConsent()->adminOf($a)->create();
+    $doctorIn = fn (Branch $branch, bool $active = true): User => tap(Doctor::factory()->create(), fn ($doctor) => DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => $active]))->user;
+    $assistantIn = fn (Branch $branch, string $status): User => tap(User::factory()->create(), fn (User $assistant) => DoctorAssistantAssignment::factory()->create(['branch_id' => $branch->id, 'assistant_user_id' => $assistant->id, 'status' => $status]));
+    $target = match ($targetKey) {
+        'doctor-in' => $doctorIn($a), 'doctor-out' => $doctorIn($b), 'doctor-inactive-pair' => $doctorIn($a, false),
+        'assistant-in' => $assistantIn($a, 'active'), 'assistant-pending' => $assistantIn($a, 'pending_configuration'), 'assistant-out' => $assistantIn($b, 'active'),
+        'patient' => uarUser(['patient']), 'admin-same-branch' => User::factory()->adminOf($a)->create(), 'superadmin' => uarUser(['superadmin']),
+        'primary' => User::factory()->primarySuperadmin()->create(), 'self' => $actor,
+    };
+
+    expect([uarAllows($actor, 'resetPassword', $target), uarAllows($actor, 'updateAccess', $target), uarAllows($actor, 'updateStatus', $target)])->toBe($expected)
+        ->and(uarAllows($actor, 'changePhone', $target))->toBeFalse();
+})->with('matriks aksi Admin ber-cabang (D-242 3c)');
 
 it('D-220 (1): dua akun utama saling terkunci (local: command lebih dulu lalu seeder demo)', function () {
     $first = uarActor('primary');
