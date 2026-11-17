@@ -44,6 +44,7 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
             {doctors.map((doctor) => {
                 const fieldId = `late_after_minutes_${doctor.id}`;
                 const errorId = `${fieldId}-error`;
+                const noteId = `${fieldId}-note`;
                 const change = doctor.late_tolerance_last_change;
 
                 return (
@@ -112,11 +113,28 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                                                     : undefined
                                             }
                                             aria-describedby={
-                                                errors.late_after_minutes
-                                                    ? errorId
-                                                    : undefined
+                                                [
+                                                    doctor.late_tolerance_applies_to_other_branches
+                                                        ? noteId
+                                                        : null,
+                                                    errors.late_after_minutes
+                                                        ? errorId
+                                                        : null,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' ') || undefined
                                             }
                                         />
+                                        {doctor.late_tolerance_applies_to_other_branches && (
+                                            <p
+                                                id={noteId}
+                                                className="text-sm text-muted-foreground"
+                                            >
+                                                Toleransi keterlambatan berlaku
+                                                di semua cabang tempat dokter
+                                                ini praktik.
+                                            </p>
+                                        )}
                                         <InputError
                                             id={errorId}
                                             message={errors.late_after_minutes}
