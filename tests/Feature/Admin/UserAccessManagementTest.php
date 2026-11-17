@@ -2,6 +2,7 @@
 
 use App\Actions\Admin\UpdateUserAccess;
 use App\Enums\AssignmentStatus;
+use App\Models\Branch;
 use App\Models\Consent;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
@@ -45,10 +46,11 @@ it('ACCESS-08, D-213: route kelola role dan izin bernama dan berbentuk persis', 
 });
 
 it('ACCESS-08, D-213: Superadmin mengubah role dan izin langsung; role dokter/pasien tetap', function () {
-    uaPut($this->superadmin, $this->target, ['roles' => ['admin', 'assistant'], 'permissions' => ['reports.view', 'queue.manage']])
+    // D-242 (2), D-244: Admin tidak menerima izin langsung, jadi izin langsung diuji pada role asisten (Admin + cabang: AdminBranchAssignmentTest).
+    uaPut($this->superadmin, $this->target, ['roles' => ['assistant'], 'permissions' => ['reports.view', 'queue.manage']])
         ->assertRedirect();
 
-    expect(uaRoleNames($this->target))->toBe(['admin', 'assistant', 'patient'])
+    expect(uaRoleNames($this->target))->toBe(['assistant', 'patient'])
         ->and(uaDirectPermissions($this->target))->toBe(['queue.manage', 'reports.view']);
 });
 
@@ -123,7 +125,7 @@ it('D-213: isian sisipan (id, status, password, isi role) diabaikan', function (
     $before = $this->target->refresh()->getRawOriginal();
 
     uaPut($this->superadmin, $this->target, [
-        'roles' => ['admin'], 'permissions' => [], 'id' => 999, 'account_status' => 'inactive', 'password' => 'Sisipan123!',
+        'roles' => ['admin'], 'permissions' => [], 'branch_ids' => [Branch::factory()->create()->id], 'id' => 999, 'account_status' => 'inactive', 'password' => 'Sisipan123!',
         'name' => 'Nama Baru', 'phone' => '6281200000000',
     ])->assertRedirect();
 
@@ -158,7 +160,7 @@ it('ACCESS-09, D-242 (2), D-244 (2): role admin hanya punya paket 7 izin operasi
     expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(7);
     $plain = User::factory()->withCurrentConsent()->create();
 
-    uaPut($this->superadmin, $plain, ['roles' => ['admin'], 'permissions' => []])->assertRedirect();
+    uaPut($this->superadmin, $plain, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [Branch::factory()->create()->id]])->assertRedirect(); // D-244 (1): cabang wajib
 
     expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(7);
     foreach (['/admin/users', '/admin/branches', '/admin/settings', '/admin/whatsapp'] as $url) {
@@ -167,8 +169,8 @@ it('ACCESS-09, D-242 (2), D-244 (2): role admin hanya punya paket 7 izin operasi
 });
 
 it('ACCESS-09, D-213, D-220 (1), D-244 (3): admin tanpa cabang ber-users.manage langsung ditolak gerbang di semua aksi pengguna', function () {
-    uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => ['users.manage']])->assertRedirect();
-    $admin = User::query()->findOrFail($this->target->id);
+    // D-242 (2), D-244 (3): Admin tidak lagi menerima izin langsung dan Admin tanpa cabang ditolak gerbang; izin langsung diberikan manual.
+    $admin = User::factory()->withCurrentConsent()->adminOf()->create()->givePermissionTo('users.manage');
     $other = User::factory()->create();
     $other->assignRole('patient');
 
@@ -236,8 +238,9 @@ it('OPS-05, ACCESS-08, D-213: perubahan tercatat activitylog access before/after
         ->and($audit->properties->all())->toEqual([
             'giver_user_id' => $this->superadmin->id, 'receiver_user_id' => $this->target->id,
             'scope' => ['assignment_ids' => []],
-            'before' => ['roles' => ['admin', 'patient'], 'permissions' => ['medical-records.view', 'reports.view']],
-            'after' => ['roles' => ['assistant', 'patient', 'superadmin'], 'permissions' => ['audit-log.view', 'medical-records.view', 'queue.manage']],
+            // D-244 (1): role admin terlibat (dicabut) → kunci `branches` ikut tercatat.
+            'before' => ['roles' => ['admin', 'patient'], 'permissions' => ['medical-records.view', 'reports.view'], 'branches' => []],
+            'after' => ['roles' => ['assistant', 'patient', 'superadmin'], 'permissions' => ['audit-log.view', 'medical-records.view', 'queue.manage'], 'branches' => []],
         ]);
     foreach ([$this->target->name, $this->target->phone] as $privateValue) {
         expect($audit->toJson())->not->toContain($privateValue);
@@ -245,34 +248,38 @@ it('OPS-05, ACCESS-08, D-213: perubahan tercatat activitylog access before/after
 });
 
 it('D-213: nilai sama dengan keadaan sekarang tidak menulis perubahan maupun audit', function () {
+    // D-242 (2), D-244: Admin ber-cabang tanpa izin langsung; nilai sama (role, izin, cabang) → tanpa tulis.
+    $branch = Branch::factory()->create();
     $this->target->assignRole('admin');
-    $this->target->givePermissionTo(['reports.view']);
+    $this->target->adminBranches()->attach($branch->id);
 
-    uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => ['reports.view']])->assertRedirect();
+    uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [$branch->id]])->assertRedirect();
 
     $this->assertDatabaseCount('activity_log', 0);
     expect(uaRoleNames($this->target))->toBe(['admin', 'patient']);
 });
 
-it('D-213: kegagalan audit membatalkan role dan izin', function () {
+it('D-213, D-244: kegagalan audit membatalkan role, izin, dan kaitan cabang', function () {
+    $branchId = Branch::factory()->create()->id;
     $event = 'eloquent.creating: '.Activity::class;
     Event::listen($event, function (): void {
         throw new RuntimeException('Audit gagal.');
     });
     try {
-        expect(fn () => app(UpdateUserAccess::class)->handle($this->target, ['admin'], ['reports.view'], $this->superadmin))
+        expect(fn () => app(UpdateUserAccess::class)->handle($this->target, ['admin'], [], $this->superadmin, [$branchId]))
             ->toThrow(RuntimeException::class, 'Audit gagal.');
     } finally {
         Event::forget($event);
     }
 
     expect(uaRoleNames($this->target))->toBe(['patient'])->and(uaDirectPermissions($this->target))->toBe([]);
+    $this->assertDatabaseCount('admin_branches', 0);
     $this->assertDatabaseCount('activity_log', 0);
 });
 
 it('D-213: sukses kembali ke halaman asal dengan toast', function () {
     $response = $this->actingAs($this->superadmin)->from('/admin/users?role=patient&page=1')
-        ->put(route('admin.users.access.update', $this->target), ['roles' => ['admin'], 'permissions' => []]);
+        ->put(route('admin.users.access.update', $this->target), ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [Branch::factory()->create()->id]]);
 
     $response->assertRedirect('/admin/users?role=patient&page=1')->assertSessionHasNoErrors();
     $this->get('/admin/users')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
@@ -352,7 +359,7 @@ it('D-213: tidak ada penghapusan data akun atau pasien', function () {
     $patientsBefore = DB::table('patients')->count();
     $usersBefore = DB::table('users')->count();
 
-    uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => ['reports.view']])->assertRedirect();
+    uaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [Branch::factory()->create()->id]])->assertRedirect();
 
     expect(DB::table('users')->count())->toBe($usersBefore)->and(DB::table('patients')->count())->toBe($patientsBefore);
 });

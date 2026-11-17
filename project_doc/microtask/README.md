@@ -4,7 +4,7 @@ Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-impl
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total terkini **215 microtask** untuk **96 tiket yang sudah ditulis** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu; D-240 menambah MT-T10.0-01..03; D-241/D-242 menambah MT-T10.1-01..MT-T10.8-01 dan MT-T11.1-01..MT-T11.9-01; T11.8 belum punya microtask). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total terkini **216 microtask** untuk **96 tiket yang sudah ditulis** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu; D-240 menambah MT-T10.0-01..03; D-241/D-242 menambah MT-T10.1-01..MT-T10.8-01 dan MT-T11.1-01..MT-T11.9-01; T11.8 belum punya microtask). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -104,7 +104,7 @@ Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 18
 
 Ringkasan per 17 Nov 2026 (setelah D-241/D-242): **Siap 203 · Tanya dulu 2 · Ditunda 10** (total 215, hanya microtask di indeks), dengan rincian:
 - Tanya dulu: MT-T10.4-04 menunggu rancangan teknis ditinjau orchestrator. (MT-T10.1-02 menjadi Siap setelah D-244.)
-- Progres paralel [D-243]: T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
+- Progres paralel [D-243]: T11.5 (MT-T11.5-01) di staging `331127c`; T10.2 (MT-T10.2-01..02) di staging `3cccd28`; T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
 - Ditunda: sisa M9, No 162–171.
 
 ## 5A. Eksekusi paralel M10 ∥ M11 [D-243]
@@ -137,7 +137,7 @@ Perintah test jalur dan daftar file terlarang tertulis di kepala file microtask 
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 11 (total 215). Hasil hitungan judul `### MT-` per file `m*.md`. Microtask T11.8 (audit log dokter/asisten) menyusul setelah rinciannya diputuskan user [D-241]; dikerjakan di jalur M10 setelah MT-T10.4-04 [D-243].
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 12 (total 216; MT-T11.4-02 ditambah D-246). Hasil hitungan judul `### MT-` per file `m*.md`. Microtask T11.8 (audit log dokter/asisten) menyusul setelah rinciannya diputuskan user [D-241]; dikerjakan di jalur M10 setelah MT-T10.4-04 [D-243].
 
 | File | Milestone |
 |---|---|
@@ -373,5 +373,6 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 196 | `MT-T11.5-01` | Halaman galat 403/404/500/503 berbahasa Indonesia | T11.5 | MT-T11.4-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 | 197 | `MT-T11.6-01` | Tinggi bawaan tombol dan kolom isian 44px di ponsel | T11.6 | MT-T11.5-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 | 198 | `MT-T11.7-01` | Hapus file sisa starter kit yang tidak dipakai | T11.7 | MT-T11.6-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
-| 199 | `MT-T11.9-01` | Periksa ulang dan selaraskan project_doc setelah M11 | T11.9 | MT-T11.7-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 198a | `MT-T11.4-02` | Catatan di daftar persetujuan untuk ubah jadwal dari pendaftaran asal yang sudah selesai | T11.4 | MT-T11.7-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199 | `MT-T11.9-01` | Periksa ulang dan selaraskan project_doc setelah M11 | T11.9 | MT-T11.4-02 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 <!-- INDEX:END -->

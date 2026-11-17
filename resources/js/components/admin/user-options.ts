@@ -1,5 +1,8 @@
 import { index } from '@/routes/admin/users';
 
+/** Cabang pada `branch_options` (aktif) dan `users[].branches` (semua kaitan Admin) [D-244 butir 1]. */
+export type AdminBranch = { id: number; name: string };
+
 /** Bentuk AdminUserResource (03-system-design §2.2, D-80, D-213, D-220 1): satu baris `admin/users`. */
 export type AdminUser = {
     id: number;
@@ -8,6 +11,8 @@ export type AdminUser = {
     roles: { name: string; label: string }[];
     /** Izin LANGSUNG akun (urut abjad); izin bawaan role tidak dikirim (D-213 g). */
     permissions: string[];
+    /** Cabang Admin (id + nama, urut id, termasuk yang nonaktif); `[]` untuk akun non-Admin [D-244 butir 1]. */
+    branches: AdminBranch[];
     account_status: 'active' | 'inactive';
     account_status_label: string;
     last_login_at: string | null;

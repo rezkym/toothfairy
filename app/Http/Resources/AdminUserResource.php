@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Actions\Admin\UpdateUserAccess;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -23,6 +24,10 @@ class AdminUserResource extends JsonResource
                 'label' => UpdateUserAccess::ROLE_LABELS[$role] ?? throw new LogicException('Role pengguna tidak dikenal.'),
             ])->all(),
             'permissions' => $this->getDirectPermissions()->pluck('name')->sort()->values()->all(),
+            // Cabang Admin [D-244 butir 1]: hanya akun ber-role admin; whitelist id dan nama.
+            'branches' => $this->hasRole('admin')
+                ? $this->adminBranches->sortBy('id')->map(fn (Branch $branch): array => ['id' => $branch->id, 'name' => $branch->name])->values()->all()
+                : [],
             'account_status' => $this->account_status->value,
             'account_status_label' => $this->account_status->label(),
             'last_login_at' => $this->last_login_at?->toISOString(),
