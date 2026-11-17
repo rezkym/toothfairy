@@ -80,7 +80,7 @@ class AuditLogResource extends JsonResource
             'action_label' => trans('audit-log.actions')[$this->description] ?? $this->description,
             'causer' => $this->causer === null ? null : ['id' => $this->causer->getKey(), 'name' => $this->causer->getAttribute('name')],
             'subject' => $this->subject(),
-            'detail' => $this->detail($logName),
+            'detail' => $this->detail($logName, $request),
         ];
     }
 
@@ -95,7 +95,7 @@ class AuditLogResource extends JsonResource
     }
 
     /** @return array{restricted: bool, info: array<string, mixed>, before: mixed, after: mixed, changed_fields: list<string>|null} */
-    private function detail(string $logName): array
+    private function detail(string $logName, Request $request): array
     {
         $properties = $this->properties?->toArray() ?? [];
         $rules = self::RULES[$logName] ?? [];
@@ -103,13 +103,52 @@ class AuditLogResource extends JsonResource
         $rule = $match === null ? self::DENY_ALL : [...self::RULE_DEFAULTS, ...$match];
         $fields = $rule['fields'] !== null && is_array($properties[$rule['fields']] ?? null) ? array_keys($properties[$rule['fields']]) : null;
 
+        $viewerBranchIds = $this->viewerBranchIds($request);
+        $scoped = fn (mixed $value): mixed => $viewerBranchIds === null || ! is_array($value) ? $value : $this->limitToBranches($value, $viewerBranchIds);
+
         return [
             'restricted' => (bool) $rule['restricted'],
-            'info' => $this->sweep(Arr::only($properties, $rule['info'])),
-            'before' => $rule['diff'] ? $this->sweepArray($properties['before'] ?? null) : null,
-            'after' => $rule['diff'] ? $this->sweepArray($properties['after'] ?? null) : null,
+            'info' => $scoped($this->sweep(Arr::only($properties, $rule['info']))),
+            'before' => $rule['diff'] ? $scoped($this->sweepArray($properties['before'] ?? null)) : null,
+            'after' => $rule['diff'] ? $scoped($this->sweepArray($properties['after'] ?? null)) : null,
             'changed_fields' => $fields === null ? null : $this->sortedNames($fields),
         ];
+    }
+
+    /**
+     * Cabang milik pemirsa bila Admin cabang [D-244 butir 5 (6)]; null = tidak disaring (Superadmin, pemegang non-Admin).
+     *
+     * @return list<int>|null
+     */
+    private function viewerBranchIds(Request $request): ?array
+    {
+        $viewer = $request->user();
+
+        return $viewer?->isBranchScopedAdmin() === true ? array_values($viewer->adminBranches->pluck('id')->map(fn ($id): int => (int) $id)->all()) : null;
+    }
+
+    /**
+     * Daftar cabang di detail disaring ke irisan dengan cabang pemirsa: `branch_ids` (id saja) dan `branches` ({id, name}), di
+     * kedalaman berapa pun, agar nama/id cabang lain tidak bocor lewat catatan multi-cabang.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @param  list<int>  $branchIds
+     * @return array<array-key, mixed>
+     */
+    private function limitToBranches(array $values, array $branchIds): array
+    {
+        $limited = [];
+        foreach ($values as $key => $value) {
+            if ($key === 'branch_ids' && is_array($value)) {
+                $limited[$key] = array_values(array_filter($value, fn ($id): bool => in_array((int) $id, $branchIds, true)));
+            } elseif ($key === 'branches' && is_array($value)) {
+                $limited[$key] = array_values(array_filter($value, fn ($branch): bool => is_array($branch) && in_array((int) ($branch['id'] ?? 0), $branchIds, true)));
+            } else {
+                $limited[$key] = is_array($value) ? $this->limitToBranches($value, $branchIds) : $value;
+            }
+        }
+
+        return $limited;
     }
 
     /**

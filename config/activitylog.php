@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Admin\CleanAuditLogs;
-use Spatie\Activitylog\Actions\LogActivityAction;
+use App\Support\Audit\LogActivityWithBranches;
 
 /*
  * Hanya yang berbeda dari bawaan paket; nilai lain mengikuti config paket. Key `actions` ditulis lengkap karena
@@ -14,7 +14,7 @@ return [
 
     // Pembersihan mengecualikan log `medical-records` dan `medical-files` (CleanAuditLogs::RETAINED_LOG_NAMES).
     'actions' => [
-        'log_activity' => LogActivityAction::class,
+        'log_activity' => LogActivityWithBranches::class,
         'clean_log' => CleanAuditLogs::class,
     ],
 ];

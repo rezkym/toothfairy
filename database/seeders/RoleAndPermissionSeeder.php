@@ -35,7 +35,7 @@ class RoleAndPermissionSeeder extends Seeder
             'branches.manage' => ['admin', 'superadmin'],
             'settings.manage' => ['superadmin'],
             'consent-texts.manage' => ['superadmin'],
-            'audit-log.view' => ['superadmin'],
+            'audit-log.view' => ['admin', 'superadmin'],
             'whatsapp.manage' => ['superadmin'],
         ];
 

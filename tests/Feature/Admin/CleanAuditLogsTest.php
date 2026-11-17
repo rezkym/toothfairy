@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Admin\CleanAuditLogs;
+use App\Support\Audit\LogActivityWithBranches;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Support\Facades\DB;
@@ -115,7 +116,8 @@ it('D-220 (4): keluaran command bawaan menyebut jumlah yang dihapus, termasuk no
 it('D-220 (4): konfigurasi memakai Action proyek tanpa merusak pencatatan audit paket', function () {
     expect(config('activitylog.clean_after_days'))->toBe(365)
         ->and(config('activitylog.actions.clean_log'))->toBe(CleanAuditLogs::class)
-        ->and(config('activitylog.actions.log_activity'))->toBe(LogActivityAction::class)
+        ->and(config('activitylog.actions.log_activity'))->toBe(LogActivityWithBranches::class) // MT-T10.4-04, D-244 (5)
+        ->and(is_subclass_of(LogActivityWithBranches::class, LogActivityAction::class))->toBeTrue()
         ->and(config('activitylog.enabled'))->toBeTrue()
         ->and(config('activitylog.default_log_name'))->toBe('default');
 
