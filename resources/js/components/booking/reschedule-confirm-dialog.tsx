@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { sessionLocalTime } from '@/components/sessions/session-options';
 import { Button } from '@/components/ui/button';
 import {
@@ -64,7 +63,6 @@ export function RescheduleConfirmDialog({
                         type="button"
                         variant="outline"
                         data-test="reschedule-confirm-back"
-                        className={CONTROL_SIZE}
                         onClick={() => onOpenChange(false)}
                     >
                         Kembali
@@ -72,7 +70,6 @@ export function RescheduleConfirmDialog({
                     <Button
                         type="button"
                         data-test="reschedule-confirm-submit"
-                        className={CONTROL_SIZE}
                         onClick={onConfirm}
                     >
                         Ubah jadwal

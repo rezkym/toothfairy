@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -84,7 +83,6 @@ function StatusDialogBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-status-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -94,7 +92,6 @@ function StatusDialogBody({
                     variant={deactivating ? 'destructive' : 'default'}
                     disabled={processing}
                     data-test="confirm-status-button"
-                    className={CONTROL_SIZE}
                     onClick={confirm}
                 >
                     {processing && <Spinner />}

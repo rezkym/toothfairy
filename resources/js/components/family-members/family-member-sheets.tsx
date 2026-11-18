@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import FamilyMemberController from '@/actions/App/Http/Controllers/Patient/FamilyMemberController';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -115,7 +114,7 @@ export function IdentityFields({
                     inputMode="numeric"
                     autoComplete="off"
                     defaultValue={patient?.nik ?? ''}
-                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                    className="bg-card tabular-nums"
                     {...errorProps(errors, 'nik')}
                 />
                 <InputError id="nik-error" message={errors.nik} />
@@ -130,7 +129,7 @@ export function IdentityFields({
                     name="birth_date"
                     type="date"
                     defaultValue={patient?.birth_date ?? ''}
-                    className={`${CONTROL_SIZE} bg-card`}
+                    className="bg-card"
                     {...errorProps(errors, 'birth_date')}
                 />
                 <InputError id="birth_date-error" message={errors.birth_date} />
@@ -151,7 +150,7 @@ export function IdentityFields({
                     name="address"
                     autoComplete="street-address"
                     defaultValue={patient?.address ?? ''}
-                    className={`${CONTROL_SIZE} bg-card`}
+                    className="bg-card"
                     {...errorProps(errors, 'address')}
                 />
                 <InputError id="address-error" message={errors.address} />
@@ -211,7 +210,7 @@ export function AddFamilyMemberSheet({
                                     id="name"
                                     name="name"
                                     autoComplete="off"
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'name')}
                                 />
                                 <InputError

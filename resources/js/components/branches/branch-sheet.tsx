@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import BranchController from '@/actions/App/Http/Controllers/Admin/BranchController';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -128,7 +127,7 @@ export function BranchSheet({
                                     name="name"
                                     autoComplete="off"
                                     defaultValue={branch?.name ?? ''}
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'name')}
                                 />
                                 <InputError
@@ -149,7 +148,7 @@ export function BranchSheet({
                                     name="address"
                                     autoComplete="off"
                                     defaultValue={branch?.address ?? ''}
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'address')}
                                 />
                                 <InputError

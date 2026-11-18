@@ -6,7 +6,6 @@ import type {
     RoleOption,
     UserFilterValues,
 } from '@/components/admin/user-options';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER,
@@ -75,14 +74,13 @@ export function UserFilters({
                         placeholder="Nama atau nomor HP"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        className={`${CONTROL_SIZE} min-w-0 flex-1 bg-card`}
+                        className="min-w-0 flex-1 bg-card"
                     />
                     <Button
                         type="submit"
                         variant="outline"
                         data-test="user-search-submit"
                         disabled={processing}
-                        className={CONTROL_SIZE}
                     >
                         {processing && <Spinner />}
                         Cari

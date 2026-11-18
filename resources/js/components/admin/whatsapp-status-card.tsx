@@ -1,5 +1,4 @@
 import { CircleCheck, RotateCw, TriangleAlert } from 'lucide-react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeTone } from '@/components/ui/badge';
@@ -125,7 +124,6 @@ export function WhatsappStatusCard({
                             type="button"
                             variant="ghost"
                             data-test="whatsapp-reload-button"
-                            className={CONTROL_SIZE}
                             onClick={onReload}
                         >
                             <RotateCw aria-hidden />
@@ -136,7 +134,7 @@ export function WhatsappStatusCard({
                                 type="button"
                                 variant="outline"
                                 data-test="pairing-reset-button"
-                                className={`${CONTROL_SIZE} ${DANGER_OUTLINE}`}
+                                className={DANGER_OUTLINE}
                                 onClick={onPairingReset}
                             >
                                 Pairing ulang

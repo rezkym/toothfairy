@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { AccountPicker } from '@/components/booking/walk-in-patient-field';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
-import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
@@ -255,7 +255,7 @@ function AccountTransferBody<T extends Extra>({
                                 onChange={(event) =>
                                     setOwnerName(event.target.value)
                                 }
-                                className={`${CONTROL_SIZE} bg-card`}
+                                className="bg-card"
                                 {...errorProps(errors, NAME_FIELD)}
                             />
                             <InputError
@@ -274,7 +274,7 @@ function AccountTransferBody<T extends Extra>({
                                 onChange={(event) =>
                                     setOwnerPhone(event.target.value)
                                 }
-                                className={`${CONTROL_SIZE} bg-card`}
+                                className="bg-card"
                                 {...errorProps(errors, PHONE_FIELD)}
                             />
                             <InputError
@@ -333,7 +333,6 @@ function AccountTransferBody<T extends Extra>({
                         type="button"
                         variant="outline"
                         data-test="cancel-account-button"
-                        className={CONTROL_SIZE}
                         onClick={() => onOpenChange(false)}
                     >
                         Kembali
@@ -342,7 +341,6 @@ function AccountTransferBody<T extends Extra>({
                         type="submit"
                         disabled={processing}
                         data-test="confirm-account-button"
-                        className={CONTROL_SIZE}
                     >
                         {processing && <Spinner />}
                         {submitLabel}

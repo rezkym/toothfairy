@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -77,7 +76,6 @@ function MarkNoShowBody({
                     type="button"
                     variant="outline"
                     data-test="mark-no-show-back"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -87,7 +85,6 @@ function MarkNoShowBody({
                     variant="destructive"
                     disabled={processing}
                     data-test="mark-no-show-confirm"
-                    className={CONTROL_SIZE}
                 >
                     {processing && <Spinner />}
                     Tandai Tidak Hadir

@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -83,7 +82,6 @@ function RevokeInviteBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-revoke-invite-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -93,7 +91,6 @@ function RevokeInviteBody({
                     variant="destructive"
                     disabled={processing}
                     data-test="confirm-revoke-invite-button"
-                    className={CONTROL_SIZE}
                     onClick={confirm}
                 >
                     {processing && <Spinner />}

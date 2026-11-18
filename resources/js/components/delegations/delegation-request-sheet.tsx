@@ -5,7 +5,6 @@ import {
     MANAGE_VISIBILITY_LABEL,
 } from '@/components/delegations/delegation-options';
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -137,7 +136,6 @@ function DelegationRequestSheetBody({
                         type="button"
                         disabled={processing}
                         data-test="approve-delegation-request-button"
-                        className={CONTROL_SIZE}
                         onClick={onApprove}
                     >
                         {processing && <Spinner />}
@@ -147,7 +145,7 @@ function DelegationRequestSheetBody({
                         type="button"
                         variant="outline"
                         data-test="reject-delegation-request-button"
-                        className={`${CONTROL_SIZE} ${REJECT_TRIGGER}`}
+                        className={REJECT_TRIGGER}
                         onClick={onReject}
                     >
                         Tolak

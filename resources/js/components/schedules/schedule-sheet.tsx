@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import PracticeScheduleController from '@/actions/App/Http/Controllers/Staff/PracticeScheduleController';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -105,7 +104,7 @@ export function NumberField({
                 type="number"
                 inputMode="numeric"
                 defaultValue={defaultValue}
-                className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                className="bg-card tabular-nums"
                 {...errorProps(errors, id)}
             />
             <InputError id={`${id}-error`} message={errors[id]} />
@@ -132,7 +131,7 @@ export function TimeField({
                 name={id}
                 type="time"
                 defaultValue={defaultValue}
-                className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                className="bg-card tabular-nums"
                 {...errorProps(errors, id)}
             />
             <InputError id={`${id}-error`} message={errors[id]} />

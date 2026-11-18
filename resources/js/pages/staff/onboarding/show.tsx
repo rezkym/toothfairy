@@ -3,7 +3,6 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import AssistantInviteController from '@/actions/App/Http/Controllers/Staff/AssistantInviteController';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     focusTrigger,
@@ -250,7 +249,7 @@ export default function OnboardingShow({
                                                 autoComplete="off"
                                                 autoCapitalize="characters"
                                                 spellCheck={false}
-                                                className={`${CONTROL_SIZE} bg-card uppercase`}
+                                                className="bg-card uppercase"
                                                 {...errorProps(
                                                     codeErrors,
                                                     'code',
@@ -266,7 +265,7 @@ export default function OnboardingShow({
                                             variant="outline"
                                             disabled={accepting}
                                             data-test="use-code-button"
-                                            className={`${CONTROL_SIZE} w-full md:w-fit`}
+                                            className="w-full md:w-fit"
                                         >
                                             {accepting && <Spinner />}
                                             Gunakan kode
@@ -309,7 +308,7 @@ export default function OnboardingShow({
                                                 event.target.value,
                                             )
                                         }
-                                        className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                                        className="bg-card tabular-nums"
                                         {...errorProps(
                                             errors,
                                             'late_after_minutes',

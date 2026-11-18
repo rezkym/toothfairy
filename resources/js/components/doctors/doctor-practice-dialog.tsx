@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -83,7 +82,6 @@ function PracticeDialogBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-doctor-practice-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -93,7 +91,6 @@ function PracticeDialogBody({
                     variant={deactivating ? 'destructive' : 'default'}
                     disabled={processing}
                     data-test="confirm-doctor-practice-button"
-                    className={CONTROL_SIZE}
                     onClick={confirm}
                 >
                     {processing && <Spinner />}

@@ -1,11 +1,7 @@
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import {
-    CONTROL_SIZE,
-    errorProps,
-    FocusFirstError,
-} from '@/components/form-sheet';
+import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -93,7 +89,6 @@ function IssuedCodeView({ issued }: { issued: IssuedCode }) {
                     ref={copyButton}
                     type="button"
                     data-test="manual-reset-copy"
-                    className={CONTROL_SIZE}
                     onClick={copy}
                 >
                     Salin
@@ -103,7 +98,6 @@ function IssuedCodeView({ issued }: { issued: IssuedCode }) {
                         type="button"
                         variant="outline"
                         data-test="manual-reset-close"
-                        className={CONTROL_SIZE}
                     >
                         Tutup
                     </Button>
@@ -218,7 +212,7 @@ function ManualResetBody({
                     onChange={(event) =>
                         setVerificationMethod(event.target.value)
                     }
-                    className={`${CONTROL_SIZE} bg-card`}
+                    className="bg-card"
                     {...errorProps(errors, 'verification_method')}
                     aria-describedby={
                         errors.verification_method
@@ -241,7 +235,7 @@ function ManualResetBody({
                     maxLength={255}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
-                    className={`${CONTROL_SIZE} bg-card`}
+                    className="bg-card"
                     {...errorProps(errors, 'reason')}
                     aria-describedby={
                         errors.reason
@@ -262,17 +256,12 @@ function ManualResetBody({
                     type="submit"
                     disabled={processing}
                     data-test="manual-reset-submit"
-                    className={CONTROL_SIZE}
                 >
                     {processing && <Spinner />}
                     Buat kode reset
                 </Button>
                 <DialogClose asChild>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className={CONTROL_SIZE}
-                    >
+                    <Button type="button" variant="outline">
                         Kembali
                     </Button>
                 </DialogClose>

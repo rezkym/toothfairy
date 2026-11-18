@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -100,7 +99,6 @@ function CancelDialogBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-appointment-back"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -110,7 +108,6 @@ function CancelDialogBody({
                     variant="destructive"
                     disabled={processing}
                     data-test="cancel-appointment-confirm"
-                    className={CONTROL_SIZE}
                 >
                     {processing && <Spinner />}
                     {copy.title}
