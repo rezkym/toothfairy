@@ -228,3 +228,13 @@ Format satu bagian:
 - **Keputusan (disetujui orchestrator):** akun ganda dengan role `admin` tanpa baris `admin_branches` + dokter bukan "Admin tanpa cabang" (D-244 butir 3 / `isAdminWithoutBranch` mengecualikan dokter), jadi tidak ditolak `Gate::before` dan diperlakukan sebagai dokter lain → 404 (bukan 403).
 - **Test baru:** `tests/Feature/Assistants/AssistantInviteRevokeDualAccountTest.php` (7 kasus). Merah: 2 gagal (`storage/logs/orca/mt-t11-10-01-merah.log`), lalu hijau. Regresi Admin murni tanpa cabang 403: `AssistantInviteRevokeByAdminTest.php:69,81`.
 - **Test lama berubah:** tidak ada.
+
+## MT-T11.10-02 — Halaman 419 berbahasa Indonesia dan nama aplikasi (D-251 butir 2 dan 3)
+
+- **419:** `bootstrap/app.php` menambah 419 ke daftar status `errors/show` (JSON tetap bawaan; 405/429/401 tidak berubah); `lang/id/errors.php` menambah judul "Halaman kedaluwarsa" dan isi "Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi." `errors/show.tsx` tidak diubah (merender props). Pemicu di test: route uji `abort(419)` (GET) dan `throw new TokenMismatchException` (POST, juga XHR Inertia); CSRF middleware nonaktif di test.
+- **Nama aplikasi:** `config/app.php` bawaan dan `.env.example` = `Poli Gigi Dr. Edrizal` (02-trd §5); `.env` jalur diubah lokal, tidak di-commit. `config/session.php`, `cache.php`, `database.php`, `mail.php`, `logging.php` tidak diubah; nilainya turunan `env('APP_NAME')`.
+- **Dampak:** nama cookie sesi menjadi `poli-gigi-dr-edrizal-session` dan prefix cache `poli-gigi-dr-edrizal-cache-` → pengguna yang sedang masuk keluar sekali; cache lama tidak terbaca. Tidak ada test yang bergantung pada nama "Laravel".
+- **Temuan (tidak diubah):** judul tab dan nama di top bar/auth card memakai nama klinik tetap "Poli Gigi Klinik Dr. Edrizal Anis" (`app.tsx`, DL-57), bukan `APP_NAME`; yang memakai `APP_NAME` (via `VITE_APP_NAME`) hanya logo/header publik, nama pengirim surel, cookie, dan prefix cache. Di 390px nama logo publik terpotong dengan elipsis (`Poli Gigi Dr. Edri…`) — perilaku `truncate` yang sudah ada. Fallback `config('app.name', 'Laravel')` di `app.blade.php:21` tidak tercapai.
+- **Test baru:** `tests/Unit/AppNameConfigTest.php` (2), `tests/Browser/ExpiredPageErrorTest.php` (2: tamu dan masuk di 390/768/1440), dataset 419 + POST/XHR/JSON di `ErrorPagesTest`, kasus 419 di `errors/show.test.tsx` (hijau sejak awal karena komponen hanya merender props). Merah: 4 gagal (`storage/logs/orca/mt-t11-10-02-merah.log`).
+- **Test lama berubah:** `ErrorPagesTest` "status lain (419, 405) tidak berubah" → 419 dipindah ke dataset/POST/JSON baru, 405 tetap; dasar D-251 butir 2.
+- **Tangkapan layar:** `storage/logs/orca/mt-t11-10-02/`.

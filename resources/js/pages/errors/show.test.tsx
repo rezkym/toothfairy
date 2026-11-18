@@ -46,6 +46,11 @@ const CASES = [
         'Layanan sedang tidak tersedia',
         'Layanan sedang dalam pemeliharaan. Coba lagi beberapa saat lagi.',
     ],
+    [
+        419,
+        'Halaman kedaluwarsa',
+        'Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi.',
+    ],
 ] as const;
 
 describe('errors/show (OQ-35, design/03 §8)', () => {
