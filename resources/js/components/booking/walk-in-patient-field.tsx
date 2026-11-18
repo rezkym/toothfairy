@@ -2,7 +2,6 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
     SELECT_ITEM,
@@ -197,7 +196,7 @@ function SelectedPatient({
                     type="button"
                     variant="outline"
                     data-test="walk-in-change-patient"
-                    className={`${CONTROL_SIZE} self-start bg-card`}
+                    className="self-start bg-card"
                     onClick={onChange}
                 >
                     Ganti pasien
@@ -241,14 +240,13 @@ function SearchBox({
                     placeholder={placeholder}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    className={`${CONTROL_SIZE} min-w-0 flex-1 bg-card`}
+                    className="min-w-0 flex-1 bg-card"
                 />
                 <Button
                     type="submit"
                     variant="outline"
                     data-test={submitTestId}
                     aria-label={submitLabel}
-                    className={CONTROL_SIZE}
                 >
                     Cari
                 </Button>
@@ -369,7 +367,7 @@ function PatientSearch({
                         type="button"
                         variant="outline"
                         data-test="walk-in-new-patient"
-                        className={`${CONTROL_SIZE} self-start`}
+                        className="self-start"
                     >
                         Pasien baru
                         <ChevronDown aria-hidden="true" />
@@ -422,7 +420,7 @@ function TextField({
                 onChange={(event) => onChange(event.target.value)}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : undefined}
-                className={`${CONTROL_SIZE} bg-card`}
+                className="bg-card"
             />
             <InputError id={`${id}-error`} message={error} />
         </div>
@@ -448,7 +446,6 @@ function NewPatientForm({
                     type="button"
                     variant="ghost"
                     data-test="walk-in-new-cancel"
-                    className={CONTROL_SIZE}
                     onClick={() => onModeChange('existing')}
                 >
                     Batal
@@ -566,7 +563,7 @@ export function AccountPicker({
                     <Button
                         type="button"
                         variant="outline"
-                        className={`${CONTROL_SIZE} bg-card`}
+                        className="bg-card"
                         onClick={() => choose(null)}
                     >
                         Ganti akun

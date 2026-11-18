@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -79,7 +78,6 @@ function ActivateBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-activate-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -88,7 +86,6 @@ function ActivateBody({
                     type="button"
                     disabled={processing}
                     data-test="confirm-activate-button"
-                    className={CONTROL_SIZE}
                     onClick={confirm}
                 >
                     {processing && <Spinner />}
@@ -130,7 +127,7 @@ export function ConsentTextActivate({
                             disabled ? 'activate-consent-help' : undefined
                         }
                         data-test="activate-consent-text-button"
-                        className={`${CONTROL_SIZE} w-full md:w-auto`}
+                        className="w-full md:w-auto"
                     >
                         Aktifkan
                     </Button>

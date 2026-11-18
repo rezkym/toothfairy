@@ -6,7 +6,6 @@ import type {
     StaffPatientFollowUp,
 } from '@/components/follow-ups/follow-up';
 import { FollowUpStatusBadge } from '@/components/follow-ups/follow-up-status-badge';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -146,7 +145,7 @@ export function StaffFollowUpList(props: Props) {
                                                         variant="ghost"
                                                         aria-label={`Ubah jadwal kontrol ${dateLabel}`}
                                                         data-test={`follow-up-edit-${followUp.id}`}
-                                                        className={`${CONTROL_SIZE} rounded-lg px-3`}
+                                                        className="rounded-lg px-3"
                                                         onClick={() =>
                                                             actions.onEdit(
                                                                 followUp,
@@ -207,7 +206,7 @@ export function StaffFollowUpList(props: Props) {
                                                 <Button
                                                     asChild
                                                     variant="ghost"
-                                                    className={`${CONTROL_SIZE} rounded-lg px-3`}
+                                                    className="rounded-lg px-3"
                                                 >
                                                     <Link
                                                         href={show(

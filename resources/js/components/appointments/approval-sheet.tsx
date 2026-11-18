@@ -6,7 +6,6 @@ import {
 } from '@/components/appointments/approval-options';
 import type { Approval } from '@/components/appointments/approval-options';
 import { RemainingCapacity } from '@/components/appointments/remaining-capacity';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import {
     appointmentStatusTone,
     formatSessionDate,
@@ -147,11 +146,7 @@ function ApprovalSheetBody({
                         {approval.status_label}
                     </Badge>
                     {/* Detail lengkap + riwayat + batalkan (MT-T4.6-03, D-142 butir 6). */}
-                    <Button
-                        asChild
-                        variant="link"
-                        className={`${CONTROL_SIZE} px-0`}
-                    >
+                    <Button asChild variant="link" className="px-0">
                         <Link
                             href={show(approval.id)}
                             data-test="approval-sheet-detail-link"
@@ -291,7 +286,6 @@ function ApprovalSheetBody({
                         type="button"
                         disabled={!approvable || processing}
                         data-test="sheet-approve-button"
-                        className={CONTROL_SIZE}
                         onClick={onApprove}
                     >
                         {processing && <Spinner />}
@@ -301,7 +295,7 @@ function ApprovalSheetBody({
                         type="button"
                         variant="outline"
                         data-test="sheet-reject-button"
-                        className={`${CONTROL_SIZE} ${REJECT_TRIGGER}`}
+                        className={REJECT_TRIGGER}
                         onClick={onReject}
                     >
                         Tolak

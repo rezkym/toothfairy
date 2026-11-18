@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -64,7 +63,7 @@ export function UserSheet({
                                     id="name"
                                     name="name"
                                     autoComplete="off"
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'name')}
                                 />
                                 <InputError
@@ -80,7 +79,7 @@ export function UserSheet({
                                     name="phone"
                                     inputMode="tel"
                                     autoComplete="off"
-                                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                                    className="bg-card tabular-nums"
                                     {...helpProps(errors, 'phone')}
                                 />
                                 <p

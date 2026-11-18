@@ -2,7 +2,6 @@ import { Link } from '@inertiajs/react';
 import { CircleCheck, Clock } from 'lucide-react';
 import { useRef } from 'react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import {
     appointmentStatusTone,
     formatSessionTime,
@@ -255,15 +254,12 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
                                 type="button"
                                 variant="outline"
                                 data-test="booking-summary-register-another"
-                                className={`${CONTROL_SIZE} sm:flex-1`}
+                                className="sm:flex-1"
                                 onClick={staff.onRegisterAnother}
                             >
                                 Daftarkan pasien lain
                             </Button>
-                            <Button
-                                asChild
-                                className={`${CONTROL_SIZE} sm:flex-1`}
-                            >
+                            <Button asChild className="sm:flex-1">
                                 <Link
                                     href={staffDashboard()}
                                     data-test="booking-summary-done"
@@ -273,7 +269,7 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
                             </Button>
                         </div>
                     ) : rescheduleFromId !== null ? (
-                        <Button asChild className={`${CONTROL_SIZE} w-full`}>
+                        <Button asChild className="w-full">
                             <Link
                                 href={patientAppointment(rescheduleFromId)}
                                 data-test="booking-summary-view-appointment"
@@ -286,7 +282,7 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
                             type="button"
                             variant="outline"
                             data-test="booking-summary-register-again"
-                            className={`${CONTROL_SIZE} w-full`}
+                            className="w-full"
                             onClick={() => onOpenChange(false)}
                         >
                             Daftar lagi

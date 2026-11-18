@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import { PatientFollowUpRow } from '@/components/follow-ups/patient-follow-up-list';
 import { Button } from '@/components/ui/button';
@@ -27,11 +26,7 @@ export function NextFollowUpCard({
                 <h2 id="next-follow-up-title" className="text-lg font-semibold">
                     Kontrol berikutnya
                 </h2>
-                <Button
-                    asChild
-                    variant="ghost"
-                    className={`${CONTROL_SIZE} -mr-3 px-3`}
-                >
+                <Button asChild variant="ghost" className="-mr-3 px-3">
                     <Link href={followUps()} data-test="next-follow-up-link">
                         Lihat jadwal kontrol
                     </Link>

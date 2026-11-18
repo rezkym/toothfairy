@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
@@ -36,7 +35,7 @@ export function TemporaryAccountNotice() {
                     type="button"
                     variant="outline"
                     data-test="temporary-account-close"
-                    className={`${CONTROL_SIZE} bg-card`}
+                    className="bg-card"
                     onClick={() => setMessage(null)}
                 >
                     Tutup

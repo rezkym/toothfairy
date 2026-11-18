@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -100,7 +99,7 @@ function RejectDialogBody({
                     maxLength={255}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
-                    className={`${CONTROL_SIZE} bg-card`}
+                    className="bg-card"
                     aria-invalid={fieldError ? true : undefined}
                     aria-describedby={
                         fieldError ? 'rejection_reason-error' : undefined
@@ -115,7 +114,6 @@ function RejectDialogBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-reject-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -125,7 +123,6 @@ function RejectDialogBody({
                     variant="destructive"
                     disabled={processing}
                     data-test="confirm-reject-button"
-                    className={CONTROL_SIZE}
                 >
                     {processing && <Spinner />}
                     Tolak

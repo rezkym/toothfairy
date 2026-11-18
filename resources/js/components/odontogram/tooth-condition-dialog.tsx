@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import {
     sortEntries,
     WHOLE_TOOTH_LABEL,
@@ -134,7 +133,6 @@ function ToothConditionBody({
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        className={CONTROL_SIZE}
                                         onClick={() => edit(entry)}
                                     >
                                         Ubah
@@ -143,7 +141,6 @@ function ToothConditionBody({
                                         type="button"
                                         variant="ghost"
                                         data-test={`remove-tooth-entry-${entry.surface ?? WHOLE}`}
-                                        className={CONTROL_SIZE}
                                         onClick={() =>
                                             setWorking(
                                                 working.filter(
@@ -175,7 +172,6 @@ function ToothConditionBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-tooth-condition-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -184,7 +180,6 @@ function ToothConditionBody({
                     <Button
                         type="submit"
                         data-test="apply-tooth-condition-button"
-                        className={CONTROL_SIZE}
                     >
                         Terapkan
                     </Button>

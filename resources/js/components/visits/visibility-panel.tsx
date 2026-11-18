@@ -2,7 +2,6 @@ import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import MedicalRecordVisibilityController from '@/actions/App/Http/Controllers/Staff/MedicalRecordVisibilityController';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -81,7 +80,7 @@ export function VisibilityPanel({
                             <Button
                                 asChild
                                 variant="outline"
-                                className={`${CONTROL_SIZE} w-full text-foreground md:w-fit`}
+                                className="w-full text-foreground md:w-fit"
                             >
                                 <Link
                                     href={visibility.request_permission_url}

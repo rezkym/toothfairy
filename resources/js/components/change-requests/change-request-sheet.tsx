@@ -5,7 +5,6 @@ import { REJECT_TRIGGER } from '@/components/appointments/approval-sheet';
 import { ChangeRequestComparison } from '@/components/change-requests/change-request-comparison';
 import { CHANGE_REQUEST_STATUS_TONE } from '@/components/change-requests/change-request-options';
 import type { ChangeRequest } from '@/components/change-requests/change-request-options';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -137,7 +136,7 @@ function ChangeRequestSheetBody({
                     <Button
                         asChild
                         variant="outline"
-                        className={`${CONTROL_SIZE} w-full md:w-auto`}
+                        className="w-full md:w-auto"
                     >
                         <Link
                             href={show(changeRequest.visit_id)}
@@ -157,7 +156,6 @@ function ChangeRequestSheetBody({
                                 type="button"
                                 disabled={processing}
                                 data-test="approve-change-request-button"
-                                className={CONTROL_SIZE}
                                 onClick={onApprove}
                             >
                                 {processing && <Spinner />}
@@ -169,7 +167,7 @@ function ChangeRequestSheetBody({
                                 type="button"
                                 variant="outline"
                                 data-test="reject-change-request-button"
-                                className={`${CONTROL_SIZE} ${REJECT_TRIGGER}`}
+                                className={REJECT_TRIGGER}
                                 onClick={onReject}
                             >
                                 Tolak

@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import MedicalRecordController from '@/actions/App/Http/Controllers/Staff/MedicalRecordController';
-import { CONTROL_SIZE, FocusFirstError } from '@/components/form-sheet';
+import { FocusFirstError } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -114,7 +114,7 @@ export function MedicalRecordForm({
             type={primary ? 'submit' : 'button'}
             variant={primary ? 'default' : 'outline'}
             data-test="request-change-button"
-            className={`${CONTROL_SIZE} ${BUTTON_WIDTH}`}
+            className={BUTTON_WIDTH}
             onClick={
                 primary
                     ? undefined
@@ -164,7 +164,7 @@ export function MedicalRecordForm({
                                     type="submit"
                                     disabled={processing}
                                     data-test="save-medical-record-button"
-                                    className={`${CONTROL_SIZE} ${BUTTON_WIDTH}`}
+                                    className={BUTTON_WIDTH}
                                 >
                                     {processing && <Spinner />}
                                     Simpan

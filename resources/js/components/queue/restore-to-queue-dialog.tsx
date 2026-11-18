@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
-import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { restorePositionOptions } from '@/components/queue/queue-options';
@@ -132,7 +132,6 @@ function RestoreBody({
                     type="button"
                     variant="outline"
                     data-test="restore-back"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -141,7 +140,6 @@ function RestoreBody({
                     type="submit"
                     disabled={processing}
                     data-test="restore-confirm"
-                    className={CONTROL_SIZE}
                 >
                     {processing && <Spinner />}
                     Pulihkan ke antrean
