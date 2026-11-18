@@ -109,6 +109,8 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 - Pesan validasi Laravel memakai `lang/id/validation.php` (tiket T0.3).
 - Nama atribut field ditulis dalam bahasa Indonesia ("nomor HP", bukan "phone").
 
+**Teks undangan asisten [D-249, MT-T10.5-02]:** tombol "Batalkan" (aria-label "Batalkan undangan {cabang}"); dialog "Batalkan undangan?" / "Undangan untuk {cabang} (berlaku sampai {tanggal jam zona}) tidak dapat dipakai lagi. Kode yang sudah Anda berikan menjadi tidak berlaku." / "Kembali" + "Batalkan undangan"; toast "Undangan asisten berhasil dicabut."; galat "Undangan ini tidak dapat dicabut."; sheet "Undangan asisten {nama tampil}" / "Undangan yang masih menunggu diterima." / "Tidak ada undangan tertunda." / "Gagal memuat undangan." + "Coba lagi" / "Tutup"; "Memuat undangan" (sr-only); batas percobaan kode "Terlalu banyak percobaan. Coba lagi dalam :seconds detik.".
+
 ## 5. Aksesibilitas — WCAG 2.1 AA (wajib)
 
 | Kriteria | Aturan di aplikasi | Cara cek |

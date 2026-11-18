@@ -222,10 +222,12 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 | T10.2 | Superadmin menetapkan cabang Admin dari `admin/users` [D-242 butir 1] | Selesai (jalur M10, D-243): MT-T10.2-01, MT-T10.2-02; staging `3cccd28`; uji gabungan dengan T11.4 lulus (Pest 5.308, Concurrency 6, Vitest 1.042) |
 | T10.3 | Menu dan halaman kerja harian untuk Admin dalam lingkup cabangnya; halaman klinis tetap tertutup [D-242 butir 2] | Selesai (jalur M10, D-243): MT-T10.3-01, MT-T10.3-02 (termasuk audit kelengkapan menu samping per peran, permintaan user); staging `0108361`; uji gabungan dengan T11.6/T11.7 lulus (Pest 5.349, Concurrency 6, Vitest 1.069) |
 | T10.4 | Halaman pengelolaan khusus cabang: cabang (+ audit tambah/ubah cabang, OQ-31), dokter, pengguna, audit log [D-242 butir 3, D-241 butir 1] | Selesai (jalur M10, D-243): MT-T10.4-01 (cabang + audit cabang), MT-T10.4-02 (dokter per cabang), MT-T10.4-03 (pengguna per cabang), MT-T10.4-04 (audit log per cabang, `activity_log_branches`); izin `branches.manage`, `users.manage`, `audit-log.view` kini dalam paket role `admin` (D-244 urutan pemasangan); staging `a387ba0`; keterbatasan: reset/akun sementara berobjek pasien tidak tampil di audit Admin |
-| T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Belum |
+| T10.5 | Undangan asisten: pembatalan oleh dokter pemilik, Admin cabang, Superadmin; batas percobaan kode 5/menit [D-241 butir 1, D-238 butir 1] | Selesai (dikerjakan jalur M11, D-249): MT-T10.5-01 (merge 8b84ff6), MT-T10.5-02 bagian 1 (9835a28) dan bagian 2 (930cf67); dokumen T10.5 dituangkan; staging `0c66c16`; temuan: akun ganda Admin+dokter belum bisa membatalkan undangan dokter lain di cabangnya |
 | T10.6 | Halaman pertama setelah login untuk Admin dan akun tanpa role [OQ-28, D-241 butir 1] | Selesai (dikerjakan jalur M11, D-247): MT-T10.6-01; staging `d128dc7`; juga memperbaiki test mode pemeliharaan MT-T11.5-01 yang memakai file bersama antar-proses paralel (sumber kegagalan acak) |
 | T10.7 | Ganti nomor HP akun nonaktif oleh Superadmin [D-237 butir 2] | Selesai (dikerjakan jalur M11, D-248): MT-T10.7-01, MT-T10.7-02; dokumen T10.7 sudah dituangkan; staging `6357181` |
-| T10.8 | Periksa ulang dan selaraskan `project_doc/` setelah M10 | Belum |
+| T10.8 | Periksa ulang dan selaraskan `project_doc/` setelah M10 | Selesai (jalur M10, D-243): MT-T10.8-01, dokumen T10.1–T10.4 dituangkan; staging `3f799b9`. Dokumen T10.5 dituangkan jalur M11 di akhir MT-T10.5-02 (D-249) |
+
+**Uji gabungan akhir (18 Nov 2026, staging `0c66c16`, F2 penuh oleh orchestrator):** pint, phpstan, build, Pest paralel **5.577/5.577**, Concurrency **6/6**, `npm run check`, `types:check`, Vitest **1.115/1.115**, WhatsApp typecheck + **86/86** — semua exit 0. M10 dan M11 selesai; tersisa T11.8 (menunggu user).
 
 **Eksekusi paralel M10 ∥ M11 [D-243].** M10 dikerjakan worker Orca di worktree `feature#m10` (branch jalur `feature-m10`), M11 di `feature#m11` (branch jalur `feature-m11`), bersamaan.
 - Di dalam tiap jalur, microtask tetap berurutan.
@@ -235,7 +237,7 @@ Fase 2 memperbaiki fitur yang seharusnya ada tetapi belum ada, keterbatasan fitu
 
 ## M11 — Fase 2: perbaikan lanjutan (D-241)
 
-Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`) [D-243]. **Status 17 Nov 2026: M11 selesai** (T11.1–T11.7, T11.4 lanjutan MT-T11.4-02 [D-246], T11.9; T10.6 juga dikerjakan jalur ini [D-247]); tersisa T11.8 (audit log dokter/asisten, jalur M10, menunggu pembahasan user). Susunan ini **menggantikan** susunan M11 di D-239 butir 3. Microtask: `microtask/m11-fase-2-lanjutan.md`.
+Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`) [D-243]. **Status 17 Nov 2026: M11 selesai** (T11.1–T11.7, T11.4 lanjutan MT-T11.4-02 [D-246], T11.9; T10.6 juga dikerjakan jalur ini [D-247]); T11.8 (D-250, jalur M10) dan T11.10 (D-251, kedua jalur) ditambahkan 18 Nov 2026 atas keputusan user. Susunan ini **menggantikan** susunan M11 di D-239 butir 3. Microtask: `microtask/m11-fase-2-lanjutan.md`.
 
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
@@ -246,8 +248,9 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 | T11.5 | Halaman galat 403/404/500/503 berbahasa Indonesia [OQ-35] | Selesai (jalur M11, D-243): MT-T11.5-01; staging `331127c`; teks 404/500/503 usulan disetujui orchestrator, dilaporkan ke user; halaman 419 bawaan Laravel (Inggris) belum ditangani |
 | T11.6 | Tinggi bawaan tombol dan kolom isian 44px di ponsel [D-238 butir 3] | Selesai (jalur M11, D-243): MT-T11.6-01 (Button default + icon [D-245], Input, Select); staging `f71a183`; uji gabungan lulus (Pest 5.329, Concurrency 6, Vitest 1.055) |
 | T11.7 | Hapus file sisa starter kit yang tidak dipakai [OQ-33 b] | Selesai (jalur M11, D-243): MT-T11.7-01, 8 file dihapus dengan bukti grep (termasuk jalur M10); paket npm @radix-ui/react-collapsible dan @radix-ui/react-navigation-menu mungkin tak terpakai (tidak diubah); staging `8d952c9` |
-| T11.8 | Audit log untuk dokter dan asisten [D-238 butir 2]; dikerjakan di jalur M10 setelah MT-T10.4-04 karena memakai file audit log jalur itu [D-243] | Menunggu rincian dari user; microtask belum ditulis |
+| T11.8 | Audit log untuk dokter dan asisten [D-238 butir 2, D-250]; dikerjakan di jalur M10 karena memakai file audit log jalur itu [D-243] | Rincian diputuskan user 18 Nov 2026 (D-250); microtask MT-T11.8-01..03 (jalur M10); sedang dikerjakan |
 | T11.9 | Periksa ulang dan selaraskan `project_doc/` setelah M11 | Selesai (jalur M11, D-243): MT-T11.9-01, 10 dokumen bersama diselaraskan; staging `ecd2ade` |
+| T11.10 | Tujuh temuan kecil fase 2: batal undangan akun Admin+dokter, halaman 419 Indonesia, `APP_NAME`, toggle 44/40, hapus 2 paket npm tak terpakai, riwayat Admin untuk reset/akun sementara pasien, rapikan `CONTROL_SIZE` [D-251] | MT-T11.10-01..06: jalur M11 (01, 02, 03, 05, 06) dan jalur M10 (04); sedang dikerjakan |
 
 **Menunggu pembahasan dengan user (belum menjadi tiket):** usulan perbaikan tampilan/UX berikutnya dan rancangan ulang odontogram (OQ-26, ditunda D-241 butir 4).
 

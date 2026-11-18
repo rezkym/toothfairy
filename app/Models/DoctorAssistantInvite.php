@@ -6,6 +6,8 @@ use App\Enums\InviteStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\DoctorAssistantInviteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +33,25 @@ class DoctorAssistantInvite extends Model
             'max_uses' => 'integer',
             'used_count' => 'integer',
         ];
+    }
+
+    /** Satu-satunya aturan "boleh dibatalkan" [D-83, D-249]: tertunda, belum kedaluwarsa, belum habis dipakai. */
+    public function isRevocable(): bool
+    {
+        return $this->status === InviteStatus::Pending
+            && $this->expires_at->greaterThan(now())
+            && $this->used_count < $this->max_uses;
+    }
+
+    /**
+     * Sisi query dari aturan yang sama dengan `isRevocable()` [D-83, D-249]; keduanya harus berubah bersama.
+     *
+     * @param  Builder<DoctorAssistantInvite>  $query
+     */
+    #[Scope]
+    protected function revocable(Builder $query): void
+    {
+        $query->where('status', InviteStatus::Pending)->where('expires_at', '>', now())->whereColumn('used_count', '<', 'max_uses');
     }
 
     /** @return BelongsTo<Doctor, $this> */

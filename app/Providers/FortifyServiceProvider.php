@@ -162,6 +162,11 @@ class FortifyServiceProvider extends ServiceProvider
                 ->response($this->throttleResponse('manual-reset.throttle'));
         });
 
+        // Batas tebakan kode undangan asisten: per akun, semua request yang sampai ke limiter terhitung [D-238 butir 1].
+        RateLimiter::for('assistant-invite-accept', fn (Request $request): Limit => Limit::perMinute(config('clinic.assistant_invite_accepts_per_minute'))
+            ->by('assistant-invite-accept|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response($this->throttleResponse('assistants.accept_throttle')));
+
         RateLimiter::for('login', function (Request $request): Limit {
             $phone = $request->input('phone');
             $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';

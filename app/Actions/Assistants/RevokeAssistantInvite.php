@@ -14,8 +14,7 @@ class RevokeAssistantInvite
     {
         return DB::transaction(function () use ($invite, $actor): DoctorAssistantInvite {
             $lockedInvite = DoctorAssistantInvite::query()->lockForUpdate()->findOrFail($invite->id);
-            if ($lockedInvite->status !== InviteStatus::Pending || $lockedInvite->expires_at->lessThanOrEqualTo(now())
-                || $lockedInvite->used_count >= $lockedInvite->max_uses) {
+            if (! $lockedInvite->isRevocable()) {
                 throw ValidationException::withMessages(['invite' => trans('assistants.unavailable_invite')]);
             }
             $before = $lockedInvite->status;

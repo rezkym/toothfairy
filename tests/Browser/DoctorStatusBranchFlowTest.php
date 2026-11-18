@@ -239,7 +239,8 @@ it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjak
     $page->script("() => document.querySelector('[data-test=\"doctor-{$doctor->id}-menu\"]').focus()");
     $page->keys("@doctor-{$doctor->id}-menu", ['Enter'])->assertSeeIn('[role="menu"]', 'Ubah cabang praktik');
     // keys() memfokuskan elemen sasaran lebih dulu; tekan di body agar fokus tetap di item menu (pola UserAccessManagementFlowTest).
-    $page->keys('html > body', ['u'])->assertScript('document.activeElement.textContent', 'Ubah cabang praktik');
+    // Dua huruf: item menu "Undangan asisten" (MT-T10.5-02, D-249) juga berawalan "U".
+    $page->keys('html > body', ['u', 'b'])->assertScript('document.activeElement.textContent', 'Ubah cabang praktik');
     $page->keys('html > body', ['Enter'])->assertSeeIn('[role="dialog"]', 'Ubah cabang praktik drg. Heidi Mariska');
 
     for ($i = 0; $i < 8; $i++) {

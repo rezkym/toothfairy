@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AccountStatus;
+use App\Enums\AssignmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -564,6 +565,30 @@ it('TC-36, D-83: akun tanpa hak kelola tidak dapat mencabut dan ID hilang member
     $this->actingAs($doctor)->{$method}(route($routeName, $invite->id + 1), $payload)->assertNotFound();
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route undangan asisten berparameter');
+
+dataset('route daftar undangan dokter berparameter', [
+    'daftar undangan tertunda dokter' => ['admin.doctors.assistant-invites.index', 'get', []],
+]);
+
+it('TC-36, D-241 butir 1, D-242 butir 5: daftar undangan dokter — ID dokter hilang 404 untuk Superadmin; dokter, asisten, pasien, dan tamu ditolak tanpa data', function (string $routeName, string $method, array $payload) {
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
+    DoctorAssistantInvite::factory()->create(['doctor_id' => $doctor->id]);
+    $superadmin = User::factory()->withCurrentConsent()->create();
+    $superadmin->assignRole('superadmin');
+    $this->actingAs($superadmin)->json($method, route($routeName, Doctor::query()->max('id') + 1000), $payload)->assertNotFound();
+    foreach (['doctor', 'assistant', 'patient'] as $role) {
+        $actor = User::factory()->withCurrentConsent()->create();
+        $actor->assignRole($role);
+        if ($role === 'assistant') {
+            DoctorAssistantAssignment::factory()->create([
+                'doctor_id' => $doctor->id, 'assistant_user_id' => $actor->id, 'status' => AssignmentStatus::Active, 'configured_at' => now(),
+            ]);
+        }
+        $this->actingAs($actor)->json($method, route($routeName, $doctor), $payload)->assertForbidden();
+    }
+    auth()->forgetGuards();
+    $this->json($method, route($routeName, $doctor), $payload)->assertUnauthorized();
+})->with('route daftar undangan dokter berparameter');
 
 dataset('route cabang admin berparameter', [
     'ubah cabang' => ['admin.branches.update', 'patch', ['name' => 'Sisipan']],
