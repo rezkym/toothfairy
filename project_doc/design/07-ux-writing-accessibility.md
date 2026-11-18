@@ -77,10 +77,11 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 |---|---|---|
 | 403 | Akses ditolak | Anda tidak memiliki akses ke halaman ini. |
 | 404 | Halaman tidak ditemukan | Halaman yang Anda cari tidak ada atau sudah dipindahkan. |
+| 419 | Halaman kedaluwarsa | Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi. |
 | 500 | Terjadi kesalahan | Terjadi kesalahan pada server kami. Coba lagi beberapa saat lagi. |
 | 503 | Layanan sedang tidak tersedia | Layanan sedang dalam pemeliharaan. Coba lagi beberapa saat lagi. |
 
-Teks 404/500/503 ditetapkan D-245 (usulan worker, disetujui orchestrator atas penyerahan user); teks 403 dari tabel pola di atas.
+Teks 404/500/503 ditetapkan D-245 (usulan worker, disetujui orchestrator atas penyerahan user); teks 403 dari tabel pola di atas. **Teks 419 ditetapkan D-251 butir 2** (keputusan user, MT-T11.10-02): satu tombol utama "Kembali ke Beranda" sama dengan status lain; respons JSON 419 tidak berubah.
 
 **Teks halaman keterangan `dashboard` [OQ-28, D-241 butir 1, MT-T10.6-01, D-247]** (`lang/id/dashboard.php`; aksi: tautan outline "Pengaturan akun"):
 

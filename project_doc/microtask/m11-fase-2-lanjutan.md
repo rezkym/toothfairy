@@ -275,7 +275,7 @@ Urutan jalur [D-243]:
 | M10 | MT-T11.8-01 → MT-T11.8-02 → MT-T11.10-04 → MT-T11.8-03 (dokumen) |
 | M11 | MT-T11.10-01 → MT-T11.10-02 → MT-T11.10-03 → MT-T11.10-05 (setelah T11.8 masuk `staging`) → MT-T11.10-06 (dokumen, setelah MT-T11.8-03 masuk `staging`) |
 
-**Status pelaksanaan (T11.8 dan MT-T11.10-04, jalur M10, 18 Nov 2026):** MT-T11.8-01, MT-T11.8-02, MT-T11.10-04, dan MT-T11.8-03 **selesai** di `feature-m10` (T11.8 sudah digabung orchestrator ke `staging` `d50dd87`, MT-T11.10-04 `68939cc`); MT-T11.10-01/02/03/05/06 dikerjakan jalur M11 dan statusnya dicatat jalur itu. Bukti F2, test lama "lama → baru", dan kebutuhan dokumen ada di [`jalur/m10-catatan.md`](jalur/m10-catatan.md) (bagian MT-T11.8-01, MT-T11.8-02, MT-T11.10-04) dan ditulis ke dokumen bersama oleh MT-T11.8-03 ([`../08-testing.md`](../08-testing.md) §4 "Jalur M10").
+**Status pelaksanaan (T11.8 dan MT-T11.10-04, jalur M10, 18 Nov 2026):** MT-T11.8-01, MT-T11.8-02, MT-T11.10-04, dan MT-T11.8-03 **selesai** di `feature-m10` (T11.8 sudah digabung orchestrator ke `staging` `d50dd87`, MT-T11.10-04 `68939cc`); MT-T11.10-01/02/03/05/06 dikerjakan jalur M11 dan statusnya dicatat jalur itu. **[Pembaruan jalur M11, 18 Nov 2026: MT-T11.10-01, -02, -03, -05 selesai (merge `9233686`, `8096ee5`, `4e23227`, `49595b8` ke `feature-m11`) dan MT-T11.10-06 (penyelarasan dokumen) selesai menunggu tinjau; bukti F2, test lama "lama → baru", dan kebutuhan dokumen di [`jalur/m11-catatan.md`](jalur/m11-catatan.md); ditulis ke dokumen bersama oleh MT-T11.10-06 ([`../08-testing.md`](../08-testing.md) §4 "Jalur M11 — MT-T11.10-01, -02, -03, -05").]** Bukti F2, test lama "lama → baru", dan kebutuhan dokumen ada di [`jalur/m10-catatan.md`](jalur/m10-catatan.md) (bagian MT-T11.8-01, MT-T11.8-02, MT-T11.10-04) dan ditulis ke dokumen bersama oleh MT-T11.8-03 ([`../08-testing.md`](../08-testing.md) §4 "Jalur M10").
 
 Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit log (`config/activitylog.php`, `app/Actions/Audit/*`, `app/Support/Audit/*`, `ListAuditLogs`, `AuditLogResource`, Request/Controller audit log, `pages/admin/audit-log.tsx`, komponen audit log, `lang/id/audit-log.php`), `RoleAndPermissionSeeder`, `app-sidebar.tsx` + test, `IdorTest.php`. Jalur M11 memegang `DoctorAssistantInvitePolicy`, halaman galat (`bootstrap/app.php`, `lang/id/errors.php`, komponen galat), `config/app.php`, `.env.example`, `package.json`/`package-lock.json`, `ui/toggle.tsx`, `ui/toggle-group.tsx`, `form-sheet.tsx`, dan file pemakai `CONTROL_SIZE` (kecuali file audit log selama T11.8 belum di `staging`).
 
@@ -347,7 +347,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** `DoctorAssistantInvitePolicy.php`, query undangan yang dapat dibatalkan bila perlu, test Feature baru, `project_doc/microtask/jalur/m11-catatan.md`
 - **Bergantung pada:** MT-T10.5-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
-- **Blokir:** —
+- **Blokir:** Selesai (jalur M11, D-251 butir 1; merge `9233686` ke `feature-m11`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4 "Jalur M11 — MT-T11.10"; dokumen dituangkan MT-T11.10-06)
 
 ### MT-T11.10-02 — Halaman 419 berbahasa Indonesia dan nama aplikasi
 
@@ -360,7 +360,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** `bootstrap/app.php`, `lang/id/errors.php`, halaman/komponen galat + test, `config/app.php`, `.env.example`, test Feature/Vitest baru, `project_doc/microtask/jalur/m11-catatan.md`
 - **Bergantung pada:** MT-T11.10-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** —
+- **Blokir:** Selesai (jalur M11, D-251 butir 2-3; merge `8096ee5` ke `feature-m11`; bukti: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.10-03 — Tombol toggle 44/40 dan paket npm yang tidak terpakai
 
@@ -373,7 +373,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** `ui/toggle.tsx`, `ui/toggle-group.tsx`, test Vitest baru, `package.json`, `package-lock.json`, `project_doc/microtask/jalur/m11-catatan.md`
 - **Bergantung pada:** MT-T11.10-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** —
+- **Blokir:** Selesai (jalur M11, D-251 butir 4-5; merge `4e23227` ke `feature-m11`; dua paket npm dihapus; bukti: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.10-05 — Rapikan `CONTROL_SIZE` yang berlebihan
 
@@ -386,7 +386,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** file pemakai `CONTROL_SIZE` di `resources/js/**`, `form-sheet.tsx`, test Vitest baru, `project_doc/microtask/jalur/m11-catatan.md`
 - **Bergantung pada:** MT-T11.10-03; T11.8 di `staging`
 - **Bukti selesai: F2 hijau; kelas akhir sama; Cek UI standar.**
-- **Blokir:** —
+- **Blokir:** Selesai (jalur M11, D-251 butir 7; merge `49595b8` ke `feature-m11`; 148 pemakaian dihapus, 1 dipertahankan; bukti kelas 148/148: [`jalur/m11-catatan.md`](jalur/m11-catatan.md), [`../08-testing.md`](../08-testing.md) §4)
 
 ### MT-T11.10-06 — Selaraskan dokumen setelah T11.10 jalur M11
 
@@ -397,4 +397,4 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** `project_doc/**` kecuali `10-decision-log.md`, `09-implementation-plan.md`, `microtask/README.md`, `jalur/m10-catatan.md`; `DESIGN.md` bila ada butir
 - **Bergantung pada:** MT-T11.10-05; MT-T11.8-03 di `staging`
 - **Bukti selesai:** tidak ada rujukan yang bertentangan; tabel markdown utuh.
-- **Blokir:** —
+- **Blokir:** Selesai (penyelarasan dokumen T11.10 jalur M11; menunggu tinjau orchestrator)
