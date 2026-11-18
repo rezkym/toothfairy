@@ -275,6 +275,8 @@ Urutan jalur [D-243]:
 | M10 | MT-T11.8-01 → MT-T11.8-02 → MT-T11.10-04 → MT-T11.8-03 (dokumen) |
 | M11 | MT-T11.10-01 → MT-T11.10-02 → MT-T11.10-03 → MT-T11.10-05 (setelah T11.8 masuk `staging`) → MT-T11.10-06 (dokumen, setelah MT-T11.8-03 masuk `staging`) |
 
+**Status pelaksanaan (T11.8 dan MT-T11.10-04, jalur M10, 18 Nov 2026):** MT-T11.8-01, MT-T11.8-02, MT-T11.10-04, dan MT-T11.8-03 **selesai** di `feature-m10` (T11.8 sudah digabung orchestrator ke `staging` `d50dd87`, MT-T11.10-04 `68939cc`); MT-T11.10-01/02/03/05/06 dikerjakan jalur M11 dan statusnya dicatat jalur itu. Bukti F2, test lama "lama → baru", dan kebutuhan dokumen ada di [`jalur/m10-catatan.md`](jalur/m10-catatan.md) (bagian MT-T11.8-01, MT-T11.8-02, MT-T11.10-04) dan ditulis ke dokumen bersama oleh MT-T11.8-03 ([`../08-testing.md`](../08-testing.md) §4 "Jalur M10").
+
 Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit log (`config/activitylog.php`, `app/Actions/Audit/*`, `app/Support/Audit/*`, `ListAuditLogs`, `AuditLogResource`, Request/Controller audit log, `pages/admin/audit-log.tsx`, komponen audit log, `lang/id/audit-log.php`), `RoleAndPermissionSeeder`, `app-sidebar.tsx` + test, `IdorTest.php`. Jalur M11 memegang `DoctorAssistantInvitePolicy`, halaman galat (`bootstrap/app.php`, `lang/id/errors.php`, komponen galat), `config/app.php`, `.env.example`, `package.json`/`package-lock.json`, `ui/toggle.tsx`, `ui/toggle-group.tsx`, `form-sheet.tsx`, dan file pemakai `CONTROL_SIZE` (kecuali file audit log selama T11.8 belum di `staging`).
 
 ### MT-T11.8-01 — Backend: lingkup riwayat perubahan untuk dokter dan asisten
@@ -295,7 +297,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** file audit log jalur M10 (lihat tabel di atas), migration baru bila disetujui, `RoleAndPermissionSeeder`, model terkait (hanya relasi aditif), test Feature/Unit baru, test audit log lama (lama → baru + dasar D-250), `project_doc/microtask/jalur/m10-catatan.md` — **[D-243]** dokumen bersama tidak diubah langsung
 - **Bergantung pada:** MT-T10.8-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
-- **Blokir:** —
+- **Blokir:** Selesai (jalur M10; merge `287dd7a` ke `feature-m10`, dengan perbaikan gagal-tertutup `feadb2b` yang dikerjakan di MT-T11.8-02; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m10-catatan.md`](jalur/m10-catatan.md), [`../08-testing.md`](../08-testing.md) §4 "Jalur M10")
 
 ### MT-T11.8-02 — Tampilan: menu dan halaman Audit log untuk dokter dan asisten
 
@@ -308,7 +310,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** `app-sidebar.tsx` + test, halaman/komponen audit log + test, `lang/id/audit-log.php`, test Browser baru, `project_doc/microtask/jalur/m10-catatan.md`
 - **Bergantung pada:** MT-T11.8-01
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
-- **Blokir:** —
+- **Blokir:** Selesai (jalur M10; merge `129f077` ke `feature-m10`; `app-sidebar.tsx` tidak berubah karena menu berbasis izin; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m10-catatan.md`](jalur/m10-catatan.md), [`../08-testing.md`](../08-testing.md) §4 "Jalur M10")
 
 ### MT-T11.10-04 — Riwayat Admin: reset password dan akun sementara milik pasien
 
@@ -321,7 +323,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** file audit log jalur M10, test Feature baru, `project_doc/microtask/jalur/m10-catatan.md`
 - **Bergantung pada:** MT-T11.8-02
 - **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
-- **Blokir:** —
+- **Blokir:** Selesai (jalur M10; merge `3f013b2` ke `feature-m10`; bukti F2, test lama, dan kebutuhan dokumen: [`jalur/m10-catatan.md`](jalur/m10-catatan.md), [`../08-testing.md`](../08-testing.md) §4 "Jalur M10")
 
 ### MT-T11.8-03 — Selaraskan dokumen setelah T11.8 dan MT-T11.10-04
 
@@ -332,7 +334,7 @@ Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit
 - **File boleh diubah/dibuat:** `project_doc/**` kecuali `10-decision-log.md`, `09-implementation-plan.md`, `microtask/README.md`, `jalur/m11-catatan.md`; `DESIGN.md` bila ada butir
 - **Bergantung pada:** MT-T11.10-04
 - **Bukti selesai:** tidak ada rujukan yang bertentangan; tabel markdown utuh.
-- **Blokir:** —
+- **Blokir:** Selesai (penyelarasan dokumen jalur M10 untuk T11.8 dan MT-T11.10-04; menunggu tinjau orchestrator)
 
 ### MT-T11.10-01 — Akun Admin+dokter membatalkan undangan dokter lain di cabangnya
 
