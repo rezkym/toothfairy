@@ -471,7 +471,9 @@ it('ACCESS-09, D-219: menu Audit log tampil hanya bila izin audit-log.view dimil
     }
 })->with([
     'pasien' => ['patient', false, false],
-    'dokter' => ['doctor', false, false],
+    // D-250: dokter dan asisten memegang audit-log.view lewat role, jadi menu tampil (halaman dan kalimat lingkup: MT-T11.8-02).
+    'dokter' => ['doctor', false, true],
+    'asisten' => ['assistant', false, true],
     'admin tanpa izin' => ['admin', false, false],
     // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
     'admin berizin eksplisit' => ['admin', true, false],

@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\DoctorBranch;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -36,13 +35,10 @@ function auditLogProps(Assert $page): array
     return $page->toArray()['props'];
 }
 
-it('OPS-05, D-218: tamu ke login; pasien, dokter, asisten, dan admin tanpa audit-log.view 403 tanpa isi log', function () {
+it('OPS-05, D-218: tamu ke login; pasien dan Admin tanpa cabang 403 tanpa isi log (dokter dan asisten kini boleh dengan lingkup praktik, D-250)', function () {
     auditLogRow('consents', 'publish_consent_text', ['consent_type' => 'privacy_notice', 'version' => 'ISI-LOG-RAHASIA']);
-    $practice = DoctorBranch::factory()->create();
     $actors = [
         User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(),
-        User::factory()->doctor()->withCurrentConsent()->create(),
-        User::factory()->assistantOf($practice->doctor, $practice->branch)->withCurrentConsent()->create(),
         User::factory()->withCurrentConsent()->create()->assignRole('admin'),
     ];
 

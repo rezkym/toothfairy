@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\Audit\AuditLogViewerScope;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
@@ -116,15 +117,23 @@ class AuditLogResource extends JsonResource
     }
 
     /**
-     * Cabang milik pemirsa bila Admin cabang [D-244 butir 5 (6)]; null = tidak disaring (Superadmin, pemegang non-Admin).
+     * Cabang dalam lingkup pemirsa (Admin: cabangnya; dokter: cabang praktiknya; asisten: cabang penugasan Active) [D-244 butir 5 (6), D-250];
+     * null = tidak disaring (Superadmin, pemegang tanpa role).
      *
      * @return list<int>|null
      */
     private function viewerBranchIds(Request $request): ?array
     {
         $viewer = $request->user();
+        if ($viewer === null) {
+            return null;
+        }
+        // Satu kali per permintaan (bukan per baris); `null` dibedakan dari "belum dihitung" dengan kunci.
+        if (! $request->attributes->has('audit_viewer_branch_ids')) {
+            $request->attributes->set('audit_viewer_branch_ids', AuditLogViewerScope::for($viewer)->detailBranchIds());
+        }
 
-        return $viewer?->isBranchScopedAdmin() === true ? array_values($viewer->adminBranches->pluck('id')->map(fn ($id): int => (int) $id)->all()) : null;
+        return $request->attributes->get('audit_viewer_branch_ids');
     }
 
     /**

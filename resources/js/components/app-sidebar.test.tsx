@@ -1326,6 +1326,8 @@ const ASSISTANT_PERMISSIONS = [
     'medical-records.view',
     'medical-records.request-change',
     'medical-files.manage',
+    // MT-T11.8-01/02, D-250: dokter dan asisten memegang audit-log.view lewat role.
+    'audit-log.view',
 ];
 const DOCTOR_PERMISSIONS = [
     ...ADMIN_PACKAGE,
@@ -1333,6 +1335,7 @@ const DOCTOR_PERMISSIONS = [
     'medical-records.edit',
     'medical-files.manage',
     'assistants.manage',
+    'audit-log.view',
 ];
 const SUPERADMIN_PERMISSIONS = [
     ...ADMIN_PACKAGE,
@@ -1373,6 +1376,7 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
                 'nav-practice-sessions',
                 'nav-practice-reports',
                 'nav-doctor-delegations',
+                'nav-admin-audit-log',
             ],
         ],
         [
@@ -1391,6 +1395,7 @@ describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
                 'nav-practice-reports',
                 'nav-doctor-assistants',
                 'nav-doctor-delegations',
+                'nav-admin-audit-log',
             ],
         ],
         [

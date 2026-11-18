@@ -1,6 +1,10 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { AuditLogScopeNote } from '@/components/admin/audit-log-scope-note';
+import type {
+    AuditLogScope,
+    AuditPracticeRole,
+} from '@/components/admin/audit-log-scope-note';
 import { AuditLogFilters } from '@/components/admin/audit-log-filters';
 import { auditLogHasFilters } from '@/components/admin/audit-log-options';
 import type {
@@ -22,8 +26,11 @@ type Props = {
     filters: AuditLogFilterValues;
     pagination: AuditLogPaginationMeta;
     options: { log_names: AuditLogOption[] };
-    /** True untuk Admin cabang: hanya catatan berkaitan dengan cabangnya (D-244 butir 5). */
-    scoped_to_branches: boolean;
+    /** Lingkup pemirsa (D-244 butir 5, D-250): semua, cabang Admin, praktik dokter/asisten, atau gabungannya. */
+    scope: AuditLogScope;
+    practice_roles: AuditPracticeRole[];
+    /** True bila catatan `medical-*` ikut dikirim (Superadmin, atau dokter berprofil). */
+    can_view_medical_logs: boolean;
     property_labels: AuditLogPropertyLabels;
 };
 
@@ -38,7 +45,9 @@ export default function AuditLog({
     filters,
     pagination,
     options,
-    scoped_to_branches: scopedToBranches,
+    scope,
+    practice_roles: practiceRoles,
+    can_view_medical_logs: canViewMedicalLogs,
     property_labels: propertyLabels,
 }: Props) {
     const { props } = usePage();
@@ -56,7 +65,11 @@ export default function AuditLog({
                     <h1 className="hidden text-2xl font-semibold lg:block">
                         Audit log
                     </h1>
-                    <AuditLogScopeNote scoped={scopedToBranches} />
+                    <AuditLogScopeNote
+                        scope={scope}
+                        practiceRoles={practiceRoles}
+                        canViewMedicalLogs={canViewMedicalLogs}
+                    />
                 </header>
 
                 <AuditLogFilters
