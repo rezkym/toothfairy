@@ -168,7 +168,7 @@ function outOfListLogs(User $other): array
 
 it('D-250 (3): dokter dan asisten kini boleh membuka halaman; pasien tetap 403; prop lingkup menyebut jenisnya', function () {
     $this->actingAs($this->userA)->get('/admin/audit-log')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/audit-log')->where('scope', 'practice')->where('practice_roles', ['doctor'])->where('can_view_medical_logs', true)->where('scoped_to_branches', false));
+        ->assertInertia(fn (Assert $page) => $page->component('admin/audit-log')->where('scope', 'practice')->where('practice_roles', ['doctor'])->where('can_view_medical_logs', true));
     $this->actingAs($this->assistant)->get('/admin/audit-log')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('scope', 'practice')->where('practice_roles', ['assistant'])->where('can_view_medical_logs', false));
     $this->actingAs($this->superadmin)->get('/admin/audit-log')->assertOk()
@@ -305,7 +305,7 @@ it('D-250 (3): Admin Alpha + dokter A melihat gabungan; medical-* hanya dari lin
     $aMedical = medicalLogs($this->docA, $this->beta);
     $bMedical = medicalLogs($this->docB, $this->alpha);     // cabang Admin, tetapi bukan pasien dokter ini
 
-    $this->actingAs($dual)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'branches_practice')->where('practice_roles', ['doctor'])->where('scoped_to_branches', true)->where('can_view_medical_logs', true));
+    $this->actingAs($dual)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'branches_practice')->where('practice_roles', ['doctor'])->where('can_view_medical_logs', true));
     $seen = scopeIds($dual);
     expect($seen)->toContain(...array_values($aMine))->toContain(...array_values($alphaOther))->toContain(...array_values($aMedical))
         ->not->toContain(...array_values($betaOther))->not->toContain(...array_values($bMedical));
@@ -348,7 +348,7 @@ it('D-250, D-244 P7: Admin cabang tetap melihat catatan cabangnya saja (tanpa me
     medicalLogs($this->docB, $this->alpha);
 
     expect(scopeIds($admin))->toEqualCanonicalizing(array_values($alpha));
-    $this->actingAs($admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'branches')->where('practice_roles', [])->where('scoped_to_branches', true)->where('can_view_medical_logs', false));
+    $this->actingAs($admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'branches')->where('practice_roles', [])->where('can_view_medical_logs', false));
 });
 
 it('D-250: lingkup ditentukan role, bukan izin langsung: asisten dengan izin langsung tidak menjadi global', function () {
@@ -382,4 +382,10 @@ it('D-218, D-250: jumlah query halaman dokter dan asisten tetap saat catatan ber
     }
 
     expect($count($this->userA))->toBe($fewDoctor)->and($count($this->assistant))->toBe($fewAssistant);
+});
+
+it('MT-T11.8-02, D-250: prop sementara scoped_to_branches sudah dihapus dari server; lingkup hanya lewat scope dan practice_roles', function () {
+    foreach ([$this->userA, $this->assistant, $this->superadmin, User::factory()->withCurrentConsent()->adminOf($this->alpha)->create()] as $viewer) {
+        $this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->has('scope')->has('practice_roles')->has('can_view_medical_logs')->missing('scoped_to_branches'));
+    }
 });
