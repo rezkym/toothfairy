@@ -43,13 +43,13 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // OQ-35, D-239: halaman galat Inertia berbahasa Indonesia untuk 403/404/500/503 pada permintaan halaman. Permintaan
-        // JSON, status lain (419, 405, ...), dan exception tak tertangani saat APP_DEBUG=true (halaman debug) tidak berubah.
+        // OQ-35, D-239: halaman galat Inertia berbahasa Indonesia untuk 403/404/419/500/503 pada permintaan halaman [D-251 butir 2].
+        // Permintaan JSON, status lain (405, ...), dan exception tak tertangani saat APP_DEBUG=true (halaman debug) tidak berubah.
         // Hanya kode status, judul, dan kalimat dari lang/id/errors.php yang dikirim: tanpa pesan exception, model, atau id.
         Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
             $status = $response->statusCode();
 
-            if (! in_array($status, [403, 404, 500, 503], true) || $response->response instanceof JsonResponse) {
+            if (! in_array($status, [403, 404, 419, 500, 503], true) || $response->response instanceof JsonResponse) {
                 return null;
             }
 

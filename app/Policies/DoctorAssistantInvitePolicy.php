@@ -41,20 +41,20 @@ class DoctorAssistantInvitePolicy
             ? Response::allow() : Response::denyAsNotFound();
     }
 
-    /** Dokter pemilik, Admin pemegang cabang undangan, atau Superadmin [D-241 butir 1]; pemegang izin lain ditolak. */
+    /**
+     * Dokter pemilik, Admin pemegang cabang undangan (juga akun ganda Admin+dokter, D-251 butir 1), atau Superadmin [D-241 butir 1];
+     * pemegang izin lain ditolak. Akun ganda yang bukan pemilik dan tidak memegang cabang undangan mendapat 404 seperti dokter lain.
+     */
     public function revoke(User $user, DoctorAssistantInvite $invite): Response
     {
         if ($user->hasRole('superadmin')) {
             return Response::allow();
         }
-        if ($user->hasRole('admin') && ! $user->hasRole('doctor')) {
-            return $user->administersBranch($invite->branch_id) ? Response::allow() : Response::denyAsNotFound();
-        }
-        if (! $this->viewAny($user)) {
-            return Response::deny();
+        $ownsInvite = $this->viewAny($user) && $user->doctor()->whereKey($invite->doctor_id)->exists();
+        if ($ownsInvite || ($user->hasRole('admin') && $user->administersBranch($invite->branch_id))) {
+            return Response::allow();
         }
 
-        return $user->doctor()->whereKey($invite->doctor_id)->exists()
-            ? Response::allow() : Response::denyAsNotFound();
+        return $user->hasRole('admin') || $this->viewAny($user) ? Response::denyAsNotFound() : Response::deny();
     }
 }
