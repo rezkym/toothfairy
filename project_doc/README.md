@@ -14,11 +14,11 @@ Dokumen acuan pengembangan **Website Pendaftaran & Operasional Poli Gigi Klinik 
 | 06 | [`06-code-style.md`](06-code-style.md) | Clean code Laravel/React/Node, penamaan, larangan, checklist review | **Sebelum menulis kode apa pun** |
 | 07 | [`07-security.md`](07-security.md) | Kontrol keamanan, privasi, OTP, file, audit | Fitur auth, medis, file, admin |
 | 08 | [`08-testing.md`](08-testing.md) | Strategi test, pemetaan TC-01..TC-54 ke file test (TC-37 dihapus, D-26) | Setiap tiket |
-| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M11 dan tiket berurutan; T10.0 selesai (MT-T10.0-01..03 selesai) [D-240]. M11 selesai (T11.1–T11.7, T11.9; MT-T10.6-01 dikerjakan jalur M11, D-247), kecuali T11.8 (audit log dokter/asisten, jalur M10); M10 selesai (T10.5–T10.7 dikerjakan jalur M11, D-247–D-249); sisa M9 ditunda (D-241) | Memilih pekerjaan berikutnya |
+| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M11 dan tiket berurutan; T10.0 selesai (MT-T10.0-01..03 selesai) [D-240]. M11 selesai (T11.1–T11.10; MT-T10.6-01 dikerjakan jalur M11, D-247; T11.8 audit log dokter/asisten D-250 dan T11.10 tujuh temuan kecil D-251 selesai 18 Nov 2026); M10 selesai (T10.5–T10.7 dikerjakan jalur M11, D-247–D-249); sisa M9 ditunda (D-241) | Memilih pekerjaan berikutnya |
 | 10 | [`10-decision-log.md`](10-decision-log.md) | Keputusan user & usulan tim (status Disetujui/Diusulkan) | Sebelum mengerjakan tiket yang terdampak usulan |
 | 11 | [`11-glossary.md`](11-glossary.md) | Istilah, nama enum/role/permission, label UI | Saat memberi nama apa pun |
 | — | [`design/`](design/README.md) | Kebutuhan UI/UX: analisis referensi, design token, layout, komponen, toast, alur booking, kebutuhan per halaman, teks UI & aksesibilitas | **Sebelum membuat tampilan apa pun** |
-| — | [`microtask/`](microtask/README.md) | Pecahan tiket M0–M9 dan T10.0 menjadi 187 microtask untuk 80 tiket, dengan indeks, dependensi dan status blokir; microtask M10 lain dan M11 menyusul. | Memilih pekerjaan berikutnya untuk satu agent |
+| — | [`microtask/`](microtask/README.md) | Pecahan tiket M0–M11 menjadi 225 microtask untuk 98 tiket, dengan indeks, dependensi dan status blokir (MT-T11.8-01..03 D-250, MT-T11.10-01..06 D-251). | Memilih pekerjaan berikutnya untuk satu agent |
 
 File di root repo:
 
