@@ -1,7 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { PatientTable } from '@/components/patients/patient-table';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
@@ -86,7 +85,7 @@ export default function PatientsIndex({ filters, patients }: Props) {
                             placeholder="Nama, nomor HP, No. RM, atau NIK"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            className={`${CONTROL_SIZE} min-w-0 flex-1 bg-card`}
+                            className="min-w-0 flex-1 bg-card"
                             aria-invalid={hasError ? true : undefined}
                             aria-describedby={
                                 hasError ? 'patient-search-error' : undefined
@@ -97,7 +96,6 @@ export default function PatientsIndex({ filters, patients }: Props) {
                             variant="outline"
                             data-test="patient-search-submit"
                             disabled={processing}
-                            className={CONTROL_SIZE}
                         >
                             {processing && <Spinner />}
                             Cari

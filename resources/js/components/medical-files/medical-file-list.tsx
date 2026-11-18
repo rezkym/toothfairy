@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Download, FileImage, FileText } from 'lucide-react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import type {
     StaffMedicalFile,
     StaffPatientMedicalFile,
@@ -47,7 +46,7 @@ function fileMeta(file: StaffMedicalFile, timeZone: string): string {
         .join(' · ');
 }
 
-const ACTION_CLASS = `${CONTROL_SIZE} rounded-lg px-3`;
+const ACTION_CLASS = 'rounded-lg px-3';
 
 /**
  * Daftar lampiran (design/04 §7.2 daftar baris, §7.1 total, §10 kosong; FILE-02/05; D-186, D-187): per baris kotak ikon

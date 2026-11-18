@@ -1,6 +1,5 @@
 import { ClipboardList, Printer } from 'lucide-react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { StaffVisit } from '@/components/visits/staff-visit';
@@ -56,11 +55,7 @@ export function VisitDetailHeader({ visit }: { visit: StaffVisit }) {
                     </p>
                 </div>
             </div>
-            <Button
-                asChild
-                variant="outline"
-                className={`${CONTROL_SIZE} w-full sm:w-auto`}
-            >
+            <Button asChild variant="outline" className="w-full sm:w-auto">
                 <a
                     href={summaryPdf(visit.id).url}
                     target="_blank"

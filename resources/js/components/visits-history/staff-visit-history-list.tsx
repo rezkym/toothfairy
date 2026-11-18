@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ClipboardList } from 'lucide-react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
 import { formatLongDate } from '@/lib/format-date';
@@ -78,7 +77,7 @@ export function StaffVisitHistoryList({
                                 <Button
                                     asChild
                                     variant="ghost"
-                                    className={`${CONTROL_SIZE} shrink-0 rounded-lg px-3`}
+                                    className="shrink-0 rounded-lg px-3"
                                 >
                                     <Link
                                         href={show(visit.id)}

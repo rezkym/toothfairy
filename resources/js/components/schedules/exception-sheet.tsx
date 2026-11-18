@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import PracticeScheduleController from '@/actions/App/Http/Controllers/Staff/PracticeScheduleController';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -99,7 +98,7 @@ export function ExceptionSheet({
                                     name="date"
                                     type="date"
                                     defaultValue={exception?.date}
-                                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                                    className="bg-card tabular-nums"
                                     {...errorProps(errors, 'date')}
                                 />
                                 <InputError
@@ -120,7 +119,7 @@ export function ExceptionSheet({
                                     name="reason"
                                     autoComplete="off"
                                     defaultValue={exception?.reason ?? ''}
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'reason')}
                                     aria-describedby={
                                         errors.reason

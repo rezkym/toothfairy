@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import type { QueueAppointment } from '@/components/queue/queue-options';
@@ -238,7 +238,7 @@ export function QueueReorderPanel({
                         maxLength={255}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
-                        className={`${CONTROL_SIZE} bg-card`}
+                        className="bg-card"
                         {...errorProps(errors, REASON)}
                     />
                     <InputError
@@ -254,7 +254,6 @@ export function QueueReorderPanel({
                         variant="outline"
                         disabled={processing}
                         data-test="reorder-back"
-                        className={CONTROL_SIZE}
                         onClick={() => onClose(false)}
                     >
                         Kembali
@@ -263,7 +262,6 @@ export function QueueReorderPanel({
                         type="submit"
                         disabled={processing}
                         data-test="reorder-save"
-                        className={CONTROL_SIZE}
                     >
                         {processing && <Spinner />}
                         Simpan urutan

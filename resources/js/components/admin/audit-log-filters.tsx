@@ -6,7 +6,6 @@ import type {
     AuditLogFilterValues,
     AuditLogOption,
 } from '@/components/admin/audit-log-options';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
@@ -63,7 +62,7 @@ function DateField({
                 id={id}
                 type="date"
                 value={value}
-                className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                className="bg-card tabular-nums"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={describedBy(id, Boolean(error), showHelp)}
                 onChange={(event) => onChange(event.target.value)}
@@ -205,14 +204,13 @@ export function AuditLogFilters({
                             errors.causer ? 'audit-log-causer-error' : undefined
                         }
                         onChange={(event) => setCauser(event.target.value)}
-                        className={`${CONTROL_SIZE} min-w-0 flex-1 bg-card`}
+                        className="min-w-0 flex-1 bg-card"
                     />
                     <Button
                         type="submit"
                         variant="outline"
                         data-test="audit-log-causer-submit"
                         disabled={processing}
-                        className={CONTROL_SIZE}
                     >
                         {processing && <Spinner />}
                         Cari

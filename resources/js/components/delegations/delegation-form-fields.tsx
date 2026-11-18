@@ -1,6 +1,6 @@
 import { MANAGE_VISIBILITY_LABEL } from '@/components/delegations/delegation-options';
 import type { DelegationFieldOption } from '@/components/delegations/delegation-options';
-import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -168,7 +168,7 @@ export function ValidUntilField({
                 type="datetime-local"
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                className="bg-card tabular-nums"
                 {...describedBy(errors, id, timeZone !== null)}
             />
             {timeZone !== null && (

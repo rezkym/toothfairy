@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -117,7 +116,6 @@ function RejectChangeRequestBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-reject-change-request-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -127,7 +125,6 @@ function RejectChangeRequestBody({
                     variant="destructive"
                     disabled={processing}
                     data-test="confirm-reject-change-request-button"
-                    className={CONTROL_SIZE}
                 >
                     {processing && <Spinner />}
                     Tolak

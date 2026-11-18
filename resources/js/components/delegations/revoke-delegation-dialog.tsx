@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { Delegation } from '@/components/delegations/delegation-options';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -73,7 +72,6 @@ function RevokeDelegationBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-revoke-delegation-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -83,7 +81,6 @@ function RevokeDelegationBody({
                     variant="destructive"
                     disabled={processing}
                     data-test="confirm-revoke-delegation-button"
-                    className={CONTROL_SIZE}
                     onClick={confirm}
                 >
                     {processing && <Spinner />}

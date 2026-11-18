@@ -3,7 +3,6 @@ import { Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import MedicalFileController from '@/actions/App/Http/Controllers/Staff/MedicalFileController';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
     ACCEPTED_FILE_TYPES,
@@ -101,7 +100,7 @@ export function MedicalFileUpload({ visitId }: { visitId: number }) {
                         onChange={(event) =>
                             setFiles(Array.from(event.target.files ?? []))
                         }
-                        className={`${CONTROL_SIZE} cursor-pointer rounded-lg bg-card py-1.5 file:mr-3 file:cursor-pointer`}
+                        className="cursor-pointer rounded-lg bg-card py-1.5 file:mr-3 file:cursor-pointer"
                     />
                     {errors.length > 0 && (
                         <div id={ERRORS_ID} className="grid gap-1">
@@ -128,7 +127,7 @@ export function MedicalFileUpload({ visitId }: { visitId: number }) {
                         type="submit"
                         disabled={files.length === 0 || processing}
                         data-test="medical-file-upload-button"
-                        className={`${CONTROL_SIZE} w-full rounded-lg md:w-fit`}
+                        className="w-full rounded-lg md:w-fit"
                     >
                         {processing ? (
                             <Spinner aria-hidden />

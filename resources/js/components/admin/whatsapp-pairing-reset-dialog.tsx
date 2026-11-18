@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -72,7 +71,6 @@ export function WhatsappPairingResetDialog({
                         type="button"
                         variant="outline"
                         data-test="cancel-pairing-reset-button"
-                        className={CONTROL_SIZE}
                         onClick={() => onOpenChange(false)}
                     >
                         Kembali
@@ -82,7 +80,6 @@ export function WhatsappPairingResetDialog({
                         variant="destructive"
                         disabled={processing}
                         data-test="confirm-pairing-reset-button"
-                        className={CONTROL_SIZE}
                         onClick={confirm}
                     >
                         {processing && <Spinner />}

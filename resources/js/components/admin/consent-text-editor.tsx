@@ -1,9 +1,5 @@
 import { Form } from '@inertiajs/react';
-import {
-    CONTROL_SIZE,
-    errorProps,
-    FocusFirstError,
-} from '@/components/form-sheet';
+import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -84,7 +80,7 @@ export function ConsentTextEditor({
                             onChange={(event) =>
                                 onTitleChange(event.target.value)
                             }
-                            className={`${CONTROL_SIZE} bg-card`}
+                            className="bg-card"
                             {...errorProps(errors, 'title')}
                         />
                         <InputError id="title-error" message={errors.title} />
@@ -118,7 +114,7 @@ export function ConsentTextEditor({
                                 changed ? undefined : 'save-consent-help'
                             }
                             data-test="save-consent-text-button"
-                            className={`${CONTROL_SIZE} w-full md:w-auto`}
+                            className="w-full md:w-auto"
                         >
                             {processing && <Spinner />}
                             Simpan sebagai versi baru

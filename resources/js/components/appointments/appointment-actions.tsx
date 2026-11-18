@@ -5,7 +5,6 @@ import type { RefObject } from 'react';
 import type { PatientAppointmentDetail } from '@/components/appointments/appointment-detail';
 import { CancelAppointmentDialog } from '@/components/appointments/cancel-appointment-dialog';
 import type { CancelTarget } from '@/components/appointments/cancel-appointment-dialog';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import { create as createBooking } from '@/routes/patient/booking';
 
@@ -67,10 +66,7 @@ export function AppointmentActions({
                     className="sticky bottom-[calc(--spacing(14)+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-2 border-t border-border bg-card px-4 py-3 md:static md:mx-0 md:flex-row md:border-t-0 md:p-0"
                 >
                     {reschedulable && (
-                        <Button
-                            asChild
-                            className={`${CONTROL_SIZE} w-full md:w-auto`}
-                        >
+                        <Button asChild className="w-full md:w-auto">
                             <Link
                                 href={createBooking({
                                     query: {
@@ -90,7 +86,7 @@ export function AppointmentActions({
                             type="button"
                             variant="outline"
                             data-test="cancel-appointment-button"
-                            className={`${CONTROL_SIZE} w-full md:w-auto ${DANGER_OUTLINE}`}
+                            className={`w-full md:w-auto ${DANGER_OUTLINE}`}
                             onClick={openDialog}
                         >
                             {label}

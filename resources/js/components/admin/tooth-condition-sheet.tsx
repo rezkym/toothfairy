@@ -6,7 +6,6 @@ import {
     ToothConditionSwatch,
 } from '@/components/admin/tooth-condition-color';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -55,7 +54,7 @@ function ColorField({ initial, errors }: { initial: string; errors: Errors }) {
                     placeholder="#D97706"
                     value={value}
                     onChange={(event) => setValue(event.target.value)}
-                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                    className="bg-card tabular-nums"
                     {...errorProps(errors, 'color')}
                 />
                 {isValidConditionColor(preview) && (
@@ -173,7 +172,7 @@ export function ToothConditionSheet({
                                     name="label"
                                     autoComplete="off"
                                     defaultValue={condition?.label ?? ''}
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'label')}
                                 />
                                 <InputError
@@ -195,7 +194,7 @@ export function ToothConditionSheet({
                                     maxLength={4}
                                     autoComplete="off"
                                     defaultValue={condition?.symbol ?? ''}
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'symbol')}
                                 />
                                 <p className={HELP}>

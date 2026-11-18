@@ -1,7 +1,6 @@
 import { Form, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import DoctorSettingController from '@/actions/App/Http/Controllers/Staff/DoctorSettingController';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
     lateToleranceChangeText,
@@ -106,7 +105,7 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                                             defaultValue={
                                                 doctor.late_after_minutes ?? ''
                                             }
-                                            className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                                            className="bg-card tabular-nums"
                                             aria-invalid={
                                                 errors.late_after_minutes
                                                     ? true

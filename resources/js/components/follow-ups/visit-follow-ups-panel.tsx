@@ -6,7 +6,6 @@ import { FollowUpSheet } from '@/components/follow-ups/follow-up-sheet';
 import type { FollowUpStatusTarget } from '@/components/follow-ups/follow-up-status-dialog';
 import { FollowUpStatusDialog } from '@/components/follow-ups/follow-up-status-dialog';
 import { StaffFollowUpList } from '@/components/follow-ups/staff-follow-up-list';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
@@ -66,7 +65,7 @@ export function VisitFollowUpsPanel({
                     <Button
                         type="button"
                         data-test={ADD_BUTTON}
-                        className={`${CONTROL_SIZE} w-full md:w-auto`}
+                        className="w-full md:w-auto"
                         onClick={() => openSheet(null)}
                     >
                         <Plus aria-hidden />

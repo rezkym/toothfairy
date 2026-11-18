@@ -2,11 +2,7 @@ import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import {
-    CONTROL_SIZE,
-    errorProps,
-    FocusFirstError,
-} from '@/components/form-sheet';
+import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -164,7 +160,6 @@ function InviteDialogBody({
                         ref={copyButton}
                         type="button"
                         data-test="copy-invite-code-button"
-                        className={CONTROL_SIZE}
                         onClick={copy}
                     >
                         Salin
@@ -174,7 +169,6 @@ function InviteDialogBody({
                             type="button"
                             variant="outline"
                             data-test="close-invite-button"
-                            className={CONTROL_SIZE}
                         >
                             Tutup
                         </Button>
@@ -229,7 +223,7 @@ function InviteDialogBody({
                     autoComplete="off"
                     value={validDays}
                     onChange={(event) => setValidDays(event.target.value)}
-                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                    className="bg-card tabular-nums"
                     aria-invalid={errors.valid_days ? true : undefined}
                     aria-describedby={
                         errors.valid_days
@@ -252,7 +246,6 @@ function InviteDialogBody({
                     type="submit"
                     disabled={processing}
                     data-test="submit-invite-button"
-                    className={CONTROL_SIZE}
                 >
                     {processing && <Spinner />}
                     Buat undangan
@@ -262,7 +255,6 @@ function InviteDialogBody({
                         type="button"
                         variant="outline"
                         data-test="cancel-invite-button"
-                        className={CONTROL_SIZE}
                     >
                         Kembali
                     </Button>

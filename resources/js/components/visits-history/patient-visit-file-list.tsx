@@ -1,6 +1,5 @@
 import { Download, FileImage, FileText } from 'lucide-react';
 
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { fileTypeLabel } from '@/components/medical-files/medical-file';
 import { Button } from '@/components/ui/button';
 import type { PatientVisitFile } from '@/components/visits-history/patient-visit';
@@ -77,7 +76,7 @@ export function PatientVisitFileList({
                                 <Button
                                     asChild
                                     variant="ghost"
-                                    className={`${CONTROL_SIZE} shrink-0 rounded-lg px-3`}
+                                    className="shrink-0 rounded-lg px-3"
                                 >
                                     <a
                                         href={file.download_url}
