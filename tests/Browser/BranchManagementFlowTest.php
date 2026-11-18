@@ -309,7 +309,7 @@ it('ACCESS-08: menu Cabang di sidebar membuka halaman cabang', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('ACCESS-08, ACCESS-09, D-77: menu Cabang tampil hanya bila izin branches.manage dimiliki', function (string $role, bool $explicitPermission, bool $visible) {
+it('ACCESS-08, ACCESS-09, D-77: menu Cabang tampil hanya bila izin branches.manage dimiliki', function (string $role, bool $explicitPermission, bool $visible, bool $groupVisible = false) {
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole($role);
 
@@ -323,12 +323,14 @@ it('ACCESS-08, ACCESS-09, D-77: menu Cabang tampil hanya bila izin branches.mana
     if ($visible) {
         $page->assertSeeIn(BRANCH_NAV, 'Cabang')->assertSeeIn(BRANCH_SIDEBAR, 'Administrasi');
     } else {
-        $page->assertMissing(BRANCH_NAV)->assertDontSeeIn(BRANCH_SIDEBAR, 'Administrasi');
+        $page->assertMissing(BRANCH_NAV);
+        $groupVisible ? $page->assertSeeIn(BRANCH_SIDEBAR, 'Administrasi') : $page->assertDontSeeIn(BRANCH_SIDEBAR, 'Administrasi');
     }
 })->with([
     'pasien' => ['patient', false, false],
-    'asisten' => ['assistant', false, false],
-    'dokter' => ['doctor', false, false],
+    // D-250: dokter dan asisten kini memegang audit-log.view, jadi grup Administrasi tampil (berisi Audit log), tetapi tanpa menu Cabang.
+    'asisten' => ['assistant', false, false, true],
+    'dokter' => ['doctor', false, false, true],
     'admin tanpa izin' => ['admin', false, false],
     // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
     'admin berizin eksplisit' => ['admin', true, false],
