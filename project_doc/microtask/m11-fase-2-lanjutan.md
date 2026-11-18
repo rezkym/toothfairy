@@ -6,9 +6,10 @@ Catatan milestone:
 
 - M11 hanya berisi pekerjaan yang sudah disetujui user (D-241 butir 2, 3, 6). Tidak ada fitur di luar keputusan tercatat.
 - **T11.8 — audit log untuk dokter dan asisten** (D-238 butir 2):
-  - tetap bernomor T11.8, tetapi **dikerjakan di jalur M10 setelah MT-T10.4-04** karena memakai file audit log milik jalur M10 [D-243]; microtask-nya belum ditulis;
-  - izin, cakupan data, dan tampilannya diputuskan bersama user lebih dulu;
+  - tetap bernomor T11.8, tetapi **dikerjakan di jalur M10** karena memakai file audit log milik jalur M10 [D-243];
+  - rincian diputuskan user 18 Nov 2026 [D-250]; microtask MT-T11.8-01..03;
   - aturan isi klinis D-218 tetap berlaku.
+- **T11.10 — tujuh temuan kecil fase 2** [D-251]: MT-T11.10-01..06, dibagi ke jalur M11 (01, 02, 03, 05, 06) dan jalur M10 (04).
 - Status sekarang tiap butir:
   - **OQ-29:** pasien tidak diberi tahu bila OTP gagal terkirim (D-241 butir 3). Yang dikerjakan adalah kejelasan status di halaman WhatsApp (T11.2).
   - **Pemeriksaan tampilan & aksesibilitas (T9.3a):** diuji langsung oleh user, tidak dibuat microtask.
@@ -36,7 +37,7 @@ Catatan milestone:
   Pemeriksaan F2 lain (`pint`, `phpstan`, `npm run check`, `types:check`, `npm run test`, service WhatsApp) tidak perlu kunci.
 - **Port lokal:** aplikasi 8011, Vite 5184. Sesi WhatsApp klinik (`whatsapp-service/storage/`) tidak boleh disalin ke worktree.
 
-**Status pelaksanaan:** **MT-T11.1-01 s.d. MT-T11.7-01 (T11.1–T11.7) selesai** dan digabung ke `feature-m11` (ditinjau dan digabung ke `staging` per tiket oleh orchestrator); **MT-T10.6-01 (halaman pertama setelah login) selesai di jalur ini atas D-247** (bagian khusus di `jalur/m11-catatan.md`; baris tiketnya tetap di [`m10-fase-2.md`](m10-fase-2.md)); **MT-T11.4-02** (catatan persetujuan, D-246) ditambahkan setelah penyusunan awal. **MT-T11.9-01 (penyelarasan dokumen) selesai** oleh worker jalur M11 (commit `docs(...)` pada branch `docs/t11-9-01-selaraskan-dokumen-m11`), menunggu tinjau. T11.8 (audit log dokter/asisten) tetap dikerjakan di jalur M10 setelah MT-T10.4-04. Catatan bukti per microtask: [`jalur/m11-catatan.md`](jalur/m11-catatan.md); entri bukti merah→hijau: [`../08-testing.md`](../08-testing.md) §4 "Jalur M11".
+**Status pelaksanaan:** **MT-T11.1-01 s.d. MT-T11.7-01 (T11.1–T11.7) selesai** dan digabung ke `feature-m11` (ditinjau dan digabung ke `staging` per tiket oleh orchestrator); **MT-T10.6-01 (halaman pertama setelah login) selesai di jalur ini atas D-247** (bagian khusus di `jalur/m11-catatan.md`; baris tiketnya tetap di [`m10-fase-2.md`](m10-fase-2.md)); **MT-T11.4-02** (catatan persetujuan, D-246) ditambahkan setelah penyusunan awal. **MT-T11.9-01 (penyelarasan dokumen) selesai** oleh worker jalur M11 (commit `docs(...)` pada branch `docs/t11-9-01-selaraskan-dokumen-m11`), menunggu tinjau. T11.8 (audit log dokter/asisten, D-250) dikerjakan di jalur M10; T11.10 (temuan kecil, D-251) dibagi dua jalur — status per microtask di bawah. Catatan bukti per microtask: [`jalur/m11-catatan.md`](jalur/m11-catatan.md); entri bukti merah→hijau: [`../08-testing.md`](../08-testing.md) §4 "Jalur M11".
 
 ## Menunggu pembahasan dengan user
 
@@ -44,7 +45,6 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 
 | Topik | Keterangan |
 |---|---|
-| Audit log untuk dokter dan asisten (T11.8) | Rincian izin, cakupan data, tampilan |
 | Perbaikan tampilan/UX lanjutan | Akan dibahas user |
 | Rancangan ulang odontogram | OQ-26, ditunda D-241 butir 4; termasuk tindakan per gigi (ODONTO-05) |
 
@@ -263,3 +263,136 @@ Butir berikut belum menjadi tiket. Isinya baru ditulis menjadi microtask setelah
 - **Bergantung pada:** MT-T11.4-02 (dikerjakan setelah MT-T11.7-01, D-246)
 - **Bukti selesai:** tidak ada rujukan yang bertentangan; tabel markdown utuh.
 - **Blokir:** Selesai (penyelarasan dokumen jalur M11; menunggu tinjau orchestrator)
+
+---
+
+## T11.8 dan T11.10 (ditambahkan 18 Nov 2026, D-250 dan D-251)
+
+Urutan jalur [D-243]:
+
+| Jalur | Urutan |
+|---|---|
+| M10 | MT-T11.8-01 → MT-T11.8-02 → MT-T11.10-04 → MT-T11.8-03 (dokumen) |
+| M11 | MT-T11.10-01 → MT-T11.10-02 → MT-T11.10-03 → MT-T11.10-05 (setelah T11.8 masuk `staging`) → MT-T11.10-06 (dokumen, setelah MT-T11.8-03 masuk `staging`) |
+
+Pemilik file tambahan untuk microtask ini: jalur M10 memegang seluruh file audit log (`config/activitylog.php`, `app/Actions/Audit/*`, `app/Support/Audit/*`, `ListAuditLogs`, `AuditLogResource`, Request/Controller audit log, `pages/admin/audit-log.tsx`, komponen audit log, `lang/id/audit-log.php`), `RoleAndPermissionSeeder`, `app-sidebar.tsx` + test, `IdorTest.php`. Jalur M11 memegang `DoctorAssistantInvitePolicy`, halaman galat (`bootstrap/app.php`, `lang/id/errors.php`, komponen galat), `config/app.php`, `.env.example`, `package.json`/`package-lock.json`, `ui/toggle.tsx`, `ui/toggle-group.tsx`, `form-sheet.tsx`, dan file pemakai `CONTROL_SIZE` (kecuali file audit log selama T11.8 belum di `staging`).
+
+### MT-T11.8-01 — Backend: lingkup riwayat perubahan untuk dokter dan asisten
+
+- **Tiket induk:** T11.8 (jalur M10)
+- **Requirement / TC:** D-250, D-238 butir 2; D-218 (K1/K6); D-244 butir 6, P4, P7; PRD §4.2
+- **Baca dulu:** D-218, D-219, D-244, D-250; `app/Support/Audit/BranchAuditScope.php`, `LogActivityWithBranches.php`, `app/Actions/Audit/ResolveActivityBranchIds.php`, `BackfillActivityLogBranches.php`; `ListAuditLogs`, `AuditLogResource`, Request/Controller audit log; `RoleAndPermissionSeeder`; [`03-system-design.md`](../03-system-design.md) §2.2 `admin/audit-log`; [`07-security.md`](../07-security.md) §4, §7
+- **Pekerjaan:**
+  1. Test lebih dulu:
+     - dokter melihat hanya catatan operasional praktiknya sendiri (jenis log D-250 butir 1) ditambah `medical-records`/`medical-files` untuk pasien/kunjungan yang ia tangani; tidak melihat praktik dokter lain, cabang lain, atau jenis log di luar daftar;
+     - asisten melihat catatan operasional praktik dokter yang ia bantu (assignment Active saat dibaca); tidak pernah melihat `medical-*`; assignment yang dicabut → catatan praktik itu hilang dari lingkupnya;
+     - akun ganda melihat gabungan lingkup; `medical-*` hanya dari lingkup dokternya;
+     - nilai klinis tidak pernah tampil (D-218 K1/K6) untuk dokter;
+     - opsi filter jenis log hanya yang boleh dilihat; filter yang ada tetap bekerja di dalam lingkup;
+     - Superadmin, Admin cabang (P7), Admin tanpa cabang (403), dan pemegang izin non-Admin tanpa role (P4) **tidak berubah**;
+     - tanpa query berulang per baris.
+  2. Ajukan di `ask`: cara memetakan catatan → praktik/dokter (dipetakan saat ditulis seperti `activity_log_branches`, atau disaring saat dibaca), isi ulang catatan lama (bila perlu tabel baru: idempoten), cara izin `audit-log.view` dipasang ke role `doctor`/`assistant` tanpa melanggar P4, dan prop lingkup untuk tampilan.
+- **File boleh diubah/dibuat:** file audit log jalur M10 (lihat tabel di atas), migration baru bila disetujui, `RoleAndPermissionSeeder`, model terkait (hanya relasi aditif), test Feature/Unit baru, test audit log lama (lama → baru + dasar D-250), `project_doc/microtask/jalur/m10-catatan.md` — **[D-243]** dokumen bersama tidak diubah langsung
+- **Bergantung pada:** MT-T10.8-01
+- **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
+- **Blokir:** —
+
+### MT-T11.8-02 — Tampilan: menu dan halaman Audit log untuk dokter dan asisten
+
+- **Tiket induk:** T11.8 (jalur M10)
+- **Requirement / TC:** D-250 butir 3; D-219; DESIGN.md; design/03 §2.1; design/06 baris `admin/audit-log`; design/07 §4–§5
+- **Baca dulu:** D-250; `app-sidebar.tsx` + test daftar menu persis per peran (MT-T10.3-02); `pages/admin/audit-log.tsx` dan komponennya; kalimat lingkup Admin (MT-T10.4-04)
+- **Pekerjaan:**
+  1. Test lebih dulu (Vitest/Browser): menu "Audit log" tampil untuk dokter dan asisten (daftar menu persis per peran diperbarui: lama → baru + D-250); kalimat lingkup sesuai peran; opsi filter mengikuti props; tidak ada teks klinis; cek 390/768/1440.
+  2. Usulkan teks persis kalimat lingkup di `ask` (mis. dokter: "Menampilkan riwayat perubahan praktik Anda, termasuk akses rekam medis pasien yang Anda tangani tanpa isi klinis."; asisten: "Menampilkan riwayat perubahan praktik dokter yang Anda bantu.").
+- **File boleh diubah/dibuat:** `app-sidebar.tsx` + test, halaman/komponen audit log + test, `lang/id/audit-log.php`, test Browser baru, `project_doc/microtask/jalur/m10-catatan.md`
+- **Bergantung pada:** MT-T11.8-01
+- **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
+- **Blokir:** —
+
+### MT-T11.10-04 — Riwayat Admin: reset password dan akun sementara milik pasien
+
+- **Tiket induk:** T11.10 (jalur M10)
+- **Requirement / TC:** D-251 butir 6; D-244 P3, P7; D-128
+- **Baca dulu:** D-251; peta log → cabang di [`jalur/m10-catatan.md`](jalur/m10-catatan.md) MT-T10.4-04; `ResolveActivityBranchIds`; penulis log `issue_manual_password_reset` dan `create_temporary_account`
+- **Pekerjaan:**
+  1. Test lebih dulu: catatan baru dua aksi itu yang menargetkan pasien mendapat cabang pelaku (Admin → cabang yang ia pegang; dokter → cabang praktik aktif; asisten → cabang assignment Active; Superadmin/pemegang global → tanpa cabang); tampil di riwayat Admin cabang itu, tidak di cabang lain; Superadmin tetap melihat semua; catatan lama tidak diisi ulang; isi catatan (whitelist, tanpa kode reset) tidak berubah.
+  2. Implementasi di `ResolveActivityBranchIds` (jenis C). Bila penulis log perlu diubah, ajukan di `ask`.
+- **File boleh diubah/dibuat:** file audit log jalur M10, test Feature baru, `project_doc/microtask/jalur/m10-catatan.md`
+- **Bergantung pada:** MT-T11.8-02
+- **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
+- **Blokir:** —
+
+### MT-T11.8-03 — Selaraskan dokumen setelah T11.8 dan MT-T11.10-04
+
+- **Tiket induk:** T11.8 (jalur M10)
+- **Requirement / TC:** D-250, D-251 butir 6
+- **Baca dulu:** catatan jalur M10 bagian T11.8 dan MT-T11.10-04
+- **Pekerjaan:** tuangkan catatan jalur ke `01` (anotasi), `03` §2.2/§4, `05` (tabel/izin baru), `07` §4/§7, `08` §4, `11`, `design/03` §2.1, `design/06`, `design/07` §4; telusuri kalimat "audit log hanya Superadmin/Admin" yang kini keliru; perbarui status di file ini; usulkan teks status `09`/README ke orchestrator.
+- **File boleh diubah/dibuat:** `project_doc/**` kecuali `10-decision-log.md`, `09-implementation-plan.md`, `microtask/README.md`, `jalur/m11-catatan.md`; `DESIGN.md` bila ada butir
+- **Bergantung pada:** MT-T11.10-04
+- **Bukti selesai:** tidak ada rujukan yang bertentangan; tabel markdown utuh.
+- **Blokir:** —
+
+### MT-T11.10-01 — Akun Admin+dokter membatalkan undangan dokter lain di cabangnya
+
+- **Tiket induk:** T11.10 (jalur M11)
+- **Requirement / TC:** D-251 butir 1; D-242 butir 5; D-249
+- **Baca dulu:** catatan jalur M11 MT-T10.5-01/02; `DoctorAssistantInvitePolicy`; `User::administersBranch`, `isBranchScopedAdmin`
+- **Pekerjaan:**
+  1. Test lebih dulu: akun ganda Admin(cabang A)+dokter boleh membatalkan undangan dokter lain di cabang A, tetap 404 di cabang lain; daftar undangan `admin/doctors/{doctor}/assistant-invites` dan flag `can_revoke` ikut benar; dokter murni, Admin murni, asisten, Superadmin tidak berubah; dataset IDOR tetap.
+  2. Implementasi di Policy (satu sumber aturan, tanpa menyalin aturan ke frontend).
+- **File boleh diubah/dibuat:** `DoctorAssistantInvitePolicy.php`, query undangan yang dapat dibatalkan bila perlu, test Feature baru, `project_doc/microtask/jalur/m11-catatan.md`
+- **Bergantung pada:** MT-T10.5-02
+- **Bukti selesai: test sempat merah lalu hijau; F2 hijau.**
+- **Blokir:** —
+
+### MT-T11.10-02 — Halaman 419 berbahasa Indonesia dan nama aplikasi
+
+- **Tiket induk:** T11.10 (jalur M11)
+- **Requirement / TC:** D-251 butir 2, 3; D-245; 02-trd §5
+- **Baca dulu:** catatan jalur M11 MT-T11.5-01 (cara kerja `Inertia::handleExceptionsUsing`); `bootstrap/app.php`; `lang/id/errors.php`; `config/app.php`; `.env.example`; tempat `APP_NAME`/`VITE_APP_NAME` dipakai
+- **Pekerjaan:**
+  1. Test lebih dulu: permintaan halaman yang kena 419 menampilkan halaman galat Indonesia dengan teks D-251 butir 2; respons JSON tidak berubah; tanpa pesan exception; nama aplikasi bawaan `Poli Gigi Dr. Edrizal`.
+  2. Implementasi: tambah 419 ke halaman galat; `config/app.php` bawaan dan `.env.example` `APP_NAME="Poli Gigi Dr. Edrizal"`; `.env` jalur diubah tanpa di-commit dan tanpa ditampilkan.
+- **File boleh diubah/dibuat:** `bootstrap/app.php`, `lang/id/errors.php`, halaman/komponen galat + test, `config/app.php`, `.env.example`, test Feature/Vitest baru, `project_doc/microtask/jalur/m11-catatan.md`
+- **Bergantung pada:** MT-T11.10-01
+- **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
+- **Blokir:** —
+
+### MT-T11.10-03 — Tombol toggle 44/40 dan paket npm yang tidak terpakai
+
+- **Tiket induk:** T11.10 (jalur M11)
+- **Requirement / TC:** D-251 butir 4, 5; D-238 butir 3; D-245
+- **Baca dulu:** catatan jalur M11 MT-T11.6-01, MT-T11.7-01; `ui/toggle.tsx`, `ui/toggle-group.tsx` dan pemakainya (`account-transfer-dialog.tsx`, `odontogram-mode-switch.tsx`, `report-filters.tsx`)
+- **Pekerjaan:**
+  1. Test lebih dulu (Vitest): ukuran bawaan toggle `h-11 md:h-10` dengan lebar minimum setara; pemakai yang memasang ukuran sendiri tetap; cek 390/768/1440.
+  2. Buktikan `@radix-ui/react-collapsible` dan `@radix-ui/react-navigation-menu` tidak diimpor di `resources/`, `tests/`, konfigurasi; lalu `npm uninstall` keduanya (lockfile ikut); `npm ci` + build + check bersih.
+- **File boleh diubah/dibuat:** `ui/toggle.tsx`, `ui/toggle-group.tsx`, test Vitest baru, `package.json`, `package-lock.json`, `project_doc/microtask/jalur/m11-catatan.md`
+- **Bergantung pada:** MT-T11.10-02
+- **Bukti selesai: test sempat merah lalu hijau; F2 hijau; Cek UI standar.**
+- **Blokir:** —
+
+### MT-T11.10-05 — Rapikan `CONTROL_SIZE` yang berlebihan
+
+- **Tiket induk:** T11.10 (jalur M11)
+- **Requirement / TC:** D-251 butir 7; D-238 butir 3; D-245
+- **Baca dulu:** catatan jalur M11 MT-T11.6-01 (`control-size-pemakai.txt`); `form-sheet.tsx`; `ui/button.tsx`, `ui/input.tsx`, `ui/select.tsx`
+- **Pekerjaan:**
+  1. Petakan ulang seluruh pemakaian `CONTROL_SIZE` setelah T11.8 masuk `staging`; golongkan: redundan (pada komponen `ui` yang ukuran bawaannya sudah sama) vs. diperlukan (elemen lain, ukuran berbeda).
+  2. Hapus yang redundan saja; kelas akhir hasil `cn`/`twMerge` per elemen tidak berubah (buktikan dengan test atau pembanding kelas); test lama tetap hijau tanpa diubah harapannya; cek 390/768/1440 beberapa halaman.
+- **File boleh diubah/dibuat:** file pemakai `CONTROL_SIZE` di `resources/js/**`, `form-sheet.tsx`, test Vitest baru, `project_doc/microtask/jalur/m11-catatan.md`
+- **Bergantung pada:** MT-T11.10-03; T11.8 di `staging`
+- **Bukti selesai: F2 hijau; kelas akhir sama; Cek UI standar.**
+- **Blokir:** —
+
+### MT-T11.10-06 — Selaraskan dokumen setelah T11.10 jalur M11
+
+- **Tiket induk:** T11.10 (jalur M11)
+- **Requirement / TC:** D-251
+- **Baca dulu:** catatan jalur M11 bagian T11.10; hasil MT-T11.8-03 di `staging`
+- **Pekerjaan:** tarik `staging` dulu; tuangkan catatan jalur ke `02-trd` §5 (`APP_NAME`), `03`, `07`, `08` §4, `design/04` (toggle), `design/07` §4 (teks 419), `DESIGN.md` bila perlu; perbarui status di file ini; usulkan teks status `09`/README ke orchestrator.
+- **File boleh diubah/dibuat:** `project_doc/**` kecuali `10-decision-log.md`, `09-implementation-plan.md`, `microtask/README.md`, `jalur/m10-catatan.md`; `DESIGN.md` bila ada butir
+- **Bergantung pada:** MT-T11.10-05; MT-T11.8-03 di `staging`
+- **Bukti selesai:** tidak ada rujukan yang bertentangan; tabel markdown utuh.
+- **Blokir:** —

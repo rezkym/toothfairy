@@ -1,10 +1,10 @@
 # Microtask — Pecahan kerja M0–M11
 
-Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-implementation-plan.md) (milestone M0–M11; T11.8 menyusul) menjadi microtask: potongan kerja kecil yang bisa dikerjakan **satu agent dalam satu sesi pendek** dan bisa dicek hasilnya.
+Folder ini memecah **seluruh** tiket di [`09-implementation-plan.md`](../09-implementation-plan.md) (milestone M0–M11) menjadi microtask: potongan kerja kecil yang bisa dikerjakan **satu agent dalam satu sesi pendek** dan bisa dicek hasilnya.
 
 Microtask **tidak menambah** pekerjaan. Setiap langkah diambil dari dokumen yang dirujuk. Bila microtask dan dokumen sumber berbeda, **dokumen sumber yang benar**; laporkan perbedaannya ke orchestrator.
 
-Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total terkini **216 microtask** untuk **96 tiket yang sudah ditulis** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu; D-240 menambah MT-T10.0-01..03; D-241/D-242 menambah MT-T10.1-01..MT-T10.8-01 dan MT-T11.1-01..MT-T11.9-01; T11.8 belum punya microtask). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
+Dibuat 6 November 2026; diselaraskan dengan keputusan D-21..D-33 pada hari yang sama; diperbaiki D-34..D-38 (7 Nov 2026). Total terkini **225 microtask** untuk **98 tiket yang sudah ditulis** (D-36 memecah T7.5 menjadi MT-T7.5-01 backend dan MT-T7.5-02 tampilan; D-37 menambah MT-T0.4-03 Vitest; DL-57 menambah MT-T1.10-01/02 perbaikan pasca-M1; DL-58 menambah MT-T7.6-01 perintah `app:whatsapp-setup`; DL-59 menambah MT-T8.6-01..08 perbaikan pasca-M8; D-233 menambah MT-T8.6-09 seeder uji jadwal dan sesi; D-235 menambah MT-T8.6-10 minggu penuh pada seeder itu; D-240 menambah MT-T10.0-01..03; D-241/D-242 menambah MT-T10.1-01..MT-T10.8-01 dan MT-T11.1-01..MT-T11.9-01; D-250 menambah MT-T11.8-01..03; D-251 menambah tiket T11.10 dengan MT-T11.10-01..06). Nomor yang dihapus tidak dipakai ulang: MT-T0.7-06, MT-T8.5-01, MT-T8.5-02 (tiket T8.5) — dihapus (D-26).
 
 ## 1. Cara pakai
 
@@ -104,7 +104,7 @@ Ringkasan per 16 Nov 2026 (setelah D-237): **Siap 182 · Izin user 2** (total 18
 
 Ringkasan per 17 Nov 2026 (setelah D-241/D-242): **Siap 203 · Tanya dulu 2 · Ditunda 10** (total 215, hanya microtask di indeks), dengan rincian:
 - Tanya dulu: MT-T10.4-04 menunggu rancangan teknis ditinjau orchestrator. (MT-T10.1-02 menjadi Siap setelah D-244.)
-- Progres paralel [D-243]: T10.8 (MT-T10.8-01) di staging `3f799b9`; tersisa MT-T10.5-02 (jalur M11) dan T11.8 (menunggu user); T10.4 (MT-T10.4-01..04) di staging `a387ba0`; T10.7 (MT-T10.7-01..02, jalur M11) di staging `6357181`; **M11 selesai** — T11.9 (MT-T11.9-01) di staging `ecd2ade`; T10.6 (MT-T10.6-01, jalur M11) di staging `d128dc7`; MT-T11.4-02 di staging `fb6bcb8`; T10.3 (MT-T10.3-01..02) di staging `0108361`; T11.7 (MT-T11.7-01) di staging `8d952c9`; T11.6 (MT-T11.6-01) di staging `f71a183`; T11.5 (MT-T11.5-01) di staging `331127c`; T10.2 (MT-T10.2-01..02) di staging `3cccd28`; T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
+- Progres paralel [D-243]: **T11.8 (D-250, jalur M10) dan T11.10 (D-251, kedua jalur) sedang dikerjakan (18 Nov 2026)**; sebelumnya **M10 dan M11 selesai** — T10.5 (MT-T10.5-01..02, jalur M11) di staging `0c66c16`; tersisa T11.8 (menunggu user); T10.8 (MT-T10.8-01) di staging `3f799b9`; tersisa MT-T10.5-02 (jalur M11) dan T11.8 (menunggu user); T10.4 (MT-T10.4-01..04) di staging `a387ba0`; T10.7 (MT-T10.7-01..02, jalur M11) di staging `6357181`; **M11 selesai** — T11.9 (MT-T11.9-01) di staging `ecd2ade`; T10.6 (MT-T10.6-01, jalur M11) di staging `d128dc7`; MT-T11.4-02 di staging `fb6bcb8`; T10.3 (MT-T10.3-01..02) di staging `0108361`; T11.7 (MT-T11.7-01) di staging `8d952c9`; T11.6 (MT-T11.6-01) di staging `f71a183`; T11.5 (MT-T11.5-01) di staging `331127c`; T10.2 (MT-T10.2-01..02) di staging `3cccd28`; T11.1 (MT-T11.1-01, MT-T11.1-02) di staging `5d9d2d7`; T11.4 (MT-T11.4-01) di staging `6267b73`; T11.3 (MT-T11.3-01) di staging `ce097c7`; T11.2 (MT-T11.2-01..03) di staging `e5e2d68`; T10.1 (MT-T10.1-01..03) di staging `15e0a22`.
 - Ditunda: sisa M9, No 162–171.
 
 ## 5A. Eksekusi paralel M10 ∥ M11 [D-243]
@@ -137,7 +137,7 @@ Perintah test jalur dan daftar file terlarang tertulis di kepala file microtask 
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 12 (total 216; MT-T11.4-02 ditambah D-246). Hasil hitungan judul `### MT-` per file `m*.md`. Microtask T11.8 (audit log dokter/asisten) menyusul setelah rinciannya diputuskan user [D-241]; dikerjakan di jalur M10 setelah MT-T10.4-04 [D-243].
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 21 (total 225; MT-T11.4-02 ditambah D-246; MT-T11.8-01..03 ditambah D-250; MT-T11.10-01..06 ditambah D-251). Hasil hitungan judul `### MT-` per file `m*.md`. T11.8 dan MT-T11.10-04 dikerjakan di jalur M10; MT-T11.10 lainnya di jalur M11 [D-243].
 
 | File | Milestone |
 |---|---|
@@ -152,7 +152,7 @@ Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 2
 | [`m8-laporan-admin-audit.md`](m8-laporan-admin-audit.md) | M8 Laporan, admin, audit |
 | [`m9-qa-uat-serah-terima.md`](m9-qa-uat-serah-terima.md) | M9 QA, UAT, serah terima |
 | [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2: Admin per cabang dan akun (T10.0 selesai; T10.1–T10.8) [D-237, D-240, D-241, D-242] |
-| [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2: perbaikan lanjutan (T11.1–T11.9; T11.8 menunggu rincian user) [D-238, D-239, D-241] |
+| [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2: perbaikan lanjutan (T11.1–T11.10; T11.8 D-250, T11.10 D-251) [D-238, D-239, D-241] |
 
 Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T10.0 dikerjakan setelah M9 tahap 1 dan sebelum sisa M9 [D-237, D-240]. **Sisa M9 (No 162–171) berstatus Ditunda [D-241]**; M10 dan M11 (No 172–199) dikerjakan lebih dulu, berurutan. Kolom "Blokir" tetap menyatakan blokir, bukan status pelaksanaan; ketiga microtask T10.0 selesai (bukti di `m10-fase-2.md` dan `08-testing.md` §4). Microtask M10 lain dan M11 belum dikerjakan.
 
@@ -375,4 +375,13 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 198 | `MT-T11.7-01` | Hapus file sisa starter kit yang tidak dipakai | T11.7 | MT-T11.6-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 | 198a | `MT-T11.4-02` | Catatan di daftar persetujuan untuk ubah jadwal dari pendaftaran asal yang sudah selesai | T11.4 | MT-T11.7-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 | 199 | `MT-T11.9-01` | Periksa ulang dan selaraskan project_doc setelah M11 | T11.9 | MT-T11.4-02 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199a | `MT-T11.8-01` | Backend: lingkup riwayat perubahan untuk dokter dan asisten (jalur M10) | T11.8 | MT-T10.8-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199b | `MT-T11.8-02` | Tampilan: menu dan halaman Audit log untuk dokter dan asisten (jalur M10) | T11.8 | MT-T11.8-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199c | `MT-T11.10-04` | Riwayat Admin: reset password dan akun sementara milik pasien (jalur M10) | T11.10 | MT-T11.8-02 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199d | `MT-T11.8-03` | Selaraskan dokumen setelah T11.8 dan MT-T11.10-04 (jalur M10) | T11.8 | MT-T11.10-04 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199e | `MT-T11.10-01` | Akun Admin+dokter membatalkan undangan dokter lain di cabangnya (jalur M11) | T11.10 | MT-T10.5-02 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199f | `MT-T11.10-02` | Halaman 419 berbahasa Indonesia dan nama aplikasi (jalur M11) | T11.10 | MT-T11.10-01 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199g | `MT-T11.10-03` | Tombol toggle 44/40 dan paket npm yang tidak terpakai (jalur M11) | T11.10 | MT-T11.10-02 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199h | `MT-T11.10-05` | Rapikan `CONTROL_SIZE` yang berlebihan (jalur M11, setelah T11.8 di staging) | T11.10 | MT-T11.10-03 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 199i | `MT-T11.10-06` | Selaraskan dokumen setelah T11.10 jalur M11 | T11.10 | MT-T11.10-05, MT-T11.8-03 | Siap | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 <!-- INDEX:END -->
