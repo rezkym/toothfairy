@@ -160,3 +160,41 @@ Format satu bagian:
 - **Test lama yang berubah (dasar D-244 butir 2 + D-242 3c):** `RoleAndPermissionSeederTest` (admin + `users.manage`, 44 → 45), `DatabaseSeederTest` (44 → 45), `AdminRolePackageSeederTest` (10 izin), `ReleaseAdminDirectPermissionsTest` (9 → 10), `UserAccessManagementTest` (9 → 10; `/admin/users` keluar dari daftar URL tertutup), `AdminBranchOwnManagementTest` (`users.manage` admin false → true), `AdminBranchScopeTest` (`operableBy` izin di luar paket: `users.manage` → `whatsapp.manage`), `UserActionRulesTest` (baris "Admin → X" dilabeli "Admin tanpa cabang", harapan sama; dataset Admin ber-cabang baru), Vitest sidebar (Admin cabang + Pengguna).
 - **Tampilan:** 390/768/1440 tanpa scroll horizontal; tangkapan layar `storage/logs/orca/mt-t10-4-03/`.
 - **Kebutuhan perubahan dokumen bersama:** `03` §2.2 (`admin/users`: prop `can_manage_all`, `role_options` Admin, lingkup Admin, 404 di luar lingkup), `07` §7/§4 (matriks aksi pengguna Admin cabang), `design/06` (`admin/users` Admin: tanpa Tambah, kalimat lingkup), `design/03` §2.1 (Pengguna untuk Admin cabang), `10-decision-log` (catatan ke D-220/D-242: Admin pemegang `users.manage` bukan global lagi).
+
+## MT-T11.8-01 — Backend: lingkup riwayat perubahan untuk dokter dan asisten (D-250)
+
+Rancangan disetujui orchestrator (Q1–Q5). Ringkasan untuk MT-T11.8-02 dan MT-T11.8-03 (dokumen bersama tidak diubah di sini, D-243).
+
+- **Pemetaan saat tulis:** tabel `activity_log_practices` (`activity_log_id` cascade, `doctor_id` restrict, `branch_id` NULL boleh, restrict; UNIQUE `alp_log_doctor_branch_unique`, indeks `alp_doctor_log_index`, `alp_doctor_branch_index`). Diisi di `LogActivityWithBranches::save()` (satu kali per catatan, ikut transaksi penulis) oleh `ResolveActivityPracticePairs`; penyaring jenis di `PracticeAuditScope`. UNIQUE tidak mencegah duplikat saat `branch_id` NULL, jadi idempotensi backfill memakai `whereNotExists` (catatan yang belum punya baris), bukan `insertOrIgnore`.
+- **Jenis log → sumber praktik** (aturan pertama yang menghasilkan menang; semua sumber tersimpan di catatan atau tidak berubah, jadi backfill mengisi semuanya):
+  - `schedules` (jadwal rutin, pengecualian, sesi): `properties.doctor_id`+`branch_id`; sesi tanpa properti → subject sesi.
+  - `appointments`: `appointment_session_id` (juga before/after) → sesi.doctor+branch.
+  - `doctor-settings` `update_late_tolerance`: `properties.doctor_id`, cabang NULL (terlihat asisten dengan assignment Active dengan dokter itu di cabang mana pun).
+  - `access` (daftar putih aksi: `update_doctor_branch_status`, `update_doctor_branches`, undangan/penugasan asisten, delegasi edit): `scope.doctor_id`+`scope.branch_id`; `update_doctor_branches` → dokter × cabang di before/after.`branch_ids`.
+  - `medical-records`: subject Visit / MedicalRecord / MedicalChangeRequest → visit.doctor+branch; `view_cross_doctor_history` ditambah `doctor_ids` (pembaca atau pemilik data).
+  - `medical-files`: `properties.visit_id` → visit.doctor+branch.
+  - Di luar daftar (tanpa baris): `auth`, `system-settings`, `whatsapp`, `reports`, `patients`, `tooth-conditions`, `consents`, `branches`, dan `access` lain (assign_role, update_user_access, update_account_status, update_doctor_status).
+- **Definisi "ditangani":** `visits.doctor_id` dokter itu + `view_cross_doctor_history`; perluasan "pernah menangani pasien" lintas dokter tidak dikerjakan.
+- **Lingkup pemirsa** (`AuditLogViewerScope`, ditentukan ROLE): Superadmin dan akun tanpa role Admin/dokter/asisten (P4) = `all`; Admin = catatan cabangnya (P7); dokter = praktik sendiri + `medical-*` kunjungannya; asisten = operasional praktik dokter dengan assignment Active saat dibaca (tidak pernah `medical-*`); akun ganda = gabungan, `medical-*` hanya dari lingkup dokter. Satu query (OR antar EXISTS). Dokter/asisten berizin langsung lama kini terbatas (lebih sempit).
+- **Izin:** seeder `audit-log.view` => assistant, doctor, admin, superadmin (izin tetap 19; `role_has_permissions` 45 → 47).
+- **Kontrak prop `admin/audit-log` untuk MT-T11.8-02:** `scope` = `all` | `branches` | `practice` | `branches_practice`; `practice_roles` ⊆ [`doctor`,`assistant`]; `can_view_medical_logs` (bool); `options.log_names` sudah mengikuti lingkup; `scoped_to_branches` dipertahankan sementara (dihapus di T11.8-02). `log_name` di luar lingkup → 422. Daftar cabang di detail disaring ke cabang praktik pemirsa (satu perhitungan per permintaan).
+- **Keterbatasan:** catatan lama yang sumbernya tak tersimpan (mis. subject yang sudah tidak ada) tidak terpetakan dan tidak tampil bagi dokter/asisten (gagal-tertutup).
+- **Test:** `AuditLogPracticeScopeTest` (19), `ActivityLogPracticesTest` (36: satu kasus per description, di luar daftar, transaksi/cascade, backfill idempoten termasuk cabang NULL).
+
+## MT-T11.8-02 — Tampilan: menu dan halaman Audit log untuk dokter dan asisten (D-250 butir 3)
+
+Rancangan disetujui orchestrator (Q1–Q3). Bahan untuk MT-T11.8-03 (dokumen bersama tidak diubah di sini, D-243).
+
+- **Menu:** `app-sidebar.tsx` TIDAK berubah. Menu berbasis izin (`audit-log.view`, grup Administrasi, item terakhir) dan sejak MT-T11.8-01 dokter dan asisten memegang izin itu lewat role, sehingga menu sudah tampil. Yang berubah hanya test daftar menu persis per peran (Vitest) — hijau seketika karena tidak ada kode sidebar baru. Daftar persis (urut tampilan): Asisten = dashboard, approvals, queue, walk-in, patients, change-requests, practice-schedules, practice-sessions, practice-reports, doctor-delegations, **nav-admin-audit-log**; Dokter = (sama dengan sebelumnya, 11 item) + **nav-admin-audit-log**; Pasien, Admin cabang, Admin tanpa cabang (hanya dashboard), Superadmin tidak berubah. Di 1440×900 menu panjang menggulir di dalam sidebar; "Audit log" terlihat penuh setelah digulir (dicek di Browser).
+- **Kalimat lingkup** (frontend, `AuditLogScopeNote`, `data-test="audit-log-scope-note"`; dipilih dari `scope`, `practice_roles`, `can_view_medical_logs`; bagian "akses rekam medis" hanya bila `can_view_medical_logs` true — dokter tanpa profil tidak dijanjikan akses medis):
+  - `branches`: "Menampilkan catatan yang berkaitan dengan cabang Anda." (tidak berubah)
+  - `practice` [doctor]: "Menampilkan riwayat perubahan praktik Anda, termasuk akses rekam medis pasien yang Anda tangani tanpa isi klinis." (tanpa medis: "Menampilkan riwayat perubahan praktik Anda.")
+  - `practice` [assistant]: "Menampilkan riwayat perubahan praktik dokter yang Anda bantu."
+  - `practice` [doctor, assistant]: "Menampilkan riwayat perubahan praktik Anda dan praktik dokter yang Anda bantu, termasuk akses rekam medis pasien yang Anda tangani tanpa isi klinis."
+  - `branches_practice` [doctor]: "Menampilkan catatan yang berkaitan dengan cabang Anda dan riwayat perubahan praktik Anda, termasuk akses rekam medis pasien yang Anda tangani tanpa isi klinis."
+  - `branches_practice` [assistant]: "Menampilkan catatan yang berkaitan dengan cabang Anda dan riwayat perubahan praktik dokter yang Anda bantu."
+  - `branches_practice` [doctor, assistant]: "Menampilkan catatan yang berkaitan dengan cabang Anda, riwayat perubahan praktik Anda, dan praktik dokter yang Anda bantu, termasuk akses rekam medis pasien yang Anda tangani tanpa isi klinis."
+  - `all`: tidak ada kalimat.
+- **Kontrak:** prop `scoped_to_branches` dihapus dari server dan frontend; halaman memakai `scope`, `practice_roles`, `can_view_medical_logs`. Opsi filter tetap dari `options.log_names` server.
+- **Gagal-tertutup (perbaikan MT-T11.8-01, commit feadb2b):** `AuditLogViewerScope::constrain()` menambah `whereRaw('1 = 0')` bila tidak ada klausul lingkup (closure `where` kosong diabaikan Laravel); role dokter tanpa profil dokter = tanpa lingkup dokter dan tanpa `medical-*`.
+- **Tangkapan layar:** `storage/logs/orca/mt-t11-8-02/` (dokter dan asisten, 390/768/1440, plus sidebar 1440 yang digulir).

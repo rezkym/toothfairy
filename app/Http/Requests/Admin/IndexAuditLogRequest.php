@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Support\Audit\BranchAuditScope;
+use App\Support\Audit\AuditLogViewerScope;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -28,13 +28,15 @@ class IndexAuditLogRequest extends FormRequest
     }
 
     /**
-     * Admin cabang hanya boleh memilih jenis log P7 [D-244 P7]; lainnya semua jenis.
+     * Hanya jenis log dalam lingkup pemirsa [D-244 P7, D-250]; Superadmin dan pemegang tanpa role semua jenis.
      *
      * @return list<int|string>
      */
     public function allowedLogNames(): array
     {
-        return $this->user()?->isBranchScopedAdmin() === true ? BranchAuditScope::adminFilterLogNames() : array_keys(trans('audit-log.logs'));
+        $user = $this->user();
+
+        return ($user === null ? null : AuditLogViewerScope::for($user)->allowedLogNames()) ?? array_keys(trans('audit-log.logs'));
     }
 
     /** @return array<string, string> */

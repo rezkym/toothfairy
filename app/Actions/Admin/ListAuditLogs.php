@@ -3,11 +3,10 @@
 namespace App\Actions\Admin;
 
 use App\Models\User;
-use App\Support\Audit\BranchAuditScope;
+use App\Support\Audit\AuditLogViewerScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
 class ListAuditLogs
@@ -17,8 +16,9 @@ class ListAuditLogs
     /**
      * Daftar audit terbaru dulu [D-218]. Pelaku diisi ke relasi `causer` (hanya id dan nama akun) dengan satu query, subjek tidak dimuat.
      *
-     * Admin cabang [D-242 3d, D-244 butir 5, P7]: hanya catatan yang berkaitan dengan cabangnya (`activity_log_branches`) dan hanya
-     * jenis operasional P7, tidak pernah `medical-*`. Superadmin dan pemegang izin non-Admin (P4) tidak berubah.
+     * Lingkup pemirsa [D-250, D-244 butir 5, P4, P7] ada di `AuditLogViewerScope`: Admin cabang (jenis P7 di cabangnya), dokter
+     * (praktik sendiri + `medical-*` kunjungannya), asisten (operasional praktik dokter yang ia bantu), gabungan untuk akun ganda;
+     * Superadmin dan pemegang izin tanpa role (P4) melihat semua.
      *
      * @param  array{log_name: ?string, causer: ?string, date_from: ?string, date_to: ?string}  $filters
      * @return LengthAwarePaginator<int, Activity>
@@ -26,7 +26,7 @@ class ListAuditLogs
     public function handle(array $filters, ?User $viewer = null): LengthAwarePaginator
     {
         $logs = Activity::query()
-            ->when($viewer?->isBranchScopedAdmin() === true, fn (Builder $query) => $this->restrictToBranchAdmin($query, $viewer))
+            ->when($viewer !== null, fn (Builder $query) => AuditLogViewerScope::for($viewer)->constrain($query))
             ->when($filters['log_name'] !== null, fn ($query) => $query->where('log_name', $filters['log_name']))
             ->when($filters['causer'] !== null, fn ($query) => $query->where('causer_type', (new User)->getMorphClass())
                 ->whereIn('causer_id', User::query()->where('name', 'like', '%'.addcslashes((string) $filters['causer'], '\\%_').'%')->select('id')))
@@ -39,20 +39,6 @@ class ListAuditLogs
         $this->attachCausers($logs);
 
         return $logs;
-    }
-
-    /**
-     * @param  Builder<Activity>  $query
-     * @return Builder<Activity>
-     */
-    private function restrictToBranchAdmin(Builder $query, ?User $viewer): Builder
-    {
-        $branchIds = $viewer?->adminBranches->pluck('id')->all() ?? [];
-
-        return BranchAuditScope::constrainToAdminTypes($query)->whereExists(fn ($exists) => $exists->select(DB::raw(1))
-            ->from('activity_log_branches')
-            ->whereColumn('activity_log_branches.activity_log_id', 'activity_log.id')
-            ->whereIn('activity_log_branches.branch_id', $branchIds));
     }
 
     /** Awal hari kalender zona klinik, dalam UTC. */
