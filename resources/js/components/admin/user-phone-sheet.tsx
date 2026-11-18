@@ -3,7 +3,6 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AdminUser } from '@/components/admin/user-options';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -98,7 +97,7 @@ function PhoneForm({
                         autoComplete="off"
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
-                        className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                        className="bg-card tabular-nums"
                         aria-invalid={errors.phone ? true : undefined}
                         aria-describedby={
                             errors.phone
@@ -124,7 +123,7 @@ function PhoneForm({
                         maxLength={255}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
-                        className={`${CONTROL_SIZE} bg-card`}
+                        className="bg-card"
                         {...errorProps(errors, 'reason')}
                         aria-describedby={
                             errors.reason

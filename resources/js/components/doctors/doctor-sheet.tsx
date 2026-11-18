@@ -3,7 +3,6 @@ import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorControl
 import { BranchField } from '@/components/doctors/branch-field';
 import type { BranchOption } from '@/components/doctors/branch-field';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -69,7 +68,7 @@ export function DoctorSheet({
                                     id="name"
                                     name="name"
                                     autoComplete="off"
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'name')}
                                 />
                                 <InputError
@@ -85,7 +84,7 @@ export function DoctorSheet({
                                     name="phone"
                                     inputMode="tel"
                                     autoComplete="off"
-                                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                                    className="bg-card tabular-nums"
                                     {...helpProps(errors, 'phone')}
                                 />
                                 <p
@@ -108,7 +107,7 @@ export function DoctorSheet({
                                     id="display_name"
                                     name="display_name"
                                     autoComplete="off"
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...helpProps(errors, 'display_name')}
                                 />
                                 <p
@@ -135,7 +134,7 @@ export function DoctorSheet({
                                     id="speciality"
                                     name="speciality"
                                     autoComplete="off"
-                                    className={`${CONTROL_SIZE} bg-card`}
+                                    className="bg-card"
                                     {...errorProps(errors, 'speciality')}
                                 />
                                 <InputError

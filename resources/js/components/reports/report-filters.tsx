@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
@@ -278,7 +278,7 @@ function DateField({
                 type="date"
                 defaultValue={value}
                 key={value}
-                className={cn(CONTROL_SIZE, 'bg-card tabular-nums')}
+                className="bg-card tabular-nums"
                 onChange={(event) => onChange(event.target.value)}
                 {...errorProps(errors, id)}
             />

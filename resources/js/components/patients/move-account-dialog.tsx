@@ -1,5 +1,5 @@
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
-import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import { errorProps } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { AccountTransferDialog } from '@/components/patients/account-transfer-dialog';
 import type { AccountTransferPatient } from '@/components/patients/account-transfer-dialog';
@@ -54,7 +54,7 @@ export function MoveAccountDialog({
                         onChange={(event) =>
                             patch({ reason: event.target.value })
                         }
-                        className={`${CONTROL_SIZE} bg-card`}
+                        className="bg-card"
                         {...errorProps(errors, 'reason')}
                         aria-describedby={
                             errors.reason

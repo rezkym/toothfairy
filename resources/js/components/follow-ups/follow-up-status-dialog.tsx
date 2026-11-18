@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
 import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -95,7 +94,6 @@ function FollowUpStatusBody({
                     type="button"
                     variant="outline"
                     data-test="cancel-follow-up-status-button"
-                    className={CONTROL_SIZE}
                     onClick={() => onOpenChange(false)}
                 >
                     Kembali
@@ -105,7 +103,6 @@ function FollowUpStatusBody({
                     variant={text.variant}
                     disabled={processing}
                     data-test="confirm-follow-up-status-button"
-                    className={CONTROL_SIZE}
                     onClick={confirm}
                 >
                     {processing && <Spinner />}

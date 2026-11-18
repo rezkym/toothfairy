@@ -1,7 +1,6 @@
 import { Form } from '@inertiajs/react';
 import SessionController from '@/actions/App/Http/Controllers/Staff/SessionController';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -74,7 +73,7 @@ function CapacityField({
                 type="number"
                 inputMode="numeric"
                 defaultValue={defaultValue}
-                className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                className="bg-card tabular-nums"
                 aria-invalid={errors.capacity ? true : undefined}
                 aria-describedby={describedBy || undefined}
             />
@@ -184,7 +183,7 @@ export function SessionSheet({
                                               )
                                             : defaultDate
                                     }
-                                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                                    className="bg-card tabular-nums"
                                     {...errorProps(errors, 'date')}
                                 />
                                 <InputError

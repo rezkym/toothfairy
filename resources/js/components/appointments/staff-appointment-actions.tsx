@@ -5,7 +5,6 @@ import type { RefObject } from 'react';
 import type { StaffAppointmentDetail } from '@/components/appointments/staff-appointment-detail';
 import { StaffCancelAppointmentDialog } from '@/components/appointments/staff-cancel-appointment-dialog';
 import type { StaffCancelTarget } from '@/components/appointments/staff-cancel-appointment-dialog';
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import { create as createWalkIn } from '@/routes/staff/walk-in';
 
@@ -54,10 +53,7 @@ export function StaffAppointmentActions({
                     className="flex flex-col gap-2 md:flex-row"
                 >
                     {appointment.visit_url && (
-                        <Button
-                            asChild
-                            className={`${CONTROL_SIZE} w-full md:w-auto`}
-                        >
+                        <Button asChild className="w-full md:w-auto">
                             <Link
                                 href={appointment.visit_url}
                                 data-test="open-visit-link"
@@ -70,7 +66,7 @@ export function StaffAppointmentActions({
                         <Button
                             asChild
                             variant="outline"
-                            className={`${CONTROL_SIZE} w-full md:w-auto`}
+                            className="w-full md:w-auto"
                         >
                             <Link
                                 href={createWalkIn({
@@ -91,7 +87,7 @@ export function StaffAppointmentActions({
                             type="button"
                             variant="outline"
                             data-test="cancel-appointment-button"
-                            className={`${CONTROL_SIZE} w-full md:w-auto ${DANGER_OUTLINE}`}
+                            className={`w-full md:w-auto ${DANGER_OUTLINE}`}
                             onClick={openDialog}
                         >
                             Batalkan pendaftaran

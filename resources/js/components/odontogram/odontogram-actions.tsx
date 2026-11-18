@@ -1,9 +1,8 @@
-import { CONTROL_SIZE } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
-const BUTTON = `${CONTROL_SIZE} w-full md:w-auto`;
+const BUTTON = 'w-full md:w-auto';
 
 /**
  * Satu tombol utama tab Odontogram (design/04 §12, D-180 f): "Simpan" bila boleh menyimpan, selain itu "Ajukan

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { CONTROL_SIZE, errorProps } from '@/components/form-sheet';
+import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
@@ -77,7 +77,7 @@ export function SessionFilters({
                     type="date"
                     defaultValue={filters.date}
                     key={filters.date}
-                    className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                    className="bg-card tabular-nums"
                     onChange={(event) => {
                         const date = event.target.value;
 

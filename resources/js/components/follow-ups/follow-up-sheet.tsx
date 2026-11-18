@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { describedBy } from '@/components/delegations/delegation-form-fields';
 import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
 import {
-    CONTROL_SIZE,
     errorProps,
     FocusFirstError,
     FormSheet,
@@ -93,7 +92,7 @@ function FollowUpForm({
                         type="date"
                         value={dueOn}
                         onChange={(event) => setDueOn(event.target.value)}
-                        className={`${CONTROL_SIZE} bg-card tabular-nums`}
+                        className="bg-card tabular-nums"
                         {...describedBy(errors, 'due_on', true)}
                     />
                     <p

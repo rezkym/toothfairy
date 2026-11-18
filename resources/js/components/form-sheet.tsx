@@ -129,12 +129,7 @@ export function SheetActions({
 }) {
     return (
         <SheetFooter className="mt-0 border-t border-border p-4 md:flex-row-reverse md:justify-start md:p-6">
-            <Button
-                type="submit"
-                disabled={processing}
-                data-test={saveTestId}
-                className={CONTROL_SIZE}
-            >
+            <Button type="submit" disabled={processing} data-test={saveTestId}>
                 {processing && <Spinner />}
                 {saveLabel}
             </Button>
@@ -143,7 +138,6 @@ export function SheetActions({
                     type="button"
                     variant="outline"
                     data-test={cancelTestId}
-                    className={CONTROL_SIZE}
                 >
                     Kembali
                 </Button>
