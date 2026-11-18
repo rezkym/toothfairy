@@ -238,3 +238,11 @@ Format satu bagian:
 - **Test baru:** `tests/Unit/AppNameConfigTest.php` (2), `tests/Browser/ExpiredPageErrorTest.php` (2: tamu dan masuk di 390/768/1440), dataset 419 + POST/XHR/JSON di `ErrorPagesTest`, kasus 419 di `errors/show.test.tsx` (hijau sejak awal karena komponen hanya merender props). Merah: 4 gagal (`storage/logs/orca/mt-t11-10-02-merah.log`).
 - **Test lama berubah:** `ErrorPagesTest` "status lain (419, 405) tidak berubah" → 419 dipindah ke dataset/POST/JSON baru, 405 tetap; dasar D-251 butir 2.
 - **Tangkapan layar:** `storage/logs/orca/mt-t11-10-02/`.
+
+## MT-T11.10-03 — Tombol toggle 44/40 dan paket npm yang tidak terpakai (D-251 butir 4 dan 5)
+
+- **Toggle:** `ui/toggle.tsx` size `default` `h-9 px-2 min-w-9` → `h-11 px-2 min-w-11 md:h-10 md:min-w-10` (pola `button.tsx`, D-238 butir 3, D-245). `sm` (`h-8 min-w-8`) dan `lg` (`h-10 min-w-10`) **tidak diubah** (pola Button MT-T11.6-01; disetujui orchestrator); saat ini tidak ada pemakai `sm`/`lg`. `ui/toggle-group.tsx` tidak diubah (item memakai `toggleVariants` + `min-w-0`, jadi mewarisi tinggi baru).
+- **Pemakai:** `account-transfer-dialog.tsx`, `report-filters.tsx`, `odontogram-mode-switch.tsx` sudah memasang `h-11 … md:h-10` sendiri (tailwind-merge menang) → kelas akhir tidak berubah, file tidak diubah; kelas redundan dibiarkan untuk MT-T11.10-05.
+- **Paket npm (commit sendiri):** `@radix-ui/react-collapsible` dan `@radix-ui/react-navigation-menu` dihapus (`npm uninstall`). Bukti tidak dipakai: `storage/logs/orca/mt-t11-10-03-rg-paket.txt` (tidak ada impor kedua paket, tidak ada `ui/collapsible.tsx`/`ui/navigation-menu.tsx`; kata "collapsible" hanya prop `Sidebar` buatan sendiri). `@radix-ui/react-toggle` dan `react-toggle-group` tetap.
+- **Test baru:** Vitest `ui/toggle.test.tsx` (5; merah 2: default dan item grup, `storage/logs/orca/mt-t11-10-03-merah-vitest.log`; hijau: `sm`/`lg` tetap, fokus, saklar odontogram), Browser `ToggleSizeTest.php` (3: pindah akun, odontogram, laporan di 390/768/1440; ukuran 44/40, tanpa meluap/scroll horizontal; hijau sejak awal karena ketiga pemakai sudah memasang ukuran sendiri). Test lama berubah: tidak ada.
+- **Tangkapan layar:** `storage/logs/orca/mt-t11-10-03/`.
