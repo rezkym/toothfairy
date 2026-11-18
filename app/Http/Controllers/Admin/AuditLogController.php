@@ -37,8 +37,6 @@ class AuditLogController extends Controller
             'scope' => $scope->kind(),
             'practice_roles' => $scope->practiceRoles(),
             'can_view_medical_logs' => $scope->canViewMedicalLogs(),
-            // Dipertahankan sementara untuk Vitest lama; dihapus di MT-T11.8-02.
-            'scoped_to_branches' => $scope->includesBranches(),
             'property_labels' => trans('audit-log.properties'),
         ]);
     }

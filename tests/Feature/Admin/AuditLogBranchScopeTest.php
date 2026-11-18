@@ -54,9 +54,9 @@ function logRow(string $logName, string $description, array $properties = [], ?M
 it('D-244 (2), (5): role admin kini memegang audit-log.view; Admin tanpa cabang tetap 403 oleh gerbang pusat', function () {
     expect($this->adminA->can('audit-log.view'))->toBeTrue();
 
-    $this->actingAs($this->adminA)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/audit-log')->where('scoped_to_branches', true));
+    $this->actingAs($this->adminA)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/audit-log')->where('scope', 'branches'));
     $this->actingAs($this->adminNone)->get('/admin/audit-log')->assertForbidden();
-    $this->actingAs($this->superadmin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->where('scoped_to_branches', false));
+    $this->actingAs($this->superadmin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->where('scope', 'all'));
 });
 
 // ---------------------------------------------------------------- lingkup cabang (P7)

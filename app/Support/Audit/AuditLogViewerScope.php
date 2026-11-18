@@ -32,6 +32,7 @@ final class AuditLogViewerScope
         private readonly bool $isDoctor,
         private readonly bool $isAssistant,
         private readonly array $adminBranchIds,
+        private readonly ?int $doctorId = null,
     ) {}
 
     public static function for(User $viewer): self
@@ -51,7 +52,10 @@ final class AuditLogViewerScope
         };
         $adminBranchIds = $isAdmin ? array_values($viewer->adminBranches->pluck('id')->map(fn ($id): int => (int) $id)->all()) : [];
 
-        return new self($viewer, $kind, $isAdmin, $isDoctor, $isAssistant, $adminBranchIds);
+        // Role dokter tanpa profil dokter: tidak ada praktik, jadi tidak ada lingkup dokter dan tidak ada akses `medical-*` (gagal-tertutup).
+        $doctorId = $isDoctor ? $viewer->doctor?->id : null;
+
+        return new self($viewer, $kind, $isAdmin, $isDoctor, $isAssistant, $adminBranchIds, $doctorId);
     }
 
     public function kind(): string
@@ -72,7 +76,7 @@ final class AuditLogViewerScope
 
     public function canViewMedicalLogs(): bool
     {
-        return $this->isAll() || $this->isDoctor;
+        return $this->isAll() || $this->doctorId !== null;
     }
 
     /** Admin cabang (sendirian atau digabung peran praktik). */
@@ -94,7 +98,8 @@ final class AuditLogViewerScope
 
         $names = [
             ...($this->isAdmin ? BranchAuditScope::adminFilterLogNames() : []),
-            ...($this->isDoctor ? PracticeAuditScope::doctorFilterLogNames() : []),
+            ...($this->doctorId !== null ? PracticeAuditScope::doctorFilterLogNames() : []),
+            ...($this->isDoctor && $this->doctorId === null ? PracticeAuditScope::operationalFilterLogNames() : []),
             ...($this->isAssistant ? PracticeAuditScope::operationalFilterLogNames() : []),
         ];
 
@@ -113,8 +118,8 @@ final class AuditLogViewerScope
         }
 
         $ids = $this->adminBranchIds;
-        if ($this->isDoctor && $this->viewer->doctor !== null) {
-            $ids = [...$ids, ...DB::table('doctor_branches')->where('doctor_id', $this->viewer->doctor->id)->pluck('branch_id')->all()];
+        if ($this->doctorId !== null) {
+            $ids = [...$ids, ...DB::table('doctor_branches')->where('doctor_id', $this->doctorId)->pluck('branch_id')->all()];
         }
         if ($this->isAssistant) {
             $ids = [...$ids, ...DB::table('doctor_assistant_assignments')->where('assistant_user_id', $this->viewer->id)
@@ -136,19 +141,23 @@ final class AuditLogViewerScope
             return $query;
         }
 
-        return $query->where(function (Builder $any): void {
+        $clauses = 0;
+        $query->where(function (Builder $any) use (&$clauses): void {
             if ($this->isAdmin) {
+                $clauses++;
                 $any->orWhere(fn (Builder $admin) => BranchAuditScope::constrainToAdminTypes($admin)->whereExists(fn ($exists) => $exists->select(DB::raw(1))
                     ->from('activity_log_branches')->whereColumn('activity_log_branches.activity_log_id', 'activity_log.id')
                     ->whereIn('activity_log_branches.branch_id', $this->adminBranchIds)));
             }
-            if ($this->isDoctor && $this->viewer->doctor !== null) {
-                $doctorId = $this->viewer->doctor->id;
+            if ($this->doctorId !== null) {
+                $clauses++;
+                $doctorId = $this->doctorId;
                 $any->orWhere(fn (Builder $doctor) => PracticeAuditScope::constrainToDoctorTypes($doctor)->whereExists(fn ($exists) => $exists->select(DB::raw(1))
                     ->from('activity_log_practices')->whereColumn('activity_log_practices.activity_log_id', 'activity_log.id')
                     ->where('activity_log_practices.doctor_id', $doctorId)));
             }
             if ($this->isAssistant) {
+                $clauses++;
                 $any->orWhere(fn (Builder $assistant) => PracticeAuditScope::constrainToOperational($assistant)->whereExists(fn ($exists) => $exists->select(DB::raw(1))
                     ->from('activity_log_practices')
                     ->join('doctor_assistant_assignments as dsa', 'dsa.doctor_id', '=', 'activity_log_practices.doctor_id')
@@ -157,5 +166,8 @@ final class AuditLogViewerScope
                     ->where(fn ($branch) => $branch->whereNull('activity_log_practices.branch_id')->orWhereColumn('dsa.branch_id', 'activity_log_practices.branch_id'))));
             }
         });
+
+        // Closure `where` tanpa klausul diabaikan Laravel (query tidak dibatasi): tanpa lingkup apa pun, tidak mengembalikan apa-apa.
+        return $clauses === 0 ? $query->whereRaw('1 = 0') : $query;
     }
 }
