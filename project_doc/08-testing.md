@@ -219,6 +219,33 @@ Catatan jujur: `ManualPasswordResetTest` sempat gagal di dua putaran paralel MT-
 
 **Pemeriksaan UI:** halaman `admin/users`, `admin/branches`, `admin/doctors`, `admin/audit-log`, `staff/patients/show`, tab toleransi jadwal, dan sheet akses di 390/768/1440px tanpa scroll horizontal, fokus bercincin, token saja; tangkapan layar di `storage/logs/orca/mt-t10-*/` (lokal, tidak di-commit).
 
+### Jalur M10 (D-243) — MT-T11.8-01, MT-T11.8-02, MT-T11.10-04: riwayat perubahan untuk dokter dan asisten, reset/akun sementara pasien per cabang (18 Nov 2026)
+
+**Sumber harapan:** D-250 (lingkup dokter/asisten), D-238 butir 2, D-218 (K1/K6), D-244 butir 6 + P4 + P7, D-251 butir 6, D-128; rincian per microtask di `project_doc/microtask/jalur/m10-catatan.md` (bagian MT-T11.8-01, MT-T11.8-02, MT-T11.10-04). TDD [D-36]: test merah lebih dulu, `ask` rancangan disetujui sebelum kode produksi, F2 penuh exit 0 per microtask (Pest `-c phpunit.lane.xml`, Concurrency 6/6).
+
+| Microtask | Test baru | Merah awal | Pest (sesudah) |
+|---|---|---|---|
+| MT-T11.8-01 (backend lingkup dokter/asisten) | `Admin/AuditLogPracticeScopeTest` (19; kini 20), `Admin/ActivityLogPracticesTest` (36: satu kasus per description, di luar daftar, atomik/cascade, backfill idempoten termasuk cabang NULL) | 19 dari 19 merah (dokter/asisten 403, prop belum ada, asisten berizin langsung masih global); 36 dari 36 merah (tabel belum ada) | 5.633 (Concurrency 6/6, Vitest 1.115, WhatsApp 86) |
+| Perbaikan gagal-tertutup MT-T11.8-01 (commit `feadb2b`) | `Admin/AuditLogFailClosedTest` (4: role dokter tanpa profil, dokter tanpa profil + asisten tanpa assignment, Admin + dokter tanpa profil, asisten tanpa assignment) | 4 dari 4 merah (role dokter tanpa profil melihat seluruh log termasuk `medical-*`) | dalam 5.656 |
+| MT-T11.8-02 (tampilan) | Vitest `audit-log-scope-note.test.tsx` (12: tujuh kalimat lingkup + tanpa `can_view_medical_logs`), Feature "`scoped_to_branches` dihapus" (1), Browser `AuditLogPracticeFlowTest` (4: dokter, asisten, 390/768/1440 + fokus keyboard + sidebar digulir) | 7 dari 8 Vitest merah; Feature 1 merah; Browser 2 merah (kalimat lingkup) dari 4 | 5.656 (Vitest 1.126) |
+| MT-T11.10-04 (reset/akun sementara pasien → cabang pelaku) | `Admin/AuditLogPatientTargetBranchTest` (17: tiap pelaku × reset dan akun sementara, akun ganda, HTTP halaman pasien petugas, tampil per cabang Admin, target staf tetap aturan C, catatan lama dan backfill, dokter/asisten tidak melihat, gagal-tertutup) | 9 dari 16 merah (tes ke-17 ditambah sesudah rancangan disetujui) | 5.676 (Vitest 1.131) |
+
+Selisih jumlah Pest antar microtask memuat test jalur M11 dari `staging` yang digabung (T10.5/T11.10-01..05). **Catatan jujur:** (1) di MT-T11.8-02 test daftar menu persis per peran di `app-sidebar.test.tsx` **hijau seketika** — `app-sidebar.tsx` tidak berubah karena menu berbasis izin `audit-log.view` dan sejak MT-T11.8-01 dokter/asisten memegang izin itu lewat role (menu sudah tampil, dibuktikan Browser); test hanya diperbarui, bukan merah. (2) Pada MT-T11.10-04, Pest paralel run pertama gagal satu test Browser fokus keyboard `DoctorStatusBranchFlowTest` (flaky: lulus sendirian sekali dan gagal sekali pada ulangan tunggal; tidak terkait perubahan); Pest ulang penuh hijau 5.676/5.676 (log run pertama disimpan `mt-t11-10-04-pest-run1-flaky-doctors-keyboard.log`); penanganan flaky di luar jalur M10. (3) Pest paralel run pertama MT-T11.8-01 gagal 3 test Browser sidebar (`BranchManagementFlowTest`, `AuditLogFlowTest`) yang memang berubah harapannya karena izin baru — bukan flaky (lihat tabel lama → baru); setelah diselaraskan, Pest ulang hijau 5.633/5.633 (log run pertama disimpan `mt-t11-8-01-pest-run1-3browser-fail.log`).
+
+**Test lama yang harapannya berubah (lama → baru, dasar)** — hanya karena D-250/D-251 mengubah keputusan, bukan agar cocok dengan kode:
+
+| Test lama | Lama → baru | Dasar |
+|---|---|---|
+| `Database/{RoleAndPermissionSeederTest, DatabaseSeederTest, AdminRolePackageSeederTest}` | `role_has_permissions` 45 → 47; matriks role `doctor` dan `assistant` + `audit-log.view` | D-250 (izin role) |
+| `Admin/AuditLogTest` ("pasien, dokter, asisten, dan admin tanpa audit-log.view 403") | dokter dan asisten dikeluarkan dari daftar 403 (kini 200 dengan lingkup praktik); pasien dan Admin tanpa cabang tetap 403 | D-250 butir 3 |
+| Browser `BranchManagementFlowTest` ("menu Cabang tampil hanya bila branches.manage") | dokter/asisten: tanpa menu Cabang, tetapi grup Administrasi **tampil** (berisi Audit log); parameter `$groupVisible` | D-250 butir 3, D-219 |
+| Browser `AuditLogFlowTest` ("menu Audit log tampil hanya bila audit-log.view") | dokter dan asisten: menu tampil (visible true) | D-250 butir 3, D-219 |
+| Vitest `app-sidebar.test.tsx` (daftar persis Asisten dan Dokter) | + `audit-log.view` dan `nav-admin-audit-log` di akhir | D-250 butir 3 |
+| Vitest `audit-log-scope-note.test.tsx`, Feature `AuditLogBranchScopeTest`, `AuditLogPracticeScopeTest` | prop `scoped_to_branches` → `scope` (`branches`/`all`/...) + `practice_roles` + `can_view_medical_logs`; kalimat Admin cabang tidak berubah | D-250, MT-T11.8-01/-02 |
+| `Admin/ActivityLogBranchesTest` ("Q2 … PASIEN tidak diberi cabang"), `Admin/AuditLogBranchScopeTest` ("target pasien tidak tampil (Q2)") | hanya judul/komentar (harapan tetap): kini khusus pelaku Superadmin; pelaku Admin/dokter/asisten diuji di `AuditLogPatientTargetBranchTest` | D-251 butir 6 |
+
+**Pemeriksaan UI (MT-T11.8-02):** halaman `admin/audit-log` untuk dokter dan asisten, plus sidebar, di 390/768/1440px tanpa scroll horizontal, fokus keyboard pada menu dan filter, token saja; tangkapan layar di `storage/logs/orca/mt-t11-8-02/` (lokal, tidak di-commit).
+
 ### MT-T10.7-01 dan MT-T10.7-02 (jalur M11, D-248) — Superadmin mengganti nomor HP akun nonaktif (18 Nov 2026)
 
 **Sumber harapan:** D-237 butir 2 (K-02), DL-20 (`users.phone` unique), D-218/D-36 (audit tanpa nomor), D-220 (aturan sasaran, butir 3 petunjuk alasan), D-244, D-245, D-248. TDD [D-36]: test sempat merah, lalu hijau; F2 penuh exit 0 (Concurrency tetap 6/6).
