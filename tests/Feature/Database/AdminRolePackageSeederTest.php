@@ -50,7 +50,7 @@ it('D-244 (2): total izin tetap 19 dan seed dua kali idempoten', function () {
 
     expect(Permission::query()->count())->toBe(19)
         ->and(DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all())->toEqual($assignments)
-        ->and(DB::table('role_has_permissions')->count())->toBe(45);
+        ->and(DB::table('role_has_permissions')->count())->toBe(47);
 });
 
 it('ACCESS-09, D-244 (2): seed ulang mempertahankan izin manual di luar paket pada role admin', function () {
