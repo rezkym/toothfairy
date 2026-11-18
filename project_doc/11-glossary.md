@@ -67,7 +67,9 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Admin tanpa cabang | role `admin` tanpa baris `admin_branches` (bukan `superadmin`/`doctor`/`assistant`) | Ditolak semua kemampuan oleh `Gate::before` (403); hanya halaman profil/ganti password dan halaman keterangan akun [D-244 butir 3, D-247] |
 | Lingkup cabang | `User::administersBranch`, `canOperatePractice`, `DoctorBranch::scopeOperableBy` | Batas data/aksi Admin cabang: praktik (dokter × cabang) di cabang miliknya; objek di luar lingkup 404 [D-244 butir 4] |
 | Akun di cabangnya | `UserPolicy::inBranchScope`, `ListUsers` | Bagi Admin cabang: dokter dengan pasangan `doctor_branches` aktif atau asisten dengan assignment `Active` di cabang Admin; bukan Admin/Superadmin/pasien/akun sendiri [D-242 butir 3c, MT-T10.4-03] |
-| Riwayat perubahan per cabang | tabel `activity_log_branches` | Audit log yang dibatasi catatan berkaitan dengan cabang Admin, hanya jenis operasional P7, tanpa `medical-*` [D-242 butir 3d, D-244 butir 5 + P7] |
+| Riwayat perubahan per cabang | tabel `activity_log_branches` | Audit log yang dibatasi catatan berkaitan dengan cabang Admin, hanya jenis operasional P7, tanpa `medical-*` [D-242 butir 3d, D-244 butir 5 + P7]; reset password manual dan akun sementara berobjek pasien kini dipetakan ke cabang pelaku [D-251 butir 6, MT-T11.10-04] |
+| Lingkup praktik | `App\Support\Audit\AuditLogViewerScope`, tabel `activity_log_practices` | Batas riwayat perubahan dokter dan asisten: pasangan (dokter, cabang) praktiknya; asisten hanya dokter yang ia bantu dengan assignment Active saat halaman dibuka; ditentukan role, bukan izin langsung; tanpa klausul = nol baris (gagal-tertutup) [D-250, MT-T11.8-01] |
+| Riwayat perubahan praktik | halaman `admin/audit-log` untuk dokter/asisten | Audit log yang dibatasi lingkup praktik: dokter melihat catatan operasional praktiknya dan `medical-*` kunjungan yang ia tangani tanpa isi klinis (D-218), asisten hanya operasional dan tidak pernah `medical-*`; akun ganda = gabungan [D-250 butir 1–3] |
 | Service WhatsApp | folder `whatsapp-service/` | Node.js + Baileys, hanya kirim OTP [D-05] |
 
 ## 3. Role (Spatie) [PRD §4.1]
@@ -103,7 +105,7 @@ Format: `resource.action`, huruf kecil, kebab-case untuk kata majemuk. Permissio
 | `branches.manage` | Kelola klinik & cabang, dokter [diubah D-242 butir 3a–3b: Admin cabang hanya nama/alamat cabangnya dan aktif/nonaktif praktik dokter di cabangnya; buat cabang, zona waktu/status, tambah dokter, status global tetap Superadmin] | | | | ✓ | ✓ |
 | `settings.manage` | Pengaturan sistem, kondisi gigi | | | | | ✓ |
 | `consent-texts.manage` | Kelola teks persetujuan [PRD OPS-09] | | | | | ✓ |
-| `audit-log.view` | Melihat audit log [diubah D-242 butir 3d: Admin cabang hanya catatan cabangnya (jenis P7, tanpa `medical-*`)] | | | | ✓ | ✓ |
+| `audit-log.view` | Melihat audit log [diubah D-242 butir 3d: Admin cabang hanya catatan cabangnya (jenis P7, tanpa `medical-*`)] [diubah D-250, MT-T11.8-01: role `doctor` dan `assistant` juga memegangnya; lingkup ditentukan **role**, bukan izin: dokter = praktik sendiri + `medical-*` kunjungannya, asisten = operasional praktik dokter yang ia bantu, tanpa `medical-*`] | | ✓ | ✓ | ✓ | ✓ |
 | `whatsapp.manage` | Status & re-pairing Baileys [PRD OPS-04] | | | | | ✓ |
 
 Catatan:
