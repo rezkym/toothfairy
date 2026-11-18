@@ -1,11 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 import SystemSettingController from '@/actions/App/Http/Controllers/Admin/SystemSettingController';
 import { SettingsSection } from '@/components/admin/settings-section';
-import {
-    CONTROL_SIZE,
-    errorProps,
-    FocusFirstError,
-} from '@/components/form-sheet';
+import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,7 +74,7 @@ export default function Settings({ systemSettings }: Props) {
                                             inputMode="numeric"
                                             autoComplete="off"
                                             defaultValue={capacity}
-                                            className={`${CONTROL_SIZE} bg-card md:max-w-xs`}
+                                            className="bg-card md:max-w-xs"
                                             {...errorProps(
                                                 fieldErrors,
                                                 'default_session_capacity',
@@ -111,7 +107,7 @@ export default function Settings({ systemSettings }: Props) {
                                             type="submit"
                                             disabled={processing}
                                             data-test="save-default-session-capacity-button"
-                                            className={`${CONTROL_SIZE} w-full md:w-auto`}
+                                            className="w-full md:w-auto"
                                         >
                                             {processing && <Spinner />}
                                             Simpan
