@@ -8,6 +8,7 @@ use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
+use App\Support\Audit\BranchAuditScope;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
@@ -18,7 +19,8 @@ use Spatie\Activitylog\Models\Activity;
  * (1) `scope.branch_id`; (2) `scope.branch_ids`; (3) `properties.branch_id`; (4) `before/after.branch_ids` dan id pada
  * `before/after.branches`; (5) sesi (`appointment_session_id`, juga di before/after) → cabang sesi; (6) subject Cabang;
  * (7) jenis C — pengguna target pada saat tulis (cabang aktif dokter, assignment asisten Active, cabang Admin); dilewati bila
- * `$certainOnly` (backfill hanya jenis A/B yang cabangnya pasti). Penyaring jenis log ada di `BranchAuditScope`.
+ * `$certainOnly` (backfill hanya jenis A/B yang cabangnya pasti). Khusus reset manual/akun sementara berobjek PASIEN murni, cabang = cabang
+ * pelaku saat tulis [D-251 butir 6] (jenis C juga; catatan lama tidak diisi ulang). Penyaring jenis log ada di `BranchAuditScope`.
  */
 class ResolveActivityBranchIds
 {
@@ -37,7 +39,7 @@ class ResolveActivityBranchIds
             $ids = $this->fromSubjectBranch($activity);
         }
         if ($ids === [] && ! $certainOnly) {
-            $ids = $this->fromTargetUser($activity, $properties);
+            $ids = $this->fromPatientTarget($activity) ?? $this->fromTargetUser($activity, $properties);
         }
 
         return $verify ? $this->existing($ids) : $this->normalize($ids);
@@ -94,6 +96,45 @@ class ResolveActivityBranchIds
     private function fromSubjectBranch(Activity $activity): array
     {
         return $activity->subject_type === (new Branch)->getMorphClass() && $activity->subject_id !== null ? [(int) $activity->subject_id] : [];
+    }
+
+    /**
+     * Reset password manual dan akun sementara yang targetnya PASIEN murni [D-251 butir 6, D-128]: akun pasien tidak terikat cabang,
+     * jadi cabangnya = cabang PELAKU pada saat tulis (Superadmin menang atas peran lain = tanpa cabang; Admin: `admin_branches`;
+     * dokter: pasangan aktif; asisten: assignment Active; akun ganda: gabungan; pemegang izin tanpa role: tanpa cabang). Pasien yang
+     * juga staf bukan target pasien murni dan tetap memakai aturan target (`fromTargetUser`). `null` = bukan kasus ini.
+     *
+     * @return list<int>|null
+     */
+    private function fromPatientTarget(Activity $activity): ?array
+    {
+        if ($activity->log_name !== BranchAuditScope::AUTH_LOG_NAME || ! in_array($activity->description, BranchAuditScope::ADMIN_AUTH_ACTIONS, true)
+            || $activity->subject_type !== (new User)->getMorphClass() || $activity->subject_id === null) {
+            return null;
+        }
+
+        $target = User::query()->find($activity->subject_id);
+        if ($target === null || ! $target->hasRole('patient') || $target->hasAnyRole(['admin', 'superadmin', 'doctor', 'assistant'])) {
+            return null;
+        }
+
+        $actor = $activity->causer_type === (new User)->getMorphClass() && $activity->causer_id !== null ? User::query()->find($activity->causer_id) : null;
+        if ($actor === null || $actor->hasRole('superadmin')) {
+            return [];
+        }
+
+        $ids = [];
+        if ($actor->hasRole('admin')) {
+            $ids = [...$ids, ...DB::table('admin_branches')->where('admin_user_id', $actor->id)->pluck('branch_id')->all()];
+        }
+        if ($actor->hasRole('doctor')) {
+            $ids = [...$ids, ...DoctorBranch::query()->where('is_active', true)->whereIn('doctor_id', Doctor::query()->where('user_id', $actor->id)->select('id'))->pluck('branch_id')->all()];
+        }
+        if ($actor->hasRole('assistant')) {
+            $ids = [...$ids, ...DoctorAssistantAssignment::query()->where('assistant_user_id', $actor->id)->where('status', 'active')->pluck('branch_id')->all()];
+        }
+
+        return $this->normalize($ids);
     }
 
     /**

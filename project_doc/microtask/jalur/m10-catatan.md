@@ -198,3 +198,15 @@ Rancangan disetujui orchestrator (Q1–Q3). Bahan untuk MT-T11.8-03 (dokumen ber
 - **Kontrak:** prop `scoped_to_branches` dihapus dari server dan frontend; halaman memakai `scope`, `practice_roles`, `can_view_medical_logs`. Opsi filter tetap dari `options.log_names` server.
 - **Gagal-tertutup (perbaikan MT-T11.8-01, commit feadb2b):** `AuditLogViewerScope::constrain()` menambah `whereRaw('1 = 0')` bila tidak ada klausul lingkup (closure `where` kosong diabaikan Laravel); role dokter tanpa profil dokter = tanpa lingkup dokter dan tanpa `medical-*`.
 - **Tangkapan layar:** `storage/logs/orca/mt-t11-8-02/` (dokter dan asisten, 390/768/1440, plus sidebar 1440 yang digulir).
+
+## MT-T11.10-04 — Riwayat Admin: reset password dan akun sementara milik pasien (D-251 butir 6)
+
+Rancangan disetujui orchestrator (Q1–Q3).
+
+- **Aturan:** catatan BARU `auth` `issue_manual_password_reset` dan `create_temporary_account` yang targetnya pasien murni (hanya role `patient`) dipetakan ke cabang PELAKU saat ditulis, di `ResolveActivityBranchIds::fromPatientTarget` (jenis C; hanya saat tulis). Penulis log tidak diubah: `causer` dan `subject` sudah ada di catatan saat `save()` berjalan; isi catatan dan whitelist tidak berubah (tanpa kode reset, hash, nomor HP).
+- **Tabel pelaku × target × cabang:** Admin → `admin_branches`; dokter → pasangan `doctor_branches.is_active`; asisten → assignment Active; akun ganda → gabungan; Superadmin → tanpa cabang dan menang atas peran lain (melihat semua); pemegang izin tanpa role → tanpa cabang; dokter berprofil tanpa pasangan aktif dan asisten tanpa assignment Active → tanpa cabang (gagal-tertutup). Target dokter/asisten/Admin → cabang target (aturan C lama, tidak berubah).
+- **Pasien yang juga staf** tetap aturan C lama (cabang akun stafnya), karena akun itu terikat cabang lewat peran stafnya dan bukan target pasien murni (D-128: hanya akun pasien murni yang tidak terikat cabang); memetakan ke cabang pelaku akan memberi Admin lain riwayat atas akun staf di luar cabangnya.
+- **Catatan lama tidak diisi ulang:** backfill memakai `certainOnly` dan tidak menyentuh jenis ini; catatan lama tetap tidak tampil bagi Admin. Dokter/asisten tidak melihat catatan ini (`auth` bukan jenis D-250).
+- **Satu kali per catatan:** kueri tambahan hanya saat menulis dua aksi itu.
+- **Test lama (lama → baru, hanya judul/komentar, harapan tetap):** `ActivityLogBranchesTest` "Q2 … PASIEN tidak diberi cabang" → khusus pelaku Superadmin; `AuditLogBranchScopeTest` P7 "target pasien tidak tampil (Q2)" → pelaku Superadmin. Keterbatasan di catatan MT-T10.4-04 ("reset/akun sementara berobjek pasien tidak tampil bagi Admin") kini hanya berlaku untuk catatan lama dan untuk pelaku Superadmin/tanpa role.
+- **Test baru:** `AuditLogPatientTargetBranchTest` (17).

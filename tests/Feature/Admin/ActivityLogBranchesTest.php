@@ -156,7 +156,7 @@ it('D-244 (5) C, Q3: akun Admin = cabang Admin saat tulis ditambah id cabang pad
     expect(branchesOfLog($log))->toBe([$this->a->id, $this->b->id]);
 });
 
-it('Q2: reset password / akun sementara yang menargetkan PASIEN tidak diberi cabang (gagal-tertutup)', function () {
+it('Q2, D-251 (6): reset password / akun sementara berobjek PASIEN oleh pelaku Superadmin tidak diberi cabang (gagal-tertutup; pelaku Admin/dokter/asisten: AuditLogPatientTargetBranchTest)', function () {
     $patientUser = User::factory()->create()->assignRole('patient');
 
     $reset = writeLog('auth', 'issue_manual_password_reset', ['user_id' => $patientUser->id, 'result' => 'issued'], $patientUser, $this->actor);
