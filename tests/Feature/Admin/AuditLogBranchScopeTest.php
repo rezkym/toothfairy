@@ -99,7 +99,7 @@ it('D-242 (3d), P7: Admin tidak pernah melihat medical-records/medical-files, te
         ->and(viewerLogIds($this->superadmin))->toContain($medical);
 })->with([['medical-records', 'save_medical_record'], ['medical-files', 'download_medical_file']]);
 
-it('P7: login, ganti password, dan reset OTP pengguna tidak tampil bagi Admin; aksi auth petugas hanya dua; target pasien tidak tampil (Q2)', function () {
+it('P7: login, ganti password, dan reset OTP pengguna tidak tampil bagi Admin; aksi auth petugas hanya dua; target pasien oleh Superadmin tidak tampil (Q2, D-251 (6): pelaku Admin/dokter/asisten diuji di AuditLogPatientTargetBranchTest)', function () {
     $doctor = Doctor::factory()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $this->a->id]);
     $patientUser = User::factory()->create()->assignRole('patient');

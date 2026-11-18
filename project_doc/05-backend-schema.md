@@ -182,6 +182,24 @@ Penghubung catatan audit ↔ cabang untuk audit log Admin cabang. Baris hanya be
 - **Diisi** satu titik oleh `App\Support\Audit\LogActivityWithBranches` (config `activitylog.actions.log_activity`) di transaksi penulis log, memakai `App\Actions\Audit\ResolveActivityBranchIds`; aturan penentu cabang dan jenis log yang diberi baris: `03` §2.2 (kontrak `admin/audit-log`).
 - **Backfill satu kali** `2026_11_18_100100_backfill_activity_log_branches.php` memanggil `BackfillActivityLogBranches`: hanya catatan P7 yang cabangnya **pasti** (jenis A/B: properti, sesi, subject cabang), idempoten (`insertOrIgnore`, hanya catatan yang belum punya baris), `chunkById(500)`, tidak menghapus apa pun. Jenis C (cabang hanya dari kaitan terkini) dan D (tanpa cabang) serta `medical-*` tidak diberi baris sehingga tidak tampil bagi Admin.
 
+### 3.10 `activity_log_practices` [D-250, MT-T11.8-01]
+
+Pemetaan catatan audit ↔ praktik dokter untuk riwayat perubahan dokter dan asisten. Baris hanya berisi id catatan, id dokter, dan id cabang — **bukan data medis**.
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `activity_log_id` | `foreignId` → `activity_log` | | `cascadeOnDelete` |
+| `doctor_id` | `foreignId` → `doctors` | | `restrictOnDelete` |
+| `branch_id` | `foreignId` → `branches` | ✓ | `restrictOnDelete`; NULL = berlaku di semua cabang dokter (toleransi keterlambatan, P5) |
+
+- Migration `2026_11_19_100000_create_activity_log_practices_table.php`. Unik `alp_log_doctor_branch_unique` `(activity_log_id, doctor_id, branch_id)`; indeks `alp_doctor_log_index` `(doctor_id, activity_log_id)` (dipakai `EXISTS` pembacaan dokter) dan `alp_doctor_branch_index` `(doctor_id, branch_id)`; tanpa timestamps. Nama indeks eksplisit karena nama bawaan melebihi batas 64 karakter MySQL.
+- **Catatan UNIQUE + NULL:** MySQL memperlakukan NULL sebagai berbeda, jadi UNIQUE **tidak** mencegah duplikat saat `branch_id` NULL. Penulis menyisipkan satu kali per catatan (pasangan sudah unik dari resolver) dan backfill hanya memproses catatan yang **belum punya baris sama sekali** (`whereNotExists`), bukan `insertOrIgnore`.
+- **Retensi [D-220 (4)]:** baris ikut terhapus lewat **FK cascade** saat `activity_log` dihapus; dokter dan cabang tidak pernah dihapus; log `medical-*` tetap tidak pernah dipangkas.
+- **Diisi** satu titik oleh `LogActivityWithBranches::save()` (setelah baris cabang) memakai `App\Actions\Audit\ResolveActivityPracticePairs`; penyaring jenis di `App\Support\Audit\PracticeAuditScope`. Sumber pasangan per jenis log (aturan pertama yang menghasilkan menang): `schedules` — `properties.doctor_id` + `branch_id` (sesi tanpa properti → subject sesi); `appointments` — `appointment_session_id` (juga before/after) → sesi; `doctor-settings` — `properties.doctor_id`, cabang NULL; `access` (daftar putih aksi: `update_doctor_branch_status`, `update_doctor_branches`, undangan dan penugasan asisten, delegasi edit) — `scope.doctor_id` + `scope.branch_id`, `update_doctor_branches` → dokter × cabang di before/after `branch_ids`; `medical-records` — subject Visit/MedicalRecord/MedicalChangeRequest → `visits.doctor_id` + `branch_id`, `view_cross_doctor_history` ditambah `doctor_ids`; `medical-files` — `properties.visit_id` → kunjungan. Jenis lain tidak diberi baris. Kontrak pembacaan: `03` §2.2 (`admin/audit-log`).
+- **Backfill satu kali** `2026_11_19_100100_backfill_activity_log_practices.php` memanggil `BackfillActivityLogPractices`: semua jenis tabel di atas karena sumbernya tersimpan di catatan atau tidak berubah (properti, kunjungan, sesi); idempoten (`whereNotExists`), `chunkById(500)`, tidak menghapus apa pun.
+- **Pemetaan `activity_log_branches` untuk reset/akun sementara milik pasien [D-251 butir 6, MT-T11.10-04]:** tanpa tabel atau migration baru; catatan BARU `issue_manual_password_reset`/`create_temporary_account` berobjek pasien murni diberi baris `activity_log_branches` untuk cabang **pelaku** (aturan di `03` §2.2); catatan lama tidak diisi ulang.
+
 ## 4. Tabel jadwal, pendaftaran, antrean
 
 ### 4.1 `practice_schedules` [PRD SCHED-03]
@@ -657,7 +675,7 @@ Kapasitas baru < jumlah appointment yang memakai kuota → **ditolak** (HTTP 422
 
 | Seeder | Isi |
 |---|---|
-| `RoleAndPermissionSeeder` | Role & permission persis seperti `11-glossary.md` §3–4. **[diubah D-242 butir 2, D-244 butir 2]:** role `admin` mendapat **paket 10 izin** — 7 operasional (`appointments.manage`, `patients.manage`, `patients.move-account`, `schedules.manage`, `queue.manage`, `reports.view`, `reports.export`) + `branches.manage` (MT-T10.4-01) + `audit-log.view` (MT-T10.4-04) + `users.manage` (MT-T10.4-03), dipasang bertahap bersama lingkupnya; total izin tetap 19, `role_has_permissions` 35 → 42 (T10.1-02) → 43 → 44 → 45; idempoten dan mempertahankan izin manual di luar paket pada role |
+| `RoleAndPermissionSeeder` | Role & permission persis seperti `11-glossary.md` §3–4. **[diubah D-242 butir 2, D-244 butir 2]:** role `admin` mendapat **paket 10 izin** — 7 operasional (`appointments.manage`, `patients.manage`, `patients.move-account`, `schedules.manage`, `queue.manage`, `reports.view`, `reports.export`) + `branches.manage` (MT-T10.4-01) + `audit-log.view` (MT-T10.4-04) + `users.manage` (MT-T10.4-03), dipasang bertahap bersama lingkupnya; total izin tetap 19, `role_has_permissions` 35 → 42 (T10.1-02) → 43 → 44 → 45 → **47** [D-250, MT-T11.8-01: `audit-log.view` kini juga di role `doctor` dan `assistant` (lingkup praktik, ditentukan role); jumlah izin tetap 19]; idempoten dan mempertahankan izin manual di luar paket pada role |
 | `ClinicSeeder` | 1 klinik + 1 cabang pilot (nama cabang dari `.env` `CLINIC_PILOT_BRANCH_NAME`, default "Cabang Utama") |
 | `ToothConditionSeeder` | 15 kondisi glossary §6.2 |
 | `ConsentTextSeeder` | Versi 1 draf PRD §12.7, `is_active = true` |
