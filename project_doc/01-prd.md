@@ -204,7 +204,7 @@ Legenda: **M** = membaca; **T** = menulis/mengeksekusi; **S** = berdasarkan scop
 | Upload lampiran medis | - | T-S | T-S | K | K |
 | Laporan operasional | M-data sendiri | M-S | M-S | K | K |
 | Kelola role, permission, sistem | - | - | - kecuali delegasi asisten | K | T |
-| Audit log sistem [sekarang hanya Superadmin/Admin ber-izin `audit-log.view`; akses dokter/asisten dikerjakan M11, D-238 butir 2 dan D-239] [diubah D-242 butir 3d, D-244 butir 5 + P7: kolom Admin = catatan operasional yang berkaitan dengan **cabangnya** saja, tanpa log `medical-records`/`medical-files`] | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
+| Audit log sistem [~~sekarang hanya Superadmin/Admin ber-izin `audit-log.view`; akses dokter/asisten dikerjakan M11~~ **[dirinci D-250, MT-T11.8-01/-02, D-238 butir 2: dokter melihat catatan operasional praktiknya sendiri + `medical-*` kunjungan yang ia tangani (hanya siapa/kapan/apa, tanpa isi klinis, D-218); asisten melihat catatan operasional praktik dokter yang ia bantu (assignment Active), tidak pernah `medical-*`; akun ganda = gabungan; lingkup ditentukan role, pemegang izin tanpa role tetap global (D-244 P4)]**, D-238 butir 2 dan D-239] [diubah D-242 butir 3d, D-244 butir 5 + P7: kolom Admin = catatan operasional yang berkaitan dengan **cabangnya** saja, tanpa log `medical-records`/`medical-files`] | - | M-terbatas pada tugas sendiri bila diizinkan | M-perubahan klinis relevan | K | M |
 
 **Aturan penerapan:** izin Spatie saja tidak cukup; setiap permintaan server juga wajib memeriksa *ownership*, `branch_id`, `doctor_id`, relasi dokter-asisten yang aktif, status persetujuan, dan visibilitas data. Contoh: seorang asisten yang boleh membaca jadwal tidak otomatis boleh membaca seluruh catatan pasien semua dokter.
 
@@ -1043,7 +1043,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 - Konfigurasi default kapasitas, parameter sistem yang aman, dan monitoring layanan.
 - **Kelola teks persetujuan data dan pemberitahuan privasi**: ubah, simpan sebagai versi baru, dan aktifkan [Q64].
 - Status koneksi Baileys dan permintaan re-pairing terbatas.
-- Audit log serta riwayat perubahan permission dan aktivitas penting. [diubah D-242 butir 3d, D-244 butir 5 + P7: Admin cabang hanya melihat catatan yang berkaitan dengan cabangnya (jenis operasional, tanpa log medis)]
+- Audit log serta riwayat perubahan permission dan aktivitas penting. [dirinci D-250: dokter dan asisten melihat riwayat perubahan praktiknya sendiri, lihat §4.2] [diubah D-242 butir 3d, D-244 butir 5 + P7: Admin cabang hanya melihat catatan yang berkaitan dengan cabangnya (jenis operasional, tanpa log medis)]
 - Laporan agregat lintas cabang sesuai hak akses.
 - **Akses teknis tingkat tinggi tidak otomatis membenarkan membaca/mengubah isi klinis**; tetap memerlukan permission dan dasar akses eksplisit.
 
