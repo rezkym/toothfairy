@@ -23,9 +23,9 @@ import { useToothConditionEditor } from '@/components/odontogram/use-tooth-condi
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-/** Judul panel (28px dari eksperimen yang disetujui; belum ada token judul, usulan di catatan jalur). */
+/** Judul panel kanan: ukuran dari token `--odo-text-title-lg`. */
 const TITLE_CLASS =
-    'text-[28px] leading-9 font-semibold tracking-tight break-words outline-hidden';
+    'text-(length:--odo-text-title-lg) leading-9 font-semibold tracking-tight break-words outline-hidden';
 
 const SLIDE: Record<'forward' | 'back', string> = {
     forward: 'animate-in fade-in-0 slide-in-from-right-10',

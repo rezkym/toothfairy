@@ -14,7 +14,7 @@ export const PENDING_COLOR = 'var(--odo-pending)';
 /** Batas wadah dan latar panel di dalam kartu panggung (token `--odo-surface-border`, dua isyarat: batas + latar). */
 export const PANEL_BORDER = 'border border-(--odo-surface-border)';
 
-/** Jeda animasi masuk (`odo-enter`) lewat variabel CSS `--odo-delay` (pengecualian `style` P2). */
+/** Jeda animasi masuk (`odo-enter`) lewat variabel CSS `--odo-delay` (pengecualian `style`, D-261). */
 export function enterDelay(milliseconds: number): CSSProperties {
     return { '--odo-delay': `${milliseconds}ms` } as CSSProperties;
 }

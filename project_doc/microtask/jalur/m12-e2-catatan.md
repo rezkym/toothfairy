@@ -102,3 +102,73 @@ Penanda iterasi (`EXP-ODO-*`, `R4`, `R7b`, `img-NN`) di judul dan komentar dibua
 - Ukuran fungsi: komponen JSX besar sisa (mis. `OdontogramPanel`, `InspectorRoot`, `ToothDetail`) masih di atas ±80 baris karena JSX; tiap berkas satu tanggung jawab. Pemecahan lebih lanjut hanya bila diminta.
 - Beberapa kelas tata letak berformat arbitrer tetap ada sebagai konstanta bernama (`SHARED_COLUMNS`, `PROBE_CELL_HEIGHT`, `DETAIL_COLUMNS`, `STICKY_BELOW_TOP_BAR`, judul 28px/22px). Usulan: token/kelas di `odontogram.css` (milik E1) bila user ingin nol nilai arbitrer.
 - Pengganti `Map.groupBy` dihindari agar jalan di peramban lama; tidak ada penyimpangan lain.
+
+## MT-T12.6-02 — Hapus kode mati (sesi 2)
+
+Branch `refactor/t12-6-02-hapus-kode-mati` (commit `3437ab6`, merge `f7f9779`). `git merge --no-ff staging` di awal sesi: "Already up to date" (staging `799dd20`, memuat pemecahan E1, F1, F2a, D-261, D-262, sudah ada di jalur). Vitest awal (odontogram, staff/visits, visits-history) 128 lulus; `types:check` dan `build` lulus: panel E2 cocok dengan antarmuka E1 yang dipecah, berkas E1 tidak diubah.
+
+- **Bukti nol pemakai non-test:** `rg` impor `odontogram-chart|tooth-button|tooth-condition-dialog|tooth-condition-fields` di `resources`, `app` hanya menemukan berkas itu sendiri; kecocokan lain adalah nama yang berbeda (`data-test="odontogram-chart"` di `odontogram-arch.tsx`, `focusToothButton`, `ArchToothButton`, `clear-tooth-button`).
+- **Dihapus (7 berkas):** `odontogram-chart.tsx`, `tooth-button.tsx`, `tooth-condition-dialog.tsx`, `tooth-condition-fields.tsx`, dan test `odontogram-chart.test.tsx` (4 test), `tooth-button.test.tsx` (11), `tooth-condition-dialog.test.tsx` (6). Vitest 128 → 107 (21 test ikut berkas yang dihapus).
+- **Ekspor ikut mati?** Diperiksa semua ekspor `odontogram-options.ts` (skrip `rg` per nama): tidak ada yang hanya dipakai berkas yang dihapus. `OdontogramJawRow`, `OdontogramLatestRow` (hanya dipakai dalam berkas), `CONDITION_ABBREVIATIONS` (diekspor untuk test) sudah begitu sebelum penghapusan; tidak diubah. `isValidConditionColor` (admin, milik F2) masih dipakai `odontogram-legend`/`odontogram-marks`. Wilayah E1: tidak ada temuan.
+- **Bukti:** `rg` impor tersisa kosong; `types:check`, Vitest 26 berkas/107 test, `build`, `vp check` (527 berkas) lulus.
+
+## MT-T12.6-03 — Token judul, nama test, test Browser ditulis ulang (sesi 2)
+
+Branch `test/t12-6-03-browser-odontogram`.
+
+### 1. Token (butir 1)
+
+Skala teks `app.css` tidak punya padanan 28px/22px (Tailwind: `text-3xl` 30px, `text-2xl` 24px, `text-xl` 20px; mengubahnya mengubah tampilan), jadi urutan (b): token odontogram-spesifik di `resources/css/odontogram.css`, nilai dari eksperimen, dipakai dengan pola E1 `text-(length:--odo-…)`.
+
+| Token baru (`odontogram.css`) | Nilai | Dipakai di | Sebelumnya |
+|---|---|---|---|
+| `--odo-text-title-lg` | `28px` | `tooth-inspector.tsx` (judul panel kanan) | `text-[28px]` |
+| `--odo-text-title-md` | `22px` | `probing-header.tsx` (judul panel probing) | `text-[22px]` |
+| `--odo-shared-columns` | `21.25rem minmax(0, 1fr)` | `odontogram-canvas.tsx` | `lg:grid-cols-[21.25rem_minmax(0,1fr)]` |
+| `--odo-probe-cell-height` | `clamp(28rem, calc(100svh - 14rem), 36rem)` | `odontogram-canvas.tsx` | `lg:h-[clamp(…)]` |
+| `--odo-probe-sheet-max-height` | `calc(100svh - 4.5rem)` | `periodontal-probing-panel.tsx` | `max-h-[calc(…)]` |
+| `--odo-sheet-tooth-mm` | `5px` | `periodontal-probing-panel.tsx` (`[--odo-detail-mm:var(--odo-sheet-tooth-mm)]`, `style` dibuang) | konstanta `SHEET_TOOTH_MM_PX` |
+| `--odo-detail-columns` | `3.5rem minmax(0, 1fr) minmax(17rem, 20rem)` | `tooth-detail.tsx` | `lg:grid-cols-[3.5rem_…]` |
+| `--odo-detail-sticky-top` | `4.75rem` | `tooth-detail-header.tsx` | `lg:top-[4.75rem]` |
+| `--odo-legend-columns` | `repeat(auto-fill, minmax(15rem, 1fr))` | `odontogram-legend.tsx` | `grid-cols-[repeat(…)]` |
+| `--odo-measured-sample-shadow` | `inset 0 -2px 0 var(--info-solid)` | `odontogram-legend.tsx` | `shadow-[inset_0_-2px_0_…]` |
+
+Tambahan: `probing-site-card.tsx` `shadow-[inset_0_0_0_1px_var(--primary)]` → `inset-ring-1 inset-ring-primary` (hasil sama). Komentar `P2`/`P7` di 4 berkas dirujuk ke D-261. Sisa yang tidak bisa jadi token: `@min-[17.5rem]/inspector:grid-cols-3` di `tooth-inspector-style.ts` (container query tidak menerima variabel; sudah konstanta bernama `INSPECTOR_CARD_GRID`); proporsi tanpa ukuran (`grid-cols-[1fr_2fr]`, `[auto_minmax(0,1fr)]`) dibiarkan.
+
+TDD: `odontogram-panel-tokens.test.tsx` (baru, 27 kasus: nilai token, tanpa `[…px/rem/svh]` di kelas, tanpa konstanta `'Npx'`, judul memakai token). Merah: 18 gagal (`mt03-red-tokens.log`). Hijau: 134 test lulus (`mt03-tokens-green2.log`; run pertama 15 timeout 5 dtk karena beban mesin ±20, lulus saat diulang). **Bukti tampilan tidak berubah:** potret dokter (ringkasan, detail gigi 24, probing) dan pasien di 390/768/1440 sebelum vs sesudah **identik piksel demi piksel** (12 berkas, `shots-sebelum` vs `shots-sesudah-token`, skrip `scripts/diff.mjs`).
+
+### 2. Nama test (butir 2)
+
+`rg -l "odontogram-(native|r[0-9])" resources/js` kosong; tidak ada berkas bernama `native/r4/r5/r7b/r7c` dan tidak ada penanda iterasi (`R4`, `EXP-`, `img-NN`) di judul/komentar test E2 (sudah dari sesi 1). Tidak ada perubahan.
+
+### 3. Test Browser ditulis ulang (butir 3, D-254 a)
+
+Awal sesi: 35 test, 28 lulus, 7 gagal (sama dengan sesi 1; `mt03-browser-awal.log`). Akhir: **35/35 lulus** (`mt03-browser-final.log`). `StaffVisitShowTest` dan `ToggleSizeTest` lulus dan tidak diubah. Perubahan F1 di `PatientVisitsTest` (kolom cari D-255) dipertahankan.
+
+Pola baru semua test alur (`applyToothCondition`): klik gigi → `[data-test="tooth-detail"] h3` "Gigi n" → `@condition-group-<kunci>` → kartu kondisi → `@surface-<kunci>` (+ `#tooth-note`) → `@apply-tooth-condition-button` ("Terapkan", draf) → `@tooth-detail-back` → `@tooth-detail` hilang. Sumber: `exp-odo/LAPORAN.md` R1 §2 (alur layar detail, "Kosongkan"), R2 temuan 4 (panel bertingkat), R4 §2.7 (cakupan bawaan Sehat/Hilang = seluruh gigi), D-252, `odontogram-panel-tooth-detail.test.tsx` (Vitest, alur yang sama).
+
+| Test (`StaffVisitOdontogramTest`) | Lama | Baru | Sumber harapan baru |
+|---|---|---|---|
+| ODONTO-02..05 dokter simpan | klik gigi → dialog "Gigi 36" → label Karies + Oklusal/Insisal → Terapkan | layar detail: Patologi → Karies → kotak Oklusal/Insisal + catatan → Terapkan → kembali; harapan lain (titik awal, hover tanpa menggeser gigi, toast, entri tersimpan `[36 occlusal caries 'Lubang kecil'], [46 null mobile]`) **tidak berubah** | R1–R4, D-252, D-180 b/c |
+| ODONTO-06/MED-04 asisten tanpa delegasi | klik gigi 46 → `remove-tooth-entry-whole` → Terapkan; gigi 11 Sehat/normal + "Seluruh gigi" via dialog | kartu "Kosongkan" (`reset-tooth-card`) → kembali; gigi 11: kartu langsung "SOU Sehat/normal" (cakupan bawaan seluruh gigi) → Terapkan → kembali; payload permintaan `[11, null, healthy, null]` tidak berubah | R1 §2 "Reset", R2 temuan 4, R4 §2.7 |
+| ODONTO-06/D-178 asisten berdelegasi | dialog: TMB Tambalan + Bukal/Labial | Restorasi → TMB Tambalan → kotak Bukal/Labial → Terapkan; entri tersimpan `[16 buccal filling], [46 null mobile]` tidak berubah | R1–R4, D-178 |
+| 08-testing §5A keyboard | Enter di gigi 18 → dialog "Gigi 18", tunggu `getAnimations()==0`, Esc pada dialog | Enter → layar detail "Gigi 18", tunggu fokus berada di dalam `tooth-detail`, Esc → detail hilang, **fokus kembali ke `tooth-18`, cincin fokus `DESIGN_FOCUS_RING` tidak berubah**; Tab/panah tidak berubah | D-114, D-180 a/b, LAPORAN R3 "fokus kembali ke gigi asal" |
+| ODONTO-08/NFR-01 ukuran | tombol gigi tepat 44×44 (ponsel) / 40×40 | ponsel lebar dan tinggi ≥ 44; 768/1440 tinggi ≥ 40 dan lebar ≥ 24; halaman tanpa scroll, bingkai bergulir hanya di 390, "Simpan" tidak berubah. Terukur gigi 36: 59×234, 36×152, 38×157 | D-252; LAPORAN R3 butir 1 dan R3c butir 5 (tombol selebar gigi); design/07 §5 (44×44 ponsel); WCAG 2.2 2.5.8 (24px); **keputusan orchestrator** atas pertanyaan worker (menggantikan "minimal 40×40" design/04 §12/D-180 untuk lebar) |
+| D-220(7)/D-228 garis warna | garis 4px di tepi bawah tombol, ukuran 44/40 tetap | satu penanda (`tooth-condition-marker`) di tombol gigi 46: terlihat, di dalam kotak tombol, `aria-hidden=true`, warna `rgb(217, 119, 6)`, 1 penanda di grafik, 1 swatch legenda, tanpa scroll 390/768/1440, fokus + aria-label tetap. **Angka "4px, tepi bawah" dan ukuran 44/40 dihapus**; ukuran titik tidak dikunci (6px hanya dari kode) | D-228 (arti), D-252 (bentuk diganti titik di chip), **keputusan orchestrator** |
+
+`PatientVisitsTest` MED-12: daftar tombol `main [data-slot="button"]` lama `['Unduh']` → baru `['Sembunyikan', 'Unduh']` (urutan halaman). Maksud test (tanpa tombol/form permintaan data) tidak berubah; "Sembunyikan" = melipat legenda "Keterangan". Sumber: LAPORAN R6 temuan 6 (legenda bisa dilipat), D-252, catatan E2 sesi 1.
+
+Tidak ada test dihapus, tidak ada assertion yang dilonggarkan selain dua yang disebut (lebar tombol gigi dan penanda warna, keduanya atas keputusan orchestrator). Kode tidak menyimpang dari perilaku yang disetujui sehingga tidak ada kode yang diperbaiki.
+
+### Kebutuhan perubahan dokumen (untuk T12.8; menambah daftar sesi 1)
+
+- `design/04-components.md` §12: ODONTO-08/D-180 → "ponsel tombol gigi ≥ 44×44; tablet/desktop tinggi ≥ 40 dan lebar mengikuti gigi dengan minimum 24 (WCAG 2.5.8)" (keputusan orchestrator); penanda warna kondisi = titik 6px di chip singkatan (menggantikan garis 4px D-220(7)/D-228); alur layar detail (kelompok → kondisi → permukaan → Terapkan → Kembali), tombol "Kosongkan", "Sembunyikan" legenda; hapus "tooth-button", "tooth-condition-dialog" dan teks dialog.
+- `design/06-screens.md`: `staff/visits/show` alur layar detail dan panel probing, label "Jenis gigi"; `patient/visits/show` kontrol halaman = "Sembunyikan" + "Unduh".
+- `design/02-design-tokens.md`: token odontogram `--odo-text-title-lg` (28px), `--odo-text-title-md` (22px) dan tata letak `--odo-*-columns` dll. (tabel di atas) hidup di `odontogram.css`, bukan skala teks umum.
+- `06-code-style.md` §C2/§C6: D-261 (sama dengan sesi 1); pola `text-(length:--odo-…)` dan `grid-cols-(--odo-…)`.
+- `08-testing.md`: daftar test baru/berubah (tabel di atas), `odontogram-panel-tokens.test.tsx`, test golden E1; `03-system-design.md`: props `odontogram_detail`/`odontogram_dentition`; `11-glossary.md`: layar detail gigi, panel probing, situs, pemeriksaan periodontal.
+
+### Usulan
+
+- Container query `@min-[17.5rem]/inspector` belum bisa jadi token (CSS tidak menerima variabel di query); bila diinginkan nol nilai arbitrer, perlu `@theme --container-…` (bukan awalan `--odo-`) — butuh keputusan.
+- Test timeout 5 dtk Vitest muncul saat beban mesin ±20 (jalur lain jalan bersamaan); bukan masalah kode.

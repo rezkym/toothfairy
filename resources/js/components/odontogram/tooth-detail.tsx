@@ -24,8 +24,7 @@ import { cn } from '@/lib/utils';
 const SCALE_ENTER_MS = 60;
 
 /** Tiga kolom desktop: skala nomor gigi | meja kerja | panel kanan bertingkat. */
-const DETAIL_COLUMNS =
-    'lg:grid-cols-[3.5rem_minmax(0,1fr)_minmax(17rem,20rem)]';
+const DETAIL_COLUMNS = 'lg:grid-cols-(--odo-detail-columns)';
 
 /** Esc menutup layar detail, kecuali bila sedang mengetik catatan. */
 function closeOnEscape(

@@ -34,7 +34,7 @@ function tabValues(tab: ProbingTab, limits: Limits): number[] {
     );
 }
 
-/** Pilihan jenis angka (radio native: kit belum punya radio-group, P7). */
+/** Pilihan jenis angka (radio native: kit belum punya radio-group, D-261). */
 export function ProbingTabSwitch({
     tab,
     onChange,

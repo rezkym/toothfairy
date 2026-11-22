@@ -19,10 +19,10 @@ import { toothInfo } from '@/components/odontogram/tooth-anatomy';
 import { cn } from '@/lib/utils';
 
 /** Probing berbagi ruang: panel kiri lebar tetap di dalam kartu, grafik memakai sisa lebar (tanpa scroll horizontal). */
-const SHARED_COLUMNS = 'lg:grid-cols-[21.25rem_minmax(0,1fr)]';
+const SHARED_COLUMNS = 'lg:grid-cols-(--odo-shared-columns)';
 
 /** Tinggi sel panel probing di desktop: mengikuti layar, tidak kurang dari 28rem dan tidak lebih dari 36rem. */
-const PROBE_CELL_HEIGHT = 'lg:h-[clamp(28rem,calc(100svh-14rem),36rem)]';
+const PROBE_CELL_HEIGHT = 'lg:h-(--odo-probe-cell-height)';
 
 type ProbingState = {
     tooth: number;

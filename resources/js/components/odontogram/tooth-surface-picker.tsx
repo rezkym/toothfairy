@@ -24,7 +24,7 @@ const SCOPES: { value: DraftScope; label: string }[] = [
     { value: 'surfaces', label: 'Per permukaan' },
 ];
 
-/** "Seluruh gigi" / "Per permukaan" (`surface = null` atau daftar permukaan); radio native (P7). */
+/** "Seluruh gigi" / "Per permukaan" (`surface = null` atau daftar permukaan); radio native (D-261). */
 export function ScopeSwitch({
     scope,
     onChange,

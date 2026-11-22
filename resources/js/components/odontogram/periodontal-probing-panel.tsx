@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties, KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import { periodontalChart } from '@/components/odontogram/periodontal-data';
 import type {
@@ -32,17 +32,14 @@ import { cn } from '@/lib/utils';
 const VALUES_ENTER_MS = 360;
 const FLAGS_ENTER_MS = 400;
 
-/** Skala tampak gigi di ponsel/tablet (px per mm) pada sheet, di atas kartu situs. */
-const SHEET_TOOTH_MM_PX = '5px';
-
 /**
  * Desktop: kolom kiri di dalam kartu panggung (tinggi = sel grid, gulir internal, footer tetap di bawah), latar abu muda +
  * batas terlihat. Ponsel/tablet: sheet dari bawah.
  */
 const PANEL_CLASS =
-    'odo-probe-panel fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100svh-4.5rem)] flex-col overflow-hidden rounded-t-sheet bg-card shadow-glass lg:absolute lg:inset-0 lg:z-auto lg:max-h-none lg:rounded-2xl lg:bg-secondary lg:shadow-none';
+    'odo-probe-panel fixed inset-x-0 bottom-0 z-50 flex max-h-(--odo-probe-sheet-max-height) flex-col overflow-hidden rounded-t-sheet bg-card shadow-glass lg:absolute lg:inset-0 lg:z-auto lg:max-h-none lg:rounded-2xl lg:bg-secondary lg:shadow-none';
 
-/** Tampak bukal gigi aktif di atas sheet (grafik tertutup sheet di ponsel/tablet). */
+/** Tampak bukal gigi aktif di atas sheet (grafik tertutup sheet di ponsel/tablet); skala = token `--odo-sheet-tooth-mm`. */
 function SheetToothPreview({
     tooth,
     measurements,
@@ -53,8 +50,7 @@ function SheetToothPreview({
     return (
         <div
             aria-hidden="true"
-            className="odo-probe-tooth flex justify-center lg:hidden"
-            style={{ '--odo-detail-mm': SHEET_TOOTH_MM_PX } as CSSProperties}
+            className="odo-probe-tooth flex justify-center [--odo-detail-mm:var(--odo-sheet-tooth-mm)] lg:hidden"
         >
             <ToothArt
                 key={tooth}
