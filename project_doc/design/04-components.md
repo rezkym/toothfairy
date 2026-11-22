@@ -2,8 +2,8 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
-| Sumber | `[PNG]`, `[MP4]`, komponen shadcn/ui kit `[KIT]`, tasteskill *app screens* `[TASTE]`, `[PRD §11.5]`, `[DL-47]`, `[DL-48]` |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a) |
+| Sumber | `[PNG]`, `[MP4]`, komponen shadcn/ui kit `[KIT]`, tasteskill *app screens* `[TASTE]`, `[PRD §11.5]`, `[DL-47]`, `[DL-48]`, `[D-252]`, `[D-255]`, `[D-261]`, `[D-263]`, kode `resources/js/components/ui/*` |
 | Prinsip | Pakai komponen shadcn yang sudah ada di `resources/js/components/ui/` [KIT]; ubah **lewat token** (`02`), bukan dengan menulis ulang komponen. Komponen domain baru hanya bila dipakai ≥ 2 tempat atau logikanya khusus domain (YAGNI). |
 
 Setiap komponen interaktif wajib punya state: **default, hover, fokus-keyboard, ditekan, nonaktif, memuat** (bila memicu request).
@@ -18,23 +18,23 @@ Aturan fokus berlaku untuk semua komponen:
 
 | Varian | Tampilan | Kapan |
 |---|---|---|
-| `default` (utama) | Isi `--primary`, teks putih 14px/500; hover `--primary-hover`; tekan `--primary-active` | **Satu per layar/panel**: aksi yang paling mungkin dilakukan (Daftar, Setujui, Simpan) |
-| `outline` (sekunder) | Latar putih, border `--input`, teks `--foreground`; hover `--accent` | Aksi alternatif (Batal, Daftar lagi, Ekspor) |
+| `default` (utama) | Isi gradien `bg-primary-gradient` (titik tengah `--primary`), teks `--primary-foreground` 14px/500, bayangan `--shadow-primary`; hover `brightness-95`; tekan `brightness-90` | **Satu per layar/panel**: aksi yang paling mungkin dilakukan (Daftar, Setujui, Simpan) |
+| `outline` (sekunder) | Latar `--card`, border `--input`, teks `--foreground`; hover `--accent` | Aksi alternatif (Batal, Daftar lagi, Ekspor) |
 | `ghost` (tersier) | Tanpa latar, teks `--foreground`; hover `--accent` | Aksi kecil di baris/daftar (Lihat, Ubah) |
-| `destructive` | Isi `--danger-solid`, teks putih | Aksi merusak/menolak **di dalam dialog konfirmasi** (Batalkan pendaftaran, Tolak, Cabut). Di halaman biasa, pemicunya berupa `outline` bertuliskan merah `--danger-foreground` |
+| `destructive` | Isi `--danger-solid`, teks `--primary-foreground` (putih) | Aksi merusak/menolak **di dalam dialog konfirmasi** (Batalkan pendaftaran, Tolak, Cabut). Di halaman biasa, pemicunya berupa `outline` bertuliskan merah `--danger-foreground` |
 | `link` | Teks `--primary`, tanpa garis bawah; garis bawah saat hover | Tautan di dalam kalimat |
 
 - **Ukuran:** default 40px (ponsel 44px), `sm` 32px hanya di dalam baris tabel desktop, `icon` 40×40 di desktop dan 44×44 di ponsel. Kelas: default `h-11 md:h-10`, `icon` `size-11 md:size-10`; `sm` (`h-8`) dan `lg` (`h-10`) tidak berubah. [bawaan kit 36px **diperbaiki** di `ui/button`: default (`h-11 md:h-10`, MT-T11.6-01, D-238 butir 3) dan `icon` (`size-11 md:size-10`, D-245 butir 2, dasar DESIGN.md aturan 10)]
 - **Toggle / segmented (`ui/toggle`, dipakai lewat `ui/toggle-group`):** ukuran bawaan sama dengan tombol — 44px di ponsel, 40px mulai 768px; kelas `default` `h-11 px-2 min-w-11 md:h-10 md:min-w-10` (~~bawaan kit `h-9 min-w-9` 36px~~ diperbaiki D-251 butir 4, MT-T11.10-03, dasar D-238 butir 3/D-245); `sm` (`h-8`) dan `lg` (`h-10`) tidak berubah (pola Button), saat ini tanpa pemakai. Pemakai (dialog pindah akun pasien, saklar mode odontogram, filter laporan) sudah memasang `h-11 … md:h-10` sendiri dan tampilannya tidak berubah.
 - **`CONTROL_SIZE` (`h-11 md:h-10`, `components/form-sheet.tsx`):** hanya untuk elemen yang **memerlukannya**. Pada `Button`/`Input` ukuran bawaan sudah sama persis, jadi pemasangannya berlebihan dan **dihapus** (D-251 butir 7, MT-T11.10-05: 148 pemakaian di 66 file; kelas akhir setara). Satu pemakai yang dipertahankan: `SelectTrigger` di strip tanggal booking (`components/booking/date-strip.tsx`), karena bawaan `SelectTrigger` memakai varian atribut (`data-[size=default]:h-11`) sehingga kelas akhirnya berbeda bila dihapus. Elemen non-`ui` atau ukuran lain yang butuh 44/40 memakai konstanta ini.
-- **Radius:** `--radius-control`.
+- **Radius:** `default` `rounded-xl` (12px); `sm` dan `lg` `rounded-md` (10px) (`02` §7.3).
 - **Ikon:** 16px, jarak 8px ke teks. Panah "→" di tombol utama seperti PNG **hanya** untuk aksi yang berpindah halaman.
 - **Memuat:** label tetap, ikon spinner 16px menggantikan ikon kiri, tombol nonaktif, lebar tidak berubah.
 - **Nonaktif:**
   - latar `--muted`, teks `--muted-foreground` (tetap terbaca 6.95:1, **bukan** abu pudar tak terbaca [TASTE §8.1]);
   - alasan nonaktif harus terlihat di dekatnya (alert/teks bantuan), seperti tombol "Book appointment" di MP4.
-- Tombol berwarna oranye/gradasi seperti PNG/MP4 **tidak** dipakai.
-- **Selaras kode (D-237 butir 6):** `ui/button` bawaan kit memakai `rounded-md` (8px, bukan 10px) dan tombol nonaktif memakai `disabled:opacity-50` (bukan latar `--muted`); `Input` dan `Select` juga `rounded-md`. Tinggi tombol/isian: lihat butir Ukuran di atas (D-238 butir 3).
+- **Tab pil** (navigasi tab ber-URL): pita `bg-tab-strip` `rounded-tab-strip`, daftar `gap-1 p-1.5`; item `h-11 md:h-10 rounded-full px-4 text-sm font-medium`; aktif `bg-tab-active text-primary-foreground shadow-tab`; tidak aktif `text-muted-foreground hover:bg-card hover:text-foreground`; cincin fokus D-114; bergulir horizontal di dalam pitanya. Hanya `pages/staff/visits/show.tsx` yang menerapkan pita ini. `[TERBUKA]` `components/patients/patient-tabs.tsx`, `components/visits-history/patient-history-tabs.tsx`, `components/change-requests/change-request-status-tabs.tsx`, dan `pages/staff/schedules/index.tsx` masih memakai item `h-10` tanpa pita dan tanpa `shadow-tab`; usulan jalur A: satu komponen tab pil untuk keenam tempat (belum diputuskan). Segmented `ToggleGroup` di filter laporan dan dialog pindah akun memakai `bg-tab-active` untuk item aktif.
+- **Selaras kode:** tombol nonaktif memakai `disabled:opacity-50` (bukan latar `--muted`, D-237 butir 6); `Input` dan `Select` `rounded-md` (10px). Tinggi tombol/isian: lihat butir Ukuran di atas (D-238 butir 3).
 - Pengecualian: di `staff/reports/index` Ekspor adalah aksi utama (design/06, D-212).
 
 ## 2. Form
@@ -57,7 +57,7 @@ Aturan fokus berlaku untuk semua komponen:
   - `inputmode="tel"`, `autocomplete="tel"`;
   - contoh format di teks bantuan ("Contoh: 0812 3456 7890");
   - normalisasi di server [DL-14].
-- **Password:** tombol tampil/sembunyikan berikon mata dengan `aria-label`.
+- **Password:** tombol tampil/sembunyikan berikon mata dengan `aria-label`; `Button` varian `ghost` ikon setinggi input (44px ponsel, 40px ≥768px), input `pr-11 md:pr-10` (T12.1-03).
 - **OTP 6 digit:** satu input `inputmode="numeric"`, `autocomplete="one-time-code"`, huruf 24px `tabular-nums`, jarak huruf lebar. Bukan 6 kotak terpisah (lebih sederhana dan mendukung tempel).
 
 ### 2.2 Tata letak form
@@ -71,9 +71,10 @@ Aturan fokus berlaku untuk semua komponen:
 
 | Komponen | Asal | Spesifikasi | Dipakai untuk |
 |---|---|---|---|
-| **Kartu dasar** (`ui/card`) | PNG P5/P11 | Putih, border `--border`, radius 16, padding 20 (ponsel 16), **tanpa bayangan** | Wadah seksi (default `ui/card`: `rounded-2xl p-4 md:p-5 shadow-none`, diselaraskan MT-T10.0-02 [D-240]; kedua pemakai tetap menimpa dengan nilai yang sama, sehingga tampilan tetap) |
-| **Kartu info** | PNG P11 | Kotak ikon netral 40px + judul 16px/600 + deskripsi 14px abu, satu baris; grid 2 kolom (desktop) / 1 kolom (ponsel); semua kartu dalam satu baris sama tinggi | Ringkasan identitas pasien, info sesi (dokter, cabang, jam), info cabang |
-| **Kartu angka** | PNG P12 | Latar `--muted`, tanpa border, radius 16, padding 16. Label 14px abu di kiri atas, angka 24px/700 `tabular-nums` di kanan atau di bawah label; garis `--rule`; baris kaki label + nilai 12–14px. **Tanpa** ikon berwarna, **tanpa** sparkline, **tanpa** persen hijau otomatis [TASTE §5] | Dashboard petugas (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai), laporan |
+| **Kartu dasar** (`ui/card`) | PNG P5/P11 | Putih `--card`, border `--border`, radius 16 (`rounded-2xl`), `gap-4`, padding 20 (ponsel 16), **tanpa bayangan**. **Semua kartu wajib `Card`**; varian lewat `className` (`border-0 bg-muted`, `border-0 bg-brand-pink-soft`); `<section>` landmark = `<Card role="region" aria-labelledby>`; penjaga: `lib/kit-adoption-jalur-a.test.tsx` (A), `lib/kit-adoption-jalur-f2a.test.tsx` (F2a) | Wadah seksi (default `ui/card`: `flex flex-col gap-4 rounded-2xl border p-4 shadow-none md:p-5`, D-240, T12.1-03) |
+| **Lembar konten** | PNG P5 | Putih `--card`, **tanpa border**, `shadow-sheet`; radius `rounded-3xl` (24px) di ponsel, `--radius-sheet` (28px) ≥768px; padding 16/24/32 (`02` §7.1); `data-test="content-sheet"` di `layouts/app/app-sidebar-layout.tsx` dan `layouts/patient/patient-mobile-layout.tsx` | Satu lembar per halaman, membungkus semua kartu (rincian tata letak: `03`) |
+| **Kartu info** | PNG P11 | Kotak ikon netral 40px + judul 16px/600 + deskripsi 14px abu, satu baris; grid 2 kolom (desktop) / 1 kolom (ponsel); semua kartu dalam satu baris sama tinggi; dibuat dengan `Card` | Ringkasan identitas pasien, info sesi (dokter, cabang, jam), info cabang |
+| **Kartu angka** | PNG P12 | `Card` `border-0 bg-muted`, padding 12 (≥768px 16), `gap-3`. Dashboard petugas (`pages/staff/dashboard.tsx`): label dalam **cip putih** (`rounded-lg bg-card px-2.5 py-1 text-xs font-semibold shadow-xs`) di kiri atas dan angka `text-3xl` 600 `tabular-nums` rata kanan; laporan dan antrean petugas: `Card` `gap-0 border-0 bg-muted p-4` dengan angka `text-2xl` 700 `tabular-nums`. **Tanpa** ikon berwarna, **tanpa** sparkline, **tanpa** persen hijau otomatis [TASTE §5]. `[TERBUKA]` dua gaya angka (30px/600 vs 24px/700) | Dashboard petugas (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai), laporan, antrean |
 | **Sumur key-value** | MP4 detik 7 | Latar `--muted`, radius 10, baris 32–40px: ikon 16px + label abu di kiri, nilai `--foreground` di kanan | Ringkasan booking di sheet sukses, detail booking |
 
 **Varian kartu data [Keputusan USER 11 Nov 2026, D-144]:** kartu info yang nilainya adalah **data utama** halaman (identitas pasien di `staff/patients/show`, info pendaftaran di `patient/appointments/show` dan `staff/appointments/show`) memakai nilai **14px berwarna teks utama `--foreground`**, bukan abu; judul tetap 16px/600. Dasar: DESIGN.md aturan emas 1 "keterbacaan menang". Kartu info yang nilainya hanya keterangan pendukung tetap memakai deskripsi abu seperti baris tabel di atas.
@@ -93,7 +94,7 @@ Aturan grid kartu:
 | `danger` | `--danger-soft` / `--danger-foreground` / `circle-alert` | Memblokir aksi: kuota penuh, sudah terdaftar, sesi ditutup |
 
 - Struktur:
-  - border 1px `-border` sewarna, radius 10, padding 12–16;
+  - border 1px `-border` sewarna, radius 12 (`rounded-lg`), padding 12–16;
   - judul 14px/600 + satu kalimat 14px yang menyebut **apa yang terjadi dan apa yang bisa dilakukan**;
   - opsional: tombol/daftar pilihan di dalamnya (seperti "Open times that fit" di MP4).
 - Alert ditempatkan **di dekat sumber masalah**. Bukan banner di atas halaman, kecuali masalah tingkat halaman (koneksi polling gagal).
@@ -178,31 +179,32 @@ Skeleton memakai `ui/skeleton` dengan `className="bg-muted"` (bawaan kit `bg-pri
 
 ## 7. Tabel (`ui/table`) dan daftar baris
 
-### 7.1 Tabel
+### 7.1 Tabel (`ui/table`) [D-255]
 
+- **Komponen bersama:** `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell` (`components/ui/table.tsx`). Satu varian responsif: **ponsel (<768px) = daftar baris dua baris** (grid `grid-cols-[minmax(0,1fr)_auto]`, tinggi min 64px, header `sr-only`), **mulai 768px = tabel biasa**. Salinan konstanta `CELL`/`HEAD`/`ROW` di tiap halaman sudah dihapus; penempatan sel di grid ponsel (`col-start-*`, `row-start-*`, `col-span-*`) dan kolom grid khusus ditulis pemanggil lewat `className`.
+- **Tanpa pembungkus `overflow-x-auto`:** halaman tidak pernah bergulir horizontal. Pengecualian yang sengaja: `reports/report-table` memakai `Table` dengan override agar tetap tabel di semua lebar dan **pemanggil** (`ReportTable`) memasang pembungkus `overflow-x-auto`, kolom pertama menempel [D-210 a, `03` §6]; `ui/table` tidak membuat pola gulir sendiri.
 - **Header:**
-  - 14px/500 `--muted-foreground`, huruf biasa;
+  - `TableHead` 14px/500 `--muted-foreground`, huruf biasa, `scope="col"`, tinggi 40px;
   - tanpa latar pita, tanpa garis tebal;
-  - tinggi 40px;
-  - menempel di atas saat tabel panjang digulir.
+  - **tidak menempel (sticky)**: header ikut tergulir bersama halaman; header menempel belum diterapkan di tabel mana pun dan offset terhadap top bar belum terdokumentasi `[TERBUKA]` (usulan jalur D: tiket baru bila diinginkan).
 - **Baris:**
-  - 48px, teks 14px;
+  - sel 48px di ≥768px (`md:h-12`), teks 14px, padding sel `md:px-2 lg:px-3`;
   - pemisah `--rule` 1px;
   - **tanpa zebra**;
-  - hover `--accent`.
+  - hover `--accent`;
+  - `TableRow variant="head"` untuk baris kepala; `interactive` = `cursor-pointer` untuk baris yang bisa dibuka (klik baris hanya pelengkap mouse; keyboard lewat `Button`/tautan di dalam baris, mis. nama di baris = `RowOpenButton` varian `link`, 44px di ponsel).
 - **Kolom:**
   - Kolom identitas (nama pasien) paling lebar dan tidak pernah terpotong lebih dulu.
   - Angka **rata kanan** `tabular-nums`.
   - Tanggal ditulis lengkap dalam zona cabang (`07-ux-writing-accessibility.md` §3).
-- **Isi sel:** hanya identitas dan angka kunci yang berwarna `--foreground`; sisanya abu. Nilai kosong = "—" abu.
+- **Isi sel:** hanya identitas dan angka kunci yang berwarna `--foreground`; sisanya abu. Nilai kosong = "—" abu. Sel berisi teks panjang memakai `ExpandableText` (§7.6).
 - **Aksi baris:**
   - satu aksi yang paling sering → tombol `ghost`/`outline` `sm` di kolom paling kanan dengan posisi tetap;
   - aksi lain → menu titik tiga.
 
   Tidak ada deretan 4 tombol per baris.
-- **Daftar penuh:**
-  - total di atas tabel ("32 pendaftaran");
-  - paginasi di bawah dengan rentang ("1–20 dari 32").
+- **Daftar penuh:** urutan blok dari atas: kolom cari (§7.5) → total ("32 pendaftaran", teks milik halaman, 14px `--muted-foreground` `tabular-nums`) → tabel atau kalimat kosong → `Pagination` (§7.4). Pola ini dikemas `AdminListSection` untuk halaman admin (§7.7).
+- **Tanpa data / tanpa hasil:** bingkai tetap; tanpa kata kunci = kalimat "Belum ada …"; dengan kata kunci = kalimat "tidak ada yang cocok" (teks per halaman: `07` §2a). Tabel disembunyikan.
 - **Ringkasan di dashboard:** maks 5 baris + link "Lihat semua" di header kartu, tanpa paginasi [TASTE §7.8] — **hanya bila halaman tujuan "Lihat semua" ada** di `design/06`. Pengecualian: "Pendaftaran mendatang" di Beranda pasien menampilkan semua baris tanpa link, karena tidak ada halaman daftar pendaftaran pasien [D-36].
 - Checkbox per baris hanya bila ada aksi massal. Tidak ada aksi massal di PRD → tidak ada checkbox.
 
@@ -215,6 +217,7 @@ Skeleton memakai `ui/skeleton` dengan `className="bg-muted"` (bawaan kit `bg-pri
   - kanan: badge/nilai/aksi.
 - Pemisah `--rule` dari tepi teks sampai tepi kanan.
 - Dipakai untuk: lampiran, riwayat kunjungan, tindak lanjut, anggota keluarga, dan baris di panel notifikasi (§8.3).
+- **Daftar baris yang berpaginasi dan bisa dicari [D-255, keputusan orchestrator jalur F1, user dapat mengubah menjadi tabel]:** tab Kunjungan/Lampiran/Kontrol di `staff/patients/show`, `patient/visits/index`, dan `patient/follow-ups/index` tetap daftar baris (baris punya avatar/switch/menu aksi) tetapi dibungkus `Card`, memakai `SearchField` (§7.5) dan `Pagination` (§7.4) bersama. `patient/family-members` tetap daftar baris tanpa paginasi/cari (jumlah anggota kecil).
 
 ### 7.3 Baris antrean (komponen domain `components/queue/queue-table`)
 
@@ -238,6 +241,38 @@ Skeleton memakai `ui/skeleton` dengan `className="bg-muted"` (bawaan kit `bg-pri
 - **Reorder:** mode "Atur urutan" dengan tombol naik/turun per baris (bisa keyboard) + kolom alasan wajib sebelum simpan [PRD QUEUE-02]. Seret-lepas (drag-and-drop) **tidak** wajib (YAGNI); bila ditambah kelak, tetap harus bisa dengan keyboard.
 - **Selesai [D-154, MT-T5.3-03]:** "Tandai Tidak Hadir" (bila `actions.mark_no_show`) dan "Pulihkan ke antrean" (bila `actions.restore`) = item menu baris setelah "Lihat detail"; tombol rekomendasi baris `late` kini dipasang. Dialog Tidak Hadir (destructive, fokus awal "Kembali") dan dialog Pulihkan (pemilih "Posisi di antrean": "Paling akhir" / "Setelah nomor N · nama"). Mode "Atur urutan" mengganti tabel dengan panel berisi baris `reorder.appointment_ids` saja, tombol ikon "Naikkan/Turunkan {nama}", fokus mengikuti baris + pengumuman `aria-live`, alasan inline "Alasan perubahan urutan" lalu "Kembali" / "Simpan urutan"; selama mode, "Panggil berikutnya" nonaktif beralasan. Teks persis: D-154.
 - **Polling [D-158, MT-T5.5-02]:** tabel, kartu angka, dan "Sedang dilayani" ter-poll 2 dtk tanpa live region; polling tetap jalan saat mode "Atur urutan"/dialog terbuka, tetapi panel dan dialog memakai salinan baris saat dibuka sehingga urutan yang disusun, isi dialog, dan fokus tidak berubah.
+
+### 7.4 Paginasi (`ui/pagination`) [D-255]
+
+- Komponen `Pagination` (`components/ui/pagination.tsx`): props `meta` (`last_page`, `from`, `to`, `total`; objek `pagination` penuh dan `meta` Resource Laravel diterima apa adanya), `links` (`prev`, `next` dari server `withQueryString`, sehingga filter dan `q` ikut), `label` (`aria-label` nav, mis. "Halaman daftar pengguna"); atribut lain (mis. `data-test`) diteruskan ke `<nav>`.
+- Hanya tampil bila `last_page > 1`.
+- **Rentang tanpa kata benda:** "1–20 dari 32" (14px `--muted-foreground` `tabular-nums`); total berkata benda ("32 pendaftaran") ada di atas tabel (§7.1), bukan di sini.
+- Dua tombol `Button` `outline` **"Sebelumnya"** dan **"Berikutnya"** (44px di ponsel, `flex-1` di ponsel; di ≥768px rentang di kiri, tombol di kanan); nonaktif (`aria-disabled`) bila tautan `null`; berupa `Link` dengan `preserveScroll`.
+- **Tanpa nomor halaman dan elips** `[TERBUKA]` (usulan jalur D: nomor halaman beraria-current; belum diputuskan).
+- Jumlah baris per halaman: satu konstanta `App\Support\ListPagination::PER_PAGE = 20` untuk semua daftar [D-213 butir g, T12.3-03].
+
+### 7.5 Kolom cari (`SearchField`) [D-255]
+
+- Komponen `SearchField` (`components/search-field.tsx`): `<form role="search">` berisi `Label` di atas, `Input type="search"` (berlatar `--card`) dan tombol `outline` **"Cari"**; lebar maks `max-w-180`.
+- **Parameter selalu `q`.** Kirim saat tombol atau Enter, **tanpa debounce**. Kata kunci kosong atau hanya spasi → `q` dibuang dan daftar penuh tampil. Filter lain bertahan lewat prop `params`; `page` selalu dibuang sehingga hasil kembali ke halaman 1.
+- **Tanpa tombol "Hapus"**; kembali ke daftar penuh = kosongkan kolom lalu "Cari" `[TERBUKA]` (usulan D, F1, F2a).
+- **Batas panjang** (satu sumber di `components/list-search.ts`, kembar `app/Http/Requests/SearchListRequest`): bawaan 100 karakter (`LIST_SEARCH_MAX_LENGTH`; `q` boleh kosong); daftar pasien, riwayat, dan kontrol 150 (`PATIENT_LIST_SEARCH_MAX_LENGTH`; `PatientSearchListRequest`: min 2, pesan "Ketik minimal 2 huruf.") [jalur G].
+- **Galat server** untuk `q` tampil di bawah kolom (`InputError`, `aria-invalid`, `aria-describedby`) dan fokus pindah ke kolom (§2.1). Saat memproses, tombol nonaktif dengan spinner.
+- Kata `LIKE` dianggap teks (`%`, `_`, `\` di-escape). Cakupan data pencarian tiap halaman: `06-screens.md`; pencarian pasien petugas tetap seluruh klinik, identitas saja [D-128, D-132].
+- Label dan placeholder per halaman: `07` §2a.
+
+### 7.6 Tampilkan selengkapnya (`ExpandableText`) [D-255]
+
+- Komponen `ExpandableText` (`components/expandable-text.tsx`) untuk sel teks panjang (alamat, alasan, catatan): teks dipotong dua baris (`line-clamp-2`); tombol `Button` varian `link` **"Tampilkan selengkapnya"** / **"Tampilkan lebih sedikit"** muncul **hanya bila teks benar-benar terpotong** (diukur `scrollHeight > clientHeight`, diukur ulang lewat `ResizeObserver` karena lebar 390 dan 1440px berbeda). Setelah dibuka, tombol tetap ada.
+- Aksesibel: `aria-expanded`, `aria-controls` ke teks; teks lengkap selalu ada di DOM.
+- Catatan perilaku: jeda baris di teks tidak dipertahankan `[TERBUKA]` (catatan F2b: `ExpandableText` perlu opsi bila jeda baris penting); tombol tidak membungkus (`nowrap`) sehingga memaksa lebar kolom minimum di tabel padat — pemanggil menimpa dengan kelas turunan (mis. sel Alasan di tabel permintaan delegasi).
+
+### 7.7 Pola halaman daftar [D-255]
+
+- **Halaman admin:** `AdminListSection` (`components/admin/admin-list-section.tsx`) = kolom cari → total → tabel atau kalimat kosong → paginasi; dipakai `admin/{branches,doctors,consent-texts,whatsapp}`; `admin/users` dan `admin/audit-log` memakai `Pagination` dengan filter sendiri (peran; jenis log, pelaku `causer`, rentang tanggal).
+- **Halaman dengan lebih dari satu daftar** (`staff/delegations`, `staff/assistants`, `staff/schedules`): satu `SearchField` menyaring semua daftar halaman itu; tiap daftar punya nama halaman paginator sendiri (`delegations_page`, `requests_page`, `my_delegations_page`, `my_requests_page`, `assistants_page`, `invites_page`, `schedules_page`, `exceptions_page`) sehingga tidak saling menimpa; tautan paginasi membawa `q`.
+- **Tanpa paginasi/cari:** `staff/queue` (dibatasi per sesi), `staff/reports` (agregat), `admin/tooth-conditions` (daftar kecil, hanya `Table`), `patient/family-members`.
+- **Urutan awal** ditetapkan server secara deterministik (nama lalu `id`, atau terbaru dulu); `ui/table` belum punya kontrol urut oleh pengguna. Tanpa N+1 (eager loading, agregasi di SQL; dibuktikan test jumlah query per halaman).
 
 ## 8. Dialog konfirmasi (`ui/dialog`) dan sheet samping (`ui/sheet`)
 
@@ -291,7 +326,7 @@ Klik lonceng di top bar membuka **panel langsung di bawah lonceng**. Tidak berpi
 
 1. **Header:** judul "Notifikasi" 16px/600 + jumlah belum dibaca (badge neutral). Di kanan: tombol ghost `sm` "Tandai semua dibaca" (tampil hanya bila ada yang belum dibaca).
 2. **Daftar** 20 notifikasi terbaru, baris dua tingkat 64px:
-   - titik `--brand-pink` 8px di kiri untuk yang belum dibaca (+ teks tersembunyi "Belum dibaca" untuk pembaca layar; pengecualian kontras titik [D-36], daftar "Batas" kontras di awal `02-design-tokens.md` (sebelum §1));
+   - titik `--brand-pink` di kiri untuk yang belum dibaca (+ teks tersembunyi "Belum dibaca" untuk pembaca layar; pengecualian kontras titik [D-36], daftar "Batas" kontras di awal `02-design-tokens.md` (sebelum §1));
    - judul 14px — 600 bila belum dibaca, 400 bila sudah — selalu menyebut **nama pasien** [PRD §11.5];
    - satu kalimat 14px abu;
    - waktu relatif 12px abu di kanan ("Hari ini, 14.32").
@@ -319,7 +354,7 @@ Klik lonceng di top bar membuka **panel langsung di bawah lonceng**. Tidak berpi
 
 - `ui/popover.tsx` **tidak ada** di kit dan paket `@radix-ui/react-popover` tidak ada di `package.json` maupun `node_modules`. Generator shadcn (style `new-york`, `components.json`) akan memasang paket npm baru di luar `02-trd.md` §2, jadi **tidak dipakai** (AGENTS §4). Penggantinya: `Root`/`Trigger`/`Content`/`Title` dari `@radix-ui/react-dialog` (sudah terpasang) dalam mode modal, **tanpa Portal dan Overlay**, panel diposisikan di wrapper `relative` lonceng. Trigger memberi `aria-haspopup="dialog"` + `aria-expanded`; Esc/klik luar menutup dan fokus kembali ke lonceng; fokus terkurung di panel; tanpa kunci scroll (kunci scroll Radix ada di Overlay).
 - Dipasang di `AppTopBar` (semua role ≥1024px dan petugas/admin <1024px, kiri menu user) dan `PatientTopBar` (pasien <1024px, antara h1 dan avatar), hanya bila `auth.user`; tidak di kerangka publik/auth.
-- Lonceng: tombol bulat `bg-card` 44px (`size-11`, desktop `lg:size-10` 40px), ikon `Bell` 20px, tooltip "Notifikasi" (design/02 §9), titik 8px `bg-danger-solid` bila ada belum dibaca; **angka hanya di `aria-label`** ("Notifikasi, 3 belum dibaca") dan di badge header panel — mengikuti design/03 §2.2 dan design/02 §5 (tanpa badge saturasi berteks putih).
+- Lonceng: `Button` `ghost` ikon bulat **kaca** (`bg-glass`, `border-glass-border`, `shadow-glass`, `backdrop-blur`) 44px di semua lebar [T12.1-02/03], ikon `Bell` 20px, tooltip "Notifikasi" (design/02 §9), titik 10px (`size-2.5`) `bg-danger-solid` bercincin 2px `ring-glass-border` bila ada belum dibaca; baris notifikasi = `Button` `ghost`; **angka hanya di `aria-label`** ("Notifikasi, 3 belum dibaca") dan di badge header panel — mengikuti design/03 §2.2 dan design/02 §5 (tanpa badge saturasi berteks putih).
 - Pemetaan ukuran → kelas (tanpa nilai piksel arbitrer): lebar 380 = `w-95`, tinggi maks 480 = `max-h-120`, radius 16 = `rounded-2xl`, bayangan `shadow-float`, latar `bg-popover` tanpa border (design/02 §8), jarak 8px = `top-full mt-2 right-0` (≥768px); ponsel (<768px) `fixed inset-x-2 top-14` (margin 8px, tepat di bawah top bar 56px) + `max-h-[70svh]` (satu-satunya nilai arbitrer, persen tinggi layar). Spasi dari §7.1: header `p-4 md:p-5` (padding kartu 16/20), daftar `p-2` + baris `px-2 md:px-3 py-3` (teks dan titik sejajar judul pada 16/20px dari tepi), `min-h-16`, jarak titik–teks–waktu `gap-3`; garis bawah header `border-rule`. Waktu relatif `formatRelativeDateTime` (`lib/format-date.ts`, zona `clinicTimezone`): "Hari ini, 14.32", "Kemarin, 14.32", lebih lama "9 Nov 2026, 14.32".
 - Data: angka dari `usePolling` 10 dtk; setelah tandai dibaca dari flash `unread_count` (callback per-visit `onFlash`), nilai yang diterima paling akhir yang tampil. Buka panel = `router.reload({ only: ['notifications'], async: true })`; galat HTTP/jaringan = state "Gagal memuat notifikasi." (modal galat Inertia dicegah). Tandai satu/semua = POST dengan `only: ['notifications']`, `preserveScroll`, `preserveState`, `async` — respons redirect back membawa daftar terbaru + flash dalam satu request (dibuktikan `Browser/NotificationPanelTest`). Baris ber-`url` = tandai dibaca lalu `router.visit(url)` + panel ditutup; sudah dibaca = langsung dibuka; tanpa `url` = panel tetap terbuka. Judul baris = `patient_name`; bila null, kalimat menjadi judul tanpa baris kedua.
 - Kerapian D-31 terukur (Browser, K1): 1440 — panel 380px, kanan = kanan lonceng, atas = bawah lonceng + 8px; 768 — sama; 390 — kiri 8px, kanan lebar layar − 8px, atas = bawah top bar (56px), tinggi ≤ 70%; tidak pernah keluar layar, tanpa scroll horizontal.
@@ -351,7 +386,7 @@ Hasil VERIFIKASI (MT-T0.9-04, 7 Nov 2026) — sumber: kode terpasang `node_modul
 
 Penerapan (MT-T0.9-04):
 
-- `resources/js/components/ui/sonner.tsx`: `position="top-right"`, `visibleToasts={3}`, `closeButton`, `richColors={false}`; latar lewat variabel Sonner `--normal-bg: var(--card)`, `--normal-text: var(--card-foreground)`, `--normal-border: var(--border)`; `toastOptions.classNames`: toast `rounded-2xl` (= `--radius-card` 16px, design/02 §7.3) + `shadow-float`, border per jenis `border-{success|info|warning|danger}-border`, judul `text-sm font-semibold`, deskripsi `text-sm text-muted-foreground`. Ikon lucide 20px (`size-5`) berwarna `-solid`, nama ikon sama dengan alert §4: success `circle-check`, info `info`, warning `triangle-alert`, error `circle-alert`.
+- `resources/js/components/ui/sonner.tsx`: `position="top-right"`, `visibleToasts={3}`, `closeButton`, `richColors={false}`; latar lewat variabel Sonner `--normal-bg: var(--card)`, `--normal-text: var(--card-foreground)`, `--normal-border: var(--border)`; `toastOptions.classNames`: toast `rounded-2xl` (16px, design/02 §7.3) + `shadow-float`, border per jenis `border-{success|info|warning|danger}-border`, judul `text-sm font-semibold`, deskripsi `text-sm text-muted-foreground`. Ikon lucide 20px (`size-5`) berwarna `-solid`, nama ikon sama dengan alert §4: success `circle-check`, info `info`, warning `triangle-alert`, error `circle-alert`.
 - CSS Sonner disisipkan tanpa `@layer`, sehingga mengalahkan utilitas Tailwind berlapis. Karena itu kelas di atas memakai pengubah `!` (important) Tailwind v4, dan wadah diberi `font-sans!` (Sonner memaksa font sistem).
 - Durasi per jenis diatur di hook `use-flash-toast` (Sonner tidak punya durasi per jenis di `<Toaster />`): success 4000, info 5000, warning 6000, error `Infinity`. Toast dari klien (§9.3 butir 2) harus memberi durasi yang sama saat memanggil `toast.*`.
 - `<Toaster />` tetap dipasang sekali di `resources/js/app.tsx` (`withApp`), seperti kit.
@@ -412,49 +447,54 @@ Spesifikasi detail di `05-booking-flow.md`. Komponen yang dibuat di folder `reso
 
 Komponen yang sudah direncanakan di `03-system-design.md` §2.3 dipakai ulang: `appointment-status-badge`, `remaining-capacity`, dan `session-picker` (komposisi `date-strip` + `doctor-chip` + daftar `session-card`).
 
-## 12. Odontogram (`components/odontogram/*`) [PRD §6.6A, D-12]
+## 12. Odontogram (`components/odontogram/*`) [PRD §6.6A, D-12, D-252, D-253, D-261, D-263]
 
-Dokumen ini hanya mengatur **tata letak dan state**, bukan simbol/warna kondisi.
+Dokumen ini mengatur **tata letak, ukuran, dan state**; simbol dan warna kondisi berasal dari pengaturan klinik (`tooth_conditions.color/symbol`). Token: `02` §13. Grafik, layar detail, dan panel probing menggantikan grafik, tombol gigi, dan dialog kondisi lama; berkas lama dihapus [D-254]. Kontrol native yang dipertahankan (pil radio, pengalih rahang, tombol gigi, kartu radio/checkbox di layar detail dan panel probing) adalah pengecualian [D-261 butir 4]: kit tidak punya `radio-group`.
 
-**Tata letak**
+### 12.1 Halaman dan susunan
 
-- Empat kuadran FDI dalam dua baris (rahang atas 18→11 | 21→28, rahang bawah 48→41 | 31→38).
-- Pengalih "Permanen / Susu / Campuran" berupa segmented control kecil [PRD ODONTO-01].
-- Nomor gigi 12px di atas/bawah tiap gigi.
+- **Titik masuk:** tab Odontogram di `staff/visits/show` (`OdontogramPanel`: dapat diedit sesuai hak); `patient/visits/show` dan riwayat (`patient-visit-odontogram`: hanya-baca, bila ditandai terlihat pasien [PRD ODONTO-07]).
+- **Susunan atas → bawah** (tab dokter): alert (titik awal, galat umum, kondisi tidak tersedia) → **stage** (permukaan putih `rounded-sheet`, `odo-surface`, `p-4 md:p-6`) berisi bar pil → bar rahang dan jenis gigi → grafik; di bawahnya legenda "Keterangan" → daftar "Entri kunjungan ini" → satu tombol utama. Stage berganti isi menjadi **layar detail gigi** (§12.3) saat sebuah gigi dibuka; legenda, daftar entri disembunyikan selama layar detail terbuka.
+- **Bar pil** (hanya bila data periodontal tersedia): pil radio "Ringkasan | Pemeriksaan Periodontal" dan pil radio "Dental | Perio | Semua" (kanan). Pil: `<label>` + `<input type="radio">` native, border `--input`, latar `--card`, **aktif = latar `--primary` meluncur, teks putih** (indikator geser, tidak berkedip); tinggi **44px ponsel / 32px ≥1024px** (teks 14px, ≥1024px 13px `--odo-text-label`); cincin fokus hanya bila interaksi terakhir dari keyboard; panah kiri/kanan berpindah pilihan. `[TERBUKA]` pil 32px di ≥1024px di bawah "tinggi kontrol 40px" (`02` §7.2): D-263 hanya menetapkan ukuran tombol gigi; patokan WCAG 2.5.8 (24px) terpenuhi.
+- **Bar rahang dan jenis gigi** (teks tenang, bukan pil): pengalih **Rahang** (radio native "Atas | Keduanya | Bawah"; nama aksesibel "Rahang atas/Kedua rahang/Rahang bawah"; aktif = tebal + garis bawah; 44px ponsel / 40px ≥768px) di kiri; di kanan keterangan "**Jenis gigi** · {dasar}" ("dipilih manual" / "otomatis dari umur {n} tahun" / dari gigi tercatat) dan pengalih **Jenis gigi** "Permanen | Susu | Campuran" (`ToggleGroup` kit, garis bawah meluncur, 44px / 40px ≥768px) [D-251 butir 4]. Tombol link "Kembali otomatis" bila pilihan manual dan boleh disimpan; "(tidak disimpan)" bila manual tanpa hak.
+- **Dasar jenis gigi [D-253]:** pilihan manual tersimpan per pasien menang; selain itu gabungan saran umur (di bawah 6 tahun Susu, 6–12 Campuran, 13 ke atas Permanen, pada tanggal kunjungan) dan gigi yang sudah tercatat (tidak ada gigi tercatat yang tersembunyi); tanpa keduanya Permanen. **Hanya dokter kunjungan, atau asisten dengan delegasi aktif yang mencakup `odontogram`, yang boleh memilih** (bagian rekam medis, D-258); lainnya hanya untuk tampilan ini.
+- **Grafik (`OdontogramArch`):**
+  - Permanen = 18→11 | 21→28 atas, 48→41 | 31→38 bawah; Susu = 55→51 | 61→65, 85→81 | 71→75; **Campuran = empat baris**: permanen atas, susu atas, susu bawah, permanen bawah (rata garis tengah).
+  - Tiap gigi = kolom: nomor 12px, tombol gigi (dua gambar: tampak bukal dan oklusal; rahang bawah dibalik), chip singkatan setinggi `--odo-chip-slot` di sisi akar, baris titik periodontal (plak/perdarahan/pus) bila lapisan Perio/Semua.
+  - Garis gusi merah (pudar = batas normal, belum diukur; tegas = data periodontal) dan garis/area biru (dasar poket) tergambar dari data; warna `--danger-solid`/`--info-solid`. Tanpa data periodontal: hanya garis merah pudar.
+  - Skala `--odo-mm` (piksel per mm) diturunkan dari lebar wadah dan tinggi ruang tersisa (agar seluruh grafik terlihat tanpa gulir). **Ponsel:** grafik bergulir horizontal di dalam bingkainya sendiri, tetap dapat dibaca [PRD ODONTO-08]; pengeditan diutamakan di desktop/tablet.
+  - Rahang tunggal ("Atas"/"Bawah") dan transisi antarmode dianimasikan (`02` §10, mengikuti `prefers-reduced-motion` [D-261]).
 
-**Tombol gigi** (`tooth-button`):
+### 12.2 Tombol gigi, chip, dan penanda warna
 
-- minimal 40×40px (desktop/tablet);
-- fokus keyboard dengan panah kiri/kanan;
-- `aria-label` = "Gigi 36, Karies, permukaan oklusal".
+- **Tombol gigi** = `<button>` native pada grafik [D-261 butir 4], `aria-label` lengkap ("Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi" / "Gigi 36, belum ada kondisi"), `data-test="tooth-{n}"`.
+- **Ukuran [D-263, keputusan orchestrator berdasar D-252; user dapat mengubah; menggantikan "40×40" D-180/ODONTO-08]:** tombol selebar gigi (tanpa `min-w`, agar mode Campuran tidak tumpang tindih). **Ponsel (390px): lebar dan tinggi ≥ 44px.** **Tablet/desktop: tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px** (patokan WCAG 2.2 butir 2.5.8 Target Size Minimum). Terukur pada gigi 36: 59×234 (390px), 36×152 (768px), 38×157 (1440px); gigi sempit 29–38px lebar di 768/1440px.
+- **Chip singkatan** di dalam tombol: berisi singkatan kondisi (glossary §6.2; `symbol` klinik menang), seluruh gigi didahulukan, kondisi berbeda lainnya "+N"; latar `--card` bertepi `--glass-border` (normal), `--warning-soft` bertepi `--warning-solid` (kondisi tidak tersedia), `--danger-soft` bertepi `--danger-solid` (galat 422). Chip hanya tampil bila ada kondisi.
+- **Hover atau fokus keyboard** menampilkan teks lengkap ("Gigi 36" + "kondisi · permukaan" per entri) di tooltip, **tanpa menggeser** gigi lain.
+- **Penanda warna kondisi [D-263, D-228]:** **titik 6px** (`size-1.5`, bulat) di dalam chip, di depan singkatan; warna dari `tooth_conditions.color` lewat variabel `--condition-color` (hanya `#RRGGBB` sah; pengecualian token D-215/D-228); `aria-hidden`, `data-test="tooth-condition-marker"`. Satu titik per gigi = warna kondisi yang singkatannya tampil pertama; kondisi tanpa warna sah atau tidak tersedia → tanpa titik. **Singkatan tetap penanda utama** (WCAG 1.4.1); kontras warna data tidak dijamin karena titik hanya pelengkap. Bentuk lama (garis 4px di tepi bawah tombol, D-220 (7)) diganti. Ukuran titik (6px) hanya tertulis di sini dan di kode; test tidak mengunci ukurannya.
+- **Keyboard:** roving tabindex — satu gigi masuk urutan Tab; panah kiri/kanan berpindah gigi dalam urutan visual baris demi baris; Enter/Spasi membuka layar detail gigi; Esc di layar detail mengembalikan fokus ke gigi asal. Portal pasien (hanya-baca): gigi tetap fokus tetapi tidak membuka layar detail.
+- **Kondisi tidak tersedia** (dinonaktifkan klinik): tombol bertepi warning (chip warning), badge "Tidak tersedia" di baris entri, alert warning "Kondisi {label} pada gigi {n} sudah tidak tersedia. Ganti kondisinya sebelum menyimpan."; galat 422 server tampil di baris + alert danger, fokus ke gigi bergalat.
 
-**Kondisi**
+### 12.3 Layar detail gigi (`ToothDetail`, menggantikan dialog kondisi gigi)
 
-- Warna dan simbol kondisi berasal dari **pengaturan klinik** (`tooth_conditions.color/symbol`).
-- **Selama kosong**, gigi menampilkan **singkatan label teks** dan legenda di bawah grafik memuat label lengkap [D-12].
-- Warna tidak pernah berdiri sendiri: legenda teks selalu ada.
+- **Pembuka:** klik/Enter pada gigi. Isi stage diganti layar detail; fokus kembali ke tombol gigi asal saat ditutup; Esc = kembali.
+- **Bar atas kaca** (`--glass-hover`, `--shadow-glass`, blur, menempel di bawah top bar): tombol **"Grafik"** (kembali), "Gigi {n} · {nama gigi}", dan petunjuk papan ketik di ≥1024px (Esc kembali · ↑ ↓ pindah gigi).
+- **Meja kerja:** tiga tampak gigi (bukal/labial, oklusal/insisal, lingual/palatal; keterangan menurut jenis gigi) dengan skala nomor kedalaman; kotak permukaan yang dapat dipilih (`ToothSurface` lima permukaan "Seluruh gigi" + permukaan tambahan `AdditionalToothSurface`: akar, servikal bukal/lingual, kelas 4 mesial/distal untuk gigi depan [D-253]); legenda arti garis (`ToothDetailLineGuide`); kartu ringkasan periodontal bila ada data.
+- **Panel kanan bertingkat** (`ToothInspector`): (1) "Gigi {n}" — kondisi tercatat (bisa dilipat; "Ubah"/"Hapus entri"/"Kosongkan gigi ini" hanya pada draf), kartu **"Kosongkan"**, dan kelompok kondisi (Hilang atau dicabut, Patologi, Restorasi, Sehat, Lainnya; kelompok berisi satu kondisi langsung jadi kartu kondisi); (2) "‹ kelompok" — kartu kondisi; (3) "‹ kondisi" — ringkasan lokasi, permukaan, "Catatan", tombol **"Batal"** dan **"Terapkan"**. Alur: kelompok → kondisi → permukaan → Terapkan → "Grafik". Cakupan bawaan kondisi Sehat dan Hilang = seluruh gigi.
+- **Terapkan hanya mengubah draf**; simpan lewat tombol tab (§12.5). Kartu kondisi dan kotak permukaan = `<label>` radio/checkbox native [D-261 butir 4]. Judul panel kanan 28px (`--odo-text-title-lg`).
+- **Hanya-baca:** ringkasan tanpa kartu kondisi.
 
-**Ukuran layar**
+### 12.4 Panel probing periodontal
 
-- **Ponsel:** grafik bergulir horizontal di dalam bingkainya sendiri, minimal **dapat dibaca** [PRD ODONTO-08]. Pengeditan diutamakan di desktop/tablet.
+- **Pembuka:** pil "Pemeriksaan Periodontal" atau kartu ringkasan periodontal di layar detail. **≥1024px:** panel di kiri grafik (`--odo-shared-columns`, tinggi `--odo-probe-cell-height`) dan grafik diskalakan ke sisi gigi aktif; **<1024px:** sheet dari bawah (`rounded-t-sheet`, tinggi maks `--odo-probe-sheet-max-height`) dengan pratinjau tampak bukal gigi.
+- **Isi:** judul "Gigi {n}" (22px, `--odo-text-title-md`) + status simpan otomatis (`role="status"`: "Tersimpan otomatis saat angka diisi." / "Menyimpan…" / "Tersimpan." / "Belum tersimpan. Periksa koneksi lalu coba lagi." + "Coba lagi") + tombol tutup "Tutup pemeriksaan periodontal"; kartu per situs (kedalaman poket, resesi, perdarahan, plak, pus, karang; enam situs per gigi [D-253]); kaki panel: tombol "Gigi sebelumnya: {n}" dan "Gigi {n}" / "Selesai" (urutan klinis, gigi hilang dilewati).
+- **Simpan otomatis per gigi**; pengukuran lama ditandai diganti (`superseded_at`), tidak dihapus permanen [D-253]. Hanya-baca: "Hanya-baca.". `[TERBUKA]` "Ajukan perubahan" untuk data periodontal belum diputuskan (D-253).
 
-**Edit dan riwayat**
+### 12.5 Legenda, daftar entri, aksi
 
-- Klik gigi membuka `tooth-condition-dialog`: pilih kondisi, permukaan (`ToothSurface`) atau "seluruh gigi", catatan.
-- Tombol simpan mengikuti hak edit:
-  - dokter: "Simpan";
-  - asisten tanpa delegasi: "Ajukan perubahan" [PRD ODONTO-06].
-- Riwayat per kunjungan berupa daftar baris (§7.2).
-
-**Perilaku yang diputuskan [D-180, MT-T6.5-02; singkatan = keputusan user 12 Nov 2026]**
-
-- **Mode:** pengalih "Jenis gigi" (segmented control) — Permanen = 18→11 | 21→28 / 48→41 | 31→38; Susu = 55→51 | 61→65 / 85→81 | 71→75; **Campuran = empat baris**: permanen atas, susu atas, susu bawah, permanen bawah (rata garis tengah). Mode hanya tampilan; mode awal dari data (susu + permanen → Campuran, hanya susu → Susu, selain itu Permanen).
-- **Tombol gigi:** 44×44 ponsel, 40×40 tablet/desktop; isi = singkatan kondisi (glossary §6.2; `symbol` klinik menang), seluruh gigi didahulukan, kondisi berbeda lainnya "+N" di baris kedua; gigi berisi berlatar `--primary-soft` + tepi `--primary`. **Hover atau fokus keyboard** menampilkan teks lengkap ("Gigi 36" + "kondisi · permukaan" per entri) di tooltip yang melayang, **tanpa menggeser** gigi lain. `aria-label` selalu lengkap: "Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi" / "Gigi 36, belum ada kondisi".
-- **Keyboard:** roving tabindex — satu gigi masuk urutan Tab; panah kiri/kanan berpindah gigi dalam urutan visual baris demi baris; Enter/Spasi membuka dialog; Esc mengembalikan fokus ke gigi.
-- **Legenda "Keterangan":** singkatan + label lengkap semua kondisi aktif, ditambah kondisi tidak tersedia yang masih tampil "(tidak tersedia)". Warna klinik: kotak `ToothConditionSwatch` 16px di depan singkatan untuk kondisi bewarna sah; slot 16px (kosong bila tanpa warna) hanya ada bila minimal satu kondisi bewarna sah, agar kolom singkatan sejajar; tanpa teks "Belum diatur"; "(tidak tersedia)" tanpa kotak [D-220 (7), D-228 e]. Kolom singkatan selebar 48px (`w-12`) agar simbol 4 karakter (D-227) tidak menempel ke label; simbol 4 huruf terlebar sungguhan (mis. "WWWW") sengaja tidak dijamin muat [D-230 (2), D-231 e].
-- **Warna kondisi di tombol gigi [D-220 (7), D-228]:** garis 4px (`h-1`) di tepi bawah **di dalam** tombol (`absolute inset-x-0 bottom-0`, tombol `relative`), `aria-hidden`, `data-test="tooth-condition-marker"`, warna dari `tooth_conditions.color` lewat variabel `--condition-color` (pengecualian token D-215), tepi atas `border-input` agar warna pucat (#FFFFFF) tetap terlihat. **Singkatan tetap penanda utama** (WCAG 1.4.1); latar tombol tidak berubah (`--primary-soft`/warning/danger); ukuran 44/40 dan cincin fokus tidak berubah. Satu garis per gigi = warna kondisi yang singkatannya tampil pertama (seluruh gigi didahulukan); kondisi itu tanpa warna sah (`#RRGGBB`) atau tidak tersedia → tanpa garis. Kontras warna data tidak dijamin 3:1 karena garis hanya penanda pelengkap (arti dibawa singkatan, `aria-label`, legenda teks). Portal pasien sama (`color` per entri `PatientVisitResource`); diff di sheet permintaan perubahan tidak memakai warna.
+- **Legenda "Keterangan"** (bisa disembunyikan: tombol "Sembunyikan"/"Tampilkan", `aria-expanded`): singkatan + label lengkap semua kondisi aktif, ditambah kondisi tidak tersedia yang masih tampil "(tidak tersedia)", kolom otomatis minimal 15rem. Warna klinik: kotak `ToothConditionSwatch` 16px di depan singkatan untuk kondisi bewarna sah; bila minimal satu kondisi bewarna sah, kondisi tanpa warna diberi cincin putus-putus 12px dalam slot 16px agar kolom singkatan sejajar; tanpa teks "Belum diatur"; "(tidak tersedia)" tanpa kotak [D-220 (7), D-228 e]. Kolom singkatan 48px (`w-12`) agar simbol 4 karakter (D-227) tidak menempel ke label; simbol 4 huruf terlebar sungguhan (mis. "WWWW") sengaja tidak dijamin muat [D-230 (2), D-231 e]. Di bawahnya catatan arti garis (merah pudar, merah tegas + biru) dan kunci titik Plak · Perdarahan · Pus (distal, tengah, mesial) bila fitur periodontal tersedia.
 - **Titik awal:** kunjungan tanpa entri memakai kondisi terakhir (`latest`) sebagai draf awal + alert info "Odontogram kunjungan ini belum disimpan. Grafik menampilkan kondisi terakhir dari kunjungan sebelumnya sebagai titik awal." (hanya-baca: kalimat kedua saja); baris daftar diberi "Kondisi terakhir · {tanggal lengkap}". Menyimpan titik awal butuh tombol eksplisit.
-- **Kondisi tidak tersedia** (dinonaktifkan klinik): tombol gigi bertepi warning, badge "Tidak tersedia" di baris, alert warning "Kondisi {label} pada gigi {n} sudah tidak tersedia. Ganti kondisinya sebelum menyimpan."; galat 422 server tampil di baris + alert danger, fokus ke gigi bergalat.
-- **Dialog:** judul "Gigi {n}", daftar entri gigi itu ("Ubah" / "Hapus entri" — hanya draf; entri tersimpan ditandai diganti, tidak dihapus [D-179]), "Kondisi" (radio singkatan + label), "Permukaan" ("Seluruh gigi" + lima permukaan), "Catatan"; "Kembali" + "Terapkan" (mengubah draf, belum ke server). Hanya-baca: daftar + "Kembali".
-- **Tombol tab:** satu tombol utama — "Simpan" (dokter / asisten berdelegasi odontogram) atau "Ajukan perubahan" (asisten tanpa delegasi, dialog alasan D-177, chip "Odontogram") + status "Ada perubahan yang belum disimpan."; tanpa perubahan → alert "Tidak ada perubahan odontogram yang diajukan.".
+- **Daftar "Entri kunjungan ini"** (daftar baris §7.2, tiga kolom).
+- **Tombol tab:** satu tombol utama — "Simpan" (dokter / asisten berdelegasi odontogram) atau "Ajukan perubahan" (asisten tanpa delegasi, dialog alasan D-177, chip "Odontogram"), rata kanan di desktop dan penuh lebar di ponsel, + status "Ada perubahan yang belum disimpan."; tanpa perubahan → alert "Tidak ada perubahan odontogram yang diajukan.".
 - **Riwayat:** saat ini daftar baris "Entri kunjungan ini"; riwayat antarkunjungan penuh menunggu backend (sisa D-180).
+- **Halaman pasien (hanya-baca):** kontrol halaman = tombol "Sembunyikan" (legenda) dan "Unduh" (urutan Tab: "Sembunyikan" lalu "Unduh") [`PatientVisitsTest` MED-12, E2]; label "Jenis gigi" dan data periodontal hanya-baca ikut tampil.
