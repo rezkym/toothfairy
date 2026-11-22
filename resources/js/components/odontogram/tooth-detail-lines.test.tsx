@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { pathD } from '@/components/odontogram/periodontal-path';
-import {
-    detailBonePath,
-    detailScaleLevels,
-    toothGeometry,
-} from '@/components/odontogram/tooth-anatomy';
+import { toothGeometry } from '@/components/odontogram/tooth-anatomy';
 import {
     DETAIL_SCALE_STEP_MM,
+    detailBonePath,
     detailLineOvershootMm,
+    detailScaleLevels,
 } from '@/components/odontogram/tooth-detail-lines';
 
 /** x (satuan gambar) awal path "M x y …". */
