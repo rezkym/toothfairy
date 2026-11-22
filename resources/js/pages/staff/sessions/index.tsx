@@ -2,7 +2,6 @@ import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { focusTrigger } from '@/components/form-sheet';
-import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
 import { SearchField } from '@/components/search-field';
 import {
@@ -100,7 +99,6 @@ export default function Sessions({
                     url={index().url}
                     value={filters.q}
                     params={filterParams(filters)}
-                    maxLength={LIST_SEARCH_MAX_LENGTH}
                     error={errors.q}
                 />
 

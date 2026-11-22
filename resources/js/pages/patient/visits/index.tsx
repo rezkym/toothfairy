@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 
 import type { Paginated } from '@/components/paginated';
+import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import { SearchField } from '@/components/search-field';
 import { Pagination } from '@/components/ui/pagination';
 import { FamilyMemberChips } from '@/components/visits-history/family-member-chips';
@@ -57,7 +58,7 @@ export default function VisitIndex({ visits, members, filters }: Props) {
                             ? {}
                             : { patient: filters.patient }
                     }
-                    maxLength={150}
+                    maxLength={PATIENT_LIST_SEARCH_MAX_LENGTH}
                     error={errors.q}
                 />
 
