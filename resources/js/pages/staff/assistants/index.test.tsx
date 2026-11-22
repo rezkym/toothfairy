@@ -15,6 +15,7 @@ import {
 } from 'vite-plus/test';
 
 import type { ReactNode } from 'react';
+import { singlePage } from '@/components/paginated';
 import Assistants from '@/pages/staff/assistants/index';
 
 vi.mock('@inertiajs/react', () => ({
@@ -76,20 +77,11 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-// D-255: daftar berpaginasi `{data, links, meta}`; satu halaman penuh tanpa tombol paginasi.
-function onePage<T>(data: T[]) {
-    return {
-        data,
-        links: { prev: null, next: null },
-        meta: { last_page: 1, from: null, to: null, total: data.length },
-    };
-}
-
 function renderPage(invites: Invite[]) {
     return render(
         <Assistants
-            assistants={onePage([])}
-            invites={onePage(invites)}
+            assistants={singlePage([])}
+            invites={singlePage(invites)}
             filters={{ q: null }}
             branches={[{ id: 1, name: 'Cabang Cempaka' }]}
             inviteSettings={{

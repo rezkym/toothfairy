@@ -10,8 +10,8 @@ import { ChangeRequestSheet } from '@/components/change-requests/change-request-
 import { ChangeRequestStatusTabs } from '@/components/change-requests/change-request-status-tabs';
 import { ChangeRequestTable } from '@/components/change-requests/change-request-table';
 import { RejectChangeRequestDialog } from '@/components/change-requests/reject-change-request-dialog';
-import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-page';
-import type { Paginated } from '@/components/list-page';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
 import { SearchField } from '@/components/search-field';
 import { Pagination } from '@/components/ui/pagination';
 import { approve, index } from '@/routes/staff/change-requests';

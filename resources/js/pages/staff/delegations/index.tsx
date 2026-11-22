@@ -10,7 +10,7 @@ import type {
     DelegationRequestPrefill,
 } from '@/components/delegations/delegation-options';
 import { DoctorDelegations } from '@/components/delegations/doctor-delegations';
-import type { Paginated } from '@/components/list-page';
+import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/delegations';
 
 /**

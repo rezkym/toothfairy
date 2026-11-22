@@ -14,8 +14,8 @@ import { GrantDelegationSheet } from '@/components/delegations/grant-delegation-
 import { RejectDelegationRequestDialog } from '@/components/delegations/reject-delegation-request-dialog';
 import { RevokeDelegationDialog } from '@/components/delegations/revoke-delegation-dialog';
 import { focusTrigger } from '@/components/form-sheet';
-import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-page';
-import type { Paginated } from '@/components/list-page';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
 import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/pagination';

@@ -14,8 +14,8 @@ import type {
 import { ApprovalSheet } from '@/components/appointments/approval-sheet';
 import { ApprovalTable } from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
-import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-page';
-import type { Paginated } from '@/components/list-page';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
 import { SearchField } from '@/components/search-field';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
