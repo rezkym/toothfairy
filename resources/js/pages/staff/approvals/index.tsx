@@ -14,7 +14,6 @@ import type {
 import { ApprovalSheet } from '@/components/appointments/approval-sheet';
 import { ApprovalTable } from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
-import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
 import { SearchField } from '@/components/search-field';
 import type { SessionDoctor } from '@/components/sessions/session-options';
@@ -134,7 +133,6 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                     url={index().url}
                     value={filters.q}
                     params={approvalFilterParams(filters)}
-                    maxLength={LIST_SEARCH_MAX_LENGTH}
                     error={errors.q}
                 />
 

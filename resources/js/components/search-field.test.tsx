@@ -14,6 +14,10 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import {
+    LIST_SEARCH_MAX_LENGTH,
+    PATIENT_LIST_SEARCH_MAX_LENGTH,
+} from '@/components/list-search';
 import { SearchField } from '@/components/search-field';
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
@@ -70,6 +74,27 @@ describe('SearchField tampil', () => {
 
     it('maxLength diteruskan ke kolom', () => {
         renderField({ maxLength: 150 });
+
+        expect(
+            (screen.getByLabelText('Cari pasien') as HTMLInputElement)
+                .maxLength,
+        ).toBe(150);
+    });
+
+    it('maxLength bawaan 100 (batas daftar admin dan operasional) bila prop tidak diberikan', () => {
+        renderField();
+
+        expect(
+            (screen.getByLabelText('Cari pasien') as HTMLInputElement)
+                .maxLength,
+        ).toBe(100);
+        expect(LIST_SEARCH_MAX_LENGTH).toBe(100);
+    });
+
+    it('batas kolom cari pasien, riwayat, dan kontrol 150, satu konstanta bersama', () => {
+        expect(PATIENT_LIST_SEARCH_MAX_LENGTH).toBe(150);
+
+        renderField({ maxLength: PATIENT_LIST_SEARCH_MAX_LENGTH });
 
         expect(
             (screen.getByLabelText('Cari pasien') as HTMLInputElement)

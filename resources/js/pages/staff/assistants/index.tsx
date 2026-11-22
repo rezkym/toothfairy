@@ -15,7 +15,6 @@ import { InviteTable } from '@/components/assistants/invite-table';
 import { RevokeDialog } from '@/components/assistants/revoke-dialog';
 import { RevokeInviteDialog } from '@/components/assistants/revoke-invite-dialog';
 import { focusTrigger } from '@/components/form-sheet';
-import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
 import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
@@ -99,7 +98,6 @@ export default function Assistants({
                     placeholder="Cari nama asisten atau cabang"
                     url={index().url}
                     value={filters.q}
-                    maxLength={LIST_SEARCH_MAX_LENGTH}
                     error={errors.q}
                 />
 

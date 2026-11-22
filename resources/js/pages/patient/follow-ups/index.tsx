@@ -4,6 +4,7 @@ import { CalendarPlus } from 'lucide-react';
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import { PatientFollowUpList } from '@/components/follow-ups/patient-follow-up-list';
 import type { Paginated } from '@/components/paginated';
+import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/pagination';
@@ -60,7 +61,7 @@ export default function FollowUpIndex({ followUps, filters }: Props) {
                     placeholder="Anggota keluarga, dokter, atau cabang"
                     url={index().url}
                     value={filters.q}
-                    maxLength={150}
+                    maxLength={PATIENT_LIST_SEARCH_MAX_LENGTH}
                     error={errors.q}
                 />
 

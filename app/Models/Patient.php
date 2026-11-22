@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
+use App\Support\ListSearch;
 use Database\Factories\PatientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,10 +41,10 @@ class Patient extends Model
      *
      * @param  Builder<Patient>  $query
      */
-    public function scopeSearchIdentity(Builder $query, string $term, string $namePattern, ?string $phone): void
+    public function scopeSearchIdentity(Builder $query, string $term, ?string $phone): void
     {
-        $query->where(function (Builder $match) use ($term, $namePattern, $phone): void {
-            $match->where('name', 'like', $namePattern)->orWhere('medical_record_number', $term)->orWhere('nik', $term);
+        $query->where(function (Builder $match) use ($term, $phone): void {
+            $match->where('name', 'like', ListSearch::pattern($term))->orWhere('medical_record_number', $term)->orWhere('nik', $term);
             if ($phone !== null) {
                 $match->orWhere('phone', $phone)->orWhereHas('accountUser', fn (Builder $accounts) => $accounts->where('phone', $phone));
             }

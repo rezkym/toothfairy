@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Http\Requests\SearchListRequest;
 use App\Models\MedicalChangeRequest;
-use App\Support\ListSearch;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-class MedicalChangeRequestIndexRequest extends FormRequest
+class MedicalChangeRequestIndexRequest extends SearchListRequest
 {
     public function authorize(): bool
     {
@@ -20,7 +19,7 @@ class MedicalChangeRequestIndexRequest extends FormRequest
     {
         return [
             'status' => ['sometimes', 'required', 'string', Rule::in(['pending', 'completed'])],
-            'q' => ['nullable', 'string', 'max:'.ListSearch::MAX_LENGTH],
+            ...parent::rules(),
         ];
     }
 }

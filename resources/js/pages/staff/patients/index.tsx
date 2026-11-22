@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import type { Paginated } from '@/components/paginated';
 import { PatientList } from '@/components/patients/patient-list';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
+import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/staff/patients';
@@ -61,7 +62,7 @@ export default function PatientsIndex({
                     placeholder="Nama, nomor HP, No. RM, atau NIK"
                     url={index().url}
                     value={filters.q}
-                    maxLength={150}
+                    maxLength={PATIENT_LIST_SEARCH_MAX_LENGTH}
                     error={errors.q}
                 />
 

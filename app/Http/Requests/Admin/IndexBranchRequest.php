@@ -5,7 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Models\Branch;
 use Illuminate\Support\Facades\Gate;
 
-class IndexBranchRequest extends SearchListRequest
+class IndexBranchRequest extends PagedSearchListRequest
 {
     public function authorize(): bool
     {

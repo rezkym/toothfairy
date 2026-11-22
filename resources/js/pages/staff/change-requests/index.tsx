@@ -10,7 +10,6 @@ import { ChangeRequestSheet } from '@/components/change-requests/change-request-
 import { ChangeRequestStatusTabs } from '@/components/change-requests/change-request-status-tabs';
 import { ChangeRequestTable } from '@/components/change-requests/change-request-table';
 import { RejectChangeRequestDialog } from '@/components/change-requests/reject-change-request-dialog';
-import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
 import { SearchField } from '@/components/search-field';
 import { Pagination } from '@/components/ui/pagination';
@@ -112,7 +111,6 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                     url={index().url}
                     value={filters.q}
                     params={{ status: filters.status }}
-                    maxLength={LIST_SEARCH_MAX_LENGTH}
                     error={errors.q}
                 />
 

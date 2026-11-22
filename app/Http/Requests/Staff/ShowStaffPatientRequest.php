@@ -2,14 +2,14 @@
 
 namespace App\Http\Requests\Staff;
 
-use App\Http\Requests\SearchListRequest;
+use App\Http\Requests\PatientSearchListRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Halaman detail pasien petugas [D-132, D-255]: `?tab=` memilih satu tab (hanya tab aktif yang memuat daftar), `q` mencari di
  * tab itu. Tab klinis hanya untuk petugas berhak baca klinis [D-244 butir 4]; tab kosong/tak dikenal = Ringkasan.
  */
-class ShowStaffPatientRequest extends SearchListRequest
+class ShowStaffPatientRequest extends PatientSearchListRequest
 {
     public const string SUMMARY = 'summary';
 
