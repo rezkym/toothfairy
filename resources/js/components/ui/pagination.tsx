@@ -1,0 +1,105 @@
+import { Link } from "@inertiajs/react"
+import * as React from "react"
+
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
+type PaginationMeta = {
+  last_page: number
+  from: number | null
+  to: number | null
+  total: number
+}
+
+type PaginationLinks = {
+  prev: string | null
+  next: string | null
+}
+
+type PaginationProps = React.ComponentProps<"nav"> & {
+  /** `meta` paginator Resource Laravel, atau objek `pagination` yang berisi kolom ini. */
+  meta: PaginationMeta
+  /** Tautan dari server (`withQueryString`), sehingga filter lain ikut terbawa. */
+  links: PaginationLinks
+  /** `aria-label` nav, mis. "Halaman daftar pengguna". */
+  label: string
+}
+
+const PAGE_BUTTON_CLASS = "flex-1 md:flex-none"
+
+function PaginationLink({
+  href,
+  children,
+}: {
+  href: string | null
+  children: string
+}) {
+  if (href === null) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        disabled
+        aria-disabled="true"
+        className={PAGE_BUTTON_CLASS}
+      >
+        {children}
+      </Button>
+    )
+  }
+
+  return (
+    <Button asChild variant="outline" className={PAGE_BUTTON_CLASS}>
+      <Link href={href} preserveScroll>
+        {children}
+      </Link>
+    </Button>
+  )
+}
+
+/**
+ * Paginasi di bawah daftar (design/04 §7.1): rentang "1–20 dari 32" dan
+ * Sebelumnya/Berikutnya; hanya tampil bila lebih dari satu halaman.
+ */
+function Pagination({
+  meta,
+  links,
+  label,
+  className,
+  ...props
+}: PaginationProps) {
+  const { last_page: lastPage, from, to, total } = meta
+
+  if (lastPage <= 1 || from === null || to === null) {
+    return null
+  }
+
+  return (
+    <nav
+      data-slot="pagination"
+      aria-label={label}
+      className={cn(
+        "flex flex-col gap-3 pt-2 md:flex-row md:items-center md:justify-between",
+        className
+      )}
+      {...props}
+    >
+      <p
+        data-slot="pagination-range"
+        className="text-sm text-muted-foreground tabular-nums"
+      >
+        {from}–{to} dari {total}
+      </p>
+      <div className="flex gap-2">
+        <PaginationLink href={links.prev}>
+          Sebelumnya
+        </PaginationLink>
+        <PaginationLink href={links.next}>
+          Berikutnya
+        </PaginationLink>
+      </div>
+    </nav>
+  )
+}
+
+export { Pagination, type PaginationLinks, type PaginationMeta }
