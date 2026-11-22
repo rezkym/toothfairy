@@ -43,9 +43,15 @@ class VisitHistoryController extends Controller
     {
         $visit->load(['patient', 'doctor', 'branch']);
         $followUpIds = FollowUp::query()->where('visit_id', $visit->id)->pluck('id');
+        $visitData = (new PatientVisitResource($visit))->resolve($request);
+        $odontogramDetail = $visitData['odontogram'] === null ? null : (new ('App\Http\Resources\OdontogramDetailResource')(
+            $visit->load('periodontalMeasurements'),
+            canUpdate: false,
+        ))->resolve($request);
 
         return Inertia::render('patient/visits/show', [
-            'visit' => (new PatientVisitResource($visit))->resolve($request),
+            'visit' => $visitData,
+            'odontogram_detail' => $odontogramDetail,
             'files' => PatientMedicalFileResource::listFor($visit, $request),
             // Urutan D-189 dari satu tempat (`PatientFollowUpResource::listFor`), disaring ke kunjungan ini lewat id baris.
             'follow_ups' => array_values(array_filter(

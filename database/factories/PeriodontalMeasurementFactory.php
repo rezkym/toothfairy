@@ -19,7 +19,7 @@ class PeriodontalMeasurementFactory extends Factory
     {
         return [
             'visit_id' => Visit::factory(),
-            'patient_id' => fn (array $attributes): int => Visit::query()->findOrFail($attributes['visit_id'])->patient_id,
+            'patient_id' => fn (array $attributes): int => Visit::query()->whereKey($attributes['visit_id'])->firstOrFail()->patient_id,
             'tooth_number' => fake()->randomElement(FdiTooth::permanentNumbers()),
             'site' => fake()->randomElement(PeriodontalSite::cases()),
             'probing_depth_mm' => fake()->numberBetween(PeriodontalMeasurements::PROBING_DEPTH_MIN, PeriodontalMeasurements::PROBING_DEPTH_MAX),

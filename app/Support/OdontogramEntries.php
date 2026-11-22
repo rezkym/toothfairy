@@ -31,7 +31,7 @@ class OdontogramEntries
                     $fail(trans('medical-records.odontogram_tooth_invalid'));
                 }
             }],
-            $prefix.'.*.surface' => ['nullable', Rule::enum(ToothSurface::class)],
+            $prefix.'.*.surface' => ['nullable', 'string', Rule::in(self::surfaceValues())],
             $prefix.'.*.tooth_condition_id' => ['bail', 'required', 'integer', Rule::exists('tooth_conditions', 'id')->where('is_active', true)],
             $prefix.'.*.note' => ['nullable', 'string', 'max:255'],
         ];
@@ -43,8 +43,7 @@ class OdontogramEntries
         return [$prefix.'.*.tooth_condition_id.exists' => trans('medical-records.odontogram_condition_unavailable')];
     }
 
-    /** Pasangan (gigi, permukaan) tidak boleh ganda: "kondisi terakhir" per pasangan harus tidak ambigu (schema §4.8.7). */
-    public static function addDuplicateErrors(Validator $validator, string $prefix): void
+    public static function addEntryErrors(Validator $validator, string $prefix): void
     {
         $entries = Arr::get($validator->getData(), $prefix);
         if (! is_array($entries)) {
@@ -57,11 +56,20 @@ class OdontogramEntries
                 continue;
             }
 
-            $pair = $entry['tooth_number'].'|'.(($entry['surface'] ?? '') === '' ? '' : (is_scalar($entry['surface']) ? $entry['surface'] : ''));
+            $surface = $entry['surface'] ?? null;
+            $pair = $entry['tooth_number'].'|'.(is_scalar($surface) ? $surface : '');
             if (isset($seen[$pair])) {
                 $validator->errors()->add($prefix.'.'.$index.'.tooth_number', trans('medical-records.odontogram_duplicate_entry'));
             }
             $seen[$pair] = true;
+
+            $toothNumber = $entry['tooth_number'];
+            $additional = is_string($surface) ? AdditionalToothSurface::tryFrom($surface) : null;
+            if ($additional !== null && is_numeric($toothNumber) && ! $additional->appliesTo((int) $toothNumber)) {
+                $validator->errors()->add($prefix.'.'.$index.'.surface', trans('medical-records.odontogram_surface_not_applicable', [
+                    'surface' => $additional->label(), 'tooth' => $toothNumber,
+                ]));
+            }
         }
     }
 
@@ -97,7 +105,7 @@ class OdontogramEntries
     /** @return array{int, int} */
     public static function sortKey(int $toothNumber, ?string $surface): array
     {
-        $rank = $surface === null ? -1 : array_search($surface, array_column(ToothSurface::cases(), 'value'), true);
+        $rank = $surface === null ? -1 : array_search($surface, self::surfaceValues(), true);
 
         return [$toothNumber, (int) $rank];
     }
@@ -110,5 +118,11 @@ class OdontogramEntries
     public static function surface(string $value): ToothSurface|AdditionalToothSurface
     {
         return ToothSurface::tryFrom($value) ?? AdditionalToothSurface::from($value);
+    }
+
+    /** @return list<string> */
+    private static function surfaceValues(): array
+    {
+        return [...array_column(ToothSurface::cases(), 'value'), ...array_column(AdditionalToothSurface::cases(), 'value')];
     }
 }

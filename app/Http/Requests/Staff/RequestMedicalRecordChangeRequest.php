@@ -45,7 +45,7 @@ class RequestMedicalRecordChangeRequest extends FormRequest
     /** @return list<callable(Validator): void> */
     public function after(): array
     {
-        return [fn (Validator $validator) => OdontogramEntries::addDuplicateErrors($validator, self::ODONTOGRAM_KEY)];
+        return [fn (Validator $validator) => OdontogramEntries::addEntryErrors($validator, self::ODONTOGRAM_KEY)];
     }
 
     private function validateFields(string $attribute, mixed $values, Closure $fail): void

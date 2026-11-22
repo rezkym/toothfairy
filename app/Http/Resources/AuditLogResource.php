@@ -47,12 +47,14 @@ class AuditLogResource extends JsonResource
         'appointments' => ['*' => ['info' => ['source', 'appointment_session_id', 'method', 'cancellation_reason'], 'diff' => true]],
         'patients' => [
             'update_patient_identity' => ['restricted' => true, 'info' => [], 'fields' => 'after'],
+            'update_patient_dentition' => ['restricted' => true, 'info' => []],
             '*' => ['info' => ['reason'], 'diff' => true],
         ],
         'medical-records' => [
             'save_medical_record' => ['restricted' => true, 'info' => ['version', 'method', 'delegation_ids', 'giver_user_id', 'change_request_id'], 'fields' => 'new'],
             'save_follow_up' => ['restricted' => true, 'info' => ['method'], 'fields' => 'new'],
             'save_odontogram' => ['restricted' => true, 'info' => ['method', 'delegation_ids', 'giver_user_id', 'change_request_id']],
+            'save_periodontal' => ['restricted' => true, 'info' => ['tooth_number', 'method', 'delegation_ids', 'giver_user_id']],
             'update_medical_record_visibility' => ['restricted' => true, 'info' => ['field', 'old', 'new', 'method', 'delegation_ids', 'giver_user_id']],
             'reject_medical_change_request' => ['restricted' => true, 'info' => ['old', 'new', 'version', 'method', 'change_request_id']],
             'conflict_medical_change_request' => ['restricted' => true, 'info' => ['old', 'new', 'version', 'method', 'change_request_id']],

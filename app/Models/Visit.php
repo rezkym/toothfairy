@@ -125,7 +125,7 @@ class Visit extends Model implements HasMedia
     /** @return HasMany<PeriodontalMeasurement, $this> */
     public function periodontalMeasurements(): HasMany
     {
-        return $this->hasMany(PeriodontalMeasurement::class)->active();
+        return $this->hasMany(PeriodontalMeasurement::class)->active()->orderBy('tooth_number')->orderBy('id');
     }
 
     public function registerMediaCollections(): void
