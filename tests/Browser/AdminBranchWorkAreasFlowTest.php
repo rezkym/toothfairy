@@ -40,12 +40,19 @@ it('D-242 (2): Admin cabang melihat menu kerja harian, membuka Antrean dan Pasie
     test()->actingAs($admin);
 
     $page = visit('/staff/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-    foreach (['nav-approvals', 'nav-queue', 'nav-walk-in', 'nav-patients', 'nav-practice-schedules', 'nav-practice-sessions', 'nav-practice-reports'] as $id) {
+    foreach (['nav-approvals', 'nav-queue', 'nav-walk-in', 'nav-patients', 'nav-practice-schedules', 'nav-practice-reports'] as $id) {
         $page->assertPresent(ADMIN_WORK_SIDEBAR." [data-test=\"{$id}\"]");
     }
+    // D-262 [lama: Sesi dan Dokter langsung tampil — diubah atas izin D-254 c]: Sesi anak Jadwal, Dokter anak Cabang;
+    // anak muncul setelah induknya dibuka.
     $page->assertMissing(ADMIN_WORK_SIDEBAR.' [data-test="nav-doctor-assistants"]')
+        ->assertMissing(ADMIN_WORK_SIDEBAR.' [data-test="nav-practice-sessions"]')
+        ->assertMissing(ADMIN_WORK_SIDEBAR.' [data-test="nav-admin-doctors"]')
         // D-244 (2), MT-T10.4-01/02: Admin cabang punya Cabang dan Dokter (Administrasi).
         ->assertPresent(ADMIN_WORK_SIDEBAR.' [data-test="nav-admin-branches"]')
+        ->click(ADMIN_WORK_SIDEBAR.' [data-test="nav-practice-schedules-toggle"]')
+        ->click(ADMIN_WORK_SIDEBAR.' [data-test="nav-admin-branches-toggle"]')
+        ->assertPresent(ADMIN_WORK_SIDEBAR.' [data-test="nav-practice-sessions"]')
         ->assertPresent(ADMIN_WORK_SIDEBAR.' [data-test="nav-admin-doctors"]');
 
     $page->click(ADMIN_WORK_SIDEBAR.' [data-test="nav-queue"]')->assertPathBeginsWith('/staff/queue')->assertNoJavaScriptErrors();

@@ -31,6 +31,9 @@ it('DL-57 (a): pasien di desktop melihat grup Pasien berisi hanya Keluarga, akti
         // D-192 (a) [harapan lama "tanpa Riwayat" diubah atas izin D-192 g]: item "Riwayat" ke /visits.
         ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-patient-visits"]', 'href', '/visits')
         // D-190 (a) [harapan lama "tanpa Kontrol" diubah atas izin D-190 f]: item "Kontrol" ke /follow-ups.
+        // D-262 [lama: Kontrol langsung tampil — diubah atas izin D-254 c]: Kontrol anak Riwayat, muncul setelah induk dibuka.
+        ->assertMissing('[data-sidebar="sidebar"] [data-test="nav-patient-follow-ups"]')
+        ->click('[data-sidebar="sidebar"] [data-test="nav-patient-visits-toggle"]')
         ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-patient-follow-ups"]', 'href', '/follow-ups');
 });
 

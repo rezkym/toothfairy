@@ -20,7 +20,8 @@ const CONSENT_PHONE_SHEET_PADDING = 16;
 
 const CONSENT_SIDEBAR = '[data-sidebar="sidebar"]';
 const CONSENT_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-consent-texts"]';
-const CONSENT_ACTIVE_NAV = '[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]';
+// D-262 [lama: [data-sidebar="menu-button"] — diubah atas izin D-254 c]: Teks persetujuan kini anak, bertombol menu-sub-button.
+const CONSENT_ACTIVE_NAV = '[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]';
 
 /**
  * Tiga versi: v1 lama (pernah terbit, nonaktif), v2 aktif (terbit), v3 draf (belum pernah aktif). Admin = Superadmin yang
@@ -402,9 +403,12 @@ it('OPS-09, design/03 §2.1, D-217: grup Administrasi memuat Teks persetujuan se
         ->assertAttribute(CONSENT_ACTIVE_NAV, 'data-test', 'nav-admin-consent-texts')
         ->assertSeeIn(CONSENT_SIDEBAR, 'Audit log');
 
-    $order = visit('/admin/consent-texts')->resize(1440, 900)->refresh()
-        ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-audit-log', 'nav-admin-whatsapp']);
+    // D-262 [lama: urutan datar ..., nav-admin-audit-log, nav-admin-whatsapp — diubah atas izin D-254 c]: Dokter anak Cabang;
+    // Kondisi gigi, Teks persetujuan, WhatsApp anak Pengaturan sistem; Audit log item tingkat atas terakhir. Induk yang tertutup dibuka dulu.
+    $adminPage = visit('/admin/consent-texts')->resize(1440, 900)->refresh();
+    $adminPage->script('() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())');
+    $order = $adminPage->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))');
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']);
 
     consentShowPage($v2)->assertAttribute(CONSENT_ACTIVE_NAV, 'data-test', 'nav-admin-consent-texts');
 });
@@ -413,6 +417,8 @@ it('OPS-09: menu Teks persetujuan di sidebar membuka daftar versi', function () 
     consentFixtures();
 
     visit('/dashboard')->resize(1440, 900)->refresh()
+        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
+        ->click('[data-sidebar="sidebar"] [data-test="nav-admin-settings-toggle"]')
         ->click(CONSENT_NAV)
         ->assertPathIs('/admin/consent-texts')
         ->assertNoJavaScriptErrors();

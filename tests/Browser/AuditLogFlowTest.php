@@ -429,7 +429,7 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a: tanpa scroll hori
     }
 });
 
-it('OPS-05, design/03 §2.1, D-219: grup Administrasi memuat Audit log sesudah Teks persetujuan dan sebelum WhatsApp, aktif di halamannya', function () {
+it('OPS-05, design/03 §2.1, D-219, D-262: grup Administrasi memuat Audit log sebagai item tingkat atas terakhir (sesudah Pengaturan sistem beserta anaknya), aktif di halamannya', function () {
     alfFixtures();
 
     alfPage()
@@ -439,9 +439,12 @@ it('OPS-05, design/03 §2.1, D-219: grup Administrasi memuat Audit log sesudah T
         ->assertAttribute(ALF_NAV, 'href', '/admin/audit-log')
         ->assertAttribute(ALF_ACTIVE_NAV, 'data-test', 'nav-admin-audit-log');
 
-    $order = visit('/admin/audit-log')->resize(1440, 900)->refresh()
-        ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-audit-log', 'nav-admin-whatsapp']);
+    // D-262 [lama: urutan datar ..., nav-admin-audit-log, nav-admin-whatsapp — diubah atas izin D-254 c]: Dokter anak Cabang;
+    // Kondisi gigi, Teks persetujuan, WhatsApp anak Pengaturan sistem; Audit log item tingkat atas terakhir. Induk yang tertutup dibuka dulu.
+    $adminPage = visit('/admin/audit-log')->resize(1440, 900)->refresh();
+    $adminPage->script('() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())');
+    $order = $adminPage->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))');
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']);
 });
 
 it('OPS-05: menu Audit log di sidebar membuka daftar log', function () {
@@ -465,7 +468,8 @@ it('ACCESS-09, D-219: menu Audit log tampil hanya bila izin audit-log.view dimil
     $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
     if ($visible) {
-        $page->assertSeeIn(ALF_NAV, 'Audit log')->assertSeeIn(ALF_SIDEBAR, 'Administrasi');
+        // D-262 [lama: assertSeeIn judul "Administrasi" — dihapus atas izin D-254 c]: grup berisi satu item tanpa judul.
+        $page->assertSeeIn(ALF_NAV, 'Audit log');
     } else {
         $page->assertMissing(ALF_NAV);
     }

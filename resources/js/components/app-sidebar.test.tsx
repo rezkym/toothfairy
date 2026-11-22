@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -63,16 +63,39 @@ afterEach(() => {
     mocks.pendingMedicalChangeRequestsCount = 0;
 });
 
+// D-262 [harapan lama "semua item langsung tampil" diubah atas izin D-254 c]: anak menu hanya dirender saat induknya
+// terbuka. Test di berkas ini menegaskan item anak (izin, urutan, tujuan, badge), jadi semua induk dibuka lebih dulu;
+// keadaan tertutup dan perilaku buka-tutup dikunci di `app-sidebar-nested.test.tsx`.
+function openAllParents() {
+    for (const toggle of document.querySelectorAll('[data-test$="-toggle"]')) {
+        fireEvent.click(toggle);
+    }
+}
+
+// D-262 [harapan lama "judul grup selalu tampil" diubah atas izin D-254 c]: grup berisi satu item tingkat atas tanpa
+// judul, tetapi daftarnya tetap bernama grup; "grup tampil" = judulnya tampil ATAU daftarnya bernama grup itu.
+function hasGroup(name: string): boolean {
+    return (
+        [...document.querySelectorAll('[data-sidebar="group-label"]')].some(
+            (element) => element.textContent === name,
+        ) || screen.queryByRole('list', { name }) !== null
+    );
+}
+
 function renderSidebar(user: { roles: string[]; permissions: string[] }) {
     mocks.user = user;
 
-    return render(
+    const result = render(
         <TooltipProvider>
             <SidebarProvider>
                 <AppSidebar />
             </SidebarProvider>
         </TooltipProvider>,
     );
+
+    openAllParents();
+
+    return result;
 }
 
 // DL-57 (a), D-73, design/03 §2.1 (grup "Pasien (desktop)"), 03-system-design §2.2.
@@ -171,7 +194,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
             permissions: ['users.manage', 'branches.manage'],
         });
 
-        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(hasGroup('Administrasi')).toBe(true);
 
         const usersLink = screen.getByRole('link', { name: 'Pengguna' });
         const link = screen.getByRole('link', { name: 'Cabang' });
@@ -224,7 +247,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     it('settings.manage saja menampilkan grup Administrasi hanya berisi Pengaturan sistem', () => {
         renderSidebar({ roles: ['admin'], permissions: ['settings.manage'] });
 
-        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(hasGroup('Administrasi')).toBe(true);
         expect(
             screen.getByRole('link', { name: 'Pengaturan sistem' }),
         ).not.toBeNull();
@@ -246,7 +269,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         // D-244 (2), MT-T10.4-01: pemegang izin non-Admin (P4) tidak berubah; Admin cabang tidak melihat Dokter (sementara).
         renderSidebar({ roles: [], permissions: ['branches.manage'] });
 
-        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(hasGroup('Administrasi')).toBe(true);
         expect(screen.getByRole('link', { name: 'Cabang' })).not.toBeNull();
         expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
         expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
@@ -255,7 +278,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     it('izin users.manage saja menampilkan grup berisi hanya Pengguna, tanpa syarat role', () => {
         renderSidebar({ roles: ['admin'], permissions: ['users.manage'] });
 
-        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(hasGroup('Administrasi')).toBe(true);
         expect(
             screen.getByRole('link', { name: 'Pengguna' }).getAttribute('href'),
         ).toBe('/admin/users');
@@ -266,7 +289,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     it('tanpa izin users.manage dan branches.manage grup Administrasi tidak tampil', () => {
         renderSidebar({ roles: ['admin'], permissions: [] });
 
-        expect(screen.queryByText('Administrasi')).toBeNull();
+        expect(hasGroup('Administrasi')).toBe(false);
         expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'Cabang' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
@@ -358,7 +381,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
             permissions: ['consent-texts.manage'],
         });
 
-        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(hasGroup('Administrasi')).toBe(true);
         expect(
             screen.getByRole('link', { name: 'Teks persetujuan' }),
         ).not.toBeNull();
@@ -374,7 +397,9 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     });
 
     // design/03 §2.1, D-219: "Audit log" (admin/audit-log, audit-log.view) sesudah Teks persetujuan, sebelum WhatsApp.
-    it('izin audit-log.view menampilkan Audit log sesudah Teks persetujuan dan sebelum WhatsApp', () => {
+    // D-262 [harapan lama "Audit log sebelum WhatsApp" diubah atas izin D-254 c]: WhatsApp kini anak Pengaturan sistem,
+    // sehingga Audit log (item tingkat atas terakhir) berada sesudah Teks persetujuan dan sesudah WhatsApp.
+    it('izin audit-log.view menampilkan Audit log sesudah Teks persetujuan dan sesudah WhatsApp', () => {
         renderSidebar({
             roles: ['superadmin'],
             permissions: [
@@ -398,7 +423,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
         expect(
-            auditLink.compareDocumentPosition(whatsappLink) &
+            whatsappLink.compareDocumentPosition(auditLink) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
     });
@@ -406,7 +431,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     it('audit-log.view saja menampilkan grup Administrasi hanya berisi Audit log, tanpa syarat role; tanpa izin itu tidak tampil', () => {
         renderSidebar({ roles: ['admin'], permissions: ['audit-log.view'] });
 
-        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(hasGroup('Administrasi')).toBe(true);
         expect(screen.getByRole('link', { name: 'Audit log' })).not.toBeNull();
         expect(screen.queryByRole('link', { name: 'Pengguna' })).toBeNull();
 
@@ -449,7 +474,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     it('whatsapp.manage saja menampilkan grup Administrasi hanya berisi WhatsApp, tanpa syarat role', () => {
         renderSidebar({ roles: ['admin'], permissions: ['whatsapp.manage'] });
 
-        expect(screen.getByText('Administrasi')).not.toBeNull();
+        expect(hasGroup('Administrasi')).toBe(true);
         expect(screen.getByRole('link', { name: 'WhatsApp' })).not.toBeNull();
         expect(
             screen.queryByRole('link', { name: 'Pengaturan sistem' }),
@@ -477,7 +502,7 @@ describe('AppSidebar grup Dokter (D-84)', () => {
             permissions: ['assistants.manage'],
         });
 
-        expect(screen.getByText('Dokter')).not.toBeNull();
+        expect(hasGroup('Dokter')).toBe(true);
 
         const link = screen.getByRole('link', { name: 'Asisten' });
 
@@ -521,7 +546,7 @@ describe('AppSidebar grup Dokter (D-84)', () => {
             permissions: ['assistants.manage'],
         });
 
-        expect(screen.queryByText('Administrasi')).toBeNull();
+        expect(hasGroup('Administrasi')).toBe(false);
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
 });
@@ -535,7 +560,7 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
         (role) => {
             renderSidebar({ roles: [role], permissions: ['schedules.manage'] });
 
-            expect(screen.getByText('Praktik')).not.toBeNull();
+            expect(hasGroup('Praktik')).toBe(true);
 
             const link = screen.getByRole('link', { name: 'Jadwal' });
 
@@ -561,7 +586,7 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
     it('petugas tanpa izin schedules.manage tidak melihat grup Praktik', () => {
         renderSidebar({ roles: ['doctor'], permissions: [] });
 
-        expect(screen.queryByText('Praktik')).toBeNull();
+        expect(hasGroup('Praktik')).toBe(false);
         expect(screen.queryByRole('link', { name: 'Jadwal' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'Sesi' })).toBeNull();
     });
@@ -572,7 +597,7 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
             permissions: ['schedules.manage'],
         });
 
-        expect(screen.queryByText('Praktik')).toBeNull();
+        expect(hasGroup('Praktik')).toBe(false);
     });
 
     it('urutan grup: Pasien, Praktik, lalu Dokter (design/03 §2.1)', () => {
@@ -585,9 +610,10 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
             ],
         });
 
+        // D-262: Praktik dan Dokter hanya berisi satu item tingkat atas, jadi tanpa judul; daftarnya bernama grup.
         const patient = screen.getByText('Pasien');
-        const practice = screen.getByText('Praktik');
-        const doctor = screen.getByText('Dokter');
+        const practice = screen.getByRole('list', { name: 'Praktik' });
+        const doctor = screen.getByRole('list', { name: 'Dokter' });
 
         expect(
             patient.compareDocumentPosition(practice) &
@@ -632,7 +658,7 @@ describe('AppSidebar item Laporan (D-209, D-210)', () => {
             permissions: ['schedules.manage', 'reports.view'],
         });
 
-        expect(screen.getByText('Praktik')).not.toBeNull();
+        expect(hasGroup('Praktik')).toBe(true);
         expect(
             screen.getByRole('link', { name: 'Laporan' }).getAttribute('href'),
         ).toBe('/staff/reports');
@@ -643,15 +669,16 @@ describe('AppSidebar item Laporan (D-209, D-210)', () => {
     it('dokter dengan reports.view tanpa schedules.manage melihat Praktik berisi hanya Laporan', () => {
         renderSidebar({ roles: ['doctor'], permissions: ['reports.view'] });
 
-        expect(screen.getByText('Praktik')).not.toBeNull();
+        expect(hasGroup('Praktik')).toBe(true);
         expect(screen.getByRole('link', { name: 'Laporan' })).not.toBeNull();
         expect(screen.queryByRole('link', { name: 'Jadwal' })).toBeNull();
     });
 });
 
-// design/03 §8, D-94 A1/A2: kerangka onboarding — sidebar hanya "Onboarding" + "Keluar".
+// design/03 §8, D-94 A1: kerangka onboarding — sidebar hanya "Onboarding". [Lama: + "Keluar" di bawah sidebar (D-94 A2);
+// baru: "Keluar" lewat menu avatar, D-262/D-259 atas izin D-254 c.]
 describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
-    it('di halaman staff/onboarding/show hanya menampilkan Onboarding lalu Keluar', () => {
+    it('di halaman staff/onboarding/show hanya menampilkan Onboarding, tanpa Keluar di sidebar', () => {
         mocks.component = 'staff/onboarding/show';
         renderSidebar({
             roles: ['assistant', 'patient'],
@@ -666,7 +693,6 @@ describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
 
         expect(onboarding.getAttribute('href')).toBe('/staff/onboarding');
         expect(onboarding.getAttribute('data-test')).toBe('nav-onboarding');
-        expect(screen.getByText('Keluar')).not.toBeNull();
 
         for (const label of [
             'Dashboard',
@@ -675,16 +701,17 @@ describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
             'Praktik',
             'Administrasi',
             'Pengaturan akun',
+            'Keluar',
         ]) {
             expect(screen.queryByText(label)).toBeNull();
         }
     });
 
-    it('di halaman lain tidak menampilkan menu Onboarding dan tetap ada Pengaturan akun', () => {
+    it('di halaman lain tidak menampilkan menu Onboarding dan juga tanpa Pengaturan akun di sidebar (D-262)', () => {
         renderSidebar({ roles: ['assistant'], permissions: [] });
 
         expect(screen.queryByText('Onboarding')).toBeNull();
-        expect(screen.getByText('Pengaturan akun')).not.toBeNull();
+        expect(screen.queryByText('Pengaturan akun')).toBeNull();
     });
 });
 
@@ -810,7 +837,7 @@ describe('AppSidebar item Dashboard (D-124)', () => {
     it('pengguna tanpa role dan tanpa izin (admin tanpa izin) tetap melihat Dashboard menuju /dashboard', () => {
         renderSidebar({ roles: ['admin'], permissions: [] });
 
-        expect(screen.getByText('Hari ini')).not.toBeNull();
+        expect(hasGroup('Hari ini')).toBe(true);
         expect(
             screen
                 .getByRole('link', { name: 'Dashboard' })
@@ -918,8 +945,9 @@ describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
             expect(link.querySelector('svg')?.getAttribute('class')).toContain(
                 'lucide-users',
             );
-            // Judul grup + item: dua elemen bertuliskan "Pasien".
-            expect(screen.getAllByText('Pasien')).toHaveLength(2);
+            // D-262 [lama: judul grup + item = dua elemen "Pasien"]: grup berisi satu item tingkat atas tanpa judul.
+            expect(hasGroup('Pasien')).toBe(true);
+            expect(screen.getAllByText('Pasien')).toHaveLength(1);
         },
     );
 
@@ -967,7 +995,8 @@ describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
         });
 
         const patients = screen.getByRole('link', { name: 'Pasien' });
-        const practice = screen.getByText('Praktik');
+        // D-262: grup Praktik berisi satu item tingkat atas (Jadwal), jadi tanpa judul; daftarnya bernama grup.
+        const practice = screen.getByRole('list', { name: 'Praktik' });
 
         expect(
             patients.compareDocumentPosition(practice) &
@@ -1052,7 +1081,7 @@ describe('AppSidebar item Delegasi asisten dan hitungan Delegasi N (D-173, D-174
             permissions: ['medical-records.request-change'],
         });
 
-        expect(screen.getByText('Dokter')).not.toBeNull();
+        expect(hasGroup('Dokter')).toBe(true);
         expect(screen.queryByRole('link', { name: 'Asisten' })).toBeNull();
         const delegations = screen.getByRole('link', { name: 'Delegasi' });
         expect(delegations.getAttribute('href')).toBe('/staff/delegations');
@@ -1294,7 +1323,7 @@ describe('AppSidebar menu kerja harian Admin cabang (D-242 butir 2)', () => {
                 expect(navTest(id), id).toBeNull();
             }
         }
-        expect(screen.queryByText('Administrasi')).toBeNull();
+        expect(hasGroup('Administrasi')).toBe(false);
     });
 
     it('menu khusus dokter dan asisten tetap tidak tampil untuk Admin', () => {
@@ -1307,152 +1336,12 @@ describe('AppSidebar menu kerja harian Admin cabang (D-242 butir 2)', () => {
         ]) {
             expect(navTest(id), id).toBeNull();
         }
-        expect(screen.queryByText('Administrasi')).toBeNull();
+        expect(hasGroup('Administrasi')).toBe(false);
     });
 });
 
-// Audit menu (storage/logs/orca/mt-t10-3-02/audit-menu.md): daftar item menu PERSIS per peran, urut tampilan (design/03 §2.1).
-// Halaman di dalam fitur lain (detail pendaftaran/pasien/kunjungan, sheet, dialog) tidak boleh muncul sebagai item menu.
-function menuIds(): string[] {
-    return [
-        ...document.querySelectorAll(
-            '[data-sidebar="content"] [data-test^="nav-"]',
-        ),
-    ].map((element) => element.getAttribute('data-test') ?? '');
-}
-
-const ASSISTANT_PERMISSIONS = [
-    ...ADMIN_PACKAGE,
-    'medical-records.view',
-    'medical-records.request-change',
-    'medical-files.manage',
-    // MT-T11.8-01/02, D-250: dokter dan asisten memegang audit-log.view lewat role.
-    'audit-log.view',
-];
-const DOCTOR_PERMISSIONS = [
-    ...ADMIN_PACKAGE,
-    'medical-records.view',
-    'medical-records.edit',
-    'medical-files.manage',
-    'assistants.manage',
-    'audit-log.view',
-];
-const SUPERADMIN_PERMISSIONS = [
-    ...ADMIN_PACKAGE,
-    'users.manage',
-    'branches.manage',
-    'settings.manage',
-    'consent-texts.manage',
-    'audit-log.view',
-    'whatsapp.manage',
-];
-
-describe('AppSidebar daftar menu persis per peran (audit menu)', () => {
-    const cases: [string, string[], string[], string[]][] = [
-        [
-            'Pasien',
-            ['patient'],
-            ['appointments.book-own'],
-            [
-                'nav-patient-home',
-                'nav-booking',
-                'nav-family-members',
-                'nav-patient-visits',
-                'nav-patient-follow-ups',
-            ],
-        ],
-        [
-            'Asisten',
-            ['assistant'],
-            ASSISTANT_PERMISSIONS,
-            [
-                'nav-dashboard',
-                'nav-approvals',
-                'nav-queue',
-                'nav-walk-in',
-                'nav-patients',
-                'nav-change-requests',
-                'nav-practice-schedules',
-                'nav-practice-sessions',
-                'nav-practice-reports',
-                'nav-doctor-delegations',
-                'nav-admin-audit-log',
-            ],
-        ],
-        [
-            'Dokter',
-            ['doctor'],
-            DOCTOR_PERMISSIONS,
-            [
-                'nav-dashboard',
-                'nav-approvals',
-                'nav-queue',
-                'nav-walk-in',
-                'nav-patients',
-                'nav-change-requests',
-                'nav-practice-schedules',
-                'nav-practice-sessions',
-                'nav-practice-reports',
-                'nav-doctor-assistants',
-                'nav-doctor-delegations',
-                'nav-admin-audit-log',
-            ],
-        ],
-        [
-            // MT-T10.4-01/02/04, D-244 (2): + `branches.manage` → Cabang dan Dokter; + `audit-log.view` → Audit log (per cabang, MT-T10.4-04); + `users.manage` → Pengguna (MT-T10.4-03).
-            'Admin cabang',
-            ['admin'],
-            [
-                ...ADMIN_PACKAGE,
-                'users.manage',
-                'branches.manage',
-                'audit-log.view',
-            ],
-            [
-                'nav-dashboard',
-                'nav-approvals',
-                'nav-queue',
-                'nav-walk-in',
-                'nav-patients',
-                'nav-practice-schedules',
-                'nav-practice-sessions',
-                'nav-practice-reports',
-                'nav-admin-users',
-                'nav-admin-branches',
-                'nav-admin-doctors',
-                'nav-admin-audit-log',
-            ],
-        ],
-        ['Admin tanpa cabang', ['admin'], [], ['nav-dashboard']],
-        [
-            'Superadmin',
-            ['superadmin'],
-            SUPERADMIN_PERMISSIONS,
-            [
-                'nav-dashboard',
-                'nav-practice-reports',
-                'nav-admin-users',
-                'nav-admin-branches',
-                'nav-admin-doctors',
-                'nav-admin-settings',
-                'nav-admin-tooth-conditions',
-                'nav-admin-consent-texts',
-                'nav-admin-audit-log',
-                'nav-admin-whatsapp',
-            ],
-        ],
-    ];
-
-    it.each(cases)(
-        '%s: item menu persis sesuai matriks',
-        (_label, roles, permissions, expected) => {
-            renderSidebar({ roles, permissions });
-
-            expect(menuIds()).toEqual(expected);
-        },
-    );
-});
-
+// D-262 [matriks lama "daftar menu persis per peran (audit menu)" dihapus atas izin D-254 c]: digantikan matriks pohon
+// bersarang (tertutup dan terbuka) di `app-sidebar-nested.test.tsx`.
 describe('AppSidebar Admin cabang melihat Cabang dan Dokter (MT-T10.4-02, D-242 butir 3)', () => {
     it('Admin ber-branches.manage melihat Cabang dan Dokter (per cabang); Superadmin juga', () => {
         renderSidebar({ roles: ['admin'], permissions: ['branches.manage'] });
