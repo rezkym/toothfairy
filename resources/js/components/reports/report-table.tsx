@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -35,13 +36,11 @@ export function ReportTable({
     const titleId = `${testId}-title`;
 
     return (
-        <section
+        <Card
+            role="region"
             data-test={testId}
             aria-labelledby={titleId}
-            className={cn(
-                'min-w-0 rounded-2xl border border-border bg-card p-4 md:p-5',
-                className,
-            )}
+            className={cn('min-w-0 gap-0', className)}
         >
             <h2 id={titleId} className="text-base font-semibold">
                 {title}
@@ -88,6 +87,6 @@ export function ReportTable({
                     </Table>
                 </div>
             )}
-        </section>
+        </Card>
     );
 }

@@ -28,6 +28,7 @@ import {
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -366,10 +367,10 @@ export default function QueueShow({
                 {/* Kartu angka (design/04 §3): 4 kolom ≥768px, 2×2 ponsel. */}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     {QUEUE_COUNT_CARDS.map(({ key, label }) => (
-                        <div
+                        <Card
                             key={key}
                             data-test={`queue-count-${key}`}
-                            className="rounded-2xl bg-muted p-4"
+                            className="gap-0 border-0 bg-muted p-4 md:p-4"
                         >
                             <p className="text-sm text-muted-foreground">
                                 {label}
@@ -380,7 +381,7 @@ export default function QueueShow({
                             >
                                 {counts[key]}
                             </p>
-                        </div>
+                        </Card>
                     ))}
                 </div>
 
