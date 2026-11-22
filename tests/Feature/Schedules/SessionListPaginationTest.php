@@ -14,8 +14,8 @@ beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(now('UTC')->setDate(2036, 11, 9)->startOfDay());
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
-    $this->doctor = $this->owner->doctor()->sole();
-    $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->doctor = tap($this->owner->doctor()->sole(), fn (Doctor $doctor) => $doctor->update(['display_name' => 'drg. Pemilik Uji'])); // nama eksplisit: nama Faker acak bisa memuat 'Melati'
+    $this->branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $this->makeSessions = fn (int $count, ?Doctor $doctor = null, ?Branch $branch = null) => collect(range(0, $count - 1))

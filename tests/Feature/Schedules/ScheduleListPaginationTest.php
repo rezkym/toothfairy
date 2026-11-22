@@ -14,7 +14,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     $this->withoutVite();
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
-    $this->doctor = $this->owner->doctor()->sole();
+    $this->doctor = tap($this->owner->doctor()->sole(), fn (Doctor $doctor) => $doctor->update(['display_name' => 'drg. Pemilik Uji'])); // nama eksplisit: nama Faker acak bisa memuat 'Melati'
     $this->branch = Branch::factory()->create(['name' => 'Cabang Utama']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
