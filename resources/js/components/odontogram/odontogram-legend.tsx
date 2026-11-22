@@ -19,11 +19,11 @@ type LegendItem = {
 };
 
 /** Grid rapat: kolom otomatis, minimal 15rem per butir. */
-const ITEM_COLUMNS = 'grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]';
+const ITEM_COLUMNS = 'grid-cols-(--odo-legend-columns)';
 
 /** Contoh area biru + garis merah tegas pada keterangan data periodontal (garis atas merah, dasar biru). */
 const MEASURED_SAMPLE =
-    'h-2.5 w-5 rounded-sm border-t-2 border-danger-solid bg-info-border shadow-[inset_0_-2px_0_var(--info-solid)]';
+    'h-2.5 w-5 rounded-sm border-t-2 border-danger-solid bg-info-border shadow-(--odo-measured-sample-shadow)';
 
 function legendItems(
     conditions: ToothConditionOption[],

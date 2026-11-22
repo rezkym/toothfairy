@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /** Menempel tepat di bawah top bar (4rem di ponsel, 4,75rem di desktop). */
-const STICKY_BELOW_TOP_BAR = 'sticky top-16 lg:top-[4.75rem]';
+const STICKY_BELOW_TOP_BAR = 'sticky top-16 lg:top-(--odo-detail-sticky-top)';
 
 const KEY_CAP = 'rounded border border-border bg-card px-1.5 py-0.5 font-sans';
 

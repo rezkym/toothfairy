@@ -15,7 +15,7 @@ const ENTER_BASE_MS = 120;
 const ENTER_STEP_MS = 40;
 
 /** Kartu aktif: batas aksi 2px (batas 1px + cincin dalam 1px). */
-const ACTIVE_CARD = 'border-primary shadow-[inset_0_0_0_1px_var(--primary)]';
+const ACTIVE_CARD = 'border-primary inset-ring-1 inset-ring-primary';
 
 function accessibleName(
     entry: SiteRow,
