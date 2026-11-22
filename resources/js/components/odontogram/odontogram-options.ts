@@ -1,3 +1,5 @@
+import { SURFACE_KEYS, toothInfo } from '@/components/odontogram/tooth-anatomy';
+
 /** Baris `entries` props `odontogram` (StaffOdontogramResource, 03-system-design §2.2, D-178). */
 export type OdontogramRow = {
     tooth_number: number;
@@ -179,13 +181,17 @@ export function odontogramLayout(mode: OdontogramMode): OdontogramJawRow[] {
     return [PERMANENT_UPPER, PERMANENT_LOWER];
 }
 
-/** Gigi susu FDI 51–85 (glossary §6.3). */
-const isPrimaryTooth = (tooth: number): boolean => tooth >= 51;
+/** Nomor gigi mode aktif dalam urutan nomor FDI (11→18, 21→28, …), dasar skala nomor di layar detail. */
+export function odontogramTeeth(mode: OdontogramMode): number[] {
+    return odontogramLayout(mode)
+        .flatMap((row) => row.quadrants.flatMap((quadrant) => quadrant.teeth))
+        .sort((a, b) => a - b);
+}
 
 /** Mode awal dari data (D-180 a): susu dan permanen → Campuran; hanya susu → Susu; selain itu Permanen. */
 export function initialOdontogramMode(teeth: number[]): OdontogramMode {
-    const primary = teeth.some(isPrimaryTooth);
-    const permanent = teeth.some((tooth) => !isPrimaryTooth(tooth));
+    const primary = teeth.some((tooth) => toothInfo(tooth).primary);
+    const permanent = teeth.some((tooth) => !toothInfo(tooth).primary);
 
     if (primary && permanent) {
         return 'mixed';
@@ -229,29 +235,17 @@ export function toothDetailLines(
           );
 }
 
-/**
- * Peringkat permukaan: seluruh gigi dulu, lalu urutan enum (urutan kanonik D-178), lalu permukaan tambahan EXP-ODO-04
- * (`AdditionalToothSurface`, sama dengan `OdontogramEntries::surfaceValues`).
- */
-const SURFACE_ORDER = [
-    'mesial',
-    'distal',
-    'occlusal',
-    'buccal',
-    'lingual',
-    'root',
-    'cervical_buccal',
-    'cervical_lingual',
-    'class_four_mesial',
-    'class_four_distal',
-];
+/** Batas panjang catatan entri (kolom `note`, D-178). */
+export const NOTE_MAX_LENGTH = 255;
 
+/** Peringkat permukaan: seluruh gigi dulu, lalu urutan kanonik `SURFACE_KEYS` (D-178 dan permukaan tambahan). */
 function compareEntries(
     a: Pick<OdontogramRow, 'tooth_number' | 'surface'>,
     b: Pick<OdontogramRow, 'tooth_number' | 'surface'>,
 ): number {
+    const keys: readonly string[] = SURFACE_KEYS;
     const rank = (surface: string | null) =>
-        surface === null ? -1 : SURFACE_ORDER.indexOf(surface);
+        surface === null ? -1 : keys.indexOf(surface);
 
     return a.tooth_number - b.tooth_number || rank(a.surface) - rank(b.surface);
 }
