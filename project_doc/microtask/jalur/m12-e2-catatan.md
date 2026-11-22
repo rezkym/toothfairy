@@ -172,3 +172,13 @@ Tidak ada test dihapus, tidak ada assertion yang dilonggarkan selain dua yang di
 
 - Container query `@min-[17.5rem]/inspector` belum bisa jadi token (CSS tidak menerima variabel di query); bila diinginkan nol nilai arbitrer, perlu `@theme --container-…` (bukan awalan `--odo-`) — butuh keputusan.
 - Test timeout 5 dtk Vitest muncul saat beban mesin ±20 (jalur lain jalan bersamaan); bukan masalah kode.
+
+### Hasil F2 dan potret akhir (akhir sesi 2)
+
+Log di `storage/logs/orca/m12-e2/f2-*.log`; Pest dan Concurrency di dalam kunci giliran `/tmp/toothfairy-f2.lock` (dilepas).
+
+- `vendor/bin/pint --test` lulus; `vendor/bin/phpstan analyse --memory-limit=1G` 0 galat; `npm run types:check` lulus; `npm run test` (Vitest) 186 berkas / 1.322 test lulus.
+- `npm run check`: 0 galat, **2 peringatan lama di `whatsapp-service/src/server.ts`** (bukan berkas jalur ini; exit 1 karena `denyWarnings`; sama dengan catatan eksperimen).
+- Pest paralel `phpunit.lane.xml` (`Unit,Feature,Browser`): 5.796 test, 5.744 lulus, **52 gagal, semuanya `Timeout 5000ms exceeded` di test Browser** (23 berkas) saat beban mesin ±20–80 karena jalur lain berjalan bersamaan; tidak ada galat asersi. Ke-23 berkas itu diulang serial: **283/283 lulus** (`f2-rerun-serial.log`). Flaky paralel lulus serial dicatat, tidak ada yang diubah. Empat berkas Browser odontogram: 35/35 lulus serial.
+- Concurrency (`phpunit.xml` asli): 7/7 lulus.
+- Potret akhir `storage/logs/orca/m12-e2/shots-akhir/`: dokter 390/768/1440 (ringkasan, detail gigi 24, probing), pasien (kunjungan, riwayat); halaman tanpa scroll horizontal di semua lebar. Dibandingkan piksel dengan potret sebelum MT-02/03: **identik** (12 berkas). Dibanding potret acuan eksperimen (`r6/detail-1440x900-sesudah.png`, iterasi lebih awal): tata letak, panel bertingkat, legenda garis, kartu periodontal sama; selisih nyata: data uji berbeda (gigi 24 vs 14), warna enamel gigi E1 lebih putih, dan label "Sehat/normal" kini membungkus (di eksperimen meluap keluar kartu).
