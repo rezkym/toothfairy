@@ -13,15 +13,15 @@ export default function PatientMobileLayout({
     backHref,
 }: AppLayoutProps) {
     return (
-        <div className="flex min-h-svh w-full flex-col bg-background">
+        <div className="flex min-h-svh w-full flex-col bg-app">
             <PatientTopBar
                 title={breadcrumbs.at(-1)?.title}
                 backHref={backHref}
             />
-            <main className="flex flex-1 flex-col overflow-x-clip pb-[calc(--spacing(14)+env(safe-area-inset-bottom))]">
+            <main className="flex flex-1 flex-col overflow-x-clip px-2 pb-[calc(--spacing(16)+env(safe-area-inset-bottom))] md:px-4">
                 <div
                     data-test="content-sheet"
-                    className="flex flex-1 flex-col gap-6 bg-card p-4 md:gap-8 md:p-6"
+                    className="flex flex-1 flex-col gap-6 rounded-3xl bg-card p-4 shadow-sheet md:gap-8 md:rounded-sheet md:p-6"
                 >
                     {children}
                 </div>

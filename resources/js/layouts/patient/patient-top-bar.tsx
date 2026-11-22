@@ -30,7 +30,7 @@ export function PatientTopBar({
     return (
         <header
             data-test="patient-top-bar"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background px-4"
+            className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-app px-4"
         >
             {backHref && (
                 <Link
@@ -53,11 +53,11 @@ export function PatientTopBar({
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             data-test="user-menu-trigger"
-                            className="flex size-11 items-center justify-center rounded-full bg-card outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                            className="flex size-11 items-center justify-center rounded-full bg-card shadow-soft outline-hidden hover:shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                         >
                             <Avatar className="size-8 rounded-full">
                                 <AvatarImage src={auth.user.avatar} alt="" />
-                                <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
+                                <AvatarFallback className="bg-linear-to-br from-primary-soft to-brand-pink-soft text-xs font-bold text-foreground">
                                     {getInitials(auth.user.name)}
                                 </AvatarFallback>
                             </Avatar>

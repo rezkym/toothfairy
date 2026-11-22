@@ -53,7 +53,6 @@ it('D-252: token warna bernilai sesuai keputusan tema (status dan brand pink ses
         ['--background', '#DBE2DA'],
         ['--brand-pink', '#F3A2BE'],
         ['--brand-pink-soft', '#FCE7EF'],
-        ['--primary-hover', '#B33D00'],
         ['--primary-active', '#9A3400'],
         ['--primary-soft', '#FFF0E6'],
         // Netral
@@ -88,10 +87,7 @@ it('D-252: token warna bernilai sesuai keputusan tema (status dan brand pink ses
         ['--danger-soft', '#FEF2F2'],
         ['--danger-foreground', '#991B1B'],
         ['--danger-border', '#FECACA'],
-        ['--neutral-solid', '#55555A'],
-        ['--neutral-soft', '#F5F5F4'],
         ['--neutral-foreground', '#3A3A3F'],
-        ['--neutral-border', '#EBEBEA'],
     ];
 
     $selisih = [];

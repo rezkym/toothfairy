@@ -177,13 +177,12 @@ describe('NotificationBell — lonceng (design/03 §2.2 butir 1, design/04 §8.3
         expect(bell().getAttribute('aria-label')).toBe('Notifikasi');
     });
 
-    it('tombol ikon bulat putih 44px ponsel / 40px desktop dengan cincin fokus D-114', () => {
+    it('tombol ikon bulat kaca 44px dengan cincin fokus D-114', () => {
         render(<NotificationBell />);
 
         expect(bell().className).toContain('rounded-full');
-        expect(bell().className).toContain('bg-card');
+        expect(bell().className).toContain('bg-glass');
         expect(bell().className).toContain('size-11');
-        expect(bell().className).toContain('lg:size-10');
         expect(bell().className).toContain('focus-visible:outline-ring');
     });
 });

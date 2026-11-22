@@ -77,7 +77,7 @@ describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
 
         expect(topBar).not.toBeNull();
         expect(topBar?.className).toContain('h-14');
-        expect(topBar?.className).toContain('bg-background');
+        expect(topBar?.className).toContain('bg-app');
         expect(heading.textContent).toBe('Profil');
         expect(heading.className).toContain('text-xl');
         expect(heading.className).toContain('font-semibold');

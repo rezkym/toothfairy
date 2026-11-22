@@ -146,7 +146,8 @@ export function NotificationBell() {
                                 data-test="notification-bell"
                                 aria-label={label}
                                 className={cn(
-                                    'relative flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground hover:bg-accent lg:size-10',
+                                    // Tombol kaca (liquid glass) ala referensi PNG.
+                                    'relative flex size-11 shrink-0 items-center justify-center rounded-full border border-glass-border bg-glass text-foreground shadow-glass backdrop-blur-xl backdrop-saturate-150 transition-colors hover:bg-glass-hover',
                                     FOCUS_RING,
                                 )}
                             >
@@ -155,7 +156,7 @@ export function NotificationBell() {
                                     <span
                                         data-test="notification-bell-dot"
                                         aria-hidden
-                                        className="absolute top-2 right-2 size-2 rounded-full bg-danger-solid"
+                                        className="absolute top-2.5 right-2.5 size-2.5 rounded-full bg-danger-solid ring-2 ring-glass-border"
                                     />
                                 )}
                             </DialogPrimitive.Trigger>
