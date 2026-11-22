@@ -70,6 +70,41 @@ function GumLineSet({
     );
 }
 
+/** Filter kabur area biru dan, bila ada gigi aktif, klip selebar kolomnya untuk lapisan fokus. */
+function ArchGumDefs({
+    id,
+    focus,
+    height,
+}: {
+    id: string;
+    focus: { x: number; width: number } | undefined;
+    height: number;
+}) {
+    return (
+        <defs>
+            <filter
+                id={`${id}-soft`}
+                x="-10%"
+                y="-50%"
+                width="120%"
+                height="200%"
+            >
+                <feGaussianBlur stdDeviation={BAND_BLUR} />
+            </filter>
+            {focus !== undefined && (
+                <clipPath id={`${id}-focus`}>
+                    <rect
+                        x={focus.x}
+                        y={-height}
+                        width={focus.width}
+                        height={height * 3}
+                    />
+                </clipPath>
+            )}
+        </defs>
+    );
+}
+
 /** Ukuran dan letak svg: lebar/tinggi dari `--odo-mm`, menempel di sisi gambar gigi; `--odo-line-k` = skala pola garis. */
 function svgStyle(
     geometry: ArchGumGeometry,
@@ -84,6 +119,21 @@ function svgStyle(
         ...(jaw === 'upper' ? { bottom: offset } : { top: offset }),
     };
 }
+
+type ArchGumLinesProps = {
+    /** Skala gigi (px per mm) saat ini; amplitudo lengkung dikecilkan saat grafik kecil. */
+    scaleMm?: number;
+    quadrants: number[][];
+    jaw: 'upper' | 'lower';
+    /** Jarak tambahan per gigi (mm) agar baris membentang selebar kartu. */
+    gapMm?: number;
+    periodontal?: PeriodontalChart;
+    /** Gigi hilang/dicabut: garis gusi di atasnya melandai (hampir datar). */
+    absent?: number[];
+    /** Gigi aktif panel probing; null = semua sama tegas. */
+    focusTooth?: number | null;
+    className?: string;
+};
 
 /**
  * Garis gusi grafik: satu path merah utuh per rahang yang menyambung melewati semua gigi
@@ -101,20 +151,7 @@ export function ArchGumLines({
     focusTooth = null,
     scaleMm = DEFAULT_SCALE_MM,
     className,
-}: {
-    /** Skala gigi (px per mm) saat ini; amplitudo lengkung dikecilkan saat grafik kecil. */
-    scaleMm?: number;
-    quadrants: number[][];
-    jaw: 'upper' | 'lower';
-    /** Jarak tambahan per gigi (mm) agar baris membentang selebar kartu. */
-    gapMm?: number;
-    periodontal?: PeriodontalChart;
-    /** Gigi hilang/dicabut: garis gusi di atasnya melandai (hampir datar). */
-    absent?: number[];
-    /** Gigi aktif panel probing; null = semua sama tegas. */
-    focusTooth?: number | null;
-    className?: string;
-}) {
+}: ArchGumLinesProps) {
     const id = useId().replace(/[^a-zA-Z0-9]/g, '');
 
     if (quadrants.flat().length === 0) {
@@ -153,27 +190,7 @@ export function ArchGumLines({
                         : undefined
                 }
             >
-                <defs>
-                    <filter
-                        id={`${id}-soft`}
-                        x="-10%"
-                        y="-50%"
-                        width="120%"
-                        height="200%"
-                    >
-                        <feGaussianBlur stdDeviation={BAND_BLUR} />
-                    </filter>
-                    {focus !== undefined && (
-                        <clipPath id={`${id}-focus`}>
-                            <rect
-                                x={focus.x}
-                                y={-height}
-                                width={focus.width}
-                                height={height * 3}
-                            />
-                        </clipPath>
-                    )}
-                </defs>
+                <ArchGumDefs id={id} focus={focus} height={height} />
                 {/* Semua baris memudar selama panel probing terbuka, termasuk rahang tanpa gigi aktif. */}
                 <g
                     className={cn(

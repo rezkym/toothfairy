@@ -107,6 +107,34 @@ function groupByTooth(entries: OdontogramDraftEntry[]) {
     return byTooth;
 }
 
+type ArchChartSettings = Omit<
+    ArchChart,
+    'entriesByTooth' | 'states' | 'roving'
+>;
+
+function buildArchChart(
+    settings: ArchChartSettings,
+    entries: OdontogramDraftEntry[],
+    rows: ArchRowData[],
+    roving: ArchChart['roving'],
+): ArchChart {
+    const entriesByTooth = groupByTooth(entries);
+    // Tanda gambar dihitung sekali per gigi per render, dipakai gigi dan penanda gigi hilang pada garis gusi.
+    const states = new Map(
+        rows
+            .flatMap((row) => rowQuadrants(row).flat())
+            .map((tooth) => [
+                tooth,
+                toothMarks(
+                    entriesByTooth.get(tooth) ?? [],
+                    settings.conditions,
+                ),
+            ]),
+    );
+
+    return { ...settings, entriesByTooth, states, roving };
+}
+
 function ArchQuadrant({
     quadrant,
     jaw,
@@ -240,6 +268,65 @@ function ArchRow({
     );
 }
 
+type ArchLayoutOptions = Pick<
+    OdontogramArchProps,
+    'mode' | 'layer' | 'focusSide'
+> & {
+    jaw: ArchJaw;
+    focusJaw: 'upper' | 'lower' | null;
+    focused: boolean;
+    /** Ada data periodontal untuk baris titik. */
+    measured: boolean;
+};
+
+/** Ukuran grafik dan animasi buka/tutup panel probing: ruang terukur, skala gigi, dan kunci isi grafik. */
+function useArchLayout(rows: ArchRowData[], options: ArchLayoutOptions) {
+    const { mode, jaw, layer, focusSide, focusJaw, focused, measured } =
+        options;
+    // Selama probing baris titik disembunyikan (titik gigi aktif ada di panel kiri) agar gigi tetap besar saat ruang dibagi dengan panel.
+    const flagRows = measured && layer !== 'dental' && !focused;
+    const contentKey = `${mode}-${jaw}-${focusSide}-${focusJaw}`;
+    const [archRef, space] = useArchSpace(
+        `${mode}-${jaw}-${flagRows}-${focusSide}-${focusJaw}`,
+        focused,
+    );
+    const inner = useRef<HTMLDivElement>(null);
+
+    useArchFlip(inner, archRef, focused, contentKey);
+
+    return {
+        archRef,
+        inner,
+        scale: archScale(rows, space, flagRows, focused),
+        flagRows,
+        contentKey,
+    };
+}
+
+function ArchRows({
+    rows,
+    gaps,
+    chart,
+}: {
+    rows: ArchRowData[];
+    gaps: number[];
+    chart: ArchChart;
+}) {
+    return rows.map((row, index) => (
+        <ArchRow
+            key={row.quadrants[0].teeth[0]}
+            row={row}
+            separated={
+                chart.mixed &&
+                row.jaw === 'lower' &&
+                rows[index - 1]?.jaw === 'upper'
+            }
+            gapMm={gaps[index]}
+            chart={chart}
+        />
+    ));
+}
+
 /** Ukuran gigi (`--odo-mm`) dan jarak antarbaris; Campuran: jarak lega agar baris permanen dan susu tidak berdesakan. */
 function innerStyle(mm: number | null, mixed: boolean, rowGapMm: number) {
     const gap = `calc(var(--odo-mm) * ${rowGapMm})`;
@@ -272,48 +359,37 @@ export function OdontogramArch({
         rows.map((row) => rowQuadrants(row).flat()),
         heroTooth,
     );
-    // Selama probing baris titik disembunyikan (titik gigi aktif ada di panel kiri) agar gigi tetap besar saat ruang dibagi dengan panel.
-    const flagRows =
-        measurements !== undefined && layer !== 'dental' && !focused;
-    const contentKey = `${mode}-${jaw}-${focusSide}-${focusJaw}`;
-    const [archRef, space] = useArchSpace(
-        `${mode}-${jaw}-${flagRows}-${focusSide}-${focusJaw}`,
-        focused,
-    );
-    const { units, mm, gaps, mixed } = archScale(
+    const { archRef, inner, scale, flagRows, contentKey } = useArchLayout(
         rows,
-        space,
-        flagRows,
-        focused,
+        {
+            mode,
+            jaw,
+            layer,
+            focusSide,
+            focusJaw,
+            focused,
+            measured: measurements !== undefined,
+        },
     );
-    const inner = useRef<HTMLDivElement>(null);
-    const entriesByTooth = groupByTooth(entries);
-    const states = new Map(
-        rows
-            .flatMap((row) => rowQuadrants(row).flat())
-            .map((tooth) => [
-                tooth,
-                toothMarks(entriesByTooth.get(tooth) ?? [], conditions),
-            ]),
-    );
-    const chart: ArchChart = {
-        conditions,
-        periodontal,
-        onOpenTooth,
-        layer,
-        readOnly,
-        invalidTeeth,
-        heroTooth,
-        focusTooth,
-        flagMeasurements: flagRows ? measurements : undefined,
-        mixed,
-        scaleMm: mm ?? MOBILE_MM,
-        entriesByTooth,
-        states,
+    const { units, mm, gaps, mixed } = scale;
+    const chart = buildArchChart(
+        {
+            conditions,
+            periodontal,
+            onOpenTooth,
+            layer,
+            readOnly,
+            invalidTeeth,
+            heroTooth,
+            focusTooth,
+            flagMeasurements: flagRows ? measurements : undefined,
+            mixed,
+            scaleMm: mm ?? MOBILE_MM,
+        },
+        entries,
+        rows,
         roving,
-    };
-
-    useArchFlip(inner, archRef, focused, contentKey);
+    );
 
     return (
         <TooltipProvider>
@@ -340,19 +416,7 @@ export function OdontogramArch({
                         )}
                         style={innerStyle(mm, mixed, units.rowGapMm)}
                     >
-                        {rows.map((row, index) => (
-                            <ArchRow
-                                key={row.quadrants[0].teeth[0]}
-                                row={row}
-                                separated={
-                                    mixed &&
-                                    row.jaw === 'lower' &&
-                                    rows[index - 1]?.jaw === 'upper'
-                                }
-                                gapMm={gaps[index]}
-                                chart={chart}
-                            />
-                        ))}
+                        <ArchRows rows={rows} gaps={gaps} chart={chart} />
                     </div>
                 </div>
             </div>
