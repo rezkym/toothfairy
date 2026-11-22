@@ -4,9 +4,19 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Kata cari `q` daftar berpaginasi [D-255]: 2–150 karakter, kosong = daftar penuh. Izin halaman ditentukan route/Policy. */
+/**
+ * Kata cari `q` daftar [D-255]: boleh kosong (= daftar penuh), maksimal 100 karakter. Izin halaman ditentukan route/Policy
+ * atau subkelas. Batas halaman pasien (2–150) ada di `PatientSearchListRequest`; mirror frontend: `list-search.ts`.
+ */
 class SearchListRequest extends FormRequest
 {
+    public const int MIN_LENGTH = 0;
+
+    public const int MAX_LENGTH = 100;
+
+    /** True bila `q` wajib diisi (cari langsung, bukan filter daftar). */
+    protected const bool REQUIRED = false;
+
     public function authorize(): bool
     {
         return true;
@@ -15,13 +25,7 @@ class SearchListRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return ['q' => ['nullable', 'string', 'min:2', 'max:150']];
-    }
-
-    /** @return array<string, string> */
-    public function messages(): array
-    {
-        return ['q.min' => 'Ketik minimal 2 huruf.'];
+        return ['q' => [static::REQUIRED ? 'required' : 'nullable', ...$this->lengthRules()]];
     }
 
     public function term(): ?string
@@ -29,11 +33,9 @@ class SearchListRequest extends FormRequest
         return $this->validated('q');
     }
 
-    /** Pola `LIKE` "mengandung" dengan wildcard di kata cari dianggap teks biasa; null bila tidak mencari. */
-    public function likePattern(): ?string
+    /** @return list<string> */
+    protected function lengthRules(): array
     {
-        $term = $this->term();
-
-        return $term === null ? null : '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
+        return ['string', ...(static::MIN_LENGTH > 0 ? ['min:'.static::MIN_LENGTH] : []), 'max:'.static::MAX_LENGTH];
     }
 }

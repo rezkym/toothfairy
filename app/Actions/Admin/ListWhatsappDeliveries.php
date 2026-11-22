@@ -5,6 +5,7 @@ namespace App\Actions\Admin;
 use App\Enums\WhatsappDeliveryState;
 use App\Models\WhatsappDeliveryAttempt;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -22,7 +23,7 @@ class ListWhatsappDeliveries
         return WhatsappDeliveryAttempt::query()
             ->with('otpChallenge:id,phone')
             ->when($keyword !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->where('error_code', 'like', LikeContains::pattern((string) $keyword))
+                ->where('error_code', 'like', ListSearch::pattern((string) $keyword))
                 ->orWhereIn('delivery_state', $this->statesLabelled((string) $keyword))))
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(ListPagination::PER_PAGE)->withQueryString();

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Visit;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -29,17 +30,15 @@ class StaffVisitHistoryResource extends JsonResource
     }
 
     /**
-     * Satu halaman kunjungan di `$visits` (sudah dibatasi scope pemanggil) untuk tab Kunjungan [D-255]; `$pattern` = pola `LIKE`
+     * Satu halaman kunjungan di `$visits` (sudah dibatasi scope pemanggil) untuk tab Kunjungan [D-255]; `$term` = kata cari
      * (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama dokter dan nama cabang.
      *
      * @param  Builder<Visit>  $visits
      */
-    public static function paginatedFor(Builder $visits, Request $request, ?string $pattern): AnonymousResourceCollection
+    public static function paginatedFor(Builder $visits, Request $request, ?string $term): AnonymousResourceCollection
     {
         $page = self::ordered($visits)
-            ->when($pattern !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->whereHas('doctor', fn (Builder $doctor) => $doctor->where('display_name', 'like', $pattern))
-                ->orWhereHas('branch', fn (Builder $branch) => $branch->where('name', 'like', $pattern))))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $term, ['doctor' => 'display_name', 'branch' => 'name']))
             ->paginate(ListPagination::PER_PAGE)->withQueryString();
 
         return self::collection($page);

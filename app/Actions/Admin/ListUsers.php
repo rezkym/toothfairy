@@ -8,6 +8,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -54,11 +55,11 @@ class ListUsers
         if (preg_match('/^[\d\s+\-()]+$/', $keyword) === 1) {
             $digits = preg_replace('/\D/', '', $keyword) ?? '';
             $normalized = str_starts_with($digits, '0') ? '62'.substr($digits, 1) : $digits;
-            $query->where('phone', 'like', LikeContains::pattern($normalized));
+            $query->where('phone', 'like', ListSearch::pattern($normalized));
 
             return;
         }
 
-        $query->where('name', 'like', LikeContains::pattern($keyword));
+        $query->where('name', 'like', ListSearch::pattern($keyword));
     }
 }

@@ -22,9 +22,6 @@ import { index } from '@/routes/admin/users';
 /** Radix Select tidak menerima nilai kosong: "Semua role" memakai sentinel yang dibuang dari query. */
 const ALL = 'all';
 
-/** Panjang kata kunci mengikuti `IndexUserRequest` (max 100). */
-const SEARCH_MAX_LENGTH = 100;
-
 /**
  * Bar cari + filter role `admin/users` (design/06 §5, D-214 a, D-255). Cari memakai `SearchField` bersama (parameter `q`,
  * tombol/Enter tanpa debounce, kembali ke halaman 1); filter role berlaku langsung dan membawa kata kunci yang sedang berlaku.
@@ -47,7 +44,6 @@ export function UserFilters({
                     url={index.url()}
                     value={filters.q}
                     params={filters.role ? { role: filters.role } : {}}
-                    maxLength={SEARCH_MAX_LENGTH}
                 />
             </div>
 

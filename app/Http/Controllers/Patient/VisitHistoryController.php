@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\SearchListRequest;
+use App\Http\Requests\PatientSearchListRequest;
 use App\Http\Resources\OdontogramDetailResource;
 use App\Http\Resources\PatientFollowUpResource;
 use App\Http\Resources\PatientMedicalFileResource;
@@ -13,6 +13,7 @@ use App\Models\FollowUp;
 use App\Models\Patient;
 use App\Models\Visit;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,7 +25,7 @@ class VisitHistoryController extends Controller
      * Riwayat kunjungan seluruh anggota akun pasien, terbaru dulu (D-191 (a)), berpaginasi dan bisa dicari (D-255: nama anggota,
      * dokter, cabang); izin lewat Policy `viewAnyOwn` di route. `?patient={id}` menyaring satu anggota; id di luar akun atau bukan angka 404.
      */
-    public function index(SearchListRequest $request): Response
+    public function index(PatientSearchListRequest $request): Response
     {
         $members = Patient::query()->where('account_user_id', $request->user()->id)->orderBy('name')->orderBy('id')->get(['id', 'name']);
         $filter = $request->query('patient');
@@ -32,12 +33,8 @@ class VisitHistoryController extends Controller
             abort(404);
         }
 
-        $pattern = $request->likePattern();
         $visits = Visit::query()->whereIn('patient_id', $filter === null ? $members->modelKeys() : [(int) $filter])
-            ->when($pattern !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->whereHas('patient', fn (Builder $patient) => $patient->where('name', 'like', $pattern))
-                ->orWhereHas('doctor', fn (Builder $doctor) => $doctor->where('display_name', 'like', $pattern))
-                ->orWhereHas('branch', fn (Builder $branch) => $branch->where('name', 'like', $pattern))))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['patient' => 'name', 'doctor' => 'display_name', 'branch' => 'name']))
             ->with(['patient', 'doctor', 'branch'])->orderByDesc('started_at')->orderByDesc('id')
             ->paginate(ListPagination::PER_PAGE)->withQueryString();
 

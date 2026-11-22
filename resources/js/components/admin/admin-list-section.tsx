@@ -10,9 +10,6 @@ import type {
 /** `filters` daftar yang bisa dicari: `q` yang sedang berlaku, `null` bila belum mencari [D-255]. */
 export type SearchFilter = { q: string | null };
 
-/** Panjang kata kunci mengikuti `SearchListRequest` (max 100). */
-const SEARCH_MAX_LENGTH = 100;
-
 type AdminListSectionProps = {
     /** Awalan `data-test` total dan kalimat kosong, mis. `branch` → `branch-count`, `branch-empty`. */
     id: string;
@@ -58,7 +55,6 @@ export function AdminListSection({
                 placeholder={search.placeholder}
                 url={url}
                 value={q}
-                maxLength={SEARCH_MAX_LENGTH}
                 error={errors.q}
             />
 

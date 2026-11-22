@@ -11,6 +11,7 @@ import type { Paginated } from '@/components/paginated';
 import { PatientInfoCards } from '@/components/patients/patient-info-cards';
 import type { PatientTab } from '@/components/patients/patient-tabs';
 import type { StaffPatient } from '@/components/patients/patient-options';
+import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import { SearchField } from '@/components/search-field';
 import { Pagination } from '@/components/ui/pagination';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
@@ -54,7 +55,7 @@ function TabSearch({
             url={show(patient.id).url}
             value={q}
             params={{ tab }}
-            maxLength={150}
+            maxLength={PATIENT_LIST_SEARCH_MAX_LENGTH}
             error={errors.q}
         />
     );
