@@ -88,6 +88,8 @@ return [
         'save_medical_record' => 'Ubah catatan medis',
         'save_follow_up' => 'Ubah tindak lanjut',
         'save_odontogram' => 'Ubah odontogram',
+        'save_periodontal' => 'Ubah data periodontal',
+        'update_patient_dentition' => 'Ubah jenis gigi pasien',
         'update_medical_record_visibility' => 'Ubah tampilan ke pasien',
         'reject_medical_change_request' => 'Tolak permintaan perubahan medis',
         'conflict_medical_change_request' => 'Permintaan perubahan medis bentrok versi',

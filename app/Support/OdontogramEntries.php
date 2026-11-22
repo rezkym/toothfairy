@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\AdditionalToothSurface;
 use App\Enums\ToothSurface;
 use App\Models\OdontogramEntry;
 use Closure;
@@ -103,6 +104,11 @@ class OdontogramEntries
 
     public static function surfaceLabel(?string $surface): string
     {
-        return $surface === null ? self::WHOLE_TOOTH_LABEL : ToothSurface::from($surface)->label();
+        return $surface === null ? self::WHOLE_TOOTH_LABEL : self::surface($surface)->label();
+    }
+
+    public static function surface(string $value): ToothSurface|AdditionalToothSurface
+    {
+        return ToothSurface::tryFrom($value) ?? AdditionalToothSurface::from($value);
     }
 }
