@@ -31,7 +31,7 @@ export function NavAccount({
     };
 
     return (
-        <SidebarGroup className="px-4 py-0">
+        <SidebarGroup className="px-3 py-0">
             <SidebarMenu>
                 {showSettings && (
                     <SidebarMenuItem>

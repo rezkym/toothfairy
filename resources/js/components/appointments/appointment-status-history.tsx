@@ -2,6 +2,7 @@ import type { PatientAppointmentEvent } from '@/components/appointments/appointm
 import { appointmentStatusTone } from '@/components/sessions/session-options';
 import { Badge } from '@/components/ui/badge';
 import { formatDateTimeWithZone } from '@/lib/format-date';
+import { Card } from '@/components/ui/card';
 
 /**
  * Seksi "Riwayat status" `patient/appointments/show` (design/06 §3, design/04 §7.2 daftar baris, teks D-139 butir 4):
@@ -17,10 +18,11 @@ export function AppointmentStatusHistory({
     timezone: string;
 }) {
     return (
-        <section
+        <Card
+            role="region"
             data-test="appointment-history"
             aria-labelledby="appointment-history-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
+            className="gap-0"
         >
             <h2
                 id="appointment-history-title"
@@ -71,6 +73,6 @@ export function AppointmentStatusHistory({
                     ))}
                 </ol>
             )}
-        </section>
+        </Card>
     );
 }

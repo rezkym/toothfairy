@@ -66,8 +66,9 @@ describe('QueueTodayCard — isi (design/06 §3)', () => {
         const card = byTest('queue-today-card-42');
 
         expect(card.className).toContain('bg-brand-pink-soft');
-        expect(card.className).toContain('rounded-2xl');
-        expect(card.className).not.toMatch(/shadow|border/);
+        expect(card.getAttribute('data-slot')).toBe('card');
+        expect(card.className).toContain('border-0');
+        expect(card.className).toContain('shadow-none');
         expect(card.textContent).toContain('Dodi Pemilik');
         // Status terbaru dari polling menggantikan status props (QUEUE-09).
         expect(card.querySelector('[data-slot="badge"]')?.textContent).toBe(

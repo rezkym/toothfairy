@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useInitials } from '@/hooks/use-initials';
 import { formatLongDate } from '@/lib/format-date';
 import { show } from '@/routes/patient/appointments';
+import { Card } from '@/components/ui/card';
 
 /** Whitelist `upcomingAppointments[]` (03-system-design §2.2, D-136); waktu ISO-8601 UTC, ditampilkan di zona cabang. */
 export type PatientDashboardAppointment = {
@@ -39,10 +40,11 @@ export function UpcomingAppointmentList({ appointments }: Props) {
     const getInitials = useInitials();
 
     return (
-        <section
+        <Card
+            role="region"
             data-test="upcoming-appointments"
             aria-labelledby="upcoming-appointments-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
+            className="gap-0"
         >
             <h2
                 id="upcoming-appointments-title"
@@ -110,6 +112,6 @@ export function UpcomingAppointmentList({ appointments }: Props) {
                     ))}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }

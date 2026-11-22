@@ -456,7 +456,7 @@ export function AppSidebar() {
     return (
         <Sidebar collapsible="icon">
             {!isMobile && (
-                <SidebarHeader className="px-4 pt-2 pb-4">
+                <SidebarHeader className="px-3 pt-2 pb-4">
                     <SidebarTrigger />
                 </SidebarHeader>
             )}

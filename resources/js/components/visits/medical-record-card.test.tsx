@@ -117,9 +117,7 @@ describe('MedicalRecordCard (design/06 §4, D-168)', () => {
             '[data-test="medical-record-complaint"]',
         );
 
-        expect(card?.className).toContain('bg-card');
-        expect(card?.className).toContain('border-border');
-        expect(card?.className).toContain('rounded-2xl');
+        expect(card?.getAttribute('data-slot')).toBe('card');
     });
 
     it('galat: pesan di bawah field, aria-invalid dan aria-describedby', () => {

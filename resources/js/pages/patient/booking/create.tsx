@@ -49,6 +49,7 @@ import {
     store,
 } from '@/routes/patient/appointments';
 import { create } from '@/routes/patient/booking';
+import { Card } from '@/components/ui/card';
 
 type Filters = {
     branch_id: number | null;
@@ -352,7 +353,7 @@ export default function BookingCreate({
             <p className="text-sm font-medium">Pasien</p>
             <p
                 data-test="booking-patient-locked"
-                className="rounded-xl bg-muted px-4 py-3 text-sm font-medium break-words"
+                className="rounded-lg bg-muted px-4 py-3 text-sm font-medium break-words"
             >
                 {lockedPatient
                     ? patientOptionLabel(lockedPatient)
@@ -397,7 +398,7 @@ export default function BookingCreate({
     const summary = (
         <dl
             data-test="booking-summary"
-            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-muted p-4 text-sm"
+            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm"
         >
             <SummaryRow label="Dokter">{doctorName || '—'}</SummaryRow>
             <SummaryRow label="Cabang">{branchName || '—'}</SummaryRow>
@@ -633,10 +634,11 @@ export default function BookingCreate({
                 <div className="grid grid-cols-[minmax(0,1fr)_calc(var(--spacing)*95)] items-start gap-4">
                     {picker}
 
-                    <section
+                    <Card
+                        role="region"
                         data-test="booking-detail"
                         aria-labelledby="booking-detail-title"
-                        className="sticky top-20 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5"
+                        className="sticky top-20"
                     >
                         {detailTitle}
                         {patientField}
@@ -645,7 +647,7 @@ export default function BookingCreate({
                         {rescheduleNotice}
                         {checklist}
                         {submitBlock}
-                    </section>
+                    </Card>
                 </div>
             </div>
 

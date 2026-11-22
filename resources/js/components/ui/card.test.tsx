@@ -18,6 +18,17 @@ describe('Card (design/04 §3, D-240)', () => {
         }
     });
 
+    it('D-252: susunan dasar kolom berjarak 16px agar kartu manual diganti <Card> tanpa override gap per berkas', () => {
+        const { container } = render(<Card />);
+        const classes = container.firstElementChild?.classList;
+
+        for (const token of ['flex', 'flex-col', 'gap-4']) {
+            expect(classes?.contains(token)).toBe(true);
+        }
+
+        expect(classes?.contains('gap-6')).toBe(false);
+    });
+
     it.each(['status', 'delivery'])('D-240: kelas efektif pemakai %s sama dengan sebelum refactor setelah twMerge', (kind) => {
         const { container } = render(
             kind === 'status' ? (

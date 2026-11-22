@@ -1,0 +1,1366 @@
+/* Token odontogram. Warna merujuk token tema di app.css; nilai lain hanya didefinisikan di sini. */
+:root {
+    --odo-pending: #ef6b5e;
+
+    /* Kurva animasi: masuk (melambat lembut), pindah, pantul pada pilihan, dan daerah permukaan. */
+    --odo-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+    --odo-ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+    --odo-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --odo-ease-region: cubic-bezier(0.2, 0.9, 0.3, 1.15);
+
+    /*
+     * Permukaan yang terbaca di layar biasa: batas wadah #c4c4bf (1,7:1 pada putih) + bayangan tegas; kontrol
+     * interaktif kecil memakai --input (3,4:1 pada putih).
+     */
+    --odo-surface-border: #c4c4bf;
+    --odo-surface-shadow:
+        0 1px 2px rgb(28 28 31 / 0.1), 0 10px 28px -14px rgb(28 28 31 / 0.28);
+
+    /* Bayangan gigi: diam, disorot (halo putih), dan tampak detail. */
+    --odo-tooth-filter: drop-shadow(0 3px 4px rgb(80 60 30 / 0.14));
+    --odo-tooth-filter-active: drop-shadow(0 0 6px rgb(255 255 255 / 0.95))
+        drop-shadow(0 10px 12px rgb(80 60 30 / 0.24));
+    --odo-tooth-filter-detail: drop-shadow(0 18px 20px rgb(80 60 30 / 0.2));
+}
+
+/*
+ * Odontogram native. 1 mm anatomi = --odo-mm piksel; diturunkan dari lebar wadah (container query) DAN tinggi ruang tersisa sampai
+ * bawah layar (--odo-avail-h, diukur JS) agar seluruh grafik terlihat tanpa gulir; ponsel tetap gulir horizontal.
+ */
+.odo-arch {
+    container-type: inline-size;
+}
+
+.odo-arch-inner {
+    --odo-mm: 5px;
+}
+
+/*
+ * Desktop: kalimat bantu kepala kartu grafik hanya untuk pembaca layar → grafik dapat ruang lebih dan bar pil
+ * muat satu baris.
+ */
+@media (width >= 48rem) {
+    .odo-stage-note {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* Garis gusi (merah) + acuan tulang (biru): tipis, tergambar kiri → kanan setelah gigi muncul. */
+.odo-line {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    animation: odo-draw 1.25s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    animation-delay: var(--odo-line-delay, 300ms);
+}
+
+.odo-line-gum {
+    stroke: var(--danger-solid);
+    stroke-opacity: 0.85;
+}
+
+.odo-line-bone {
+    stroke: var(--info-solid);
+    stroke-opacity: 0.7;
+    --odo-line-delay: 480ms;
+}
+
+/*
+ * Ilustrasi harus dari data: garis merah utuh pudar dan tipis = batas gusi normal di leher
+ * gigi, belum diukur. Gigi berdata: garis merah tegas + garis biru + area biru, tergambar saat garis merah pudar
+ * melewati giginya (jeda = posisi gigi x durasi garis).
+ */
+.odo-line-reference {
+    stroke-width: 1;
+    stroke-opacity: 0.38;
+}
+
+.odo-line-measured {
+    stroke-width: 1.75;
+    stroke-opacity: 1;
+    animation-duration: 0.6s;
+    animation-delay: calc(
+        var(--odo-line-delay, 480ms) + var(--odo-band-at, 0) * 1.25s
+    );
+}
+
+.odo-line-bone.odo-line-measured {
+    stroke-opacity: 0.95;
+}
+
+/*
+ * Pita biru: area transparan di antara garis merah dan biru = ilustrasi kedalaman normal (bukan data
+ * klinis). Terbuka kiri → kanan menyatu dengan garis biru (waktu & kurva sama).
+ */
+/*
+ * Area biru = data periodontal tercatat (antara batas gusi dan dasar poket), per gigi. Muncul saat garis biru
+ * (1,25 dtk kiri → kanan) melewati giginya: jeda = jeda garis biru + posisi gigi × durasi garis.
+ */
+.odo-band {
+    fill: var(--info-border);
+    fill-opacity: 0.78;
+    stroke: none;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: odo-band-in 0.6s var(--odo-ease-enter) both;
+    animation-delay: calc(
+        var(--odo-line-delay, 480ms) + var(--odo-band-at, 0) * 1.25s
+    );
+}
+
+.odo-band-detail {
+    fill-opacity: 0.7;
+}
+
+@keyframes odo-band-in {
+    from {
+        opacity: 0;
+        transform: scaleY(0.2);
+    }
+}
+
+/* Penanda kanal akar (perawatan saluran akar). */
+.odo-canal {
+    stroke-opacity: 0.9;
+}
+
+@keyframes odo-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.odo-arch-inner .odo-tooth-stack,
+.odo-arch-inner .odo-chip {
+    animation: odo-teeth-in 0.45s ease-out both;
+}
+
+@keyframes odo-teeth-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Garis skala mm (detail): abu-abu tipis putus-putus, muncul lembut. */
+.odo-scale-line {
+    fill: none;
+    stroke: var(--muted-foreground);
+    stroke-opacity: 0.35;
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    vector-effect: non-scaling-stroke;
+    animation: odo-teeth-in 0.6s ease-out 0.5s both;
+}
+
+.odo-gum {
+    stroke: var(--danger-solid);
+    stroke-opacity: 0.8;
+}
+
+.odo-tooth .tooth-art {
+    filter: var(--odo-tooth-filter);
+    transition: filter 0.45s var(--odo-ease-enter);
+}
+
+.odo-tooth-stack {
+    transition: transform 0.45s var(--odo-ease-enter);
+}
+
+.odo-tooth:hover .odo-tooth-stack,
+.odo-tooth:focus-visible .odo-tooth-stack {
+    transform: translateY(-3px) scale(1.035);
+}
+
+.odo-tooth:hover .tooth-art,
+.odo-tooth:focus-visible .tooth-art {
+    filter: var(--odo-tooth-filter-active);
+}
+
+.odo-tooth-warning .odo-tooth-stack,
+.odo-tooth-invalid .odo-tooth-stack {
+    border-radius: 14px;
+    outline: 2px dashed var(--warning-solid);
+    outline-offset: 2px;
+}
+
+.odo-tooth-invalid .odo-tooth-stack {
+    outline-color: var(--danger-solid);
+}
+
+/* Daerah permukaan: warna "mengalir" dari tengah daerah, menyatu dengan bayangan enamel. */
+.odo-region {
+    mix-blend-mode: multiply;
+    opacity: var(--odo-region-opacity, 0.8);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: odo-region-in 0.55s var(--odo-ease-region) both;
+}
+
+.odo-region[data-tone='pending'] {
+    animation:
+        odo-region-in 0.5s var(--odo-ease-region) both,
+        odo-region-breathe 1.6s ease-in-out 0.5s infinite alternate;
+}
+
+@keyframes odo-region-in {
+    from {
+        opacity: 0;
+        transform: scale(0.2);
+    }
+}
+
+@keyframes odo-region-breathe {
+    to {
+        opacity: calc(var(--odo-region-opacity, 0.6) * 0.55);
+    }
+}
+
+/*
+ * Layar detail: panggung setinggi layar di desktop. 1 mm anatomi = --odo-detail-mm piksel; di desktop diturunkan dari
+ * tinggi meja kerja (container query) agar tiga tampak memenuhi tinggi layar.
+ */
+
+/* Satu permukaan grafik: putih + batas 1px terlihat + bayangan tegas (dua isyarat). */
+.odo-surface {
+    background-color: var(--card);
+    border: 1px solid var(--odo-surface-border);
+    box-shadow: var(--odo-surface-shadow);
+}
+
+.odo-detail {
+    --odo-detail-mm: 7px;
+}
+
+.odo-stage-detail {
+    scroll-margin-top: 4.5rem;
+}
+
+@media (width >= 48rem) {
+    .odo-detail {
+        --odo-detail-mm: 9px;
+    }
+}
+
+/* Desktop: panggung muat satu layar (atas 4,5rem + bawah 1rem), tiga tampak ±70% tinggi meja kerja. */
+@media (width >= 64rem) {
+    .odo-stage-detail {
+        height: calc(100svh - 5.75rem);
+        min-height: 32rem;
+        scroll-margin-top: 4.5rem;
+    }
+
+    /*
+     * Ruang vertikal untuk gigi — padding panggung atas/bawah 1rem (bukan 1,5rem) dan meja kerja hanya
+     * 0,5rem atas/bawah. Pembagi 55 = tinggi isi meja kerja dalam satuan mm (tampak bukal + oklusal + lingual beserta
+     * baris kartu yang sejajar), diukur di 1288x800 agar tampak lingual tidak terpotong.
+     */
+    .odo-stage-detail {
+        padding-block: 1rem;
+    }
+
+    .odo-workbench {
+        container-type: size;
+        --odo-detail-mm: clamp(6px, calc((100cqh - 1rem) / 55), 12px);
+    }
+}
+
+.odo-enter {
+    animation: odo-enter 0.6s var(--odo-ease-enter) both;
+    animation-delay: var(--odo-delay, 0ms);
+}
+
+.odo-inspector.odo-enter {
+    --odo-delay: 260ms;
+}
+
+@keyframes odo-enter {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}
+
+/* Skala nomor: gigi aktif selalu di tengah; daftar bergeser halus. */
+.odo-scale-list {
+    top: 6px;
+    left: 50%;
+    transform: translateX(calc(var(--odo-i) * -2.75rem - 1.375rem));
+    transition: transform 0.55s var(--odo-ease-enter);
+}
+
+@media (width >= 64rem) {
+    .odo-scale-list {
+        top: 50%;
+        left: 50%;
+        transform: translate(
+            -1.375rem,
+            calc(var(--odo-i) * -2.75rem - 1.375rem)
+        );
+    }
+
+    .odo-scale {
+        mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            black 18%,
+            black 82%,
+            transparent
+        );
+    }
+}
+
+/* Meja kerja: tampak gigi + kartu permukaan sejajar tampaknya (grid area). */
+.odo-workbench {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+        'sc sc sc'
+        'vb vo vl'
+        '. sb .'
+        'sl so sr'
+        '. sg .'
+        'ht ht ht';
+    align-items: center;
+    gap: 0.75rem 0.5rem;
+    overflow: hidden;
+    padding: 1rem 0.5rem;
+}
+
+.odo-workbench-readonly {
+    grid-template-areas: 'vb vo vl';
+}
+
+.odo-cell-sc {
+    grid-area: sc;
+}
+.odo-cell-vb {
+    grid-area: vb;
+    align-self: end;
+}
+.odo-cell-vo {
+    grid-area: vo;
+}
+.odo-cell-vl {
+    grid-area: vl;
+    align-self: start;
+}
+.odo-cell-sb {
+    grid-area: sb;
+}
+.odo-cell-sl {
+    grid-area: sl;
+}
+.odo-cell-so {
+    grid-area: so;
+}
+.odo-cell-sr {
+    grid-area: sr;
+}
+.odo-cell-sg {
+    grid-area: sg;
+}
+.odo-cell-ht {
+    grid-area: ht;
+}
+
+.odo-view-caption {
+    margin-top: 0.25rem;
+}
+
+@media (width < 48rem) {
+    .odo-workbench .odo-cell-vb,
+    .odo-workbench .odo-cell-vl {
+        align-self: center;
+    }
+}
+
+@media (width >= 48rem) {
+    .odo-workbench {
+        grid-template-columns: minmax(0, 1fr) repeat(3, 6.25rem);
+        grid-template-rows: auto 1fr auto 1fr auto;
+        grid-template-areas:
+            'vb sc sc sc'
+            'vb . sb .'
+            'vo sl so sr'
+            'vl . sg .'
+            'vl ht ht ht';
+        gap: 0.5rem 0.75rem;
+        padding: 1rem 1.25rem;
+    }
+
+    .odo-workbench-readonly {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 1fr auto 1fr;
+        grid-template-areas: 'vb' 'vo' 'vl';
+    }
+
+    .odo-cell-sb {
+        align-self: end;
+        margin-bottom: calc(var(--odo-detail-mm) * 4);
+    }
+
+    .odo-cell-sg {
+        align-self: start;
+        margin-top: calc(var(--odo-detail-mm) * 4);
+    }
+
+    .odo-view-caption {
+        position: absolute;
+        z-index: 2;
+        top: 50%;
+        left: 0.25rem;
+        margin: 0;
+        transform: translateY(-50%);
+    }
+
+    /* Keterangan tampak sejajar mahkota, tidak menabrak garis gusi. */
+    [data-odo-detail-view='buccal'] .odo-view-caption {
+        top: auto;
+        bottom: 18%;
+        transform: none;
+    }
+
+    [data-odo-detail-view='lingual'] .odo-view-caption {
+        top: 18%;
+        transform: none;
+    }
+}
+
+/* Kemiringan 3D mengikuti penunjuk, tiap tampak bergeser beda (parallax). */
+.odo-detail-view .tooth-art {
+    filter: var(--odo-tooth-filter-detail);
+    transform: perspective(900px) rotateY(calc(var(--odo-tilt-x, 0) * 12deg))
+        rotateX(calc(var(--odo-tilt-y, 0) * -8deg))
+        translateX(calc(var(--odo-tilt-x, 0) * -8px));
+    transition: transform 0.6s var(--odo-ease-enter);
+}
+
+.odo-detail-view[data-odo-detail-view='occlusal'] .tooth-art {
+    transform: perspective(900px) rotateY(calc(var(--odo-tilt-x, 0) * 16deg))
+        rotateX(calc(var(--odo-tilt-y, 0) * -12deg))
+        translateX(calc(var(--odo-tilt-x, 0) * -14px));
+}
+
+/* Kartu permukaan: "pop" saat dipilih. */
+.odo-surface-card {
+    transition:
+        background-color 0.3s ease,
+        border-color 0.3s ease,
+        color 0.3s ease,
+        box-shadow 0.3s ease,
+        transform 0.3s var(--odo-ease-pop);
+}
+
+.odo-surface-card[data-checked='true'] {
+    animation: odo-pop 0.42s var(--odo-ease-pop);
+}
+
+.odo-surface-card:active {
+    transform: scale(0.96);
+}
+
+@keyframes odo-pop {
+    40% {
+        transform: scale(1.07);
+    }
+}
+
+/* View Transitions: panggung, gigi "hero" (grafik ↔ detail), dan pindah gigi. */
+html[data-odo-transition] [data-odo-stage] {
+    view-transition-name: odo-stage;
+}
+
+html[data-odo-transition='open'] [data-odo-hero] .tooth-art[data-view='buccal'],
+html[data-odo-transition='close']
+    [data-odo-hero]
+    .tooth-art[data-view='buccal'] {
+    view-transition-name: odo-hero-buccal;
+}
+
+html[data-odo-transition='open']
+    [data-odo-hero]
+    .tooth-art[data-view='occlusal'],
+html[data-odo-transition='close']
+    [data-odo-hero]
+    .tooth-art[data-view='occlusal'] {
+    view-transition-name: odo-hero-occlusal;
+}
+
+html[data-odo-transition='next'] [data-odo-detail-view='buccal'],
+html[data-odo-transition='prev'] [data-odo-detail-view='buccal'] {
+    view-transition-name: odo-dv-buccal;
+}
+
+html[data-odo-transition='next'] [data-odo-detail-view='occlusal'],
+html[data-odo-transition='prev'] [data-odo-detail-view='occlusal'] {
+    view-transition-name: odo-dv-occlusal;
+}
+
+html[data-odo-transition='next'] [data-odo-detail-view='lingual'],
+html[data-odo-transition='prev'] [data-odo-detail-view='lingual'] {
+    view-transition-name: odo-dv-lingual;
+}
+
+html[data-odo-transition]::view-transition-old(root),
+html[data-odo-transition]::view-transition-new(root) {
+    animation: none;
+}
+
+::view-transition-group(odo-stage) {
+    animation-duration: 0.6s;
+    animation-timing-function: var(--odo-ease-enter);
+}
+
+::view-transition-group(odo-hero-buccal),
+::view-transition-group(odo-hero-occlusal) {
+    animation-duration: 0.72s;
+    animation-timing-function: var(--odo-ease-enter);
+}
+
+::view-transition-old(odo-hero-buccal),
+::view-transition-new(odo-hero-buccal),
+::view-transition-old(odo-hero-occlusal),
+::view-transition-new(odo-hero-occlusal) {
+    animation-duration: 0.5s;
+    height: 100%;
+    object-fit: contain;
+}
+
+html[data-odo-transition='open']::view-transition-old(odo-stage) {
+    transform-origin: var(--odo-origin, 50% 50%);
+    animation: odo-zoom-away 0.45s var(--odo-ease-move) both;
+}
+
+html[data-odo-transition='open']::view-transition-new(odo-stage) {
+    animation: odo-rise 0.6s 0.14s var(--odo-ease-enter) both;
+}
+
+html[data-odo-transition='close']::view-transition-old(odo-stage) {
+    animation: odo-sink 0.28s ease both;
+}
+
+html[data-odo-transition='close']::view-transition-new(odo-stage) {
+    transform-origin: var(--odo-origin, 50% 50%);
+    animation: odo-zoom-back 0.62s 0.06s var(--odo-ease-enter) both;
+}
+
+::view-transition-group(odo-dv-buccal),
+::view-transition-group(odo-dv-occlusal),
+::view-transition-group(odo-dv-lingual) {
+    animation-duration: 0.5s;
+}
+
+html[data-odo-transition='next']::view-transition-old(odo-dv-buccal),
+html[data-odo-transition='next']::view-transition-old(odo-dv-occlusal),
+html[data-odo-transition='next']::view-transition-old(odo-dv-lingual) {
+    animation: odo-out-up 0.36s var(--odo-ease-move) both;
+}
+
+html[data-odo-transition='next']::view-transition-new(odo-dv-buccal),
+html[data-odo-transition='next']::view-transition-new(odo-dv-occlusal),
+html[data-odo-transition='next']::view-transition-new(odo-dv-lingual) {
+    animation: odo-in-up 0.52s 0.08s var(--odo-ease-enter) both;
+}
+
+html[data-odo-transition='prev']::view-transition-old(odo-dv-buccal),
+html[data-odo-transition='prev']::view-transition-old(odo-dv-occlusal),
+html[data-odo-transition='prev']::view-transition-old(odo-dv-lingual) {
+    animation: odo-out-down 0.36s var(--odo-ease-move) both;
+}
+
+html[data-odo-transition='prev']::view-transition-new(odo-dv-buccal),
+html[data-odo-transition='prev']::view-transition-new(odo-dv-occlusal),
+html[data-odo-transition='prev']::view-transition-new(odo-dv-lingual) {
+    animation: odo-in-down 0.52s 0.08s var(--odo-ease-enter) both;
+}
+
+@keyframes odo-zoom-away {
+    to {
+        opacity: 0;
+        transform: scale(1.6);
+        filter: blur(6px);
+    }
+}
+
+@keyframes odo-rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+    }
+}
+
+@keyframes odo-sink {
+    to {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+@keyframes odo-zoom-back {
+    from {
+        opacity: 0;
+        transform: scale(1.45);
+        filter: blur(6px);
+    }
+}
+
+@keyframes odo-out-up {
+    to {
+        opacity: 0;
+        transform: translateY(-48px);
+    }
+}
+
+@keyframes odo-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(56px);
+    }
+}
+
+@keyframes odo-out-down {
+    to {
+        opacity: 0;
+        transform: translateY(48px);
+    }
+}
+
+@keyframes odo-in-down {
+    from {
+        opacity: 0;
+        transform: translateY(-56px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odo-region,
+    .odo-region[data-tone='pending'] {
+        animation: none;
+    }
+
+    .odo-tooth-stack,
+    .odo-tooth .tooth-art,
+    .odo-detail-view .tooth-art,
+    .odo-scale-list,
+    .odo-surface-card {
+        transition: none;
+    }
+
+    .odo-enter,
+    .odo-surface-card[data-checked='true'],
+    .odo-arch-inner .odo-tooth-stack,
+    .odo-scale-line {
+        animation: none;
+    }
+
+    .odo-line {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+
+    .odo-band {
+        animation: none;
+    }
+
+    .odo-tooth:hover .odo-tooth-stack,
+    .odo-tooth:focus-visible .odo-tooth-stack,
+    .odo-detail-view .tooth-art {
+        transform: none;
+    }
+}
+
+/* Garis detail melintang dipotong di batas sel tampak (ponsel: tiga tampak berdampingan). */
+.odo-detail-view {
+    overflow-x: clip;
+}
+
+.odo-detail-view .odo-line-gum {
+    --odo-line-delay: 420ms;
+}
+
+.odo-detail-view .odo-line-bone,
+.odo-detail-view .odo-band {
+    --odo-line-delay: 600ms;
+}
+
+.odo-detail-view .odo-line-measured {
+    animation-duration: 1.25s;
+}
+
+/* Pindah rahang (Atas / Keduanya / Bawah): panggung berubah tinggi halus, isi lama memudar, isi baru naik lembut. */
+html[data-odo-transition='jaw']::view-transition-old(odo-stage) {
+    animation: odo-fade-out 0.3s ease both;
+}
+
+html[data-odo-transition='jaw']::view-transition-new(odo-stage) {
+    animation: odo-rise 0.55s 0.08s var(--odo-ease-enter) both;
+}
+
+::view-transition-group(odo-stage) {
+    animation-duration: 0.6s;
+}
+
+@keyframes odo-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * Bar pil, lapisan, titik periodontal, panel probing, detail bertahap. Hanya transform/opacity yang
+ * dianimasikan (dan path `d` lewat rAF); semua mati dengan prefers-reduced-motion.
+ * ------------------------------------------------------------------------------------------------------------------- */
+.odo-toolbar {
+    scrollbar-width: none;
+}
+
+.odo-toolbar::-webkit-scrollbar {
+    display: none;
+}
+
+.odo-arch-inner {
+    transition: transform 0.6s var(--odo-ease-enter);
+}
+
+.odo-arch-column {
+    transition: opacity 0.5s var(--odo-ease-move);
+}
+
+.odo-tooth-dim {
+    opacity: 0.22;
+}
+
+.odo-lines-layer {
+    transition: opacity 0.5s var(--odo-ease-move);
+}
+
+.odo-lines-dim {
+    opacity: 0.22;
+}
+
+/* Saat panel probing terbuka, garis gigi aktif sudah tergambar (tidak diulang). */
+.odo-lines-focus .odo-line,
+.odo-lines-focus .odo-band {
+    animation: odo-teeth-in 0.4s var(--odo-ease-enter) both;
+    stroke-dashoffset: 0;
+}
+
+.odo-flag-dots {
+    animation: odo-teeth-in 0.5s var(--odo-ease-enter) 0.9s both;
+}
+
+/* Panel probing: masuk dari kiri (desktop) / dari bawah (ponsel, tablet); keluar kebalikannya. */
+.odo-probe-panel {
+    animation: odo-probe-sheet-in 0.42s var(--odo-ease-enter) both;
+}
+
+.odo-probe-panel[data-closing] {
+    animation: odo-probe-sheet-out 0.36s var(--odo-ease-move) both;
+}
+
+@media (width >= 64rem) {
+    .odo-probe-panel {
+        animation-name: odo-probe-in;
+    }
+
+    .odo-probe-panel[data-closing] {
+        animation-name: odo-probe-out;
+    }
+}
+
+@keyframes odo-probe-in {
+    from {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+}
+
+@keyframes odo-probe-out {
+    to {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+}
+
+@keyframes odo-probe-sheet-in {
+    from {
+        opacity: 0.4;
+        transform: translateY(100%);
+    }
+}
+
+@keyframes odo-probe-sheet-out {
+    to {
+        opacity: 0.4;
+        transform: translateY(100%);
+    }
+}
+
+.odo-probe-grid {
+    animation: odo-teeth-in 0.35s var(--odo-ease-enter) both;
+}
+
+.odo-probe-backdrop {
+    animation: odo-teeth-in 0.4s var(--odo-ease-enter) both;
+}
+
+.odo-probe-backdrop[data-closing] {
+    animation: odo-fade-out 0.36s var(--odo-ease-move) both;
+}
+
+/* Layar detail bertahap: dibuka = gigi agak ke kanan; kategori dipilih = gigi bergeser ke kiri, kotak putus-putus muncul. */
+.odo-detail-view {
+    transition: transform 0.55s var(--odo-ease-enter);
+}
+
+@media (width >= 48rem) {
+    .odo-workbench[data-stage='root'] .odo-detail-view {
+        transform: translateX(2.25rem);
+    }
+}
+
+.odo-surface-card,
+.odo-stage-item {
+    transition:
+        opacity 0.4s var(--odo-ease-enter),
+        transform 0.45s var(--odo-ease-enter),
+        background-color 0.3s ease,
+        border-color 0.3s ease,
+        color 0.3s ease,
+        box-shadow 0.3s ease;
+    transition-delay: calc(var(--odo-i, 0) * 45ms);
+}
+
+.odo-surface-card[data-stage='hidden'],
+.odo-stage-item[data-stage='hidden'],
+.odo-stage-item[data-stage='empty'] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+    pointer-events: none;
+    transition-delay: 0ms;
+}
+
+.odo-surface-label {
+    transition: opacity 0.35s var(--odo-ease-enter);
+    transition-delay: calc(120ms + var(--odo-i, 0) * 40ms);
+}
+
+.odo-surface-card[data-stage='empty'] .odo-surface-label,
+.odo-surface-card[data-stage='hidden'] .odo-surface-label {
+    opacity: 0;
+    transition-delay: 0ms;
+}
+
+.odo-surface-card[data-stage='empty'] {
+    pointer-events: none;
+}
+
+/* Grid area kotak permukaan baru: akar, servikal bukal/lingual, kelas 4 (dua kotak). */
+.odo-cell-rt {
+    grid-area: rt;
+}
+.odo-cell-cb {
+    grid-area: cb;
+}
+.odo-cell-cl {
+    grid-area: cl;
+}
+.odo-cell-k1 {
+    grid-area: k1;
+}
+.odo-cell-k2 {
+    grid-area: k2;
+}
+
+.odo-workbench {
+    grid-template-areas:
+        'vb vo vl'
+        'sc sc sc'
+        'rt rt rt'
+        'cb cb cb'
+        '. sb .'
+        'sl so sr'
+        '. sg .'
+        'cl cl cl'
+        'k1 . k2'
+        'ht ht ht';
+}
+
+.odo-workbench-readonly {
+    grid-template-areas: 'vb vo vl';
+}
+
+@media (width >= 48rem) {
+    .odo-workbench {
+        grid-template-rows: auto 1fr auto auto auto auto auto 1fr auto;
+        grid-template-areas:
+            'vb sc sc sc'
+            'vb rt rt rt'
+            'vb cb cb cb'
+            'vb . sb .'
+            'vo sl so sr'
+            'vl . sg .'
+            'vl cl cl cl'
+            'vl k1 . k2'
+            'vl ht ht ht';
+    }
+
+    .odo-workbench-readonly {
+        grid-template-rows: 1fr auto 1fr;
+        grid-template-areas: 'vb' 'vo' 'vl';
+    }
+
+    .odo-cell-rt {
+        align-self: end;
+    }
+
+    .odo-cell-k1,
+    .odo-cell-k2 {
+        align-self: start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odo-arch-inner,
+    .odo-arch-column,
+    .odo-lines-layer,
+    .odo-detail-view,
+    .odo-surface-card,
+    .odo-stage-item,
+    .odo-surface-label {
+        transition: none;
+    }
+
+    .odo-probe-panel,
+    .odo-probe-panel[data-closing],
+    .odo-probe-backdrop,
+    .odo-probe-backdrop[data-closing],
+    .odo-probe-grid,
+    .odo-flag-dots,
+    .odo-lines-focus .odo-line,
+    .odo-lines-focus .odo-band {
+        animation: none;
+    }
+}
+
+/* Dari layar detail ke panel probing: panggung lama memudar, isi baru naik lembut. */
+html[data-odo-transition='probe']::view-transition-old(odo-stage) {
+    animation: odo-fade-out 0.28s ease both;
+}
+
+html[data-odo-transition='probe']::view-transition-new(odo-stage) {
+    animation: odo-rise 0.55s 0.06s var(--odo-ease-enter) both;
+}
+
+/* Legenda garis layar detail gigi (tooth-detail-line-guide.tsx). */
+/* Daerah penunjuk tak terlihat agar garis tipis bisa disorot dari gambar gigi. */
+.odo-line-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 12;
+    vector-effect: non-scaling-stroke;
+    pointer-events: stroke;
+}
+
+.odo-line-hit-area {
+    fill: transparent;
+    stroke: none;
+    pointer-events: fill;
+}
+
+/* Angka kedalaman poket per situs: tinta biru tua dengan halo putih agar terbaca di atas akar/area biru. */
+.odo-depth-label {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    fill: var(--info-foreground);
+    stroke: var(--card);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    text-anchor: middle;
+    dominant-baseline: central;
+    animation: odo-teeth-in 0.6s ease-out 1.2s both;
+}
+
+/*
+ * Desktop (>= 1024px): ukuran gigi = tinggi meja kerja / 55 (lihat .odo-workbench), jadi legenda melayang dan tidak
+ * mengambil tinggi. Letaknya kolom kartu permukaan (3 x 6rem + 2 celah = 19rem), yang kosong pada tampilan awal
+ * detail. Saat memilih kategori/permukaan kolom itu terisi kartu, jadi legenda turun ke dasar kolom sebagai satu baris
+ * ringkas. Meja kerja hanya-baca diberi kolom kanan selebar legenda agar legenda tidak menimpa
+ * garis.
+ */
+@media (width >= 64rem) {
+    .odo-line-guide {
+        position: absolute;
+        top: 0.5rem;
+        right: 1rem;
+        width: 19rem;
+    }
+
+    /*
+     * Tampilan awal (belum memilih) — kolom kartu masih kosong, jadi legenda tampil lengkap satu kolom:
+     * awalan warna, judul, dan penjelasan tiap butir selalu terbaca (tanpa harus menyorot), lalu status data.
+     */
+    .odo-line-guide-scope:not([data-picking]) .odo-line-guide ul {
+        grid-auto-flow: row;
+        grid-template-rows: none;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .odo-line-guide-scope:not([data-picking]) .odo-guide-prefix {
+        display: inline;
+    }
+
+    .odo-line-guide-scope:not([data-picking]) .odo-guide-full {
+        font-size: 13px;
+        line-height: 1.25rem;
+    }
+
+    .odo-line-guide-scope:not([data-picking]) .odo-guide-desc {
+        display: block;
+    }
+
+    .odo-line-guide-scope:not([data-picking]) .odo-guide-tip {
+        display: none;
+    }
+
+    .odo-line-guide-scope:not([data-picking]) .odo-line-guide {
+        padding: 0.375rem;
+    }
+
+    /*
+     * Saat memilih kategori/permukaan legenda TIDAK menghilang — ia turun ke dasar kolom kartu (di bawah
+     * kotak servikal lingual dan petunjuk) sebagai satu baris ringkas: sampel + label pendek, tanpa baris status (nama
+     * lengkap tetap jadi nama aksesibel; penjelasan sorotan muncul di atasnya). Baris petunjuk diberi ruang bawah setinggi
+     * legenda ringkas agar legenda tidak menimpa kartu maupun garis gigi.
+     */
+    .odo-line-guide-scope[data-picking] .odo-line-guide {
+        top: auto;
+        bottom: 0.5rem;
+        animation: odo-guide-dock 0.45s var(--odo-ease-enter) both;
+    }
+
+    .odo-line-guide-scope[data-picking] [data-test='tooth-line-guide-status'],
+    .odo-line-guide-scope[data-picking] .odo-guide-full {
+        display: none;
+    }
+
+    .odo-line-guide-scope[data-picking] .odo-guide-short {
+        display: inline;
+    }
+
+    .odo-line-guide-scope[data-picking] .odo-line-guide ul {
+        display: flex;
+        justify-content: space-between;
+        gap: 0;
+    }
+
+    .odo-line-guide-scope[data-picking] .odo-line-guide button {
+        gap: 0.25rem;
+        padding-inline: 0.125rem;
+    }
+
+    .odo-line-guide-scope[data-picking]
+        .odo-line-guide
+        .odo-guide-sample
+        > svg {
+        width: 1rem;
+    }
+
+    .odo-line-guide-scope[data-picking] .odo-guide-short {
+        font-size: 11px;
+    }
+
+    .odo-line-guide-scope[data-picking] .odo-guide-tip {
+        top: auto;
+        bottom: 100%;
+        margin-top: 0;
+        margin-bottom: 0.25rem;
+    }
+
+    .odo-line-guide-scope[data-readonly] .odo-workbench-readonly {
+        grid-template-columns: minmax(0, 1fr) 19rem;
+        grid-template-areas: 'vb .' 'vo .' 'vl .';
+    }
+}
+
+/* Sorotan: unsur yang dipilih tegas, unsur lain memudar (200 ms). */
+.odo-line-guide-scope [data-line] {
+    transition:
+        stroke-opacity 0.2s ease,
+        fill-opacity 0.2s ease,
+        stroke-width 0.2s ease;
+}
+
+.odo-line-guide-scope[data-line-focus] [data-line] {
+    stroke-opacity: 0.12;
+    fill-opacity: 0.15;
+}
+
+.odo-line-guide-scope[data-line-focus='gum'] [data-line='gum'],
+.odo-line-guide-scope[data-line-focus='bone'] [data-line='bone'] {
+    stroke-opacity: 1;
+    stroke-width: 2.75;
+}
+
+.odo-line-guide-scope[data-line-focus='band'] [data-line='band'] {
+    fill-opacity: 1;
+    stroke-opacity: 1;
+}
+
+.odo-line-guide-scope[data-line-focus='scale'] [data-line='scale'] {
+    stroke-opacity: 0.9;
+    stroke-width: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odo-line-guide,
+    .odo-line-guide-scope [data-line],
+    .odo-depth-label {
+        transition: none;
+        animation: none;
+    }
+}
+
+/*
+ * Layar detail desktop: kolom gigi lebih lebar (kolom kartu 6rem, celah 0,5rem, inspektur maks
+ * 20rem di tooth-detail.tsx) sehingga gigi + ujung garis muat di kolomnya sendiri dan tidak melebar ke kolom kartu.
+ */
+@media (width >= 64rem) {
+    .odo-workbench {
+        grid-template-columns: minmax(0, 1fr) repeat(3, 6rem);
+        column-gap: 0.5rem;
+        padding: 0.5rem 1rem;
+    }
+
+    .odo-workbench-readonly {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /*
+     * Baris petunjuk selalu menyisakan ruang bawah setinggi legenda ringkas (dipakai legenda saat memilih), juga pada
+     * tampilan awal, agar baris grid sama di kedua tahap dan gigi tidak melompat naik/turun saat kategori dipilih.
+     */
+    .odo-cell-ht {
+        min-height: 1rem;
+        margin-bottom: 2.75rem;
+    }
+
+    /*
+     * Tampilan awal: gigi hanya bergeser 0,5rem ke kanan (bukan 2,25rem) agar ujung garis tampak gigi berhenti tepat di
+     * tepi kiri legenda melayang dan tidak tertimpa; gerak "gigi ke kiri saat kategori dipilih" tetap terasa.
+     */
+    .odo-workbench[data-stage='root'] .odo-detail-view {
+        transform: translateX(0.5rem);
+    }
+
+    /*
+     * Gigi anterior: dua kotak kelas 4 (sudut insisal) berbaris di kiri-kanan kotak lingual (sel kosong di baris itu),
+     * bukan baris sendiri di bawah servikal lingual — baris tambahan itu membuat isi meja kerja lebih tinggi dari layar
+     * sehingga legenda ringkas menimpa petunjuk. Sudut insisal memang berada di tepi mahkota yang dekat baris itu.
+     */
+    .odo-workbench {
+        grid-template-rows: repeat(7, auto) 1fr;
+        grid-template-areas:
+            'vb sc sc sc'
+            'vb rt rt rt'
+            'vb cb cb cb'
+            'vb . sb .'
+            'vo sl so sr'
+            'vl k1 sg k2'
+            'vl cl cl cl'
+            'vl ht ht ht';
+    }
+
+    .odo-workbench-readonly {
+        grid-template-rows: 1fr auto 1fr;
+        grid-template-areas: 'vb' 'vo' 'vl';
+    }
+
+    .odo-cell-k1,
+    .odo-cell-k2 {
+        margin-top: calc(var(--odo-detail-mm) * 2);
+    }
+
+    /* Kotak bukal/lingual sejajar tengah mahkota (mahkota ±9 mm dari tepi insisal), bukan 4 mm di atasnya. */
+    .odo-cell-sb {
+        margin-bottom: calc(var(--odo-detail-mm) * 2);
+    }
+
+    .odo-cell-sg {
+        margin-top: calc(var(--odo-detail-mm) * 2);
+    }
+}
+
+@keyframes odo-guide-dock {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odo-line-guide-scope[data-picking] .odo-line-guide {
+        animation: none;
+    }
+}
+
+/* Angka mm skala putus-putus layar detail (tooth-detail-scale.tsx). */
+.odo-scale-label {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    fill: var(--muted-foreground);
+    stroke: var(--card);
+    stroke-linejoin: round;
+    paint-order: stroke;
+    dominant-baseline: central;
+    animation: odo-teeth-in 0.6s ease-out 0.5s both;
+}
+
+.odo-line-guide-scope[data-line-focus='scale'] .odo-scale-label {
+    fill: var(--foreground);
+    fill-opacity: 1;
+    stroke-opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odo-scale-label {
+        animation: none;
+    }
+}
+
+/* Penanda "bila diukur" hanya untuk legenda sempit; di desktop penjelasan butir (selalu tampil) sudah menyebutnya. */
+@media (width >= 64rem) {
+    .odo-line-guide .odo-guide-pending {
+        display: none;
+    }
+}
+
+/*
+ * Garis dan area biru tiap tampak utuh (lereng kanan kurva terpotong di tepi kolom
+ * gigi, tepat di awal legenda melayang). Garis kini berhenti 1,5 mm di luar kurva (tooth-anatomy.ts), lalu:
+ * - desktop, tampilan awal: kolom kartu masih kosong, jadi figur tidak memotong garis (garis boleh masuk kolom kartu) dan
+ *   gigi bergeser 1,25rem ke kanan agar ujung kiri garis gigi terlebar (leher 9 mm) tetap di dalam meja kerja. Legenda
+ *   pindah ke pita tengah di samping tampak oklusal (tanpa garis), di antara garis bukal dan lingual, selebar 18rem agar
+ *   tidak menyentuh tampak oklusal. Ukuran gigi tidak berubah (tetap dari tinggi meja kerja).
+ * - ponsel: tiga tampak bertumpuk (bukal, oklusal, lingual) seperti desktop, masing-masing selebar meja kerja, karena
+ *   kolom sepertiga (±92 px) lebih sempit dari kurva gigi terlebar (±132 px pada 7 px/mm).
+ */
+@media (width >= 64rem) {
+    .odo-workbench[data-stage='root'] .odo-detail-view {
+        overflow-x: visible;
+        transform: translateX(1.25rem);
+    }
+
+    /*
+     * Saat memilih permukaan kolom kartu terisi, jadi garis tetap dipotong di figur — figur dilebarkan 0,5rem ke kiri dan
+     * kanan (padding meja kerja dan celah kolom yang kosong) agar kurva gigi lebar seperti 85 muat; gigi tetap di tengah.
+     */
+    .odo-workbench .odo-detail-view {
+        margin-inline: -0.5rem;
+    }
+
+    .odo-line-guide-scope:not([data-picking]) .odo-line-guide {
+        top: 50%;
+        width: 18rem;
+        translate: 0 -50%;
+    }
+
+    .odo-line-guide-scope[data-readonly] .odo-workbench-readonly {
+        grid-template-columns: minmax(0, 1fr) 18rem;
+    }
+
+    /*
+     * Saat ukuran gigi sudah maksimum (12 px/mm, mis. 1440×900) meja kerja punya sisa tinggi; separuhnya kini di atas
+     * tampak bukal (baris pertama 1fr) agar puncak poket dalam (kedalaman + resesi) tidak terpotong tepi atas meja kerja.
+     * Kartu permukaan ikut turun bersama gigi (sejajar) — di kedua tahap sama, jadi gigi tidak melompat.
+     */
+    .odo-workbench {
+        grid-template-rows: 1fr repeat(6, auto) 1fr;
+    }
+
+    .odo-cell-sc {
+        align-self: end;
+    }
+}
+
+@media (width < 48rem) {
+    .odo-workbench {
+        grid-template-areas:
+            'vb vb vb'
+            'vo vo vo'
+            'vl vl vl'
+            'sc sc sc'
+            'rt rt rt'
+            'cb cb cb'
+            '. sb .'
+            'sl so sr'
+            '. sg .'
+            'cl cl cl'
+            'k1 . k2'
+            'ht ht ht';
+    }
+
+    .odo-workbench-readonly {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'vb' 'vo' 'vl';
+    }
+
+    /* Ruang tambahan sedalam puncak poket yang melewati gambar (`--odo-line-room` mm, tooth-detail.tsx). */
+    .odo-detail-view[data-odo-detail-view='buccal'] {
+        padding-top: calc(var(--odo-detail-mm) * var(--odo-line-room, 0));
+    }
+
+    .odo-detail-view[data-odo-detail-view='lingual'] {
+        padding-bottom: calc(var(--odo-detail-mm) * var(--odo-line-room, 0));
+    }
+}
+
+/*
+ * Garis merah/biru detail tergambar utuh. Garis memakai pathLength=1 + `vector-effect: non-scaling-stroke`; pada
+ * gambar yang diperbesar (1 satuan gambar = k px, k = 1,2 di 1440×900) pola putus-putus "1 1" dihitung di ruang layar,
+ * sehingga hanya 1/k panjang garis yang tergambar (ujung kanan hilang ±17%). Panjang pola kini = k (diukur di
+ * tooth-detail-scale.tsx, `--odo-line-k` pada SVG); animasi gambar kiri → kanan dan waktunya tetap.
+ */
+.odo-detail-view .odo-line {
+    stroke-dasharray: var(--odo-line-k, 1) var(--odo-line-k, 1);
+    stroke-dashoffset: var(--odo-line-k, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odo-detail-view .odo-line {
+        stroke-dasharray: none;
+        stroke-dashoffset: 0;
+    }
+}
+
+/*
+ * Pola yang sama untuk garis gusi grafik (arch-gum-lines.tsx). Di grafik k = px per mm / 10 ≤ 0,8, jadi garis memang
+ * selalu utuh di akhir, tetapi pola "1 1" (di ruang layar) membuat gambar selesai pada ±k durasi (k = 0,32 → sepertiga
+ * awal). Panjang pola = k × 1,01 (sisa pembulatan tidak memotong ujung kanan).
+ */
+.odo-gum-lines .odo-line {
+    --odo-line-dash: calc(var(--odo-line-k, 1) * 1.01);
+    stroke-dasharray: var(--odo-line-dash) var(--odo-line-dash);
+    stroke-dashoffset: var(--odo-line-dash);
+}
+
+.odo-gum-lines .odo-lines-focus .odo-line {
+    stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odo-gum-lines .odo-line {
+        stroke-dasharray: none;
+        stroke-dashoffset: 0;
+    }
+}

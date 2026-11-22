@@ -11,6 +11,8 @@ import type {
     VisibilityFieldKey,
 } from '@/components/visits/staff-visit';
 import { VisibilityBadge } from '@/components/visits/visibility-badge';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 
 /**
  * Tab Visibilitas `staff/visits/show` (design/06 §4, MED-08, ODONTO-07, D-25, D-36; kontrak D-181/D-182; keputusan D-183):
@@ -55,10 +57,10 @@ export function VisibilityPanel({
     }
 
     return (
-        <section
+        <Card
+            role="region"
             data-test="visibility-panel"
             aria-labelledby="visibility-title"
-            className="grid gap-4 rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             <div className="grid gap-1">
                 <h2 id="visibility-title" className="text-base font-semibold">
@@ -120,12 +122,12 @@ export function VisibilityPanel({
                             className="flex min-h-11 items-center justify-between gap-4 border-t border-rule py-2 first:border-t-0 md:min-h-10"
                         >
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                <label
+                                <Label
                                     htmlFor={id}
-                                    className="text-sm font-medium break-words"
+                                    className="leading-5 break-words"
                                 >
                                     {field.label}
-                                </label>
+                                </Label>
                                 <VisibilityBadge
                                     id={`${id}-status`}
                                     visible={field.is_visible_to_patient}
@@ -160,6 +162,6 @@ export function VisibilityPanel({
                     );
                 })}
             </ul>
-        </section>
+        </Card>
     );
 }

@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { POLLING_INTERVAL_FAST_MS, usePolling } from '@/hooks/use-polling';
 import type { PollingResult } from '@/hooks/use-polling';
 import { show } from '@/routes/polling/my-appointments';
+import { Card } from '@/components/ui/card';
 
 /** Data props yang dimiliki halaman sebelum respons polling pertama. */
 export type QueueTodayAppointment = {
@@ -72,9 +73,9 @@ export function QueueTodayCard({
     const id = appointment.id;
 
     return (
-        <article
+        <Card
             data-test={`queue-today-card-${id}`}
-            className="flex flex-col gap-4 rounded-2xl bg-brand-pink-soft p-4 md:p-5"
+            className="border-0 bg-brand-pink-soft"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="min-w-0 text-base font-semibold break-words">
@@ -125,7 +126,7 @@ export function QueueTodayCard({
                 timeZone={appointment.branch_timezone}
                 onRetry={polling.refresh}
             />
-        </article>
+        </Card>
     );
 }
 

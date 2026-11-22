@@ -113,6 +113,25 @@ describe('BookingChecklist (design/05 §3.4, varian petugas, D-129)', () => {
         expect(rows()[2].className).toContain('min-h-8');
     });
 
+    it('D-252: teks checkbox memakai Label kit yang terhubung ke checkbox', () => {
+        render(
+            <BookingChecklist
+                variant="staff"
+                patientName={null}
+                cutoffMinutes={60}
+                identityChecked={false}
+                onIdentityCheckedChange={() => {}}
+            />,
+        );
+
+        const checkbox = screen.getByRole('checkbox', {
+            name: 'Identitas pasien sudah dicek',
+        });
+        const label = document.querySelector(`label[for="${checkbox.id}"]`);
+
+        expect(label?.getAttribute('data-slot')).toBe('label');
+    });
+
     it('mencentang memanggil onIdentityCheckedChange(true); nilai mengikuti prop', () => {
         const onChange = vi.fn();
         const { rerender } = render(

@@ -177,14 +177,34 @@ describe('NotificationBell — lonceng (design/03 §2.2 butir 1, design/04 §8.3
         expect(bell().getAttribute('aria-label')).toBe('Notifikasi');
     });
 
-    it('tombol ikon bulat putih 44px ponsel / 40px desktop dengan cincin fokus D-114', () => {
+    it('tombol ikon bulat kaca 44px dengan cincin fokus D-114', () => {
         render(<NotificationBell />);
 
         expect(bell().className).toContain('rounded-full');
-        expect(bell().className).toContain('bg-card');
+        expect(bell().className).toContain('bg-glass');
         expect(bell().className).toContain('size-11');
-        expect(bell().className).toContain('lg:size-10');
         expect(bell().className).toContain('focus-visible:outline-ring');
+    });
+});
+
+describe('NotificationBell — komponen kit (D-252, MT-T12.1-03)', () => {
+    it('tombol lonceng dan baris notifikasi memakai Button kit', () => {
+        render(<NotificationBell />);
+
+        // Tooltip menimpa data-slot pemicunya; kelas dasar Button kit membuktikan pemakaiannya.
+        expect(bell().className).toContain('[&_svg]:shrink-0');
+
+        openWith([UNREAD_WITH_URL, UNREAD_WITHOUT_URL]);
+
+        const rows = document.querySelectorAll(
+            '[data-test="notification-item"]',
+        );
+
+        expect(rows.length).toBe(2);
+
+        for (const row of rows) {
+            expect(row.getAttribute('data-slot')).toBe('button');
+        }
     });
 });
 

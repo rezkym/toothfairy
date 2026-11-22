@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { PatientAppointmentDetail } from '@/components/appointments/appointment-detail';
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { formatLongDate } from '@/lib/format-date';
+import { Card } from '@/components/ui/card';
 
 type Card = {
     key: string;
@@ -66,23 +67,21 @@ export function AppointmentInfoCards({
     return (
         <ul className="grid gap-3 md:grid-cols-2 md:gap-4">
             {cards.map(({ key, label, icon: Icon, value }) => (
-                <li
-                    key={key}
-                    data-test={`appointment-info-${key}`}
-                    className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 md:p-5"
-                >
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                        <Icon aria-hidden className="size-5" />
-                    </div>
-                    <div className="min-w-0">
-                        <h3 className="text-base font-semibold">{label}</h3>
-                        <p
-                            data-test={`appointment-info-value-${key}`}
-                            className="text-sm break-words text-foreground"
-                        >
-                            {value}
-                        </p>
-                    </div>
+                <li key={key} data-test={`appointment-info-${key}`}>
+                    <Card className="h-full flex-row items-start gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                            <Icon aria-hidden className="size-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <h3 className="text-base font-semibold">{label}</h3>
+                            <p
+                                data-test={`appointment-info-value-${key}`}
+                                className="text-sm break-words text-foreground"
+                            >
+                                {value}
+                            </p>
+                        </div>
+                    </Card>
                 </li>
             ))}
         </ul>

@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -30,17 +31,23 @@ export function PatientTopBar({
     return (
         <header
             data-test="patient-top-bar"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background px-4"
+            className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-app px-4"
         >
             {backHref && (
-                <Link
-                    href={backHref}
-                    aria-label="Kembali"
-                    data-test="patient-top-bar-back"
-                    className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="-ml-2 shrink-0 rounded-full md:size-11"
                 >
-                    <ChevronLeft aria-hidden className="size-6" />
-                </Link>
+                    <Link
+                        href={backHref}
+                        aria-label="Kembali"
+                        data-test="patient-top-bar-back"
+                    >
+                        <ChevronLeft aria-hidden className="size-6" />
+                    </Link>
+                </Button>
             )}
             {title && (
                 <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">
@@ -51,17 +58,26 @@ export function PatientTopBar({
                 <div className="ml-auto flex items-center gap-2">
                     <NotificationBell />
                     <DropdownMenu>
-                        <DropdownMenuTrigger
-                            data-test="user-menu-trigger"
-                            className="flex size-11 items-center justify-center rounded-full bg-card outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-                        >
-                            <Avatar className="size-8 rounded-full">
-                                <AvatarImage src={auth.user.avatar} alt="" />
-                                <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
-                                    {getInitials(auth.user.name)}
-                                </AvatarFallback>
-                            </Avatar>
-                            <span className="sr-only">{auth.user.name}</span>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                data-test="user-menu-trigger"
+                                className="rounded-full bg-card shadow-soft hover:bg-card hover:shadow-float md:size-11"
+                            >
+                                <Avatar className="size-8 rounded-full">
+                                    <AvatarImage
+                                        src={auth.user.avatar}
+                                        alt=""
+                                    />
+                                    <AvatarFallback className="bg-linear-to-br from-primary-soft to-brand-pink-soft text-xs font-bold text-foreground">
+                                        {getInitials(auth.user.name)}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <span className="sr-only">
+                                    {auth.user.name}
+                                </span>
+                            </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-56">
                             <UserMenuContent user={auth.user} />

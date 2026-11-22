@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Nilai harapan diambil dari tabel project_doc/design/02-design-tokens.md, bukan dari app.css.
+ * Nilai harapan diambil dari keputusan tema UI D-252 (nilai token tema oranye/netral hangat dari kode
+ * eksperimen yang ditetapkan user; status dan brand pink tidak berubah), bukan dari perilaku render.
  *
  * Warna dibandingkan dalam bentuk hex sRGB: warna hasil hitung browser (format apa pun,
  * mis. oklch) digambar ke canvas 1×1 lalu dibaca kembali sebagai byte RGB.
@@ -27,52 +28,47 @@ function probeWithStyle(string $style): string
     return "(() => { const probe = document.createElement('div'); probe.style.cssText = '{$style}'; document.body.appendChild(probe); return probe; })()";
 }
 
-it('DL-47: latar halaman login memakai --background (design/02 §2)', function () {
+it('D-252: latar halaman login (html) memakai --background (design/02 §2)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
-    expect($page->script(hexOfComputedColor('document.body', 'backgroundColor')))->toBe('#F0F9F8');
+    expect($page->script(hexOfComputedColor('document.documentElement', 'backgroundColor')))->toBe('#DBE2DA');
 });
 
-it('DL-47: tombol utama login memakai --primary dengan teks putih (design/02 §2)', function () {
+it('D-252: tombol utama login memakai --primary dengan teks putih (design/02 §2)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
     $button = "document.querySelector('[data-test=\"login-button\"]')";
 
-    expect($page->script(hexOfComputedColor($button, 'backgroundColor')))->toBe('#007599')
+    expect($page->script(hexOfComputedColor($button, 'backgroundColor')))->toBe('#C94500')
         ->and($page->script(hexOfComputedColor($button, 'color')))->toBe('#FFFFFF');
 });
 
-it('DL-47: token warna §2–§5 bernilai sesuai tabel design/02', function () {
+it('D-252: token warna bernilai sesuai keputusan tema (status dan brand pink sesuai design/02 §5)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     // Satu kunjungan memeriksa semua token; selisih dikumpulkan agar satu kegagalan tidak menutupi yang lain.
     $tokens = [
-        // §2 Warna brand
-        ['--brand-teal', '#007599'],
-        ['--primary', '#007599'],
+        // Brand dan aksi utama (oranye)
+        ['--primary', '#C94500'],
         ['--primary-foreground', '#FFFFFF'],
-        ['--brand-mint', '#F0F9F8'],
-        ['--background', '#F0F9F8'],
+        ['--background', '#DBE2DA'],
         ['--brand-pink', '#F3A2BE'],
         ['--brand-pink-soft', '#FCE7EF'],
-        // §3 Teal turunan
-        ['--primary-hover', '#00627F'],
-        ['--primary-active', '#005068'],
-        ['--primary-soft', '#E0F2F6'],
-        // §4 Netral
-        ['--foreground', '#111827'],
-        ['--muted-foreground', '#4B5563'],
-        ['--placeholder', '#6B7280'],
+        ['--primary-active', '#9A3400'],
+        ['--primary-soft', '#FFF0E6'],
+        // Netral
+        ['--foreground', '#1C1C1F'],
+        ['--muted-foreground', '#55555A'],
+        ['--placeholder', '#6B6B70'],
         ['--card', '#FFFFFF'],
         ['--popover', '#FFFFFF'],
-        ['--muted', '#F3F6F6'],
-        ['--secondary', '#EEF4F4'],
-        ['--accent', '#EEF4F4'],
-        ['--sidebar-hover', '#E4F0EF'],
-        ['--border', '#E3EAE9'],
-        ['--rule', '#EEF3F2'],
-        ['--input', '#7E8C8B'],
-        ['--ring', '#007599'],
-        ['--tab-active', '#111827'],
+        ['--muted', '#F7F7F6'],
+        ['--secondary', '#F3F3F2'],
+        ['--accent', '#F2F2F1'],
+        ['--border', '#EBEBEA'],
+        ['--rule', '#F1F1F0'],
+        ['--input', '#8A8A8F'],
+        ['--ring', '#C94500'],
+        ['--tab-active', '#232227'],
         // §5 Status
         ['--info-solid', '#2563EB'],
         ['--info-soft', '#EFF6FF'],
@@ -91,10 +87,7 @@ it('DL-47: token warna §2–§5 bernilai sesuai tabel design/02', function () {
         ['--danger-soft', '#FEF2F2'],
         ['--danger-foreground', '#991B1B'],
         ['--danger-border', '#FECACA'],
-        ['--neutral-solid', '#4B5563'],
-        ['--neutral-soft', '#F3F6F6'],
-        ['--neutral-foreground', '#374151'],
-        ['--neutral-border', '#E3EAE9'],
+        ['--neutral-foreground', '#3A3A3F'],
     ];
 
     $selisih = [];
@@ -107,14 +100,14 @@ it('DL-47: token warna §2–§5 bernilai sesuai tabel design/02', function () {
         }
     }
 
-    expect($selisih)->toBe([], 'token warna yang tidak sesuai tabel design/02');
+    expect($selisih)->toBe([], 'token warna yang tidak sesuai keputusan tema D-252');
 });
 
-it('DL-47: radius dasar --radius = 10px (design/02 §7.3)', function () {
+it('D-252: radius dasar --radius = 12px (design/02 §7.3)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
     $probe = probeWithStyle('border-radius: var(--radius)');
 
-    expect($page->script("() => getComputedStyle({$probe}).borderTopLeftRadius"))->toBe('10px');
+    expect($page->script("() => getComputedStyle({$probe}).borderTopLeftRadius"))->toBe('12px');
 });
 
 it('DL-47: bayangan melayang --shadow-float = 0 8px 24px rgb(17 24 39 / 0.12) (design/02 §8)', function () {

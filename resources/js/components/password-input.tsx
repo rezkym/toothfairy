@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import type { ComponentProps, Ref } from 'react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -15,14 +16,16 @@ export default function PasswordInput({
         <div className="relative">
             <Input
                 type={showPassword ? 'text' : 'password'}
-                className={cn('pr-10', className)}
+                className={cn('pr-11 md:pr-10', className)}
                 ref={ref}
                 {...props}
             />
-            <button
+            <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-muted-foreground outline-hidden hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                className="absolute top-0 right-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                 aria-label={
                     showPassword ? 'Sembunyikan password' : 'Tampilkan password'
                 }
@@ -32,7 +35,7 @@ export default function PasswordInput({
                 ) : (
                     <Eye className="size-4" />
                 )}
-            </button>
+            </Button>
         </div>
     );
 }
