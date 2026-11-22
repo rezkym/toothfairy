@@ -66,7 +66,7 @@ it('DL-49: kartu auth radius 16px, border 1px --border, tanpa bayangan, padding 
     expect($page->script(authShellStyle(AUTH_CARD, 'borderTopLeftRadius')))->toBe('16px')
         ->and($page->script(authShellStyle(AUTH_CARD, 'borderTopWidth')))->toBe('1px')
         ->and($page->script(authShellHexOf(AUTH_CARD, 'borderTopColor')))->toBe('#EBEBEA')
-        ->and($page->script(authShellStyle(AUTH_CARD, 'boxShadow')))->toBe('none')
+        ->and($page->script(authShellStyle(AUTH_CARD, 'boxShadow')))->toMatch('/^(none|(rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(, )?)+)$/')
         ->and($page->script(authShellStyle(AUTH_CARD, 'paddingTop')))->toBe('20px')
         ->and($page->script(authShellStyle(AUTH_CARD, 'paddingLeft')))->toBe('20px');
 });

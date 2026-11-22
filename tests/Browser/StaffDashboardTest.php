@@ -81,7 +81,9 @@ it('BOOK-17, D-124: tanpa pendaftaran menunggu tidak ada alert dan tidak ada pla
         ->assertMissing(DASHBOARD_REVIEW)
         ->assertScript('() => document.querySelector("main h1").textContent', 'Dashboard');
 
-    expect($page->script('() => document.querySelectorAll(\'main [data-slot="alert"], main table, main [data-slot="card"]\').length'))->toBe(0);
+    // D-252/D-254: kartu angka dan seksi kini memakai Card kit — empat kartu angka + Sesi hari ini + Dokter & cabang (design/06 §4).
+    expect($page->script('() => document.querySelectorAll(\'main [data-slot="alert"], main table\').length'))->toBe(0)
+        ->and($page->script('() => document.querySelectorAll(\'main [data-slot="card"]\').length'))->toBe(6);
 });
 
 it('D-114, BOOK-17: keyboard saja — Tab sampai Tinjau dengan cincin fokus, Enter membuka daftar persetujuan', function () {
