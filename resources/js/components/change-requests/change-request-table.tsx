@@ -1,12 +1,17 @@
 import { CHANGE_REQUEST_STATUS_TONE } from '@/components/change-requests/change-request-options';
 import type { ChangeRequest } from '@/components/change-requests/change-request-options';
+import { ExpandableText } from '@/components/expandable-text';
+import { RowOpenButton } from '@/components/row-open-button';
 import { Badge } from '@/components/ui/badge';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTimeWithZone } from '@/lib/format-date';
-
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
-const ROW =
-    'grid min-h-16 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0';
 
 /**
  * Tabel permintaan perubahan (design/06 §4, design/04 §7.1, teks D-177 b/c): pasien + "No. RM" baris 2, field (chip neutral
@@ -22,20 +27,17 @@ export function ChangeRequestTable({
     onOpen: (id: number) => void;
 }) {
     return (
-        <table
-            data-test="change-request-table"
-            className="block w-full text-sm md:table"
-        >
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={HEAD}>Pasien</th>
-                    <th className={HEAD}>Field</th>
-                    <th className={HEAD}>Pengaju</th>
-                    <th className={HEAD}>Waktu</th>
-                    <th className={HEAD}>Status</th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+        <Table data-test="change-request-table">
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead>Pasien</TableHead>
+                    <TableHead>Field</TableHead>
+                    <TableHead>Pengaju</TableHead>
+                    <TableHead>Waktu</TableHead>
+                    <TableHead>Status</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {changeRequests.map((item) => (
                     <ChangeRequestRow
                         key={item.id}
@@ -43,8 +45,8 @@ export function ChangeRequestTable({
                         onOpen={onOpen}
                     />
                 ))}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }
 
@@ -59,9 +61,10 @@ function ChangeRequestRow({
     const prefix = `change-request-${id}`;
 
     return (
-        <tr
+        <TableRow
             data-test={prefix}
-            className={ROW}
+            interactive
+            className="gap-y-2"
             onClick={(event) => {
                 // Klik tombol nama diurus tombolnya sendiri.
                 if (!(event.target as HTMLElement).closest('button')) {
@@ -69,16 +72,14 @@ function ChangeRequestRow({
                 }
             }}
         >
-            <td className={`col-start-1 row-start-1 min-w-0 ${CELL}`}>
-                <button
-                    type="button"
+            <TableCell className="col-start-1 row-start-1 min-w-0">
+                <RowOpenButton
                     data-test={`view-${prefix}`}
                     aria-label={`Lihat permintaan ${changeRequest.patient_name}`}
-                    className="min-h-11 rounded-sm text-left text-base font-semibold break-words outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid md:min-h-6 md:text-sm md:font-medium"
                     onClick={() => onOpen(id)}
                 >
                     {changeRequest.patient_name}
-                </button>
+                </RowOpenButton>
                 <p className="text-sm text-muted-foreground tabular-nums">
                     No. RM{' '}
                     <span className="whitespace-nowrap">
@@ -87,17 +88,19 @@ function ChangeRequestRow({
                 </p>
                 {changeRequest.status === 'rejected' &&
                     changeRequest.review_note !== null && (
-                        <p
+                        <div
                             data-test={`${prefix}-review-note`}
-                            className="mt-1 text-sm break-words text-muted-foreground"
+                            className="mt-1 text-sm text-muted-foreground"
                         >
-                            Catatan penolakan: {changeRequest.review_note}
-                        </p>
+                            <ExpandableText>
+                                {`Catatan penolakan: ${changeRequest.review_note}`}
+                            </ExpandableText>
+                        </div>
                     )}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-fields`}
-                className={`col-span-2 col-start-1 row-start-2 min-w-0 ${CELL}`}
+                className="col-span-2 col-start-1 row-start-2 min-w-0"
             >
                 <ul className="flex flex-wrap gap-1.5">
                     {changeRequest.fields.map((field) => (
@@ -106,30 +109,30 @@ function ChangeRequestRow({
                         </li>
                     ))}
                 </ul>
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-requester`}
-                className={`col-span-2 col-start-1 row-start-3 min-w-0 text-sm break-words text-muted-foreground ${CELL}`}
+                className="col-span-2 col-start-1 row-start-3 min-w-0 text-sm break-words text-muted-foreground"
             >
                 {changeRequest.requested_by_name}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-created`}
-                className={`col-span-2 col-start-1 row-start-4 text-sm text-muted-foreground tabular-nums ${CELL}`}
+                className="col-span-2 col-start-1 row-start-4 text-sm text-muted-foreground tabular-nums"
             >
                 {formatDateTimeWithZone(
                     changeRequest.created_at,
                     changeRequest.branch_timezone,
                 )}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-status`}
-                className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
+                className="col-start-2 row-start-1 text-right md:text-left"
             >
                 <Badge tone={CHANGE_REQUEST_STATUS_TONE[changeRequest.status]}>
                     {changeRequest.status_label}
                 </Badge>
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }

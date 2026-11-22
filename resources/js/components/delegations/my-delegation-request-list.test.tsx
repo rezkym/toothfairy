@@ -1,10 +1,28 @@
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
 import { MyDelegationRequestList } from '@/components/delegations/my-delegation-request-list';
 
 afterEach(cleanup);
+
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        },
+    );
+});
 
 function byTest(id: string): HTMLElement {
     const element = document.querySelector<HTMLElement>(`[data-test="${id}"]`);
