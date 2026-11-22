@@ -31,8 +31,13 @@ export function DelegationTable(
               audience?: 'doctor';
               delegations: Delegation[];
               onRevoke: (id: number) => void;
+              isFiltered?: boolean;
           }
-        | { audience: 'assistant'; delegations: AssistantDelegation[] },
+        | {
+              audience: 'assistant';
+              delegations: AssistantDelegation[];
+              isFiltered?: boolean;
+          },
 ) {
     const isAssistant = props.audience === 'assistant';
     const rows = isAssistant
@@ -81,9 +86,11 @@ export function DelegationTable(
                     data-test="delegation-empty"
                     className="text-sm text-muted-foreground"
                 >
-                    {isAssistant
-                        ? 'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.'
-                        : 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.'}
+                    {props.isFiltered
+                        ? 'Tidak ada delegasi yang cocok. Periksa kata kunci.'
+                        : isAssistant
+                          ? 'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.'
+                          : 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.'}
                 </p>
             )}
         </>

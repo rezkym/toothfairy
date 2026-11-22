@@ -62,29 +62,7 @@ export type ApprovalFilters = {
     doctor_id: number | null;
     branch_id: number | null;
     date: string | null;
-};
-
-type PaginatorLink = { url: string | null; label: string; active: boolean };
-
-/** Paginator Resource Laravel `{data, links, meta}` (D-121). */
-export type ApprovalPaginator = {
-    data: Approval[];
-    links: {
-        first: string | null;
-        last: string | null;
-        prev: string | null;
-        next: string | null;
-    };
-    meta: {
-        current_page: number;
-        from: number | null;
-        last_page: number;
-        links: PaginatorLink[];
-        path: string;
-        per_page: number;
-        to: number | null;
-        total: number;
-    };
+    q: string | null;
 };
 
 /** Total di atas tabel (design/04 §7.1, D-122 butir 4). */
@@ -92,22 +70,23 @@ export function approvalsCountText(total: number): string {
     return `${total} pendaftaran`;
 }
 
-/** Rentang paginasi "1–20 dari 32" (design/04 §7.1, D-122 butir 4). */
-export function approvalRangeText(
-    from: number,
-    to: number,
-    total: number,
-): string {
-    return `${from}–${to} dari ${total}`;
+/** Filter selain `q`: hanya yang terisi (D-121, D-122 butir 3). */
+export function approvalFilterParams(
+    filters: ApprovalFilters,
+): Record<string, string | number> {
+    return {
+        ...(filters.doctor_id !== null && { doctor_id: filters.doctor_id }),
+        ...(filters.branch_id !== null && { branch_id: filters.branch_id }),
+        ...(filters.date !== null && { date: filters.date }),
+    };
 }
 
-/** URL daftar persetujuan: hanya filter yang terisi (D-121, D-122 butir 3). */
+/** URL daftar persetujuan: filter yang terisi dan kata kunci aktif (D-121, D-122 butir 3, D-255). */
 export function approvalsUrl(filters: ApprovalFilters): string {
     return index({
         query: {
-            ...(filters.doctor_id !== null && { doctor_id: filters.doctor_id }),
-            ...(filters.branch_id !== null && { branch_id: filters.branch_id }),
-            ...(filters.date !== null && { date: filters.date }),
+            ...approvalFilterParams(filters),
+            ...(filters.q !== null && { q: filters.q }),
         },
     }).url;
 }

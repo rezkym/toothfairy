@@ -22,8 +22,10 @@ import { formatDateTimeWithZone } from '@/lib/format-date';
  */
 export function MyDelegationRequestList({
     requests,
+    isFiltered = false,
 }: {
     requests: DelegationRequest[];
+    isFiltered?: boolean;
 }) {
     return (
         <>
@@ -51,7 +53,9 @@ export function MyDelegationRequestList({
                     data-test="my-delegation-request-empty"
                     className="text-sm text-muted-foreground"
                 >
-                    Belum ada permintaan delegasi.
+                    {isFiltered
+                        ? 'Tidak ada permintaan yang cocok. Periksa kata kunci.'
+                        : 'Belum ada permintaan delegasi.'}
                 </p>
             )}
         </>

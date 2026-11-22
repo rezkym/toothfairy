@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type {
@@ -14,8 +14,13 @@ import { GrantDelegationSheet } from '@/components/delegations/grant-delegation-
 import { RejectDelegationRequestDialog } from '@/components/delegations/reject-delegation-request-dialog';
 import { RevokeDelegationDialog } from '@/components/delegations/revoke-delegation-dialog';
 import { focusTrigger } from '@/components/form-sheet';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-page';
+import type { Paginated } from '@/components/list-page';
+import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
+import { Pagination } from '@/components/ui/pagination';
 import { approve } from '@/routes/staff/delegation-requests';
+import { index } from '@/routes/staff/delegations';
 
 /**
  * Fokus ke elemen `data-test` pertama yang masih ada (pola D-87/D-122): pemicu bisa hilang setelah baris berubah atau
@@ -39,12 +44,15 @@ export function DoctorDelegations({
     assistants,
     fields,
     requests,
+    query,
 }: {
-    delegations: Delegation[];
+    delegations: Paginated<Delegation>;
     assistants: DelegationAssistantOption[];
     fields: DelegationFieldOption[];
-    requests: DelegationRequest[];
+    requests: Paginated<DelegationRequest>;
+    query: string | null;
 }) {
+    const { errors } = usePage().props;
     const [isGrantOpen, setGrantOpen] = useState(false);
     const [isRevokeOpen, setRevokeOpen] = useState(false);
     // Disimpan sebagai ID: isi dialog/sheet diambil dari props terbaru (pola D-87).
@@ -59,7 +67,7 @@ export function DoctorDelegations({
     const [approveError, setApproveError] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
     const revokeTarget =
-        delegations.find((item) => item.id === revokeId) ?? null;
+        delegations.data.find((item) => item.id === revokeId) ?? null;
     const selected = sheet.request;
     const hasAssistant = assistants.length > 0;
     // Setelah diputuskan baris hilang: fokus ke judul seksi yang tersisa.
@@ -69,7 +77,7 @@ export function DoctorDelegations({
     ];
 
     function openRequest(id: number) {
-        const request = requests.find((item) => item.id === id) ?? null;
+        const request = requests.data.find((item) => item.id === id) ?? null;
         setApproveError((current) =>
             sheet.request?.id === id ? current : null,
         );
@@ -128,7 +136,17 @@ export function DoctorDelegations({
                     </div>
                 </header>
 
-                {requests.length > 0 && (
+                <SearchField
+                    id="delegation-search"
+                    label="Cari"
+                    placeholder="Cari nama asisten atau cabang"
+                    url={index().url}
+                    value={query}
+                    maxLength={LIST_SEARCH_MAX_LENGTH}
+                    error={errors.q}
+                />
+
+                {(requests.meta.total > 0 || query !== null) && (
                     <section
                         className="space-y-3"
                         aria-labelledby="delegation-requests-h"
@@ -141,9 +159,24 @@ export function DoctorDelegations({
                         >
                             Permintaan
                         </h2>
-                        <DelegationRequestTable
-                            requests={requests}
-                            onOpen={openRequest}
+                        {requests.data.length === 0 ? (
+                            <p
+                                data-test="delegation-request-empty"
+                                className="text-sm text-muted-foreground"
+                            >
+                                Tidak ada permintaan yang cocok. Periksa kata
+                                kunci.
+                            </p>
+                        ) : (
+                            <DelegationRequestTable
+                                requests={requests.data}
+                                onOpen={openRequest}
+                            />
+                        )}
+                        <Pagination
+                            meta={requests.meta}
+                            links={requests.links}
+                            label="Halaman daftar permintaan delegasi"
                         />
                     </section>
                 )}
@@ -158,11 +191,17 @@ export function DoctorDelegations({
                         Delegasi
                     </h2>
                     <DelegationTable
-                        delegations={delegations}
+                        delegations={delegations.data}
+                        isFiltered={query !== null}
                         onRevoke={(id) => {
                             setRevokeId(id);
                             setRevokeOpen(true);
                         }}
+                    />
+                    <Pagination
+                        meta={delegations.meta}
+                        links={delegations.links}
+                        label="Halaman daftar delegasi"
                     />
                 </section>
             </div>
