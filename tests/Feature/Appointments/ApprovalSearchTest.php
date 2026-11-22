@@ -29,7 +29,12 @@ it('D-255: q mencari nama pasien dan No. RM, filter lain dan tautan paginasi iku
         'appointment_session_id' => $this->session->id,
         'patient_id' => Patient::factory()->create(['name' => 'Siti Rahma', 'medical_record_number' => 'RM-2036-00077']),
     ]);
-    Appointment::factory()->count(2)->create(['appointment_session_id' => $this->session->id]);
+    foreach (['Pasien Pengisi Satu', 'Pasien Pengisi Dua'] as $index => $name) { // nama eksplisit: nama Faker acak bisa memuat 'Siti'
+        Appointment::factory()->create([
+            'appointment_session_id' => $this->session->id,
+            'patient_id' => Patient::factory()->create(['name' => $name, 'medical_record_number' => 'RM-2036-9000'.$index]),
+        ]);
+    }
     $get = fn (string $q) => $this->actingAs($this->staff)->get('/staff/approvals?'.http_build_query(['q' => $q]));
 
     $get('Siti')->assertInertia(fn (Assert $page) => $page->where('approvals.data', fn ($rows) => collect($rows)->pluck('id')->all() === [$siti->id])
