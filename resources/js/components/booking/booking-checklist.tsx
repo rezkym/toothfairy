@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useId } from 'react';
 
 import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 type BookingChecklistProps = {
     /** Nama pasien terpilih; null bila belum ada pasien. */
@@ -74,12 +75,12 @@ export function BookingChecklist(props: BookingChecklistProps) {
                                 props.onIdentityCheckedChange(checked === true)
                             }
                         />
-                        <label
+                        <Label
                             htmlFor={IDENTITY_CHECKBOX_ID}
-                            className="cursor-pointer font-medium"
+                            className="cursor-pointer leading-5"
                         >
                             Identitas pasien sudah dicek
-                        </label>
+                        </Label>
                     </li>
                 )}
             </ul>
