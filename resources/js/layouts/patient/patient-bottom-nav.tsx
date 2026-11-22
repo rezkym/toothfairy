@@ -46,7 +46,7 @@ export function PatientBottomNav() {
     return (
         <nav
             data-test="patient-bottom-nav"
-            className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+            className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
         >
             <ul className="flex h-14 items-stretch justify-around">
                 {patientNavItems.map((item) => {

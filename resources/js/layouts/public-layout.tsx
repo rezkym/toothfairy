@@ -11,10 +11,10 @@ import { home, login, register } from '@/routes';
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
     return (
-        <div className="flex min-h-svh flex-col bg-background">
+        <div className="flex min-h-svh flex-col bg-app">
             <header
                 data-test="public-top-bar"
-                className="sticky top-0 z-20 border-b border-border bg-background"
+                className="sticky top-0 z-20 bg-app"
             >
                 <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 lg:h-16 lg:px-6">
                     <Link

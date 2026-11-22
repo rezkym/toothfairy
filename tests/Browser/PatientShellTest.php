@@ -6,7 +6,7 @@ use App\Models\User;
  * Kerangka auth: design/06 §1 dan keputusan D-47 butir (4) — kartu putih maks 440px di tengah
  * layar mint, merek teks D-46 di atas kartu (tanpa ikon), radius 16px, border, tanpa bayangan,
  * padding 20px (ponsel <768px 16px), h1 24px (ponsel 20px)/600, gutter layar 16px.
- * Nilai warna dari design/02 §2 (--background #F0F9F8, --card #FFFFFF, --border #E3EAE9).
+ * Nilai warna dari design/02 §2 (D-252: --background #DBE2DA, --card #FFFFFF, --border #EBEBEA).
  *
  * Kerangka pasien ponsel (bottom nav, design/03 §3, D-47) dipasang untuk halaman `patient/*` sejak
  * MT-T1.9-02; halaman pasien pertama = `patient/family-members/index`.
@@ -45,10 +45,10 @@ function visitLoginAt(int $width, int $height = 900): mixed
     return visit('/login')->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('DL-49: kerangka auth berlatar mint dengan kartu putih 440px di tengah layar (design/06 §1)', function () {
+it('D-252: kerangka auth berlatar --background (bersama gradien) dengan kartu putih 440px di tengah layar (design/06 §1)', function () {
     $page = visitLoginAt(1440);
 
-    expect($page->script(authShellHexOf(AUTH_SHELL, 'backgroundColor')))->toBe('#F0F9F8')
+    expect($page->script(authShellHexOf(AUTH_SHELL, 'backgroundColor')))->toBe('#DBE2DA')
         ->and($page->script(authShellHexOf(AUTH_CARD, 'backgroundColor')))->toBe('#FFFFFF')
         ->and($page->script(authShellBox(AUTH_CARD, 'width')))->toBe(440);
 
@@ -65,7 +65,7 @@ it('DL-49: kartu auth radius 16px, border 1px --border, tanpa bayangan, padding 
 
     expect($page->script(authShellStyle(AUTH_CARD, 'borderTopLeftRadius')))->toBe('16px')
         ->and($page->script(authShellStyle(AUTH_CARD, 'borderTopWidth')))->toBe('1px')
-        ->and($page->script(authShellHexOf(AUTH_CARD, 'borderTopColor')))->toBe('#E3EAE9')
+        ->and($page->script(authShellHexOf(AUTH_CARD, 'borderTopColor')))->toBe('#EBEBEA')
         ->and($page->script(authShellStyle(AUTH_CARD, 'boxShadow')))->toBe('none')
         ->and($page->script(authShellStyle(AUTH_CARD, 'paddingTop')))->toBe('20px')
         ->and($page->script(authShellStyle(AUTH_CARD, 'paddingLeft')))->toBe('20px');
@@ -143,13 +143,13 @@ it('DL-49, D-47: bottom nav pasien tampil di ponsel/tablet dengan tinggi 56px, i
     }
 })->with([390, 768]);
 
-it('D-47: bottom nav memakai padding bawah safe-area dan isi halaman diberi ruang setinggi bar', function () {
+it('D-252: bottom nav memakai padding bawah safe-area dan isi halaman diberi ruang setinggi bar ditambah jarak 8px', function () {
     $page = visitFamilyMembersAsPatientAt(390);
 
     // Aturan CSS yang berlaku pada bar memuat env(safe-area-inset-bottom) (nilai 0 di browser test).
     expect($page->script("() => { const nav = document.querySelector('".PATIENT_BOTTOM_NAV."'); const flat = (rules) => [...rules].flatMap((rule) => [rule, ...(rule.cssRules ? flat(rule.cssRules) : [])]); return [...document.styleSheets].flatMap((sheet) => { try { return flat(sheet.cssRules); } catch { return []; } }).some((rule) => rule.selectorText && nav.matches(rule.selectorText) && (rule.style?.paddingBottom ?? '').includes('safe-area-inset-bottom')); }"))
         ->toBeTrue()
-        ->and($page->script("() => getComputedStyle(document.querySelector('main')).paddingBottom"))->toBe('56px');
+        ->and($page->script("() => getComputedStyle(document.querySelector('main')).paddingBottom"))->toBe('64px');
 });
 
 it('DL-49: bottom nav hilang di layar ≥ 1024px (uji 1440px)', function () {

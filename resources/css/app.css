@@ -53,8 +53,6 @@
 
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
-    --color-primary-hover: var(--primary-hover);
-    --color-primary-active: var(--primary-active);
     --color-primary-soft: var(--primary-soft);
 
     --color-secondary: var(--secondary);
@@ -107,10 +105,7 @@
     --color-danger-foreground: var(--danger-foreground);
     --color-danger-border: var(--danger-border);
 
-    --color-neutral-solid: var(--neutral-solid);
-    --color-neutral-soft: var(--neutral-soft);
     --color-neutral-foreground: var(--neutral-foreground);
-    --color-neutral-border: var(--neutral-border);
 
     /* Sidebar */
     --color-sidebar: var(--sidebar);
@@ -121,7 +116,6 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-hover: var(--sidebar-hover);
     --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
 }
 
 /* Nilai token tema UI [D-252], diambil dari kode eksperimen. Satu nama token per nilai. */
@@ -138,7 +132,6 @@
     /* Brand: aksi utama (oranye) dan turunannya */
     --primary: #c94500;
     --primary-foreground: var(--white);
-    --primary-hover: #b33d00;
     --primary-active: #9a3400;
     --primary-soft: #fff0e6;
     --ring: var(--primary);
@@ -182,10 +175,7 @@
     --danger-foreground: oklch(0.4437 0.1613 26.9);
     --danger-border: oklch(0.8845 0.0593 18.33);
 
-    --neutral-solid: var(--muted-foreground);
-    --neutral-soft: #f5f5f4;
     --neutral-foreground: #3a3a3f;
-    --neutral-border: var(--border);
 
     --destructive: var(--danger-solid);
     --destructive-foreground: var(--destructive);
@@ -207,7 +197,6 @@
     --sidebar-accent: var(--sidebar-hover);
     --sidebar-accent-foreground: var(--foreground);
     --sidebar-border: var(--border);
-    --sidebar-ring: var(--ring);
 
     /* Gradien: latar aplikasi (sage kebiruan kiri-atas → krem hangat kanan-bawah), tombol utama, pita tab */
     --app-gradient:

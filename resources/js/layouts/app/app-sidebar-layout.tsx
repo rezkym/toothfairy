@@ -20,11 +20,11 @@ export default function AppSidebarLayout({
                 <AppSidebar />
                 <AppContent
                     variant="sidebar"
-                    className="overflow-x-clip md:px-4 md:pb-4 lg:pr-6 lg:pb-6 lg:pl-0"
+                    className="overflow-x-clip px-2 pb-2 md:px-4 md:pb-4 lg:pr-5 lg:pb-5 lg:pl-1"
                 >
                     <div
                         data-test="content-sheet"
-                        className="flex flex-1 flex-col gap-6 bg-card p-4 md:gap-8 md:rounded-3xl md:border md:border-border md:p-6 lg:p-8"
+                        className="flex flex-1 flex-col gap-6 rounded-3xl bg-card p-4 shadow-sheet md:gap-8 md:rounded-sheet md:p-6 lg:p-8"
                     >
                         {/* design/03 §5 butir 1: breadcrumb hanya untuk kedalaman ≥ 2. */}
                         {breadcrumbs.length >= 2 && (

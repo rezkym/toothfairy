@@ -115,14 +115,15 @@ export default function Dashboard({
                         <div
                             key={key}
                             data-test={`dashboard-count-${key}`}
-                            className="rounded-2xl bg-muted p-4"
+                            className="flex flex-col gap-3 rounded-2xl bg-muted p-3 md:p-4"
                         >
-                            <p className="text-sm text-muted-foreground">
+                            {/* Label sebagai cip putih ala kartu angka referensi PNG. */}
+                            <p className="w-fit rounded-lg bg-card px-2.5 py-1 text-xs font-semibold text-foreground shadow-xs">
                                 {label}
                             </p>
                             <p
                                 data-test={`dashboard-count-${key}-value`}
-                                className="text-2xl font-bold tabular-nums"
+                                className="text-right text-3xl font-semibold tracking-tight tabular-nums"
                             >
                                 {dashboardCounts[key]}
                             </p>

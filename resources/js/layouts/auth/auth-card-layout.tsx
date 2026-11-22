@@ -14,7 +14,7 @@ export default function AuthCardLayout({
     return (
         <div
             data-test="auth-shell"
-            className="flex min-h-svh flex-col items-center justify-center bg-background p-4"
+            className="flex min-h-svh flex-col items-center justify-center bg-app p-4"
         >
             <div className="flex w-full max-w-110 flex-col gap-6">
                 <Link
