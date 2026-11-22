@@ -80,13 +80,15 @@ it('D-252: sidebar desktop 248px transparan di atas latar gradien tanpa garis pe
         ->and($page->script(appShellStyle('[data-slot="sidebar-container"]', 'borderRightWidth')))->toBe('0px');
 });
 
-it('D-16: menu hanya berisi item yang halamannya ada, grup "Hari ini", bawah "Pengaturan akun" dan "Keluar" (design/03 §2.1)', function () {
+// D-262 [harapan lama: judul grup "Hari ini" tampil, bawah sidebar "Pengaturan akun" dan "Keluar" — diubah atas izin D-254 c]:
+// grup berisi satu item tingkat atas tanpa judul, tombol bawah sidebar dihapus (cukup lewat menu avatar).
+it('D-262: menu hanya berisi item yang halamannya ada; grup satu item tanpa judul dan tanpa Pengaturan akun/Keluar di sidebar (design/03 §2.1)', function () {
     $page = visitDashboardAt(1440);
 
-    $page->assertSeeIn(APP_SHELL_SIDEBAR, 'Hari ini')
-        ->assertSeeIn(APP_SHELL_SIDEBAR, 'Dashboard')
-        ->assertSeeIn(APP_SHELL_SIDEBAR, 'Pengaturan akun')
-        ->assertSeeIn(APP_SHELL_SIDEBAR, 'Keluar')
+    $page->assertSeeIn(APP_SHELL_SIDEBAR, 'Dashboard')
+        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Hari ini')
+        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Pengaturan akun')
+        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Keluar')
         ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Repository')
         ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Documentation')
         ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Platform');
@@ -123,9 +125,10 @@ it('D-16: saat diciutkan setiap ikon menu punya aria-label dan tooltip (design/0
 
     $page->keys('[aria-label="Ciutkan menu"]', 'Enter');
 
+    // D-262 [lama: juga aria-label tombol bawah sidebar nav-account-settings dan nav-logout — dihapus atas izin D-254 c].
     $page->assertAttribute(APP_SHELL_DASHBOARD_ITEM, 'aria-label', 'Dashboard')
-        ->assertAttribute('[data-test="nav-account-settings"]', 'aria-label', 'Pengaturan akun')
-        ->assertAttribute('[data-test="nav-logout"]', 'aria-label', 'Keluar');
+        ->assertMissing('[data-test="nav-account-settings"]')
+        ->assertMissing('[data-test="nav-logout"]');
 
     $page->hover(APP_SHELL_DASHBOARD_ITEM)
         ->assertSeeIn('[data-slot="tooltip-content"]', 'Dashboard');
@@ -168,7 +171,8 @@ it('D-16: di bawah 1024px sidebar menjadi sheet dari kiri 248px, top bar 56px de
 
         $page->assertPresent('[role="dialog"]'.APP_SHELL_SIDEBAR)
             ->assertSeeIn('[role="dialog"]', 'Dashboard')
-            ->assertSeeIn('[role="dialog"]', 'Keluar')
+            // D-262 [lama: assertSeeIn 'Keluar' di sheet — diubah atas izin D-254 c]: "Keluar" hanya lewat menu avatar.
+            ->assertDontSeeIn('[role="dialog"]', 'Keluar')
             ->assertScript(appShellBox(APP_SHELL_SIDEBAR, 'width'), 248)
             ->assertScript(appShellBox(APP_SHELL_SIDEBAR, 'left'), 0)
             ->assertScript("() => document.querySelector('[role=dialog] h2')?.textContent", 'Menu');

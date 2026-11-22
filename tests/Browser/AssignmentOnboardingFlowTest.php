@@ -122,14 +122,15 @@ it('ACCESS-05, D-91/D-94: langkah jadwal menampilkan baris jadwal pasangan assig
         ->assertSeeIn('@schedule-empty', 'Belum ada jadwal praktik. Tambah minimal satu jadwal aktif.');
 });
 
-it('design/03 §8, D-94: kerangka onboarding hanya berisi menu Onboarding dan Keluar, tanpa Pengaturan akun', function () {
+// D-262 [lama: sidebar onboarding berisi Onboarding dan Keluar (D-94 A2) — diubah atas izin D-254 c]: Keluar hanya lewat menu avatar.
+it('design/03 §8, D-94, D-262: kerangka onboarding hanya berisi menu Onboarding, tanpa Pengaturan akun dan Keluar di sidebar', function () {
     $assignment = onboardingAssistant();
 
     $page = onboardingPage($assignment)
         ->assertSeeIn(ONBOARDING_NAV, 'Onboarding')
         ->assertAttribute(ONBOARDING_NAV, 'href', '/staff/onboarding')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-onboarding')
-        ->assertSeeIn(ONBOARDING_SIDEBAR, 'Keluar')
+        ->assertDontSeeIn(ONBOARDING_SIDEBAR, 'Keluar')
         ->assertMissing('[data-sidebar="sidebar"] [data-test="nav-account-settings"]')
         ->assertMissing('[data-sidebar="sidebar"] [data-test="nav-dashboard"]')
         ->assertDontSeeIn(ONBOARDING_SIDEBAR, 'Hari ini')
@@ -137,7 +138,7 @@ it('design/03 §8, D-94: kerangka onboarding hanya berisi menu Onboarding dan Ke
         ->assertDontSeeIn(ONBOARDING_SIDEBAR, 'Pengaturan akun');
 
     expect($page->script("() => [...document.querySelectorAll('[data-sidebar=\"sidebar\"] [data-sidebar=\"menu-button\"]')].map((el) => el.textContent.trim())"))
-        ->toBe(['Onboarding', 'Keluar']);
+        ->toBe(['Onboarding']);
 
     $page->click('@user-menu-trigger')
         ->assertPresent('@logout-button')

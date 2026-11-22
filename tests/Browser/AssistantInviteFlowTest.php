@@ -536,7 +536,9 @@ it('ACCESS-03, design/03 §2.1, D-84: grup Dokter berisi Asisten, aktif di halam
     inviteDoctor();
 
     invitePage()
-        ->assertSeeIn(ASSISTANT_SIDEBAR, 'Dokter')
+        // D-262 [lama: judul grup "Dokter" tampil — diubah atas izin D-254 c]: grup berisi satu item tingkat atas tanpa judul.
+        ->assertDontSeeIn(ASSISTANT_SIDEBAR, 'Dokter')
+        ->assertPresent(ASSISTANT_SIDEBAR.' ul[aria-label="Dokter"]')
         ->assertSeeIn(ASSISTANT_NAV, 'Asisten')
         ->assertCount(ASSISTANT_NAV, 1)
         ->assertAttribute(ASSISTANT_NAV, 'href', '/staff/assistants')

@@ -287,7 +287,7 @@ it('ODONTO-02, design/03 §2.1, D-215: grup Administrasi memuat Kondisi gigi ses
         ->assertSeeIn(TOOTH_CONDITION_NAV, 'Kondisi gigi')
         ->assertCount(TOOTH_CONDITION_NAV, 1)
         ->assertAttribute(TOOTH_CONDITION_NAV, 'href', '/admin/tooth-conditions')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-tooth-conditions')
+        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-admin-tooth-conditions')
         ->assertSeeIn(TOOTH_CONDITION_SIDEBAR, 'Audit log');
 });
 
@@ -295,6 +295,8 @@ it('ODONTO-02: menu Kondisi gigi di sidebar membuka halaman kondisi gigi', funct
     toothConditionAdmin();
 
     visit('/dashboard')->resize(1440, 900)->refresh()
+        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
+        ->click('[data-sidebar="sidebar"] [data-test="nav-admin-settings-toggle"]')
         ->click(TOOTH_CONDITION_NAV)
         ->assertPathIs('/admin/tooth-conditions')
         ->assertNoJavaScriptErrors();

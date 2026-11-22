@@ -311,18 +311,23 @@ it('ACCESS-08, design/03 §2.1, D-79: grup Administrasi berisi Pengguna, Cabang,
         ->assertSeeIn(DOCTOR_NAV, 'Dokter')
         ->assertCount(DOCTOR_NAV, 1)
         ->assertAttribute(DOCTOR_NAV, 'href', '/admin/doctors')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-doctors')
+        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-admin-doctors')
         ->assertSeeIn(DOCTOR_SIDEBAR, 'Audit log');
 
-    $order = visit('/admin/doctors')->resize(1440, 900)->refresh()
-        ->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test)');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-audit-log', 'nav-admin-whatsapp']);
+    // D-262 [lama: urutan datar ..., nav-admin-audit-log, nav-admin-whatsapp — diubah atas izin D-254 c]: Dokter anak Cabang;
+    // Kondisi gigi, Teks persetujuan, WhatsApp anak Pengaturan sistem; Audit log item tingkat atas terakhir. Induk yang tertutup dibuka dulu.
+    $adminPage = visit('/admin/doctors')->resize(1440, 900)->refresh();
+    $adminPage->script('() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())');
+    $order = $adminPage->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))');
+    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']);
 });
 
 it('ACCESS-08: menu Dokter di sidebar membuka halaman dokter', function () {
     doctorAdmin();
 
     visit('/dashboard')->resize(1440, 900)->refresh()
+        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
+        ->click('[data-sidebar="sidebar"] [data-test="nav-admin-branches-toggle"]')
         ->click(DOCTOR_NAV)
         ->assertPathIs('/admin/doctors')
         ->assertNoJavaScriptErrors();

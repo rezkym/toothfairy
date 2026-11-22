@@ -71,7 +71,7 @@ it('OPS-02, OPS-04, D-202, D-203: terhubung — judul, h1, badge, diperiksa pada
         ->assertMissing('[data-test="whatsapp-qr"]')
         ->assertCount('main button.bg-primary', 0)
         ->assertSeeIn(WA_FLOW_NAV, 'WhatsApp')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-whatsapp');
+        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-admin-whatsapp');
 });
 
 it('OPS-04, PRD §10.5, D-203: perlu pairing — QR dari service dengan alt dan langkah, tanpa Pairing ulang; layanan mati → alert in-place', function () {

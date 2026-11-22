@@ -420,9 +420,11 @@ it('design/03 §2.1, D-102: menu Sesi di grup Praktik, aktif di halamannya, dan 
     sessionPage()
         ->assertSeeIn(SESSION_SIDEBAR_NAV, 'Sesi')
         ->assertAttribute(SESSION_SIDEBAR_NAV, 'href', '/staff/sessions')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-practice-sessions');
+        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-practice-sessions');
 
     visit('/dashboard')->resize(1440, 900)->refresh()
+        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
+        ->click('[data-sidebar="sidebar"] [data-test="nav-practice-schedules-toggle"]')
         ->click(SESSION_SIDEBAR_NAV)
         ->assertPathIs('/staff/sessions')
         ->assertNoJavaScriptErrors();
