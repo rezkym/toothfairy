@@ -479,6 +479,7 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
             const trigger = rect('[data-test="cancel-appointment-button"]');
             const bar = document.querySelector('[data-test="appointment-actions"]');
             const barRect = bar.getBoundingClientRect();
+            const sheetRect = document.querySelector('[data-test="content-sheet"]').getBoundingClientRect();
             const nav = document.querySelector('[data-test="patient-bottom-nav"]');
             const dialog = document.querySelector('[data-test="cancel-appointment-dialog"]');
             const dialogRect = dialog ? dialog.getBoundingClientRect() : null;
@@ -492,7 +493,7 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
                 triggerHeight: Math.round(trigger.height),
                 triggerWidth: Math.round(trigger.width),
                 barPosition: getComputedStyle(bar).position,
-                barFullBleed: Math.round(barRect.left) === 0 && Math.round(barRect.right) === window.innerWidth,
+                barFlushWithSheet: Math.round(barRect.left) === Math.round(sheetRect.left) && Math.round(barRect.right) === Math.round(sheetRect.right),
                 barAboveNav: nav !== null && nav.getClientRects().length > 0 ? Math.abs(barRect.bottom - nav.getBoundingClientRect().top) <= 1 : null,
                 triggerFillsBar: Math.round(trigger.width) >= Math.round(barRect.width) - 33,
                 dialogInside: dialogRect === null ? null : dialogRect.left >= 0 && dialogRect.right <= window.innerWidth && dialogRect.top >= 0 && dialogRect.bottom <= window.innerHeight,
@@ -512,7 +513,7 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
         expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
             ->and($m['triggerHeight'])->toBe($phone ? 44 : 40, "lebar {$width}: tinggi tombol")
             ->and($m['barPosition'])->toBe($phone ? 'sticky' : 'static', "lebar {$width}: bar menempel hanya di ponsel")
-            ->and($m['barFullBleed'])->toBe($phone, "lebar {$width}: bar selebar layar hanya di ponsel")
+            ->and($m['barFlushWithSheet'])->toBe($phone, "lebar {$width}: bar selebar lembar inset hanya di ponsel")
             ->and($m['triggerFillsBar'])->toBe($phone, "lebar {$width}: tombol penuh lebar hanya di ponsel");
         if ($phone) {
             expect($m['barAboveNav'])->toBeTrue("lebar {$width}: bar menempel tepat di atas bottom nav");
