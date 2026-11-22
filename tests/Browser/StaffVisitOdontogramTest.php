@@ -267,7 +267,12 @@ it('08-testing §5A, design/04 §12, design/07 §5, D-114, D-180 a/b, D-252: key
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1): 390 grafik bergulir di bingkainya sendiri tanpa scroll halaman, gigi ≥ 44; 768/1440 tanpa gulir, gigi ≥ 40; "Simpan" penuh lebar ponsel', function () {
+/**
+ * Ukuran tombol gigi di grafik (ditulis ulang D-254 a, keputusan orchestrator berdasarkan D-252): tombol selebar gigi
+ * (LAPORAN eksperimen R3 butir 1, R3c butir 5) menggantikan tombol tetap 44×44/40×40. Batas: ponsel lebar dan tinggi ≥ 44
+ * (design/07 §5); tablet/desktop tinggi ≥ 40 dan lebar ≥ 24 (WCAG 2.2 butir 2.5.8 Target Size Minimum).
+ */
+it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1) [D-252, D-254 a]: 390 grafik bergulir di bingkainya sendiri tanpa scroll halaman, gigi ≥ 44×44; 768/1440 tanpa gulir, gigi tinggi ≥ 40 dan lebar ≥ 24; "Simpan" penuh lebar ponsel', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -292,10 +297,12 @@ it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1): 390 grafik bergulir d
             JS);
 
         $size = $width < 768 ? 44 : 40;
+        $minWidth = $width < 768 ? 44 : 24;
         expect($state['pageScroll'])->toBeFalse("lebar {$width}")
             ->and($state['frameInside'])->toBeTrue("lebar {$width}")
             ->and($state['frameScroll'])->toBe($width < 768, "lebar {$width}")
-            ->and($state['tooth'])->toBe([$size, $size], "lebar {$width}")
+            ->and($state['tooth'][0])->toBeGreaterThanOrEqual($minWidth, "lebar {$width} lebar gigi")
+            ->and($state['tooth'][1])->toBeGreaterThanOrEqual($size, "lebar {$width} tinggi gigi")
             ->and($state['save'][1])->toBeGreaterThanOrEqual($size, "lebar {$width}");
         if ($width < 768) {
             expect($state['save'][0])->toBeGreaterThan($width - 120, "lebar {$width}");
@@ -303,7 +310,12 @@ it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1): 390 grafik bergulir d
     }
 });
 
-it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1): warna klinik = garis 4px di tepi bawah tombol gigi + kotak legenda; ukuran gigi 44/40 tetap, tanpa scroll halaman, fokus tetap', function () {
+/**
+ * Penanda warna kondisi (ditulis ulang D-254 a, keputusan orchestrator): bentuk garis 4px di tepi bawah diganti titik di
+ * chip singkatan oleh D-252; yang dikunci hanya arti D-228 (warna kondisi yang singkatannya tampil pertama, aria-hidden,
+ * singkatan tetap penanda utama, kotak warna di legenda). Ukuran titik tidak dikunci (tidak ada angka yang disetujui).
+ */
+it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1) [D-252, D-254 a]: warna klinik = satu penanda di tombol gigi + kotak legenda; tanpa scroll halaman, fokus tetap', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     odontogramCondition('mobile')->update(['color' => '#D97706']);
     test()->actingAs($doctorUser);
@@ -318,11 +330,11 @@ it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1): warna klinik = 
                 const tooth = document.querySelector('[data-test="tooth-46"]');
                 const box = tooth.getBoundingClientRect();
                 const marker = tooth.querySelector('[data-test="tooth-condition-marker"]');
-                const line = marker.getBoundingClientRect();
+                const dot = marker.getBoundingClientRect();
                 return {
                     pageScroll: document.documentElement.scrollWidth > window.innerWidth,
-                    tooth: [Math.round(box.width), Math.round(box.height)],
-                    marker: [Math.round(line.height), Math.round(line.bottom) <= Math.round(box.bottom), Math.round(line.width) >= Math.round(box.width) - 2],
+                    visible: dot.width > 0 && dot.height > 0,
+                    inside: dot.left >= box.left && dot.right <= box.right && dot.top >= box.top && dot.bottom <= box.bottom,
                     color: getComputedStyle(marker).backgroundColor,
                     hidden: marker.getAttribute('aria-hidden'),
                     otherMarkers: document.querySelectorAll('[data-test="odontogram-chart"] [data-test="tooth-condition-marker"]').length,
@@ -331,10 +343,9 @@ it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1): warna klinik = 
             }
             JS);
 
-        $size = $width < 768 ? 44 : 40;
         expect($state['pageScroll'])->toBeFalse("lebar {$width}")
-            ->and($state['tooth'])->toBe([$size, $size], "lebar {$width}")
-            ->and($state['marker'])->toBe([4, true, true], "lebar {$width}")
+            ->and($state['visible'])->toBeTrue("lebar {$width}")
+            ->and($state['inside'])->toBeTrue("lebar {$width}")
             ->and($state['color'])->toBe('rgb(217, 119, 6)', "lebar {$width}")
             ->and($state['hidden'])->toBe('true', "lebar {$width}")
             ->and($state['otherMarkers'])->toBe(1, "lebar {$width}")
