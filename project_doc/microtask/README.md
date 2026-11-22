@@ -137,7 +137,7 @@ Perintah test jalur dan daftar file terlarang tertulis di kepala file microtask 
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 21 · M12 25 (total 250; M12 ditambah D-252..D-256; MT-T11.4-02 ditambah D-246; MT-T11.8-01..03 ditambah D-250; MT-T11.10-01..06 ditambah D-251). Hasil hitungan judul `### MT-` per file `m*.md`. T11.8 dan MT-T11.10-04 dikerjakan di jalur M10; MT-T11.10 lainnya di jalur M11 [D-243].
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 21 · M12 29 (total 254; MT-T12.7c-01, MT-T12.8a/b/c-01 ditambah 22 Nov 2026; M12 ditambah D-252..D-256; MT-T11.4-02 ditambah D-246; MT-T11.8-01..03 ditambah D-250; MT-T11.10-01..06 ditambah D-251). Hasil hitungan judul `### MT-` per file `m*.md`. T11.8 dan MT-T11.10-04 dikerjakan di jalur M10; MT-T11.10 lainnya di jalur M11 [D-243].
 
 | File | Milestone |
 |---|---|
@@ -410,4 +410,8 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 221 | `MT-T12.7b-01` | Halaman admin berpaginasi + cari (jalur F2) | T12.7b | T12.1, T12.3 di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
 | 222 | `MT-T12.7b-02` | Halaman operasional berpaginasi + cari, responsif (jalur F2) | T12.7b | MT-T12.7b-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
 | 223 | `MT-T12.8-01` | Selaraskan dokumen M12 (bergiliran per jalur) | T12.8 | semua jalur terkait di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 223 | `MT-T12.7c-01` | Seragamkan pencarian daftar (jalur G) | T12.7c | T12.7a, T12.7b di `staging` | Selesai (jalur G, staging `4c2f632`) | [m12-fase-3.md](m12-fase-3.md) |
+| 224 | `MT-T12.8a-01` | Selaraskan dokumen desain M12 (jalur I) | T12.8 | semua jalur kode di `staging` | Selesai (jalur I, staging `939bffd`) | [m12-fase-3.md](m12-fase-3.md) |
+| 225 | `MT-T12.8b-01` | Selaraskan dokumen sistem, backend, test M12 (jalur J) | T12.8 | semua jalur kode di `staging` | Selesai (jalur J, staging `e733365`) | [m12-fase-3.md](m12-fase-3.md) |
+| 226 | `MT-T12.8c-01` | Perbarui design/03 menu bersarang dan kerangka (jalur K) | T12.8 | MT-T12.4b | Siap (berjalan) | [m12-fase-3.md](m12-fase-3.md) |
 <!-- INDEX:END -->

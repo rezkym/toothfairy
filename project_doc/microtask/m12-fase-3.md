@@ -21,6 +21,10 @@ Sumber: keputusan user D-252..D-256 (22 Nov 2026); handoff eksperimen `handoff/R
 | E2 | T12.6 | `feature-m12e2` | `toothfairy_poli_gigi_wt_m12e2` | 8024 / 5194 | 2 |
 | F1 | T12.7a | `feature-m12f1` | `toothfairy_poli_gigi_wt_m12f1` | 8025 / 5195 | 2 |
 | F2 | T12.7b | `feature-m12f2` | `toothfairy_poli_gigi_wt_m12f2` | 8026 / 5196 | 2 |
+| F2a / F2b | T12.7b (dipecah dua jalur: admin; operasional) | `feature-m12f2a`, `feature-m12f2b` | `wt_m12f2a`, `wt_m12f2b` | 8026 / 5196, 8028 / 5198 | 2 |
+| G | T12.7c | `feature-m12g` | `toothfairy_poli_gigi_wt_m12g` | 8029 / 5199 | 3 |
+| H | T12.4b | `feature-m12h` | `toothfairy_poli_gigi_wt_m12h` | 8030 / 5200 | 3 |
+| I, J, K | T12.8a, T12.8b, T12.8c (dokumen saja) | `feature-m12i`, `feature-m12j`, `feature-m12k` | — | — | 3 |
 
 - **Satu worker aktif per worktree pada satu waktu.** Worker berikutnya di worktree yang sama hanya setelah `worker_done`.
 - **Branch microtask** dibuat dari branch jalur, nama format `06-code-style.md` §F5 (mis. `refactor/t12-1-01-token-tema`), merge `--no-ff` ke branch jalur. Di awal microtask: `git merge --no-ff staging` ke branch jalur bila `staging` punya commit baru (tanpa rebase). Konflik dilaporkan, tidak ditebak. **Hanya orchestrator** yang menggabungkan ke `staging`.
@@ -158,3 +162,13 @@ Berkas di luar daftar jalurnya: **berhenti dan tanya orchestrator**. Test baru s
 
 ### MT-T12.8-01 — Selaraskan dokumen M12 (bergiliran per jalur)
 - **Tiket induk:** T12.8. **Pekerjaan:** tuangkan seluruh "kebutuhan perubahan dokumen" dari `jalur/m12-*-catatan.md` ke `DESIGN.md`, `design/02`–`design/07`, `03-system-design`, `04-erd`, `05-backend-schema`, `08-testing`, `11-glossary`, `README.md` project_doc; satu jalur sekali waktu (jalur berikutnya menarik `staging` dulu); bila dokumen bertentangan dengan PRD, berhenti dan lapor. **File boleh diubah/dibuat:** dokumen bersama tersebut. **Bergantung pada:** semua jalur terkait merge. **Bukti selesai:** pemeriksaan silang dokumen vs kode oleh penelusur; tidak ada pertentangan tersisa. **Blokir:** tidak.
+
+### MT-T12.7c-01 — Seragamkan pencarian daftar (jalur G) [ditambah 22 Nov 2026 atas audit duplikasi]
+- **Tiket induk:** T12.7c. **Requirement / TC:** D-255; standar DRY user 22 Nov 2026.
+- **Pekerjaan:** satukan pembuat pola `LIKE` (`ListSearch::pattern`), cara menerapkan pencarian (`ListSearch::apply`), keluarga kelas request `q` (`SearchListRequest` 0–100, `PatientSearchListRequest` 2–150, `Admin\PagedSearchListRequest` +`page`), dan batas panjang kolom cari di frontend (`list-search.ts`); hapus `LikeContains`, `StaffListSearchRequest`, `Admin\SearchListRequest` lama, `likePattern()`, `namePattern()`. Perilaku tiap halaman tidak berubah; test yang ada adalah jaring pengaman (tidak diubah).
+- **File boleh diubah/dibuat:** lihat brief jalur G (kelas request `q`, `ListSearch`, Action/Controller/Resource pada baris pencarian, `list-search.ts`, `paginated.ts`, `search-field.tsx` [izin orchestrator], test baru). **Bukti selesai:** test merah dulu (`ListSearchPatternTest`, `ListSearchApplyTest`, `SearchListRequestTest`), F2 hijau, `rg` nama lama kosong. **Status:** selesai, staging `4c2f632`.
+
+### MT-T12.8a-01 / MT-T12.8b-01 / MT-T12.8c-01 — Selaraskan dokumen M12 (jalur I, J, K) [pecahan MT-T12.8-01]
+- **T12.8a (jalur I):** `DESIGN.md`, `design/01`, `02`, `04`, `05`, `06`, `07`, `README` — selesai, staging `939bffd`; catatan `jalur/m12-i-catatan.md` (10 butir `[TERBUKA]`).
+- **T12.8b (jalur J):** `03-system-design`, `04-erd`, `05-backend-schema`, `06-code-style`, `07-security`, `08-testing`, `11-glossary`, `README`, `02-trd` — selesai, staging `e733365`; catatan `jalur/m12-j-catatan.md`; PRD tidak diubah (ODONTO-03 hanya lima permukaan: pertentangan dengan D-253 dilaporkan ke user).
+- **T12.8c (jalur K):** `design/03-layout-navigation.md` (menu bersarang D-262, avatar D-264, kerangka pasien `settings/*` D-260, bottom nav, top bar, lembar konten); berjalan.
