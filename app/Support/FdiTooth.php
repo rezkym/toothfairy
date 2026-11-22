@@ -4,6 +4,10 @@ namespace App\Support;
 
 class FdiTooth
 {
+    private const QUADRANT_MULTIPLIER = 10;
+
+    private const LAST_ANTERIOR_POSITION = 3;
+
     private const PERMANENT_NUMBERS = [
         11, 12, 13, 14, 15, 16, 17, 18,
         21, 22, 23, 24, 25, 26, 27, 28,
@@ -36,7 +40,17 @@ class FdiTooth
 
     public static function isValid(int $number): bool
     {
-        return in_array($number, self::PERMANENT_NUMBERS, true)
-            || in_array($number, self::PRIMARY_NUMBERS, true);
+        return in_array($number, self::numbers(), true);
+    }
+
+    /** @return list<int> */
+    public static function numbers(): array
+    {
+        return [...self::PERMANENT_NUMBERS, ...self::PRIMARY_NUMBERS];
+    }
+
+    public static function isAnterior(int $number): bool
+    {
+        return self::isValid($number) && $number % self::QUADRANT_MULTIPLIER <= self::LAST_ANTERIOR_POSITION;
     }
 }
