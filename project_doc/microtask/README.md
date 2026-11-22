@@ -137,7 +137,7 @@ Perintah test jalur dan daftar file terlarang tertulis di kepala file microtask 
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 21 · M12 24 (total 249; M12 ditambah D-252..D-256; MT-T11.4-02 ditambah D-246; MT-T11.8-01..03 ditambah D-250; MT-T11.10-01..06 ditambah D-251). Hasil hitungan judul `### MT-` per file `m*.md`. T11.8 dan MT-T11.10-04 dikerjakan di jalur M10; MT-T11.10 lainnya di jalur M11 [D-243].
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 21 · M12 25 (total 250; M12 ditambah D-252..D-256; MT-T11.4-02 ditambah D-246; MT-T11.8-01..03 ditambah D-250; MT-T11.10-01..06 ditambah D-251). Hasil hitungan judul `### MT-` per file `m*.md`. T11.8 dan MT-T11.10-04 dikerjakan di jalur M10; MT-T11.10 lainnya di jalur M11 [D-243].
 
 | File | Milestone |
 |---|---|
@@ -399,6 +399,7 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 211 | `MT-T12.4a-01` | Usulan pengurangan menu (jalur C, dokumen saja) | T12.4a | — | Siap | [m12-fase-3.md](m12-fase-3.md) |
 | 212 | `MT-T12.4b-01` | Terapkan opsi menu pilihan user (jalur C) | T12.4b | MT-T12.4a-01, pilihan user (D-256) | Izin user (pilihan opsi menu, D-256) | [m12-fase-3.md](m12-fase-3.md) |
 | 213 | `MT-T12.5-01` | Desain pemecahan odontogram dan antarmuka dibekukan (jalur E1, dikerjakan Opus) | T12.5 | T12.1, T12.2 di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 213a | `MT-T12.5-02a` | Kerangka antarmuka E1 ke `staging` (jalur E1) | T12.5 | MT-T12.5-01, T12.1, T12.2 di `staging` | Siap | [m12-fase-3.md](m12-fase-3.md) |
 | 214 | `MT-T12.5-02` | Geometri gigi sebagai data dan fungsi kecil (jalur E1) | T12.5 | MT-T12.5-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
 | 215 | `MT-T12.5-03` | Gambar, grafik rahang, garis gusi: token dan konstanta (jalur E1) | T12.5 | MT-T12.5-02 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
 | 216 | `MT-T12.6-01` | Port dan pecah panel/inspector/detail/probing (jalur E2) | T12.6 | MT-T12.5-01, T12.2 di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
