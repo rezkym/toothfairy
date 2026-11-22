@@ -38,7 +38,7 @@ const CARD_IDLE =
 const CARD_ON =
     'border border-transparent bg-primary text-primary-foreground shadow-primary';
 
-/** Kartu kondisi (radio native, P7): ikon di tengah, singkatan + label; nama aksesibel = "SOU Sehat/normal". */
+/** Kartu kondisi (radio native, D-261): ikon di tengah, singkatan + label; nama aksesibel = "SOU Sehat/normal". */
 export function ConditionCard({
     condition,
     checked,
