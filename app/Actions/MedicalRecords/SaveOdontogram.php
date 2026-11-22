@@ -65,7 +65,7 @@ class SaveOdontogram
      *
      * @return array{delegation_ids: list<int>, giver_user_id: int}
      */
-    private function delegationContext(Visit $visit, User $actor): array
+    public function delegationContext(Visit $visit, User $actor): array
     {
         $delegations = MedicalEditDelegation::query()->effectiveFor($actor->id, $visit->doctor_id, $visit->branch_id)
             ->orderBy('id')->lockForUpdate()->get()

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\ToothSurface;
+use App\Casts\ToothSurfaceCast;
 use Database\Factories\OdontogramEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,11 +16,11 @@ class OdontogramEntry extends Model
     /** @use HasFactory<OdontogramEntryFactory> */
     use HasFactory;
 
-    /** @return array{surface: ToothSurface::class, tooth_number: 'integer', superseded_at: 'datetime'} */
+    /** @return array{surface: ToothSurfaceCast::class, tooth_number: 'integer', superseded_at: 'datetime'} */
     protected function casts(): array
     {
         return [
-            'surface' => ToothSurface::class,
+            'surface' => ToothSurfaceCast::class,
             'tooth_number' => 'integer',
             'superseded_at' => 'datetime',
         ];
