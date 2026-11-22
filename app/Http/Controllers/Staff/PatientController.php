@@ -13,6 +13,7 @@ use App\Http\Requests\Staff\LinkPatientToAccountRequest;
 use App\Http\Requests\Staff\MovePatientToAccountRequest;
 use App\Http\Requests\Staff\MovePatientToNewAccountRequest;
 use App\Http\Requests\Staff\SearchStaffPatientsRequest;
+use App\Http\Requests\Staff\ShowStaffPatientRequest;
 use App\Http\Requests\Staff\UpdateStaffPatientIdentityRequest;
 use App\Http\Resources\EnumOptionResource;
 use App\Http\Resources\StaffFollowUpResource;
@@ -20,9 +21,12 @@ use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffPatientListResource;
 use App\Http\Resources\StaffPatientResource;
 use App\Http\Resources\StaffVisitHistoryResource;
+use App\Models\Branch;
 use App\Models\Patient;
+use App\Models\User;
 use App\Models\Visit;
-use Illuminate\Database\Eloquent\Collection;
+use App\Support\ListPagination;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -33,44 +37,70 @@ class PatientController extends Controller
 {
     public function index(SearchStaffPatientsRequest $request): Response
     {
+        $user = $request->user();
         $term = $request->term();
-        $patients = new Collection;
-        if ($term !== null && $request->canSearchDirectory()) {
-            $patients = Patient::query()->with('accountUser')
-                ->searchIdentity($term, $request->namePattern(), $request->normalizedPhone())
-                ->orderBy('name')->orderBy('id')->limit(SearchStaffPatientsRequest::RESULT_LIMIT)->get();
+        $patients = Patient::query()->with('accountUser')
+            ->when(! $request->canSearchDirectory(), fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($term !== null, fn (Builder $query) => $query->searchIdentity($term, $request->namePattern(), $request->normalizedPhone()))
+            ->when($user->mayViewClinicalRecords(), fn (Builder $query) => $query->addSelect(['patients.*', ...$this->lastClinicalVisitColumns($user)]))
+            ->orderBy('name')->orderBy('id')->paginate(ListPagination::PER_PAGE)->withQueryString();
+
+        $viewable = Patient::query()->whereIn('id', $patients->getCollection()->pluck('id'))->visibleToStaff($user)->pluck('id');
+        foreach ($patients->items() as $patient) {
+            $patient->setAttribute('can_view_detail', $viewable->contains($patient->id));
         }
-        $viewable = Patient::query()->whereIn('id', $patients->modelKeys())->visibleToStaff($request->user())->pluck('id');
 
         return Inertia::render('staff/patients/index', [
             'filters' => ['q' => $term],
-            'patients' => $patients->map(fn (Patient $patient): array => (new StaffPatientListResource($patient, $viewable->contains($patient->id)))->resolve($request))->all(),
+            'can_view_clinical' => $user->mayViewClinicalRecords(),
+            'patients' => StaffPatientListResource::collection($patients),
         ]);
     }
 
-    public function show(Request $request, Patient $patient): Response
+    /**
+     * Subquery kunjungan terbaru pasien dalam scope baca klinis petugas (D-191 e); di luar scope atau belum ada = null.
+     *
+     * @return array<string, Builder<Visit>>
+     */
+    private function lastClinicalVisitColumns(User $user): array
     {
-        Gate::authorize('viewForStaff', $patient);
-        // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter belum.
-        $visits = Visit::query()->where('patient_id', $patient->id)->filesManageableBy($request->user());
+        $latest = fn (): Builder => Visit::query()->clinicallyViewableBy($user)->whereColumn('visits.patient_id', 'patients.id')
+            ->orderByDesc('visits.started_at')->orderByDesc('visits.id')->limit(1);
 
+        return [
+            'last_visit_at' => $latest()->select('visits.started_at'),
+            'last_visit_timezone' => $latest()->selectSub(Branch::query()->select('branches.timezone')->whereColumn('branches.id', 'visits.branch_id'), 'timezone'),
+        ];
+    }
+
+    public function show(ShowStaffPatientRequest $request, Patient $patient): Response
+    {
+        $user = $request->user();
+        $tab = $request->activeTab();
+        $pattern = $request->likePattern();
+        $canManageFiles = $this->mayManageFiles($request);
+        $patientVisits = fn (): Builder => Visit::query()->where('patient_id', $patient->id);
+
+        // D-255: hanya tab aktif yang memuat daftarnya (berpaginasi + cari); tab lain `null`.
         return Inertia::render('staff/patients/show', [
             'patient' => (new StaffPatientResource($patient->load('accountUser')))->resolve($request),
             'genders' => EnumOptionResource::collection(Gender::cases())->resolve($request),
             'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
-            'files' => StaffMedicalFileResource::listFor($visits, $request, withVisit: true),
-            'can_manage_files' => $this->mayManageFiles($request),
-            // D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bagi pengguna berhak baca klinis; Admin tidak, datanya kosong di server.
-            'can_view_clinical' => $request->user()->mayViewClinicalRecords(),
+            'filters' => ['q' => $request->term()],
+            // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter belum.
+            'files' => $tab === ShowStaffPatientRequest::FILES && $canManageFiles
+                ? StaffMedicalFileResource::paginatedFor($patientVisits()->filesManageableBy($user), $request, $pattern) : null,
+            'can_manage_files' => $canManageFiles,
+            // D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bagi pengguna berhak baca klinis; Admin tidak, datanya tidak dimuat.
+            'can_view_clinical' => $user->mayViewClinicalRecords(),
             // D-205: menu "Reset password" hanya bila pasien berakun dan Policy D-204 mengizinkan (tanpa membocorkan peran pemilik).
             'can_reset_password' => $patient->account_user_id !== null && Gate::allows('resetPasswordForStaff', $patient),
             // D-191 (e): tab Kunjungan = kunjungan pasien dalam scope baca klinis petugas, tanpa lintas dokter.
-            'visits' => StaffVisitHistoryResource::listFor(Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($request->user()), $request),
+            'visits' => $tab === ShowStaffPatientRequest::VISITS
+                ? StaffVisitHistoryResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $pattern) : null,
             // D-189, D-191 (d)4: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis, tanpa lintas dokter).
-            'follow_ups' => StaffFollowUpResource::listFor(
-                Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($request->user()),
-                $request, $this->mayEditFollowUps($request), withVisit: true, ownerUser: $request->user(),
-            ),
+            'follow_ups' => $tab === ShowStaffPatientRequest::FOLLOW_UPS
+                ? StaffFollowUpResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $this->mayEditFollowUps($request), $user, $pattern) : null,
         ]);
     }
 

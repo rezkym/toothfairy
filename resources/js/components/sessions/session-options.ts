@@ -39,6 +39,7 @@ export type SessionFilters = {
     date: string;
     doctor_id: number | null;
     branch_id: number | null;
+    q: string | null;
 };
 
 /** EnumOptionResource SessionState (D-100). */

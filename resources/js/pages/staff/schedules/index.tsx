@@ -2,15 +2,13 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CalendarDays, CalendarX2, Plus, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { focusTrigger } from '@/components/form-sheet';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
+import { SearchField } from '@/components/search-field';
+import { ExceptionList } from '@/components/schedules/exception-list';
 import { ExceptionSheet } from '@/components/schedules/exception-sheet';
 import { LateTolerancePanel } from '@/components/schedules/late-tolerance-panel';
-import {
-    DAY_NAMES,
-    formatExceptionDate,
-    scheduleTab,
-    sortExceptions,
-    sortSchedules,
-} from '@/components/schedules/schedule-options';
+import { scheduleTab } from '@/components/schedules/schedule-options';
 import type {
     PracticeSchedule,
     ScheduleDoctor,
@@ -18,16 +16,17 @@ import type {
     ScheduleTab,
 } from '@/components/schedules/schedule-options';
 import { ScheduleSheet } from '@/components/schedules/schedule-sheet';
-import { Badge } from '@/components/ui/badge';
+import { ScheduleTable } from '@/components/schedules/schedule-table';
 import { Button } from '@/components/ui/button';
-import { formatTimeRange } from '@/lib/format-date';
+import { Pagination } from '@/components/ui/pagination';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/schedules';
 
 /** Props `staff/schedules/index` (03-system-design §2.2, D-90). */
 type Props = {
-    practiceSchedules: PracticeSchedule[];
-    scheduleExceptions: ScheduleException[];
+    practiceSchedules: Paginated<PracticeSchedule>;
+    scheduleExceptions: Paginated<ScheduleException>;
+    filters: { q: string | null };
     doctors: ScheduleDoctor[];
     scheduleSettings: { default_session_capacity: number };
 };
@@ -44,10 +43,6 @@ const TABS: { value: ScheduleTab; label: string; icon: typeof CalendarDays }[] =
         },
     ];
 
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
-const ROW =
-    'grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0';
 const EMPTY = 'text-sm text-muted-foreground';
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px), sama dengan tombol password D-73. */
 const FOCUS_RING =
@@ -62,10 +57,12 @@ const FOCUS_RING =
 export default function Schedules({
     practiceSchedules,
     scheduleExceptions,
+    filters,
     doctors,
     scheduleSettings,
 }: Props) {
-    const { url } = usePage();
+    const { url, props } = usePage();
+    const { errors } = props;
     const tab = scheduleTab(url);
     const [scheduleSheet, setScheduleSheet] = useState<{
         open: boolean;
@@ -77,18 +74,12 @@ export default function Schedules({
     }>({ open: false, id: null });
     // Disimpan sebagai ID: nilai diambil dari props terbaru agar tetap benar setelah props disegarkan.
     const editedSchedule =
-        practiceSchedules.find((item) => item.id === scheduleSheet.id) ?? null;
+        practiceSchedules.data.find((item) => item.id === scheduleSheet.id) ??
+        null;
     const editedException =
-        scheduleExceptions.find((item) => item.id === exceptionSheet.id) ??
+        scheduleExceptions.data.find((item) => item.id === exceptionSheet.id) ??
         null;
     const hasPractice = doctors.length > 0;
-    const showDoctor = doctors.length > 1;
-    const doctorName = (id: number) =>
-        doctors.find((doctor) => doctor.id === id)?.display_name ?? '—';
-    const branchOf = (doctorId: number, branchId: number) =>
-        doctors
-            .find((doctor) => doctor.id === doctorId)
-            ?.branches.find((branch) => branch.id === branchId);
     const isRoutine = tab === 'routine';
     const addTestId = isRoutine
         ? 'add-schedule-button'
@@ -180,209 +171,78 @@ export default function Schedules({
 
                 {tab === 'late-tolerance' ? (
                     <LateTolerancePanel doctors={doctors} />
-                ) : isRoutine ? (
-                    <section className="space-y-3">
-                        <table
-                            data-test="schedule-table"
-                            className="block w-full text-sm md:table"
-                        >
-                            <thead className="sr-only md:not-sr-only md:table-header-group">
-                                <tr className="md:table-row">
-                                    <th className={HEAD}>Hari</th>
-                                    <th className={HEAD}>Jam</th>
-                                    <th className={HEAD}>Durasi sesi</th>
-                                    <th className={HEAD}>Cabang</th>
-                                    {showDoctor && (
-                                        <th className={HEAD}>Dokter</th>
-                                    )}
-                                    <th className={cn(HEAD, 'text-right')}>
-                                        Kuota default
-                                    </th>
-                                    <th className={HEAD}>Status</th>
-                                    <th className={HEAD}>
-                                        <span className="sr-only">Aksi</span>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="block md:table-row-group">
-                                {sortSchedules(practiceSchedules).map(
-                                    (schedule) => {
-                                        const branch = branchOf(
-                                            schedule.doctor_id,
-                                            schedule.branch_id,
-                                        );
-                                        const day =
-                                            DAY_NAMES[schedule.day_of_week];
-                                        const time = formatTimeRange(
-                                            schedule.start_time,
-                                            schedule.end_time,
-                                            branch?.timezone ?? '',
-                                        );
-
-                                        return (
-                                            <tr
-                                                key={schedule.id}
-                                                data-test={`schedule-${schedule.id}`}
-                                                className={ROW}
-                                            >
-                                                <td
-                                                    className={`col-start-1 row-start-1 min-w-0 text-base font-semibold md:text-sm md:font-medium ${CELL}`}
-                                                >
-                                                    {day}
-                                                </td>
-                                                <td
-                                                    className={`col-start-1 row-start-2 text-sm tabular-nums ${CELL}`}
-                                                >
-                                                    {time}
-                                                </td>
-                                                <td
-                                                    className={`col-span-2 col-start-1 text-sm text-muted-foreground tabular-nums ${CELL}`}
-                                                >
-                                                    <span className="md:hidden">
-                                                        Durasi sesi:{' '}
-                                                    </span>
-                                                    {`${schedule.session_duration_minutes} menit`}
-                                                </td>
-                                                <td
-                                                    className={`col-span-2 col-start-1 min-w-0 text-sm break-words text-muted-foreground ${CELL}`}
-                                                >
-                                                    {branch?.name ?? '—'}
-                                                </td>
-                                                {showDoctor && (
-                                                    <td
-                                                        className={`col-span-2 col-start-1 min-w-0 text-sm break-words text-muted-foreground ${CELL}`}
-                                                    >
-                                                        {doctorName(
-                                                            schedule.doctor_id,
-                                                        )}
-                                                    </td>
-                                                )}
-                                                <td
-                                                    data-test={`schedule-${schedule.id}-capacity`}
-                                                    className={`col-span-2 col-start-1 text-sm tabular-nums md:text-right md:font-medium ${CELL}`}
-                                                >
-                                                    <span className="text-muted-foreground md:hidden">
-                                                        Kuota default:{' '}
-                                                    </span>
-                                                    {schedule.default_capacity}
-                                                </td>
-                                                <td
-                                                    className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
-                                                >
-                                                    <Badge
-                                                        tone={
-                                                            schedule.is_active
-                                                                ? 'success'
-                                                                : 'neutral'
-                                                        }
-                                                    >
-                                                        {schedule.is_active
-                                                            ? 'Aktif'
-                                                            : 'Nonaktif'}
-                                                    </Badge>
-                                                </td>
-                                                <td
-                                                    className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
-                                                >
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        aria-label={`Ubah jadwal ${day} ${time}`}
-                                                        data-test={`edit-schedule-${schedule.id}`}
-                                                        className="h-11 md:h-8"
-                                                        onClick={() =>
-                                                            setScheduleSheet({
-                                                                open: true,
-                                                                id: schedule.id,
-                                                            })
-                                                        }
-                                                    >
-                                                        Ubah
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        );
-                                    },
-                                )}
-                            </tbody>
-                        </table>
-                        {practiceSchedules.length === 0 && (
-                            <p data-test="schedule-empty" className={EMPTY}>
-                                Belum ada jadwal rutin. Tambah jadwal agar
-                                pasien dapat mendaftar.
-                            </p>
-                        )}
-                    </section>
                 ) : (
-                    <section className="space-y-3">
-                        {scheduleExceptions.length === 0 ? (
-                            <p data-test="exception-empty" className={EMPTY}>
-                                Belum ada pengecualian jadwal.
-                            </p>
-                        ) : (
-                            <ul data-test="exception-list">
-                                {sortExceptions(scheduleExceptions).map(
-                                    (exception) => {
-                                        const date = formatExceptionDate(
-                                            exception.date,
-                                        );
-                                        const details = [
-                                            exception.reason ?? 'Tanpa alasan',
-                                            branchOf(
-                                                exception.doctor_id,
-                                                exception.branch_id,
-                                            )?.name ?? '—',
-                                            ...(showDoctor
-                                                ? [
-                                                      doctorName(
-                                                          exception.doctor_id,
-                                                      ),
-                                                  ]
-                                                : []),
-                                        ].join(' · ');
-
-                                        return (
-                                            <li
-                                                key={exception.id}
-                                                data-test={`exception-${exception.id}`}
-                                                className="flex min-h-16 items-center gap-3 border-b border-rule py-3"
-                                            >
-                                                <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                                                    <CalendarX2
-                                                        aria-hidden
-                                                        className="size-5"
-                                                    />
-                                                </div>
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="text-base font-semibold break-words">
-                                                        {date}
-                                                    </p>
-                                                    <p className="text-sm break-words text-muted-foreground">
-                                                        {details}
-                                                    </p>
-                                                </div>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    aria-label={`Ubah pengecualian ${date}`}
-                                                    data-test={`edit-exception-${exception.id}`}
-                                                    className="h-11 md:h-10"
-                                                    onClick={() =>
-                                                        setExceptionSheet({
-                                                            open: true,
-                                                            id: exception.id,
-                                                        })
-                                                    }
-                                                >
-                                                    Ubah
-                                                </Button>
-                                            </li>
-                                        );
-                                    },
+                    <>
+                        <SearchField
+                            id="schedule-search"
+                            label="Cari"
+                            placeholder={
+                                isRoutine
+                                    ? 'Cari nama dokter atau cabang'
+                                    : 'Cari alasan, nama dokter, atau cabang'
+                            }
+                            url={index().url}
+                            value={filters.q}
+                            params={{ tab }}
+                            maxLength={LIST_SEARCH_MAX_LENGTH}
+                            error={errors.q}
+                        />
+                        {isRoutine ? (
+                            <section className="space-y-3">
+                                <ScheduleTable
+                                    schedules={practiceSchedules.data}
+                                    doctors={doctors}
+                                    onEdit={(id) =>
+                                        setScheduleSheet({ open: true, id })
+                                    }
+                                />
+                                {practiceSchedules.data.length === 0 && (
+                                    <p
+                                        data-test="schedule-empty"
+                                        className={EMPTY}
+                                    >
+                                        {filters.q === null
+                                            ? 'Belum ada jadwal rutin. Tambah jadwal agar pasien dapat mendaftar.'
+                                            : 'Tidak ada jadwal yang cocok. Periksa kata kunci.'}
+                                    </p>
                                 )}
-                            </ul>
+                                <Pagination
+                                    meta={practiceSchedules.meta}
+                                    links={practiceSchedules.links}
+                                    label="Halaman daftar jadwal rutin"
+                                />
+                            </section>
+                        ) : (
+                            <section className="space-y-3">
+                                {scheduleExceptions.data.length === 0 ? (
+                                    <p
+                                        data-test="exception-empty"
+                                        className={EMPTY}
+                                    >
+                                        {filters.q === null
+                                            ? 'Belum ada pengecualian jadwal.'
+                                            : 'Tidak ada pengecualian yang cocok. Periksa kata kunci.'}
+                                    </p>
+                                ) : (
+                                    <ExceptionList
+                                        exceptions={scheduleExceptions.data}
+                                        doctors={doctors}
+                                        onEdit={(id) =>
+                                            setExceptionSheet({
+                                                open: true,
+                                                id,
+                                            })
+                                        }
+                                    />
+                                )}
+                                <Pagination
+                                    meta={scheduleExceptions.meta}
+                                    links={scheduleExceptions.links}
+                                    label="Halaman daftar pengecualian"
+                                />
+                            </section>
                         )}
-                    </section>
+                    </>
                 )}
             </div>
 

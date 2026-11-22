@@ -28,8 +28,8 @@ it('TC-11, D-90: daftar dan ubah jadwal dibatasi pasangan dokter cabang tanpa ke
         'status' => AssignmentStatus::Active,
     ]);
     $this->actingAs($assistant)->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('staff/schedules/index')->has('practiceSchedules', 2)->has('scheduleExceptions', 2)
-        ->where('practiceSchedules.0.id', $schedules[0]->id)->where('practiceSchedules.1.id', $schedules[3]->id)
+        ->component('staff/schedules/index')->has('practiceSchedules.data', 2)->has('scheduleExceptions.data', 2)
+        ->where('practiceSchedules.data.0.id', $schedules[0]->id)->where('practiceSchedules.data.1.id', $schedules[3]->id)
         ->has('doctors', 2)->has('doctors.0.branches', 1)->has('doctors.1.branches', 1));
     foreach ([$schedules[1], $schedules[2]] as $outside) {
         $this->patch(route('staff.schedules.update', $outside), ['is_active' => false])->assertNotFound();
@@ -38,7 +38,7 @@ it('TC-11, D-90: daftar dan ubah jadwal dibatasi pasangan dokter cabang tanpa ke
     $owner = $this->firstDoctor->user()->sole();
     Consent::factory()->create(['user_id' => $owner->id, 'consent_text_id' => Consent::query()->where('user_id', $assistant->id)->sole()->consent_text_id]);
     $this->actingAs($owner)->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('staff/schedules/index')->has('practiceSchedules', 2)->has('doctors', 1));
+        ->component('staff/schedules/index')->has('practiceSchedules.data', 2)->has('doctors', 1));
     $this->patch(route('staff.schedules.update', $schedules[3]), ['is_active' => false])->assertNotFound();
     $this->assertDatabaseCount('activity_log', 0);
 });

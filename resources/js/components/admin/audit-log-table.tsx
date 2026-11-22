@@ -2,10 +2,15 @@ import { usePage } from '@inertiajs/react';
 import type { MouseEvent } from 'react';
 import type { AuditLogEntry } from '@/components/admin/audit-log-options';
 import { Button } from '@/components/ui/button';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format-date';
-
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
 
 /**
  * Tabel audit log `admin/audit-log` (design/06 §5, D-219 a): Waktu (zona klinik, design/07 §3), Pengguna ("Tanpa pengguna
@@ -24,30 +29,28 @@ export function AuditLogTable({
     const { clinicTimezone } = usePage().props;
 
     return (
-        <table
-            data-test="audit-log-table"
-            className="block w-full text-sm md:table"
-        >
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={HEAD}>Waktu</th>
-                    <th className={HEAD}>Pengguna</th>
-                    <th className={HEAD}>Aksi</th>
-                    <th className={HEAD}>Objek</th>
-                    <th className={HEAD}>
+        <Table data-test="audit-log-table">
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead>Waktu</TableHead>
+                    <TableHead>Pengguna</TableHead>
+                    <TableHead>Aksi</TableHead>
+                    <TableHead>Objek</TableHead>
+                    <TableHead>
                         <span className="sr-only">Detail</span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {logs.map((log) => {
                     const time = formatDateTime(log.created_at, clinicTimezone);
 
                     return (
-                        <tr
+                        <TableRow
                             key={log.id}
                             data-test={`audit-log-${log.id}`}
-                            className="grid min-h-16 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
+                            interactive
+                            className="grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2"
                             onClick={(event: MouseEvent) => {
                                 // Klik tombol di dalam baris diurus tombolnya sendiri.
                                 if (
@@ -59,15 +62,15 @@ export function AuditLogTable({
                                 }
                             }}
                         >
-                            <td
+                            <TableCell
                                 data-test={`audit-log-${log.id}-time`}
-                                className={`col-start-1 row-start-3 text-sm whitespace-nowrap text-muted-foreground tabular-nums md:text-foreground ${CELL}`}
+                                className="col-start-1 row-start-3 text-sm whitespace-nowrap text-muted-foreground tabular-nums md:text-foreground"
                             >
                                 {time}
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                                 data-test={`audit-log-${log.id}-causer`}
-                                className={`col-start-2 row-start-3 min-w-0 text-sm break-words text-muted-foreground before:mr-2 before:content-['·'] md:text-foreground md:before:content-none ${CELL}`}
+                                className="col-start-2 row-start-3 min-w-0 text-sm break-words text-muted-foreground before:mr-2 before:content-['·'] md:text-foreground md:before:content-none"
                             >
                                 {log.causer === null ? (
                                     <span className="text-muted-foreground">
@@ -76,10 +79,10 @@ export function AuditLogTable({
                                 ) : (
                                     log.causer.name
                                 )}
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                                 data-test={`audit-log-${log.id}-action`}
-                                className={`col-span-2 col-start-1 row-start-1 min-w-0 md:w-1/3 ${CELL}`}
+                                className="col-span-2 col-start-1 row-start-1 min-w-0 md:w-1/3"
                             >
                                 <p className="text-base font-semibold break-words md:text-sm md:font-medium">
                                     {log.action_label}
@@ -87,18 +90,16 @@ export function AuditLogTable({
                                 <p className="text-sm text-muted-foreground">
                                     {log.log_label}
                                 </p>
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                                 data-test={`audit-log-${log.id}-subject`}
-                                className={`col-span-2 col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums md:text-foreground ${CELL}`}
+                                className="col-span-2 col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums md:text-foreground"
                             >
                                 {log.subject === null
                                     ? '—'
                                     : `${log.subject.type_label} #${log.subject.id}`}
-                            </td>
-                            <td
-                                className={`col-start-3 row-span-2 row-start-1 ${CELL} md:w-px`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-3 row-span-2 row-start-1 md:w-px">
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -109,11 +110,11 @@ export function AuditLogTable({
                                 >
                                     Detail
                                 </Button>
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     );
                 })}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }

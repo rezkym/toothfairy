@@ -67,9 +67,9 @@ it('ACCESS-06, D-86: dokter mencabut assignment dengan audit whitelist toast dan
             'after' => ['status' => 'revoked', 'configured_at' => $configuredAt?->toISOString(), 'revoked_at' => now()->toISOString()],
         ]);
     $this->get(route('staff.assistants.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/assistants/index')->has('assistants', 1)
-        ->where('assistants.0.id', $this->assignment->id)->where('assistants.0.name', $this->assistant->name)
-        ->where('assistants.0.status', 'revoked')->where('assistants.0.status_label', 'Dicabut')
+        ->component('staff/assistants/index')->has('assistants.data', 1)
+        ->where('assistants.data.0.id', $this->assignment->id)->where('assistants.data.0.name', $this->assistant->name)
+        ->where('assistants.data.0.status', 'revoked')->where('assistants.data.0.status_label', 'Dicabut')
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Penugasan asisten berhasil dicabut.']));
 })->with([AssignmentStatus::Active, AssignmentStatus::PendingConfiguration]);
 

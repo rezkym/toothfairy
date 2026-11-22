@@ -39,30 +39,10 @@ export type ChangeRequest = {
     can: { approve: boolean; reject: boolean };
 };
 
-/** Filter `status` (D-176): `pending` (default) atau `completed` (Disetujui/Ditolak/Konflik). */
-export type ChangeRequestFilters = { status: 'pending' | 'completed' };
-
-type PaginatorLink = { url: string | null; label: string; active: boolean };
-
-/** Paginator Resource Laravel `{data, links, meta}` (D-176 butir b). */
-export type ChangeRequestPaginator = {
-    data: ChangeRequest[];
-    links: {
-        first: string | null;
-        last: string | null;
-        prev: string | null;
-        next: string | null;
-    };
-    meta: {
-        current_page: number;
-        from: number | null;
-        last_page: number;
-        links: PaginatorLink[];
-        path: string;
-        per_page: number;
-        to: number | null;
-        total: number;
-    };
+/** Filter `status` (D-176): `pending` (default) atau `completed` (Disetujui/Ditolak/Konflik); `q` kata kunci aktif (D-255). */
+export type ChangeRequestFilters = {
+    status: 'pending' | 'completed';
+    q: string | null;
 };
 
 /** design/04 §5.2: `ChangeRequestStatus` → tone badge. */
@@ -79,15 +59,6 @@ export const CHANGE_REQUEST_STATUS_TONE: Record<
 /** Total di atas tabel "21 permintaan" (design/04 §7.1, D-177 b). */
 export function changeRequestsCountText(total: number): string {
     return `${total} permintaan`;
-}
-
-/** Rentang paginasi "1–20 dari 21" (design/04 §7.1, pola D-122). */
-export function changeRequestRangeText(
-    from: number,
-    to: number,
-    total: number,
-): string {
-    return `${from}–${to} dari ${total}`;
 }
 
 /** Nilai perbandingan: null/kosong/spasi = "—" (design/04 §7.1, D-177 c). */

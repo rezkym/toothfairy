@@ -8,12 +8,15 @@ import type {
 } from '@/components/delegations/delegation-options';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTimeWithZone } from '@/lib/format-date';
-
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
-const ROW =
-    'grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0';
 
 /**
  * Tabel delegasi dokter (design/06 §4, design/04 §7.1, teks D-171): asisten, field (chip neutral; izin tampilan sebagai chip
@@ -28,8 +31,13 @@ export function DelegationTable(
               audience?: 'doctor';
               delegations: Delegation[];
               onRevoke: (id: number) => void;
+              isFiltered?: boolean;
           }
-        | { audience: 'assistant'; delegations: AssistantDelegation[] },
+        | {
+              audience: 'assistant';
+              delegations: AssistantDelegation[];
+              isFiltered?: boolean;
+          },
 ) {
     const isAssistant = props.audience === 'assistant';
     const rows = isAssistant
@@ -45,27 +53,24 @@ export function DelegationTable(
 
     return (
         <>
-            <table
-                data-test="delegation-table"
-                className="block w-full text-sm md:table"
-            >
-                <thead className="sr-only md:not-sr-only md:table-header-group">
-                    <tr className="md:table-row">
-                        <th className={HEAD}>
+            <Table data-test="delegation-table">
+                <TableHeader>
+                    <TableRow variant="head">
+                        <TableHead>
                             {isAssistant ? 'Dokter' : 'Asisten'}
-                        </th>
-                        <th className={HEAD}>Field</th>
-                        <th className={HEAD}>Cabang</th>
-                        <th className={HEAD}>Berlaku sampai</th>
-                        <th className={HEAD}>Status</th>
+                        </TableHead>
+                        <TableHead>Field</TableHead>
+                        <TableHead>Cabang</TableHead>
+                        <TableHead>Berlaku sampai</TableHead>
+                        <TableHead>Status</TableHead>
                         {onRevoke && (
-                            <th className={HEAD}>
+                            <TableHead>
                                 <span className="sr-only">Aksi</span>
-                            </th>
+                            </TableHead>
                         )}
-                    </tr>
-                </thead>
-                <tbody className="block md:table-row-group">
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {rows.map(({ delegation, name }) => (
                         <DelegationRow
                             key={delegation.id}
@@ -74,16 +79,18 @@ export function DelegationTable(
                             onRevoke={onRevoke}
                         />
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
             {rows.length === 0 && (
                 <p
                     data-test="delegation-empty"
                     className="text-sm text-muted-foreground"
                 >
-                    {isAssistant
-                        ? 'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.'
-                        : 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.'}
+                    {props.isFiltered
+                        ? 'Tidak ada delegasi yang cocok. Periksa kata kunci.'
+                        : isAssistant
+                          ? 'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.'
+                          : 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.'}
                 </p>
             )}
         </>
@@ -106,15 +113,13 @@ function DelegationRow({
     );
 
     return (
-        <tr data-test={`delegation-${id}`} className={ROW}>
-            <td
-                className={`col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium ${CELL}`}
-            >
+        <TableRow data-test={`delegation-${id}`} className="gap-y-2">
+            <TableCell className="col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium">
                 {name}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`delegation-${id}-fields`}
-                className={`col-span-2 col-start-1 row-start-3 min-w-0 ${CELL}`}
+                className="col-span-2 col-start-1 row-start-3 min-w-0"
             >
                 <ul className="flex flex-wrap gap-1.5">
                     {chips.map((label) => (
@@ -123,35 +128,33 @@ function DelegationRow({
                         </li>
                     ))}
                 </ul>
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`delegation-${id}-branch`}
-                className={`col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground ${CELL}`}
+                className="col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground"
             >
                 {delegation.branch_name}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`delegation-${id}-valid-until`}
-                className={`col-span-2 col-start-1 row-start-4 text-sm text-muted-foreground tabular-nums ${CELL}`}
+                className="col-span-2 col-start-1 row-start-4 text-sm text-muted-foreground tabular-nums"
             >
                 <span className="md:hidden">Berlaku sampai: </span>
                 {formatDateTimeWithZone(
                     delegation.valid_until,
                     delegation.branch_timezone,
                 )}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`delegation-${id}-status`}
-                className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
+                className="col-start-2 row-start-1 text-right md:text-left"
             >
                 <Badge tone={DELEGATION_STATUS_TONE[delegation.status]}>
                     {delegation.status_label}
                 </Badge>
-            </td>
+            </TableCell>
             {onRevoke && (
-                <td
-                    className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
-                >
+                <TableCell className="col-start-2 row-start-2 self-center text-right">
                     {delegation.status !== 'revoked' && (
                         <Button
                             type="button"
@@ -164,8 +167,8 @@ function DelegationRow({
                             Cabut
                         </Button>
                     )}
-                </td>
+                </TableCell>
             )}
-        </tr>
+        </TableRow>
     );
 }

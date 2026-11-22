@@ -128,7 +128,7 @@ it('D-242 (2), D-148: antrean — pilihan sesi hanya cabang Admin; sesi cabang l
 
 it('D-242 (2): sesi — daftar dan filter hanya cabang Admin; filter cabang lain 404; ubah sesi cabang lain 404; tanpa cabang 403', function () {
     $this->actingAs($this->adminA)->get(route('staff.sessions.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('sessions', 1)->where('sessions.0.id', $this->sessionA->id)->has('doctors', 1)->where('doctors.0.id', $this->doctorA->id));
+        ->has('sessions.data', 1)->where('sessions.data.0.id', $this->sessionA->id)->has('doctors', 1)->where('doctors.0.id', $this->doctorA->id));
     $this->get(route('staff.sessions.index', ['doctor_id' => $this->doctorB->id]))->assertNotFound();
     $this->get(route('staff.sessions.index', ['branch_id' => $this->branchB->id]))->assertNotFound();
     $this->patch(route('staff.sessions.update', $this->sessionA), ['capacity' => 8])->assertSessionHasNoErrors();
@@ -145,8 +145,8 @@ it('D-242 (2), P5: jadwal dan pengecualian — daftar hanya cabang Admin, ubah c
     ScheduleException::factory()->create(['doctor_id' => $this->doctorB->id, 'branch_id' => $this->branchB->id]);
 
     $this->actingAs($this->adminA)->get(route('staff.schedules.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('practiceSchedules', 1)->where('practiceSchedules.0.id', $scheduleA->id)
-        ->has('scheduleExceptions', 1)->where('scheduleExceptions.0.id', $exceptionA->id)
+        ->has('practiceSchedules.data', 1)->where('practiceSchedules.data.0.id', $scheduleA->id)
+        ->has('scheduleExceptions.data', 1)->where('scheduleExceptions.data.0.id', $exceptionA->id)
         ->has('doctors', 1)->where('doctors.0.id', $this->doctorA->id));
     $this->patch(route('staff.doctors.late-tolerance.update', $this->doctorA), ['late_after_minutes' => 20])->assertSessionHasNoErrors();
     expect($this->doctorA->refresh()->late_after_minutes)->toBe(20);
@@ -163,13 +163,13 @@ it('D-132, D-128, D-242 (2): pasien petugas — daftar menandai pasien cabang la
     $foreign->update(['name' => 'Lintas Beta']);
 
     $this->actingAs($this->adminA)->get(route('staff.patients.index', ['q' => 'Lintas']))->assertOk()->assertInertia(function (Assert $page) use ($own, $foreign) {
-        $rows = collect($page->toArray()['props']['patients'])->keyBy('id');
+        $rows = collect($page->toArray()['props']['patients']['data'])->keyBy('id');
         expect($rows[$own->id]['can_view_detail'])->toBeTrue()->and($rows[$foreign->id]['can_view_detail'])->toBeFalse();
     });
     $this->patch(route('staff.patients.update', $own), ['address' => 'Alamat baru'])->assertSessionHasNoErrors();
     expect($own->refresh()->address)->toBe('Alamat baru');
     $this->get(route('staff.patients.show', $own))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('visits', [])->where('follow_ups', [])->where('files', [])->where('can_manage_files', false));
+        ->where('visits', null)->where('follow_ups', null)->where('files', null)->where('can_manage_files', false));
     $this->get(route('staff.patients.show', $foreign))->assertNotFound();
     $this->actingAs($this->adminNone)->get(route('staff.patients.index'))->assertForbidden();
 });

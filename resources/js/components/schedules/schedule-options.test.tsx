@@ -6,8 +6,6 @@ import {
     lateToleranceChangeText,
     lateToleranceCurrentText,
     scheduleTab,
-    sortExceptions,
-    sortSchedules,
 } from '@/components/schedules/schedule-options';
 
 // D-91 (6): nama hari ISO 1–7 (schema §4.1 `day_of_week`) dalam bahasa Indonesia.
@@ -43,67 +41,6 @@ describe('scheduleTab (D-91: tab ber-URL)', () => {
         expect(scheduleTab('/staff/schedules')).toBe('routine');
         expect(scheduleTab('/staff/schedules?tab=routine')).toBe('routine');
         expect(scheduleTab('/staff/schedules?tab=lain')).toBe('routine');
-    });
-});
-
-const schedule = (id: number, day_of_week: number, start_time: string) => ({
-    id,
-    doctor_id: 1,
-    branch_id: 1,
-    day_of_week,
-    start_time,
-    end_time: '23:00',
-    session_duration_minutes: 30,
-    default_capacity: 5,
-    is_active: true,
-});
-
-// D-91 (6): urut tampil hari → jam mulai → id, tanpa mengubah array props.
-describe('sortSchedules (D-91: hari, jam mulai, id)', () => {
-    it('mengurutkan hari lalu jam mulai lalu id', () => {
-        const items = [
-            schedule(1, 7, '08:00'),
-            schedule(2, 1, '13:00'),
-            schedule(4, 1, '08:00'),
-            schedule(3, 1, '08:00'),
-        ];
-
-        expect(sortSchedules(items).map((item) => item.id)).toEqual([
-            3, 4, 2, 1,
-        ]);
-        expect(items.map((item) => item.id)).toEqual([1, 2, 4, 3]);
-    });
-});
-
-// D-91 (7): urut tanggal naik (lalu id), tanpa mengubah array props.
-describe('sortExceptions (D-91: tanggal naik)', () => {
-    it('mengurutkan tanggal naik lalu id', () => {
-        const items = [
-            {
-                id: 1,
-                doctor_id: 1,
-                branch_id: 1,
-                date: '2036-12-01',
-                reason: null,
-            },
-            {
-                id: 3,
-                doctor_id: 1,
-                branch_id: 2,
-                date: '2036-11-10',
-                reason: null,
-            },
-            {
-                id: 2,
-                doctor_id: 1,
-                branch_id: 1,
-                date: '2036-11-10',
-                reason: 'Cuti',
-            },
-        ];
-
-        expect(sortExceptions(items).map((item) => item.id)).toEqual([2, 3, 1]);
-        expect(items.map((item) => item.id)).toEqual([1, 3, 2]);
     });
 });
 

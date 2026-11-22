@@ -177,14 +177,14 @@ it('MED-11, D-191 (a): daftar memuat kunjungan semua anggota akun, termasuk yang
     $props = $this->actingAs($parent)->get('/visits')->assertOk()->assertDontSee('Pasien Akun Lain')->assertDontSee('Pasien Tanpa Akun')
         ->assertInertia(fn (Assert $page) => $page->component('patient/visits/index', false)->has('visits')->has('members')->has('filters'))->inertiaProps();
 
-    expect(array_column($props['visits'], 'id'))->toBe([$same->id, $mid->id, $old->id])
-        ->and($props['visits'][1])->toBe([
+    expect(array_column($props['visits']['data'], 'id'))->toBe([$same->id, $mid->id, $old->id])
+        ->and($props['visits']['data'][1])->toBe([
             'id' => $mid->id, 'patient_name' => 'Anak Pertama', 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama',
             'branch_timezone' => 'Asia/Jakarta', 'started_at' => '2036-02-01T03:00:00.000000Z',
         ])
-        ->and(array_keys($props['visits'][0]))->toBe(PORTAL_LIST_KEYS)
+        ->and(array_keys($props['visits']['data'][0]))->toBe(PORTAL_LIST_KEYS)
         ->and($props['members'])->toBe([['id' => $child->id, 'name' => 'Anak Pertama'], ['id' => $self->id, 'name' => 'Budi Pemilik']])
-        ->and($props['filters'])->toBe(['patient' => null]);
+        ->and($props['filters'])->toBe(['patient' => null, 'q' => null]);
 });
 
 it('MED-09, TC-30, D-191 (a): daftar tidak memuat internal_note, field catatan, odontogram, atau ID dokter, pasien, dan cabang', function () {
@@ -207,9 +207,9 @@ it('MED-11, D-191 (a): filter ?patient= hanya anggota akun; anggota luar akun at
     $visitFor($stranger, '2036-03-01 03:00:00');
 
     $props = $this->actingAs($parent)->get('/visits?patient='.$child->id)->assertOk()->inertiaProps();
-    expect(array_column($props['visits'], 'id'))->toBe([$childs->id])->and($props['filters'])->toBe(['patient' => $child->id])
+    expect(array_column($props['visits']['data'], 'id'))->toBe([$childs->id])->and($props['filters'])->toBe(['patient' => $child->id, 'q' => null])
         ->and(array_column($props['members'], 'id'))->toBe([$child->id, $self->id]);
-    expect(array_column($this->get('/visits?patient='.$self->id)->inertiaProps('visits'), 'id'))->toBe([$mine->id]);
+    expect(array_column($this->get('/visits?patient='.$self->id)->inertiaProps('visits.data'), 'id'))->toBe([$mine->id]);
     $this->get('/visits?patient='.$stranger->id)->assertNotFound();
     $this->get('/visits?patient='.($stranger->id + 1000))->assertNotFound();
     $this->get('/visits?patient=abc')->assertNotFound();

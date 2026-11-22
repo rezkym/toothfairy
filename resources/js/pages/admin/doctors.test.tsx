@@ -15,7 +15,9 @@ const page = vi.hoisted(() => ({ roles: ['superadmin'] as string[] }));
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
-    usePage: () => ({ props: { auth: { user: { roles: page.roles } } } }),
+    usePage: () => ({
+        props: { auth: { user: { roles: page.roles } }, errors: {} },
+    }),
 }));
 
 // MT-T10.5-02 bagian 2 (jalur M11, D-249): item menu "Undangan asisten" hanya terlihat untuk Superadmin/Admin (visibilitas;
@@ -54,7 +56,12 @@ afterEach(() => {
 function menuItems(doctor = DOCTOR, canManageAll = true): string[] {
     render(
         <Doctors
-            doctors={[doctor]}
+            doctors={{
+                data: [doctor],
+                meta: { last_page: 1, from: 1, to: 1, total: 1 },
+                links: { prev: null, next: null },
+            }}
+            filters={{ q: null }}
             branches={[]}
             can_manage_all={canManageAll}
         />,

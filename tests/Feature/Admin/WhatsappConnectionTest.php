@@ -65,7 +65,7 @@ it('OPS-02, OPS-04, D-202: status terhubung — label, tanpa QR, tanpa panggilan
         ->component('admin/whatsapp', false)
         ->where('connection', ['state' => 'connected', 'label' => 'Terhubung'])
         ->where('qr', null)->where('serviceError', null)
-        ->where('checkedAt', '2026-11-13T10:00:00.000000Z')->where('deliveries', []));
+        ->where('checkedAt', '2026-11-13T10:00:00.000000Z')->where('deliveries.data', []));
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(wacQrRequests())->toBe(0);
 });
@@ -98,7 +98,7 @@ it('OPS-08, D-198, D-202: layanan tidak bisa dipakai → 200 dengan serviceError
         ->assertInertia(fn (Assert $page) => $page
             ->where('connection', null)->where('qr', null)
             ->where('serviceError', ['code' => $code, 'message' => $message])
-            ->has('deliveries', 1)->where('deliveries.0.id', $attempt->id));
+            ->has('deliveries.data', 1)->where('deliveries.data.0.id', $attempt->id));
     expect(wacQrRequests())->toBe(0);
 })->with([
     'gagal koneksi' => ['gagal_koneksi', 'connection_failed', 'Layanan WhatsApp tidak dapat dihubungi.'],
@@ -125,7 +125,7 @@ it('OPS-04, D-202: perlu pairing tetapi QR gagal diambil → status tetap tampil
             ->where('serviceError', ['code' => 'connection_failed', 'message' => 'Layanan WhatsApp tidak dapat dihubungi.']));
 });
 
-it('OPS-03, D-20, D-202: tabel pengiriman — 10 terbaru, label D-20, nomor tersamar, kolom whitelist', function () {
+it('OPS-03, D-20, D-202, D-255: tabel pengiriman — terbaru dulu (20 per halaman, bukan lagi 10), label D-20, nomor tersamar, kolom whitelist', function () {
     wacFake([200, ['connection' => 'connected']]);
     $first = WhatsappDeliveryAttempt::factory()->create([
         'otp_challenge_id' => OtpChallenge::factory()->create(['phone' => '6281234567890'])->id,
@@ -143,17 +143,17 @@ it('OPS-03, D-20, D-202: tabel pengiriman — 10 terbaru, label D-20, nomor ters
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('deliveries', 10)
-            ->where('deliveries.0.id', $rows[9]->id)->where('deliveries.9.id', $rows[0]->id)
-            ->where('deliveries.0.delivery_state', 'connection_disconnected')
-            ->where('deliveries.0.delivery_state_label', 'WhatsApp terputus')
-            ->where('deliveries.0.error_code', 'needs_pairing')
-            ->where('deliveries.0.attempted_at', '2026-11-13T09:40:00.000000Z'));
+            ->has('deliveries.data', 11)
+            ->where('deliveries.data.0.id', $rows[9]->id)->where('deliveries.data.9.id', $rows[0]->id)->where('deliveries.data.10.id', $first->id)
+            ->where('deliveries.data.0.delivery_state', 'connection_disconnected')
+            ->where('deliveries.data.0.delivery_state_label', 'WhatsApp terputus')
+            ->where('deliveries.data.0.error_code', 'needs_pairing')
+            ->where('deliveries.data.0.attempted_at', '2026-11-13T09:40:00.000000Z'));
     expect(WhatsappDeliveryAttempt::query()->count())->toBe(11);
 
     $first->forceFill(['created_at' => '2026-11-13 09:50:00'])->save();
     $this->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page
-        ->where('deliveries.0', [
+        ->where('deliveries.data.0', [
             'id' => $first->id,
             'attempted_at' => '2026-11-13T09:50:00.000000Z',
             'phone_masked' => '0812••••7890',
@@ -169,7 +169,7 @@ it('OPS-03, D-20, D-202: label seluruh WhatsappDeliveryState tampil tanpa kata T
     WhatsappDeliveryAttempt::factory()->create(['delivery_state' => $state]);
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')
-        ->assertInertia(fn (Assert $page) => $page->where('deliveries.0.delivery_state_label', $label));
+        ->assertInertia(fn (Assert $page) => $page->where('deliveries.data.0.delivery_state_label', $label));
     expect($label)->not->toContain('Terkirim')->not->toContain('Sampai');
 })->with([
     [WhatsappDeliveryState::Queued, 'Dalam antrean'],
@@ -191,7 +191,7 @@ it('OPS-03, 07 §3, D-202: props tidak memuat OTP, hash, nomor penuh, request_id
         ->not->toContain($attempt->request_id)->not->toContain($challenge->otp_hash)->not->toContain(str_repeat('a', 64))
         ->not->toContain('otp_hash')->not->toContain('request_id')->not->toContain('otp_challenge_id')
         ->not->toContain('message')->not->toContain(WAC_SECRET);
-    $response->assertInertia(fn (Assert $page) => $page->has('deliveries.0', fn (Assert $row) => $row
+    $response->assertInertia(fn (Assert $page) => $page->has('deliveries.data.0', fn (Assert $row) => $row
         ->hasAll(['id', 'attempted_at', 'phone_masked', 'attempt_number', 'delivery_state', 'delivery_state_label', 'error_code'])));
 });
 

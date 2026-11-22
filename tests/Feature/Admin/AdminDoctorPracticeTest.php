@@ -48,10 +48,10 @@ it('D-242 (3b), P6: Admin hanya melihat dokter yang praktik di cabangnya dan han
     DoctorAssistantAssignment::factory()->create(['doctor_id' => $this->doctorBoth->id, 'branch_id' => $this->branchB->id, 'assistant_user_id' => $assistantB->id, 'status' => 'active', 'configured_at' => now()]);
 
     $response = $this->actingAs($this->adminA)->get('/admin/doctors')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('doctors', 2)->where('can_manage_all', false)
-        ->where('doctors.0.id', $this->doctorA->id)->where('doctors.1.id', $this->doctorBoth->id)
-        ->where('doctors.1.branches', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha', 'practice_active' => true]])
-        ->where('doctors.1.assistants_count', 1));
+        ->has('doctors.data', 2)->where('can_manage_all', false)
+        ->where('doctors.data.0.id', $this->doctorA->id)->where('doctors.data.1.id', $this->doctorBoth->id)
+        ->where('doctors.data.1.branches', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha', 'practice_active' => true]])
+        ->where('doctors.data.1.assistants_count', 1));
 
     expect($response->getContent())->not->toContain('Cabang Beta')->not->toContain('drg. Beta');
 });
@@ -60,14 +60,14 @@ it('P9, D-242 (3b): pasangan nonaktif di cabang Admin tetap tampil (agar dapat d
     $this->pairA->update(['is_active' => false]);
 
     $this->actingAs($this->adminA)->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page
-        ->where('doctors.0.branches', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha', 'practice_active' => false]]));
+        ->where('doctors.data.0.branches', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha', 'practice_active' => false]]));
 });
 
 it('P4: Superadmin dan pemegang non-Admin melihat semua dokter dengan bentuk lama dan can_manage_all true', function (string $who) {
     $actor = $who === 'superadmin' ? $this->superadmin : $this->holder;
 
     $this->actingAs($actor)->get('/admin/doctors')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('doctors', 3)->where('can_manage_all', true)->missing('doctors.0.branches.0.practice_active'));
+        ->has('doctors.data', 3)->where('can_manage_all', true)->missing('doctors.data.0.branches.0.practice_active'));
 })->with(['superadmin', 'holder']);
 
 it('D-244 (3): Admin tanpa cabang ditolak 403 di halaman dan aksi dokter', function () {

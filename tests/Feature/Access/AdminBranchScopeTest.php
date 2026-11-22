@@ -207,7 +207,7 @@ it('TC-36, D-132, D-244 (4): Admin cabang sendiri dapat membuka detail pasien ca
     $patient = ($this->makeAppointment)($this->sessionA)->patient;
 
     $this->actingAs($this->adminA)->get(route('staff.patients.show', $patient))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('visits', [])->where('follow_ups', [])->where('files', [])->where('can_manage_files', false));
+        ->assertInertia(fn (Assert $page) => $page->where('visits', null)->where('follow_ups', null)->where('files', null)->where('can_manage_files', false));
 });
 
 it('TC-36, D-85, D-244 (4): Admin cabang sendiri boleh mengubah toleransi dokter cabangnya', function () {
@@ -286,5 +286,5 @@ it('ACCESS-09, D-242 (1), D-244 (4): Admin yang semua cabangnya nonaktif tidak m
         ->and(DoctorBranch::query()->operableBy($admin, 'appointments.manage')->count())->toBe(0)
         ->and($admin->canOperatePractice($this->doctorA, $this->branchA))->toBeFalse();
     $this->actingAs($admin)->get(route('staff.sessions.index'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('sessions', 0)->has('doctors', 0));
+        ->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0)->has('doctors', 0));
 });

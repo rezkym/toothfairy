@@ -10,19 +10,21 @@ import type {
     DelegationRequestPrefill,
 } from '@/components/delegations/delegation-options';
 import { DoctorDelegations } from '@/components/delegations/doctor-delegations';
+import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/delegations';
 
 /**
- * Props `staff/delegations/index` (03-system-design §2.2, D-170, D-173): delapan kunci selalu hadir; audiens dokter mengisi
+ * Props `staff/delegations/index` (03-system-design §2.2, D-170, D-173, D-255): sembilan kunci selalu hadir; daftar berpaginasi `{data, links, meta}` (audiens lain: paginator kosong), `filters.q` kata kunci; audiens dokter mengisi
  * `delegations/assistants/requests`, audiens asisten `myDelegations/myRequests/doctorOptions/prefill`.
  */
 type Props = {
-    delegations: Delegation[];
+    delegations: Paginated<Delegation>;
     assistants: DelegationAssistantOption[];
     fields: DelegationFieldOption[];
-    requests: DelegationRequest[];
-    myDelegations: AssistantDelegation[];
-    myRequests: DelegationRequest[];
+    requests: Paginated<DelegationRequest>;
+    myDelegations: Paginated<AssistantDelegation>;
+    myRequests: Paginated<DelegationRequest>;
+    filters: { q: string | null };
     doctorOptions: DelegationDoctorOption[];
     prefill: DelegationRequestPrefill | null;
 };
@@ -48,6 +50,7 @@ export default function Delegations(props: Props) {
                     assistants={props.assistants}
                     fields={props.fields}
                     requests={props.requests}
+                    query={props.filters.q}
                 />
             ) : (
                 <AssistantDelegations
@@ -56,6 +59,7 @@ export default function Delegations(props: Props) {
                     doctorOptions={props.doctorOptions}
                     fields={props.fields}
                     prefill={props.prefill}
+                    query={props.filters.q}
                 />
             )}
         </>

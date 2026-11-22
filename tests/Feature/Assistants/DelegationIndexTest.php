@@ -30,7 +30,7 @@ beforeEach(function () {
 
 it('ACCESS-10, D-170: dokter dengan assistants.manage membuka halaman delegasi dengan kunci props lengkap', function () {
     $this->actingAs($this->owner)->get('/staff/delegations')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/delegations/index', false)->has('delegations', 0)->has('assistants', 1)->has('fields', 8));
+        ->component('staff/delegations/index', false)->has('delegations.data', 0)->has('assistants', 1)->has('fields', 8));
 });
 
 it('D-170, D-173: role selain dokter dan asisten dilarang', function (?string $role) {
@@ -58,7 +58,7 @@ it('D-170, DL-32: hanya delegasi milik dokter itu, terbaru dulu, dengan whitelis
     $second = ($this->delegate)(['allowed_fields' => ['odontogram']]);
     MedicalEditDelegation::factory()->create(); // dokter lain
     $this->actingAs($this->owner)->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/delegations/index', false)->has('delegations', 2)->where('delegations', [[
+        ->component('staff/delegations/index', false)->has('delegations.data', 2)->where('delegations.data', [[
             'id' => $second->id, 'assistant_name' => $this->assistant->name, 'branch_id' => $this->branch->id,
             'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
             'allowed_fields' => [['value' => 'odontogram', 'label' => 'Odontogram']], 'can_manage_visibility' => false,
@@ -76,9 +76,9 @@ it('D-38, D-170: status efektif Aktif, Kedaluwarsa (lewat valid_until), Dicabut;
     $expired = ($this->delegate)(['valid_until' => now()->subSecond()]);
     $revoked = ($this->delegate)(['status' => DelegationStatus::Revoked, 'revoked_at' => now(), 'valid_until' => now()->addDay()]);
     $this->actingAs($this->owner)->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page
-        ->where('delegations.0.id', $revoked->id)->where('delegations.0.status', 'revoked')->where('delegations.0.status_label', 'Dicabut')
-        ->where('delegations.1.id', $expired->id)->where('delegations.1.status', 'expired')->where('delegations.1.status_label', 'Kedaluwarsa')
-        ->where('delegations.2.id', $boundary->id)->where('delegations.2.status', 'active')->where('delegations.2.status_label', 'Aktif'));
+        ->where('delegations.data.0.id', $revoked->id)->where('delegations.data.0.status', 'revoked')->where('delegations.data.0.status_label', 'Dicabut')
+        ->where('delegations.data.1.id', $expired->id)->where('delegations.data.1.status', 'expired')->where('delegations.data.1.status_label', 'Kedaluwarsa')
+        ->where('delegations.data.2.id', $boundary->id)->where('delegations.data.2.status', 'active')->where('delegations.data.2.status_label', 'Aktif'));
     expect($expired->refresh()->status)->toBe(DelegationStatus::Active);
     $this->assertDatabaseCount('activity_log', 0);
 });
@@ -155,14 +155,14 @@ it('ACCESS-10, D-173: asisten menerima hanya delegasi dan seluruh status permint
     ], array_reverse($requests));
     $this->assistant->givePermissionTo('assistants.manage');
     $this->actingAs($this->assistant)->get('/staff/delegations')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/delegations/index', false)->where('delegations', [])->where('assistants', [])->where('requests', [])
-        ->where('myDelegations', [[
+        ->component('staff/delegations/index', false)->where('delegations.data', [])->where('assistants', [])->where('requests.data', [])
+        ->where('myDelegations.data', [[
             'id' => $delegation->id, 'assistant_name' => $this->assistant->name, 'branch_id' => $this->branch->id,
             'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
             'allowed_fields' => [['value' => 'diagnosis', 'label' => 'Diagnosis']], 'can_manage_visibility' => false,
             'valid_until' => $delegation->valid_until->toISOString(), 'status' => 'revoked', 'status_label' => 'Dicabut',
             'doctor_id' => $this->doctor->id, 'doctor_name' => $this->doctor->display_name,
-        ]])->where('myRequests', $expected)->where('doctorOptions', [[
+        ]])->where('myRequests.data', $expected)->where('doctorOptions', [[
             'doctor_id' => $this->doctor->id, 'doctor_name' => $this->doctor->display_name,
             'branch_id' => $this->branch->id, 'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
         ]])->has('fields', 8)->where('prefill', null)->where('pendingDelegationRequestsCount', 0));
@@ -181,10 +181,10 @@ it('D-32, D-173: dokter hanya menerima pending sendiri termasuk yang basi, denga
     MedicalEditDelegationRequest::factory()->create();
     DoctorAssistantAssignment::query()->where('assistant_user_id', $this->assistant->id)->update(['status' => AssignmentStatus::Revoked]);
     $this->actingAs($this->owner)->get('/staff/delegations?request_doctor_id=1&request_branch_id=1')->assertInertia(fn (Assert $page) => $page
-        ->has('requests', 2)->where('requests.0.id', $latest->id)->where('requests.1.id', $pending->id)
-        ->where('requests.1.requested_fields', [])->where('requests.1.status_label', 'Menunggu')
-        ->where('requests.1.reason', 'Alasan permintaan fiktif')->where('requests.1.can_manage_visibility', true)
-        ->where('requests.1.review_note', null)->where('myDelegations', [])->where('myRequests', [])->where('doctorOptions', [])
+        ->has('requests.data', 2)->where('requests.data.0.id', $latest->id)->where('requests.data.1.id', $pending->id)
+        ->where('requests.data.1.requested_fields', [])->where('requests.data.1.status_label', 'Menunggu')
+        ->where('requests.data.1.reason', 'Alasan permintaan fiktif')->where('requests.data.1.can_manage_visibility', true)
+        ->where('requests.data.1.review_note', null)->where('myDelegations.data', [])->where('myRequests.data', [])->where('doctorOptions', [])
         ->where('prefill', null)->where('pendingDelegationRequestsCount', 2));
 });
 
@@ -204,9 +204,9 @@ it('D-173: opsi dokter dibatasi assignment aktif dan praktik aktif, riwayat teta
     ]);
     DoctorBranch::query()->where('doctor_id', $this->doctor->id)->update(['is_active' => false]);
     $this->actingAs($this->assistant)->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page
-        ->has('doctorOptions', 1)->where('doctorOptions.0.doctor_id', $other->id)->where('myDelegations.0.id', $delegation->id));
+        ->has('doctorOptions', 1)->where('doctorOptions.0.doctor_id', $other->id)->where('myDelegations.data.0.id', $delegation->id));
     DoctorAssistantAssignment::query()->where('doctor_id', $other->id)->update(['status' => AssignmentStatus::Revoked]);
-    $this->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page->where('doctorOptions', [])->has('myDelegations', 1));
+    $this->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page->where('doctorOptions', [])->has('myDelegations.data', 1));
 });
 
 it('D-173: prefill hanya dari pasangan opsi aktif dan parameter yang sah', function () {

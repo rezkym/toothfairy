@@ -1,8 +1,8 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ApprovalFilters } from '@/components/appointments/approval-filters';
 import {
-    approvalRangeText,
+    approvalFilterParams,
     approvalsCountText,
     priorityAlertText,
     splitByPriority,
@@ -10,20 +10,22 @@ import {
 import type {
     Approval,
     ApprovalFilters as Filters,
-    ApprovalPaginator,
 } from '@/components/appointments/approval-options';
 import { ApprovalSheet } from '@/components/appointments/approval-sheet';
 import { ApprovalTable } from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
+import { SearchField } from '@/components/search-field';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Pagination } from '@/components/ui/pagination';
 import { approve } from '@/routes/staff/appointments';
 import { index } from '@/routes/staff/approvals';
 
 /** Props `staff/approvals/index` (03-system-design §2.2, D-121). */
 type Props = {
-    approvals: ApprovalPaginator;
+    approvals: Paginated<Approval>;
     doctors: SessionDoctor[];
     filters: Filters;
 };
@@ -125,6 +127,17 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                     errors={errors}
                 />
 
+                <SearchField
+                    id="approval-search"
+                    label="Cari"
+                    placeholder="Cari nama pasien atau No. RM"
+                    url={index().url}
+                    value={filters.q}
+                    params={approvalFilterParams(filters)}
+                    maxLength={LIST_SEARCH_MAX_LENGTH}
+                    error={errors.q}
+                />
+
                 <section className="space-y-3">
                     <p
                         data-test="approval-count"
@@ -139,7 +152,9 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                             data-test="approval-empty"
                             className="text-sm text-muted-foreground"
                         >
-                            Tidak ada pendaftaran yang menunggu persetujuan.
+                            {filters.q === null
+                                ? 'Tidak ada pendaftaran yang menunggu persetujuan.'
+                                : 'Tidak ada pendaftaran yang cocok. Periksa kata kunci.'}
                         </p>
                     )}
 
@@ -172,40 +187,12 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                         </div>
                     )}
 
-                    {meta.last_page > 1 &&
-                        meta.from !== null &&
-                        meta.to !== null && (
-                            <nav
-                                data-test="approval-pagination"
-                                aria-label="Halaman daftar persetujuan"
-                                className="flex flex-col gap-3 pt-2 md:flex-row md:items-center md:justify-between"
-                            >
-                                <p
-                                    data-test="approval-range"
-                                    className="text-sm text-muted-foreground tabular-nums"
-                                >
-                                    {approvalRangeText(
-                                        meta.from,
-                                        meta.to,
-                                        meta.total,
-                                    )}
-                                </p>
-                                <div className="flex gap-2">
-                                    <PageLink
-                                        href={links.prev}
-                                        testId="approval-prev"
-                                    >
-                                        Sebelumnya
-                                    </PageLink>
-                                    <PageLink
-                                        href={links.next}
-                                        testId="approval-next"
-                                    >
-                                        Berikutnya
-                                    </PageLink>
-                                </div>
-                            </nav>
-                        )}
+                    <Pagination
+                        meta={meta}
+                        links={links}
+                        label="Halaman daftar persetujuan"
+                        data-test="approval-pagination"
+                    />
                 </section>
             </div>
 
@@ -245,44 +232,6 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                 }
             />
         </>
-    );
-}
-
-/** Tombol paginasi outline; tanpa tautan (halaman pertama/terakhir) = nonaktif (D-122 butir 4). */
-function PageLink({
-    href,
-    testId,
-    children,
-}: {
-    href: string | null;
-    testId: string;
-    children: string;
-}) {
-    if (href === null) {
-        return (
-            <Button
-                type="button"
-                variant="outline"
-                disabled
-                aria-disabled="true"
-                data-test={testId}
-                className="h-11 flex-1 md:h-10 md:flex-none"
-            >
-                {children}
-            </Button>
-        );
-    }
-
-    return (
-        <Button
-            asChild
-            variant="outline"
-            className="h-11 flex-1 md:h-10 md:flex-none"
-        >
-            <Link href={href} preserveScroll data-test={testId}>
-                {children}
-            </Link>
-        </Button>
     );
 }
 

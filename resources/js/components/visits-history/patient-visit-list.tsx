@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import type { PatientVisitListItem } from '@/components/visits-history/patient-visit';
 import { HISTORY_FOCUS_RING } from '@/components/visits-history/patient-history-tabs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card } from '@/components/ui/card';
 import { useInitials } from '@/hooks/use-initials';
 import { formatLongDate } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
@@ -16,21 +17,21 @@ import { show } from '@/routes/patient/visits';
  */
 export function PatientVisitList({
     visits,
+    emptyText = 'Belum ada riwayat kunjungan.',
 }: {
     visits: PatientVisitListItem[];
+    emptyText?: string;
 }) {
     const getInitials = useInitials();
 
     return (
-        <section
+        <Card
+            role="region"
             data-test="patient-visits"
             aria-label="Daftar riwayat kunjungan"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             {visits.length === 0 ? (
-                <p className="text-base text-muted-foreground">
-                    Belum ada riwayat kunjungan.
-                </p>
+                <p className="text-base text-muted-foreground">{emptyText}</p>
             ) : (
                 <ul className="-my-1 flex flex-col">
                     {visits.map((visit) => {
@@ -81,6 +82,6 @@ export function PatientVisitList({
                     })}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }

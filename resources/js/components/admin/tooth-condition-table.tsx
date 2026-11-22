@@ -2,9 +2,14 @@ import { ToothConditionColor } from '@/components/admin/tooth-condition-color';
 import type { ToothCondition } from '@/components/admin/tooth-condition-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /**
  * Tabel kondisi gigi (design/06 §5, D-215): kode (abu kecil), label, simbol, warna, status. Ponsel menjadi daftar
@@ -18,44 +23,35 @@ export function ToothConditionTable({
     onEdit: (id: number) => void;
 }) {
     return (
-        <table
-            data-test="tooth-condition-table"
-            className="block w-full text-sm md:table"
-        >
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={HEAD}>Kode</th>
-                    <th className={HEAD}>Label</th>
-                    <th className={HEAD}>Simbol</th>
-                    <th className={HEAD}>Warna</th>
-                    <th className={HEAD}>Status</th>
-                    <th className={HEAD}>
+        <Table data-test="tooth-condition-table">
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead>Kode</TableHead>
+                    <TableHead>Label</TableHead>
+                    <TableHead>Simbol</TableHead>
+                    <TableHead>Warna</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
                         <span className="sr-only">Aksi</span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {conditions.map((condition) => (
-                    <tr
+                    <TableRow
                         key={condition.id}
                         data-test={`tooth-condition-${condition.id}`}
-                        className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
+                        className="grid-cols-[minmax(0,1fr)_auto_auto]"
                     >
-                        <td
-                            className={`col-start-1 row-start-2 min-w-0 text-xs break-words text-muted-foreground md:whitespace-nowrap ${CELL}`}
-                        >
+                        <TableCell className="col-start-1 row-start-2 min-w-0 text-xs break-words text-muted-foreground md:whitespace-nowrap">
                             {condition.code}
-                        </td>
-                        <td
-                            className={`col-start-1 row-start-1 min-w-0 ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-1 row-start-1 min-w-0">
                             <p className="text-base font-semibold break-words md:text-sm md:font-medium">
                                 {condition.label}
                             </p>
-                        </td>
-                        <td
-                            className={`col-start-1 row-start-3 flex min-w-0 flex-wrap items-center gap-x-1 text-sm break-words md:whitespace-nowrap ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-1 row-start-3 flex min-w-0 flex-wrap items-center gap-x-1 text-sm break-words md:whitespace-nowrap">
                             <span className="text-muted-foreground md:hidden">
                                 Simbol:
                             </span>
@@ -64,16 +60,14 @@ export function ToothConditionTable({
                                     Belum diatur
                                 </span>
                             )}
-                        </td>
-                        <td
-                            className={`col-start-1 row-start-4 flex items-center gap-x-1 text-sm ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-1 row-start-4 flex items-center gap-x-1 text-sm">
                             <span className="text-muted-foreground md:hidden">
                                 Warna:
                             </span>
                             <ToothConditionColor color={condition.color} />
-                        </td>
-                        <td className={`col-start-2 row-start-1 ${CELL}`}>
+                        </TableCell>
+                        <TableCell className="col-start-2 row-start-1">
                             <Badge
                                 tone={
                                     condition.is_active ? 'success' : 'neutral'
@@ -81,10 +75,8 @@ export function ToothConditionTable({
                             >
                                 {condition.is_active ? 'Aktif' : 'Nonaktif'}
                             </Badge>
-                        </td>
-                        <td
-                            className={`col-start-3 row-span-4 row-start-1 self-center md:text-right ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-3 row-span-4 row-start-1 self-center md:text-right">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -95,10 +87,10 @@ export function ToothConditionTable({
                             >
                                 Ubah
                             </Button>
-                        </td>
-                    </tr>
+                        </TableCell>
+                    </TableRow>
                 ))}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }

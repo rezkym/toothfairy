@@ -12,6 +12,7 @@ import { accountText } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
 import { formatShortDate } from '@/lib/format-date';
 import { formatPhone } from '@/lib/format-phone';
+import { Card } from '@/components/ui/card';
 
 type Card = {
     key: string;
@@ -77,23 +78,24 @@ export function PatientInfoCards({ patient }: { patient: StaffPatient }) {
     return (
         <ul className="grid gap-3 md:grid-cols-2 md:gap-4">
             {cards.map(({ key, label, icon: Icon, value }) => (
-                <li
-                    key={key}
-                    data-test={`patient-info-${key}`}
-                    className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 md:p-5"
-                >
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                        <Icon aria-hidden className="size-5" />
-                    </div>
-                    <div className="min-w-0">
-                        <h3 className="text-base font-semibold">{label}</h3>
-                        <p
-                            data-test={`patient-info-value-${key}`}
-                            className="text-sm break-words text-foreground"
-                        >
-                            {value ?? '—'}
-                        </p>
-                    </div>
+                <li key={key} className="flex">
+                    <Card
+                        data-test={`patient-info-${key}`}
+                        className="flex-1 flex-row items-start gap-3"
+                    >
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                            <Icon aria-hidden className="size-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <h3 className="text-base font-semibold">{label}</h3>
+                            <p
+                                data-test={`patient-info-value-${key}`}
+                                className="text-sm break-words text-foreground"
+                            >
+                                {value ?? '—'}
+                            </p>
+                        </div>
+                    </Card>
                 </li>
             ))}
         </ul>

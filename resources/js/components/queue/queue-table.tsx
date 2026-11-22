@@ -15,10 +15,17 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { show } from '@/routes/staff/appointments';
 
-const CELL = 'md:table-cell md:h-12 md:px-2 md:py-3 md:align-middle lg:px-3';
-const HEAD = 'h-10 px-2 text-left font-medium text-muted-foreground lg:px-3';
 const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /**
@@ -50,22 +57,19 @@ export function QueueTable({
     onRestore?: (appointment: QueueAppointment) => void;
 }) {
     return (
-        <table
-            data-test="queue-table"
-            className="block w-full text-sm md:table"
-        >
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={`${HEAD} w-16`}>No.</th>
-                    <th className={HEAD}>Pasien</th>
-                    <th className={HEAD}>Status</th>
-                    <th className={HEAD}>Waktu</th>
-                    <th className={HEAD}>
+        <Table data-test="queue-table">
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead className="w-16">No.</TableHead>
+                    <TableHead>Pasien</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Waktu</TableHead>
+                    <TableHead>
                         <span className="sr-only">Aksi</span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {appointments.map((appointment) => {
                     const action = QUEUE_ACTIONS.find(
                         ({ key }) => appointment.actions[key],
@@ -73,28 +77,24 @@ export function QueueTable({
                     const name = appointment.patient_name;
 
                     return (
-                        <tr
+                        <TableRow
                             key={appointment.id}
                             data-test={`queue-row-${appointment.id}`}
-                            className={`grid grid-cols-[3rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule px-2 py-3 md:table-row md:px-0 md:py-0 ${
-                                appointment.status === 'in_service'
-                                    ? 'bg-primary-soft'
-                                    : 'hover:bg-accent'
-                            }`}
+                            className={cn(
+                                'grid-cols-[3rem_minmax(0,1fr)_auto] px-2 md:px-0',
+                                appointment.status === 'in_service' &&
+                                    'bg-primary-soft hover:bg-primary-soft',
+                            )}
                         >
-                            <td
-                                className={`col-start-1 row-span-2 row-start-1 ${CELL}`}
-                            >
+                            <TableCell className="col-start-1 row-span-2 row-start-1">
                                 <span
                                     data-test={`queue-number-${appointment.id}`}
                                     className="text-2xl font-bold tabular-nums"
                                 >
                                     {appointment.queue_number}
                                 </span>
-                            </td>
-                            <td
-                                className={`col-start-2 row-start-1 min-w-0 md:w-2/5 ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-2 row-start-1 min-w-0 md:w-2/5">
                                 <p className="text-base font-semibold break-words md:text-sm md:font-medium">
                                     {name}
                                 </p>
@@ -117,10 +117,8 @@ export function QueueTable({
                                         />
                                     </div>
                                 )}
-                            </td>
-                            <td
-                                className={`col-start-3 row-start-1 text-right md:text-left ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-3 row-start-1 text-right md:text-left">
                                 <Badge
                                     tone={appointmentStatusTone(
                                         appointment.status,
@@ -128,20 +126,16 @@ export function QueueTable({
                                 >
                                     {appointment.status_label}
                                 </Badge>
-                            </td>
-                            <td
-                                className={`col-start-2 row-start-2 self-center text-sm text-muted-foreground tabular-nums ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-2 row-start-2 self-center text-sm text-muted-foreground tabular-nums">
                                 <span
                                     data-test={`queue-time-${appointment.id}`}
                                     className="md:whitespace-nowrap"
                                 >
                                     {queueTimeText(appointment, timeZone)}
                                 </span>
-                            </td>
-                            <td
-                                className={`col-start-3 row-start-2 ${CELL} md:w-px`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-3 row-start-2 md:w-px">
                                 <div className="flex items-center justify-end gap-2">
                                     {action && (
                                         <Button
@@ -233,11 +227,11 @@ export function QueueTable({
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     );
                 })}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }

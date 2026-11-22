@@ -5,6 +5,7 @@ import {
     sessionPracticeText,
 } from '@/components/appointments/approval-options';
 import type { Approval } from '@/components/appointments/approval-options';
+import { RowOpenButton } from '@/components/row-open-button';
 import {
     appointmentStatusTone,
     formatSessionDate,
@@ -12,12 +13,15 @@ import {
 } from '@/components/sessions/session-options';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTimeWithZone } from '@/lib/format-date';
-
-const CELL = 'md:table-cell md:h-12 md:px-2 md:py-3 md:align-middle lg:px-3';
-const HEAD = 'h-10 px-2 text-left font-medium text-muted-foreground lg:px-3';
-const ROW =
-    'grid min-h-16 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0';
 
 /**
  * Tabel persetujuan (design/04 §7.1, design/06 §4, D-122 butir 5): Pasien (+ No. RM), Sumber, Sesi (tanggal + jam,
@@ -38,29 +42,29 @@ export function ApprovalTable({
     onApprove: (approval: Approval) => void;
 }) {
     return (
-        <table data-test={testId} className="block w-full text-sm md:table">
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={HEAD}>Pasien</th>
-                    <th className={HEAD}>Sumber</th>
-                    <th className={HEAD}>Sesi</th>
-                    <th className={HEAD}>Diajukan</th>
-                    <th className={HEAD}>Status</th>
-                    <th className={HEAD}>
+        <Table data-test={testId}>
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead>Pasien</TableHead>
+                    <TableHead>Sumber</TableHead>
+                    <TableHead>Sesi</TableHead>
+                    <TableHead>Diajukan</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
                         <span className="sr-only">Aksi</span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {approvals.map((approval) => {
                     const { session, patient } = approval;
                     const zone = session.branch_timezone;
 
                     return (
-                        <tr
+                        <TableRow
                             key={approval.id}
                             data-test={`approval-${approval.id}`}
-                            className={ROW}
+                            interactive
                             onClick={(event: MouseEvent) => {
                                 // Klik tombol di dalam baris (nama/Setujui) diurus tombolnya sendiri.
                                 if (
@@ -72,18 +76,14 @@ export function ApprovalTable({
                                 }
                             }}
                         >
-                            <td
-                                className={`col-start-1 row-start-1 min-w-0 md:w-1/4 ${CELL}`}
-                            >
-                                <button
-                                    type="button"
+                            <TableCell className="col-start-1 row-start-1 min-w-0 md:w-1/4">
+                                <RowOpenButton
                                     data-test={`view-approval-${approval.id}`}
                                     aria-label={`Lihat pendaftaran ${patient.name}`}
-                                    className="rounded-sm text-left text-base font-semibold break-words outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid md:text-sm md:font-medium"
                                     onClick={() => onOpen(approval)}
                                 >
                                     {patient.name}
-                                </button>
+                                </RowOpenButton>
                                 <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
                                     {patient.medical_record_number}
                                 </p>
@@ -101,15 +101,11 @@ export function ApprovalTable({
                                         </span>
                                     </p>
                                 )}
-                            </td>
-                            <td
-                                className={`col-start-1 row-start-2 self-center text-sm text-muted-foreground ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-1 row-start-2 self-center text-sm text-muted-foreground">
                                 {approval.source_label}
-                            </td>
-                            <td
-                                className={`col-span-2 col-start-1 min-w-0 text-sm ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-span-2 col-start-1 min-w-0 text-sm">
                                 <p className="flex flex-wrap gap-x-1 tabular-nums">
                                     <span className="whitespace-nowrap">
                                         {formatSessionDate(
@@ -125,10 +121,8 @@ export function ApprovalTable({
                                 <p className="break-words text-muted-foreground">
                                     {sessionPracticeText(session)}
                                 </p>
-                            </td>
-                            <td
-                                className={`col-span-2 col-start-1 text-sm text-muted-foreground tabular-nums ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-span-2 col-start-1 text-sm text-muted-foreground tabular-nums">
                                 <span className="md:hidden">Diajukan </span>
                                 {/* Tanggal dan jam tidak dipotong di tengah; di bawah desktop jam turun ke baris 2. */}
                                 {formatDateTimeWithZone(
@@ -146,10 +140,8 @@ export function ApprovalTable({
                                                 : part}
                                         </span>
                                     ))}
-                            </td>
-                            <td
-                                className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-2 row-start-1 text-right md:text-left">
                                 <Badge
                                     tone={appointmentStatusTone(
                                         approval.status,
@@ -157,10 +149,8 @@ export function ApprovalTable({
                                 >
                                     {approval.status_label}
                                 </Badge>
-                            </td>
-                            <td
-                                className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
-                            >
+                            </TableCell>
+                            <TableCell className="col-start-2 row-start-2 self-center text-right">
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -176,11 +166,11 @@ export function ApprovalTable({
                                 >
                                     Setujui
                                 </Button>
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     );
                 })}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }
