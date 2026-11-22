@@ -43,6 +43,32 @@ dataset('route pengajuan perubahan medis', [
     'ajukan perubahan' => ['staff.visits.medical-record.change-requests.store'],
 ]);
 
+dataset('route periodontal dan jenis gigi berparameter', [
+    'simpan periodontal' => [
+        'staff.visits.periodontal.update', ['tooth' => 23], ['sites' => [['site' => 'mid_buccal', 'probing_depth_mm' => 4]]],
+    ],
+    'simpan jenis gigi' => ['staff.visits.dentition.update', [], ['dentition' => 'mixed']],
+]);
+
+it('TC-36, D-253: dokter asing, kunjungan hilang, pasien dan Superadmin tidak dapat mengubah data gigi', function (string $routeName, array $parameters, array $payload) {
+    $record = MedicalRecord::factory()->create(['diagnosis' => 'Diagnosis privat']);
+    $visit = $record->visit;
+    $url = route($routeName, ['visit' => $visit, ...$parameters]);
+    $missing = route($routeName, ['visit' => $visit->id + 1000, ...$parameters]);
+    $anotherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->actingAs($anotherDoctor)->putJson($url, $payload)->assertNotFound()->assertDontSee('Diagnosis privat');
+    $this->putJson($missing, $payload)->assertNotFound();
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($patient)->putJson($url, $payload)->assertForbidden()->assertDontSee('Diagnosis privat');
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    $superadmin->givePermissionTo('medical-records.edit');
+    $this->actingAs($superadmin)->putJson($url, $payload)->assertForbidden()->assertDontSee('Diagnosis privat');
+
+    $this->assertDatabaseCount('periodontal_measurements', 0);
+    $this->assertDatabaseCount('patient_dentition_preferences', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route periodontal dan jenis gigi berparameter');
+
 it('TC-36, D-175: pengajuan kunjungan asing atau hilang 404, pasien 403 tanpa perubahan atau isi klinis', function (string $routeName) {
     $record = MedicalRecord::factory()->create(['diagnosis' => 'Diagnosis privat']);
     $visit = $record->visit;
