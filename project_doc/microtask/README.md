@@ -137,7 +137,7 @@ Perintah test jalur dan daftar file terlarang tertulis di kepala file microtask 
 
 ## 6. Indeks
 
-Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 21 (total 225; MT-T11.4-02 ditambah D-246; MT-T11.8-01..03 ditambah D-250; MT-T11.10-01..06 ditambah D-251). Hasil hitungan judul `### MT-` per file `m*.md`. T11.8 dan MT-T11.10-04 dikerjakan di jalur M10; MT-T11.10 lainnya di jalur M11 [D-243].
+Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 23 · M7 11 · M8 17 · M9 11 · M10 20 · M11 21 · M12 24 (total 249; M12 ditambah D-252..D-256; MT-T11.4-02 ditambah D-246; MT-T11.8-01..03 ditambah D-250; MT-T11.10-01..06 ditambah D-251). Hasil hitungan judul `### MT-` per file `m*.md`. T11.8 dan MT-T11.10-04 dikerjakan di jalur M10; MT-T11.10 lainnya di jalur M11 [D-243].
 
 | File | Milestone |
 |---|---|
@@ -153,6 +153,7 @@ Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 2
 | [`m9-qa-uat-serah-terima.md`](m9-qa-uat-serah-terima.md) | M9 QA, UAT, serah terima |
 | [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2: Admin per cabang dan akun (T10.0 selesai; T10.1–T10.8) [D-237, D-240, D-241, D-242] |
 | [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2: perbaikan lanjutan (T11.1–T11.10; T11.8 D-250, T11.10 D-251) [D-238, D-239, D-241] |
+| [`m12-fase-3.md`](m12-fase-3.md) | M12 Fase 3: eksperimen masuk `staging`, tabel/paginasi, UI kit, menu (T12.1–T12.8) [D-252..D-256] |
 
 Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T10.0 dikerjakan setelah M9 tahap 1 dan sebelum sisa M9 [D-237, D-240]. **Sisa M9 (No 162–171) berstatus Ditunda [D-241]**; M10 dan M11 (No 172–199) dikerjakan lebih dulu, berurutan. Kolom "Blokir" tetap menyatakan blokir, bukan status pelaksanaan; ketiga microtask T10.0 selesai (bukti di `m10-fase-2.md` dan `08-testing.md` §4). Microtask M10 lain dan M11 belum dikerjakan.
 
@@ -384,4 +385,28 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 199g | `MT-T11.10-03` | Tombol toggle 44/40 dan paket npm yang tidak terpakai (jalur M11) | T11.10 | MT-T11.10-02 | Selesai (jalur M11, staging `9787f4e`) | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 | 199h | `MT-T11.10-05` | Rapikan `CONTROL_SIZE` yang berlebihan (jalur M11, setelah T11.8 di staging) | T11.10 | MT-T11.10-03 | Selesai (jalur M11, staging `84dd58b`) | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
 | 199i | `MT-T11.10-06` | Selaraskan dokumen setelah T11.10 jalur M11 | T11.10 | MT-T11.10-05, MT-T11.8-03 | Selesai (jalur M11, staging `327b7b7`) | [m11-fase-2-lanjutan.md](m11-fase-2-lanjutan.md) |
+| 200 | `MT-T12.1-01` | Token tema dan CSS odontogram terpisah (jalur A) | T12.1 | — | Siap | [m12-fase-3.md](m12-fase-3.md) |
+| 201 | `MT-T12.1-02` | Layout dan kerangka (jalur A) | T12.1 | MT-T12.1-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 202 | `MT-T12.1-03` | Komponen kit dipakai semestinya pada berkas jalur A (jalur A) | T12.1 | MT-T12.1-02 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 203 | `MT-T12.1-04` | Catatan dokumen dan uji jalur A (jalur A) | T12.1 | MT-T12.1-03 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 204 | `MT-T12.2-01` | Test merah backend periodontal (jalur B) | T12.2 | — | Siap | [m12-fase-3.md](m12-fase-3.md) |
+| 205 | `MT-T12.2-02` | Skema, model, enum, action (jalur B) | T12.2 | MT-T12.2-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 206 | `MT-T12.2-03` | Controller, request, resource, route (jalur B) | T12.2 | MT-T12.2-02 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 207 | `MT-T12.2-04` | Catatan dokumen dan F2 jalur B (jalur B) | T12.2 | MT-T12.2-03 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 208 | `MT-T12.3-01` | `ui/table` (jalur D) | T12.3 | — | Siap | [m12-fase-3.md](m12-fase-3.md) |
+| 209 | `MT-T12.3-02` | `ui/pagination`, kolom cari, "Tampilkan selengkapnya" (jalur D) | T12.3 | MT-T12.3-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 210 | `MT-T12.3-03` | Helper backend paginasi + cari (jalur D, bersyarat) | T12.3 | MT-T12.3-02 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 211 | `MT-T12.4a-01` | Usulan pengurangan menu (jalur C, dokumen saja) | T12.4a | — | Siap | [m12-fase-3.md](m12-fase-3.md) |
+| 212 | `MT-T12.4b-01` | Terapkan opsi menu pilihan user (jalur C) | T12.4b | MT-T12.4a-01, pilihan user (D-256) | Izin user (pilihan opsi menu, D-256) | [m12-fase-3.md](m12-fase-3.md) |
+| 213 | `MT-T12.5-01` | Desain pemecahan odontogram dan antarmuka dibekukan (jalur E1, dikerjakan Opus) | T12.5 | T12.1, T12.2 di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 214 | `MT-T12.5-02` | Geometri gigi sebagai data dan fungsi kecil (jalur E1) | T12.5 | MT-T12.5-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 215 | `MT-T12.5-03` | Gambar, grafik rahang, garis gusi: token dan konstanta (jalur E1) | T12.5 | MT-T12.5-02 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 216 | `MT-T12.6-01` | Port dan pecah panel/inspector/detail/probing (jalur E2) | T12.6 | MT-T12.5-01, T12.2 di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 217 | `MT-T12.6-02` | Hapus kode mati (jalur E2) | T12.6 | MT-T12.6-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 218 | `MT-T12.6-03` | Test berdasarkan perilaku dan Browser ditulis ulang (jalur E2) | T12.6 | MT-T12.6-02 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 219 | `MT-T12.7a-01` | `/staff/patients` tabel langsung + paginasi + cari (jalur F1) | T12.7a | T12.1, T12.3 di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 220 | `MT-T12.7a-02` | Tab pasien, riwayat, dan kontrol berpaginasi + cari (jalur F1) | T12.7a | MT-T12.7a-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 221 | `MT-T12.7b-01` | Halaman admin berpaginasi + cari (jalur F2) | T12.7b | T12.1, T12.3 di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 222 | `MT-T12.7b-02` | Halaman operasional berpaginasi + cari, responsif (jalur F2) | T12.7b | MT-T12.7b-01 | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
+| 223 | `MT-T12.8-01` | Selaraskan dokumen M12 (bergiliran per jalur) | T12.8 | semua jalur terkait di `staging` | Siap (menunggu microtask/tiket pada kolom sebelumnya) | [m12-fase-3.md](m12-fase-3.md) |
 <!-- INDEX:END -->
