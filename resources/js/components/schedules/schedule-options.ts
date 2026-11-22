@@ -84,25 +84,6 @@ export function lateToleranceChangeText(
         : `Terakhir diubah oleh ${change.causer_name} pada ${when}`;
 }
 
-/** Urut tampil hari → jam mulai → id (D-91), tanpa mengubah props. */
-export function sortSchedules(items: PracticeSchedule[]): PracticeSchedule[] {
-    return [...items].sort(
-        (a, b) =>
-            a.day_of_week - b.day_of_week ||
-            a.start_time.localeCompare(b.start_time) ||
-            a.id - b.id,
-    );
-}
-
-/** Urut tanggal naik lalu id (D-91), tanpa mengubah props. */
-export function sortExceptions(
-    items: ScheduleException[],
-): ScheduleException[] {
-    return [...items].sort(
-        (a, b) => a.date.localeCompare(b.date) || a.id - b.id,
-    );
-}
-
 /**
  * Tanggal lengkap (design/07 §3) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang:
  * dibaca sebagai tengah malam UTC dan diformat di UTC agar hari tidak bergeser.

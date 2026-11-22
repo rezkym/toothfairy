@@ -14,10 +14,15 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import type { ReactNode } from 'react';
 import Assistants from '@/pages/staff/assistants/index';
 
 vi.mock('@inertiajs/react', () => ({
-    router: { delete: vi.fn(), post: vi.fn() },
+    router: { delete: vi.fn(), post: vi.fn(), get: vi.fn() },
+    usePage: () => ({ props: { errors: {} } }),
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
 }));
 
@@ -71,11 +76,21 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+// D-255: daftar berpaginasi `{data, links, meta}`; satu halaman penuh tanpa tombol paginasi.
+function onePage<T>(data: T[]) {
+    return {
+        data,
+        links: { prev: null, next: null },
+        meta: { last_page: 1, from: null, to: null, total: data.length },
+    };
+}
+
 function renderPage(invites: Invite[]) {
     return render(
         <Assistants
-            assistants={[]}
-            invites={invites}
+            assistants={onePage([])}
+            invites={onePage(invites)}
+            filters={{ q: null }}
             branches={[{ id: 1, name: 'Cabang Cempaka' }]}
             inviteSettings={{
                 valid_days_default: 7,
