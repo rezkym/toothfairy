@@ -6,6 +6,7 @@ use App\Enums\FollowUpStatus;
 use App\Models\FollowUp;
 use App\Models\User;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -31,16 +32,13 @@ class PatientFollowUpResource extends JsonResource
     }
 
     /**
-     * Satu halaman tindak lanjut akun `owner` untuk `patient/follow-ups/index` [D-255], urutan sama dengan `listFor`; `$pattern` =
-     * pola `LIKE` (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama anggota, dokter, dan cabang (Saran kontrol tidak dicari).
+     * Satu halaman tindak lanjut akun `owner` untuk `patient/follow-ups/index` [D-255], urutan sama dengan `listFor`; `$term` =
+     * kata cari (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama anggota, dokter, dan cabang (Saran kontrol tidak dicari).
      */
-    public static function paginatedFor(User $owner, Request $request, ?string $pattern): AnonymousResourceCollection
+    public static function paginatedFor(User $owner, Request $request, ?string $term): AnonymousResourceCollection
     {
         $page = self::ordered(self::ownedBy($owner))
-            ->when($pattern !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->whereHas('patient', fn (Builder $patient) => $patient->where('name', 'like', $pattern))
-                ->orWhereHas('doctor', fn (Builder $doctor) => $doctor->where('display_name', 'like', $pattern))
-                ->orWhereHas('visit.branch', fn (Builder $branch) => $branch->where('name', 'like', $pattern))))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $term, ['patient' => 'name', 'doctor' => 'display_name', 'visit.branch' => 'name']))
             ->paginate(ListPagination::PER_PAGE)->withQueryString();
 
         return self::collection($page);

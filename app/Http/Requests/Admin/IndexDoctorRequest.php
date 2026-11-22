@@ -5,7 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Models\Doctor;
 use Illuminate\Support\Facades\Gate;
 
-class IndexDoctorRequest extends SearchListRequest
+class IndexDoctorRequest extends PagedSearchListRequest
 {
     public function authorize(): bool
     {

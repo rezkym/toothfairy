@@ -24,6 +24,7 @@ use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
 use App\Support\ClinicClock;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -69,7 +70,7 @@ class WalkInController extends Controller
             return WalkInPatientResource::collection(new Collection);
         }
         $patients = Patient::query()->with('accountUser')
-            ->searchIdentity($request->validated('q'), $request->namePattern(), $request->normalizedPhone())
+            ->searchIdentity($request->validated('q'), $request->normalizedPhone())
             ->orderBy('name')->orderBy('id')->limit(SearchWalkInPatientsRequest::RESULT_LIMIT)->get();
 
         return WalkInPatientResource::collection($patients);
@@ -83,7 +84,7 @@ class WalkInController extends Controller
         $phone = $request->normalizedPhone();
         $accounts = User::query()->role('patient')->where('account_status', AccountStatus::Active)
             ->where(function (Builder $query) use ($request, $phone): void {
-                $query->where('name', 'like', $request->namePattern());
+                $query->where('name', 'like', ListSearch::pattern($request->validated('q')));
                 if ($phone !== null) {
                     $query->orWhere('phone', $phone);
                 }

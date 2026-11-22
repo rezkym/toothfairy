@@ -41,7 +41,7 @@ class PatientController extends Controller
         $term = $request->term();
         $patients = Patient::query()->with('accountUser')
             ->when(! $request->canSearchDirectory(), fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($term !== null, fn (Builder $query) => $query->searchIdentity($term, $request->namePattern(), $request->normalizedPhone()))
+            ->when($term !== null, fn (Builder $query) => $query->searchIdentity($term, $request->normalizedPhone()))
             ->when($user->mayViewClinicalRecords(), fn (Builder $query) => $query->addSelect(['patients.*', ...$this->lastClinicalVisitColumns($user)]))
             ->orderBy('name')->orderBy('id')->paginate(ListPagination::PER_PAGE)->withQueryString();
 
@@ -77,7 +77,6 @@ class PatientController extends Controller
     {
         $user = $request->user();
         $tab = $request->activeTab();
-        $pattern = $request->likePattern();
         $canManageFiles = $this->mayManageFiles($request);
         $patientVisits = fn (): Builder => Visit::query()->where('patient_id', $patient->id);
 
@@ -89,7 +88,7 @@ class PatientController extends Controller
             'filters' => ['q' => $request->term()],
             // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter belum.
             'files' => $tab === ShowStaffPatientRequest::FILES && $canManageFiles
-                ? StaffMedicalFileResource::paginatedFor($patientVisits()->filesManageableBy($user), $request, $pattern) : null,
+                ? StaffMedicalFileResource::paginatedFor($patientVisits()->filesManageableBy($user), $request, $request->term()) : null,
             'can_manage_files' => $canManageFiles,
             // D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bagi pengguna berhak baca klinis; Admin tidak, datanya tidak dimuat.
             'can_view_clinical' => $user->mayViewClinicalRecords(),
@@ -97,10 +96,10 @@ class PatientController extends Controller
             'can_reset_password' => $patient->account_user_id !== null && Gate::allows('resetPasswordForStaff', $patient),
             // D-191 (e): tab Kunjungan = kunjungan pasien dalam scope baca klinis petugas, tanpa lintas dokter.
             'visits' => $tab === ShowStaffPatientRequest::VISITS
-                ? StaffVisitHistoryResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $pattern) : null,
+                ? StaffVisitHistoryResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $request->term()) : null,
             // D-189, D-191 (d)4: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis, tanpa lintas dokter).
             'follow_ups' => $tab === ShowStaffPatientRequest::FOLLOW_UPS
-                ? StaffFollowUpResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $this->mayEditFollowUps($request), $user, $pattern) : null,
+                ? StaffFollowUpResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $this->mayEditFollowUps($request), $user, $request->term()) : null,
         ]);
     }
 

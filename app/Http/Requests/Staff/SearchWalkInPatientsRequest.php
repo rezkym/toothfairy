@@ -2,30 +2,22 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Http\Requests\PatientSearchListRequest;
 use App\Models\Patient;
 use App\Support\PhoneNumber;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
-class SearchWalkInPatientsRequest extends FormRequest
+/** Cari pasien/akun saat walk-in [D-128]: `q` wajib, 2–150 karakter. */
+class SearchWalkInPatientsRequest extends PatientSearchListRequest
 {
     public const RESULT_LIMIT = 20;
+
+    protected const bool REQUIRED = true;
 
     public function authorize(): bool
     {
         return Gate::authorize('viewWalkIn', Patient::class)->allowed();
-    }
-
-    /** @return array<string, list<string>> */
-    public function rules(): array
-    {
-        return ['q' => ['required', 'string', 'min:2', 'max:150']];
-    }
-
-    public function namePattern(): string
-    {
-        return '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $this->validated('q')).'%';
     }
 
     public function normalizedPhone(): ?string

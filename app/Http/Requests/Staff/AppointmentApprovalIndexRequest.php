@@ -2,16 +2,15 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Http\Requests\SearchListRequest;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
-use App\Support\ListSearch;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
-class AppointmentApprovalIndexRequest extends FormRequest
+class AppointmentApprovalIndexRequest extends SearchListRequest
 {
     public function authorize(): bool
     {
@@ -25,7 +24,7 @@ class AppointmentApprovalIndexRequest extends FormRequest
             'doctor_id' => ['nullable', 'integer'],
             'branch_id' => ['nullable', 'integer'],
             'date' => ['nullable', 'date_format:Y-m-d'],
-            'q' => ['nullable', 'string', 'max:'.ListSearch::MAX_LENGTH],
+            ...parent::rules(),
         ];
     }
 
@@ -60,7 +59,7 @@ class AppointmentApprovalIndexRequest extends FormRequest
             'doctor_id' => $this->filled('doctor_id') ? $this->integer('doctor_id') : null,
             'branch_id' => $this->filled('branch_id') ? $this->integer('branch_id') : null,
             'date' => $this->validated('date'),
-            'q' => $this->validated('q'),
+            'q' => $this->term(),
         ];
     }
 }
