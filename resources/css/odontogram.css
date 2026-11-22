@@ -3,6 +3,17 @@
     --odo-pending: #ef6b5e;
     --odo-text-label: 13px;
 
+    /*
+     * Ukuran grafik rahang yang juga dihitung di arch-layout.ts (sumber nilai = TS; kesamaannya dikunci
+     * arch-layout.test.tsx): jarak tumpuk dan garis tengah dalam mm, slot chip, ruang keterangan, dan bantalan dalam.
+     */
+    --odo-stack-gap: 0.6;
+    --odo-midline-pad: 0.6;
+    --odo-chip-slot: 18px;
+    --odo-flag-legend: 96px;
+    --odo-inner-pad: 16px;
+    --odo-flag-dot-gap: 3px;
+
     /* Warna tetap enamel, akar, dan tepi gigi. */
     --odo-enamel-light: #fbfaf6;
     --odo-enamel-mid: #ebe5d8;

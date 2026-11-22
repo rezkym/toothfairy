@@ -7,7 +7,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { ArchGumLines } from '@/components/odontogram/arch-gum-lines';
-import { archScale } from '@/components/odontogram/odontogram-arch';
+import { archScale } from '@/components/odontogram/arch-layout';
 import { odontogramLayout } from '@/components/odontogram/odontogram-options';
 import {
     emptySite,
