@@ -28,7 +28,7 @@ class ListWhatsappDeliveries
             ->paginate(ListPagination::PER_PAGE)->withQueryString();
     }
 
-    /** @return list<string> Nilai status yang labelnya memuat kata kunci. */
+    /** @return array<int, string> Nilai status yang labelnya memuat kata kunci. */
     private function statesLabelled(string $keyword): array
     {
         return collect(WhatsappDeliveryState::cases())
