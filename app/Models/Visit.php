@@ -122,6 +122,12 @@ class Visit extends Model implements HasMedia
         return $this->hasMany(OdontogramEntry::class)->active();
     }
 
+    /** @return HasMany<PeriodontalMeasurement, $this> */
+    public function periodontalMeasurements(): HasMany
+    {
+        return $this->hasMany(PeriodontalMeasurement::class)->active()->orderBy('tooth_number')->orderBy('id');
+    }
+
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(self::MEDICAL_FILES_COLLECTION)->useDisk('medical');

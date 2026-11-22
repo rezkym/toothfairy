@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['account_user_id', 'medical_record_number', 'name', 'phone', 'relationship_to_account', 'nik', 'birth_date', 'gender', 'address', 'created_by_user_id'])]
 class Patient extends Model
@@ -82,5 +83,11 @@ class Patient extends Model
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
+    }
+
+    /** @return HasOne<PatientDentitionPreference, $this> */
+    public function dentitionPreference(): HasOne
+    {
+        return $this->hasOne(PatientDentitionPreference::class);
     }
 }
