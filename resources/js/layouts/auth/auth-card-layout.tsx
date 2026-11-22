@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 
 /**
  * Kerangka auth (design/06 §1, D-47 butir 4): merek teks D-46 di atas kartu putih maks 440px
- * di tengah layar mint. Kartu tanpa bayangan; padding 20px (ponsel 16px), gutter layar 16px.
+ * di tengah layar berlatar `bg-app`. Kartu tanpa bayangan; padding 20px (ponsel 16px), gutter layar 16px.
  */
 export default function AuthCardLayout({
     children,

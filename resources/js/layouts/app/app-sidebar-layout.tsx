@@ -7,7 +7,7 @@ import type { AppLayoutProps } from '@/types';
 
 /**
  * Kerangka aplikasi design/03 §2 (desktop) dan §4 (<1024px).
- * Lembar konten §2.3: putih, radius 24, border; gutter & padding design/02 §7.1.
+ * Lembar konten §2.3: putih, radius 24px (ponsel) / 28px (≥768px), tanpa border, bayangan sheet; gutter & padding design/02 §7.1.
  */
 export default function AppSidebarLayout({
     children,

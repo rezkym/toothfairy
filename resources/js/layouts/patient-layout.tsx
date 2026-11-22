@@ -5,7 +5,7 @@ import type { AppLayoutProps } from '@/types';
 
 /**
  * Kerangka pasien (design/03 §1, §3; DL-49): <1024px top bar + bottom nav, ≥1024px kerangka aplikasi.
- * Belum dipasang ke halaman mana pun (D-47 butir 1): dipasang di microtask halaman pasien pertama.
+ * Dipasang `resolve-layout.ts` untuk halaman `patient/*` dan `settings/*` akun pasien tanpa role petugas (D-71, D-260).
  */
 export default function PatientLayout({
     children,

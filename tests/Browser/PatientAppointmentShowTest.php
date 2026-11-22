@@ -472,7 +472,7 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
     detailEvent($appointment, AppointmentStatus::PendingApproval, '2026-11-09 03:15:00');
     detailEvent($appointment, AppointmentStatus::Registered, '2026-11-09 05:30:00', 'Disetujui petugas setelah pemeriksaan kuota sesi dan jadwal dokter pada hari yang sama.');
 
-    // Toleransi 1px pada `barAboveNav`: bottom nav punya garis atas 1px (design/03 §3.1) yang menimpa tepi bar.
+    // Toleransi 1px pada `barAboveNav`: bottom nav punya garis atas 1px (design/03 §3) yang menimpa tepi bar.
     $measure = <<<'JS'
         () => {
             const rect = (selector) => document.querySelector(selector).getBoundingClientRect();

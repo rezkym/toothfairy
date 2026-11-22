@@ -329,3 +329,24 @@ Tahun No. RM mengikuti jam klinik WIB (`config('clinic.timezone') = 'Asia/Jakart
 Menunggu Persetujuan · Ditolak · Terdaftar · Menunggu · Sedang Diperiksa · Selesai · Terlambat · Tidak Hadir · Dibatalkan
 
 Status selalu ditampilkan sebagai **teks** (boleh ditambah warna), bukan warna saja.
+
+## 10. Istilah menu navigasi [D-259, D-262, D-264]
+
+Nama di kode ada di `resources/js/components/{nav-main.tsx,nav-groups.ts,nav-items.ts,ui/sidebar.tsx}` dan `layouts/**`; aturan perilaku: `design/03` §2.1.
+
+| Istilah | Nama di kode | Arti |
+|---|---|---|
+| Menu bersarang | `NavParent` (`children`), `nest()` di `nav-groups.ts` | Item menu yang memuat anak; anak tampil saat induk terbuka |
+| Induk menu | `NavParent`, `NavParentItem` | Item tingkat atas yang punya anak: tautan ke halamannya (tombol pembuka bila halamannya tidak boleh dibuka) + tombol chevron |
+| Anak menu | `NavLeaf` di `children`, `NavChildItem`, `SidebarMenuSub*` | Item di bawah induk; izin anak dievaluasi terpisah dari induk |
+| Item tingkat atas | `NavEntry` (`NavLeaf` atau `NavParent`) | Item langsung di grup, anak tidak dihitung; dasar aturan judul grup |
+| Grup menu / judul grup | `NavGroup` (`label`), `SidebarGroupLabel` | Hari ini, Pasien, Praktik, Dokter, Administrasi; judul tampil hanya bila grup punya ≥ 2 item tingkat atas, selain itu daftar berlabel `aria-label` nama grup |
+| Tombol pembuka submenu | `SidebarMenuAction`, `data-test="<testId-induk>-toggle"` | Tombol chevron di kanan baris induk, `aria-expanded` |
+| Badge hitungan | `badge` pada `NavLeaf`, `NavBadge`, `SidebarMenuBadge`, `data-test="<testId>-badge"` | Angka antrean pekerjaan di item (Persetujuan, Permintaan perubahan, Delegasi) |
+| Badge gabungan | jumlah `badge` anak pada `NavParentItem` | Angka di induk saat induk tertutup = jumlah badge anaknya; saat terbuka angka ada di anak |
+| Rail | `collapsible="icon"`, `SIDEBAR_WIDTH_ICON` | Sidebar diciutkan 72px, hanya ikon bulat; anak dan badge tersembunyi |
+| Sheet menu | `Sidebar` saat `isMobile` (`Sheet`, judul "Menu") | Sidebar di <1024px: panel dari kiri, dibuka tombol "Buka menu" |
+| Menu avatar | `UserMenuContent` (`showSettings`) | Menu pil pengguna di top bar: nama, Pengaturan akun, Keluar; kerangka pasien ponsel dan onboarding menyembunyikan "Pengaturan akun" |
+| Bottom nav pasien | `PatientBottomNav` (`data-test="patient-bottom-nav"`) | Lima tujuan di dasar layar pasien <1024px: Beranda, Daftar, Keluarga, Riwayat, Akun |
+| Lembar konten | `data-test="content-sheet"`, `rounded-sheet`, `shadow-sheet` | Lembar putih berisi halaman di kerangka aplikasi dan pasien |
+

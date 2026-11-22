@@ -43,6 +43,9 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 | Ekspor | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV | Download |
 | Menutup sheet/toast | Dialog dan sheet: Tutup (ikon ×, teks tersembunyi "Tutup" untuk pembaca layar). Toast: tombol tutup bawaan Sonner, label masih "Close toast" (`04-components.md` §9.1 catatan). | — |
 | Sidebar (tombol ikon, `aria-label` + tooltip) [D-46] | Desktop: Ciutkan menu · Lebarkan menu. Ponsel/tablet: Buka menu (judul sheet tersembunyi: "Menu") | Toggle sidebar |
+| Menu bersarang (tombol chevron induk) [D-262] | Buka submenu {nama induk} · Tutup submenu {nama induk} (mis. "Buka submenu Jadwal"), `aria-label` pada tombol chevron | Expand, Collapse, Toggle |
+| Badge hitungan di item menu [D-122, D-262] | `aria-label` tautan: "{nama item}, {N} menunggu" (hanya bila N > 0); induk tertutup memakai jumlah anaknya | "{N} baru", "{N} pending" |
+| Menu avatar [D-262, D-264] | Pengaturan akun · Keluar; di kerangka pasien ponsel hanya Keluar | Profil, Logout, Sign out |
 
 Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Batalkan pendaftaran", bukan "Ya").
 
@@ -158,6 +161,7 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 | Fokus terlihat 2.4.7 | Cincin `--ring` 2px di semua elemen interaktif; tidak ada `outline: none` tanpa pengganti | Pest Browser (tab melalui alur booking) |
 | Urutan fokus 2.4.3 | Mengikuti urutan visual; dialog/sheet mengurung fokus dan mengembalikannya | Browser test |
 | Keyboard 2.1.1 | Semua aksi bisa tanpa mouse, termasuk strip tanggal, kartu sesi, reorder antrean, odontogram (panah antargigi, Enter membuka layar detail, Esc kembali dan fokus kembali ke gigi asal, panah pada pil/pengalih radio), kolom cari (Enter mengirim) | Browser test |
+| Menu bersarang 4.1.2 / 2.1.1 [D-262] | Induk memiliki dua kontrol: tautan ke halamannya dan tombol chevron (`<button>`, `aria-expanded` `true`/`false`, `aria-label` "Buka submenu {induk}" atau "Tutup submenu {induk}", dibuka dan ditutup dengan Enter atau Spasi). Induk tanpa izin halaman berupa satu `<button>` ber-`aria-expanded` (chevron keluar dari urutan Tab, `tabIndex=-1`). Anak tidak ada di DOM saat induk tertutup, jadi tidak ikut urutan Tab. Cincin fokus D-114 pada chevron. Area sentuh chevron 32px + 8px di setiap sisi di <768px (48px). Grup yang judulnya disembunyikan (satu item tingkat atas) tetap berlabel: daftar `aria-label` = nama grup. Rail diciutkan: tooltip dan `aria-label` nama item; anak dan badge tersembunyi. **Penanda item aktif** hanya `data-active` (visual: pil `--card`, label 600); atribut `aria-current` belum dipasang di item sidebar `[TERBUKA]` (bottom nav pasien sudah memakai `aria-current="page"`) | Vitest `app-sidebar-nested.test.tsx`; Pest Browser `NestedMenuTest` (Enter membuka/menutup, `aria-expanded`, cincin fokus 2px) |
 | Label 1.3.1 / 3.3.2 | Setiap input punya `<label>`; tombol ikon punya `aria-label` | Review + test |
 | Pesan error 3.3.1 / 3.3.3 | Di bawah field, terhubung `aria-describedby`; fokus ke error pertama | Browser test |
 | Perubahan dinamis 4.1.3 | Angka ter-poll memakai `aria-live="polite"` hanya pada nilai terpilih/penting; error memakai `role="alert"`; **polling tidak memindah fokus/scroll** [PRD §11.5] | Browser test |
