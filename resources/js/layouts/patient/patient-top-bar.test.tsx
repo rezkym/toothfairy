@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -81,5 +81,22 @@ describe('PatientTopBar tombol kembali (design/03 §3, D-139)', () => {
             back.compareDocumentPosition(heading) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
+    });
+});
+
+// Usulan menu Opsi 1b (D-259, D-264): "Akun" sudah ada di bottom nav, jadi avatar pasien ponsel hanya berisi nama + "Keluar".
+describe('PatientTopBar menu avatar (Opsi 1b, D-264)', () => {
+    it('berisi nama dan Keluar, tanpa Pengaturan akun', () => {
+        render(<PatientTopBar title="Beranda" />);
+
+        fireEvent.keyDown(
+            document.querySelector(
+                '[data-test="user-menu-trigger"]',
+            ) as Element,
+            { key: 'Enter' },
+        );
+
+        expect(screen.getByRole('menuitem', { name: 'Keluar' })).not.toBeNull();
+        expect(screen.queryByText('Pengaturan akun')).toBeNull();
     });
 });

@@ -1,0 +1,226 @@
+import { usePage } from '@inertiajs/react';
+import type { NavEntry, NavLeaf } from '@/components/nav-main';
+import {
+    approvalsNavItem,
+    assistantsNavItem,
+    auditLogNavItem,
+    bookingNavItem,
+    branchesNavItem,
+    changeRequestsNavItem,
+    consentTextsNavItem,
+    dashboardNavItem,
+    delegationsNavItem,
+    doctorsNavItem,
+    familyMembersNavItem,
+    followUpsNavItem,
+    patientHomeNavItem,
+    queueNavItem,
+    reportsNavItem,
+    schedulesNavItem,
+    sessionsNavItem,
+    settingsNavItem,
+    staffPatientsNavItem,
+    toothConditionsNavItem,
+    usersNavItem,
+    visitsNavItem,
+    walkInNavItem,
+    whatsappNavItem,
+} from '@/components/nav-items';
+import type { PermissionNavLeaf } from '@/components/nav-items';
+import { dashboard as staffDashboard } from '@/routes/staff';
+
+export type NavGroup = { label: string; items: NavEntry[] };
+
+type NavAccess = {
+    roles: string[];
+    permissions: string[];
+    pendingApprovals: number;
+    pendingDelegationRequests: number;
+    pendingChangeRequests: number;
+};
+
+const can = (access: NavAccess, permission: string) =>
+    access.permissions.includes(permission);
+const hasRole = (access: NavAccess, role: string) =>
+    access.roles.includes(role);
+
+// Menu kerja harian: role doctor, assistant, atau admin (Admin cabang, D-242 butir 2) + izin. Admin tanpa cabang menerima
+// `permissions: []` dari server (D-244 butir 3), jadi tidak butuh prop "punya cabang".
+const canDailyWork = (access: NavAccess, permission: string) =>
+    (hasRole(access, 'doctor') ||
+        hasRole(access, 'assistant') ||
+        hasRole(access, 'admin')) &&
+    can(access, permission);
+
+// Item pasien mengikuti PatientPolicy: role `patient` DAN izin `appointments.book-own` (D-73).
+const isPatientAccount = (access: NavAccess) =>
+    hasRole(access, 'patient') && can(access, 'appointments.book-own');
+
+// Pasien tanpa `appointments.manage` memakai "Beranda" (D-137); pemilik izin itu dialihkan `/dashboard` ke staff.dashboard (D-124).
+const showsPatientHome = (access: NavAccess) =>
+    isPatientAccount(access) && !can(access, 'appointments.manage');
+
+/**
+ * Induk dengan anak (D-262): tampil bila halaman induk boleh ATAU minimal satu anak boleh; induk tanpa izin
+ * halamannya kehilangan `href` (dirender sebagai tombol pembuka). Tanpa anak yang boleh = item biasa.
+ */
+function nest<P extends NavLeaf>(
+    parent: P,
+    parentVisible: boolean,
+    children: NavLeaf[],
+): NavEntry[] {
+    if (children.length > 0) {
+        return [
+            {
+                ...parent,
+                href: parentVisible ? parent.href : undefined,
+                children,
+            },
+        ];
+    }
+
+    return parentVisible ? [parent] : [];
+}
+
+const visibleBy = (access: NavAccess, items: PermissionNavLeaf[]) =>
+    items.filter((item) => can(access, item.permission));
+
+function dashboardEntries(access: NavAccess): NavEntry[] {
+    if (can(access, 'appointments.manage')) {
+        return [{ ...dashboardNavItem, href: staffDashboard() }];
+    }
+
+    return showsPatientHome(access) ? [] : [dashboardNavItem];
+}
+
+// Persetujuan: izin `appointments.manage` (D-122); Daftar walk-in menambah `patients.manage` (D-129); Antrean: `queue.manage` (D-149).
+function todayEntries(access: NavAccess): NavEntry[] {
+    const showApprovals = canDailyWork(access, 'appointments.manage');
+
+    return [
+        ...dashboardEntries(access),
+        ...(showApprovals
+            ? [{ ...approvalsNavItem, badge: access.pendingApprovals }]
+            : []),
+        ...(canDailyWork(access, 'queue.manage') ? [queueNavItem] : []),
+        ...(showApprovals && can(access, 'patients.manage')
+            ? [walkInNavItem]
+            : []),
+    ];
+}
+
+// Permintaan perubahan mengikuti MedicalChangeRequestPolicy::viewAny (D-176 a, D-177 d): dokter + medical-records.view + .edit
+// (dengan badge) ATAU asisten + medical-records.view + .request-change (tanpa badge); multi-role satu item jalur dokter.
+function changeRequestEntries(access: NavAccess): NavLeaf[] {
+    const canView = can(access, 'medical-records.view');
+
+    if (
+        hasRole(access, 'doctor') &&
+        canView &&
+        can(access, 'medical-records.edit')
+    ) {
+        return [
+            { ...changeRequestsNavItem, badge: access.pendingChangeRequests },
+        ];
+    }
+
+    return hasRole(access, 'assistant') &&
+        canView &&
+        can(access, 'medical-records.request-change')
+        ? [changeRequestsNavItem]
+        : [];
+}
+
+function patientEntries(access: NavAccess): NavEntry[] {
+    return [
+        ...(showsPatientHome(access) ? [patientHomeNavItem] : []),
+        ...(isPatientAccount(access)
+            ? [
+                  bookingNavItem,
+                  familyMembersNavItem,
+                  ...nest(visitsNavItem, true, [followUpsNavItem]),
+              ]
+            : []),
+        ...nest(
+            staffPatientsNavItem,
+            canDailyWork(access, 'patients.manage'),
+            changeRequestEntries(access),
+        ),
+    ];
+}
+
+// Jadwal dan Sesi memakai izin sama (`schedules.manage`, D-91, D-102); Laporan hanya izin `reports.view`, tanpa syarat role (D-209 f, D-210).
+function practiceEntries(access: NavAccess): NavEntry[] {
+    const showSchedules = canDailyWork(access, 'schedules.manage');
+
+    return [
+        ...nest(
+            schedulesNavItem,
+            showSchedules,
+            showSchedules ? [sessionsNavItem] : [],
+        ),
+        ...(can(access, 'reports.view') ? [reportsNavItem] : []),
+    ];
+}
+
+// Asisten dan Delegasi dokter memakai `assistants.manage` (D-83, D-84, D-171); asisten dengan `medical-records.request-change`
+// melihat Delegasi sendiri tanpa induk dan tanpa badge (D-173, D-174); multi-role mendapat satu item jalur dokter.
+function doctorEntries(access: NavAccess): NavEntry[] {
+    if (hasRole(access, 'doctor') && can(access, 'assistants.manage')) {
+        return nest(assistantsNavItem, true, [
+            { ...delegationsNavItem, badge: access.pendingDelegationRequests },
+        ]);
+    }
+
+    return hasRole(access, 'assistant') &&
+        can(access, 'medical-records.request-change')
+        ? [delegationsNavItem]
+        : [];
+}
+
+// Tiap item Administrasi punya izin sendiri tanpa syarat role (D-76..D-81, D-109, D-203, D-215, D-217, D-219).
+function adminEntries(access: NavAccess): NavEntry[] {
+    return [
+        ...visibleBy(access, [usersNavItem]),
+        ...nest(
+            branchesNavItem,
+            can(access, branchesNavItem.permission),
+            visibleBy(access, [doctorsNavItem]),
+        ),
+        ...nest(
+            settingsNavItem,
+            can(access, settingsNavItem.permission),
+            visibleBy(access, [
+                toothConditionsNavItem,
+                consentTextsNavItem,
+                whatsappNavItem,
+            ]),
+        ),
+        ...visibleBy(access, [auditLogNavItem]),
+    ];
+}
+
+/** Grup menu tidak kosong, urut D-112: Hari ini, Pasien, Praktik, Dokter, Administrasi. */
+export function useNavGroups(): NavGroup[] {
+    const {
+        auth,
+        pendingApprovalsCount,
+        pendingDelegationRequestsCount,
+        pendingMedicalChangeRequestsCount,
+    } = usePage().props;
+    const access: NavAccess = {
+        roles: auth.user.roles,
+        permissions: auth.user.permissions,
+        pendingApprovals: pendingApprovalsCount,
+        pendingDelegationRequests: pendingDelegationRequestsCount,
+        pendingChangeRequests: pendingMedicalChangeRequestsCount,
+    };
+
+    return [
+        { label: 'Hari ini', items: todayEntries(access) },
+        { label: 'Pasien', items: patientEntries(access) },
+        { label: 'Praktik', items: practiceEntries(access) },
+        { label: 'Dokter', items: doctorEntries(access) },
+        { label: 'Administrasi', items: adminEntries(access) },
+    ].filter((group) => group.items.length > 0);
+}
