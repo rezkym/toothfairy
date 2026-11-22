@@ -29,7 +29,7 @@ Nilai ada di `app.css` `:root`; kolom Hex memakai hex yang diverifikasi `DesignT
 
 - Penanda merek di sidebar (kotak logo) memakai `--sidebar-primary` (= `--primary`), bukan pink. `[VERIFIKASI]`: rujukan lama "tanda di logo" untuk pink tidak ditemukan di kode (`app-logo.tsx`).
 - **Pembagian porsi** [TASTE §9.2]: latar aplikasi mendominasi, putih (lembar dan kartu) kedua, `--primary` dan pink bersama ≤ 5% (aksi dan penanda). Bila satu layar tampak "penuh oranye" atau "penuh pink", itu salah. `[VERIFIKASI]`: persentase ini adalah acuan lama dan belum diukur ulang pada tema D-252.
-- Token `--brand-teal`, `--brand-mint`, `--primary-hover` dihapus dari kode [D-252]. Hover tombol utama = `hover:brightness-95`, ditekan `active:brightness-90`.
+- Token yang dihapus dari kode (T12.1, D-252): `--brand-teal`, `--brand-mint`, `--primary-hover`, `--neutral-solid`, `--neutral-soft`, `--neutral-border`, `--sidebar-ring`. Hover tombol utama = `hover:brightness-95`, ditekan `active:brightness-90`.
 
 ## 3. Warna aksi turunan (status interaksi)
 
@@ -251,7 +251,6 @@ Tiga lebar uji wajib: **390px, 768px, 1440px** (`08-testing.md`).
    - Kelas Tailwind: token tambahan didaftarkan di `@theme` sebagai `--color-*` (`bg-info-soft`, `text-danger-foreground`, `bg-brand-pink`, `bg-primary-soft`, `bg-tab-active`, `bg-glass`, `text-placeholder`, `border-rule`, `bg-sidebar-hover`, dst.). Utilitas khusus: `bg-app`, `bg-primary-gradient`, `bg-tab-strip` (`@utility` di `app.css`). Radius dan bayangan tema didaftarkan di `@theme` (§7.3, §8).
    - Latar `html`: kelas `bg-app` di `@layer base` (`app.css`); `resources/views/app.blade.php` memasang `var(--background)` sebelum CSS dimuat. Bar loading Inertia memakai `var(--muted-foreground)` [D-45].
    - Variabel `--chart-1..5` kit dihapus (tidak dipakai).
-   - Token yang dihapus saat T12.1: `--brand-teal`, `--brand-mint`, `--primary-hover`, `--neutral-solid`, `--neutral-soft`, `--neutral-border`, `--sidebar-ring`.
 4. Daftarkan font §6.1 sebagai `--font-sans`.
 5. Token odontogram (`--odo-*`) tinggal di `resources/css/odontogram.css`, diimpor dari `app.css` (§13).
 
