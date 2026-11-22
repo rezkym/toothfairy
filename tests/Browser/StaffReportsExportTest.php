@@ -84,8 +84,8 @@ it('REPORT-06, design/07 §2, D-211, D-212: pemegang reports.export melihat satu
         ->assertSeeIn(EXPORT_TRIGGER, 'Ekspor')
         ->assertAttribute(EXPORT_TRIGGER, 'aria-haspopup', 'menu')
         ->assertAttribute(EXPORT_TRIGGER, 'aria-expanded', 'false')
-        ->assertScript('() => document.querySelectorAll(\'main button.bg-primary\').length', 1)
-        ->assertScript('() => document.querySelector(\'main button.bg-primary\').dataset.test', 'report-export')
+        ->assertScript('() => document.querySelectorAll(\'main button.bg-primary-gradient\').length', 1)
+        ->assertScript('() => document.querySelector(\'main button.bg-primary-gradient\').dataset.test', 'report-export')
         ->assertScript('() => document.querySelectorAll("main h1").length', 1);
 
     // Teks persis design/07 §2, tautan biasa dengan atribut download (bukan visit Inertia), tanpa teks "Download".
@@ -127,7 +127,7 @@ it('REPORT-10, D-211, D-212: tanpa izin reports.export (tetap punya reports.view
         ->assertPresent('#report-period-label')
         ->assertMissing(EXPORT_TRIGGER)
         ->assertDontSee('Ekspor')
-        ->assertScript('() => document.querySelectorAll(\'main button.bg-primary\').length', 0);
+        ->assertScript('() => document.querySelectorAll(\'main button.bg-primary-gradient\').length', 0);
 });
 
 it('D-114, design/07 §5, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin fokus, Enter/Space membuka, panah memindah item, Esc menutup dan fokus kembali ke pemicu', function () {
@@ -191,7 +191,7 @@ it('design/03 §5, design/04 §1, design/06 §4, K1, D-212: 390/768/1440 tanpa s
                     sameRowAsH1: h === null ? null : Math.abs((b.top + b.height / 2) - (h.top + h.height / 2)) <= 4 && b.left > h.right,
                     menuInside: menu.left >= 0 && menu.right <= window.innerWidth && menu.top >= 0 && menu.bottom <= window.innerHeight,
                     minItemHeight: Math.round(Math.min(...items.map((item) => item.height))),
-                    primaryCount: document.querySelectorAll('main button.bg-primary').length,
+                    primaryCount: document.querySelectorAll('main button.bg-primary-gradient').length,
                 };
             }
             JS);
