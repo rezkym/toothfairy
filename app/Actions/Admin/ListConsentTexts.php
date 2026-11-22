@@ -4,6 +4,7 @@ namespace App\Actions\Admin;
 
 use App\Models\ConsentText;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -20,7 +21,7 @@ class ListConsentTexts
         return ConsentText::query()
             ->select(['id', 'consent_type', 'version', 'title', 'is_active', 'published_at', 'created_at'])
             ->when($keyword !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->where('title', 'like', LikeContains::pattern((string) $keyword))
+                ->where('title', 'like', ListSearch::pattern((string) $keyword))
                 ->when(ctype_digit((string) $keyword), fn (Builder $byVersion) => $byVersion->orWhere('version', (int) $keyword))))
             ->orderBy('consent_type')->orderByDesc('version')->orderByDesc('id')
             ->paginate(ListPagination::PER_PAGE)->withQueryString();

@@ -5,6 +5,8 @@ namespace App\Actions\Admin;
 use App\Models\Branch;
 use App\Models\User;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListBranches
@@ -18,9 +20,7 @@ class ListBranches
     {
         return Branch::query()
             ->when($viewer->isBranchScopedAdmin(), fn ($query) => $query->whereIn('id', $viewer->adminBranches()->select('branches.id')))
-            ->when($keyword !== null, fn ($query) => $query->where(fn ($match) => $match
-                ->where('name', 'like', LikeContains::pattern((string) $keyword))
-                ->orWhere('address', 'like', LikeContains::pattern((string) $keyword))))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $keyword, [], ['name', 'address']))
             ->orderBy('id')
             ->paginate(ListPagination::PER_PAGE)->withQueryString();
     }

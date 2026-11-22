@@ -6,9 +6,9 @@ use App\Actions\Assistants\AcceptAssistantInvite;
 use App\Actions\Assistants\CreateAssistantInvite;
 use App\Actions\Assistants\RevokeAssistantInvite;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchListRequest;
 use App\Http\Requests\Staff\AcceptAssistantInviteRequest;
 use App\Http\Requests\Staff\RevokeAssistantInviteRequest;
-use App\Http\Requests\Staff\StaffListSearchRequest;
 use App\Http\Requests\Staff\StoreAssistantInviteRequest;
 use App\Http\Resources\AssistantInviteResource;
 use App\Http\Resources\BranchOptionResource;
@@ -27,24 +27,24 @@ use Inertia\Response;
 
 class AssistantInviteController extends Controller
 {
-    public function index(StaffListSearchRequest $request): Response
+    public function index(SearchListRequest $request): Response
     {
         Gate::authorize('viewAny', DoctorAssistantInvite::class);
         $doctor = $request->user()->doctor()->firstOrFail();
         $assistants = DoctorAssistantAssignment::query()->where('doctor_id', $doctor->id)
             ->with(['assistantUser', 'branch'])
-            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->search(), ['assistantUser' => 'name', 'branch' => 'name']))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
             ->orderBy(User::query()->select('name')->whereColumn('users.id', 'doctor_assistant_assignments.assistant_user_id'))->orderBy('id')
             ->paginate(ListPagination::PER_PAGE, pageName: 'assistants_page')->withQueryString();
         $invites = DoctorAssistantInvite::query()->where('doctor_id', $doctor->id)->with('branch')
-            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->search(), ['branch' => 'name']))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['branch' => 'name']))
             ->orderByDesc('id')->paginate(ListPagination::PER_PAGE, pageName: 'invites_page')->withQueryString();
         $branches = $doctor->branches()->wherePivot('is_active', true)->where('branches.is_active', true)->orderBy('branches.id')->get();
 
         return Inertia::render('staff/assistants/index', [
             'assistants' => StaffAssistantResource::collection($assistants),
             'invites' => AssistantInviteResource::collection($invites),
-            'filters' => ['q' => $request->search()],
+            'filters' => ['q' => $request->term()],
             'branches' => BranchOptionResource::collection($branches)->resolve($request),
             'inviteSettings' => [
                 'valid_days_default' => config('clinic.invite_valid_days_default'),

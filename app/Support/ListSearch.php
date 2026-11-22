@@ -4,13 +4,18 @@ namespace App\Support;
 
 use Illuminate\Database\Eloquent\Builder;
 
-/** Kolom cari `q` daftar petugas [D-255]: cocok sebagian pada kolom model sendiri dan kolom relasi, tanpa menjadikan `%`/`_` pola. */
+/** Pencarian daftar `q` [D-255]: satu pembuat pola `LIKE` dan satu cara mencocokkan sebagian kolom model sendiri dan kolom relasi. */
 class ListSearch
 {
-    /** Panjang maksimum `q`; sama dengan `maxLength` kolom cari di halaman. */
-    public const int MAX_LENGTH = 100;
+    /** Pola `LIKE` "mengandung kata cari"; `\`, `%`, `_` pada kata cari dicari apa adanya, bukan wildcard. */
+    public static function pattern(string $term): string
+    {
+        return '%'.addcslashes($term, '\\%_').'%';
+    }
 
     /**
+     * Tanpa kata cari (`null`) query tidak berubah.
+     *
      * @template TModel of \Illuminate\Database\Eloquent\Model
      *
      * @param  Builder<TModel>  $query
@@ -23,7 +28,7 @@ class ListSearch
             return;
         }
 
-        $pattern = '%'.addcslashes($term, '\\%_').'%';
+        $pattern = self::pattern($term);
         $query->where(function (Builder $match) use ($pattern, $relationColumns, $ownColumns): void {
             foreach ($ownColumns as $column) {
                 $match->orWhere($column, 'like', $pattern);

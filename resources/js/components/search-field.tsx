@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ type SearchFieldProps = {
     value: string | null;
     /** Filter lain yang dipertahankan; `page` selalu dibuang sehingga hasil kembali ke halaman 1. */
     params?: Record<string, string | number>;
+    /** Bawaan: batas daftar admin dan operasional (`LIST_SEARCH_MAX_LENGTH`); halaman pasien memberi batasnya sendiri. */
     maxLength?: number;
     /** Galat validasi server untuk `q` (mis. "Ketik minimal 2 huruf."). */
     error?: string;
@@ -33,7 +35,7 @@ export function SearchField({
     url,
     value,
     params = {},
-    maxLength,
+    maxLength = LIST_SEARCH_MAX_LENGTH,
     error,
 }: SearchFieldProps) {
     const [query, setQuery] = useState(value ?? '');

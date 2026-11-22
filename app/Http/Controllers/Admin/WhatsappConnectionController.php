@@ -6,7 +6,7 @@ use App\Actions\Admin\ListWhatsappDeliveries;
 use App\Actions\Admin\ResetWhatsappPairing;
 use App\Enums\WhatsappConnectionState;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\SearchListRequest;
+use App\Http\Requests\Admin\PagedSearchListRequest;
 use App\Http\Resources\WhatsappDeliveryAttemptResource;
 use App\Integrations\WhatsappServiceClient;
 use App\Integrations\WhatsappServiceUnavailable;
@@ -22,7 +22,7 @@ class WhatsappConnectionController extends Controller
      * Status koneksi + QR pairing + pengiriman (berpaginasi dan bisa dicari, D-255) [D-202]. Read-only; service dihubungi setiap
      * halaman dibuka (tanpa cache). `no-store` karena QR adalah kredensial pairing akun WhatsApp klinik.
      */
-    public function show(SearchListRequest $request, WhatsappServiceClient $whatsappServiceClient, WhatsappStatusData $statusData, ListWhatsappDeliveries $listDeliveries): Response
+    public function show(PagedSearchListRequest $request, WhatsappServiceClient $whatsappServiceClient, WhatsappStatusData $statusData, ListWhatsappDeliveries $listDeliveries): Response
     {
         $connection = null;
         $state = null;

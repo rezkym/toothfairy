@@ -5,6 +5,7 @@ namespace App\Actions\Admin;
 use App\Models\User;
 use App\Support\Audit\AuditLogViewerScope;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -28,7 +29,7 @@ class ListAuditLogs
             ->when($viewer !== null, fn (Builder $query) => AuditLogViewerScope::for($viewer)->constrain($query))
             ->when($filters['log_name'] !== null, fn ($query) => $query->where('log_name', $filters['log_name']))
             ->when($filters['causer'] !== null, fn ($query) => $query->where('causer_type', (new User)->getMorphClass())
-                ->whereIn('causer_id', User::query()->where('name', 'like', LikeContains::pattern((string) $filters['causer']))->select('id')))
+                ->whereIn('causer_id', User::query()->where('name', 'like', ListSearch::pattern((string) $filters['causer']))->select('id')))
             ->when($filters['date_from'] !== null && $filters['date_to'] !== null, fn ($query) => $query
                 ->where('created_at', '>=', $this->startOfClinicDay((string) $filters['date_from']))
                 ->where('created_at', '<', $this->startOfClinicDay((string) $filters['date_to'])->addDay()))

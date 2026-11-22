@@ -8,6 +8,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -27,9 +28,7 @@ class ListDoctors
         $branchIds = $viewer->isBranchScopedAdmin() ? $viewer->adminBranches()->pluck('branches.id') : null;
 
         $doctors = Doctor::query()->with('user')
-            ->when($keyword !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->where('display_name', 'like', LikeContains::pattern((string) $keyword))
-                ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', LikeContains::pattern((string) $keyword)))))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $keyword, ['user' => 'name'], ['display_name']))
             ->when($branchIds === null,
                 fn (Builder $query) => $query->with(['branches' => fn ($branches) => $branches->where('branches.is_active', true)
                     ->wherePivot('is_active', true)->orderBy('branches.id')])
