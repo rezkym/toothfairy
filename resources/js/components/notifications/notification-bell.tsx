@@ -36,9 +36,6 @@ type FlashCount = { count: number; receivedAt: number };
 
 // design/04 §8.3 State "Memuat": 3 baris skeleton setinggi baris asli.
 const SKELETON_ROWS = [1, 2, 3];
-// Cincin fokus D-114 (design/02 baris `--ring`).
-const FOCUS_RING =
-    'outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
 
 /**
  * Lonceng + panel notifikasi di tempat (design/04 §8.3, design/03 §2.2 butir 1, D-19, DL-53, D-31, D-160).
@@ -142,22 +139,25 @@ export function NotificationBell() {
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <DialogPrimitive.Trigger
-                                data-test="notification-bell"
-                                aria-label={label}
-                                className={cn(
-                                    'relative flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground hover:bg-accent lg:size-10',
-                                    FOCUS_RING,
-                                )}
-                            >
-                                <Bell aria-hidden className="size-5" />
-                                {count > 0 && (
-                                    <span
-                                        data-test="notification-bell-dot"
-                                        aria-hidden
-                                        className="absolute top-2 right-2 size-2 rounded-full bg-danger-solid"
-                                    />
-                                )}
+                            <DialogPrimitive.Trigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    data-test="notification-bell"
+                                    aria-label={label}
+                                    // Tombol kaca (liquid glass) ala referensi PNG.
+                                    className="relative flex shrink-0 rounded-full border border-glass-border bg-glass text-foreground shadow-glass backdrop-blur-xl backdrop-saturate-150 hover:bg-glass-hover hover:text-foreground focus-visible:border-glass-border md:size-11"
+                                >
+                                    <Bell aria-hidden className="size-5" />
+                                    {count > 0 && (
+                                        <span
+                                            data-test="notification-bell-dot"
+                                            aria-hidden
+                                            className="absolute top-2.5 right-2.5 size-2.5 rounded-full bg-danger-solid ring-2 ring-glass-border"
+                                        />
+                                    )}
+                                </Button>
                             </DialogPrimitive.Trigger>
                         </TooltipTrigger>
                         <TooltipContent>Notifikasi</TooltipContent>
@@ -328,15 +328,13 @@ function NotificationRow({
     const unread = item.read_at === null;
 
     return (
-        <button
+        <Button
             type="button"
+            variant="ghost"
             data-test="notification-item"
             data-state={unread ? 'unread' : 'read'}
             onClick={() => onSelect(item)}
-            className={cn(
-                'flex min-h-16 w-full items-start gap-3 rounded-lg px-2 py-3 text-left hover:bg-accent md:px-3',
-                FOCUS_RING,
-            )}
+            className="h-auto min-h-16 w-full items-start justify-start gap-3 rounded-lg px-2 py-3 text-left font-normal whitespace-normal md:h-auto md:px-3"
         >
             {/* Titik pink = pengecualian kontras D-36; arti juga lewat huruf tebal + teks tersembunyi. */}
             <span
@@ -372,6 +370,6 @@ function NotificationRow({
             >
                 {formatRelativeDateTime(item.created_at, timeZone)}
             </span>
-        </button>
+        </Button>
     );
 }

@@ -223,12 +223,13 @@ export default function Register({ passwordRules, consentText }: Props) {
                                         </Label>
                                         <Dialog>
                                             <DialogTrigger asChild>
-                                                <button
+                                                <Button
                                                     type="button"
-                                                    className="justify-self-start rounded-sm font-medium text-primary underline underline-offset-4 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                                                    variant="link"
+                                                    className="h-auto justify-self-start p-0 underline md:h-auto"
                                                 >
                                                     Baca selengkapnya
-                                                </button>
+                                                </Button>
                                             </DialogTrigger>
                                             <DialogContent>
                                                 <DialogHeader>

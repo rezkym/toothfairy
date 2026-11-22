@@ -28,7 +28,7 @@ export function AppTopBar({
     return (
         <header
             data-test="app-top-bar"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background px-4 lg:h-16 lg:px-6"
+            className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-app px-3 lg:h-16 lg:px-5"
         >
             {isMobile ? (
                 <>
@@ -40,8 +40,8 @@ export function AppTopBar({
                     )}
                 </>
             ) : (
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-base font-semibold">
+                <div className="flex min-w-0 flex-1 flex-col pl-1">
+                    <span className="truncate text-lg leading-tight font-bold tracking-tight">
                         Poli Gigi
                     </span>
                     <span className="truncate text-xs font-medium text-muted-foreground">
@@ -49,7 +49,7 @@ export function AppTopBar({
                     </span>
                 </div>
             )}
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2 lg:gap-3">
                 <TopBarBell />
                 <UserMenu showName={!isMobile} />
             </div>
@@ -75,11 +75,11 @@ function UserMenu({ showName }: { showName: boolean }) {
         <DropdownMenu>
             <DropdownMenuTrigger
                 data-test="user-menu-trigger"
-                className="flex h-11 items-center gap-2 rounded-full bg-card p-1 text-sm font-medium text-foreground outline-hidden hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid lg:h-10 lg:pr-3"
+                className="flex h-11 items-center gap-2.5 rounded-full bg-card p-1 text-sm font-bold text-foreground shadow-soft outline-hidden transition-shadow hover:shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid lg:h-12 lg:pr-4"
             >
-                <Avatar className="size-8 rounded-full">
+                <Avatar className="size-9 rounded-full lg:size-10">
                     <AvatarImage src={auth.user.avatar} alt="" />
-                    <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
+                    <AvatarFallback className="bg-linear-to-br from-primary-soft to-brand-pink-soft text-xs font-bold text-foreground">
                         {getInitials(auth.user.name)}
                     </AvatarFallback>
                 </Avatar>
@@ -89,7 +89,8 @@ function UserMenu({ showName }: { showName: boolean }) {
                 {showName && (
                     <ChevronDown
                         aria-hidden
-                        className="size-4 text-muted-foreground"
+                        strokeWidth={2.5}
+                        className="size-4 text-foreground"
                     />
                 )}
             </DropdownMenuTrigger>

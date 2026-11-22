@@ -49,7 +49,7 @@ it('D-16: html memakai lang="id" (design/07 §5)', function () {
     expect($page->script("() => document.documentElement.getAttribute('lang')"))->toBe('id');
 });
 
-it('D-16: top bar desktop 64px berlatar --background dengan nama produk dan menu user (design/03 §2.2, D-46)', function () {
+it('D-252: top bar desktop 64px berlatar --background (bersama gradien) dengan nama produk dan menu user (design/03 §2.2, D-46)', function () {
     $page = visitDashboardAt(1440);
 
     $page->assertSeeIn(APP_SHELL_TOP_BAR, 'Poli Gigi')
@@ -57,7 +57,7 @@ it('D-16: top bar desktop 64px berlatar --background dengan nama produk dan menu
         ->assertSeeIn(APP_SHELL_TOP_BAR, 'Siti Aminah');
 
     expect($page->script(appShellBox(APP_SHELL_TOP_BAR, 'height')))->toBe(64)
-        ->and($page->script(appShellHexOf("document.querySelector('".APP_SHELL_TOP_BAR."')", 'backgroundColor')))->toBe('#F0F9F8')
+        ->and($page->script(appShellHexOf("document.querySelector('".APP_SHELL_TOP_BAR."')", 'backgroundColor')))->toBe('#DBE2DA')
         ->and($page->script(appShellStyle(APP_SHELL_TOP_BAR, 'borderBottomWidth')))->toBe('0px');
 });
 
@@ -71,11 +71,11 @@ it('D-16: menu user berisi "Pengaturan akun" dan "Keluar" (design/03 §2.2)', fu
         ->assertDontSeeIn('[role="menu"]', 'Log out');
 });
 
-it('D-16: sidebar desktop 248px berlatar --background tanpa garis pemisah (design/03 §2.1)', function () {
+it('D-252: sidebar desktop 248px transparan di atas latar gradien tanpa garis pemisah (design/03 §2.1)', function () {
     $page = visitDashboardAt(1440);
 
     expect($page->script(appShellBox(APP_SHELL_SIDEBAR, 'width')))->toBe(248)
-        ->and($page->script(appShellHexOf("document.querySelector('".APP_SHELL_SIDEBAR."')", 'backgroundColor')))->toBe('#F0F9F8')
+        ->and($page->script(appShellStyle(APP_SHELL_SIDEBAR, 'backgroundColor')))->toBe('rgba(0, 0, 0, 0)')
         ->and($page->script(appShellStyle(APP_SHELL_SIDEBAR, 'borderRightWidth')))->toBe('0px')
         ->and($page->script(appShellStyle('[data-slot="sidebar-container"]', 'borderRightWidth')))->toBe('0px');
 });
@@ -92,19 +92,18 @@ it('D-16: menu hanya berisi item yang halamannya ada, grup "Hari ini", bawah "Pe
         ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Platform');
 });
 
-it('D-16: item aktif berlatar --card, ikon --primary, label 600, tinggi 40px, ikon 20px (design/03 §2.1, design/02 §9)', function () {
+it('D-252: item aktif berbentuk pil berlatar --card dengan bayangan lembut, label 600, tinggi 40px, ikon 18px (design/03 §2.1, design/02 §9)', function () {
     $page = visitDashboardAt(1440);
     $item = "document.querySelector('".APP_SHELL_DASHBOARD_ITEM."')";
 
     expect($page->script(appShellHexOf($item, 'backgroundColor')))->toBe('#FFFFFF')
-        ->and($page->script(appShellHexOf($item.".querySelector('svg')", 'color')))->toBe('#007599')
-        ->and($page->script(appShellHexOf($item, 'color')))->toBe('#111827')
+        ->and($page->script(appShellHexOf($item.".querySelector('svg')", 'color')))->toBe('#1C1C1F')
+        ->and($page->script(appShellHexOf($item, 'color')))->toBe('#1C1C1F')
         ->and($page->script("() => getComputedStyle({$item}).fontWeight"))->toBe('600')
-        ->and($page->script("() => getComputedStyle({$item}).borderTopWidth"))->toBe('1px')
-        ->and($page->script(appShellHexOf($item, 'borderTopColor')))->toBe('#E3EAE9')
-        ->and($page->script("() => getComputedStyle({$item}).borderTopLeftRadius"))->toBe('10px')
+        ->and($page->script("() => getComputedStyle({$item}).boxShadow !== 'none'"))->toBeTrue()
+        ->and($page->script("() => parseFloat(getComputedStyle({$item}).borderTopLeftRadius) >= {$item}.getBoundingClientRect().height / 2"))->toBeTrue()
         ->and($page->script(appShellBox(APP_SHELL_DASHBOARD_ITEM, 'height')))->toBe(40)
-        ->and($page->script("() => Math.round({$item}.querySelector('svg').getBoundingClientRect().width)"))->toBe(20);
+        ->and($page->script("() => Math.round({$item}.querySelector('svg').getBoundingClientRect().width)"))->toBe(18);
 });
 
 it('D-16: sidebar diciutkan ke 72px dan dibuka lagi ke 248px dengan keyboard (design/03 §2.1, D-46)', function () {
@@ -140,15 +139,14 @@ it('D-16: status ciut disimpan per perangkat (cookie sidebar shadcn) setelah hal
         ->assertScript(appShellBox(APP_SHELL_SIDEBAR, 'width'), 72);
 });
 
-it('D-16: lembar konten putih radius 24px dengan border --border (design/03 §2.3)', function () {
+it('D-252: lembar konten putih radius 28px tanpa border dengan bayangan lembut (design/03 §2.3)', function () {
     $page = visitDashboardAt(1440);
     $sheet = "document.querySelector('[data-test=content-sheet]')";
 
     expect($page->script(appShellHexOf($sheet, 'backgroundColor')))->toBe('#FFFFFF')
-        ->and($page->script("() => getComputedStyle({$sheet}).borderTopLeftRadius"))->toBe('24px')
-        ->and($page->script("() => getComputedStyle({$sheet}).borderTopWidth"))->toBe('1px')
-        ->and($page->script(appShellHexOf($sheet, 'borderTopColor')))->toBe('#E3EAE9')
-        ->and($page->script("() => getComputedStyle({$sheet}).boxShadow"))->toBe('none');
+        ->and($page->script("() => getComputedStyle({$sheet}).borderTopLeftRadius"))->toBe('28px')
+        ->and($page->script("() => getComputedStyle({$sheet}).borderTopWidth"))->toBe('0px')
+        ->and($page->script("() => getComputedStyle({$sheet}).boxShadow !== 'none'"))->toBeTrue();
 });
 
 it('D-16: di bawah 1024px sidebar menjadi sheet dari kiri 248px, top bar 56px dengan tombol "Buka menu" dan h1 nama halaman (design/03 §4, D-46)', function () {

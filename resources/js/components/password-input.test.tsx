@@ -37,6 +37,18 @@ describe('PasswordInput (DL-57 b1)', () => {
         ).not.toBeNull();
     });
 
+    it('D-252: tombol memakai Button kit (ghost ikon) setinggi input 44px di ponsel', () => {
+        render(<PasswordInput aria-label="Password" />);
+
+        const toggle = screen.getByRole('button', {
+            name: 'Tampilkan password',
+        });
+
+        expect(toggle.getAttribute('data-slot')).toBe('button');
+        expect(toggle.className).toContain('size-11');
+        expect(toggle.className).toContain('md:size-10');
+    });
+
     it('cincin fokus tombol memakai token --ring 2px berjarak 2px, bukan ukuran mentah', () => {
         render(<PasswordInput aria-label="Password" />);
 

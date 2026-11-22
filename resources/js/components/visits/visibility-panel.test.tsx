@@ -130,6 +130,27 @@ describe('VisibilityPanel (design/06 §4, D-182, D-183)', () => {
         expect(screen.queryByText('Minta izin ke dokter')).toBeNull();
     });
 
+    it('D-252: panel berbingkai Card kit dan nama setiap pengaturan memakai Label kit terhubung ke switch', () => {
+        renderPanel();
+
+        const panel = document.querySelector('[data-test="visibility-panel"]');
+
+        expect(panel?.getAttribute('data-slot')).toBe('card');
+
+        const labels = document.querySelectorAll('label');
+
+        expect(labels).toHaveLength(8);
+
+        for (const label of labels) {
+            expect(label.getAttribute('data-slot')).toBe('label');
+            expect(
+                document
+                    .getElementById(label.getAttribute('for') ?? '')
+                    ?.getAttribute('role'),
+            ).toBe('switch');
+        }
+    });
+
     it('klik switch → PUT satu field dengan nilai kebalikan, preserveScroll/State; selama proses semua switch nonaktif', () => {
         renderPanel();
 

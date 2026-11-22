@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/select';
 import { login } from '@/routes';
 import { schedule } from '@/routes/public';
+import { Card } from '@/components/ui/card';
 
 type Filters = {
     branch_id: number | null;
@@ -85,7 +86,7 @@ export default function PublicSchedule({
                     </Button>
                 </header>
 
-                <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 md:p-5">
+                <Card>
                     {branches.length > 0 && (
                         <div className="grid grid-cols-1 gap-2 md:max-w-sm">
                             <Label htmlFor="branch">Cabang</Label>
@@ -141,7 +142,7 @@ export default function PublicSchedule({
                             <LiveSessionCard session={session} />
                         )}
                     />
-                </section>
+                </Card>
             </div>
         </>
     );

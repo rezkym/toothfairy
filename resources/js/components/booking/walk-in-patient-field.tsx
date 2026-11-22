@@ -178,7 +178,7 @@ function SelectedPatient({
     return (
         <div
             data-test="walk-in-selected-patient"
-            className="flex flex-col gap-3 rounded-xl bg-muted p-4"
+            className="flex flex-col gap-3 rounded-lg bg-muted p-4"
         >
             <div className="flex min-w-0 flex-col gap-1">
                 <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
@@ -300,14 +300,15 @@ function ResultButton({
 }) {
     return (
         <li>
-            <button
+            <Button
                 type="button"
+                variant="ghost"
                 data-test={testId}
                 onClick={onClick}
-                className="flex min-h-11 w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                className="h-auto min-h-11 w-full flex-col items-start gap-0.5 rounded-lg px-3 text-left font-normal whitespace-normal md:h-auto"
             >
                 {children}
-            </button>
+            </Button>
         </li>
     );
 }
@@ -550,7 +551,7 @@ export function AccountPicker({
                 <p className="text-sm font-medium">Akun keluarga</p>
                 <div
                     data-test="walk-in-selected-account"
-                    className="flex items-center justify-between gap-3 rounded-xl bg-muted p-3"
+                    className="flex items-center justify-between gap-3 rounded-lg bg-muted p-3"
                 >
                     <span className="flex min-w-0 flex-col">
                         <span className="text-sm font-medium">

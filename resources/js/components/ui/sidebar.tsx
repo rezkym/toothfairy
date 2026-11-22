@@ -204,7 +204,7 @@ function Sidebar({
               returnFocusRef.current.focus()
             }
           }}
-          className="bg-sidebar text-sidebar-foreground w-(--sidebar-width) border-r-0 p-0 shadow-float [&>button]:hidden"
+          className="bg-app text-sidebar-foreground w-(--sidebar-width) border-r-0 p-0 shadow-float [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -297,7 +297,7 @@ function SidebarTrigger({
           size="icon"
           aria-label={label}
           className={cn(
-            "size-11 rounded-lg hover:bg-sidebar-hover focus-visible:border-transparent lg:size-10 [&_svg:not([class*='size-'])]:size-5",
+            "size-11 rounded-full border border-glass-border bg-glass shadow-glass backdrop-blur-xl hover:bg-glass-hover focus-visible:border-transparent [&_svg:not([class*='size-'])]:size-5",
             className
           )}
           onClick={(event) => {
@@ -344,7 +344,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "bg-background relative flex max-w-full min-w-0 flex-1 flex-col",
+        "bg-transparent relative flex max-w-full min-w-0 flex-1 flex-col",
         className
       )}
       {...props}
@@ -408,7 +408,9 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-content"
       data-sidebar="content"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+        // Daftar tetap bisa di-scroll saat diciutkan (overflow-hidden memotong item terakhir),
+        // py-2 memberi ruang cincin fokus/bayangan di tepi atas-bawah area scroll; scrollbar disembunyikan di rail 72px.
+        "flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain py-2 group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:[scrollbar-width:none]",
         className
       )}
       {...props}
@@ -439,8 +441,10 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        "text-muted-foreground flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-4 [&>svg]:shrink-0",
-        "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:select-none group-data-[collapsible=icon]:pointer-events-none",
+        "text-muted-foreground flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-medium outline-hidden transition-[margin,opacity] delay-150 duration-150 ease-linear focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-4 [&>svg]:shrink-0",
+        // Saat diciutkan label langsung hilang (tanpa transisi) agar tidak terlihat terpotong selama
+        // lebar menyusut; saat dibuka label muncul setelah lebar hampir penuh (delay 150ms).
+        "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-0 group-data-[collapsible=icon]:select-none group-data-[collapsible=icon]:pointer-events-none",
         className
       )}
       {...props}
@@ -507,17 +511,21 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
   )
 }
 
-// design/03 §2.1: item 40px, radius kontrol, ikon 20px + label 14px/500; aktif = latar --card,
-// border --border, ikon --primary, label 600; hover --sidebar-hover.
+// design/03 §2.1: item berbentuk tombol bulat; aktif = latar --card + bayangan soft, label 600;
+// hover --sidebar-hover.
+// Lingkaran kaca di belakang ikon digambar oleh ::before tombol, BUKAN oleh <svg>. Bila <svg> diberi
+// rounded-full + padding, area gambarnya terklip menjadi lingkaran seukuran kotak isi (18px) sehingga sudut
+// goresan ikon terpotong; di WebKit/Safari tetap terpotong walau overflow-visible. <svg> dibiarkan polos 18px (size-4.5).
+// Saat diciutkan: border-0 dan lingkaran 44px penuh agar tidak terpotong border transparan + overflow-hidden.
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-3 overflow-hidden rounded-lg border border-transparent px-3 text-left text-sm font-medium text-sidebar-foreground outline-hidden transition-[width,height,padding] hover:bg-sidebar-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:border-border data-[active=true]:bg-card data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:[&>svg]:text-primary group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden [&>span:last-child]:truncate [&>svg]:size-5 [&>svg]:shrink-0",
+  "peer/menu-button relative flex w-full items-center gap-3 overflow-hidden rounded-full border border-transparent pr-3 pl-1 text-left text-sm font-medium text-sidebar-foreground outline-hidden transition-[width,height,padding,background-color,box-shadow] hover:bg-sidebar-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-card data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:shadow-soft data-[active=true]:before:bg-transparent group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden group-data-[collapsible=icon]:[&>svg]:mx-0! group-data-[collapsible=icon]:before:left-0 group-data-[collapsible=icon]:before:size-11! [&>span:last-child]:truncate before:pointer-events-none before:absolute before:top-1/2 before:left-1 before:size-9 before:-translate-y-1/2 before:rounded-full before:bg-glass before:transition-colors before:content-[''] lg:before:size-8 [&>svg]:relative [&>svg]:mx-2.25 [&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:stroke-[2.25] lg:[&>svg]:mx-1.75",
   {
     variants: {
       variant: {
         default: "",
       },
       size: {
-        default: "h-10",
+        default: "h-11 lg:h-10",
         lg: "h-12 group-data-[collapsible=icon]:p-0!",
       },
     },

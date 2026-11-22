@@ -21,7 +21,7 @@ export function NavMain({ label, items }: Props) {
     const { setOpenMobile } = useSidebar();
 
     return (
-        <SidebarGroup className="px-4 py-0">
+        <SidebarGroup className="px-3 py-0">
             <SidebarGroupLabel>{label}</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => {
@@ -60,7 +60,7 @@ export function NavMain({ label, items }: Props) {
                                 // Hitungan antrean pekerjaan: badge neutral, bukan merah (design/03 §2.1, D-122).
                                 <SidebarMenuBadge
                                     data-test={`${item.testId}-badge`}
-                                    className="right-2 rounded-full bg-muted text-neutral-foreground peer-hover/menu-button:text-neutral-foreground peer-data-[active=true]/menu-button:text-neutral-foreground peer-data-[size=default]/menu-button:top-2.5"
+                                    className="right-2 rounded-full bg-muted text-neutral-foreground peer-hover/menu-button:text-neutral-foreground peer-data-[active=true]/menu-button:text-neutral-foreground peer-data-[size=default]/menu-button:top-3 lg:peer-data-[size=default]/menu-button:top-2.5"
                                 >
                                     {item.badge}
                                 </SidebarMenuBadge>

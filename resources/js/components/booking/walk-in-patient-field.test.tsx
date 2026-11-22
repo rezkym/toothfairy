@@ -176,6 +176,17 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
         ).not.toBeNull();
     });
 
+    it('D-252: baris hasil cari memakai Button kit setinggi minimal 44px', async () => {
+        respond([SITI]);
+        renderField();
+        search('Siti');
+
+        const row = await screen.findByRole('button', { name: /Siti/ });
+
+        expect(row.getAttribute('data-slot')).toBe('button');
+        expect(row.className).toContain('min-h-11');
+    });
+
     it('memilih baris memanggil onSelectPatient dengan pasien itu', async () => {
         const onSelectPatient = vi.fn();
         respond([SITI]);
