@@ -413,5 +413,5 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 223 | `MT-T12.7c-01` | Seragamkan pencarian daftar (jalur G) | T12.7c | T12.7a, T12.7b di `staging` | Selesai (jalur G, staging `4c2f632`) | [m12-fase-3.md](m12-fase-3.md) |
 | 224 | `MT-T12.8a-01` | Selaraskan dokumen desain M12 (jalur I) | T12.8 | semua jalur kode di `staging` | Selesai (jalur I, staging `939bffd`) | [m12-fase-3.md](m12-fase-3.md) |
 | 225 | `MT-T12.8b-01` | Selaraskan dokumen sistem, backend, test M12 (jalur J) | T12.8 | semua jalur kode di `staging` | Selesai (jalur J, staging `e733365`) | [m12-fase-3.md](m12-fase-3.md) |
-| 226 | `MT-T12.8c-01` | Perbarui design/03 menu bersarang dan kerangka (jalur K) | T12.8 | MT-T12.4b | Siap (berjalan) | [m12-fase-3.md](m12-fase-3.md) |
+| 226 | `MT-T12.8c-01` | Perbarui design/03 menu bersarang dan kerangka (jalur K) | T12.8 | MT-T12.4b | Selesai (jalur K, staging `d7cac93`; perapian MT-T12.8d `e5112e1`) | [m12-fase-3.md](m12-fase-3.md) |
 <!-- INDEX:END -->
