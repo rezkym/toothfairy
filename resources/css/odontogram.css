@@ -1,6 +1,23 @@
 /* Token odontogram. Warna merujuk token tema di app.css; nilai lain hanya didefinisikan di sini. */
 :root {
     --odo-pending: #ef6b5e;
+    --odo-text-label: 13px;
+
+    /* Warna tetap enamel, akar, dan tepi gigi. */
+    --odo-enamel-light: #fbfaf6;
+    --odo-enamel-mid: #ebe5d8;
+    --odo-enamel-shade: #cdc3ae;
+    --odo-enamel-side: #5a4626;
+    --odo-root-edge: #d8c193;
+    --odo-root-light: #efe0bf;
+    --odo-root-center: #f5eacf;
+    --odo-root-mid: #e1cda4;
+    --odo-root-edge-far: #c9b183;
+    --odo-cervical: #ead8b0;
+    --odo-apex: #9b7a43;
+    --odo-fossa: #b9ad96;
+    --odo-groove: #8c7a5c;
+    --odo-tooth-edge: #8c8170;
 
     /* Kurva animasi: masuk (melambat lembut), pindah, pantul pada pilihan, dan daerah permukaan. */
     --odo-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
@@ -9,7 +26,7 @@
     --odo-ease-region: cubic-bezier(0.2, 0.9, 0.3, 1.15);
 
     /*
-     * Permukaan yang terbaca di layar biasa: batas wadah #c4c4bf (1,7:1 pada putih) + bayangan tegas; kontrol
+     * Permukaan yang terbaca di layar biasa: batas wadah (1,7:1 pada putih) + bayangan tegas; kontrol
      * interaktif kecil memakai --input (3,4:1 pada putih).
      */
     --odo-surface-border: #c4c4bf;
@@ -161,9 +178,8 @@
     animation: odo-teeth-in 0.6s ease-out 0.5s both;
 }
 
-.odo-gum {
-    stroke: var(--danger-solid);
-    stroke-opacity: 0.8;
+.odo-tooth-outline {
+    stroke: var(--odo-tooth-edge);
 }
 
 .odo-tooth .tooth-art {
