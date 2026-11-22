@@ -11,20 +11,24 @@ import type {
     AuditLogEntry,
     AuditLogFilterValues,
     AuditLogOption,
-    AuditLogPaginationMeta,
     AuditLogPropertyLabels,
 } from '@/components/admin/audit-log-options';
-import { AuditLogPagination } from '@/components/admin/audit-log-pagination';
 import { AuditLogSheet } from '@/components/admin/audit-log-sheet';
 import { AuditLogTable } from '@/components/admin/audit-log-table';
 import { focusTrigger } from '@/components/form-sheet';
+import { Pagination } from '@/components/ui/pagination';
+import type {
+    PaginationLinks,
+    PaginationMeta,
+} from '@/components/ui/pagination';
 import { index } from '@/routes/admin/audit-log';
 
 /** Props `admin/audit-log` (03-system-design §2.2, kontrak D-218): hanya baris halaman ini, 20 per halaman. */
 type Props = {
     logs: AuditLogEntry[];
     filters: AuditLogFilterValues;
-    pagination: AuditLogPaginationMeta;
+    pagination: PaginationMeta;
+    links: PaginationLinks;
     options: { log_names: AuditLogOption[] };
     /** Lingkup pemirsa (D-244 butir 5, D-250): semua, cabang Admin, praktik dokter/asisten, atau gabungannya. */
     scope: AuditLogScope;
@@ -44,6 +48,7 @@ export default function AuditLog({
     logs,
     filters,
     pagination,
+    links,
     options,
     scope,
     practice_roles: practiceRoles,
@@ -105,9 +110,11 @@ export default function AuditLog({
                         />
                     )}
 
-                    <AuditLogPagination
-                        pagination={pagination}
-                        filters={filters}
+                    <Pagination
+                        data-test="audit-log-pagination"
+                        label="Halaman daftar catatan audit"
+                        meta={pagination}
+                        links={links}
                     />
                 </section>
             </div>

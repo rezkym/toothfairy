@@ -9,9 +9,7 @@ import type {
     PermissionOption,
     RoleOption,
     UserFilterValues,
-    UserPaginationMeta,
 } from '@/components/admin/user-options';
-import { UserPagination } from '@/components/admin/user-pagination';
 import { UserPhoneSheet } from '@/components/admin/user-phone-sheet';
 import { UserScopeNote } from '@/components/admin/user-scope-note';
 import { UserStatusDialog } from '@/components/admin/user-status-dialog';
@@ -19,15 +17,21 @@ import { UserTable } from '@/components/admin/user-table';
 import { focusTrigger } from '@/components/form-sheet';
 import { ManualResetDialog } from '@/components/password-reset/manual-reset-dialog';
 import { Button } from '@/components/ui/button';
+import { Pagination } from '@/components/ui/pagination';
+import type {
+    PaginationLinks,
+    PaginationMeta,
+} from '@/components/ui/pagination';
 import { UserSheet } from '@/components/users/user-sheet';
 import { index } from '@/routes/admin/users';
 import { store as passwordReset } from '@/routes/admin/users/password-reset';
 
-/** Props `admin/users` (03-system-design §2.2, D-80, D-213 g): hanya baris halaman ini, 20 per halaman. */
+/** Props `admin/users` (03-system-design §2.2, D-80, D-213 g, D-255): hanya baris halaman ini, 20 per halaman. */
 type Props = {
     users: AdminUser[];
     filters: UserFilterValues;
-    pagination: UserPaginationMeta;
+    pagination: PaginationMeta;
+    links: PaginationLinks;
     role_options: RoleOption[];
     permission_options: PermissionOption[];
     /** Cabang aktif untuk sheet akses; hanya terisi bagi Superadmin (D-244 butir 1). */
@@ -37,7 +41,7 @@ type Props = {
 };
 
 /**
- * `admin/users` (design/06 §5, ACCESS-08/09; teks D-81, D-205, D-214): tabel + sheet "Tambah pengguna", cari + filter
+ * `admin/users` (design/06 §5, ACCESS-08/09; teks D-81, D-205, D-214): tabel + sheet "Tambah pengguna", cari (`q`) + filter
  * role + paginasi 20 per halaman, menu baris "Ubah role dan izin" / "Reset password" / "Nonaktifkan" atau "Aktifkan
  * kembali" (dua aksi pertama dan terakhir hanya Superadmin lewat `can_update_*`, D-213). Satu tombol utama: "Tambah
  * pengguna". Tanpa halaman role terpisah. Hasil cari kosong menampilkan kalimat tanpa tabel; tanpa filter daftar tidak
@@ -47,6 +51,7 @@ export default function Users({
     users,
     filters,
     pagination,
+    links,
     role_options: roleOptions,
     permission_options: permissionOptions,
     branch_options: branchOptions,
@@ -104,7 +109,7 @@ export default function Users({
                             className="text-muted-foreground"
                         >
                             {!canManageAll &&
-                            filters.search === null &&
+                            filters.q === null &&
                             filters.role === null
                                 ? 'Belum ada dokter atau asisten di cabang Anda.'
                                 : 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.'}
@@ -131,7 +136,12 @@ export default function Users({
                         />
                     )}
 
-                    <UserPagination pagination={pagination} filters={filters} />
+                    <Pagination
+                        data-test="user-pagination"
+                        label="Halaman daftar pengguna"
+                        meta={pagination}
+                        links={links}
+                    />
                 </section>
             </div>
 

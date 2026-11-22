@@ -228,24 +228,24 @@ it('OPS-05, D-218, D-219 a: paginasi 20 per halaman dengan rentang, Sebelumnya/B
 
     $page = alfPage();
     $page->assertSeeIn('@audit-log-count', '26 catatan')
-        ->assertSeeIn('@audit-log-range', '1–20 dari 26 catatan')
-        ->assertAttribute('@audit-log-prev', 'disabled', '')
-        ->click('@audit-log-next')
+        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '1–20 dari 26')
+        ->assertAttribute('[data-test="audit-log-pagination"] div > :first-child', 'disabled', '')
+        ->click('[data-test="audit-log-pagination"] div > :last-child')
         ->assertQueryStringHas('page', '2')
-        ->assertSeeIn('@audit-log-range', '21–26 dari 26 catatan')
-        ->assertAttribute('@audit-log-next', 'disabled', '');
+        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '21–26 dari 26')
+        ->assertAttribute('[data-test="audit-log-pagination"] div > :last-child', 'disabled', '');
     expect(alfRowIds($page))->toHaveCount(6);
 
-    $page->click('@audit-log-prev')->assertQueryStringMissing('page');
+    $page->click('[data-test="audit-log-pagination"] div > :first-child')->assertQueryStringHas('page', '1');
     expect(alfRowIds($page))->toHaveCount(20);
 
     alfPickLogName($page, 'Jadwal & sesi')
         ->assertQueryStringHas('log_name', 'schedules')
-        ->assertSeeIn('@audit-log-range', '1–20 dari 25 catatan')
-        ->click('@audit-log-next')
+        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '1–20 dari 25')
+        ->click('[data-test="audit-log-pagination"] div > :last-child')
         ->assertQueryStringHas('log_name', 'schedules')
         ->assertQueryStringHas('page', '2')
-        ->assertSeeIn('@audit-log-range', '21–25 dari 25 catatan');
+        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '21–25 dari 25');
 });
 
 it('OPS-05, D-219 b: sheet log non-klinis memuat waktu zona, pengguna, objek, Keterangan, serta Sebelum dan Sesudah berlabel', function () {

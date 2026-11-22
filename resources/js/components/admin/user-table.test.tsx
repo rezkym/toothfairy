@@ -163,3 +163,20 @@ describe('UserTable menu baris (D-220 1)', () => {
         ).toBeNull();
     });
 });
+
+describe('UserTable memakai komponen tabel bersama (D-255)', () => {
+    it('tabel dan kepala kolom berasal dari ui/table; kepala berskop kolom', () => {
+        renderTable([user()]);
+
+        const table = screen.getByRole('table');
+
+        expect(table.getAttribute('data-slot')).toBe('table');
+        expect(
+            table.querySelectorAll('th[data-slot="table-head"][scope="col"]')
+                .length,
+        ).toBe(6);
+        expect(table.querySelector('tbody tr')?.getAttribute('data-slot')).toBe(
+            'table-row',
+        );
+    });
+});

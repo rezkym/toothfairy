@@ -2,10 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import {
-    ConsentTextTable,
-    newVersionTarget,
-} from '@/components/admin/consent-text-table';
+import { ConsentTextTable } from '@/components/admin/consent-text-table';
 import type { ConsentTextRow } from '@/components/admin/consent-text-table';
 
 vi.mock('@inertiajs/react', () => ({
@@ -129,28 +126,15 @@ describe('ConsentTextTable (D-217 a)', () => {
         ).toEqual(['consent-text-3', 'consent-text-2', 'consent-text-1']);
     });
 
-    it('daftar kosong: kalimat state kosong, tanpa tabel', () => {
-        render(<ConsentTextTable texts={[]} />);
+    it('memakai ui/table (D-255); kepala kolom berskop kolom', () => {
+        render(<ConsentTextTable texts={[row()]} />);
 
+        const table = screen.getByRole('table');
+
+        expect(table.getAttribute('data-slot')).toBe('table');
         expect(
-            screen.getByText('Belum ada versi teks persetujuan.'),
-        ).not.toBeNull();
-        expect(screen.queryByRole('table')).toBeNull();
-    });
-});
-
-describe('newVersionTarget (D-216 (a), D-217 a)', () => {
-    it('memilih versi aktif; bila tidak ada, versi pertama daftar; daftar kosong = null', () => {
-        const rows = [
-            row({ id: 3, version: 3 }),
-            row({ id: 2, version: 2, is_active: true }),
-            row({ id: 1, version: 1 }),
-        ];
-
-        expect(newVersionTarget(rows)?.id).toBe(2);
-        expect(
-            newVersionTarget(rows.map((r) => ({ ...r, is_active: false })))?.id,
-        ).toBe(3);
-        expect(newVersionTarget([])).toBeNull();
+            table.querySelectorAll('th[data-slot="table-head"][scope="col"]')
+                .length,
+        ).toBe(6);
     });
 });

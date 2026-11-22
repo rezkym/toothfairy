@@ -42,9 +42,9 @@ it('D-244 (2): role admin mendapat branches.manage (+ audit-log.view MT-T10.4-04
 
 it('D-242 (3a): daftar cabang Admin hanya cabangnya; Superadmin dan pemegang non-Admin melihat semua; flag can_manage_all', function () {
     $this->actingAs($this->adminA)->get('/admin/branches')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('branches', 1)->where('branches.0.id', $this->branchA->id)->where('can_manage_all', false));
+        ->has('branches.data', 1)->where('branches.data.0.id', $this->branchA->id)->where('can_manage_all', false));
     foreach ([$this->superadmin, $this->holder] as $actor) {
-        $this->actingAs($actor)->get('/admin/branches')->assertInertia(fn (Assert $page) => $page->has('branches', 2)->where('can_manage_all', true));
+        $this->actingAs($actor)->get('/admin/branches')->assertInertia(fn (Assert $page) => $page->has('branches.data', 2)->where('can_manage_all', true));
     }
 });
 

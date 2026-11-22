@@ -25,16 +25,16 @@ it('ACCESS-08, D-213: cari berdasarkan potongan nama tanpa membedakan huruf besa
     $sari = ulUser('Sari Anisa', '6281211110001');
     ulUser('Budi Santoso', '6281211110002');
 
-    $this->actingAs($this->admin)->get('/admin/users?search=sARI')->assertOk()
+    $this->actingAs($this->admin)->get('/admin/users?q=sARI')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/users')->where('users.0.id', $sari->id)->has('users', 1)
-            ->where('filters', ['search' => 'sARI', 'role' => null]));
+            ->where('filters', ['q' => 'sARI', 'role' => null]));
 });
 
 it('ACCESS-08, D-213: cari berdasarkan nomor HP format lokal, internasional, atau potongan', function (string $search) {
     $match = ulUser('Pencocok', '6281234567890');
     ulUser('Bukan Cocok', '6285999999999');
 
-    $this->actingAs($this->admin)->get('/admin/users?'.http_build_query(['search' => $search]))->assertOk()
+    $this->actingAs($this->admin)->get('/admin/users?'.http_build_query(['q' => $search]))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->has('users', 1)->where('users.0.id', $match->id));
 })->with(['0812 3456', '+62 812-3456', '62812345', '812345', '1234567890']);
 
@@ -42,14 +42,14 @@ it('D-213: kata kunci campuran huruf dan angka hanya mencari nama, bukan nomor',
     ulUser('Nomor Biasa', '6281234567890');
     $named = ulUser('Agus 0812', '6285111111111');
 
-    $this->actingAs($this->admin)->get('/admin/users?search='.urlencode('Agus 0812'))
+    $this->actingAs($this->admin)->get('/admin/users?q='.urlencode('Agus 0812'))
         ->assertInertia(fn (Assert $page) => $page->has('users', 1)->where('users.0.id', $named->id));
 });
 
 it('D-213: karakter wildcard LIKE pada kata kunci dicari apa adanya', function (string $search) {
     ulUser('Sari Anisa', '6281211110001');
 
-    $this->actingAs($this->admin)->get('/admin/users?'.http_build_query(['search' => $search]))->assertOk()
+    $this->actingAs($this->admin)->get('/admin/users?'.http_build_query(['q' => $search]))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->has('users', 0));
 })->with(['%', '_', 'S_ri', '%Sari']);
 
@@ -60,14 +60,14 @@ it('ACCESS-08, D-213: filter role menampilkan semua akun yang memiliki role itu,
 
     $this->actingAs($this->admin)->get('/admin/users?role=doctor')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->has('users', 2)->where('users.0.id', $doctor->id)
-            ->where('users.1.id', $both->id)->where('filters', ['search' => null, 'role' => 'doctor']));
+            ->where('users.1.id', $both->id)->where('filters', ['q' => null, 'role' => 'doctor']));
 });
 
 it('ACCESS-08, D-213: cari dan filter role digabung', function () {
     ulUser('Sari Dokter', '6281211110001', ['doctor']);
     $match = ulUser('Sari Admin', '6281211110002', ['admin']);
 
-    $this->actingAs($this->admin)->get('/admin/users?search=Sari&role=admin')
+    $this->actingAs($this->admin)->get('/admin/users?q=Sari&role=admin')
         ->assertInertia(fn (Assert $page) => $page->has('users', 1)->where('users.0.id', $match->id));
 });
 
@@ -76,7 +76,7 @@ it('D-213: tanpa cari dan filter semua akun tampil urut ID dengan filters kosong
 
     $this->actingAs($this->admin)->get('/admin/users')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('users.0.id', $this->admin->id)->where('users.1.id', $one->id)
-            ->where('filters', ['search' => null, 'role' => null]));
+            ->where('filters', ['q' => null, 'role' => null]));
 });
 
 it('D-213, D-49: parameter cari, role, dan halaman yang tidak valid ditolak 422', function (array $query, string $errorKey) {
@@ -85,14 +85,14 @@ it('D-213, D-49: parameter cari, role, dan halaman yang tidak valid ditolak 422'
 })->with([
     'role tidak dikenal' => [['role' => 'hacker'], 'role'],
     'role larik' => [['role' => ['doctor']], 'role'],
-    'cari terlalu panjang' => [['search' => str_repeat('a', 101)], 'search'],
-    'cari larik' => [['search' => ['a']], 'search'],
+    'cari terlalu panjang' => [['q' => str_repeat('a', 101)], 'q'],
+    'cari larik' => [['q' => ['a']], 'q'],
     'halaman nol' => [['page' => 0], 'page'],
     'halaman bukan angka' => [['page' => 'dua'], 'page'],
 ]);
 
 it('ACCESS-08, D-213: tanpa kecocokan daftar kosong dan pagination total nol', function () {
-    $this->actingAs($this->admin)->get('/admin/users?search=tidakadayangcocok')
+    $this->actingAs($this->admin)->get('/admin/users?q=tidakadayangcocok')
         ->assertInertia(fn (Assert $page) => $page->has('users', 0)->where('pagination', [
             'current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 0, 'from' => null, 'to' => null,
         ]));
@@ -167,5 +167,5 @@ it('ACCESS-08, D-213: cari dan filter tetap memerlukan users.manage', function (
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole('patient');
 
-    $this->actingAs($user)->get('/admin/users?search=a&role=doctor')->assertForbidden();
+    $this->actingAs($user)->get('/admin/users?q=a&role=doctor')->assertForbidden();
 });

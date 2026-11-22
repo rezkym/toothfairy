@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\ListWhatsappDeliveries;
 use App\Actions\Admin\ResetWhatsappPairing;
 use App\Enums\WhatsappConnectionState;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\SearchListRequest;
 use App\Http\Resources\WhatsappDeliveryAttemptResource;
 use App\Integrations\WhatsappServiceClient;
 use App\Integrations\WhatsappServiceUnavailable;
-use App\Models\WhatsappDeliveryAttempt;
 use App\Support\WhatsappStatusData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,13 +18,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class WhatsappConnectionController extends Controller
 {
-    private const int DELIVERY_LIMIT = 10;
-
     /**
-     * Status koneksi + QR pairing + pengiriman terakhir [D-202]. Read-only; service dihubungi setiap halaman dibuka
-     * (tanpa cache). `no-store` karena QR adalah kredensial pairing akun WhatsApp klinik.
+     * Status koneksi + QR pairing + pengiriman (berpaginasi dan bisa dicari, D-255) [D-202]. Read-only; service dihubungi setiap
+     * halaman dibuka (tanpa cache). `no-store` karena QR adalah kredensial pairing akun WhatsApp klinik.
      */
-    public function show(Request $request, WhatsappServiceClient $whatsappServiceClient, WhatsappStatusData $statusData): Response
+    public function show(SearchListRequest $request, WhatsappServiceClient $whatsappServiceClient, WhatsappStatusData $statusData, ListWhatsappDeliveries $listDeliveries): Response
     {
         $connection = null;
         $state = null;
@@ -44,19 +43,13 @@ class WhatsappConnectionController extends Controller
             $serviceError = ['code' => $unavailable->errorCode, 'message' => $unavailable->getMessage()];
         }
 
-        $deliveries = WhatsappDeliveryAttempt::query()
-            ->with('otpChallenge:id,phone')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(self::DELIVERY_LIMIT)
-            ->get();
-
         $response = Inertia::render('admin/whatsapp', [
             'connection' => $connection,
             'qr' => $qr,
             'serviceError' => $serviceError,
             'checkedAt' => now()->toISOString(),
-            'deliveries' => WhatsappDeliveryAttemptResource::collection($deliveries)->resolve($request),
+            'deliveries' => WhatsappDeliveryAttemptResource::collection($listDeliveries->handle($request->validated('q'))),
+            'filters' => ['q' => $request->validated('q')],
             // D-241 butir 2–3: akun pengirim, ringkasan Sehat/Bermasalah, kegagalan OTP 24 jam terakhir.
             'account' => $statusData->account($state, $account),
             'summary' => $statusData->summary($state),

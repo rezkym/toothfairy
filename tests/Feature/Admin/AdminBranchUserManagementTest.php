@@ -92,8 +92,8 @@ it('D-242 (3c): akun nonaktif di cabangnya tetap tampil (agar bisa diaktifkan ke
     expect(adminListedUserIds($this->adminA))->toContain($this->assistantA->id)
         ->and(adminListedUserIds($this->adminA, '?role=doctor'))->toEqualCanonicalizing([$this->doctorA->user_id, $this->doctorBoth->user_id, $this->dual->id])
         ->and(adminListedUserIds($this->adminA, '?role=assistant'))->toEqualCanonicalizing([$this->assistantA->id, $this->dual->id])
-        ->and(adminListedUserIds($this->adminA, '?search=Rina'))->toBe([$this->doctorA->user_id])
-        ->and(adminListedUserIds($this->adminA, '?search=Pasien'))->toBe([])
+        ->and(adminListedUserIds($this->adminA, '?q=Rina'))->toBe([$this->doctorA->user_id])
+        ->and(adminListedUserIds($this->adminA, '?q=Pasien'))->toBe([])
         ->and(adminListedUserIds($this->adminA, '?role=patient'))->toBe([]);
 });
 
