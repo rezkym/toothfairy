@@ -67,3 +67,8 @@ Harapan perilaku lain tidak diubah.
 3. **Komponen tab-pil di kit:** `FOCUS_RING` salinan masih ada di dua tab tautan (`schedules`, `change-request-status-tabs`) karena kit tidak punya padanan.
 4. **Catatan penolakan multi-baris:** `ExpandableText` tidak mempertahankan jeda baris (`whitespace-pre-wrap` lama hilang di tabel `my-delegation-request-list` dan `change-request-table`); isi lengkap tetap ada di sheet detail untuk permintaan perubahan. Bila jeda baris penting, `ExpandableText` perlu opsi.
 5. **Pengecualian jadwal urut tanggal naik** menaruh pengecualian lama di halaman awal (sesuai D-91); pertimbangkan "mendatang dulu" bila daftar tumbuh.
+
+### Hasil pemeriksaan (F2)
+
+- F2 penuh sekali (kunci giliran `/tmp/toothfairy-f2.lock`), sebelum `staging` (jalur F1) ditarik: Pint lulus; PHPStan 0 galat; `npm run types:check` lulus; `npm run test` lulus; `npm run check`: 0 galat, 2 peringatan lint di `whatsapp-service/src/{server,whatsapp-connection}.ts` (dependensi service tidak terpasang di worktree; sudah dicatat jalur D, bukan perubahan F2b) sehingga kode keluar 1; Pest paralel `Unit,Feature,Browser` 5.761/5.763 — 2 gagal adalah selector Browser yang saya ubah sendiri (`@approval-pagination button`, `click('Berikutnya')`), diperbaiki dan lulus serial (24/24); Concurrency serial 7/7. Log: `storage/logs/orca/m12-f2b/f2-*.log`.
+- Setelah merge `staging` (F1) + pakai `Paginated<T>`/`singlePage` bersama: Vitest penuh 1.283/1.283; `types:check`, Pint, PHPStan hijau; Pest sempit (Feature Schedules/Assistants/Access/Appointments/MedicalRecords/Queue/Odontogram + Browser operasional, delegasi, undangan, persetujuan, permintaan perubahan) 2.125/2.125. F2 penuh tidak diulang setelah merge itu.
