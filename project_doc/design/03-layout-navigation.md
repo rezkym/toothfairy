@@ -2,220 +2,255 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
-| Sumber | `[PNG]` P1–P9, `[D-16]`, `[D-17]`, `[DL-49]`, tasteskill *app screens* §3–4, §12 `[TASTE]`, pohon halaman `03-system-design.md` §2.3 |
+| Status | Diselaraskan dengan kode `staging` `b43b551` — 22 November 2026 (T12.8c, M12) |
+| Sumber | `[PNG]` P1–P9, `[D-16]`, `[D-17]`, `[D-252]`, `[D-257]`, `[D-259]`, `[D-260]`, `[D-262]`, `[D-264]`, `[DL-49]`, tasteskill *app screens* §3–4, §12 `[TASTE]`, pohon halaman `03-system-design.md` §2.3 |
 | Nilai | Semua ukuran/warna merujuk `02-design-tokens.md` |
+| Bukti kode | `components/{app-sidebar,nav-main,nav-groups,nav-items,app-top-bar,user-menu-content}.tsx`, `components/ui/sidebar.tsx`, `layouts/**`, `app.tsx`, `css/app.css`; tes `components/app-sidebar.test.tsx`, `components/app-sidebar-nested.test.tsx`, `layouts/resolve-layout.test.tsx` |
 
-## 1. Dua kerangka (shell)
+## 1. Kerangka (shell)
 
 | Kerangka | Dipakai oleh | Layout kit yang diubah [KIT] |
 |---|---|---|
-| **Kerangka aplikasi** | Petugas (asisten, dokter), Admin, Superadmin, dan pasien di layar ≥1024px | Layout sidebar kit `AppSidebarLayout` di `resources/js/layouts/app/app-sidebar-layout.tsx` (hasil VERIFIKASI §2.4) |
-| **Kerangka pasien ponsel** | Pasien di layar <1024px | Layout yang sama, sidebar diganti top bar + bottom nav [DL-49] |
-| **Kerangka auth** | Login, daftar akun, lupa password/OTP, kode reset dari klinik [D-36], ganti password sementara, persetujuan data | Layout auth kit (kartu di tengah) dengan token baru |
-| **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | Top bar sederhana (logo + "Masuk" + "Daftar akun") + lembar konten |
+| **Kerangka aplikasi** | Petugas (asisten, dokter), Admin, Superadmin (termasuk halaman `settings/*` mereka di semua lebar), dan pasien di layar ≥1024px | `AppSidebarLayout` di `resources/js/layouts/app/app-sidebar-layout.tsx` (hasil VERIFIKASI §2.4) |
+| **Kerangka pasien ponsel** | Pasien di layar <1024px: halaman `patient/*` dan `settings/*` akun berperan pasien tanpa role petugas [D-260, D-264] | `PatientLayout`: top bar + bottom nav menggantikan sidebar [DL-49] |
+| **Kerangka auth** | Login, daftar akun, lupa password/OTP, kode reset dari klinik [D-36], ganti password sementara, persetujuan data | `AuthCardLayout` (kartu di tengah, latar `bg-app`) |
+| **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | `PublicLayout`: top bar sederhana (logo teks ke beranda + "Masuk" + "Daftar akun") + lembar konten [D-107] |
+
+Pemilihan kerangka per nama halaman: `resources/js/layouts/resolve-layout.ts` (§3.1).
 
 ## 2. Kerangka aplikasi (desktop ≥1024px)
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
-│ [logo] Poli Gigi            (latar --background)    (🔔•) (◯ Nama ▾) │  top bar 64px
+│ Poli Gigi                   (latar bg-app)          (🔔•) (◯ Nama ▾)  │  top bar 64px
+│ Klinik Dr. Edrizal Anis                                               │
 │ ┌──────────┐ ┌───────────────────────────────────────────────────────┐│
-│ │ sidebar  │ │ lembar konten putih, radius 24, border --border       ││
-│ │ 248px    │ │  breadcrumb                                            ││
-│ │ (ikon +  │ │  header halaman (h1, meta, angka penting, 1 aksi)     ││
-│ │  tulisan)│ │  tab pill (bila ada)                                  ││
-│ │          │ │  isi                                                  ││
-│ │ ──────── │ │                                                       ││
-│ │ Pengatur.│ │                                                       ││
-│ │ Keluar   │ │                                                       ││
+│ │ (◧)      │ │ lembar konten putih, radius 28, tanpa border, bayangan││
+│ │ ◯ Dashb. │ │  breadcrumb (kedalaman ≥ 2)                           ││
+│ │ ◯ Jadwal▸│ │  header halaman (h1, meta, angka penting, 1 aksi)     ││
+│ │   ◯ Sesi │ │  tab pil (bila ada)                                   ││
+│ │ ◯ Lapor. │ │  isi                                                  ││
+│ │ sidebar  │ │                                                       ││
+│ │ 248px    │ │                                                       ││
 │ └──────────┘ └───────────────────────────────────────────────────────┘│
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-### 2.1 Sidebar [D-16]
+Tidak ada tombol di bawah sidebar: "Pengaturan akun" dan "Keluar" hanya ada di menu avatar (§2.2) [D-262].
+
+### 2.1 Sidebar [D-16, D-252, D-262]
 
 **Ukuran dan tampilan**
 
-- Lebar **248px** saat terbuka, **72px** saat diciutkan (ikon saja, seperti PNG P2).
-- Tombol ciutkan ada di bawah logo: tombol ikon 40×40px di atas grup menu, `aria-label` + tooltip "Ciutkan menu" saat terbuka dan "Lebarkan menu" saat diciutkan [D-46].
-- Status buka/ciut disimpan per perangkat (fitur bawaan sidebar shadcn kit, cookie `sidebar_state`; hasil VERIFIKASI §2.4).
-- Latar sama dengan halaman (`--background`), **tanpa** garis pemisah. Sidebar tidak boleh gelap atau berwarna [TASTE §3.2].
+- Lebar **248px** saat terbuka, **72px** saat diciutkan (rail ikon, seperti PNG P2) [D-46]. Nilai: `ui/sidebar.tsx` (`SIDEBAR_WIDTH` = 62 × spasi, `SIDEBAR_WIDTH_ICON` = 18 × spasi).
+- Letak: tetap di bawah top bar (`top-16` = 64px) sampai dasar jendela. Daftar menu menggulir di dalam sidebar bila lebih panjang dari layar; di rail scrollbar disembunyikan.
+- Tombol ciutkan ada di kepala sidebar, di atas grup menu (hanya ≥1024px): tombol kaca bulat 44px (`--glass`, `--shadow-glass`), ikon 20px, `aria-label` + tooltip "Ciutkan menu" saat terbuka dan "Lebarkan menu" saat diciutkan [D-46]. Pintasan Ctrl/Cmd + B.
+- Status buka/ciut disimpan per perangkat (cookie `sidebar_state`; hasil VERIFIKASI §2.4).
+- Latar transparan (`--sidebar` = `transparent`) di atas `bg-app`, **tanpa** garis pemisah. Sidebar tidak boleh gelap atau berwarna [TASTE §3.2].
 
-**Item menu**
+**Item menu** (`ui/sidebar.tsx`, `sidebarMenuButtonVariants`)
 
-- Tinggi 40px, radius kontrol, ikon 20px + label 14px/500.
-- Item **aktif**: latar `--card` (putih) + border `--border` + ikon `--primary` + label `--foreground` 600 (meniru lingkaran putih aktif di PNG).
-- Hover: `--sidebar-hover`.
-- Saat diciutkan, setiap ikon wajib punya tooltip dan `aria-label`.
+| Properti | Nilai |
+|---|---|
+| Bentuk | pil `rounded-full`, selebar kolom, border 1px transparan |
+| Tinggi | 44px di <1024px (sheet), 40px di ≥1024px |
+| Ikon | 18px (`size-4.5`), goresan 2.25, warna `--foreground`, di atas lingkaran kaca `--glass` (36px di <1024px, 32px di ≥1024px) |
+| Label | 14px/500; label yang tidak muat terpotong "…" (nama lengkap di `aria-label` dan tooltip) |
+| Aktif | latar `--card` + `--shadow-soft`, label 600 `--foreground`, lingkaran kaca transparan, tanpa border terlihat |
+| Hover | latar `--sidebar-hover` (putih 55%) |
+| Rail (diciutkan) | lingkaran 44px, ikon di tengah, label disembunyikan; tooltip nama di sisi kanan (hanya saat diciutkan di ≥1024px; tidak di sheet) dan `aria-label` wajib |
+| Fokus | cincin `--ring` 2px, offset 2px [D-114] |
 
-**Grup dan isi**
+Item yang tidak diizinkan untuk peran/izin pengguna **tidak ditampilkan** (tetap dicek di server [PRD §4.4 butir 6]). Syarat tampil hanya mengatur visibilitas menu.
 
-- Judul grup: 12px/500 `--muted-foreground`, huruf biasa (bukan kapital).
-- Bawah sidebar: "Pengaturan akun" dan "Keluar" (PNG P2).
-- Item yang tidak diizinkan role **tidak ditampilkan** (tetap dicek di server [PRD §4.4 butir 6]).
+**Grup dan judul grup**
 
-**Hitungan di item**: hanya untuk antrean pekerjaan, berupa angka di kanan label (badge `neutral`, **bukan** merah):
+- Urutan grup [D-112]: **Hari ini → Pasien → Praktik → Dokter → Administrasi**. Grup tanpa item untuk peran/izin pengguna tidak dirender (`nav-groups.ts`, `useNavGroups`).
+- Judul grup: 12px/500 `--muted-foreground`, huruf biasa (bukan kapital), tinggi 32px; hilang saat rail diciutkan.
+- Judul **hanya tampil bila grup punya ≥ 2 item tingkat atas** (anak tidak dihitung). Grup berisi satu item tingkat atas tanpa judul, dan daftarnya tetap diberi `aria-label` nama grup agar pembaca layar tahu konteksnya [D-262]. Dikunci `app-sidebar-nested.test.tsx` ("judul grup").
 
-- "Persetujuan 4" = jumlah `pending_approval` dalam scope;
-- "Permintaan perubahan 2" = `pending` untuk dokter;
-- "Delegasi 1" = permintaan delegasi `pending` untuk dokter [D-32].
+**Menu bersarang (induk ▸ anak) [D-259, D-262]**
 
-**Urutan grup** [D-112, keputusan user 10 Nov 2026; sesuai `components/app-sidebar.tsx`]: Hari ini → **Pasien** → **Praktik** → Dokter → Administrasi; "Pengaturan akun" dan "Keluar" di bawah. Pasien berada di atas Praktik (ditetapkan D-112); grup yang tidak punya item untuk role/izin pengguna tidak tampil. Dikunci test `resources/js/components/app-sidebar.test.tsx` ("urutan grup: Pasien, Praktik, lalu Dokter").
+| Aturan | Perilaku |
+|---|---|
+| Induk | Tautan ke halamannya sendiri **dan** tombol chevron di kanan (lingkaran 32px, `aria-expanded`, `aria-label` "Buka submenu <nama>" / "Tutup submenu <nama>", `data-test="<testId>-toggle"`). Klik tautan membuka halaman induk dan anaknya; klik chevron membuka/menutup tanpa pindah halaman |
+| Anak | Dirender **hanya saat induk terbuka**, di bawah induk dengan garis kiri 1px `--sidebar-border`, indentasi 16px. Bentuk sama dengan item tingkat atas (pil, 44px/40px, label 14px/500), ikon 16px; aktif = `--card` + `--shadow-soft` + label 600 |
+| Terbuka | Awalnya terbuka bila induk atau salah satu anaknya sedang aktif; pengguna dapat membuka/menutup sendiri. Status buka/tutup adalah state komponen (tidak disimpan ke cookie) |
+| Aktif | Hanya **satu** item `data-active="true"`: saat anak aktif, induknya terbuka tetapi tidak aktif |
+| Izin | Izin induk dan anak dievaluasi terpisah. Induk tampil bila halamannya boleh **atau** minimal satu anaknya boleh. Bila halaman induk tidak boleh tetapi ada anak yang boleh, induk menjadi tombol pembuka tanpa tautan (`type="button"`, `aria-expanded`). Tanpa anak yang boleh, induk menjadi item biasa |
+| Rail diciutkan | Anak, chevron, dan badge disembunyikan; induk tetap satu lingkaran 44px dengan tooltip |
+| Sheet (<1024px) | Isinya sama dengan sidebar terbuka. Memilih tautan (induk atau anak) menutup sheet; chevron tidak menutup |
+| Tanpa tab | Anak adalah tujuan di menu; halaman tidak diberi tab baru [D-259] |
 
-**Isi menu per role** (nama halaman = pohon `03-system-design.md` §2.3):
+Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `tests/Browser/NestedMenuTest.php`.
 
-| Grup | Item (label UI) → halaman | Role |
-|---|---|---|
-| Hari ini | Dashboard → `staff/dashboard` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
-| | Persetujuan → `staff/approvals/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
-| | Antrean → `staff/queue/show` (sesi yang sedang/akan berjalan hari ini; sesi dipilih di header bila lebih dari satu) | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
-| | Daftar walk-in → `staff/walk-in/create` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
-| Pasien | Pasien → `staff/patients/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
-| | Permintaan perubahan → `staff/change-requests/index` | assistant, doctor |
-| Praktik | Jadwal → `staff/schedules/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
-| | Sesi → `staff/sessions/index` | assistant, doctor, admin (cabang) [diubah D-242, MT-T10.3-02] |
-| | Laporan → `staff/reports/index` | izin `reports.view` (asisten, dokter, Admin cabang, Superadmin) [D-209, D-210; diubah D-242 butir 2] |
-| Dokter | Asisten → `staff/assistants/index` | doctor |
-| | Delegasi → `staff/delegations/index` (asisten juga melihat item ini untuk meminta izin edit) [D-32] | assistant, doctor |
-| Administrasi | Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp → `admin/*` | admin (cabang: Pengguna, Cabang, Dokter, Audit log — [diubah D-242 butir 3, D-244 butir 2]), superadmin (semua; sesuai permission glossary §4) |
-| Pasien (desktop) | Beranda, Daftar, Keluarga, Riwayat, Kontrol | patient |
+**Badge hitungan** (antrean pekerjaan): angka di kanan label, badge bulat latar `--muted`, teks `--neutral-foreground` 12px/500 `tabular-nums`, tinggi 20px — **netral, bukan merah**. Tidak tampil bila 0 dan tidak tampil saat rail diciutkan. Link berbadge mendapat `aria-label` "<nama>, N menunggu" dan ruang kanan agar label tidak tertimpa. Sumber angka: shared prop dari `HandleInertiaRequests`.
 
-**Pemasangan grup Administrasi [D-77]:** `components/app-sidebar.tsx` menampilkan grup "Administrasi" bila `auth.user.permissions` memuat `branches.manage` (tanpa syarat role; hanya visibilitas menu, server tetap memeriksa Policy). Isinya baru "Cabang" (`admin/branches`, ikon `Building2`) lalu "Dokter" (`admin/doctors`, ikon `Stethoscope`) [D-79]; item lain (Pengguna, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp) ditambahkan di tiket yang membuat halamannya, dengan izin masing-masing.
+| Item | Angka | Prop | Syarat badge |
+|---|---|---|---|
+| Persetujuan | `pending_approval` dalam scope | `pendingApprovalsCount` [D-122] | selalu untuk yang melihat item |
+| Permintaan perubahan | `pending` dokter | `pendingMedicalChangeRequestsCount` [D-177] | hanya jalur dokter (asisten tanpa badge) |
+| Delegasi | permintaan delegasi `pending` dokter [D-32] | `pendingDelegationRequestsCount` [D-174] | hanya dokter (Asisten ▸ Delegasi); Delegasi milik asisten tanpa badge |
 
-**Pembaruan grup Administrasi [D-81]:** grup tampil bila `auth.user.permissions` memuat `branches.manage` **atau** `users.manage`; tiap item sesuai izinnya sendiri. Isi saat ini berurutan: "Pengguna" (`admin/users`, ikon `UserCog`, `users.manage`), "Cabang", "Dokter" (`branches.manage`).
+**Badge gabungan [D-262]:** saat induk **tertutup**, badge induk = jumlah badge anaknya ("Pasien" dari Permintaan perubahan, "Asisten" dari Delegasi; `data-test="<testId-induk>-badge"`, `aria-label` "<induk>, N menunggu"); saat induk **terbuka**, induk tanpa badge dan badge tampil di anak (`data-test="<testId-anak>-badge"`). Penjumlahan dilakukan di frontend; backend tidak berubah.
 
-**Pembaruan grup Administrasi [D-109]:** item keempat "Pengaturan sistem" (`admin/settings`, ikon `SlidersHorizontal`, `data-test="nav-admin-settings"`, izin `settings.manage`) menyusul "Dokter"; grup tampil bila ada minimal satu item yang izinnya dimiliki.
+**`data-test`:** nilai di tabel katalog di bawah; toggle induk `<testId-induk>-toggle`; badge `<testId>-badge`.
 
-**Pembaruan grup Administrasi [D-203]:** item "WhatsApp" (`admin/whatsapp`, ikon `MessageCircle`, `data-test="nav-admin-whatsapp"`, izin `whatsapp.manage`, tanpa syarat role) menjadi item **terakhir** grup (Kondisi gigi, Teks persetujuan, Audit log nanti disisipkan sebelumnya). Hanya visibilitas menu; server tetap memeriksa `can:whatsapp.manage`.
+**Pohon menu per peran [D-262]** — item tingkat atas; ▸ = anak:
 
-**Pembaruan grup Administrasi [D-215]:** item "Kondisi gigi" (`admin/tooth-conditions`, ikon `Smile` karena lucide tidak punya ikon gigi, `data-test="nav-admin-tooth-conditions"`, izin `settings.manage`, tanpa syarat role) berada **setelah** "Pengaturan sistem" dan **sebelum** "WhatsApp". Isi saat ini berurutan: Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, WhatsApp. Hanya visibilitas menu; server tetap memeriksa `ToothConditionPolicy`.
+| Peran | Item tingkat atas | Tingkat atas | Dengan anak | Judul grup yang tampil |
+|---|---|---|---|---|
+| Pasien | Beranda, Daftar, Keluarga, Riwayat ▸ Kontrol | 4 | 5 | Pasien |
+| Asisten | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien ▸ Permintaan perubahan, Jadwal ▸ Sesi, Laporan, Delegasi, Audit log | 9 | 11 | Hari ini, Praktik |
+| Dokter | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien ▸ Permintaan perubahan, Jadwal ▸ Sesi, Laporan, Asisten ▸ Delegasi, Audit log | 9 | 12 | Hari ini, Praktik |
+| Admin cabang | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien, Jadwal ▸ Sesi, Laporan, Pengguna, Cabang ▸ Dokter, Audit log | 10 | 12 | Hari ini, Praktik, Administrasi |
+| Superadmin | Dashboard, Laporan, Pengguna, Cabang ▸ Dokter, Pengaturan sistem ▸ (Kondisi gigi, Teks persetujuan, WhatsApp), Audit log | 6 | 10 | Administrasi |
+| Admin tanpa cabang, akun tanpa role | Dashboard (menuju `/dashboard`, halaman keterangan akun) [D-244 butir 3, D-247] | 1 | 1 | tanpa judul |
+| Asisten saat onboarding | hanya "Onboarding" | 1 | 1 | tanpa judul |
 
-**Pembaruan grup Administrasi [D-217]:** item "Teks persetujuan" (`admin/consent-texts`, ikon `ScrollText`, `data-test="nav-admin-consent-texts"`, izin `consent-texts.manage`, tanpa syarat role, aktif juga di `/admin/consent-texts/{id}`) berada **setelah** "Kondisi gigi" dan **sebelum** "WhatsApp". Isi saat ini berurutan: Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, WhatsApp. Hanya visibilitas menu; server tetap memeriksa `ConsentTextPolicy`.
+Admin cabang = role `admin` + paket izin D-242 butir 2 dan D-244 butir 2; tanpa menu klinis, tanpa Pengaturan sistem, Kondisi gigi, Teks persetujuan, WhatsApp, dan tanpa Asisten/Delegasi [D-242 butir 3–4]. Dokter dan asisten memegang `audit-log.view` (lingkup praktik), sehingga "Audit log" tampil bagi mereka sebagai item terakhir [D-250 butir 3]. Superadmin tidak punya menu kerja harian (Persetujuan, Antrean, dst.). Akun ganda mendapat satu item per jalur: dokter + asisten satu "Permintaan perubahan" dan satu "Delegasi" (jalur dokter); pasien + petugas satu grup "Pasien" berurutan item pasien-akun lalu "Pasien" petugas [D-133]. Daftar persis (tertutup dan terbuka) dikunci `app-sidebar-nested.test.tsx`. Jadwal publik `/jadwal` tidak masuk menu pasien login (pasien ke jadwal lewat "Daftar").
 
-**Pembaruan grup Administrasi [D-219]:** item "Audit log" (`admin/audit-log`, ikon `FileClock`, `data-test="nav-admin-audit-log"`, izin `audit-log.view`, tanpa syarat role, satu route sehingga tanpa `activePrefixes`) berada **setelah** "Teks persetujuan" dan **sebelum** "WhatsApp". Isi saat ini berurutan: Pengguna, Cabang, Dokter, Pengaturan sistem, Kondisi gigi, Teks persetujuan, Audit log, WhatsApp. Hanya visibilitas menu; server tetap memeriksa `Gate::authorize('audit-log.view')` (tanpa bypass role).
+**Katalog item** (definisi: `nav-items.ts`; syarat dan susunan: `nav-groups.ts`). "Harian" = role doctor, assistant, atau admin.
 
-**Menu Admin cabang [D-242 butir 2–3, D-244 butir 2–3, MT-T10.3-02, MT-T10.4-01..04]:** Admin ber-cabang (role `admin` + izin paketnya) melihat **persis** daftar ini, urut grup: **Hari ini** — Dashboard, Persetujuan, Antrean, Daftar walk-in; **Pasien** — Pasien (tanpa "Permintaan perubahan"); **Praktik** — Jadwal, Sesi, Laporan; **Administrasi** — Pengguna, Cabang, Dokter, Audit log (tanpa Pengaturan sistem, Kondisi gigi, Teks persetujuan, WhatsApp); tanpa grup Dokter (Asisten/Delegasi) dan tanpa menu klinis. Syarat tampil menu kerja harian: (role doctor ATAU assistant ATAU admin) + izin yang sama seperti sebelumnya (konstanta `hasDailyWorkRole` di `app-sidebar.tsx`); item Administrasi tetap berbasis izin (`users.manage`, `branches.manage`, `audit-log.view`) sehingga hadir bertahap per microtask. Menu "Dokter" Admin sempat ditahan (`hideForBranchAdmin`) di MT-T10.4-01 dan dihapus di MT-T10.4-02. **Admin tanpa cabang** menerima `permissions: []` dan hanya melihat item Dashboard menuju halaman keterangan akun [D-244 butir 3, D-247]. Daftar persis per peran (6 peran) dikunci test Vitest `app-sidebar.test.tsx`. Keputusan audit menu (MT-T10.3-02): Jadwal publik `/jadwal` **tidak** ditambahkan ke menu pasien login (pasien ke jadwal lewat "Daftar").
+| Grup | Item → halaman | Ikon | `data-test` | Tampil bila |
+|---|---|---|---|---|
+| Hari ini | Dashboard → `staff/dashboard` (`/staff/dashboard`); selain itu `/dashboard` | `LayoutGrid` | `nav-dashboard` | menuju `staff/dashboard` bila punya `appointments.manage`; pasien tanpa `appointments.manage` tidak melihatnya [D-124, D-137] |
+| | Persetujuan → `staff/approvals/index` | `ListChecks` | `nav-approvals` | harian + `appointments.manage`; badge [D-122] |
+| | Antrean → `staff/queue/show` (sesi yang berjalan/akan berjalan hari ini; sesi dipilih di header bila lebih dari satu) | `ListOrdered` | `nav-queue` | harian + `queue.manage` [D-148, D-149] |
+| | Daftar walk-in → `staff/walk-in/create` | `UserPlus` | `nav-walk-in` | harian + `appointments.manage` + `patients.manage` [D-128, D-129] |
+| Pasien | Beranda → `patient/dashboard` (`/dashboard`) | `House` | `nav-patient-home` | role patient + `appointments.book-own`, tanpa `appointments.manage` [D-73, D-137] |
+| | Daftar → `patient/booking/create` | `CalendarPlus` | `nav-booking` | role patient + `appointments.book-own` [D-118] |
+| | Keluarga → `patient/family-members/index` | `UsersRound` | `nav-family-members` | idem |
+| | Riwayat → `patient/visits/index` (aktif juga di `/visits/…`) | `History` | `nav-patient-visits` | idem [D-192] |
+| | ▸ Kontrol → `patient/follow-ups/index` | `CalendarClock` | `nav-patient-follow-ups` | idem [D-190] |
+| | Pasien → `staff/patients/index` | `Users` | `nav-patients` | harian + `patients.manage` [D-133] |
+| | ▸ Permintaan perubahan → `staff/change-requests/index` | `FilePenLine` | `nav-change-requests` | dokter + `medical-records.view` + `.edit` (badge), atau asisten + `medical-records.view` + `.request-change` (tanpa badge) [D-176, D-177] |
+| Praktik | Jadwal → `staff/schedules/index` | `CalendarClock` | `nav-practice-schedules` | harian + `schedules.manage` [D-91] |
+| | ▸ Sesi → `staff/sessions/index` | `CalendarCheck2` | `nav-practice-sessions` | sama dengan Jadwal [D-102] |
+| | Laporan → `staff/reports/index` | `ChartColumn` | `nav-practice-reports` | `reports.view` saja, tanpa syarat role [D-209, D-210] |
+| Dokter | Asisten → `staff/assistants/index` | `UserRoundCheck` | `nav-doctor-assistants` | dokter + `assistants.manage` [D-84] |
+| | ▸ Delegasi → `staff/delegations/index` | `KeyRound` | `nav-doctor-delegations` | dokter (jalur Asisten ▸ Delegasi, badge); asisten + `medical-records.request-change` melihat Delegasi sebagai item tingkat atas tanpa induk dan tanpa badge [D-171, D-173, D-174] |
+| Administrasi | Pengguna → `admin/users` | `UserCog` | `nav-admin-users` | `users.manage` [D-81] |
+| | Cabang → `admin/branches` | `Building2` | `nav-admin-branches` | `branches.manage` [D-77] |
+| | ▸ Dokter → `admin/doctors` | `Stethoscope` | `nav-admin-doctors` | `branches.manage` [D-79] |
+| | Pengaturan sistem → `admin/settings` | `SlidersHorizontal` | `nav-admin-settings` | `settings.manage` [D-109] |
+| | ▸ Kondisi gigi → `admin/tooth-conditions` | `Smile` (lucide tidak punya ikon gigi) | `nav-admin-tooth-conditions` | `settings.manage` [D-215] |
+| | ▸ Teks persetujuan → `admin/consent-texts` (aktif juga di `/admin/consent-texts/{id}`) | `ScrollText` | `nav-admin-consent-texts` | `consent-texts.manage` [D-217] |
+| | ▸ WhatsApp → `admin/whatsapp` | `MessageCircle` | `nav-admin-whatsapp` | `whatsapp.manage` [D-203] |
+| | Audit log → `admin/audit-log` | `FileClock` | `nav-admin-audit-log` | `audit-log.view`, tanpa syarat role [D-219, D-250] |
+| (tanpa judul) | Onboarding → `staff/onboarding/show` | `ClipboardCheck` | `nav-onboarding` | hanya selama halaman itu; selalu aktif |
 
-**Menu dokter dan asisten: + "Audit log" [D-250 butir 3, D-219, MT-T11.8-01/-02]:** role `doctor` dan `assistant` memegang `audit-log.view` (lingkup praktik), sehingga item "Audit log" (`data-test="nav-admin-audit-log"`) tampil di grup **Administrasi** sebagai item **terakhir** (grup itu kini muncul bagi dokter dan asisten, berisi hanya "Audit log"). Daftar persis (urut tampilan): **Asisten** — Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien, Permintaan perubahan, Jadwal, Sesi, Laporan, Delegasi, **Audit log**; **Dokter** — Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien, Permintaan perubahan, Jadwal, Sesi, Laporan, Asisten, Delegasi, **Audit log**; Pasien, Admin cabang, Admin tanpa cabang (hanya Dashboard), dan Superadmin tidak berubah. `app-sidebar.tsx` tidak berubah (menu berbasis izin); yang berubah hanya test Vitest daftar persis (`app-sidebar.test.tsx`) dan test Browser menu. Pada 1440×900 menu panjang menggulir di dalam sidebar; "Audit log" terlihat penuh setelah digulir.
+Item Administrasi dan Laporan hanya memeriksa izin pada `auth.user.permissions`. Server tetap memeriksa Policy/Gate masing-masing.
 
-**Pemasangan grup Dokter [D-84]:** `components/app-sidebar.tsx` menampilkan grup "Dokter" bila `auth.user.roles` memuat `doctor` **dan** `auth.user.permissions` memuat `assistants.manage` (hanya visibilitas menu; server tetap memeriksa Policy). Isi: "Asisten" (`staff/assistants/index`, ikon `UserRoundCheck`, `data-test="nav-doctor-assistants"`) lalu "Delegasi" (`staff/delegations/index`, ikon `KeyRound`, `data-test="nav-doctor-delegations"`, syarat tampil sama dengan grup = `MedicalEditDelegationPolicy::viewAny`, tanpa badge) [D-171, MT-T6.3-02]. Grup berada di bawah "Hari ini" dan di atas "Administrasi".
+**Kerangka onboarding [D-94 A1, D-262]:** selama assignment `pending_configuration` sidebar hanya berisi "Onboarding" (tanpa judul grup). "Keluar" lewat menu avatar; "Pengaturan akun" disembunyikan di sana [D-94 A3] (§2.2).
 
-**Item Delegasi asisten dan hitungan "Delegasi N" [D-174, MT-T6.3a-02 bagian B]:** asisten (role `assistant` **dan** izin `medical-records.request-change` = jalur asisten `MedicalEditDelegationPolicy::viewAny`, D-173) melihat grup "Dokter" berisi **hanya** "Delegasi" (item yang sama: `staff/delegations/index`, ikon `KeyRound`, `data-test="nav-doctor-delegations"`), tanpa "Asisten" dan tanpa badge. Untuk dokter (jalur grup D-84) item "Delegasi" memakai field `badge` `NavItem` = shared prop `pendingDelegationRequestsCount` (badge neutral `data-test="nav-doctor-delegations-badge"`, `aria-label` "Delegasi, N menunggu", tidak tampil bila 0 atau saat sidebar diciutkan; pola D-122). User ber-role dokter + asisten mendapat satu item (jalur dokter). Hanya visibilitas menu; server tetap memeriksa Policy.
+`staff/onboarding/show` **tidak** ada di menu selain kerangka onboarding: pengguna diarahkan ke sana otomatis [PRD §11.2]. `staff/appointments/show` **tidak** ada di menu: dibuka dari baris antrean dan persetujuan [D-28].
 
-**Item Dashboard [D-124]:** untuk user berizin `appointments.manage` item "Dashboard" (`data-test="nav-dashboard"`) menuju `staff.dashboard` (`/staff/dashboard`, aktif di halaman itu); user lain tetap menuju `/dashboard` (kit untuk admin/user tanpa role; Beranda pasien sejak T4.9-01). **Revisi [D-137]:** pasien (role patient + `appointments.book-own`) tanpa `appointments.manage` tidak melihat item "Dashboard" dan grup "Hari ini" (tidak dirender bila kosong); tujuan yang sama dipakai item "Beranda" di grup "Pasien". Hanya untuk visibilitas/tujuan menu; `/dashboard` sendiri mengalihkan user berizin di server (03-system-design §2.2).
+**Jarak klik** (catatan jalur H §4): anak menu = 2 klik di desktop (1 bila induk sudah terbuka) dan 3 klik di ponsel petugas (Buka menu → induk/chevron → anak). Delegasi asisten dan item tingkat atas lain tetap 1 klik di desktop. Pengaturan akun dan Keluar = 2 klik lewat avatar.
 
-**Pemasangan item Persetujuan [D-122]:** grup "Hari ini" berisi "Dashboard" lalu "Persetujuan" (`staff/approvals/index`, ikon `ListChecks`, `data-test="nav-approvals"`), tampil bila role doctor/assistant **dan** izin `appointments.manage`. Badge neutral `data-test="nav-approvals-badge"` = shared prop `pendingApprovalsCount` (tidak tampil bila 0 atau saat sidebar diciutkan); `aria-label` link "Persetujuan, N menunggu" bila N>0. Dirender lewat field opsional `badge` pada `NavItem` (`nav-main.tsx`).
+### 2.2 Top bar [D-46, D-252]
 
-**Pemasangan item Daftar walk-in [D-129]:** grup "Hari ini" berisi "Dashboard", "Persetujuan", lalu "Daftar walk-in" (`staff/walk-in/create`, ikon `UserPlus`, `data-test="nav-walk-in"`), tampil bila role doctor/assistant **dan** izin `appointments.manage` **dan** `patients.manage` (`PatientPolicy::viewWalkIn`, D-128). Tanpa badge. Hanya visibilitas menu; server tetap memeriksa Policy.
-
-**Pemasangan item Antrean [D-149]:** grup "Hari ini" berisi "Dashboard", "Persetujuan", "Antrean" (`staff/queue/show`, ikon `ListOrdered`, `data-test="nav-queue"`), lalu "Daftar walk-in". "Antrean" tampil bila role doctor/assistant **dan** izin `queue.manage` (`AppointmentPolicy::viewQueue`, D-148; `appointments.manage` tidak menggantikan). Tanpa badge. Hanya visibilitas menu; server tetap memeriksa Policy.
-
-**Pemasangan item Pasien [D-133]:** grup "Pasien" memuat item "Pasien" (`staff/patients/index`, ikon `Users`, `data-test="nav-patients"`), tampil bila role doctor/assistant **dan** izin `patients.manage` (`PatientPolicy::viewAnyForStaff`, D-132). Grup "Pasien" sudah dipakai item pasien-akun ("Daftar", "Keluarga"); agar user ber-dua-peran tidak mendapat dua judul grup, kedua kelompok digabung dalam **satu** grup "Pasien" berurutan Daftar, Keluarga, lalu Pasien (urutan grup D-112 tidak berubah). "Permintaan perubahan" ditambahkan di tiket yang membuat halamannya (lihat paragraf D-177 di bawah). Hanya visibilitas menu; server tetap memeriksa Policy.
-
-**Pemasangan item Permintaan perubahan [D-177, MT-T6.4-02 bagian B]:** grup "Pasien" memuat "Permintaan perubahan" (`staff/change-requests/index`, ikon `FilePenLine`, `data-test="nav-change-requests"`) sesudah "Pasien". Tampil bila (role `doctor` + `medical-records.view` + `medical-records.edit`) **atau** (role `assistant` + `medical-records.view` + `medical-records.request-change`) — cermin `MedicalChangeRequestPolicy::viewAny` (D-176). Untuk jalur dokter item memakai field `badge` = shared prop `pendingMedicalChangeRequestsCount` (badge neutral `data-test="nav-change-requests-badge"`, `aria-label` "Permintaan perubahan, N menunggu", tidak tampil bila 0 atau saat diciutkan); asisten tanpa badge; user dokter + asisten mendapat satu item (jalur dokter). Item berbadge memberi ruang kanan (`pr-8` di `nav-main.tsx`) agar badge tidak menimpa label; label yang tidak muat di 248px terpotong dengan "…" (nama lengkap tetap di `aria-label`/tooltip). Hanya visibilitas menu; server tetap memeriksa Policy.
-
-**Pemasangan item Laporan [D-209 f, D-210, MT-T8.1-02 bagian B]:** grup "Praktik" memuat "Laporan" (`staff/reports/index`, ikon `ChartColumn`, `data-test="nav-practice-reports"`) sesudah "Sesi". Tampil berdasarkan izin `reports.view` pada `auth.user.permissions` saja, **tanpa syarat role** (berbeda dengan Jadwal/Sesi yang mensyaratkan role doctor/assistant + `schedules.manage`, D-91/D-102). Grup "Praktik" tampil bila punya minimal satu item; Superadmin berizin `reports.view` melihat grup "Praktik" berisi hanya "Laporan". Tanpa badge. Hanya visibilitas menu; server tetap memeriksa Gate `reports.view`. Dikunci `resources/js/components/app-sidebar.test.tsx` ("AppSidebar item Laporan").
-
-`staff/onboarding/show` **tidak** ada di menu: pengguna diarahkan ke sana otomatis selama assignment `pending_configuration` [PRD §11.2].
-
-`staff/appointments/show` **tidak** ada di menu: dibuka dari baris antrean dan persetujuan [D-28].
-
-### 2.2 Top bar
-
-- Tinggi 64px, latar `--background`, tanpa garis.
-- Kiri: logo + nama produk ("Poli Gigi" + nama klinik kecil di bawahnya). Logo berupa **teks saja**: "Poli Gigi" (16px/600) + "Klinik Dr. Edrizal Anis" (12px/500 `--muted-foreground`); belum ada logo gambar [D-46].
-- Kanan, dengan jarak 8px antarelemen:
-  1. **Lonceng notifikasi**:
-     - tombol ikon bulat berlatar putih, 44px di ponsel dan 40px di ≥1024px;
-     - bila ada yang belum dibaca, tampil titik `--danger-solid` + angka di `aria-label` ("Notifikasi, 3 belum dibaca");
+- Tinggi 64px, latar `bg-app` (gradien latar, §8 `02`), tanpa garis; menempel di atas saat halaman bergulir (`sticky`). Padding samping 20px.
+- Kiri: nama produk berupa **teks saja**, tanpa logo gambar [D-46]: "Poli Gigi" (18px/700) dan di bawahnya "Klinik Dr. Edrizal Anis" (12px/500 `--muted-foreground`). Bukan tautan.
+- Kanan, jarak 12px antarelemen:
+  1. **Lonceng notifikasi** [D-19]:
+     - tombol ikon bulat **kaca** 44px di semua lebar (`--glass`, `--glass-border`, `--shadow-glass`), ikon `Bell` 20px;
+     - bila ada yang belum dibaca, tampil titik 10px `--danger-solid` bercincin 2px `--glass-border` + angka di `aria-label` ("Notifikasi, 3 belum dibaca");
      - jumlah diambil dari `/polling/notifications/unread-count` tiap 10 dtk;
-     - klik membuka **panel daftar notifikasi langsung di bawah lonceng** — tidak pindah halaman, untuk semua role [D-19]. Spesifikasi panel: `04-components.md` §8.3.
-  2. **Menu user**: *pill* putih berisi avatar inisial + nama + chevron. Isinya: nama & role, "Pengaturan akun", "Keluar".
+     - klik membuka **panel daftar notifikasi langsung di bawah lonceng** — tidak pindah halaman, untuk semua role. Spesifikasi panel: `04-components.md` §8.3.
+  2. **Menu avatar**: *pill* putih (`--card`, `--shadow-soft`, bulat) berisi avatar inisial + nama + chevron; tinggi 44px (avatar 36px) di <1024px dan 48px (avatar 40px) di ≥1024px. Nama 14px/700, maks 192px lalu terpotong. Di <1024px nama hanya untuk pembaca layar dan chevron tidak ada.
+- **Isi menu avatar** (`user-menu-content.tsx`): avatar + nama; "Pengaturan akun" (→ `settings/profile`); "Keluar" (`data-test="logout-button"`). Menu ini satu-satunya jalan ke "Pengaturan akun" dan "Keluar", karena tombol bawah sidebar tidak ada [D-262]; satu-satunya jalan lain adalah item "Akun" di bottom nav pasien (§3). Isi menurut kerangka:
+
+  | Kerangka | Isi menu |
+  |---|---|
+  | Aplikasi (petugas, Admin, Superadmin, pasien ≥1024px) | nama, Pengaturan akun, Keluar |
+  | Pasien ponsel (`PatientTopBar`) | nama, Keluar — "Akun" sudah ada di bottom nav [D-264] |
+  | Onboarding asisten | nama, Keluar [D-94 A3] |
 - Tombol "pesan/chat" di PNG **tidak** dipakai (tidak ada fitur chat).
 
-### 2.3 Lembar konten
+### 2.3 Lembar konten [D-252, D-257]
 
-- Satu lembar putih (`--card`), radius 24px, border `--border`, padding sesuai `02-design-tokens.md` §7.1.
-- Menempel ke kanan dan bawah jendela dengan gutter 24px.
-- Lembar **ikut bergulir** bersama halaman; tidak ada scroll di dalam scroll, kecuali tabel lebar (§6).
-- Lebar isi: tabel dan daftar memakai lebar penuh lembar. **Form** dibatasi maks 720px agar baris isian tidak terlalu panjang. Teks panjang dibatasi `max-w-prose`.
+- Satu lembar putih (`--card`, `data-test="content-sheet"`), **tanpa border**, bayangan `--shadow-sheet`. Radius: `--radius-sheet` 28px di ≥768px, `rounded-3xl` 24px di <768px (`02` §7.3).
+- Gutter lembar ke tepi jendela dan padding lembar mengikuti `02` §7.1: kanan dan bawah 20px, kiri 4px dari sidebar (≥1024px); 16px (768–1023px); 8px (<768px). Padding dalam 32 / 24 / 16px. Jarak antarseksi di dalam lembar 32px (≥768px) atau 24px (<768px).
+- Lembar langsung di bawah top bar (tanpa gutter atas) dan **ikut bergulir** bersama halaman; tidak ada scroll di dalam scroll, kecuali tabel lebar (§6). Halaman tidak pernah bergulir horizontal (`overflow-x-clip`).
+- Lebar isi: tabel dan daftar memakai lebar penuh lembar. Teks panjang dibatasi `max-w-prose`. `[VERIFIKASI]` Batas lebar form (aturan lama "maks 720px") tidak ditemukan di kode; tiap halaman form memakai pembatasnya sendiri (mis. `settings/layout.tsx`: `max-w-xl`).
 
-### 2.4 Hasil VERIFIKASI (MT-T0.9-06, 7 Nov 2026)
+### 2.4 Hasil VERIFIKASI (MT-T0.9-06, 7 Nov 2026; diperbarui T12.8c)
 
-- **Nama layout kit:** file `resources/js/layouts/app/app-sidebar-layout.tsx`, default export `AppSidebarLayout`. Dipakai lewat `resources/js/layouts/app-layout.tsx` (impor `AppLayoutTemplate`), yang dipasang `resources/js/app.tsx` untuk semua halaman selain `auth/*`. Komponen kerangka: `app-shell` (SidebarProvider), `app-top-bar` (top bar), `app-sidebar` + `nav-main` + `nav-account` (sidebar), `app-content` (SidebarInset).
+- **Nama layout kit:** file `resources/js/layouts/app/app-sidebar-layout.tsx`, default export `AppSidebarLayout`. Dipasang lewat `layouts/app-layout.tsx` dan dipilih oleh `resources/js/layouts/resolve-layout.ts` (dipakai `resources/js/app.tsx`): `auth/*` → `AuthLayout`, `patient/*` → `PatientLayout`, `public/*` → `PublicLayout`, `settings/*` → kerangka pasien atau aplikasi + `SettingsLayout` (§3.1), halaman lain → `AppLayout`. Komponen kerangka: `app-shell` (SidebarProvider), `app-top-bar` (top bar), `app-sidebar` + `nav-main` + `nav-groups` + `nav-items` (sidebar), `app-content` (SidebarInset).
 - **Cookie sidebar shadcn:** `components/ui/sidebar.tsx` menulis cookie `sidebar_state` (`true`/`false`, `path=/`, umur 7 hari) setiap kali sidebar desktop dibuka/diciutkan. `HandleInertiaRequests` mengirim prop `sidebarOpen` dari cookie itu, dan `bootstrap/app.php` mengecualikannya dari enkripsi cookie. Jadi status bertahan setelah halaman dimuat ulang (dibuktikan `AppShellTest`). Pintasan keyboard bawaan: Ctrl/Cmd + B.
 - **Sheet ponsel/tablet:** saat `useIsMobile()` benar, sidebar shadcn dirender sebagai `Sheet` (Radix Dialog) dari kiri dengan state `openMobile`; dibuka lewat `SidebarTrigger`. Batas `useIsMobile` bawaan kit 768px; diubah ke **1024px** (`MOBILE_BREAKPOINT` di `resources/js/hooks/use-mobile.tsx`) sesuai §4 [D-46].
-- **Penyesuaian perilaku sheet** (temuan saat test): Radix melewati link saat memilih fokus awal sehingga fokus jatuh ke "Keluar"; fokus awal dipindah ke item menu teratas. Sheet tidak memakai `Dialog.Trigger`, sehingga saat ditutup fokus jatuh ke `<body>`; fokus dikembalikan manual ke tombol "Buka menu". Tooltip item menu hanya dipasang saat sidebar diciutkan, karena tooltip tersembunyi menangkap Esc pertama (sheet butuh dua kali Esc).
+- **Perilaku sheet:** Radix melewati tautan saat memilih fokus awal, jadi fokus awal dipindah ke item menu pertama (`[data-sidebar="menu-button"]`). Sheet tidak memakai `Dialog.Trigger`, sehingga fokus dikembalikan manual ke elemen yang fokus saat sheet dibuka (tombol "Buka menu"). Tooltip item menu hanya dipasang saat sidebar diciutkan, karena tooltip tersembunyi menangkap Esc pertama (sheet butuh dua kali Esc).
 
 ## 3. Kerangka pasien ponsel (<1024px) [DL-49]
 
 ```
 ┌─────────────────────────────┐
-│ [logo] Beranda       🔔• ◯  │  top bar 56px: nama halaman (h1)
-│─────────────────────────────│
-│                             │
-│   isi halaman (lembar       │
-│   penuh layar, padding 16)  │
-│                             │
+│ Beranda              🔔• ◯  │  top bar 56px: nama halaman (h1)
+│  ┌───────────────────────┐  │
+│  │ isi halaman (lembar   │  │  lembar putih, jarak 8px dari tepi layar,
+│  │ putih, padding 16)    │  │  radius 24px
+│  └───────────────────────┘  │
 │─────────────────────────────│
 │ Beranda Daftar Keluarga     │  bottom nav 56px + safe-area
 │         Riwayat Akun        │
 └─────────────────────────────┘
 ```
 
-**Bottom nav**: 5 tujuan, ikon 20px + label 12px/500.
+**Bottom nav**: 5 tujuan, ikon 20px + label 12px/500 (`layouts/patient/patient-bottom-nav.tsx`).
 
-| Label | Halaman |
-|---|---|
-| Beranda | `patient/dashboard` |
-| Daftar | `patient/booking/create` |
-| Keluarga | `patient/family-members/index` |
-| Riwayat | `patient/visits/index` |
-| Akun | `settings/profile` |
+| Label | Halaman | Ikon |
+|---|---|---|
+| Beranda | `patient/dashboard` (`/dashboard`) | `House` |
+| Daftar | `patient/booking/create` | `CalendarPlus` |
+| Keluarga | `patient/family-members/index` | `UsersRound` |
+| Riwayat | `patient/visits/index` (aktif juga di `/visits/…` dan `/follow-ups`) | `History` |
+| Akun | `settings/profile` | `CircleUserRound` |
 
-- Bar menempel di bawah layar (`fixed`), latar `--card` + garis atas 1px `--border`, **tanpa bayangan**; tinggi 56px di atas `env(safe-area-inset-bottom)` [D-47].
+- Bar menempel di bawah layar (`fixed`), latar `--card` 90% + `backdrop-blur-xl`, garis atas 1px `--border`; tinggi 56px di atas `env(safe-area-inset-bottom)` [D-47]. Lima tujuan tetap lima [D-262]; "Kontrol" tidak ada di bottom nav.
 - Item tidak aktif: ikon dan label `--muted-foreground` [D-47].
-- Item aktif: ikon dan label `--primary` + garis/penanda 2px `--primary` selebar ikon (20px) di atas ikon; `aria-current="page"` [D-47].
+- Item aktif: ikon dan label `--primary` + penanda 2px `--primary` selebar ikon (20px) di atas ikon (`data-test="bottom-nav-active-marker"`); `aria-current="page"` [D-47]. "Akun" aktif hanya di `/settings/profile`; halaman Keamanan (`/settings/security`) tidak menandai item mana pun `[TERBUKA]`.
 - Target sentuh tiap item ≥ 56×48px.
 - Fokus keyboard: cincin `--ring` 2px [D-47].
-- Bar menghormati `env(safe-area-inset-bottom)`. Isi halaman diberi ruang bawah setinggi bar + safe-area agar tidak tertutup.
-- Hanya tujuan yang halamannya sudah ada yang ditampilkan; tujuan lain ditambahkan di tiket yang membuat halamannya, urutan tetap seperti tabel di atas [D-47].
+- Isi halaman diberi ruang bawah 64px + safe-area (bar 56px + jarak lembar 8px) agar tidak tertutup.
+- Bar aksi `patient/appointments/show` di <768px menempel tepat di atas bottom nav (`sticky`, 56px + safe-area dari dasar), latar `--card` dengan garis atas 1px `--border`, dan selebar **lembar** (`-mx-4` menyeberangi padding lembar 16px), bukan selebar layar; di ≥768px bar menyatu dengan isi tanpa garis (`static`) [D-257].
 
 **Akses ke halaman lain:**
 
-- "Kontrol" (`patient/follow-ups/index`) dicapai dari tab di halaman Riwayat (`Kunjungan | Kontrol`) dan dari kartu pengingat di Beranda.
+- "Kontrol" (`patient/follow-ups/index`) dicapai dari tab di halaman Riwayat (`Kunjungan | Kontrol`) dan dari kartu "Kontrol berikutnya" di Beranda. Di ≥1024px juga lewat sidebar: Riwayat ▸ Kontrol [D-190, D-192, D-262].
 - Notifikasi dibuka dari lonceng di top bar sebagai panel di tempat (`04-components.md` §8.3).
 
-Top bar ponsel 56px berlatar `--background` memuat **h1 nama halaman** 20px/600 (judul breadcrumb terakhir [D-46]) + lonceng (T5.6) + avatar (membuka menu akun). **Tanpa merek/logo** di top bar ponsel pasien [D-47]. Halaman detail menampilkan tombol kembali (chevron) di kiri h1.
+**Top bar ponsel** (`layouts/patient/patient-top-bar.tsx`) 56px berlatar `bg-app`, padding samping 16px, memuat **h1 nama halaman** 20px/600 (judul breadcrumb terakhir [D-46]) + lonceng (kaca 44px) + avatar (tombol bulat 44px, `--card`, `--shadow-soft`; membuka menu akun: **hanya nama dan "Keluar"** [D-264]). **Tanpa merek/logo** [D-47]. Halaman detail menampilkan tombol kembali (chevron, 44×44px) di kiri h1. Lembar konten ponsel: `main` `px-2` (8px; `md:px-4` = 16px), lembar `rounded-3xl` (24px; `md:rounded-sheet` = 28px), padding 16px (`md:` 24px), tanpa border, `--shadow-sheet` (§2.3).
 
-Pada layar ≥1024px pasien memakai kerangka aplikasi §2 dengan grup menu "Pasien".
+Pada layar ≥1024px pasien memakai kerangka aplikasi §2 dengan sidebar grup "Pasien".
 
-### 3.1 Implementasi (MT-T0.9-07, 7 Nov 2026) [D-47]
+### 3.1 Implementasi [D-47, D-71, D-260, D-264]
 
-- `resources/js/layouts/patient-layout.tsx` (`PatientLayout`): memilih `layouts/patient/patient-mobile-layout.tsx` saat `useIsMobile()` benar (<1024px), selain itu `AppSidebarLayout` (§2). Komponen: `layouts/patient/patient-top-bar.tsx`, `layouts/patient/patient-bottom-nav.tsx`.
-- **Dipasang sejak MT-T1.9-02 [D-71]** untuk semua halaman `patient/*` lewat `resources/js/app.tsx`; halaman pertama `patient/family-members/index`. Penentuan kerangka untuk `settings/*` bagi pasien masih menunggu (tetap `AppLayout` + `SettingsLayout`).
-- Isi bottom nav saat ini: "Daftar" (`patient/booking/create`, ikon lucide `CalendarPlus`, ditambahkan MT-T4.2-04 [D-118]), "Keluarga" (`patient/family-members/index`, ikon lucide `UsersRound`) dan "Akun" (`settings/profile`, ikon lucide `CircleUserRound`); **Beranda** (ikon lucide `House`, `/dashboard`, `patient/dashboard`) ditambahkan di MT-T4.9-01 bagian B [D-137] paling kiri, sehingga urutan Beranda, Daftar, Keluarga, Akun; Riwayat ditambahkan di tiket yang membuat halamannya. Bar memakai `data-test="patient-bottom-nav"`.
-- Grup sidebar "Pasien (desktop)" (§2.1) **dipasang di MT-T1.10-02** [DL-57 a, D-73]: `components/app-sidebar.tsx` menampilkan grup "Pasien" bila `auth.user.roles` memuat `patient` **dan** `auth.user.permissions` memuat `appointments.book-own` (data dari `UserResource`, MT-T1.10-01). Isinya "Daftar" (`patient/booking/create`, ikon `CalendarPlus`, MT-T4.2-04 [D-118]) lalu "Keluarga" (`patient/family-members/index`, ikon `UsersRound` seperti bottom nav); **Beranda** (ikon `House`, `data-test="nav-patient-home"`, `/dashboard`) ditambahkan di MT-T4.9-01 bagian B [D-137] sebagai item pertama grup, hanya bila pengguna tidak memiliki `appointments.manage` (pemilik izin itu dialihkan `/dashboard` ke `staff.dashboard` [D-124]); Riwayat ditambahkan di tiket yang membuat halamannya. **Kontrol [D-190, MT-T6.8-02 bagian B]:** item "Kontrol" (`patient/follow-ups/index`, `/follow-ups`, ikon `CalendarClock`, `data-test="nav-patient-follow-ups"`) sesudah "Keluarga" dengan syarat tampil sama (Riwayat nanti disisipkan sebelum Kontrol); **tanpa** item bottom nav — di ponsel Kontrol dicapai dari kartu "Kontrol berikutnya" Beranda (selalu tampil) dan nanti tab Riwayat (MT-T6.9-02). Hanya untuk visibilitas menu; server tetap memeriksa Policy.
-- **Tombol Kembali [D-139, MT-T4.9-02]:** `PatientTopBar` menerima prop opsional `backHref` (diteruskan lewat `AppLayoutProps.backHref` → `PatientLayout` → `PatientMobileLayout`); bila ada, tampil tautan ikon `ChevronLeft` (`aria-label="Kembali"`, 44×44px, `data-test="patient-top-bar-back"`, cincin fokus D-114) di kiri h1. Hanya `patient/appointments/show` yang mengisinya (ke Beranda); halaman lain tanpa tombol.
-- **Judul ponsel detail pendaftaran [Keputusan USER 11 Nov 2026, D-144]:** di `patient/appointments/show` judul top bar (<1024px) cukup **"Pendaftaran"** (judul breadcrumb terakhir "Beranda › Pendaftaran"); **nomor BK lengkap** tampil di badan halaman tepat di bawah judul sebagai paragraf (bukan heading, `data-test="appointment-reference"`, tanpa dipotong, hanya <1024px); ≥1024px h1 "Pendaftaran BK-…" di badan halaman. Sama dengan `staff/appointments/show` [D-142]. `<title>` halaman tetap "Pendaftaran BK-…".
-- **Riwayat [D-192, MT-T6.9-02]:** bottom nav lengkap lima tujuan — "Riwayat" (`patient/visits/index`, `/visits`, ikon lucide `History`) antara Keluarga dan Akun, aktif di `/visits`, `/visits/*`, dan `/follow-ups` (Kontrol dicapai lewat tab Riwayat). Sidebar grup "Pasien": "Riwayat" (`data-test="nav-patient-visits"`, ikon `History`, syarat tampil sama Keluarga) sesudah "Keluarga" sebelum "Kontrol", aktif juga di `/visits/{id}` (field opsional `NavItem.activePrefixes`). Tab tautan `Kunjungan | Kontrol` di `patient/visits/index` dan `patient/follow-ups/index`.
-- Asersi browser bottom nav (`tests/Browser/PatientShellTest.php`): tampil di 390/768px, hilang di 1440px, tinggi bar 56px, item ≥ 56×48px, aturan CSS `env(safe-area-inset-bottom)` + ruang bawah isi 56px, item aktif `aria-current="page"`.
-- Struktur diuji Vitest (`resources/js/layouts/patient-layout.test.tsx`, `resources/js/layouts/patient/patient-bottom-nav.test.tsx`).
+- `resources/js/layouts/resolve-layout.ts` (dipakai `app.tsx`) memilih kerangka dari nama halaman Inertia (§1). Semua halaman `patient/*` memakai `PatientLayout` [D-71].
+- **`settings/*` [D-260, D-264]:** memakai `PatientLayout` + `SettingsLayout` bila `auth.user.roles` memuat `patient` **dan tidak memuat** role petugas (doctor, assistant, admin, superadmin); selainnya `AppLayout` + `SettingsLayout`. Akibatnya bottom nav tetap tampil setelah pasien mengetuk "Akun", sedangkan petugas yang juga pasien tidak kehilangan sidebar di ponsel. Tanpa pengguna login, `settings/*` jatuh ke kerangka aplikasi. Dikunci `layouts/resolve-layout.test.tsx` dan `tests/Browser/NestedMenuTest.php` (D-260, D-264). `SettingsLayout` memberi tautan Profil dan Keamanan.
+- `PatientLayout` (`layouts/patient-layout.tsx`): `PatientMobileLayout` saat `useIsMobile()` benar (<1024px), selain itu `AppSidebarLayout` (§2). Komponen: `patient-top-bar.tsx`, `patient-bottom-nav.tsx`, `patient-mobile-layout.tsx`.
+- **Menu avatar pasien ponsel [D-264]:** `PatientTopBar` memanggil `UserMenuContent` dengan `showSettings={false}`; `UserMenuContent` bawaannya menampilkan "Pengaturan akun" (§2.2). Dikunci `patient-top-bar.test.tsx`, `user-menu-content.test.tsx`.
+- **Sidebar pasien (≥1024px)** [D-73, D-262]: grup "Pasien" tampil bila role `patient` **dan** izin `appointments.book-own`: Beranda (hanya tanpa `appointments.manage`, D-137), Daftar, Keluarga, Riwayat ▸ Kontrol. Syarat per item: katalog §2.1.
+- **Tombol Kembali [D-139]:** `PatientTopBar` menerima prop opsional `backHref` (diteruskan `AppLayoutProps.backHref` → `PatientLayout` → `PatientMobileLayout`); bila ada, tampil tautan ikon `ChevronLeft` (`aria-label="Kembali"`, 44×44px, `data-test="patient-top-bar-back"`, cincin fokus D-114) di kiri h1. Hanya `patient/appointments/show` yang mengisinya (ke Beranda).
+- **Judul ponsel detail pendaftaran [Keputusan USER 11 Nov 2026, D-144]:** di `patient/appointments/show` judul top bar (<1024px) cukup **"Pendaftaran"**; **nomor BK lengkap** tampil di badan halaman tepat di bawah judul sebagai paragraf (bukan heading, `data-test="appointment-reference"`, tanpa dipotong, hanya <1024px); ≥1024px h1 "Pendaftaran BK-…" di badan halaman. Sama dengan `staff/appointments/show` [D-142]. `<title>` halaman tetap "Pendaftaran BK-…".
+- **Riwayat dan Kontrol [D-192]:** "Riwayat" aktif di `/visits`, `/visits/*`, dan `/follow-ups` pada bottom nav; di sidebar Riwayat aktif di `/visits/{id}` (field `NavItem.activePrefixes`) dan Kontrol aktif di `/follow-ups`. Tab tautan `Kunjungan | Kontrol` ada di `patient/visits/index` dan `patient/follow-ups/index`.
+- Asersi browser bottom nav (`tests/Browser/PatientShellTest.php`): tampil di 390/768px, hilang di 1440px, tinggi bar 56px, item ≥ 56×48px, aturan CSS `env(safe-area-inset-bottom)` + ruang bawah isi, item aktif `aria-current="page"`, urutan lima tujuan. Bar aksi selebar lembar: `tests/Browser/PatientAppointmentShowTest.php` [D-257].
+- Struktur diuji Vitest (`layouts/patient-layout.test.tsx`, `layouts/patient/patient-bottom-nav.test.tsx`, `layouts/patient/patient-top-bar.test.tsx`).
 
 ## 4. Petugas/Admin di ponsel dan tablet (<1024px)
 
-- Sidebar menjadi **sheet dari kiri** selebar 248px [D-46], dibuka tombol menu (ikon tiga garis, `aria-label` + tooltip "Buka menu") di top bar. Judul sheet tersembunyi untuk pembaca layar: "Menu" [D-46]. Perilaku ini bawaan sidebar shadcn kit (hasil VERIFIKASI §2.4).
-- Top bar 56px: tombol menu, h1 nama halaman (20px/600 = judul breadcrumb terakhir yang dikirim halaman ke layout [D-46]), lonceng, avatar.
+- Sidebar menjadi **sheet dari kiri** selebar 248px [D-46], latar `bg-app` dengan bayangan `--shadow-float`, dibuka tombol menu (kaca bulat 44px, ikon tiga garis, `aria-label` + tooltip "Buka menu") di top bar. Judul sheet tersembunyi untuk pembaca layar: "Menu" [D-46]. Isi sheet = sidebar terbuka (§2.1), item 44px. Perilaku ini bawaan sidebar shadcn kit (hasil VERIFIKASI §2.4).
+- Top bar 56px (padding samping 12px): tombol menu, h1 nama halaman (20px/600 = judul breadcrumb terakhir yang dikirim halaman ke layout [D-46]), lonceng, avatar (nama hanya untuk pembaca layar, tanpa chevron). Tanpa teks merek.
 - Ponsel bukan perangkat utama petugas, tetapi **semua halaman tetap bisa dipakai** di 390px:
   - tidak ada scroll horizontal halaman;
   - tabel menjadi daftar (§6);
   - odontogram minimal dapat dibaca di ponsel [PRD ODONTO-08].
+- Halaman `settings/*` akun petugas memakai kerangka ini (sidebar sheet, tanpa bottom nav) [D-260, D-264].
 
 ## 5. Pola header halaman (PNG P6–P8)
 
 ```
-Beranda › Pasien › Siti Aminah                         (breadcrumb, 14px abu)
+Beranda › Pasien › Siti Aminah                         (breadcrumb, 12px abu)
 [▢] Siti Aminah  [RM-2026-00012]                      Kunjungan terakhir
     ⌖ Cabang Utama · 34 th · Perempuan                12 Okt 2026
                                                        [ Buat kunjungan ]
@@ -223,7 +258,7 @@ Beranda › Pasien › Siti Aminah                         (breadcrumb, 14px abu
 
 Isi header, dari atas:
 
-1. **Breadcrumb**: hanya pada halaman yang kedalamannya ≥ 2 (detail). 14px `--muted-foreground`; item terakhir `--foreground` dan tidak berupa link.
+1. **Breadcrumb** (`components/breadcrumbs.tsx`, `ui/breadcrumb`): hanya pada halaman yang kedalamannya ≥ 2 (detail), di dalam lembar konten kerangka aplikasi. 12px/500 `--muted-foreground`; pemisah chevron 12px `--placeholder`; item terakhir `--foreground` 600 dan tidak berupa link. Kerangka pasien ponsel tidak menampilkan breadcrumb: h1 top bar mengambil judul terakhir (§3).
 2. **Baris judul**:
    - kotak ikon netral (opsional, untuk objek: pasien, sesi, dokter);
    - `h1` 24px/600;
@@ -251,23 +286,25 @@ Aturan judul [TASTE §4.3]:
   - aksi satu tombol di kanan atau menu titik tiga.
 
   Field **tidak boleh hilang**, hanya pindah ke baris 2 [TASTE §12].
-- Tabel yang harus tetap tabel (laporan) bergulir horizontal **di dalam bingkainya sendiri**, kolom pertama menempel. Halaman tidak pernah bergulir horizontal.
+- Tabel yang harus tetap tabel (laporan) bergulir horizontal **di dalam bingkainya sendiri**, kolom pertama menempel. Pembungkus `overflow-x-auto` dipasang oleh **pemanggil** (mis. `reports/report-table`), bukan oleh `ui/table` [D-210 a, `04-components.md` §7.1]. Halaman tidak pernah bergulir horizontal.
 
 ## 7. Tab
 
 Pola tab (PNG P9):
 
 - Satu baris tab berikon 16px di bawah header.
-- Tab aktif: *pill* `--tab-active` berteks putih 14px/500.
-- Tab lain: teks `--muted-foreground`, hover `--accent`.
-- Tinggi 40px, jarak antartab 4px.
+- Pita tab: `bg-tab-strip` + `rounded-tab-strip` (22px), daftar `gap-1 p-1.5` (`02` §7.3, §8; `04-components.md` §1).
+- Item: *pill* `rounded-full`, 14px/500, tinggi 44px di <768px dan 40px di ≥768px.
+- Tab aktif: `bg-tab-active` berteks putih + `--shadow-tab`.
+- Tab lain: teks `--muted-foreground`, hover `--card`.
 - Di ponsel baris tab **bergulir horizontal di dalam barisnya sendiri**.
+- `[TERBUKA]` Penerapan belum seragam: hanya `staff/visits/show` yang memakai pita dan tinggi 44/40px. `patient-tabs`, `change-request-status-tabs`, dan `staff/schedules` memakai tinggi 40px tanpa pita (aktif tanpa `--shadow-tab`, hover `--accent`); `patient-history-tabs` 44/40px tanpa pita. Keputusan satu komponen belum ada (catatan jalur I butir [TERBUKA] 2).
 
 Kapan tab dipakai vs halaman terpisah:
 
 - **Tab** = beberapa sisi dari **satu objek** (detail pasien: Ringkasan | Kunjungan | Lampiran | Kontrol — odontogram dilihat di detail kunjungan [D-36]).
 - **Halaman terpisah** = tujuan berbeda (menu).
-- Tab tidak dipakai untuk menggantikan menu.
+- Tab tidak dipakai untuk menggantikan menu. Tujuan yang berkaitan dikelompokkan sebagai induk ▸ anak di sidebar (§2.1) [D-259].
 - Setiap tab punya URL sendiri (query `?tab=`) agar bisa dibuka langsung dan tombol kembali browser berfungsi.
 
 **Hasil VERIFIKASI pola tab ber-URL (MT-T3.1-03, 9 Nov 2026, Inertia React 3.11.0, D-91):**
@@ -284,5 +321,5 @@ Kapan tab dipakai vs halaman terpisah:
 |---|---|
 | Wajib ganti password sementara [PRD AUTH-07] | Kerangka auth; menu dan bottom nav tidak tampil |
 | Wajib setujui teks persetujuan baru | Kerangka auth; idem |
-| Onboarding asisten belum selesai | Kerangka aplikasi dengan sidebar hanya "Onboarding" + "Keluar" |
-| Halaman 403/404/419/500/503 | Kerangka sesuai login; lembar rata tengah berisi kode status kecil, judul (h1), satu kalimat, dan satu tombol utama "Kembali ke Beranda" (ke `/`: tamu → login, pengguna login → beranda sesuai perannya lewat rute masuk yang ada). **Dibuat MT-T11.5-01 [OQ-35, D-239, D-245]** (halaman `errors/show`; teks di `design/07` §4). Kerangka aplikasi bila login, kerangka publik bila tamu. **Keterbatasan:** alamat yang tidak punya rute tidak melewati middleware `web`, sehingga pengguna login melihat kerangka publik (tombol tetap membawa ke beranda perannya; `Route::fallback` tidak dibuat, milik jalur M10). **419 ditambahkan D-251 butir 2 (MT-T11.10-02)** dengan teks "Halaman kedaluwarsa" (`design/07` §4). Status lain (405, 429, 401) masih halaman bawaan Laravel berbahasa Inggris. [Hasil VERIFIKASI 16 Nov 2026 "belum dibuat" digantikan] |
+| Onboarding asisten belum selesai | Kerangka aplikasi dengan sidebar hanya "Onboarding"; "Keluar" lewat menu avatar (hanya nama + "Keluar") [D-94, D-262] |
+| Halaman 403/404/419/500/503 | Kerangka sesuai login; lembar rata tengah berisi kode status kecil, judul (h1), satu kalimat, dan satu tombol utama "Kembali ke Beranda" (ke `/`: tamu → login, pengguna login → beranda sesuai perannya lewat rute masuk yang ada). **Dibuat MT-T11.5-01 [OQ-35, D-239, D-245]** (halaman `errors/show`; teks di `design/07` §4). Kerangka aplikasi bila login, kerangka publik bila tamu. **Keterbatasan:** alamat yang tidak punya rute tidak melewati middleware `web`, sehingga pengguna login melihat kerangka publik (tombol tetap membawa ke beranda perannya; `Route::fallback` tidak dibuat, milik jalur M10). **419 ditambahkan D-251 butir 2 (MT-T11.10-02)** dengan teks "Halaman kedaluwarsa" (`design/07` §4). Status lain (405, 429, 401) masih halaman bawaan Laravel berbahasa Inggris |
