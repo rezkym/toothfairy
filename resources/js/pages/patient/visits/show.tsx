@@ -10,6 +10,7 @@ import type {
 import { PatientVisitFields } from '@/components/visits-history/patient-visit-fields';
 import { PatientVisitFileList } from '@/components/visits-history/patient-visit-file-list';
 import { PatientVisitFollowUps } from '@/components/visits-history/patient-visit-follow-ups';
+import type { OdontogramDetail } from '@/components/odontogram/periodontal-data';
 import { PatientVisitOdontogram } from '@/components/visits-history/patient-visit-odontogram';
 import { formatLongDate } from '@/lib/format-date';
 import { index, show } from '@/routes/patient/visits';
@@ -17,6 +18,8 @@ import { index, show } from '@/routes/patient/visits';
 /** Props `patient/visits/show` (03-system-design §2.2 "Riwayat kunjungan", D-181, D-191 a, D-192 d2). */
 type Props = {
     visit: PatientVisit;
+    /** Data periodontal kunjungan; hanya ada bila odontogram kunjungan terlihat. */
+    odontogram_detail?: OdontogramDetail | null;
     files: PatientVisitFile[];
     follow_ups: PatientFollowUp[];
 };
@@ -27,7 +30,12 @@ type Props = {
  * + "Unduh", jadwal kontrol kunjungan ini. Field tersembunyi tidak disebut sama sekali; `internal_note` tidak pernah dikirim
  * (design/07 §6). Alert info MED-12 di bawah header (MT-T6.11-01, D-194). Tanpa tombol utama.
  */
-export default function VisitShow({ visit, files, follow_ups }: Props) {
+export default function VisitShow({
+    visit,
+    files,
+    follow_ups,
+    odontogram_detail: odontogramDetail = null,
+}: Props) {
     const date = formatLongDate(visit.started_at, visit.branch_timezone);
 
     // Breadcrumb "Riwayat kunjungan › Kunjungan"; <1024px h1 top bar "Kunjungan" + tombol Kembali ke Riwayat (D-46, D-139).
@@ -84,6 +92,9 @@ export default function VisitShow({ visit, files, follow_ups }: Props) {
                 {visit.odontogram !== null && (
                     <PatientVisitOdontogram
                         entries={visit.odontogram.entries}
+                        measurements={
+                            odontogramDetail?.periodontal.measurements
+                        }
                     />
                 )}
 

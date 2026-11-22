@@ -247,8 +247,9 @@ it('MED-12, OQ-10, design/06 §3 `patient/visits/show`, design/04 §4, design/07
         ->assertAttribute($notice, 'role', 'status');
     expect($page->script("() => document.querySelector('{$notice}').textContent.trim()"))->toBe('Untuk informasi medis lengkap, silakan minta ke petugas klinik.')
         ->and($page->script("() => document.querySelectorAll('{$notice} a, {$notice} button, {$notice} input, {$notice} form').length"))->toBe(0)
-        // Satu-satunya kontrol di halaman = "Unduh" lampiran (FILE-05); tanpa form atau tombol permintaan data.
-        ->and($page->script('() => [...document.querySelectorAll("main [data-slot=\"button\"]")].map((b) => b.textContent.trim())'))->toBe(['Unduh'])
+        // Kontrol di halaman hanya "Sembunyikan" (melipat legenda "Keterangan" odontogram, LAPORAN eksperimen R6 temuan 6,
+        // D-252) dan "Unduh" lampiran (FILE-05) menurut urutan halaman; tanpa form atau tombol permintaan data [D-254 a].
+        ->and($page->script('() => [...document.querySelectorAll("main [data-slot=\"button\"]")].map((b) => b.textContent.trim())'))->toBe(['Sembunyikan', 'Unduh'])
         ->and($page->script('() => document.querySelectorAll("main form").length'))->toBe(0);
 
     foreach ([390, 768, 1440] as $width) {

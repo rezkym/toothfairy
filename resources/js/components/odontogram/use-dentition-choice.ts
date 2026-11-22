@@ -1,0 +1,74 @@
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+
+import PatientDentitionController from '@/actions/App/Http/Controllers/Staff/PatientDentitionController';
+import { resolveDentition } from '@/components/odontogram/dentition';
+import type {
+    DentitionBasis,
+    OdontogramDentition,
+} from '@/components/odontogram/dentition';
+import type { OdontogramMode } from '@/components/odontogram/odontogram-options';
+
+/**
+ * Jenis gigi tampilan: dasar otomatis (pilihan tersimpan → umur + gigi tercatat → Permanen) atau pilihan manual, yang
+ * disimpan per pasien bila berhak dan hanya memuat ulang props jenis gigi. Tanpa hak simpan, pilihan hanya untuk tampilan ini.
+ */
+export function useDentitionChoice({
+    visitId,
+    dentition,
+    recordedTeeth,
+    beforeChange,
+}: {
+    visitId: number;
+    dentition: OdontogramDentition | null;
+    /** Gigi tercatat awal (untuk dasar otomatis). */
+    recordedTeeth: number[];
+    /** Dijalankan sebelum jenis gigi berganti (mis. kirim data periodontal yang tertunda). */
+    beforeChange: () => void;
+}) {
+    const initial = resolveDentition(dentition, recordedTeeth);
+    const [mode, setMode] = useState<OdontogramMode>(initial.mode);
+    const [basis, setBasis] = useState<DentitionBasis>(initial.basis);
+    const canSave = dentition?.can.update === true;
+
+    function persist(value: OdontogramMode | null) {
+        if (!canSave) {
+            return;
+        }
+
+        router.put(
+            PatientDentitionController.update.url(visitId),
+            { dentition: value },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                async: true,
+                only: ['odontogram_dentition'],
+            },
+        );
+    }
+
+    return {
+        mode,
+        basis,
+        canSave,
+        change: (next: OdontogramMode) => {
+            beforeChange();
+            setMode(next);
+            setBasis('manual');
+            persist(next);
+        },
+        /** "Kembali otomatis": dasar dihitung ulang tanpa pilihan tersimpan, lalu pilihan dihapus. */
+        reset: () => {
+            const auto = resolveDentition(
+                dentition === null ? null : { ...dentition, preference: null },
+                recordedTeeth,
+            );
+
+            beforeChange();
+            setMode(auto.mode);
+            setBasis(auto.basis);
+            persist(null);
+        },
+    };
+}

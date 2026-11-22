@@ -1,6 +1,45 @@
+import { asSurface } from '@/components/odontogram/odontogram-marks';
 import { odontogramDiff } from '@/components/odontogram/odontogram-options';
 import type { OdontogramDiffEntry } from '@/components/odontogram/odontogram-options';
+import { toothInfo } from '@/components/odontogram/tooth-anatomy';
+import { ToothArt } from '@/components/odontogram/tooth-art';
 import { cn } from '@/lib/utils';
+
+type Tone = 'danger' | 'success';
+
+/** Warna permukaan yang berubah pada gigi kecil: merah untuk "Sebelum", hijau untuk "Sesudah" (token status). */
+const TONE_COLOR: Record<Tone, string> = {
+    danger: 'var(--danger-solid)',
+    success: 'var(--success-solid)',
+};
+
+/** Satu baris perbedaan: gigi kecil tampak oklusal dengan permukaan berwarna + teks "Gigi n · permukaan · kondisi". */
+function DiffRow({ entry, tone }: { entry: OdontogramDiffEntry; tone: Tone }) {
+    return (
+        <li className="flex items-start gap-2 text-sm break-words text-foreground">
+            <ToothArt
+                number={entry.tooth_number}
+                view="occlusal"
+                flipY={toothInfo(entry.tooth_number).jaw === 'lower'}
+                marks={[
+                    {
+                        key: 'diff',
+                        surface: asSurface(entry.surface),
+                        color: TONE_COLOR[tone],
+                        tone: 'recorded',
+                    },
+                ]}
+                className="mt-0.5 w-8 shrink-0"
+            />
+            <div className="min-w-0">
+                <p>
+                    {`Gigi ${entry.tooth_number} · ${entry.surface_label} · ${entry.condition_label}`}
+                </p>
+                {entry.note !== null && <p>{entry.note}</p>}
+            </div>
+        </li>
+    );
+}
 
 function DiffColumn({
     testId,
@@ -11,7 +50,7 @@ function DiffColumn({
     testId: string;
     label: 'Sebelum' | 'Sesudah';
     entries: OdontogramDiffEntry[];
-    tone: 'danger' | 'success';
+    tone: Tone;
 }) {
     return (
         <div
@@ -36,15 +75,11 @@ function DiffColumn({
             ) : (
                 <ul className="grid gap-1.5">
                     {entries.map((entry) => (
-                        <li
+                        <DiffRow
                             key={`${entry.tooth_number}-${entry.surface ?? 'whole'}`}
-                            className="text-sm break-words text-foreground"
-                        >
-                            <p>
-                                {`Gigi ${entry.tooth_number} · ${entry.surface_label} · ${entry.condition_label}`}
-                            </p>
-                            {entry.note !== null && <p>{entry.note}</p>}
-                        </li>
+                            entry={entry}
+                            tone={tone}
+                        />
                     ))}
                 </ul>
             )}

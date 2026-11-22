@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { OdontogramChart } from '@/components/odontogram/odontogram-chart';
+import { OdontogramArch } from '@/components/odontogram/odontogram-arch';
 import { OdontogramEntryList } from '@/components/odontogram/odontogram-entry-list';
 import { OdontogramLegend } from '@/components/odontogram/odontogram-legend';
 import { OdontogramModeSwitch } from '@/components/odontogram/odontogram-mode-switch';
@@ -9,6 +9,8 @@ import type {
     OdontogramDraftEntry,
     ToothConditionOption,
 } from '@/components/odontogram/odontogram-options';
+import { periodontalChart } from '@/components/odontogram/periodontal-data';
+import type { PeriodontalMeasurement } from '@/components/odontogram/periodontal-data';
 import type { PatientOdontogramEntry } from '@/components/visits-history/patient-visit';
 
 /**
@@ -51,16 +53,22 @@ function toChart(entries: PatientOdontogramEntry[]): {
 }
 
 /**
- * Odontogram terlihat pasien (design/06 §3 `patient/visits/show`, ODONTO-07, design/04 §12, D-192 d): pengalih "Jenis gigi",
- * grafik hanya-baca (tanpa dialog; hover/fokus menampilkan teks lengkap), legenda "Keterangan" dari kondisi yang tampil, dan
- * daftar "Entri kunjungan ini". Dirender hanya bila server mengirim `odontogram` (ditandai terlihat).
+ * Odontogram terlihat pasien (design/06 §3 `patient/visits/show`, ODONTO-07, design/04 §12, D-192 d): pengalih "Jenis gigi"
+ * (kontrol sekunder berlabel), grafik hanya-baca (tanpa dialog; hover/fokus menampilkan teks lengkap) dengan garis, area, dan
+ * titik periodontal bila server mengirim ukuran, legenda "Keterangan" dari kondisi yang tampil, dan daftar "Entri kunjungan
+ * ini". Dirender hanya bila server mengirim `odontogram` (ditandai terlihat).
  */
 export function PatientVisitOdontogram({
     entries,
+    measurements,
 }: {
     entries: PatientOdontogramEntry[];
+    /** Ukuran periodontal kunjungan ini (`odontogram_detail.periodontal.measurements`); tanpa itu hanya kondisi gigi. */
+    measurements?: PeriodontalMeasurement[];
 }) {
     const { conditions, rows } = toChart(entries);
+    const periodontal =
+        measurements === undefined ? undefined : periodontalChart(measurements);
     const [mode, setMode] = useState(() =>
         initialOdontogramMode(entries.map((entry) => entry.tooth_number)),
     );
@@ -77,15 +85,32 @@ export function PatientVisitOdontogram({
             >
                 Odontogram
             </h2>
-            <OdontogramModeSwitch mode={mode} onChange={setMode} />
-            <OdontogramChart
-                mode={mode}
-                entries={rows}
-                conditions={conditions}
-                readOnly
-            />
+            <div className="flex flex-wrap items-center gap-x-2">
+                <p className="text-(length:--odo-text-label) font-semibold">
+                    Jenis gigi
+                </p>
+                <OdontogramModeSwitch mode={mode} onChange={setMode} />
+            </div>
+            <div className="rounded-3xl bg-card shadow-soft ring-1 ring-border">
+                <OdontogramArch
+                    mode={mode}
+                    entries={rows}
+                    conditions={conditions}
+                    readOnly
+                    periodontal={periodontal}
+                    measurements={measurements}
+                />
+            </div>
             {conditions.length > 0 && (
-                <OdontogramLegend conditions={conditions} inactiveLabels={[]} />
+                <OdontogramLegend
+                    conditions={conditions}
+                    inactiveLabels={[]}
+                    showFlags={measurements !== undefined}
+                    hasPeriodontalData={
+                        periodontal !== undefined &&
+                        Object.keys(periodontal).length > 0
+                    }
+                />
             )}
             <OdontogramEntryList
                 entries={rows}

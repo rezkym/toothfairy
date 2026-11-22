@@ -13,7 +13,9 @@ import { VisitFollowUpsPanel } from '@/components/follow-ups/visit-follow-ups-pa
 import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
 import { VisitFilesPanel } from '@/components/medical-files/visit-files-panel';
 
+import type { OdontogramDentition } from '@/components/odontogram/dentition';
 import type { StaffOdontogram } from '@/components/odontogram/odontogram-options';
+import type { OdontogramDetail } from '@/components/odontogram/periodontal-data';
 import { OdontogramPanel } from '@/components/odontogram/odontogram-panel';
 
 import { ChangeRequestAlerts } from '@/components/visits/change-request-alerts';
@@ -43,6 +45,10 @@ type Props = {
     can: StaffVisitCan;
     latestChangeRequest: LatestChangeRequest | null;
     odontogram: StaffOdontogram;
+    /** Permukaan tambahan + data periodontal (jalur B). */
+    odontogram_detail: OdontogramDetail;
+    /** Jenis gigi tersimpan per pasien + saran dari umur (jalur B). */
+    odontogram_dentition: OdontogramDentition;
     visibility: StaffVisibility;
     files: StaffMedicalFile[];
     can_manage_files: boolean;
@@ -89,6 +95,8 @@ export default function StaffVisitShow({
     can,
     latestChangeRequest,
     odontogram,
+    odontogram_detail: odontogramDetail,
+    odontogram_dentition: odontogramDentition,
     visibility,
     files,
     can_manage_files,
@@ -128,9 +136,9 @@ export default function StaffVisitShow({
                 <nav
                     aria-label="Bagian kunjungan"
                     data-test="visit-tabs"
-                    className="-mx-1 overflow-x-auto"
+                    className="overflow-x-auto rounded-tab-strip bg-tab-strip"
                 >
-                    <ul className="flex w-max gap-1 p-1">
+                    <ul className="flex w-max gap-1 p-1.5">
                         {TABS.map((item) => {
                             const active = item.value === tab;
                             const Icon = item.icon;
@@ -152,11 +160,11 @@ export default function StaffVisitShow({
                                             active ? 'page' : undefined
                                         }
                                         className={cn(
-                                            'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap',
+                                            'inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap md:h-10',
                                             FOCUS_RING,
                                             active
-                                                ? 'bg-tab-active text-primary-foreground'
-                                                : 'text-muted-foreground hover:bg-accent',
+                                                ? 'bg-tab-active text-primary-foreground shadow-tab'
+                                                : 'text-muted-foreground hover:bg-card hover:text-foreground',
                                         )}
                                     >
                                         <Icon aria-hidden className="size-4" />
@@ -180,6 +188,8 @@ export default function StaffVisitShow({
                         patientName={visit.patient_name}
                         branchTimezone={visit.branch_timezone}
                         odontogram={odontogram}
+                        detail={odontogramDetail}
+                        dentition={odontogramDentition}
                         canRequestChange={can.request_change}
                     />
                 )}
