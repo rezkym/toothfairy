@@ -297,6 +297,17 @@ class Appointment extends Model
 - Accessor hanya untuk turunan murni yang murah; logika berat → Action.
 - Tidak ada `Model::unguard()`.
 
+### B7a. Daftar berpaginasi dan pencarian [D-255]
+
+Semua daftar petugas/admin/pasien yang berpaginasi dan bisa dicari memakai satu cara; jangan menyalin ulang.
+
+- **Jumlah baris per halaman** hanya dari `App\Support\ListPagination::PER_PAGE` (20, D-213 g): `->paginate(ListPagination::PER_PAGE)->withQueryString()`. Tidak ada konstanta `PER_PAGE` atau angka 20 lokal di controller/Action.
+- **Pola `LIKE`** hanya dari `App\Support\ListSearch`: `pattern($term)` ("mengandung kata cari"; `\`, `%`, `_` dianggap teks) dan `apply($query, $term, $relationColumns, $ownColumns)` untuk mencocokkan kolom model sendiri dan kolom relasi (relasi bertitik boleh). Dilarang menulis `addcslashes(...)`/`'%'.$x.'%'` sendiri atau rantai `whereHas ... like` yang sama berulang.
+- **Kata cari `q`** divalidasi oleh keluarga request, bukan rule `q` inline: `App\Http\Requests\SearchListRequest` (`q` boleh kosong = daftar penuh, maks 100, `term()`), `PatientSearchListRequest` (2–150, untuk pasien/riwayat/kontrol), `Admin\PagedSearchListRequest` (menambah `page`). Subkelas menimpa konstanta `MIN_LENGTH`, `MAX_LENGTH`, `REQUIRED` dan menambah `authorize()` atau pembantu khusus halamannya. Batas yang sama di frontend hanya dari `resources/js/components/list-search.ts` (`LIST_SEARCH_MAX_LENGTH`, `PATIENT_LIST_SEARCH_MAX_LENGTH`).
+- **Bentuk props:** daftar = paginator Resource `{data, links, meta}` (`Resource::collection($paginator)`) dengan `filters: {q}`; halaman dengan lebih dari satu daftar memakai nama halaman paginator berbeda per daftar (mis. `delegations_page`, `requests_page`). Pengecualian yang sudah ada: `admin/users` dan `admin/audit-log` mengirim `pagination` + `links` (03 §2.2).
+- **Urutan** ditulis di SQL dan deterministik (penutup `id`); tidak mengurutkan di PHP/klien.
+- **Tanpa N+1:** eager loading atau subquery; bukti test = jumlah query halaman kecil sama dengan halaman penuh (`08-testing.md` §3a).
+
 ### B8. Enum
 
 ```php
@@ -397,7 +408,12 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 - Komponen > ~150–200 baris atau punya > 1 tanggung jawab → pecah.
 - Kondisional render sederhana (`&&`, ternary satu level). Ternary bersarang dilarang.
 - Teks UI bahasa Indonesia; label status dari server (`status_label`), bukan dari peta label di frontend.
-- Tidak ada inline style; gunakan kelas Tailwind. Pengecualian [D-228]: warna kondisi gigi yang berasal dari data klinik diteruskan melalui variabel CSS `--condition-color` pada `style`, lalu dipakai kelas `bg-(--condition-color)`. Gabungkan class kondisional dengan `cn()` dari `@/lib/utils` [KIT].
+- Tidak ada inline style; gunakan kelas Tailwind. Dua pengecualian, keduanya hanya mengisi **variabel CSS** lalu dipakai kelas Tailwind:
+  - [D-228] warna kondisi gigi dari data klinik lewat `--condition-color` (kelas `bg-(--condition-color)`);
+  - [D-261 butir 2] odontogram: variabel `--odo-*` hasil hitung geometri/urutan animasi (`--odo-mm`, `--odo-line-k`, `--odo-band-at`, `--odo-region-opacity`, `--odo-delay`, `--odo-i`, `--odo-line-room`, `--odo-detail-mm`, dan lebar/jarak turunan darinya). Nilai tetapnya tetap token di `resources/css/odontogram.css` atau konstanta bernama (`arch-layout.ts`); `style` tidak boleh memuat warna atau ukuran mentah.
+  Gabungkan class kondisional dengan `cn()` dari `@/lib/utils` [KIT].
+- **Komponen kit dipakai, bukan ditulis ulang** [D-252, D-255]: kartu = `Card`, label isian = `Label`, tombol/pemicu ikon = `Button`, tabel = `ui/table` (satu varian responsif; jangan menyalin konstanta `CELL`/`HEAD`/`ROW`), paginasi = `ui/pagination`, kolom cari = `components/search-field.tsx`, sel panjang = `components/expandable-text.tsx` (butuh stub `ResizeObserver` di test, `08-testing.md` §3). Tabel yang memang harus bergulir (laporan, D-210 a) memasang pembungkus `overflow-x-auto` sendiri. Penjaga otomatis: `resources/js/lib/kit-adoption-jalur-a.test.tsx` dan `kit-adoption-jalur-f2a.test.tsx` memindai berkasnya (tanpa `<label>`/`<button>`/`<table>` native di luar pengecualian, tanpa kartu manual, tanpa warna mentah/`rounded-xl`); jalur yang menambah halaman baru menambah penjaganya sendiri.
+- **Pengecualian kontrol native odontogram [D-261 butir 4]:** pil jenis gigi, pengalih rahang, dan tombol gigi di grafik tetap `<label>` + `<input type="radio">` atau `<button>` native, karena kit tidak punya `radio-group` dan paket baru (`@radix-ui/react-radio-group`) tidak diizinkan tanpa persetujuan; perilaku panah bawaan radio dipertahankan. **[VERIFIKASI]** kartu radio/checkbox di layar detail gigi dan panel probing (`tooth-condition-cards.tsx`, `tooth-surface-picker.tsx`, `probing-entry-controls.tsx`) juga memakai `<label>` native dengan alasan yang sama (catatan jalur E2); D-261 butir 4 hanya menyebut pil, pengalih rahang, dan tombol gigi, jadi cakupannya perlu dikonfirmasi user.
 
 ### C3. Data, form, navigasi
 
@@ -429,8 +445,9 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 ### C6. Tampilan & design token [DL-47]
 
 - Setiap halaman/komponen mengikuti `DESIGN.md` dan `project_doc/design/` (kebutuhan halaman di `design/06-screens.md`).
-- **Tidak ada nilai mentah** di komponen: warna hex/rgb, ukuran piksel arbitrer (`text-[13px]`, `p-[7px]`), bayangan sendiri. Gunakan kelas dari token (`bg-primary`, `text-muted-foreground`, `bg-info-soft`) yang didefinisikan sekali di `resources/css/app.css` sesuai `design/02-design-tokens.md`.
-- Tidak ada kelas `dark:` [D-17], tidak ada gradasi (`bg-gradient-*`), tidak ada `backdrop-blur`.
+- **Tidak ada nilai mentah** di komponen: warna hex/rgb, ukuran piksel arbitrer (`text-[13px]`, `p-[7px]`), bayangan sendiri. Gunakan kelas dari token (`bg-primary`, `text-muted-foreground`, `bg-info-soft`) yang didefinisikan sekali di `resources/css/app.css` sesuai `design/02-design-tokens.md`; token khusus odontogram (`--odo-*`) ada di `resources/css/odontogram.css` (di-import `app.css`) dan dipakai dengan pola `text-(length:--odo-…)`, `grid-cols-(--odo-…)`, `h-(--odo-chip-slot)`. Nilai yang berpasangan antara TypeScript dan CSS dikunci test kesamaan (`arch-layout.test.tsx`, `08-testing.md` §3a).
+- Tidak ada kelas `dark:` [D-17: hanya mode terang]. **Gradasi, kaca, dan bayangan boleh, tetapi hanya lewat token/utilitas yang ditetapkan** [D-252, menggantikan larangan DL-47]: `bg-app` (latar halaman), `bg-primary-gradient` (tombol utama), `bg-tab-strip` (pita tab), efek kaca = token `bg-glass`/`border-glass-border`/`shadow-glass` bersama `backdrop-blur-*` Tailwind (dipakai pada lonceng, tombol menu sidebar, bottom nav pasien, dan header layar detail gigi), bayangan `shadow-sheet`, `shadow-soft`, `shadow-tab`, `shadow-primary`, radius `rounded-sheet`/`rounded-tab-strip`. Dilarang menulis gradien atau bayangan sendiri di komponen (`bg-gradient-*`, `shadow-[…]` mentah, warna di dalam `backdrop-*`).
+- Warna aksi utama adalah oranye `--primary`; teks di atas warna solid memakai `--primary-foreground` (bukan `text-white`). Nilai token pasti: `design/02-design-tokens.md` dan `resources/css/app.css`.
 - Varian shadcn ditambah lewat `cva` di komponen `ui/*` yang ada (mis. `tone` pada `Badge`), bukan membuat komponen kembar.
 - Teks UI mengikuti kata baku `design/07` §2; format tanggal hanya lewat `lib/format-date.ts`.
 
@@ -491,7 +508,8 @@ npm --prefix whatsapp-service test            # bila menyentuh service
 - [ ] Query tanpa N+1; agregasi di SQL.
 - [ ] Transaksi + kunci untuk operasi kuota/antrean/penomoran.
 - [ ] Test untuk jalur sukses, gagal, dan otorisasi.
-- [ ] UI: hanya token (tanpa hex/ukuran mentah), satu tombol utama per layar, status berupa teks, state memuat/kosong/galat ada (`design/04` §10).
+- [ ] UI: hanya token (tanpa hex/ukuran mentah), komponen kit dipakai (`Card`, `Label`, `Button`, `ui/table`, `ui/pagination`; §C2), satu tombol utama per layar, status berupa teks, state memuat/kosong/galat ada (`design/04` §10).
+- [ ] Daftar berpaginasi/cari memakai `ListPagination`, `ListSearch`, dan keluarga `SearchListRequest` (§B7a); jumlah query tidak tumbuh seiring jumlah baris.
 - [ ] UI: dicek di lebar 390/768/1440px tanpa scroll horizontal; fokus keyboard terlihat; label & error terhubung (`design/07` §5).
 - [ ] Dokumen proyek diperbarui bila kontrak berubah.
 
