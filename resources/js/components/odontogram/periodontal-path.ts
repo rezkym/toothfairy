@@ -22,8 +22,9 @@ export type PeriodontalChart = Partial<Record<number, PeriodontalSites>>;
 /** Nilai cadangan (mm) saat fungsi pembentuk path memerlukan kedalaman yang tidak disediakan. */
 export const NORMAL_DEPTH_MM = 2;
 
-const r1 = (value: number) => Math.round(value * 10) / 10;
-const pt = ([x, y]: Pt) => `${r1(x)} ${r1(y)}`;
+/** Pembulatan ke 0,1 satuan gambar untuk atribut path. */
+export const roundTenth = (value: number) => Math.round(value * 10) / 10;
+const pt = ([x, y]: Pt) => `${roundTenth(x)} ${roundTenth(y)}`;
 
 function segsD(segs: Seg[]): string[] {
     return segs.map((seg) =>

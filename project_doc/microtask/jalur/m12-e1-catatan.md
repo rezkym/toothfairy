@@ -675,3 +675,43 @@ Benturan desain §4.2/§5.1/P3 diselesaikan orchestrator lewat jawaban `msg_39ba
 - P1, P2, P7 tetap mengikuti eksperimen selama menunggu konfirmasi user. Ini mencakup reduced motion, style hasil hitung (ukuran grafik/garis/angka, posisi indikator dan warna klinik), satu tombol gigi native serta dua label radio native untuk pil dan rahang. P6 dikerjakan atas instruksi sementara dalam dispatch.
 - `design/02-design-tokens.md` perlu mencatat token enamel/akar/tepi dan 13px pada T12.8. `design/04-components.md` §12 dan `11-glossary.md` perlu mengikuti grafik baru. `08-testing.md` perlu mencatat acuan geometri dan perpindahan kasus E1 bila P6 disetujui. Pengecualian `06-code-style.md` §C2 tetap menunggu keputusan P1/P2/P7.
 - `[VERIFIKASI]` visual pada 390/768/1440, fokus keyboard dan kontras komponen menunggu panel E2 yang memasang grafik ini, sesuai §6. Untuk impor E2, `OdontogramPanel` mengambil `JawSwitch` dari `odontogram-jaw-switch`, `OdontogramModeSwitch` mengambil `useSlidingIndicator` dari `use-sliding-indicator`, dan detail/panduan garis mengambil konstanta serta fungsi yang dipindah dari `tooth-detail-lines`.
+
+## MT-T12.5-02 — Geometri gigi sebagai data dan fungsi kecil
+
+### Dikerjakan
+
+`tooth-anatomy.ts` (1.502 baris) dipecah menjadi tujuh berkas tanpa mengubah satu pun angka geometri. Bagian data dipisah dari fungsi.
+
+| Berkas | Isi | Baris |
+|---|---|---:|
+| `tooth-dimensions.ts` | data: tipe `ToothKind`/`ToothRoot`/`ToothSpec`, tabel gigi permanen dan susu, kerangka bersama (`PAD`, `FrameLimits`), nama gigi, `toothSpec` | 375 |
+| `tooth-anatomy.ts` | titik masuk publik: `SURFACE_KEYS`, `ToothInfo`, `toothInfo`, `toothFrameMm`, `toothNeckMm`, `toothWidthMm`, tipe `ToothGeometry`, `toothGeometry` + cache | 194 |
+| `tooth-path.ts` | penyusun path bersama profil dan oklusal: `pathBuilder`, `ellipse`, `closedShape`, `line`, `crescentLeft`, `mirrorShape`, `bandShape` (baru, dipakai tiga kali) | 137 |
+| `tooth-crown-edge.ts` | `crownEdge` (pemilih) + `incisorEdge`, `canineEdge`, `premolarEdge`, `molarEdge`, `molarCuspEdge` | 202 |
+| `tooth-profile.ts` | `profileGeometry` (penyusun) + `profileContext`, `profileCrown`, `profileRoots`, `profileCanals`, `profileDetails`, `profileRegions`, `profileDetailLines`, `profileShading` | 417 |
+| `tooth-occlusal.ts` | data `OCCLUSAL_OUTLINES` dan anatomi oklusal per jenis (alur, rigi, cusp, fosa), `occlusalGeometry` (penyusun) + `occlusalCrown`, `occlusalRegions` | 487 |
+| `tooth-detail-lines.ts` | `detailGumPath`, `detailBonePath`, `detailDepthLabelPoints`, `detailScaleLevels`, `detailLineReach` (baru), `detailLineOvershootMm`, konstanta bernama | 207 |
+
+Tidak ada fungsi di atas ±80 baris; yang lebih panjang dari itu hanyalah tabel data.
+
+- Konstanta bernama baru: `UNITS_PER_MM`, `POCKET_FLARE` (2,1, dipakai dua tempat), `GUM_FLAT_OFFSET` (8), `GUM_DIP_OFFSET` (14; dulu `yC + 8`/`yC - 14` lima kali), `MIN_LABEL_SPACING` (22), `LINGUAL_SQUEEZE`, `ROOT_FULLY_FADED` (86), `ROOT_FADE_END` (34), `ROOT_PATCH_MAX_OFFSET` (52), `ROOT_PATCH_MAX_RADIUS` (46), `MOLAR_CUSP_START`/`MOLAR_CUSP_END`, serta tiga konstanta `toothInfo` (`LAST_ANTERIOR_POSITION`, `FIRST_PRIMARY_QUADRANT`, `PRIMARY_QUADRANT_OFFSET`).
+- Tipe `Map` (menutupi `Map` global) menjadi `PointMap`; `Seg` menjadi `CurveSegment`. `r1` di `tooth-anatomy` dan `periodontal-path` menjadi satu `roundTenth` (ekspor `periodontal-path.ts`).
+- Ternary bersarang pemilih bentuk oklusal diganti `outlineName`; rantai `if/else` anatomi oklusal diganti data per jenis.
+- Antarmuka beku §5.1 tidak berubah: `toothInfo`, `toothGeometry`, `ToothGeometry`, `SURFACE_KEYS`, `SurfaceKey`, `ToothView`, `ToothInfo`, `DetailLineFrame`, `DETAIL_SCALE_STEP_MM`, `detailLineOvershootMm` tetap dari berkas yang sama.
+
+### Perubahan test (hanya jalur impor, bukan harapan)
+
+Fungsi garis detail sudah dipindah ke `tooth-detail-lines.ts` sesuai §2.1, jadi tiga test hanya mengganti asal impor. Tidak ada harapan, nama kasus, atau data yang berubah.
+
+| Berkas test | Lama | Baru |
+|---|---|---|
+| `odontogram-geometry-golden.test.tsx` | `detailBonePath`, `detailGumPath` dari `tooth-anatomy` | dari `tooth-detail-lines` |
+| `tooth-detail-lines.test.tsx` | `detailBonePath`, `detailScaleLevels` dari `tooth-anatomy` | dari `tooth-detail-lines` |
+
+Konsumen non-test yang ikut menyesuaikan impor: `tooth-art.tsx` (`detailBonePath`, `detailDepthLabelPoints`, `detailGumPath`) dan `tooth-detail-scale.tsx` (`detailScaleLevels`).
+
+### Bukti
+
+Refaktor murni: tidak ada test baru yang ditulis, sehingga tidak ada fase merah. Pengamannya adalah test yang sudah ada.
+- `npx vitest run resources/js/components/odontogram`: 13 berkas, 65 kasus lulus. Termasuk golden (312 geometri: 52 gigi × 3 tampak × 2 arah, 624 pasangan garis detail, lima rangkaian path rahang) yang cocok dengan acuan eksperimen `893e658` tanpa mengubah satu angka pun.
+- `npm run types:check` dan `npx vp check resources/js/components/odontogram resources/css` bersih.

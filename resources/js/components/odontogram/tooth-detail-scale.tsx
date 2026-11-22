@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { detailScaleLevels } from '@/components/odontogram/tooth-anatomy';
+import { detailScaleLevels } from '@/components/odontogram/tooth-detail-lines';
 import type { DetailLineFrame } from '@/components/odontogram/tooth-detail-lines';
 
 /** Ukuran angka di layar (px), tetap sama di semua ukuran gigi; label sekunder ≥ 12 px. */

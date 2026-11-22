@@ -4,16 +4,16 @@ import type { CSSProperties } from 'react';
 import { MorphPath } from '@/components/odontogram/morph-path';
 import { bandD, pathD } from '@/components/odontogram/periodontal-path';
 import type { PeriodontalSites } from '@/components/odontogram/periodontal-path';
-import {
-    detailBonePath,
-    detailDepthLabelPoints,
-    detailGumPath,
-    toothGeometry,
-} from '@/components/odontogram/tooth-anatomy';
+import { toothGeometry } from '@/components/odontogram/tooth-anatomy';
 import type {
     SurfaceKey,
     ToothView,
 } from '@/components/odontogram/tooth-anatomy';
+import {
+    detailBonePath,
+    detailDepthLabelPoints,
+    detailGumPath,
+} from '@/components/odontogram/tooth-detail-lines';
 import { ToothDetailScaleLabels } from '@/components/odontogram/tooth-detail-scale';
 import { cn } from '@/lib/utils';
 
