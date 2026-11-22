@@ -18,9 +18,13 @@ beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $session = AppointmentSession::factory()->create(['doctor_id' => $this->owner->doctor()->sole()->id]);
     DoctorBranch::factory()->create(['doctor_id' => $session->doctor_id, 'branch_id' => $session->branch_id]);
-    $this->makeRequest = function (array $patient = [], ?User $requester = null, array $extra = []) use ($session) {
+    // Nama dan No. RM pengisi eksplisit: nama Faker acak bisa memuat kata yang dicari ('Karina' memuat 'Rina', 'Siti ...').
+    $sequence = 0;
+    $this->makeRequest = function (array $patient = [], ?User $requester = null, array $extra = []) use ($session, &$sequence) {
+        $sequence++;
+        $patient += ['name' => "Pasien Pengisi {$sequence}", 'medical_record_number' => sprintf('RM-2036-%05d', 90000 + $sequence)];
         $visit = Visit::factory()->for(Appointment::factory()->for($session, 'session')->state(['patient_id' => Patient::factory()->create($patient)->id]))->create();
-        $assistant = $requester ?? User::factory()->assistantOf($visit->doctor, $visit->branch)->withCurrentConsent()->create();
+        $assistant = $requester ?? User::factory()->assistantOf($visit->doctor, $visit->branch)->withCurrentConsent()->create(['name' => "Asisten Pengisi {$sequence}"]);
 
         return MedicalChangeRequest::factory()->create([
             'medical_record_id' => MedicalRecord::factory()->for($visit)->create()->id, 'requested_by_user_id' => $assistant->id,
