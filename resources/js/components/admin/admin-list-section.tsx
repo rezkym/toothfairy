@@ -7,13 +7,6 @@ import type {
     PaginationMeta,
 } from '@/components/ui/pagination';
 
-/** Paginator Resource Laravel yang dikirim controller (`{data, links, meta}`) untuk daftar admin berpaginasi [D-255]. */
-export type PaginatedRows<Row> = {
-    data: Row[];
-    links: PaginationLinks;
-    meta: PaginationMeta;
-};
-
 /** `filters` daftar yang bisa dicari: `q` yang sedang berlaku, `null` bila belum mencari [D-255]. */
 export type SearchFilter = { q: string | null };
 

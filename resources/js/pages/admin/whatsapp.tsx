@@ -1,9 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import type {
-    PaginatedRows,
-    SearchFilter,
-} from '@/components/admin/admin-list-section';
+import type { SearchFilter } from '@/components/admin/admin-list-section';
+import type { Paginated } from '@/components/paginated';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
 import { WhatsappPairingResetDialog } from '@/components/admin/whatsapp-pairing-reset-dialog';
@@ -26,7 +24,7 @@ type Props = {
     qr: string | null;
     serviceError: WhatsappServiceError | null;
     checkedAt: string;
-    deliveries: PaginatedRows<WhatsappDelivery>;
+    deliveries: Paginated<WhatsappDelivery>;
     filters: SearchFilter;
     account: WhatsappAccount | null;
     summary: WhatsappSummary;
