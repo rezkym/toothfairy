@@ -18,7 +18,7 @@
 4. **Waktu disimpan UTC** (`APP_TIMEZONE=UTC`, `config/app.php` `timezone` = `UTC`). Konversi ke zona cabang (`branches.timezone`, pilot `Asia/Jakarta`) hanya saat menampilkan/menerima input [PRD §9.3].
 5. **Enum** disimpan sebagai kolom `string` (bukan tipe `ENUM` MySQL) + cast ke PHP backed enum di model [DL-04]. Alasan: menambah nilai enum tidak butuh `ALTER TABLE`.
 6. **Boolean** aktif/nonaktif memakai `is_active` (bukan kolom `status` string) bila hanya dua kondisi.
-7. **Tidak ada hard delete** untuk data pelayanan & medis: `patients`, `appointments`, `appointment_events`, `visits`, `medical_records`, `odontogram_entries`, `follow_ups`, `media` medis, `consents` [PRD §9.3]. Tidak memakai `SoftDeletes` juga (YAGNI) — data dinonaktifkan lewat `is_active`/status. Retensi menunggu [TERBUKA OQ-10].
+7. **Tidak ada hard delete** untuk data pelayanan & medis: `patients`, `appointments`, `appointment_events`, `visits`, `medical_records`, `odontogram_entries`, `periodontal_measurements` [D-253], `follow_ups`, `media` medis, `consents` [PRD §9.3]. Tidak memakai `SoftDeletes` juga (YAGNI) — data dinonaktifkan lewat `is_active`/status. Retensi menunggu [TERBUKA OQ-10].
 8. **Foreign key** selalu dibuat (`foreignId()->constrained()`), default `restrictOnDelete()` kecuali disebut lain. Tidak ada `cascadeOnDelete` pada data medis.
 9. **Panjang string** ditulis eksplisit agar indeks efisien.
 10. Satu migration = satu tabel (kecuali FK sirkular, lihat §4.11). Nama file mengikuti `php artisan make:migration create_<table>_table`.
@@ -464,7 +464,7 @@ Index: `(medical_record_id, status)`.
 | `visit_id` | `foreignId` → `visits` | | |
 | `patient_id` | `foreignId` → `patients` | | Disalin dari visit untuk query "kondisi terakhir" |
 | `tooth_number` | `unsignedTinyInteger` | | FDI valid (`FdiTooth::isValid`) |
-| `surface` | `string(20)` | ✓ | `ToothSurface`; `null` = seluruh gigi |
+| `surface` | `string(20)` | ✓ | `ToothSurface` **atau** `AdditionalToothSurface` (lima permukaan tambahan, glossary §6.1a), keduanya lewat cast `App\Casts\ToothSurfaceCast`; `null` = seluruh gigi. Tipe SQL tidak berubah [D-253] |
 | `tooth_condition_id` | `foreignId` → `tooth_conditions` | | |
 | `note` | `string(255)` | ✓ | |
 | `recorded_by_user_id` | `foreignId` → `users` | | |
@@ -476,6 +476,51 @@ Index: `(patient_id, tooth_number)` [PRD §9.3], `visit_id`, `(visit_id, superse
 **Kondisi terakhir pasien** [PRD ODONTO-04]: untuk tiap pasangan `(tooth_number, surface)`, ambil entri dari kunjungan dengan `visits.started_at` terbaru yang memiliki entri untuk pasangan tersebut.
 
 Pelaksanaan [D-178]: untuk kunjungan V, hanya kunjungan pasien yang sama dengan `doctor_id` dan `branch_id` sama dengan V dan `started_at` lebih awal dari V (V sendiri tidak ikut); `started_at` sama → `visits.id` terbesar. Perluasan lintas dokter/cabang menunggu MT-T6.9-01 (log ACCESS-12). Tidak ada unique `(visit_id, tooth_number, surface)` di tabel; keunikan pasangan per kunjungan dijaga validasi simpan. Simpan = dalam satu transaksi, tandai semua entri **aktif** kunjungan itu `superseded_at = now()` lalu insert seluruh set baru (`superseded_at` null); **tidak ada penghapusan baris** (§1 butir 7; koreksi D-179 atas D-178), riwayat utuh di tabel dan jejak lama/baru di activitylog `save_odontogram`. Semua pembaca isi odontogram (entri kunjungan, "kondisi terakhir", snapshot dan konflik change request, audit `old`) hanya memakai entri aktif (scope `OdontogramEntry::active()`, relasi `Visit::odontogramEntries()` hanya memuat yang aktif); kondisi terakhir menyaring entri aktif **sebelum** `ROW_NUMBER`. Tidak ada relasi/halaman pembaca riwayat sampai ada kebutuhan.
+
+Permukaan `AdditionalToothSurface` untuk gigi depan (`class_four_mesial`, `class_four_distal`) ditolak 422 pada gigi belakang (`AdditionalToothSurface::appliesTo`, `FdiTooth::isAnterior`; pesan `lang/id/medical-records.php` `odontogram_surface_not_applicable`); `root`, `cervical_buccal`, `cervical_lingual` berlaku untuk semua gigi. Aturan ini berlaku pada simpan odontogram dan pengajuan perubahan odontogram (`App\Support\OdontogramEntries`).
+
+#### 4.8.7a `periodontal_measurements` [D-253]
+
+Ukuran periodontal per **situs probing** (enam per gigi) per kunjungan. Dibuat oleh migrasi `2026_11_20_100000_create_periodontal_measurements_table.php`.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|:-:|---|---|
+| `id` | `id()` | | | |
+| `visit_id` | `foreignId` → `visits` | | | `restrictOnDelete` |
+| `patient_id` | `foreignId` → `patients` | | | Disalin dari visit; `restrictOnDelete` |
+| `tooth_number` | `unsignedTinyInteger` | | | FDI valid; route hanya menerima `FdiTooth::numbers()` |
+| `site` | `string(20)` | | | `PeriodontalSite` (enam nilai, glossary §6.4) |
+| `probing_depth_mm` | `unsignedTinyInteger` | ✓ | | 0–12; **13** = pilihan ">12 mm" (`PeriodontalMeasurements::PROBING_DEPTH_OVER`); `null` = belum diukur |
+| `recession_mm` | `tinyInteger` (bertanda) | ✓ | | −5..12 (`PeriodontalMeasurements::RECESSION_MIN/MAX`); `null` = belum diukur |
+| `bleeding` | `boolean` | | `false` | Perdarahan |
+| `plaque` | `boolean` | | `false` | Plak |
+| `pus` | `boolean` | | `false` | Pus |
+| `tartar` | `boolean` | | `false` | Karang gigi |
+| `recorded_by_user_id` | `foreignId` → `users` | | | Pencatat set yang aktif; `restrictOnDelete` |
+| `superseded_at` | `dateTime` | ✓ | | `null` = baris aktif; terisi = diganti penyimpanan berikutnya pada waktu itu (UTC), dipertahankan sebagai riwayat, tidak dihapus [D-253, pola D-179] |
+| timestamps | | | | |
+
+Index: `(visit_id, superseded_at)` (baca baris aktif satu kunjungan dan penandaan penggantian), `(patient_id, tooth_number)`. Tidak ada unique `(visit_id, tooth_number, site)` di tabel: keunikan situs dalam satu kiriman dijaga validasi (`distinct`, maksimum enam situs per gigi), dan baris aktif per gigi dijaga Action.
+
+Simpan per gigi (`App\Actions\Periodontal\SavePeriodontalTooth`): dalam satu transaksi, kunci `visits` lebih dulu, otorisasi ulang `updateOdontogram`, bandingkan set situs aktif gigi itu (urutan kanonik `PeriodontalSite`) dengan set kiriman; sama = tidak ada tulis dan tidak ada audit; berbeda = tandai baris aktif gigi itu `superseded_at = now()` lalu `insert()` set baru (`superseded_at` null) satu kali. Set kosong menandai baris aktif sebagai riwayat tanpa menulis baris baru. **Tidak ada penghapusan baris** (§1 butir 7). Pembaca hanya memakai baris aktif (scope `PeriodontalMeasurement::active()`, relasi `Visit::periodontalMeasurements()` memuat yang aktif, urut `tooth_number` lalu `id`). Jejak lama/baru ada di activitylog `medical-records`/`save_periodontal`.
+
+#### 4.8.7b `patient_dentition_preferences` [D-253, D-258]
+
+Jenis gigi pasien (Permanen/Susu/Campuran) yang dipilih manual oleh dokter; bagian rekam medis (D-258). Dibuat oleh migrasi `2026_11_20_120000_create_patient_dentition_preferences_table.php`.
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|:-:|---|
+| `id` | `id()` | | |
+| `patient_id` | `foreignId` → `patients` | | **unique** (satu baris per pasien); `restrictOnDelete` |
+| `dentition` | `string(10)` | ✓ | `Dentition`; `null` = kembali ke saran otomatis |
+| `set_by_user_id` | `foreignId` → `users` | | Penyimpan terakhir; `restrictOnDelete` |
+| timestamps | | | |
+
+Tanpa indeks tambahan selain unique `patient_id` dan indeks FK. Baris dibuat pada penyimpanan pertama dan seterusnya diubah (tanpa hapus); mengembalikan ke otomatis menyimpan `dentition = null` pada baris yang sama.
+
+**Saran jenis gigi dari umur** (`App\Support\DentitionSuggestion::forVisit`, satu sumber aturan; tidak disimpan di kolom): umur dihitung dalam tahun kalender penuh antara tanggal lahir dan tanggal kunjungan di zona cabang kunjungan; **di bawah 6 = Susu, 6–12 = Campuran, 13 ke atas = Permanen** (konstanta bernama `MIXED_FROM_AGE` 6 dan `PERMANENT_FROM_AGE` 13). Tanggal lahir kosong = tidak ada saran (`null`). Nilai manual di baris ini mengalahkan saran.
+
+**Kunci simpan** (`App\Actions\Periodontal\SetPatientDentition`): kunci `visits`, otorisasi `updateOdontogram`, lalu kunci **baris `patients`** pasien itu (bukan hanya baris preferensi, sehingga dua kunjungan berbeda milik pasien yang sama saling berurutan walau preferensi belum ada), membaca preferensi terkunci, menyimpan, dan menulis audit `patients`/`update_patient_dentition` `{old, new, visit_id}` dalam transaksi yang sama.
 
 #### 4.8.8 `follow_ups` [PRD MED-07, DL-13]
 

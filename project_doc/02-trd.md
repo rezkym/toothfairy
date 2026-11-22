@@ -141,7 +141,7 @@ Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Cata
 | Confirm password | **Dipakai** untuk aksi sensitif (ubah nomor HP) | PRD AUTH-14 |
 | Pengaturan profil & ubah password | **Dipakai, diubah** (tanpa email) | PRD §11.1 |
 | Tampilan (appearance light/dark) | **Dihapus**: halaman `settings/appearance`, toggle tema, blok `.dark` dan kelas `dark:` | Hanya mode terang [D-17]; menggantikan keputusan awal "dipakai apa adanya" |
-| Layout sidebar, komponen `ui/*` | **Dipakai** | |
+| Layout sidebar, komponen `ui/*` | **Dipakai**; M12 menambah `ui/table` dan `ui/pagination` yang ditulis di repo mengikuti pola shadcn (bukan paket baru) | D-255; tidak ada paket Composer/npm baru di M12 |
 
 Penghapusan fitur kit dilakukan dengan menghapus kode & test terkait sampai bersih (tidak ada dead code). Kit menyertakan `laravel/chisel` dengan penanda `@chisel-2fa`, `@chisel-passkeys`, `@chisel-email-verification` [KIT]; gunakan alat itu bila tersedia, lalu verifikasi tidak ada sisa referensi dengan `grep`.
 

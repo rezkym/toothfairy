@@ -14,11 +14,12 @@ Dokumen acuan pengembangan **Website Pendaftaran & Operasional Poli Gigi Klinik 
 | 06 | [`06-code-style.md`](06-code-style.md) | Clean code Laravel/React/Node, penamaan, larangan, checklist review | **Sebelum menulis kode apa pun** |
 | 07 | [`07-security.md`](07-security.md) | Kontrol keamanan, privasi, OTP, file, audit | Fitur auth, medis, file, admin |
 | 08 | [`08-testing.md`](08-testing.md) | Strategi test, pemetaan TC-01..TC-54 ke file test (TC-37 dihapus, D-26) | Setiap tiket |
-| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M11 dan tiket berurutan; T10.0 selesai (MT-T10.0-01..03 selesai) [D-240]. M11 selesai (T11.1–T11.10; MT-T10.6-01 dikerjakan jalur M11, D-247; T11.8 audit log dokter/asisten D-250 dan T11.10 tujuh temuan kecil D-251 selesai 18 Nov 2026); M10 selesai (T10.5–T10.7 dikerjakan jalur M11, D-247–D-249); sisa M9 ditunda (D-241) | Memilih pekerjaan berikutnya |
+| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M12 dan tiket berurutan; M12 (Fase 3: eksperimen masuk `staging`, tabel/paginasi/cari, UI kit, menu) berjalan, keputusan D-252..D-263; T10.0 selesai (MT-T10.0-01..03 selesai) [D-240]. M11 selesai (T11.1–T11.10; MT-T10.6-01 dikerjakan jalur M11, D-247; T11.8 audit log dokter/asisten D-250 dan T11.10 tujuh temuan kecil D-251 selesai 18 Nov 2026); M10 selesai (T10.5–T10.7 dikerjakan jalur M11, D-247–D-249); sisa M9 ditunda (D-241) | Memilih pekerjaan berikutnya |
 | 10 | [`10-decision-log.md`](10-decision-log.md) | Keputusan user & usulan tim (status Disetujui/Diusulkan) | Sebelum mengerjakan tiket yang terdampak usulan |
 | 11 | [`11-glossary.md`](11-glossary.md) | Istilah, nama enum/role/permission, label UI | Saat memberi nama apa pun |
 | — | [`design/`](design/README.md) | Kebutuhan UI/UX: analisis referensi, design token, layout, komponen, toast, alur booking, kebutuhan per halaman, teks UI & aksesibilitas | **Sebelum membuat tampilan apa pun** |
-| — | [`microtask/`](microtask/README.md) | Pecahan tiket M0–M11 menjadi 225 microtask untuk 98 tiket, dengan indeks, dependensi dan status blokir (MT-T11.8-01..03 D-250, MT-T11.10-01..06 D-251). | Memilih pekerjaan berikutnya untuk satu agent |
+| — | [`microtask/`](microtask/README.md) | Pecahan tiket M0–M12 menjadi 250 microtask (jumlah per milestone di `microtask/README.md`), dengan indeks, dependensi dan status blokir (MT-T11.8-01..03 D-250, MT-T11.10-01..06 D-251, M12 D-252..D-256). | Memilih pekerjaan berikutnya untuk satu agent |
+| — | [`microtask/jalur/`](microtask/jalur/m12-a-catatan.md) | Catatan per jalur paralel (M10–M12): bukti merah/hijau, test yang harapannya berubah "lama → baru + D-xx", tabel verifikasi, dan kebutuhan perubahan dokumen; bahan T12.8 untuk menyelaraskan dokumen ini | Saat menyelaraskan dokumen setelah satu jalur selesai |
 
 File di root repo:
 
@@ -62,6 +63,7 @@ File di root repo:
 | 2026-11-07 | D-37: izin tampil oleh asisten = izin tetap (dikonfirmasi); Vitest + React Testing Library ditambahkan untuk test-first komponen React (microtask baru MT-T0.4-03, total 171), pengecualian TDD dihapus; satu agent pemeriksa baca-saja diizinkan. |
 | 2026-11-07 | D-38: delegasi wajib punya tanggal berakhir (bagian OQ-09); UAT bersama klinik setelah seluruh pekerjaan selesai; internet tersedia. HANDOFF diperbarui untuk sesi baru. |
 | 2026-11-16 | Penyelarasan dokumen dengan kode (D-237 butir 6, D-238): kode menjadi patokan dan dokumen disesuaikan lewat anotasi dan teks pengganti; isi microtask dan D-xx lama tidak ditulis ulang. Tiga butir yang kodenya perlu diperbaiki (batas percobaan kode undangan, audit log dokter/asisten, tinggi tombol/isian) dikerjakan di Fase 2: batas percobaan dan tinggi tombol di M10, audit log di M11 (D-238, D-239). |
+| 2026-11-22 | M12 jalur J (T12.8b): dokumen sistem diselaraskan dengan hasil M12 (D-252..D-263) — `05` dan `04` (tabel `periodontal_measurements`, `patient_dentition_preferences`, enum, cast surface), `03` (kontrak dua `PUT` baru, props `odontogram_detail`/`odontogram_dentition`, props daftar berpaginasi `{data, links, meta}` + `filters.q`, `app/Support`, keluarga request pencarian, komponen kit), `06` (§B7a daftar berpaginasi, pengecualian `style` odontogram D-261, tema D-252), `07`, `08` (§3a pola test M12, test baru, harapan berubah), `11` (istilah periodontal, jenis gigi). Dokumen desain (`DESIGN.md`, `design/*`) dikerjakan jalur I; rincian dan sisa `[VERIFIKASI]` di `microtask/jalur/m12-j-catatan.md`. |
 
 ## Infrastruktur lokal yang sudah ada
 

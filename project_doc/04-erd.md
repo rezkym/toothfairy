@@ -168,6 +168,11 @@ erDiagram
     VISITS ||--o{ ODONTOGRAM_ENTRIES : odontogram
     PATIENTS ||--o{ ODONTOGRAM_ENTRIES : "kondisi gigi"
     TOOTH_CONDITIONS ||--o{ ODONTOGRAM_ENTRIES : kondisi
+    VISITS ||--o{ PERIODONTAL_MEASUREMENTS : "ukuran periodontal"
+    PATIENTS ||--o{ PERIODONTAL_MEASUREMENTS : "ukuran per pasien"
+    USERS ||--o{ PERIODONTAL_MEASUREMENTS : "pencatat"
+    PATIENTS ||--o| PATIENT_DENTITION_PREFERENCES : "jenis gigi pilihan"
+    USERS ||--o{ PATIENT_DENTITION_PREFERENCES : "penyimpan"
     VISITS ||--o{ FOLLOW_UPS : "tindak lanjut"
     PATIENTS ||--o{ FOLLOW_UPS : kontrol
     DOCTORS ||--o{ FOLLOW_UPS : "dokter pemberi saran"
@@ -198,6 +203,27 @@ erDiagram
         string surface "nullable"
         bigint tooth_condition_id FK
         datetime superseded_at "nullable; null = aktif [D-179]"
+    }
+    PERIODONTAL_MEASUREMENTS {
+        bigint id PK
+        bigint visit_id FK
+        bigint patient_id FK
+        tinyint tooth_number
+        string site "PeriodontalSite"
+        tinyint probing_depth_mm "nullable; 13 = lebih dari 12"
+        tinyint recession_mm "nullable; bertanda"
+        boolean bleeding
+        boolean plaque
+        boolean pus
+        boolean tartar
+        bigint recorded_by_user_id FK
+        datetime superseded_at "nullable; null = aktif [D-253]"
+    }
+    PATIENT_DENTITION_PREFERENCES {
+        bigint id PK
+        bigint patient_id FK,UK
+        string dentition "nullable; Dentition"
+        bigint set_by_user_id FK
     }
     MEDICAL_EDIT_DELEGATIONS {
         bigint id PK
@@ -252,6 +278,11 @@ erDiagram
 | `appointments` → `visits` | 1 : 0..1 | Visit dibuat saat status `in_service` | PRD MED-01 |
 | `visits` → `medical_records` | 1 : 0..1 | Dibuat saat dokter pertama kali menyimpan catatan | PRD MED-01 |
 | `visits` → `odontogram_entries` | 1 : N | Odontogram melekat pada kunjungan | PRD ODONTO-04 |
+| `visits` → `periodontal_measurements` | 1 : N | Enam situs per gigi per kunjungan; baris yang diganti ditandai `superseded_at`, tidak dihapus; semua FK `restrictOnDelete`. `patient_id` disalin dari kunjungan | D-253; schema §4.8.7a |
+| `patients` → `periodontal_measurements` | 1 : N | Untuk membaca ukuran satu pasien lintas kunjungan; indeks `(patient_id, tooth_number)` | D-253 |
+| `users` → `periodontal_measurements` | 1 : N | Pencatat (`recorded_by_user_id`) | D-253 |
+| `patients` → `patient_dentition_preferences` | 1 : 0..1 | Jenis gigi pilihan dokter; unique `patient_id`; `dentition = null` = kembali ke saran otomatis dari umur | D-253, D-258; schema §4.8.7b |
+| `users` → `patient_dentition_preferences` | 1 : N | Penyimpan terakhir (`set_by_user_id`) | D-253 |
 | `users` → `manual_password_resets` | 1 : 0..N | Kode reset manual; kode baru membatalkan kode lama yang belum dipakai | D-24, D-36 |
 | `medical_edit_delegation_requests` → `medical_edit_delegations` | 0..1 : 0..1 | Permintaan yang disetujui membentuk tepat satu delegasi dengan isi persis permintaan (dijaga aplikasi: permintaan hanya dapat ditinjau sekali di dalam transaksi terkunci; kolom medical_edit_delegation_id tidak unique di database, 05 §4.8.4a) | D-32 |
 | `appointment_sessions.current_appointment_id` | 0..1 | Menunjuk appointment `in_service`; FK sirkular (lihat schema §4.11) | DL-10 |
