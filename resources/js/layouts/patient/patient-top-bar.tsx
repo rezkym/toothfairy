@@ -80,7 +80,10 @@ export function PatientTopBar({
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-56">
-                            <UserMenuContent user={auth.user} />
+                            <UserMenuContent
+                                user={auth.user}
+                                showSettings={false}
+                            />
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>

@@ -120,8 +120,9 @@ it('design/03 §2.1/§3, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontro
     $page->click('@next-follow-up-link')->assertPathIs('/follow-ups')->assertSeeIn("@patient-follow-up-{$next->id}", 'Dodi Pemilik');
 
     followUpsPage()
-        ->assertAttribute('[data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-patient-follow-ups')
-        ->assertSeeIn('[data-sidebar="menu-button"][data-test="nav-patient-follow-ups"]', 'Kontrol');
+        // D-262 [lama: selector [data-sidebar="menu-button"] — diubah atas izin D-254 c]: Kontrol anak Riwayat (menu-sub-button).
+        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-patient-follow-ups')
+        ->assertSeeIn('[data-sidebar="sidebar"] [data-test="nav-patient-follow-ups"]', 'Kontrol');
 });
 
 it('08-testing §5A, design/07 §5, D-114 [D-190]: keyboard saja — Tab sampai "Daftar ke dokter" bercincin fokus, Enter membuka pendaftaran; Beranda: Tab ke "Lihat jadwal kontrol" + Enter', function () {

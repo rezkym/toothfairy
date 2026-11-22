@@ -397,3 +397,19 @@ it('NFR-01, design/03 §6/§7, design/04 §1/§8.2, design/06 §4 (dua kolom), K
             ->and($page->script('() => document.querySelector(\'[data-test="reject-change-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
 });
+
+it('D-262: induk Pasien tertutup memuat badge gabungan permintaan perubahan; setelah dibuka badge pindah ke item anak', function () {
+    [$doctorUser, $assistant, $record] = changeRequestFixture();
+    changeRequestFor($record, $assistant);
+    changeRequestFor($record, $assistant, ['proposed_values' => ['complaint' => 'Lain', 'internal_note' => null]]);
+    test()->actingAs($doctorUser);
+
+    visit('/staff/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertSeeIn('[data-test="nav-patients-badge"]', '2')
+        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-patients"]', 'aria-label', 'Pasien, 2 menunggu')
+        ->assertMissing('[data-test="nav-change-requests-badge"]')
+        ->click('[data-sidebar="sidebar"] [data-test="nav-patients-toggle"]')
+        ->assertSeeIn('[data-test="nav-change-requests-badge"]', '2')
+        ->assertMissing('[data-test="nav-patients-badge"]')
+        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-change-requests"]', 'aria-label', 'Permintaan perubahan, 2 menunggu');
+});

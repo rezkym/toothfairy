@@ -48,11 +48,11 @@ const user = {
     permissions: [],
 } as unknown as User;
 
-function renderMenu() {
+function renderMenu(props: { showSettings?: boolean } = {}) {
     return render(
         <DropdownMenu open>
             <DropdownMenuContent>
-                <UserMenuContent user={user} />
+                <UserMenuContent user={user} {...props} />
             </DropdownMenuContent>
         </DropdownMenu>,
     );
@@ -71,6 +71,18 @@ describe('UserMenuContent (design/03 §8, D-94 A3)', () => {
         mocks.component = 'staff/onboarding/show';
         renderMenu();
 
+        expect(screen.queryByText('Pengaturan akun')).toBeNull();
+        expect(screen.getByText('Keluar')).not.toBeNull();
+    });
+});
+
+// design/03 §2.2 + usulan menu Opsi 1b (D-259, D-264): di kerangka pasien ponsel "Akun" sudah ada di bottom nav,
+// jadi kerangka itu meminta menu avatar tanpa "Pengaturan akun".
+describe('UserMenuContent tanpa Pengaturan akun (kerangka pasien ponsel)', () => {
+    it('showSettings=false: hanya nama dan Keluar', () => {
+        renderMenu({ showSettings: false });
+
+        expect(screen.getByText('Rina Asisten')).not.toBeNull();
         expect(screen.queryByText('Pengaturan akun')).toBeNull();
         expect(screen.getByText('Keluar')).not.toBeNull();
     });

@@ -241,10 +241,12 @@ it('ACCESS-10, design/03 §2.1, D-171: item Delegasi di grup Dokter sesudah Asis
     $page = delegationPage();
     $page->assertSeeIn(DELEGATION_NAV, 'Delegasi')
         ->assertAttribute(DELEGATION_NAV, 'href', '/staff/delegations')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-doctor-delegations');
+        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-doctor-delegations');
     expect($page->script('() => { const a = document.querySelector(\'[data-test="nav-doctor-assistants"]\'); const d = document.querySelector(\'[data-test="nav-doctor-delegations"]\'); return Boolean(a.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
 
     visit('/dashboard')->resize(1440, 900)->refresh()
+        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
+        ->click('[data-sidebar="sidebar"] [data-test="nav-doctor-assistants-toggle"]')
         ->click(DELEGATION_NAV)
         ->assertPathIs('/staff/delegations')
         ->assertNoJavaScriptErrors();

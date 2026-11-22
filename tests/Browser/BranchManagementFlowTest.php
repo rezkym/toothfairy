@@ -294,9 +294,12 @@ it('ACCESS-08, design/03 §2.1, D-77: superadmin melihat grup Administrasi beris
         ->assertSeeIn(BRANCH_NAV, 'Cabang')
         ->assertCount(BRANCH_NAV, 1)
         ->assertAttribute(BRANCH_NAV, 'href', '/admin/branches')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-admin-branches')
-        ->assertSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')
+        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-admin-branches')
         ->assertSeeIn(BRANCH_SIDEBAR, 'Audit log')
+        // D-262 [lama: Kondisi gigi dan WhatsApp langsung tampil — diubah atas izin D-254 c]: keduanya anak Pengaturan sistem.
+        ->assertDontSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')
+        ->click('[data-sidebar="sidebar"] [data-test="nav-admin-settings-toggle"]')
+        ->assertSeeIn(BRANCH_SIDEBAR, 'Kondisi gigi')
         ->assertSeeIn(BRANCH_SIDEBAR, 'WhatsApp');
 });
 
@@ -321,10 +324,11 @@ it('ACCESS-08, ACCESS-09, D-77: menu Cabang tampil hanya bila izin branches.mana
     $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
     if ($visible) {
-        $page->assertSeeIn(BRANCH_NAV, 'Cabang')->assertSeeIn(BRANCH_SIDEBAR, 'Administrasi');
+        $page->assertSeeIn(BRANCH_NAV, 'Cabang');
     } else {
         $page->assertMissing(BRANCH_NAV);
-        $groupVisible ? $page->assertSeeIn(BRANCH_SIDEBAR, 'Administrasi') : $page->assertDontSeeIn(BRANCH_SIDEBAR, 'Administrasi');
+        // D-262 [lama: judul "Administrasi" tampil untuk grup berisi Audit log — diubah atas izin D-254 c]: grup satu item tanpa judul.
+        $groupVisible ? $page->assertPresent('[data-test="nav-admin-audit-log"]') : $page->assertDontSeeIn(BRANCH_SIDEBAR, 'Administrasi');
     }
 })->with([
     'pasien' => ['patient', false, false],
