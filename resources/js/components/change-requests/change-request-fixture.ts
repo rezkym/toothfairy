@@ -1,7 +1,4 @@
-import type {
-    ChangeRequest,
-    ChangeRequestPaginator,
-} from '@/components/change-requests/change-request-options';
+import type { ChangeRequest } from '@/components/change-requests/change-request-options';
 
 /** Data contoh fiktif item `changeRequests.data` (StaffMedicalChangeRequestResource, 03-system-design §2.2, D-176). */
 export function changeRequest(
@@ -34,34 +31,5 @@ export function changeRequest(
         odontogram: null,
         can: { approve: true, reject: true },
         ...overrides,
-    };
-}
-
-/** Paginator Resource `{data, links, meta}` satu halaman (D-176). */
-export function changeRequestPage(
-    data: ChangeRequest[],
-    overrides: Partial<ChangeRequestPaginator['meta']> = {},
-    links: Partial<ChangeRequestPaginator['links']> = {},
-): ChangeRequestPaginator {
-    return {
-        data,
-        links: {
-            first: '/staff/change-requests?page=1',
-            last: '/staff/change-requests?page=1',
-            prev: null,
-            next: null,
-            ...links,
-        },
-        meta: {
-            current_page: 1,
-            from: data.length > 0 ? 1 : null,
-            last_page: 1,
-            links: [],
-            path: '/staff/change-requests',
-            per_page: 20,
-            to: data.length > 0 ? data.length : null,
-            total: data.length,
-            ...overrides,
-        },
     };
 }

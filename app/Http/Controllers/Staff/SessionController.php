@@ -18,6 +18,8 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\SystemSetting;
 use App\Support\ClinicClock;
+use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -38,12 +40,15 @@ class SessionController extends Controller
         $sessions->when($filters['doctor_id'] !== null, fn (Builder $query) => $query->where('doctor_id', $filters['doctor_id']))
             ->when($filters['branch_id'] !== null, fn (Builder $query) => $query->where('branch_id', $filters['branch_id']));
 
-        $sessionRecords = $sessions->with('branch')
-            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])->orderBy('starts_at')->orderBy('id')->get();
-        $this->loadAffectedAppointments($sessionRecords);
+        ListSearch::apply($sessions, $filters['q'], ['doctor' => 'display_name', 'branch' => 'name']);
+
+        $sessionPage = $sessions->with('branch')
+            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])->orderBy('starts_at')->orderBy('id')
+            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+        $this->loadAffectedAppointments($sessionPage->getCollection());
 
         return Inertia::render('staff/sessions/index', [
-            'sessions' => SessionResource::collection($sessionRecords)->resolve($request),
+            'sessions' => SessionResource::collection($sessionPage),
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new SessionDoctorResource($pairs))->resolve($request))->values()->all(),
             'filters' => $filters,
             'sessionSettings' => ['default_session_capacity' => SystemSetting::query()->findOrFail('default_session_capacity')->value],

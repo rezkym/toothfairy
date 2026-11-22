@@ -9,6 +9,7 @@ import type {
 } from '@/components/reports/report-filters';
 import { ReportExportMenu } from '@/components/reports/report-export-menu';
 import { ReportTable } from '@/components/reports/report-table';
+import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/reports';
 
@@ -197,10 +198,10 @@ function CountGroup({
             </h2>
             <div className={cn('grid grid-cols-2 gap-3 md:gap-4', className)}>
                 {cards.map(({ key, label }) => (
-                    <div
+                    <Card
                         key={key}
                         data-test={`report-count-${key}`}
-                        className="min-w-0 rounded-2xl bg-muted p-4 max-md:last:odd:col-span-2"
+                        className="min-w-0 gap-0 border-0 bg-muted p-4 max-md:last:odd:col-span-2 md:p-4"
                     >
                         <p className="text-sm text-muted-foreground">{label}</p>
                         <p
@@ -209,7 +210,7 @@ function CountGroup({
                         >
                             {counts[key].toLocaleString('id-ID')}
                         </p>
-                    </div>
+                    </Card>
                 ))}
             </div>
         </section>

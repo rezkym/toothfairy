@@ -1,70 +1,35 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { AssistantTable } from '@/components/assistants/assistant-table';
+import type {
+    Assistant,
+    Invite,
+} from '@/components/assistants/assistant-options';
 import { InviteDialog } from '@/components/assistants/invite-dialog';
 import type {
     BranchOption,
     InviteSettings,
 } from '@/components/assistants/invite-dialog';
+import { InviteTable } from '@/components/assistants/invite-table';
 import { RevokeDialog } from '@/components/assistants/revoke-dialog';
 import { RevokeInviteDialog } from '@/components/assistants/revoke-invite-dialog';
 import { focusTrigger } from '@/components/form-sheet';
-import { Badge } from '@/components/ui/badge';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
+import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
-import { formatDateTime, formatDateTimeWithZone } from '@/lib/format-date';
+import { Pagination } from '@/components/ui/pagination';
 import { index } from '@/routes/staff/assistants';
 
-type Tone = 'success' | 'warning' | 'neutral';
-
-/** Bentuk StaffAssistantResource (03-system-design §2.2, D-83). */
-type Assistant = {
-    id: number;
-    name: string;
-    branch_id: number;
-    branch_name: string;
-    branch_timezone: string;
-    status: 'pending_configuration' | 'active' | 'revoked';
-    status_label: string;
-    created_at: string | null;
-};
-
-/** Bentuk AssistantInviteResource (03-system-design §2.2, D-83). */
-type Invite = {
-    id: number;
-    masked_code: string;
-    branch_id: number;
-    branch_name: string;
-    branch_timezone: string;
-    status: 'pending' | 'accepted' | 'expired' | 'revoked';
-    status_label: string;
-    expires_at: string;
-    can_revoke: boolean;
-};
-
 type Props = {
-    assistants: Assistant[];
-    invites: Invite[];
+    assistants: Paginated<Assistant>;
+    invites: Paginated<Invite>;
+    filters: { q: string | null };
     branches: BranchOption[];
     inviteSettings: InviteSettings;
 };
 
-// Nada badge design/04 §5.2; teks label selalu dari server.
-const ASSIGNMENT_TONE: Record<Assistant['status'], Tone> = {
-    pending_configuration: 'warning',
-    active: 'success',
-    revoked: 'neutral',
-};
-const INVITE_TONE: Record<Invite['status'], Tone> = {
-    pending: 'warning',
-    accepted: 'success',
-    expired: 'neutral',
-    revoked: 'neutral',
-};
-
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
-const ROW =
-    'grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0';
 const EMPTY = 'text-sm text-muted-foreground';
 
 /**
@@ -78,19 +43,21 @@ const EMPTY = 'text-sm text-muted-foreground';
 export default function Assistants({
     assistants,
     invites,
+    filters,
     branches,
     inviteSettings,
 }: Props) {
+    const { errors } = usePage().props;
     const [isInviteOpen, setInviteOpen] = useState(false);
     const [isRevokeOpen, setRevokeOpen] = useState(false);
     // Disimpan sebagai ID: nama/cabang diambil dari props terbaru, sehingga tetap benar setelah props disegarkan.
     const [revokeId, setRevokeId] = useState<number | null>(null);
     const revokeTarget =
-        assistants.find((item) => item.id === revokeId) ?? null;
+        assistants.data.find((item) => item.id === revokeId) ?? null;
     const [isRevokeInviteOpen, setRevokeInviteOpen] = useState(false);
     const [revokeInviteId, setRevokeInviteId] = useState<number | null>(null);
     const revokeInviteTarget =
-        invites.find((item) => item.id === revokeInviteId) ?? null;
+        invites.data.find((item) => item.id === revokeInviteId) ?? null;
     const hasBranch = branches.length > 0;
 
     return (
@@ -126,6 +93,16 @@ export default function Assistants({
                     </div>
                 </header>
 
+                <SearchField
+                    id="assistant-search"
+                    label="Cari"
+                    placeholder="Cari nama asisten atau cabang"
+                    url={index().url}
+                    value={filters.q}
+                    maxLength={LIST_SEARCH_MAX_LENGTH}
+                    error={errors.q}
+                />
+
                 <section className="space-y-3" aria-labelledby="assistants-h">
                     <h2
                         id="assistants-h"
@@ -135,96 +112,25 @@ export default function Assistants({
                     >
                         Asisten
                     </h2>
-                    <table
-                        data-test="assistant-table"
-                        className="block w-full text-sm md:table"
-                    >
-                        <thead className="sr-only md:not-sr-only md:table-header-group">
-                            <tr className="md:table-row">
-                                <th className={HEAD}>Nama</th>
-                                <th className={HEAD}>Cabang</th>
-                                <th className={HEAD}>Status</th>
-                                <th className={HEAD}>Sejak</th>
-                                <th className={HEAD}>
-                                    <span className="sr-only">Aksi</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="block md:table-row-group">
-                            {assistants.map((assistant) => (
-                                <tr
-                                    key={assistant.id}
-                                    data-test={`assistant-${assistant.id}`}
-                                    className={ROW}
-                                >
-                                    <td
-                                        className={`col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium ${CELL}`}
-                                    >
-                                        {assistant.name}
-                                    </td>
-                                    <td
-                                        data-test={`assistant-${assistant.id}-branch`}
-                                        className={`col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground ${CELL}`}
-                                    >
-                                        {assistant.branch_name}
-                                    </td>
-                                    <td
-                                        data-test={`assistant-${assistant.id}-status`}
-                                        className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
-                                    >
-                                        <Badge
-                                            tone={
-                                                ASSIGNMENT_TONE[
-                                                    assistant.status
-                                                ]
-                                            }
-                                        >
-                                            {assistant.status_label}
-                                        </Badge>
-                                    </td>
-                                    <td
-                                        data-test={`assistant-${assistant.id}-since`}
-                                        className={`col-span-2 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums ${CELL}`}
-                                    >
-                                        <span className="md:hidden">
-                                            Sejak:{' '}
-                                        </span>
-                                        {assistant.created_at === null
-                                            ? '—'
-                                            : formatDateTime(
-                                                  assistant.created_at,
-                                                  assistant.branch_timezone,
-                                              )}
-                                    </td>
-                                    <td
-                                        className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
-                                    >
-                                        {assistant.status !== 'revoked' && (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                aria-label={`Cabut ${assistant.name}`}
-                                                data-test={`revoke-assignment-${assistant.id}`}
-                                                className="h-11 text-danger-foreground md:h-8"
-                                                onClick={() => {
-                                                    setRevokeId(assistant.id);
-                                                    setRevokeOpen(true);
-                                                }}
-                                            >
-                                                Cabut
-                                            </Button>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    {assistants.length === 0 && (
+                    <AssistantTable
+                        assistants={assistants.data}
+                        onRevoke={(id) => {
+                            setRevokeId(id);
+                            setRevokeOpen(true);
+                        }}
+                    />
+                    {assistants.data.length === 0 && (
                         <p data-test="assistant-empty" className={EMPTY}>
-                            Belum ada asisten. Buat undangan agar asisten dapat
-                            bergabung.
+                            {filters.q === null
+                                ? 'Belum ada asisten. Buat undangan agar asisten dapat bergabung.'
+                                : 'Tidak ada asisten yang cocok. Periksa kata kunci.'}
                         </p>
                     )}
+                    <Pagination
+                        meta={assistants.meta}
+                        links={assistants.links}
+                        label="Halaman daftar asisten"
+                    />
                 </section>
 
                 <section className="space-y-3" aria-labelledby="invites-h">
@@ -236,92 +142,25 @@ export default function Assistants({
                     >
                         Undangan
                     </h2>
-                    <table
-                        data-test="invite-table"
-                        className="block w-full text-sm md:table"
-                    >
-                        <thead className="sr-only md:not-sr-only md:table-header-group">
-                            <tr className="md:table-row">
-                                <th className={HEAD}>Kode</th>
-                                <th className={HEAD}>Cabang</th>
-                                <th className={HEAD}>Status</th>
-                                <th className={HEAD}>Kedaluwarsa</th>
-                                <th className={HEAD}>
-                                    <span className="sr-only">Aksi</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="block md:table-row-group">
-                            {invites.map((invite) => (
-                                <tr
-                                    key={invite.id}
-                                    data-test={`invite-${invite.id}`}
-                                    className={ROW}
-                                >
-                                    <td
-                                        data-test={`invite-${invite.id}-code`}
-                                        className={`col-start-1 row-start-1 min-w-0 text-base font-semibold tracking-widest tabular-nums md:text-sm md:font-medium ${CELL}`}
-                                    >
-                                        {invite.masked_code}
-                                    </td>
-                                    <td
-                                        data-test={`invite-${invite.id}-branch`}
-                                        className={`col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground ${CELL}`}
-                                    >
-                                        {invite.branch_name}
-                                    </td>
-                                    <td
-                                        data-test={`invite-${invite.id}-status`}
-                                        className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
-                                    >
-                                        <Badge
-                                            tone={INVITE_TONE[invite.status]}
-                                        >
-                                            {invite.status_label}
-                                        </Badge>
-                                    </td>
-                                    <td
-                                        data-test={`invite-${invite.id}-expires`}
-                                        className={`col-span-2 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums ${CELL}`}
-                                    >
-                                        <span className="md:hidden">
-                                            Kedaluwarsa:{' '}
-                                        </span>
-                                        {formatDateTimeWithZone(
-                                            invite.expires_at,
-                                            invite.branch_timezone,
-                                        )}
-                                    </td>
-                                    <td
-                                        className={`col-start-2 row-start-2 self-center text-right ${CELL}`}
-                                    >
-                                        {invite.can_revoke && (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                aria-label={`Batalkan undangan ${invite.branch_name}`}
-                                                data-test={`revoke-invite-${invite.id}`}
-                                                className="h-11 text-danger-foreground md:h-8"
-                                                onClick={() => {
-                                                    setRevokeInviteId(
-                                                        invite.id,
-                                                    );
-                                                    setRevokeInviteOpen(true);
-                                                }}
-                                            >
-                                                Batalkan
-                                            </Button>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    {invites.length === 0 && (
+                    <InviteTable
+                        invites={invites.data}
+                        onRevoke={(id) => {
+                            setRevokeInviteId(id);
+                            setRevokeInviteOpen(true);
+                        }}
+                    />
+                    {invites.data.length === 0 && (
                         <p data-test="invite-empty" className={EMPTY}>
-                            Belum ada undangan.
+                            {filters.q === null
+                                ? 'Belum ada undangan.'
+                                : 'Tidak ada undangan yang cocok. Periksa kata kunci.'}
                         </p>
                     )}
+                    <Pagination
+                        meta={invites.meta}
+                        links={invites.links}
+                        label="Halaman daftar undangan"
+                    />
                 </section>
             </div>
 

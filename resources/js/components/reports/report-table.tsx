@@ -1,3 +1,12 @@
+import { Card } from '@/components/ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 
 export type ReportRow = { key: string | number; name: string; count: number };
@@ -27,13 +36,11 @@ export function ReportTable({
     const titleId = `${testId}-title`;
 
     return (
-        <section
+        <Card
+            role="region"
             data-test={testId}
             aria-labelledby={titleId}
-            className={cn(
-                'min-w-0 rounded-2xl border border-border bg-card p-4 md:p-5',
-                className,
-            )}
+            className={cn('min-w-0 gap-0', className)}
         >
             <h2 id={titleId} className="text-base font-semibold">
                 {title}
@@ -48,35 +55,38 @@ export function ReportTable({
                 </p>
             ) : (
                 <div className="mt-2 overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-rule">
-                                <th className="sticky left-0 h-10 bg-card pr-3 text-left font-medium text-muted-foreground">
+                    <Table className="table">
+                        <TableHeader className="not-sr-only table-header-group">
+                            <TableRow
+                                variant="head"
+                                className="border-b border-rule"
+                            >
+                                <TableHead className="sticky left-0 bg-card">
                                     {nameHeader}
-                                </th>
-                                <th className="h-10 pl-3 text-right font-medium text-muted-foreground tabular-nums">
+                                </TableHead>
+                                <TableHead className="text-right tabular-nums">
                                     Kunjungan
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody className="table-row-group">
                             {rows.map((row) => (
-                                <tr
+                                <TableRow
                                     key={row.key}
-                                    className="group/row border-b border-rule last:border-b-0 hover:bg-accent"
+                                    className="group/row table-row min-h-0 py-0 last:border-b-0"
                                 >
-                                    <td className="sticky left-0 h-12 bg-card py-3 pr-3 font-medium break-words group-hover/row:bg-accent">
+                                    <TableCell className="sticky left-0 bg-card px-2 font-medium break-words group-hover/row:bg-accent lg:px-3">
                                         {row.name}
-                                    </td>
-                                    <td className="h-12 py-3 pl-3 text-right font-medium tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="px-2 text-right font-medium tabular-nums lg:px-3">
                                         {row.count.toLocaleString('id-ID')}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
-        </section>
+        </Card>
     );
 }

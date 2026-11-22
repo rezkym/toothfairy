@@ -1,10 +1,28 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
 import { DelegationRequestTable } from '@/components/delegations/delegation-request-table';
 
 afterEach(cleanup);
+
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        },
+    );
+});
 
 /** Elemen dengan `data-test` (konvensi proyek; bukan `data-testid`). */
 function byTest(id: string): HTMLElement {

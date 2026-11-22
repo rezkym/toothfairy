@@ -3,13 +3,17 @@ import {
     delegationChips,
 } from '@/components/delegations/delegation-options';
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
+import { ExpandableText } from '@/components/expandable-text';
 import { Badge } from '@/components/ui/badge';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTimeWithZone } from '@/lib/format-date';
-
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
-const ROW =
-    'grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 border-b border-rule py-3 md:table-row md:py-0';
 
 /**
  * Daftar permintaan delegasi milik asisten (design/06 §4: status, catatan penolakan; teks D-174): dokter, field (chip
@@ -18,39 +22,40 @@ const ROW =
  */
 export function MyDelegationRequestList({
     requests,
+    isFiltered = false,
 }: {
     requests: DelegationRequest[];
+    isFiltered?: boolean;
 }) {
     return (
         <>
-            <table
-                data-test="my-delegation-request-table"
-                className="block w-full text-sm md:table"
-            >
-                <thead className="sr-only md:not-sr-only md:table-header-group">
-                    <tr className="md:table-row">
-                        <th className={HEAD}>Dokter</th>
-                        <th className={HEAD}>Field</th>
-                        <th className={HEAD}>Cabang</th>
-                        <th className={HEAD}>Berlaku sampai</th>
-                        <th className={HEAD}>Status</th>
-                    </tr>
-                </thead>
-                <tbody className="block md:table-row-group">
+            <Table data-test="my-delegation-request-table">
+                <TableHeader>
+                    <TableRow variant="head">
+                        <TableHead>Dokter</TableHead>
+                        <TableHead>Field</TableHead>
+                        <TableHead>Cabang</TableHead>
+                        <TableHead>Berlaku sampai</TableHead>
+                        <TableHead>Status</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {requests.map((request) => (
                         <MyDelegationRequestRow
                             key={request.id}
                             request={request}
                         />
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
             {requests.length === 0 && (
                 <p
                     data-test="my-delegation-request-empty"
                     className="text-sm text-muted-foreground"
                 >
-                    Belum ada permintaan delegasi.
+                    {isFiltered
+                        ? 'Tidak ada permintaan yang cocok. Periksa kata kunci.'
+                        : 'Belum ada permintaan delegasi.'}
                 </p>
             )}
         </>
@@ -65,8 +70,8 @@ function MyDelegationRequestRow({ request }: { request: DelegationRequest }) {
     );
 
     return (
-        <tr data-test={prefix} className={ROW}>
-            <td className={`col-start-1 row-start-1 min-w-0 ${CELL}`}>
+        <TableRow data-test={prefix} className="gap-y-2">
+            <TableCell className="col-start-1 row-start-1 min-w-0">
                 <p
                     data-test={`${prefix}-doctor`}
                     className="text-base font-semibold break-words md:text-sm md:font-medium"
@@ -75,17 +80,19 @@ function MyDelegationRequestRow({ request }: { request: DelegationRequest }) {
                 </p>
                 {request.status === 'rejected' &&
                     request.review_note !== null && (
-                        <p
+                        <div
                             data-test={`${prefix}-review-note`}
-                            className="mt-1 text-sm break-words whitespace-pre-wrap text-muted-foreground"
+                            className="mt-1 text-sm text-muted-foreground"
                         >
-                            {`Catatan penolakan: ${request.review_note}`}
-                        </p>
+                            <ExpandableText>
+                                {`Catatan penolakan: ${request.review_note}`}
+                            </ExpandableText>
+                        </div>
                     )}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-fields`}
-                className={`col-span-2 col-start-1 row-start-3 min-w-0 ${CELL}`}
+                className="col-span-2 col-start-1 row-start-3 min-w-0"
             >
                 <ul className="flex flex-wrap gap-1.5">
                     {chips.map((label) => (
@@ -94,31 +101,31 @@ function MyDelegationRequestRow({ request }: { request: DelegationRequest }) {
                         </li>
                     ))}
                 </ul>
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-branch`}
-                className={`col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground ${CELL}`}
+                className="col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground"
             >
                 {request.branch_name}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-valid-until`}
-                className={`col-span-2 col-start-1 row-start-4 text-sm text-muted-foreground tabular-nums ${CELL}`}
+                className="col-span-2 col-start-1 row-start-4 text-sm text-muted-foreground tabular-nums"
             >
                 <span className="md:hidden">Berlaku sampai: </span>
                 {formatDateTimeWithZone(
                     request.requested_valid_until,
                     request.branch_timezone,
                 )}
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${prefix}-status`}
-                className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
+                className="col-start-2 row-start-1 text-right md:text-left"
             >
                 <Badge tone={DELEGATION_REQUEST_STATUS_TONE[request.status]}>
                     {request.status_label}
                 </Badge>
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }

@@ -1,5 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import { changeRequest } from '@/components/change-requests/change-request-fixture';
 import { ChangeRequestTable } from '@/components/change-requests/change-request-table';
@@ -13,6 +20,17 @@ const onOpen = vi.fn();
 afterEach(() => {
     cleanup();
     onOpen.mockReset();
+});
+
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        },
+    );
 });
 
 function byTest(id: string): HTMLElement {

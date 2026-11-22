@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
-    approvalRangeText,
     approvalsCountText,
     approvalsUrl,
     canApprove,
@@ -11,16 +10,11 @@ import {
     splitByPriority,
 } from '@/components/appointments/approval-options';
 
-// design/04 §7.1 + D-122 butir 4: total di atas tabel dan rentang paginasi di bawah.
-describe('approvalsCountText / approvalRangeText (design/04 §7.1, D-122 butir 4)', () => {
+// design/04 §7.1 + D-122 butir 4: total di atas tabel (rentang paginasi kini komponen bersama `ui/pagination`, D-255).
+describe('approvalsCountText (design/04 §7.1, D-122 butir 4)', () => {
     it('total "{n} pendaftaran", nol tetap ditulis 0', () => {
         expect(approvalsCountText(32)).toBe('32 pendaftaran');
         expect(approvalsCountText(0)).toBe('0 pendaftaran');
-    });
-
-    it('rentang "{from}–{to} dari {total}" dengan tanda pisah en', () => {
-        expect(approvalRangeText(1, 20, 32)).toBe('1–20 dari 32');
-        expect(approvalRangeText(21, 21, 21)).toBe('21–21 dari 21');
     });
 });
 
@@ -28,7 +22,12 @@ describe('approvalsCountText / approvalRangeText (design/04 §7.1, D-122 butir 4
 describe('approvalsUrl (D-121, D-122 butir 3)', () => {
     it('tanpa filter = /staff/approvals tanpa query', () => {
         expect(
-            approvalsUrl({ doctor_id: null, branch_id: null, date: null }),
+            approvalsUrl({
+                doctor_id: null,
+                branch_id: null,
+                date: null,
+                q: null,
+            }),
         ).toBe('/staff/approvals');
     });
 
@@ -37,11 +36,25 @@ describe('approvalsUrl (D-121, D-122 butir 3)', () => {
             doctor_id: 3,
             branch_id: null,
             date: '2036-11-10',
+            q: null,
         });
 
         expect(url).toContain('doctor_id=3');
         expect(url).toContain('date=2036-11-10');
         expect(url).not.toContain('branch_id');
+    });
+
+    it('D-255: memuat q hanya bila ada kata kunci aktif', () => {
+        const filters = {
+            doctor_id: null,
+            branch_id: null,
+            date: null,
+        };
+
+        expect(approvalsUrl({ ...filters, q: 'Siti' })).toBe(
+            '/staff/approvals?q=Siti',
+        );
+        expect(approvalsUrl({ ...filters, q: null })).not.toContain('q=');
     });
 });
 

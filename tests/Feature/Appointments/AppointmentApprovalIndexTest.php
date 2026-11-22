@@ -60,7 +60,7 @@ it('BOOK-14/17, DL-32, D-121: props daftar dan sheet hanya whitelist dengan kuot
     $event = AppointmentEvent::factory()->create(['appointment_id' => $appointment->id, 'occurred_at' => now()->subMinutes(2)]);
     $this->actingAs($this->staff)->get('/staff/approvals')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('staff/approvals/index')
-        ->where('filters', ['doctor_id' => null, 'branch_id' => null, 'date' => null])
+        ->where('filters', ['doctor_id' => null, 'branch_id' => null, 'date' => null, 'q' => null])
         ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name,
             'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']]]])
         ->where('approvals.data', [[

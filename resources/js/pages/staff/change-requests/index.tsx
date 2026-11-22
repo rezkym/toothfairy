@@ -1,22 +1,24 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { changeRequestsCountText } from '@/components/change-requests/change-request-options';
 import type {
     ChangeRequest,
     ChangeRequestFilters,
-    ChangeRequestPaginator,
 } from '@/components/change-requests/change-request-options';
-import { ChangeRequestPagination } from '@/components/change-requests/change-request-pagination';
 import { ChangeRequestSheet } from '@/components/change-requests/change-request-sheet';
 import { ChangeRequestStatusTabs } from '@/components/change-requests/change-request-status-tabs';
 import { ChangeRequestTable } from '@/components/change-requests/change-request-table';
 import { RejectChangeRequestDialog } from '@/components/change-requests/reject-change-request-dialog';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
+import { SearchField } from '@/components/search-field';
+import { Pagination } from '@/components/ui/pagination';
 import { approve, index } from '@/routes/staff/change-requests';
 
 /** Props `staff/change-requests/index` (03-system-design §2.2, D-176). */
 type Props = {
-    changeRequests: ChangeRequestPaginator;
+    changeRequests: Paginated<ChangeRequest>;
     filters: ChangeRequestFilters;
 };
 
@@ -47,6 +49,7 @@ function focusTriggerOrCount(event: Event, testId: string): void {
  * Toast dari flash server (termasuk warning konflik, D-175); redirect memperbarui daftar dan hitungan sidebar.
  */
 export default function ChangeRequests({ changeRequests, filters }: Props) {
+    const { errors } = usePage().props;
     // Salinan item saat sheet dibuka (pola D-158/D-174): bila sudah diputuskan di tempat lain, baris hilang dari props
     // tetapi sheet tetap menampilkan isinya beserta alert 422.
     const [sheet, setSheet] = useState<{
@@ -102,6 +105,17 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
 
                 <ChangeRequestStatusTabs status={filters.status} />
 
+                <SearchField
+                    id="change-request-search"
+                    label="Cari"
+                    placeholder="Cari nama pasien, No. RM, atau pengaju"
+                    url={index().url}
+                    value={filters.q}
+                    params={{ status: filters.status }}
+                    maxLength={LIST_SEARCH_MAX_LENGTH}
+                    error={errors.q}
+                />
+
                 <section className="space-y-3">
                     <p
                         data-test="change-request-count"
@@ -116,7 +130,9 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                             data-test="change-request-empty"
                             className="text-sm text-muted-foreground"
                         >
-                            {EMPTY_TEXT[filters.status]}
+                            {filters.q === null
+                                ? EMPTY_TEXT[filters.status]
+                                : 'Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.'}
                         </p>
                     ) : (
                         <ChangeRequestTable
@@ -125,7 +141,12 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                         />
                     )}
 
-                    <ChangeRequestPagination meta={meta} links={links} />
+                    <Pagination
+                        meta={meta}
+                        links={links}
+                        label="Halaman daftar permintaan perubahan"
+                        data-test="change-request-pagination"
+                    />
                 </section>
             </div>
 

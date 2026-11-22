@@ -286,5 +286,5 @@ it('ACCESS-09, D-242 (1), D-244 (4): Admin yang semua cabangnya nonaktif tidak m
         ->and(DoctorBranch::query()->operableBy($admin, 'appointments.manage')->count())->toBe(0)
         ->and($admin->canOperatePractice($this->doctorA, $this->branchA))->toBeFalse();
     $this->actingAs($admin)->get(route('staff.sessions.index'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('sessions', 0)->has('doctors', 0));
+        ->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0)->has('doctors', 0));
 });

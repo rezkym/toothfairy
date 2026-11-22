@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type {
@@ -11,7 +12,12 @@ import { DelegationTable } from '@/components/delegations/delegation-table';
 import { MyDelegationRequestList } from '@/components/delegations/my-delegation-request-list';
 import { RequestDelegationSheet } from '@/components/delegations/request-delegation-sheet';
 import { focusTrigger } from '@/components/form-sheet';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import type { Paginated } from '@/components/paginated';
+import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
+import { Pagination } from '@/components/ui/pagination';
+import { index } from '@/routes/staff/delegations';
 
 /**
  * Tampilan asisten `staff/delegations/index` (design/06 §4, teks D-174): tombol utama "Minta izin edit" (form di sheet),
@@ -25,13 +31,16 @@ export function AssistantDelegations({
     doctorOptions,
     fields,
     prefill,
+    query,
 }: {
-    myDelegations: AssistantDelegation[];
-    myRequests: DelegationRequest[];
+    myDelegations: Paginated<AssistantDelegation>;
+    myRequests: Paginated<DelegationRequest>;
     doctorOptions: DelegationDoctorOption[];
     fields: DelegationFieldOption[];
     prefill: DelegationRequestPrefill | null;
+    query: string | null;
 }) {
+    const { errors } = usePage().props;
     const [isRequestOpen, setRequestOpen] = useState(prefill !== null);
     const hasDoctorOption = doctorOptions.length > 0;
 
@@ -65,6 +74,16 @@ export function AssistantDelegations({
                     </div>
                 </header>
 
+                <SearchField
+                    id="delegation-search"
+                    label="Cari"
+                    placeholder="Cari nama dokter atau cabang"
+                    url={index().url}
+                    value={query}
+                    maxLength={LIST_SEARCH_MAX_LENGTH}
+                    error={errors.q}
+                />
+
                 <section className="space-y-3" aria-labelledby="delegations-h">
                     <h2
                         id="delegations-h"
@@ -75,7 +94,13 @@ export function AssistantDelegations({
                     </h2>
                     <DelegationTable
                         audience="assistant"
-                        delegations={myDelegations}
+                        delegations={myDelegations.data}
+                        isFiltered={query !== null}
+                    />
+                    <Pagination
+                        meta={myDelegations.meta}
+                        links={myDelegations.links}
+                        label="Halaman daftar delegasi"
                     />
                 </section>
 
@@ -90,7 +115,15 @@ export function AssistantDelegations({
                     >
                         Permintaan
                     </h2>
-                    <MyDelegationRequestList requests={myRequests} />
+                    <MyDelegationRequestList
+                        requests={myRequests.data}
+                        isFiltered={query !== null}
+                    />
+                    <Pagination
+                        meta={myRequests.meta}
+                        links={myRequests.links}
+                        label="Halaman daftar permintaan saya"
+                    />
                 </section>
             </div>
 

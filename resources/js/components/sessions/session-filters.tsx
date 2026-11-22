@@ -27,13 +27,23 @@ import { index } from '@/routes/staff/sessions';
 
 const ALL = 'all';
 
-/** URL daftar sesi untuk filter (D-100): `date` selalu, `doctor_id`/`branch_id` hanya bila dipilih. */
+/** Filter selain `q` (D-100): `date` selalu, `doctor_id`/`branch_id` hanya bila dipilih. */
+export function filterParams(
+    filters: Filters,
+): Record<string, string | number> {
+    return {
+        date: filters.date,
+        ...(filters.doctor_id !== null && { doctor_id: filters.doctor_id }),
+        ...(filters.branch_id !== null && { branch_id: filters.branch_id }),
+    };
+}
+
+/** URL daftar sesi untuk filter dan kata kunci aktif (D-100, D-255). */
 export function sessionsUrl(filters: Filters): string {
     return index({
         query: {
-            date: filters.date,
-            ...(filters.doctor_id !== null && { doctor_id: filters.doctor_id }),
-            ...(filters.branch_id !== null && { branch_id: filters.branch_id }),
+            ...filterParams(filters),
+            ...(filters.q !== null && { q: filters.q }),
         },
     }).url;
 }

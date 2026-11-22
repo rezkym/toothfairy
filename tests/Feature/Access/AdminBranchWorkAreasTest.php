@@ -128,7 +128,7 @@ it('D-242 (2), D-148: antrean — pilihan sesi hanya cabang Admin; sesi cabang l
 
 it('D-242 (2): sesi — daftar dan filter hanya cabang Admin; filter cabang lain 404; ubah sesi cabang lain 404; tanpa cabang 403', function () {
     $this->actingAs($this->adminA)->get(route('staff.sessions.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('sessions', 1)->where('sessions.0.id', $this->sessionA->id)->has('doctors', 1)->where('doctors.0.id', $this->doctorA->id));
+        ->has('sessions.data', 1)->where('sessions.data.0.id', $this->sessionA->id)->has('doctors', 1)->where('doctors.0.id', $this->doctorA->id));
     $this->get(route('staff.sessions.index', ['doctor_id' => $this->doctorB->id]))->assertNotFound();
     $this->get(route('staff.sessions.index', ['branch_id' => $this->branchB->id]))->assertNotFound();
     $this->patch(route('staff.sessions.update', $this->sessionA), ['capacity' => 8])->assertSessionHasNoErrors();
@@ -145,8 +145,8 @@ it('D-242 (2), P5: jadwal dan pengecualian — daftar hanya cabang Admin, ubah c
     ScheduleException::factory()->create(['doctor_id' => $this->doctorB->id, 'branch_id' => $this->branchB->id]);
 
     $this->actingAs($this->adminA)->get(route('staff.schedules.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('practiceSchedules', 1)->where('practiceSchedules.0.id', $scheduleA->id)
-        ->has('scheduleExceptions', 1)->where('scheduleExceptions.0.id', $exceptionA->id)
+        ->has('practiceSchedules.data', 1)->where('practiceSchedules.data.0.id', $scheduleA->id)
+        ->has('scheduleExceptions.data', 1)->where('scheduleExceptions.data.0.id', $exceptionA->id)
         ->has('doctors', 1)->where('doctors.0.id', $this->doctorA->id));
     $this->patch(route('staff.doctors.late-tolerance.update', $this->doctorA), ['late_after_minutes' => 20])->assertSessionHasNoErrors();
     expect($this->doctorA->refresh()->late_after_minutes)->toBe(20);

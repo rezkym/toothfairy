@@ -14,10 +14,16 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import type { ReactNode } from 'react';
+import { singlePage } from '@/components/paginated';
 import Assistants from '@/pages/staff/assistants/index';
 
 vi.mock('@inertiajs/react', () => ({
-    router: { delete: vi.fn(), post: vi.fn() },
+    router: { delete: vi.fn(), post: vi.fn(), get: vi.fn() },
+    usePage: () => ({ props: { errors: {} } }),
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
 }));
 
@@ -74,8 +80,9 @@ afterEach(() => {
 function renderPage(invites: Invite[]) {
     return render(
         <Assistants
-            assistants={[]}
-            invites={invites}
+            assistants={singlePage([])}
+            invites={singlePage(invites)}
+            filters={{ q: null }}
             branches={[{ id: 1, name: 'Cabang Cempaka' }]}
             inviteSettings={{
                 valid_days_default: 7,
