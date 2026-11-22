@@ -73,7 +73,7 @@ it('SCHED-12, D-103: daftar terdampak tetap tersedia pada GET berikutnya tanpa d
     ]);
 
     $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))
-        ->assertInertia(fn (Assert $page) => $page->where('sessions.0.affected_appointments', [[
+        ->assertInertia(fn (Assert $page) => $page->where('sessions.data.0.affected_appointments', [[
             'id' => $appointment->id, 'reference_number' => 'BK-20361110-0002',
             'patient_id' => $patient->id, 'patient_name' => 'Pasien Tanpa Akun',
             'status' => 'completed', 'status_label' => 'Selesai',
@@ -123,7 +123,7 @@ it('SCHED-12, D-103: setiap status pemakai kuota menentukan daftar dan penerima 
     }
     expect($appointment->refresh()->getRawOriginal())->toBe($before);
     $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-        ->has('sessions.0.affected_appointments', $isAffected ? 1 : 0));
+        ->has('sessions.data.0.affected_appointments', $isAffected ? 1 : 0));
 })->with([
     ['pending_approval', true], ['registered', true], ['waiting', true], ['in_service', true],
     ['completed', true], ['late', true], ['no_show', true], ['rejected', false], ['cancelled', false],
@@ -180,7 +180,7 @@ it('SCHED-12, D-103: akun keluarga menerima satu notifikasi database untuk setia
     }
     $this->assertDatabaseCount('notifications', 2);
     $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))
-        ->assertInertia(fn (Assert $page) => $page->has('sessions.0.affected_appointments', 3));
+        ->assertInertia(fn (Assert $page) => $page->has('sessions.data.0.affected_appointments', 3));
 });
 
 it('SCHED-12, D-103: rollback transaksi luar membuang callback walau perubahan sesi dan audit sempat selesai', function () {
@@ -261,7 +261,7 @@ it('SCHED-12, D-103: daftar menggabungkan audit tanpa duplikasi dan menyingkirka
 
     foreach (range(1, 2) as $reload) {
         $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-            ->has('sessions.0.affected_appointments', 1)->where('sessions.0.affected_appointments.0.id', $appointments[0]->id));
+            ->has('sessions.data.0.affected_appointments', 1)->where('sessions.data.0.affected_appointments.0.id', $appointments[0]->id));
     }
     Notification::assertCount(6);
 });
@@ -277,7 +277,7 @@ it('SCHED-12, D-103: booking yang berpindah tidak masuk daftar sesi asal maupun 
     $appointment->update(['appointment_session_id' => $destination->id]);
 
     $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-        ->where('sessions.0.affected_appointments', [])->where('sessions.1.affected_appointments', []));
+        ->where('sessions.data.0.affected_appointments', [])->where('sessions.data.1.affected_appointments', []));
 });
 
 it('SCHED-12, D-103: daftar dan notifikasi mengikuti tanggal baru serta zona cabang', function () {
@@ -291,9 +291,9 @@ it('SCHED-12, D-103: daftar dan notifikasi mengikuti tanggal baru serta zona cab
     expect($payload['branch_timezone'])->toBe('Asia/Jayapura')
         ->and($payload['before']['starts_at'])->toBe('2036-11-10T01:00:00.000000Z')
         ->and($payload['after']['starts_at'])->toBe('2036-11-11T01:00:00.000000Z');
-    $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page->where('sessions', []));
+    $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page->where('sessions.data', []));
     $this->get(route('staff.sessions.index', ['date' => '2036-11-11', 'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]))
-        ->assertInertia(fn (Assert $page) => $page->has('sessions.0.affected_appointments', 1));
+        ->assertInertia(fn (Assert $page) => $page->has('sessions.data.0.affected_appointments', 1));
     $this->assertDatabaseCount('notifications', 1);
 });
 
@@ -304,7 +304,7 @@ it('SCHED-12, D-103: daftar pendaftar tidak bocor ke dokter di luar scope', func
     app(UpdateSession::class)->handle($this->session, ['state' => 'closed'], $this->owner);
 
     $this->actingAs($otherDoctor)->get(route('staff.sessions.index', ['date' => '2036-11-10']))
-        ->assertInertia(fn (Assert $page) => $page->where('sessions', []));
+        ->assertInertia(fn (Assert $page) => $page->where('sessions.data', []));
     $this->patch(route('staff.sessions.update', $this->session), ['state' => 'open'])->assertNotFound();
     Notification::assertSentToTimes($appointment->patient->accountUser, SessionChanged::class, 1);
     Notification::assertNotSentTo($otherDoctor, SessionChanged::class);
@@ -320,7 +320,7 @@ it('SCHED-12, D-103: perubahan sesi kosong tidak menghasilkan daftar atau notifi
     Notification::assertNothingSent();
     expect(Activity::query()->sole()->properties->has('affected_appointment_ids'))->toBeFalse();
     $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-        ->where('sessions.0.affected_appointments', []));
+        ->where('sessions.data.0.affected_appointments', []));
 });
 
 it('SCHED-12, D-103: bentrok waktu membatalkan perubahan tanpa audit dampak atau notifikasi', function () {
@@ -359,8 +359,8 @@ it('SCHED-12, D-103: memuat audit booking dan pasien secara kelompok tanpa N+1',
     });
 
     $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))
-        ->assertInertia(fn (Assert $page) => $page->has('sessions', 4)
-            ->has('sessions.1.affected_appointments', 1)->has('sessions.2.affected_appointments', 1)->has('sessions.3.affected_appointments', 1));
+        ->assertInertia(fn (Assert $page) => $page->has('sessions.data', 4)
+            ->has('sessions.data.1.affected_appointments', 1)->has('sessions.data.2.affected_appointments', 1)->has('sessions.data.3.affected_appointments', 1));
 
     expect($patientQueries)->toHaveCount(1);
 });

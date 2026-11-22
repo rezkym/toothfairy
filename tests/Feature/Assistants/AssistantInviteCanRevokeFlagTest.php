@@ -30,8 +30,8 @@ it('can_revoke true hanya untuk undangan tertunda yang belum kedaluwarsa dan bel
     $used = ($this->make)(['used_count' => 1, 'max_uses' => 1]);
 
     $this->actingAs($this->owner)->get('/staff/assistants')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('invites', fn ($invites) => collect($invites)->pluck('can_revoke', 'id')->all() === [
-            $pending->id => true, $revoked->id => false, $accepted->id => false, $expired->id => false, $used->id => false,
+        ->where('invites.data', fn ($invites) => collect($invites)->pluck('can_revoke', 'id')->all() === [
+            $used->id => false, $expired->id => false, $accepted->id => false, $revoked->id => false, $pending->id => true, // D-255: terbaru dulu
         ]));
 });
 
@@ -39,7 +39,7 @@ it('props undangan tetap tanpa kode atau hash; hanya satu kunci baru can_revoke'
     $invite = ($this->make)();
 
     $response = $this->actingAs($this->owner)->get('/staff/assistants')->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->where('invites.0', function ($row) {
+    $response->assertInertia(fn (Assert $page) => $page->where('invites.data.0', function ($row) {
         $keys = collect($row)->keys()->all();
         sort($keys);
 

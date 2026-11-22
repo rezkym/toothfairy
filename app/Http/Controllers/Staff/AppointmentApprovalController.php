@@ -16,6 +16,8 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Support\ClinicClock;
+use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -25,8 +27,6 @@ use Inertia\Response;
 
 class AppointmentApprovalController extends Controller
 {
-    private const PER_PAGE = 20;
-
     public function index(AppointmentApprovalIndexRequest $request): Response
     {
         $filters = $request->filters();
@@ -40,6 +40,7 @@ class AppointmentApprovalController extends Controller
                     $this->onLocalDate($sessions, $filters['date']);
                 }
             });
+        ListSearch::apply($appointments, $filters['q'], ['patient' => ['name', 'medical_record_number']]);
         $appointments->addSelect(['is_priority' => $this->prioritySessions()])->withAggregate('session', 'starts_at')
             ->with(['patient', 'rescheduledFromAppointment:id,status', 'events' => fn ($events) => $events->orderBy('occurred_at')->orderBy('id'),
                 'session' => fn ($sessions) => $sessions->with(['doctor', 'branch'])
@@ -47,7 +48,7 @@ class AppointmentApprovalController extends Controller
 
         return Inertia::render('staff/approvals/index', [
             'approvals' => AppointmentApprovalResource::collection($appointments->orderByDesc('is_priority')->orderBy('session_starts_at')
-                ->orderBy('created_at')->orderBy('id')->paginate(self::PER_PAGE)->withQueryString()),
+                ->orderBy('created_at')->orderBy('id')->paginate(ListPagination::PER_PAGE)->withQueryString()),
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => SessionDoctorResource::make($pairs)->resolve($request))->values()->all(),
             'filters' => $filters,
         ]);

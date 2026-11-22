@@ -15,14 +15,14 @@ use App\Http\Resources\MedicalChangeRequestFiltersResource;
 use App\Http\Resources\StaffMedicalChangeRequestResource;
 use App\Models\MedicalChangeRequest;
 use App\Models\Visit;
+use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class MedicalChangeRequestController extends Controller
 {
-    private const PER_PAGE = 20;
-
     public function index(MedicalChangeRequestIndexRequest $request): Response
     {
         $status = $request->validated('status', ChangeRequestStatus::Pending->value);
@@ -30,12 +30,15 @@ class MedicalChangeRequestController extends Controller
             ->when($status === ChangeRequestStatus::Pending->value,
                 fn ($query) => $query->where('status', ChangeRequestStatus::Pending),
                 fn ($query) => $query->whereIn('status', [ChangeRequestStatus::Approved, ChangeRequestStatus::Rejected, ChangeRequestStatus::Conflict]))
+            ->tap(fn ($query) => ListSearch::apply($query, $request->validated('q'), [
+                'medicalRecord.visit.patient' => ['name', 'medical_record_number'], 'requestedByUser' => 'name',
+            ]))
             ->with(['medicalRecord.visit.patient', 'medicalRecord.visit.doctor', 'medicalRecord.visit.branch', 'requestedByUser'])
-            ->orderByDesc('created_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+            ->orderByDesc('created_at')->orderByDesc('id')->paginate(ListPagination::PER_PAGE)->withQueryString();
 
         return Inertia::render('staff/change-requests/index', [
             'changeRequests' => StaffMedicalChangeRequestResource::collection($requests),
-            'filters' => MedicalChangeRequestFiltersResource::make($status)->resolve($request),
+            'filters' => MedicalChangeRequestFiltersResource::make(['status' => $status, 'q' => $request->validated('q')])->resolve($request),
         ]);
     }
 

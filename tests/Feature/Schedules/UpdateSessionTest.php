@@ -181,7 +181,7 @@ it('TC-16, SCHED-07/08/09, D-100: kapasitas aktual dan sisa mengikuti perubahan 
     foreach ([7, 12] as $capacity) {
         $this->patch(route('staff.sessions.update', $session), ['capacity' => $capacity])->assertSessionHasNoErrors();
         $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-            ->where('sessions.0.capacity', $capacity)->where('sessions.0.filled_capacity', 7)->where('sessions.0.remaining_capacity', $capacity - 7));
+            ->where('sessions.data.0.capacity', $capacity)->where('sessions.data.0.filled_capacity', 7)->where('sessions.data.0.remaining_capacity', $capacity - 7));
     }
     expect($session->refresh()->queue_version)->toBe(2)
         ->and(Appointment::query()->orderBy('id')->get()->map->getRawOriginal()->all())->toBe($before);
@@ -193,7 +193,7 @@ it('TC-16, D-100: kapasitas 5 dapat turun menjadi 1 dan naik memakai jumlah pend
     foreach ([1, 8] as $capacity) {
         $this->actingAs($this->owner)->patch(route('staff.sessions.update', $session), ['capacity' => $capacity])->assertSessionHasNoErrors();
         $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-            ->where('sessions.0.capacity', $capacity)->where('sessions.0.remaining_capacity', $capacity - 1));
+            ->where('sessions.data.0.capacity', $capacity)->where('sessions.data.0.remaining_capacity', $capacity - 1));
     }
 });
 
@@ -299,7 +299,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
     Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => AppointmentStatus::Cancelled]);
     $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
         ->component('staff/sessions/index')
-        ->where('sessions', [[
+        ->where('sessions.data', [[
             'id' => $session->id, 'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T01:30:00.000000Z',
             'branch_timezone' => 'Asia/Jakarta', 'capacity' => 5, 'filled_capacity' => 2, 'remaining_capacity' => 3, 'state' => 'open', 'state_label' => 'Dibuka',
@@ -307,7 +307,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
         ]])
         ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']]]])
         ->where('sessionSettings', ['default_session_capacity' => 9])
-        ->where('filters', ['date' => '2036-11-10', 'doctor_id' => null, 'branch_id' => null])
+        ->where('filters', ['date' => '2036-11-10', 'doctor_id' => null, 'branch_id' => null, 'q' => null])
         ->where('sessionStates', [['value' => 'open', 'label' => 'Dibuka'], ['value' => 'closed', 'label' => 'Ditutup'], ['value' => 'cancelled', 'label' => 'Dibatalkan']])
         ->missing('appointments')->missing('pagination'));
 });
@@ -323,9 +323,9 @@ it('D-100: filter hari lokal cabang inklusif awal eksklusif akhir dan default me
         }
     }
     $this->actingAs($this->owner)->get(route('staff.sessions.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('filters.date', '2036-11-10')->has('sessions', 4));
+        ->where('filters.date', '2036-11-10')->has('sessions.data', 4));
     $this->get(route('staff.sessions.index', ['branch_id' => $branch->id, 'doctor_id' => $this->doctor->id]))->assertInertia(fn (Assert $page) => $page
-        ->has('sessions', 2)->where('filters.branch_id', $branch->id)->where('filters.doctor_id', $this->doctor->id));
+        ->has('sessions.data', 2)->where('filters.branch_id', $branch->id)->where('filters.doctor_id', $this->doctor->id));
 });
 
 it('D-100: daftar urut awal lalu id memuat semua state dan hanya tanggal terpilih', function () {
@@ -333,7 +333,7 @@ it('D-100: daftar urut awal lalu id memuat semua state dan hanya tanggal terpili
     $earlier = AppointmentSession::factory()->create(array_replace($this->sessionAttributes, ['starts_at' => '2036-11-10 00:00:00', 'state' => SessionState::Closed]));
     AppointmentSession::factory()->create(array_replace($this->sessionAttributes, ['starts_at' => '2036-11-11 01:00:00', 'ends_at' => '2036-11-11 01:30:00']));
     $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-        ->has('sessions', 2)->where('sessions.0.id', $earlier->id)->where('sessions.1.id', $later->id));
+        ->has('sessions.data', 2)->where('sessions.data.0.id', $earlier->id)->where('sessions.data.1.id', $later->id));
 });
 
 it('TC-36, D-90/100: scope pasangan tidak bocor silang dokter dan cabang', function () {
@@ -350,7 +350,7 @@ it('TC-36, D-90/100: scope pasangan tidak bocor silang dokter dan cabang', funct
             $this->post(route('staff.sessions.store'), array_replace($this->attributes, ['doctor_id' => $doctorId, 'branch_id' => $branchId]))->assertNotFound();
         }
     }
-    $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page->has('sessions', 2)->has('doctors', 2));
+    $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page->has('sessions.data', 2)->has('doctors', 2));
     $this->get(route('staff.sessions.index', ['doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id]))->assertNotFound();
 });
 
@@ -377,7 +377,7 @@ it('D-90/92/100: perubahan scope langsung berlaku pada daftar HTTP dan Action ta
     $kind === 'pending' ? $response->assertForbidden() : $response->assertNotFound();
     $list = $this->get(route('staff.sessions.index', ['date' => '2036-11-10']));
     $kind === 'pending' ? $list->assertRedirect(route('staff.onboarding.show', DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->sole()))
-        : $list->assertInertia(fn (Assert $page) => $page->has('sessions', 0));
+        : $list->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['pending', 'revoked', 'doctor', 'branch', 'practice', 'role']);
 
@@ -394,7 +394,7 @@ it('D-90/100: admin berizin tanpa scope kosong sedangkan Superadmin dapat memuli
     $this->patch(route('staff.sessions.update', $session), ['capacity' => 8])->assertForbidden();
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($superadmin)->patch(route('staff.sessions.update', $session), ['capacity' => 8])->assertSessionHasNoErrors();
-    $this->get(route('staff.sessions.index', ['date' => '2036-11-10', 'doctor_id' => $this->doctor->id]))->assertInertia(fn (Assert $page) => $page->has('sessions', 1));
+    $this->get(route('staff.sessions.index', ['date' => '2036-11-10', 'doctor_id' => $this->doctor->id]))->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
 });
 
 it('D-100: filter tidak sah atau di luar scope tidak mengungkap sesi', function (array $filters, int $status) {

@@ -36,7 +36,7 @@ it('MED-04/05, D-176: daftar kosong dokter dan asisten dengan default Menunggu s
     expect(route('staff.change-requests.index', absolute: false))->toBe('/staff/change-requests');
     foreach ([$this->owner, $this->assistant] as $actor) {
         $this->actingAs($actor)->get('/staff/change-requests')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('staff/change-requests/index', false)->where('filters', ['status' => 'pending'])
+            ->component('staff/change-requests/index', false)->where('filters', ['status' => 'pending', 'q' => null])
             ->has('changeRequests.data', 0)->where('changeRequests.meta.per_page', 20));
     }
     $this->assertDatabaseCount('activity_log', 0);

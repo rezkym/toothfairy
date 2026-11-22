@@ -7,6 +7,7 @@ use App\Actions\Schedules\SaveScheduleException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\SavePracticeScheduleRequest;
 use App\Http\Requests\Staff\SaveScheduleExceptionRequest;
+use App\Http\Requests\Staff\StaffListSearchRequest;
 use App\Http\Resources\PracticeScheduleResource;
 use App\Http\Resources\ScheduleDoctorResource;
 use App\Http\Resources\ScheduleExceptionResource;
@@ -14,6 +15,8 @@ use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\SystemSetting;
+use App\Support\ListPagination;
+use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,16 +27,23 @@ use Inertia\Response;
 
 class PracticeScheduleController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(StaffListSearchRequest $request): Response
     {
         Gate::authorize('viewAny', PracticeSchedule::class);
         $practices = DoctorBranch::query()->operableBy($request->user())->with(['doctor.lateToleranceLastChange.causer', 'doctor.branches' => fn ($branches) => $branches->where('branches.is_active', true)->wherePivot('is_active', true), 'branch'])->orderBy('doctor_id')->orderBy('branch_id')->get();
-        $schedules = $this->withinScope(PracticeSchedule::query(), $request)->orderBy('id')->get();
-        $exceptions = $this->withinScope(ScheduleException::query(), $request)->orderBy('id')->get();
+        $schedules = $this->withinScope(PracticeSchedule::query(), $request)
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->search(), ['doctor' => 'display_name', 'branch' => 'name']))
+            ->orderBy('day_of_week')->orderBy('start_time')->orderBy('id')
+            ->paginate(ListPagination::PER_PAGE, pageName: 'schedules_page')->withQueryString();
+        $exceptions = $this->withinScope(ScheduleException::query(), $request)
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->search(), ['doctor' => 'display_name', 'branch' => 'name'], ['reason']))
+            ->orderBy('date')->orderBy('id')
+            ->paginate(ListPagination::PER_PAGE, pageName: 'exceptions_page')->withQueryString();
 
         return Inertia::render('staff/schedules/index', [
-            'practiceSchedules' => PracticeScheduleResource::collection($schedules)->resolve($request),
-            'scheduleExceptions' => ScheduleExceptionResource::collection($exceptions)->resolve($request),
+            'practiceSchedules' => PracticeScheduleResource::collection($schedules),
+            'scheduleExceptions' => ScheduleExceptionResource::collection($exceptions),
+            'filters' => ['q' => $request->search()],
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new ScheduleDoctorResource($pairs))->resolve($request))->values()->all(),
             'scheduleSettings' => ['default_session_capacity' => SystemSetting::query()->findOrFail('default_session_capacity')->value],
         ]);
