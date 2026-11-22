@@ -4,19 +4,42 @@
 
 @import '@fontsource-variable/plus-jakarta-sans';
 
+@import './odontogram.css';
+
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/* Pemetaan token ke kelas Tailwind. Nilainya hanya didefinisikan di :root di bawah, kecuali bayangan. */
 @theme {
     --font-sans:
         'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
+    /* Radius */
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+    --radius-sheet: 28px;
+    --radius-tab-strip: 22px;
 
+    /* Bayangan */
     --shadow-float: 0 8px 24px rgb(17 24 39 / 0.12);
+    --shadow-sheet:
+        0 1px 2px rgb(16 24 40 / 0.04), 0 12px 32px -8px rgb(16 24 40 / 0.08);
+    --shadow-soft:
+        0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px -2px rgb(16 24 40 / 0.08);
+    --shadow-tab:
+        0 1px 1px rgb(0 0 0 / 0.2), 0 6px 14px -4px rgb(0 0 0 / 0.35),
+        inset 0 1px 0 rgb(255 255 255 / 0.12);
+    --shadow-glass:
+        inset 0 1px 0 rgb(255 255 255 / 0.75),
+        inset 0 -1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(16 24 40 / 0.05),
+        0 6px 16px -6px rgb(16 24 40 / 0.12);
+    --shadow-primary:
+        inset 0 1px 0 rgb(255 255 255 / 0.28),
+        0 1px 2px color-mix(in srgb, var(--primary-active) 25%, transparent),
+        0 6px 14px -6px color-mix(in srgb, var(--primary) 55%, transparent);
 
+    /* Warna dasar dan semantik */
     --color-overlay: var(--overlay);
 
     --color-background: var(--background);
@@ -50,13 +73,20 @@
     --color-input: var(--input);
     --color-ring: var(--ring);
 
-    --color-brand-pink: var(--brand-pink);
-    --color-brand-pink-soft: var(--brand-pink-soft);
-
     --color-placeholder: var(--placeholder);
     --color-rule: var(--rule);
     --color-tab-active: var(--tab-active);
 
+    /* Brand */
+    --color-brand-pink: var(--brand-pink);
+    --color-brand-pink-soft: var(--brand-pink-soft);
+
+    /* Kaca */
+    --color-glass: var(--glass);
+    --color-glass-hover: var(--glass-hover);
+    --color-glass-border: var(--glass-border);
+
+    /* Status */
     --color-info-solid: var(--info-solid);
     --color-info-soft: var(--info-soft);
     --color-info-foreground: var(--info-foreground);
@@ -82,6 +112,7 @@
     --color-neutral-foreground: var(--neutral-foreground);
     --color-neutral-border: var(--neutral-border);
 
+    /* Sidebar */
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -93,87 +124,138 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Nilai dari project_doc/design/02-design-tokens.md §2–§5, §7.3 (hex acuan → oklch, format kit). */
+/* Nilai token tema UI [D-252], diambil dari kode eksperimen. Satu nama token per nilai. */
 :root {
-    /* §2 Warna brand */
-    --brand-teal: oklch(0.5254 0.1028 228.3); /* #007599 */
-    --brand-mint: oklch(0.9751 0.0096 189.07); /* #F0F9F8 */
-    --brand-pink: oklch(0.7994 0.1016 357.3); /* #F3A2BE */
-    --brand-pink-soft: oklch(0.947 0.0251 352.47); /* #FCE7EF */
-
-    --background: var(--brand-mint);
-    --foreground: oklch(0.2101 0.0318 264.66); /* #111827 */
-    --card: oklch(1 0 0); /* #FFFFFF */
+    /* Warna dasar */
+    --white: oklch(1 0 0);
+    --background: #dbe2da;
+    --foreground: #1c1c1f;
+    --card: var(--white);
     --card-foreground: var(--foreground);
-    --popover: oklch(1 0 0); /* #FFFFFF */
+    --popover: var(--white);
     --popover-foreground: var(--foreground);
 
-    /* §2–§3 Teal: aksi utama dan turunannya */
-    --primary: var(--brand-teal);
-    --primary-foreground: oklch(1 0 0); /* #FFFFFF */
-    --primary-hover: oklch(0.4626 0.0891 226.78); /* #00627F */
-    --primary-active: oklch(0.4019 0.0772 226.42); /* #005068 */
-    --primary-soft: oklch(0.949 0.0198 212.54); /* #E0F2F6 */
+    /* Brand: aksi utama (oranye) dan turunannya */
+    --primary: #c94500;
+    --primary-foreground: var(--white);
+    --primary-hover: #b33d00;
+    --primary-active: #9a3400;
+    --primary-soft: #fff0e6;
+    --ring: var(--primary);
 
-    /* §4 Netral */
-    --secondary: oklch(0.9626 0.0064 197.05); /* #EEF4F4 */
+    /* Brand: pink (isian bertuliskan teks gelap, bukan warna teks) */
+    --brand-pink: oklch(0.7994 0.1016 357.3);
+    --brand-pink-soft: oklch(0.947 0.0251 352.47);
+
+    /* Netral */
+    --secondary: #f3f3f2;
     --secondary-foreground: var(--foreground);
-    --muted: oklch(0.9709 0.0032 197.1); /* #F3F6F6 */
-    --muted-foreground: oklch(0.4461 0.0263 256.8); /* #4B5563 */
-    --accent: oklch(0.9626 0.0064 197.05); /* #EEF4F4 */
+    --muted: #f7f7f6;
+    --muted-foreground: #55555a;
+    --accent: #f2f2f1;
     --accent-foreground: var(--foreground);
-    --placeholder: oklch(0.551 0.0234 264.36); /* #6B7280 */
-    --border: oklch(0.9315 0.0076 186.88); /* #E3EAE9 */
-    --rule: oklch(0.9601 0.0055 183.03); /* #EEF3F2 */
-    --input: oklch(0.6284 0.0163 191.54); /* #7E8C8B */
-    --ring: var(--brand-teal);
-    --tab-active: oklch(0.2101 0.0318 264.66); /* #111827 */
+    --placeholder: #6b6b70;
+    --border: #ebebea;
+    --rule: #f1f1f0;
+    --input: #8a8a8f;
+    --tab-active: #232227;
+    --overlay: oklch(0.2101 0.0318 264.66 / 0.4);
 
-    /* §5 Status */
-    --info-solid: oklch(0.5461 0.2152 262.88); /* #2563EB */
-    --info-soft: oklch(0.9705 0.0142 254.6); /* #EFF6FF */
-    --info-foreground: oklch(0.4244 0.1809 265.64); /* #1E40AF */
-    --info-border: oklch(0.8823 0.0571 254.13); /* #BFDBFE */
+    /* Status */
+    --info-solid: oklch(0.5461 0.2152 262.88);
+    --info-soft: oklch(0.9705 0.0142 254.6);
+    --info-foreground: oklch(0.4244 0.1809 265.64);
+    --info-border: oklch(0.8823 0.0571 254.13);
 
-    --success-solid: oklch(0.5273 0.1371 150.07); /* #15803D */
-    --success-soft: oklch(0.9819 0.0181 155.83); /* #F0FDF4 */
-    --success-foreground: oklch(0.4479 0.1083 151.33); /* #166534 */
-    --success-border: oklch(0.925 0.0806 155.99); /* #BBF7D0 */
+    --success-solid: oklch(0.5273 0.1371 150.07);
+    --success-soft: oklch(0.9819 0.0181 155.83);
+    --success-foreground: oklch(0.4479 0.1083 151.33);
+    --success-border: oklch(0.925 0.0806 155.99);
 
-    --warning-solid: oklch(0.5553 0.1455 49); /* #B45309 */
-    --warning-soft: oklch(0.9869 0.0214 95.28); /* #FFFBEB */
-    --warning-foreground: oklch(0.4732 0.1247 46.2); /* #92400E */
-    --warning-border: oklch(0.9243 0.1151 95.75); /* #FDE68A */
+    --warning-solid: oklch(0.5553 0.1455 49);
+    --warning-soft: oklch(0.9869 0.0214 95.28);
+    --warning-foreground: oklch(0.4732 0.1247 46.2);
+    --warning-border: oklch(0.9243 0.1151 95.75);
 
-    --danger-solid: oklch(0.5771 0.2152 27.33); /* #DC2626 */
-    --danger-soft: oklch(0.9705 0.0129 17.38); /* #FEF2F2 */
-    --danger-foreground: oklch(0.4437 0.1613 26.9); /* #991B1B */
-    --danger-border: oklch(0.8845 0.0593 18.33); /* #FECACA */
+    --danger-solid: oklch(0.5771 0.2152 27.33);
+    --danger-soft: oklch(0.9705 0.0129 17.38);
+    --danger-foreground: oklch(0.4437 0.1613 26.9);
+    --danger-border: oklch(0.8845 0.0593 18.33);
 
-    --neutral-solid: oklch(0.4461 0.0263 256.8); /* #4B5563 */
-    --neutral-soft: oklch(0.9709 0.0032 197.1); /* #F3F6F6 */
-    --neutral-foreground: oklch(0.3729 0.0306 259.73); /* #374151 */
-    --neutral-border: oklch(0.9315 0.0076 186.88); /* #E3EAE9 */
+    --neutral-solid: var(--muted-foreground);
+    --neutral-soft: #f5f5f4;
+    --neutral-foreground: #3a3a3f;
+    --neutral-border: var(--border);
 
     --destructive: var(--danger-solid);
     --destructive-foreground: var(--destructive);
 
-    /* §8 Overlay di belakang dialog/sheet */
-    --overlay: oklch(0.2101 0.0318 264.66 / 0.4); /* rgb(17 24 39 / 0.40) */
+    /* Radius dasar shadcn = radius kontrol */
+    --radius: 12px;
 
-    /* §7.3 Radius dasar shadcn = radius kontrol */
-    --radius: 10px;
+    /* Kaca (lonceng, tombol menu) */
+    --glass: rgb(255 255 255 / 0.38);
+    --glass-hover: rgb(255 255 255 / 0.6);
+    --glass-border: rgb(255 255 255 / 0.7);
 
-    /* Sidebar: latar mint, hover §4 */
-    --sidebar: var(--brand-mint);
+    /* Sidebar: transparan di atas latar gradien */
+    --sidebar: transparent;
     --sidebar-foreground: var(--foreground);
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-hover: oklch(0.9459 0.0128 190.95); /* #E4F0EF */
+    --sidebar-hover: rgb(255 255 255 / 0.55);
     --sidebar-accent: var(--sidebar-hover);
     --sidebar-accent-foreground: var(--foreground);
     --sidebar-border: var(--border);
     --sidebar-ring: var(--ring);
+
+    /* Gradien: latar aplikasi (sage kebiruan kiri-atas → krem hangat kanan-bawah), tombol utama, pita tab */
+    --app-gradient:
+        radial-gradient(
+            110% 80% at 0% 0%,
+            rgb(201 223 221 / 0.9) 0%,
+            rgb(201 223 221 / 0) 60%
+        ),
+        radial-gradient(
+            90% 90% at 100% 100%,
+            rgb(242 228 212 / 0.9) 0%,
+            rgb(242 228 212 / 0) 60%
+        ),
+        linear-gradient(
+            100deg,
+            #cfdfdb 0%,
+            #d8e1d9 38%,
+            #e6e2d6 70%,
+            #eee3d5 100%
+        );
+    --primary-gradient: linear-gradient(
+        180deg,
+        #da560f 0%,
+        var(--primary) 55%,
+        #b93e00 100%
+    );
+    --tab-strip-gradient: linear-gradient(
+        90deg,
+        #f0f3f2 0%,
+        #f8f8f8 45%,
+        #f9f4f1 100%
+    );
+}
+
+@utility bg-app {
+    background-color: var(--background);
+    background-image: var(--app-gradient);
+    background-attachment: fixed;
+}
+
+@utility bg-primary-gradient {
+    background-color: var(--primary);
+    background-image: var(--primary-gradient);
+}
+
+@utility bg-tab-strip {
+    background-color: var(--muted);
+    background-image: var(--tab-strip-gradient);
 }
 
 @layer base {
@@ -181,7 +263,18 @@
         @apply border-border;
     }
 
+    /*
+     * Latar gradien dipasang di <html> (kanvas), bukan <body>, agar area di luar dokumen juga bergradien.
+     * overscroll-behavior-y: none mematikan efek pantul (rubber-band) macOS/iOS sehingga top bar sticky
+     * dan sidebar fixed tidak ikut tergeser; sumbu x dibiarkan agar gestur geser kembali/maju tetap jalan.
+     */
+    html {
+        @apply bg-app;
+        overscroll-behavior-y: none;
+    }
+
     body {
-        @apply bg-background text-foreground;
+        @apply text-foreground;
+        overscroll-behavior-y: none;
     }
 }
