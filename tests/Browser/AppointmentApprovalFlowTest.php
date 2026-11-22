@@ -175,8 +175,8 @@ it('D-121, D-122, design/04 §7.1: total dan rentang paginasi, tombol Berikutnya
     approvalPage()
         ->assertSeeIn('@approval-count', '21 pendaftaran')
         ->assertSeeIn(APPROVAL_RANGE, '1–20 dari 21')
-        ->assertAttribute('@approval-pagination button', 'aria-disabled', 'true')
-        ->click('Berikutnya')
+        ->assertAttribute('[data-test="approval-pagination"] button', 'aria-disabled', 'true')
+        ->click('[data-test="approval-pagination"] a')
         ->assertQueryStringHas('page', '2')
         ->assertSeeIn(APPROVAL_RANGE, '21–21 dari 21')
         ->assertSee('Pasien 21');
