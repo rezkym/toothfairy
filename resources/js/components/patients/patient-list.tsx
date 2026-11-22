@@ -1,18 +1,9 @@
+import type { Paginated } from '@/components/paginated';
 import { PatientTable } from '@/components/patients/patient-table';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
 import TextLink from '@/components/text-link';
 import { Pagination } from '@/components/ui/pagination';
-import type {
-    PaginationLinks,
-    PaginationMeta,
-} from '@/components/ui/pagination';
 import { create as walkIn } from '@/routes/staff/walk-in';
-
-export type StaffPatientPage = {
-    data: StaffPatientListItem[];
-    meta: PaginationMeta;
-    links: PaginationLinks;
-};
 
 /** Kalimat kosong (design/04 §10): tanpa kata kunci = klinik belum punya pasien yang boleh dicari; dengan kata kunci = tidak ditemukan (D-133 butir 4). */
 function EmptyState({
@@ -59,7 +50,7 @@ export function PatientList({
     canWalkIn,
     showLastVisit,
 }: {
-    patients: StaffPatientPage;
+    patients: Paginated<StaffPatientListItem>;
     searched: boolean;
     canWalkIn: boolean;
     showLastVisit: boolean;

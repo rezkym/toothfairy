@@ -13,6 +13,7 @@ use App\Http\Requests\Staff\LinkPatientToAccountRequest;
 use App\Http\Requests\Staff\MovePatientToAccountRequest;
 use App\Http\Requests\Staff\MovePatientToNewAccountRequest;
 use App\Http\Requests\Staff\SearchStaffPatientsRequest;
+use App\Http\Requests\Staff\ShowStaffPatientRequest;
 use App\Http\Requests\Staff\UpdateStaffPatientIdentityRequest;
 use App\Http\Resources\EnumOptionResource;
 use App\Http\Resources\StaffFollowUpResource;
@@ -72,29 +73,34 @@ class PatientController extends Controller
         ];
     }
 
-    public function show(Request $request, Patient $patient): Response
+    public function show(ShowStaffPatientRequest $request, Patient $patient): Response
     {
-        Gate::authorize('viewForStaff', $patient);
-        // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter belum.
-        $visits = Visit::query()->where('patient_id', $patient->id)->filesManageableBy($request->user());
+        $user = $request->user();
+        $tab = $request->activeTab();
+        $pattern = $request->likePattern();
+        $canManageFiles = $this->mayManageFiles($request);
+        $patientVisits = fn (): Builder => Visit::query()->where('patient_id', $patient->id);
 
+        // D-255: hanya tab aktif yang memuat daftarnya (berpaginasi + cari); tab lain `null`.
         return Inertia::render('staff/patients/show', [
             'patient' => (new StaffPatientResource($patient->load('accountUser')))->resolve($request),
             'genders' => EnumOptionResource::collection(Gender::cases())->resolve($request),
             'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
-            'files' => StaffMedicalFileResource::listFor($visits, $request, withVisit: true),
-            'can_manage_files' => $this->mayManageFiles($request),
-            // D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bagi pengguna berhak baca klinis; Admin tidak, datanya kosong di server.
-            'can_view_clinical' => $request->user()->mayViewClinicalRecords(),
+            'filters' => ['q' => $request->term()],
+            // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter belum.
+            'files' => $tab === ShowStaffPatientRequest::FILES && $canManageFiles
+                ? StaffMedicalFileResource::paginatedFor($patientVisits()->filesManageableBy($user), $request, $pattern) : null,
+            'can_manage_files' => $canManageFiles,
+            // D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bagi pengguna berhak baca klinis; Admin tidak, datanya tidak dimuat.
+            'can_view_clinical' => $user->mayViewClinicalRecords(),
             // D-205: menu "Reset password" hanya bila pasien berakun dan Policy D-204 mengizinkan (tanpa membocorkan peran pemilik).
             'can_reset_password' => $patient->account_user_id !== null && Gate::allows('resetPasswordForStaff', $patient),
             // D-191 (e): tab Kunjungan = kunjungan pasien dalam scope baca klinis petugas, tanpa lintas dokter.
-            'visits' => StaffVisitHistoryResource::listFor(Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($request->user()), $request),
+            'visits' => $tab === ShowStaffPatientRequest::VISITS
+                ? StaffVisitHistoryResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $pattern) : null,
             // D-189, D-191 (d)4: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis, tanpa lintas dokter).
-            'follow_ups' => StaffFollowUpResource::listFor(
-                Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($request->user()),
-                $request, $this->mayEditFollowUps($request), withVisit: true, ownerUser: $request->user(),
-            ),
+            'follow_ups' => $tab === ShowStaffPatientRequest::FOLLOW_UPS
+                ? StaffFollowUpResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $this->mayEditFollowUps($request), $user, $pattern) : null,
         ]);
     }
 

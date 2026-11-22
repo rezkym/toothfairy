@@ -6,8 +6,10 @@ use App\Enums\FollowUpStatus;
 use App\Models\FollowUp;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\ListPagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -33,16 +35,44 @@ class StaffFollowUpResource extends JsonResource
      */
     public static function listFor(Builder $visits, Request $request, bool $mayEdit, bool $withVisit = false, ?User $ownerUser = null): array
     {
-        $followUps = FollowUp::query()->whereIn('visit_id', $visits->select('visits.id'))->orderByDesc('id')
-            ->when($withVisit, fn (Builder $query) => $query->with('visit', 'doctor'))->get();
-
+        $followUps = self::forVisits($visits)->when($withVisit, fn (Builder $query) => $query->with('visit', 'doctor'))->get();
         $ownDoctorId = $ownerUser?->doctor()->value('id');
 
         return array_values($followUps->map(fn (FollowUp $followUp): array => (new self(
-            $followUp,
-            $mayEdit && $followUp->status === FollowUpStatus::Scheduled && ($ownerUser === null || $followUp->doctor_id === $ownDoctorId),
-            $withVisit,
+            $followUp, self::editable($followUp, $mayEdit, $ownerUser, $ownDoctorId), $withVisit,
         ))->resolve($request))->all());
+    }
+
+    /**
+     * Satu halaman tindak lanjut tab Kontrol `staff/patients/show` [D-255], id turun, dengan info kunjungan; `$pattern` = pola
+     * `LIKE` (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama dokter (Saran kontrol tidak dicari).
+     * Hak ubah per baris seperti `listFor` dengan `$ownerUser`.
+     *
+     * @param  Builder<Visit>  $visits
+     */
+    public static function paginatedFor(Builder $visits, Request $request, bool $mayEdit, User $ownerUser, ?string $pattern): AnonymousResourceCollection
+    {
+        $ownDoctorId = $ownerUser->doctor()->value('id');
+        $page = self::forVisits($visits)->with('visit', 'doctor')
+            ->when($pattern !== null, fn (Builder $query) => $query->whereHas('doctor', fn (Builder $doctor) => $doctor->where('display_name', 'like', $pattern)))
+            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+        $page->through(fn (FollowUp $followUp): self => new self($followUp, self::editable($followUp, $mayEdit, $ownerUser, $ownDoctorId), true));
+
+        return self::collection($page);
+    }
+
+    /**
+     * @param  Builder<Visit>  $visits
+     * @return Builder<FollowUp>
+     */
+    private static function forVisits(Builder $visits): Builder
+    {
+        return FollowUp::query()->whereIn('visit_id', $visits->select('visits.id'))->orderByDesc('id');
+    }
+
+    private static function editable(FollowUp $followUp, bool $mayEdit, ?User $ownerUser, ?int $ownDoctorId): bool
+    {
+        return $mayEdit && $followUp->status === FollowUpStatus::Scheduled && ($ownerUser === null || $followUp->doctor_id === $ownDoctorId);
     }
 
     /** @return array<string, mixed> */
