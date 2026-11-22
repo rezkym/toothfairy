@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import type { StaffAppointmentDetail } from '@/components/appointments/staff-appointment-detail';
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { formatLongDate } from '@/lib/format-date';
-import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 type Card = {
     key: string;
@@ -105,23 +105,22 @@ export function StaffAppointmentInfoCards({
                 <li
                     key={key}
                     data-test={`appointment-info-${key}`}
-                    className={cn(
-                        'flex items-start gap-3 rounded-2xl border border-border bg-card p-4 md:p-5',
-                        wide && 'md:col-span-2',
-                    )}
+                    className={wide ? 'md:col-span-2' : undefined}
                 >
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                        <Icon aria-hidden className="size-5" />
-                    </div>
-                    <div className="min-w-0">
-                        <h3 className="text-base font-semibold">{label}</h3>
-                        <p
-                            data-test={`appointment-info-value-${key}`}
-                            className="text-sm break-words text-foreground"
-                        >
-                            {value}
-                        </p>
-                    </div>
+                    <Card className="h-full flex-row items-start gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                            <Icon aria-hidden className="size-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <h3 className="text-base font-semibold">{label}</h3>
+                            <p
+                                data-test={`appointment-info-value-${key}`}
+                                className="text-sm break-words text-foreground"
+                            >
+                                {value}
+                            </p>
+                        </div>
+                    </Card>
                 </li>
             ))}
         </ul>

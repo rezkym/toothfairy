@@ -11,6 +11,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { dashboard } from '@/routes/staff';
 import { index as approvals } from '@/routes/staff/approvals';
 import { show as queue } from '@/routes/staff/queue';
+import { Card } from '@/components/ui/card';
 
 type DashboardCounts = {
     pending_approval: number;
@@ -112,10 +113,10 @@ export default function Dashboard({
                 {/* Kartu angka (design/04 §3): 4 kolom ≥768px, 2×2 ponsel. */}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
                     {COUNT_CARDS.map(({ key, label }) => (
-                        <div
+                        <Card
                             key={key}
                             data-test={`dashboard-count-${key}`}
-                            className="flex flex-col gap-3 rounded-2xl bg-muted p-3 md:p-4"
+                            className="gap-3 border-0 bg-muted p-3 md:p-4"
                         >
                             {/* Label sebagai cip putih ala kartu angka referensi PNG. */}
                             <p className="w-fit rounded-lg bg-card px-2.5 py-1 text-xs font-semibold text-foreground shadow-xs">
@@ -127,7 +128,7 @@ export default function Dashboard({
                             >
                                 {dashboardCounts[key]}
                             </p>
-                        </div>
+                        </Card>
                     ))}
                 </div>
 
@@ -154,10 +155,11 @@ function HandledDoctorList({ doctors }: { doctors: SessionDoctor[] }) {
     const getInitials = useInitials();
 
     return (
-        <section
+        <Card
+            role="region"
             data-test="dashboard-doctors"
             aria-labelledby="dashboard-doctors-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
+            className="gap-0"
         >
             <h2
                 id="dashboard-doctors-title"
@@ -218,7 +220,7 @@ function HandledDoctorList({ doctors }: { doctors: SessionDoctor[] }) {
                     ))}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }
 

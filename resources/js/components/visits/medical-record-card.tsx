@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { MedicalRecordFieldVisibility } from '@/components/visits/staff-visit';
 import { VisibilityBadge } from '@/components/visits/visibility-badge';
 import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 type MedicalRecordCardProps = {
     field: MedicalRecordFieldVisibility;
@@ -30,50 +31,49 @@ export function MedicalRecordCard({
         : field.label;
 
     return (
-        <li
-            data-test={`medical-record-${field.key}`}
-            className={cn(
-                'grid gap-2 rounded-2xl p-4 md:p-5',
-                internal ? 'bg-muted' : 'border border-border bg-card',
-            )}
-        >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                {editable ? (
-                    <Label htmlFor={field.key} className="leading-5">
-                        {label}
-                    </Label>
-                ) : (
-                    <h3 className="text-sm font-medium">{label}</h3>
-                )}
-                {!internal && (
-                    <VisibilityBadge
-                        visible={field.is_visible_to_patient}
-                        data-test={`visibility-badge-${field.key}`}
-                    />
-                )}
-            </div>
+        <li>
+            <Card
+                data-test={`medical-record-${field.key}`}
+                className={cn('gap-2', internal && 'border-0 bg-muted')}
+            >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    {editable ? (
+                        <Label htmlFor={field.key} className="leading-5">
+                            {label}
+                        </Label>
+                    ) : (
+                        <h3 className="text-sm font-medium">{label}</h3>
+                    )}
+                    {!internal && (
+                        <VisibilityBadge
+                            visible={field.is_visible_to_patient}
+                            data-test={`visibility-badge-${field.key}`}
+                        />
+                    )}
+                </div>
 
-            {editable ? (
-                <>
-                    <Textarea
-                        id={field.key}
-                        name={field.key}
-                        defaultValue={value ?? ''}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={
-                            error ? `${field.key}-error` : undefined
-                        }
-                    />
-                    <InputError id={`${field.key}-error`} message={error} />
-                </>
-            ) : (
-                <p
-                    data-test={`medical-record-value-${field.key}`}
-                    className="text-base break-words whitespace-pre-wrap text-foreground"
-                >
-                    {value ?? '—'}
-                </p>
-            )}
+                {editable ? (
+                    <>
+                        <Textarea
+                            id={field.key}
+                            name={field.key}
+                            defaultValue={value ?? ''}
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={
+                                error ? `${field.key}-error` : undefined
+                            }
+                        />
+                        <InputError id={`${field.key}-error`} message={error} />
+                    </>
+                ) : (
+                    <p
+                        data-test={`medical-record-value-${field.key}`}
+                        className="text-base break-words whitespace-pre-wrap text-foreground"
+                    >
+                        {value ?? '—'}
+                    </p>
+                )}
+            </Card>
         </li>
     );
 }

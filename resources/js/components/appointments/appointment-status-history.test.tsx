@@ -42,9 +42,8 @@ describe('AppointmentStatusHistory (design/06 §3, D-139)', () => {
         expect(
             screen.getByRole('heading', { level: 2, name: 'Riwayat status' }),
         ).toBeTruthy();
-        expect(section?.className).toContain('rounded-2xl');
-        expect(section?.className).toContain('border-border');
-        expect(section?.className).not.toContain('shadow');
+        expect(section?.getAttribute('data-slot')).toBe('card');
+        expect(section?.className).toContain('shadow-none');
     });
 
     it('daftar berurutan <ol> mengikuti urutan server, satu baris per kejadian', () => {

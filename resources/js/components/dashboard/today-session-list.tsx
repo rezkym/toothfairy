@@ -8,6 +8,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { index as schedules } from '@/routes/staff/schedules';
+import { Card } from '@/components/ui/card';
 
 /** Butir `todaySessions[]` props `staff/dashboard` (03-system-design §2.2, D-161); waktu ISO-8601 UTC, tampil di zona cabang. */
 export type DashboardSession = {
@@ -41,10 +42,11 @@ type Props = {
  */
 export function TodaySessionList({ sessions, canManageSchedules }: Props) {
     return (
-        <section
+        <Card
+            role="region"
             data-test="dashboard-sessions"
             aria-labelledby="dashboard-sessions-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
+            className="gap-0"
         >
             <h2
                 id="dashboard-sessions-title"
@@ -78,7 +80,7 @@ export function TodaySessionList({ sessions, canManageSchedules }: Props) {
                     ))}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }
 
