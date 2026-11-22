@@ -82,7 +82,7 @@ Dibaca dari kode (bukan diingat). `ui/sidebar.tsx` = `resources/js/components/ui
 | Rail menyembunyikan anak, chevron, badge | `ui/sidebar.tsx:610, 634, 687, 734` (`group-data-[collapsible=icon]:hidden`) |
 | Tooltip hanya saat diciutkan dan bukan sheet | `ui/sidebar.tsx` (`SidebarMenuButton`, `state !== "collapsed" \|\| isMobile`) |
 | Memilih tautan menutup sheet, chevron tidak | `nav-main.tsx:89–91, 190–191` vs `:196–206` |
-| Badge: `h-5`, `rounded-full`, `--muted`, `--neutral-foreground`, 12px/500; `aria-label` "N menunggu" | `ui/sidebar.tsx:629`; `nav-main.tsx:64`, `:30–31` |
+| Badge: `h-5`, `rounded-full`, `--muted`, `--neutral-foreground`, 12px/500; `aria-label` "N menunggu" | `ui/sidebar.tsx:629`; `nav-main.tsx:64`, `:47–48` |
 | Badge gabungan = jumlah badge anak saat tertutup; `-badge` | `nav-main.tsx:155–157, 211–217` |
 | Pohon per peran (tertutup dan terbuka), judul grup | `app-sidebar-nested.test.tsx` `cases` dan "judul grup"; susunan `nav-groups.ts:97–226` |
 | Urutan grup Hari ini → Pasien → Praktik → Dokter → Administrasi | `nav-groups.ts:220–224` |
