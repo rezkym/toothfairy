@@ -106,8 +106,10 @@ describe('AppointmentInfoCards (design/04 §3, D-139)', () => {
 
         expect(list.className).toContain('md:grid-cols-2');
         expect(list.className).not.toContain('shadow');
-        expect(screen.getAllByRole('listitem')[0].className).toContain(
-            'rounded-2xl',
-        );
+        expect(
+            screen
+                .getAllByRole('listitem')[0]
+                .querySelector('[data-slot="card"]'),
+        ).not.toBeNull();
     });
 });

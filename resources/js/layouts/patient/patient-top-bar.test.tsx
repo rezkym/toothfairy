@@ -32,6 +32,20 @@ afterEach(() => cleanup());
 
 // design/03 §3: "Halaman detail menampilkan tombol kembali (chevron) di kiri h1"; prop opsional `backHref` (D-139
 // butir 7b) sehingga halaman pasien lain tidak berubah; target sentuh ≥44px (design/07 §5), cincin fokus D-114.
+describe('PatientTopBar pemicu menu akun (D-252, MT-T12.1-03)', () => {
+    it('avatar berupa Button kit ikon bulat 44px (kelas dasar Button kit hadir)', () => {
+        render(<PatientTopBar title="Beranda" />);
+
+        const trigger = document.querySelector(
+            '[data-test="user-menu-trigger"]',
+        );
+
+        expect(trigger?.className).toContain('[&_svg]:shrink-0');
+        expect(trigger?.className).toContain('rounded-full');
+        expect(trigger?.className).toContain('md:size-11');
+    });
+});
+
 describe('PatientTopBar tombol kembali (design/03 §3, D-139)', () => {
     it('tanpa backHref: tidak ada tautan kembali (halaman pasien lain tidak berubah)', () => {
         render(<PatientTopBar title="Beranda" />);
@@ -55,7 +69,9 @@ describe('PatientTopBar tombol kembali (design/03 §3, D-139)', () => {
 
         expect(back.getAttribute('href')).toBe('/dashboard');
         expect(back.dataset.test).toBe('patient-top-bar-back');
+        expect(back.dataset.slot).toBe('button');
         expect(back.className).toContain('size-11');
+        expect(back.className).toContain('md:size-11');
         expect(back.className).toContain('focus-visible:outline-ring');
         expect(back.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
             'true',

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
+import { Card } from '@/components/ui/card';
 
 /**
  * Kerangka auth (design/06 §1, D-47 butir 4): merek teks D-46 di atas kartu putih maks 440px
@@ -30,10 +31,7 @@ export default function AuthCardLayout({
                     </span>
                 </Link>
 
-                <div
-                    data-test="auth-card"
-                    className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-4 md:p-5"
-                >
+                <Card data-test="auth-card" className="gap-6">
                     <div className="flex flex-col gap-2 text-center">
                         <h1 className="text-xl font-semibold md:text-2xl">
                             {title}
@@ -45,7 +43,7 @@ export default function AuthCardLayout({
                         )}
                     </div>
                     {children}
-                </div>
+                </Card>
             </div>
         </div>
     );

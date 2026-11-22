@@ -187,6 +187,27 @@ describe('NotificationBell — lonceng (design/03 §2.2 butir 1, design/04 §8.3
     });
 });
 
+describe('NotificationBell — komponen kit (D-252, MT-T12.1-03)', () => {
+    it('tombol lonceng dan baris notifikasi memakai Button kit', () => {
+        render(<NotificationBell />);
+
+        // Tooltip menimpa data-slot pemicunya; kelas dasar Button kit membuktikan pemakaiannya.
+        expect(bell().className).toContain('[&_svg]:shrink-0');
+
+        openWith([UNREAD_WITH_URL, UNREAD_WITHOUT_URL]);
+
+        const rows = document.querySelectorAll(
+            '[data-test="notification-item"]',
+        );
+
+        expect(rows.length).toBe(2);
+
+        for (const row of rows) {
+            expect(row.getAttribute('data-slot')).toBe('button');
+        }
+    });
+});
+
 describe('NotificationBell — panel memuat, kosong, gagal (design/04 §8.3 State, D-160 butir 5)', () => {
     it('buka = partial reload `notifications` (async), 3 skeleton, fokus ke judul panel', () => {
         render(<NotificationBell />);

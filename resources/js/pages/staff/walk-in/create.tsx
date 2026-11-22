@@ -55,6 +55,7 @@ import {
     show as showAppointment,
 } from '@/routes/staff/appointments';
 import { create, store } from '@/routes/staff/walk-in';
+import { Card } from '@/components/ui/card';
 
 type Filters = {
     branch_id: number | null;
@@ -559,7 +560,7 @@ export default function WalkInCreate({
     const summary = (
         <dl
             data-test="booking-summary"
-            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-muted p-4 text-sm"
+            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm"
         >
             <SummaryRow label="Dokter">{doctorName || '—'}</SummaryRow>
             <SummaryRow label="Cabang">{branchName || '—'}</SummaryRow>
@@ -782,10 +783,11 @@ export default function WalkInCreate({
                 <div className="grid grid-cols-[minmax(0,1fr)_calc(var(--spacing)*95)] items-start gap-4">
                     {picker}
 
-                    <section
+                    <Card
+                        role="region"
                         data-test="booking-detail"
                         aria-labelledby="booking-detail-title"
-                        className="sticky top-20 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5"
+                        className="sticky top-20"
                     >
                         {detailTitle}
                         {patientField}
@@ -793,7 +795,7 @@ export default function WalkInCreate({
                         {problemAlert}
                         {checklist}
                         {submitBlock}
-                    </section>
+                    </Card>
                 </div>
             </div>
 

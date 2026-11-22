@@ -1,6 +1,7 @@
 import { SummaryRow } from '@/components/booking/booking-selection';
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { formatLongDate } from '@/lib/format-date';
+import { Card } from '@/components/ui/card';
 
 /**
  * Prop `rescheduleAppointment` halaman booking/walk-in mode ubah jadwal (03-system-design §2.2, D-131): pendaftaran
@@ -33,15 +34,16 @@ export function RescheduleCurrentCard({
     appointment: RescheduleAppointment;
 }) {
     return (
-        <section
+        <Card
+            role="region"
             data-test="reschedule-current"
             aria-labelledby="reschedule-current-title"
-            className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 md:p-5"
+            className="gap-3"
         >
             <h2 id="reschedule-current-title" className="text-lg font-semibold">
                 Jadwal saat ini
             </h2>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-muted p-4 text-sm">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm">
                 <SummaryRow label="Pasien">
                     {appointment.patient_name}
                 </SummaryRow>
@@ -67,6 +69,6 @@ export function RescheduleCurrentCard({
                     </span>
                 </SummaryRow>
             </dl>
-        </section>
+        </Card>
     );
 }

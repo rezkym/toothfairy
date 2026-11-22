@@ -193,7 +193,7 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
                         </p>
                     </div>
 
-                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-muted p-4 text-sm">
+                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm">
                         <dt className="text-muted-foreground">Pasien</dt>
                         <dd className="font-medium">
                             {appointment.patient_name}
