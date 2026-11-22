@@ -145,6 +145,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                         meta={meta}
                         links={links}
                         label="Halaman daftar permintaan perubahan"
+                        data-test="change-request-pagination"
                     />
                 </section>
             </div>

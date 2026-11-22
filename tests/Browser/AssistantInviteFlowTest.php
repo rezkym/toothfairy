@@ -115,7 +115,7 @@ it('ACCESS-03, D-83, D-84: tabel asisten berisi nama, cabang, badge AssignmentSt
         ->assertDontSee('Asisten Dokter Lain')
         ->assertMissing('@assistant-empty');
     expect($page->script('() => [...document.querySelectorAll(\'[data-test="assistant-table"] tbody tr\')].map((tr) => tr.dataset.test)'))
-        ->toBe(["assistant-{$active->id}", "assistant-{$pending->id}", "assistant-{$revoked->id}"])
+        ->toBe(["assistant-{$pending->id}", "assistant-{$revoked->id}", "assistant-{$active->id}"]) // D-255: nama A-Z
         ->and($page->script("() => document.querySelectorAll('[data-test=\"assistant-{$active->id}-status\"] [data-slot=\"badge\"]').length"))->toBe(1)
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$active->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"))
         ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$pending->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
@@ -146,7 +146,7 @@ it('ACCESS-03, D-83, D-84: tabel undangan berisi kode tersamar, cabang, badge In
         ->assertSeeIn("@invite-{$revoked->id}-status", 'Dicabut')
         ->assertMissing('@invite-empty');
     expect($page->script('() => [...document.querySelectorAll(\'[data-test="invite-table"] tbody tr\')].map((tr) => tr.dataset.test)'))
-        ->toBe(["invite-{$pending->id}", "invite-{$expired->id}", "invite-{$accepted->id}", "invite-{$revoked->id}"]);
+        ->toBe(["invite-{$revoked->id}", "invite-{$accepted->id}", "invite-{$expired->id}", "invite-{$pending->id}"]); // D-255: terbaru dulu
 });
 
 it('D-237 butir 4: tombol Batalkan hanya pada undangan yang masih bisa dibatalkan (menunggu, belum kedaluwarsa)', function () {

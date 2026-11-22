@@ -312,7 +312,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
         ->missing('appointments')->missing('pagination'));
 });
 
-it('D-100: filter hari lokal cabang inklusif awal eksklusif akhir dan default menurut jam klinik tanpa pagination', function () {
+it('D-100: filter hari lokal cabang inklusif awal eksklusif akhir dan default menurut jam klinik', function () {
     $this->travelTo(now('UTC')->setTime(18, 0)); // Klinik sudah 10 November, UTC masih tanggal 9.
     foreach (['Asia/Jakarta', 'Asia/Jayapura'] as $timezone) {
         $branch = Branch::factory()->create(['timezone' => $timezone]);

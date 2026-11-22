@@ -119,7 +119,7 @@ function DelegationRequestRow({
             </TableCell>
             <TableCell
                 data-test={`${prefix}-reason`}
-                className="col-span-2 col-start-1 row-start-5 min-w-0 text-sm text-muted-foreground"
+                className="col-span-2 col-start-1 row-start-5 min-w-0 text-sm text-muted-foreground md:[&_button]:h-auto md:[&_button]:py-2 md:[&_button]:whitespace-normal"
             >
                 <ExpandableText>{request.reason}</ExpandableText>
             </TableCell>

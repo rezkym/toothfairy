@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 const APPROVAL_SIDEBAR_NAV = '[data-sidebar="sidebar"] [data-test="nav-approvals"]';
 const APPROVAL_SHEET = '[data-test="approval-sheet"]';
 const REJECT_DIALOG = '[data-test="reject-dialog"]';
+const APPROVAL_RANGE = '[data-test="approval-pagination"] [data-slot="pagination-range"]';
 
 /** Dokter pemilik praktik di satu cabang WIB. */
 function approvalDoctor(string $branchName = 'Cabang Cempaka'): User
@@ -173,11 +174,11 @@ it('D-121, D-122, design/04 §7.1: total dan rentang paginasi, tombol Berikutnya
 
     approvalPage()
         ->assertSeeIn('@approval-count', '21 pendaftaran')
-        ->assertSeeIn('@approval-range', '1–20 dari 21')
-        ->assertAttribute('@approval-prev', 'aria-disabled', 'true')
-        ->click('@approval-next')
+        ->assertSeeIn(APPROVAL_RANGE, '1–20 dari 21')
+        ->assertAttribute('@approval-pagination button', 'aria-disabled', 'true')
+        ->click('Berikutnya')
         ->assertQueryStringHas('page', '2')
-        ->assertSeeIn('@approval-range', '21–21 dari 21')
+        ->assertSeeIn(APPROVAL_RANGE, '21–21 dari 21')
         ->assertSee('Pasien 21');
 });
 

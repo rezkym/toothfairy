@@ -23,6 +23,7 @@ use App\Models\Visit;
  * keyboard dan K1 (08 §3 [D-111]).
  */
 const CHANGE_REQUEST_SHEET = '[data-test="change-request-sheet"]';
+const CHANGE_REQUEST_RANGE = '[data-test="change-request-pagination"] [data-slot="pagination-range"]';
 const REJECT_CHANGE_REQUEST_DIALOG = '[data-test="reject-change-request-dialog"]';
 
 /**
@@ -312,10 +313,10 @@ it('design/04 §7.1, D-176 b, D-177 b/f: paginator 20 — total, rentang "1–20
     $page = changeRequestPage('?status=pending');
     $page->assertSeeIn('@change-request-count', '21 permintaan')
         ->assertCount('[data-test="change-request-table"] tbody tr', 20)
-        ->assertSeeIn('@change-request-range', '1–20 dari 21')
-        ->assertAttribute('@change-request-prev', 'aria-disabled', 'true')
-        ->click('@change-request-next')
-        ->assertSeeIn('@change-request-range', '21–21 dari 21')
+        ->assertSeeIn(CHANGE_REQUEST_RANGE, '1–20 dari 21')
+        ->assertAttribute('@change-request-pagination button', 'aria-disabled', 'true')
+        ->click('Berikutnya')
+        ->assertSeeIn(CHANGE_REQUEST_RANGE, '21–21 dari 21')
         ->assertCount('[data-test="change-request-table"] tbody tr', 1)
         ->assertScript('new URLSearchParams(window.location.search).get("page")', '2')
         ->assertScript('new URLSearchParams(window.location.search).get("status")', 'pending')

@@ -191,6 +191,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                         meta={meta}
                         links={links}
                         label="Halaman daftar persetujuan"
+                        data-test="approval-pagination"
                     />
                 </section>
             </div>
