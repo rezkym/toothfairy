@@ -1,14 +1,58 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import type { ReactNode } from 'react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
 
-// Harapan: kontrak 03-system-design §2.2 (D-202: `deliveries` maks 10, nomor tersamar, label D-20 dari server, kode galat
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({ props: { errors: {} } }),
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
+}));
+
+// Harapan: kontrak 03-system-design §2.2 (D-202: nomor tersamar; D-255: `deliveries` berpaginasi server dan bisa dicari, label D-20 dari server, kode galat
 // atau null, bisa kosong), design/04 §5.2 (WhatsappDeliveryState: queued neutral, attempted info, accepted_by_client
 // success, failed danger, connection_disconnected danger), design/04 §7.1 (nilai kosong "—", angka tabular rata kanan),
 // design/04 §10 (kosong: judul tetap + satu kalimat), design/07 §3, teks D-203 (a).
-afterEach(cleanup);
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+/** Bentuk paginator Resource Laravel untuk `rows` pada satu halaman. */
+function page(rows: WhatsappDelivery[], total = rows.length) {
+    return {
+        data: rows,
+        meta: {
+            last_page: 1,
+            from: rows.length > 0 ? 1 : null,
+            to: rows.length || null,
+            total,
+        },
+        links: { prev: null, next: null },
+    };
+}
 
 function byTest(id: string): HTMLElement | null {
     return document.querySelector<HTMLElement>(`[data-test="${id}"]`);
@@ -28,7 +72,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
     it('judul, keterangan, kolom, dan isi baris: waktu zona klinik, nomor tersamar, percobaan ke-n, badge, kode galat "—"', () => {
         render(
             <WhatsappDeliveryTable
-                deliveries={[
+                deliveries={page([
                     ROW,
                     {
                         ...ROW,
@@ -38,7 +82,8 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
                         delivery_state_label: 'WhatsApp terputus',
                         error_code: 'needs_pairing',
                     },
-                ]}
+                ])}
+                q={null}
                 timeZone="Asia/Jakarta"
             />,
         );
@@ -50,7 +95,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
             }),
         ).not.toBeNull();
         expect(
-            screen.getByText('10 pengiriman kode OTP terbaru.'),
+            screen.getByText('Pengiriman kode OTP, terbaru lebih dulu.'),
         ).not.toBeNull();
         expect(
             screen.getAllByRole('columnheader').map((cell) => cell.textContent),
@@ -93,7 +138,11 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         }));
 
         render(
-            <WhatsappDeliveryTable deliveries={rows} timeZone="Asia/Jakarta" />,
+            <WhatsappDeliveryTable
+                deliveries={page(rows)}
+                q={null}
+                timeZone="Asia/Jakarta"
+            />,
         );
 
         rows.forEach((row) => {
@@ -105,7 +154,11 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
 
     it('kosong: judul tetap, satu kalimat, tanpa tabel', () => {
         render(
-            <WhatsappDeliveryTable deliveries={[]} timeZone="Asia/Jakarta" />,
+            <WhatsappDeliveryTable
+                deliveries={page([])}
+                q={null}
+                timeZone="Asia/Jakarta"
+            />,
         );
 
         expect(
@@ -118,5 +171,39 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
             'Belum ada pengiriman kode OTP.',
         );
         expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('memakai ui/table (D-255); kolom pencarian, total, dan kalimat tidak cocok saat q berlaku', () => {
+        const { rerender } = render(
+            <WhatsappDeliveryTable
+                deliveries={page([ROW], 21)}
+                q={null}
+                timeZone="Asia/Jakarta"
+            />,
+        );
+
+        expect(screen.getByRole('table').getAttribute('data-slot')).toBe(
+            'table',
+        );
+        expect(
+            (
+                screen.getByLabelText('Cari pengiriman') as HTMLInputElement
+            ).getAttribute('placeholder'),
+        ).toBe('Status atau kode galat');
+        expect(byTest('whatsapp-deliveries-count')?.textContent).toBe(
+            '21 pengiriman',
+        );
+
+        rerender(
+            <WhatsappDeliveryTable
+                deliveries={page([], 0)}
+                q="zzz"
+                timeZone="Asia/Jakarta"
+            />,
+        );
+
+        expect(byTest('whatsapp-deliveries-empty')?.textContent).toBe(
+            'Tidak ada pengiriman yang cocok. Periksa kata kunci.',
+        );
     });
 });
