@@ -35,6 +35,8 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
     Route::put('visits/{visit}/medical-record/visibility', [MedicalRecordVisibilityController::class, 'update'])->can('updateVisibility', 'visit')->name('visits.medical-record.visibility.update');
     Route::put('visits/{visit}/odontogram', [OdontogramController::class, 'update'])->can('updateOdontogram', 'visit')->name('visits.odontogram.update');
+    Route::put('visits/{visit}/periodontal/{tooth}', 'App\Http\Controllers\Staff\PeriodontalController@update')->whereIn('tooth', ('App\Support\FdiTooth')::numbers())->can('updateOdontogram', 'visit')->name('visits.periodontal.update');
+    Route::put('visits/{visit}/dentition', 'App\Http\Controllers\Staff\PatientDentitionController@update')->can('updateOdontogram', 'visit')->name('visits.dentition.update');
     Route::post('visits/{visit}/follow-ups', [FollowUpController::class, 'store'])->can('updateFollowUp', 'visit')->name('visits.follow-ups.store');
     Route::patch('follow-ups/{followUp}', [FollowUpController::class, 'update'])->whereNumber('followUp')->can('update', 'followUp')->name('follow-ups.update');
     Route::post('visits/{visit}/files', [MedicalFileController::class, 'store'])->can('uploadMedicalFile', 'visit')->name('visits.files.store');

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Staff;
 
 use App\Actions\MedicalRecords\LogCrossDoctorHistoryRead;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\OdontogramDentitionResource;
+use App\Http\Resources\OdontogramDetailResource;
 use App\Http\Resources\StaffFollowUpResource;
 use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffMedicalRecordResource;
@@ -26,7 +28,7 @@ class VisitController extends Controller
      */
     public function show(Request $request, Visit $visit, LogCrossDoctorHistoryRead $logCrossDoctorHistoryRead): Response
     {
-        $visit->load(['patient', 'doctor', 'branch']);
+        $visit->load(['patient.dentitionPreference', 'doctor', 'branch', 'periodontalMeasurements']);
         $user = $request->user();
         $latest = LatestOdontogram::forVisit($visit, $user);
         $logCrossDoctorHistoryRead->handle($user, $visit, $latest);
@@ -35,11 +37,15 @@ class VisitController extends Controller
 
         // D-189: tab Kontrol terlihat bagi siapa pun yang boleh membuka kunjungan; hak ubah = hanya dokter pemilik (D-188).
         $canUpdateFollowUps = Gate::inspect('updateFollowUp', $visit)->allowed();
+        $odontogram = (new StaffOdontogramResource($visit, $latest))->resolve($request);
+        $canUpdateOdontogram = $odontogram['can']['update'];
 
         return Inertia::render('staff/visits/show', [
             'visit' => (new StaffVisitResource($visit))->resolve($request),
             ...(new StaffMedicalRecordResource($visit))->resolve($request),
-            'odontogram' => (new StaffOdontogramResource($visit, $latest))->resolve($request),
+            'odontogram' => $odontogram,
+            'odontogram_detail' => (new OdontogramDetailResource($visit, $canUpdateOdontogram))->resolve($request),
+            'odontogram_dentition' => (new OdontogramDentitionResource($visit, $canUpdateOdontogram))->resolve($request),
             'history' => $user->hasRole('doctor') ? StaffVisitHistoryResource::listFor(
                 Visit::query()->where('patient_id', $visit->patient_id)->whereKeyNot($visit->id)->whereNot(fn ($own) => $own->handledBy($user)),
                 $request,

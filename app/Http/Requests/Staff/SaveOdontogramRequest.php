@@ -32,6 +32,6 @@ class SaveOdontogramRequest extends FormRequest
     /** @return list<callable(Validator): void> */
     public function after(): array
     {
-        return [fn (Validator $validator) => OdontogramEntries::addDuplicateErrors($validator, 'entries')];
+        return [fn (Validator $validator) => OdontogramEntries::addEntryErrors($validator, 'entries')];
     }
 }
