@@ -1,22 +1,18 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { SVGProps } from 'react';
 
+import {
+    MORPH_MS,
+    prefersReducedMotion,
+} from '@/components/odontogram/odontogram-transition';
+
 const NUMBER = /-?\d+(?:\.\d+)?/g;
-const MORPH_MS = 560;
 
 /** Kurva "pindah" token animasi (cubic-bezier(0.4, 0, 0.2, 1) didekati ease-in-out kubik). */
 const ease = (t: number) =>
     t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
 const numbersOf = (d: string) => (d.match(NUMBER) ?? []).map(Number);
-
-function prefersReducedMotion(): boolean {
-    return (
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-}
 
 /**
  * `<path>` yang berubah bentuk halus saat `d` berganti:

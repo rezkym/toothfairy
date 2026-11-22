@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import { PatientFollowUpRow } from '@/components/follow-ups/patient-follow-up-list';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { index as followUps } from '@/routes/patient/follow-ups';
 
@@ -17,10 +18,10 @@ export function NextFollowUpCard({
     followUp: PatientFollowUp | null;
 }) {
     return (
-        <section
+        <Card
+            role="region"
             data-test="next-follow-up"
             aria-labelledby="next-follow-up-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <h2 id="next-follow-up-title" className="text-lg font-semibold">
@@ -34,17 +35,17 @@ export function NextFollowUpCard({
             </div>
 
             {followUp === null ? (
-                <p className="mt-2 text-base text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     Belum ada jadwal kontrol berikutnya.
                 </p>
             ) : (
-                <ul className="mt-1 flex flex-col">
+                <ul className="flex flex-col">
                     <PatientFollowUpRow
                         followUp={followUp}
                         testId={`next-follow-up-${followUp.id}`}
                     />
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }

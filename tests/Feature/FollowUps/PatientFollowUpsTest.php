@@ -40,12 +40,12 @@ beforeEach(function () {
     $this->followUp = fn (Patient $patient, array $attributes = []): FollowUp => FollowUp::factory()->create([
         'visit_id' => ($this->visitFor)($patient)->id, 'created_by_user_id' => $this->doctorUser->id, ...$attributes,
     ]);
-    $this->rows = fn (): array => $this->actingAs($this->owner)->get('/follow-ups')->assertOk()->inertiaProps()['followUps'];
+    $this->rows = fn (): array => $this->actingAs($this->owner)->get('/follow-ups')->assertOk()->inertiaProps()['followUps']['data'];
 });
 
 it('MED-07, D-189: pemilik akun membuka /follow-ups dan menerima patient/follow-ups/index dengan satu prop followUps', function () {
     $this->actingAs($this->owner)->get('/follow-ups')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('patient/follow-ups/index', false)->where('followUps', []));
+        ->assertInertia(fn (Assert $page) => $page->component('patient/follow-ups/index', false)->where('followUps.data', []));
     expect(route('patient.follow-ups.index', absolute: false))->toBe('/follow-ups');
 });
 
@@ -80,7 +80,7 @@ it('D-189, DL-32: Resource whitelist; tanpa ID pasien/dokter/akun/kunjungan, cat
     MedicalRecord::factory()->create(['visit_id' => $followUp->visit_id, 'recommendation' => 'Rekomendasi tersembunyi', 'internal_note' => 'Rahasia internal']);
 
     $response = $this->actingAs($this->owner)->get('/follow-ups')->assertOk();
-    expect(array_keys($response->inertiaProps()['followUps'][0]))->toBe(PATIENT_FOLLOW_UP_KEYS);
+    expect(array_keys($response->inertiaProps()['followUps']['data'][0]))->toBe(PATIENT_FOLLOW_UP_KEYS);
     $response->assertDontSee('Rahasia internal')->assertDontSee('Rekomendasi tersembunyi')
         ->assertDontSee('internal_note', false)->assertDontSee('visit_id', false)->assertDontSee('patient_id', false)
         ->assertDontSee('doctor_id', false)->assertDontSee('created_by', false);
@@ -92,7 +92,7 @@ it('D-189, 07-security §4: pasien hanya melihat tindak lanjut pasien dalam akun
     $mine = ($this->followUp)($this->self, ['note' => 'Milik Saya']);
 
     expect(array_column(($this->rows)(), 'id'))->toBe([$mine->id]);
-    $this->actingAs($other)->get('/follow-ups')->assertInertia(fn (Assert $page) => $page->has('followUps', 1)->where('followUps.0.id', $foreign->id))
+    $this->actingAs($other)->get('/follow-ups')->assertInertia(fn (Assert $page) => $page->has('followUps.data', 1)->where('followUps.data.0.id', $foreign->id))
         ->assertDontSee('Milik Saya');
 });
 

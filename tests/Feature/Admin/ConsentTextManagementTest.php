@@ -34,17 +34,17 @@ it('OPS-09, D-216: kontrak route dan props daftar versi urut versi terbesar deng
     $v2 = ConsentText::factory()->create(['version' => 2, 'title' => 'Versi Dua', 'body' => 'Rahasia isi dua', 'published_by_user_id' => $this->admin->id]);
 
     $this->actingAs($this->admin)->get('/admin/consent-texts')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/consent-texts/index')->has('consentTexts', 2)
-        ->where('consentTexts.0', [
+        ->component('admin/consent-texts/index')->has('consentTexts.data', 2)
+        ->where('consentTexts.data.0', [
             'id' => $v2->id, 'consent_type' => 'privacy_notice', 'version' => 2, 'title' => 'Versi Dua', 'is_active' => false,
             'published_at' => null, 'created_at' => '2026-11-14T03:00:00.000000Z',
         ])
-        ->where('consentTexts.1', [
+        ->where('consentTexts.data.1', [
             'id' => $this->v1->id, 'consent_type' => 'privacy_notice', 'version' => 1, 'title' => 'Judul Versi Satu', 'is_active' => true,
             'published_at' => '2026-11-07T09:00:00.000000Z', 'created_at' => '2026-11-14T03:00:00.000000Z',
         ])
         ->where('consentTypes', [['value' => 'privacy_notice', 'label' => ConsentType::PrivacyNotice->label()]])
-        ->missing('consentTexts.0.body')->missing('consentTexts.0.published_by_user_id'));
+        ->missing('consentTexts.data.0.body')->missing('consentTexts.data.0.published_by_user_id'));
 
     expect(route('admin.consent-texts.index', absolute: false))->toBe('/admin/consent-texts')
         ->and(route('admin.consent-texts.show', 123, absolute: false))->toBe('/admin/consent-texts/123')

@@ -1,10 +1,15 @@
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({ props: { errors: {} } }),
+}));
 
 afterEach(() => cleanup());
 
@@ -50,7 +55,15 @@ describe('Card (design/04 §3, D-240)', () => {
                     onPairingReset={() => {}}
                 />
             ) : (
-                <WhatsappDeliveryTable deliveries={[]} timeZone="Asia/Jakarta" />
+                <WhatsappDeliveryTable
+                    deliveries={{
+                        data: [],
+                        meta: { last_page: 1, from: null, to: null, total: 0 },
+                        links: { prev: null, next: null },
+                    }}
+                    q={null}
+                    timeZone="Asia/Jakarta"
+                />
             ),
         );
         // Kelas default kit lama + override pada kedua pemakai; urutan kelas tidak memengaruhi CSS.

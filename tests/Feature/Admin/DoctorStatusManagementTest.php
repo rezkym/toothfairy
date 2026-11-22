@@ -55,12 +55,12 @@ it('OPS-07, D-222: superadmin menonaktifkan dan mengaktifkan kembali dokter tanp
         ->and($link->refresh()->getRawOriginal())->toBe($linkBefore)
         ->and($schedule->refresh()->getRawOriginal())->toBe($scheduleBefore);
     $this->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page->component('admin/doctors')
-        ->where('doctors.0.is_active', false)
+        ->where('doctors.data.0.is_active', false)
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Dokter '.$this->doctor->display_name.' dinonaktifkan.']));
 
     $this->patch(route('admin.doctors.status.update', $this->doctor), ['is_active' => true])->assertRedirect(route('admin.doctors.index'));
     expect($this->doctor->refresh()->is_active)->toBeTrue();
-    $this->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page->where('doctors.0.is_active', true)
+    $this->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page->where('doctors.data.0.is_active', true)
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Dokter '.$this->doctor->display_name.' diaktifkan kembali.']));
 });
 

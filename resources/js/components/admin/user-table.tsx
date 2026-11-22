@@ -10,11 +10,17 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format-date';
 import { formatPhone } from '@/lib/format-phone';
 
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
 const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /**
@@ -41,40 +47,38 @@ export function UserTable({
     const { clinicTimezone } = usePage().props;
 
     return (
-        <table data-test="user-table" className="block w-full text-sm md:table">
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={HEAD}>Nama</th>
-                    <th className={HEAD}>Nomor HP</th>
-                    <th className={HEAD}>Role</th>
-                    <th className={HEAD}>Status</th>
-                    <th className={HEAD}>Login terakhir</th>
-                    <th className={HEAD}>
+        <Table data-test="user-table">
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead>Nama</TableHead>
+                    <TableHead>Nomor HP</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Login terakhir</TableHead>
+                    <TableHead>
                         <span className="sr-only">Aksi</span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {users.map((user) => (
-                    <tr
+                    <TableRow
                         key={user.id}
                         data-test={`user-${user.id}`}
-                        className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
+                        className="grid-cols-[minmax(0,1fr)_auto_auto]"
                     >
-                        <td
-                            className={`col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium ${CELL}`}
-                        >
+                        <TableCell className="col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium">
                             {user.name}
-                        </td>
-                        <td
+                        </TableCell>
+                        <TableCell
                             data-test={`user-${user.id}-phone`}
-                            className={`col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums md:text-foreground ${CELL}`}
+                            className="col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums md:text-foreground"
                         >
                             {formatPhone(user.phone)}
-                        </td>
-                        <td
+                        </TableCell>
+                        <TableCell
                             data-test={`user-${user.id}-roles`}
-                            className={`col-start-2 row-start-2 max-w-40 min-w-0 md:max-w-none ${CELL}`}
+                            className="col-start-2 row-start-2 max-w-40 min-w-0 md:max-w-none"
                         >
                             {user.roles.length === 0 ? (
                                 <span className="text-muted-foreground">—</span>
@@ -110,7 +114,7 @@ export function UserTable({
                                             >
                                                 <Badge
                                                     tone="neutral"
-                                                    className="h-auto min-h-6 max-w-full rounded-xl py-0.5 text-left break-words whitespace-normal"
+                                                    className="h-auto min-h-6 max-w-full rounded-lg py-0.5 text-left break-words whitespace-normal"
                                                 >
                                                     {branch.name}
                                                 </Badge>
@@ -118,10 +122,10 @@ export function UserTable({
                                         ))}
                                     </ul>
                                 ))}
-                        </td>
-                        <td
+                        </TableCell>
+                        <TableCell
                             data-test={`user-${user.id}-status`}
-                            className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
+                            className="col-start-2 row-start-1 text-right md:text-left"
                         >
                             <Badge
                                 tone={
@@ -132,10 +136,10 @@ export function UserTable({
                             >
                                 {user.account_status_label}
                             </Badge>
-                        </td>
-                        <td
+                        </TableCell>
+                        <TableCell
                             data-test={`user-${user.id}-last-login`}
-                            className={`col-span-3 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums ${CELL}`}
+                            className="col-span-3 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums"
                         >
                             <span className="md:hidden">Login terakhir: </span>
                             {user.last_login_at === null
@@ -144,10 +148,8 @@ export function UserTable({
                                       user.last_login_at,
                                       clinicTimezone,
                                   )}
-                        </td>
-                        <td
-                            className={`col-start-3 row-span-2 row-start-1 ${CELL} md:w-px`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-3 row-span-2 row-start-1 md:w-px">
                             {(user.can_update_access ||
                                 user.can_reset_password ||
                                 user.can_change_phone ||
@@ -222,10 +224,10 @@ export function UserTable({
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             )}
-                        </td>
-                    </tr>
+                        </TableCell>
+                    </TableRow>
                 ))}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }

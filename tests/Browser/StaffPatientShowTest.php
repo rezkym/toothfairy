@@ -708,7 +708,14 @@ it('08-testing §5A, design/07 §5, D-114 [D-187]: alur keyboard tab Lampiran �
     $first = $files[1];
     // Titik awal = tab terakhir (diubah atas izin D-190: tab "Kontrol" kini sesudah "Lampiran"); harapan tetap.
     $page->script("() => document.querySelector('[data-test=\"patient-tabs\"] li:last-child a').focus()");
+    // Langkah kolom cari ditambah atas izin D-255 (kolom cari + "Cari" disisipkan antara tab dan daftar); harapan lain tetap.
     $page->keys('[data-test="patient-tabs"] li:last-child a', ['Tab'])
+        ->assertScript('document.activeElement.id', 'patient-files-search')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('#patient-files-search', ['Tab'])
+        ->assertScript('document.activeElement.textContent.trim()', 'Cari')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('form[role=search] button[type=submit]', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "medical-file-download-{$first->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("@medical-file-download-{$first->id}", ['Tab'])
@@ -811,4 +818,43 @@ it('design/04 §10 [D-192 f]: tab "Kunjungan" tanpa kunjungan dalam scope → "B
         ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kunjungan')
         ->assertSeeIn('@patient-visit-history', 'Belum ada kunjungan untuk Siti Aminah.')
         ->assertMissing('[data-test="patient-visit-history"] ul');
+});
+
+it('D-255, design/04 §7.1/§7.2: tab Kunjungan berpaginasi dan bisa dicari — rentang, Berikutnya membawa tab dan kata cari, cari dokter menyaring, tanpa scroll horizontal di 390/768/1440', function () {
+    [$staff, $patient] = patientShowFixture();
+    $staff->doctor->update(['display_name' => 'drg. Rina']);
+    $branchId = $staff->doctor->branches()->value('branches.id');
+    foreach (range(1, 21) as $number) {
+        $startedAt = CarbonImmutable::parse('2036-10-01 03:00:00')->addDays($number);
+        $session = AppointmentSession::factory()->create([
+            'doctor_id' => $staff->doctor->id, 'branch_id' => $branchId, 'starts_at' => $startedAt, 'ends_at' => $startedAt->addHour(),
+        ]);
+        $appointment = Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $session->id]);
+        Visit::factory()->create(['appointment_id' => $appointment->id, 'started_at' => $startedAt]);
+    }
+
+    $page = visit("/staff/patients/{$patient->id}?tab=visits");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn('@patient-visit-history', '21 kunjungan')
+            ->assertSeeIn('nav[aria-label="Halaman kunjungan pasien"]', '1–20 dari 21');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+
+    $page->click('nav[aria-label="Halaman kunjungan pasien"] a')
+        ->assertSeeIn('nav[aria-label="Halaman kunjungan pasien"]', '21–21 dari 21');
+    expect($page->script('() => new URL(location.href).searchParams.get("page")'))->toBe('2')
+        ->and($page->script('() => new URL(location.href).searchParams.get("tab")'))->toBe('visits');
+
+    $page->fill('#patient-visits-search', 'drg. Rina')->click('form[role=search] button[type=submit]')
+        ->assertSeeIn('@patient-visit-history', '21 kunjungan')
+        ->assertValue('#patient-visits-search', 'drg. Rina');
+    expect($page->script('() => new URL(location.href).searchParams.get("tab")'))->toBe('visits')
+        ->and($page->script('() => new URL(location.href).searchParams.get("q")'))->toBe('drg. Rina')
+        ->and($page->script('() => new URL(location.href).searchParams.get("page")'))->toBeNull();
+
+    $page->fill('#patient-visits-search', 'Zulkarnain')->click('form[role=search] button[type=submit]')
+        ->assertSee('Kunjungan tidak ditemukan. Periksa ejaan kata kunci.');
 });

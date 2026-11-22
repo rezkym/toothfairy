@@ -1,8 +1,15 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
-/** Kurva masuk/pindah token animasi odontogram (odontogram.css `--odo-ease-*`). */
-const EASE_MOVE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+import {
+    EASE_ENTER,
+    LAYOUT_MOTION_MS,
+    prefersReducedMotion,
+} from '@/components/odontogram/odontogram-transition';
+
+/** Garis indikator `underline`: tebal dan jarak dari tepi bawah label aktif (px). */
+const UNDERLINE_PX = 2;
+const UNDERLINE_OFFSET_PX = 8;
 
 /**
  * Indikator aktif yang meluncur: satu elemen latar di belakang teks pil aktif. Posisi diukur dari pil yang
@@ -43,22 +50,20 @@ export function useSlidingIndicator(
             element.style.opacity = '1';
             element.style.width = `${width}px`;
             element.style.height =
-                shape === 'fill' ? `${active.offsetHeight}px` : '2px';
+                shape === 'fill'
+                    ? `${active.offsetHeight}px`
+                    : `${UNDERLINE_PX}px`;
             element.style.top =
                 shape === 'fill'
                     ? `${active.offsetTop}px`
-                    : `${active.offsetTop + active.offsetHeight - 8}px`;
+                    : `${active.offsetTop + active.offsetHeight - UNDERLINE_OFFSET_PX}px`;
             element.style.transform = `translateX(${x}px)`;
             last.current = { x, width };
-
-            const reduced = window.matchMedia?.(
-                '(prefers-reduced-motion: reduce)',
-            ).matches;
 
             if (
                 animate &&
                 previous !== null &&
-                !reduced &&
+                !prefersReducedMotion() &&
                 typeof element.animate === 'function' &&
                 (previous.x !== x || previous.width !== width)
             ) {
@@ -69,7 +74,7 @@ export function useSlidingIndicator(
                         },
                         { transform: `translateX(${x}px) scaleX(1)` },
                     ],
-                    { duration: 420, easing: EASE_MOVE },
+                    { duration: LAYOUT_MOTION_MS, easing: EASE_ENTER },
                 );
             }
         };

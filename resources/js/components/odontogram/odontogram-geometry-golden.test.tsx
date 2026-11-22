@@ -7,18 +7,18 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { ArchGumLines } from '@/components/odontogram/arch-gum-lines';
-import { archScale } from '@/components/odontogram/odontogram-arch';
+import { archScale } from '@/components/odontogram/arch-layout';
 import { odontogramLayout } from '@/components/odontogram/odontogram-options';
 import {
     emptySite,
     periodontalChart,
 } from '@/components/odontogram/periodontal-data';
 import { pathD } from '@/components/odontogram/periodontal-path';
+import { toothGeometry } from '@/components/odontogram/tooth-anatomy';
 import {
     detailBonePath,
     detailGumPath,
-    toothGeometry,
-} from '@/components/odontogram/tooth-anatomy';
+} from '@/components/odontogram/tooth-detail-lines';
 
 const toothNumbers = [
     11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28, 31, 32, 33,

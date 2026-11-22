@@ -175,9 +175,9 @@ it('D-213: status yang sama tidak menulis perubahan, audit, atau menghapus sesi'
 it('D-213: toast sesuai arah perubahan dan kembali ke halaman asal', function (string $to, string $message) {
     $this->target->update(['account_status' => $to === 'inactive' ? 'active' : 'inactive']);
 
-    $this->actingAs($this->superadmin)->from('/admin/users?search=abc')
+    $this->actingAs($this->superadmin)->from('/admin/users?q=abc')
         ->patch(route('admin.users.status.update', $this->target), ['account_status' => $to])
-        ->assertRedirect('/admin/users?search=abc')->assertSessionHasNoErrors();
+        ->assertRedirect('/admin/users?q=abc')->assertSessionHasNoErrors();
 
     $this->get('/admin/users')->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
         'type' => 'success', 'message' => str_replace(':name', $this->target->name, $message),

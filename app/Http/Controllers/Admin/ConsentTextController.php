@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\ListConsentTexts;
 use App\Actions\Consents\CreateConsentTextVersion;
 use App\Actions\Consents\PublishConsentText;
 use App\Enums\ConsentType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\IndexConsentTextRequest;
 use App\Http\Requests\Admin\StoreConsentTextRequest;
 use App\Http\Resources\ConsentTextDetailResource;
 use App\Http\Resources\ConsentTextResource;
@@ -19,14 +21,12 @@ use Inertia\Response;
 
 class ConsentTextController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(IndexConsentTextRequest $request, ListConsentTexts $listConsentTexts): Response
     {
-        Gate::authorize('viewAny', ConsentText::class);
-
         return Inertia::render('admin/consent-texts/index', [
-            'consentTexts' => ConsentTextResource::collection(
-                ConsentText::query()->orderBy('consent_type')->orderByDesc('version')->get(),
-            )->resolve($request),
+            'consentTexts' => ConsentTextResource::collection($listConsentTexts->handle($request->validated('q'))),
+            'filters' => ['q' => $request->validated('q')],
+            'new_version_target_id' => $listConsentTexts->newVersionTargetId(),
             'consentTypes' => EnumOptionResource::collection(ConsentType::cases())->resolve($request),
         ]);
     }

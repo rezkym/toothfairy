@@ -45,7 +45,7 @@ beforeEach(function () {
         'status' => $followUp->status->value, 'status_label' => $followUp->status->label(), 'can_update' => $canUpdate,
     ];
     $this->visitUrl = fn (?Visit $visit = null): string => '/staff/visits/'.($visit ?? $this->visit)->id;
-    $this->patientUrl = fn (): string => route('staff.patients.show', $this->patient);
+    $this->patientUrl = fn (): string => route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'follow-ups']);
 });
 
 it('MED-07, D-189: visits/show mengirim follow_ups kunjungan itu (id turun) dengan bentuk tepat, can_update hanya Terjadwal, dan can_update_follow_ups', function () {
@@ -96,8 +96,8 @@ it('MED-07, D-189: patients/show mengirim follow_ups lintas kunjungan dalam scop
 
     $props = $this->actingAs($this->owner)->get(($this->patientUrl)())->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('staff/patients/show')
-            ->where('follow_ups', [$extra($b, $secondVisit, false), $extra($a, $this->visit, true)]))->inertiaProps();
-    expect(array_keys($props['follow_ups'][0]))->toBe([...STAFF_FOLLOW_UP_KEYS, 'visit_id', 'visit_started_at', 'doctor_name']);
+            ->where('follow_ups.data', [$extra($b, $secondVisit, false), $extra($a, $this->visit, true)]))->inertiaProps();
+    expect(array_keys($props['follow_ups']['data'][0]))->toBe([...STAFF_FOLLOW_UP_KEYS, 'visit_id', 'visit_started_at', 'doctor_name']);
 });
 
 it('D-189, 03 §4: patients/show tidak memuat tindak lanjut dokter lain atau pasien lain (lintas dokter ditunda MT-T6.9-01)', function () {
@@ -107,22 +107,22 @@ it('D-189, 03 §4: patients/show tidak memuat tindak lanjut dokter lain atau pas
     $own = ($this->followUp)($this->visit, ['note' => 'Milik Saya']);
 
     $this->actingAs($this->owner)->get(($this->patientUrl)())
-        ->assertInertia(fn (Assert $page) => $page->has('follow_ups', 1)->where('follow_ups.0.id', $own->id))
+        ->assertInertia(fn (Assert $page) => $page->has('follow_ups.data', 1)->where('follow_ups.data.0.id', $own->id))
         ->assertDontSee('Milik Dokter Lain')->assertDontSee('Pasien Lain');
 });
 
 it('D-189: patients/show untuk asisten hanya scope praktik aktif dan hanya-baca; tanpa medical-records.view atau Superadmin follow_ups kosong', function () {
     $own = ($this->followUp)($this->visit, ['due_on' => '2026-11-20', 'note' => 'Dalam Scope']);
     $this->actingAs($this->assistant)->get(($this->patientUrl)())->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('follow_ups', 1)->where('follow_ups.0.id', $own->id)->where('follow_ups.0.can_update', false));
+        ->assertInertia(fn (Assert $page) => $page->has('follow_ups.data', 1)->where('follow_ups.data.0.id', $own->id)->where('follow_ups.data.0.can_update', false));
 
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($superadmin)->get(($this->patientUrl)())->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('follow_ups', []))->assertDontSee('Dalam Scope');
+        ->assertInertia(fn (Assert $page) => $page->where('follow_ups', null))->assertDontSee('Dalam Scope');
 
     Role::findByName('assistant')->revokePermissionTo('medical-records.view');
     $this->actingAs($this->assistant)->get(($this->patientUrl)())->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('follow_ups', []))->assertDontSee('Dalam Scope');
+        ->assertInertia(fn (Assert $page) => $page->where('follow_ups', null))->assertDontSee('Dalam Scope');
 });
 
 it('D-189, DL-32: halaman staf tidak membocorkan ID pembuat/pasien/dokter pada baris tindak lanjut atau catatan internal ke tab Kontrol', function () {
@@ -130,7 +130,7 @@ it('D-189, DL-32: halaman staf tidak membocorkan ID pembuat/pasien/dokter pada b
     MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'internal_note' => 'Rahasia internal']);
 
     $visitRow = $this->actingAs($this->owner)->get(($this->visitUrl)())->inertiaProps()['follow_ups'][0];
-    $patientRow = $this->actingAs($this->owner)->get(($this->patientUrl)())->inertiaProps()['follow_ups'][0];
+    $patientRow = $this->actingAs($this->owner)->get(($this->patientUrl)())->inertiaProps()['follow_ups']['data'][0];
     expect(array_keys($visitRow))->toBe(STAFF_FOLLOW_UP_KEYS)->and(array_keys($patientRow))->toBe([...STAFF_FOLLOW_UP_KEYS, 'visit_id', 'visit_started_at', 'doctor_name'])
         ->and($patientRow)->not->toHaveKeys(['patient_id', 'doctor_id', 'created_by_user_id']);
     $this->actingAs($this->owner)->get(($this->patientUrl)())->assertDontSee('Rahasia internal');

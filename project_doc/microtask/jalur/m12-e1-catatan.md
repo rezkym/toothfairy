@@ -675,3 +675,120 @@ Benturan desain §4.2/§5.1/P3 diselesaikan orchestrator lewat jawaban `msg_39ba
 - P1, P2, P7 tetap mengikuti eksperimen selama menunggu konfirmasi user. Ini mencakup reduced motion, style hasil hitung (ukuran grafik/garis/angka, posisi indikator dan warna klinik), satu tombol gigi native serta dua label radio native untuk pil dan rahang. P6 dikerjakan atas instruksi sementara dalam dispatch.
 - `design/02-design-tokens.md` perlu mencatat token enamel/akar/tepi dan 13px pada T12.8. `design/04-components.md` §12 dan `11-glossary.md` perlu mengikuti grafik baru. `08-testing.md` perlu mencatat acuan geometri dan perpindahan kasus E1 bila P6 disetujui. Pengecualian `06-code-style.md` §C2 tetap menunggu keputusan P1/P2/P7.
 - `[VERIFIKASI]` visual pada 390/768/1440, fokus keyboard dan kontras komponen menunggu panel E2 yang memasang grafik ini, sesuai §6. Untuk impor E2, `OdontogramPanel` mengambil `JawSwitch` dari `odontogram-jaw-switch`, `OdontogramModeSwitch` mengambil `useSlidingIndicator` dari `use-sliding-indicator`, dan detail/panduan garis mengambil konstanta serta fungsi yang dipindah dari `tooth-detail-lines`.
+
+## MT-T12.5-02 — Geometri gigi sebagai data dan fungsi kecil
+
+### Dikerjakan
+
+`tooth-anatomy.ts` (1.502 baris) dipecah menjadi tujuh berkas tanpa mengubah satu pun angka geometri. Bagian data dipisah dari fungsi.
+
+| Berkas | Isi | Baris |
+|---|---|---:|
+| `tooth-dimensions.ts` | data: tipe `ToothKind`/`ToothRoot`/`ToothSpec`, tabel gigi permanen dan susu, kerangka bersama (`PAD`, `FrameLimits`), nama gigi, `toothSpec` | 375 |
+| `tooth-anatomy.ts` | titik masuk publik: `SURFACE_KEYS`, `ToothInfo`, `toothInfo`, `toothFrameMm`, `toothNeckMm`, `toothWidthMm`, tipe `ToothGeometry`, `toothGeometry` + cache | 194 |
+| `tooth-path.ts` | penyusun path bersama profil dan oklusal: `pathBuilder`, `ellipse`, `closedShape`, `line`, `crescentLeft`, `mirrorShape`, `bandShape` (baru, dipakai tiga kali) | 137 |
+| `tooth-crown-edge.ts` | `crownEdge` (pemilih) + `incisorEdge`, `canineEdge`, `premolarEdge`, `molarEdge`, `molarCuspEdge` | 202 |
+| `tooth-profile.ts` | `profileGeometry` (penyusun) + `profileContext`, `profileCrown`, `profileRoots`, `profileCanals`, `profileDetails`, `profileRegions`, `profileDetailLines`, `profileShading` | 417 |
+| `tooth-occlusal.ts` | data `OCCLUSAL_OUTLINES` dan anatomi oklusal per jenis (alur, rigi, cusp, fosa), `occlusalGeometry` (penyusun) + `occlusalCrown`, `occlusalRegions` | 487 |
+| `tooth-detail-lines.ts` | `detailGumPath`, `detailBonePath`, `detailDepthLabelPoints`, `detailScaleLevels`, `detailLineReach` (baru), `detailLineOvershootMm`, konstanta bernama | 207 |
+
+Tidak ada fungsi di atas ±80 baris; yang lebih panjang dari itu hanyalah tabel data.
+
+- Konstanta bernama baru: `UNITS_PER_MM`, `POCKET_FLARE` (2,1, dipakai dua tempat), `GUM_FLAT_OFFSET` (8), `GUM_DIP_OFFSET` (14; dulu `yC + 8`/`yC - 14` lima kali), `MIN_LABEL_SPACING` (22), `LINGUAL_SQUEEZE`, `ROOT_FULLY_FADED` (86), `ROOT_FADE_END` (34), `ROOT_PATCH_MAX_OFFSET` (52), `ROOT_PATCH_MAX_RADIUS` (46), `MOLAR_CUSP_START`/`MOLAR_CUSP_END`, serta tiga konstanta `toothInfo` (`LAST_ANTERIOR_POSITION`, `FIRST_PRIMARY_QUADRANT`, `PRIMARY_QUADRANT_OFFSET`).
+- Tipe `Map` (menutupi `Map` global) menjadi `PointMap`; `Seg` menjadi `CurveSegment`. `r1` di `tooth-anatomy` dan `periodontal-path` menjadi satu `roundTenth` (ekspor `periodontal-path.ts`).
+- Ternary bersarang pemilih bentuk oklusal diganti `outlineName`; rantai `if/else` anatomi oklusal diganti data per jenis.
+- Antarmuka beku §5.1 tidak berubah: `toothInfo`, `toothGeometry`, `ToothGeometry`, `SURFACE_KEYS`, `SurfaceKey`, `ToothView`, `ToothInfo`, `DetailLineFrame`, `DETAIL_SCALE_STEP_MM`, `detailLineOvershootMm` tetap dari berkas yang sama.
+
+### Perubahan test (hanya jalur impor, bukan harapan)
+
+Fungsi garis detail sudah dipindah ke `tooth-detail-lines.ts` sesuai §2.1, jadi tiga test hanya mengganti asal impor. Tidak ada harapan, nama kasus, atau data yang berubah.
+
+| Berkas test | Lama | Baru |
+|---|---|---|
+| `odontogram-geometry-golden.test.tsx` | `detailBonePath`, `detailGumPath` dari `tooth-anatomy` | dari `tooth-detail-lines` |
+| `tooth-detail-lines.test.tsx` | `detailBonePath`, `detailScaleLevels` dari `tooth-anatomy` | dari `tooth-detail-lines` |
+
+Konsumen non-test yang ikut menyesuaikan impor: `tooth-art.tsx` (`detailBonePath`, `detailDepthLabelPoints`, `detailGumPath`) dan `tooth-detail-scale.tsx` (`detailScaleLevels`).
+
+### Bukti
+
+Refaktor murni: tidak ada test baru yang ditulis, sehingga tidak ada fase merah. Pengamannya adalah test yang sudah ada.
+- `npx vitest run resources/js/components/odontogram`: 13 berkas, 65 kasus lulus. Termasuk golden (312 geometri: 52 gigi × 3 tampak × 2 arah, 624 pasangan garis detail, lima rangkaian path rahang) yang cocok dengan acuan eksperimen `893e658` tanpa mengubah satu angka pun.
+- `npm run types:check` dan `npx vp check resources/js/components/odontogram resources/css` bersih.
+
+## MT-T12.5-03 — Gambar, grafik rahang, garis gusi: token dan konstanta
+
+### Dikerjakan
+
+Tidak ada nilai baru yang ditentukan: semua angka dan warna dipindah apa adanya dari eksperimen `893e658`.
+
+| Berkas | Isi | Baris |
+|---|---|---:|
+| `tooth-art.tsx` | tipe `ToothMark`/`ToothPresence`/`ToothArtProps` dan `ToothArt` (penyusun) | 127 |
+| `tooth-art-defs.tsx` | `ToothArtDefs`: gradien enamel/sisi/akar/leher/ujung akar, mask pudar, filter, clipPath; titik gradien sebagai data; `SOFT_BLUR`, `FEATHER_BLUR` | 231 |
+| `tooth-art-body.tsx` | `ToothBody` (akar, kanal, mahkota), `ToothOutline`, `ToothSurfaceHitAreas`; konstanta opasitas dan garis (`ABSENT_OPACITY`, `MARK_OPACITY`, `GROOVE`, `RIDGE`, `CANAL`, `OUTLINE`, …) | 386 |
+| `tooth-art-lines.tsx` | `detailLinesFor` (fungsi murni), `ToothScaleLines`, `ToothGumLines` | 176 |
+| `arch-layout.ts` | semua konstanta ukuran grafik dengan nama dan satuan di akhir nama, ditambah `archScale`, `archColumns`, `archRows`, `archFocusJaw` | 252 |
+| `use-arch-space.ts`, `use-arch-flip.ts`, `use-arch-roving-focus.ts` | tiga hook grafik | 92, 144, 70 |
+| `arch-tooth.tsx`, `arch-tooth-chip.tsx`, `arch-flags.tsx`, `arch-row-caption.tsx` | `ArchTooth`, chip singkatan, titik dan legenda baris titik, judul baris | 213, 83, 107, 66 |
+| `odontogram-arch.tsx` | `OdontogramArch`, `ArchRows`, `ArchRow`, `ArchQuadrant`, hook `useArchLayout` | 425 |
+| `arch-gum-paths.ts`, `arch-gum-lines.tsx` | fungsi murni garis gusi (`archGumGeometry`) dan komponen `ArchGumLines`, `GumLineSet`, `ArchGumDefs` | 327, 226 |
+| `odontogram-transition.ts` | tempat tunggal `EASE_ENTER`, `LAYOUT_MOTION_MS` (420), `MORPH_MS` (560), `prefersReducedMotion` | — |
+| `arch-layout.test.tsx` | test baru: kesamaan nilai TS dan token CSS | 51 |
+
+- **Token.** 14 token warna gigi sudah masuk `odontogram.css` di MT-T12.5-02a (lama → baru di bawah). Di langkah ini ditambah token ukuran grafik yang berpasangan dengan konstanta TS: `--odo-stack-gap`, `--odo-midline-pad`, `--odo-chip-slot`, `--odo-flag-legend`, `--odo-inner-pad`, `--odo-flag-dot-gap`, dan kelas `.odo-icon-fill` (ikon gigi, pola D-228 `--condition-color`). Kelas Tailwind `h-[18px]`, `gap-[3px]`, `gap-[calc(var(--odo-mm)*0.6)]`, `pr/pl-[…0.6]`, `md:px-4`, `md:pl-24`, `z-[1]`, `z-[2]` menjadi `h-(--odo-chip-slot)`, `gap-(--odo-flag-dot-gap)`, `gap-[calc(var(--odo-mm)*var(--odo-stack-gap))]`, `pr/pl-[calc(var(--odo-mm)*var(--odo-midline-pad))]`, `md:px-(--odo-inner-pad)`, `md:pl-(--odo-flag-legend)`, `z-1`, `z-2`. `INNER_PAD_PX` (32) adalah dua kali `--odo-inner-pad` (16px).
+- **Pemetaan hex → token (lama → baru).** `#ffffff` (kilau) → `--white` (token tema); `#fbfaf6` → `--odo-enamel-light`; `#ebe5d8` → `--odo-enamel-mid`; `#cdc3ae` → `--odo-enamel-shade`; `#5a4626` → `--odo-enamel-side`; `#d8c193` → `--odo-root-edge`; `#efe0bf` → `--odo-root-light`; `#f5eacf` → `--odo-root-center`; `#e1cda4` → `--odo-root-mid`; `#c9b183` → `--odo-root-edge-far`; `#ead8b0` → `--odo-cervical`; `#9b7a43` → `--odo-apex`; `#b9ad96` → `--odo-fossa`; `#8c7a5c` → `--odo-groove`; `#8c8170` → `--odo-tooth-edge`; `#000000` → kata kunci `black`. Tidak ada hex di berkas E1 di luar blok `:root` `odontogram.css`.
+- **Konstanta ajaib → nama.** `ROW_FIXED_PX` = `NUMBER_ROW_PX` 16 + `CHIP_SLOT_PX` 18 + `CHIP_SLOT_MARGIN_PX` 2; `+ 24` → `ARCH_VERTICAL_SLACK_PX`; `- 12` → `VIEWPORT_BOTTOM_GAP_PX`; `0.4` → `MIN_VIEWPORT_SHARE`; `768` → `PHONE_BREAKPOINT_PX`; `- 0.4` → `ROW_SPARE_MM`; `max(16px, …)` → `MIXED_ROW_GAP_MIN_PX`; `0.8` → `COLUMN_PAD_MM`; `800` → `FLIP_SETTLE_MS`; `420` dan kurva → `LAYOUT_MOTION_MS`, `EASE_ENTER`; `0.25/2.6/2/1.4/0.75` → `SCALLOP_MM`, `PRIMARY_SCALLOP_RATIO`; `0.92/0.7/0.55/10/6/1.2/1000` → `CROWN_EDGE_SHARE`, `NECK_SHOULDER_SHARE`, `BONE_SHOULDER_SHARE`/`SHOULDER_AMPLITUDE_SHARE`, `PAPILLA_OFFSET`, `APEX_MARGIN`, `BAND_BLUR`, `LINE_K_PRECISION`; `(scaleMm - 2) / 3.5`, `0.65` → `AMPLITUDE_*`; `2px`/`-8` indikator garis bawah → `UNDERLINE_PX`, `UNDERLINE_OFFSET_PX`.
+- **Satu sumber TS ↔ CSS.** `arch-layout.test.tsx` membaca `odontogram.css` dan mengunci: `ARCH_STACK_GAP_MM` = `--odo-stack-gap`, `ARCH_MIDLINE_PAD_MM` = `--odo-midline-pad`, `CHIP_SLOT_PX` = `--odo-chip-slot`, `FLAG_LEGEND_PX` = `--odo-flag-legend`, `INNER_PAD_PX / 2` = `--odo-inner-pad`, `EASE_ENTER` = `--odo-ease-enter`.
+- **R7.** `toothMarks` dihitung sekali per gigi per render (`buildArchChart`); gigi hilang untuk garis gusi memakai hasil yang sama. Entri dikelompokkan per gigi sekali (sebelumnya `entries.filter` per gigi).
+- **R8.** Pendengar `keydown`/`pointerdown` global tingkat modul di `odontogram-pills.tsx` dipertahankan (perilaku eksperimen) dan dijelaskan di komentarnya.
+- **Lain.** `morph-path.tsx` dan `use-sliding-indicator.ts` memakai `prefersReducedMotion` dan konstanta dari `odontogram-transition.ts` (duplikat dihapus; cabang reduced-motion tetap, menunggu P1). `dentition.ts`: `tooth >= 51` → `toothInfo().primary`, ternary bersarang → fungsi `modeFor`. `odontogram-marks.ts`: kode kondisi `missing/extracted/root_remnant/root_canal_treatment` menjadi konstanta. `tooth-detail-scale.tsx`: pengukuran dipecah menjadi `measureFit` dan `hiddenLevels`, tanpa ternary bersarang. `tooth-icons.tsx`: `style={{fill, fillOpacity}}` → `--condition-color` + `.odo-icon-fill`.
+
+### Berkas lama yang dihapus
+
+Tidak ada. Berkas lama (`tooth-art.tsx`, `odontogram-arch.tsx`, `arch-gum-lines.tsx`) tetap ada dengan isi yang lebih kecil; empat berkas mati odontogram lama dihapus E2 (D-254), bukan E1.
+
+### Perubahan test
+
+Hanya jalur impor, tanpa mengubah harapan:
+
+| Berkas test | Lama | Baru |
+|---|---|---|
+| `odontogram-geometry-golden.test.tsx` | `archScale` dari `odontogram-arch` | dari `arch-layout` |
+
+Test baru: `arch-layout.test.tsx` (6 kasus). Judul diawali `MT-T12.5-03`.
+
+### Bukti
+
+- **Merah.** `arch-layout.test.tsx` ditulis dulu dan gagal karena `arch-layout` belum ada: `Error: Cannot find package '@/components/odontogram/arch-layout' …`, `Test Files 1 failed`. Log `storage/logs/orca/m12-e1/mt-03-red.log`.
+- **Hijau.** `npx vitest run resources/js/components/odontogram`: 14 berkas, 71 kasus lulus (golden 312 geometri, `arch-layout` 6 kasus, `arch-gum-lines`, `tooth-detail-lines`, `periodontal-data`, dan lainnya). `npm run types:check`, `npm run build` (CSS berisi `h-(--odo-chip-slot)`, `md:px-(--odo-inner-pad)`, `md:pl-(--odo-flag-legend)`, `gap-(--odo-flag-dot-gap)`, `.z-1`, `.z-2`, `.odo-icon-fill`), `npx vp check resources/js/components/odontogram resources/css`, dan `git diff --check HEAD` bersih. Log `mt-03-vitest.log`.
+- **Bukti tanpa perubahan visual.** Tangkapan layar tidak bisa diambil di jalur ini (halaman baru butuh E2). Pengganti: perbandingan HTML hasil render sebelum dan sesudah pemecahan, memakai test sementara (tidak di-commit; salinan `storage/logs/orca/m12-e1/render-snapshot.test.tsx.txt`). Hasil: 150 render `ToothArt` (5 gigi × 3 tampak × 2 arah × presence/tanda/kanal/detail+gusi+poket+angka) **identik byte demi byte**; 56 render `OdontogramArch` (3 mode × 3 rahang × 3 lapisan × dengan/tanpa data, plus fokus kiri/kanan) identik setelah memetakan hanya penggantian nama kelas yang disengaja di atas.
+- **Larangan.** `rg` pada berkas E1 non-test: nol hex, nol `EXP-`/`R<angka>`/`img-`, nol `console.`/`TODO`/`text-white`/`any`, nol ukuran piksel arbitrer (`[Npx]`, `text-[…]`, `z-[…]`), nol `rgb(`. Sisa yang disengaja menunggu keputusan user: `<label>` radio pada `odontogram-pills.tsx` dan `odontogram-jaw-switch.tsx` serta `<button>` gigi pada `arch-tooth.tsx` (P7); `style=` hasil hitung pada `arch-tooth.tsx`, `arch-gum-lines.tsx`, `odontogram-arch.tsx`, `tooth-art-body.tsx` (`--odo-region-opacity`), `tooth-detail-scale.tsx` (`strokeWidth`), `tooth-icons.tsx` dan `arch-tooth-chip.tsx` (`--condition-color`), `tooth-art.tsx` (lewat props) (P2).
+- **Ukuran komponen.** Semua fungsi ≤ ±80 baris kecuali `OdontogramArch` (86 baris, 16 di antaranya destrukturisasi props; badan 70 baris) dan `ArchGumLines` (82 baris).
+
+### Deviasi dari desain §2.3 dan usulan
+
+1. §2.3 meminta `window.innerWidth < 768` diganti patokan `hooks/use-is-phone.ts`. `PHONE_QUERY` di sana tidak diekspor dan folder `hooks/` bukan milik E1, jadi dipakai konstanta `PHONE_BREAKPOINT_PX = 768` dengan komentar rujukan (perilaku sama). Usul: bila `PHONE_QUERY` diekspor oleh pemiliknya, E1 cukup memakainya.
+2. Legenda Plak/Perdarahan/Pus tampil dua kali dengan markup berbeda (desktop: label lalu titik; ponsel: titik lalu label). Disatukan datanya (`FLAG_ROWS`) tetapi tetap dua varian (`FlagLegend`, `FlagLegendInline`) agar DOM tidak berubah. Hal yang sama untuk `RowCaption` dan `RowCaptionMobile`.
+3. Kondisi mati dihapus di `use-arch-flip.ts`: `Math.abs(previous.width - box.width) < 2` sesudah early return yang sama tidak mungkin benar.
+4. Token tambahan di luar daftar §3: `--odo-flag-dot-gap` (3px, dulu `gap-[3px]`) dan kelas `.odo-icon-fill`.
+5. `periodontal-data.ts` (konstanta jumlah gigi per kuadran di `clinicalToothOrder`) dan `periodontal-path.ts` tidak diubah; usulan terpisah bila dianggap perlu.
+
+### Kebutuhan dokumen (T12.8)
+
+- `design/02-design-tokens.md`: token warna gigi (14 nama di atas), `--odo-text-label` 13px, token ukuran grafik (`--odo-stack-gap`, `--odo-midline-pad`, `--odo-chip-slot`, `--odo-flag-legend`, `--odo-inner-pad`, `--odo-flag-dot-gap`), `.odo-icon-fill`.
+- `design/04-components.md` §12: grafik rahang (dua tampak, chip, baris titik), legenda titik, pil.
+- `08-testing.md`: acuan golden `odontogram-geometry.golden.ndjson.gz` dan test kesamaan TS ↔ CSS `arch-layout.test.tsx`.
+- `06-code-style.md` §C2/§C6: pengecualian `style` variabel CSS `--odo-*`, `<button>` gigi dan radio native, nilai kelas dari token (menunggu P2/P7).
+- `11-glossary.md`: kolom gigi, slot chip, baris titik, garis gusi, dasar poket.
+
+### Keputusan user D-261 dan hasil F2 (akhir sesi 3)
+
+- **D-261 (info orchestrator, `staging` `c4794f4`).** P1 (reduced-motion diterapkan pada odontogram, mengecualikan D-240 butir 1 khusus odontogram), P2 (`style` variabel CSS `--odo-*` hasil hitung diizinkan), P6 (test golden sah untuk refaktor murni) dan P7 (pil radio, pengalih rahang, tombol gigi tetap native) disetujui sesuai rekomendasi. Pekerjaan E1 tidak berubah karena sudah mengikuti perilaku eksperimen. Kebutuhan dokumen T12.8: `06-code-style.md` §C2/§C6 (pengecualian `style` variabel CSS `--odo-*`, `<button>` gigi dan radio native odontogram), `design/04-components.md` §12, `08-testing.md` (acuan golden).
+- **F2 penuh** (kunci `/tmp/toothfairy-f2.lock`, log `storage/logs/orca/m12-e1/f2-full.log`, `f2-pest.log`, `f2-queue-serial.log`):
+  - `vendor/bin/pint --test` lulus; `vendor/bin/phpstan analyse --memory-limit=1G` 0 galat.
+  - Pest paralel (`-c phpunit.lane.xml`, Unit+Feature+Browser): 5.728 tes, 5.726 lulus, 2 gagal, keduanya timeout browser di `StaffQueueShowTest` (halaman antrean, bukan odontogram) saat beban paralel; dijalankan ulang serial: 16 dari 16 lulus. Percobaan pertama gagal seluruhnya karena nama database lane di `phpunit.lane.xml` salah tulis (`wtm12e1`, seharusnya `wt_m12e1`); itu kesalahan perintah, bukan kode, dan sudah diulang dengan nama yang benar.
+  - Pest Concurrency (serial, `phpunit.xml`) lulus.
+  - `npm run types:check` lulus; `npm run test` 173 berkas, 1.239 kasus lulus.
+  - `npm run check` keluar 1 hanya karena dua peringatan di luar E1 (`whatsapp-service/src/server.ts:108` `Buffer`, `whatsapp-service/src/whatsapp-connection.ts:397` `NodeJS.Timeout`), sama dengan catatan MT-T12.5-02a; 0 galat; `npx vp check resources/js/components/odontogram resources/css` bersih.
+- Flaky pada beban paralel yang lulus bila dijalankan sendiri: `odontogram-panel.test.tsx` dan `tooth-condition-dialog.test.tsx` (milik E2/lama, batas 5 detik) serta `lib/design-tokens.test.tsx` saat Vitest dijalankan bersama proses lain.

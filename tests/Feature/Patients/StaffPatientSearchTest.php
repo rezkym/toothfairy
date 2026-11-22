@@ -60,11 +60,11 @@ it('D-132, glossary §4: tanpa patients.manage 403 termasuk Superadmin dan role 
 it('D-132: pencarian global menemukan nama HP No. RM NIK dan HP pemilik akun dengan whitelist identitas saja', function (string $q) {
     $this->actingAs($this->staff);
     staffPatientSearch($this, $q)->assertInertia(fn (Assert $page) => $page->component('staff/patients/index')
-        ->where('filters', ['q' => $q])->has('patients', 1)
-        ->where('patients.0', [
+        ->where('filters', ['q' => $q])->has('patients.data', 1)
+        ->where('patients.data.0', [
             'id' => $this->patient->id, 'name' => 'Siti Aminah', 'medical_record_number' => 'RM-2036-00001', 'phone' => '6281234567890',
             'account_user_id' => $this->owner->id, 'relationship_to_account' => 'child', 'relationship_label' => 'Anak',
-            'account_name' => 'Budi Pemilik Akun', 'account_phone' => '6281399990000', 'can_view_detail' => false,
+            'account_name' => 'Budi Pemilik Akun', 'account_phone' => '6281399990000', 'can_view_detail' => false, 'last_visit' => null,
         ]));
 })->with(['Siti Ami', 'siti', '081234567890', '+62 812-3456-7890', 'RM-2036-00001', '1234567890123456', '0813 9999 0000']);
 
@@ -79,17 +79,17 @@ it('D-132: respons tidak memuat NIK tanggal lahir jenis kelamin alamat atau data
 it('D-132: pasien tanpa akun memberi semua field relasi akun null', function () {
     $offline = Patient::factory()->create(['name' => 'Pasien Offline Fiktif']);
     $this->actingAs($this->staff);
-    staffPatientSearch($this, 'Offline Fiktif')->assertInertia(fn (Assert $page) => $page->where('patients.0.id', $offline->id)
-        ->where('patients.0.account_user_id', null)->where('patients.0.relationship_to_account', null)
-        ->where('patients.0.relationship_label', null)->where('patients.0.account_name', null)->where('patients.0.account_phone', null));
+    staffPatientSearch($this, 'Offline Fiktif')->assertInertia(fn (Assert $page) => $page->where('patients.data.0.id', $offline->id)
+        ->where('patients.data.0.account_user_id', null)->where('patients.data.0.relationship_to_account', null)
+        ->where('patients.data.0.relationship_label', null)->where('patients.data.0.account_name', null)->where('patients.data.0.account_phone', null));
 });
 
-it('D-132: belum mencari tidak mengirim hasil dan kata pendek ditolak', function (array $query, bool $valid) {
+it('D-255: tanpa kata kunci daftar seluruh pasien klinik langsung dikirim dan kata pendek ditolak', function (array $query, bool $valid) {
     $this->actingAs($this->staff);
     $response = $this->get(route('staff.patients.index', $query));
     if ($valid) {
         $response->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/patients/index')
-            ->where('filters', ['q' => null])->where('patients', []));
+            ->where('filters', ['q' => null])->where('patients.data.0.id', $this->patient->id)->where('patients.meta.total', 1));
 
         return;
     }
@@ -107,18 +107,25 @@ it('D-132: kata terlalu panjang atau bukan teks ditolak', function (mixed $q) {
 it('D-132: karakter wildcard LIKE dianggap teks biasa', function () {
     $this->actingAs($this->staff);
     foreach (['S%i', 'Si_i', '%%'] as $q) {
-        staffPatientSearch($this, $q)->assertInertia(fn (Assert $page) => $page->where('patients', []));
+        staffPatientSearch($this, $q)->assertInertia(fn (Assert $page) => $page->where('patients.data', []));
     }
 });
 
-it('D-132: urut nama lalu id dan maksimal 20 hasil', function () {
+it('D-255: hasil cari berpaginasi 20 per halaman, urut nama lalu id, halaman kedua memuat sisanya', function () {
     foreach (range(1, 22) as $number) {
         Patient::factory()->create(['name' => 'Anggota Uji '.str_pad((string) (23 - $number), 2, '0', STR_PAD_LEFT)]);
     }
     $this->actingAs($this->staff);
-    $names = staffPatientSearch($this, 'Anggota Uji')->inertiaProps('patients');
-    expect($names)->toHaveCount(20)
-        ->and(array_column($names, 'name'))->toBe(array_map(fn (int $n): string => 'Anggota Uji '.str_pad((string) $n, 2, '0', STR_PAD_LEFT), range(1, 20)));
+    $expected = fn (int $from, int $to): array => array_map(fn (int $n): string => 'Anggota Uji '.str_pad((string) $n, 2, '0', STR_PAD_LEFT), range($from, $to));
+
+    $first = $this->get(route('staff.patients.index', ['q' => 'Anggota Uji']))->assertOk();
+    expect(array_column($first->inertiaProps('patients.data'), 'name'))->toBe($expected(1, 20))
+        ->and($first->inertiaProps('patients.meta.total'))->toBe(22)
+        ->and($first->inertiaProps('patients.meta.last_page'))->toBe(2)
+        ->and($first->inertiaProps('patients.links.next'))->toContain('page=2')->toContain('q=Anggota');
+
+    $second = $this->get(route('staff.patients.index', ['q' => 'Anggota Uji', 'page' => 2]))->assertOk();
+    expect(array_column($second->inertiaProps('patients.data'), 'name'))->toBe($expected(21, 22));
 });
 
 it('D-132: can_view_detail benar bagi pasien pernah terdaftar di praktik operable status apa pun dan pasien buatan petugas', function () {
@@ -133,7 +140,7 @@ it('D-132: can_view_detail benar bagi pasien pernah terdaftar di praktik operabl
     appointStaffPatient($foreign, AppointmentSession::factory()->create());
 
     $this->actingAs($this->staff);
-    $rows = collect(staffPatientSearch($this, 'Uji ')->inertiaProps('patients'))->pluck('can_view_detail', 'name')->all();
+    $rows = collect(staffPatientSearch($this, 'Uji ')->inertiaProps('patients.data'))->pluck('can_view_detail', 'name')->all();
     expect($rows)->toBe([
         'Uji Buatan Lain' => false, 'Uji Buatan Petugas' => true, 'Uji Dibatalkan' => true,
         'Uji Praktik Asing' => false, 'Uji Tanpa Riwayat' => false, 'Uji Terdaftar' => true,
@@ -143,33 +150,33 @@ it('D-132: can_view_detail benar bagi pasien pernah terdaftar di praktik operabl
 it('D-132: Superadmin berizin mencari global dan semua can_view_detail benar', function () {
     $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($admin);
-    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients.0.id', $this->patient->id)
-        ->where('patients.0.can_view_detail', true));
+    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients.data.0.id', $this->patient->id)
+        ->where('patients.data.0.can_view_detail', true));
 });
 
 it('D-132: tanpa praktik operable hasil kosong untuk dokter nonaktif asisten tercabut dan Superadmin tanpa praktik', function (string $case) {
     $this->actingAs($this->staff);
-    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->has('patients', 1));
+    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->has('patients.data', 1));
     match ($case) {
         'dokter nonaktif' => $this->doctor->update(['is_active' => false]),
         'cabang nonaktif' => $this->practice->branch->update(['is_active' => false]),
         'praktik nonaktif' => $this->practice->update(['is_active' => false]),
     };
-    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients', []));
+    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients.data', []));
 })->with(['dokter nonaktif', 'cabang nonaktif', 'praktik nonaktif']);
 
 it('D-132: Superadmin tanpa satu pun praktik mendapat hasil kosong', function () {
     DoctorBranch::query()->delete();
     $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($admin);
-    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients', []));
+    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients.data', []));
 });
 
 it('D-132: asisten mencari global dan pencabutan assignment menutup direktori segera', function () {
     $assistant = User::factory()->assistantOf($this->doctor, $this->practice->branch)->withCurrentConsent()->create();
     appointStaffPatient($this->patient, $this->session);
     $this->actingAs($assistant);
-    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->has('patients', 1)->where('patients.0.can_view_detail', true));
+    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->has('patients.data', 1)->where('patients.data.0.can_view_detail', true));
 
     DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->update(['status' => AssignmentStatus::Revoked]);
     // Tetap lolos gerbang onboarding agar hasil kosong berasal dari scope praktik.
@@ -177,14 +184,14 @@ it('D-132: asisten mencari global dan pencabutan assignment menutup direktori se
     $foreign->doctor->update(['is_active' => false]);
     DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'doctor_id' => $foreign->doctor_id,
         'branch_id' => $foreign->branch_id, 'status' => AssignmentStatus::Active]);
-    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients', []));
+    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->where('patients.data', []));
 });
 
 it('D-132: cakupan praktik memakai patients.manage sehingga dokter tanpa appointments.manage tetap mencari dan membuka detail', function () {
     appointStaffPatient($this->patient, $this->session);
     Role::findByName('doctor')->revokePermissionTo('appointments.manage');
     $this->actingAs($this->staff);
-    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->has('patients', 1)->where('patients.0.can_view_detail', true));
+    staffPatientSearch($this, 'Siti')->assertInertia(fn (Assert $page) => $page->has('patients.data', 1)->where('patients.data.0.can_view_detail', true));
     $this->get(route('staff.patients.show', $this->patient))->assertOk();
 });
 

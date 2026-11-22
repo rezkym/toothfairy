@@ -16,7 +16,7 @@ const get = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { get } }));
 
-// Harapan: design/06 §5 baris `admin/users` (cari + filter role), kontrak D-213 (g) (`GET /admin/users?search=&role=&page=`,
+// Harapan: design/06 §5 baris `admin/users` (cari + filter role), kontrak D-213 (g) (`GET /admin/users?q=&role=` (D-255: `search` → `q`, paginasi lewat `links` server),
 // `page` dibuang saat cari/filter berubah), jawaban orchestrator D-214 butir (a) (cari lewat tombol/Enter tanpa debounce,
 // filter role langsung; teks baru: "Cari pengguna", "Nama atau nomor HP", "Cari", "Role", "Semua role"), design/04 §2.1
 // (label di atas field, tinggi 44px ponsel / 40px) dan pola staff/patients/index (D-132/133) + ReportFilters (D-210).
@@ -54,19 +54,12 @@ afterEach(() => {
 });
 
 describe('usersUrl (D-213 g)', () => {
-    it('hanya memuat parameter yang terisi; page 1 dan null dibuang', () => {
-        expect(query(usersUrl({ search: null, role: null }))).toEqual({});
-        expect(query(usersUrl({ search: '', role: null }))).toEqual({});
-        expect(query(usersUrl({ search: 'Budi', role: 'assistant' }))).toEqual({
-            search: 'Budi',
+    it('hanya memuat parameter yang terisi; kata kunci kosong dan null dibuang', () => {
+        expect(query(usersUrl({ q: null, role: null }))).toEqual({});
+        expect(query(usersUrl({ q: '', role: null }))).toEqual({});
+        expect(query(usersUrl({ q: 'Budi', role: 'assistant' }))).toEqual({
+            q: 'Budi',
             role: 'assistant',
-        });
-        expect(query(usersUrl({ search: 'Budi', role: null }, 1))).toEqual({
-            search: 'Budi',
-        });
-        expect(query(usersUrl({ search: null, role: 'admin' }, 3))).toEqual({
-            role: 'admin',
-            page: '3',
         });
     });
 });
@@ -75,7 +68,7 @@ describe('UserFilters (D-214 a)', () => {
     it('label terlihat, placeholder, tombol Cari, dan filter Role dengan "Semua role"', () => {
         render(
             <UserFilters
-                filters={{ search: null, role: null }}
+                filters={{ q: null, role: null }}
                 roleOptions={ROLES}
             />,
         );
@@ -94,7 +87,7 @@ describe('UserFilters (D-214 a)', () => {
     it('nilai awal dari filters: kata kunci di kolom dan role terpilih memakai label server', () => {
         render(
             <UserFilters
-                filters={{ search: 'Budi', role: 'assistant' }}
+                filters={{ q: 'Budi', role: 'assistant' }}
                 roleOptions={ROLES}
             />,
         );
@@ -105,10 +98,10 @@ describe('UserFilters (D-214 a)', () => {
         expect(screen.getByLabelText('Role').textContent).toBe('Asisten');
     });
 
-    it('Cari (tombol atau Enter) mengirim GET dengan search + role aktif tanpa page, tanpa menunggu ketikan', () => {
+    it('Cari (tombol atau Enter) mengirim GET dengan q + role aktif tanpa page, tanpa menunggu ketikan', () => {
         render(
             <UserFilters
-                filters={{ search: null, role: 'admin' }}
+                filters={{ q: null, role: 'admin' }}
                 roleOptions={ROLES}
             />,
         );
@@ -122,23 +115,21 @@ describe('UserFilters (D-214 a)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
 
         expect(get).toHaveBeenCalledTimes(1);
-        expect(query(get.mock.calls[0][0])).toEqual({
-            search: '0812 3456',
+        expect(get.mock.calls[0][0]).toBe('/admin/users');
+        expect(get.mock.calls[0][1]).toEqual({
+            q: '0812 3456',
             role: 'admin',
         });
-        expect(get.mock.calls[0][2]).toMatchObject({
-            preserveScroll: true,
-            preserveState: true,
-        });
+        expect(get.mock.calls[0][2]).toMatchObject({ preserveState: true });
 
         fireEvent.submit(screen.getByRole('search'));
         expect(get).toHaveBeenCalledTimes(2);
     });
 
-    it('kolom cari kosong tidak mengirim parameter search', () => {
+    it('kolom cari kosong tidak mengirim parameter q', () => {
         render(
             <UserFilters
-                filters={{ search: 'Budi', role: null }}
+                filters={{ q: 'Budi', role: null }}
                 roleOptions={ROLES}
             />,
         );
@@ -148,6 +139,6 @@ describe('UserFilters (D-214 a)', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
 
-        expect(query(get.mock.calls[0][0])).toEqual({});
+        expect(get.mock.calls[0][1]).toEqual({});
     });
 });

@@ -5,8 +5,8 @@ import { useSlidingIndicator } from '@/components/odontogram/use-sliding-indicat
 import { cn } from '@/lib/utils';
 
 /**
- * Modalitas interaksi terakhir di dokumen (keyboard/penunjuk), dicatat sekali. Dipakai agar cincin fokus pil hanya muncul
- * dari keyboard (Tab masuk maupun panah), bukan setelah klik.
+ * Modalitas interaksi terakhir di dokumen (keyboard/penunjuk), dicatat sekali saat modul dimuat (pendengar global,
+ * tidak dilepas). Dipakai agar cincin fokus pil hanya muncul dari keyboard (Tab masuk maupun panah), bukan setelah klik.
  */
 let lastModality: 'keyboard' | 'pointer' = 'pointer';
 
@@ -42,7 +42,7 @@ function PillIndicator({
         <span
             ref={indicatorRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 z-[1] origin-left rounded-full bg-primary opacity-0"
+            className="pointer-events-none absolute left-0 z-1 origin-left rounded-full bg-primary opacity-0"
         />
     );
 }
@@ -120,7 +120,7 @@ export function PillRadioGroup<T extends string>({
                         onChange={() => onChange(option.value)}
                         className="sr-only"
                     />
-                    <span className="relative z-[2]">{option.label}</span>
+                    <span className="relative z-2">{option.label}</span>
                 </label>
             ))}
         </div>
