@@ -489,7 +489,7 @@ Ukuran periodontal per **situs probing** (enam per gigi) per kunjungan. Dibuat o
 | `visit_id` | `foreignId` → `visits` | | | `restrictOnDelete` |
 | `patient_id` | `foreignId` → `patients` | | | Disalin dari visit; `restrictOnDelete` |
 | `tooth_number` | `unsignedTinyInteger` | | | FDI valid; route hanya menerima `FdiTooth::numbers()` |
-| `site` | `string(20)` | | | `PeriodontalSite` (enam nilai, glossary §6.3) |
+| `site` | `string(20)` | | | `PeriodontalSite` (enam nilai, glossary §6.4) |
 | `probing_depth_mm` | `unsignedTinyInteger` | ✓ | | 0–12; **13** = pilihan ">12 mm" (`PeriodontalMeasurements::PROBING_DEPTH_OVER`); `null` = belum diukur |
 | `recession_mm` | `tinyInteger` (bertanda) | ✓ | | −5..12 (`PeriodontalMeasurements::RECESSION_MIN/MAX`); `null` = belum diukur |
 | `bleeding` | `boolean` | | `false` | Perdarahan |

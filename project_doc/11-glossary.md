@@ -51,6 +51,11 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Catatan internal | `medical_records.internal_note` | **Tidak pernah** dikirim ke pasien [PRD MED-09] |
 | Odontogram | `OdontogramEntry` / `odontogram_entries` | Kondisi gigi per kunjungan, penomoran FDI |
 | Kondisi gigi | `ToothCondition` / `tooth_conditions` | Daftar baku yang dapat diatur [PRD ODONTO-02] |
+| Ukuran periodontal | `PeriodontalMeasurement` / `periodontal_measurements` | Hasil pemeriksaan periodontal satu situs probing pada satu gigi di satu kunjungan: kedalaman poket, resesi, dan penanda perdarahan/plak/pus/karang gigi (§6.4) [D-253] |
+| Jenis gigi (pilihan) | `Dentition` / `patient_dentition_preferences` | Pilihan dokter untuk pasien: Permanen, Susu, atau Campuran; bagian rekam medis, hanya dokter kunjungan (atau asisten berdelegasi `odontogram`) yang boleh memilihnya [D-253, D-258] (§6.5) |
+| Riwayat (baris diganti) | kolom `superseded_at` pada `odontogram_entries` dan `periodontal_measurements` | `null` = aktif; terisi = baris sudah diganti penyimpanan berikutnya, tetap tersimpan sebagai riwayat dan tidak dihapus [D-179, D-253] |
+| Kunjungan terakhir | prop `last_visit: {started_at, timezone}` pada baris `staff/patients/index` (`StaffPatientListResource`) | Tanggal kunjungan terbaru pasien **dalam lingkup baca klinis petugas** (`Visit::clinicallyViewableBy`); "—" bila belum ada atau di luar lingkup; kolom tidak ada bagi pengguna tanpa hak baca klinis [D-255, D-128, D-191 (e)] |
+| Kolom cari / `q` | parameter query `q`; `App\Support\ListSearch`, `App\Http\Requests\SearchListRequest` | Kata kunci daftar; kosong = daftar penuh; dicocokkan hanya ke kolom yang tampil di tabel, `%`/`_`/`\` dianggap teks biasa [D-255] |
 | Lampiran medis | Spatie `Media`, collection `medical_files` | File JPG/JPEG/PNG/PDF ≤ 10 MB, privat |
 | Tindak lanjut / kontrol | `FollowUp` / `follow_ups` | Saran dan tanggal kontrol berikutnya |
 | Permintaan perubahan medis | `MedicalChangeRequest` | Usulan edit dari asisten, menunggu keputusan dokter |
@@ -178,7 +183,10 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 | `WhatsappDeliveryState` | `whatsapp_delivery_attempts.delivery_state` | `queued` → Dalam antrean, `attempted` → Sedang dikirim, `accepted_by_client` → Diterima layanan WhatsApp, `failed` → Gagal, `connection_disconnected` → WhatsApp terputus [PRD §8.4, D-20]. **Jangan** memakai label "Terkirim"/"Sampai": sistem tidak punya bukti pesan sampai ke penerima [07-security §3] |
 | `AppointmentEventType` | `appointment_events.event_type` | `status_changed` → Status berubah, `reordered` → Urutan diubah [DL-09] |
 | `ConsentType` | `consent_texts.consent_type` (tabel `consents` tidak punya kolom ini; versi & jenis diikat lewat FK `consent_text_id`, `05-backend-schema.md` §4.9) [D-30] | `privacy_notice` → Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi |
-| `ToothSurface` | `odontogram_entries.surface` | lihat §6 |
+| `ToothSurface` | `odontogram_entries.surface` | lihat §6.1 |
+| `AdditionalToothSurface` | `odontogram_entries.surface` (kolom yang sama, cast `ToothSurfaceCast`) | lihat §6.1a [D-253] |
+| `PeriodontalSite` | `periodontal_measurements.site` | lihat §6.4 [D-253] |
+| `Dentition` | `patient_dentition_preferences.dentition` | `permanent` → Permanen, `primary` → Susu, `mixed` → Campuran (§6.5) [D-253] |
 | `MedicalRecordField` | `medical_record_visibilities.field_key`, `medical_edit_delegations.allowed_fields`, `medical_edit_delegation_requests.requested_fields` (dua kolom terakhir tanpa `internal_note` [D-36]) | lihat §7 |
 
 ## 6. Odontogram [PRD §6.6A]
@@ -194,6 +202,20 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 | `lingual` | Lingual/Palatal |
 
 `surface = null` berarti kondisi berlaku untuk **seluruh gigi** (mis. Gigi hilang).
+
+### 6.1a Permukaan tambahan — enum `AdditionalToothSurface` [D-253]
+
+`ToothSurface` tidak berubah. Lima nilai berikut disimpan di kolom `odontogram_entries.surface` yang sama dan diterima oleh validasi simpan odontogram dan pengajuan perubahan (`App\Support\OdontogramEntries`); label dari method `label()`.
+
+| Nilai | Label UI | Berlaku untuk |
+|---|---|---|
+| `root` | Akar | semua gigi |
+| `cervical_buccal` | Servikal bukal/labial | semua gigi |
+| `cervical_lingual` | Servikal lingual/palatal | semua gigi |
+| `class_four_mesial` | Kelas 4 mesial | gigi depan saja (`FdiTooth::isAnterior`) |
+| `class_four_distal` | Kelas 4 distal | gigi depan saja |
+
+Pada gigi belakang, kelas 4 ditolak 422 (pesan `odontogram_surface_not_applicable`). Props `odontogram_detail.additional_surfaces` memuat nilai, label, dan penanda `anterior_only`.
 
 ### 6.2 Kondisi gigi — seed tabel `tooth_conditions` [PRD Q63]
 
@@ -219,13 +241,58 @@ Daftar ini data (bukan enum) karena dapat diubah lewat pengaturan tanpa mengubah
 
 Simbol dan warna diisi **klinik lewat halaman pengaturan** [D-12] → kolom `symbol` dan `color` nullable. Selama kosong, UI menampilkan label teks kondisi. Jangan mengarang simbol/warna di kode atau seeder.
 
-**Singkatan [keputusan user D-180, 12 Nov 2026]:** dipakai di grafik odontogram selama `symbol` klinik kosong (`symbol` terisi menang). Saat kursor diarahkan (hover) **atau** fokus keyboard pada gigi, tampil label lengkap tanpa singkatan; `aria-label` tombol gigi selalu memuat label lengkap; legenda "Keterangan" di bawah grafik memuat singkatan + label. Singkatan bukan data (tidak disimpan di tabel), satu sumber di `resources/js/components/odontogram/odontogram-options.ts`. `code` baru tanpa singkatan, atau kondisi tidak tersedia, memakai tiga huruf awal label (kapital). **Warna (`color`) [D-220 (7), D-228]:** dipakai sebagai garis kecil di tepi bawah tombol gigi (warna kondisi yang singkatannya tampil pertama) dan kotak warna di legenda; `color` kosong/tidak sah atau kondisi tidak tersedia → tanpa penanda; singkatan tetap penanda utama (sebelumnya D-180 b: belum dipakai UI).
+**Singkatan [keputusan user D-180, 12 Nov 2026]:** dipakai di grafik odontogram selama `symbol` klinik kosong (`symbol` terisi menang). Saat kursor diarahkan (hover) **atau** fokus keyboard pada gigi, tampil label lengkap tanpa singkatan; `aria-label` tombol gigi selalu memuat label lengkap; legenda "Keterangan" di bawah grafik memuat singkatan + label. Singkatan bukan data (tidak disimpan di tabel), satu sumber di `resources/js/components/odontogram/odontogram-options.ts`. `code` baru tanpa singkatan, atau kondisi tidak tersedia, memakai tiga huruf awal label (kapital). **Warna (`color`) [D-220 (7), D-228, D-263]:** dipakai sebagai satu titik warna di dalam chip singkatan pada tombol gigi di grafik (warna kondisi yang singkatannya tampil pertama; menggantikan garis 4px di tepi bawah tombol, bentuk lama D-220 (7)) dan kotak warna di legenda; hanya `#RRGGBB` yang sah; `color` kosong/tidak sah atau kondisi tidak tersedia → tanpa penanda; penanda `aria-hidden`, singkatan tetap penanda utama. D-263 adalah keputusan orchestrator berdasar D-252 (user dapat mengubah).
 
 ### 6.3 Nomor gigi FDI [PRD ODONTO-01]
 
 - Permanen (32): 11–18, 21–28, 31–38, 41–48.
 - Susu (20): 51–55, 61–65, 71–75, 81–85.
-- Disimpan di `odontogram_entries.tooth_number` sebagai `unsigned tinyint`. Daftar nomor valid disimpan sebagai konstanta di satu tempat: `App\Support\FdiTooth` (method `permanentNumbers()`, `primaryNumbers()`, `isValid(int $number)`).
+- Disimpan di `odontogram_entries.tooth_number` sebagai `unsigned tinyint`. Daftar nomor valid disimpan sebagai konstanta di satu tempat: `App\Support\FdiTooth` (method `permanentNumbers()`, `primaryNumbers()`, `isValid(int $number)`; juga `numbers()` = permanen + susu, dan `isAnterior(int $number)` = gigi depan, posisi 1–3 dalam kuadran).
+
+### 6.4 Data periodontal — enum `PeriodontalSite` [D-253]
+
+Pemeriksaan periodontal mencatat **enam situs probing** per gigi: tiga di sisi bukal dan tiga di sisi dalam (palatal pada rahang atas, lingual pada rahang bawah). Nilai disimpan di `periodontal_measurements.site`; label dari `PeriodontalSite::label(bool $upperJaw)`.
+
+| Nilai | Label UI (rahang atas / rahang bawah) |
+|---|---|
+| `disto_buccal` | Distobukal |
+| `mid_buccal` | Bukal |
+| `mesio_buccal` | Mesiobukal |
+| `disto_lingual` | Distopalatal / Distolingual |
+| `mid_lingual` | Palatal / Lingual |
+| `mesio_lingual` | Mesiopalatal / Mesiolingual |
+
+| Istilah | Nama di kode | Arti |
+|---|---|---|
+| Situs (probing) | `PeriodontalSite` | Posisi distal, tengah, atau mesial di sisi bukal atau sisi dalam gigi |
+| Kedalaman poket | `probing_depth_mm` | Ukuran sonde per situs dalam mm, 0–12; nilai tersimpan 13 berarti pilihan ">12 mm" (`PeriodontalMeasurements::PROBING_DEPTH_OVER`); `null` = belum diukur |
+| Resesi | `recession_mm` | Ukuran bertanda per situs, −5..12 mm; `null` = belum diukur. Positif = tepi gusi bergeser ke arah akar dari batas email–sementum; negatif = tepi gusi di sisi mahkota dari batas itu (definisi dari catatan jalur B) **[VERIFIKASI klinik: kalimat definisi klinis ini belum ditinjau dokter klinik]** |
+| Perdarahan, Plak, Pus, Karang gigi | `bleeding`, `plaque`, `pus`, `tartar` | Penanda ya/tidak per situs; label UI "Perdarahan", "Plak", "Pus", "Karang gigi" (`periodontal-data.ts`) |
+| Batas gusi (garis merah) | `detailGumPath` | Tepi gusi pada layar detail gigi; bergeser bila ada resesi |
+| Dasar poket (garis biru) dan area biru "Kedalaman poket" | `detailBonePath` | Batas gusi ditambah kedalaman poket; baru tampil setelah gigi punya data periodontal |
+| Ukuran aktif | `PeriodontalMeasurement::active()` | Baris dengan `superseded_at` kosong; hanya ini yang dibaca dan dikirim ke UI |
+
+### 6.5 Jenis gigi — enum `Dentition` [D-253, D-258]
+
+| Nilai | Label UI | Saran otomatis dari umur saat kunjungan (`DentitionSuggestion`) |
+|---|---|---|
+| `primary` | Susu | di bawah 6 tahun |
+| `mixed` | Campuran | 6 sampai 12 tahun |
+| `permanent` | Permanen | 13 tahun ke atas |
+
+- Pilihan manual dokter disimpan per pasien (`patient_dentition_preferences`); `null` = kembali ke otomatis. Tanggal lahir kosong = tidak ada saran.
+- UI menentukan jenis awal grafik: pilihan manual menang; selain itu saran umur digabung dengan gigi yang sudah tercatat sehingga tidak ada gigi tercatat yang tersembunyi; tanpa keduanya Permanen (`resolveDentition` di `dentition.ts`). Kepala grafik menulis dasarnya ("dipilih manual", "otomatis dari umur N tahun").
+- Nama pilihan di UI: pil "Jenis gigi" dengan Permanen/Susu/Campuran (`ODONTOGRAM_MODES` di `odontogram-options.ts`); tombol "Kembali otomatis" menyimpan `null`.
+
+### 6.6 Istilah tampilan odontogram [D-252, D-253]
+
+| Istilah | Nama di kode | Arti |
+|---|---|---|
+| Tampak bukal / oklusal / lingual | `ToothView` (`buccal`, `occlusal`, `lingual`) | Tiga sudut pandang gigi pada layar detail; nama tampak mengikuti jenis gigi: gigi depan "Labial", "Insisal"; gigi belakang "Bukal", "Oklusal"; sisi dalam "Palatal" (rahang atas) atau "Lingual" (rahang bawah) (`viewCaption` di `tooth-detail-views.ts`) |
+| Layar detail gigi | komponen `ToothDetail` | Layar yang terbuka saat gigi dipilih di grafik: tiga tampak, skala mm, panel kanan bertingkat (kategori → kondisi → permukaan → Terapkan) dan legenda garis; menggantikan dialog kondisi gigi lama |
+| Panel probing / Pemeriksaan periodontal | `PeriodontalProbingPanel` | Panel pengisian enam situs: tab "Kedalaman poket" dan "Resesi", grid angka, penanda Perdarahan/Plak/Pus/Karang gigi, tombol gigi sebelumnya/berikutnya |
+| Grafik rahang (kolom gigi, slot chip, baris titik) | `OdontogramArch`, `arch-layout.ts` | Kolom gigi = satu gigi beserta bantalannya; slot chip = ruang chip singkatan kondisi di sisi akar (`CHIP_SLOT_PX`); baris titik = tiga baris titik Plak, Perdarahan, Pus × [distal, tengah, mesial] di bawah gigi |
+| Penanda warna kondisi | `tooth-condition-marker` | Titik warna di dalam chip singkatan (§6.2) |
 
 ## 7. Field catatan medis — enum `MedicalRecordField`
 
