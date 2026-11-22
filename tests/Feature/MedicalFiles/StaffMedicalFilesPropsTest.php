@@ -109,11 +109,11 @@ it('FILE-02, D-186: patients/show mengirim lampiran lintas kunjungan dalam scope
         ...($this->item)($media, 'Dokter Pengunggah', $visible),
         'visit_id' => $visit->id, 'visit_started_at' => $visit->started_at->toISOString(), 'doctor_name' => 'drg. Rina',
     ];
-    $props = $this->actingAs($this->owner)->get(route('staff.patients.show', $this->patient))->assertOk()
+    $props = $this->actingAs($this->owner)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('staff/patients/show')
-            ->where('files', [$extra($b, $secondVisit, true), $extra($a, $this->visit)])
+            ->where('files.data', [$extra($b, $secondVisit, true), $extra($a, $this->visit)])
             ->where('can_manage_files', true))->inertiaProps();
-    expect(array_keys($props['files'][0]))->toBe(['id', 'name', 'size', 'mime_type', 'created_at', 'uploaded_by_name', 'visible_to_patient', 'download_url', 'visit_id', 'visit_started_at', 'doctor_name']);
+    expect(array_keys($props['files']['data'][0]))->toBe(['id', 'name', 'size', 'mime_type', 'created_at', 'uploaded_by_name', 'visible_to_patient', 'download_url', 'visit_id', 'visit_started_at', 'doctor_name']);
 });
 
 it('FILE-02, D-186, 03 §4: patients/show tidak memuat lampiran kunjungan dokter lain atau pasien lain', function () {
@@ -124,23 +124,23 @@ it('FILE-02, D-186, 03 §4: patients/show tidak memuat lampiran kunjungan dokter
     ($this->makeFile)($otherPatientVisit, 'Pasien Lain', '2036-01-01 01:00:00');
     $own = ($this->makeFile)($this->visit, 'Milik Saya', '2036-01-01 01:00:00');
 
-    $this->actingAs($this->owner)->get(route('staff.patients.show', $this->patient))
-        ->assertInertia(fn (Assert $page) => $page->has('files', 1)->where('files.0.id', $own->id))
+    $this->actingAs($this->owner)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))
+        ->assertInertia(fn (Assert $page) => $page->has('files.data', 1)->where('files.data.0.id', $own->id))
         ->assertDontSee('Milik Dokter Lain')->assertDontSee('Pasien Lain');
 });
 
 it('FILE-02, D-186: patients/show untuk asisten hanya praktik assignment aktif; tanpa izin kelola atau Superadmin files kosong dan false', function () {
     $own = ($this->makeFile)($this->visit, 'Dalam Scope', '2036-01-01 01:00:00');
-    $this->actingAs($this->assistant)->get(route('staff.patients.show', $this->patient))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('files', 1)->where('files.0.id', $own->id)->where('can_manage_files', true));
+    $this->actingAs($this->assistant)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('files.data', 1)->where('files.data.0.id', $own->id)->where('can_manage_files', true));
 
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $this->actingAs($superadmin)->get(route('staff.patients.show', $this->patient))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('files', [])->where('can_manage_files', false))->assertDontSee('Dalam Scope');
+    $this->actingAs($superadmin)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('files', null)->where('can_manage_files', false))->assertDontSee('Dalam Scope');
 
     Role::findByName('assistant')->revokePermissionTo('medical-files.manage');
-    $this->actingAs($this->assistant)->get(route('staff.patients.show', $this->patient))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('files', [])->where('can_manage_files', false))->assertDontSee('Dalam Scope');
+    $this->actingAs($this->assistant)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('files', null)->where('can_manage_files', false))->assertDontSee('Dalam Scope');
 });
 
 it('FILE-02, D-186: jumlah query tidak bertambah menurut jumlah lampiran (tanpa N+1) di kedua halaman', function () {
@@ -151,7 +151,7 @@ it('FILE-02, D-186: jumlah query tidak bertambah menurut jumlah lampiran (tanpa 
 
         return count(DB::getQueryLog());
     };
-    $urls = ['/staff/visits/'.$this->visit->id, route('staff.patients.show', $this->patient)];
+    $urls = ['/staff/visits/'.$this->visit->id, route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files'])];
     ($this->makeFile)($this->visit, 'Satu', '2036-01-01 01:00:00');
     array_map($count, $urls); // pemanasan cache izin/peran
     $before = array_map($count, $urls);

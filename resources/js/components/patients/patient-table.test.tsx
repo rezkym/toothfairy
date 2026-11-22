@@ -46,6 +46,10 @@ const SITI: StaffPatientListItem = {
     account_name: 'Budi Pemilik Akun',
     account_phone: '6281399990000',
     can_view_detail: true,
+    last_visit: {
+        started_at: '2026-11-10T02:00:00.000Z',
+        timezone: 'Asia/Makassar',
+    },
 };
 
 const ASING: StaffPatientListItem = {
@@ -59,17 +63,24 @@ const ASING: StaffPatientListItem = {
     account_name: null,
     account_phone: null,
     can_view_detail: false,
+    last_visit: null,
 };
 
 describe('PatientTable (D-133 butir 6/7)', () => {
     it('kolom Pasien, Nomor HP, Akun dan aksi; sel berisi nama + No. RM, HP berkelompok, akun + hubungan + HP akun', () => {
-        render(<PatientTable patients={[SITI]} />);
+        render(<PatientTable patients={[SITI]} showLastVisit />);
 
         const headers = screen
             .getAllByRole('columnheader')
             .map((header) => header.textContent);
 
-        expect(headers).toEqual(['Pasien', 'Nomor HP', 'Akun', 'Aksi']);
+        expect(headers).toEqual([
+            'Pasien',
+            'Nomor HP',
+            'Akun',
+            'Kunjungan terakhir',
+            'Aksi',
+        ]);
 
         const row = byTest('patient-7');
 
@@ -80,12 +91,35 @@ describe('PatientTable (D-133 butir 6/7)', () => {
             within(row).getByText('Budi Pemilik Akun (Anak)'),
         ).not.toBeNull();
         expect(within(row).getByText('0813 9999 0000')).not.toBeNull();
-        // Kolom "kunjungan terakhir" belum ada (T6.9, D-132).
-        expect(screen.queryByText(/kunjungan terakhir/i)).toBeNull();
+    });
+
+    it('D-255, design/06 §4: kolom Kunjungan terakhir berisi tanggal lengkap zona cabang, "—" bila belum ada atau di luar scope', () => {
+        render(<PatientTable patients={[SITI, ASING]} showLastVisit />);
+
+        expect(
+            within(byTest('patient-7')).getByText(/10 November 2026/),
+        ).not.toBeNull();
+        expect(
+            within(byTest('patient-9')).getAllByText('—').length,
+        ).toBeGreaterThanOrEqual(2);
+    });
+
+    it('jawaban Q2: tanpa hak baca klinis kolom Kunjungan terakhir tidak dirender', () => {
+        render(<PatientTable patients={[SITI]} showLastVisit={false} />);
+
+        expect(screen.queryByText('Kunjungan terakhir')).toBeNull();
+        expect(screen.queryByText(/10 November 2026/)).toBeNull();
+    });
+
+    it('D-255: memakai komponen tabel bersama (ui/table), tanpa salinan kelas tabel', () => {
+        render(<PatientTable patients={[SITI]} showLastVisit />);
+
+        expect(byTest('patient-table').getAttribute('data-slot')).toBe('table');
+        expect(byTest('patient-7').getAttribute('data-slot')).toBe('table-row');
     });
 
     it('can_view_detail=true: nama menjadi tautan ke staff.patients.show dan ada tombol "Lihat {nama}"', () => {
-        render(<PatientTable patients={[SITI]} />);
+        render(<PatientTable patients={[SITI]} showLastVisit />);
 
         const name = byTest('patient-name-link-7');
         const view = screen.getByRole('link', { name: 'Lihat Siti Aminah' });
@@ -97,7 +131,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
     });
 
     it('can_view_detail=false: tanpa tautan atau tombol, sel aksi "Detail tidak tersedia"', () => {
-        render(<PatientTable patients={[ASING]} />);
+        render(<PatientTable patients={[ASING]} showLastVisit />);
 
         const row = byTest('patient-9');
 
@@ -108,7 +142,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
     });
 
     it('tanpa HP pasien → "—"; tanpa akun → "Tanpa akun" (design/04 §7.1 nilai kosong "—")', () => {
-        render(<PatientTable patients={[ASING]} />);
+        render(<PatientTable patients={[ASING]} showLastVisit={false} />);
 
         const row = byTest('patient-9');
 

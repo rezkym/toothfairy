@@ -5,8 +5,10 @@ namespace App\Http\Resources;
 use App\Enums\FollowUpStatus;
 use App\Models\FollowUp;
 use App\Models\User;
+use App\Support\ListPagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -25,13 +27,23 @@ class PatientFollowUpResource extends JsonResource
      */
     public static function listFor(User $owner, Request $request): array
     {
-        $all = self::ownedBy($owner)->get();
-        [$scheduled, $closed] = $all->partition(fn (FollowUp $followUp): bool => $followUp->status === FollowUpStatus::Scheduled);
-        $ordered = $scheduled->sort(fn (FollowUp $a, FollowUp $b): int => [$a->due_on === null, $a->due_on?->toDateString(), $a->id]
-            <=> [$b->due_on === null, $b->due_on?->toDateString(), $b->id])
-            ->concat($closed->sortByDesc('id'));
+        return array_values(self::ordered(self::ownedBy($owner))->get()->map(fn (FollowUp $followUp): array => (new self($followUp))->resolve($request))->all());
+    }
 
-        return array_values($ordered->map(fn (FollowUp $followUp): array => (new self($followUp))->resolve($request))->all());
+    /**
+     * Satu halaman tindak lanjut akun `owner` untuk `patient/follow-ups/index` [D-255], urutan sama dengan `listFor`; `$pattern` =
+     * pola `LIKE` (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama anggota, dokter, dan cabang (Saran kontrol tidak dicari).
+     */
+    public static function paginatedFor(User $owner, Request $request, ?string $pattern): AnonymousResourceCollection
+    {
+        $page = self::ordered(self::ownedBy($owner))
+            ->when($pattern !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
+                ->whereHas('patient', fn (Builder $patient) => $patient->where('name', 'like', $pattern))
+                ->orWhereHas('doctor', fn (Builder $doctor) => $doctor->where('display_name', 'like', $pattern))
+                ->orWhereHas('visit.branch', fn (Builder $branch) => $branch->where('name', 'like', $pattern))))
+            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+
+        return self::collection($page);
     }
 
     /**
@@ -55,6 +67,24 @@ class PatientFollowUpResource extends JsonResource
     {
         return FollowUp::query()->whereHas('patient', fn (Builder $patients) => $patients->where('account_user_id', $owner->id))
             ->with(['patient', 'doctor', 'visit.branch'])->orderByDesc('id');
+    }
+
+    /**
+     * Urutan daftar [D-189] di SQL: Terjadwal bertanggal (tanggal naik, id), Terjadwal tanpa tanggal, lalu Selesai/Dibatalkan (id turun).
+     *
+     * @param  Builder<FollowUp>  $followUps
+     * @return Builder<FollowUp>
+     */
+    private static function ordered(Builder $followUps): Builder
+    {
+        $scheduled = FollowUpStatus::Scheduled->value;
+
+        return $followUps->reorder()
+            ->orderByRaw('status <> ?', [$scheduled])
+            ->orderByRaw('CASE WHEN status = ? AND due_on IS NULL THEN 1 ELSE 0 END', [$scheduled])
+            ->orderByRaw('CASE WHEN status = ? THEN due_on END', [$scheduled])
+            ->orderByRaw('CASE WHEN status = ? THEN id END', [$scheduled])
+            ->orderByDesc('id');
     }
 
     /** @return array<string, mixed> */

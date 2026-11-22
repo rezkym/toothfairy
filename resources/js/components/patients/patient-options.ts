@@ -10,10 +10,15 @@ export type StaffPatientListItem = {
     account_name: string | null;
     account_phone: string | null;
     can_view_detail: boolean;
+    /** Kunjungan terakhir dalam scope baca klinis petugas (D-255); tidak dikirim bila tanpa hak klinis, `null` bila tidak ada. */
+    last_visit?: { started_at: string; timezone: string } | null;
 };
 
 /** Bentuk `StaffPatientResource` (D-132); `birth_date` = `Y-m-d` tanpa zona, nilai kosong `null`. */
-export type StaffPatient = Omit<StaffPatientListItem, 'can_view_detail'> & {
+export type StaffPatient = Omit<
+    StaffPatientListItem,
+    'can_view_detail' | 'last_visit'
+> & {
     nik: string | null;
     birth_date: string | null;
     gender: string | null;
