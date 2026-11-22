@@ -2,59 +2,72 @@ import { Link } from '@inertiajs/react';
 import { accountText } from '@/components/patients/patient-options';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
 import { Button } from '@/components/ui/button';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { formatLongDate } from '@/lib/format-date';
 import { formatPhone } from '@/lib/format-phone';
 import { show } from '@/routes/staff/patients';
 
-const CELL = 'md:table-cell md:h-12 md:px-2 md:py-3 md:align-middle lg:px-3';
-const HEAD = 'h-10 px-2 text-left font-medium text-muted-foreground lg:px-3';
-const ROW =
-    'grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0';
-const FOCUS_RING =
-    'rounded-sm outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+function lastVisitText(patient: StaffPatientListItem): string {
+    return patient.last_visit
+        ? formatLongDate(
+              patient.last_visit.started_at,
+              patient.last_visit.timezone,
+          )
+        : '—';
+}
 
 /**
- * Tabel hasil cari pasien (design/04 §7.1, design/06 §4, D-133 butir 6/7): Pasien (nama + No. RM), Nomor HP, Akun
- * (nama + hubungan, baris 2 HP akun), aksi di kolom kanan. Ponsel: daftar baris (design/03 §6), tidak ada field yang
- * hilang. Baris `can_view_detail=false` tanpa tautan/tombol (D-132). Kolom "kunjungan terakhir" menunggu T6.9.
+ * Tabel pasien petugas (design/04 §7.1, design/06 §4, D-255): Pasien (nama + No. RM), Nomor HP, Akun (nama + hubungan,
+ * baris 2 HP akun), Kunjungan terakhir (hanya bila `showLastVisit`, jawaban orchestrator Q2), aksi di kolom kanan. Ponsel:
+ * daftar baris (design/03 §6), tidak ada field yang hilang. Baris `can_view_detail=false` tanpa tautan/tombol (D-132).
  */
 export function PatientTable({
     patients,
+    showLastVisit,
 }: {
     patients: StaffPatientListItem[];
+    showLastVisit: boolean;
 }) {
     return (
-        <table
-            data-test="patient-table"
-            className="block w-full text-sm md:table"
-        >
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={HEAD}>Pasien</th>
-                    <th className={HEAD}>Nomor HP</th>
-                    <th className={HEAD}>Akun</th>
-                    <th className={HEAD}>
+        <Table data-test="patient-table">
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead>Pasien</TableHead>
+                    <TableHead>Nomor HP</TableHead>
+                    <TableHead>Akun</TableHead>
+                    {showLastVisit && <TableHead>Kunjungan terakhir</TableHead>}
+                    <TableHead>
                         <span className="sr-only">Aksi</span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {patients.map((patient) => (
-                    <tr
+                    <TableRow
                         key={patient.id}
                         data-test={`patient-${patient.id}`}
-                        className={ROW}
                     >
-                        <td
-                            className={`col-start-1 row-start-1 min-w-0 md:w-1/3 ${CELL}`}
-                        >
+                        <TableCell className="col-start-1 row-start-1 min-w-0 md:w-1/3">
                             {patient.can_view_detail ? (
-                                <Link
-                                    href={show(patient.id)}
-                                    data-test={`patient-name-link-${patient.id}`}
-                                    className={`text-base font-semibold break-words md:text-sm md:font-medium ${FOCUS_RING}`}
+                                <Button
+                                    asChild
+                                    variant="link"
+                                    className="h-auto justify-start p-0 text-left text-base font-semibold break-words whitespace-normal md:h-auto md:text-sm md:font-medium"
                                 >
-                                    {patient.name}
-                                </Link>
+                                    <Link
+                                        href={show(patient.id)}
+                                        data-test={`patient-name-link-${patient.id}`}
+                                    >
+                                        {patient.name}
+                                    </Link>
+                                </Button>
                             ) : (
                                 <span className="text-base font-semibold break-words md:text-sm md:font-medium">
                                     {patient.name}
@@ -63,18 +76,14 @@ export function PatientTable({
                             <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
                                 {patient.medical_record_number}
                             </p>
-                        </td>
-                        <td
-                            className={`col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums">
                             <span className="md:hidden">HP </span>
                             {patient.phone === null
                                 ? '—'
                                 : formatPhone(patient.phone)}
-                        </td>
-                        <td
-                            className={`col-span-2 col-start-1 min-w-0 text-sm ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-span-2 col-start-1 min-w-0 text-sm">
                             <p className="break-words">
                                 {accountText(patient)}
                             </p>
@@ -83,10 +92,16 @@ export function PatientTable({
                                     {formatPhone(patient.account_phone)}
                                 </p>
                             )}
-                        </td>
-                        <td
-                            className={`col-start-2 row-span-2 row-start-1 self-center text-right ${CELL}`}
-                        >
+                        </TableCell>
+                        {showLastVisit && (
+                            <TableCell className="col-span-2 col-start-1 text-sm text-muted-foreground">
+                                <span className="md:hidden">
+                                    Kunjungan terakhir{' '}
+                                </span>
+                                {lastVisitText(patient)}
+                            </TableCell>
+                        )}
+                        <TableCell className="col-start-2 row-span-2 row-start-1 self-center text-right">
                             {patient.can_view_detail ? (
                                 <Button
                                     asChild
@@ -110,10 +125,10 @@ export function PatientTable({
                                     Detail tidak tersedia
                                 </span>
                             )}
-                        </td>
-                    </tr>
+                        </TableCell>
+                    </TableRow>
                 ))}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }
