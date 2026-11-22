@@ -2,10 +2,8 @@ import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { AdminListSection } from '@/components/admin/admin-list-section';
-import type {
-    PaginatedRows,
-    SearchFilter,
-} from '@/components/admin/admin-list-section';
+import type { SearchFilter } from '@/components/admin/admin-list-section';
+import type { Paginated } from '@/components/paginated';
 import type { BranchOption } from '@/components/doctors/branch-field';
 import { DoctorPracticeDialog } from '@/components/doctors/doctor-practice-dialog';
 import type { DoctorPracticeTarget } from '@/components/doctors/doctor-practice-dialog';
@@ -21,7 +19,7 @@ import { index } from '@/routes/admin/doctors';
 
 /** Props kontrak D-78 (03-system-design §2.2, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
 type Props = {
-    doctors: PaginatedRows<Doctor>;
+    doctors: Paginated<Doctor>;
     filters: SearchFilter;
     branches: BranchOption[];
     /** False untuk Admin cabang: tanpa tambah dokter, cabang praktik, dan status global (D-242 butir 3b). */

@@ -1,10 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { AdminListSection } from '@/components/admin/admin-list-section';
-import type {
-    PaginatedRows,
-    SearchFilter,
-} from '@/components/admin/admin-list-section';
+import type { SearchFilter } from '@/components/admin/admin-list-section';
+import type { Paginated } from '@/components/paginated';
 import { ConsentTextTable } from '@/components/admin/consent-text-table';
 import type { ConsentTextRow } from '@/components/admin/consent-text-table';
 import { Button } from '@/components/ui/button';
@@ -16,7 +14,7 @@ import { index, show } from '@/routes/admin/consent-texts';
  * belum dipakai (kini satu jenis).
  */
 type Props = {
-    consentTexts: PaginatedRows<ConsentTextRow>;
+    consentTexts: Paginated<ConsentTextRow>;
     filters: SearchFilter;
     new_version_target_id: number | null;
     consentTypes: { value: string; label: string }[];

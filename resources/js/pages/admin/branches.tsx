@@ -2,10 +2,8 @@ import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { AdminListSection } from '@/components/admin/admin-list-section';
-import type {
-    PaginatedRows,
-    SearchFilter,
-} from '@/components/admin/admin-list-section';
+import type { SearchFilter } from '@/components/admin/admin-list-section';
+import type { Paginated } from '@/components/paginated';
 import { BranchSheet } from '@/components/branches/branch-sheet';
 import type { Branch } from '@/components/branches/branch-sheet';
 import { BranchTable } from '@/components/branches/branch-table';
@@ -15,7 +13,7 @@ import { index } from '@/routes/admin/branches';
 
 /** Props kontrak D-76 (03-system-design §2.2, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
 type Props = {
-    branches: PaginatedRows<Branch>;
+    branches: Paginated<Branch>;
     filters: SearchFilter;
     /** False untuk Admin cabang: tanpa "Tambah cabang", sheet ubah terbatas nama dan alamat (P2, D-244). */
     can_manage_all: boolean;

@@ -1,5 +1,5 @@
 import { AdminListSection } from '@/components/admin/admin-list-section';
-import type { PaginatedRows } from '@/components/admin/admin-list-section';
+import type { Paginated } from '@/components/paginated';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeTone } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -50,7 +50,7 @@ export function WhatsappDeliveryTable({
     q,
     timeZone,
 }: {
-    deliveries: PaginatedRows<WhatsappDelivery>;
+    deliveries: Paginated<WhatsappDelivery>;
     q: string | null;
     timeZone: string;
 }) {

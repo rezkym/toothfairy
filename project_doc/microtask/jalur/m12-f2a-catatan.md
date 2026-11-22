@@ -85,6 +85,22 @@ SearchField: "Cari dokter" / "Nama dokter"; "Cari cabang" / "Nama atau alamat ca
 4. Role Select `admin/users` kini membawa `q` yang sedang berlaku, bukan teks yang belum dikirim; bila ingin membawa teks yang belum dikirim perlu mengubah `SearchField` (milik D).
 5. Tombol "Hapus" pencarian dan nomor halaman tidak dikodekan (usulan D).
 
-## Pemeriksaan penuh F2
+## Pemeriksaan penuh F2 (satu kali, kunci giliran `/tmp/toothfairy-f2.lock` didapat 19:06 dan dilepas, selesai 19:27 WIB)
 
-Lihat bagian "F2" di bawah (diisi setelah dijalankan).
+Dijalankan pada `666903e` + catatan jalur (kode sama dengan merge `b71f67e`); log `storage/logs/orca/m12-f2a/f2-*.log`.
+
+| Perintah | Hasil |
+|---|---|
+| `vendor/bin/pint --test` | lulus |
+| `vendor/bin/phpstan analyse --memory-limit=1G` | 0 error (satu error anotasi `list<string>` diperbaiki lebih dulu di `666903e`) |
+| `php artisan test -c phpunit.lane.xml --parallel --testsuite=Unit,Feature,Browser` | **5765/5765 lulus**, 47.408 assertion |
+| `php artisan test --testsuite=Concurrency` (`phpunit.xml` asli, D-110) | 7/7 lulus, 440 assertion |
+| `npm run check` | exit 1 hanya karena 2 peringatan lint di `whatsapp-service/src/{server,whatsapp-connection}.ts` (`no-redundant-type-constituents`; dependensi service tidak dipasang di worktree jalur M12, sama seperti catatan jalur D); 0 galat, seluruh 453 berkas terformat |
+| `npm run types:check` | lulus |
+| `npm run test` (Vitest) | 169 berkas, 1229/1229 lulus |
+
+Tidak ada test flaky paralel pada run ini.
+
+## Setelah F2: merge staging dan tipe `Paginated` (DRY dengan jalur F1)
+
+Setelah F2, orchestrator memberi tahu F1 masuk `staging` dengan tipe bersama `components/paginated.ts` (`Paginated<T>`, `singlePage`). `staging` digabung ke `feature-m12f2a` tanpa konflik; tipe lokal `PaginatedRows<T>` (setara persis) diganti `Paginated<T>` pada lima berkas dan dihapus dari `admin-list-section.tsx` (perubahan tipe saja, tanpa perilaku). Diperiksa ulang: `types:check`, `npm run check` (format), Vitest penuh 180 berkas / 1271 lulus, `npm run build`, serta Pest sempit `tests/Feature/Admin` + empat Browser test admin: 1008/1008 lulus. F2 penuh **tidak diulang** (hanya perubahan tipe setelah F2). `Admin\SearchListRequest` (q maks 100, tanpa min) sengaja tetap milik F2a dan tidak memakai `App\Http\Requests\SearchListRequest` F1 (q min 2 maks 150) karena aturannya berbeda (disetujui orchestrator, Q1).
