@@ -189,6 +189,12 @@
     animation: odo-teeth-in 0.6s ease-out 0.5s both;
 }
 
+/* Isian lembut ikon gigi dengan warna kondisi yang diteruskan lewat --condition-color (D-228). */
+.odo-icon-fill {
+    fill: var(--condition-color);
+    fill-opacity: 0.25;
+}
+
 .odo-tooth-outline {
     stroke: var(--odo-tooth-edge);
 }

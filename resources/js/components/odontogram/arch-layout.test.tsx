@@ -25,27 +25,27 @@ function cssToken(name: string): string {
 }
 
 describe('arch-layout: nilai TS yang berpasangan dengan kelas CSS', () => {
-    it('R3: jarak tumpuk tampak bukal–oklusal sama dengan token CSS', () => {
+    it('MT-T12.5-03: jarak tumpuk tampak bukal–oklusal sama dengan token CSS', () => {
         expect(cssToken('--odo-stack-gap')).toBe(String(ARCH_STACK_GAP_MM));
     });
 
-    it('R3: bantalan garis tengah sama dengan token CSS', () => {
+    it('MT-T12.5-03: bantalan garis tengah sama dengan token CSS', () => {
         expect(cssToken('--odo-midline-pad')).toBe(String(ARCH_MIDLINE_PAD_MM));
     });
 
-    it('R3: tinggi slot chip sama dengan token CSS', () => {
+    it('MT-T12.5-03: tinggi slot chip sama dengan token CSS', () => {
         expect(cssToken('--odo-chip-slot')).toBe(`${CHIP_SLOT_PX}px`);
     });
 
-    it('R3: ruang keterangan baris titik sama dengan token CSS', () => {
+    it('MT-T12.5-03: ruang keterangan baris titik sama dengan token CSS', () => {
         expect(cssToken('--odo-flag-legend')).toBe(`${FLAG_LEGEND_PX}px`);
     });
 
-    it('R3: bantalan dalam grafik dua sisi sama dengan token CSS', () => {
+    it('MT-T12.5-03: bantalan dalam grafik dua sisi sama dengan token CSS', () => {
         expect(cssToken('--odo-inner-pad')).toBe(`${INNER_PAD_PX / 2}px`);
     });
 
-    it('D5: kurva gerak JS sama dengan token --odo-ease-enter', () => {
+    it('MT-T12.5-03: kurva gerak JS sama dengan token --odo-ease-enter', () => {
         expect(cssToken('--odo-ease-enter')).toBe(EASE_ENTER);
     });
 });

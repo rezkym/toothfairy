@@ -26,6 +26,11 @@ export function conditionColor(
     return color && isValidConditionColor(color) ? color : 'var(--primary)';
 }
 
+/** Kode kondisi master yang mengubah gambar gigi (bukan sekadar warna daerah). */
+const ABSENT_CODES = ['missing', 'extracted'];
+const ROOT_REMNANT_CODE = 'root_remnant';
+const ROOT_CANAL_CODE = 'root_canal_treatment';
+
 function conditionCode(
     conditionId: number,
     conditions: ToothConditionOption[],
@@ -53,19 +58,20 @@ export function toothMarks(
 
         if (
             entry.surface === null &&
-            (code === 'missing' || code === 'extracted')
+            code !== null &&
+            ABSENT_CODES.includes(code)
         ) {
             presence = 'absent';
             continue;
         }
 
-        if (entry.surface === null && code === 'root_remnant') {
+        if (entry.surface === null && code === ROOT_REMNANT_CODE) {
             presence = 'remnant';
             continue;
         }
 
         // Perawatan saluran akar = penanda kanal di dalam akar, bukan warna mahkota/permukaan.
-        if (code === 'root_canal_treatment') {
+        if (code === ROOT_CANAL_CODE) {
             canal ??= conditionColor(entry.tooth_condition_id, conditions);
             continue;
         }
