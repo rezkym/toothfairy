@@ -12,7 +12,7 @@ type SwitchProps = Omit<
 
 /**
  * Switch tanpa paket (D-183 a): `<button role="switch" aria-checked>`, Spasi/Enter bawaan tombol (design/07 §5). Aktif
- * `--primary` (DESIGN.md "teal untuk aksi"), mati latar kartu + tepi `--input` (≥3:1, design/02 §4), nonaktif latar
+ * `--primary` (DESIGN.md aturan 3, `--primary` untuk aksi), mati latar kartu + tepi `--input` (≥3:1, design/02 §4), nonaktif latar
  * `--muted`; arti selalu juga disampaikan teks di dekatnya. Cincin fokus D-114.
  */
 function Switch({

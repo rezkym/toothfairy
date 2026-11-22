@@ -37,7 +37,7 @@ const patientNavItems: NavItem[] = [
 ];
 
 /**
- * Bar menempel di bawah (D-47 butir 3): latar --card, garis atas --border, tanpa bayangan,
+ * Bar menempel di bawah (D-47 butir 3, D-252): latar --card 90% + blur, garis atas --border, tanpa bayangan,
  * tinggi 56px di atas safe-area. Item ≥ 56×48px, ikon 20px + label 12px/500.
  */
 export function PatientBottomNav() {

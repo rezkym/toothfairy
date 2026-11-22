@@ -498,3 +498,24 @@ Dokumen ini mengatur **tata letak, ukuran, dan state**; simbol dan warna kondisi
 - **Tombol tab:** satu tombol utama — "Simpan" (dokter / asisten berdelegasi odontogram) atau "Ajukan perubahan" (asisten tanpa delegasi, dialog alasan D-177, chip "Odontogram"), rata kanan di desktop dan penuh lebar di ponsel, + status "Ada perubahan yang belum disimpan."; tanpa perubahan → alert "Tidak ada perubahan odontogram yang diajukan.".
 - **Riwayat:** saat ini daftar baris "Entri kunjungan ini"; riwayat antarkunjungan penuh menunggu backend (sisa D-180).
 - **Halaman pasien (hanya-baca):** kontrol halaman = tombol "Sembunyikan" (legenda) dan "Unduh" (urutan Tab: "Sembunyikan" lalu "Unduh") [`PatientVisitsTest` MED-12, E2]; label "Jenis gigi" dan data periodontal hanya-baca ikut tampil.
+
+## 13. Sidebar dan menu bersarang (`ui/sidebar`, `nav-main`) [D-259, D-262]
+
+Letak, ukuran, dan aturan perilaku menu: `03` §2.1 (tidak diulang di sini). Bagian ini memuat komponennya.
+
+| Komponen | Berkas | Tugas |
+|---|---|---|
+| `Sidebar`, `SidebarContent`, `SidebarGroup`, `SidebarGroupLabel`, `SidebarMenu`, `SidebarMenuItem` | `components/ui/sidebar.tsx` [KIT, diubah] | Wadah sidebar (≥1024px) atau `Sheet` (<1024px), grup, judul grup, daftar item |
+| `SidebarMenuButton` | idem | Item tingkat atas dan tombol induk: pil `rounded-full`, tinggi 44px (40px di ≥1024px), aktif `--card` + `--shadow-soft`, ikon 18px. Dipakai `asChild` di atas `Link` (item biasa dan induk bertautan) atau sebagai `button` (induk tanpa tautan) |
+| `SidebarMenuAction` | idem | Tombol chevron pembuka submenu: lingkaran 32px di kanan baris induk (area sentuh diperluas 8px di <768px), `ChevronRight` berputar 90° saat terbuka |
+| `SidebarMenuSub`, `SidebarMenuSubItem`, `SidebarMenuSubButton` | idem | Daftar anak: indentasi 16px, garis kiri 1px `--sidebar-border`, item pil 44/40px, ikon 16px, aktif `--card` + `--shadow-soft` |
+| `SidebarMenuBadge` | idem | Badge hitungan (via `NavBadge` di `nav-main.tsx`): bulat, `--muted`, teks `--neutral-foreground` |
+| `NavMain` (diekspor); `NavLeafItem`, `NavParentItem`, `NavChildItem`, `NavBadge` (internal) | `components/nav-main.tsx` | Merender satu grup: item biasa, induk dengan anak, anak, badge; mengelola state buka/tutup induk dan badge gabungan |
+| `useNavGroups`, `nest` | `components/nav-groups.ts` | Menyusun grup dan induk-anak dari peran dan izin pengguna |
+| `NavLeaf`, `NavParent`, `NavEntry` | `components/nav-main.tsx` (tipe) | Item biasa; induk (`children`, `href` opsional); gabungan keduanya |
+
+- Induk berisi dua kontrol terpisah: tautan ke halamannya (`SidebarMenuButton` `asChild` + `Link`) dan tombol chevron (`SidebarMenuAction`). Induk tanpa izin halaman memakai `SidebarMenuButton` sebagai `button` (`aria-expanded`) dan chevron keluar dari urutan Tab.
+- Anak hanya dirender saat induk terbuka; saat sidebar diciutkan anak, chevron, dan badge disembunyikan lewat `group-data-[collapsible=icon]:hidden`.
+- State buka/tutup induk ada di komponen (`useState`), awalnya mengikuti item aktif; tidak ada cookie atau paket baru.
+- State komponen yang wajib ada: default, hover (`--sidebar-hover`), fokus-keyboard (aturan fokus di awal dokumen ini), aktif, diciutkan (rail), terbuka/tertutup (induk).
+- Label dan teks bantu: `07` §2 (baris Sidebar) dan §5 (aksesibilitas menu bersarang).

@@ -181,3 +181,43 @@ Dokumen hanya menulis keadaan sekarang dengan rujukan penggantinya. Usulan penan
 - **Penyimpangan:** tidak ada dari spesifikasi. Satu hal yang saya putuskan sendiri murni mengikuti kode, bukan pilihan desain: mengganti 14 paragraf "Pemasangan/Pembaruan grup [D-xx]" dengan satu tabel katalog (isi syarat tampil tetap dengan rujukan D-xx per baris); tidak ada informasi izin yang dihapus.
 - **Perlu keputusan user/orchestrator:** butir 1–3 pada bagian 6 dan tanda **Diganti** pada bagian 5.
 - Tidak ada keputusan baru ditulis; `10-decision-log.md` tidak disentuh.
+
+## 9. Putaran perapian T12.8d (branch `docs/t12-8d-sisa-rujukan`) — izin tambahan orchestrator
+
+Dasar: `staging` `d7cac93` digabung ke `feature-m12k` dulu (`15b5934`). Izin hanya untuk: `design/04`, `design/07`, `design/02` (baris ±210), `11-glossary.md`, `08-testing.md` (baris ±1261), dan **teks komentar** kode. Decision log, plan, microtask README, PRD, dan kode non-komentar tidak disentuh.
+
+### 9.1 Dokumen
+
+| Berkas | Perubahan |
+|---|---|
+| `design/04-components.md` | **§13 baru** "Sidebar dan menu bersarang": tabel komponen (`ui/sidebar.tsx`: `SidebarMenuButton`, `SidebarMenuAction`, `SidebarMenuSub*`, `SidebarMenuBadge`; `nav-main.tsx`: `NavMain`, `NavLeafItem`, `NavParentItem`, `NavChildItem`, `NavBadge`; `nav-groups.ts`: `useNavGroups`, `nest`; tipe `NavLeaf`/`NavParent`/`NavEntry`), aturan induk dua kontrol, rail, state. Diletakkan sebagai §13 agar penomoran §1–§12 (yang dirujuk dokumen lain) tidak bergeser |
+| `design/07-ux-writing-accessibility.md` | §2: tiga baris kata baku baru (tombol chevron "Buka/Tutup submenu {induk}", `aria-label` badge "{nama}, N menunggu", menu avatar). §5: baris baru "Menu bersarang 4.1.2 / 2.1.1" (`aria-expanded`, Enter/Spasi, induk tanpa tautan, anak tidak di DOM saat tertutup, area sentuh 32px + 8px, daftar berlabel, rail) |
+| `design/02-design-tokens.md` §9 | Dua baris: "`design/03` menunggu" → rujukan `design/03` §2.1; **baris ukuran ikon tetangga** ("20px di sidebar") dikoreksi sesuai kode (sidebar 18px item / 16px anak; 20px bottom nav, tombol menu, lonceng) — ditambah di luar kata-kata izin ("baris ±210") karena bersebelahan dan jelas keliru; mudah dibatalkan bila tidak disetujui |
+| `11-glossary.md` | **§10 baru** "Istilah menu navigasi": menu bersarang, induk/anak menu, item tingkat atas, grup/judul grup, tombol pembuka submenu, badge hitungan, badge gabungan, rail, sheet menu, menu avatar, bottom nav pasien, lembar konten (nama persis dari kode) |
+| `08-testing.md` ±1261 | "garis atas bottom nav (design/03 §3.1)" → "§3" |
+
+### 9.2 Komentar kode (hanya teks komentar)
+
+| Berkas | Komentar lama → baru |
+|---|---|
+| `layouts/patient/patient-bottom-nav.tsx` | "latar --card, garis atas --border, tanpa bayangan" → "latar --card 90% + blur, …" (D-252) |
+| `layouts/patient-layout.tsx` | "Belum dipasang ke halaman mana pun (D-47 butir 1)…" → dipasang `resolve-layout.ts` untuk `patient/*` dan `settings/*` akun pasien (D-71, D-260) |
+| `layouts/app/app-sidebar-layout.tsx` | "putih, radius 24, border" → radius 24px (ponsel) / 28px (≥768px), tanpa border, bayangan sheet |
+| `layouts/auth/auth-card-layout.tsx` | "layar mint" → "layar berlatar `bg-app`" |
+| `layouts/patient/patient-mobile-layout.tsx` | "lembar penuh layar berpadding 16px" → lembar berjarak 8px (16px tablet), padding 16px (24px); ruang bawah = bar 56px + jarak 8px + safe-area |
+| `components/ui/switch.tsx` | "DESIGN.md 'teal untuk aksi'" → "aturan 3, `--primary` untuk aksi" (ditemukan dengan `rg -i "teal\|mint"`) |
+| `tests/Browser/PatientAppointmentShowTest.php:475` | "(design/03 §3.1)" → "(design/03 §3)" |
+
+**Tidak diubah (tidak keliru atau ambigu):** `components/app-sidebar.tsx` (komentar sudah selaras D-262), `layouts/patient/patient-top-bar.tsx` ("avatar yang membuka menu akun": tidak salah, hanya tidak menyebut "nama dan Keluar" D-264 — ambigu, dibiarkan), `components/ui/sidebar.tsx` (komentar sesuai), `user-menu-content.tsx`, `nav-*`. Judul test lama yang menyebut "grup Dokter sesudah Asisten", "menu Sesi di grup Praktik" (test Browser) dibiarkan: judul adalah bagian test dan harapannya sudah diperbarui jalur H.
+
+### 9.3 Bukti komentar-saja dan pemeriksaan
+
+- `git diff -U0 -- resources tests` → 0 baris berubah yang bukan komentar (filter: baris `+`/`-` yang tidak diawali `*`, `//`, atau `/*`): hasil `0`. 7 berkas, 9 baris tambah / 9 baris hapus.
+- Persiapan: `npm ci` dan `composer install --no-scripts` di worktree (dari `package-lock.json`/`composer.lock`, tanpa paket baru), lalu `php artisan wayfinder:generate --with-form` dengan `APP_KEY` sementara dan SQLite memori (tanpa `.env`, tanpa database; `resources/js/routes` dan `actions` hasil generate di-ignore git).
+- `npx vitest run resources/js/layouts resources/js/components/ui/switch resources/js/components/app-sidebar resources/js/lib/kit-adoption`: 10 berkas, **179 test lulus**.
+- `npm run types:check` (`tsc --noEmit`): lulus tanpa galat.
+- `npx vp check` pada enam berkas `.tsx` yang diubah: format benar, tanpa peringatan lint (`vp` melaporkan 5 berkas; satu berkas tidak dicakup konfigurasinya). Berkas PHP: `php -l` lulus (hanya komentar).
+
+### 9.4 `[TERBUKA]` baru
+
+- Item sidebar belum memakai `aria-current` untuk item aktif (hanya `data-active` visual); ditulis `[TERBUKA]` di `design/07` §5. Usulan: `aria-current="page"` pada `NavLeafItem`/`NavChildItem`/tautan induk (kode, tiket terpisah).

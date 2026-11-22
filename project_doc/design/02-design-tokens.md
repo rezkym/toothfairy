@@ -206,8 +206,8 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
 ## 9. Ikon
 
 - Set: `lucide-react` [KIT], gaya garis (outline), stroke 1.5–2 (bawaan lucide 2).
-- Ukuran: 16px di dalam tombol/badge/teks, 20px di sidebar, bottom nav, dan kotak ikon netral.
-- Warna: mengikuti teks di sebelahnya (`currentColor`). Ikon item menu aktif mengikuti `--foreground` (bukan `--primary`) [T12.1-02; `design/03` menunggu].
+- Ukuran: 16px di dalam tombol/badge/teks dan ikon anak menu sidebar, 18px di item sidebar (`design/03` §2.1), 20px di bottom nav, tombol menu/lonceng, dan kotak ikon netral.
+- Warna: mengikuti teks di sebelahnya (`currentColor`). Ikon item menu aktif mengikuti `--foreground` (bukan `--primary`) [T12.1-02, `design/03` §2.1].
 - **Kotak ikon netral** (pola PNG "Eligibility Overview"):
   - kotak 40×40px, radius kontrol (§7.3), latar `--muted`, ikon 20px `--foreground`;
   - boleh dipakai di kartu info dan daftar baris;
