@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
+| Status | Baseline v1.0 — 6 November 2026; keputusan adopsi tema diselaraskan dengan D-252 pada 22 November 2026 (T12.8a) |
 | Referensi utama | `reference/main_dashboard_ui_reference.png` (1088×810) — **patokan utama** tampilan seluruh aplikasi |
 | Referensi alur | `reference/book_appointment_ui_reference.mp4` (720×720, 12,8 detik) — patokan UI & alur **pendaftaran (booking)** |
 | Aturan | Referensi menunjukkan **gaya dan pola**, bukan isi. Teks, data, nama produk, logo, dan fitur di referensi **tidak** disalin. Fitur yang tidak ada di PRD **dibuang**. Bila referensi bertentangan dengan keterbacaan, keterbacaan menang [D-16] |
@@ -34,20 +34,20 @@ Isi `reference/` lainnya **belum dibaca** dan tidak boleh dijadikan acuan tanpa 
 
 | Elemen | Keputusan | Dipakai di aplikasi sebagai | Sumber |
 |---|---|---|---|
-| P1 | **Adopsi** | Logo klinik + "Poli Gigi" di atas sidebar; aksen pink di logo | `03-layout-navigation.md` §2 |
-| P2 | **Adaptasi** | Sidebar **ikon + tulisan**, bisa diciutkan jadi ikon saja (gaya P2). Item aktif = latar putih + ikon teal | [D-16] — 10+ halaman staf sulit dihafal bila ikon saja |
+| P1 | **Adopsi** | Logo klinik + "Poli Gigi" di atas sidebar; kotak logo berwarna `--sidebar-primary` | `03-layout-navigation.md` §2 |
+| P2 | **Adaptasi** | Sidebar **ikon + tulisan**, bisa diciutkan jadi ikon saja (gaya P2). Item aktif = pil putih translusen (`--sidebar-hover`) berbayang lembut + ikon `--foreground` [D-252] | [D-16] — 10+ halaman staf sulit dihafal bila ikon saja |
 | P3 | **Adaptasi** | Lonceng notifikasi bertitik (jumlah belum dibaca, poll 10 dtk) + *pill* user. Tombol "pesan" **dibuang** | Tidak ada fitur chat di PRD |
-| P4 | **Diganti** | Latar polos `--background` (mint brand) | [D-16]; gradasi dilarang [TASTE] |
-| P5 | **Adopsi** | Lembar konten putih radius 24px; di ponsel lembar penuh layar | `02-design-tokens.md` §7 |
+| P4 | **Adaptasi** | Latar gradien lembut sage → krem (`--app-gradient`, kelas `bg-app`) mengikuti PNG | [D-252] (menggantikan latar polos dan larangan gradasi D-16) |
+| P5 | **Adopsi** | Lembar konten putih berbayang lembut, radius 28px (≥768px) / 24px (ponsel); di ponsel lembar berjarak 8px dari tepi layar [D-252, D-257] | `02-design-tokens.md` §7 |
 | P6 | **Adopsi** | Breadcrumb untuk halaman detail (≥ 2 tingkat) | `03-layout-navigation.md` §5 |
 | P7 | **Adopsi** | Header objek: pasien (No. RM sebagai badge), sesi, booking | `03-layout-navigation.md` §5, `04-components.md` §3 |
-| P8 | **Adaptasi** | Angka penting kanan header (mis. "Sisa kuota 3 dari 5", "Nomor antrean 7") + **satu** tombol utama berwarna **teal** (bukan oranye) | Warna brand [BRAND]; satu aksi utama per layar [TASTE] |
+| P8 | **Adaptasi** | Angka penting kanan header (mis. "Sisa kuota 3 dari 5", "Nomor antrean 7") + **satu** tombol utama berwarna **oranye** (`--primary-gradient`) seperti PNG | [D-252]; satu aksi utama per layar [TASTE] |
 | P9 | **Adopsi** | Tab *pill* gelap untuk halaman bertab (detail pasien, kunjungan, pengaturan admin) | `03-layout-navigation.md` §7 |
 | P10 | **Adopsi** | Judul seksi `text-card-title` | `02-design-tokens.md` §6 |
 | P11 | **Adopsi** | Kartu info (ringkasan identitas pasien, info sesi, info cabang) | `04-components.md` §3 |
-| P12 | **Adopsi** | Kartu angka (dashboard petugas, laporan): label, angka 24px 700, baris kaki. **Tanpa** chip warna-warni | `04-components.md` §3 |
+| P12 | **Adopsi** | Kartu angka (dashboard petugas, laporan): label dalam cip putih, angka tebal. **Tanpa** chip warna-warni | `04-components.md` §3 |
 | P13 | **Adopsi** | Daftar baris (lampiran, tindak lanjut, notifikasi, riwayat kunjungan) | `04-components.md` §7 |
-| P14 | **Adopsi** | Border lembut, kartu tanpa bayangan, satu font | `02-design-tokens.md` §6, §8 |
+| P14 | **Adopsi** | Border lembut, `Card` tanpa bayangan, lembar konten berbayang lembut, satu font | `02-design-tokens.md` §6, §8 |
 
 ## 2. MP4 — alur booking
 
@@ -100,7 +100,7 @@ Isi `reference/` lainnya **belum dibaca** dan tidak boleh dijadikan acuan tanpa 
 | "Sent to James" (SMS, link form, reminder) | **Dibuang** | Tidak ada notifikasi WhatsApp/SMS selain OTP [PRD §3.2] |
 | "Dr. Bennett, today" (jadwal dokter berisi nama pasien lain) | **Petugas:** daftar antrean sesi itu, baris baru disorot.<br>**Pasien:** tidak ada daftar orang lain; hanya ringkasan pendaftarannya | Privasi: portal pasien tidak menampilkan identitas pasien lain [PRD §11.5] |
 | Avatar foto pasien | Inisial nama dalam lingkaran `--secondary` | PRD tidak menyimpan foto pasien |
-| Tombol "Ask AI" ungu bergradasi | **Dibuang** | Di luar scope; gradasi dilarang |
+| Tombol "Ask AI" ungu bergradasi | **Dibuang** | Di luar scope |
 | Book another / Done | "Daftar lagi" / "Selesai" | |
 
 Rincian alur dan semua state: `05-booking-flow.md`.

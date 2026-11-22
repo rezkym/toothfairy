@@ -1,12 +1,13 @@
 # DESIGN.md — Pintu Masuk Desain
 
-Ringkasan aturan tampilan aplikasi Poli Gigi. Detail lengkap ada di [`project_doc/design/`](project_doc/design/README.md). File ini **tidak** memuat nilai token. Semua nilai (warna, ukuran, radius) hanya ada di [`project_doc/design/02-design-tokens.md`](project_doc/design/02-design-tokens.md) agar tidak ada dua sumber yang bisa berbeda.
+Ringkasan aturan tampilan aplikasi Poli Gigi. Detail lengkap ada di [`project_doc/design/`](project_doc/design/README.md). File ini **tidak** memuat nilai token. Semua nilai (warna, ukuran, radius, bayangan) hanya ada di [`project_doc/design/02-design-tokens.md`](project_doc/design/02-design-tokens.md) agar tidak ada dua sumber yang bisa berbeda. Tampilan mengikuti UI hasil eksperimen yang disetujui user [D-252]; komponen memakai token dan komponen kit (`resources/js/components/ui/*`), tidak pernah hex atau ukuran mentah.
 
 ## Referensi
 
 - **Patokan utama:** `reference/main_dashboard_ui_reference.png` — kerangka, lembar putih bersudut lebar, header, tab *pill* gelap, kartu info, kartu angka, daftar baris.
 - **Patokan alur pendaftaran:** `reference/book_appointment_ui_reference.mp4` — dua panel, strip tanggal, masalah ditampilkan di tempat dengan jalan keluar, konfirmasi di sheet samping.
-- **Warna brand** dari user: pink, mint, teal. Warna status: info biru, success hijau, warning amber, danger merah.
+- **Warna brand:** aksi utama `--primary`, aksen kecil `--brand-pink` (nilai di `design/02`). Warna status: info biru, success hijau, warning amber, danger merah.
+- **Tema UI [D-252]:** hasil eksperimen `experiment/ui-mirip-referensi` menggantikan aturan lama yang bertentangan. Nilainya ada di `resources/css/app.css` dan dicatat di `design/02`.
 - **Kaidah layar aplikasi:** skill tasteskill (bagian *app screens*).
 
 Analisis dan alasan adopsi: [`project_doc/design/01-reference-analysis.md`](project_doc/design/01-reference-analysis.md).
@@ -14,12 +15,12 @@ Analisis dan alasan adopsi: [`project_doc/design/01-reference-analysis.md`](proj
 ## 10 aturan emas
 
 1. **Keterbacaan menang** atas kemiripan dengan referensi [D-16].
-2. **Hanya mode terang**; latar polos mint, **tanpa gradasi, tanpa efek kaca** [D-16, D-17].
-3. **Teal untuk aksi**, mint untuk latar, putih untuk lembar/kartu. **Pink hanya sebagai isian bertuliskan teks gelap**, tidak pernah sebagai warna teks [DL-47]. Satu pengecualian: titik kecil "belum dibaca"/"Hari ini", karena artinya juga disampaikan tanpa warna [D-36].
+2. **Hanya mode terang** [D-17]. Latar aplikasi = `--app-gradient` (kelas `bg-app`, dipasang di `<html>`); lembar konten dan kartu = `--card`. Gradien dan kaca hanya untuk pemakaian yang terdaftar di `design/02` §8; di luar daftar itu permukaan polos [D-252].
+3. **`--primary` untuk aksi**, putih (`--card`) untuk lembar/kartu, latar aplikasi untuk sisanya. **`--brand-pink` hanya sebagai isian bertuliskan teks gelap**, tidak pernah sebagai warna teks [DL-47]. Satu pengecualian: titik kecil "belum dibaca"/"Hari ini", karena artinya juga disampaikan tanpa warna [D-36]. Pasangan teks/latar wajib memenuhi batas kontras di `design/02`; pasangan di bawah batas ditandai di sana [D-252].
 4. **Satu tombol utama per layar/panel.** Aksi lain outline atau ghost.
 5. **Status = teks + warna**, tidak pernah warna saja. Label dari server [PRD §11.5].
 6. **Satu font** (Plus Jakarta Sans), body 16px, tidak ada teks di bawah 12px, angka `tabular-nums` [DL-46, DL-52].
-7. **Kartu tanpa bayangan**; bayangan hanya untuk yang melayang (menu, dialog, sheet, toast).
+7. **Bayangan hanya dari token** (`design/02` §8): lembar konten dan permukaan yang diangkat boleh bayangan lembut; menu, dialog, sheet, dan toast memakai bayangan melayang. `Card` bawaan tanpa bayangan [D-252].
 8. **Masalah ditampilkan di tempatnya beserta jalan keluar** (alert inline + pilihan). Toast hanya untuk hasil aksi [DL-48].
 9. **Data ter-poll jujur:** selalu ada tanda "terakhir diperbarui"; bila basi, katakan basi. Polling tidak memindah fokus atau scroll.
 10. **Ponsel adalah komposisi sendiri:**
@@ -32,9 +33,9 @@ Analisis dan alasan adopsi: [`project_doc/design/01-reference-analysis.md`](proj
 
 | Butuh | Buka |
 |---|---|
-| Nilai warna/font/ukuran | `design/02-design-tokens.md` |
+| Nilai warna/font/ukuran/radius/bayangan (juga token odontogram) | `design/02-design-tokens.md` |
 | Sidebar, top bar, bottom nav, header, tab | `design/03-layout-navigation.md` |
-| Tombol, form, badge status, tabel, dialog, toast, state kosong | `design/04-components.md` |
+| Tombol, form, badge status, tabel, paginasi, kolom cari, dialog, toast, state kosong, odontogram | `design/04-components.md` |
 | Alur pendaftaran pasien & walk-in | `design/05-booking-flow.md` |
 | Isi tampilan tiap halaman | `design/06-screens.md` |
 | Teks UI, format tanggal, aksesibilitas | `design/07-ux-writing-accessibility.md` |

@@ -7,12 +7,12 @@ Folder ini adalah acuan **tampilan dan pengalaman pengguna** aplikasi Poli Gigi.
 | No | File | Isi | Dibaca saat |
 |---|---|---|---|
 | 01 | [`01-reference-analysis.md`](01-reference-analysis.md) | Uraian PNG & MP4 referensi, apa yang diadopsi / diadaptasi / dibuang dan alasannya | Ingin tahu asal sebuah pola |
-| 02 | [`02-design-tokens.md`](02-design-tokens.md) | **Satu-satunya sumber nilai**: warna (dengan angka kontras), font, ukuran, spasi, radius, bayangan, ikon, breakpoint; keputusan gerak [D-240] | Menulis CSS/kelas Tailwind apa pun |
+| 02 | [`02-design-tokens.md`](02-design-tokens.md) | **Satu-satunya sumber nilai**: warna (dengan angka kontras), font, ukuran, spasi, radius, bayangan, gradien dan kaca [D-252], ikon, breakpoint, gerak [D-240, D-261], token odontogram `--odo-*` | Menulis CSS/kelas Tailwind apa pun |
 | 03 | [`03-layout-navigation.md`](03-layout-navigation.md) | Kerangka aplikasi, sidebar, top bar, bottom nav pasien, header halaman, tab, tabel di ponsel | Membuat layout/halaman baru |
-| 04 | [`04-components.md`](04-components.md) | Tombol, form, kartu, alert, badge status, indikator kesegaran, tabel, dialog, sheet, **toast**, state memuat/kosong/galat, odontogram | Membuat/memakai komponen |
+| 04 | [`04-components.md`](04-components.md) | Tombol, form, kartu, alert, badge status, indikator kesegaran, tabel (`ui/table`), paginasi, kolom cari, "Tampilkan selengkapnya" [D-255], dialog, sheet, **toast**, state memuat/kosong/galat, odontogram (grafik, layar detail gigi, panel probing; D-253, D-261, D-263) | Membuat/memakai komponen |
 | 05 | [`05-booking-flow.md`](05-booking-flow.md) | Alur pendaftaran pasien & walk-in petugas (dari MP4), semua state dan masalah | Tiket M4 (booking, walk-in, reschedule) |
 | 06 | [`06-screens.md`](06-screens.md) | Kebutuhan tampilan **setiap halaman** | Setiap tiket yang membuat halaman |
-| 07 | [`07-ux-writing-accessibility.md`](07-ux-writing-accessibility.md) | Gaya teks UI, kata baku tombol, format tanggal/angka, pola pesan, checklist WCAG 2.1 AA, privasi di layar | Menulis teks UI; review |
+| 07 | [`07-ux-writing-accessibility.md`](07-ux-writing-accessibility.md) | Gaya teks UI, kata baku tombol (termasuk Cari, Sebelumnya, Berikutnya), teks kolom cari dan kalimat kosong per halaman, format tanggal/angka, pola pesan, checklist WCAG 2.1 AA (termasuk ukuran target D-263 dan gerak odontogram D-261), privasi di layar | Menulis teks UI; review |
 
 ## Aturan
 
@@ -33,7 +33,7 @@ Folder ini adalah acuan **tampilan dan pengalaman pengguna** aplikasi Poli Gigi.
 
 | Label | Arti |
 |---|---|
-| `[BRAND]` | Warna brand dari user: `--brand-pink`, `--brand-mint`, `--brand-teal` (nilai di `02`) |
+| `[BRAND]` | Warna brand: `--brand-pink` dan aksi utama `--primary` (nilai di `02`; `--brand-mint` dan `--brand-teal` sudah dihapus [D-252]) |
 | `[PNG]` / `[PNG P1]` | `reference/main_dashboard_ui_reference.png`, nomor elemen di `01-reference-analysis.md` §1.1 |
 | `[MP4]` | `reference/book_appointment_ui_reference.mp4`, langkah di `01-reference-analysis.md` §2.1 |
 | `[TASTE]` / `[TASTE §x]` | Skill tasteskill v2, berkas `references/app-screens.md` bagian x (aturan layar aplikasi) |
@@ -50,3 +50,4 @@ Label lain (`[PRD]`, `[D-xx]`, `[DL-xx]`, `[KIT]`, `[VERIFIKASI]`, `[TERBUKA]`) 
 | 2026-11-07 | D-35 (tombol "Ubah jadwal" di `staff/appointments/show`); D-36: odontogram bisa ditampilkan ke pasien + "Minta izin ke dokter", halaman `auth/reset-code` + dialog kode reset, tombol "Cetak PDF", alert MED-12, tone `DelegationRequestStatus` & `WhatsappConnectionState`, pengecualian kontras titik pink, Beranda pasien tanpa "Lihat semua", rujukan § diperbaiki |
 | 2026-11-08 | D-81 (`admin/users` versi awal T2.2: teks, tanpa state kosong, grup Administrasi per izin, urutan Pengguna → Cabang → Dokter) |
 | 2026-11-08 | D-84 (`staff/assistants/index` T2.4: teks halaman/dialog/state kosong/galat, tenggat dengan singkatan zona, grup menu Dokter → Asisten) |
+| 2026-11-22 | T12.8a: dokumen diselaraskan dengan hasil M12 (D-252..D-263): tema baru (token, radius, bayangan, gradien, kaca), `ui/table`, `Pagination`, `SearchField`, `ExpandableText` (D-255), odontogram baru dan token `--odo-*` (D-253, D-261, D-263), teks kolom cari per halaman. `03-layout-navigation.md` belum disesuaikan (menunggu jalur menu D-259, D-262) |
