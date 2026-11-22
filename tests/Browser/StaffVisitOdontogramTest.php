@@ -17,13 +17,17 @@ use Database\Seeders\ToothConditionSeeder;
 
 /**
  * ODONTO-01..06, ODONTO-08, D-12; tab Odontogram `staff/visits/show` (design/06 §4, design/04 §12) — MT-T6.5-02, D-180:
- * tab ber-URL `?tab=odontogram` (design/03 §7), empat kuadran FDI + pengalih Permanen/Susu/Campuran, tombol gigi ≥ 40×40
+ * tab ber-URL `?tab=odontogram` (design/03 §7), empat kuadran FDI + pengalih Permanen/Susu/Campuran, tombol gigi
  * ber-`aria-label`, singkatan + teks lengkap saat hover/fokus (keputusan user D-180 b), legenda "Keterangan", kondisi
- * terakhir sebagai titik awal, dialog kondisi, dokter/asisten berdelegasi "Simpan" → toast, asisten tanpa delegasi "Ajukan
- * perubahan" lewat dialog D-177, galat 422 kondisi nonaktif, keyboard D-114 (panah kiri/kanan), K1 390/768/1440 (ponsel:
- * grafik bergulir di bingkainya sendiri). Kontrak HTTP (props, izin, validasi, audit) sudah dibuktikan
+ * terakhir sebagai titik awal, dokter/asisten berdelegasi "Simpan" → toast, asisten tanpa delegasi "Ajukan perubahan"
+ * lewat dialog D-177, galat 422 kondisi nonaktif, keyboard D-114 (panah kiri/kanan), K1 390/768/1440 (ponsel: grafik
+ * bergulir di bingkainya sendiri). Kontrak HTTP (props, izin, validasi, audit) sudah dibuktikan
  * `tests/Feature/Odontogram/*`; isi komponen per elemen di Vitest `resources/js/components/odontogram/*.test.tsx`: tidak
  * diulang di sini (08 §3 [D-111]).
+ *
+ * Ditulis ulang [D-254 a, MT-T12.6-03]: dialog kondisi gigi diganti layar detail gigi (D-252; alur bertingkat laporan
+ * eksperimen `exp-odo/LAPORAN.md` R1–R4): klik gigi → layar detail "Gigi n" → kelompok kondisi → kondisi → permukaan
+ * (+ catatan) → "Terapkan" (hanya draf, belum ke server) → "Kembali ke grafik".
  */
 
 /**
@@ -74,18 +78,30 @@ function odontogramAssistant(Visit $visit): User
     return User::factory()->assistantOf($visit->doctor, $visit->branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
 }
 
-/** Klik gigi → pilih kondisi + permukaan (+ catatan) → "Terapkan" (draf, belum ke server). */
-function applyToothCondition(mixed $page, int $tooth, string $condition, string $surface, ?string $note = null): mixed
+/**
+ * Layar detail gigi (D-252, LAPORAN eksperimen R2/R4): klik gigi → judul "Gigi n" → [kelompok kondisi →] kartu kondisi →
+ * kotak permukaan (+ "Catatan") → "Terapkan" (draf, belum ke server) → "Kembali ke grafik". Kelompok berisi satu kondisi
+ * (Sehat/normal) langsung berupa kartu kondisi di tingkat pertama, dan bawaan cakupannya "Seluruh gigi" (R4 §2.7), jadi
+ * `$surfaces` kosong.
+ *
+ * @param  list<string>  $surfaces  kunci permukaan (`ToothSurface`/`AdditionalToothSurface`), mis. `occlusal`
+ */
+function applyToothCondition(mixed $page, int $tooth, ?string $group, string $condition, array $surfaces = [], ?string $note = null): mixed
 {
     $page->click("@tooth-{$tooth}")
-        ->assertSeeIn('[data-test="tooth-condition-dialog"] h2', "Gigi {$tooth}")
-        ->click("[data-test=\"tooth-condition-dialog\"] label:has-text(\"{$condition}\")")
-        ->click("[data-test=\"tooth-condition-dialog\"] label:has-text(\"{$surface}\")");
+        ->assertSeeIn('[data-test="tooth-detail"] h3', "Gigi {$tooth}");
+    if ($group !== null) {
+        $page->click("@condition-group-{$group}");
+    }
+    $page->click("[data-test=\"tooth-inspector\"] label:has-text(\"{$condition}\")");
+    foreach ($surfaces as $surface) {
+        $page->click("@surface-{$surface}");
+    }
     if ($note !== null) {
         $page->fill('#tooth-note', $note);
     }
 
-    return $page->press('@apply-tooth-condition-button')->assertMissing('@tooth-condition-dialog');
+    return $page->press('@apply-tooth-condition-button')->press('@tooth-detail-back')->assertMissing('@tooth-detail');
 }
 
 /** @return list<array{int, string|null, string, string|null}> */
@@ -124,7 +140,7 @@ it('design/06 §4, design/03 §7, design/04 §12, ODONTO-01 [D-180 a/b/g]: tab "
     $page->back()->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan');
 });
 
-it('ODONTO-02..05, PRD ODONTO-04, D-178, D-180 b/c: dokter — kondisi terakhir jadi titik awal, hover = teks lengkap, dialog kondisi, "Simpan" → toast, entri tersimpan', function () {
+it('ODONTO-02..05, PRD ODONTO-04, D-178, D-180 b/c, D-252: dokter — kondisi terakhir jadi titik awal, hover = teks lengkap, layar detail gigi, "Simpan" → toast, entri tersimpan', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -141,7 +157,7 @@ it('ODONTO-02..05, PRD ODONTO-04, D-178, D-180 b/c: dokter — kondisi terakhir 
         ->assertSeeIn('[data-slot="tooltip-content"]', 'Goyang · Seluruh gigi');
     expect($page->script('() => document.querySelector(\'[data-test="tooth-47"]\').getBoundingClientRect().left'))->toBe($before);
 
-    applyToothCondition($page, 36, 'Karies (berlubang)', 'Oklusal/Insisal', 'Lubang kecil')
+    applyToothCondition($page, 36, 'pathology', 'Karies (berlubang)', ['occlusal'], 'Lubang kecil')
         ->assertSeeIn('@tooth-36', 'CAR')
         ->assertSeeIn('@odontogram-dirty', 'Ada perubahan yang belum disimpan.')
         ->press('@save-odontogram-button')
@@ -175,7 +191,7 @@ it('D-178 (temuan kondisi nonaktif), design/04 §9.4, D-180 e: entri berkondisi 
     expect(storedOdontogram($visit))->toBe([[21, 'mesial', 'fracture', null]]);
 });
 
-it('ODONTO-06, MED-04, design/06 §4, D-175, D-177, D-180 f: asisten tanpa delegasi — alert info, "Ajukan perubahan" (tanpa perubahan → alert), dialog alasan chip "Odontogram" → toast, permintaan Pending berisi daftar lengkap', function () {
+it('ODONTO-06, MED-04, design/06 §4, D-175, D-177, D-180 f, D-252: asisten tanpa delegasi — alert info, "Ajukan perubahan" (tanpa perubahan → alert), dialog alasan chip "Odontogram" → toast, permintaan Pending berisi daftar lengkap', function () {
     [, $visit] = odontogramVisitFixture();
     test()->actingAs(odontogramAssistant($visit));
 
@@ -184,12 +200,13 @@ it('ODONTO-06, MED-04, design/06 §4, D-175, D-177, D-180 f: asisten tanpa deleg
         ->assertMissing('@save-odontogram-button')
         ->assertSeeIn('@odontogram-request-change-button', 'Ajukan perubahan');
     // Titik awal dari kondisi terakhir sudah berbeda dari entri kunjungan (kosong); kosongkan dulu agar sama.
-    $page->click('@tooth-46')->press('@remove-tooth-entry-whole')->press('@apply-tooth-condition-button')
+    // Kartu "Kosongkan" di layar detail (LAPORAN R1 §2 "Reset", R2 temuan 4) menghapus entri gigi dari draf.
+    $page->click('@tooth-46')->press('@reset-tooth-card')->press('@tooth-detail-back')->assertMissing('@tooth-detail')
         ->press('@odontogram-request-change-button')
         ->assertSeeIn('@odontogram-request-empty', 'Tidak ada perubahan odontogram yang diajukan.')
         ->assertMissing('@request-change-dialog');
 
-    applyToothCondition($page, 11, 'Sehat/normal', 'Seluruh gigi')
+    applyToothCondition($page, 11, null, 'Sehat/normal')
         ->press('@odontogram-request-change-button')
         ->assertSeeIn('@request-change-fields', 'Odontogram')
         ->fill('#reason', 'Gigi 11 diperiksa ulang.')
@@ -206,7 +223,7 @@ it('ODONTO-06, MED-04, design/06 §4, D-175, D-177, D-180 f: asisten tanpa deleg
         ->and(storedOdontogram($visit))->toBe([]);
 });
 
-it('ODONTO-06, D-178 (delegasi odontogram), D-180 f: asisten berdelegasi odontogram — "Simpan" tanpa "Ajukan perubahan" → toast, entri tersimpan', function () {
+it('ODONTO-06, D-178 (delegasi odontogram), D-180 f, D-252: asisten berdelegasi odontogram — "Simpan" tanpa "Ajukan perubahan" → toast, entri tersimpan', function () {
     [, $visit] = odontogramVisitFixture();
     $assistant = odontogramAssistant($visit);
     MedicalEditDelegation::factory()->create([
@@ -218,14 +235,14 @@ it('ODONTO-06, D-178 (delegasi odontogram), D-180 f: asisten berdelegasi odontog
     $page = odontogramTab($visit)
         ->assertMissing('@odontogram-request-change-button')
         ->assertMissing('@request-change-info');
-    applyToothCondition($page, 16, 'TMB Tambalan', 'Bukal/Labial')
+    applyToothCondition($page, 16, 'restoration', 'TMB Tambalan', ['buccal'])
         ->press('@save-odontogram-button')
         ->assertSee('Odontogram Siti Aminah berhasil disimpan.');
 
     expect(storedOdontogram($visit))->toBe([[16, 'buccal', 'filling', null], [46, null, 'mobile', null]]);
 });
 
-it('08-testing §5A, design/04 §12, design/07 §5, D-114, D-180 a/b: keyboard — Tab ke gigi pertama, panah kanan/kiri berpindah gigi, fokus = teks lengkap, Enter membuka dialog, Esc mengembalikan fokus', function () {
+it('08-testing §5A, design/04 §12, design/07 §5, D-114, D-180 a/b, D-252: keyboard — Tab ke gigi pertama, panah kanan/kiri berpindah gigi, fokus = teks lengkap, Enter membuka layar detail gigi, Esc kembali ke grafik dan mengembalikan fokus ke gigi', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -241,11 +258,11 @@ it('08-testing §5A, design/04 §12, design/07 §5, D-114, D-180 a/b: keyboard �
     $page->keys('@tooth-17', ['ArrowLeft'])
         ->assertScript('document.activeElement.dataset.test', 'tooth-18');
     $page->keys('@tooth-18', ['Enter'])
-        ->assertSeeIn('[data-test="tooth-condition-dialog"] h2', 'Gigi 18')
-        // Escape saat dialog masih beranimasi tidak menutupnya (pola AppointmentApprovalFlowTest, D-111 b).
-        ->assertScript('document.querySelector(\'[data-test="tooth-condition-dialog"]\').getAnimations().length === 0', true);
-    $page->keys('[data-test="tooth-condition-dialog"]', ['Escape'])
-        ->assertMissing('@tooth-condition-dialog')
+        ->assertSeeIn('[data-test="tooth-detail"] h3', 'Gigi 18')
+        // Peralihan ke layar detail selesai bila fokus sudah berada di dalamnya (analog tunggu animasi dialog, D-111 b).
+        ->assertScript('document.activeElement.closest(\'[data-test="tooth-detail"]\') !== null', true);
+    $page->keys('@tooth-detail-back', ['Escape'])
+        ->assertMissing('@tooth-detail')
         ->assertScript('document.activeElement.dataset.test', 'tooth-18')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
