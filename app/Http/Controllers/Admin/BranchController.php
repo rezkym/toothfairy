@@ -3,29 +3,27 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\CreateBranch;
+use App\Actions\Admin\ListBranches;
 use App\Actions\Admin\UpdateBranch;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\IndexBranchRequest;
 use App\Http\Requests\Admin\StoreBranchRequest;
 use App\Http\Requests\Admin\UpdateBranchRequest;
 use App\Http\Resources\BranchResource;
 use App\Models\Branch;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BranchController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(IndexBranchRequest $request, ListBranches $listBranches): Response
     {
-        Gate::authorize('viewAny', Branch::class);
         $user = $request->user();
-        $branches = Branch::query()->orderBy('id')
-            ->when($user->isBranchScopedAdmin(), fn ($query) => $query->whereIn('id', $user->adminBranches()->select('branches.id')));
 
         return Inertia::render('admin/branches', [
-            'branches' => BranchResource::collection($branches->get())->resolve($request),
+            'branches' => BranchResource::collection($listBranches->handle($request->validated('q'), $user)),
+            'filters' => ['q' => $request->validated('q')],
             // Satu sumber aturan P2: Admin cabang tidak membuat cabang dan tidak mengubah zona waktu/status [D-244 P2].
             'can_manage_all' => ! $user->isBranchScopedAdmin(),
         ]);

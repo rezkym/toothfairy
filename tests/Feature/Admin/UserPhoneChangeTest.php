@@ -189,7 +189,7 @@ it('D-220, D-237: flag can_change_phone di props admin/users mengikuti Policy (h
     $primary = upcTarget('primary');
     $this->withoutVite();
 
-    $flag = fn (User $viewer, User $subject) => collect($this->actingAs($viewer)->get('/admin/users?search='.urlencode($subject->name))->assertOk()
+    $flag = fn (User $viewer, User $subject) => collect($this->actingAs($viewer)->get('/admin/users?q='.urlencode($subject->name))->assertOk()
         ->viewData('page')['props']['users'])->firstWhere('id', $subject->id)['can_change_phone'] ?? null;
 
     expect($flag($actor, $inactive))->toBeTrue()->and($flag($actor, $active))->toBeFalse()->and($flag($actor, $primary))->toBeFalse()

@@ -1,16 +1,24 @@
 import { Head, Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import {
-    ConsentTextTable,
-    newVersionTarget,
-} from '@/components/admin/consent-text-table';
+import { AdminListSection } from '@/components/admin/admin-list-section';
+import type {
+    PaginatedRows,
+    SearchFilter,
+} from '@/components/admin/admin-list-section';
+import { ConsentTextTable } from '@/components/admin/consent-text-table';
 import type { ConsentTextRow } from '@/components/admin/consent-text-table';
 import { Button } from '@/components/ui/button';
 import { index, show } from '@/routes/admin/consent-texts';
 
-/** Props kontrak D-216 (03-system-design §2.2); `consentTypes` belum dipakai (kini satu jenis). */
+/**
+ * Props kontrak D-216 (03-system-design §2.2, D-255): daftar berpaginasi server dan bisa dicari (`q`); `new_version_target_id`
+ * dihitung server (versi aktif, bila tidak ada versi terbesar) karena versi aktif bisa berada di halaman lain; `consentTypes`
+ * belum dipakai (kini satu jenis).
+ */
 type Props = {
-    consentTexts: ConsentTextRow[];
+    consentTexts: PaginatedRows<ConsentTextRow>;
+    filters: SearchFilter;
+    new_version_target_id: number | null;
     consentTypes: { value: string; label: string }[];
 };
 
@@ -18,9 +26,11 @@ type Props = {
  * `admin/consent-texts/index` (design/06 §5, OPS-09; teks D-217): daftar versi teks persetujuan, urut versi terbesar dulu,
  * dengan tombol utama "Buat versi baru" menuju versi aktif (editor di halaman detail, tanpa halaman create terpisah).
  */
-export default function ConsentTextsIndex({ consentTexts }: Props) {
-    const target = newVersionTarget(consentTexts);
-
+export default function ConsentTextsIndex({
+    consentTexts,
+    filters,
+    new_version_target_id: newVersionTargetId,
+}: Props) {
     return (
         <>
             <Head title="Teks persetujuan" />
@@ -31,13 +41,13 @@ export default function ConsentTextsIndex({ consentTexts }: Props) {
                     <h1 className="hidden text-2xl font-semibold lg:block">
                         Teks persetujuan
                     </h1>
-                    {target && (
+                    {newVersionTargetId !== null && (
                         <Button
                             asChild
                             className="h-11 w-full md:ml-auto md:h-10 md:w-auto"
                         >
                             <Link
-                                href={show.url(target.id)}
+                                href={show.url(newVersionTargetId)}
                                 data-test="new-consent-text-button"
                             >
                                 <Plus aria-hidden />
@@ -52,7 +62,23 @@ export default function ConsentTextsIndex({ consentTexts }: Props) {
                     tidak dapat diubah; perubahan disimpan sebagai versi baru.
                 </p>
 
-                <ConsentTextTable texts={consentTexts} />
+                <AdminListSection
+                    id="consent-text"
+                    noun="versi"
+                    search={{
+                        label: 'Cari teks persetujuan',
+                        placeholder: 'Judul atau nomor versi',
+                    }}
+                    url={index.url()}
+                    q={filters.q}
+                    meta={consentTexts.meta}
+                    links={consentTexts.links}
+                    isEmpty={consentTexts.data.length === 0}
+                    emptyText="Belum ada versi teks persetujuan."
+                    paginationLabel="Halaman daftar versi teks persetujuan"
+                >
+                    <ConsentTextTable texts={consentTexts.data} />
+                </AdminListSection>
             </div>
         </>
     );

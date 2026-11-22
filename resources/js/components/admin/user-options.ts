@@ -30,37 +30,23 @@ export type RoleOption = { name: string; label: string; assignable: boolean };
 /** `permission_options` (D-213 g): 13 izin non-klinis, label dari server. */
 export type PermissionOption = { name: string; label: string };
 
-/** `filters` (D-213 g): nilai query `search` dan `role` yang sedang berlaku. */
-export type UserFilterValues = { search: string | null; role: string | null };
-
-/** `pagination` (D-213 g): 20 per halaman; kosong → `last_page` 1, `from`/`to` null. */
-export type UserPaginationMeta = {
-    current_page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-    from: number | null;
-    to: number | null;
-};
+/** `filters` (D-213 g, D-255): nilai query `q` dan `role` yang sedang berlaku. */
+export type UserFilterValues = { q: string | null; role: string | null };
 
 /**
- * URL daftar dengan parameter yang terisi saja (D-213 g): kata kunci kosong, role null, dan halaman 1 dibuang.
- * Pencarian dan filter selalu kembali ke halaman 1; hanya paginasi yang mengirim `page`.
+ * URL daftar dengan parameter yang terisi saja (D-213 g): kata kunci kosong dan role null dibuang. Mengganti filter selalu
+ * kembali ke halaman 1; paginasi memakai tautan dari server (`Pagination`).
  */
-export function usersUrl(filters: UserFilterValues, page = 1): string {
-    const query: Record<string, string | number> = {};
-    const search = filters.search?.trim();
+export function usersUrl(filters: UserFilterValues): string {
+    const query: Record<string, string> = {};
+    const keyword = filters.q?.trim();
 
-    if (search) {
-        query.search = search;
+    if (keyword) {
+        query.q = keyword;
     }
 
     if (filters.role) {
         query.role = filters.role;
-    }
-
-    if (page > 1) {
-        query.page = page;
     }
 
     return index.url({ query });

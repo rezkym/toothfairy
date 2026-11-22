@@ -19,7 +19,7 @@ class IndexUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'search' => ['nullable', 'string', 'max:100'],
+            'q' => ['nullable', 'string', 'max:100'],
             'role' => ['nullable', 'string', Rule::in(array_keys(UpdateUserAccess::ROLE_LABELS))],
             'page' => ['nullable', 'integer', 'min:1'],
         ];

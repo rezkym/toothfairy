@@ -1,5 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import type {
+    PaginatedRows,
+    SearchFilter,
+} from '@/components/admin/admin-list-section';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
 import { WhatsappPairingResetDialog } from '@/components/admin/whatsapp-pairing-reset-dialog';
@@ -13,13 +17,17 @@ import type {
 } from '@/components/admin/whatsapp-status-card';
 import { show } from '@/routes/admin/whatsapp';
 
-/** Props kontrak D-202 + D-241 (03-system-design §2.2): lima key lama ditambah `account`, `summary`, `deliveryFailures`. */
+/**
+ * Props kontrak D-202 + D-241 (03-system-design §2.2): lima key lama ditambah `account`, `summary`, `deliveryFailures`; D-255:
+ * `deliveries` berpaginasi server dan bisa dicari (`filters.q`).
+ */
 type Props = {
     connection: WhatsappConnection | null;
     qr: string | null;
     serviceError: WhatsappServiceError | null;
     checkedAt: string;
-    deliveries: WhatsappDelivery[];
+    deliveries: PaginatedRows<WhatsappDelivery>;
+    filters: SearchFilter;
     account: WhatsappAccount | null;
     summary: WhatsappSummary;
     deliveryFailures: WhatsappDeliveryFailures;
@@ -37,6 +45,7 @@ export default function Whatsapp({
     serviceError,
     checkedAt,
     deliveries,
+    filters,
     account,
     summary,
     deliveryFailures,
@@ -71,6 +80,7 @@ export default function Whatsapp({
 
                 <WhatsappDeliveryTable
                     deliveries={deliveries}
+                    q={filters.q}
                     timeZone={clinicTimezone}
                 />
             </div>

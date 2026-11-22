@@ -33,7 +33,7 @@ beforeEach(function () {
 it('SCHED-02, D-78: daftar dokter kosong dan pilihan cabang memakai kontrak halaman sementara', function () {
     $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')
-            ->where('doctors', [])->where('branches', [['id' => $this->branch->id, 'name' => $this->branch->name]]));
+            ->where('doctors.data', [])->where('branches', [['id' => $this->branch->id, 'name' => $this->branch->name]]));
 
     expect(route('admin.doctors.index', absolute: false))->toBe('/admin/doctors')
         ->and(route('admin.doctors.store', absolute: false))->toBe('/admin/doctors');
@@ -43,7 +43,7 @@ it('SCHED-02, D-78: pilihan cabang kosong bila tidak ada cabang aktif', function
     $this->branch->update(['is_active' => false]);
     $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')
-            ->where('doctors', [])->where('branches', []));
+            ->where('doctors.data', [])->where('branches', []));
 });
 
 it('SCHED-02, D-78: Resource memuat semua dokter urut ID dan chip cabang aktif tanpa kredensial', function () {
@@ -58,7 +58,7 @@ it('SCHED-02, D-78: Resource memuat semua dokter urut ID dan chip cabang aktif t
     $secondUser = $second->user()->firstOrFail();
 
     $response = $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')->where('doctors', [
+        ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')->where('doctors.data', [
             [
                 'id' => $first->id, 'name' => $firstUser->name, 'display_name' => 'Z Dokter',
                 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name]],
@@ -71,8 +71,8 @@ it('SCHED-02, D-78: Resource memuat semua dokter urut ID dan chip cabang aktif t
         ])->where('branches', [
             ['id' => $this->branch->id, 'name' => $this->branch->name],
             ['id' => $inactivePairBranch->id, 'name' => $inactivePairBranch->name],
-        ])->missing('doctors.0.user')->missing('doctors.0.user_id')->missing('doctors.0.phone')
-            ->missing('doctors.0.speciality')->missing('doctors.0.password')->missing('doctors.0.created_at'));
+        ])->missing('doctors.data.0.user')->missing('doctors.data.0.user_id')->missing('doctors.data.0.phone')
+            ->missing('doctors.data.0.speciality')->missing('doctors.data.0.password')->missing('doctors.data.0.created_at'));
 
     expect($response->getContent())->not->toContain($firstUser->phone, $firstUser->password, $secondUser->phone, $secondUser->password);
 });
@@ -100,7 +100,7 @@ it('SCHED-02, D-78: jumlah asisten menghitung akun unik berstatus Active lintas 
 
     $this->actingAs($this->admin)->get('/admin/doctors')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/doctors')
-            ->where('doctors.0.assistants_count', 2)->where('doctors.1.assistants_count', 1));
+            ->where('doctors.data.0.assistants_count', 2)->where('doctors.data.1.assistants_count', 1));
 });
 
 it('ACCESS-08, SCHED-02, D-78: superadmin membuat akun dokter profil dan beberapa cabang sekaligus', function () {

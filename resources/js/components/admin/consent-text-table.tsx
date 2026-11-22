@@ -1,6 +1,14 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format-date';
 import { show } from '@/routes/admin/consent-texts';
 
@@ -15,19 +23,6 @@ export type ConsentTextRow = {
     created_at: string;
 };
 
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
-
-/**
- * Tujuan "Buat versi baru" (D-216 a): versi aktif; bila tidak ada, versi pertama daftar (terbesar); daftar kosong = tidak
- * ada tujuan.
- */
-export function newVersionTarget(
-    texts: ConsentTextRow[],
-): ConsentTextRow | null {
-    return texts.find((text) => text.is_active) ?? texts[0] ?? null;
-}
-
 /**
  * Daftar versi teks persetujuan (design/06 §5, teks D-217 a): Versi, Judul, Dibuat, Diterbitkan (tanggal + jam zona klinik,
  * "—" bila belum pernah diterbitkan), Status (badge Aktif/Nonaktif) dan "Buka". Urutan baris = urutan server (versi terbesar
@@ -36,57 +31,38 @@ export function newVersionTarget(
 export function ConsentTextTable({ texts }: { texts: ConsentTextRow[] }) {
     const { clinicTimezone } = usePage().props;
 
-    if (texts.length === 0) {
-        return (
-            <p className="text-muted-foreground">
-                Belum ada versi teks persetujuan.
-            </p>
-        );
-    }
-
     return (
-        <table
-            data-test="consent-text-table"
-            className="block w-full text-sm md:table"
-        >
-            <thead className="sr-only md:not-sr-only md:table-header-group">
-                <tr className="md:table-row">
-                    <th className={HEAD}>Versi</th>
-                    <th className={HEAD}>Judul</th>
-                    <th className={HEAD}>Dibuat</th>
-                    <th className={HEAD}>Diterbitkan</th>
-                    <th className={HEAD}>Status</th>
-                    <th className={HEAD}>
+        <Table data-test="consent-text-table">
+            <TableHeader>
+                <TableRow variant="head">
+                    <TableHead>Versi</TableHead>
+                    <TableHead>Judul</TableHead>
+                    <TableHead>Dibuat</TableHead>
+                    <TableHead>Diterbitkan</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
                         <span className="sr-only">Aksi</span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                 {texts.map((text) => (
-                    <tr
+                    <TableRow
                         key={text.id}
                         data-test={`consent-text-${text.id}`}
-                        className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 hover:bg-accent md:table-row md:py-0"
+                        className="grid-cols-[auto_minmax(0,1fr)_auto]"
                     >
-                        <td
-                            className={`col-start-1 row-start-1 text-base font-semibold whitespace-nowrap tabular-nums md:text-sm md:font-medium ${CELL}`}
-                        >
+                        <TableCell className="col-start-1 row-start-1 text-base font-semibold whitespace-nowrap tabular-nums md:text-sm md:font-medium">
                             Versi {text.version}
-                        </td>
-                        <td
-                            className={`col-start-2 row-start-1 min-w-0 text-base break-words md:text-sm ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-2 row-start-1 min-w-0 text-base break-words md:text-sm">
                             {text.title}
-                        </td>
-                        <td
-                            className={`col-span-2 col-start-1 row-start-2 text-muted-foreground tabular-nums md:whitespace-nowrap ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-span-2 col-start-1 row-start-2 text-muted-foreground tabular-nums md:whitespace-nowrap">
                             <span className="md:hidden">Dibuat: </span>
                             {formatDateTime(text.created_at, clinicTimezone)}
-                        </td>
-                        <td
-                            className={`col-span-2 col-start-1 row-start-3 text-muted-foreground tabular-nums md:whitespace-nowrap ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-span-2 col-start-1 row-start-3 text-muted-foreground tabular-nums md:whitespace-nowrap">
                             <span className="md:hidden">Diterbitkan: </span>
                             {text.published_at ? (
                                 formatDateTime(
@@ -96,17 +72,15 @@ export function ConsentTextTable({ texts }: { texts: ConsentTextRow[] }) {
                             ) : (
                                 <span className="text-muted-foreground">—</span>
                             )}
-                        </td>
-                        <td className={`col-start-3 row-start-1 ${CELL}`}>
+                        </TableCell>
+                        <TableCell className="col-start-3 row-start-1">
                             <Badge
                                 tone={text.is_active ? 'success' : 'neutral'}
                             >
                                 {text.is_active ? 'Aktif' : 'Nonaktif'}
                             </Badge>
-                        </td>
-                        <td
-                            className={`col-start-3 row-span-2 row-start-2 self-center justify-self-end md:text-right ${CELL}`}
-                        >
+                        </TableCell>
+                        <TableCell className="col-start-3 row-span-2 row-start-2 self-center justify-self-end md:text-right">
                             <Button
                                 asChild
                                 variant="ghost"
@@ -120,10 +94,10 @@ export function ConsentTextTable({ texts }: { texts: ConsentTextRow[] }) {
                                     Buka
                                 </Link>
                             </Button>
-                        </td>
-                    </tr>
+                        </TableCell>
+                    </TableRow>
                 ))}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }

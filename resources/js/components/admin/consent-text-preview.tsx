@@ -1,4 +1,5 @@
 import ConsentTextBody from '@/components/consents/consent-text-body';
+import { Card } from '@/components/ui/card';
 
 /**
  * Pratinjau teks persetujuan "seperti yang dilihat pasien" (design/06 §5, D-217 b). Isi dirender oleh komponen yang sama
@@ -36,7 +37,7 @@ export function ConsentTextPreview({
                 </p>
             </div>
 
-            <div className="grid gap-4 rounded-2xl border border-border bg-card p-4 md:p-5">
+            <Card>
                 <div className="grid gap-1">
                     <h2
                         data-test="consent-preview-title"
@@ -67,7 +68,7 @@ export function ConsentTextPreview({
                         <ConsentTextBody body={body} className="max-w-prose" />
                     )}
                 </div>
-            </div>
+            </Card>
         </section>
     );
 }

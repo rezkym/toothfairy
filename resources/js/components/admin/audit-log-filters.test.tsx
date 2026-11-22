@@ -65,7 +65,7 @@ afterEach(() => {
 });
 
 describe('auditLogUrl (D-218)', () => {
-    it('hanya memuat parameter yang terisi; page 1, null, dan kata kunci kosong dibuang', () => {
+    it('hanya memuat parameter yang terisi; null dan kata kunci kosong dibuang', () => {
         expect(query(auditLogUrl(NONE))).toEqual({});
         expect(query(auditLogUrl({ ...NONE, causer: '  ' }))).toEqual({});
         expect(
@@ -83,10 +83,6 @@ describe('auditLogUrl (D-218)', () => {
             date_from: '2026-11-01',
             date_to: '2026-11-14',
         });
-        expect(query(auditLogUrl({ ...NONE, log_name: 'auth' }, 1))).toEqual({
-            log_name: 'auth',
-        });
-        expect(query(auditLogUrl(NONE, 3))).toEqual({ page: '3' });
     });
 
     it('rentang hanya dikirim sebagai pasangan: satu tanggal saja dibuang', () => {
