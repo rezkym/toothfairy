@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a) |
 | Sumber | `[PRD §11.5]`, `[D-01]`, karakter produk di `SOUL.md` bagian B, WCAG 2.1 AA, `[DL-52]` |
 
 ## 1. Suara dan nada
@@ -27,6 +27,7 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 |---|---|---|
 | Mendaftar ke sesi (pasien) | Daftar | Book, Submit, Kirim |
 | Mendaftarkan pasien (petugas) | Daftarkan pasien | Simpan |
+| Pintasan ke walk-in (kepala halaman `staff/patients/index`) | Daftar walk-in | Tambah pasien |
 | Menyimpan form | Simpan | OK, Submit |
 | Menutup dialog tanpa aksi | Kembali | Batal (rancu dengan "batalkan pendaftaran"), Tidak |
 | Membatalkan pendaftaran `registered` | Batalkan pendaftaran | Hapus |
@@ -35,11 +36,45 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 | Persetujuan | Setujui / Tolak | Approve / Reject, Terima |
 | Antrean | Check-in · Panggil · Selesai · Tandai Tidak Hadir · Pulihkan ke antrean · Atur urutan | Proses, Next |
 | Masuk/keluar | Masuk · Keluar | Login, Logout, Sign in |
+| Mencari di daftar | Cari (label tombol kolom cari) | Temukan, Go, Filter |
+| Halaman daftar | Sebelumnya · Berikutnya | Prev/Next, Lanjut |
+| Teks panjang di sel | Tampilkan selengkapnya · Tampilkan lebih sedikit | Selengkapnya, Lihat semua |
+| Odontogram (layar detail gigi) | Grafik (kembali ke grafik) · Kosongkan · Batal · Terapkan (mengubah draf, belum menyimpan) · Sembunyikan/Tampilkan (legenda) | Simpan di layar detail (Simpan hanya pada tombol tab, `04` §12.5) |
 | Ekspor | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV | Download |
 | Menutup sheet/toast | Dialog dan sheet: Tutup (ikon ×, teks tersembunyi "Tutup" untuk pembaca layar). Toast: tombol tutup bawaan Sonner, label masih "Close toast" (`04-components.md` §9.1 catatan). | — |
 | Sidebar (tombol ikon, `aria-label` + tooltip) [D-46] | Desktop: Ciutkan menu · Lebarkan menu. Ponsel/tablet: Buka menu (judul sheet tersembunyi: "Menu") | Toggle sidebar |
 
 Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Batalkan pendaftaran", bukan "Ya").
+
+### 2a. Kolom cari, paginasi, dan kalimat kosong [D-255]
+
+Pola (komponen: `04` §7.4–§7.6): tombol selalu "Cari"; label di atas kolom; rentang paginasi "1–20 dari 32" tanpa kata benda; total di atas daftar memakai kata benda ("32 pasien"); `aria-label` nav paginasi "Halaman daftar {objek}". Kalimat saat kata kunci tidak cocok: "Tidak ada {objek} yang cocok. Periksa kata kunci." Kalimat saat belum ada data: "Belum ada …" (§4 pola Kosong). Teks tiap halaman (sumber: kode, T12.8a):
+
+| Halaman | Label | Placeholder | Kalimat tanpa hasil | `aria-label` paginasi |
+|---|---|---|---|---|
+| `staff/patients/index` | Cari pasien | Nama, nomor HP, No. RM, atau NIK | Pasien tidak ditemukan. Periksa ejaan atau Daftarkan walk-in (tautan, bila boleh) / Pasien tidak ditemukan. Periksa ejaan kata kunci. | Halaman daftar pasien |
+| `staff/patients/show` tab Kunjungan | Cari kunjungan | Dokter atau cabang | Kunjungan tidak ditemukan. Periksa ejaan kata kunci. | Halaman kunjungan pasien |
+| tab Lampiran | Cari lampiran | Nama berkas atau dokter | Lampiran tidak ditemukan. Periksa ejaan kata kunci. | Halaman lampiran pasien |
+| tab Kontrol | Cari jadwal kontrol | Nama dokter | Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci. | Halaman jadwal kontrol pasien |
+| `patient/visits/index` | Cari riwayat kunjungan | Anggota keluarga, dokter, atau cabang | Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci. | Halaman riwayat kunjungan |
+| `patient/follow-ups/index` | Cari jadwal kontrol | Anggota keluarga, dokter, atau cabang | Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci. | Halaman jadwal kontrol |
+| `admin/users` | Cari pengguna | Nama atau nomor HP | Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role. | Halaman daftar pengguna |
+| `admin/branches` | Cari cabang | Nama atau alamat cabang | Tidak ada cabang yang cocok. Periksa kata kunci. | Halaman daftar cabang |
+| `admin/doctors` | Cari dokter | Nama dokter | Tidak ada dokter yang cocok. Periksa kata kunci. | Halaman daftar dokter |
+| `admin/consent-texts` | Cari teks persetujuan | Judul atau nomor versi | Tidak ada versi yang cocok. Periksa kata kunci. | Halaman daftar versi teks persetujuan |
+| `admin/whatsapp` | Cari pengiriman | Status atau kode galat | Tidak ada pengiriman yang cocok. Periksa kata kunci. | Halaman daftar pengiriman OTP |
+| `admin/audit-log` (filter pelaku, bukan `q`) | Pengguna | — | Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log. | Halaman daftar catatan audit |
+| `staff/sessions/index` | Cari | Cari nama dokter atau cabang | Tidak ada sesi yang cocok. Periksa kata kunci. | Halaman daftar sesi |
+| `staff/delegations/index` (dokter) | Cari | Cari nama asisten atau cabang | Tidak ada delegasi yang cocok. Periksa kata kunci. / Tidak ada permintaan yang cocok. Periksa kata kunci. | Halaman daftar delegasi · Halaman daftar permintaan delegasi |
+| `staff/delegations/index` (asisten) | Cari | Cari nama dokter atau cabang | idem | Halaman daftar delegasi · Halaman daftar permintaan saya |
+| `staff/assistants/index` | Cari | Cari nama asisten atau cabang | Tidak ada asisten yang cocok. Periksa kata kunci. / Tidak ada undangan yang cocok. Periksa kata kunci. | Halaman daftar asisten · Halaman daftar undangan |
+| `staff/schedules/index` | Cari | Cari nama dokter atau cabang (rutin) · Cari alasan, nama dokter, atau cabang (pengecualian) | Tidak ada jadwal yang cocok. Periksa kata kunci. / Tidak ada pengecualian yang cocok. Periksa kata kunci. | Halaman daftar jadwal rutin · Halaman daftar pengecualian |
+| `staff/approvals/index` | Cari | Cari nama pasien atau No. RM | Tidak ada pendaftaran yang cocok. Periksa kata kunci. | Halaman daftar persetujuan |
+| `staff/change-requests/index` | Cari | Cari nama pasien, No. RM, atau pengaju | Tidak ada permintaan perubahan yang cocok. Periksa kata kunci. | Halaman daftar permintaan perubahan |
+
+- Aturan `q`: halaman pasien, riwayat, dan kontrol 2–150 karakter (pesan "Ketik minimal 2 huruf."); semua daftar lain 0–100 (boleh kosong); `%`, `_`, `\` dianggap teks. Batas diberi `maxLength` di kolom (`04` §7.5).
+- **Teks tombol "Tampilkan selengkapnya"/"Tampilkan lebih sedikit"** hanya muncul bila teks terpotong (`04` §7.6).
+- **`[TERBUKA]` dua gaya kalimat dan label.** (1) Kalimat tanpa hasil: halaman pasien, riwayat, dan kontrol "… tidak ditemukan. Periksa ejaan kata kunci." (jalur F1), halaman lain "Tidak ada … yang cocok. Periksa kata kunci." (jalur F2). (2) Label/placeholder: jalur F1 dan F2a memakai label bersebutan objek ("Cari pasien") dan placeholder tanpa kata "Cari"; jalur F2b memakai label "Cari" dan placeholder berawalan "Cari …". Dokumen ini mencatat keadaan kode apa adanya dan tidak memilih satu gaya; butuh keputusan bila ingin diseragamkan. Label `aria-label` paginasi juga belum satu pola (mis. "Halaman kunjungan pasien" dan "Halaman daftar pasien").
 
 ## 3. Tanggal, jam, angka [PRD §11.5, 03-system-design §2.2 `ClinicClock`]
 
@@ -117,19 +152,20 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 
 | Kriteria | Aturan di aplikasi | Cara cek |
 |---|---|---|
-| Kontras teks 1.4.3 | ≥ 4.5:1 — semua pasangan di `02-design-tokens.md` sudah dihitung | Token saja; dilarang hex mentah |
-| Kontras non-teks 1.4.11 | Border kontrol, cincin fokus, ikon bermakna ≥ 3:1 (`--input` 3.49, `--ring` 5.24) | Token |
+| Kontras teks 1.4.3 | ≥ 4.5:1 — semua pasangan di `02-design-tokens.md` sudah dihitung (tema D-252, T12.8a); pasangan di bawah batas ditandai ✘ dan `[TERBUKA]` di sana: teks `--primary` di atas `--background` (3.67), `--primary-soft` (4.35), `--secondary` (4.36); putih di atas titik teratas gradien tombol utama (3.95; tengah 4.84) | Token saja; dilarang hex mentah |
+| Kontras non-teks 1.4.11 | Border kontrol, cincin fokus, ikon bermakna ≥ 3:1 (`--input` 3.44 di putih, `--ring` 4.84 di putih; `--input` di atas `--background` 2.60 ✘ `[TERBUKA]`) | Token |
 | Warna bukan satu-satunya penanda 1.4.1 | Status = teks + warna; odontogram = legenda teks; error = ikon + teks | Review |
 | Fokus terlihat 2.4.7 | Cincin `--ring` 2px di semua elemen interaktif; tidak ada `outline: none` tanpa pengganti | Pest Browser (tab melalui alur booking) |
 | Urutan fokus 2.4.3 | Mengikuti urutan visual; dialog/sheet mengurung fokus dan mengembalikannya | Browser test |
-| Keyboard 2.1.1 | Semua aksi bisa tanpa mouse, termasuk strip tanggal, kartu sesi, reorder antrean, odontogram | Browser test |
+| Keyboard 2.1.1 | Semua aksi bisa tanpa mouse, termasuk strip tanggal, kartu sesi, reorder antrean, odontogram (panah antargigi, Enter membuka layar detail, Esc kembali dan fokus kembali ke gigi asal, panah pada pil/pengalih radio), kolom cari (Enter mengirim) | Browser test |
 | Label 1.3.1 / 3.3.2 | Setiap input punya `<label>`; tombol ikon punya `aria-label` | Review + test |
 | Pesan error 3.3.1 / 3.3.3 | Di bawah field, terhubung `aria-describedby`; fokus ke error pertama | Browser test |
 | Perubahan dinamis 4.1.3 | Angka ter-poll memakai `aria-live="polite"` hanya pada nilai terpilih/penting; error memakai `role="alert"`; **polling tidak memindah fokus/scroll** [PRD §11.5] | Browser test |
 | Reflow 1.4.10 | Tidak ada scroll horizontal halaman di lebar 320–390px | Browser test 390px |
 | Ukuran teks 1.4.4 | Satuan `rem`; halaman tetap bisa dipakai pada zoom 200% | Manual (UAT) |
 | Target sentuh (2.5.5 AAA, diadopsi sebagai aturan) | ≥ 44×44px di ponsel | Token tinggi kontrol |
-| Gerak 2.3.3 | Dukungan preferensi pengurangan gerak tidak diterapkan; animasi bawaan komponen tetap [D-240] | Keputusan D-240 |
+| Ukuran target (2.5.8 AA, WCAG 2.2) | **Tombol gigi di grafik odontogram [D-263]:** ponsel (390px) lebar dan tinggi ≥ 44px; tablet/desktop tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px (terukur 29–38px). Pil tampilan/lapisan odontogram 32px di ≥1024px (≥24px) `[TERBUKA]` (`04` §12.1) | Pest Browser `StaffVisitOdontogramTest` (ODONTO-08/NFR-01) |
+| Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
 | Judul halaman 2.4.2 | `<title>` = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (komponen `Head` Inertia) | Review |
 
