@@ -54,16 +54,11 @@ class ListUsers
         if (preg_match('/^[\d\s+\-()]+$/', $keyword) === 1) {
             $digits = preg_replace('/\D/', '', $keyword) ?? '';
             $normalized = str_starts_with($digits, '0') ? '62'.substr($digits, 1) : $digits;
-            $query->where('phone', 'like', '%'.$this->escapeLike($normalized).'%');
+            $query->where('phone', 'like', LikeContains::pattern($normalized));
 
             return;
         }
 
-        $query->where('name', 'like', '%'.$this->escapeLike($keyword).'%');
-    }
-
-    private function escapeLike(string $value): string
-    {
-        return addcslashes($value, '\\%_');
+        $query->where('name', 'like', LikeContains::pattern($keyword));
     }
 }

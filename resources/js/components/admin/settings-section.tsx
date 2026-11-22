@@ -34,7 +34,7 @@ export function SettingsSection({
             </div>
             <Card
                 data-test="settings-section-panel"
-                className="gap-0 rounded-2xl p-4 shadow-none md:p-5"
+                className="gap-0"
             >
                 {children}
             </Card>
