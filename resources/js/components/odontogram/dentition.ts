@@ -1,4 +1,5 @@
 import type { OdontogramMode } from '@/components/odontogram/odontogram-options';
+import { toothInfo } from '@/components/odontogram/tooth-anatomy';
 
 /** Props `odontogram_dentition` (OdontogramDentitionResource). */
 export type OdontogramDentition = {
@@ -12,7 +13,18 @@ export type OdontogramDentition = {
 
 export type DentitionBasis = 'manual' | 'age' | 'entries' | 'default';
 
-const isPrimary = (tooth: number) => tooth >= 51;
+const isPrimary = (tooth: number) => toothInfo(tooth).primary;
+
+function modeFor(
+    needsPrimary: boolean,
+    needsPermanent: boolean,
+): OdontogramMode {
+    if (needsPrimary && needsPermanent) {
+        return 'mixed';
+    }
+
+    return needsPrimary ? 'primary' : 'permanent';
+}
 
 /**
  * Jenis gigi awal: pilihan manual menang; selain itu gabungan saran umur dan gigi yang sudah tercatat (gigi
@@ -41,12 +53,7 @@ export function resolveDentition(
         return { mode: 'permanent', basis: 'default' };
     }
 
-    const mode: OdontogramMode =
-        needsPrimary && needsPermanent
-            ? 'mixed'
-            : needsPrimary
-              ? 'primary'
-              : 'permanent';
+    const mode = modeFor(needsPrimary, needsPermanent);
 
     return { mode, basis: suggested === mode ? 'age' : 'entries' };
 }

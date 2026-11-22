@@ -266,7 +266,7 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah; aturan ja
 | T12.2 | Backend odontogram/periodontal: 2 tabel, 3 enum, 2 endpoint, tanpa hard delete, tanpa N+1 [D-253] | Belum dikerjakan |
 | T12.3 | Komponen bersama `ui/table`, `ui/pagination`, kolom cari, "Tampilkan selengkapnya" [D-255] | Belum dikerjakan |
 | T12.4a | Usulan pengurangan menu per peran (dokumen saja, tanpa kode) [D-256] | Selesai (jalur C): `microtask/jalur/m12-usulan-menu.md`; staging `d67d490`; user memilih Opsi 2 dengan menu bersarang (D-259) |
-| T12.4b | Menu bersarang sesuai Opsi 2 dan halaman Pengaturan akun pasien berkerangka pasien [D-259, D-260] — **menunggu jalur A masuk `staging` dan konfirmasi pohon menu oleh user** | Menunggu |
+| T12.4b | Menu bersarang sesuai Opsi 2 dan halaman Pengaturan akun pasien berkerangka pasien [D-259, D-260] — pohon menu sudah dikonfirmasi user (D-262); dikerjakan setelah gelombang odontogram dan tabel selesai | Siap setelah T12.5–T12.7 |
 | T12.5 | Odontogram — gambar/geometri: pecah file besar, token menggantikan hex, konstanta bernama, tanpa penanda eksperimen [D-252, D-253] | Belum dikerjakan |
 | T12.6 | Odontogram — interaksi: panel/inspector/detail/probing dipecah, hapus 4 file mati, test dinamai berdasarkan perilaku, 10 test Browser ditulis ulang [D-253, D-254] | Belum dikerjakan |
 | T12.7a | Tabel berpaginasi + cari: `staff/patients` (tabel langsung), tab pasien, riwayat dan kontrol pasien [D-255] | Belum dikerjakan |

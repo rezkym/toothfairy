@@ -39,9 +39,10 @@ export function ToothIcon({ variant, color, className }: ToothIconProps) {
             <path
                 d={TOOTH}
                 strokeDasharray={variant === 'missing' ? '2.2 2.2' : undefined}
+                className={color ? 'odo-icon-fill' : undefined}
                 style={
                     color
-                        ? ({ fill: color, fillOpacity: 0.25 } as CSSProperties)
+                        ? ({ '--condition-color': color } as CSSProperties)
                         : undefined
                 }
             />

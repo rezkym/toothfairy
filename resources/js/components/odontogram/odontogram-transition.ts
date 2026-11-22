@@ -1,5 +1,14 @@
 import { flushSync } from 'react-dom';
 
+/** Kurva masuk animasi odontogram; nilainya sama dengan token `--odo-ease-enter` di odontogram.css (dikunci test). */
+export const EASE_ENTER = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/** Durasi gerak tata letak (geser indikator pil, FLIP grafik saat panel probing buka/tutup), ms. */
+export const LAYOUT_MOTION_MS = 420;
+
+/** Durasi perubahan bentuk garis grafik (`MorphPath`), ms. */
+export const MORPH_MS = 560;
+
 export type OdontogramTransition =
     | 'open'
     | 'close'
