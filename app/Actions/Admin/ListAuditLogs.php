@@ -4,6 +4,7 @@ namespace App\Actions\Admin;
 
 use App\Models\User;
 use App\Support\Audit\AuditLogViewerScope;
+use App\Support\ListPagination;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -11,8 +12,6 @@ use Spatie\Activitylog\Models\Activity;
 
 class ListAuditLogs
 {
-    public const PER_PAGE = 20;
-
     /**
      * Daftar audit terbaru dulu [D-218]. Pelaku diisi ke relasi `causer` (hanya id dan nama akun) dengan satu query, subjek tidak dimuat.
      *
@@ -34,7 +33,7 @@ class ListAuditLogs
                 ->where('created_at', '>=', $this->startOfClinicDay((string) $filters['date_from']))
                 ->where('created_at', '<', $this->startOfClinicDay((string) $filters['date_to'])->addDay()))
             ->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate(self::PER_PAGE)->withQueryString();
+            ->paginate(ListPagination::PER_PAGE)->withQueryString();
 
         $this->attachCausers($logs);
 

@@ -137,3 +137,22 @@ describe('AuditLogTable (D-219 a, b)', () => {
         ).toEqual(['Detail', 'Detail']);
     });
 });
+
+describe('AuditLogTable memakai komponen tabel bersama (D-255)', () => {
+    it('tabel dan kepala kolom berasal dari ui/table; baris bisa dibuka (interactive)', () => {
+        render(<AuditLogTable logs={[entry()]} onOpen={vi.fn()} />);
+
+        const table = screen.getByRole('table');
+
+        expect(table.getAttribute('data-slot')).toBe('table');
+        expect(
+            table.querySelectorAll('th[data-slot="table-head"][scope="col"]')
+                .length,
+        ).toBe(5);
+        expect(
+            document
+                .querySelector('[data-test="audit-log-41"]')
+                ?.getAttribute('data-slot'),
+        ).toBe('table-row');
+    });
+});
