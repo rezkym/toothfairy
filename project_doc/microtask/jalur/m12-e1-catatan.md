@@ -631,3 +631,47 @@ Yang harus menunggu antarmuka: semua impor E2 dari berkas E1 (§5.1) dan impor E
 - `m12-fase-3.md`: MT-T12.5-02a (P4), coret butir `ToothScale` (P9), kepemilikan `odontogram-fixture.ts` dan berkas baru (§1.3).
 
 **Usulan/penyimpangan:** tidak ada kode yang dibuat. Semua usulan di atas menunggu persetujuan orchestrator.
+
+## MT-T12.5-02a — Kerangka antarmuka E1
+
+### Pekerjaan
+
+- Membawa 13 modul E1 dari `893e658`: `arch-gum-lines.tsx`, `dentition.ts`, `morph-path.tsx`, `odontogram-arch.tsx`, `odontogram-marks.ts`, `odontogram-pills.tsx`, `odontogram-transition.ts`, `periodontal-data.ts`, `periodontal-path.ts`, `tooth-anatomy.ts`, `tooth-art.tsx`, `tooth-detail-scale.tsx`, dan `tooth-icons.tsx`. Salinan `odontogram-options.ts` identik dengan sumber eksperimen sesuai pengecualian E2.
+- Menaruh `JawSwitch` di `odontogram-jaw-switch.tsx`, `useSlidingIndicator` di `use-sliding-indicator.ts`, serta `DetailLineFrame`, `DETAIL_SCALE_STEP_MM`, dan `detailLineOvershootMm` di `tooth-detail-lines.ts`. Tipe props ekspor dan tuple `SURFACE_KEYS` mengikuti §5.1. `archScale` diekspor dari berkas asal untuk test acuan. Pemecahan isi modul dan konstanta ukuran grafik dilanjutkan di MT-T12.5-02/03.
+- Menghapus `BONE_REFERENCE_MM`, `occlusalWord`, `trimmedRootMm`, `trimFade`, `rootKeepMm`, cabang `gum && !detail`, jalur gusi profil yang terkait, medan `ToothGeometry.gum` dan `ToothGeometry.lines.bone`, kelas `.odo-gum`, cabang chip `compact`, dan alias `columnMm`. Ekspor pembantu yang hanya dipakai di berkas asal menjadi privat. Lima nama kelas tanpa aturan CSS atau pemakai test dibuang dari markup E1 sesuai §4.2. Tidak ada berkas lama yang dihapus.
+- Menambah token warna gigi §3.1 dan `--odo-text-label: 13px` di `resources/css/odontogram.css` sesuai P5 dan P8. Putih memakai `--white`. Stop gradien memakai properti CSS `stop-color`, warna SVG lain memakai `fill` atau `stroke`. Akar belakang digelapkan dengan utilitas `brightness-90` pada intensitas yang sama. Penanda eksperimen pada modul E1 dibersihkan.
+
+### Test yang dipindah dan keputusan antarmuka
+
+| Sumber eksperimen | Tujuan di `resources/js/components/odontogram/` | Kasus |
+|---|---|---:|
+| `odontogram-native.test.tsx` | `tooth-anatomy.test.tsx`, `odontogram-marks.test.tsx`, `arch-gum-lines.test.tsx` | 8 |
+| `odontogram-r4.test.tsx` | `periodontal-data.test.tsx` | 2 |
+| `odontogram-r5.test.tsx` | `dentition.test.tsx` | 1 |
+| `odontogram-r7b.test.tsx` | `tooth-detail-lines.test.tsx` | 1 |
+| `odontogram-r7c.test.tsx` | `tooth-detail-lines.test.tsx` | 6 |
+
+P3 memindahkan 18 kasus modul E1 dengan harapan yang sama. Kasus integrasi panel tetap menjadi pekerjaan E2. Judul dua kasus yang memakai penanda iterasi diganti dengan rujukan D-252 dan D-253.
+
+Benturan desain §4.2/§5.1/P3 diselesaikan orchestrator lewat jawaban `msg_39baa5d347a2` atas `msg_2212455fcf58`. Lama (`lines.bone`) → baru (`pathD(detailBonePath(frame, undefined))`). Fungsi tersebut juga yang dulu mengisi medan itu. Data kasus, angka 1,5 mm, dan keempat assertion per gigi identik. Ekspor tipe `ToothGeometry` dan `OdontogramTransition` mengikuti §5.1. Lima nama kasus yang terdampak:
+
+- `gigi 11: garis merah, biru, dan skala mulai 1,5 mm di kiri ujung kurva biru (simetris), bukan 0,9 × lebar gambar`
+- `gigi 14: garis merah, biru, dan skala mulai 1,5 mm di kiri ujung kurva biru (simetris), bukan 0,9 × lebar gambar`
+- `gigi 16: garis merah, biru, dan skala mulai 1,5 mm di kiri ujung kurva biru (simetris), bukan 0,9 × lebar gambar`
+- `gigi 36: garis merah, biru, dan skala mulai 1,5 mm di kiri ujung kurva biru (simetris), bukan 0,9 × lebar gambar`
+- `gigi 85: garis merah, biru, dan skala mulai 1,5 mm di kiri ujung kurva biru (simetris), bukan 0,9 × lebar gambar`
+
+### Bukti pemeriksaan
+
+- **Merah.** `npx vitest run resources/js/components/odontogram/odontogram-geometry-golden.test.tsx` keluar 1 dengan `Failed to resolve import "@/components/odontogram/arch-gum-lines"`. Uji merah gabungan keluar 1 dengan `Test Files 7 failed (7)` karena ketujuh suite merujuk modul yang belum dibawa. Log `storage/logs/orca/m12-e1/mt-02a-red.log` dan `mt-02a-red-e1.log`.
+- **Hijau.** Vitest melaporkan `Test Files 7 passed (7)` dan `Tests 23 passed (23)` pada tujuh berkas E1. Test token tema dan test opsi odontogram yang sudah ada juga lulus, 18 kasus pada dua berkas. Log `mt-02a-e1.log` dan `mt-02a-compatibility.log`.
+- **Acuan geometri.** `odontogram-geometry-golden.test.tsx` memakai `odontogram-geometry.golden.ndjson.gz` (160.018 byte), direkam sekali dari worktree eksperimen di `893e658` berdasarkan D-252, D-253 dan instruksi MT-T12.5-02a untuk P6. Isinya 312 geometri (52 FDI × 3 tampak × 2 arah) dengan semua medan yang dipertahankan, 624 pasangan path detail, lima rangkaian path SVG rahang, hasil pengelompokan data periodontal, dan 24 kombinasi skala grafik. Generator dan konfigurasi sementaranya ada di `storage/logs/orca/m12-e1/`.
+- **Build dan tipe.** `npm run types:check` dan `npm run build` keluar 0. CSS hasil build memuat deklarasi `stop-color`, `fill`, `stroke`, serta aturan teks 13px yang merujuk token. `git diff --check HEAD` keluar 0.
+- **Lint.** `npm run check` keluar 1 dengan dua peringatan tipe di luar E1, pada `whatsapp-service/src/server.ts:108` (`Buffer`) dan `whatsapp-service/src/whatsapp-connection.ts:397` (`NodeJS.Timeout`). `npx vp check resources/js/components/odontogram resources/css` keluar 0: 44 berkas terformat dan 42 berkas tanpa peringatan atau galat lint. F2 penuh dijadwalkan untuk pemeriksaan orchestrator sebelum merge ke `staging`.
+- **Larangan.** `rg` menemukan nol penanda iterasi, `console.`, `text-white`, atau nama kode mati yang dihapus pada berkas E1. Hex produksi hanya ada dalam definisi token CSS. Dua literal hex di test adalah masukan dan harapan asli untuk contoh data warna klinik D-228. Satu penanda di komentar `odontogram-options.ts` ikut salinan persis E2. Hasil scan tercatat di `mt-02a-rg.log`.
+
+### Pengecualian dan tindak lanjut
+
+- P1, P2, P7 tetap mengikuti eksperimen selama menunggu konfirmasi user. Ini mencakup reduced motion, style hasil hitung (ukuran grafik/garis/angka, posisi indikator dan warna klinik), satu tombol gigi native serta dua label radio native untuk pil dan rahang. P6 dikerjakan atas instruksi sementara dalam dispatch.
+- `design/02-design-tokens.md` perlu mencatat token enamel/akar/tepi dan 13px pada T12.8. `design/04-components.md` §12 dan `11-glossary.md` perlu mengikuti grafik baru. `08-testing.md` perlu mencatat acuan geometri dan perpindahan kasus E1 bila P6 disetujui. Pengecualian `06-code-style.md` §C2 tetap menunggu keputusan P1/P2/P7.
+- `[VERIFIKASI]` visual pada 390/768/1440, fokus keyboard dan kontras komponen menunggu panel E2 yang memasang grafik ini, sesuai §6. Untuk impor E2, `OdontogramPanel` mengambil `JawSwitch` dari `odontogram-jaw-switch`, `OdontogramModeSwitch` mengambil `useSlidingIndicator` dari `use-sliding-indicator`, dan detail/panduan garis mengambil konstanta serta fungsi yang dipindah dari `tooth-detail-lines`.
