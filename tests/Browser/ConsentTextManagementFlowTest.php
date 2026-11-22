@@ -10,6 +10,14 @@ use App\Models\User;
  * menu design/03 §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi
  * terhitung, keyboard, perilaku setelah aktivasi (pelaku diarahkan ke /consent).
  */
+/**
+ * Tepi layar → isi di ponsel (<768px), per sisi [D-252, D-257]: jarak lembar inset `px-2` (8px, `layouts/app/app-sidebar-layout.tsx`)
+ * + padding lembar `p-4` (16px). Sebelum D-252 hanya 16px (tanpa lembar inset).
+ */
+const CONSENT_PHONE_INSET = 8;
+
+const CONSENT_PHONE_SHEET_PADDING = 16;
+
 const CONSENT_SIDEBAR = '[data-sidebar="sidebar"]';
 const CONSENT_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-consent-texts"]';
 const CONSENT_ACTIVE_NAV = '[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]';
@@ -308,7 +316,7 @@ it('NFR-01, design/03 §6, design/04 §1: daftar versi tanpa scroll horizontal, 
                 ->and($page->script("() => document.querySelector('[data-test=\"consent-text-{$v3->id}\"]').getBoundingClientRect().height"))
                 ->toBeGreaterThanOrEqual(64, "lebar {$width}")
                 ->and($page->script('() => Math.round(document.querySelector(\'[data-test="new-consent-text-button"]\').getBoundingClientRect().width)'))
-                ->toBeGreaterThanOrEqual(390 - 2 * 16 - 2, "lebar {$width}");
+                ->toBeGreaterThanOrEqual(390 - 2 * (CONSENT_PHONE_INSET + CONSENT_PHONE_SHEET_PADDING) - 2, "lebar {$width}");
         }
     }
 });
@@ -349,8 +357,10 @@ it('NFR-01, design/03 §6, D-217 b: detail versi — dua kolom mulai 1280px, ber
             ->and($activate['height'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
 
         if ($width < 768) {
-            expect($save['width'])->toBeGreaterThanOrEqual($width - 2 * 16 - 2, "lebar {$width}")
-                ->and($activate['width'])->toBeGreaterThanOrEqual($width - 2 * 16 - 2, "lebar {$width}");
+            $contentWidth = $width - 2 * (CONSENT_PHONE_INSET + CONSENT_PHONE_SHEET_PADDING);
+
+            expect($save['width'])->toBeGreaterThanOrEqual($contentWidth - 2, "lebar {$width}")
+                ->and($activate['width'])->toBeGreaterThanOrEqual($contentWidth - 2, "lebar {$width}");
         }
 
         // Ukuran diukur setelah animasi zoom dialog selesai (saat berjalan, skala 95% membuat 44px terbaca 42px).
