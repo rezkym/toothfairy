@@ -20,9 +20,12 @@ use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffPatientListResource;
 use App\Http\Resources\StaffPatientResource;
 use App\Http\Resources\StaffVisitHistoryResource;
+use App\Models\Branch;
 use App\Models\Patient;
+use App\Models\User;
 use App\Models\Visit;
-use Illuminate\Database\Eloquent\Collection;
+use App\Support\ListPagination;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -33,19 +36,40 @@ class PatientController extends Controller
 {
     public function index(SearchStaffPatientsRequest $request): Response
     {
+        $user = $request->user();
         $term = $request->term();
-        $patients = new Collection;
-        if ($term !== null && $request->canSearchDirectory()) {
-            $patients = Patient::query()->with('accountUser')
-                ->searchIdentity($term, $request->namePattern(), $request->normalizedPhone())
-                ->orderBy('name')->orderBy('id')->limit(SearchStaffPatientsRequest::RESULT_LIMIT)->get();
+        $patients = Patient::query()->with('accountUser')
+            ->when(! $request->canSearchDirectory(), fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($term !== null, fn (Builder $query) => $query->searchIdentity($term, $request->namePattern(), $request->normalizedPhone()))
+            ->when($user->mayViewClinicalRecords(), fn (Builder $query) => $query->addSelect(['patients.*', ...$this->lastClinicalVisitColumns($user)]))
+            ->orderBy('name')->orderBy('id')->paginate(ListPagination::PER_PAGE)->withQueryString();
+
+        $viewable = Patient::query()->whereIn('id', $patients->getCollection()->pluck('id'))->visibleToStaff($user)->pluck('id');
+        foreach ($patients->items() as $patient) {
+            $patient->setAttribute('can_view_detail', $viewable->contains($patient->id));
         }
-        $viewable = Patient::query()->whereIn('id', $patients->modelKeys())->visibleToStaff($request->user())->pluck('id');
 
         return Inertia::render('staff/patients/index', [
             'filters' => ['q' => $term],
-            'patients' => $patients->map(fn (Patient $patient): array => (new StaffPatientListResource($patient, $viewable->contains($patient->id)))->resolve($request))->all(),
+            'can_view_clinical' => $user->mayViewClinicalRecords(),
+            'patients' => StaffPatientListResource::collection($patients),
         ]);
+    }
+
+    /**
+     * Subquery kunjungan terbaru pasien dalam scope baca klinis petugas (D-191 e); di luar scope atau belum ada = null.
+     *
+     * @return array<string, Builder<Visit>>
+     */
+    private function lastClinicalVisitColumns(User $user): array
+    {
+        $latest = fn (): Builder => Visit::query()->clinicallyViewableBy($user)->whereColumn('visits.patient_id', 'patients.id')
+            ->orderByDesc('visits.started_at')->orderByDesc('visits.id')->limit(1);
+
+        return [
+            'last_visit_at' => $latest()->select('visits.started_at'),
+            'last_visit_timezone' => $latest()->selectSub(Branch::query()->select('branches.timezone')->whereColumn('branches.id', 'visits.branch_id'), 'timezone'),
+        ];
     }
 
     public function show(Request $request, Patient $patient): Response
