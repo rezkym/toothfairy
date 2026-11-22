@@ -153,4 +153,50 @@ describe('PatientVisitOdontogram (design/06 §3, design/04 §12, D-180 b, D-192 
             ),
         ).toHaveLength(1);
     });
+
+    it('data periodontal hanya-baca: legenda memuat keterangan garis tercatat dan kunci titik; tanpa data keduanya tidak ada', () => {
+        const entries = [patientOdontogramEntry()];
+        const { rerender } = render(
+            <PatientVisitOdontogram entries={entries} />,
+        );
+        const note = () =>
+            document.querySelector('[data-test="odontogram-lines-note"]')
+                ?.textContent;
+
+        expect(note()).toContain('data periodontal belum dicatat');
+        expect(note()).not.toContain('Plak');
+
+        rerender(
+            <PatientVisitOdontogram
+                entries={entries}
+                measurements={[
+                    {
+                        tooth_number: 36,
+                        site: 'mid_buccal',
+                        probing_depth_mm: 4,
+                        recession_mm: null,
+                        bleeding: true,
+                        plaque: false,
+                        pus: false,
+                        tartar: false,
+                    },
+                ]}
+            />,
+        );
+
+        expect(note()).toContain(
+            'dasar poket dari data periodontal yang tercatat',
+        );
+        expect(note()).toContain('Plak · Perdarahan · Pus');
+        expect(
+            document.querySelector('[data-test="perio-dots-36"]'),
+        ).not.toBeNull();
+    });
+
+    it('jenis gigi: kontrol sekunder berlabel "Jenis gigi" di atas grafik hanya-baca tanpa tombol aksi', () => {
+        render(<PatientVisitOdontogram entries={[patientOdontogramEntry()]} />);
+
+        expect(screen.getByText('Jenis gigi')).not.toBeNull();
+        expect(screen.queryByRole('button', { name: 'Simpan' })).toBeNull();
+    });
 });
