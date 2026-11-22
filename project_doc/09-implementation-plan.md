@@ -256,6 +256,25 @@ Dikerjakan **paralel** dengan M10 oleh worker Orca terpisah (jalur `feature-m11`
 
 ---
 
+## M12 — Fase 3: eksperimen masuk `staging`, tabel/paginasi, UI kit, menu (D-252..D-256)
+
+Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah; aturan jalur mengikuti D-243 (branch jalur dari `staging`, branch microtask dari branch jalur, hanya orchestrator yang menggabungkan ke `staging`). Perintah user 22 Nov 2026. Rencana lengkap, kepemilikan berkas per jalur, dan microtask: [`microtask/m12-fase-3.md`](microtask/m12-fase-3.md). **Status 22 Nov 2026: Wave 0 (persiapan) berjalan; belum ada tiket yang selesai.** Tiga branch eksperimen tidak di-merge: isinya dibawa ulang secara bersih (bukan salin mentah) dan worktree-nya baru dihentikan setelah arsip (`handoff/arsip-eksperimen/`) terverifikasi.
+
+| Tiket | Pekerjaan | Status pelaksanaan |
+|---|---|---|
+| T12.1 | Tema UI eksperimen dibawa ke `staging` bersih (token tertata, layout, sidebar, top bar, button, breadcrumb, tab) dan komponen kit dipakai semestinya (Card, Label, Button ikon, tanpa warna mentah) pada berkas milik jalur A [D-252] | Belum dikerjakan |
+| T12.2 | Backend odontogram/periodontal: 2 tabel, 3 enum, 2 endpoint, tanpa hard delete, tanpa N+1 [D-253] | Belum dikerjakan |
+| T12.3 | Komponen bersama `ui/table`, `ui/pagination`, kolom cari, "Tampilkan selengkapnya" [D-255] | Belum dikerjakan |
+| T12.4a | Usulan pengurangan menu per peran (dokumen saja, tanpa kode) [D-256] | Belum dikerjakan |
+| T12.4b | Pengurangan menu sesuai pilihan user — **menunggu pilihan user atas T12.4a** | Menunggu user |
+| T12.5 | Odontogram — gambar/geometri: pecah file besar, token menggantikan hex, konstanta bernama, tanpa penanda eksperimen [D-252, D-253] | Belum dikerjakan |
+| T12.6 | Odontogram — interaksi: panel/inspector/detail/probing dipecah, hapus 4 file mati, test dinamai berdasarkan perilaku, 10 test Browser ditulis ulang [D-253, D-254] | Belum dikerjakan |
+| T12.7a | Tabel berpaginasi + cari: `staff/patients` (tabel langsung), tab pasien, riwayat dan kontrol pasien [D-255] | Belum dikerjakan |
+| T12.7b | Tabel berpaginasi + cari: halaman admin dan operasional; migrasi 3 komponen paginasi lama [D-255] | Belum dikerjakan |
+| T12.8 | Selaraskan seluruh `project_doc/` dan `DESIGN.md` setelah M12 (bergiliran per jalur, D-243 butir 4) | Belum dikerjakan |
+
+---
+
 ## Lampiran — Cakupan requirement PRD §6
 
 Semua ID berikut harus muncul di salah satu milestone di atas. Bila menambah requirement baru di PRD, tambahkan juga di sini.
