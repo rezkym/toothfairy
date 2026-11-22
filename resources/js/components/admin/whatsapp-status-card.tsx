@@ -90,7 +90,7 @@ export function WhatsappStatusCard({
             data-test="whatsapp-status-card"
             aria-labelledby="whatsapp-status-title"
         >
-            <Card className="gap-4 rounded-2xl p-4 shadow-none md:p-5">
+            <Card>
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div className="space-y-2">
                         <h2

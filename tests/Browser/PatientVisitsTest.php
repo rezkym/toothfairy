@@ -99,7 +99,7 @@ it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f]: judul, 
         ->and($page->script('() => [...document.querySelectorAll(\''.MEMBER_CHIPS.' a\')].map((a) => a.textContent.trim())'))
         ->toBe(['Semua', 'Budi Pemilik', 'Dodi Pemilik'])
         // Tanpa tombol utama (design/06 §3 Aksi utama "—").
-        ->and($page->script('() => document.querySelectorAll(\'main [data-slot="button"]\').length'))->toBe(0);
+        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\')).length'))->toBe(0);
 
     $page->click(MEMBER_CHIPS.' a:has-text("Dodi Pemilik")')
         ->assertScript('window.location.search', "?patient={$child->id}")
@@ -192,7 +192,14 @@ it('08-testing §5A, design/07 §5, D-114 [D-192]: keyboard saja — tab "Kontro
         ->assertScript('document.activeElement.textContent', 'Semua')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->script("() => document.querySelector('".MEMBER_CHIPS." li:last-child a').focus()");
+    // Dua langkah ditambah atas izin orchestrator (D-255, kolom cari baru): kolom cari lalu tombol "Cari"; harapan lain tetap.
     $page->keys(MEMBER_CHIPS.' li:last-child a', ['Tab'])
+        ->assertScript('document.activeElement.id', 'visit-search')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('#visit-search', ['Tab'])
+        ->assertScript('document.activeElement.textContent.trim()', 'Cari')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('form[role=search] button[type=submit]', ['Tab'])
         ->assertScript('document.activeElement.closest("li")?.dataset.test', "patient-visit-{$mine->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Enter'])->assertPathIs("/visits/{$mine->id}");

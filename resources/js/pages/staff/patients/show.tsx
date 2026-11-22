@@ -3,25 +3,20 @@ import { EllipsisVertical, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
 import type { StaffPatientFollowUp } from '@/components/follow-ups/follow-up';
-import { StaffFollowUpList } from '@/components/follow-ups/staff-follow-up-list';
 import { focusTrigger } from '@/components/form-sheet';
 import type { StaffPatientMedicalFile } from '@/components/medical-files/medical-file';
-import {
-    MedicalFileList,
-    NoFilePermissionAlert,
-} from '@/components/medical-files/medical-file-list';
+import type { Paginated } from '@/components/paginated';
 import { ManualResetDialog } from '@/components/password-reset/manual-reset-dialog';
 import { LinkAccountDialog } from '@/components/patients/link-account-dialog';
 import { MoveAccountDialog } from '@/components/patients/move-account-dialog';
 import { PatientTabs, patientTab } from '@/components/patients/patient-tabs';
 import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
-import { PatientInfoCards } from '@/components/patients/patient-info-cards';
+import { PatientTabContent } from '@/components/patients/patient-tab-content';
 import { accountText } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
 import { TemporaryAccountNotice } from '@/components/patients/temporary-account-notice';
 import { Badge } from '@/components/ui/badge';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
-import { StaffVisitHistoryList } from '@/components/visits-history/staff-visit-history-list';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -39,14 +34,17 @@ type Props = {
     patient: StaffPatient;
     genders: EnumOption[];
     relationships: EnumOption[];
-    files: StaffPatientMedicalFile[];
+    /** Kata cari tab aktif (D-255). */
+    filters: { q: string | null };
+    /** Daftar hanya dimuat untuk tab aktif (berpaginasi, D-255); tab lain `null`. */
+    files: Paginated<StaffPatientMedicalFile> | null;
     can_manage_files: boolean;
     /** D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bila server mengizinkan; Admin dan Superadmin tidak. */
     can_view_clinical: boolean;
     /** D-205: pasien berakun dan PatientPolicy::resetPasswordForStaff mengizinkan (D-204). */
     can_reset_password: boolean;
-    follow_ups: StaffPatientFollowUp[];
-    visits: StaffVisitHistoryItem[];
+    follow_ups: Paginated<StaffPatientFollowUp> | null;
+    visits: Paginated<StaffVisitHistoryItem> | null;
 };
 
 /**
@@ -63,6 +61,7 @@ export default function PatientShow({
     patient,
     genders,
     relationships,
+    filters,
     files,
     can_manage_files,
     can_view_clinical,
@@ -221,47 +220,16 @@ export default function PatientShow({
                     canViewClinical={can_view_clinical}
                 />
 
-                {tab === 'summary' && (
-                    <section className="space-y-3">
-                        <h2
-                            data-test="patient-info-heading"
-                            className="text-base font-semibold"
-                        >
-                            Identitas
-                        </h2>
-                        <PatientInfoCards patient={patient} />
-                    </section>
-                )}
-                {tab === 'visits' && (
-                    <StaffVisitHistoryList
-                        testId="patient-visit-history"
-                        heading="Kunjungan"
-                        emptyText={`Belum ada kunjungan untuk ${patient.name}.`}
-                        visits={visits}
-                    />
-                )}
-                {tab === 'files' &&
-                    (can_manage_files ? (
-                        // Item tanpa zona cabang → zona klinik (D-73), zona selalu ditulis (D-187 f).
-                        <MedicalFileList
-                            variant="patient"
-                            heading="Lampiran"
-                            emptyText={`Belum ada lampiran untuk ${patient.name}.`}
-                            timeZone={clinicTimezone}
-                            files={files}
-                        />
-                    ) : (
-                        <NoFilePermissionAlert />
-                    ))}
-                {tab === 'follow-ups' && (
-                    // Tanggal kunjungan tanpa zona cabang di item → zona klinik (D-73, pola D-187 f).
-                    <StaffFollowUpList
-                        variant="patient"
-                        emptyText={`Belum ada jadwal kontrol untuk ${patient.name}.`}
-                        timeZone={clinicTimezone}
-                        followUps={follow_ups}
-                    />
-                )}
+                <PatientTabContent
+                    tab={tab}
+                    patient={patient}
+                    q={filters.q}
+                    visits={visits}
+                    files={files}
+                    followUps={follow_ups}
+                    canManageFiles={can_manage_files}
+                    timeZone={clinicTimezone}
+                />
             </div>
 
             <PatientIdentitySheet

@@ -1,7 +1,18 @@
+import { AdminListSection } from '@/components/admin/admin-list-section';
+import type { Paginated } from '@/components/paginated';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeTone } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format-date';
+import { show } from '@/routes/admin/whatsapp';
 
 /** Bentuk WhatsappDeliveryAttemptResource (03-system-design §2.2, D-202). */
 export type WhatsappDelivery = {
@@ -28,19 +39,19 @@ const toneByState: Record<WhatsappDelivery['delivery_state'], BadgeTone> = {
     connection_disconnected: 'danger',
 };
 
-const CELL = 'md:table-cell md:h-12 md:px-3 md:py-3 md:align-middle';
-const HEAD = 'h-10 px-3 text-left font-medium text-muted-foreground';
-
 /**
- * Kartu "Pengiriman terakhir" `admin/whatsapp` (design/06 §5, D-202, teks D-203): tabel waktu, nomor tersamar, percobaan,
- * badge `WhatsappDeliveryState` (label server D-20), kode galat ("—" bila kosong). Di ponsel menjadi daftar (design/03 §6):
- * baris 1 nomor + status, baris 2 waktu + percobaan, baris 3 kode galat. Kosong = judul tetap + satu kalimat (design/04 §10).
+ * Kartu "Pengiriman terakhir" `admin/whatsapp` (design/06 §5, D-202, teks D-203, D-255): pengiriman OTP terbaru dulu,
+ * berpaginasi server dan bisa dicari (kode galat dan label status; nomor tujuan tersamar tidak dicari): waktu, nomor tersamar,
+ * percobaan, badge `WhatsappDeliveryState` (label server D-20), kode galat ("—" bila kosong). Di ponsel menjadi daftar
+ * (design/03 §6): baris 1 nomor + status, baris 2 waktu + percobaan, baris 3 kode galat. Kosong = judul tetap + satu kalimat.
  */
 export function WhatsappDeliveryTable({
     deliveries,
+    q,
     timeZone,
 }: {
-    deliveries: WhatsappDelivery[];
+    deliveries: Paginated<WhatsappDelivery>;
+    q: string | null;
     timeZone: string;
 }) {
     return (
@@ -48,7 +59,7 @@ export function WhatsappDeliveryTable({
             data-test="whatsapp-deliveries"
             aria-labelledby="whatsapp-deliveries-title"
         >
-            <Card className="gap-4 rounded-2xl p-4 shadow-none md:p-5">
+            <Card>
                 <div className="space-y-1">
                     <h2
                         id="whatsapp-deliveries-title"
@@ -57,44 +68,48 @@ export function WhatsappDeliveryTable({
                         Pengiriman terakhir
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        10 pengiriman kode OTP terbaru.
+                        Pengiriman kode OTP, terbaru lebih dulu.
                     </p>
                 </div>
 
-                {deliveries.length === 0 ? (
-                    <p
-                        data-test="whatsapp-deliveries-empty"
-                        className="text-muted-foreground"
-                    >
-                        Belum ada pengiriman kode OTP.
-                    </p>
-                ) : (
-                    <table
-                        data-test="whatsapp-delivery-table"
-                        className="block w-full text-sm md:table"
-                    >
-                        <thead className="sr-only md:not-sr-only md:table-header-group">
-                            <tr className="md:table-row">
-                                <th className={HEAD}>Waktu</th>
-                                <th className={HEAD}>Nomor tujuan</th>
-                                <th className={`${HEAD} text-right`}>
+                <AdminListSection
+                    id="whatsapp-deliveries"
+                    noun="pengiriman"
+                    search={{
+                        label: 'Cari pengiriman',
+                        placeholder: 'Status atau kode galat',
+                    }}
+                    url={show.url()}
+                    q={q}
+                    meta={deliveries.meta}
+                    links={deliveries.links}
+                    isEmpty={deliveries.data.length === 0}
+                    emptyText="Belum ada pengiriman kode OTP."
+                    paginationLabel="Halaman daftar pengiriman OTP"
+                >
+                    <Table data-test="whatsapp-delivery-table">
+                        <TableHeader>
+                            <TableRow variant="head">
+                                <TableHead>Waktu</TableHead>
+                                <TableHead>Nomor tujuan</TableHead>
+                                <TableHead className="text-right">
                                     Percobaan
-                                </th>
-                                <th className={HEAD}>Status</th>
-                                <th className={HEAD}>Kode galat</th>
-                            </tr>
-                        </thead>
-                        <tbody className="block md:table-row-group">
-                            {deliveries.map((delivery) => (
+                                </TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Kode galat</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {deliveries.data.map((delivery) => (
                                 <DeliveryRow
                                     key={delivery.id}
                                     delivery={delivery}
                                     timeZone={timeZone}
                                 />
                             ))}
-                        </tbody>
-                    </table>
-                )}
+                        </TableBody>
+                    </Table>
+                </AdminListSection>
             </Card>
         </section>
     );
@@ -110,45 +125,38 @@ function DeliveryRow({
     const id = `delivery-${delivery.id}`;
 
     return (
-        <tr
-            data-test={id}
-            className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-b border-rule py-3 last:border-b-0 hover:bg-accent md:table-row md:py-0"
-        >
-            <td
+        <TableRow data-test={id} className="last:border-b-0">
+            <TableCell
                 data-test={`${id}-time`}
-                className={`col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums ${CELL}`}
+                className="col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums"
             >
                 {formatDateTime(delivery.attempted_at, timeZone)}
-            </td>
-            <td
-                className={`col-start-1 row-start-1 min-w-0 text-base font-semibold tabular-nums md:text-sm md:font-medium ${CELL}`}
-            >
+            </TableCell>
+            <TableCell className="col-start-1 row-start-1 min-w-0 text-base font-semibold tabular-nums md:text-sm md:font-medium">
                 <span data-test={`${id}-phone`}>{delivery.phone_masked}</span>
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${id}-attempt`}
-                className={`col-start-2 row-start-2 text-right text-sm text-muted-foreground tabular-nums ${CELL}`}
+                className="col-start-2 row-start-2 text-right text-sm text-muted-foreground tabular-nums"
             >
                 <span className="md:hidden">Percobaan </span>ke-
                 {delivery.attempt_number}
-            </td>
-            <td
-                className={`col-start-2 row-start-1 text-right md:text-left ${CELL}`}
-            >
+            </TableCell>
+            <TableCell className="col-start-2 row-start-1 text-right md:text-left">
                 <Badge
                     data-test={`${id}-state`}
                     tone={toneByState[delivery.delivery_state]}
                 >
                     {delivery.delivery_state_label}
                 </Badge>
-            </td>
-            <td
+            </TableCell>
+            <TableCell
                 data-test={`${id}-error`}
-                className={`col-span-2 col-start-1 row-start-3 text-sm break-all text-muted-foreground ${CELL}`}
+                className="col-span-2 col-start-1 row-start-3 text-sm break-all text-muted-foreground"
             >
                 <span className="md:hidden">Kode galat: </span>
                 {delivery.error_code ?? '—'}
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }

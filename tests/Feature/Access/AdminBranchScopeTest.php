@@ -207,7 +207,7 @@ it('TC-36, D-132, D-244 (4): Admin cabang sendiri dapat membuka detail pasien ca
     $patient = ($this->makeAppointment)($this->sessionA)->patient;
 
     $this->actingAs($this->adminA)->get(route('staff.patients.show', $patient))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('visits', [])->where('follow_ups', [])->where('files', [])->where('can_manage_files', false));
+        ->assertInertia(fn (Assert $page) => $page->where('visits', null)->where('follow_ups', null)->where('files', null)->where('can_manage_files', false));
 });
 
 it('TC-36, D-85, D-244 (4): Admin cabang sendiri boleh mengubah toleransi dokter cabangnya', function () {

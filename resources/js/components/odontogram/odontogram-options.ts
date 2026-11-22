@@ -229,8 +229,22 @@ export function toothDetailLines(
           );
 }
 
-/** Peringkat permukaan: seluruh gigi dulu, lalu urutan enum (urutan kanonik D-178). */
-const SURFACE_ORDER = ['mesial', 'distal', 'occlusal', 'buccal', 'lingual'];
+/**
+ * Peringkat permukaan: seluruh gigi dulu, lalu urutan enum (urutan kanonik D-178), lalu permukaan tambahan EXP-ODO-04
+ * (`AdditionalToothSurface`, sama dengan `OdontogramEntries::surfaceValues`).
+ */
+const SURFACE_ORDER = [
+    'mesial',
+    'distal',
+    'occlusal',
+    'buccal',
+    'lingual',
+    'root',
+    'cervical_buccal',
+    'cervical_lingual',
+    'class_four_mesial',
+    'class_four_distal',
+];
 
 function compareEntries(
     a: Pick<OdontogramRow, 'tooth_number' | 'surface'>,

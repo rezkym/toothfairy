@@ -29,6 +29,7 @@ class AuditLogController extends Controller
                 'current_page' => $logs->currentPage(), 'last_page' => $logs->lastPage(), 'per_page' => $logs->perPage(),
                 'total' => $logs->total(), 'from' => $logs->firstItem(), 'to' => $logs->lastItem(),
             ],
+            'links' => ['prev' => $logs->previousPageUrl(), 'next' => $logs->nextPageUrl()],
             'options' => [
                 'log_names' => collect(trans('audit-log.logs'))->only($request->allowedLogNames())
                     ->map(fn (string $label, string $value): array => ['value' => $value, 'label' => $label])

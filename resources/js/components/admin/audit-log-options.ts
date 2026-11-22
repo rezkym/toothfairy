@@ -33,16 +33,6 @@ export type AuditLogFilterValues = {
     date_to: string | null;
 };
 
-/** `pagination` (D-218): 20 per halaman; kosong → `last_page` 1, `from`/`to` null. */
-export type AuditLogPaginationMeta = {
-    current_page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-    from: number | null;
-    to: number | null;
-};
-
 /** `options.log_names` (D-218): 13 jenis log, label dari server. */
 export type AuditLogOption = { value: string; label: string };
 
@@ -50,11 +40,12 @@ export type AuditLogOption = { value: string; label: string };
 export type AuditLogPropertyLabels = Record<string, string>;
 
 /**
- * URL daftar dengan parameter yang terisi saja (D-218, D-219 a): kata kunci kosong dan halaman 1 dibuang; rentang tanggal hanya
- * dikirim sebagai PASANGAN (server mewajibkan keduanya). Filter selalu kembali ke halaman 1; hanya paginasi yang mengirim `page`.
+ * URL daftar dengan parameter yang terisi saja (D-218, D-219 a): kata kunci kosong dibuang; rentang tanggal hanya dikirim
+ * sebagai PASANGAN (server mewajibkan keduanya). Mengganti filter selalu kembali ke halaman 1; paginasi memakai tautan dari
+ * server (`Pagination`).
  */
-export function auditLogUrl(filters: AuditLogFilterValues, page = 1): string {
-    const query: Record<string, string | number> = {};
+export function auditLogUrl(filters: AuditLogFilterValues): string {
+    const query: Record<string, string> = {};
     const causer = filters.causer?.trim();
 
     if (filters.log_name) {
@@ -68,10 +59,6 @@ export function auditLogUrl(filters: AuditLogFilterValues, page = 1): string {
     if (filters.date_from && filters.date_to) {
         query.date_from = filters.date_from;
         query.date_to = filters.date_to;
-    }
-
-    if (page > 1) {
-        query.page = page;
     }
 
     return index.url({ query });

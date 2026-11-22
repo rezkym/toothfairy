@@ -1,0 +1,129 @@
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import { DoctorTable } from '@/components/doctors/doctor-table';
+import type { Doctor } from '@/components/doctors/doctor-table';
+
+afterEach(cleanup);
+
+// Harapan: design/06 §5 baris `admin/doctors` (kolom Nama (nama tampil + nama akun), Cabang (chip), Toleransi keterlambatan,
+// Asisten, Status, sr-only "Aksi"; ponsel = daftar tiga baris), D-79, D-231, D-244 P6 ("(nonaktif)" pada chip praktik nonaktif),
+// D-255 (Table bersama).
+function doctor(overrides: Partial<Doctor> = {}): Doctor {
+    return {
+        id: 9,
+        name: 'Lintas Akun',
+        display_name: 'drg. Lintas',
+        branches: [
+            { id: 1, name: 'Cabang Alpha', practice_active: true },
+            { id: 2, name: 'Cabang Beta', practice_active: false },
+        ],
+        late_after_minutes: 15,
+        assistants_count: 3,
+        is_active: true,
+        ...overrides,
+    };
+}
+
+function renderTable(
+    overrides: Partial<Parameters<typeof DoctorTable>[0]> = {},
+) {
+    return render(
+        <DoctorTable
+            doctors={[doctor()]}
+            canManageAll
+            canSeeInvites={false}
+            onEditBranches={vi.fn()}
+            onToggleStatus={vi.fn()}
+            onPractice={vi.fn()}
+            onInvites={vi.fn()}
+            {...overrides}
+        />,
+    );
+}
+
+describe('DoctorTable (D-255)', () => {
+    it('memakai ui/table; kepala Nama, Cabang, Toleransi keterlambatan, Asisten, Status, dan "Aksi" hanya untuk pembaca layar', () => {
+        renderTable();
+
+        const table = screen.getByRole('table');
+        const heads = within(table)
+            .getAllByRole('columnheader')
+            .map((head) => [
+                head.textContent,
+                head.querySelector('.sr-only') !== null,
+            ]);
+
+        expect(table.getAttribute('data-slot')).toBe('table');
+        expect(heads).toEqual([
+            ['Nama', false],
+            ['Cabang', false],
+            ['Toleransi keterlambatan', false],
+            ['Asisten', false],
+            ['Status', false],
+            ['Aksi', true],
+        ]);
+    });
+
+    it('baris: nama tampil + nama akun, chip cabang (praktik nonaktif bertanda), toleransi, jumlah asisten, status', () => {
+        renderTable();
+
+        const row = document.querySelector<HTMLElement>(
+            '[data-test="doctor-9"]',
+        );
+
+        expect(row?.textContent).toContain('drg. Lintas');
+        expect(row?.textContent).toContain('Lintas Akun');
+        expect(row?.textContent).toContain('Cabang Alpha');
+        expect(row?.textContent).toContain('Cabang Beta (nonaktif)');
+        expect(row?.textContent).toContain('15 menit');
+        expect(row?.textContent).toContain('Aktif');
+    });
+
+    it('toleransi kosong = "Belum diatur"; tanpa cabang = "—"', () => {
+        renderTable({
+            doctors: [doctor({ late_after_minutes: null, branches: [] })],
+        });
+
+        const row = document.querySelector<HTMLElement>(
+            '[data-test="doctor-9"]',
+        );
+
+        expect(row?.textContent).toContain('Belum diatur');
+        expect(
+            document.querySelector('[data-test="doctor-9-branches"]')
+                ?.textContent,
+        ).toBe('—');
+    });
+
+    it('menu baris Admin cabang: "Nonaktifkan di {cabang}" memanggil onPractice dengan sasaran cabang itu', () => {
+        const onPractice = vi.fn();
+
+        renderTable({ canManageAll: false, onPractice });
+        fireEvent.keyDown(
+            screen.getByRole('button', { name: 'Menu drg. Lintas' }),
+            {
+                key: 'Enter',
+            },
+        );
+        fireEvent.click(
+            screen.getByRole('menuitem', {
+                name: 'Nonaktifkan di Cabang Alpha',
+            }),
+        );
+
+        expect(onPractice).toHaveBeenCalledWith({
+            doctorId: 9,
+            doctorName: 'drg. Lintas',
+            branchId: 1,
+            branchName: 'Cabang Alpha',
+            active: true,
+        });
+    });
+});

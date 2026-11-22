@@ -10,7 +10,7 @@ use App\Models\User;
 
 /**
  * AUTH-18, PRD §5.2 butir 2, PRD §11.2 (Catatan); halaman `staff/patients/index` (design/06 §4) — kolom cari, tabel →
- * daftar dua baris, state belum mencari/tidak ditemukan; D-132 (cari seluruh klinik, identitas saja; baris tanpa
+ * daftar dua baris, tabel langsung tampil dan berpaginasi (D-255, menggantikan "belum mencari" D-133 butir 3), tidak ditemukan; D-132 (cari seluruh klinik, identitas saja; baris tanpa
  * `can_view_detail` tidak bisa dibuka); teks dan pola D-133 butir 1–7. Kontrak HTTP (props, whitelist, batas 20, 422,
  * `can_view_detail`) sudah dibuktikan `tests/Feature/Patients/StaffPatientSearchTest.php`, komponen tabel di Vitest
  * `patient-table.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
@@ -41,7 +41,7 @@ function patientIndexPage(string $query = '', int $width = 1440): mixed
     return visit('/staff/patients'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/06 §4, AUTH-18 [D-133 butir 1–4]: h1 "Pasien", kolom cari, state belum mencari persis, tidak ditemukan + link "Daftarkan walk-in", galat <2 huruf di bawah kolom', function () {
+it('design/06 §4, AUTH-18 [D-133 butir 1, 2, 4], D-255: h1 "Pasien", kolom cari, tabel langsung tampil tanpa kata kunci, tidak ditemukan + link "Daftarkan walk-in", galat <2 huruf di bawah kolom', function () {
     patientIndexFixture();
 
     $page = patientIndexPage()
@@ -49,28 +49,28 @@ it('design/06 §4, AUTH-18 [D-133 butir 1–4]: h1 "Pasien", kolom cari, state b
         ->assertScript("document.querySelector('main h1').textContent", 'Pasien')
         ->assertSeeIn('label[for="patient-search"]', 'Cari pasien')
         ->assertAttribute('#patient-search', 'placeholder', 'Nama, nomor HP, No. RM, atau NIK')
-        ->assertSeeIn('@patient-search-submit', 'Cari')
-        ->assertSeeIn('@patient-prompt', 'Cari pasien dengan nama, nomor HP, No. RM, atau NIK.')
-        ->assertMissing('@patient-table');
+        ->assertSeeIn('@patient-walk-in-button', 'Daftar walk-in')
+        ->assertPresent('@patient-table')
+        ->assertSeeIn('@patient-count', '2 pasien')
+        ->assertMissing('@patient-prompt');
 
     // Satu huruf: server menolak (errors.q), pesan di bawah kolom dengan aria-describedby, fokus kembali ke kolom.
-    $page->type('#patient-search', 'S')->click('@patient-search-submit')
+    $page->type('#patient-search', 'S')->click('form[role=search] button[type=submit]')
         ->assertSeeIn('#patient-search-error', 'Ketik minimal 2 huruf.')
         ->assertAttribute('#patient-search', 'aria-invalid', 'true')
         ->assertAttribute('#patient-search', 'aria-describedby', 'patient-search-error')
         ->assertScript('document.activeElement.id', 'patient-search');
 
-    $page->fill('#patient-search', 'Zulkarnain')->click('@patient-search-submit')
+    $page->fill('#patient-search', 'Zulkarnain')->click('form[role=search] button[type=submit]')
         ->assertSeeIn('@patient-empty', 'Pasien tidak ditemukan. Periksa ejaan atau Daftarkan walk-in')
         ->assertAttribute('@patient-empty-walk-in-link', 'href', '/staff/walk-in/create')
-        ->assertMissing('@patient-prompt')
         ->assertNoJavaScriptErrors();
 });
 
 it('AUTH-18, D-132 [D-133 butir 5–7]: hasil cari seluruh klinik — baris praktik sendiri bisa dibuka, baris lain tanpa tautan', function () {
     [, $own, $foreign] = patientIndexFixture();
 
-    $page = patientIndexPage()->type('#patient-search', 'Siti')->click('@patient-search-submit')
+    $page = patientIndexPage()->type('#patient-search', 'Siti')->click('form[role=search] button[type=submit]')
         ->assertSeeIn('@patient-count', '2 pasien')
         ->assertValue('#patient-search', 'Siti');
     expect($page->script('() => new URL(location.href).searchParams.get("q")'))->toBe('Siti');
@@ -91,7 +91,7 @@ it('AUTH-18, D-132 [D-133 butir 5–7]: hasil cari seluruh klinik — baris prak
         ->assertMissing("@view-patient-{$foreign->id}")
         ->assertMissing("@patient-name-link-{$foreign->id}")
         ->assertSeeIn('@patient-no-detail-note', 'Detail hanya tersedia untuk pasien dari praktik Anda atau yang Anda daftarkan.')
-        ->assertDontSee('Kunjungan terakhir');
+        ->assertSee('Kunjungan terakhir');
 
     $page->click("@view-patient-{$own->id}")->assertPathIs("/staff/patients/{$own->id}");
 });
@@ -108,9 +108,9 @@ it('08-testing §5A, design/07 §5, D-114: alur keyboard saja — cari dengan En
 
     // Hasil memuat ulang halaman Inertia: fokus awal di kolom cari, lalu Tab: "Cari" → nama → "Lihat" (satu per satu).
     $page->script("() => document.getElementById('patient-search').focus()");
-    $page->keys('#patient-search', ['Tab'])->assertScript('document.activeElement.dataset.test', 'patient-search-submit')
+    $page->keys('#patient-search', ['Tab'])->assertScript('document.activeElement.textContent.trim()', 'Cari')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('@patient-search-submit', ['Tab'])
+    $page->keys('form[role=search] button[type=submit]', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "patient-name-link-{$own->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("@patient-name-link-{$own->id}", ['Tab'])
@@ -131,9 +131,32 @@ it('NFR-01, design/03 §6, design/04 §7: tabel ≥768px, daftar dua baris <768p
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"patient-table\"]')).display"))
             ->toBe($width < 768 ? 'block' : 'table', "lebar {$width}")
-            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"patient-search-submit\"]').getBoundingClientRect().height)"))
+            ->and($page->script("() => Math.round(document.querySelector('form[role=search] button[type=submit]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('[data-test^=\"view-patient-\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
     }
+});
+
+it('D-255, design/04 §7.1: lebih dari 20 hasil berpaginasi — rentang, Berikutnya membawa kata kunci, tanpa scroll horizontal di 390/768/1440', function () {
+    patientIndexFixture();
+    foreach (range(1, 22) as $number) {
+        Patient::factory()->create(['name' => 'Daftar Panjang '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);
+    }
+
+    $page = visit('/staff/patients?q=Daftar+Panjang');
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn('@patient-count', '22 pasien')
+            ->assertSeeIn('nav[aria-label="Halaman daftar pasien"]', '1–20 dari 22');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+
+    $page->click('nav[aria-label="Halaman daftar pasien"] a')
+        ->assertSeeIn('nav[aria-label="Halaman daftar pasien"]', '21–22 dari 22')
+        ->assertValue('#patient-search', 'Daftar Panjang');
+    expect($page->script('() => new URL(location.href).searchParams.get("page")'))->toBe('2')
+        ->and($page->script('() => new URL(location.href).searchParams.get("q")'))->toBe('Daftar Panjang');
 });
