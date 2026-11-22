@@ -4,9 +4,12 @@ namespace App\Http\Resources;
 
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\ListPagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
@@ -32,14 +35,53 @@ class StaffMedicalFileResource extends JsonResource
      */
     public static function listFor(Builder $visits, Request $request, bool $withVisit = false): array
     {
-        $media = Media::query()->where('model_type', (new Visit)->getMorphClass())->where('collection_name', Visit::MEDICAL_FILES_COLLECTION)
-            ->whereIn('model_id', $visits->select('visits.id'))->orderByDesc('created_at')->orderByDesc('id')
-            ->when($withVisit, fn (Builder $query) => $query->with('model.doctor'))->get();
+        $media = self::forVisits($visits)->when($withVisit, fn (Builder $query) => $query->with('model.doctor'))->get();
+        $names = self::uploaderNames($media);
+
+        return array_values($media->map(fn (Media $file): array => ($withVisit ? new StaffPatientMedicalFileResource($file, $names) : new self($file, $names))->resolve($request))->all());
+    }
+
+    /**
+     * Satu halaman lampiran tab Lampiran `staff/patients/show` [D-255], terbaru dulu, dengan info kunjungan; `$pattern` = pola
+     * `LIKE` (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama berkas dan nama dokter kunjungan (pengunggah
+     * disimpan di properti media, tidak dicari). Query tetap: Media (+ kunjungan dan dokter) dan nama pengunggah.
+     *
+     * @param  Builder<Visit>  $visits
+     */
+    public static function paginatedFor(Builder $visits, Request $request, ?string $pattern): AnonymousResourceCollection
+    {
+        $page = self::forVisits($visits)->with('model.doctor')
+            ->when($pattern !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
+                ->where('name', 'like', $pattern)
+                ->orWhereIn('model_id', (clone $visits)->whereHas('doctor', fn (Builder $doctor) => $doctor->where('display_name', 'like', $pattern))->select('visits.id'))))
+            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+        $names = self::uploaderNames($page->getCollection());
+        $page->through(fn (Media $file): self => new StaffPatientMedicalFileResource($file, $names));
+
+        return self::collection($page);
+    }
+
+    /**
+     * @param  Builder<Visit>  $visits
+     * @return Builder<Media>
+     */
+    private static function forVisits(Builder $visits): Builder
+    {
+        return Media::query()->where('model_type', (new Visit)->getMorphClass())->where('collection_name', Visit::MEDICAL_FILES_COLLECTION)
+            ->whereIn('model_id', $visits->select('visits.id'))->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    /**
+     * @param  Collection<int, Media>  $media
+     * @return array<int, string>
+     */
+    private static function uploaderNames(Collection $media): array
+    {
         $ids = $media->map(fn (Media $file): mixed => $file->getCustomProperty('uploaded_by_user_id'))->filter(fn (mixed $id): bool => is_int($id))->unique()->values();
         /** @var array<int, string> $names */
         $names = User::query()->whereKey($ids)->pluck('name', 'id')->all();
 
-        return array_values($media->map(fn (Media $file): array => ($withVisit ? new StaffPatientMedicalFileResource($file, $names) : new self($file, $names))->resolve($request))->all());
+        return $names;
     }
 
     /** @return array<string, mixed> */

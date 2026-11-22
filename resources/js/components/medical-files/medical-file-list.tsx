@@ -8,6 +8,7 @@ import type {
 import { fileTypeLabel } from '@/components/medical-files/medical-file';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { VisibilityBadge } from '@/components/visits/visibility-badge';
@@ -24,6 +25,8 @@ export type FileVisibilityControl = {
 type Props = {
     heading: string;
     emptyText: string;
+    /** Jumlah seluruh lampiran bila daftar berpaginasi (meta.total); bawaan = baris yang tampil. */
+    total?: number;
     timeZone: string;
 } & (
     | {
@@ -56,12 +59,13 @@ const ACTION_CLASS = 'rounded-lg px-3';
  */
 export function MedicalFileList(props: Props) {
     const { heading, emptyText, timeZone, files } = props;
+    const total = props.total ?? files.length;
 
     return (
-        <section
+        <Card
+            role="region"
             data-test="medical-file-list"
             aria-labelledby="medical-file-list-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h2
@@ -72,17 +76,15 @@ export function MedicalFileList(props: Props) {
                 </h2>
                 {files.length > 0 && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${files.length} lampiran`}
+                        {`${total} lampiran`}
                     </p>
                 )}
             </div>
 
             {files.length === 0 ? (
-                <p className="mt-3 text-base text-muted-foreground">
-                    {emptyText}
-                </p>
+                <p className="text-base text-muted-foreground">{emptyText}</p>
             ) : (
-                <ul className="mt-2 flex flex-col">
+                <ul className="flex flex-col">
                     {files.map((file) => {
                         const Icon = file.mime_type.startsWith('image/')
                             ? FileImage
@@ -214,7 +216,7 @@ export function MedicalFileList(props: Props) {
                     })}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }
 

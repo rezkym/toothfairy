@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import type { Paginated } from '@/components/paginated';
 import { PatientList } from '@/components/patients/patient-list';
-import type { StaffPatientPage } from '@/components/patients/patient-list';
+import type { StaffPatientListItem } from '@/components/patients/patient-options';
 import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/staff/patients';
@@ -11,7 +12,7 @@ type Props = {
     filters: { q: string | null };
     /** Kolom "Kunjungan terakhir" hanya bagi petugas berhak baca klinis (D-255, jawaban orchestrator Q2). */
     can_view_clinical: boolean;
-    patients: StaffPatientPage;
+    patients: Paginated<StaffPatientListItem>;
 };
 
 /**

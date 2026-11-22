@@ -8,6 +8,7 @@ import {
     ACCEPTED_FILE_TYPES,
     UPLOAD_HELP,
 } from '@/components/medical-files/medical-file';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -74,10 +75,10 @@ export function MedicalFileUpload({ visitId }: { visitId: number }) {
         .join(' ');
 
     return (
-        <section
+        <Card
+            role="region"
             data-test="medical-file-upload"
             aria-labelledby="medical-file-upload-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             <h2
                 id="medical-file-upload-title"
@@ -86,7 +87,7 @@ export function MedicalFileUpload({ visitId }: { visitId: number }) {
                 Unggah lampiran
             </h2>
 
-            <form onSubmit={submit} className="mt-4 grid gap-4">
+            <form onSubmit={submit} className="grid gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="medical-files">File</Label>
                     <Input
@@ -138,6 +139,6 @@ export function MedicalFileUpload({ visitId }: { visitId: number }) {
                     </Button>
                 </div>
             </form>
-        </section>
+        </Card>
     );
 }

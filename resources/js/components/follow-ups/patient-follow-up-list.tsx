@@ -1,6 +1,7 @@
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import { FollowUpStatusBadge } from '@/components/follow-ups/follow-up-status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card } from '@/components/ui/card';
 import { useInitials } from '@/hooks/use-initials';
 import { formatLongCalendarDate } from '@/lib/format-date';
 
@@ -62,19 +63,19 @@ export function PatientFollowUpRow({
  */
 export function PatientFollowUpList({
     followUps,
+    emptyText = 'Belum ada jadwal kontrol.',
 }: {
     followUps: PatientFollowUp[];
+    emptyText?: string;
 }) {
     return (
-        <section
+        <Card
+            role="region"
             data-test="patient-follow-ups"
             aria-label="Daftar jadwal kontrol"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             {followUps.length === 0 ? (
-                <p className="text-base text-muted-foreground">
-                    Belum ada jadwal kontrol.
-                </p>
+                <p className="text-base text-muted-foreground">{emptyText}</p>
             ) : (
                 <ul className="-my-1 flex flex-col">
                     {followUps.map((followUp) => (
@@ -86,6 +87,6 @@ export function PatientFollowUpList({
                     ))}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }

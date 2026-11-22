@@ -7,6 +7,7 @@ import type {
 } from '@/components/follow-ups/follow-up';
 import { FollowUpStatusBadge } from '@/components/follow-ups/follow-up-status-badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -25,6 +26,8 @@ export type FollowUpRowActions = {
 
 type Props = {
     emptyText: string;
+    /** Jumlah seluruh jadwal kontrol bila daftar berpaginasi (meta.total); bawaan = baris yang tampil. */
+    total?: number;
     /** Zona tanggal kunjungan asal (patients/show: `clinicTimezone`, D-73 pola D-187 f). */
     timeZone: string;
 } & (
@@ -54,12 +57,13 @@ const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
  */
 export function StaffFollowUpList(props: Props) {
     const { emptyText, timeZone, followUps } = props;
+    const total = props.total ?? followUps.length;
 
     return (
-        <section
+        <Card
+            role="region"
             data-test="staff-follow-up-list"
             aria-labelledby="staff-follow-up-list-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h2
@@ -70,17 +74,15 @@ export function StaffFollowUpList(props: Props) {
                 </h2>
                 {followUps.length > 0 && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${followUps.length} jadwal kontrol`}
+                        {`${total} jadwal kontrol`}
                     </p>
                 )}
             </div>
 
             {followUps.length === 0 ? (
-                <p className="mt-3 text-base text-muted-foreground">
-                    {emptyText}
-                </p>
+                <p className="text-base text-muted-foreground">{emptyText}</p>
             ) : (
-                <ul className="mt-2 flex flex-col">
+                <ul className="flex flex-col">
                     {followUps.map((followUp) => {
                         const actions =
                             props.variant === 'visit' && followUp.can_update
@@ -232,6 +234,6 @@ export function StaffFollowUpList(props: Props) {
                     })}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }
