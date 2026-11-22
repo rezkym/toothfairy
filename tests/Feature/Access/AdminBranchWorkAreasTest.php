@@ -163,13 +163,13 @@ it('D-132, D-128, D-242 (2): pasien petugas — daftar menandai pasien cabang la
     $foreign->update(['name' => 'Lintas Beta']);
 
     $this->actingAs($this->adminA)->get(route('staff.patients.index', ['q' => 'Lintas']))->assertOk()->assertInertia(function (Assert $page) use ($own, $foreign) {
-        $rows = collect($page->toArray()['props']['patients'])->keyBy('id');
+        $rows = collect($page->toArray()['props']['patients']['data'])->keyBy('id');
         expect($rows[$own->id]['can_view_detail'])->toBeTrue()->and($rows[$foreign->id]['can_view_detail'])->toBeFalse();
     });
     $this->patch(route('staff.patients.update', $own), ['address' => 'Alamat baru'])->assertSessionHasNoErrors();
     expect($own->refresh()->address)->toBe('Alamat baru');
     $this->get(route('staff.patients.show', $own))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('visits', [])->where('follow_ups', [])->where('files', [])->where('can_manage_files', false));
+        ->where('visits', null)->where('follow_ups', null)->where('files', null)->where('can_manage_files', false));
     $this->get(route('staff.patients.show', $foreign))->assertNotFound();
     $this->actingAs($this->adminNone)->get(route('staff.patients.index'))->assertForbidden();
 });

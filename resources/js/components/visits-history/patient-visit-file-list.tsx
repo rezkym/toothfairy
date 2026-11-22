@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import type { PatientVisitFile } from '@/components/visits-history/patient-visit';
 import { formatDateTimeWithZone } from '@/lib/format-date';
 import { formatFileSize } from '@/lib/format-file-size';
+import { Card } from '@/components/ui/card';
 
 /**
  * Lampiran terlihat pasien (design/06 §3 `patient/visits/show`, FILE-05, D-191 a, D-192 d/f): judul "Lampiran" + total,
@@ -19,10 +20,10 @@ export function PatientVisitFileList({
     timeZone: string;
 }) {
     return (
-        <section
+        <Card
+            role="region"
             data-test="patient-visit-files"
             aria-labelledby="patient-visit-files-title"
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h2
@@ -39,11 +40,11 @@ export function PatientVisitFileList({
             </div>
 
             {files.length === 0 ? (
-                <p className="mt-3 text-base text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     Belum ada lampiran untuk kunjungan ini.
                 </p>
             ) : (
-                <ul className="mt-2 flex flex-col">
+                <ul className="flex flex-col">
                     {files.map((file) => {
                         const Icon = file.mime_type.startsWith('image/')
                             ? FileImage
@@ -93,6 +94,6 @@ export function PatientVisitFileList({
                     })}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }

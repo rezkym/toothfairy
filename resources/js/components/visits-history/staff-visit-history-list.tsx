@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ClipboardList } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
 import { formatLongDate } from '@/lib/format-date';
 import { show } from '@/routes/staff/visits';
@@ -17,37 +18,34 @@ export function StaffVisitHistoryList({
     heading,
     emptyText,
     visits,
+    total = visits.length,
 }: {
     testId: string;
     heading: string;
     emptyText: string;
     visits: StaffVisitHistoryItem[];
+    /** Jumlah seluruh kunjungan bila daftar berpaginasi (meta.total); bawaan = baris yang tampil. */
+    total?: number;
 }) {
     const titleId = `${testId}-title`;
 
     return (
-        <section
-            data-test={testId}
-            aria-labelledby={titleId}
-            className="rounded-2xl border border-border bg-card p-4 md:p-5"
-        >
+        <Card role="region" data-test={testId} aria-labelledby={titleId}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h2 id={titleId} className="text-base font-semibold">
                     {heading}
                 </h2>
                 {visits.length > 0 && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${visits.length} kunjungan`}
+                        {`${total} kunjungan`}
                     </p>
                 )}
             </div>
 
             {visits.length === 0 ? (
-                <p className="mt-3 text-base text-muted-foreground">
-                    {emptyText}
-                </p>
+                <p className="text-base text-muted-foreground">{emptyText}</p>
             ) : (
-                <ul className="mt-2 flex flex-col">
+                <ul className="flex flex-col">
                     {visits.map((visit) => {
                         const date = formatLongDate(
                             visit.started_at,
@@ -91,6 +89,6 @@ export function StaffVisitHistoryList({
                     })}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }

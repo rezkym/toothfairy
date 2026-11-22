@@ -293,16 +293,16 @@ it('MED-11, D-191 (e): staff/patients/show mengirim visits dalam scope baca klin
     $otherBranch = ($this->visitBy)($this->reader, '2036-03-01 03:00:00', $this->branchTwo);
     ($this->visitBy)($this->other, '2036-04-01 03:00:00');
     ($this->visitBy)($this->reader, '2036-05-01 03:00:00', null, Patient::factory()->create());
-    $url = route('staff.patients.show', $this->patient);
+    $url = route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'visits']);
 
-    $doctorRows = $this->actingAs($this->reader)->get($url)->assertOk()->inertiaProps()['visits'];
+    $doctorRows = $this->actingAs($this->reader)->get($url)->assertOk()->inertiaProps()['visits']['data'];
     expect($doctorRows)->toBe([
         ($this->row)($otherBranch, 'drg. Rina', 'Cabang Kedua', 'Asia/Makassar'),
         ($this->row)($newer, 'drg. Rina', 'Cabang Utama', 'Asia/Jakarta'),
         ($this->row)($older, 'drg. Rina', 'Cabang Utama', 'Asia/Jakarta'),
     ])->and(array_keys($doctorRows[0]))->toBe(HISTORY_ROW_KEYS);
 
-    $this->actingAs($assistant)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->where('visits', [
+    $this->actingAs($assistant)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->where('visits.data', [
         ($this->row)($newer, 'drg. Rina', 'Cabang Utama', 'Asia/Jakarta'),
         ($this->row)($older, 'drg. Rina', 'Cabang Utama', 'Asia/Jakarta'),
     ]));
@@ -312,8 +312,8 @@ it('MED-11, D-191 (e): staff/patients/show mengirim visits dalam scope baca klin
 it('MED-11, D-191 (e): staff/patients/show tanpa hak baca klinis mengirim visits kosong', function () {
     ($this->visitBy)($this->reader, '2036-01-01 03:00:00');
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $this->actingAs($superadmin)->get(route('staff.patients.show', $this->patient))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('visits', []));
+    $this->actingAs($superadmin)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'visits']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('visits', null));
 });
 
 it('TC-51, D-191 (c): query halaman kunjungan tidak bertambah menurut jumlah kunjungan dokter lain', function () {
