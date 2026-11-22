@@ -32,10 +32,7 @@ export function SettingsSection({
                 </h2>
                 <p className="text-sm text-muted-foreground">{description}</p>
             </div>
-            <Card
-                data-test="settings-section-panel"
-                className="gap-0"
-            >
+            <Card data-test="settings-section-panel" className="gap-0">
                 {children}
             </Card>
         </section>
