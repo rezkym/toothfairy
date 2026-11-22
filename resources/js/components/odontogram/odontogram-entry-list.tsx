@@ -35,7 +35,7 @@ export function OdontogramEntryList({
                     Belum ada kondisi gigi yang dicatat.
                 </p>
             ) : (
-                <ul>
+                <ul className="grid gap-x-6 md:grid-cols-2 xl:grid-cols-3">
                     {sortEntries(entries).map((entry) => {
                         const testId = entryTestId('odontogram-entry', entry);
 
@@ -43,13 +43,13 @@ export function OdontogramEntryList({
                             <li
                                 key={testId}
                                 data-test={testId}
-                                className="flex min-h-16 items-start gap-3 border-b border-rule py-3"
+                                className="flex min-h-12 items-start gap-3 border-b border-rule py-2"
                             >
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-semibold tabular-nums">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-semibold tabular-nums">
                                     {entry.tooth_number}
                                 </span>
                                 <div className="grid min-w-0 flex-1 gap-0.5">
-                                    <p className="font-semibold break-words">
+                                    <p className="text-sm font-semibold break-words">
                                         Gigi {entry.tooth_number} ·{' '}
                                         {entry.surface_label}
                                     </p>
