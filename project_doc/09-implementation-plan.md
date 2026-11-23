@@ -276,12 +276,12 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah; aturan ja
 
 ## M13 — Fase 4: Data Table TanStack untuk delapan daftar + cabut walk-in dari dokter (D-265..D-267)
 
-Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). Perintah user 23 Nov 2026. Rencana, kepemilikan berkas, dan microtask: [`microtask/m13-fase-4.md`](microtask/m13-fase-4.md). **Status 23 Nov 2026: Wave 0 (dokumen keputusan dan spec) selesai; Wave 1 (T13.1, T13.2) dimulai.** `main` tidak disentuh dan tidak ada push.
+Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). Perintah user 23 Nov 2026. Rencana, kepemilikan berkas, dan microtask: [`microtask/m13-fase-4.md`](microtask/m13-fase-4.md). **Status 23 Nov 2026: Wave 0 (dokumen keputusan dan spec) selesai; Wave 1 (T13.1, T13.2) selesai dan masuk `staging` (`6f2f8f2`); Wave 2 (T13.3–T13.6) dimulai.** F2 `staging` setelah Wave 1: Pest paralel 5.937 (131 gagal hanya karena server Vite `npm run dev` pengguna menyala di folder utama; 19 berkas itu lulus semua di worktree bersih), Concurrency 7/7, Vitest hijau, pint, phpstan, check, types, build hijau. `main` tidak disentuh dan tidak ada push.
 
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
-| T13.1 | Fondasi Data Table: paket `@tanstack/react-table`, `components/data-table/*` (urut kolom di server, cari, paginasi, pilih baris), `ListSort` backend, dokumen [D-265] | Menunggu (jalur A) |
-| T13.2 | Cabut walk-in dan ubah jadwal dari peran dokter: gerbang peran, menu, tombol, test, PRD §5.2/Q60 [D-266, D-267] | Menunggu (jalur B) |
+| T13.1 | Fondasi Data Table: paket `@tanstack/react-table`, `components/data-table/*` (urut kolom di server, cari, paginasi, pilih baris), `ListSort` backend, dokumen [D-265] | Selesai (jalur A, staging `6f2f8f2`): `components/data-table/*`, `app/Support/ListSort.php`, 67 test Vitest + 21 Pest; catatan `jalur/m13-a-catatan.md` |
+| T13.2 | Cabut walk-in dan ubah jadwal dari peran dokter: gerbang peran, menu, tombol, test, PRD §5.2/Q60 [D-266, D-267] | Selesai (jalur B, staging `5efcf81`): `User::isClinicalOnlyDoctor`, gerbang `viewWalkIn`/`rescheduleForStaff`, `auth.user.can_walk_in`, route accounts tetap terbuka [D-268]; catatan `jalur/m13-b-catatan.md` |
 | T13.3 | `staff/queue` dan `staff/approvals` ke Data Table [D-265] | Menunggu (jalur C, setelah T13.1, T13.2) |
 | T13.4 | `staff/patients` dan `staff/change-requests` ke Data Table [D-265] | Menunggu (jalur D, setelah T13.1, T13.2) |
 | T13.5 | `staff/sessions`, `staff/assistants`, `staff/delegations` ke Data Table [D-265] | Menunggu (jalur E, setelah T13.1, T13.2) |
