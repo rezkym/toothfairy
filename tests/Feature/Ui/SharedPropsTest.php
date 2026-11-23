@@ -41,7 +41,7 @@ it('D-73: whitelist akun mempertahankan field lama tanpa kredensial atau atribut
                 'last_login_at' => $user->last_login_at->toISOString(),
                 'created_at' => $user->created_at->toISOString(),
                 'updated_at' => $user->updated_at->toISOString(),
-                'roles' => ['patient'], 'permissions' => ['appointments.book-own'],
+                'roles' => ['patient'], 'permissions' => ['appointments.book-own'], 'can_walk_in' => false,
             ])->where('clinicTimezone', 'Asia/Jakarta'));
 });
 

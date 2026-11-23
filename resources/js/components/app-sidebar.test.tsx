@@ -7,7 +7,11 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 const mocks = vi.hoisted(() => ({
-    user: null as null | { roles: string[]; permissions: string[] },
+    user: null as null | {
+        roles: string[];
+        permissions: string[];
+        can_walk_in?: boolean;
+    },
     component: 'dashboard',
     pendingApprovalsCount: 0,
     pendingDelegationRequestsCount: 0,
@@ -82,7 +86,11 @@ function hasGroup(name: string): boolean {
     );
 }
 
-function renderSidebar(user: { roles: string[]; permissions: string[] }) {
+function renderSidebar(user: {
+    roles: string[];
+    permissions: string[];
+    can_walk_in?: boolean;
+}) {
     mocks.user = user;
 
     const result = render(
@@ -877,15 +885,17 @@ describe('AppSidebar item Dashboard (D-124)', () => {
     });
 });
 
-// design/03 §2.1 (grup "Hari ini": Daftar walk-in → staff/walk-in/create, assistant/doctor), D-128 (endpoint memerlukan
-// appointments.manage DAN patients.manage), D-129 butir 3: setelah Persetujuan (Antrean belum ada), ikon UserPlus.
-describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129)', () => {
-    it.each(['doctor', 'assistant'])(
-        '%s dengan izin appointments.manage + patients.manage melihat "Daftar walk-in" setelah Persetujuan',
+// design/03 §2.1 (grup "Hari ini": Daftar walk-in → staff/walk-in/create, asisten/admin klinik), D-266: kemampuan datang dari
+// server (`auth.user.can_walk_in` = izin appointments.manage + patients.manage + bukan dokter murni); dokter tidak melihatnya.
+// Lama (D-129 butir 3): doctor/assistant + dua izin → baru: peran harian + `can_walk_in`, dokter dikecualikan [D-266, D-267 a].
+describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129, D-266)', () => {
+    it.each(['assistant', 'admin'])(
+        '%s dengan can_walk_in melihat "Daftar walk-in" setelah Persetujuan',
         (role) => {
             renderSidebar({
                 roles: [role],
                 permissions: ['appointments.manage', 'patients.manage'],
+                can_walk_in: true,
             });
 
             const approvals = screen.getByRole('link', {
@@ -907,21 +917,46 @@ describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129)', () => {
         },
     );
 
-    it.each([['appointments.manage'], ['patients.manage'], []])(
-        'tanpa kedua izin (%s) tidak tampil',
-        (...permissions) => {
-            renderSidebar({ roles: ['doctor'], permissions });
+    it.each(['doctor', 'assistant'])(
+        '%s tanpa can_walk_in tidak melihat "Daftar walk-in" walau izin lengkap [D-266]',
+        (role) => {
+            renderSidebar({
+                roles: [role],
+                permissions: ['appointments.manage', 'patients.manage'],
+                can_walk_in: false,
+            });
 
+            expect(
+                screen.getByRole('link', { name: 'Persetujuan' }),
+            ).not.toBeNull();
             expect(
                 screen.queryByRole('link', { name: 'Daftar walk-in' }),
             ).toBeNull();
         },
     );
 
-    it('izin lengkap tanpa role doctor/assistant tidak cukup', () => {
+    it('dokter tetap melihat Antrean dan Persetujuan tetapi tidak Daftar walk-in [D-266]', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: [
+                'appointments.manage',
+                'patients.manage',
+                'queue.manage',
+            ],
+            can_walk_in: false,
+        });
+
+        expect(screen.getByRole('link', { name: 'Antrean' })).not.toBeNull();
+        expect(
+            screen.queryByRole('link', { name: 'Daftar walk-in' }),
+        ).toBeNull();
+    });
+
+    it('izin lengkap dan can_walk_in tanpa peran harian (Superadmin) tetap tanpa menu [aturan lama dipertahankan, D-266 butir 4]', () => {
         renderSidebar({
             roles: ['superadmin'],
             permissions: ['appointments.manage', 'patients.manage'],
+            can_walk_in: true,
         });
 
         expect(
@@ -1009,7 +1044,7 @@ describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
 // walk-in), 03-system-design §2.2 D-148 (halaman memerlukan `queue.manage`; `appointments.manage` tidak menggantikan),
 // D-149 butir 11: ikon ListOrdered, data-test nav-queue, tanpa badge.
 describe('AppSidebar item Antrean (design/03 §2.1, D-149)', () => {
-    it.each(['doctor', 'assistant'])(
+    it.each(['assistant', 'admin'])(
         '%s dengan izin queue.manage melihat "Antrean" setelah Persetujuan dan sebelum Daftar walk-in',
         (role) => {
             renderSidebar({
@@ -1019,6 +1054,7 @@ describe('AppSidebar item Antrean (design/03 §2.1, D-149)', () => {
                     'patients.manage',
                     'queue.manage',
                 ],
+                can_walk_in: true,
             });
 
             const approvals = screen.getByRole('link', {
@@ -1305,7 +1341,11 @@ const navTest = (id: string) => document.querySelector(`[data-test="${id}"]`);
 
 describe('AppSidebar menu kerja harian Admin cabang (D-242 butir 2)', () => {
     it('Admin ber-cabang (role admin + paket izin) melihat Dashboard, Persetujuan, Daftar walk-in, Antrean, Pasien, Jadwal, Sesi, dan Laporan', () => {
-        renderSidebar({ roles: ['admin'], permissions: ADMIN_PACKAGE });
+        renderSidebar({
+            roles: ['admin'],
+            permissions: ADMIN_PACKAGE,
+            can_walk_in: true,
+        });
 
         for (const id of DAILY_WORK_TEST_IDS) {
             expect(navTest(id), id).not.toBeNull();

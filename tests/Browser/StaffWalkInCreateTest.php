@@ -25,13 +25,17 @@ const WALK_IN_PATIENT = '[data-test="walk-in-patient"]';
 
 const WALK_IN_SHEET = '[role="dialog"]';
 
-/** Dokter "Rina Wijaya" (drg. Rina Wijaya) di Cabang Utama WIB, sudah login; pasien "Siti Aminah" ada di klinik. */
+/**
+ * Asisten "Rina Wijaya" (D-266: dokter tidak mendaftarkan walk-in) untuk dokter drg. Rina Wijaya di Cabang Utama WIB, sudah
+ * login; pasien "Siti Aminah" ada di klinik. [Lama: akun login = dokter "Rina Wijaya" → baru: asisten dokter, D-266/D-267 a.]
+ */
 function walkInFixture(): array
 {
-    $staff = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Rina Wijaya']);
-    $staff->doctor->update(['display_name' => 'drg. Rina Wijaya']);
+    $doctorUser = User::factory()->doctor()->withCurrentConsent()->create();
+    $doctorUser->doctor->update(['display_name' => 'drg. Rina Wijaya']);
     $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
-    $practice = DoctorBranch::factory()->create(['doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id]);
+    $practice = DoctorBranch::factory()->create(['doctor_id' => $doctorUser->doctor->id, 'branch_id' => $branch->id]);
+    $staff = User::factory()->assistantOf($doctorUser->doctor, $branch)->withCurrentConsent()->create(['name' => 'Rina Wijaya']);
     $patient = Patient::factory()->create(['name' => 'Siti Aminah', 'phone' => '6281234567890']);
     test()->actingAs($staff);
 

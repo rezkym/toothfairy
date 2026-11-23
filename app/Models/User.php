@@ -99,6 +99,16 @@ class User extends Authenticatable
         return $this->hasRole('admin') && ! $this->hasRole('superadmin');
     }
 
+    /**
+     * Dokter yang hanya mengurus tindakan dan RME [D-266]: ber-role `doctor` tanpa `assistant`, `admin`, atau `superadmin`.
+     * Dokter seperti ini tidak mendaftarkan walk-in dan tidak mengubah jadwal janji pasien. Akun ganda (mis. dokter yang juga
+     * asisten) tetap memegang tugas operasional dari peran lainnya.
+     */
+    public function isClinicalOnlyDoctor(): bool
+    {
+        return $this->hasRole('doctor') && ! $this->hasAnyRole(['assistant', 'admin', 'superadmin']);
+    }
+
     public function ownsPatient(Patient $patient): bool
     {
         return $patient->account_user_id === $this->id;

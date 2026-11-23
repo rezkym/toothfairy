@@ -22,10 +22,12 @@ use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC'));
-    $this->staff = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Petugas Rina']);
-    $this->doctor = $this->staff->doctor()->sole();
+    // D-266: pendaftar walk-in = asisten dokter (dokter tidak mendaftarkan walk-in).
+    $this->doctorUser = User::factory()->doctor()->withCurrentConsent()->create();
+    $this->doctor = $this->doctorUser->doctor()->sole();
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
+    $this->staff = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create(['name' => 'Petugas Rina']);
     $this->session = AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
         'starts_at' => '2036-11-10 01:00:00', 'ends_at' => '2036-11-10 02:00:00', 'capacity' => 3,
@@ -66,7 +68,7 @@ it('D-128: pasien dan admin tanpa izin ditolak', function (string $role, string 
 })->with(['patient', 'admin'])->with('endpoint walk-in');
 
 it('D-128: halaman memuat jadwal scope tanpa permission jadwal dan whitelist pasien terpilih', function () {
-    Role::findByName('doctor')->revokePermissionTo('schedules.manage');
+    Role::findByName('assistant')->revokePermissionTo('schedules.manage');
     $other = AppointmentSession::factory()->create(['starts_at' => $this->session->starts_at, 'ends_at' => $this->session->ends_at]);
     Appointment::factory()->create(['patient_id' => $this->patient->id, 'appointment_session_id' => $this->session->id]);
     $this->actingAs($this->staff)->get('/staff/walk-in/create?patient_id='.$this->patient->id)->assertOk()

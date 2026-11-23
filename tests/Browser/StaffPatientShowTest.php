@@ -43,8 +43,11 @@ use Spatie\Permission\Models\Role;
  * baris per elemen di Vitest `medical-file-list.test.tsx`.
  */
 
-/** Dokter di Cabang Utama; "Siti Aminah" (lahir 1990-01-02, akun Budi) pasien praktiknya. */
-function patientShowFixture(): array
+/**
+ * Dokter di Cabang Utama; "Siti Aminah" (lahir 1990-01-02, akun Budi) pasien praktiknya. `$asAssistant`: login sebagai asisten
+ * dokter itu (D-266: tombol "Daftarkan ke sesi" hanya untuk yang boleh walk-in; dokter tidak).
+ */
+function patientShowFixture(bool $asAssistant = false): array
 {
     $staff = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Rina Wijaya']);
     $branch = Branch::factory()->create(['name' => 'Cabang Utama']);
@@ -57,7 +60,7 @@ function patientShowFixture(): array
         'account_user_id' => $owner->id, 'relationship_to_account' => FamilyRelationship::Child,
     ]);
     Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $session->id]);
-    test()->actingAs($staff);
+    test()->actingAs($asAssistant ? User::factory()->assistantOf($staff->doctor, $branch)->withCurrentConsent()->create(['name' => 'Rina Wijaya']) : $staff);
 
     return [$staff, $patient, $owner];
 }
@@ -67,8 +70,8 @@ function patientShowPage(Patient $patient, int $width = 1440): mixed
     return visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas, tombol utama "Daftarkan ke sesi"', function () {
-    [, $patient] = patientShowFixture();
+it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas, tombol utama "Daftarkan ke sesi" [aktor dokter → asisten, D-266/D-267 a]', function () {
+    [, $patient] = patientShowFixture(asAssistant: true);
     $age = CarbonImmutable::parse('1990-01-02', 'Asia/Jakarta')->age;
 
     $page = patientShowPage($patient)
@@ -96,6 +99,13 @@ it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan
 
     $page->click('@register-session-button')->assertPathIs('/staff/walk-in/create')
         ->assertScript('new URL(location.href).searchParams.get("patient_id")', (string) $patient->id);
+});
+
+it('D-266: dokter tidak melihat tombol "Daftarkan ke sesi"; menu "Lainnya" tetap ada', function () {
+    [, $patient] = patientShowFixture();
+
+    patientShowPage($patient)->assertSeeIn('@patient-info-heading', 'Identitas')
+        ->assertPresent('@patient-menu')->assertMissing('@register-session-button');
 });
 
 it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu identitas berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
@@ -179,8 +189,8 @@ it('AUTH-18, design/04 §2.1/§8.2, D-71 [D-133 butir 11–12]: menu "Lainnya" �
     expect($patient->refresh())->nik->toBe('0012345678901234')->address->toBe('Jalan Baru 2');
 });
 
-it('08-testing §5A, design/04 §8.2, design/07 §5, D-114: alur keyboard saja — menu "Lainnya" (kiri), sheet, Esc mengembalikan fokus, Tab ke "Daftarkan ke sesi" (urutan fokus = urutan visual)', function () {
-    [, $patient] = patientShowFixture();
+it('08-testing §5A, design/04 §8.2, design/07 §5, D-114: alur keyboard saja — menu "Lainnya" (kiri), sheet, Esc mengembalikan fokus, Tab ke "Daftarkan ke sesi" (urutan fokus = urutan visual) [aktor dokter → asisten, D-266/D-267 a]', function () {
+    [, $patient] = patientShowFixture(asAssistant: true);
 
     $page = patientShowPage($patient);
 
@@ -198,8 +208,8 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114: alur keyboard saja �
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §5/§6, design/04 §3: header, kartu 2 kolom ≥768px / 1 kolom <768px, tombol utama penuh lebar di ponsel, tanpa scroll horizontal', function () {
-    [, $patient] = patientShowFixture();
+it('NFR-01, design/03 §5/§6, design/04 §3: header, kartu 2 kolom ≥768px / 1 kolom <768px, tombol utama penuh lebar di ponsel, tanpa scroll horizontal [aktor dokter → asisten, D-266/D-267 a]', function () {
+    [, $patient] = patientShowFixture(asAssistant: true);
 
     $page = visit("/staff/patients/{$patient->id}");
 

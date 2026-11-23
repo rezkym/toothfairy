@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,6 +25,8 @@ class UserResource extends JsonResource
             'roles' => $this->getRoleNames()->values()->all(),
             // Admin tanpa cabang menerima daftar izin kosong agar menu berbasis izin tidak tampil [D-244 butir 3].
             'permissions' => $this->isAdminWithoutBranch() ? [] : $this->getAllPermissions()->pluck('name')->values()->all(),
+            // D-266: kemampuan walk-in dihitung server (Policy), bukan dari peran di React.
+            'can_walk_in' => $this->can('viewWalkIn', Patient::class),
         ];
     }
 }
