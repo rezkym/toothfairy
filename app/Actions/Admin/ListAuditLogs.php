@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Audit\AuditLogViewerScope;
 use App\Support\ListPagination;
 use App\Support\ListSearch;
+use App\Support\ListSort;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -21,20 +22,21 @@ class ListAuditLogs
      * Superadmin dan pemegang izin tanpa role (P4) melihat semua.
      *
      * @param  array{log_name: ?string, causer: ?string, date_from: ?string, date_to: ?string}  $filters
+     * @param  array<string, mixed>  $validated  hasil `IndexAuditLogRequest::validated()` (kunci `sort` dan `direction`)
      * @return LengthAwarePaginator<int, Activity>
      */
-    public function handle(array $filters, ?User $viewer = null): LengthAwarePaginator
+    public function handle(array $filters, ListSort $sort, array $validated, ?User $viewer = null): LengthAwarePaginator
     {
-        $logs = Activity::query()
+        $query = Activity::query()
             ->when($viewer !== null, fn (Builder $query) => AuditLogViewerScope::for($viewer)->constrain($query))
             ->when($filters['log_name'] !== null, fn ($query) => $query->where('log_name', $filters['log_name']))
             ->when($filters['causer'] !== null, fn ($query) => $query->where('causer_type', (new User)->getMorphClass())
                 ->whereIn('causer_id', User::query()->where('name', 'like', ListSearch::pattern((string) $filters['causer']))->select('id')))
             ->when($filters['date_from'] !== null && $filters['date_to'] !== null, fn ($query) => $query
                 ->where('created_at', '>=', $this->startOfClinicDay((string) $filters['date_from']))
-                ->where('created_at', '<', $this->startOfClinicDay((string) $filters['date_to'])->addDay()))
-            ->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+                ->where('created_at', '<', $this->startOfClinicDay((string) $filters['date_to'])->addDay()));
+        $sort->apply($query, $validated);
+        $logs = $query->paginate(ListPagination::PER_PAGE)->withQueryString();
 
         $this->attachCausers($logs);
 

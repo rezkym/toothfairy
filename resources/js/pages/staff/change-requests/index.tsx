@@ -10,9 +10,8 @@ import { ChangeRequestSheet } from '@/components/change-requests/change-request-
 import { ChangeRequestStatusTabs } from '@/components/change-requests/change-request-status-tabs';
 import { ChangeRequestTable } from '@/components/change-requests/change-request-table';
 import { RejectChangeRequestDialog } from '@/components/change-requests/reject-change-request-dialog';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
-import { SearchField } from '@/components/search-field';
-import { Pagination } from '@/components/ui/pagination';
 import { approve, index } from '@/routes/staff/change-requests';
 
 /** Props `staff/change-requests/index` (03-system-design §2.2, D-176). */
@@ -59,7 +58,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
     const [approveError, setApproveError] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
     const selected = sheet.changeRequest;
-    const { data, meta, links } = changeRequests;
+    const { data, meta } = changeRequests;
 
     function openSheet(id: number) {
         const item = data.find((row) => row.id === id) ?? null;
@@ -104,14 +103,14 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
 
                 <ChangeRequestStatusTabs status={filters.status} />
 
-                <SearchField
-                    id="change-request-search"
-                    label="Cari"
-                    placeholder="Cari nama pasien, No. RM, atau pengaju"
-                    url={index().url}
-                    value={filters.q}
-                    params={{ status: filters.status }}
-                    error={errors.q}
+                <DataTableToolbar
+                    url={index({ query: { status: filters.status } }).url}
+                    search={{
+                        id: 'change-request-search',
+                        label: 'Cari',
+                        placeholder: 'Cari nama pasien, No. RM, atau pengaju',
+                        error: errors.q,
+                    }}
                 />
 
                 <section className="space-y-3">
@@ -123,27 +122,19 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                         {changeRequestsCountText(meta.total)}
                     </p>
 
-                    {data.length === 0 ? (
-                        <p
-                            data-test="change-request-empty"
-                            className="text-sm text-muted-foreground"
-                        >
-                            {filters.q === null
-                                ? EMPTY_TEXT[filters.status]
-                                : 'Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.'}
-                        </p>
-                    ) : (
-                        <ChangeRequestTable
-                            changeRequests={data}
-                            onOpen={openSheet}
-                        />
-                    )}
-
-                    <Pagination
-                        meta={meta}
-                        links={links}
-                        label="Halaman daftar permintaan perubahan"
-                        data-test="change-request-pagination"
+                    <ChangeRequestTable
+                        changeRequests={changeRequests}
+                        onOpen={openSheet}
+                        emptyState={
+                            <p
+                                data-test="change-request-empty"
+                                className="text-sm text-muted-foreground"
+                            >
+                                {filters.q === null
+                                    ? EMPTY_TEXT[filters.status]
+                                    : 'Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.'}
+                            </p>
+                        }
                     />
                 </section>
             </div>

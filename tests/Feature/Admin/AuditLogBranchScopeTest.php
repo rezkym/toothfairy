@@ -35,7 +35,7 @@ beforeEach(function () {
 /** @return list<int> */
 function viewerLogIds(User $viewer, string $query = ''): array
 {
-    return collect(test()->actingAs($viewer)->get('/admin/audit-log'.$query)->assertOk()->inertiaProps('logs'))->pluck('id')->map(fn ($id): int => (int) $id)->all();
+    return collect(test()->actingAs($viewer)->get('/admin/audit-log'.$query)->assertOk()->inertiaProps('logs.data'))->pluck('id')->map(fn ($id): int => (int) $id)->all();
 }
 
 function logRow(string $logName, string $description, array $properties = [], ?Model $subject = null): int
@@ -138,9 +138,9 @@ it('D-244 (5)/(6): catatan multi-cabang tampil di tiap cabang terkait dan detail
     ], $doctor->user);
     $adminB = User::factory()->withCurrentConsent()->adminOf($this->b)->create();
 
-    $a = $this->actingAs($this->adminA)->get('/admin/audit-log')->assertOk()->inertiaProps('logs')[0];
-    $b = $this->actingAs($adminB)->get('/admin/audit-log')->assertOk()->inertiaProps('logs')[0];
-    $all = $this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('logs')[0];
+    $a = $this->actingAs($this->adminA)->get('/admin/audit-log')->assertOk()->inertiaProps('logs.data')[0];
+    $b = $this->actingAs($adminB)->get('/admin/audit-log')->assertOk()->inertiaProps('logs.data')[0];
+    $all = $this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('logs.data')[0];
 
     expect($a['id'])->toBe($log)->and($a['detail']['before']['branch_ids'])->toBe([$this->a->id])->and($a['detail']['after']['branch_ids'])->toBe([])
         ->and($b['detail']['before']['branch_ids'])->toBe([$this->b->id])->and($b['detail']['after']['branch_ids'])->toBe([$this->b->id])
@@ -156,7 +156,7 @@ it('Q3, D-244 (6): catatan hak akses akun Admin lain di cabang yang sama tampil,
     ], $other);
 
     $response = $this->actingAs($this->adminA)->get('/admin/audit-log')->assertOk();
-    $row = $response->inertiaProps('logs')[0];
+    $row = $response->inertiaProps('logs.data')[0];
 
     expect($row['id'])->toBe($log)->and($row['detail']['after']['branches'])->toBe([['id' => $this->a->id, 'name' => 'Cabang Alpha']])
         ->and($response->getContent())->not->toContain('Cabang Beta');

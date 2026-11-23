@@ -212,7 +212,7 @@ it('D-244 (5), D-242 (3d): reset dan status oleh Admin dicatat seperti biasa dan
     $this->patchJson(route('admin.users.status.update', $this->assistantA), ['account_status' => 'inactive'])->assertRedirect();
     $adminB = User::factory()->withCurrentConsent()->adminOf($this->b)->create();
 
-    $descriptions = fn (User $viewer): array => collect($this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->inertiaProps('logs'))->pluck('description')->all();
+    $descriptions = fn (User $viewer): array => collect($this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->inertiaProps('logs.data'))->pluck('description')->all();
 
     expect(Activity::query()->count())->toBe(2)
         ->and($descriptions($this->adminA))->toEqualCanonicalizing(['issue_manual_password_reset', 'update_account_status'])

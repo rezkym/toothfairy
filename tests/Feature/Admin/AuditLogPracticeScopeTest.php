@@ -70,7 +70,7 @@ function scopeIdsOrBlocked(User $viewer): array
 {
     $response = test()->actingAs($viewer)->get('/admin/audit-log');
 
-    return $response->status() === 200 ? collect($response->inertiaProps('logs'))->pluck('id')->map(fn ($id): int => (int) $id)->all() : [];
+    return $response->status() === 200 ? collect($response->inertiaProps('logs.data'))->pluck('id')->map(fn ($id): int => (int) $id)->all() : [];
 }
 
 /** Semua halaman (20 per halaman). @return list<int> */
@@ -80,8 +80,8 @@ function scopeIds(User $viewer, string $query = ''): array
     $page = 1;
     do {
         $response = test()->actingAs($viewer)->get('/admin/audit-log'.($query === '' ? '?' : $query.'&').'page='.$page)->assertOk();
-        $ids = [...$ids, ...collect($response->inertiaProps('logs'))->pluck('id')->map(fn ($id): int => (int) $id)->all()];
-        $last = (int) $response->inertiaProps('pagination.last_page');
+        $ids = [...$ids, ...collect($response->inertiaProps('logs.data'))->pluck('id')->map(fn ($id): int => (int) $id)->all()];
+        $last = (int) $response->inertiaProps('logs.meta.last_page');
     } while (++$page <= $last);
 
     return $ids;
@@ -208,7 +208,7 @@ it('D-250 (2): dokter A melihat medical-* kunjungan yang ia tangani dan tidak mi
     medicalLogs($this->docC, $this->beta);
 
     $this->actingAs($this->userA)->get('/admin/audit-log')->assertOk()->assertInertia(function (Assert $page) use ($mine) {
-        $logs = collect($page->toArray()['props']['logs']);
+        $logs = collect($page->toArray()['props']['logs']['data']);
         expect($logs->pluck('id')->all())->toEqualCanonicalizing(array_values($mine));
         expect($logs->every(fn (array $log): bool => in_array($log['log_name'], ['medical-records', 'medical-files'], true) && $log['detail']['restricted'] === true))->toBeTrue();
         expect(json_encode($page->toArray()['props']))->not->toContain('RAHASIA');
