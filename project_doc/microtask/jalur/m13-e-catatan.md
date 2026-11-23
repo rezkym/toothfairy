@@ -78,3 +78,11 @@ Keputusan orchestrator (jawaban atas `ask` 1): rancangan disetujui; **Context ke
   - `03-system-design.md`: kontrak query `staff/delegations` menambah `delegations_sort|requests_sort` (`assistant|branch|valid_until`), `my_delegations_sort|my_requests_sort` (`doctor|branch|valid_until`) beserta `*_direction`; 422 di luar whitelist; keempat kunci diterima untuk kedua audiens; props tidak berubah.
   - `08-testing.md` §4 jalur M13: baris test baru di atas.
 - **Usulan (tidak dikodekan):** lihat temuan jalur A di atas.
+
+---
+
+## F2 jalur E (kunci `/tmp/toothfairy-f2.lock`, 23 Nov 2026, setelah MT-01..03 dan `staging` D-269 digabung)
+
+- `vendor/bin/pint --test` lulus; `phpstan analyse --memory-limit=1G` 0 galat; `npx vp check resources vite.config.ts` bersih; `npm run types:check` bersih; Vitest 201 berkas, 1510 test hijau.
+- Pest paralel `Unit,Feature,Browser` (`phpunit.lane.xml`): 5992/5992, 50158 assertion; Concurrency (`phpunit.xml` asli, serial): 7/7, 440 assertion.
+- `whatsapp-service` tidak disentuh. Log: `storage/logs/orca/m13-e/f2-*.log`.
