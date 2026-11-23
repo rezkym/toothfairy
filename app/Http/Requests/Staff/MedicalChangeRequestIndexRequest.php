@@ -23,20 +23,26 @@ class MedicalChangeRequestIndexRequest extends SearchListRequest
     {
         return new ListSort(
             columns: [
-                'patient' => fn (Builder $query, string $direction) => $query->orderBy(
-                    Patient::query()->select('patients.name')
-                        ->join('visits', 'visits.patient_id', '=', 'patients.id')
-                        ->join('medical_records', 'medical_records.visit_id', '=', 'visits.id')
-                        ->whereColumn('medical_records.id', 'medical_change_requests.medical_record_id'),
-                    $direction,
-                ),
-                'requester' => fn (Builder $query, string $direction) => $query->orderBy(
-                    User::query()->select('users.name')->whereColumn('users.id', 'medical_change_requests.requested_by_user_id'),
-                    $direction,
-                ),
+                'patient' => function (Builder $query, string $direction): void {
+                    $query->orderBy(
+                        Patient::query()->select('patients.name')
+                            ->join('visits', 'visits.patient_id', '=', 'patients.id')
+                            ->join('medical_records', 'medical_records.visit_id', '=', 'visits.id')
+                            ->whereColumn('medical_records.id', 'medical_change_requests.medical_record_id'),
+                        $direction,
+                    );
+                },
+                'requester' => function (Builder $query, string $direction): void {
+                    $query->orderBy(
+                        User::query()->select('users.name')->whereColumn('users.id', 'medical_change_requests.requested_by_user_id'),
+                        $direction,
+                    );
+                },
                 'created' => 'created_at',
             ],
-            defaultOrder: fn (Builder $query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+            defaultOrder: function (Builder $query): void {
+                $query->orderByDesc('created_at')->orderByDesc('id');
+            },
         );
     }
 
