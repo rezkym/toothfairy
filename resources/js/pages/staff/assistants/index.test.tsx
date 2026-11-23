@@ -20,7 +20,7 @@ import Assistants from '@/pages/staff/assistants/index';
 
 vi.mock('@inertiajs/react', () => ({
     router: { delete: vi.fn(), post: vi.fn(), get: vi.fn() },
-    usePage: () => ({ props: { errors: {} } }),
+    usePage: () => ({ url: '/staff/assistants', props: { errors: {} } }),
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
         <a href={href}>{children}</a>
     ),
@@ -127,7 +127,7 @@ describe('staff/assistants — tabel Undangan (D-237 butir 4)', () => {
         }
         expect(
             document.querySelectorAll(
-                '[data-test="invite-table"] tbody button',
+                '[data-test="invite-table"] tbody button:not([role="checkbox"])',
             ),
         ).toHaveLength(1);
         expect(

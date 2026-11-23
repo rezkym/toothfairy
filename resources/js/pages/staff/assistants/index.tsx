@@ -1,11 +1,15 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { AssistantTable } from '@/components/assistants/assistant-table';
+import {
+    ASSISTANT_KEYS,
+    INVITE_KEYS,
+} from '@/components/assistants/assistant-options';
 import type {
     Assistant,
     Invite,
 } from '@/components/assistants/assistant-options';
+import { AssistantTable } from '@/components/assistants/assistant-table';
 import { InviteDialog } from '@/components/assistants/invite-dialog';
 import type {
     BranchOption,
@@ -14,11 +18,10 @@ import type {
 import { InviteTable } from '@/components/assistants/invite-table';
 import { RevokeDialog } from '@/components/assistants/revoke-dialog';
 import { RevokeInviteDialog } from '@/components/assistants/revoke-invite-dialog';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
-import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
 import { index } from '@/routes/staff/assistants';
 
 type Props = {
@@ -28,8 +31,6 @@ type Props = {
     branches: BranchOption[];
     inviteSettings: InviteSettings;
 };
-
-const EMPTY = 'text-sm text-muted-foreground';
 
 /**
  * `staff/assistants/index` (design/06 §4, ACCESS-03; teks D-84): tabel asisten (nama, cabang, badge
@@ -92,13 +93,15 @@ export default function Assistants({
                     </div>
                 </header>
 
-                <SearchField
-                    id="assistant-search"
-                    label="Cari"
-                    placeholder="Cari nama asisten atau cabang"
+                <DataTableToolbar
                     url={index().url}
-                    value={filters.q}
-                    error={errors.q}
+                    pageKeys={[ASSISTANT_KEYS.page, INVITE_KEYS.page]}
+                    search={{
+                        id: 'assistant-search',
+                        label: 'Cari',
+                        placeholder: 'Cari nama asisten atau cabang',
+                        error: errors.q,
+                    }}
                 />
 
                 <section className="space-y-3" aria-labelledby="assistants-h">
@@ -111,23 +114,12 @@ export default function Assistants({
                         Asisten
                     </h2>
                     <AssistantTable
-                        assistants={assistants.data}
+                        assistants={assistants}
+                        isFiltered={filters.q !== null}
                         onRevoke={(id) => {
                             setRevokeId(id);
                             setRevokeOpen(true);
                         }}
-                    />
-                    {assistants.data.length === 0 && (
-                        <p data-test="assistant-empty" className={EMPTY}>
-                            {filters.q === null
-                                ? 'Belum ada asisten. Buat undangan agar asisten dapat bergabung.'
-                                : 'Tidak ada asisten yang cocok. Periksa kata kunci.'}
-                        </p>
-                    )}
-                    <Pagination
-                        meta={assistants.meta}
-                        links={assistants.links}
-                        label="Halaman daftar asisten"
                     />
                 </section>
 
@@ -141,23 +133,12 @@ export default function Assistants({
                         Undangan
                     </h2>
                     <InviteTable
-                        invites={invites.data}
+                        invites={invites}
+                        isFiltered={filters.q !== null}
                         onRevoke={(id) => {
                             setRevokeInviteId(id);
                             setRevokeInviteOpen(true);
                         }}
-                    />
-                    {invites.data.length === 0 && (
-                        <p data-test="invite-empty" className={EMPTY}>
-                            {filters.q === null
-                                ? 'Belum ada undangan.'
-                                : 'Tidak ada undangan yang cocok. Periksa kata kunci.'}
-                        </p>
-                    )}
-                    <Pagination
-                        meta={invites.meta}
-                        links={invites.links}
-                        label="Halaman daftar undangan"
                     />
                 </section>
             </div>

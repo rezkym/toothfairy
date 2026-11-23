@@ -1,93 +1,55 @@
-import { ASSIGNMENT_TONE } from '@/components/assistants/assistant-options';
+import { assistantColumns } from '@/components/assistants/assistant-columns';
+import { ASSISTANT_KEYS } from '@/components/assistants/assistant-options';
 import type { Assistant } from '@/components/assistants/assistant-options';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { formatDateTime } from '@/lib/format-date';
+import { RevokeActionProvider } from '@/components/assistants/revoke-action-context';
+import { DataTable } from '@/components/data-table/data-table';
+import { useDataTable } from '@/components/data-table/use-data-table';
+import type { Paginated } from '@/components/paginated';
+import { index } from '@/routes/staff/assistants';
 
 /**
- * Tabel asisten (design/06 §4, ACCESS-03; teks D-84, D-87): nama, cabang, badge `AssignmentStatus`, sejak, dan "Cabut" per
- * baris yang belum Dicabut. Ponsel: daftar dua baris (design/03 §6).
+ * Tabel asisten (design/06 §4, ACCESS-03; teks D-84, D-87; D-265): Data Table dengan urut kolom (nama, cabang, sejak),
+ * pilih baris, paginasi `assistants_page`, dan "Cabut" per baris yang belum Dicabut. Ponsel: daftar dua baris.
  */
 export function AssistantTable({
     assistants,
     onRevoke,
+    isFiltered,
 }: {
-    assistants: Assistant[];
+    assistants: Paginated<Assistant>;
     onRevoke: (id: number) => void;
+    isFiltered: boolean;
 }) {
+    const table = useDataTable({
+        columns: assistantColumns,
+        rows: assistants.data,
+        paginator: assistants,
+        getRowId: (assistant) => String(assistant.id),
+        url: index().url,
+        keys: ASSISTANT_KEYS,
+        getRowLabel: (assistant) => assistant.name,
+    });
+
     return (
-        <Table data-test="assistant-table">
-            <TableHeader>
-                <TableRow variant="head">
-                    <TableHead>Nama</TableHead>
-                    <TableHead>Cabang</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Sejak</TableHead>
-                    <TableHead>
-                        <span className="sr-only">Aksi</span>
-                    </TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {assistants.map((assistant) => (
-                    <TableRow
-                        key={assistant.id}
-                        data-test={`assistant-${assistant.id}`}
+        <RevokeActionProvider value={{ onRevoke }}>
+            <DataTable
+                table={table}
+                data-test="assistant-table"
+                emptyState={
+                    <p
+                        data-test="assistant-empty"
+                        className="text-sm text-muted-foreground"
                     >
-                        <TableCell className="col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium">
-                            {assistant.name}
-                        </TableCell>
-                        <TableCell
-                            data-test={`assistant-${assistant.id}-branch`}
-                            className="col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground"
-                        >
-                            {assistant.branch_name}
-                        </TableCell>
-                        <TableCell
-                            data-test={`assistant-${assistant.id}-status`}
-                            className="col-start-2 row-start-1 text-right md:text-left"
-                        >
-                            <Badge tone={ASSIGNMENT_TONE[assistant.status]}>
-                                {assistant.status_label}
-                            </Badge>
-                        </TableCell>
-                        <TableCell
-                            data-test={`assistant-${assistant.id}-since`}
-                            className="col-span-2 col-start-1 row-start-3 text-sm text-muted-foreground tabular-nums"
-                        >
-                            <span className="md:hidden">Sejak: </span>
-                            {assistant.created_at === null
-                                ? '—'
-                                : formatDateTime(
-                                      assistant.created_at,
-                                      assistant.branch_timezone,
-                                  )}
-                        </TableCell>
-                        <TableCell className="col-start-2 row-start-2 self-center text-right">
-                            {assistant.status !== 'revoked' && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    aria-label={`Cabut ${assistant.name}`}
-                                    data-test={`revoke-assignment-${assistant.id}`}
-                                    className="h-11 text-danger-foreground md:h-8"
-                                    onClick={() => onRevoke(assistant.id)}
-                                >
-                                    Cabut
-                                </Button>
-                            )}
-                        </TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+                        {isFiltered
+                            ? 'Tidak ada asisten yang cocok. Periksa kata kunci.'
+                            : 'Belum ada asisten. Buat undangan agar asisten dapat bergabung.'}
+                    </p>
+                }
+                pagination={{ label: 'Halaman daftar asisten' }}
+                rowProps={(assistant) => ({
+                    'data-test': `assistant-${assistant.id}`,
+                })}
+            />
+        </RevokeActionProvider>
     );
 }
