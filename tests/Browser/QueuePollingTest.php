@@ -101,15 +101,38 @@ function pollingFocusState(): string
     return '() => ({ focus: document.activeElement?.dataset.test ?? document.activeElement?.tagName, top: Math.round(document.activeElement.getBoundingClientRect().top) })';
 }
 
-/**
- * Seperti `pollingFocusState()` untuk halaman dengan tabel antrean, tetapi posisi fokus diukur RELATIF terhadap tabel
- * (D-269): polling mengubah isi di atas tabel (alasan "Panggil berikutnya" muncul, tombol "Atur urutan" hilang), jadi
- * `top` viewport ikut bergeser walau fokus di dalam tabel tidak berpindah. `scrollY` tetap diukur: polling tidak menggulir.
- */
-function pollingQueueFocusState(): string
-{
-    return '() => ({ focus: document.activeElement?.dataset.test ?? document.activeElement?.tagName, scrollY: Math.round(scrollY), topInTable: Math.round(document.activeElement.getBoundingClientRect().top - document.querySelector("[data-test=\\"queue-table\\"]").getBoundingClientRect().top) })';
-}
+it('D-158, keputusan user 23 Nov 2026: posisi tabel antrean tidak bergeser saat polling memunculkan/menghilangkan alasan "Panggil berikutnya" dan tombol "Atur urutan" (390/768/1440)', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    test()->actingAs($staff);
+    $session = pollingSessionToday(pollingPractice($staff->doctor->id));
+    $cici = pollingRow($session, AppointmentStatus::Waiting, 1, 'Cici Rahma');
+    pollingRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso');
+    $tableTop = '() => Math.round(document.querySelector(\'[data-test="queue-table"]\').getBoundingClientRect().top + scrollY)';
+    $page = visit('/staff/queue');
+    $expected = [];
+
+    foreach ([390, 768, 1440] as $width) {
+        // Siapkan keadaan awal: Cici menunggu, tanpa alasan, tombol "Atur urutan" ada.
+        $cici->update(['status' => AppointmentStatus::Waiting]);
+        $session->update(['current_appointment_id' => null]);
+        $session->increment('queue_version');
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent(POLLING_FRESH)
+            ->assertMissing('@queue-call-next-reason')->assertPresent('@queue-reorder-start');
+        $expected[$width] = $page->script($tableTop);
+
+        // Siklus 1: Cici dipanggil petugas lain → alasan muncul (dan "Atur urutan" menghilang).
+        pollingStartService($cici);
+        $page->assertPresent('@queue-call-next-reason');
+        expect($page->script($tableTop))->toBe($expected[$width], "lebar {$width}: alasan muncul");
+
+        // Siklus 2: Cici selesai → alasan hilang lagi.
+        $cici->update(['status' => AppointmentStatus::Completed]);
+        $session->update(['current_appointment_id' => null]);
+        $session->increment('queue_version');
+        $page->assertMissing('@queue-call-next-reason');
+        expect($page->script($tableTop))->toBe($expected[$width], "lebar {$width}: alasan hilang");
+    }
+});
 
 it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani, status, dan kartu angka berubah tanpa reload; fokus dan scroll tetap setelah ≥ 2 siklus', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
@@ -125,7 +148,7 @@ it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani,
     $page->script(POLLING_MARK_SET);
     $page->script("() => { const menu = document.querySelector('[data-test=\"queue-menu-{$budi->id}\"]'); menu.scrollIntoView({ block: 'center' }); menu.focus(); }");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $before = $page->script(pollingQueueFocusState());
+    $before = $page->script(pollingFocusState());
 
     // Siklus 1: petugas lain memanggil Cici.
     pollingStartService($cici);
@@ -141,7 +164,7 @@ it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani,
         ->assertScript(POLLING_MARK, 'tetap')
         ->assertNoJavaScriptErrors();
 
-    expect($page->script(pollingQueueFocusState()))->toBe($before)
+    expect($page->script(pollingFocusState()))->toBe($before)
         ->and($before['focus'])->toBe("queue-menu-{$budi->id}")
         // Petugas: tabel berubah tiap 2 dtk, jadi tanpa live region (design/07 §5, D-158 butir 6).
         ->and($page->script('() => document.querySelectorAll("main [aria-live]").length'))->toBe(0);
