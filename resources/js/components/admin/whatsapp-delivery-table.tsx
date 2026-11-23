@@ -7,6 +7,7 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
@@ -30,6 +31,8 @@ export type WhatsappDelivery = {
     error_code: string | null;
 };
 
+const COLUMN_COUNT = 5;
+
 // Tone per WhatsappDeliveryState = design/04 §5.2 (satu sumber).
 const toneByState: Record<WhatsappDelivery['delivery_state'], BadgeTone> = {
     queued: 'neutral',
@@ -43,7 +46,8 @@ const toneByState: Record<WhatsappDelivery['delivery_state'], BadgeTone> = {
  * Kartu "Pengiriman terakhir" `admin/whatsapp` (design/06 §5, D-202, teks D-203, D-255): pengiriman OTP terbaru dulu,
  * berpaginasi server dan bisa dicari (kode galat dan label status; nomor tujuan tersamar tidak dicari): waktu, nomor tersamar,
  * percobaan, badge `WhatsappDeliveryState` (label server D-20), kode galat ("—" bila kosong). Di ponsel menjadi daftar
- * (design/03 §6): baris 1 nomor + status, baris 2 waktu + percobaan, baris 3 kode galat. Kosong = judul tetap + satu kalimat.
+ * (design/03 §6): baris 1 nomor + status, baris 2 waktu + percobaan, baris 3 kode galat. Kosong: kartu dan tabel tetap
+ * tampil, kalimat kosong berada di satu baris yang menjangkau semua kolom (D-273).
  */
 export function WhatsappDeliveryTable({
     deliveries,
@@ -83,32 +87,38 @@ export function WhatsappDeliveryTable({
                     q={q}
                     meta={deliveries.meta}
                     links={deliveries.links}
-                    isEmpty={deliveries.data.length === 0}
                     emptyText="Belum ada pengiriman kode OTP."
                     paginationLabel="Halaman daftar pengiriman OTP"
                 >
-                    <Table data-test="whatsapp-delivery-table">
-                        <TableHeader>
-                            <TableRow variant="head">
-                                <TableHead>Waktu</TableHead>
-                                <TableHead>Nomor tujuan</TableHead>
-                                <TableHead className="text-right">
-                                    Percobaan
-                                </TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Kode galat</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {deliveries.data.map((delivery) => (
-                                <DeliveryRow
-                                    key={delivery.id}
-                                    delivery={delivery}
-                                    timeZone={timeZone}
-                                />
-                            ))}
-                        </TableBody>
-                    </Table>
+                    {(emptyState) => (
+                        <Table data-test="whatsapp-delivery-table">
+                            <TableHeader>
+                                <TableRow variant="head">
+                                    <TableHead>Waktu</TableHead>
+                                    <TableHead>Nomor tujuan</TableHead>
+                                    <TableHead className="text-right">
+                                        Percobaan
+                                    </TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Kode galat</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {deliveries.data.length === 0 && (
+                                    <TableEmpty columnCount={COLUMN_COUNT}>
+                                        {emptyState}
+                                    </TableEmpty>
+                                )}
+                                {deliveries.data.map((delivery) => (
+                                    <DeliveryRow
+                                        key={delivery.id}
+                                        delivery={delivery}
+                                        timeZone={timeZone}
+                                    />
+                                ))}
+                            </TableBody>
+                        </Table>
+                    )}
                 </AdminListSection>
             </Card>
         </section>
@@ -125,7 +135,7 @@ function DeliveryRow({
     const id = `delivery-${delivery.id}`;
 
     return (
-        <TableRow data-test={id} className="last:border-b-0">
+        <TableRow data-test={id}>
             <TableCell
                 data-test={`${id}-time`}
                 className="col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums"

@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { DoctorTable } from '@/components/doctors/doctor-table';
 import type { Doctor } from '@/components/doctors/doctor-table';
+import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
 afterEach(cleanup);
 
@@ -36,6 +37,7 @@ function renderTable(
 ) {
     return render(
         <DoctorTable
+            emptyState={null}
             doctors={[doctor()]}
             canManageAll
             canSeeInvites={false}
@@ -125,5 +127,21 @@ describe('DoctorTable (D-255)', () => {
             branchName: 'Cabang Alpha',
             active: true,
         });
+    });
+});
+
+describe('DoctorTable kosong tetap berbentuk tabel (D-273)', () => {
+    it('judul enam kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
+        renderTable({
+            doctors: [],
+            emptyState: <p data-test="doctor-empty">Belum ada dokter.</p>,
+        });
+
+        expectEmptyTable(
+            screen.getByRole('table'),
+            6,
+            'doctor-empty',
+            'Belum ada dokter.',
+        );
     });
 });

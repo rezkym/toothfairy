@@ -11,6 +11,7 @@ import {
 
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
+import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },
@@ -152,7 +153,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         });
     });
 
-    it('kosong: judul tetap, satu kalimat, tanpa tabel', () => {
+    it('kosong (D-273): judul kartu tetap, tabel dan judul lima kolom tetap, satu baris memuat kalimat', () => {
         render(
             <WhatsappDeliveryTable
                 deliveries={page([])}
@@ -167,10 +168,12 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
                 name: 'Pengiriman terakhir',
             }),
         ).not.toBeNull();
-        expect(byTest('whatsapp-deliveries-empty')?.textContent).toBe(
+        expectEmptyTable(
+            screen.getByRole('table'),
+            5,
+            'whatsapp-deliveries-empty',
             'Belum ada pengiriman kode OTP.',
         );
-        expect(screen.queryByRole('table')).toBeNull();
     });
 
     it('memakai ui/table (D-255); kolom pencarian, total, dan kalimat tidak cocok saat q berlaku', () => {
@@ -202,7 +205,10 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
             />,
         );
 
-        expect(byTest('whatsapp-deliveries-empty')?.textContent).toBe(
+        expectEmptyTable(
+            screen.getByRole('table'),
+            5,
+            'whatsapp-deliveries-empty',
             'Tidak ada pengiriman yang cocok. Periksa kata kunci.',
         );
     });

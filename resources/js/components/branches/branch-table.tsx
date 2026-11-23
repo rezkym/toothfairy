@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Branch } from '@/components/branches/branch-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,21 +7,27 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
 
+const COLUMN_COUNT = 5;
+
 /**
  * Tabel cabang `admin/branches` (design/06 §5, SCHED-01, OPS-07; teks D-77, D-255): nama, alamat ("Tampilkan selengkapnya"
  * bila panjang), zona waktu, badge Aktif/Nonaktif, dan satu tombol ghost "Ubah". Di ponsel menjadi daftar dua baris
- * (design/03 §6): baris 1 nama + status, baris 2 alamat · zona waktu. Sheet ubah dimiliki halaman.
+ * (design/03 §6): baris 1 nama + status, baris 2 alamat · zona waktu. Sheet ubah dimiliki halaman. Tanpa baris tabel
+ * tetap tampil dan `emptyState` berada di satu baris yang menjangkau semua kolom (D-273).
  */
 export function BranchTable({
     branches,
+    emptyState,
     onEdit,
 }: {
     branches: Branch[];
+    emptyState: ReactNode;
     onEdit: (id: number) => void;
 }) {
     return (
@@ -37,6 +44,11 @@ export function BranchTable({
                 </TableRow>
             </TableHeader>
             <TableBody>
+                {branches.length === 0 && (
+                    <TableEmpty columnCount={COLUMN_COUNT}>
+                        {emptyState}
+                    </TableEmpty>
+                )}
                 {branches.map((branch) => (
                     <TableRow
                         key={branch.id}

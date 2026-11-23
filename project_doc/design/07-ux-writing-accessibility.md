@@ -72,6 +72,8 @@ Pola (komponen: `04` §7.4–§7.6): tombol selalu "Cari"; label di atas kolom; 
 | `staff/delegations/index` (asisten) | Cari | Cari nama dokter atau cabang | idem | Halaman daftar delegasi · Halaman daftar permintaan saya |
 | `staff/assistants/index` | Cari | Cari nama asisten atau cabang | Tidak ada asisten yang cocok. Periksa kata kunci. / Tidak ada undangan yang cocok. Periksa kata kunci. | Halaman daftar asisten · Halaman daftar undangan |
 | `staff/schedules/index` | Cari | Cari nama dokter atau cabang (rutin) · Cari alasan, nama dokter, atau cabang (pengecualian) | Tidak ada jadwal yang cocok. Periksa kata kunci. / Tidak ada pengecualian yang cocok. Periksa kata kunci. | Halaman daftar jadwal rutin · Halaman daftar pengecualian |
+| `admin/tooth-conditions` (tanpa kolom cari) | — | — | Belum ada kondisi gigi. Tambah kondisi agar dokter bisa mengisi odontogram. | — |
+| `staff/reports/index` tabel laporan (tanpa kolom cari) | — | — | Belum ada kunjungan selesai pada rentang ini. (per dokter dan per cabang) · Tidak ada data (tindakan terbanyak) | — |
 | `staff/approvals/index` | Cari | Cari nama pasien atau No. RM | Tidak ada pendaftaran yang cocok. Periksa kata kunci. | Halaman daftar persetujuan |
 | `staff/change-requests/index` | Cari | Cari nama pasien, No. RM, atau pengaju | Tidak ada permintaan perubahan yang cocok. Periksa kata kunci. | Halaman daftar permintaan perubahan |
 
@@ -96,7 +98,7 @@ Teks komponen (`components/data-table/data-table-text.ts`, satu berkas; komponen
 | `staff/queue`, `staff/approvals` | nama pasien → "Pilih {nama pasien}" |
 
 - Judul kolom yang dapat diurutkan wajib teks (dipakai tombol, `aria-label`, dan pilihan ponsel). Kolom Aksi bersifat `sr-only` ("Aksi").
-- Keadaan kosong delapan daftar [D-273, menggantikan "menggantikan tabel dan paginasi"]: teks di §2a tampil di dalam satu baris isi tabel (`TableEmpty`); judul kolom tetap tampil dan paginasi tetap tampil bila halaman melewati batas. Tidak ada teks baru: tiap halaman sudah membedakan "belum ada data" dan "tidak ada yang cocok" (delegasi permintaan dan antrean hanya punya satu kalimat karena seksinya hanya tampil bila ada isi / satu sesi).
+- Keadaan kosong delapan daftar dan delapan tabel `ui/table` lain (Pengguna, Cabang, Dokter, Teks persetujuan, WhatsApp, Kondisi gigi, Jadwal rutin, tabel laporan) [D-273, menggantikan "menggantikan tabel dan paginasi"; tahap 2 jalur K2 tanpa teks baru, hanya mencatat dua kalimat yang sudah ada di tabel §2a]: teks di §2a tampil di dalam satu baris isi tabel (`TableEmpty`); judul kolom tetap tampil dan paginasi tetap tampil bila halaman melewati batas. Tidak ada teks baru: tiap halaman sudah membedakan "belum ada data" dan "tidak ada yang cocok" (delegasi permintaan dan antrean hanya punya satu kalimat karena seksinya hanya tampil bila ada isi / satu sesi).
 
 - Aturan `q`: halaman pasien, riwayat, dan kontrol 2–150 karakter (pesan "Ketik minimal 2 huruf."); semua daftar lain 0–100 (boleh kosong); `%`, `_`, `\` dianggap teks. Batas diberi `maxLength` di kolom (`04` §7.5).
 - **Teks tombol "Tampilkan selengkapnya"/"Tampilkan lebih sedikit"** hanya muncul bila teks terpotong (`04` §7.6).

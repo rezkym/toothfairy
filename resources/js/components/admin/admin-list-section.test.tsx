@@ -58,12 +58,11 @@ function renderSection(
             q={null}
             meta={META}
             links={LINKS}
-            isEmpty={false}
             emptyText="Belum ada cabang."
             paginationLabel="Halaman daftar cabang"
             {...overrides}
         >
-            <p>isi tabel</p>
+            {overrides.children ?? (() => <p>isi tabel</p>)}
         </AdminListSection>,
     );
 }
@@ -97,13 +96,16 @@ describe('AdminListSection (D-255)', () => {
         expect(get.mock.calls[0][1]).toEqual({ q: 'melati' });
     });
 
-    it('daftar kosong tanpa q: kalimat kosong halaman; dengan q: kalimat tidak cocok; isi tidak dirender', () => {
-        const { rerender } = renderSection({ isEmpty: true });
+    it('isi selalu dirender dan menerima kalimat kosong halaman: tanpa q = kalimat kosong, dengan q = kalimat tidak cocok (D-273)', () => {
+        const children = (emptyState: ReactNode) => (
+            <div data-test="isi">{emptyState}</div>
+        );
+        const { rerender } = renderSection({ children });
 
+        expect(document.querySelector('[data-test="isi"]')).not.toBeNull();
         expect(
             document.querySelector('[data-test="branch-empty"]')?.textContent,
         ).toBe('Belum ada cabang.');
-        expect(screen.queryByText('isi tabel')).toBeNull();
 
         rerender(
             <AdminListSection
@@ -114,16 +116,17 @@ describe('AdminListSection (D-255)', () => {
                 q="zzz"
                 meta={{ ...META, total: 0 }}
                 links={LINKS}
-                isEmpty
                 emptyText="Belum ada cabang."
                 paginationLabel="Halaman daftar cabang"
             >
-                <p>isi tabel</p>
+                {children}
             </AdminListSection>,
         );
 
         expect(
-            document.querySelector('[data-test="branch-empty"]')?.textContent,
+            document.querySelector(
+                '[data-test="isi"] [data-test="branch-empty"]',
+            )?.textContent,
         ).toBe('Tidak ada cabang yang cocok. Periksa kata kunci.');
     });
 
@@ -149,11 +152,10 @@ describe('AdminListSection (D-255)', () => {
                 q={null}
                 meta={{ last_page: 2, from: 1, to: 20, total: 25 }}
                 links={{ prev: null, next: '/admin/branches?page=2' }}
-                isEmpty={false}
                 emptyText="Belum ada cabang."
                 paginationLabel="Halaman daftar cabang"
             >
-                <p>isi tabel</p>
+                {() => <p>isi tabel</p>}
             </AdminListSection>,
         );
 

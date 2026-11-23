@@ -45,20 +45,19 @@ export default function ToothConditions({ toothConditions }: Props) {
                     </Button>
                 </header>
 
-                {toothConditions.length === 0 ? (
-                    <p className="text-muted-foreground">
-                        Belum ada kondisi gigi. Tambah kondisi agar dokter bisa
-                        mengisi odontogram.
-                    </p>
-                ) : (
-                    <ToothConditionTable
-                        conditions={toothConditions}
-                        onEdit={(id) => {
-                            setEditId(id);
-                            setEditOpen(true);
-                        }}
-                    />
-                )}
+                <ToothConditionTable
+                    conditions={toothConditions}
+                    emptyState={
+                        <p data-test="tooth-condition-empty">
+                            Belum ada kondisi gigi. Tambah kondisi agar dokter
+                            bisa mengisi odontogram.
+                        </p>
+                    }
+                    onEdit={(id) => {
+                        setEditId(id);
+                        setEditOpen(true);
+                    }}
+                />
             </div>
 
             <ToothConditionSheet

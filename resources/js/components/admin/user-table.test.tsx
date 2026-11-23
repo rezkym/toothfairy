@@ -10,6 +10,7 @@ import {
 
 import type { AdminUser } from '@/components/admin/user-options';
 import { UserTable } from '@/components/admin/user-table';
+import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
@@ -42,6 +43,7 @@ function user(overrides: Partial<AdminUser> = {}): AdminUser {
 function renderTable(users: AdminUser[]) {
     return render(
         <UserTable
+            emptyState={null}
             users={users}
             onEditAccess={vi.fn()}
             onResetPassword={vi.fn()}
@@ -177,6 +179,28 @@ describe('UserTable memakai komponen tabel bersama (D-255)', () => {
         ).toBe(6);
         expect(table.querySelector('tbody tr')?.getAttribute('data-slot')).toBe(
             'table-row',
+        );
+    });
+});
+
+describe('UserTable kosong tetap berbentuk tabel (D-273)', () => {
+    it('judul enam kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
+        render(
+            <UserTable
+                users={[]}
+                emptyState={<p data-test="user-empty">Belum ada pengguna.</p>}
+                onEditAccess={vi.fn()}
+                onResetPassword={vi.fn()}
+                onToggleStatus={vi.fn()}
+                onChangePhone={vi.fn()}
+            />,
+        );
+
+        expectEmptyTable(
+            screen.getByRole('table'),
+            6,
+            'user-empty',
+            'Belum ada pengguna.',
         );
     });
 });
