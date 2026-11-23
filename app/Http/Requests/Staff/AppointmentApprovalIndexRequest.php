@@ -7,6 +7,9 @@ use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
+use App\Models\Patient;
+use App\Support\ListSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
@@ -25,7 +28,27 @@ class AppointmentApprovalIndexRequest extends SearchListRequest
             'branch_id' => ['nullable', 'integer'],
             'date' => ['nullable', 'date_format:Y-m-d'],
             ...parent::rules(),
+            ...$this->listSort()->rules(),
         ];
+    }
+
+    /**
+     * Kolom yang dapat diurutkan [D-265] (id = id kolom di frontend). `session` memakai alias `session_starts_at` dari
+     * `withAggregate` controller, yang sama dengan urutan bawaan; `is_priority` selalu didahulukan controller.
+     */
+    public function listSort(): ListSort
+    {
+        return new ListSort(
+            columns: [
+                'patient' => fn (Builder $query, string $direction) => $query->orderBy(
+                    Patient::query()->select('name')->whereColumn('patients.id', 'appointments.patient_id'),
+                    $direction,
+                ),
+                'session' => 'session_starts_at',
+                'submitted' => 'created_at',
+            ],
+            defaultOrder: fn (Builder $query) => $query->orderBy('session_starts_at')->orderBy('created_at')->orderBy('id'),
+        );
     }
 
     /** @return list<\Closure(Validator): void> */

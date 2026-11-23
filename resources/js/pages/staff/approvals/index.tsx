@@ -2,7 +2,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ApprovalFilters } from '@/components/appointments/approval-filters';
 import {
-    approvalFilterParams,
     approvalsCountText,
     priorityAlertText,
     splitByPriority,
@@ -14,8 +13,8 @@ import type {
 import { ApprovalSheet } from '@/components/appointments/approval-sheet';
 import { ApprovalTable } from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
-import { SearchField } from '@/components/search-field';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Pagination } from '@/components/ui/pagination';
@@ -98,13 +97,14 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
         );
     }
 
-    const table = (rows: Approval[], testId: string) => (
+    const table = (rows: Approval[], testId: string, showSortSelect = true) => (
         <ApprovalTable
             testId={testId}
             approvals={rows}
             processingId={processingId}
             onOpen={openSheet}
             onApprove={approveAppointment}
+            showSortSelect={showSortSelect}
         />
     );
 
@@ -126,14 +126,14 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                     errors={errors}
                 />
 
-                <SearchField
-                    id="approval-search"
-                    label="Cari"
-                    placeholder="Cari nama pasien atau No. RM"
+                <DataTableToolbar
                     url={index().url}
-                    value={filters.q}
-                    params={approvalFilterParams(filters)}
-                    error={errors.q}
+                    search={{
+                        id: 'approval-search',
+                        label: 'Cari',
+                        placeholder: 'Cari nama pasien atau No. RM',
+                        error: errors.q,
+                    }}
                 />
 
                 <section className="space-y-3">
@@ -181,7 +181,12 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                                     Sesi lainnya
                                 </h2>
                             )}
-                            {table(others, 'approval-table')}
+                            {/* "Urutkan menurut" di ponsel cukup sekali: di tabel prioritas bila tampil. */}
+                            {table(
+                                others,
+                                'approval-table',
+                                priority.length === 0,
+                            )}
                         </div>
                     )}
 

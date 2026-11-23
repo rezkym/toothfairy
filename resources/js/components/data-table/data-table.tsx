@@ -37,6 +37,8 @@ type DataTableProps<TData extends RowData> = {
     emptyState: ReactNode;
     /** Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada paginasi. */
     pagination?: { label: string; testId?: string };
+    /** Bawaan true; matikan pada tabel kedua bila satu halaman memasang dua tabel dengan urutan bersama. */
+    showSortSelect?: boolean;
     rowProps?: (row: TData) => DataTableRowProps;
 };
 
@@ -93,6 +95,7 @@ export function DataTable<TData extends RowData>({
     'data-test': testId,
     emptyState,
     pagination,
+    showSortSelect = true,
     rowProps,
 }: DataTableProps<TData>) {
     const { instance, select, paginator } = table;
@@ -104,7 +107,7 @@ export function DataTable<TData extends RowData>({
 
     return (
         <div className="space-y-3">
-            <DataTableSortSelect table={table} />
+            {showSortSelect && <DataTableSortSelect table={table} />}
             <Table data-test={testId}>
                 <TableHeader>
                     {instance.getHeaderGroups().map((group) => (

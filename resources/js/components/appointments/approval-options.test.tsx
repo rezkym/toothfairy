@@ -56,6 +56,21 @@ describe('approvalsUrl (D-121, D-122 butir 3)', () => {
         );
         expect(approvalsUrl({ ...filters, q: null })).not.toContain('q=');
     });
+
+    it('D-265: memuat sort dan direction hanya bila ada urutan pilihan pengguna', () => {
+        const filters = {
+            doctor_id: null,
+            branch_id: null,
+            date: null,
+            q: null,
+        };
+
+        expect(
+            approvalsUrl(filters, { column: 'patient', direction: 'desc' }),
+        ).toBe('/staff/approvals?sort=patient&direction=desc');
+        expect(approvalsUrl(filters, null)).toBe('/staff/approvals');
+        expect(approvalsUrl(filters)).not.toContain('sort=');
+    });
 });
 
 // D-120: Setujui hanya untuk sesi Open yang belum selesai; D-122 butir 8.

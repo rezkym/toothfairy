@@ -85,6 +85,7 @@ type HarnessProps = {
     selectable?: boolean;
     testId?: string;
     pagination?: { label: string; testId?: string };
+    showSortSelect?: boolean;
     rowClick?: (person: Person) => void;
 };
 
@@ -95,6 +96,7 @@ function Harness({
     selectable = true,
     testId = 'people-table',
     pagination,
+    showSortSelect,
     rowClick,
 }: HarnessProps) {
     const table = useDataTable({
@@ -114,6 +116,7 @@ function Harness({
             table={table}
             data-test={testId}
             pagination={pagination}
+            showSortSelect={showSortSelect}
             emptyState={<p data-test="people-empty">Belum ada pasien.</p>}
             rowProps={(person) => ({
                 'data-test': `person-${person.id}`,
@@ -397,6 +400,25 @@ describe('pengganti urut di ponsel', () => {
             name: 'Urutkan menurut',
         });
         expect(select.closest('.md\\:hidden')).not.toBeNull();
+    });
+
+    it('showSortSelect={false} menyembunyikan "Urutkan menurut" (halaman dengan dua tabel menampilkannya sekali); bawaan tampil', () => {
+        renderAt('/staff/people', { showSortSelect: false });
+
+        expect(
+            screen.queryByRole('combobox', { name: 'Urutkan menurut' }),
+        ).toBeNull();
+        // Tombol urut di judul kolom (≥ md) tetap ada.
+        expect(
+            screen.getByRole('button', { name: 'Urutkan Pasien' }),
+        ).toBeTruthy();
+        cleanup();
+
+        renderAt('/staff/people', { showSortSelect: true });
+
+        expect(
+            screen.getByRole('combobox', { name: 'Urutkan menurut' }),
+        ).toBeTruthy();
     });
 
     it('menampilkan pilihan saat ini; memilih opsi memakai mekanisme urut yang sama', () => {
