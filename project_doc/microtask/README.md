@@ -154,6 +154,7 @@ Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 2
 | [`m10-fase-2.md`](m10-fase-2.md) | M10 Fase 2: Admin per cabang dan akun (T10.0 selesai; T10.1–T10.8) [D-237, D-240, D-241, D-242] |
 | [`m11-fase-2-lanjutan.md`](m11-fase-2-lanjutan.md) | M11 Fase 2: perbaikan lanjutan (T11.1–T11.10; T11.8 D-250, T11.10 D-251) [D-238, D-239, D-241] |
 | [`m12-fase-3.md`](m12-fase-3.md) | M12 Fase 3: eksperimen masuk `staging`, tabel/paginasi, UI kit, menu (T12.1–T12.8) [D-252..D-256] |
+| [`m13-fase-4.md`](m13-fase-4.md) | M13 Fase 4: Data Table TanStack untuk delapan daftar + cabut walk-in dari dokter (T13.1–T13.7) [D-265..D-267] |
 
 Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T10.0 dikerjakan setelah M9 tahap 1 dan sebelum sisa M9 [D-237, D-240]. **Sisa M9 (No 162–171) berstatus Ditunda [D-241]**; M10 dan M11 (No 172–199) dikerjakan lebih dulu, berurutan. Kolom "Blokir" tetap menyatakan blokir, bukan status pelaksanaan; ketiga microtask T10.0 selesai (bukti di `m10-fase-2.md` dan `08-testing.md` §4). Microtask M10 lain dan M11 belum dikerjakan.
 
@@ -414,4 +415,21 @@ Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T1
 | 224 | `MT-T12.8a-01` | Selaraskan dokumen desain M12 (jalur I) | T12.8 | semua jalur kode di `staging` | Selesai (jalur I, staging `939bffd`) | [m12-fase-3.md](m12-fase-3.md) |
 | 225 | `MT-T12.8b-01` | Selaraskan dokumen sistem, backend, test M12 (jalur J) | T12.8 | semua jalur kode di `staging` | Selesai (jalur J, staging `e733365`) | [m12-fase-3.md](m12-fase-3.md) |
 | 226 | `MT-T12.8c-01` | Perbarui design/03 menu bersarang dan kerangka (jalur K) | T12.8 | MT-T12.4b | Selesai (jalur K, staging `d7cac93`; perapian MT-T12.8d `e5112e1`) | [m12-fase-3.md](m12-fase-3.md) |
+| 227 | `MT-T13.1-01` | Paket dan test merah DataTable (jalur A) | T13.1 | — | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 228 | `MT-T13.1-02` | Komponen DataTable (jalur A) | T13.1 | MT-T13.1-01 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 229 | `MT-T13.1-03` | `ListSort` backend (jalur A) | T13.1 | MT-T13.1-01 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 230 | `MT-T13.1-04` | Dokumen dan F2 jalur A | T13.1 | MT-T13.1-02, MT-T13.1-03 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 231 | `MT-T13.2-01` | Test merah walk-in dokter (jalur B) | T13.2 | — | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 232 | `MT-T13.2-02` | Gerbang peran dan prop kemampuan (jalur B) | T13.2 | MT-T13.2-01 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 233 | `MT-T13.2-03` | Dokumen dan F2 jalur B | T13.2 | MT-T13.2-02 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 234 | `MT-T13.3-01` | Antrean ke DataTable (jalur C) | T13.3 | T13.1, T13.2 di `staging` | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 235 | `MT-T13.3-02` | Persetujuan ke DataTable (jalur C) | T13.3 | MT-T13.3-01 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 236 | `MT-T13.4-01` | Pasien ke DataTable (jalur D) | T13.4 | T13.1, T13.2 di `staging` | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 237 | `MT-T13.4-02` | Permintaan perubahan ke DataTable (jalur D) | T13.4 | MT-T13.4-01 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 238 | `MT-T13.5-01` | Sesi ke DataTable (jalur E) | T13.5 | T13.1, T13.2 di `staging` | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 239 | `MT-T13.5-02` | Asisten dan undangan ke DataTable (jalur E) | T13.5 | MT-T13.5-01 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 240 | `MT-T13.5-03` | Delegasi ke DataTable (jalur E) | T13.5 | MT-T13.5-02 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 241 | `MT-T13.6-01` | Bentuk data audit log menjadi `Paginated<T>` (jalur F) | T13.6 | T13.1 di `staging` | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 242 | `MT-T13.6-02` | Audit log ke DataTable (jalur F) | T13.6 | MT-T13.6-01 | Siap | [m13-fase-4.md](m13-fase-4.md) |
+| 243 | `MT-T13.7-01` | Integrasi test bersama dan dokumen (jalur G) | T13.7 | T13.3–T13.6 di `staging` | Siap | [m13-fase-4.md](m13-fase-4.md) |
 <!-- INDEX:END -->
