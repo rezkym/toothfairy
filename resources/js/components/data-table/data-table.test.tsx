@@ -223,31 +223,47 @@ describe('urut kolom', () => {
     it('hanya kolom enableSorting yang berupa tombol "Urutkan {judul}"', () => {
         renderAt('/staff/people');
 
-        expect(screen.getByRole('button', { name: 'Urutkan Pasien' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Urutkan Status' })).toBeTruthy();
-        expect(screen.queryByRole('button', { name: 'Urutkan Catatan' })).toBeNull();
-        expect(screen.queryByRole('button', { name: 'Urutkan Aksi' })).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Urutkan Pasien' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Urutkan Status' }),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'Urutkan Catatan' }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'Urutkan Aksi' }),
+        ).toBeNull();
     });
 
     it('aria-sort pada th: none, ascending, descending menurut URL', () => {
         renderAt('/staff/people');
         expect(
-            screen.getByRole('columnheader', { name: /Pasien/ }).getAttribute('aria-sort'),
+            screen
+                .getByRole('columnheader', { name: /Pasien/ })
+                .getAttribute('aria-sort'),
         ).toBe('none');
         cleanup();
 
         renderAt('/staff/people?sort=name&direction=asc');
         expect(
-            screen.getByRole('columnheader', { name: /Pasien/ }).getAttribute('aria-sort'),
+            screen
+                .getByRole('columnheader', { name: /Pasien/ })
+                .getAttribute('aria-sort'),
         ).toBe('ascending');
         expect(
-            screen.getByRole('columnheader', { name: /Status/ }).getAttribute('aria-sort'),
+            screen
+                .getByRole('columnheader', { name: /Status/ })
+                .getAttribute('aria-sort'),
         ).toBe('none');
         cleanup();
 
         renderAt('/staff/people?sort=name&direction=desc');
         expect(
-            screen.getByRole('columnheader', { name: /Pasien/ }).getAttribute('aria-sort'),
+            screen
+                .getByRole('columnheader', { name: /Pasien/ })
+                .getAttribute('aria-sort'),
         ).toBe('descending');
     });
 
@@ -255,7 +271,9 @@ describe('urut kolom', () => {
         renderAt('/staff/people');
 
         expect(
-            screen.getByRole('columnheader', { name: /Catatan/ }).hasAttribute('aria-sort'),
+            screen
+                .getByRole('columnheader', { name: /Catatan/ })
+                .hasAttribute('aria-sort'),
         ).toBe(false);
     });
 
@@ -287,7 +305,11 @@ describe('urut kolom', () => {
 
         renderAt('/staff/people?sort=name&direction=desc');
         fireEvent.click(screen.getByRole('button', { name: 'Urutkan Pasien' }));
-        expect(get).toHaveBeenLastCalledWith('/staff/people', {}, expect.anything());
+        expect(get).toHaveBeenLastCalledWith(
+            '/staff/people',
+            {},
+            expect.anything(),
+        );
     });
 
     it('filter lain di URL (date, doctor_id, q) terbawa dan page kembali ke 1', () => {
@@ -342,10 +364,14 @@ describe('urut kolom', () => {
         });
 
         expect(
-            screen.getByRole('columnheader', { name: /Pasien/ }).getAttribute('aria-sort'),
+            screen
+                .getByRole('columnheader', { name: /Pasien/ })
+                .getAttribute('aria-sort'),
         ).toBe('descending');
         expect(
-            screen.getByRole('columnheader', { name: /Status/ }).getAttribute('aria-sort'),
+            screen
+                .getByRole('columnheader', { name: /Status/ })
+                .getAttribute('aria-sort'),
         ).toBe('none');
     });
 });
@@ -367,20 +393,27 @@ describe('pengganti urut di ponsel', () => {
     it('select "Urutkan menurut" hanya tampil di bawah md dan ada bila ada kolom dapat diurutkan', () => {
         renderAt('/staff/people');
 
-        const select = screen.getByRole('combobox', { name: 'Urutkan menurut' });
+        const select = screen.getByRole('combobox', {
+            name: 'Urutkan menurut',
+        });
         expect(select.closest('.md\\:hidden')).not.toBeNull();
     });
 
     it('menampilkan pilihan saat ini; memilih opsi memakai mekanisme urut yang sama', () => {
         renderAt('/staff/people?sort=name&direction=asc');
 
-        const select = screen.getByRole('combobox', { name: 'Urutkan menurut' });
+        const select = screen.getByRole('combobox', {
+            name: 'Urutkan menurut',
+        });
         expect(select.textContent).toContain('Pasien, menaik');
 
         fireEvent.keyDown(select, { key: 'Enter' });
-        fireEvent.keyDown(screen.getByRole('option', { name: 'Status, menurun' }), {
-            key: 'Enter',
-        });
+        fireEvent.keyDown(
+            screen.getByRole('option', { name: 'Status, menurun' }),
+            {
+                key: 'Enter',
+            },
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/staff/people',
@@ -392,13 +425,22 @@ describe('pengganti urut di ponsel', () => {
     it('opsi "Urutan bawaan" menghapus sort dan direction', () => {
         renderAt('/staff/people?q=a&sort=name&direction=asc');
 
-        const select = screen.getByRole('combobox', { name: 'Urutkan menurut' });
-        fireEvent.keyDown(select, { key: 'Enter' });
-        fireEvent.keyDown(screen.getByRole('option', { name: 'Urutan bawaan' }), {
-            key: 'Enter',
+        const select = screen.getByRole('combobox', {
+            name: 'Urutkan menurut',
         });
+        fireEvent.keyDown(select, { key: 'Enter' });
+        fireEvent.keyDown(
+            screen.getByRole('option', { name: 'Urutan bawaan' }),
+            {
+                key: 'Enter',
+            },
+        );
 
-        expect(get).toHaveBeenCalledWith('/staff/people', { q: 'a' }, expect.anything());
+        expect(get).toHaveBeenCalledWith(
+            '/staff/people',
+            { q: 'a' },
+            expect.anything(),
+        );
     });
 });
 
@@ -407,10 +449,16 @@ describe('pilih baris', () => {
         renderAt('/staff/people');
 
         expect(
-            screen.getByRole('checkbox', { name: 'Pilih semua baris di halaman ini' }),
+            screen.getByRole('checkbox', {
+                name: 'Pilih semua baris di halaman ini',
+            }),
         ).toBeTruthy();
-        expect(screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' })).toBeTruthy();
-        expect(screen.getByRole('checkbox', { name: 'Pilih Budi Santoso' })).toBeTruthy();
+        expect(
+            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('checkbox', { name: 'Pilih Budi Santoso' }),
+        ).toBeTruthy();
     });
 
     it('ringkasan "n dari m baris dipilih" (m = baris halaman ini) mengikuti pilihan', () => {
@@ -419,7 +467,9 @@ describe('pilih baris', () => {
         expect(byTest('people-table-selection').textContent).toBe(
             '0 dari 2 baris dipilih',
         );
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }));
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
+        );
         expect(byTest('people-table-selection').textContent).toBe(
             '1 dari 2 baris dipilih',
         );
@@ -445,7 +495,9 @@ describe('pilih baris', () => {
 
     it('pilihan bertahan saat data diperbarui (polling) karena getRowId dari id baris, walau urutan berubah', () => {
         const { rerender } = renderAt('/staff/people');
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pilih Budi Santoso' }));
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Pilih Budi Santoso' }),
+        );
 
         rerender(
             <Harness
@@ -469,7 +521,9 @@ describe('pilih baris', () => {
 
     it('baris yang sudah tidak ada di halaman tidak dihitung', () => {
         const { rerender } = renderAt('/staff/people');
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pilih Budi Santoso' }));
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Pilih Budi Santoso' }),
+        );
 
         rerender(<Harness rows={[SIBLING_ROWS[0]]} />);
 
@@ -480,7 +534,9 @@ describe('pilih baris', () => {
 
     it('pilihan di-reset saat query URL berubah (pindah halaman, urut, cari)', () => {
         const { rerender } = renderAt('/staff/people');
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }));
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
+        );
 
         pageState.url = '/staff/people?page=2';
         rerender(<Harness />);
@@ -498,12 +554,16 @@ describe('pilih baris', () => {
     it('klik kotak centang atau areanya TIDAK memicu onClick baris', () => {
         const rowClick = vi.fn();
         renderAt('/staff/people', { rowClick });
-        const checkbox = screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' });
+        const checkbox = screen.getByRole('checkbox', {
+            name: 'Pilih Siti Aminah',
+        });
 
         fireEvent.click(checkbox);
         fireEvent.click(checkbox.closest('td') as HTMLElement);
         fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Pilih semua baris di halaman ini' }),
+            screen.getByRole('checkbox', {
+                name: 'Pilih semua baris di halaman ini',
+            }),
         );
 
         expect(rowClick).not.toHaveBeenCalled();
@@ -511,7 +571,9 @@ describe('pilih baris', () => {
 
     it('area sentuh checkbox 44px di ponsel dan 40px mulai md, fokus terlihat', () => {
         renderAt('/staff/people');
-        const checkbox = screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' });
+        const checkbox = screen.getByRole('checkbox', {
+            name: 'Pilih Siti Aminah',
+        });
         const area = checkbox.parentElement as HTMLElement;
 
         expect(area.className).toContain('size-11');
@@ -536,7 +598,9 @@ describe('pilih baris', () => {
         renderAt('/staff/people', { selectable: false });
 
         expect(screen.queryByRole('checkbox')).toBeNull();
-        expect(document.querySelector('[data-test="people-table-selection"]')).toBeNull();
+        expect(
+            document.querySelector('[data-test="people-table-selection"]'),
+        ).toBeNull();
         expect(byTest('person-1').className).not.toContain(
             'grid-cols-[minmax(0,1fr)_auto_auto]',
         );
@@ -555,14 +619,21 @@ describe('paginasi', () => {
     it('membungkus ui/pagination: label, rentang, tautan dari server, data-test dari prop', () => {
         renderAt('/staff/people?page=2', {
             paginator,
-            pagination: { label: 'Halaman daftar pasien', testId: 'people-pagination' },
+            pagination: {
+                label: 'Halaman daftar pasien',
+                testId: 'people-pagination',
+            },
         });
 
-        const nav = screen.getByRole('navigation', { name: 'Halaman daftar pasien' });
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar pasien',
+        });
         expect(nav.getAttribute('data-test')).toBe('people-pagination');
         expect(nav.textContent).toContain('21–40 dari 55');
         expect(
-            screen.getByRole('link', { name: 'Berikutnya' }).getAttribute('href'),
+            screen
+                .getByRole('link', { name: 'Berikutnya' })
+                .getAttribute('href'),
         ).toBe('/staff/people?page=3');
     });
 
@@ -602,14 +673,20 @@ describe('dua tabel pada satu halaman', () => {
         const first = within(byTest('priority-table'));
         const second = within(byTest('other-table'));
         expect(
-            first.getByRole('columnheader', { name: /Pasien/ }).getAttribute('aria-sort'),
+            first
+                .getByRole('columnheader', { name: /Pasien/ })
+                .getAttribute('aria-sort'),
         ).toBe('ascending');
         expect(
-            second.getByRole('columnheader', { name: /Pasien/ }).getAttribute('aria-sort'),
+            second
+                .getByRole('columnheader', { name: /Pasien/ })
+                .getAttribute('aria-sort'),
         ).toBe('ascending');
         expect(screen.getAllByRole('navigation')).toHaveLength(1);
 
-        fireEvent.click(first.getByRole('checkbox', { name: 'Pilih Siti Aminah' }));
+        fireEvent.click(
+            first.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
+        );
         expect(byTest('priority-table-selection').textContent).toBe(
             '1 dari 2 baris dipilih',
         );
@@ -657,7 +734,9 @@ describe('dua tabel pada satu halaman', () => {
         ).toBe('none');
 
         fireEvent.click(
-            within(byTest('invite-table')).getByRole('button', { name: 'Urutkan Status' }),
+            within(byTest('invite-table')).getByRole('button', {
+                name: 'Urutkan Status',
+            }),
         );
 
         expect(get).toHaveBeenCalledWith(
