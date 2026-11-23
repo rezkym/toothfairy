@@ -72,6 +72,14 @@ const ACTION_URL: Record<QueueAction, (id: number) => string> = {
  */
 type PendingFocus = { appointmentId: number } | 'called' | 'reorder' | null;
 
+/**
+ * Ruang tetap di atas tabel (keputusan user 23 Nov 2026, D-158): polling memunculkan/menghilangkan alasan "Panggil
+ * berikutnya" dan tombol "Atur urutan", dan tinggi total di atas tabel tidak boleh berubah. Alasan terpanjang (teks server
+ * `queue.another_in_service`) paling banyak tiga baris; tombol memakai tinggi kontrol kit (44px ponsel, 40px md).
+ */
+const CALL_NEXT_REASON_SLOT = 'min-h-[3lh] text-sm md:max-w-xs md:text-right';
+const REORDER_START_SLOT = 'min-h-11 w-full md:min-h-10 md:w-auto';
+
 /** Teks bantuan "Panggil berikutnya" selama mode "Atur urutan" (D-154 butir 7). */
 const REORDERING_REASON =
     'Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.';
@@ -313,15 +321,17 @@ export default function QueueShow({
                                 >
                                     Panggil berikutnya
                                 </Button>
-                                {callNextReason && (
-                                    <p
-                                        id="queue-call-next-reason"
-                                        data-test="queue-call-next-reason"
-                                        className="text-sm text-muted-foreground md:max-w-xs md:text-right"
-                                    >
-                                        {callNextReason}
-                                    </p>
-                                )}
+                                <div className={CALL_NEXT_REASON_SLOT}>
+                                    {callNextReason && (
+                                        <p
+                                            id="queue-call-next-reason"
+                                            data-test="queue-call-next-reason"
+                                            className="text-muted-foreground"
+                                        >
+                                            {callNextReason}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     )}
@@ -404,26 +414,28 @@ export default function QueueShow({
                                 onRetry={polling.refresh}
                                 className="min-w-0 md:flex-1"
                             />
-                            {reorder.enabled && !reordering && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    data-test="queue-reorder-start"
-                                    disabled={processing}
-                                    className="h-11 w-full md:h-10 md:w-auto"
-                                    onClick={() => {
-                                        setActionError(null);
-                                        setReorderSnapshot({
-                                            appointments,
-                                            appointmentIds:
-                                                reorder.appointment_ids,
-                                        });
-                                    }}
-                                >
-                                    <ArrowUpDown aria-hidden />
-                                    Atur urutan
-                                </Button>
-                            )}
+                            <div className={REORDER_START_SLOT}>
+                                {reorder.enabled && !reordering && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        data-test="queue-reorder-start"
+                                        disabled={processing}
+                                        className="h-11 w-full md:h-10 md:w-auto"
+                                        onClick={() => {
+                                            setActionError(null);
+                                            setReorderSnapshot({
+                                                appointments,
+                                                appointmentIds:
+                                                    reorder.appointment_ids,
+                                            });
+                                        }}
+                                    >
+                                        <ArrowUpDown aria-hidden />
+                                        Atur urutan
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                     )}
 
