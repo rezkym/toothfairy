@@ -26,15 +26,16 @@ class MedicalChangeRequestController extends Controller
     public function index(MedicalChangeRequestIndexRequest $request): Response
     {
         $status = $request->validated('status', ChangeRequestStatus::Pending->value);
-        $requests = MedicalChangeRequest::query()->visibleTo($request->user())
+        $list = MedicalChangeRequest::query()->visibleTo($request->user())
             ->when($status === ChangeRequestStatus::Pending->value,
                 fn ($query) => $query->where('status', ChangeRequestStatus::Pending),
                 fn ($query) => $query->whereIn('status', [ChangeRequestStatus::Approved, ChangeRequestStatus::Rejected, ChangeRequestStatus::Conflict]))
             ->tap(fn ($query) => ListSearch::apply($query, $request->validated('q'), [
                 'medicalRecord.visit.patient' => ['name', 'medical_record_number'], 'requestedByUser' => 'name',
             ]))
-            ->with(['medicalRecord.visit.patient', 'medicalRecord.visit.doctor', 'medicalRecord.visit.branch', 'requestedByUser'])
-            ->orderByDesc('created_at')->orderByDesc('id')->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->with(['medicalRecord.visit.patient', 'medicalRecord.visit.doctor', 'medicalRecord.visit.branch', 'requestedByUser']);
+        $request->listSort()->apply($list, $request->validated());
+        $requests = $list->paginate(ListPagination::PER_PAGE)->withQueryString();
 
         return Inertia::render('staff/change-requests/index', [
             'changeRequests' => StaffMedicalChangeRequestResource::collection($requests),
