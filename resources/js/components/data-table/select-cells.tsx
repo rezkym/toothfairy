@@ -14,23 +14,26 @@ import { TableCell, TableHead } from '@/components/ui/table';
  * `col-start-2` milik halaman tidak bergeser; mulai md menjadi kolom pertama.
  */
 const SELECT_CELL_CLASS =
-    'max-md:-col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:self-center md:w-10';
+    'max-md:-col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:self-center md:w-10 md:pr-0';
 
 /** Area sentuh 44px di ponsel dan 40px mulai md (design/07 §5); kotak visualnya tetap kecil. */
 function SelectCheckbox({
     checked,
     label,
     onCheckedChange,
+    disabled,
 }: {
     checked: boolean;
     label: string;
     onCheckedChange: (checked: boolean) => void;
+    disabled?: boolean;
 }) {
     return (
         <Label className="flex size-11 items-center justify-center md:size-10">
             <Checkbox
                 aria-label={label}
                 checked={checked}
+                disabled={disabled}
                 onCheckedChange={(value) => onCheckedChange(value === true)}
             />
         </Label>
@@ -49,9 +52,12 @@ export function SelectHeadCell({
     onToggleAll: (checked: boolean) => void;
 }) {
     return (
-        <TableHead className="w-10">
+        <TableHead className="w-10 md:pr-0">
             <SelectCheckbox
-                checked={rows.every((row) => rowSelection[row.id])}
+                checked={
+                    rows.length > 0 && rows.every((row) => rowSelection[row.id])
+                }
+                disabled={rows.length === 0}
                 label={SELECT_ALL_LABEL}
                 onCheckedChange={onToggleAll}
             />

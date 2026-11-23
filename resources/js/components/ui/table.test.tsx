@@ -5,6 +5,7 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
@@ -73,6 +74,7 @@ describe('Table semantik (design/04 §7.1, design/07 §5 kriteria 1.3.1)', () =>
         const { container } = renderTable();
 
         for (const slot of [
+            'table-frame',
             'table',
             'table-header',
             'table-body',
@@ -159,16 +161,156 @@ describe('Table responsif satu varian (DESIGN aturan 10, design/03 §6)', () => 
     });
 });
 
-describe('Table tanpa scroll horizontal halaman (D-255, design/07 §5 kriteria 1.4.10)', () => {
-    it('tabel tidak dibungkus pembungkus overflow dan tidak ada kelas overflow-x', () => {
+// Harapan: D-273 (bingkai bersudut membulat, judul berlatar halus, garis antar baris, tanpa garis tegak; satu sumber gaya)
+// dan keputusan orchestrator K1 (token garis `--table-border`; bingkai menjadi kontainer gulir supaya tabel laporan
+// D-210 a tetap bergulir di bingkainya). Menggantikan D-255 "tanpa pembungkus overflow".
+describe('Table bergaris dan berbingkai (D-273, design/04 §7.1)', () => {
+    it('tabel dibungkus bingkai bersudut membulat berborder token garis tabel', () => {
         const { container } = renderTable();
+        const frame = container.firstElementChild;
 
-        expect(container.firstElementChild?.tagName).toBe('TABLE');
+        expect(frame?.getAttribute('data-slot')).toBe('table-frame');
+        expect(frame?.querySelector(':scope > table')).not.toBeNull();
+        for (const token of ['rounded-lg', 'border', 'border-table-border']) {
+            expect(frame?.classList.contains(token)).toBe(true);
+        }
+    });
+
+    it('bingkai bergulir sendiri (bukan halaman) dan tidak memotong dengan overflow-hidden', () => {
+        const { container } = renderTable();
+        const frame = container.firstElementChild;
+
+        expect(frame?.classList.contains('overflow-x-auto')).toBe(true);
         expect(
             allClassTokens(container).filter((token) =>
-                /^(md:|lg:)?overflow(-x)?-(auto|scroll)$/.test(token),
+                /(^|:)overflow(-x|-y)?-(hidden|scroll)$/.test(token),
             ),
         ).toEqual([]);
+    });
+
+    it('baris judul berlatar halus (token --muted) dan bergaris bawah mulai 768px', () => {
+        const { container } = renderTable();
+        const header = container.querySelector('thead');
+        const headRow = container.querySelector('thead tr');
+
+        expect(header?.classList.contains('md:bg-muted')).toBe(true);
+        expect(headRow?.classList.contains('md:border-b')).toBe(true);
+        expect(headRow?.classList.contains('md:border-table-border')).toBe(true);
+    });
+
+    it('garis antar baris memakai token garis tabel; baris terakhir tanpa garis (bingkai sudah menutup)', () => {
+        const { container } = renderTable();
+
+        expect(
+            container.querySelector('tbody tr')?.classList.contains('border-table-border'),
+        ).toBe(true);
+        expect(
+            container.querySelector('tbody')?.classList.contains('[&>tr:last-child]:border-b-0'),
+        ).toBe(true);
+    });
+
+    it('tanpa garis tegak antar kolom: tidak ada border kiri/kanan pada sel atau judul', () => {
+        const { container } = renderTable();
+
+        expect(
+            allClassTokens(container).filter((token) =>
+                /(^|:)(border-x|border-l|border-r|divide-x)(-|$)/.test(token),
+            ),
+        ).toEqual([]);
+    });
+
+    it('ponsel: isi baris tidak menempel bingkai (px-2, ≥ jangkauan cincin fokus 4px), mulai 768px sel memakai padding sendiri', () => {
+        const { container } = renderTable();
+        const row = container.querySelector('tbody tr');
+
+        expect(row?.classList.contains('px-2')).toBe(true);
+        expect(row?.classList.contains('md:px-0')).toBe(true);
+    });
+});
+
+describe('Cincin fokus tidak terpotong bingkai (D-114, design/07 §5 kriteria 2.4.7)', () => {
+    it('kolom pertama (judul dan sel) bernapas 12px dari tepi bingkai mulai 768px: tombol urut -ml-2 + cincin 4px muat', () => {
+        const { container } = renderTable();
+
+        expect(
+            container.querySelector('th')?.classList.contains('md:first:pl-3'),
+        ).toBe(true);
+        expect(
+            container.querySelector('td')?.classList.contains('md:first:pl-3'),
+        ).toBe(true);
+    });
+});
+
+describe('TableEmpty — baris kosong yang tetap berbentuk tabel (D-273)', () => {
+    function renderEmpty(columnCount = 3) {
+        return render(
+            <Table data-test="empty-table">
+                <TableHeader>
+                    <TableRow variant="head">
+                        <TableHead>Pasien</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Aksi</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty columnCount={columnCount}>
+                        <p data-test="sample-empty">Belum ada pasien.</p>
+                    </TableEmpty>
+                </TableBody>
+            </Table>,
+        );
+    }
+
+    it('judul kolom tetap ada dan satu baris isi berisi pesan halaman', () => {
+        const { container } = renderEmpty();
+
+        expect(screen.getAllByRole('columnheader')).toHaveLength(3);
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
+        expect(
+            container.querySelector('tbody td [data-test="sample-empty"]')?.textContent,
+        ).toBe('Belum ada pasien.');
+    });
+
+    it('sel menjangkau semua kolom: colSpan = jumlah kolom dan col-span-full untuk grid ponsel', () => {
+        const { container } = renderEmpty(4);
+        const cell = container.querySelector('td');
+
+        expect(cell?.getAttribute('colspan')).toBe('4');
+        expect(cell?.classList.contains('col-span-full')).toBe(true);
+        expect(cell?.getAttribute('data-slot')).toBe('table-empty');
+    });
+
+    it('pesan rata tengah berwarna --muted-foreground dengan jarak token', () => {
+        const { container } = renderEmpty();
+        const classes = container.querySelector('td')?.classList;
+
+        for (const token of ['text-center', 'text-muted-foreground', 'px-3', 'py-8']) {
+            expect(classes?.contains(token)).toBe(true);
+        }
+    });
+
+    it('baris kosong bukan baris interaktif: tanpa hover dan tanpa grid dua kolom', () => {
+        const { container } = renderEmpty();
+        const classes = container.querySelector('tbody tr')?.classList;
+
+        expect(classes?.contains('hover:bg-accent')).toBe(false);
+        expect(classes?.contains('grid')).toBe(false);
+        expect(classes?.contains('block')).toBe(true);
+        expect(classes?.contains('md:table-row')).toBe(true);
+    });
+
+    it('className pemanggil diteruskan ke sel', () => {
+        const { container } = render(
+            <Table>
+                <TableBody>
+                    <TableEmpty columnCount={1} className="py-4">
+                        x
+                    </TableEmpty>
+                </TableBody>
+            </Table>,
+        );
+
+        expect(container.querySelector('td')?.classList.contains('py-4')).toBe(true);
     });
 });
 
@@ -183,14 +325,14 @@ describe('Table ukuran sesuai design/04 §7.1 dan target sentuh', () => {
         }
     });
 
-    it('baris desktop 48px (md:h-12), pemisah --rule, hover --accent, tanpa zebra', () => {
+    it('baris desktop 48px (md:h-12), pemisah --table-border, hover --accent, tanpa zebra', () => {
         const { container } = renderTable();
         const row = container.querySelector('tbody tr');
         const cell = container.querySelector('td');
 
         expect(cell?.classList.contains('md:h-12')).toBe(true);
         expect(row?.classList.contains('border-b')).toBe(true);
-        expect(row?.classList.contains('border-rule')).toBe(true);
+        expect(row?.classList.contains('border-table-border')).toBe(true);
         expect(row?.classList.contains('hover:bg-accent')).toBe(true);
         expect(
             allClassTokens(container).filter((token) =>
