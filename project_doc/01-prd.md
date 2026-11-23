@@ -17,7 +17,7 @@
 
 > **Cara membaca dokumen:** **[DISEPAKATI]** berarti keputusan eksplisit dari diskusi; **[SUMBER]** berarti tercantum dalam salah satu PDF; **[USUL TEKNIS]** berarti rancangan implementasi untuk memudahkan developer tetapi belum disetujui secara khusus; **[TERBUKA]** berarti keputusan yang perlu dikunci sebelum implementasi bagian terkait atau sebelum go-live. Bila terjadi pertentangan, keputusan terbaru pengguna menjadi baseline produk; pertentangan terhadap PDF asli tetap dicatat dan tidak dihapus diam-diam.
 
-> **Istilah "asisten dokter/dokter" [DISEPAKATI Q60]:** seorang dokter bisa saja tidak memiliki asisten. Karena itu, setiap tugas operasional yang dalam dokumen ini disebut milik asisten (mengatur jadwal, toleransi keterlambatan, menyetujui pendaftaran, check-in, antrean, walk-in, laporan) **juga dapat dijalankan sendiri oleh dokter** untuk praktiknya. Pembatasan yang hanya berlaku bagi asisten (mis. edit medis perlu delegasi/approval) tidak berlaku bagi dokter pada pasiennya sendiri.
+> **Istilah "asisten dokter/dokter" [DISEPAKATI Q60]:** seorang dokter bisa saja tidak memiliki asisten. Karena itu, setiap tugas operasional yang dalam dokumen ini disebut milik asisten (mengatur jadwal, toleransi keterlambatan, menyetujui pendaftaran, check-in, antrean, laporan) **juga dapat dijalankan sendiri oleh dokter** untuk praktiknya. Pembatasan yang hanya berlaku bagi asisten (mis. edit medis perlu delegasi/approval) tidak berlaku bagi dokter pada pasiennya sendiri. **Pengecualian [D-266, 23 Nov 2026]:** pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf bukan lagi tugas dokter; keduanya dijalankan asisten dokter atau admin klinik. Tugas operasional lain pada daftar ini tidak berubah.
 
 ### Riwayat perubahan dokumen
 
@@ -58,7 +58,7 @@
 
 **[SUMBER + DISEPAKATI]** Proyek membangun aplikasi web untuk menggantikan ketergantungan pada pendaftaran langsung (*walk-in*) dan pencatatan antrean manual di Poli Gigi Klinik Dr. Edrizal Anis. Pasien dapat membuat akun memakai nama lengkap, nomor HP, dan password; login dengan nomor HP; mendaftarkan dirinya maupun **anggota keluarga dalam satu akun**; memilih dokter dan sesi hingga **12 bulan ke depan**; mengetahui kapasitas tersisa; mengajukan pendaftaran yang kemudian **disetujui asisten dokter/dokter**; memperoleh nomor antrean; melihat antrean yang sedang dilayani; membatalkan atau mengganti jadwal sesuai aturan; dan membaca ringkasan pemeriksaan serta rekomendasi kontrol yang diizinkan tenaga medis.
 
-Asisten dokter/dokter mengelola persetujuan pendaftaran online, kunjungan langsung, jadwal dokter, kapasitas fleksibel (nilai awal **5 pasien/sesi**), antrean, check-in, status pelayanan, file pendukung, laporan, dan administrasi tindak lanjut. Dokter mengelola asisten melalui undangan/kode join, jadwal dan sesi, pengambilan keputusan klinis, catatan termasuk **odontogram**, persetujuan perubahan yang diajukan asisten, serta pengaturan bagian catatan yang terlihat oleh pasien. Superadmin tersedia sejak awal; peran Admin bersifat opsional. Pengaturan akses memakai RBAC dengan pembatasan konteks dokter, cabang, dan pasien.
+Asisten dokter/dokter mengelola persetujuan pendaftaran online, jadwal dokter, kapasitas fleksibel (nilai awal **5 pasien/sesi**), antrean, check-in, status pelayanan, file pendukung, laporan, dan administrasi tindak lanjut. Pendaftaran kunjungan langsung (walk-in) dan pengubahan jadwal janji pasien oleh staf dijalankan asisten dokter atau admin klinik, bukan dokter [D-266]. Dokter mengelola asisten melalui undangan/kode join, jadwal dan sesi, pengambilan keputusan klinis, catatan termasuk **odontogram**, persetujuan perubahan yang diajukan asisten, serta pengaturan bagian catatan yang terlihat oleh pasien. Superadmin tersedia sejak awal; peran Admin bersifat opsional. Pengaturan akses memakai RBAC dengan pembatasan konteks dokter, cabang, dan pasien.
 
 **Semua fitur yang telah disepakati termasuk cakupan versi pertama**; tidak ada rencana memindahkan fitur-fitur inti tersebut ke fase produk lain. Namun pengembangan tetap bisa dikerjakan bertahap menurut dependensi teknis.
 
@@ -177,7 +177,7 @@ Angka tersebut berasal dari dokumen proyek, **bukan pengukuran ulang yang dilaku
 | **Admin** | **Opsional**, tidak wajib disemai atau diaktifkan | Pengelolaan operasional dan akun sesuai permission yang dikonfigurasi, bukan otomatis akses rekam medis [diubah D-242: Admin berbasis cabang — satu atau lebih cabang ditetapkan Superadmin; paket izin operasional otomatis hanya untuk cabangnya; halaman cabang, dokter, pengguna, dan audit log terbatas cabangnya; tetap tanpa akses klinis] |
 | **Superadmin** | **Wajib ada sejak initial seeding** | Mengelola sistem, pengguna, role, permission, klinik/cabang, konfigurasi, audit dan pemulihan operasional; akses konten medis tetap tunduk kebijakan akses sensitif |
 
-**Dokter tanpa asisten [DISEPAKATI Q60]:** dokter memiliki seluruh kemampuan operasional asisten untuk praktiknya sendiri, sehingga sistem tetap dapat berjalan walaupun dokter belum/tidak mengundang asisten.
+**Dokter tanpa asisten [DISEPAKATI Q60]:** dokter memiliki seluruh kemampuan operasional asisten untuk praktiknya sendiri, sehingga sistem tetap dapat berjalan walaupun dokter belum/tidak mengundang asisten. **Pengecualian [D-266]:** pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf tidak dijalankan dokter; akun yang juga berperan asisten, admin, atau superadmin tetap memegang tugas peran itu.
 
 **Seed awal:** buat record role dan permission untuk Pasien, Asisten, Dokter, Superadmin; buat minimal satu **akun Superadmin awal** secara aman. Tidak berarti seluruh pasien, dokter, dan asisten riil otomatis dibuat. Role Admin dapat disiapkan tetapi tidak wajib dibuatkan akun. [USUL TEKNIS] Kredensial Superadmin awal harus diatur melalui environment/CLI yang aman dan wajib diganti; jangan ditanam permanen dalam kode sumber.
 
@@ -190,9 +190,9 @@ Legenda: **M** = membaca; **T** = menulis/mengeksekusi; **S** = berdasarkan scop
 | Fitur / data | Pasien | Asisten | Dokter | Admin opsional | Superadmin |
 |---|---|---|---|---|---|
 | Profil pasien sendiri | M/T | M/T-S untuk administrasi yang sah | M-S | K | K |
-| Registrasi pasien offline | - | T-S | T-S | K | K |
+| Registrasi pasien offline (walk-in) | - | T-S | - [D-266] | K | K |
 | Melihat jadwal/kuota publik yang layak ditampilkan | M | M | M | M | M |
-| Membuat/membatalkan booking pasien | T-sendiri dan anggota keluarga di akunnya | T-S | T-S | K | K |
+| Membuat/membatalkan booking pasien | T-sendiri dan anggota keluarga di akunnya | T-S | T-S hanya membatalkan; membuat (walk-in) dan mengubah jadwal bukan tugas dokter [D-266] | K | K |
 | Menyetujui/menolak pendaftaran | - | T-S | T-S | K | K |
 | Kelola anggota keluarga (profil pasien dalam akun) | M/T-akun sendiri | M/T-S | M/T-S | K | K |
 | Atur toleransi keterlambatan dokter | - | T-S | T-sendiri | K | K |
@@ -250,13 +250,13 @@ Satu nomor HP dapat dipakai untuk mendaftarkan lebih dari satu orang, misalnya s
 - Setiap pasien memiliki **Nomor Rekam Medis, riwayat kunjungan, catatan medis, odontogram, dan tindak lanjut sendiri**; data antarpasien tidak tercampur.
 - Pemilik akun dapat menambah anggota keluarga (minimal nama lengkap; data identitas lain opsional) dan memilih **untuk siapa** pendaftaran dibuat.
 - Semua informasi anggota keluarga (jadwal, nomor antrean, status, notifikasi, ringkasan pemeriksaan yang diizinkan) **ter-share dan tampil di akun tersebut**.
-- Asisten dokter/dokter juga dapat menambahkan anggota keluarga ke akun yang sudah ada saat pendaftaran langsung.
+- Asisten dokter juga dapat menambahkan anggota keluarga ke akun yang sudah ada saat pendaftaran langsung.
 - Aturan "satu pendaftaran aktif per sesi" berlaku **per pasien**, bukan per akun; ibu dan anak boleh terdaftar pada sesi yang sama.
 - **[DISEPAKATI Q62]** Anggota keluarga (mis. anak yang sudah dewasa) dapat **pindah ke akun sendiri beserta seluruh riwayatnya** (booking, kunjungan, catatan medis, odontogram, lampiran, tindak lanjut). Pemindahan dilakukan melalui asisten dokter/dokter atau Superadmin; **No. RM tidak berubah**; akun asal tidak lagi dapat melihat data pasien tersebut setelah dipindah; seluruh proses tercatat di audit.
 
 ### 5.2 Pendaftaran pasien datang langsung
 
-1. Asisten/dokter/superadmin berwenang membuka form pendaftaran walk-in.
+1. Asisten dokter, admin klinik (cabangnya), dan superadmin berwenang membuka form pendaftaran walk-in; **dokter tidak** [D-266].
 2. Cari pasien melalui nomor HP atau identitas yang sudah tersedia; jangan mengubah password akun lama hanya karena pasien melakukan kunjungan baru.
 3. Bila pasien belum punya akun, petugas bisa memilih:
    - **Buat akun sekaligus:** isi nama lengkap dan nomor HP, sistem menetapkan password sementara **`12345678`**, menandai `must_change_password=true`, kemudian membuat booking.
@@ -264,7 +264,7 @@ Satu nomor HP dapat dipakai untuk mendaftarkan lebih dari satu orang, misalnya s
    - **Tambah ke akun keluarga yang sudah ada:** bila nomor HP sudah terdaftar milik anggota keluarganya, petugas menambahkan pasien baru ke akun tersebut tanpa mengubah password akun.
 4. Pilih dokter, cabang, tanggal, sesi, dan lihat kuota. Semua booking online/offline memakai kapasitas dan urutan antrean yang **sama**.
    - **Jika kuota sesi penuh [DISEPAKATI Q52]:** pasien tetap dilayani dalam arti **tidak ditolak begitu saja**, tetapi tidak dimasukkan melebihi kuota. Petugas melihat daftar sesi lain yang masih tersedia dan **menawarkan/mendaftarkan pasien ke sesi tersebut**.
-   - **[DISEPAKATI Q61]** Pendaftaran yang dibuat langsung oleh asisten dokter/dokter dianggap **langsung disetujui**, karena dibuat oleh pihak yang berwenang menyetujui.
+   - **[DISEPAKATI Q61]** Pendaftaran yang dibuat langsung oleh asisten dokter dianggap **langsung disetujui**, karena dibuat oleh pihak yang berwenang menyetujui.
 5. Saat pemilik akun sementara login pertama kali, **wajib ganti password sebelum mengakses fitur lain** [DISEPAKATI Q53]. Risiko password bersama tetap dicatat pada bagian 12.2 dan 16.1.
 6. Jika belum ada koneksi akun, laporan tetap memasukkan kunjungan; penggabungan ke akun nanti harus memakai proses aman, bukan percaya nomor HP semata.
 

@@ -102,7 +102,7 @@ Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `test
 |---|---|---|---|---|
 | Pasien | Beranda, Daftar, Keluarga, Riwayat ▸ Kontrol | 4 | 5 | Pasien |
 | Asisten | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien ▸ Permintaan perubahan, Jadwal ▸ Sesi, Laporan, Delegasi, Audit log | 9 | 11 | Hari ini, Praktik |
-| Dokter | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien ▸ Permintaan perubahan, Jadwal ▸ Sesi, Laporan, Asisten ▸ Delegasi, Audit log | 9 | 12 | Hari ini, Praktik |
+| Dokter [tanpa Daftar walk-in, D-266] | Dashboard, Persetujuan, Antrean, Pasien ▸ Permintaan perubahan, Jadwal ▸ Sesi, Laporan, Asisten ▸ Delegasi, Audit log | 8 | 11 | Hari ini, Praktik |
 | Admin cabang | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien, Jadwal ▸ Sesi, Laporan, Pengguna, Cabang ▸ Dokter, Audit log | 10 | 12 | Hari ini, Praktik, Administrasi |
 | Superadmin | Dashboard, Laporan, Pengguna, Cabang ▸ Dokter, Pengaturan sistem ▸ (Kondisi gigi, Teks persetujuan, WhatsApp), Audit log | 6 | 10 | Administrasi |
 | Admin tanpa cabang, akun tanpa role | Dashboard (menuju `/dashboard`, halaman keterangan akun) [D-244 butir 3, D-247] | 1 | 1 | tanpa judul |
@@ -117,7 +117,7 @@ Admin cabang = role `admin` + paket izin D-242 butir 2 dan D-244 butir 2; tanpa 
 | Hari ini | Dashboard → `staff/dashboard` (`/staff/dashboard`); selain itu `/dashboard` | `LayoutGrid` | `nav-dashboard` | menuju `staff/dashboard` bila punya `appointments.manage`; pasien tanpa `appointments.manage` tidak melihatnya [D-124, D-137] |
 | | Persetujuan → `staff/approvals/index` | `ListChecks` | `nav-approvals` | harian + `appointments.manage`; badge [D-122] |
 | | Antrean → `staff/queue/show` (sesi yang berjalan/akan berjalan hari ini; sesi dipilih di header bila lebih dari satu) | `ListOrdered` | `nav-queue` | harian + `queue.manage` [D-148, D-149] |
-| | Daftar walk-in → `staff/walk-in/create` | `UserPlus` | `nav-walk-in` | harian + `appointments.manage` + `patients.manage` [D-128, D-129] |
+| | Daftar walk-in → `staff/walk-in/create` | `UserPlus` | `nav-walk-in` | harian + `can_walk_in` (prop server `auth.user.can_walk_in`: `appointments.manage` + `patients.manage`, bukan dokter murni; dokter tidak melihatnya; Superadmin tetap tanpa menu karena bukan peran harian) [D-128, D-129, D-266] |
 | Pasien | Beranda → `patient/dashboard` (`/dashboard`) | `House` | `nav-patient-home` | role patient + `appointments.book-own`, tanpa `appointments.manage` [D-73, D-137] |
 | | Daftar → `patient/booking/create` | `CalendarPlus` | `nav-booking` | role patient + `appointments.book-own` [D-118] |
 | | Keluarga → `patient/family-members/index` | `UsersRound` | `nav-family-members` | idem |
