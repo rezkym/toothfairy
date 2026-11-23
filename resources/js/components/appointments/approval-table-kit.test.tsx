@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Approval } from '@/components/appointments/approval-options';
-import { ApprovalTable } from '@/components/appointments/approval-table';
+import { ApprovalTableHarness } from '@/components/appointments/approval-table-harness';
 
 // D-255: tabel persetujuan memakai ui/table dan nama pasien adalah Button kit (bukan <button> native).
 vi.mock('@inertiajs/react', () => ({
@@ -50,7 +50,7 @@ const APPROVAL: Approval = {
 describe('ApprovalTable memakai komponen kit (D-255)', () => {
     it('tabel kit dan nama pasien adalah Button kit', () => {
         render(
-            <ApprovalTable
+            <ApprovalTableHarness
                 testId="approval-table"
                 approvals={[APPROVAL]}
                 processingId={null}
