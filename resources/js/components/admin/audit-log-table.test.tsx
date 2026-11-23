@@ -219,13 +219,14 @@ describe('AuditLogTable memakai komponen tabel bersama (D-255, D-265)', () => {
         expect(byTest('audit-log-41').className).toContain('cursor-pointer');
     });
 
-    it('keadaan kosong milik halaman menggantikan tabel', () => {
+    it('keadaan kosong: tabel tetap ada dan pesan halaman di dalam sel (D-273)', () => {
         renderTable(singlePage([]));
 
         expect(byTest('audit-log-empty').textContent).toBe(
             'Belum ada catatan audit.',
         );
-        expect(screen.queryByRole('table')).toBeNull();
+        expect(byTest('audit-log-empty').closest('tbody td')).not.toBeNull();
+        expect(screen.getByRole('table')).toBeTruthy();
     });
 
     it('paginasi dengan aria-label dan data-test lama muncul bila halaman lebih dari satu', () => {

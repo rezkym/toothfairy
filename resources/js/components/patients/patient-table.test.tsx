@@ -293,10 +293,11 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
         ).toBe('/staff/patients?page=2');
     });
 
-    it('tanpa pasien: slot keadaan kosong menggantikan tabel', () => {
+    it('tanpa pasien: slot keadaan kosong tampil di dalam sel tabel (D-273)', () => {
         renderTable([], true);
 
-        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.getByRole('table')).toBeTruthy();
+        expect(byTest('patient-empty').closest('tbody td')).not.toBeNull();
         expect(byTest('patient-empty').textContent).toBe('Belum ada pasien.');
     });
 

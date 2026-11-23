@@ -239,13 +239,14 @@ describe('AssistantTable (D-84, D-86, D-87, D-265)', () => {
         expect(onRevoke).not.toHaveBeenCalled();
     });
 
-    it('kosong: kalimat menggantikan tabel; teks berbeda bila ada kata cari', () => {
+    it('kosong: tabel tetap ada, kalimat di dalam sel; teks berbeda bila ada kata cari (D-273)', () => {
         renderAssistants([]);
 
         expect(byTest('assistant-empty').textContent).toBe(
             'Belum ada asisten. Buat undangan agar asisten dapat bergabung.',
         );
-        expect(document.querySelector('table')).toBeNull();
+        expect(byTest('assistant-empty').closest('tbody td')).not.toBeNull();
+        expect(document.querySelector('table')).not.toBeNull();
         cleanup();
 
         renderAssistants([], { isFiltered: true });

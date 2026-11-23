@@ -37,10 +37,7 @@ export function DelegationTable({
                 table={table}
                 data-test="delegation-table"
                 emptyState={
-                    <p
-                        data-test="delegation-empty"
-                        className="text-sm text-muted-foreground"
-                    >
+                    <p data-test="delegation-empty">
                         {isFiltered
                             ? 'Tidak ada delegasi yang cocok. Periksa kata kunci.'
                             : 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.'}

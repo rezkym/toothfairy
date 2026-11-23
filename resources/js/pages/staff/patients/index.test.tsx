@@ -125,11 +125,13 @@ describe('staff/patients/index (D-255)', () => {
         ).toBe('/staff/patients?page=2');
     });
 
-    it('tidak ada pasien dan tanpa kata kunci: "Belum ada pasien."', () => {
+    it('tidak ada pasien dan tanpa kata kunci: tabel tetap ada, "Belum ada pasien." di dalam sel (D-273)', () => {
         renderPage(null, []);
 
-        expect(screen.getByText('Belum ada pasien.')).not.toBeNull();
-        expect(screen.queryByRole('table')).toBeNull();
+        expect(
+            screen.getByText('Belum ada pasien.').closest('tbody td'),
+        ).not.toBeNull();
+        expect(screen.getByRole('table')).toBeTruthy();
     });
 
     it('kata kunci tanpa hasil: "Pasien tidak ditemukan" + tautan Daftarkan walk-in bagi yang berhak (D-133 butir 4)', () => {

@@ -251,13 +251,14 @@ describe('SessionTable — tanpa kotak pilih (D-271 (4))', () => {
 });
 
 describe('SessionTable — kosong dan paginasi (D-102, D-255)', () => {
-    it('tanpa sesi dan tanpa kata cari: kalimat "Belum ada sesi pada tanggal ini." menggantikan tabel', () => {
+    it('tanpa sesi dan tanpa kata cari: tabel tetap ada, kalimat "Belum ada sesi pada tanggal ini." di dalam sel (D-273)', () => {
         renderTable([]);
 
         expect(byTest('session-empty').textContent).toBe(
             'Belum ada sesi pada tanggal ini.',
         );
-        expect(document.querySelector('table')).toBeNull();
+        expect(byTest('session-empty').closest('tbody td')).not.toBeNull();
+        expect(document.querySelector('table')).not.toBeNull();
     });
 
     it('tanpa hasil untuk kata cari: "Tidak ada sesi yang cocok. Periksa kata kunci."', () => {
