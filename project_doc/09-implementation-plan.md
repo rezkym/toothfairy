@@ -290,6 +290,7 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). P
 | T13.8 | Aksi massal kotak centang: "Setujui yang dipilih" (Persetujuan) dan "Tandai tidak hadir" (Antrean) dengan konfirmasi dan ringkasan hasil; kotak centang disembunyikan di halaman tanpa aksi [D-271] | Menunggu (jalur H) |
 | T13.9 | Target sentuh: area klik tautan nama baris ≥44px di ponsel; test ukuran dikecualikan ≥768px dan kasus diberi data baris [D-271 (5)] | Menunggu (jalur I) |
 | T13.10 | Tabel bergaris dan keadaan kosong tetap berbentuk tabel untuk semua tabel: gaya di `ui/table` (bingkai, judul berlatar halus, garis antar baris), `DataTable` menampilkan judul + baris pesan saat kosong + paginasi tetap, halaman `ui/table` lain disesuaikan [D-273] | Menunggu (setelah T13.8, T13.9 di `staging`) |
+| T13.11 | `NearNowScheduleSeeder` juga membuat pendaftaran dan kunjungan uji untuk setiap dokter aktif [D-274] | Menunggu (jalur J) |
 
 ---
 
