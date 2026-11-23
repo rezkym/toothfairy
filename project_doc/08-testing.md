@@ -305,6 +305,29 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 Test lintas halaman (`StaffOperationalListsTest`, `ResponsiveLayoutTest`, `ControlSizeCleanupTest`, `TouchTargetSizeTest`, `StaffQueueShowTest`, `QueuePollingTest`, `kit-adoption-*`, `data-table-adoption`) lulus tanpa perubahan harapan.
 
+### Jalur M13 — T13.10 tahap 2 (jalur K2): keadaan kosong tetap berbentuk tabel di delapan tabel `ui/table` lain (23 Nov 2026)
+
+**Sumber harapan:** D-273 (keadaan kosong tetap tabel untuk semua tabel), D-267 (b), D-210 (a), D-114, `design/04` §7.1/§7.7, `design/07` §2a/§5; catatan `project_doc/microtask/jalur/m13-l-catatan.md` (inventaris, log merah/hijau, potret, ukuran).
+
+| Area (MT) | Test baru | Bukti merah awal → hijau |
+|---|---|---|
+| Delapan tabel kosong, komponen (MT-T13.10-04) | Vitest `components/ui/empty-table-expectation.ts` (satu pembantu: tabel tetap, judul semua kolom, tepat satu baris isi, sel `colSpan` = jumlah kolom) dipakai kasus "kosong tetap berbentuk tabel (D-273)" di `user-table`, `consent-text-table`, `tooth-condition-table`, `branch-table`, `doctor-table`, `whatsapp-delivery-table` (dua kalimat: belum ada dan tidak cocok), `report-table`; berkas baru `schedules/schedule-table.test.tsx` (7 kolom, 8 kolom bila kolom Dokter tampil); `admin-list-section.test.tsx` (isi selalu dirender, `children` fungsi menerima kalimat kosong, kalimat "Belum ada…" vs "Tidak ada … yang cocok") | Vitest 14 gagal | 181 lulus → hijau (1.527/1.527 pada folder components, lib, pages) |
+| `report-table` (MT-T13.10-04) | Vitest: bingkai `ui/table` kontainer gulir tanpa pembungkus overflow kedua; judul tanpa `border-rule`; sel judul menempel `md:bg-muted` | termasuk 14 gagal di atas → hijau |
+| Peramban, delapan tabel (MT-T13.10-04) | Browser, ditambahkan ke `TableFrameEmptyStateTest` (10 test; memakai pembantu `framePage`/`frameFocusRings` berkas itu): kosong Pengguna, Cabang, Dokter, Teks persetujuan, WhatsApp, Kondisi gigi (Superadmin) dan Jadwal rutin, Laporan (dokter) di 390/768/1440 (satu baris isi, `[data-slot="table-empty"]` di dalam bingkai, judul tampil ≥768px, tanpa gulir halaman maupun bingkai); delapan tabel berisi data tanpa gulir halaman maupun bingkai (Jadwal dengan dua dokter = 8 kolom di 768px); laporan lebar: bergulir di bingkainya di 390px, kolom pertama tetap menempel (jarak ke tepi bingkai < 3px saat `scrollLeft` 60) dan sel judul berlatar sama dengan judul di 768/1440px; cincin fokus Cabang, Dokter, Jadwal tidak terpotong | merah 3 dari 10 (Pengguna tanpa bingkai, Jadwal 0 baris, latar sel judul laporan `oklch(1 0 0)` ≠ judul `rgb(247, 247, 246)`); tujuh lainnya hijau sejak awal (penjaga regresi data dan fokus) → 10/10 |
+
+**Harapan test yang berubah (D-267 b, D-273):**
+
+| Test | Lama → baru | Dasar |
+|---|---|---|
+| Vitest `admin-list-section.test.tsx` | `isEmpty` + "isi tidak dirender saat kosong" → `children` fungsi yang selalu dirender dan menerima kalimat kosong | D-273 |
+| Vitest `whatsapp-delivery-table.test.tsx` | "kosong: judul tetap, satu kalimat, tanpa tabel" (`queryByRole('table')` null) → tabel dan judul lima kolom tetap, kalimat di satu baris yang menjangkau lima kolom (juga untuk kalimat "tidak cocok") | D-273 |
+| Vitest `report-table.test.tsx` | "tabel kit dibungkus overflow-x-auto milik ReportTable" → bingkai `ui/table` (`table-frame`) adalah kontainer gulir, tanpa pembungkus overflow kedua | D-210 (a), D-273 |
+| Browser `ScheduleManagementFlowTest` (kosong) | `assertMissing('[data-test="schedule-table"] tbody tr')` → tepat satu `tbody tr` berisi `schedule-empty` | D-273 |
+| Browser `StaffReportsIndexTest` (kosong) | `assertMissing('[data-test="report-doctors"] tbody tr')` dan `…report-treatments…` → satu baris berisi `report-doctors-empty` / `report-treatments-empty` | D-273 |
+| Browser `UserAccessManagementFlowTest` | `assertMissing('[data-test="user-table"]')` (judul kasus "tanpa tabel") → tabel ada dengan satu baris berisi `user-empty` | D-273 |
+
+Render lama di `user-table`, `consent-text-table`, `tooth-condition-table`, `branch-table`, `doctor-table`, `user-phone-menu`, `user-access-branches` hanya diberi prop `emptyState={null}` (prop baru wajib), tanpa mengubah harapan. Test lintas halaman (`StaffOperationalListsTest`, `ResponsiveLayoutTest`, `ControlSizeCleanupTest`, `TouchTargetSizeTest`, `kit-adoption-*`, `data-table-adoption`, Browser halaman admin lain) tidak perlu diubah (hijau).
+
 ### Jalur M12 (D-243) — T12.1 … T12.7c: eksperimen masuk `staging`, tabel/paginasi/cari, UI kit (22 Nov 2026)
 
 **Sumber harapan:** D-252..D-263 dan catatan jalur `project_doc/microtask/jalur/m12-{a,b,d,e1,e2,f1,f2a,f2b,g}-catatan.md` (rincian bukti merah/hijau, log, dan daftar "lama → baru" lengkap ada di sana). TDD [D-36] berlaku; pengecualian atas harapan test hanya yang diizinkan D-254, D-257, dan D-261 butir 3. Angka di tabel adalah angka **per jalur** pada saat jalur selesai (suite penuh `staging` dijalankan orchestrator; **[VERIFIKASI]** total terkini per suite belum dihitung ulang untuk dokumen ini).
