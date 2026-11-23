@@ -59,7 +59,8 @@ function PaginationLink({
 
 /**
  * Paginasi di bawah daftar (design/04 §7.1): rentang "1–20 dari 32" dan
- * Sebelumnya/Berikutnya; hanya tampil bila lebih dari satu halaman.
+ * Sebelumnya/Berikutnya; hanya tampil bila lebih dari satu halaman (termasuk
+ * halaman di luar batas, rentang "0 dari {total}").
  */
 function Pagination({
   meta,
@@ -70,9 +71,13 @@ function Pagination({
 }: PaginationProps) {
   const { last_page: lastPage, from, to, total } = meta
 
-  if (lastPage <= 1 || from === null || to === null) {
+  if (lastPage <= 1) {
     return null
   }
+
+  // Halaman di luar batas (mis. ?page=99): Laravel mengirim from/to null; tetap
+  // tampil agar ada tautan keluar (D-273).
+  const range = from === null || to === null ? "0" : `${from}–${to}`
 
   return (
     <nav
@@ -88,7 +93,7 @@ function Pagination({
         data-slot="pagination-range"
         className="text-sm text-muted-foreground tabular-nums"
       >
-        {from}–{to} dari {total}
+        {range} dari {total}
       </p>
       <div className="flex gap-2">
         <PaginationLink href={links.prev}>

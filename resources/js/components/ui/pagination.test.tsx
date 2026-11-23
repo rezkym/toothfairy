@@ -76,6 +76,23 @@ describe('Pagination tampil (design/04 §7.1)', () => {
         expect(container.firstElementChild).toBeNull();
     });
 
+    // D-273 (menjawab OQ-52): halaman di luar batas (mis. ?page=99) dikirim Laravel dengan from/to null dan last_page > 1;
+    // paginasi tetap tampil supaya pengguna punya tautan keluar. Rentang memakai pola "x dari total" dengan nol baris.
+    it('D-273: halaman di luar batas (last_page > 1, from/to null) tetap tampil dengan rentang "0 dari {total}"', () => {
+        renderPagination({
+            meta: { last_page: 3, from: null, to: null, total: 41 },
+            links: { prev: '/x?page=98', next: null },
+        });
+
+        expect(screen.getByText('0 dari 41')).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: 'Sebelumnya' }).getAttribute('href'),
+        ).toBe('/x?page=98');
+        expect(
+            screen.getByText('Berikutnya').closest('button')?.disabled,
+        ).toBe(true);
+    });
+
     it('nav berlabel dari prop (design/07 §5)', () => {
         renderPagination();
 

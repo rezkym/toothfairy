@@ -205,8 +205,91 @@ describe('struktur dan semantik', () => {
     });
 });
 
-describe('keadaan kosong', () => {
-    it('tanpa baris: slot emptyState tampil, tabel dan paginasi tidak', () => {
+// Harapan: D-273 (keadaan kosong tetap berbentuk tabel: judul kolom tetap, satu baris isi berisi pesan halaman,
+// paginasi tetap tampil bila halaman melewati batas; menjawab OQ-52). Menggantikan D-265 "slot emptyState menggantikan
+// tabel dan paginasi" (test lama: "tanpa baris: slot emptyState tampil, tabel dan paginasi tidak").
+describe('keadaan kosong (D-273)', () => {
+    const OUT_OF_RANGE_PAGINATOR = {
+        meta: { last_page: 3, from: null, to: null, total: 41 },
+        links: { prev: '/staff/people?page=2', next: null },
+    };
+
+    it('tanpa baris: tabel dan judul kolom tetap tampil, pesan halaman di dalam satu baris isi', () => {
+        renderAt('/staff/people', { rows: [], selectable: false });
+
+        const table = byTest('people-table');
+        expect(table.tagName).toBe('TABLE');
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map((header) => header.textContent),
+        ).toEqual([
+            expect.stringContaining('Pasien'),
+            expect.stringContaining('Status'),
+            'Catatan',
+            'Aksi',
+        ]);
+        expect(table.querySelectorAll('tbody tr')).toHaveLength(1);
+        expect(
+            table.querySelector('tbody td [data-test="people-empty"]')
+                ?.textContent,
+        ).toBe('Belum ada pasien.');
+    });
+
+    it('sel pesan menjangkau semua kolom, termasuk kolom pilih bila ada', () => {
+        renderAt('/staff/people', { rows: [] });
+
+        const cell = byTest('people-empty').closest('td');
+        expect(cell?.getAttribute('colspan')).toBe('5');
+        expect(cell?.classList.contains('col-span-full')).toBe(true);
+    });
+
+    it('tombol urut di judul kolom tetap ada, tetapi "Urutkan menurut" (ponsel) dan ringkasan pilihan tidak tampil', () => {
+        renderAt('/staff/people', { rows: [] });
+
+        expect(
+            screen.getByRole('button', { name: 'Urutkan Pasien' }),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('combobox', { name: 'Urutkan menurut' }),
+        ).toBeNull();
+        expect(
+            document.querySelector('[data-test="people-table-selection"]'),
+        ).toBeNull();
+    });
+
+    it('kotak "Pilih semua" di judul tetap ada (kolom sejajar) tetapi nonaktif dan tidak tercentang', () => {
+        renderAt('/staff/people', { rows: [] });
+
+        const checkbox = screen.getByRole('checkbox', {
+            name: 'Pilih semua baris di halaman ini',
+        });
+        expect(checkbox.getAttribute('aria-checked')).toBe('false');
+        expect(checkbox.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('halaman di luar batas (last_page > 1): paginasi tetap tampil di bawah tabel kosong', () => {
+        renderAt('/staff/people?page=99', {
+            rows: [],
+            paginator: OUT_OF_RANGE_PAGINATOR,
+            pagination: {
+                label: 'Halaman daftar pasien',
+                testId: 'people-pagination',
+            },
+        });
+
+        expect(byTest('people-empty')).toBeTruthy();
+        const navigation = screen.getByRole('navigation', {
+            name: 'Halaman daftar pasien',
+        });
+        expect(
+            within(navigation)
+                .getByRole('link', { name: 'Sebelumnya' })
+                .getAttribute('href'),
+        ).toBe('/staff/people?page=2');
+    });
+
+    it('satu halaman (last_page = 1) atau tanpa paginator: tidak ada paginasi', () => {
         renderAt('/staff/people', {
             rows: [],
             paginator: {
@@ -215,10 +298,29 @@ describe('keadaan kosong', () => {
             },
             pagination: { label: 'Halaman daftar pasien' },
         });
-
-        expect(byTest('people-empty').textContent).toBe('Belum ada pasien.');
-        expect(document.querySelector('table')).toBeNull();
         expect(screen.queryByRole('navigation')).toBeNull();
+
+        cleanup();
+        renderAt('/staff/people', { rows: [] });
+        expect(screen.queryByRole('navigation')).toBeNull();
+    });
+});
+
+describe('kolom pilih hemat lebar di tabel padat (D-273)', () => {
+    it('sel dan judul kolom pilih tanpa padding kanan mulai md: bingkai (2px) dan jarak kolom pertama (4px) tidak membuat tabel 768px bergulir', () => {
+        renderAt('/staff/people');
+
+        const headCell = screen
+            .getByRole('checkbox', {
+                name: 'Pilih semua baris di halaman ini',
+            })
+            .closest('th');
+        const bodyCell = screen
+            .getByRole('checkbox', { name: 'Pilih Siti Aminah' })
+            .closest('td');
+
+        expect(headCell?.classList.contains('md:pr-0')).toBe(true);
+        expect(bodyCell?.classList.contains('md:pr-0')).toBe(true);
     });
 });
 
