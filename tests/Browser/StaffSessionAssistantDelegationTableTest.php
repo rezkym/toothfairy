@@ -5,6 +5,8 @@ use App\Models\Branch;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
+use App\Models\MedicalEditDelegation;
+use App\Models\MedicalEditDelegationRequest;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\ListPagination;
@@ -117,6 +119,7 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
 
     $page->resize(1440, 900)->refresh()
         ->click('[data-test="assistant-table"] [aria-label="Urutkan Nama"]')
+        ->assertQueryStringHas('assistants_direction', 'asc')
         ->click('[data-test="assistant-table"] [aria-label="Urutkan Nama"]')
         ->assertQueryStringHas('assistants_sort', 'name')->assertQueryStringHas('assistants_direction', 'desc')
         ->assertAttribute('[data-test="assistant-table"] th:has([aria-label="Urutkan Nama"])', 'aria-sort', 'descending')
@@ -159,4 +162,129 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
     $page->click('[data-test="assistant-table"] tbody tr:first-child [aria-label^="Pilih Asisten"]')
         ->assertSeeIn('@assistant-table-selection', '1 dari 20 baris dipilih')
         ->assertSeeIn('@invite-table-selection', '0 dari 20 baris dipilih')->assertNoJavaScriptErrors();
+});
+
+it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    foreach (range(1, TABLE_E_TOTAL) as $number) {
+        $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => sprintf('Asisten %02d', $number)]);
+        $attributes = ['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id];
+        MedicalEditDelegation::factory()->create([...$attributes, 'valid_until' => now()->addDays($number)]);
+        MedicalEditDelegationRequest::factory()->create([...$attributes, 'requested_valid_until' => now()->addDays($number)]);
+    }
+    $this->actingAs($owner);
+
+    $page = visit('/staff/delegations');
+    foreach (TABLE_E_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
+        $page->assertSeeIn('[aria-label="Halaman daftar delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
+            ->assertSeeIn('[aria-label="Halaman daftar permintaan delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
+            ->assertSeeIn('@delegation-table-selection', '0 dari 20 baris dipilih')
+            ->assertSeeIn('@delegation-request-table-selection', '0 dari 20 baris dipilih')
+            ->screenshot(filename: "m13e-delegations-doctor-{$width}");
+    }
+
+    $page->resize(1440, 900)->refresh()
+        ->click('[data-test="delegation-table"] [aria-label="Urutkan Asisten"]')
+        ->assertQueryStringHas('delegations_direction', 'asc')
+        ->click('[data-test="delegation-table"] [aria-label="Urutkan Asisten"]')
+        ->assertQueryStringHas('delegations_sort', 'assistant')->assertQueryStringHas('delegations_direction', 'desc')
+        ->assertAttribute('[data-test="delegation-table"] th:has([aria-label="Urutkan Asisten"])', 'aria-sort', 'descending')
+        ->assertAttribute('[data-test="delegation-request-table"] th:has([aria-label="Urutkan Asisten"])', 'aria-sort', 'none');
+    expect($page->script('() => document.querySelector(\'[data-test="delegation-table"] tbody tr\').textContent'))->toContain('Asisten 21');
+
+    $page->click('[data-test="delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]')
+        ->assertQueryStringHas('requests_sort', 'valid_until')->assertQueryStringHas('delegations_sort', 'assistant')
+        ->click('[aria-label="Halaman daftar delegasi"] a')->assertQueryStringHas('delegations_page', '2')
+        ->assertQueryStringHas('requests_sort', 'valid_until')
+        ->click('[aria-label="Halaman daftar permintaan delegasi"] a')->assertQueryStringHas('requests_page', '2')
+        ->assertQueryStringHas('delegations_page', '2')
+        ->type('#delegation-search', 'Cabang')->click('[role="search"] button[type="submit"]')
+        ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('delegations_page')->assertQueryStringMissing('requests_page')
+        ->assertQueryStringHas('delegations_sort', 'assistant')->assertQueryStringHas('requests_sort', 'valid_until');
+
+    $page = visit('/staff/delegations')->resize(1440, 900);
+    foreach ([
+        '[data-test="delegation-table"] [aria-label="Urutkan Asisten"]',
+        '[data-test="delegation-table"] [aria-label^="Pilih delegasi"]',
+        '[data-test^="revoke-delegation-"]',
+        '[data-test="delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]',
+        '[data-test="delegation-request-table"] [aria-label^="Pilih permintaan"]',
+        '[data-test^="view-delegation-request-"]',
+    ] as $focusable) {
+        $page->script("() => document.querySelector('{$focusable}').focus()");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
+
+    $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut');
+    foreach ([
+        ['delegation-table', 'Pilih delegasi', '[data-test^="revoke-delegation-"]'],
+        ['delegation-request-table', 'Pilih permintaan', '[data-test^="view-delegation-request-"]'],
+    ] as [$table, $label, $action]) {
+        $box = $page->script(tableESelectBox($table, $label, $action));
+        expect($box['apart'])->toBeTrue("{$table}: kotak pilih tidak menutupi tombol aksi")
+            ->and($box['width'])->toBeGreaterThanOrEqual(44)->and($box['height'])->toBeGreaterThanOrEqual(44);
+    }
+    $page->click('[data-test="delegation-request-table"] tbody tr:first-child [aria-label^="Pilih permintaan"]')
+        ->assertSeeIn('@delegation-request-table-selection', '1 dari 20 baris dipilih')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn('@delegation-table-selection', '0 dari 20 baris dipilih')->assertNoJavaScriptErrors();
+});
+
+it('D-265: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci, responsif', function () {
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
+    $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $me = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create();
+    foreach (range(1, TABLE_E_TOTAL) as $number) {
+        $attributes = ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $me->id];
+        MedicalEditDelegation::factory()->create([...$attributes, 'valid_until' => now()->addDays($number)]);
+        MedicalEditDelegationRequest::factory()->create([...$attributes, 'requested_valid_until' => now()->addDays($number)]);
+    }
+    $this->actingAs($me);
+
+    $page = visit('/staff/delegations');
+    foreach (TABLE_E_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
+        $page->assertSeeIn('[aria-label="Halaman daftar delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
+            ->assertSeeIn('[aria-label="Halaman daftar permintaan saya"] [data-slot="pagination-range"]', '1–20 dari 21')
+            ->assertSeeIn('@delegation-table-selection', '0 dari 20 baris dipilih')
+            ->assertSeeIn('@my-delegation-request-table-selection', '0 dari 20 baris dipilih')
+            ->screenshot(filename: "m13e-delegations-assistant-{$width}");
+    }
+
+    $page->resize(1440, 900)->refresh()
+        ->click('[data-test="delegation-table"] [aria-label="Urutkan Berlaku sampai"]')
+        ->assertQueryStringHas('my_delegations_direction', 'asc')
+        ->click('[data-test="delegation-table"] [aria-label="Urutkan Berlaku sampai"]')
+        ->assertQueryStringHas('my_delegations_sort', 'valid_until')->assertQueryStringHas('my_delegations_direction', 'desc')
+        ->assertAttribute('[data-test="delegation-table"] th:has([aria-label="Urutkan Berlaku sampai"])', 'aria-sort', 'descending')
+        ->assertAttribute('[data-test="my-delegation-request-table"] th:has([aria-label="Urutkan Berlaku sampai"])', 'aria-sort', 'none')
+        ->click('[data-test="my-delegation-request-table"] [aria-label="Urutkan Dokter"]')
+        ->assertQueryStringHas('my_requests_sort', 'doctor')->assertQueryStringHas('my_delegations_sort', 'valid_until')
+        ->click('[aria-label="Halaman daftar permintaan saya"] a')->assertQueryStringHas('my_requests_page', '2')
+        ->assertQueryStringHas('my_requests_sort', 'doctor')
+        ->type('#delegation-search', 'Cabang')->click('[role="search"] button[type="submit"]')
+        ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('my_requests_page')->assertQueryStringMissing('my_delegations_page')
+        ->assertQueryStringHas('my_delegations_sort', 'valid_until')->assertQueryStringHas('my_requests_sort', 'doctor');
+
+    $page = visit('/staff/delegations')->resize(1440, 900);
+    foreach ([
+        '[data-test="delegation-table"] [aria-label="Urutkan Dokter"]',
+        '[data-test="delegation-table"] [aria-label^="Pilih delegasi"]',
+        '[data-test="my-delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]',
+        '[data-test="my-delegation-request-table"] [aria-label^="Pilih permintaan"]',
+    ] as $focusable) {
+        $page->script("() => document.querySelector('{$focusable}').focus()");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
+
+    $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut')
+        ->click('[data-test="delegation-table"] tbody tr:first-child [aria-label^="Pilih delegasi"]')
+        ->assertSeeIn('@delegation-table-selection', '1 dari 20 baris dipilih')
+        ->assertSeeIn('@my-delegation-request-table-selection', '0 dari 20 baris dipilih')->assertNoJavaScriptErrors();
 });

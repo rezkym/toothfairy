@@ -1,4 +1,5 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import {
     afterEach,
     beforeEach,
@@ -10,10 +11,28 @@ import {
 
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
 import { MyDelegationRequestList } from '@/components/delegations/my-delegation-request-list';
+import { singlePage } from '@/components/paginated';
+
+const { get, pageState } = vi.hoisted(() => ({
+    get: vi.fn(),
+    pageState: { url: '/staff/delegations' },
+}));
+
+vi.mock('@inertiajs/react', () => ({
+    router: { get },
+    usePage: () => ({ url: pageState.url }),
+    Link: ({ href, children, ...props }: ComponentProps<'a'>) => (
+        <a href={href} {...props}>
+            {children}
+        </a>
+    ),
+}));
 
 afterEach(cleanup);
 
 beforeEach(() => {
+    get.mockReset();
+    pageState.url = '/staff/delegations';
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -69,18 +88,34 @@ const REQUESTS: DelegationRequest[] = [
 ];
 
 describe('MyDelegationRequestList (D-173, D-174)', () => {
-    it('header kolom Dokter, Field, Cabang, Berlaku sampai, Status', () => {
-        render(<MyDelegationRequestList requests={REQUESTS} />);
+    it('header kolom Dokter, Field, Cabang, Berlaku sampai, Status; hanya Dokter, Cabang, Berlaku sampai yang dapat diurutkan (D-265)', () => {
+        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
 
         expect(
             [
-                ...byTest('my-delegation-request-table').querySelectorAll('th'),
-            ].map((th) => th.textContent),
-        ).toEqual(['Dokter', 'Field', 'Cabang', 'Berlaku sampai', 'Status']);
+                ...byTest('my-delegation-request-table').querySelectorAll(
+                    'thead th',
+                ),
+            ].flatMap((th) => (th.textContent === '' ? [] : [th.textContent])),
+        ).toEqual(
+            ['Dokter', 'Field', 'Cabang', 'Berlaku sampai', 'Status'].map(
+                (title) => expect.stringMatching(`^${title}`),
+            ),
+        );
+        for (const title of ['Dokter', 'Cabang', 'Berlaku sampai']) {
+            expect(
+                screen.getByRole('button', { name: `Urutkan ${title}` }),
+            ).toBeTruthy();
+        }
+        for (const title of ['Field', 'Status']) {
+            expect(
+                screen.queryByRole('button', { name: `Urutkan ${title}` }),
+            ).toBeNull();
+        }
     });
 
     it('baris: dokter, chip field, cabang, berlaku sampai zona cabang, badge tone sesuai status', () => {
-        render(<MyDelegationRequestList requests={REQUESTS} />);
+        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
 
         expect(byTest('my-delegation-request-3-doctor').textContent).toBe(
             'drg. Rina',
@@ -110,7 +145,7 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     });
 
     it('catatan penolakan hanya untuk Ditolak', () => {
-        render(<MyDelegationRequestList requests={REQUESTS} />);
+        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
 
         expect(byTest('my-delegation-request-1-review-note').textContent).toBe(
             'Catatan penolakan: Belum perlu.',
@@ -123,10 +158,71 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     });
 
     it('tanpa permintaan menampilkan teks kosong', () => {
-        render(<MyDelegationRequestList requests={[]} />);
+        render(<MyDelegationRequestList requests={singlePage([])} />);
 
         expect(byTest('my-delegation-request-empty').textContent).toBe(
             'Belum ada permintaan delegasi.',
         );
+    });
+
+    it('klik judul: kunci my_requests_*; q dan kunci delegasi saya terbawa, my_requests_page dibuang', () => {
+        pageState.url =
+            '/staff/delegations?q=Rina&my_requests_page=2&my_delegations_page=3&my_delegations_sort=doctor&my_delegations_direction=desc';
+        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Urutkan Berlaku sampai' }),
+        );
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/delegations',
+            {
+                q: 'Rina',
+                my_delegations_page: '3',
+                my_delegations_sort: 'doctor',
+                my_delegations_direction: 'desc',
+                my_requests_sort: 'valid_until',
+                my_requests_direction: 'asc',
+            },
+            expect.objectContaining({
+                preserveState: true,
+                preserveScroll: true,
+            }),
+        );
+    });
+
+    it('kotak pilih bernama "Pilih permintaan {nama dokter}"', () => {
+        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
+
+        fireEvent.click(
+            screen.getAllByRole('checkbox', {
+                name: 'Pilih permintaan drg. Rina',
+            })[0],
+        );
+
+        expect(
+            byTest('my-delegation-request-table-selection').textContent,
+        ).toBe('1 dari 3 baris dipilih');
+    });
+
+    it('paginasi berlabel "Halaman daftar permintaan saya"', () => {
+        render(
+            <MyDelegationRequestList
+                requests={{
+                    ...singlePage(REQUESTS),
+                    meta: { total: 21, last_page: 2, from: 1, to: 20 },
+                    links: {
+                        prev: null,
+                        next: '/staff/delegations?my_requests_page=2',
+                    },
+                }}
+            />,
+        );
+
+        expect(
+            screen.getByRole('navigation', {
+                name: 'Halaman daftar permintaan saya',
+            }),
+        ).toBeTruthy();
     });
 });

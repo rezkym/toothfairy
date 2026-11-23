@@ -1,6 +1,10 @@
 import { router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import {
+    DELEGATION_KEYS,
+    REQUEST_KEYS,
+} from '@/components/delegations/delegation-options';
 import type {
     Delegation,
     DelegationAssistantOption,
@@ -13,11 +17,10 @@ import { DelegationTable } from '@/components/delegations/delegation-table';
 import { GrantDelegationSheet } from '@/components/delegations/grant-delegation-sheet';
 import { RejectDelegationRequestDialog } from '@/components/delegations/reject-delegation-request-dialog';
 import { RevokeDelegationDialog } from '@/components/delegations/revoke-delegation-dialog';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
-import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
 import { approve } from '@/routes/staff/delegation-requests';
 import { index } from '@/routes/staff/delegations';
 
@@ -135,13 +138,15 @@ export function DoctorDelegations({
                     </div>
                 </header>
 
-                <SearchField
-                    id="delegation-search"
-                    label="Cari"
-                    placeholder="Cari nama asisten atau cabang"
+                <DataTableToolbar
                     url={index().url}
-                    value={query}
-                    error={errors.q}
+                    pageKeys={[DELEGATION_KEYS.page, REQUEST_KEYS.page]}
+                    search={{
+                        id: 'delegation-search',
+                        label: 'Cari',
+                        placeholder: 'Cari nama asisten atau cabang',
+                        error: errors.q,
+                    }}
                 />
 
                 {(requests.meta.total > 0 || query !== null) && (
@@ -157,24 +162,9 @@ export function DoctorDelegations({
                         >
                             Permintaan
                         </h2>
-                        {requests.data.length === 0 ? (
-                            <p
-                                data-test="delegation-request-empty"
-                                className="text-sm text-muted-foreground"
-                            >
-                                Tidak ada permintaan yang cocok. Periksa kata
-                                kunci.
-                            </p>
-                        ) : (
-                            <DelegationRequestTable
-                                requests={requests.data}
-                                onOpen={openRequest}
-                            />
-                        )}
-                        <Pagination
-                            meta={requests.meta}
-                            links={requests.links}
-                            label="Halaman daftar permintaan delegasi"
+                        <DelegationRequestTable
+                            requests={requests}
+                            onOpen={openRequest}
                         />
                     </section>
                 )}
@@ -189,17 +179,12 @@ export function DoctorDelegations({
                         Delegasi
                     </h2>
                     <DelegationTable
-                        delegations={delegations.data}
+                        delegations={delegations}
                         isFiltered={query !== null}
                         onRevoke={(id) => {
                             setRevokeId(id);
                             setRevokeOpen(true);
                         }}
-                    />
-                    <Pagination
-                        meta={delegations.meta}
-                        links={delegations.links}
-                        label="Halaman daftar delegasi"
                     />
                 </section>
             </div>

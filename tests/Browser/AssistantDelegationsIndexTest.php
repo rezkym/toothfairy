@@ -96,7 +96,7 @@ it('ACCESS-10, D-173, D-174, design/04 §5.2: tabel delegasi milik asisten (dokt
     $pending = $request(['requested_fields' => [], 'can_manage_visibility' => true]);
 
     $page = assistantDelegationPage();
-    $page->assertSeeIn('[data-test="delegation-table"] thead', 'Dokter')
+    $page->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Dokter"]', 'Dokter')
         ->assertSeeIn("@delegation-{$mine->id}", 'drg. Rina')
         ->assertSeeIn("@delegation-{$mine->id}-fields", 'Keluhan')
         ->assertSeeIn("@delegation-{$mine->id}-branch", 'Cabang Makassar')
