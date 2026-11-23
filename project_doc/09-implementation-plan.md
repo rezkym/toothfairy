@@ -276,16 +276,16 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah; aturan ja
 
 ## M13 — Fase 4: Data Table TanStack untuk delapan daftar + cabut walk-in dari dokter (D-265..D-267)
 
-Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). Perintah user 23 Nov 2026. Rencana, kepemilikan berkas, dan microtask: [`microtask/m13-fase-4.md`](microtask/m13-fase-4.md). **Status 23 Nov 2026: Wave 0 (dokumen keputusan dan spec) selesai; Wave 1 (T13.1, T13.2) selesai dan masuk `staging` (`6f2f8f2`); Wave 2 (T13.3–T13.6) dimulai.** F2 `staging` setelah Wave 1: Pest paralel 5.937 (131 gagal hanya karena server Vite `npm run dev` pengguna menyala di folder utama; 19 berkas itu lulus semua di worktree bersih), Concurrency 7/7, Vitest hijau, pint, phpstan, check, types, build hijau. `main` tidak disentuh dan tidak ada push.
+Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). Perintah user 23 Nov 2026. Rencana, kepemilikan berkas, dan microtask: [`microtask/m13-fase-4.md`](microtask/m13-fase-4.md). **Status 23 Nov 2026: Wave 0 (dokumen keputusan dan spec) selesai; Wave 1 (T13.1, T13.2) selesai dan masuk `staging` (`6f2f8f2`); Wave 2 (T13.3–T13.6) selesai dan masuk `staging` (`a0b6ab9`); Wave 3 (T13.7 integrasi test bersama dan dokumen) berjalan.** F2 `staging` setelah Wave 1: Pest paralel 5.937 (131 gagal hanya karena server Vite `npm run dev` pengguna menyala di folder utama; 19 berkas itu lulus semua di worktree bersih), Concurrency 7/7, Vitest hijau, pint, phpstan, check, types, build hijau. `main` tidak disentuh dan tidak ada push.
 
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
 | T13.1 | Fondasi Data Table: paket `@tanstack/react-table`, `components/data-table/*` (urut kolom di server, cari, paginasi, pilih baris), `ListSort` backend, dokumen [D-265] | Selesai (jalur A, staging `6f2f8f2`): `components/data-table/*`, `app/Support/ListSort.php`, 67 test Vitest + 21 Pest; catatan `jalur/m13-a-catatan.md` |
 | T13.2 | Cabut walk-in dan ubah jadwal dari peran dokter: gerbang peran, menu, tombol, test, PRD §5.2/Q60 [D-266, D-267] | Selesai (jalur B, staging `5efcf81`): `User::isClinicalOnlyDoctor`, gerbang `viewWalkIn`/`rescheduleForStaff`, `auth.user.can_walk_in`, route accounts tetap terbuka [D-268]; catatan `jalur/m13-b-catatan.md` |
-| T13.3 | `staff/queue` dan `staff/approvals` ke Data Table [D-265] | Menunggu (jalur C, setelah T13.1, T13.2) |
-| T13.4 | `staff/patients` dan `staff/change-requests` ke Data Table [D-265] | Menunggu (jalur D, setelah T13.1, T13.2) |
-| T13.5 | `staff/sessions`, `staff/assistants`, `staff/delegations` ke Data Table [D-265] | Menunggu (jalur E, setelah T13.1, T13.2) |
-| T13.6 | `admin/audit-log` ke Data Table; bentuk data menjadi `Paginated<T>` [D-265, D-267] | Menunggu (jalur F, setelah T13.1) |
+| T13.3 | `staff/queue` dan `staff/approvals` ke Data Table [D-265] | Selesai (jalur C, staging `fcfdf37`/`91d7f91`): antrean (ruang tetap saat polling, `QueuePollingTest` tetap ukuran asli [D-270]) dan persetujuan (urut Pasien/Sesi/Diajukan, `is_priority` tetap pertama), `RowOpenButton` `md:h-auto`; catatan `jalur/m13-c-catatan.md` |
+| T13.4 | `staff/patients` dan `staff/change-requests` ke Data Table [D-265] | Selesai (jalur D, staging `54e95de`, `62f6493`): pasien (urut `name` saja; Kunjungan terakhir tidak dapat diurutkan [D-128/D-132]; nomor HP satu baris [D-270]) dan permintaan perubahan; catatan `jalur/m13-d-catatan.md` |
+| T13.5 | `staff/sessions`, `staff/assistants`, `staff/delegations` ke Data Table [D-265] | Selesai (jalur E, staging `5655f1f`): sesi, asisten + undangan (dua kumpulan kunci query), delegasi (empat kumpulan); catatan `jalur/m13-e-catatan.md` |
+| T13.6 | `admin/audit-log` ke Data Table; bentuk data menjadi `Paginated<T>` [D-265, D-267] | Selesai (jalur F, staging `21b5966`): audit log `Paginated<T>` + Data Table (urut `time`/`causer`), filter mempertahankan urutan; catatan `jalur/m13-f-catatan.md` |
 | T13.7 | Integrasi: test bersama, hapus kode tabel lama yang tak terpakai, selaraskan seluruh `project_doc/` [D-265..D-267] | Menunggu (jalur G, setelah T13.3–T13.6) |
 
 ---
