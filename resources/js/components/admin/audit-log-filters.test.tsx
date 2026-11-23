@@ -307,3 +307,65 @@ describe('AuditLogFilters (D-219 a)', () => {
         ).toContain('Jenis log tidak dikenal.');
     });
 });
+
+// D-265 + jawaban orchestrator jalur F (Q2 = B1): mengganti filter mempertahankan urutan (sort/direction) dan halaman kembali ke 1.
+describe('filter mempertahankan urutan (D-265)', () => {
+    const SORT = { column: 'causer', direction: 'desc' } as const;
+
+    it('auditLogUrl menambahkan sort dan direction bila ada urutan; tanpa urutan tidak ada', () => {
+        expect(query(auditLogUrl({ ...NONE, log_name: 'auth' }, SORT))).toEqual(
+            { log_name: 'auth', sort: 'causer', direction: 'desc' },
+        );
+        expect(query(auditLogUrl({ ...NONE, log_name: 'auth' }, null))).toEqual(
+            { log_name: 'auth' },
+        );
+    });
+
+    it('Cari mengirim kata kunci bersama urutan yang berlaku', () => {
+        render(
+            <AuditLogFilters
+                filters={{ ...NONE, log_name: 'auth' }}
+                logNames={LOG_NAMES}
+                errors={{}}
+                sort={SORT}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText('Pengguna'), {
+            target: { value: 'Rina' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
+
+        expect(query(get.mock.calls[0][0])).toEqual({
+            log_name: 'auth',
+            causer: 'Rina',
+            sort: 'causer',
+            direction: 'desc',
+        });
+    });
+
+    it('rentang tanggal lengkap mengirim rentang bersama urutan yang berlaku', () => {
+        render(
+            <AuditLogFilters
+                filters={NONE}
+                logNames={LOG_NAMES}
+                errors={{}}
+                sort={{ column: 'time', direction: 'asc' }}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText('Tanggal mulai'), {
+            target: { value: '2026-11-01' },
+        });
+        fireEvent.change(screen.getByLabelText('Tanggal akhir'), {
+            target: { value: '2026-11-14' },
+        });
+
+        expect(query(get.mock.calls[0][0])).toEqual({
+            date_from: '2026-11-01',
+            date_to: '2026-11-14',
+            sort: 'time',
+            direction: 'asc',
+        });
+    });
+});

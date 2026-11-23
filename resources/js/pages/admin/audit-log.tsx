@@ -15,9 +15,13 @@ import type {
 } from '@/components/admin/audit-log-options';
 import { AuditLogSheet } from '@/components/admin/audit-log-sheet';
 import { AuditLogTable } from '@/components/admin/audit-log-table';
+import {
+    DEFAULT_QUERY_KEYS,
+    parseQuery,
+    readSort,
+} from '@/components/data-table/data-table-query';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
-import { Pagination } from '@/components/ui/pagination';
 import { index } from '@/routes/admin/audit-log';
 
 /** Props `admin/audit-log` (03-system-design §2.2, kontrak D-218): hanya baris halaman ini, 20 per halaman. */
@@ -35,7 +39,7 @@ type Props = {
 
 /**
  * `admin/audit-log` (design/06 §5, OPS-05, NFR-15; teks D-219): h1 (tanpa tombol utama) → bar filter (jenis log, pengguna, rentang
- * tanggal) → total "{n} catatan" → tabel/daftar (waktu, pengguna, aksi, objek) → paginasi 20 per halaman. "Detail" per baris
+ * tanggal) → total "{n} catatan" → Data Table (waktu, pengguna, aksi, objek; urut Waktu dan Pengguna, pilih baris) → paginasi 20 per halaman. "Detail" per baris
  * membuka sheet read-only berisi keterangan dan sebelum/sesudah; log klinis/pribadi hanya menampilkan catatan pembatasan dan nama
  * field berubah (server sudah menyaring, D-218). Fokus kembali ke tombol "Detail" baris itu saat sheet tutup (D-114).
  */
@@ -48,7 +52,8 @@ export default function AuditLog({
     can_view_medical_logs: canViewMedicalLogs,
     property_labels: propertyLabels,
 }: Props) {
-    const { props } = usePage();
+    const { props, url } = usePage();
+    const sort = readSort(parseQuery(url), DEFAULT_QUERY_KEYS);
     // Baris yang sheet-nya terbuka; tetap tersimpan saat menutup agar fokus kembali ke tombol barisnya.
     const [selected, setSelected] = useState<AuditLogEntry | null>(null);
     const [isOpen, setOpen] = useState(false);
@@ -74,6 +79,7 @@ export default function AuditLog({
                     filters={filters}
                     logNames={options.log_names}
                     errors={props.errors}
+                    sort={sort}
                 />
 
                 <section className="space-y-3">
@@ -84,30 +90,22 @@ export default function AuditLog({
                         {logs.meta.total} catatan
                     </p>
 
-                    {logs.data.length === 0 ? (
-                        <p
-                            data-test="audit-log-empty"
-                            className="text-muted-foreground"
-                        >
-                            {auditLogHasFilters(filters)
-                                ? 'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.'
-                                : 'Belum ada catatan audit.'}
-                        </p>
-                    ) : (
-                        <AuditLogTable
-                            logs={logs.data}
-                            onOpen={(log) => {
-                                setSelected(log);
-                                setOpen(true);
-                            }}
-                        />
-                    )}
-
-                    <Pagination
-                        data-test="audit-log-pagination"
-                        label="Halaman daftar catatan audit"
-                        meta={logs.meta}
-                        links={logs.links}
+                    <AuditLogTable
+                        logs={logs}
+                        onOpen={(log) => {
+                            setSelected(log);
+                            setOpen(true);
+                        }}
+                        emptyState={
+                            <p
+                                data-test="audit-log-empty"
+                                className="text-muted-foreground"
+                            >
+                                {auditLogHasFilters(filters)
+                                    ? 'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.'
+                                    : 'Belum ada catatan audit.'}
+                            </p>
+                        }
                     />
                 </section>
             </div>

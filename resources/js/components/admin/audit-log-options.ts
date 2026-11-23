@@ -1,3 +1,9 @@
+import {
+    DEFAULT_QUERY_KEYS,
+    sortQuery,
+} from '@/components/data-table/data-table-query';
+import type { ActiveSort } from '@/components/data-table/data-table-query';
+import { formatDateTime } from '@/lib/format-date';
 import { index } from '@/routes/admin/audit-log';
 
 /**
@@ -41,10 +47,13 @@ export type AuditLogPropertyLabels = Record<string, string>;
 
 /**
  * URL daftar dengan parameter yang terisi saja (D-218, D-219 a): kata kunci kosong dibuang; rentang tanggal hanya dikirim
- * sebagai PASANGAN (server mewajibkan keduanya). Mengganti filter selalu kembali ke halaman 1; paginasi memakai tautan dari
- * server (`Pagination`).
+ * sebagai PASANGAN (server mewajibkan keduanya). Mengganti filter selalu kembali ke halaman 1 dan mempertahankan urutan kolom
+ * yang berlaku (D-265); paginasi memakai tautan dari server (`Pagination`).
  */
-export function auditLogUrl(filters: AuditLogFilterValues): string {
+export function auditLogUrl(
+    filters: AuditLogFilterValues,
+    sort: ActiveSort | null = null,
+): string {
     const query: Record<string, string> = {};
     const causer = filters.causer?.trim();
 
@@ -61,7 +70,7 @@ export function auditLogUrl(filters: AuditLogFilterValues): string {
         query.date_to = filters.date_to;
     }
 
-    return index.url({ query });
+    return index.url({ query: sortQuery(query, DEFAULT_QUERY_KEYS, sort) });
 }
 
 /** Ada filter aktif (menentukan kalimat kosong: "tidak cocok" vs "belum ada catatan"). */
@@ -72,4 +81,9 @@ export function auditLogHasFilters(filters: AuditLogFilterValues): boolean {
         filters.date_from !== null ||
         filters.date_to !== null
     );
+}
+
+/** Nama satu catatan untuk pembaca layar: "{aksi}, {waktu zona klinik}" (tombol Detail dan kotak pilih baris). */
+export function auditLogLabel(log: AuditLogEntry, timezone: string): string {
+    return `${log.action_label}, ${formatDateTime(log.created_at, timezone)}`;
 }
