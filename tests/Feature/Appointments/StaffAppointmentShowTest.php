@@ -34,6 +34,8 @@ beforeEach(function () {
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'capacity' => 5,
         'starts_at' => '2036-11-11 08:00:00', 'ends_at' => '2036-11-11 09:00:00',
     ]);
+    // D-266: `can_reschedule` benar untuk pengubah jadwal (asisten), salah untuk dokter.
+    $this->registrar = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
 });
 
 function staffShowBooking(object $test, string $state = 'pendingApproval', array $attributes = []): Appointment
@@ -53,7 +55,7 @@ it('D-141: route GET /staff/appointments/{appointment} bernama staff.appointment
 it('D-141, BOOK-10: petugas dalam scope membuka detail dengan props lengkap', function () {
     $patient = Patient::factory()->create(['name' => 'Nadia Putri']);
     $appointment = staffShowBooking($this, 'registered', ['patient_id' => $patient->id, 'queue_number' => 7, 'sort_order' => 7]);
-    staffShowPage($this, $appointment)->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/appointments/show')
+    staffShowPage($this, $appointment, $this->registrar)->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/appointments/show')
         ->where('appointment', [
             'id' => $appointment->id, 'reference_number' => $appointment->reference_number,
             'source' => 'offline', 'source_label' => AppointmentSource::Offline->label(),
@@ -126,7 +128,7 @@ it('D-141: semua status dapat dibuka petugas dalam scope', function (Appointment
 it('D-141, D-130/131: can_cancel dan can_reschedule mengikuti hasil Action untuk setiap status', function (AppointmentStatus $status) {
     $appointment = staffShowBooking($this, 'registered', ['status' => $status]);
     $flags = [];
-    staffShowPage($this, $appointment)->assertInertia(function (Assert $page) use (&$flags): void {
+    staffShowPage($this, $appointment, $this->registrar)->assertInertia(function (Assert $page) use (&$flags): void {
         $props = $page->toArray()['props']['appointment'];
         $flags = [$props['can_cancel'], $props['can_reschedule']];
     });
@@ -142,7 +144,7 @@ it('D-141, D-130/131: can_cancel dan can_reschedule mengikuti hasil Action untuk
 
 it('D-141, D-130: tombol batal hanya pending, registered, waiting, late; ubah jadwal hanya registered dan late', function (AppointmentStatus $status, bool $cancel, bool $reschedule) {
     $appointment = staffShowBooking($this, 'registered', ['status' => $status]);
-    staffShowPage($this, $appointment)->assertInertia(fn (Assert $page) => $page->where('appointment.can_cancel', $cancel)
+    staffShowPage($this, $appointment, $this->registrar)->assertInertia(fn (Assert $page) => $page->where('appointment.can_cancel', $cancel)
         ->where('appointment.can_reschedule', $reschedule)->where('appointment.has_pending_reschedule', false)->etc());
 })->with([
     [AppointmentStatus::PendingApproval, true, false], [AppointmentStatus::Registered, true, true],
@@ -155,7 +157,7 @@ it('D-141, D-130: petugas tidak terikat cutoff atau waktu sesi', function () {
     $appointment = staffShowBooking($this, 'registered');
     foreach (['2036-11-10 07:59:00', '2036-11-10 08:30:00', '2036-11-10 09:30:00'] as $moment) {
         $this->travelTo(CarbonImmutable::parse($moment, 'UTC'));
-        staffShowPage($this, $appointment)->assertInertia(fn (Assert $page) => $page->where('appointment.can_cancel', true)
+        staffShowPage($this, $appointment, $this->registrar)->assertInertia(fn (Assert $page) => $page->where('appointment.can_cancel', true)
             ->where('appointment.can_reschedule', true)->etc());
     }
 });
@@ -163,12 +165,12 @@ it('D-141, D-130: petugas tidak terikat cutoff atau waktu sesi', function () {
 it('D-141, D-131: pengganti ubah jadwal pending membuat can_reschedule false dan has_pending_reschedule true; ditolak membukanya lagi', function () {
     $original = staffShowBooking($this, 'registered');
     $replacement = staffShowBooking($this, attributes: ['rescheduled_from_appointment_id' => $original->id, 'appointment_session_id' => $this->target->id]);
-    staffShowPage($this, $original)->assertInertia(fn (Assert $page) => $page->where('appointment.has_pending_reschedule', true)
+    staffShowPage($this, $original, $this->registrar)->assertInertia(fn (Assert $page) => $page->where('appointment.has_pending_reschedule', true)
         ->where('appointment.can_reschedule', false)->where('appointment.can_cancel', true)->etc());
     $this->postJson(route('staff.appointments.reschedule', $original), ['appointment_session_id' => $this->target->id])->assertStatus(422);
 
     $replacement->update(['status' => AppointmentStatus::Rejected]);
-    staffShowPage($this, $original)->assertInertia(fn (Assert $page) => $page->where('appointment.has_pending_reschedule', false)
+    staffShowPage($this, $original, $this->registrar)->assertInertia(fn (Assert $page) => $page->where('appointment.has_pending_reschedule', false)
         ->where('appointment.can_reschedule', true)->etc());
 });
 

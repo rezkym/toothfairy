@@ -26,10 +26,8 @@ export default function PatientsIndex({
     patients,
 }: Props) {
     const { errors, auth } = usePage().props;
-    // Pintasan walk-in hanya bagi yang boleh membukanya (syarat menu sidebar D-129 butir 3).
-    const canWalkIn =
-        auth.user.permissions.includes('appointments.manage') &&
-        auth.user.permissions.includes('patients.manage');
+    // Pintasan walk-in hanya bagi yang boleh membukanya; kemampuan dihitung server (D-266).
+    const canWalkIn = auth.user.can_walk_in;
 
     return (
         <>

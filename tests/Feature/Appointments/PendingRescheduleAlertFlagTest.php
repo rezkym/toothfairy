@@ -24,6 +24,8 @@ beforeEach(function () {
     $this->doctor = $this->staff->doctor()->sole();
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
+    // D-266: `can_reschedule` petugas benar hanya bagi pengubah jadwal (asisten), bukan dokter.
+    $this->registrar = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
     $this->owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->self = Patient::query()->where('account_user_id', $this->owner->id)->sole();
     $this->session = AppointmentSession::factory()->create([
@@ -85,8 +87,8 @@ it('OQ-36: tanpa permintaan ubah jadwal, flag false dan can_reschedule tidak ber
     $late = ($this->origin)(AppointmentStatus::Late, withPending: false);
 
     $patient = ($this->resolveAs)($this->owner, new PatientAppointmentDetailResource($registered->load('patient', 'session.doctor', 'session.branch')));
-    $staffRegistered = ($this->resolveAs)($this->staff, new StaffAppointmentDetailResource($registered->load('patient', 'visit', 'session.doctor', 'session.branch')));
-    $staffLate = ($this->resolveAs)($this->staff, new StaffAppointmentDetailResource($late->load('patient', 'visit', 'session.doctor', 'session.branch')));
+    $staffRegistered = ($this->resolveAs)($this->registrar, new StaffAppointmentDetailResource($registered->load('patient', 'visit', 'session.doctor', 'session.branch')));
+    $staffLate = ($this->resolveAs)($this->registrar, new StaffAppointmentDetailResource($late->load('patient', 'visit', 'session.doctor', 'session.branch')));
 
     expect($patient['has_pending_reschedule'])->toBeFalse()->and($patient['can_reschedule'])->toBeTrue()
         ->and($staffRegistered['has_pending_reschedule'])->toBeFalse()->and($staffRegistered['can_reschedule'])->toBeTrue()

@@ -36,13 +36,20 @@ function patientIndexFixture(): array
     return [$staff, $own, $foreign];
 }
 
+/** Asisten dokter fixture (D-266: tombol dan tautan walk-in hanya untuk yang boleh mendaftarkan walk-in, bukan dokter). */
+function patientIndexAssistantOf(User $doctorUser): User
+{
+    return User::factory()->assistantOf($doctorUser->doctor, $doctorUser->doctor->branches()->sole())->withCurrentConsent()->create();
+}
+
 function patientIndexPage(string $query = '', int $width = 1440): mixed
 {
     return visit('/staff/patients'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
 it('design/06 §4, AUTH-18 [D-133 butir 1, 2, 4], D-255: h1 "Pasien", kolom cari, tabel langsung tampil tanpa kata kunci, tidak ditemukan + link "Daftarkan walk-in", galat <2 huruf di bawah kolom', function () {
-    patientIndexFixture();
+    [$doctorUser] = patientIndexFixture();
+    test()->actingAs(patientIndexAssistantOf($doctorUser));
 
     $page = patientIndexPage()
         ->assertTitleContains('Pasien')
@@ -64,6 +71,16 @@ it('design/06 §4, AUTH-18 [D-133 butir 1, 2, 4], D-255: h1 "Pasien", kolom cari
     $page->fill('#patient-search', 'Zulkarnain')->click('form[role=search] button[type=submit]')
         ->assertSeeIn('@patient-empty', 'Pasien tidak ditemukan. Periksa ejaan atau Daftarkan walk-in')
         ->assertAttribute('@patient-empty-walk-in-link', 'href', '/staff/walk-in/create')
+        ->assertNoJavaScriptErrors();
+});
+
+it('D-266: dokter tidak melihat tombol "Daftar walk-in" maupun tautan "Daftarkan walk-in" di halaman Pasien', function () {
+    patientIndexFixture();
+
+    patientIndexPage()->assertPresent('@patient-table')->assertMissing('@patient-walk-in-button')
+        ->fill('#patient-search', 'Zulkarnain')->click('form[role=search] button[type=submit]')
+        ->assertSeeIn('@patient-empty', 'Pasien tidak ditemukan. Periksa ejaan kata kunci.')
+        ->assertMissing('@patient-empty-walk-in-link')
         ->assertNoJavaScriptErrors();
 });
 

@@ -76,10 +76,8 @@ export default function PatientShow({
     const [moveOpen, setMoveOpen] = useState(false);
     const [linkOpen, setLinkOpen] = useState(false);
     const [resetOpen, setResetOpen] = useState(false);
-    // Tombol utama hanya bagi yang boleh membuka walk-in (syarat menu sidebar D-129 butir 3); server tetap memeriksa.
-    const canWalkIn =
-        auth.user.permissions.includes('appointments.manage') &&
-        auth.user.permissions.includes('patients.manage');
+    // Tombol utama hanya bagi yang boleh membuka walk-in; kemampuan dihitung server (D-266) dan server tetap memeriksa.
+    const canWalkIn = auth.user.can_walk_in;
     // Item menu akun (D-134 kewajiban UI, D-135 butir A): pindah = izin + sudah punya akun, tautkan = belum punya akun.
     // Izin `patients.manage` sudah menjadi syarat halaman; server tetap memeriksa.
     const canMoveAccount =

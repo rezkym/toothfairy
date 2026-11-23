@@ -35,9 +35,10 @@ class AppointmentPolicy
         return $this->create($user, $appointment->patient);
     }
 
+    /** Mengubah jadwal janji pasien bukan tugas dokter [D-266]; persetujuan dan pembatalan tidak berubah. */
     public function rescheduleForStaff(User $user, Appointment $appointment): Response
     {
-        return $this->approve($user, $appointment);
+        return $user->isClinicalOnlyDoctor() ? Response::deny() : $this->approve($user, $appointment);
     }
 
     public function createForStaff(User $user, AppointmentSession $session): Response

@@ -25,14 +25,17 @@ const STAFF_DETAIL_HISTORY = '[data-test="appointment-history"]';
 const STAFF_DETAIL_TRIGGER = '[data-test="cancel-appointment-button"]';
 const STAFF_DETAIL_DIALOG = '[data-test="cancel-appointment-dialog"]';
 
-/** Dokter pemilik praktik di satu cabang WIB, masuk sebagai petugas; mengembalikan praktiknya. */
-function staffDetailFixture(string $doctorName = 'drg. Rina Wijaya', string $branchName = 'Cabang Utama'): DoctorBranch
+/**
+ * Dokter pemilik praktik di satu cabang WIB, masuk sebagai petugas; mengembalikan praktiknya. `$asAssistant`: masuk sebagai
+ * asisten dokter itu (D-266: "Ubah jadwal" hanya untuk yang boleh mengubah jadwal, bukan dokter).
+ */
+function staffDetailFixture(string $doctorName = 'drg. Rina Wijaya', string $branchName = 'Cabang Utama', bool $asAssistant = false): DoctorBranch
 {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     $staff->doctor->update(['display_name' => $doctorName]);
     $branch = Branch::factory()->create(['name' => $branchName, 'timezone' => 'Asia/Jakarta']);
     $practice = DoctorBranch::factory()->create(['doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id]);
-    test()->actingAs($staff);
+    test()->actingAs($asAssistant ? User::factory()->assistantOf($staff->doctor, $branch)->withCurrentConsent()->create() : $staff);
 
     return $practice;
 }
@@ -434,8 +437,8 @@ it('NFR-01, design/03 §4/§5, design/04 §1/§3/§7.2/§8.1 K1: 390/768/1440 �
  */
 const STAFF_RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 
-it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar/Terlambat → tombol outline "Ubah jadwal" ke walk-in mode ubah jadwal; ubah jadwal ditahan dan status lain → tidak tampil', function () {
-    $practice = staffDetailFixture();
+it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar/Terlambat → tombol outline "Ubah jadwal" ke walk-in mode ubah jadwal; ubah jadwal ditahan dan status lain → tidak tampil [aktor dokter → asisten, D-266/D-267 a]', function () {
+    $practice = staffDetailFixture(asAssistant: true);
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
     $page = staffDetailPage($appointment)
@@ -472,8 +475,15 @@ it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar/Terlambat → tombol
     }
 });
 
-it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
+it('D-266: dokter tidak melihat tautan "Ubah jadwal" pada janji Terdaftar; "Batalkan pendaftaran" tetap ada', function () {
     $practice = staffDetailFixture();
+
+    staffDetailPage(staffDetailBooking($practice, AppointmentStatus::Registered))->assertMissing(STAFF_RESCHEDULE_LINK)
+        ->assertPresent(STAFF_DETAIL_TRIGGER);
+});
+
+it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal [aktor dokter → asisten, D-266/D-267 a]', function () {
+    $practice = staffDetailFixture(asAssistant: true);
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
     $page = staffDetailPage($appointment);
@@ -487,8 +497,8 @@ it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikut
         ->assertSeeIn('@reschedule-current', $appointment->reference_number);
 });
 
-it('NFR-01, design/06 §4 K1, D-142 butir 1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar; ≥768px satu baris selebar isinya; tinggi 44/40px; tidak menempel', function () {
-    $practice = staffDetailFixture();
+it('NFR-01, design/06 §4 K1, D-142 butir 1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar; ≥768px satu baris selebar isinya; tinggi 44/40px; tidak menempel [aktor dokter → asisten, D-266/D-267 a]', function () {
+    $practice = staffDetailFixture(asAssistant: true);
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
     foreach ([390, 768, 1440] as $width) {

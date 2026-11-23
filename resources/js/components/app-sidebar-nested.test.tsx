@@ -65,7 +65,11 @@ afterEach(() => {
     mocks.pendingMedicalChangeRequestsCount = 0;
 });
 
-type Account = { roles: string[]; permissions: string[] };
+type Account = {
+    roles: string[];
+    permissions: string[];
+    can_walk_in?: boolean;
+};
 
 function renderSidebar(user: Account) {
     mocks.user = user;
@@ -90,6 +94,7 @@ const ADMIN_PACKAGE = [
 ];
 const ASSISTANT: Account = {
     roles: ['assistant'],
+    can_walk_in: true,
     permissions: [
         ...ADMIN_PACKAGE,
         'medical-records.view',
@@ -100,6 +105,7 @@ const ASSISTANT: Account = {
 };
 const DOCTOR: Account = {
     roles: ['doctor'],
+    can_walk_in: false,
     permissions: [
         ...ADMIN_PACKAGE,
         'medical-records.view',
@@ -111,6 +117,7 @@ const DOCTOR: Account = {
 };
 const BRANCH_ADMIN: Account = {
     roles: ['admin'],
+    can_walk_in: true,
     permissions: [
         ...ADMIN_PACKAGE,
         'users.manage',
@@ -120,6 +127,7 @@ const BRANCH_ADMIN: Account = {
 };
 const SUPERADMIN: Account = {
     roles: ['superadmin'],
+    can_walk_in: true,
     permissions: [
         ...ADMIN_PACKAGE,
         'users.manage',
@@ -166,7 +174,7 @@ function navTest(id: string): HTMLElement | null {
     return document.querySelector(`[data-test="${id}"]`);
 }
 
-// D-262: pohon menu bersarang final. Tertutup = hanya item tingkat atas; terbuka = anak persis di bawah induknya.
+// D-262: pohon menu bersarang final. [D-266: menu Dokter tanpa "Daftar walk-in"; Asisten/Admin cabang tetap; `can_walk_in` dari server.] Tertutup = hanya item tingkat atas; terbuka = anak persis di bawah induknya.
 describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
     const cases: [string, Account, string[], string[]][] = [
         [
@@ -221,7 +229,6 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
                 'nav-dashboard',
                 'nav-approvals',
                 'nav-queue',
-                'nav-walk-in',
                 'nav-patients',
                 'nav-practice-schedules',
                 'nav-practice-reports',
@@ -232,7 +239,6 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
                 'nav-dashboard',
                 'nav-approvals',
                 'nav-queue',
-                'nav-walk-in',
                 'nav-patients',
                 'nav-change-requests',
                 'nav-practice-schedules',

@@ -28,9 +28,11 @@ class StaffAppointmentDetailResource extends JsonResource
             'doctor_name' => $session->doctor->display_name, 'branch_name' => $session->branch->name,
             'branch_timezone' => $session->branch->timezone,
             'starts_at' => $session->starts_at->toISOString(), 'ends_at' => $session->ends_at->toISOString(),
-            // D-141: aturan sama dengan CancelAppointment (transisi ke Cancelled, D-130) dan RescheduleAppointment petugas (D-131).
+            // D-141: aturan sama dengan CancelAppointment (transisi ke Cancelled, D-130) dan RescheduleAppointment petugas (D-131);
+            // D-266: Policy `rescheduleForStaff` menolak dokter.
             'can_cancel' => in_array(AppointmentStatus::Cancelled, $this->status->allowedTransitions(), true),
-            'can_reschedule' => in_array($this->status, [AppointmentStatus::Registered, AppointmentStatus::Late], true) && ! $hasPendingReschedule,
+            'can_reschedule' => in_array($this->status, [AppointmentStatus::Registered, AppointmentStatus::Late], true) && ! $hasPendingReschedule
+                && $user?->can('rescheduleForStaff', $this->resource) === true,
             'has_pending_reschedule' => $hasPendingReschedule && ! $this->status->suppressesPendingRescheduleNotice(),
             // OQ-25: pintasan hanya bila kunjungan sudah ada dan Policy mengizinkan; null bila tidak berhak.
             'visit_url' => $this->visit !== null && $user?->can('view', $this->visit) ? route('staff.visits.show', $this->visit, absolute: false) : null,
