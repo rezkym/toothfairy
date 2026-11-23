@@ -147,6 +147,17 @@ describe('PatientTable (D-133 butir 6/7)', () => {
         expect(within(row).getByText('0813 9999 0000')).not.toBeNull();
     });
 
+    it('keputusan user 23 Nov 2026: nomor HP satu baris di layar md ke atas, layout daftar ponsel tidak berubah', () => {
+        renderTable([SITI], true);
+
+        const cell = within(byTest('patient-7'))
+            .getByText('0812 3456 7890')
+            .closest('td');
+
+        expect(cell?.className).toContain('md:whitespace-nowrap');
+        expect(cell?.className).toContain('col-start-1 row-start-2');
+    });
+
     it('D-255, design/06 §4: kolom Kunjungan terakhir berisi tanggal lengkap zona cabang, "—" bila belum ada atau di luar scope', () => {
         renderTable([SITI, ASING], true);
 

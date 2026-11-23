@@ -20,16 +20,11 @@ class AuditLogController extends Controller
         ];
         $viewer = $request->user();
         $scope = AuditLogViewerScope::for($viewer);
-        $logs = $listAuditLogs->handle($filters, $viewer);
+        $logs = $listAuditLogs->handle($filters, $request->listSort(), $request->validated(), $viewer);
 
         return Inertia::render('admin/audit-log', [
-            'logs' => AuditLogResource::collection($logs->getCollection())->resolve($request),
+            'logs' => AuditLogResource::collection($logs),
             'filters' => $filters,
-            'pagination' => [
-                'current_page' => $logs->currentPage(), 'last_page' => $logs->lastPage(), 'per_page' => $logs->perPage(),
-                'total' => $logs->total(), 'from' => $logs->firstItem(), 'to' => $logs->lastItem(),
-            ],
-            'links' => ['prev' => $logs->previousPageUrl(), 'next' => $logs->nextPageUrl()],
             'options' => [
                 'log_names' => collect(trans('audit-log.logs'))->only($request->allowedLogNames())
                     ->map(fn (string $label, string $value): array => ['value' => $value, 'label' => $label])

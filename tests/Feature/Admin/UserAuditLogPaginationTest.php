@@ -76,11 +76,11 @@ it('D-255: admin/audit-log mengirim links prev/next dengan filter terbawa dan pe
     }
 
     $this->actingAs($this->superadmin)->get('/admin/audit-log?log_name=auth')
-        ->assertInertia(fn (Assert $page) => $page->has('logs', ListPagination::PER_PAGE)->where('links.prev', null)
-            ->where('links.next', fn (string $url) => str_contains($url, 'page=2') && str_contains($url, 'log_name=auth')));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', ListPagination::PER_PAGE)->where('logs.links.prev', null)
+            ->where('logs.links.next', fn (string $url) => str_contains($url, 'page=2') && str_contains($url, 'log_name=auth')));
     $this->get('/admin/audit-log?log_name=auth&page=2')
-        ->assertInertia(fn (Assert $page) => $page->has('logs', 5)->where('links.next', null)
-            ->where('links.prev', fn (string $url) => str_contains($url, 'page=1') && str_contains($url, 'log_name=auth')));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 5)->where('logs.links.next', null)
+            ->where('logs.links.prev', fn (string $url) => str_contains($url, 'page=1') && str_contains($url, 'log_name=auth')));
 });
 
 it('D-255: admin/audit-log memuat pelaku secara batch: jumlah query tidak tumbuh dengan jumlah baris atau pelaku', function () {

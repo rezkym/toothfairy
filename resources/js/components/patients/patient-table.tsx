@@ -103,7 +103,7 @@ const phoneColumn = columnHelper.accessor('phone', {
         </>
     ),
     meta: {
-        cell: 'col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums',
+        cell: 'col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums md:whitespace-nowrap',
     },
 });
 
