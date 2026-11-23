@@ -4,7 +4,6 @@ namespace App\Support;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -25,9 +24,9 @@ class ListSort
     private const array DIRECTIONS = ['asc', 'desc'];
 
     /**
-     * @param  array<string, string|Closure(Builder<Model>, string): void>  $columns  nama kolom model sendiri, atau closure
+     * @param  array<string, string|Closure(Builder<*>, 'asc'|'desc'): void>  $columns  nama kolom model sendiri, atau closure
      *                                                                                yang mengurutkan (kolom relasi: subquery di `orderBy`, bukan join atau `with`)
-     * @param  Closure(Builder<Model>): void  $defaultOrder  urutan bawaan halaman, ditambahkan setelah kolom pilihan pengguna
+     * @param  Closure(Builder<*>): void  $defaultOrder  urutan bawaan halaman, ditambahkan setelah kolom pilihan pengguna
      */
     public function __construct(
         private readonly array $columns,
@@ -52,9 +51,7 @@ class ListSort
     }
 
     /**
-     * @template TModel of Model
-     *
-     * @param  Builder<TModel>  $query
+     * @param  Builder<*>  $query
      * @param  array<string, mixed>  $validated  hasil `FormRequest::validated()`
      */
     public function apply(Builder $query, array $validated): void
@@ -69,10 +66,14 @@ class ListSort
     }
 
     /**
-     * @param  Builder<Model>  $query
+     * @param  Builder<*>  $query
      */
     private function orderBy(Builder $query, string $sort, string $direction): void
     {
+        $direction = match ($direction) {
+            'asc', 'desc' => $direction,
+            default => throw new InvalidArgumentException("Arah urut tidak dikenal: {$direction}"),
+        };
         $column = $this->columns[$sort] ?? throw new InvalidArgumentException("Kolom urut tidak ada di whitelist: {$sort}");
 
         $column instanceof Closure ? $column($query, $direction) : $query->orderBy($column, $direction);
