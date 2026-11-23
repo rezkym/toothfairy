@@ -107,6 +107,27 @@ Teks komponen (`components/data-table/data-table-text.ts`, satu berkas; komponen
 - **Teks tombol "Tampilkan selengkapnya"/"Tampilkan lebih sedikit"** hanya muncul bila teks terpotong (`04` §7.6).
 - **`[TERBUKA]` dua gaya kalimat dan label.** (1) Kalimat tanpa hasil: halaman pasien, riwayat, dan kontrol "… tidak ditemukan. Periksa ejaan kata kunci." (jalur F1), halaman lain "Tidak ada … yang cocok. Periksa kata kunci." (jalur F2). (2) Label/placeholder: jalur F1 dan F2a memakai label bersebutan objek ("Cari pasien") dan placeholder tanpa kata "Cari"; jalur F2b memakai label "Cari" dan placeholder berawalan "Cari …". Dokumen ini mencatat keadaan kode apa adanya dan tidak memilih satu gaya; butuh keputusan bila ingin diseragamkan. Label `aria-label` paginasi juga belum satu pola (mis. "Halaman kunjungan pasien" dan "Halaman daftar pasien").
 
+### 2c. Aksi massal baris terpilih [D-271]
+
+Teks di `components/appointments/selected-appointments-text.ts`, `approval-selected-actions.tsx`, `components/queue/queue-selected-actions.tsx`; pesan hasil di `lang/id/{appointments,queue,validation}.php`. Komponen: `04` §7.1a "Bilah aksi pilihan".
+
+| Elemen | Persetujuan | Antrean |
+|---|---|---|
+| Nama bilah (`aria-label` region) | Aksi untuk baris yang dipilih | sama |
+| Teks bilah | {n} dipilih | sama |
+| Tombol di bilah | Setujui yang dipilih | Tandai tidak hadir |
+| Judul dialog | Setujui {n} pendaftaran? | Tandai {n} pasien tidak hadir? |
+| Kalimat akibat | Pendaftaran yang tidak dapat disetujui akan dilewati dan dilaporkan. | Kuota sesi tetap terpakai. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan. |
+| Tombol dialog | Kembali · Setujui | Kembali · Tandai Tidak Hadir |
+| Toast semua berhasil (`success`) | {n} pendaftaran disetujui. | {n} pasien ditandai tidak hadir. |
+| Toast sebagian (`warning`) | {n} pendaftaran disetujui, {m} dilewati. Alasan: {alasan (jumlah); alasan (jumlah)} | {n} pasien ditandai tidak hadir, {m} dilewati. Alasan: … |
+| Toast tidak ada yang berhasil (`warning`) | Tidak ada pendaftaran yang disetujui. {m} dilewati. Alasan: … | Tidak ada pasien yang ditandai tidak hadir. {m} dilewati. Alasan: … |
+
+- **Alasan dilewati** memakai pesan galat Action satu-satu yang sudah ada, tanpa teks aturan baru (mis. status tidak lagi boleh diproses [D-48], sesi sudah ditutup, jadwal lama sudah berjalan), dikelompokkan per teks dengan jumlahnya. Id yang tidak ada **atau** di luar cakupan/izin pengguna mendapat **satu alasan yang sama**, agar keberadaan data tidak bocor: "Pendaftaran tidak ditemukan atau tidak dapat diproses."
+- Galat validasi permintaan (daftar kosong, lebih dari 20 id, id ganda): alert danger di dalam dialog; atribut Indonesia "pendaftaran yang dipilih".
+- Kata baku: "yang dipilih" (bukan "terpilih") pada tombol; "dilewati" (bukan "gagal") untuk baris yang tidak diproses; tidak ada tombol "Tolak" atau "Pulihkan" massal [D-271 butir 1].
+- Aksesibilitas: bilah = region bernama (bukan live region, D-158); dialog: fokus awal di "Kembali", Esc menutup, fokus kembali ke pemicu atau (bila pemicu hilang) ke total/kotak "Pilih semua"; tombol aksi `disabled` + `Spinner` saat memproses; hasil diumumkan lewat toast (live region Sonner, §9).
+
 ## 3. Tanggal, jam, angka [PRD §11.5, 03-system-design §2.2 `ClinicClock`]
 
 | Data | Format | Contoh |
