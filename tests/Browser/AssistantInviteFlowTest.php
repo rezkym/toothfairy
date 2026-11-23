@@ -79,8 +79,8 @@ it('ACCESS-03, D-84, design/04 §10: state kosong tabel asisten dan undangan', f
     invitePage()
         ->assertSeeIn('@assistant-empty', 'Belum ada asisten. Buat undangan agar asisten dapat bergabung.')
         ->assertSeeIn('@invite-empty', 'Belum ada undangan.')
-        ->assertMissing('[data-test="assistant-table"] tbody tr')
-        ->assertMissing('[data-test="invite-table"] tbody tr');
+        ->assertScript('document.querySelectorAll(`[data-test="assistant-table"] tbody tr`).length', 1)
+        ->assertScript('document.querySelectorAll(`[data-test="invite-table"] tbody tr`).length', 1);
 });
 
 it('ACCESS-03, D-84, design/04 §1: tanpa cabang praktik aktif tombol Buat undangan nonaktif dengan alasan terlihat', function () {

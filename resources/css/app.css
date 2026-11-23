@@ -73,6 +73,7 @@
 
     --color-placeholder: var(--placeholder);
     --color-rule: var(--rule);
+    --color-table-border: var(--table-border);
     --color-tab-active: var(--tab-active);
 
     /* Brand */
@@ -150,6 +151,7 @@
     --placeholder: #6b6b70;
     --border: #ebebea;
     --rule: #f1f1f0;
+    --table-border: #cfcfcd;
     --input: #8a8a8f;
     --tab-active: #232227;
     --overlay: oklch(0.2101 0.0318 264.66 / 0.4);

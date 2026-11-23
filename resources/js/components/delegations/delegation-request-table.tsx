@@ -35,10 +35,7 @@ export function DelegationRequestTable({
                 table={table}
                 data-test="delegation-request-table"
                 emptyState={
-                    <p
-                        data-test="delegation-request-empty"
-                        className="text-sm text-muted-foreground"
-                    >
+                    <p data-test="delegation-request-empty">
                         Tidak ada permintaan yang cocok. Periksa kata kunci.
                     </p>
                 }

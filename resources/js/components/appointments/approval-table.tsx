@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { APPROVAL_COLUMNS } from '@/components/appointments/approval-columns';
 import type { Approval } from '@/components/appointments/approval-options';
 import { ApprovalRowContext } from '@/components/appointments/approval-row-context';
@@ -32,6 +32,7 @@ export function ApprovalTable({
     onOpen,
     onApprove,
     showSortSelect,
+    emptyState,
 }: {
     testId: string;
     table: DataTableModel<Approval>;
@@ -40,6 +41,8 @@ export function ApprovalTable({
     onApprove: (approval: Approval) => void;
     /** Bawaan true; tabel kedua mematikannya agar "Urutkan menurut" di ponsel tampil sekali. */
     showSortSelect?: boolean;
+    /** Pesan di baris kosong (D-273); hanya tampil di tabel yang tidak punya baris. */
+    emptyState?: ReactNode;
 }) {
     return (
         <ApprovalRowContext.Provider
@@ -48,7 +51,7 @@ export function ApprovalTable({
             <DataTable
                 table={table}
                 data-test={testId}
-                emptyState={null}
+                emptyState={emptyState}
                 showSortSelect={showSortSelect}
                 rowProps={(approval) => ({
                     'data-test': `approval-${approval.id}`,

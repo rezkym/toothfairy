@@ -33,10 +33,7 @@ export function MyDelegationRequestList({
             table={table}
             data-test="my-delegation-request-table"
             emptyState={
-                <p
-                    data-test="my-delegation-request-empty"
-                    className="text-sm text-muted-foreground"
-                >
+                <p data-test="my-delegation-request-empty">
                     {isFiltered
                         ? 'Tidak ada permintaan yang cocok. Periksa kata kunci.'
                         : 'Belum ada permintaan delegasi.'}

@@ -39,10 +39,7 @@ export function SessionTable({
                 table={table}
                 data-test="session-table"
                 emptyState={
-                    <p
-                        data-test="session-empty"
-                        className="text-sm text-muted-foreground"
-                    >
+                    <p data-test="session-empty">
                         {isFiltered
                             ? 'Tidak ada sesi yang cocok. Periksa kata kunci.'
                             : 'Belum ada sesi pada tanggal ini.'}

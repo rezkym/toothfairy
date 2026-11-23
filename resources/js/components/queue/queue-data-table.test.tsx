@@ -77,13 +77,20 @@ describe('antrean tanpa urut kolom, paginasi, dan cari (D-265)', () => {
         expect(document.querySelector('nav[aria-label]')).toBeNull();
     });
 
-    it('tanpa baris: kalimat kosong antrean tampil, tabel tidak', () => {
+    it('tanpa baris: tabel antrean tetap ada dan kalimat kosong di dalam sel (D-273)', () => {
         renderTable([]);
 
         expect(
             document.querySelector('[data-test="queue-empty"]')?.textContent,
         ).toBe('Belum ada pasien terdaftar di sesi ini.');
-        expect(document.querySelector('[data-test="queue-table"]')).toBeNull();
+        expect(
+            document
+                .querySelector('[data-test="queue-empty"]')
+                ?.closest('tbody td'),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="queue-table"]'),
+        ).not.toBeNull();
     });
 });
 

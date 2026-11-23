@@ -36,10 +36,7 @@ export function InviteTable({
                 table={table}
                 data-test="invite-table"
                 emptyState={
-                    <p
-                        data-test="invite-empty"
-                        className="text-sm text-muted-foreground"
-                    >
+                    <p data-test="invite-empty">
                         {isFiltered
                             ? 'Tidak ada undangan yang cocok. Periksa kata kunci.'
                             : 'Belum ada undangan.'}

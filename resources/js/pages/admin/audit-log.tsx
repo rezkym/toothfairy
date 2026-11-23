@@ -97,10 +97,7 @@ export default function AuditLog({
                             setOpen(true);
                         }}
                         emptyState={
-                            <p
-                                data-test="audit-log-empty"
-                                className="text-muted-foreground"
-                            >
+                            <p data-test="audit-log-empty">
                                 {auditLogHasFilters(filters)
                                     ? 'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.'
                                     : 'Belum ada catatan audit.'}

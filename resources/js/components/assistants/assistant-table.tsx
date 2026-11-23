@@ -36,10 +36,7 @@ export function AssistantTable({
                 table={table}
                 data-test="assistant-table"
                 emptyState={
-                    <p
-                        data-test="assistant-empty"
-                        className="text-sm text-muted-foreground"
-                    >
+                    <p data-test="assistant-empty">
                         {isFiltered
                             ? 'Tidak ada asisten yang cocok. Periksa kata kunci.'
                             : 'Belum ada asisten. Buat undangan agar asisten dapat bergabung.'}

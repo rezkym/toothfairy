@@ -15,6 +15,7 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
@@ -33,7 +34,7 @@ export type DataTableRowProps = {
 type DataTableProps<TData extends RowData> = {
     table: DataTableModel<TData>;
     'data-test': string;
-    /** Ditampilkan menggantikan tabel dan paginasi bila tidak ada baris; teksnya milik halaman. */
+    /** Isi satu baris kosong di dalam tabel (judul kolom dan paginasi tetap tampil, D-273) bila tidak ada baris; teksnya milik halaman. */
     emptyState: ReactNode;
     /** Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada paginasi. */
     pagination?: { label: string; testId?: string };
@@ -100,14 +101,11 @@ export function DataTable<TData extends RowData>({
 }: DataTableProps<TData>) {
     const { instance, select, paginator } = table;
     const rows = instance.getRowModel().rows;
-
-    if (rows.length === 0) {
-        return emptyState;
-    }
+    const hasRows = rows.length > 0;
 
     return (
         <div className="space-y-3">
-            {showSortSelect && <DataTableSortSelect table={table} />}
+            {showSortSelect && hasRows && <DataTableSortSelect table={table} />}
             <Table data-test={testId}>
                 <TableHeader>
                     {instance.getHeaderGroups().map((group) => (
@@ -137,6 +135,16 @@ export function DataTable<TData extends RowData>({
                     ))}
                 </TableHeader>
                 <TableBody>
+                    {!hasRows && (
+                        <TableEmpty
+                            columnCount={
+                                instance.getAllLeafColumns().length +
+                                (select ? 1 : 0)
+                            }
+                        >
+                            {emptyState}
+                        </TableEmpty>
+                    )}
                     {rows.map((row) => (
                         <DataTableBodyRow
                             key={row.id}
@@ -147,7 +155,7 @@ export function DataTable<TData extends RowData>({
                     ))}
                 </TableBody>
             </Table>
-            {select && (
+            {select && hasRows && (
                 <p
                     data-test={`${testId}-selection`}
                     className="text-sm text-muted-foreground tabular-nums"
