@@ -138,6 +138,13 @@ export function formatSessionTime(
     );
 }
 
+/** Nama sesi untuk pembaca layar dan label baris: `sesi {tanggal} {jam}` (aksi "Ubah" dan kotak pilih). */
+export function sessionLabel(
+    session: Pick<Session, 'starts_at' | 'ends_at' | 'branch_timezone'>,
+): string {
+    return `sesi ${formatSessionDate(session.starts_at, session.branch_timezone)} ${formatSessionTime(session)}`;
+}
+
 /** Kolom "Terisi": `{terisi}/{kapasitas}` (D-102 butir 5). */
 export function filledText(
     session: Pick<Session, 'filled_capacity' | 'capacity'>,
