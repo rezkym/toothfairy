@@ -345,6 +345,23 @@ it('08-testing §5A, D-114, design/04 §8.1: keyboard — fokus terlihat, Enter 
         ->assertScript('document.activeElement.dataset.test', "view-approval-{$appointment->id}");
 });
 
+it('design/04 §7.1a, NFR-01: nama pasien panjang yang patah baris tidak menimpa No. RM di sel Pasien (390/768/1024/1440)', function () {
+    $owner = approvalDoctor();
+    $appointment = pendingApproval(approvalSession($owner), 'Siti Aminah Binti Abdullah Rahman', 'RM-2036-00007');
+
+    $page = visit('/staff/approvals');
+
+    foreach ([390, 768, 1024, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("@view-approval-{$appointment->id}");
+
+        // Teks nama berada di dalam kotak tombolnya, dan kotak anak-anak sel Pasien tidak saling menimpa.
+        expect($page->script("() => { const button = document.querySelector('[data-test=\"view-approval-{$appointment->id}\"]'); const text = document.createRange(); text.selectNodeContents(button); return Math.round(text.getBoundingClientRect().bottom) <= Math.round(button.getBoundingClientRect().bottom); }"))
+            ->toBeTrue("lebar {$width}: teks nama di dalam tombol")
+            ->and($page->script("() => { const cell = document.querySelector('[data-test=\"view-approval-{$appointment->id}\"]').closest('td'); const boxes = [...cell.children].map((child) => child.getBoundingClientRect()).sort((a, b) => a.top - b.top); return boxes.every((box, index) => index === 0 || Math.round(boxes[index - 1].bottom) <= Math.round(box.top)); }"))
+            ->toBeTrue("lebar {$width}: anak sel Pasien tidak saling menimpa");
+    }
+});
+
 it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh, daftar dua baris di ponsel, sheet tanpa scroll horizontal', function () {
     $owner = approvalDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $running = pendingApproval(runningApprovalSession($owner), 'Siti Aminah Binti Abdullah Rahman', 'RM-2036-00007');
