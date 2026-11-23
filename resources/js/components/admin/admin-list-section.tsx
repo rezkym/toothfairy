@@ -21,16 +21,17 @@ type AdminListSectionProps = {
     q: string | null;
     meta: PaginationMeta;
     links: PaginationLinks;
-    isEmpty: boolean;
     /** Kalimat saat daftar kosong dan belum mencari. */
     emptyText: string;
     paginationLabel: string;
-    children: ReactNode;
+    /** Menerima kalimat kosong halaman untuk dipasang tabel di `TableEmpty` (D-273). */
+    children: (emptyState: ReactNode) => ReactNode;
 };
 
 /**
  * Kerangka daftar admin berpaginasi dan bisa dicari (D-255, design/04 §7.1, §10): kolom cari `q`, total di atas daftar,
- * isi (tabel) atau satu kalimat kosong, lalu paginasi server. Tabelnya diberikan pemanggil sebagai `children`.
+ * tabel, lalu paginasi server. Tabel tidak hilang saat kosong (D-273): pemanggil menerima kalimat kosong halaman
+ * ("Belum ada …" atau "Tidak ada … yang cocok") lewat `children` dan memberikannya ke tabelnya.
  */
 export function AdminListSection({
     id,
@@ -40,12 +41,18 @@ export function AdminListSection({
     q,
     meta,
     links,
-    isEmpty,
     emptyText,
     paginationLabel,
     children,
 }: AdminListSectionProps) {
     const { errors } = usePage().props;
+    const emptyState = (
+        <p data-test={`${id}-empty`}>
+            {q === null
+                ? emptyText
+                : `Tidak ada ${noun} yang cocok. Periksa kata kunci.`}
+        </p>
+    );
 
     return (
         <>
@@ -66,18 +73,7 @@ export function AdminListSection({
                     {meta.total} {noun}
                 </p>
 
-                {isEmpty ? (
-                    <p
-                        data-test={`${id}-empty`}
-                        className="text-muted-foreground"
-                    >
-                        {q === null
-                            ? emptyText
-                            : `Tidak ada ${noun} yang cocok. Periksa kata kunci.`}
-                    </p>
-                ) : (
-                    children
-                )}
+                {children(emptyState)}
 
                 <Pagination label={paginationLabel} meta={meta} links={links} />
             </section>

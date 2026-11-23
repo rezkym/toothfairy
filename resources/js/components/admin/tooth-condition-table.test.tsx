@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { ToothConditionTable } from '@/components/admin/tooth-condition-table';
 import type { ToothCondition } from '@/components/admin/tooth-condition-sheet';
+import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
 afterEach(cleanup);
 
@@ -29,7 +30,11 @@ function condition(overrides: Partial<ToothCondition> = {}): ToothCondition {
 describe('ToothConditionTable (D-255)', () => {
     it('memakai ui/table; kepala Kode, Label, Simbol, Warna, Status, dan "Aksi" hanya untuk pembaca layar', () => {
         render(
-            <ToothConditionTable conditions={[condition()]} onEdit={vi.fn()} />,
+            <ToothConditionTable
+                emptyState={null}
+                conditions={[condition()]}
+                onEdit={vi.fn()}
+            />,
         );
 
         const table = screen.getByRole('table');
@@ -55,11 +60,38 @@ describe('ToothConditionTable (D-255)', () => {
         const onEdit = vi.fn();
 
         render(
-            <ToothConditionTable conditions={[condition()]} onEdit={onEdit} />,
+            <ToothConditionTable
+                emptyState={null}
+                conditions={[condition()]}
+                onEdit={onEdit}
+            />,
         );
 
         expect(screen.getAllByText('Belum diatur').length).toBeGreaterThan(0);
         fireEvent.click(screen.getByRole('button', { name: 'Ubah Karies' }));
         expect(onEdit).toHaveBeenCalledWith(3);
+    });
+});
+
+describe('ToothConditionTable kosong tetap berbentuk tabel (D-273)', () => {
+    it('judul enam kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
+        render(
+            <ToothConditionTable
+                conditions={[]}
+                emptyState={
+                    <p data-test="tooth-condition-empty">
+                        Belum ada kondisi gigi.
+                    </p>
+                }
+                onEdit={vi.fn()}
+            />,
+        );
+
+        expectEmptyTable(
+            screen.getByRole('table'),
+            6,
+            'tooth-condition-empty',
+            'Belum ada kondisi gigi.',
+        );
     });
 });

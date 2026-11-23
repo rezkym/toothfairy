@@ -44,8 +44,8 @@ type Props = {
  * `admin/users` (design/06 §5, ACCESS-08/09; teks D-81, D-205, D-214): tabel + sheet "Tambah pengguna", cari (`q`) + filter
  * role + paginasi 20 per halaman, menu baris "Ubah role dan izin" / "Reset password" / "Nonaktifkan" atau "Aktifkan
  * kembali" (dua aksi pertama dan terakhir hanya Superadmin lewat `can_update_*`, D-213). Satu tombol utama: "Tambah
- * pengguna". Tanpa halaman role terpisah. Hasil cari kosong menampilkan kalimat tanpa tabel; tanpa filter daftar tidak
- * pernah kosong (selalu memuat akun yang sedang masuk).
+ * pengguna". Tanpa halaman role terpisah. Hasil cari kosong menampilkan tabel dengan judul tetap dan satu baris kalimat (D-273);
+ * tanpa filter daftar tidak pernah kosong (selalu memuat akun yang sedang masuk).
  */
 export default function Users({
     users,
@@ -103,38 +103,34 @@ export default function Users({
                         {pagination.total} pengguna
                     </p>
 
-                    {users.length === 0 ? (
-                        <p
-                            data-test="user-empty"
-                            className="text-muted-foreground"
-                        >
-                            {!canManageAll &&
-                            filters.q === null &&
-                            filters.role === null
-                                ? 'Belum ada dokter atau asisten di cabang Anda.'
-                                : 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.'}
-                        </p>
-                    ) : (
-                        <UserTable
-                            users={users}
-                            onEditAccess={(user) => {
-                                setAccessUser(user);
-                                setAccessOpen(true);
-                            }}
-                            onResetPassword={(user) => {
-                                setResetUser(user);
-                                setResetOpen(true);
-                            }}
-                            onToggleStatus={(user) => {
-                                setStatusUser(user);
-                                setStatusOpen(true);
-                            }}
-                            onChangePhone={(user) => {
-                                setPhoneUser(user);
-                                setPhoneOpen(true);
-                            }}
-                        />
-                    )}
+                    <UserTable
+                        users={users}
+                        emptyState={
+                            <p data-test="user-empty">
+                                {!canManageAll &&
+                                filters.q === null &&
+                                filters.role === null
+                                    ? 'Belum ada dokter atau asisten di cabang Anda.'
+                                    : 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.'}
+                            </p>
+                        }
+                        onEditAccess={(user) => {
+                            setAccessUser(user);
+                            setAccessOpen(true);
+                        }}
+                        onResetPassword={(user) => {
+                            setResetUser(user);
+                            setResetOpen(true);
+                        }}
+                        onToggleStatus={(user) => {
+                            setStatusUser(user);
+                            setStatusOpen(true);
+                        }}
+                        onChangePhone={(user) => {
+                            setPhoneUser(user);
+                            setPhoneOpen(true);
+                        }}
+                    />
 
                     <Pagination
                         data-test="user-pagination"

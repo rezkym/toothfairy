@@ -262,8 +262,9 @@ it('REPORT-07, design/04 §10, D-210: tanpa data kartu bernilai 0, tabel dokter/
         ->assertSeeIn('@report-branches', 'Belum ada kunjungan selesai pada rentang ini.')
         ->assertSeeIn('@report-treatments', 'Tindakan terbanyak')
         ->assertSeeIn('@report-treatments', 'Tidak ada data')
-        ->assertMissing('[data-test="report-doctors"] tbody tr')
-        ->assertMissing('[data-test="report-treatments"] tbody tr');
+        ->assertPresent('[data-test="report-doctors"] tbody tr [data-test="report-doctors-empty"]')
+        ->assertPresent('[data-test="report-treatments"] tbody tr [data-test="report-treatments-empty"]')
+        ->assertScript('() => document.querySelectorAll(\'[data-test="report-doctors"] tbody tr\').length', 1);
 });
 
 it('REPORT-08, D-208, D-209, D-210: Superadmin berizin melihat menu Laporan (grup Praktik hanya Laporan), angka seluruh klinik, tanpa bagian tindakan', function () {

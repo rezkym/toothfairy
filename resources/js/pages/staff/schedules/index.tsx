@@ -190,20 +190,17 @@ export default function Schedules({
                                 <ScheduleTable
                                     schedules={practiceSchedules.data}
                                     doctors={doctors}
+                                    emptyState={
+                                        <p data-test="schedule-empty">
+                                            {filters.q === null
+                                                ? 'Belum ada jadwal rutin. Tambah jadwal agar pasien dapat mendaftar.'
+                                                : 'Tidak ada jadwal yang cocok. Periksa kata kunci.'}
+                                        </p>
+                                    }
                                     onEdit={(id) =>
                                         setScheduleSheet({ open: true, id })
                                     }
                                 />
-                                {practiceSchedules.data.length === 0 && (
-                                    <p
-                                        data-test="schedule-empty"
-                                        className={EMPTY}
-                                    >
-                                        {filters.q === null
-                                            ? 'Belum ada jadwal rutin. Tambah jadwal agar pasien dapat mendaftar.'
-                                            : 'Tidak ada jadwal yang cocok. Periksa kata kunci.'}
-                                    </p>
-                                )}
                                 <Pagination
                                     meta={practiceSchedules.meta}
                                     links={practiceSchedules.links}

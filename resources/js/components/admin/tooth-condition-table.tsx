@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ToothConditionColor } from '@/components/admin/tooth-condition-color';
 import type { ToothCondition } from '@/components/admin/tooth-condition-sheet';
 import { Badge } from '@/components/ui/badge';
@@ -6,20 +7,26 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
 
+const COLUMN_COUNT = 6;
+
 /**
  * Tabel kondisi gigi (design/06 §5, D-215): kode (abu kecil), label, simbol, warna, status. Ponsel menjadi daftar
- * empat baris (design/03 §6): label + status, kode, simbol, lalu warna.
+ * empat baris (design/03 §6): label + status, kode, simbol, lalu warna. Tanpa baris tabel tetap tampil dan `emptyState`
+ * berada di satu baris yang menjangkau semua kolom (D-273).
  */
 export function ToothConditionTable({
     conditions,
+    emptyState,
     onEdit,
 }: {
     conditions: ToothCondition[];
+    emptyState: ReactNode;
     onEdit: (id: number) => void;
 }) {
     return (
@@ -37,6 +44,11 @@ export function ToothConditionTable({
                 </TableRow>
             </TableHeader>
             <TableBody>
+                {conditions.length === 0 && (
+                    <TableEmpty columnCount={COLUMN_COUNT}>
+                        {emptyState}
+                    </TableEmpty>
+                )}
                 {conditions.map((condition) => (
                     <TableRow
                         key={condition.id}
