@@ -276,7 +276,7 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah; aturan ja
 
 ## M13 — Fase 4: Data Table TanStack untuk delapan daftar + cabut walk-in dari dokter (D-265..D-267)
 
-Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). Perintah user 23 Nov 2026. Rencana, kepemilikan berkas, dan microtask: [`microtask/m13-fase-4.md`](microtask/m13-fase-4.md). **Status 23 Nov 2026: Wave 0 (dokumen keputusan dan spec) selesai; Wave 1 (T13.1, T13.2) selesai dan masuk `staging` (`6f2f8f2`); Wave 2 (T13.3–T13.6) selesai dan masuk `staging` (`a0b6ab9`); Wave 3 (T13.7 integrasi test bersama dan dokumen) berjalan.** F2 `staging` setelah Wave 1: Pest paralel 5.937 (131 gagal hanya karena server Vite `npm run dev` pengguna menyala di folder utama; 19 berkas itu lulus semua di worktree bersih), Concurrency 7/7, Vitest hijau, pint, phpstan, check, types, build hijau. `main` tidak disentuh dan tidak ada push.
+Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). Perintah user 23 Nov 2026. Rencana, kepemilikan berkas, dan microtask: [`microtask/m13-fase-4.md`](microtask/m13-fase-4.md). **Status 23 Nov 2026: Wave 0 (dokumen keputusan dan spec) selesai; Wave 1 (T13.1, T13.2) selesai dan masuk `staging` (`6f2f8f2`); Wave 2 (T13.3–T13.6) selesai dan masuk `staging` (`a0b6ab9`); Wave 3 (T13.7 integrasi test bersama dan dokumen) selesai (`9c79a6d`). F2 penuh akhir di `staging` `9c79a6d` (worktree bersih): Pest paralel 6.060/6.061 (satu kegagalan tidak stabil `DoctorStatusBranchFlowTest`, lulus 11/11 tiga kali diulang), Concurrency 7/7, Vitest 1.577/1.577 (206 berkas), pint, phpstan 0 galat, check 0 galat (2 peringatan lama `whatsapp-service`), types bersih. **M13 selesai**; `main` belum disentuh dan tidak ada push.** F2 `staging` setelah Wave 1: Pest paralel 5.937 (131 gagal hanya karena server Vite `npm run dev` pengguna menyala di folder utama; 19 berkas itu lulus semua di worktree bersih), Concurrency 7/7, Vitest hijau, pint, phpstan, check, types, build hijau. `main` tidak disentuh dan tidak ada push.
 
 | Tiket | Pekerjaan | Status pelaksanaan |
 |---|---|---|
@@ -286,7 +286,7 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). P
 | T13.4 | `staff/patients` dan `staff/change-requests` ke Data Table [D-265] | Selesai (jalur D, staging `54e95de`, `62f6493`): pasien (urut `name` saja; Kunjungan terakhir tidak dapat diurutkan [D-128/D-132]; nomor HP satu baris [D-270]) dan permintaan perubahan; catatan `jalur/m13-d-catatan.md` |
 | T13.5 | `staff/sessions`, `staff/assistants`, `staff/delegations` ke Data Table [D-265] | Selesai (jalur E, staging `5655f1f`): sesi, asisten + undangan (dua kumpulan kunci query), delegasi (empat kumpulan); catatan `jalur/m13-e-catatan.md` |
 | T13.6 | `admin/audit-log` ke Data Table; bentuk data menjadi `Paginated<T>` [D-265, D-267] | Selesai (jalur F, staging `21b5966`): audit log `Paginated<T>` + Data Table (urut `time`/`causer`), filter mempertahankan urutan; catatan `jalur/m13-f-catatan.md` |
-| T13.7 | Integrasi: test bersama, hapus kode tabel lama yang tak terpakai, selaraskan seluruh `project_doc/` [D-265..D-267] | Menunggu (jalur G, setelah T13.3–T13.6) |
+| T13.7 | Integrasi: test bersama, hapus kode tabel lama yang tak terpakai, selaraskan seluruh `project_doc/` [D-265..D-267] | Selesai (jalur G, staging `9c79a6d`): penjaga `data-table-adoption.test.tsx`, test ukuran walk-in memakai asisten, tidak ada kode lama yang terbukti tak terpakai, dokumen diselaraskan; catatan `jalur/m13-g-catatan.md` |
 
 ---
 
