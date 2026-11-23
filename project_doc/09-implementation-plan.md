@@ -289,6 +289,7 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). P
 | T13.7 | Integrasi: test bersama, hapus kode tabel lama yang tak terpakai, selaraskan seluruh `project_doc/` [D-265..D-267] | Selesai (jalur G, staging `9c79a6d`): penjaga `data-table-adoption.test.tsx`, test ukuran walk-in memakai asisten, tidak ada kode lama yang terbukti tak terpakai, dokumen diselaraskan; catatan `jalur/m13-g-catatan.md` |
 | T13.8 | Aksi massal kotak centang: "Setujui yang dipilih" (Persetujuan) dan "Tandai tidak hadir" (Antrean) dengan konfirmasi dan ringkasan hasil; kotak centang disembunyikan di halaman tanpa aksi [D-271] | Menunggu (jalur H) |
 | T13.9 | Target sentuh: area klik tautan nama baris ≥44px di ponsel; test ukuran dikecualikan ≥768px dan kasus diberi data baris [D-271 (5)] | Menunggu (jalur I) |
+| T13.10 | Tabel bergaris dan keadaan kosong tetap berbentuk tabel untuk semua tabel: gaya di `ui/table` (bingkai, judul berlatar halus, garis antar baris), `DataTable` menampilkan judul + baris pesan saat kosong + paginasi tetap, halaman `ui/table` lain disesuaikan [D-273] | Menunggu (setelah T13.8, T13.9 di `staging`) |
 
 ---
 
