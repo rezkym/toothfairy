@@ -109,10 +109,7 @@ it('OPS-05, design/06 §5, D-219 a: h1, judul, tanpa tombol utama, total, kolom,
         ->assertScript('document.querySelector("main h1").textContent', 'Audit log')
         ->assertCount('main button[data-slot="button"][class*="bg-primary"]', 0)
         ->assertSeeIn('@audit-log-count', '9 catatan')
-        ->assertSeeIn('[data-test="audit-log-table"] thead', 'Waktu')
-        ->assertSeeIn('[data-test="audit-log-table"] thead', 'Pengguna')
-        ->assertSeeIn('[data-test="audit-log-table"] thead', 'Aksi')
-        ->assertSeeIn('[data-test="audit-log-table"] thead', 'Objek')
+        ->assertScript('() => ["Waktu", "Pengguna", "Aksi", "Objek"].every((title) => document.querySelector(\'[data-test="audit-log-table"] thead\').textContent.includes(title))', true)
         ->assertSeeIn("@audit-log-{$logs['consent']->id}-time", '14 Nov 2026, 08.00')
         ->assertSeeIn("@audit-log-{$logs['consent']->id}-causer", 'Rina Superadmin')
         ->assertSeeIn("@audit-log-{$logs['consent']->id}-action", 'Aktifkan teks persetujuan')
@@ -124,11 +121,11 @@ it('OPS-05, design/06 §5, D-219 a: h1, judul, tanpa tombol utama, total, kolom,
         ->assertDontSee('Tidak ada catatan yang cocok.')
         ->assertDontSee('Belum ada catatan audit.');
 
-    // Terbaru di atas (created_at lalu id) dan hanya tombol "Detail" per baris: tanpa tombol ubah/hapus.
+    // Terbaru di atas (created_at lalu id) dan hanya tombol "Detail" per baris (selain kotak pilih baris D-265): tanpa tombol ubah/hapus.
     $page = alfPage();
     expect(alfRowIds($page))->toBe(array_map(fn (Activity $log) => $log->id, [
         $logs['file'], $logs['move'], $logs['identity'], $logs['medical'], $logs['cancel'], $logs['tooth'], $logs['consent'], $logs['login'], $logs['guest'],
-    ]))->and($page->script('() => [...new Set([...document.querySelectorAll(\'[data-test="audit-log-table"] button\')].map((b) => b.textContent.trim()))]'))->toBe(['Detail']);
+    ]))->and($page->script('() => [...new Set([...document.querySelectorAll(\'[data-test="audit-log-table"] tbody button:not([role="checkbox"])\')].map((b) => b.textContent.trim()))]'))->toBe(['Detail']);
 });
 
 it('OPS-05, D-219 a: bar filter berlabel — Jenis log, Pengguna + Cari, Tanggal mulai/akhir; tanpa tombol "Hapus filter"', function () {

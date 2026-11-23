@@ -198,8 +198,8 @@ it('OPS-05, D-218, D-244 (1): halaman audit menampilkan cabang sebelum/sesudah d
     abaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [$this->branchA->id]])->assertRedirect();
 
     $this->actingAs($this->superadmin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('logs.0.detail.after.branches', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha']])
-        ->where('logs.0.detail.before.branches', [])
+        ->where('logs.data.0.detail.after.branches', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha']])
+        ->where('logs.data.0.detail.before.branches', [])
         ->where('property_labels.branches', 'Cabang'));
 });
 

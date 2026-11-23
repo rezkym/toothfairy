@@ -170,10 +170,10 @@ it('OPS-05, D-218, OQ-31: halaman audit menampilkan log cabang berlabel dan filt
     $this->actingAs($this->superadmin)->patch('/admin/branches/'.$this->branchA->id, ['name' => 'Alpha Baru'])->assertSessionHasNoErrors();
 
     $this->get('/admin/audit-log?log_name=branches')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('logs.0.log_label', 'Cabang')->where('logs.0.action_label', 'Ubah cabang')
-        ->where('logs.0.subject', ['type_label' => 'Cabang', 'id' => $this->branchA->id])
-        ->where('logs.0.detail.after.name', 'Alpha Baru')->where('logs.0.detail.before.name', 'Cabang Alpha')
-        ->where('logs.0.detail.info.branch_id', $this->branchA->id)
+        ->where('logs.data.0.log_label', 'Cabang')->where('logs.data.0.action_label', 'Ubah cabang')
+        ->where('logs.data.0.subject', ['type_label' => 'Cabang', 'id' => $this->branchA->id])
+        ->where('logs.data.0.detail.after.name', 'Alpha Baru')->where('logs.data.0.detail.before.name', 'Cabang Alpha')
+        ->where('logs.data.0.detail.info.branch_id', $this->branchA->id)
         ->where('property_labels.address', 'Alamat')->where('property_labels.timezone', 'Zona waktu')->where('property_labels.is_active', 'Aktif')
         ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->contains('branches')));
 });
@@ -181,7 +181,7 @@ it('OPS-05, D-218, OQ-31: halaman audit menampilkan log cabang berlabel dan filt
 it('OQ-31: nama aksi tambah cabang berlabel "Tambah cabang"', function () {
     $this->actingAs($this->superadmin)->post('/admin/branches', ['name' => 'Cabang Gamma'])->assertSessionHasNoErrors();
 
-    $this->get('/admin/audit-log?log_name=branches')->assertInertia(fn (Assert $page) => $page->where('logs.0.action_label', 'Tambah cabang'));
+    $this->get('/admin/audit-log?log_name=branches')->assertInertia(fn (Assert $page) => $page->where('logs.data.0.action_label', 'Tambah cabang'));
 });
 
 it('D-244 (2): tidak ada penghapusan cabang atau kaitan oleh aksi cabang', function () {
