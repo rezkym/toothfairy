@@ -6,6 +6,8 @@ export type User = {
     roles: string[];
     /** Izin efektif (langsung + role, tanpa duplikasi) [D-73]. */
     permissions: string[];
+    /** Boleh membuka pendaftaran walk-in (Policy `viewWalkIn`, D-266); dokter tidak. */
+    can_walk_in: boolean;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

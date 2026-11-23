@@ -34,6 +34,7 @@ export type NavGroup = { label: string; items: NavEntry[] };
 type NavAccess = {
     roles: string[];
     permissions: string[];
+    canWalkIn: boolean;
     pendingApprovals: number;
     pendingDelegationRequests: number;
     pendingChangeRequests: number;
@@ -93,7 +94,8 @@ function dashboardEntries(access: NavAccess): NavEntry[] {
     return showsPatientHome(access) ? [] : [dashboardNavItem];
 }
 
-// Persetujuan: izin `appointments.manage` (D-122); Daftar walk-in menambah `patients.manage` (D-129); Antrean: `queue.manage` (D-149).
+// Persetujuan: izin `appointments.manage` (D-122); Daftar walk-in: peran harian + `can_walk_in` dari server, yang memuat izin
+// `appointments.manage` + `patients.manage` dan mengecualikan dokter (D-129, D-266); Antrean: `queue.manage` (D-149).
 function todayEntries(access: NavAccess): NavEntry[] {
     const showApprovals = canDailyWork(access, 'appointments.manage');
 
@@ -103,9 +105,7 @@ function todayEntries(access: NavAccess): NavEntry[] {
             ? [{ ...approvalsNavItem, badge: access.pendingApprovals }]
             : []),
         ...(canDailyWork(access, 'queue.manage') ? [queueNavItem] : []),
-        ...(showApprovals && can(access, 'patients.manage')
-            ? [walkInNavItem]
-            : []),
+        ...(showApprovals && access.canWalkIn ? [walkInNavItem] : []),
     ];
 }
 
@@ -211,6 +211,7 @@ export function useNavGroups(): NavGroup[] {
     const access: NavAccess = {
         roles: auth.user.roles,
         permissions: auth.user.permissions,
+        canWalkIn: auth.user.can_walk_in,
         pendingApprovals: pendingApprovalsCount,
         pendingDelegationRequests: pendingDelegationRequestsCount,
         pendingChangeRequests: pendingMedicalChangeRequestsCount,
