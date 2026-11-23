@@ -63,6 +63,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
     Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->can('viewForStaff', 'appointment')->name('appointments.show');
     Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
+    Route::post('appointments/approve-selected', [AppointmentApprovalController::class, 'approveSelected'])->name('appointments.approve-selected');
     Route::post('appointments/{appointment}/reject', [AppointmentApprovalController::class, 'reject'])->name('appointments.reject');
     Route::post('appointments/{appointment}/cancel', [AppointmentCancellationController::class, 'cancel'])->name('appointments.cancel');
     Route::post('appointments/{appointment}/reschedule', [AppointmentRescheduleController::class, 'reschedule'])->name('appointments.reschedule');
@@ -73,6 +74,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('appointments/{appointment}/call', [QueueController::class, 'startService'])->name('appointments.call');
     Route::post('appointments/{appointment}/complete', [QueueController::class, 'complete'])->name('appointments.complete');
     Route::post('appointments/{appointment}/no-show', [QueueController::class, 'markNoShow'])->name('appointments.no-show');
+    Route::post('appointments/no-show-selected', [QueueController::class, 'markSelectedNoShow'])->name('appointments.no-show-selected');
     Route::post('appointments/{appointment}/restore', [QueueController::class, 'restore'])->name('appointments.restore');
     Route::get('sessions', [SessionController::class, 'index'])->name('sessions.index');
     Route::post('sessions', [SessionController::class, 'store'])->name('sessions.store');

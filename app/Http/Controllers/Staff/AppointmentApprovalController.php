@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Actions\Appointments\ApplyToSelectedAppointments;
 use App\Actions\Appointments\ApproveAppointment;
 use App\Actions\Appointments\RejectAppointment;
 use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\AppointmentApprovalIndexRequest;
 use App\Http\Requests\Staff\ApproveAppointmentRequest;
+use App\Http\Requests\Staff\ApproveSelectedAppointmentsRequest;
 use App\Http\Requests\Staff\RejectAppointmentRequest;
 use App\Http\Resources\AppointmentApprovalResource;
 use App\Http\Resources\SessionDoctorResource;
@@ -82,6 +84,14 @@ class AppointmentApprovalController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('appointments.approved', [
             'name' => $approved->patient->name, 'number' => $approved->queue_number,
         ])]);
+
+        return back();
+    }
+
+    public function approveSelected(ApproveSelectedAppointmentsRequest $request, ApplyToSelectedAppointments $applyToSelected, ApproveAppointment $approveAppointment): RedirectResponse
+    {
+        $result = $applyToSelected->handle($request->ids(), $request->user(), 'appointments.manage', $approveAppointment->handle(...));
+        Inertia::flash('toast', $result->toast('appointments.approved_selected'));
 
         return back();
     }

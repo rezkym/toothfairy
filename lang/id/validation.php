@@ -196,6 +196,8 @@ return [
     */
 
     'attributes' => [
+        'ids' => 'pendaftaran yang dipilih',
+        'ids.*' => 'pendaftaran yang dipilih',
         'verification_method' => 'cara verifikasi',
         'files' => 'File',
         'due_on' => 'Tanggal kontrol',
