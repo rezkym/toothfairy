@@ -69,7 +69,7 @@ it('D-265: klik judul Pengguna mengurutkan di server menaik, menurun, lalu kemba
     expect(aldtCausers($page)[0])->toBe('Pelaku 22');
     expect(aldtSortedTitle($page, 'descending'))->toBe('Urutkan Pengguna');
 
-    $page->click(aldtSortButton('Pengguna'));
+    $page->click(aldtSortButton('Pengguna'))->assertQueryStringMissing('sort')->assertQueryStringMissing('direction');
     expect($page->script('() => location.search'))->toBe('');
     expect(aldtSortedTitle($page, 'none'))->toBe('Urutkan Waktu');
 });
