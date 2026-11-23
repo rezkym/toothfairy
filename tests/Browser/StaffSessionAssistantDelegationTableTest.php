@@ -13,9 +13,8 @@ use App\Support\ListPagination;
 
 /**
  * D-265 (T13.5, jalur E): tabel sesi, asisten, dan delegasi memakai Data Table. Pola K1 (08 §3 butir 2): 390/768/1440 tanpa
- * scroll horizontal halaman, urut kolom (query dan aria-sort), pilihan urut ponsel, kotak pilih (area sentuh, tidak
- * menghalangi aksi, klik tidak membuka baris), fokus keyboard, dan potret di tests/Browser/Screenshots (disalin ke
- * storage/logs/orca/m13-e/shots). Isi props, urutan server, dan N+1 dibuktikan Feature; komponen oleh Vitest.
+ * scroll horizontal halaman, urut kolom (query dan aria-sort), pilihan urut ponsel, tanpa kotak pilih (D-271 (4)), fokus
+ * keyboard, dan potret di tests/Browser/Screenshots (disalin ke storage/logs/orca/m13-e/shots). Isi props, urutan server, dan N+1 dibuktikan Feature; komponen oleh Vitest.
  */
 const TABLE_E_TOTAL = ListPagination::PER_PAGE + 1;
 const TABLE_E_WIDTHS = [390, 768, 1440];
@@ -24,21 +23,6 @@ const TABLE_E_DATE = '2036-11-10';
 function tableEHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
-}
-
-/** Kotak pilih pertama dan tombol aksi di barisnya tidak saling menutupi, dan area sentuh kotak ≥ 44px di ponsel. */
-function tableESelectBox(string $table, string $checkboxLabelStart, string $actionSelector): string
-{
-    return <<<JS
-        () => {
-            const row = document.querySelector('[data-test="{$table}"] tbody tr');
-            const box = row.querySelector('[aria-label^="{$checkboxLabelStart}"]').closest('label').getBoundingClientRect();
-            const action = row.querySelector('{$actionSelector}').getBoundingClientRect();
-            const apart = box.right <= action.left || action.right <= box.left || box.bottom <= action.top || action.bottom <= box.top;
-
-            return { apart, width: box.width, height: box.height };
-        }
-        JS;
 }
 
 it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif', function () {
@@ -58,7 +42,7 @@ it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif'
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
         $page->assertSeeIn('[aria-label="Halaman daftar sesi"] [data-slot="pagination-range"]', '1–20 dari 21')
-            ->assertSeeIn('@session-table-selection', '0 dari 20 baris dipilih')
+            ->assertMissing('@session-table-selection')
             ->screenshot(filename: "m13e-sessions-{$width}");
     }
 
@@ -78,17 +62,13 @@ it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif'
         ->assertQueryStringMissing('page');
 
     $page = visit('/staff/sessions?date='.TABLE_E_DATE)->resize(1440, 900);
-    foreach (['[aria-label="Urutkan Tanggal"]', '[aria-label^="Pilih sesi"]', '[data-test^="edit-session-"]'] as $focusable) {
+    foreach (['[aria-label="Urutkan Tanggal"]', '[data-test^="edit-session-"]'] as $focusable) {
         $page->script("() => document.querySelector('[data-test=\"session-table\"] {$focusable}').focus()");
         $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     }
 
     $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut');
-    $box = $page->script(tableESelectBox('session-table', 'Pilih sesi', '[data-test^="edit-session-"]'));
-    expect($box['apart'])->toBeTrue('kotak pilih tidak menutupi tombol Ubah')
-        ->and($box['width'])->toBeGreaterThanOrEqual(44)->and($box['height'])->toBeGreaterThanOrEqual(44);
-    $page->click('[data-test="session-'.$sessions->first()->id.'"] [aria-label^="Pilih sesi"]')
-        ->assertSeeIn('@session-table-selection', '1 dari 20 baris dipilih')->assertNoJavaScriptErrors();
+    $page->assertMissing('[role="checkbox"]')->assertMissing('@session-table-selection')->assertNoJavaScriptErrors();
 });
 
 it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
@@ -112,8 +92,8 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
         $page->assertSeeIn('[aria-label="Halaman daftar asisten"] [data-slot="pagination-range"]', '1–20 dari 21')
             ->assertSeeIn('[aria-label="Halaman daftar undangan"] [data-slot="pagination-range"]', '1–20 dari 21')
-            ->assertSeeIn('@assistant-table-selection', '0 dari 20 baris dipilih')
-            ->assertSeeIn('@invite-table-selection', '0 dari 20 baris dipilih')
+            ->assertMissing('@assistant-table-selection')
+            ->assertMissing('@invite-table-selection')
             ->screenshot(filename: "m13e-assistants-{$width}");
     }
 
@@ -140,10 +120,8 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
     $page = visit('/staff/assistants')->resize(1440, 900);
     foreach ([
         '[data-test="assistant-table"] [aria-label="Urutkan Nama"]',
-        '[data-test="assistant-table"] [aria-label^="Pilih Asisten"]',
         '[data-test^="revoke-assignment-"]',
         '[data-test="invite-table"] [aria-label="Urutkan Kedaluwarsa"]',
-        '[data-test="invite-table"] [aria-label^="Pilih undangan"]',
         '[data-test^="revoke-invite-"]',
     ] as $focusable) {
         $page->script("() => document.querySelector('{$focusable}').focus()");
@@ -151,17 +129,8 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
     }
 
     $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut');
-    foreach ([
-        ['assistant-table', 'Pilih Asisten', '[data-test^="revoke-assignment-"]'],
-        ['invite-table', 'Pilih undangan', '[data-test^="revoke-invite-"]'],
-    ] as [$table, $label, $action]) {
-        $box = $page->script(tableESelectBox($table, $label, $action));
-        expect($box['apart'])->toBeTrue("{$table}: kotak pilih tidak menutupi tombol aksi")
-            ->and($box['width'])->toBeGreaterThanOrEqual(44)->and($box['height'])->toBeGreaterThanOrEqual(44);
-    }
-    $page->click('[data-test="assistant-table"] tbody tr:first-child [aria-label^="Pilih Asisten"]')
-        ->assertSeeIn('@assistant-table-selection', '1 dari 20 baris dipilih')
-        ->assertSeeIn('@invite-table-selection', '0 dari 20 baris dipilih')->assertNoJavaScriptErrors();
+    $page->assertMissing('[role="checkbox"]')->assertMissing('@assistant-table-selection')
+        ->assertMissing('@invite-table-selection')->assertNoJavaScriptErrors();
 });
 
 it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
@@ -182,8 +151,8 @@ it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, r
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
         $page->assertSeeIn('[aria-label="Halaman daftar delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
             ->assertSeeIn('[aria-label="Halaman daftar permintaan delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
-            ->assertSeeIn('@delegation-table-selection', '0 dari 20 baris dipilih')
-            ->assertSeeIn('@delegation-request-table-selection', '0 dari 20 baris dipilih')
+            ->assertMissing('@delegation-table-selection')
+            ->assertMissing('@delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-doctor-{$width}");
     }
 
@@ -209,10 +178,8 @@ it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, r
     $page = visit('/staff/delegations')->resize(1440, 900);
     foreach ([
         '[data-test="delegation-table"] [aria-label="Urutkan Asisten"]',
-        '[data-test="delegation-table"] [aria-label^="Pilih delegasi"]',
         '[data-test^="revoke-delegation-"]',
         '[data-test="delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]',
-        '[data-test="delegation-request-table"] [aria-label^="Pilih permintaan"]',
         '[data-test^="view-delegation-request-"]',
     ] as $focusable) {
         $page->script("() => document.querySelector('{$focusable}').focus()");
@@ -220,18 +187,8 @@ it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, r
     }
 
     $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut');
-    foreach ([
-        ['delegation-table', 'Pilih delegasi', '[data-test^="revoke-delegation-"]'],
-        ['delegation-request-table', 'Pilih permintaan', '[data-test^="view-delegation-request-"]'],
-    ] as [$table, $label, $action]) {
-        $box = $page->script(tableESelectBox($table, $label, $action));
-        expect($box['apart'])->toBeTrue("{$table}: kotak pilih tidak menutupi tombol aksi")
-            ->and($box['width'])->toBeGreaterThanOrEqual(44)->and($box['height'])->toBeGreaterThanOrEqual(44);
-    }
-    $page->click('[data-test="delegation-request-table"] tbody tr:first-child [aria-label^="Pilih permintaan"]')
-        ->assertSeeIn('@delegation-request-table-selection', '1 dari 20 baris dipilih')
-        ->assertMissing('[role="dialog"]')
-        ->assertSeeIn('@delegation-table-selection', '0 dari 20 baris dipilih')->assertNoJavaScriptErrors();
+    $page->assertMissing('[role="checkbox"]')->assertMissing('@delegation-table-selection')
+        ->assertMissing('@delegation-request-table-selection')->assertNoJavaScriptErrors();
 });
 
 it('D-265: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci, responsif', function () {
@@ -252,8 +209,8 @@ it('D-265: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
         $page->assertSeeIn('[aria-label="Halaman daftar delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
             ->assertSeeIn('[aria-label="Halaman daftar permintaan saya"] [data-slot="pagination-range"]', '1–20 dari 21')
-            ->assertSeeIn('@delegation-table-selection', '0 dari 20 baris dipilih')
-            ->assertSeeIn('@my-delegation-request-table-selection', '0 dari 20 baris dipilih')
+            ->assertMissing('@delegation-table-selection')
+            ->assertMissing('@my-delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-assistant-{$width}");
     }
 
@@ -275,16 +232,13 @@ it('D-265: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci
     $page = visit('/staff/delegations')->resize(1440, 900);
     foreach ([
         '[data-test="delegation-table"] [aria-label="Urutkan Dokter"]',
-        '[data-test="delegation-table"] [aria-label^="Pilih delegasi"]',
         '[data-test="my-delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]',
-        '[data-test="my-delegation-request-table"] [aria-label^="Pilih permintaan"]',
     ] as $focusable) {
         $page->script("() => document.querySelector('{$focusable}').focus()");
         $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     }
 
     $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut')
-        ->click('[data-test="delegation-table"] tbody tr:first-child [aria-label^="Pilih delegasi"]')
-        ->assertSeeIn('@delegation-table-selection', '1 dari 20 baris dipilih')
-        ->assertSeeIn('@my-delegation-request-table-selection', '0 dari 20 baris dipilih')->assertNoJavaScriptErrors();
+        ->assertMissing('[role="checkbox"]')->assertMissing('@delegation-table-selection')
+        ->assertMissing('@my-delegation-request-table-selection')->assertNoJavaScriptErrors();
 });

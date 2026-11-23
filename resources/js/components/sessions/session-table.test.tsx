@@ -124,13 +124,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('SessionTable — kolom dan isi baris (design/06 §4, D-102)', () => {
-    it('judul kolom berurutan Tanggal, Jam, Dokter, Cabang, Terisi, Status, Aksi (kolom pilih disaring)', () => {
+    it('judul kolom berurutan Tanggal, Jam, Dokter, Cabang, Terisi, Status, Aksi', () => {
         renderTable();
 
         const headers = screen
             .getAllByRole('columnheader')
-            .map((header) => header.textContent ?? '')
-            .filter((text) => text !== '');
+            .map((header) => header.textContent ?? '');
 
         expect(headers).toEqual(
             [
@@ -242,39 +241,12 @@ describe('SessionTable — urut kolom (D-265)', () => {
     });
 });
 
-describe('SessionTable — pilih baris (D-265)', () => {
-    it('kotak pilih per baris bernama "Pilih sesi {tanggal} {jam}" dan ringkasan "n dari m baris dipilih"', () => {
+describe('SessionTable — tanpa kotak pilih (D-271 (4))', () => {
+    it('tanpa kotak pilih dan tanpa ringkasan pilihan (tidak ada aksi massal)', () => {
         renderTable();
 
-        expect(byTest('session-table-selection').textContent).toBe(
-            '0 dari 2 baris dipilih',
-        );
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Pilih sesi 10 Nov 2036 08.00–08.30 WITA',
-            }),
-        );
-
-        expect(byTest('session-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
-    });
-
-    it('pilihan bertahan saat props disegarkan (baris sama, objek baru) dan klik kotak tidak memanggil onEdit', () => {
-        const onEdit = vi.fn();
-        const { rerenderRows } = renderTable([SESSION, AFFECTED], { onEdit });
-
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Pilih sesi 10 Nov 2036 08.00–08.30 WITA',
-            }),
-        );
-        rerenderRows([{ ...SESSION }, { ...AFFECTED }]);
-
-        expect(byTest('session-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
-        expect(onEdit).not.toHaveBeenCalled();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 });
 
