@@ -1,0 +1,29 @@
+# Catatan jalur E (T13.5) — M13 [D-243, D-265]
+
+Diisi **hanya** oleh worker jalur E, satu bagian per microtask. Isinya dituangkan ke dokumen bersama oleh jalur G (T13.7).
+
+Keputusan orchestrator (jawaban atas `ask` 1): rancangan disetujui; **Context kecil per tabel** (kolom di module scope, context menyediakan callback/data; hook melempar bila di luar provider); pilihan baris harus bertahan saat rerender (test); getRowLabel: sesi `sesi {tanggal} {jam}`, asisten `{nama}`, undangan `undangan {cabang}`, delegasi `delegasi {nama}`, permintaan `permintaan {nama}`; sort/direction terbawa saat filter sesi berubah dan saat `onSaved`; `AssistantInviteIndexRequest` dan `DelegationIndexRequest` di `app/Http/Requests/Staff/`; pembungkus tabel tipis; `pageKeys` = kunci halaman audiens yang tampil.
+
+---
+
+## MT-T13.5-01 — Sesi (`staff/sessions`)
+
+- **Branch:** `feat/t13-5-01-sesi-data-table` (dari `feature/m13-e`).
+- **Berkas:** backend `SessionIndexRequest::listSort()` + `rules()`, `SessionController::index` (`listSort()->apply()` menggantikan `orderBy('starts_at')->orderBy('id')`); frontend `session-context.tsx` (context data+aksi), `session-cells.tsx`, `session-columns.tsx` (kolom module scope), `session-table.tsx` (pembungkus tipis), `session-filters.tsx` (`sortParams`, `useSortParams`, `sessionsUrl(filters, sort)`, `visitFilters(filters, sort)`; `filterParams` tidak lagi diekspor), `session-options.ts` (`sessionLabel`), `pages/staff/sessions/index.tsx` (`DataTableToolbar`, tanpa `Pagination`/teks kosong manual).
+- **Kolom dapat diurutkan (whitelist `ListSort`):** `date` (`starts_at`), `doctor` (subquery `doctors.display_name`), `branch` (subquery `branches.name`). Jam, Terisi (agregat), Status, Aksi tidak. `defaultOrder`: `starts_at`, `id`. Catatan: filter Tanggal selalu membatasi satu hari, jadi urut "Tanggal" praktis = urut jam dalam hari itu.
+- **Test merah (TDD; harapan dari D-265, D-255, spec jalur E, jawaban orchestrator Q3, bukan dari kode):**
+  - `tests/Feature/Schedules/SessionListSortTest.php` (13 kasus): urutan bawaan tanpa sort, `sort=date|doctor|branch` naik/turun/arah bawaan, seri jatuh ke urutan bawaan, 422 untuk `time`/`filled`/`status`/`starts_at`/arah salah, tautan paginasi membawa sort+direction+filter+q, cakupan dokter tidak melebar, jumlah query halaman 1 = halaman 2 dengan sort aktif (tiga kolom). Merah: `Tests: 13, passed 6, failed 7` (urutan tidak berubah; kolom asing tidak ditolak: "Session is missing expected key [errors]"); 6 yang hijau sejak awal = penjaga perilaku lama (urutan bawaan, cakupan, N+1) dan dicatat jujur sebagai bukan test merah. Bukti: `storage/logs/orca/m13-e/red-pest-mt01.log`.
+  - `components/sessions/session-table.test.tsx` (12 test) dan `session-filters.test.tsx` (4 test): kolom, isi baris, Terdampak, Terisi, aksi Ubah, urut, pilih baris, pilihan bertahan saat props disegarkan, kosong, paginasi, sort terbawa. Merah (tiga berkas sesi, termasuk `session-options.test.tsx` yang tetap hijau): `Test Files 2 failed`, `15 failed | 17 passed` (`sessions.map is not a function`, impor `sortParams`/`sessionsUrl` baru belum ada). Bukti: `storage/logs/orca/m13-e/red-vitest-mt01.log`.
+  - Hijau: Feature 13/13 (dan seluruh `tests/Feature/Schedules` 357), Vitest sesi + halaman 66/66, Browser `SessionManagementFlowTest` 21/21, `StaffOperationalListsTest --filter=sesi` 1/1, Browser baru `StaffSessionAssistantDelegationTableTest` (bagian sesi): 60 assertion.
+- **Browser baru (`tests/Browser/StaffSessionAssistantDelegationTableTest.php`, bagian sesi):** 390/768/1440 tanpa scroll horizontal (`scrollWidth <= innerWidth`), rentang paginasi, "0 dari 20 baris dipilih", `aria-sort` menurun, siklus klik judul (menaik → menurun → bawaan), urut + cari + halaman + filter Tanggal saling terbawa (`sort` tetap, `page` dibuang), fokus keyboard (cincin D-114) pada tombol urut, kotak pilih, dan "Ubah"; di 390: "Urutkan menurut" tampil, kotak pilih ≥ 44×44 dan tidak menutupi "Ubah", klik kotak menambah ringkasan pilihan. Potret: `storage/logs/orca/m13-e/shots/m13e-sessions-{390,768,1440}.png` (diperiksa visual: judul Tanggal berpanah menurun; kotak di kanan baris di ponsel).
+- **N+1:** jumlah query halaman 1 = halaman 2 pada `sort=date|doctor|branch` (urut relasi lewat subquery, `preventLazyLoading` aktif).
+- **Test lama berubah (D-267 b):**
+  - `tests/Browser/SessionManagementFlowTest.php` (blok "SCHED-08, D-102: h1, judul, filter…", baris judul kolom): `->assertSeeIn(SESSION_TABLE.' thead', 'Tanggal'|'Dokter'|'Cabang')` → `->assertSeeIn(SESSION_TABLE.' thead [aria-label="Urutkan Tanggal"]', 'Tanggal')` (dst.). Alasan: `<th>` kolom yang dapat diurutkan memuat judul dua kali (tombol + teks ponsel `md:hidden`) sehingga locator `thead` + teks melanggar strict mode Playwright (2 elemen). Harapan sama: judul kolom terlihat.
+  - Perubahan DOM kecil (jawaban orchestrator C.1): tabel kosong tidak lagi dirender; `DataTable.emptyState` menggantikannya. Test lama hanya menegaskan teks kosong dan `tbody tr` tidak ada (tetap hijau).
+  - Perilaku baru kecil (Q3): `sort`/`direction` di URL terbawa saat filter Tanggal/Dokter/Cabang berubah dan saat sheet disimpan.
+- **Kebutuhan perubahan dokumen (untuk jalur G):**
+  - `design/06-screens.md` baris `staff/sessions/index`: tabel Data Table; kolom Tanggal, Dokter, Cabang dapat diurutkan (kunci `sort`: `date`, `doctor`, `branch`); pilih baris; ringkasan "n dari m baris dipilih"; keadaan kosong menggantikan tabel; `sort`/`direction` ikut filter.
+  - `design/07-ux-writing-accessibility.md` §2: teks baru "Pilih sesi {tanggal} {jam}" (label kotak pilih baris sesi; sama dengan label "Ubah sesi …").
+  - `03-system-design.md`: kontrak query `staff/sessions` menambah `sort` (`date|doctor|branch`) dan `direction` (`asc|desc`); 422 di luar whitelist; bentuk props tidak berubah.
+  - `08-testing.md` §4 jalur M13: baris test baru di atas.
+- **Usulan (tidak dikodekan):** tidak ada.

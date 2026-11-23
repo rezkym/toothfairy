@@ -2,11 +2,11 @@ import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { focusTrigger } from '@/components/form-sheet';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
-import { SearchField } from '@/components/search-field';
 import {
-    filterParams,
     SessionFilters,
+    useSortParams,
     visitFilters,
 } from '@/components/sessions/session-filters';
 import { sessionsCountText } from '@/components/sessions/session-options';
@@ -19,7 +19,6 @@ import type {
 import { SessionSheet } from '@/components/sessions/session-sheet';
 import { SessionTable } from '@/components/sessions/session-table';
 import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
 import { index } from '@/routes/staff/sessions';
 
 /** Props `staff/sessions/index` (03-system-design §2.2, D-100). */
@@ -45,6 +44,7 @@ export default function Sessions({
     sessionStates,
 }: Props) {
     const { errors } = usePage().props;
+    const sort = useSortParams();
     const [sheet, setSheet] = useState<{ open: boolean; id: number | null }>({
         open: false,
         id: null,
@@ -92,14 +92,14 @@ export default function Sessions({
                     errors={errors}
                 />
 
-                <SearchField
-                    id="session-search"
-                    label="Cari"
-                    placeholder="Cari nama dokter atau cabang"
+                <DataTableToolbar
                     url={index().url}
-                    value={filters.q}
-                    params={filterParams(filters)}
-                    error={errors.q}
+                    search={{
+                        id: 'session-search',
+                        label: 'Cari',
+                        placeholder: 'Cari nama dokter atau cabang',
+                        error: errors.q,
+                    }}
                 />
 
                 <section className="space-y-3">
@@ -110,24 +110,10 @@ export default function Sessions({
                         {sessionsCountText(sessions.meta.total)}
                     </p>
                     <SessionTable
-                        sessions={sessions.data}
+                        sessions={sessions}
                         doctors={doctors}
+                        isFiltered={filters.q !== null}
                         onEdit={(id) => setSheet({ open: true, id })}
-                    />
-                    {sessions.data.length === 0 && (
-                        <p
-                            data-test="session-empty"
-                            className="text-sm text-muted-foreground"
-                        >
-                            {filters.q === null
-                                ? 'Belum ada sesi pada tanggal ini.'
-                                : 'Tidak ada sesi yang cocok. Periksa kata kunci.'}
-                        </p>
-                    )}
-                    <Pagination
-                        meta={sessions.meta}
-                        links={sessions.links}
-                        label="Halaman daftar sesi"
                     />
                 </section>
             </div>
@@ -151,7 +137,7 @@ export default function Sessions({
                     )
                 }
                 // Server mengalihkan ke `staff.sessions.index` tanpa query (D-100): kembali ke filter aktif (D-102 butir 9).
-                onSaved={() => visitFilters(filters)}
+                onSaved={() => visitFilters(filters, sort)}
             />
         </>
     );
