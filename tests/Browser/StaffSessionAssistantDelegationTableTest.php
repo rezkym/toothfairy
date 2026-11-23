@@ -2,6 +2,8 @@
 
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\DoctorAssistantAssignment;
+use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -85,4 +87,76 @@ it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif'
         ->and($box['width'])->toBeGreaterThanOrEqual(44)->and($box['height'])->toBeGreaterThanOrEqual(44);
     $page->click('[data-test="session-'.$sessions->first()->id.'"] [aria-label^="Pilih sesi"]')
         ->assertSeeIn('@session-table-selection', '1 dari 20 baris dipilih')->assertNoJavaScriptErrors();
+});
+
+it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    foreach (range(1, TABLE_E_TOTAL) as $number) {
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id,
+            'assistant_user_id' => User::factory()->create(['name' => sprintf('Asisten %02d', $number)])->id,
+        ]);
+        DoctorAssistantInvite::factory()->create([
+            'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => now()->addDays($number),
+        ]);
+    }
+    $this->actingAs($owner);
+
+    $page = visit('/staff/assistants');
+    foreach (TABLE_E_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
+        $page->assertSeeIn('[aria-label="Halaman daftar asisten"] [data-slot="pagination-range"]', '1–20 dari 21')
+            ->assertSeeIn('[aria-label="Halaman daftar undangan"] [data-slot="pagination-range"]', '1–20 dari 21')
+            ->assertSeeIn('@assistant-table-selection', '0 dari 20 baris dipilih')
+            ->assertSeeIn('@invite-table-selection', '0 dari 20 baris dipilih')
+            ->screenshot(filename: "m13e-assistants-{$width}");
+    }
+
+    $page->resize(1440, 900)->refresh()
+        ->click('[data-test="assistant-table"] [aria-label="Urutkan Nama"]')
+        ->click('[data-test="assistant-table"] [aria-label="Urutkan Nama"]')
+        ->assertQueryStringHas('assistants_sort', 'name')->assertQueryStringHas('assistants_direction', 'desc')
+        ->assertAttribute('[data-test="assistant-table"] th:has([aria-label="Urutkan Nama"])', 'aria-sort', 'descending')
+        ->assertAttribute('[data-test="invite-table"] th:has([aria-label="Urutkan Cabang"])', 'aria-sort', 'none');
+    expect($page->script('() => document.querySelector(\'[data-test="assistant-table"] tbody tr\').textContent'))->toContain('Asisten 21');
+
+    $page->click('[data-test="invite-table"] [aria-label="Urutkan Kedaluwarsa"]')
+        ->assertQueryStringHas('invites_sort', 'expires')->assertQueryStringHas('assistants_sort', 'name')
+        ->assertQueryStringHas('assistants_direction', 'desc')
+        ->click('[aria-label="Halaman daftar asisten"] a')->assertQueryStringHas('assistants_page', '2')
+        ->assertQueryStringHas('invites_sort', 'expires')
+        ->click('[aria-label="Halaman daftar undangan"] a')->assertQueryStringHas('invites_page', '2')
+        ->assertQueryStringHas('assistants_page', '2')
+        ->type('#assistant-search', 'Cabang')->click('[role="search"] button[type="submit"]')
+        ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('assistants_page')->assertQueryStringMissing('invites_page')
+        ->assertQueryStringHas('assistants_sort', 'name')->assertQueryStringHas('invites_sort', 'expires');
+
+    $page = visit('/staff/assistants')->resize(1440, 900);
+    foreach ([
+        '[data-test="assistant-table"] [aria-label="Urutkan Nama"]',
+        '[data-test="assistant-table"] [aria-label^="Pilih Asisten"]',
+        '[data-test^="revoke-assignment-"]',
+        '[data-test="invite-table"] [aria-label="Urutkan Kedaluwarsa"]',
+        '[data-test="invite-table"] [aria-label^="Pilih undangan"]',
+        '[data-test^="revoke-invite-"]',
+    ] as $focusable) {
+        $page->script("() => document.querySelector('{$focusable}').focus()");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
+
+    $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut');
+    foreach ([
+        ['assistant-table', 'Pilih Asisten', '[data-test^="revoke-assignment-"]'],
+        ['invite-table', 'Pilih undangan', '[data-test^="revoke-invite-"]'],
+    ] as [$table, $label, $action]) {
+        $box = $page->script(tableESelectBox($table, $label, $action));
+        expect($box['apart'])->toBeTrue("{$table}: kotak pilih tidak menutupi tombol aksi")
+            ->and($box['width'])->toBeGreaterThanOrEqual(44)->and($box['height'])->toBeGreaterThanOrEqual(44);
+    }
+    $page->click('[data-test="assistant-table"] tbody tr:first-child [aria-label^="Pilih Asisten"]')
+        ->assertSeeIn('@assistant-table-selection', '1 dari 20 baris dipilih')
+        ->assertSeeIn('@invite-table-selection', '0 dari 20 baris dipilih')->assertNoJavaScriptErrors();
 });

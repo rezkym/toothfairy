@@ -51,7 +51,11 @@ function pickBranch(mixed $page, string $name): mixed
 }
 
 it('ACCESS-03, D-84: h1, judul halaman, tombol utama, dan header kolom dua tabel', function () {
-    inviteDoctor();
+    // D-265: tabel kosong digantikan kalimat kosong, jadi header diperiksa dengan satu asisten dan satu undangan.
+    $owner = inviteDoctor();
+    $branch = $owner->doctor->branches()->sole();
+    DoctorAssistantAssignment::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
 
     invitePage()
         ->assertTitleContains('Asisten')
@@ -59,14 +63,14 @@ it('ACCESS-03, D-84: h1, judul halaman, tombol utama, dan header kolom dua tabel
         ->assertSeeIn('@create-invite-button', 'Buat undangan')
         ->assertSeeIn('main h2:has-text("Asisten")', 'Asisten')
         ->assertSeeIn('main h2:has-text("Undangan")', 'Undangan')
-        ->assertSeeIn('[data-test="assistant-table"] thead', 'Nama')
-        ->assertSeeIn('[data-test="assistant-table"] thead', 'Cabang')
+        ->assertSeeIn('[data-test="assistant-table"] thead [aria-label="Urutkan Nama"]', 'Nama')
+        ->assertSeeIn('[data-test="assistant-table"] thead [aria-label="Urutkan Cabang"]', 'Cabang')
         ->assertSeeIn('[data-test="assistant-table"] thead', 'Status')
-        ->assertSeeIn('[data-test="assistant-table"] thead', 'Sejak')
+        ->assertSeeIn('[data-test="assistant-table"] thead [aria-label="Urutkan Sejak"]', 'Sejak')
         ->assertSeeIn('[data-test="invite-table"] thead', 'Kode')
-        ->assertSeeIn('[data-test="invite-table"] thead', 'Cabang')
+        ->assertSeeIn('[data-test="invite-table"] thead [aria-label="Urutkan Cabang"]', 'Cabang')
         ->assertSeeIn('[data-test="invite-table"] thead', 'Status')
-        ->assertSeeIn('[data-test="invite-table"] thead', 'Kedaluwarsa');
+        ->assertSeeIn('[data-test="invite-table"] thead [aria-label="Urutkan Kedaluwarsa"]', 'Kedaluwarsa');
 });
 
 it('ACCESS-03, D-84, design/04 §10: state kosong tabel asisten dan undangan', function () {
@@ -163,7 +167,7 @@ it('D-237 butir 4: tombol Batalkan hanya pada undangan yang masih bisa dibatalka
         ->assertMissing("@revoke-invite-{$expired->id}")
         ->assertMissing("@revoke-invite-{$accepted->id}")
         ->assertMissing("@revoke-invite-{$revoked->id}")
-        ->assertCount('[data-test="invite-table"] tbody button', 1)
+        ->assertCount('[data-test="invite-table"] tbody button:not([role="checkbox"])', 1)
         ->assertSeeIn('[data-test="invite-table"] thead', 'Aksi')
         ->assertAttribute("@revoke-invite-{$pending->id}", 'aria-label', 'Batalkan undangan Cabang Cempaka');
 });
@@ -590,7 +594,7 @@ it('ACCESS-06, D-87, design/04 §1: tombol Cabut hanya pada baris Aktif dan Perl
         ->assertAttribute("@revoke-assignment-{$pending->id}", 'aria-label', 'Cabut Budi Baru')
         ->assertMissing("@revoke-assignment-{$revoked->id}")
         ->assertMissing("@assistant-{$revoked->id} button")
-        ->assertCount('[data-test="assistant-table"] tbody button', 2)
+        ->assertCount('[data-test="assistant-table"] tbody button:not([role="checkbox"])', 2)
         ->assertSeeIn('[data-test="assistant-table"] thead', 'Aksi');
     // design/04 §1: di halaman biasa pemicu berupa outline bertuliskan merah --danger-foreground (#991B1B), bukan tombol merah solid.
     expect($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'color')))->toBe('#991B1B')

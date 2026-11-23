@@ -74,8 +74,8 @@ it('D-265: undangan — sort=branch dan expires naik dan turun; seri jatuh ke id
 it('D-265: kunci dua daftar berdiri sendiri; urut satu daftar tidak mengubah daftar lain', function () {
     $budi = ($this->assignment)('Budi', $this->west);
     $andi = ($this->assignment)('Andi', $this->east);
-    $first = ($this->invite)($this->west);
-    $second = ($this->invite)($this->east);
+    $first = ($this->invite)($this->west, '2036-12-01 08:00:00');
+    $second = ($this->invite)($this->east, '2036-12-02 08:00:00');
 
     $query = ['assistants_sort' => 'name', 'assistants_direction' => 'desc'];
     expect(($this->ids)('assistants', $query))->toBe([$budi->id, $andi->id])
