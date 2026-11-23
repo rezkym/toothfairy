@@ -24,7 +24,9 @@ class SearchStaffPatientsRequest extends SearchWalkInPatientsRequest
     {
         return new ListSort(
             columns: ['name' => 'name'],
-            defaultOrder: fn (Builder $query) => $query->orderBy('name')->orderBy('id'),
+            defaultOrder: function (Builder $query): void {
+                $query->orderBy('name')->orderBy('id');
+            },
         );
     }
 
