@@ -40,14 +40,18 @@ class AppointmentApprovalIndexRequest extends SearchListRequest
     {
         return new ListSort(
             columns: [
-                'patient' => fn (Builder $query, string $direction) => $query->orderBy(
-                    Patient::query()->select('name')->whereColumn('patients.id', 'appointments.patient_id'),
-                    $direction,
-                ),
+                'patient' => function (Builder $query, string $direction): void {
+                    $query->orderBy(
+                        Patient::query()->select('name')->whereColumn('patients.id', 'appointments.patient_id'),
+                        $direction,
+                    );
+                },
                 'session' => 'session_starts_at',
                 'submitted' => 'created_at',
             ],
-            defaultOrder: fn (Builder $query) => $query->orderBy('session_starts_at')->orderBy('created_at')->orderBy('id'),
+            defaultOrder: function (Builder $query): void {
+                $query->orderBy('session_starts_at')->orderBy('created_at')->orderBy('id');
+            },
         );
     }
 
