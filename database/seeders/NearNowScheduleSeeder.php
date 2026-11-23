@@ -2,36 +2,38 @@
 
 namespace Database\Seeders;
 
-use App\Enums\SessionState;
-use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
-use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
+use App\Models\User;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
+use Database\Seeders\NearNow\NearNowSessions;
+use Database\Seeders\NearNow\NearNowTestPatients;
+use Database\Seeders\NearNow\NearNowTodayAppointments;
+use Database\Seeders\NearNow\NearNowVisitHistory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Alat uji visual [D-233], bukan fitur aplikasi: jadwal dan sesi untuk setiap dokter aktif dengan jam dekat
- * jam sekarang (zona cabang), ditambah jadwal penuh 08:00–16:00 untuk 6 hari berikutnya [D-235]. Dijalankan manual dan tidak dipanggil DatabaseSeeder. Hanya local/testing [D-206].
+ * jam sekarang (zona cabang), ditambah jadwal penuh 08:00–16:00 untuk 6 hari berikutnya [D-235]. Bila ada akun pasien aktif,
+ * setiap dokter juga mendapat pendaftaran hari ini dan kunjungan riwayat uji [D-274]. Dijalankan manual dan tidak dipanggil DatabaseSeeder. Hanya local/testing [D-206].
  */
 class NearNowScheduleSeeder extends Seeder
 {
     private const SESSION_COUNT = 4;
 
-    private const SESSION_MINUTES = 30;
-
-    private const CAPACITY = 5;
-
     /** D-235: hari ini ditambah enam hari berikutnya; hari ke-7 memakai hari ISO yang sama dengan hari ini. */
     private const WEEK_DAYS_AHEAD = 6;
 
-    private const FULL_DAY_START = '08:00';
-
-    private const FULL_DAY_END = '16:00';
+    public function __construct(
+        private readonly NearNowSessions $sessions,
+        private readonly NearNowTestPatients $patients,
+        private readonly NearNowTodayAppointments $todayAppointments,
+        private readonly NearNowVisitHistory $visitHistory,
+    ) {}
 
     public function run(): void
     {
@@ -45,8 +47,9 @@ class NearNowScheduleSeeder extends Seeder
         $skipped = 0;
 
         DB::transaction(function () use (&$created, &$skipped): void {
+            $accountOwner = $this->prepareTestPatients();
             foreach (Doctor::query()->orderBy('id')->get() as $doctor) {
-                $count = $this->seedDoctor($doctor);
+                $count = $this->seedDoctor($doctor, $accountOwner);
                 if ($count === null) {
                     $skipped++;
                 } else {
@@ -58,8 +61,24 @@ class NearNowScheduleSeeder extends Seeder
         $this->command?->info("Sesi dibuat: {$created}; dokter dilewati: {$skipped}.");
     }
 
+    /** D-274: pasien uji hanya dibuat bila ada akun pasien aktif (pendaftaran online butuh pemilik akun); tanpa itu dilewati dengan peringatan. */
+    private function prepareTestPatients(): ?User
+    {
+        $accountOwner = $this->patients->accountOwner();
+        if ($accountOwner === null) {
+            $this->command?->warn('Pendaftaran dan kunjungan uji dilewati: belum ada akun pasien aktif berpasien; jalankan DemoDataSeeder dulu.');
+
+            return null;
+        }
+
+        $this->command?->info("Pasien uji baru: {$this->patients->topUp($accountOwner)}.");
+        $this->command?->info('Isi toleransi keterlambatan dokter agar scheduler menandai Terlambat.');
+
+        return $accountOwner;
+    }
+
     /** @return int|null Jumlah sesi baru (hari ini + minggu); null bila dokter tidak diproses sama sekali. */
-    private function seedDoctor(Doctor $doctor): ?int
+    private function seedDoctor(Doctor $doctor, ?User $accountOwner): ?int
     {
         if (! $doctor->is_active) {
             return $this->skip($doctor, 'dokter nonaktif.');
@@ -84,7 +103,7 @@ class NearNowScheduleSeeder extends Seeder
         $week = [];
         for ($ahead = 1; $ahead <= self::WEEK_DAYS_AHEAD; $ahead++) {
             $date = $nowLocal->startOfDay()->addDays($ahead);
-            $week[$date->toDateString()] = $this->plan($doctor, $date, $this->fullDaySlots($date), $exceptionDates);
+            $week[$date->toDateString()] = $this->plan($doctor, $date, $this->sessions->fullDaySlots($date), $exceptionDates);
         }
 
         $plans = array_filter([$today, ...$week], fn (array $plan): bool => $plan['free'] !== []);
@@ -94,11 +113,14 @@ class NearNowScheduleSeeder extends Seeder
         }
 
         foreach ($plans as $plan) {
-            $this->createSessions($doctor, $branch, $plan['slots'], $plan['free']);
+            $this->sessions->createSessions($doctor, $branch, $plan['slots'], $plan['free']);
         }
 
         $this->reportToday($doctor, $branch, $today);
         $this->reportWeek($doctor, $branch, $nowLocal->startOfDay(), $week);
+        if ($accountOwner !== null) {
+            $this->seedAppointments($doctor, $branch, $accountOwner);
+        }
 
         return array_sum(array_map(fn (array $plan): int => count($plan['free']), $plans));
     }
@@ -114,7 +136,7 @@ class NearNowScheduleSeeder extends Seeder
     {
         $isException = in_array($date->toDateString(), $exceptionDates, true);
         $slots = $isException ? [] : $slots;
-        $free = array_values(array_filter($slots, fn (array $slot): bool => ! $this->isTaken($doctor, $slot[0], $slot[1])));
+        $free = array_values(array_filter($slots, fn (array $slot): bool => ! $this->sessions->isTaken($doctor, $slot[0], $slot[1])));
         $reason = match (true) {
             $isException => 'ada pengecualian jadwal',
             $slots === [] => 'terlalu dekat tengah malam',
@@ -125,26 +147,11 @@ class NearNowScheduleSeeder extends Seeder
         return ['date' => $date, 'slots' => $slots, 'free' => $free, 'reason' => $reason];
     }
 
-    /**
-     * @param  list<array{CarbonImmutable, CarbonImmutable}>  $slots
-     * @param  list<array{CarbonImmutable, CarbonImmutable}>  $freeSlots
-     */
-    private function createSessions(Doctor $doctor, Branch $branch, array $slots, array $freeSlots): void
+    private function seedAppointments(Doctor $doctor, Branch $branch, User $accountOwner): void
     {
-        $schedule = $this->schedule($doctor, $branch, $slots);
-        foreach ($freeSlots as [$start, $end]) {
-            AppointmentSession::query()->create([
-                'doctor_id' => $doctor->id,
-                'branch_id' => $branch->id,
-                'practice_schedule_id' => $schedule->id,
-                'starts_at' => ClinicClock::toUtc($start),
-                'ends_at' => ClinicClock::toUtc($end),
-                'capacity' => self::CAPACITY,
-                'state' => SessionState::Open,
-                'queue_version' => 0,
-                'current_appointment_id' => null,
-            ]);
-        }
+        $today = $this->todayAppointments->seed($doctor, $branch, $accountOwner);
+        $history = $this->visitHistory->seed($doctor, $branch);
+        $this->command?->info("{$doctor->display_name} — pendaftaran uji hari ini: {$today}; kunjungan riwayat: {$history}.");
     }
 
     /** @param array{date: CarbonImmutable, slots: list<array{CarbonImmutable, CarbonImmutable}>, free: list<array{CarbonImmutable, CarbonImmutable}>, reason: string|null} $plan */
@@ -169,7 +176,7 @@ class NearNowScheduleSeeder extends Seeder
         $free = array_merge(...array_column($week, 'free'));
         $this->command?->info(sprintf('%s — %s: %d sesi baru %s–%s (%s–%s %s).', $doctor->display_name, $branch->name, count($free),
             $today->addDay()->format('d/m'), $today->addDays(self::WEEK_DAYS_AHEAD)->format('d/m'),
-            self::FULL_DAY_START, self::FULL_DAY_END, $today->format('T')).$this->skippedSlotsNote($slots, $free));
+            NearNowSessions::FULL_DAY_START, NearNowSessions::FULL_DAY_END, $today->format('T')).$this->skippedSlotsNote($slots, $free));
 
         $skipped = array_filter($week, fn (array $plan): bool => $plan['reason'] !== null);
         if ($skipped !== []) {
@@ -209,12 +216,12 @@ class NearNowScheduleSeeder extends Seeder
      */
     private function slots(CarbonImmutable $nowLocal): array
     {
-        $first = $nowLocal->setTime($nowLocal->hour, intdiv($nowLocal->minute, self::SESSION_MINUTES) * self::SESSION_MINUTES);
+        $first = $nowLocal->setTime($nowLocal->hour, intdiv($nowLocal->minute, NearNowSessions::SESSION_MINUTES) * NearNowSessions::SESSION_MINUTES);
         $slots = [];
 
         for ($index = 0; $index < self::SESSION_COUNT; $index++) {
-            $start = $first->addMinutes(self::SESSION_MINUTES * $index);
-            $end = $start->addMinutes(self::SESSION_MINUTES);
+            $start = $first->addMinutes(NearNowSessions::SESSION_MINUTES * $index);
+            $end = $start->addMinutes(NearNowSessions::SESSION_MINUTES);
             if ($end->toDateString() !== $first->toDateString()) {
                 break;
             }
@@ -223,47 +230,5 @@ class NearNowScheduleSeeder extends Seeder
         }
 
         return $slots;
-    }
-
-    /**
-     * Slot 30 menit jadwal penuh satu tanggal: FULL_DAY_START sampai FULL_DAY_END (D-235).
-     *
-     * @return list<array{CarbonImmutable, CarbonImmutable}>
-     */
-    private function fullDaySlots(CarbonImmutable $date): array
-    {
-        $dayEnd = $date->setTimeFromTimeString(self::FULL_DAY_END);
-        $slots = [];
-
-        for ($start = $date->setTimeFromTimeString(self::FULL_DAY_START); $start->addMinutes(self::SESSION_MINUTES)->lessThanOrEqualTo($dayEnd); $start = $start->addMinutes(self::SESSION_MINUTES)) {
-            $slots[] = [$start, $start->addMinutes(self::SESSION_MINUTES)];
-        }
-
-        return $slots;
-    }
-
-    /** Bentrok setengah terbuka dengan sesi dokter yang sama, cabang dan status apa pun [D-100]. */
-    private function isTaken(Doctor $doctor, CarbonImmutable $start, CarbonImmutable $end): bool
-    {
-        return AppointmentSession::query()->where('doctor_id', $doctor->id)
-            ->where('starts_at', '<', ClinicClock::toUtc($end)->toDateTimeString())
-            ->where('ends_at', '>', ClinicClock::toUtc($start)->toDateTimeString())
-            ->exists();
-    }
-
-    /** @param list<array{CarbonImmutable, CarbonImmutable}> $slots */
-    private function schedule(Doctor $doctor, Branch $branch, array $slots): PracticeSchedule
-    {
-        $attributes = [
-            'doctor_id' => $doctor->id,
-            'branch_id' => $branch->id,
-            'day_of_week' => $slots[0][0]->dayOfWeekIso,
-            'start_time' => $slots[0][0]->format('H:i:s'),
-            'end_time' => $slots[count($slots) - 1][1]->format('H:i:s'),
-            'session_duration_minutes' => self::SESSION_MINUTES,
-        ];
-
-        return PracticeSchedule::query()->where($attributes)->orderBy('id')->first()
-            ?? PracticeSchedule::query()->create($attributes + ['default_capacity' => self::CAPACITY, 'is_active' => true]);
     }
 }
