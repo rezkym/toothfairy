@@ -1,0 +1,22 @@
+# Catatan jalur C (T13.3) — M13 [D-243, D-265]
+
+Diisi **hanya** oleh worker jalur C, satu bagian per microtask. Isinya dituangkan ke dokumen bersama oleh jalur G (T13.7).
+
+---
+
+## MT-T13.3-01 — Antrean ke Data Table
+
+- **Branch:** `feat/t13-3-01-antrean-data-table` (dari `feature/m13-c`).
+- **Berkas:** `components/queue/{queue-columns.tsx, queue-row-context.tsx, queue-row-menu.tsx, queue-table.tsx}`, `pages/staff/queue/show.tsx` (kalimat kosong `queue-empty` pindah ke slot `emptyState` `QueueTable`); test: `queue-data-table.test.tsx` (baru), `queue-table.test.tsx`, `queue-table-kit.test.tsx`; `tests/Browser/QueuePollingTest.php`. Backend antrean **tidak diubah** (tanpa `ListSort`).
+- **Rancangan:** kolom di module scope (`QUEUE_COLUMNS`), tanpa `enableSorting`; handler/`processing`/zona waktu dibaca sel lewat `QueueRowContext` (hook `useQueueRow` melempar di luar provider; `tableMeta` tidak ada di `dataTableFeatures`). Props `QueueTable` tidak berubah. `useDataTable` tanpa `paginator`, tanpa `DataTableToolbar`; `getRowId` = id janji, `getRowLabel` = nama pasien; `url: show().url` hanya dibutuhkan API (urut tidak dipakai).
+- **Susunan ponsel (390px) — keputusan jalur C setelah diukur:** kolom pilih (44px, di kanan) + 3 kolom lama menyempitkan kolom nama menjadi ±60–80px (nama terpotong per huruf, "Santos/o"). Diganti tiga baris: baris 1 nomor | pasien (`col-span-2`) | kotak pilih; baris 2 waktu | badge; baris 3 aksi + menu (`col-span-2`, rata kanan). Grid `grid-cols-[3rem_minmax(0,1fr)_auto_auto] gap-x-2`. Sel Waktu `max-md:min-h-10` (dua baris selalu disediakan) agar tinggi baris tidak berubah saat status/lebar badge berganti di polling. Desktop (≥768px) tidak berubah selain kolom pilih di depan.
+- **Bukti merah:** `storage/logs/orca/m13-c/red-queue-vitest.log` — Vitest `queue-data-table.test.tsx` + `queue-table.test.tsx`: `Tests 8 failed | 15 passed` (6 test baru + 2 harapan lama yang bergeser). Hijau: `npx vitest run resources/js/components/queue` 60/60.
+- **Test lama berubah (D-267 b; harapan perilaku tidak dilonggarkan):**
+  1. `queue-table.test.tsx` "judul kolom": `['No.', 'Pasien', 'Status', 'Waktu', 'Aksi']` → `['', 'No.', 'Pasien', 'Status', 'Waktu', 'Aksi']` — kolom pilih baris baru menjadi `<th>` pertama (D-265); `thead th:last-child` tetap sr-only "Aksi".
+  2. `queue-table.test.tsx` rekomendasi Tidak Hadir: `td:nth-child(2)` → `td:nth-child(3)` — sel Pasien bergeser satu karena sel pilih; yang dibuktikan tetap: rekomendasi berada di sel Pasien baris itu.
+  3. `queue-table-kit.test.tsx`: `grid-cols-[3rem_minmax(0,1fr)_auto]` → `grid-cols-[3rem_minmax(0,1fr)_auto_auto]` (satu kolom `auto` untuk kotak pilih, catatan jalur A butir 3).
+  4. Mock `@inertiajs/react` di `queue-table.test.tsx` dan `queue-table-kit.test.tsx`: ditambah `router` dan `usePage` (DataTable membaca URL); harapan tidak berubah.
+  5. `QueuePollingTest` (kasus TC-21/TC-31/QUEUE-09, D-158, antrean petugas 390px): **lama** `pollingFocusState()` = fokus + `top` elemen fokus di viewport → **baru** helper `pollingQueueFocusState()` (hanya untuk kasus ini): fokus (elemen yang sama) + `scrollY` + `topInTable` (posisi fokus relatif terhadap tabel); helper lama tetap dipakai kasus lain. **Alasan terukur:** polling mengubah isi di atas tabel (alasan "Panggil berikutnya" muncul +72, tombol "Atur urutan" hilang −56 → net +16px) sehingga `top` viewport bergeser +16 — terjadi juga di kode lama (probe: top 619 → 635 setelah langkah 1); kode lama lulus hanya karena kebetulan: di langkah 2 baris Budi mengecil 137 → 117 px dan scroll anchoring menggeser `scrollY` 198 → 194. Baris ponsel baru bertinggi tetap, jadi koreksi kebetulan itu tidak terjadi. **Dasar: persetujuan user 23 Nov 2026 (D-269)**; fokus tetap pada elemen yang sama dan `scrollY` tetap ditegaskan.
+- **Perilaku yang dipertahankan:** `data-test` (`queue-table`, `queue-row-{id}`, `queue-number-/queue-time-/queue-action-/queue-menu-{id}`, `queue-empty`, `queue-no-session`), pengembalian fokus `show.tsx` lewat `querySelector`, baris `in_service` berlatar `bg-primary-soft`, panel Atur urutan menggantikan tabel (pilihan baris direset setelahnya — sah).
+- **Kebutuhan perubahan dokumen:** (disusun di akhir jalur).
+- **Usulan untuk user (tidak dikodekan):** halaman antrean menggeser isi di atas tabel saat polling (alasan "Panggil berikutnya" muncul, tombol "Atur urutan" hilang) sehingga posisi baris ikut bergeser; bila ingin stabil, sediakan ruang tetap untuk alasan dan tombol itu.
