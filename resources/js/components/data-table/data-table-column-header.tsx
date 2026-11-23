@@ -70,7 +70,8 @@ export function DataTableHeadCell<Row extends RowData>({
         );
     }
 
-    const direction = column.getIsSorted();
+    // Dari `sort` (URL), bukan `column.getIsSorted()`: itu membaca atom TanStack yang baru diperbarui setelah render.
+    const direction = sort?.column === column.id ? sort.direction : false;
 
     return (
         <TableHead
