@@ -28,7 +28,7 @@ function QueuePatientCell({ appointment }: { appointment: QueueAppointment }) {
             <p className="text-base font-semibold break-words md:text-sm md:font-medium">
                 {name}
             </p>
-            <p className="text-sm text-muted-foreground tabular-nums md:whitespace-nowrap">
+            <p className="text-sm text-muted-foreground tabular-nums">
                 No. RM{' '}
                 <span className="whitespace-nowrap">
                     {appointment.medical_record_number}
@@ -53,10 +53,7 @@ function QueueTimeCell({ appointment }: { appointment: QueueAppointment }) {
     const { timeZone } = useQueueRow();
 
     return (
-        <span
-            data-test={`queue-time-${appointment.id}`}
-            className="md:whitespace-nowrap"
-        >
+        <span data-test={`queue-time-${appointment.id}`}>
             {queueTimeText(appointment, timeZone)}
         </span>
     );

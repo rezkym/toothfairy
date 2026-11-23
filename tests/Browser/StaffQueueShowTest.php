@@ -287,6 +287,21 @@ it('design/03 §6, design/04 §7.3, D-151: baris Terlambat dengan rekomendasi ta
     }
 });
 
+it('design/03 §6, design/04 §7.1a [D-265]: kolom pilih baris tidak membuat tabel antrean melebihi wadahnya di 768/1024/1440 (aksi dan menu tidak terpotong)', function () {
+    $session = queueSession(queueFixture());
+    queueRow($session, AppointmentStatus::InService, 1, 'Cici Rahma');
+    $waiting = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+
+    foreach ([768, 1024, 1440] as $width) {
+        $page = visit('/staff/queue')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("@queue-row-{$waiting->id}");
+
+        expect($page->script('() => { const table = document.querySelector(\'[data-test="queue-table"]\'); return Math.ceil(table.getBoundingClientRect().width) <= Math.floor(table.parentElement.getBoundingClientRect().width); }'))
+            ->toBeTrue("lebar {$width}: tabel tidak melebihi wadah")
+            ->and($page->script('() => { const wrap = document.querySelector(\'[data-test="queue-table"]\').parentElement.getBoundingClientRect().right; return [...document.querySelectorAll(\'[data-test="queue-table"] tbody button\')].every((button) => button.getBoundingClientRect().right <= wrap); }'))
+            ->toBeTrue("lebar {$width}: aksi dan menu tidak terpotong");
+    }
+});
+
 /*
  * MT-T5.3-03 — dialog Tidak Hadir, Pulihkan, dan mode "Atur urutan" (QUEUE-02/05/08; design/04 §7.3, §8.1, §9.4;
  * design/07 §2, §5; kontrak 03 §2.2 D-152/D-153; teks dan pola D-154). Alur ujung-ke-ujung + DB + toast + fokus/keyboard
