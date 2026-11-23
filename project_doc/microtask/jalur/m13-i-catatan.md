@@ -55,4 +55,11 @@ Untuk orchestrator (bukan milik jalur I):
 
 ## F2
 
-(diisi setelah F2 penuh)
+Dijalankan 23 Nov 2026 di `feature/m13-i` setelah `staging` (`22f1784`, jalur J) digabung; semua hijau:
+
+- Pint `--test`: lulus; PHPStan `--memory-limit=1G`: tanpa galat.
+- Pest paralel (`Unit,Feature,Browser`, database jalur): 6075 test, 52851 assertion, semua lulus.
+- Pest Concurrency serial (`phpunit.xml` asli): 7 test, 440 assertion, lulus.
+- `vp check`: 589 berkas terformat, tanpa peringatan lint; `types:check`: lulus; Vitest: 206 berkas, 1576 test lulus.
+- Test sempit sebelum F2: Vitest tujuh halaman 53 berkas 389 test; Browser 12 berkas lulus (`ControlSizeCleanupTest` 5/5).
+- Potret 390/768/1440 tujuh halaman: `storage/logs/orca/m13-m12b/shots/` (21 berkas; folder jalur memakai akhiran `m12b`).
