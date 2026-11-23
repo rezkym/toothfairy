@@ -81,6 +81,7 @@ Isi saat ini (dicek 10 Nov 2026):
 | Test (`tests/Concurrency/`) | Skrip pendukung (`tests/Support/`) | Bukti |
 |---|---|---|
 | `ParallelMedicalRecordNumberTest.php` | `create-patient.php` | TC-49: sepuluh No. RM paralel tanpa ganda |
+| `ParallelSelectedAppointmentsTest.php` | `apply-to-selected-appointments.php <approve\|no-show> <staffId> <ids>` | D-271, D-272: dua proses aksi massal (setujui / tandai tidak hadir) pada enam baris yang sama; tiap baris diproses tepat sekali (6 diproses + 6 dilewati), nomor antrean unik, `queue_version` naik 6, enam `appointment_events`, tanpa error 500 |
 | `ParallelAssistantInviteTest.php` | `accept-assistant-invite.php` | TC-12, D-23, D-83: penerimaan undangan paralel hanya memakai satu kode atau satu assignment sekali |
 | `ParallelBookingTest.php` | `attempt-booking.php <sessionId> <patientId>` | TC-17/18, BOOK-03/04: 64 proses ke satu slot tersisa dan dua proses pasien sama masing-masing hanya menerima satu booking; jumlah aktif, event, versi sesi dan pesan penolakan diperiksa |
 
@@ -2780,6 +2781,23 @@ Harapan dari design/03 §1, design/04 §5.2/§10/§11, design/05 §2/§3.3/§7, 
 |---|---|
 | `tests/Feature/Database/NearNowAppointmentSeederTest.php` (baru, 14 test) | status beragam hari ini per dokter (12 pendaftaran, sesi 1 penuh 5/5); invarian antrean (nomor unik berurutan, `sort_order`, satu Sedang Diperiksa = `current_appointment_id`, kunjungan hanya untuk Sedang Diperiksa/Selesai, referensi unik, event terakhir = status); 4 kunjungan riwayat dengan catatan medis dan stempel waktu di dalam sesi; tanggal pengecualian dilewati; 16 pasien uji (3 keluarga + 13 tanpa akun); dua kali jalan tidak menambah apa pun; tanpa akun pasien → peringatan dan tanpa data; akun nonaktif tidak dihitung; dokter nonaktif/pasangan dilepas tanpa data; tanpa HTTP/antrean job, notifikasi dan audit tertulis; jam kembali normal (juga bila langkah riwayat gagal); DB berisi (sesi berpendaftaran dan pasien lain tidak berubah); ringkasan konsol |
 | `tests/Feature/Database/NearNowScheduleSeederTest.php` | **tidak diubah** (40 test tetap hijau; tanpa akun pasien bagian baru dilewati) |
+
+### MT-T13.8-01..03 (jalur H, D-271, D-272) — Aksi massal "Setujui yang dipilih" dan "Tandai tidak hadir" (23 Nov 2026)
+
+**Sumber harapan:** D-271 butir 1–3, D-272, D-265, D-158, D-255 (tanpa N+1), IDOR proyek (TC-36), `design/04` §7.1a, `design/07` §5. TDD [D-36]: test ditulis lebih dulu dan merah. Catatan rinci dan log: `project_doc/microtask/jalur/m13-h-catatan.md`.
+
+| Berkas | Isi |
+|---|---|
+| `Feature/Appointments/ApproveSelectedAppointmentsTest.php` (baru, 7) | semua berhasil = efek sama dengan satu-satu (event, notifikasi, aktor, versi); **urutan `created_at` lalu `id` bukan urutan id yang dikirim [D-272]**; sebagian gagal → baris sah tetap disetujui, alasan dikelompokkan; tidak ada yang berhasil → peringatan tanpa 500; baris yang sudah diproses dilewati tanpa efek ganda; `is_priority` tetap lebih dulu di daftar; **tanpa N+1**: selisih query 6 id vs 2 id = tepat 4 × biaya satu Action (`preventLazyLoading` aktif) |
+| `Queue/MarkSelectedAppointmentsNoShowTest.php` (baru, 4) | padanan "tidak hadir": efek sama dengan satu-satu, sebagian dilewati, tidak ada yang berhasil, tanpa N+1 |
+| `Appointments/SelectedAppointmentsAccessTest.php` (baru, dataset dua route) | validasi `ids` (wajib, array, unik, 1..20, bukan integer → galat dan data tidak berubah); tamu ke login dan tanpa izin 403; **id praktik lain dan id yang tidak ada = alasan yang sama**; id praktik lain tidak menghalangi baris sendiri |
+| `Concurrency/ParallelSelectedAppointmentsTest.php` + `Support/apply-to-selected-appointments.php` | lihat tabel Concurrency (§1) |
+| Vitest `selected-appointments-bar.test.tsx` (3), `selected-appointments-dialog.test.tsx` (7), `queue-selected-actions.test.tsx` (6), `pages/staff/approvals/index.test.tsx` (6), `data-table/use-data-table-selection.test.tsx` (6) | bilah muncul/hilang menurut pilihan; dialog (fokus awal "Kembali", "Kembali" menutup tanpa kirim, salinan id saat dibuka, memproses, galat validasi di dalam dialog); POST berisi semua id terpilih (backend yang melewati); pilihan di-reset dan fokus pasca-aksi; **dua tabel Persetujuan: satu bilah menghitung gabungan, id prioritas dulu**; aksi satu-satu "Setujui" per baris tetap; `select.ids`/`select.clear` |
+| Browser `SelectedAppointmentsActionsTest` (baru, 4) | di 390/768/1440: bilah, dialog, toast, fokus pasca-aksi, tinggi kontrol ≥44/40, `scrollWidth <= innerWidth`; toast peringatan untuk baris dilewati; antrean tetap polling dengan pilihan bertahan; 18 potret nyata di `storage/logs/orca/m13-h/potret/` |
+
+- **Merah:** Pest 29 test → 29 error (`Route [staff.appointments.approve-selected] not defined.` dan `…no-show-selected`); Vitest bilah/dialog/aksi: modul belum ada (`2 failed`, tanpa test terbaca), halaman Persetujuan dan seleksi `11 failed | 1 passed`, `select.ids` 6 gagal; Browser run pertama 4 gagal (bilah tidak ada di build lama) → hijau setelah `npm run build`.
+- **Hijau (test sempit):** Pest 29/29 (258 assertion), Vitest 305/305 di 41 berkas (`components/{appointments,queue,data-table}`, `pages/staff/{approvals,queue}`), Browser 4/4 (112 assertion), Concurrency 2/2 dengan `phpunit.xml` asli.
+- **Test lama yang berubah (D-267 b; harapan perilaku tidak dilonggarkan):** `approval-data-table.test.tsx`, `approval-table-kit.test.tsx`, `approval-table.test.tsx`: `ApprovalTable` → `ApprovalTableHarness` (`approval-table-harness.tsx`), karena model Data Table Persetujuan kini dibuat halaman (`useApprovalTable`) agar pilihan dua tabel dapat digabung; kasus dan harapan sama.
 
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
