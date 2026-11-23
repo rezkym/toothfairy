@@ -38,6 +38,19 @@ Keputusan rancangan yang disetujui orchestrator (jawaban atas `ask` 1, `msg_d82e
 - **Bukti hijau:** Pest `ChangeRequestSortTest` + `ChangeRequestSearchTest` → 20/20 (`green-change-requests-pest.log`); Vitest `components/change-requests` + `pages` + `components/patients` → 22 berkas, 126 test; `types:check` dan `vp check` bersih.
 - **Tanpa N+1:** uji tiga kolom urut, data 21 baris dengan relasi (pasien, kunjungan, pengaju): jumlah query halaman 1 (20 baris) = halaman 2 (1 baris).
 
+## MT-T13.4-04 nomor HP satu baris
+
+Keputusan USER 23 Nov 2026: di tabel Pasien layar lebar nomor HP selalu satu baris (sebelumnya terbagi dua baris "0800 0000 / 0305" pada 1440px karena kolom pilih menyempitkan kolom lain; pengamatan di bagian "Bukti Browser dan responsif").
+
+- **Branch:** `fix/t13-4-04-nomor-hp-satu-baris` (dari `staging` 21b5966).
+- **Berkas:** `resources/js/components/patients/patient-table.tsx` (satu kelas `md:whitespace-nowrap` pada `meta.cell` kolom Nomor HP; kelas statis Tailwind, tanpa nilai baru), `patient-table.test.tsx` (satu test baru).
+- **Bukti merah:** Vitest `patient-table.test.tsx` → `1 failed | 14 passed`: `expected 'md:table-cell md:h-12 md:px-2 md:py-3…' to contain 'md:whitespace-nowrap'` (`storage/logs/orca/m13-m12e1/red-nomor-hp.log`).
+- **Bukti hijau:** Vitest `components/patients` + `pages/staff/patients` → 9 berkas, 69 test; Pest `tests/Feature/Patients` + Browser `StaffPatientIndexTest` → 393/393; `types:check` bersih; `npm run check` 0 galat (2 peringatan `whatsapp-service` yang sama seperti di F2 jalur D, tidak disentuh).
+- **Ukuran (Playwright, build produksi, `php artisan serve --port=8023`, dokter dan asisten uji, `shots-hp-report.json`, potret `shots/hp-{dokter,asisten}-{390,768,1440}.png`):** jumlah baris teks sel Nomor HP = 1 pada semua baris di 390, 768, dan 1440; `scrollWidth <= innerWidth` di ketiga lebar; semua tautan "Lihat" (12 per halaman) berada di dalam viewport; tidak ada sel dengan isi meluap. Layout daftar ponsel (390px) tidak berubah (kelas `md:` saja).
+- **Pengamatan (tidak diubah):** pada 768px kolom Akun menyempit sehingga nama akun dan nomor HP akun terbagi beberapa baris; ini sudah begitu sebelum perubahan dan di luar keputusan user.
+- **Test lama yang berubah:** tidak ada.
+- **Kebutuhan perubahan dokumen:** tidak ada (detail tampilan; `design/06` baris pasien sudah menyebut Nomor HP).
+
 ## Test lama yang berubah — lama → baru + dasar
 
 Semua D-267 (b); harapan perilaku (isi sel, badge, aksi, `data-test`, urutan, paginasi, pencarian) **tidak dilonggarkan**.
