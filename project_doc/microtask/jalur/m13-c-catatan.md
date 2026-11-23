@@ -79,3 +79,8 @@ Diisi **hanya** oleh worker jalur C, satu bagian per microtask. Isinya dituangka
   2. Di 1024px tabel persetujuan (dan antrean dengan baris Terlambat) bergulir di dalam wadah; kandidat: sembunyikan kolom Sumber di bawah 1280px, atau turunkan titik beralih daftar dua baris dari 768px ke 1024px.
   3. Isi di atas tabel antrean bergeser saat polling (usulan lama di MT-01).
   4. `RowOpenButton`: beri tinggi mengikuti isi pada nama yang patah.
+
+### F2 jalur C (kunci `/tmp/toothfairy-f2.lock`, 23 Nov 2026; log `storage/logs/orca/m13-c/f2-*.log`)
+
+- Percobaan 1: Pint, `types:check`, Vitest, build, Pest paralel `Unit,Feature,Browser` (5958/5958) dan Concurrency (`phpunit.xml` asli, 7/7) hijau. PHPStan **gagal 2 galat tipe** di `AppointmentApprovalIndexRequest` (closure `ListSort` mengembalikan `Builder`, kontrak `ListSort` meminta `void`; test memakai arrow function sehingga tidak tertangkap karena Larastan hanya memindai `app/`) → diperbaiki dengan closure `: void` (`fix/t13-3-02-phpstan-list-sort`), tanpa mengubah harapan test.
+- Sesudah perbaikan: Pint lulus, `phpstan analyse --memory-limit=1G` 0 galat, `php artisan test -c phpunit.lane.xml tests/Feature/Appointments` 683/683. `npx vp check resources vite.config.ts` bersih. `npm run check` penuh memberi 2 peringatan di `whatsapp-service/src/server.ts` (tipe `Buffer`, `node_modules` service tidak dipasang; sama dengan catatan jalur A, di luar jalur C). Pest paralel penuh dan Vitest penuh tidak diulang setelah perbaikan satu berkas PHP bertipe-saja itu.
