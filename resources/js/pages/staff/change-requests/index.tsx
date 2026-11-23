@@ -126,10 +126,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                         changeRequests={changeRequests}
                         onOpen={openSheet}
                         emptyState={
-                            <p
-                                data-test="change-request-empty"
-                                className="text-sm text-muted-foreground"
-                            >
+                            <p data-test="change-request-empty">
                                 {filters.q === null
                                     ? EMPTY_TEXT[filters.status]
                                     : 'Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.'}

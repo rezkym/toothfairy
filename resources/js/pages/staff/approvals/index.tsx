@@ -107,6 +107,14 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
         );
     }
 
+    const emptyState = (
+        <p data-test="approval-empty">
+            {filters.q === null
+                ? 'Tidak ada pendaftaran yang menunggu persetujuan.'
+                : 'Tidak ada pendaftaran yang cocok. Periksa kata kunci.'}
+        </p>
+    );
+
     const table = (
         model: typeof priorityTable,
         testId: string,
@@ -119,6 +127,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
             onOpen={openSheet}
             onApprove={approveAppointment}
             showSortSelect={showSortSelect}
+            emptyState={emptyState}
         />
     );
 
@@ -167,16 +176,8 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                         }}
                     />
 
-                    {approvals.data.length === 0 && (
-                        <p
-                            data-test="approval-empty"
-                            className="text-sm text-muted-foreground"
-                        >
-                            {filters.q === null
-                                ? 'Tidak ada pendaftaran yang menunggu persetujuan.'
-                                : 'Tidak ada pendaftaran yang cocok. Periksa kata kunci.'}
-                        </p>
-                    )}
+                    {approvals.data.length === 0 &&
+                        table(othersTable, 'approval-table')}
 
                     {priority.length > 0 && (
                         <div className="space-y-3">

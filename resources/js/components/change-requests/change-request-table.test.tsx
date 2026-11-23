@@ -285,10 +285,13 @@ describe('ChangeRequestTable sebagai Data Table (D-265)', () => {
         ).toBe('/staff/change-requests?status=pending&page=2');
     });
 
-    it('tanpa permintaan: slot keadaan kosong menggantikan tabel', () => {
+    it('tanpa permintaan: slot keadaan kosong tampil di dalam sel tabel (D-273)', () => {
         renderTable([]);
 
-        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.getByRole('table')).toBeTruthy();
+        expect(
+            byTest('change-request-empty').closest('tbody td'),
+        ).not.toBeNull();
         expect(byTest('change-request-empty').textContent).toBe('Kosong.');
     });
 });

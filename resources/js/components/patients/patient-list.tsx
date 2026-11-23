@@ -13,15 +13,11 @@ function EmptyState({
     canWalkIn: boolean;
 }) {
     if (!searched) {
-        return (
-            <p data-test="patient-empty" className="text-muted-foreground">
-                Belum ada pasien.
-            </p>
-        );
+        return <p data-test="patient-empty">Belum ada pasien.</p>;
     }
 
     return (
-        <p data-test="patient-empty" className="text-muted-foreground">
+        <p data-test="patient-empty">
             {canWalkIn ? (
                 <>
                     Pasien tidak ditemukan. Periksa ejaan atau{' '}

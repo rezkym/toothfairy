@@ -67,10 +67,7 @@ export function QueueTable({
                 table={table}
                 data-test="queue-table"
                 emptyState={
-                    <p
-                        data-test="queue-empty"
-                        className="text-sm text-muted-foreground"
-                    >
+                    <p data-test="queue-empty">
                         Belum ada pasien terdaftar di sesi ini.
                     </p>
                 }

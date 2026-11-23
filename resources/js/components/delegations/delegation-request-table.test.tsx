@@ -225,7 +225,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         );
     });
 
-    it('kosong: kalimat menggantikan tabel', () => {
+    it('kosong: tabel tetap ada dan kalimat di dalam sel (D-273)', () => {
         render(
             <DelegationRequestTable
                 requests={singlePage([])}
@@ -236,7 +236,10 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         expect(byTest('delegation-request-empty').textContent).toBe(
             'Tidak ada permintaan yang cocok. Periksa kata kunci.',
         );
-        expect(document.querySelector('table')).toBeNull();
+        expect(
+            byTest('delegation-request-empty').closest('tbody td'),
+        ).not.toBeNull();
+        expect(document.querySelector('table')).not.toBeNull();
     });
 
     it('paginasi berlabel "Halaman daftar permintaan delegasi"', () => {

@@ -187,7 +187,7 @@ it('D-102: state kosong dan tanpa praktik tombol utama nonaktif dengan keteranga
 
     sessionPage()
         ->assertSeeIn('@session-empty', 'Belum ada sesi pada tanggal ini.')
-        ->assertMissing(SESSION_TABLE.' tbody tr')
+        ->assertScript('document.querySelectorAll(`'.SESSION_TABLE.' tbody tr`).length', 1)
         ->assertSeeIn('@session-count', '0 sesi');
 
     $this->actingAs(User::factory()->doctor()->withCurrentConsent()->create());

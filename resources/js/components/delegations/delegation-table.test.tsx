@@ -215,13 +215,14 @@ describe('DelegationTable (D-170, D-171)', () => {
         expect(byTest('revoke-delegation-5').textContent).toBe('Cabut');
     });
 
-    it('tanpa delegasi menampilkan teks kosong menggantikan tabel; teks lain bila ada kata cari', () => {
+    it('tanpa delegasi: tabel tetap ada, teks kosong di dalam sel; teks lain bila ada kata cari (D-273)', () => {
         renderTable([]);
 
         expect(byTest('delegation-empty').textContent).toBe(
             'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.',
         );
-        expect(document.querySelector('table')).toBeNull();
+        expect(byTest('delegation-empty').closest('tbody td')).not.toBeNull();
+        expect(document.querySelector('table')).not.toBeNull();
         cleanup();
 
         renderTable([], vi.fn(), true);

@@ -178,7 +178,7 @@ it('OPS-05, D-218, D-219 a: cari nama pengguna (tombol atau Enter) mengubah URL 
     $page->fill('#audit-log-causer', 'tidak-ada-nama-ini')->keys('#audit-log-causer', ['Enter'])
         ->assertSeeIn('@audit-log-empty', 'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.')
         ->assertSeeIn('@audit-log-count', '0 catatan')
-        ->assertMissing('[data-test="audit-log-table"]')
+        ->assertScript('document.querySelectorAll(`[data-test="audit-log-table"] tbody tr`).length', 1)
         ->assertNoJavaScriptErrors();
 });
 

@@ -73,7 +73,7 @@ it('ACCESS-10, design/04 §10, D-171: state kosong; tanpa asisten aktif tombol B
 
     delegationPage()
         ->assertSeeIn('@delegation-empty', 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.')
-        ->assertMissing('[data-test="delegation-table"] tbody tr')
+        ->assertScript('document.querySelectorAll(`[data-test="delegation-table"] tbody tr`).length', 1)
         ->assertSeeIn('@no-assistant-hint', 'Belum ada asisten aktif. Undang asisten di halaman Asisten.')
         ->assertAttribute('@grant-delegation-button', 'disabled', '');
 });
