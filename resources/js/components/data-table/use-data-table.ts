@@ -52,6 +52,10 @@ export type DataTableModel<Row extends RowData> = {
     select: {
         rowSelection: RowSelectionState;
         getRowLabel: (row: Row) => string;
+        /** Id baris terpilih yang masih ada di data, menurut urutan baris (untuk aksi massal, D-271). */
+        ids: string[];
+        /** Mengosongkan pilihan, mis. setelah aksi massal selesai. */
+        clear: () => void;
     } | null;
 };
 
@@ -99,6 +103,10 @@ export function useDataTable<Row extends RowData>({
             }),
     });
 
+    function clearSelection(): void {
+        setSelection({ url: currentUrl, value: NO_SELECTION });
+    }
+
     function sortBy(next: ActiveSort | null): void {
         router.get(url, sortQuery(query, keys, next), {
             preserveState: true,
@@ -112,6 +120,16 @@ export function useDataTable<Row extends RowData>({
         sortBy,
         paginator,
         select:
-            selectable && getRowLabel ? { rowSelection, getRowLabel } : null,
+            selectable && getRowLabel
+                ? {
+                      rowSelection,
+                      getRowLabel,
+                      ids: instance
+                          .getRowModel()
+                          .rows.filter((row) => rowSelection[row.id])
+                          .map((row) => row.id),
+                      clear: clearSelection,
+                  }
+                : null,
     };
 }

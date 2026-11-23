@@ -1,0 +1,177 @@
+import { router } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import type { FormEvent, RefObject } from 'react';
+import type { SelectedAction } from '@/components/appointments/selected-appointments-text';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+
+type DialogState = { ids: number[]; open: boolean };
+
+/**
+ * Keadaan dialog aksi massal: id disalin saat dialog dibuka agar polling atau pilihan baru tidak menggeser isi dialog
+ * (D-158 butir 4); id lama tetap dipakai selama dialog menutup.
+ */
+export function useSelectedAppointmentsDialog() {
+    const [state, setState] = useState<DialogState>({ ids: [], open: false });
+
+    return {
+        ids: state.ids,
+        open: state.open,
+        openWith: (ids: number[]) => setState({ ids, open: true }),
+        onOpenChange: (open: boolean) =>
+            setState((current) => ({ ...current, open })),
+    };
+}
+
+/** Fokus ke elemen pertama yang masih ada (pemicu bisa hilang karena pilihan di-reset setelah aksi selesai). */
+export function focusFirstAvailable(event: Event, selectors: string[]): void {
+    event.preventDefault();
+
+    for (const selector of selectors) {
+        const target = document.querySelector<HTMLElement>(selector);
+
+        if (target) {
+            target.focus();
+
+            return;
+        }
+    }
+}
+
+function SelectedAppointmentsBody({
+    action,
+    ids,
+    onOpenChange,
+    onDone,
+    backRef,
+}: {
+    action: SelectedAction;
+    ids: number[];
+    onOpenChange: (open: boolean) => void;
+    onDone: () => void;
+    backRef: RefObject<HTMLButtonElement | null>;
+}) {
+    const [processing, setProcessing] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        // Toast ringkasan (disetujui/dilewati beserta alasan) datang dari flash server (D-271 butir 2).
+        router.post(
+            action.url,
+            { ids },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    setProcessing(true);
+                    setErrors({});
+                },
+                onSuccess: () => {
+                    onOpenChange(false);
+                    onDone();
+                },
+                onError: (received) => setErrors(received),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }
+
+    // Galat validasi (design/04 §9.4): alert danger di dalam dialog, tanpa toast ganda.
+    const error = Object.values(errors)[0];
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <DialogHeader>
+                <DialogTitle>{action.title(ids.length)}</DialogTitle>
+                <DialogDescription>{action.description}</DialogDescription>
+            </DialogHeader>
+
+            {error !== undefined && (
+                <Alert variant="danger" data-test="selected-appointments-error">
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
+
+            <DialogFooter>
+                <Button
+                    ref={backRef}
+                    type="button"
+                    variant="outline"
+                    data-test="selected-appointments-back"
+                    onClick={() => onOpenChange(false)}
+                >
+                    Kembali
+                </Button>
+                <Button
+                    type="submit"
+                    variant={
+                        action.confirmVariant === 'destructive'
+                            ? 'destructive'
+                            : 'default'
+                    }
+                    disabled={processing}
+                    data-test="selected-appointments-confirm"
+                >
+                    {processing && <Spinner />}
+                    {action.confirmLabel}
+                </Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
+/**
+ * Dialog konfirmasi aksi massal untuk baris terpilih (D-271 butir 3; design/04 §8.1): judul menyebut jumlah, satu kalimat
+ * akibat, "Kembali" (fokus awal) + aksi. POST `{ ids }`; backend memproses satu per satu dan melaporkan yang dilewati.
+ */
+export function SelectedAppointmentsDialog({
+    action,
+    ids,
+    open,
+    onOpenChange,
+    onDone,
+    onCloseAutoFocus,
+}: {
+    action: SelectedAction;
+    ids: number[];
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** Dipanggil setelah aksi berhasil dikirim: mengosongkan pilihan. */
+    onDone: () => void;
+    onCloseAutoFocus: (event: Event) => void;
+}) {
+    const backRef = useRef<HTMLButtonElement>(null);
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                data-test="selected-appointments-dialog"
+                onOpenAutoFocus={(event) => {
+                    // Aksi untuk banyak baris sekaligus: fokus awal di "Kembali" (design/04 §8.1).
+                    event.preventDefault();
+                    backRef.current?.focus();
+                }}
+                onCloseAutoFocus={onCloseAutoFocus}
+            >
+                {ids.length > 0 && (
+                    <SelectedAppointmentsBody
+                        action={action}
+                        ids={ids}
+                        onOpenChange={onOpenChange}
+                        onDone={onDone}
+                        backRef={backRef}
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

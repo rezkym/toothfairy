@@ -9,7 +9,7 @@ import {
 } from 'vite-plus/test';
 
 import { approvalFixture } from '@/components/appointments/approval-fixture';
-import { ApprovalTable } from '@/components/appointments/approval-table';
+import { ApprovalTableHarness } from '@/components/appointments/approval-table-harness';
 
 // Sumber harapan: D-265 (Data Table: urut kolom di server, pilih baris, kunci query bawaan, dua tabel berbagi urutan dari URL
 // dengan pilihan terpisah), m13-fase-4.md MT-T13.3-02 (kolom dapat diurutkan: Pasien, Sesi, Diajukan; Sumber, Status, Aksi
@@ -43,12 +43,12 @@ const BUDI = approvalFixture({
 
 function renderTable(
     approvals = [SITI, BUDI],
-    props: Partial<Parameters<typeof ApprovalTable>[0]> = {},
+    props: Partial<Parameters<typeof ApprovalTableHarness>[0]> = {},
 ) {
     const handlers = { onOpen: vi.fn(), onApprove: vi.fn() };
 
     render(
-        <ApprovalTable
+        <ApprovalTableHarness
             testId="approval-table"
             approvals={approvals}
             processingId={null}
@@ -243,14 +243,14 @@ describe('dua tabel dengan kolom dan urutan bersama (D-265)', () => {
     function renderTwo(showSortSelect: boolean) {
         render(
             <>
-                <ApprovalTable
+                <ApprovalTableHarness
                     testId="approval-priority-table"
                     approvals={[SITI]}
                     processingId={null}
                     onOpen={vi.fn()}
                     onApprove={vi.fn()}
                 />
-                <ApprovalTable
+                <ApprovalTableHarness
                     testId="approval-table"
                     approvals={[BUDI]}
                     processingId={null}
