@@ -69,4 +69,15 @@ Delapan tabel × (kosong, berisi) × 390/768/1440: `scrollWidth <= innerWidth` d
 
 ## Hasil F2
 
-(diisi setelah pemeriksaan penuh)
+23 Nov 2026, kunci `/tmp/toothfairy-f2.lock`, tidak ada worker lain aktif (beban mesin 2–3), `phpunit.lane.xml` untuk Pest; Concurrency dengan `phpunit.xml` asli. Log di `storage/logs/orca/m13-l/`.
+
+| Pemeriksaan | Hasil | Log |
+|---|---|---|
+| `vendor/bin/pint --test` | hijau | `f2-pint.log` |
+| `vendor/bin/phpstan analyse --memory-limit=1G` | 0 galat | `f2-phpstan.log` |
+| Pest paralel (`--parallel --testsuite=Unit,Feature,Browser`) | **6.118/6.118 lulus**, tanpa timeout | `f2-pest-parallel.log` |
+| Pest Concurrency (serial, `phpunit.xml` asli) | 9/9 (464 assertion) | `f2-pest-concurrency.log` |
+| `npx vp check resources vite.config.ts` | hijau (0 galat, 0 peringatan) | `f2-check-resources.log` |
+| `npx vp check resources vite.config.ts whatsapp-service/src` | 0 galat, 2 peringatan lama di `whatsapp-service/src` (`server.ts`, `whatsapp-connection.ts`; bukan berkas jalur ini) | `f2-check.log` |
+| `npm run types:check` | bersih | `f2-types.log` |
+| Vitest | 1.631/1.631 (212 berkas) | `f2-vitest.log` |
