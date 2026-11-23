@@ -14,14 +14,26 @@ class PatientPolicy
     /** Peran akun staf: reset passwordnya mengikuti `UserPolicy::resetPassword` [D-24, D-204, D-220 (1)]. */
     private const array STAFF_ROLES = ['doctor', 'assistant', 'admin', 'superadmin'];
 
-    public function viewWalkIn(User $user): bool
+    /** Pencarian akun dipakai bersama dialog Pindahkan/Tautkan akun di halaman Pasien, sehingga tidak digerbang peran [D-268]. */
+    public function viewAccountSearch(User $user): bool
     {
         return $user->can('appointments.manage') && $user->can('patients.manage');
     }
 
+    public function searchAccounts(User $user): bool
+    {
+        return $this->viewAccountSearch($user) && $this->hasOperablePractice($user);
+    }
+
+    /** Walk-in bukan tugas dokter; izin dokter tidak dicabut, yang ditambah gerbang peran [D-266]. */
+    public function viewWalkIn(User $user): bool
+    {
+        return $this->viewAccountSearch($user) && ! $user->isClinicalOnlyDoctor();
+    }
+
     public function searchWalkIn(User $user): bool
     {
-        return $this->viewWalkIn($user) && DoctorBranch::query()->operableBy($user, 'appointments.manage')->exists();
+        return $this->viewWalkIn($user) && $this->hasOperablePractice($user);
     }
 
     public function viewAnyForStaff(User $user): bool
@@ -86,6 +98,11 @@ class PatientPolicy
         }
 
         return Response::allow();
+    }
+
+    private function hasOperablePractice(User $user): bool
+    {
+        return DoctorBranch::query()->operableBy($user, 'appointments.manage')->exists();
     }
 
     public function createForStaff(User $user, AppointmentSession $session): Response

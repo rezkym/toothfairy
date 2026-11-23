@@ -42,6 +42,7 @@ beforeEach(() => {
         auth: {
             user: {
                 permissions: ['appointments.manage', 'patients.manage'],
+                can_walk_in: true,
             },
         },
     };
@@ -151,15 +152,43 @@ describe('staff/patients/index (D-255)', () => {
         ).toBe('/staff/walk-in/create');
 
         cleanup();
+        // D-266: dokter memegang kedua izin tetapi server mengirim can_walk_in = false.
         pageProps.current = {
             errors: {},
-            auth: { user: { permissions: ['patients.manage'] } },
+            auth: {
+                user: {
+                    permissions: ['appointments.manage', 'patients.manage'],
+                    can_walk_in: false,
+                },
+            },
         };
         renderPage(null, [SITI]);
 
         expect(
             screen.queryByRole('link', { name: 'Daftar walk-in' }),
         ).toBeNull();
+    });
+
+    it('D-266: tanpa can_walk_in tautan kosong "Daftarkan walk-in" tidak tampil, kalimat tanpa tautan', () => {
+        pageProps.current = {
+            errors: {},
+            auth: {
+                user: {
+                    permissions: ['appointments.manage', 'patients.manage'],
+                    can_walk_in: false,
+                },
+            },
+        };
+        renderPage('Zulkarnain', []);
+
+        expect(
+            screen.queryByRole('link', { name: 'Daftarkan walk-in' }),
+        ).toBeNull();
+        expect(
+            screen.getByText(
+                'Pasien tidak ditemukan. Periksa ejaan kata kunci.',
+            ),
+        ).not.toBeNull();
     });
 
     it('catatan "Detail hanya tersedia…" muncul bila ada baris tanpa can_view_detail', () => {
