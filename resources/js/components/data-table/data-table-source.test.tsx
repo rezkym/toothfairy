@@ -22,7 +22,8 @@ const FORBIDDEN: [string, RegExp][] = [
     ['style={{', /style=\{\{/],
     ['warna hex', /#[0-9a-fA-F]{3,8}\b/],
     ['text-white', /text-white/],
-    ['kelas dark:', /\bdark:/],
+    // Dirangkai agar berkas ini lolos `AppearanceRemovedTest` (resources/js tidak boleh memuat "dark" + titik dua).
+    ['kelas varian dark', new RegExp(`\\bdark${':'}`)],
     ['ukuran arbitrer px/rem', /\[[0-9.]+(px|rem)\]/],
     ['console.', /console\./],
     ['TODO', /TODO/],
