@@ -2,7 +2,6 @@ import type { Paginated } from '@/components/paginated';
 import { PatientTable } from '@/components/patients/patient-table';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
 import TextLink from '@/components/text-link';
-import { Pagination } from '@/components/ui/pagination';
 import { create as walkIn } from '@/routes/staff/walk-in';
 
 /** Kalimat kosong (design/04 §10): tanpa kata kunci = klinik belum punya pasien yang boleh dicari; dengan kata kunci = tidak ditemukan (D-133 butir 4). */
@@ -41,8 +40,8 @@ function EmptyState({
 }
 
 /**
- * Isi halaman pasien petugas (D-255): total di atas tabel, tabel, paginasi di bawah (design/04 §7.1); catatan detail
- * terbatas (D-132) bila ada baris yang tidak bisa dibuka.
+ * Isi halaman pasien petugas (D-255, D-265): total di atas tabel, tabel Data Table (paginasi di dalamnya, design/04 §7.1a);
+ * catatan detail terbatas (D-132) bila ada baris yang tidak bisa dibuka.
  */
 export function PatientList({
     patients,
@@ -55,18 +54,18 @@ export function PatientList({
     canWalkIn: boolean;
     showLastVisit: boolean;
 }) {
-    if (patients.data.length === 0) {
-        return <EmptyState searched={searched} canWalkIn={canWalkIn} />;
-    }
+    const hasRows = patients.data.length > 0;
 
     return (
         <>
-            <p
-                data-test="patient-count"
-                className="text-sm text-muted-foreground tabular-nums"
-            >
-                {patients.meta.total} pasien
-            </p>
+            {hasRows && (
+                <p
+                    data-test="patient-count"
+                    className="text-sm text-muted-foreground tabular-nums"
+                >
+                    {patients.meta.total} pasien
+                </p>
+            )}
             {patients.data.some((patient) => !patient.can_view_detail) && (
                 <p
                     data-test="patient-no-detail-note"
@@ -77,13 +76,11 @@ export function PatientList({
                 </p>
             )}
             <PatientTable
-                patients={patients.data}
+                patients={patients}
                 showLastVisit={showLastVisit}
-            />
-            <Pagination
-                meta={patients.meta}
-                links={patients.links}
-                label="Halaman daftar pasien"
+                emptyState={
+                    <EmptyState searched={searched} canWalkIn={canWalkIn} />
+                }
             />
         </>
     );

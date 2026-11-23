@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -12,15 +12,16 @@ import {
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
 import PatientsIndex from '@/pages/staff/patients/index';
 
-const { pageProps } = vi.hoisted(() => ({
+const { get, pageProps } = vi.hoisted(() => ({
+    get: vi.fn(),
     pageProps: {
         current: {} as Record<string, unknown>,
     },
 }));
 
 vi.mock('@inertiajs/react', () => ({
-    router: { get: vi.fn() },
-    usePage: () => ({ props: pageProps.current }),
+    router: { get },
+    usePage: () => ({ props: pageProps.current, url: '/staff/patients' }),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     Link: ({
         href,
@@ -37,6 +38,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 beforeEach(() => {
+    get.mockReset();
     pageProps.current = {
         errors: {},
         auth: {
@@ -79,11 +81,12 @@ function renderPage(
     q: string | null,
     patients: StaffPatientListItem[],
     paginator = meta(patients.length),
+    canViewClinical = true,
 ) {
     render(
         <PatientsIndex
             filters={{ q }}
-            can_view_clinical
+            can_view_clinical={canViewClinical}
             patients={{
                 data: patients,
                 meta: paginator,
@@ -212,5 +215,40 @@ describe('staff/patients/index (D-255)', () => {
         expect(
             screen.getByLabelText('Cari pasien').getAttribute('aria-invalid'),
         ).toBe('true');
+    });
+
+    it('D-265: tabel Data Table, kolom Pasien dapat diurutkan di server dan kolom pilih baris tersedia', () => {
+        renderPage(null, [SITI]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Urutkan Pasien' }));
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/patients',
+            { sort: 'name', direction: 'asc' },
+            expect.anything(),
+        );
+        expect(
+            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
+        ).not.toBeNull();
+    });
+
+    it('D-265, D-132: kolom Kunjungan terakhir ada hanya bagi yang boleh baca klinis dan tidak pernah dapat diurutkan', () => {
+        renderPage(null, [SITI]);
+
+        expect(
+            screen.getByRole('columnheader', { name: 'Kunjungan terakhir' }),
+        ).not.toBeNull();
+        expect(
+            screen.queryByRole('button', {
+                name: 'Urutkan Kunjungan terakhir',
+            }),
+        ).toBeNull();
+
+        cleanup();
+        renderPage(null, [SITI], meta(1), false);
+
+        expect(
+            screen.queryByRole('columnheader', { name: 'Kunjungan terakhir' }),
+        ).toBeNull();
     });
 });
