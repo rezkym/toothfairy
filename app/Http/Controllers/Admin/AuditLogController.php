@@ -20,7 +20,7 @@ class AuditLogController extends Controller
         ];
         $viewer = $request->user();
         $scope = AuditLogViewerScope::for($viewer);
-        $logs = $listAuditLogs->handle($filters, $viewer);
+        $logs = $listAuditLogs->handle($filters, $request->listSort(), $request->validated(), $viewer);
 
         return Inertia::render('admin/audit-log', [
             'logs' => AuditLogResource::collection($logs),

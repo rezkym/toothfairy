@@ -6,6 +6,7 @@ import type {
     AuditLogFilterValues,
     AuditLogOption,
 } from '@/components/admin/audit-log-options';
+import type { ActiveSort } from '@/components/data-table/data-table-query';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
@@ -88,10 +89,13 @@ export function AuditLogFilters({
     filters,
     logNames,
     errors,
+    sort = null,
 }: {
     filters: AuditLogFilterValues;
     logNames: AuditLogOption[];
     errors: Errors;
+    /** Urutan kolom yang berlaku (dari URL); ikut terbawa saat filter diganti. */
+    sort?: ActiveSort | null;
 }) {
     const [causer, setCauser] = useState(filters.causer ?? '');
     const [dateFrom, setDateFrom] = useState(filters.date_from ?? '');
@@ -100,7 +104,7 @@ export function AuditLogFilters({
 
     function apply(next: AuditLogFilterValues): void {
         router.get(
-            auditLogUrl(next),
+            auditLogUrl(next, sort),
             {},
             {
                 preserveScroll: true,
