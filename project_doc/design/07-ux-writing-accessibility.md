@@ -27,7 +27,7 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 |---|---|---|
 | Mendaftar ke sesi (pasien) | Daftar | Book, Submit, Kirim |
 | Mendaftarkan pasien (petugas) | Daftarkan pasien | Simpan |
-| Pintasan ke walk-in (kepala halaman `staff/patients/index`) | Daftar walk-in | Tambah pasien |
+| Pintasan ke walk-in (kepala halaman `staff/patients/index`; hanya bila `auth.user.can_walk_in`, tidak untuk dokter [D-266]) | Daftar walk-in | Tambah pasien |
 | Menyimpan form | Simpan | OK, Submit |
 | Menutup dialog tanpa aksi | Kembali | Batal (rancu dengan "batalkan pendaftaran"), Tidak |
 | Membatalkan pendaftaran `registered` | Batalkan pendaftaran | Hapus |
@@ -74,6 +74,34 @@ Pola (komponen: `04` §7.4–§7.6): tombol selalu "Cari"; label di atas kolom; 
 | `staff/schedules/index` | Cari | Cari nama dokter atau cabang (rutin) · Cari alasan, nama dokter, atau cabang (pengecualian) | Tidak ada jadwal yang cocok. Periksa kata kunci. / Tidak ada pengecualian yang cocok. Periksa kata kunci. | Halaman daftar jadwal rutin · Halaman daftar pengecualian |
 | `staff/approvals/index` | Cari | Cari nama pasien atau No. RM | Tidak ada pendaftaran yang cocok. Periksa kata kunci. | Halaman daftar persetujuan |
 | `staff/change-requests/index` | Cari | Cari nama pasien, No. RM, atau pengaju | Tidak ada permintaan perubahan yang cocok. Periksa kata kunci. | Halaman daftar permintaan perubahan |
+
+### 2b. Data Table: urut dan pilih baris [D-265]
+
+Teks komponen (`components/data-table/data-table-text.ts`, satu berkas; komponen `04` §7.1a):
+
+| Elemen | Teks |
+|---|---|
+| Label pilihan urut di ponsel (<768px) | Urutkan menurut |
+| Pilihan pertama | Urutan bawaan |
+| Pilihan per kolom | {judul}, menaik · {judul}, menurun |
+| `aria-label` tombol judul kolom (≥768px) | Urutkan {judul} |
+| `aria-label` kotak pilih di judul | Pilih semua baris di halaman ini |
+| `aria-label` kotak pilih per baris | Pilih {nama baris} |
+| Ringkasan di bawah tabel | {n} dari {m} baris dipilih |
+
+`{nama baris}` (`getRowLabel` per halaman; nama aksesibel kotak pilih):
+
+| Halaman / tabel | `getRowLabel` → "Pilih …" |
+|---|---|
+| `staff/queue`, `staff/approvals`, `staff/patients`, `staff/change-requests` | nama pasien → "Pilih {nama pasien}" |
+| `staff/sessions` | "sesi {tanggal} {jam}" → "Pilih sesi {tanggal} {jam}" (sama dengan label "Ubah sesi …") |
+| `staff/assistants` asisten · undangan | nama asisten → "Pilih {nama asisten}" · "undangan {cabang}" → "Pilih undangan {cabang}" |
+| `staff/delegations` dokter: delegasi · permintaan | "delegasi {nama asisten}" · "permintaan {nama asisten}" |
+| `staff/delegations` asisten: delegasi · permintaan saya | "delegasi {nama dokter}" · "permintaan {nama dokter}" |
+| `admin/audit-log` | "{aksi}, {waktu}" → "Pilih {aksi}, {waktu}" (sama dengan `aria-label` tombol Detail) |
+
+- Judul kolom yang dapat diurutkan wajib teks (dipakai tombol, `aria-label`, dan pilihan ponsel). Kolom Aksi bersifat `sr-only` ("Aksi").
+- Keadaan kosong delapan daftar: teks di §2a menggantikan tabel dan paginasi (tabel kosong tidak dirender).
 
 - Aturan `q`: halaman pasien, riwayat, dan kontrol 2–150 karakter (pesan "Ketik minimal 2 huruf."); semua daftar lain 0–100 (boleh kosong); `%`, `_`, `\` dianggap teks. Batas diberi `maxLength` di kolom (`04` §7.5).
 - **Teks tombol "Tampilkan selengkapnya"/"Tampilkan lebih sedikit"** hanya muncul bila teks terpotong (`04` §7.6).
@@ -168,6 +196,8 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 | Reflow 1.4.10 | Tidak ada scroll horizontal halaman di lebar 320–390px | Browser test 390px |
 | Ukuran teks 1.4.4 | Satuan `rem`; halaman tetap bisa dipakai pada zoom 200% | Manual (UAT) |
 | Target sentuh (2.5.5 AAA, diadopsi sebagai aturan) | ≥ 44×44px di ponsel | Token tinggi kontrol |
+| Data Table: urut kolom 1.3.1 / 4.1.2 / 2.4.7 [D-265] | `aria-sort` (`ascending`/`descending`/`none`) ada pada `<th>` kolom yang dapat diurutkan dan mengikuti URL setelah tiap klik; tombol judul kolom ber-`aria-label` "Urutkan {judul}". Di ponsel (<768px) `<thead>` `sr-only`, sehingga tombol judul disembunyikan (tombol tak terlihat yang dapat difokus melanggar 2.4.7) dan diganti `Select` "Urutkan menurut" | Vitest `data-table*`, `AuditLogDataTableFlowTest`, Browser halaman |
+| Data Table: pilih baris 2.5.5 / 4.1.2 [D-265] | Kotak pilih punya nama ("Pilih semua baris di halaman ini", "Pilih {nama}"); area sentuh 44×44px di ponsel dan 40×40px mulai md (kotak visual tetap kecil, tidak menutupi tombol aksi baris); klik di area itu tidak membuka baris; ringkasan "{n} dari {m} baris dipilih" bukan live region (tidak mengganggu polling [D-158]). Perhentian Tab sebelum tautan nama baris bertambah: kotak "Pilih semua…", tombol "Urutkan {judul}", "Pilih {nama}" | Browser test halaman (cincin fokus `DESIGN_FOCUS_RING`) |
 | Ukuran target (2.5.8 AA, WCAG 2.2) | **Tombol gigi di grafik odontogram [D-263]:** ponsel (390px) lebar dan tinggi ≥ 44px; tablet/desktop tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px (terukur 29–38px). Pil tampilan/lapisan odontogram 32px di ≥1024px (≥24px) `[TERBUKA]` (`04` §12.1) | Pest Browser `StaffVisitOdontogramTest` (ODONTO-08/NFR-01) |
 | Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |

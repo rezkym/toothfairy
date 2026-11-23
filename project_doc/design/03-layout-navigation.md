@@ -286,6 +286,7 @@ Aturan judul [TASTE §4.3]:
   - aksi satu tombol di kanan atau menu titik tiga.
 
   Field **tidak boleh hilang**, hanya pindah ke baris 2 [TASTE §12].
+- **Delapan Data Table [D-265]:** kotak pilih baris berada di **kolom kanan tambahan** (area sentuh 44px, `max-md:-col-start-2`, menempati dua baris kartu) sehingga penempatan `col-start-1`/`col-start-2` milik halaman tidak bergeser; judul kolom disembunyikan dan urut kolom lewat `Select` "Urutkan menurut" di atas daftar (`04` §7.1a). Halaman dengan grid sendiri menambah satu kolom `auto` (antrean: tiga baris per pendaftaran, `04` §7.3; audit log `grid-cols-[auto_minmax(0,1fr)_auto_auto]`).
 - Tabel yang harus tetap tabel (laporan) bergulir horizontal **di dalam bingkainya sendiri**, kolom pertama menempel. Pembungkus `overflow-x-auto` dipasang oleh **pemanggil** (mis. `reports/report-table`), bukan oleh `ui/table` [D-210 a, `04-components.md` §7.1]. Halaman tidak pernah bergulir horizontal.
 
 ## 7. Tab
