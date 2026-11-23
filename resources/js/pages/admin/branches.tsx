@@ -64,17 +64,19 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
                     q={filters.q}
                     meta={branches.meta}
                     links={branches.links}
-                    isEmpty={rows.length === 0}
                     emptyText="Belum ada cabang. Tambah cabang untuk mulai mengatur dokter dan jadwal."
                     paginationLabel="Halaman daftar cabang"
                 >
-                    <BranchTable
-                        branches={rows}
-                        onEdit={(id) => {
-                            setEditId(id);
-                            setEditOpen(true);
-                        }}
-                    />
+                    {(emptyState) => (
+                        <BranchTable
+                            branches={rows}
+                            emptyState={emptyState}
+                            onEdit={(id) => {
+                                setEditId(id);
+                                setEditOpen(true);
+                            }}
+                        />
+                    )}
                 </AdminListSection>
             </div>
 

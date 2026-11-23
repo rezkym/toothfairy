@@ -79,7 +79,7 @@ it('ACCESS-08, D-214 a: bar cari berlabel + filter Role + total di atas tabel; s
         ->assertSeeIn('@add-user-button', 'Tambah pengguna');
 });
 
-it('ACCESS-08, D-213 g, D-214 a: cari nama atau nomor HP mengubah URL dan daftar; hasil kosong menampilkan kalimat tanpa tabel', function () {
+it('ACCESS-08, D-213 g, D-214 a: cari nama atau nomor HP mengubah URL dan daftar; hasil kosong menampilkan tabel dengan judul tetap dan satu baris kalimat', function () {
     uamSuperadmin();
     $budi = uamUser('Budi Pasien', 'patient', '628135555001');
     $citra = uamUser('Citra Asisten', 'assistant', '628136666002');
@@ -103,7 +103,7 @@ it('ACCESS-08, D-213 g, D-214 a: cari nama atau nomor HP mengubah URL dan daftar
     $page->fill('#user-search', 'tidak-ada-nama-ini')->press('form[role="search"] button[type="submit"]')
         ->assertSeeIn('@user-empty', 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.')
         ->assertSeeIn('@user-count', '0 pengguna')
-        ->assertMissing('[data-test="user-table"]')
+        ->assertPresent('[data-test="user-table"] tbody tr [data-test="user-empty"]')
         ->assertNoJavaScriptErrors();
 });
 

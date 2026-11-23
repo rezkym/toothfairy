@@ -142,7 +142,8 @@ it('SCHED-03, D-91: state kosong jadwal rutin dan pengecualian', function () {
 
     schedulePage()
         ->assertSeeIn('@schedule-empty', 'Belum ada jadwal rutin. Tambah jadwal agar pasien dapat mendaftar.')
-        ->assertMissing('[data-test="schedule-table"] tbody tr');
+        ->assertPresent('[data-test="schedule-table"] tbody tr [data-test="schedule-empty"]')
+        ->assertScript('() => document.querySelectorAll(\'[data-test="schedule-table"] tbody tr\').length', 1);
 
     schedulePage('?tab=exceptions')
         ->assertSeeIn('@exception-empty', 'Belum ada pengecualian jadwal.')

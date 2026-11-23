@@ -1,16 +1,20 @@
 import { Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format-date';
 import { show } from '@/routes/admin/consent-texts';
+
+const COLUMN_COUNT = 6;
 
 /** Bentuk `ConsentTextResource` (03-system-design §2.2, D-216): tanpa `body`. */
 export type ConsentTextRow = {
@@ -27,8 +31,15 @@ export type ConsentTextRow = {
  * Daftar versi teks persetujuan (design/06 §5, teks D-217 a): Versi, Judul, Dibuat, Diterbitkan (tanggal + jam zona klinik,
  * "—" bila belum pernah diterbitkan), Status (badge Aktif/Nonaktif) dan "Buka". Urutan baris = urutan server (versi terbesar
  * dulu). Ponsel menjadi daftar (design/03 §6): baris 1 versi + judul + status + "Buka", baris 2-3 tanggal berlabel.
+ * Tanpa baris tabel tetap tampil dan `emptyState` berada di satu baris yang menjangkau semua kolom (D-273).
  */
-export function ConsentTextTable({ texts }: { texts: ConsentTextRow[] }) {
+export function ConsentTextTable({
+    texts,
+    emptyState,
+}: {
+    texts: ConsentTextRow[];
+    emptyState: ReactNode;
+}) {
     const { clinicTimezone } = usePage().props;
 
     return (
@@ -46,6 +57,11 @@ export function ConsentTextTable({ texts }: { texts: ConsentTextRow[] }) {
                 </TableRow>
             </TableHeader>
             <TableBody>
+                {texts.length === 0 && (
+                    <TableEmpty columnCount={COLUMN_COUNT}>
+                        {emptyState}
+                    </TableEmpty>
+                )}
                 {texts.map((text) => (
                     <TableRow
                         key={text.id}

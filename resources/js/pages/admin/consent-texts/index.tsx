@@ -71,11 +71,15 @@ export default function ConsentTextsIndex({
                     q={filters.q}
                     meta={consentTexts.meta}
                     links={consentTexts.links}
-                    isEmpty={consentTexts.data.length === 0}
                     emptyText="Belum ada versi teks persetujuan."
                     paginationLabel="Halaman daftar versi teks persetujuan"
                 >
-                    <ConsentTextTable texts={consentTexts.data} />
+                    {(emptyState) => (
+                        <ConsentTextTable
+                            texts={consentTexts.data}
+                            emptyState={emptyState}
+                        />
+                    )}
                 </AdminListSection>
             </div>
         </>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { DAY_NAMES } from '@/components/schedules/schedule-options';
 import type {
     PracticeSchedule,
@@ -9,24 +10,30 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
 import { formatTimeRange } from '@/lib/format-date';
 
+const COLUMN_COUNT = 7;
+
 /**
  * Tabel jadwal rutin (design/06 §4, SCHED-03; teks D-91): hari, jam, durasi sesi, cabang, dokter (hanya bila lebih dari satu
  * dokter), kuota default (rata kanan), badge status, dan "Ubah" per baris. Urutan dari server (hari, jam mulai, id).
- * Ponsel: daftar dua baris (design/03 §6).
+ * Ponsel: daftar dua baris (design/03 §6). Tanpa baris tabel tetap tampil dan `emptyState` berada di satu baris yang
+ * menjangkau semua kolom (D-273).
  */
 export function ScheduleTable({
     schedules,
     doctors,
+    emptyState,
     onEdit,
 }: {
     schedules: PracticeSchedule[];
     doctors: ScheduleDoctor[];
+    emptyState: ReactNode;
     onEdit: (id: number) => void;
 }) {
     const showDoctor = doctors.length > 1;
@@ -49,6 +56,13 @@ export function ScheduleTable({
                 </TableRow>
             </TableHeader>
             <TableBody>
+                {schedules.length === 0 && (
+                    <TableEmpty
+                        columnCount={COLUMN_COUNT + (showDoctor ? 1 : 0)}
+                    >
+                        {emptyState}
+                    </TableEmpty>
+                )}
                 {schedules.map((schedule) => {
                     const doctor = doctorOf(schedule.doctor_id);
                     const branch = doctor?.branches.find(

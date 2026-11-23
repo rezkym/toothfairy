@@ -92,31 +92,33 @@ export default function Doctors({
                     q={filters.q}
                     meta={doctors.meta}
                     links={doctors.links}
-                    isEmpty={rows.length === 0}
                     emptyText="Belum ada dokter. Tambah dokter agar pasien bisa mendaftar ke jadwalnya."
                     paginationLabel="Halaman daftar dokter"
                 >
-                    <DoctorTable
-                        doctors={rows}
-                        canManageAll={can_manage_all}
-                        canSeeInvites={canSeeInvites}
-                        onEditBranches={(id) => {
-                            setBranchesId(id);
-                            setBranchesOpen(true);
-                        }}
-                        onToggleStatus={(id) => {
-                            setStatusId(id);
-                            setStatusOpen(true);
-                        }}
-                        onPractice={(target) => {
-                            setPractice(target);
-                            setPracticeOpen(true);
-                        }}
-                        onInvites={(id) => {
-                            setInvitesId(id);
-                            setInvitesOpen(true);
-                        }}
-                    />
+                    {(emptyState) => (
+                        <DoctorTable
+                            doctors={rows}
+                            emptyState={emptyState}
+                            canManageAll={can_manage_all}
+                            canSeeInvites={canSeeInvites}
+                            onEditBranches={(id) => {
+                                setBranchesId(id);
+                                setBranchesOpen(true);
+                            }}
+                            onToggleStatus={(id) => {
+                                setStatusId(id);
+                                setStatusOpen(true);
+                            }}
+                            onPractice={(target) => {
+                                setPractice(target);
+                                setPracticeOpen(true);
+                            }}
+                            onInvites={(id) => {
+                                setInvitesId(id);
+                                setInvitesOpen(true);
+                            }}
+                        />
+                    )}
                 </AdminListSection>
             </div>
 

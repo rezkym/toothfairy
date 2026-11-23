@@ -271,6 +271,7 @@ describe('UserTable — cabang Admin (D-244)', () => {
     function renderTable(users: AdminUser[]) {
         return render(
             <UserTable
+                emptyState={null}
                 users={users}
                 onEditAccess={() => {}}
                 onResetPassword={() => {}}

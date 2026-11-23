@@ -41,6 +41,7 @@ const onChangePhone = vi.fn();
 function renderTable(users: AdminUser[]) {
     return render(
         <UserTable
+            emptyState={null}
             users={users}
             onEditAccess={vi.fn()}
             onResetPassword={vi.fn()}

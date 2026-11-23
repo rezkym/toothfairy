@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { BranchOption } from '@/components/doctors/branch-field';
 import { DoctorRowMenu } from '@/components/doctors/doctor-row-menu';
 import type { DoctorRowMenuProps } from '@/components/doctors/doctor-row-menu';
@@ -6,6 +7,7 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
@@ -23,16 +25,24 @@ export type Doctor = {
     is_active: boolean;
 };
 
+const COLUMN_COUNT = 6;
+
 type DoctorTableProps = Omit<DoctorRowMenuProps, 'doctor'> & {
     doctors: Doctor[];
+    emptyState: ReactNode;
 };
 
 /**
  * Tabel dokter `admin/doctors` (design/06 §5, SCHED-02, OPS-07; teks D-79, D-231, D-255): nama tampil + nama akun, cabang
  * (chip), toleransi keterlambatan, jumlah asisten, status (badge), dan menu baris. Di ponsel menjadi daftar tiga baris
- * (design/03 §6): baris 1 nama + status + menu, baris 2 cabang + toleransi, baris 3 jumlah asisten.
+ * (design/03 §6): baris 1 nama + status + menu, baris 2 cabang + toleransi, baris 3 jumlah asisten. Tanpa baris tabel
+ * tetap tampil dan `emptyState` berada di satu baris yang menjangkau semua kolom (D-273).
  */
-export function DoctorTable({ doctors, ...menu }: DoctorTableProps) {
+export function DoctorTable({
+    doctors,
+    emptyState,
+    ...menu
+}: DoctorTableProps) {
     return (
         <Table data-test="doctor-table">
             <TableHeader>
@@ -48,6 +58,11 @@ export function DoctorTable({ doctors, ...menu }: DoctorTableProps) {
                 </TableRow>
             </TableHeader>
             <TableBody>
+                {doctors.length === 0 && (
+                    <TableEmpty columnCount={COLUMN_COUNT}>
+                        {emptyState}
+                    </TableEmpty>
+                )}
                 {doctors.map((doctor) => (
                     <TableRow
                         key={doctor.id}
