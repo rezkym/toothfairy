@@ -29,7 +29,8 @@ function ApprovalPatientCell({ approval }: { approval: Approval }) {
             >
                 {patient.name}
             </RowOpenButton>
-            <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+            {/* Satu baris di ponsel; mulai md boleh patah di tanda hubung bila tabel sempit (kolom pilih D-265). */}
+            <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums md:whitespace-normal">
                 {patient.medical_record_number}
             </p>
             {originalEnded !== null && (
@@ -63,7 +64,7 @@ function ApprovalSessionCell({ approval }: { approval: Approval }) {
                     )}{' '}
                     ·
                 </span>
-                <span className="whitespace-nowrap">
+                <span className="whitespace-nowrap md:whitespace-normal">
                     {formatSessionTime(session)}
                 </span>
             </p>
