@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import {
     afterEach,
     beforeEach,
@@ -10,10 +11,28 @@ import {
 
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
 import { DelegationRequestTable } from '@/components/delegations/delegation-request-table';
+import { singlePage } from '@/components/paginated';
+
+const { get, pageState } = vi.hoisted(() => ({
+    get: vi.fn(),
+    pageState: { url: '/staff/delegations' },
+}));
+
+vi.mock('@inertiajs/react', () => ({
+    router: { get },
+    usePage: () => ({ url: pageState.url }),
+    Link: ({ href, children, ...props }: ComponentProps<'a'>) => (
+        <a href={href} {...props}>
+            {children}
+        </a>
+    ),
+}));
 
 afterEach(cleanup);
 
 beforeEach(() => {
+    get.mockReset();
+    pageState.url = '/staff/delegations';
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -60,27 +79,45 @@ const PENDING: DelegationRequest = {
 };
 
 describe('DelegationRequestTable (D-173, D-174)', () => {
-    it('header kolom Asisten, Field, Cabang, Berlaku sampai, Alasan, Status (+ Aksi tersembunyi)', () => {
+    it('header kolom Asisten, Field, Cabang, Berlaku sampai, Alasan, Status; hanya Asisten, Cabang, Berlaku sampai yang dapat diurutkan (D-265)', () => {
         render(
-            <DelegationRequestTable requests={[PENDING]} onOpen={vi.fn()} />,
+            <DelegationRequestTable
+                requests={singlePage([PENDING])}
+                onOpen={vi.fn()}
+            />,
         );
 
         const headers = [
-            ...byTest('delegation-request-table').querySelectorAll('th'),
-        ].map((th) => th.textContent);
-        expect(headers).toEqual([
-            'Asisten',
-            'Field',
-            'Cabang',
-            'Berlaku sampai',
-            'Alasan',
-            'Status',
-        ]);
+            ...byTest('delegation-request-table').querySelectorAll('thead th'),
+        ].flatMap((th) => (th.textContent === '' ? [] : [th.textContent]));
+        expect(headers).toEqual(
+            [
+                'Asisten',
+                'Field',
+                'Cabang',
+                'Berlaku sampai',
+                'Alasan',
+                'Status',
+            ].map((title) => expect.stringMatching(`^${title}`)),
+        );
+        for (const title of ['Asisten', 'Cabang', 'Berlaku sampai']) {
+            expect(
+                screen.getByRole('button', { name: `Urutkan ${title}` }),
+            ).toBeTruthy();
+        }
+        for (const title of ['Field', 'Alasan', 'Status']) {
+            expect(
+                screen.queryByRole('button', { name: `Urutkan ${title}` }),
+            ).toBeNull();
+        }
     });
 
     it('baris berisi nama, chip field + izin tampilan, cabang, berlaku sampai zona cabang, alasan, badge Menunggu warning', () => {
         render(
-            <DelegationRequestTable requests={[PENDING]} onOpen={vi.fn()} />,
+            <DelegationRequestTable
+                requests={singlePage([PENDING])}
+                onOpen={vi.fn()}
+            />,
         );
 
         expect(byTest('delegation-request-7').textContent).toContain(
@@ -116,7 +153,12 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
 
     it('tombol nama "Lihat permintaan {nama}" dan klik baris membuka detail lewat onOpen', () => {
         const onOpen = vi.fn();
-        render(<DelegationRequestTable requests={[PENDING]} onOpen={onOpen} />);
+        render(
+            <DelegationRequestTable
+                requests={singlePage([PENDING])}
+                onOpen={onOpen}
+            />,
+        );
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -127,5 +169,104 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
 
         expect(onOpen).toHaveBeenCalledTimes(2);
         expect(onOpen).toHaveBeenCalledWith(7);
+    });
+
+    it('klik judul: kunci requests_*; q dan kunci daftar delegasi terbawa, requests_page dibuang', () => {
+        pageState.url =
+            '/staff/delegations?q=Sari&requests_page=2&delegations_page=3&delegations_sort=assistant&delegations_direction=desc';
+        render(
+            <DelegationRequestTable
+                requests={singlePage([PENDING])}
+                onOpen={vi.fn()}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Urutkan Cabang' }));
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/delegations',
+            {
+                q: 'Sari',
+                delegations_page: '3',
+                delegations_sort: 'assistant',
+                delegations_direction: 'desc',
+                requests_sort: 'branch',
+                requests_direction: 'asc',
+            },
+            expect.objectContaining({
+                preserveState: true,
+                preserveScroll: true,
+            }),
+        );
+    });
+
+    it('kotak pilih bernama "Pilih permintaan {nama}"; klik kotak tidak membuka detail', () => {
+        const onOpen = vi.fn();
+        render(
+            <DelegationRequestTable
+                requests={singlePage([PENDING])}
+                onOpen={onOpen}
+            />,
+        );
+
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'Pilih permintaan Sari Asisten',
+            }),
+        );
+
+        expect(byTest('delegation-request-table-selection').textContent).toBe(
+            '1 dari 1 baris dipilih',
+        );
+        expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('sel alasan mempertahankan penyesuaian tombol "Tampilkan selengkapnya" di layar lebar', () => {
+        render(
+            <DelegationRequestTable
+                requests={singlePage([PENDING])}
+                onOpen={vi.fn()}
+            />,
+        );
+
+        expect(byTest('delegation-request-7-reason').className).toContain(
+            'md:[&_button]:h-auto md:[&_button]:py-2 md:[&_button]:whitespace-normal',
+        );
+    });
+
+    it('kosong: kalimat menggantikan tabel', () => {
+        render(
+            <DelegationRequestTable
+                requests={singlePage([])}
+                onOpen={vi.fn()}
+            />,
+        );
+
+        expect(byTest('delegation-request-empty').textContent).toBe(
+            'Tidak ada permintaan yang cocok. Periksa kata kunci.',
+        );
+        expect(document.querySelector('table')).toBeNull();
+    });
+
+    it('paginasi berlabel "Halaman daftar permintaan delegasi"', () => {
+        render(
+            <DelegationRequestTable
+                requests={{
+                    ...singlePage([PENDING]),
+                    meta: { total: 21, last_page: 2, from: 1, to: 20 },
+                    links: {
+                        prev: null,
+                        next: '/staff/delegations?requests_page=2',
+                    },
+                }}
+                onOpen={vi.fn()}
+            />,
+        );
+
+        expect(
+            screen.getByRole('navigation', {
+                name: 'Halaman daftar permintaan delegasi',
+            }),
+        ).toBeTruthy();
     });
 });

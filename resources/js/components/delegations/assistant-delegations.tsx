@@ -8,14 +8,17 @@ import type {
     DelegationRequest,
     DelegationRequestPrefill,
 } from '@/components/delegations/delegation-options';
-import { DelegationTable } from '@/components/delegations/delegation-table';
+import {
+    MY_DELEGATION_KEYS,
+    MY_REQUEST_KEYS,
+} from '@/components/delegations/delegation-options';
+import { AssistantDelegationTable } from '@/components/delegations/assistant-delegation-table';
 import { MyDelegationRequestList } from '@/components/delegations/my-delegation-request-list';
 import { RequestDelegationSheet } from '@/components/delegations/request-delegation-sheet';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
-import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
 import { index } from '@/routes/staff/delegations';
 
 /**
@@ -73,13 +76,15 @@ export function AssistantDelegations({
                     </div>
                 </header>
 
-                <SearchField
-                    id="delegation-search"
-                    label="Cari"
-                    placeholder="Cari nama dokter atau cabang"
+                <DataTableToolbar
                     url={index().url}
-                    value={query}
-                    error={errors.q}
+                    pageKeys={[MY_DELEGATION_KEYS.page, MY_REQUEST_KEYS.page]}
+                    search={{
+                        id: 'delegation-search',
+                        label: 'Cari',
+                        placeholder: 'Cari nama dokter atau cabang',
+                        error: errors.q,
+                    }}
                 />
 
                 <section className="space-y-3" aria-labelledby="delegations-h">
@@ -90,15 +95,9 @@ export function AssistantDelegations({
                     >
                         Delegasi
                     </h2>
-                    <DelegationTable
-                        audience="assistant"
-                        delegations={myDelegations.data}
+                    <AssistantDelegationTable
+                        delegations={myDelegations}
                         isFiltered={query !== null}
-                    />
-                    <Pagination
-                        meta={myDelegations.meta}
-                        links={myDelegations.links}
-                        label="Halaman daftar delegasi"
                     />
                 </section>
 
@@ -114,13 +113,8 @@ export function AssistantDelegations({
                         Permintaan
                     </h2>
                     <MyDelegationRequestList
-                        requests={myRequests.data}
+                        requests={myRequests}
                         isFiltered={query !== null}
-                    />
-                    <Pagination
-                        meta={myRequests.meta}
-                        links={myRequests.links}
-                        label="Halaman daftar permintaan saya"
                     />
                 </section>
             </div>

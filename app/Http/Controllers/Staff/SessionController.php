@@ -42,8 +42,10 @@ class SessionController extends Controller
 
         ListSearch::apply($sessions, $filters['q'], ['doctor' => 'display_name', 'branch' => 'name']);
 
+        $request->listSort()->apply($sessions, $request->validated());
+
         $sessionPage = $sessions->with('branch')
-            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])->orderBy('starts_at')->orderBy('id')
+            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])
             ->paginate(ListPagination::PER_PAGE)->withQueryString();
         $this->loadAffectedAppointments($sessionPage->getCollection());
 

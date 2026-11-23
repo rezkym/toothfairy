@@ -37,3 +37,15 @@ export const INVITE_TONE: Record<Invite['status'], Tone> = {
     expired: 'neutral',
     revoked: 'neutral',
 };
+
+/** Kunci query dua daftar halaman `staff/assistants` (D-265); sama dengan nama paginator dan `AssistantInviteIndexRequest`. */
+export const ASSISTANT_KEYS = {
+    page: 'assistants_page',
+    sort: 'assistants_sort',
+    direction: 'assistants_direction',
+};
+export const INVITE_KEYS = {
+    page: 'invites_page',
+    sort: 'invites_sort',
+    direction: 'invites_direction',
+};

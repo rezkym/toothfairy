@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import {
     afterEach,
     beforeEach,
@@ -12,9 +13,21 @@ import type {
     AssistantDelegation,
     DelegationRequest,
 } from '@/components/delegations/delegation-options';
+import { AssistantDelegationTable } from '@/components/delegations/assistant-delegation-table';
 import { DelegationRequestTable } from '@/components/delegations/delegation-request-table';
 import { DelegationTable } from '@/components/delegations/delegation-table';
 import { MyDelegationRequestList } from '@/components/delegations/my-delegation-request-list';
+import { singlePage } from '@/components/paginated';
+
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({ url: '/staff/delegations' }),
+    Link: ({ href, children, ...props }: ComponentProps<'a'>) => (
+        <a href={href} {...props}>
+            {children}
+        </a>
+    ),
+}));
 
 // D-255: tabel delegasi memakai ui/table; nama di tabel permintaan = Button kit (bukan <button> native); alasan dan catatan
 // penolakan panjang memakai "Tampilkan selengkapnya" (hanya bila terpotong, aksesibel).
@@ -82,7 +95,23 @@ afterEach(() => {
 describe('Tabel delegasi memakai ui/table (D-255)', () => {
     it('DelegationTable dokter dan asisten memakai tabel kit', () => {
         render(
-            <DelegationTable delegations={[DELEGATION]} onRevoke={vi.fn()} />,
+            <DelegationTable
+                delegations={singlePage([DELEGATION])}
+                onRevoke={vi.fn()}
+                isFiltered={false}
+            />,
+        );
+
+        expect(screen.getByRole('table').getAttribute('data-slot')).toBe(
+            'table',
+        );
+        cleanup();
+
+        render(
+            <AssistantDelegationTable
+                delegations={singlePage([DELEGATION])}
+                isFiltered={false}
+            />,
         );
 
         expect(screen.getByRole('table').getAttribute('data-slot')).toBe(
@@ -92,7 +121,10 @@ describe('Tabel delegasi memakai ui/table (D-255)', () => {
 
     it('DelegationRequestTable: tabel kit dan nama permintaan adalah Button kit', () => {
         render(
-            <DelegationRequestTable requests={[REQUEST]} onOpen={vi.fn()} />,
+            <DelegationRequestTable
+                requests={singlePage([REQUEST])}
+                onOpen={vi.fn()}
+            />,
         );
 
         expect(screen.getByRole('table').getAttribute('data-slot')).toBe(
@@ -106,7 +138,7 @@ describe('Tabel delegasi memakai ui/table (D-255)', () => {
     });
 
     it('MyDelegationRequestList: tabel kit', () => {
-        render(<MyDelegationRequestList requests={[REQUEST]} />);
+        render(<MyDelegationRequestList requests={singlePage([REQUEST])} />);
 
         expect(screen.getByRole('table').getAttribute('data-slot')).toBe(
             'table',
@@ -118,7 +150,10 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
     it('alasan permintaan terpotong → tombol aksesibel muncul', () => {
         truncateText();
         render(
-            <DelegationRequestTable requests={[REQUEST]} onOpen={vi.fn()} />,
+            <DelegationRequestTable
+                requests={singlePage([REQUEST])}
+                onOpen={vi.fn()}
+            />,
         );
 
         const toggle = screen.getByRole('button', {
@@ -132,14 +167,14 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
         truncateText();
         render(
             <MyDelegationRequestList
-                requests={[
+                requests={singlePage([
                     {
                         ...REQUEST,
                         status: 'rejected',
                         status_label: 'Ditolak',
                         review_note: 'Catatan panjang '.repeat(20),
                     },
-                ]}
+                ])}
             />,
         );
 
@@ -151,7 +186,7 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
     it('teks pendek tidak menampilkan tombol', () => {
         render(
             <DelegationRequestTable
-                requests={[{ ...REQUEST, reason: 'Singkat.' }]}
+                requests={singlePage([{ ...REQUEST, reason: 'Singkat.' }])}
                 onOpen={vi.fn()}
             />,
         );
