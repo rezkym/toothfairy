@@ -89,16 +89,11 @@ Teks komponen (`components/data-table/data-table-text.ts`, satu berkas; komponen
 | `aria-label` kotak pilih per baris | Pilih {nama baris} |
 | Ringkasan di bawah tabel | {n} dari {m} baris dipilih |
 
-`{nama baris}` (`getRowLabel` per halaman; nama aksesibel kotak pilih):
+`{nama baris}` (`getRowLabel` per halaman; nama aksesibel kotak pilih). **Hanya halaman yang punya kotak pilih (aksi massal): Persetujuan dan Antrean.** Pasien, Permintaan perubahan, Sesi, Asisten (dan Undangan), Delegasi (ketiga tabelnya), dan Audit log tanpa kotak pilih sehingga tanpa `getRowLabel` dan tanpa ringkasan "{n} dari {m} baris dipilih" [D-271 (4)]:
 
 | Halaman / tabel | `getRowLabel` → "Pilih …" |
 |---|---|
-| `staff/queue`, `staff/approvals`, `staff/patients`, `staff/change-requests` | nama pasien → "Pilih {nama pasien}" |
-| `staff/sessions` | "sesi {tanggal} {jam}" → "Pilih sesi {tanggal} {jam}" (sama dengan label "Ubah sesi …") |
-| `staff/assistants` asisten · undangan | nama asisten → "Pilih {nama asisten}" · "undangan {cabang}" → "Pilih undangan {cabang}" |
-| `staff/delegations` dokter: delegasi · permintaan | "delegasi {nama asisten}" · "permintaan {nama asisten}" |
-| `staff/delegations` asisten: delegasi · permintaan saya | "delegasi {nama dokter}" · "permintaan {nama dokter}" |
-| `admin/audit-log` | "{aksi}, {waktu}" → "Pilih {aksi}, {waktu}" (sama dengan `aria-label` tombol Detail) |
+| `staff/queue`, `staff/approvals` | nama pasien → "Pilih {nama pasien}" |
 
 - Judul kolom yang dapat diurutkan wajib teks (dipakai tombol, `aria-label`, dan pilihan ponsel). Kolom Aksi bersifat `sr-only` ("Aksi").
 - Keadaan kosong delapan daftar: teks di §2a menggantikan tabel dan paginasi (tabel kosong tidak dirender).
@@ -197,7 +192,8 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 | Ukuran teks 1.4.4 | Satuan `rem`; halaman tetap bisa dipakai pada zoom 200% | Manual (UAT) |
 | Target sentuh (2.5.5 AAA, diadopsi sebagai aturan) | ≥ 44×44px di ponsel | Token tinggi kontrol |
 | Data Table: urut kolom 1.3.1 / 4.1.2 / 2.4.7 [D-265] | `aria-sort` (`ascending`/`descending`/`none`) ada pada `<th>` kolom yang dapat diurutkan dan mengikuti URL setelah tiap klik; tombol judul kolom ber-`aria-label` "Urutkan {judul}". Di ponsel (<768px) `<thead>` `sr-only`, sehingga tombol judul disembunyikan (tombol tak terlihat yang dapat difokus melanggar 2.4.7) dan diganti `Select` "Urutkan menurut" | Vitest `data-table*`, `AuditLogDataTableFlowTest`, Browser halaman |
-| Data Table: pilih baris 2.5.5 / 4.1.2 [D-265] | Kotak pilih punya nama ("Pilih semua baris di halaman ini", "Pilih {nama}"); area sentuh 44×44px di ponsel dan 40×40px mulai md (kotak visual tetap kecil, tidak menutupi tombol aksi baris); klik di area itu tidak membuka baris; ringkasan "{n} dari {m} baris dipilih" bukan live region (tidak mengganggu polling [D-158]). Perhentian Tab sebelum tautan nama baris bertambah: kotak "Pilih semua…", tombol "Urutkan {judul}", "Pilih {nama}" | Browser test halaman (cincin fokus `DESIGN_FOCUS_RING`) |
+| Data Table: pilih baris 2.5.5 / 4.1.2 [D-265] | Hanya Persetujuan dan Antrean memiliki kotak pilih (aksi massal; halaman lain tanpa kotak pilih [D-271 (4)]). Kotak pilih punya nama ("Pilih semua baris di halaman ini", "Pilih {nama}"); area sentuh 44×44px di ponsel dan 40×40px mulai md (kotak visual tetap kecil, tidak menutupi tombol aksi baris); klik di area itu tidak membuka baris; ringkasan "{n} dari {m} baris dipilih" bukan live region (tidak mengganggu polling [D-158]). Perhentian Tab sebelum tautan nama baris bertambah: tombol "Urutkan {judul}" (dan, di Persetujuan dan Antrean, kotak "Pilih semua…" dan "Pilih {nama}") | Browser test halaman (cincin fokus `DESIGN_FOCUS_RING`) |
+| Tautan nama baris tabel 2.5.5 / 2.5.8 [D-271 (5)] | Tautan atau tombol nama baris (nama pasien di Pasien; `RowOpenButton` di Persetujuan, Permintaan perubahan, dan permintaan delegasi): di ponsel (<768px) area klik ≥ 44px tingginya (`min-h-11`; tampilan teks hampir sama, teks tidak diperbesar); mulai 768px tingginya ≥ 24px (`md:min-h-6`, WCAG 2.2 AA 2.5.8) dan **dikecualikan** dari harapan 40px di `ControlSizeCleanupTest` (satu konstanta `ROW_NAME_LINK_SELECTOR`). Tombol aksi baris ukuran `sm` (`h-8`, 32px) dan tombol urut judul kolom tetap dikecualikan oleh aturan lama (`04` §1) | Browser `ControlSizeCleanupTest` (dengan baris data), Vitest `patient-table` |
 | Ukuran target (2.5.8 AA, WCAG 2.2) | **Tombol gigi di grafik odontogram [D-263]:** ponsel (390px) lebar dan tinggi ≥ 44px; tablet/desktop tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px (terukur 29–38px). Pil tampilan/lapisan odontogram 32px di ≥1024px (≥24px) `[TERBUKA]` (`04` §12.1) | Pest Browser `StaffVisitOdontogramTest` (ODONTO-08/NFR-01) |
 | Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
