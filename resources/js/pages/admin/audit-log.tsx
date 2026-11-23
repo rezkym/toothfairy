@@ -16,19 +16,14 @@ import type {
 import { AuditLogSheet } from '@/components/admin/audit-log-sheet';
 import { AuditLogTable } from '@/components/admin/audit-log-table';
 import { focusTrigger } from '@/components/form-sheet';
+import type { Paginated } from '@/components/paginated';
 import { Pagination } from '@/components/ui/pagination';
-import type {
-    PaginationLinks,
-    PaginationMeta,
-} from '@/components/ui/pagination';
 import { index } from '@/routes/admin/audit-log';
 
 /** Props `admin/audit-log` (03-system-design §2.2, kontrak D-218): hanya baris halaman ini, 20 per halaman. */
 type Props = {
-    logs: AuditLogEntry[];
+    logs: Paginated<AuditLogEntry>;
     filters: AuditLogFilterValues;
-    pagination: PaginationMeta;
-    links: PaginationLinks;
     options: { log_names: AuditLogOption[] };
     /** Lingkup pemirsa (D-244 butir 5, D-250): semua, cabang Admin, praktik dokter/asisten, atau gabungannya. */
     scope: AuditLogScope;
@@ -47,8 +42,6 @@ type Props = {
 export default function AuditLog({
     logs,
     filters,
-    pagination,
-    links,
     options,
     scope,
     practice_roles: practiceRoles,
@@ -88,10 +81,10 @@ export default function AuditLog({
                         data-test="audit-log-count"
                         className="text-sm text-muted-foreground tabular-nums"
                     >
-                        {pagination.total} catatan
+                        {logs.meta.total} catatan
                     </p>
 
-                    {logs.length === 0 ? (
+                    {logs.data.length === 0 ? (
                         <p
                             data-test="audit-log-empty"
                             className="text-muted-foreground"
@@ -102,7 +95,7 @@ export default function AuditLog({
                         </p>
                     ) : (
                         <AuditLogTable
-                            logs={logs}
+                            logs={logs.data}
                             onOpen={(log) => {
                                 setSelected(log);
                                 setOpen(true);
@@ -113,8 +106,8 @@ export default function AuditLog({
                     <Pagination
                         data-test="audit-log-pagination"
                         label="Halaman daftar catatan audit"
-                        meta={pagination}
-                        links={links}
+                        meta={logs.meta}
+                        links={logs.links}
                     />
                 </section>
             </div>

@@ -88,9 +88,9 @@ it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk b
         $actor, 'App\Models\ConsentText', 7, '2026-11-14 01:00:00');
 
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/audit-log')->has('logs', 3)
-        ->where('logs.0.id', $sameTimeB->id)->where('logs.1.id', $sameTimeA->id)->where('logs.2.id', $old->id)
-        ->where('logs.0', [
+        ->component('admin/audit-log')->has('logs.data', 3)
+        ->where('logs.data.0.id', $sameTimeB->id)->where('logs.data.1.id', $sameTimeA->id)->where('logs.data.2.id', $old->id)
+        ->where('logs.data.0', [
             'id' => $sameTimeB->id, 'created_at' => '2026-11-14T01:00:00.000000Z', 'log_name' => 'consents', 'log_label' => 'Teks persetujuan',
             'description' => 'publish_consent_text', 'action_label' => 'Aktifkan teks persetujuan',
             'causer' => ['id' => $actor->id, 'name' => 'Dokter Penguji'], 'subject' => ['type_label' => 'Teks persetujuan', 'id' => 7],
@@ -99,9 +99,9 @@ it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk b
                 'before' => null, 'after' => null, 'changed_fields' => null,
             ],
         ])
-        ->where('logs.1.causer', null)->where('logs.1.subject', null)
+        ->where('logs.data.1.causer', null)->where('logs.data.1.subject', null)
         ->where('filters', ['log_name' => null, 'causer' => null, 'date_from' => null, 'date_to' => null])
-        ->where('pagination', ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 3, 'from' => 1, 'to' => 3])
+        ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 20)->where('logs.meta.total', 3)->where('logs.meta.from', 1)->where('logs.meta.to', 3)
         ->where('options.log_names', collect([
             'auth' => 'Akun & login', 'medical-files' => 'Berkas medis', 'branches' => 'Cabang', 'patients' => 'Data pasien', 'access' => 'Hak akses',
             'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
@@ -112,8 +112,8 @@ it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk b
 });
 
 it('OPS-05, D-218: tanpa log, daftar kosong dan pagination total nol', function () {
-    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->has('logs', 0)
-        ->where('pagination', ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 0, 'from' => null, 'to' => null]));
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->has('logs.data', 0)
+        ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 20)->where('logs.meta.total', 0)->where('logs.meta.from', null)->where('logs.meta.to', null));
 });
 
 it('OPS-05, D-218: filter jenis log', function () {
@@ -122,7 +122,7 @@ it('OPS-05, D-218: filter jenis log', function () {
     auditLogRow('reports', 'export_operational_report');
 
     $this->actingAs($this->admin)->get('/admin/audit-log?log_name=auth')->assertInertia(fn (Assert $page) => $page
-        ->has('logs', 1)->where('logs.0.id', $auth->id)->where('filters.log_name', 'auth'));
+        ->has('logs.data', 1)->where('logs.data.0.id', $auth->id)->where('filters.log_name', 'auth'));
 });
 
 it('OPS-05, D-218: filter pengguna lewat potongan nama (tanpa huruf besar kecil, tanpa nomor HP, % dan _ literal, anonim tidak ikut)', function () {
@@ -135,10 +135,10 @@ it('OPS-05, D-218: filter pengguna lewat potongan nama (tanpa huruf besar kecil,
     auditLogRow('auth', 'login');
 
     $this->actingAs($this->admin);
-    $this->get('/admin/audit-log?causer=bUDi')->assertInertia(fn (Assert $page) => $page->has('logs', 2)
-        ->where('logs.0.id', $rowSiti->id)->where('logs.1.id', $rowBudi->id)->where('filters.causer', 'bUDi'));
+    $this->get('/admin/audit-log?causer=bUDi')->assertInertia(fn (Assert $page) => $page->has('logs.data', 2)
+        ->where('logs.data.0.id', $rowSiti->id)->where('logs.data.1.id', $rowBudi->id)->where('filters.causer', 'bUDi'));
     foreach (['81234567', '6281234567890', '%', '_', 'Tidak Ada'] as $search) {
-        $this->get('/admin/audit-log?'.http_build_query(['causer' => $search]))->assertInertia(fn (Assert $page) => $page->has('logs', 0));
+        $this->get('/admin/audit-log?'.http_build_query(['causer' => $search]))->assertInertia(fn (Assert $page) => $page->has('logs.data', 0));
     }
 });
 
@@ -150,10 +150,10 @@ it('OPS-05, D-218: filter rentang tanggal memakai kalender zona klinik (awal ink
     $outAfter = auditLogRow('auth', 'login', at: '2026-11-13 17:00:00');
 
     $this->actingAs($this->admin)->get('/admin/audit-log?date_from=2026-11-13&date_to=2026-11-13')
-        ->assertInertia(fn (Assert $page) => $page->has('logs', 2)->where('logs.0.id', $inEnd->id)->where('logs.1.id', $inStart->id)
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 2)->where('logs.data.0.id', $inEnd->id)->where('logs.data.1.id', $inStart->id)
             ->where('filters', ['log_name' => null, 'causer' => null, 'date_from' => '2026-11-13', 'date_to' => '2026-11-13']));
     $this->get('/admin/audit-log?date_from=2026-11-12&date_to=2026-11-14')
-        ->assertInertia(fn (Assert $page) => $page->has('logs', 4)->where('logs.0.id', $outAfter->id)->where('logs.3.id', $outBefore->id));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 4)->where('logs.data.0.id', $outAfter->id)->where('logs.data.3.id', $outBefore->id));
 });
 
 it('OPS-05, D-218: filter jenis log, pengguna, dan rentang digabung (AND)', function () {
@@ -164,7 +164,7 @@ it('OPS-05, D-218: filter jenis log, pengguna, dan rentang digabung (AND)', func
     auditLogRow('access', 'assign_role', causer: $budi, at: '2026-11-01 05:00:00');
 
     $this->actingAs($this->admin)->get('/admin/audit-log?log_name=access&causer=budi&date_from=2026-11-13&date_to=2026-11-13')
-        ->assertInertia(fn (Assert $page) => $page->has('logs', 1)->where('logs.0.id', $match->id));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 1)->where('logs.data.0.id', $match->id));
 });
 
 it('OPS-05, D-49, D-218: parameter filter yang tidak valid ditolak 422 per key', function (array $query, string $errorKey) {
@@ -196,11 +196,22 @@ it('OPS-05, D-218: paginasi 20 per halaman dengan filter terbawa ke halaman beri
     $newest = Activity::query()->where('log_name', 'auth')->orderByDesc('created_at')->pluck('id')->all();
 
     $this->actingAs($this->admin)->get('/admin/audit-log?log_name=auth')
-        ->assertInertia(fn (Assert $page) => $page->has('logs', 20)->where('logs.0.id', $newest[0])->where('logs.19.id', $newest[19])
-            ->where('pagination', ['current_page' => 1, 'last_page' => 2, 'per_page' => 20, 'total' => 25, 'from' => 1, 'to' => 20]));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 20)->where('logs.data.0.id', $newest[0])->where('logs.data.19.id', $newest[19])
+            ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 2)->where('logs.meta.per_page', 20)->where('logs.meta.total', 25)->where('logs.meta.from', 1)->where('logs.meta.to', 20));
     $this->get('/admin/audit-log?log_name=auth&page=2')
-        ->assertInertia(fn (Assert $page) => $page->has('logs', 5)->where('logs.0.id', $newest[20])->where('logs.4.id', $newest[24])
-            ->where('pagination', ['current_page' => 2, 'last_page' => 2, 'per_page' => 20, 'total' => 25, 'from' => 21, 'to' => 25]));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 5)->where('logs.data.0.id', $newest[20])->where('logs.data.4.id', $newest[24])
+            ->where('logs.meta.current_page', 2)->where('logs.meta.last_page', 2)->where('logs.meta.per_page', 20)->where('logs.meta.total', 25)->where('logs.meta.from', 21)->where('logs.meta.to', 25));
+});
+
+it('D-265, D-267 (c): logs berbentuk {data, meta, links} dan tidak ada props pagination atau links di level atas', function () {
+    foreach (range(1, 21) as $minute) {
+        auditLogRow('auth', 'login', at: CarbonImmutable::parse('2026-11-13 00:00:00', 'UTC')->addMinutes($minute)->toDateTimeString());
+    }
+
+    $this->actingAs($this->admin)->get('/admin/audit-log?log_name=auth')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('logs.data', 20)->has('logs.meta')->has('logs.links')
+        ->where('logs.links.prev', null)->where('logs.links.next', fn (string $url) => str_contains($url, 'page=2') && str_contains($url, 'log_name=auth'))
+        ->missing('pagination')->missing('links'));
 });
 
 dataset('log klinis atau pribadi yang dibatasi', [
@@ -278,7 +289,7 @@ it('NFR-15, OPS-05, D-218 (K1/K4/K5): log klinis dan data pribadi hanya metadata
     auditLogRow($logName, $description, $properties, subjectType: 'App\Models\Visit', subjectId: 12);
 
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(function (Assert $page) use ($detail) {
-        $page->where('logs.0.detail', $detail);
+        $page->where('logs.data.0.detail', $detail);
         expect(json_encode(auditLogProps($page)))->not->toContain('RAHASIA')->not->toContain('RAHASIA-');
     });
 })->with('log klinis atau pribadi yang dibatasi');
@@ -292,7 +303,7 @@ it('NFR-15, D-218 (K1/K6): nilai klinis tetap tersembunyi walau pemegang audit-l
 
     foreach ([$this->admin, $assistantWithBoth] as $viewer) {
         $this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->assertInertia(function (Assert $page) {
-            $page->where('logs.0.detail.changed_fields', ['diagnosis'])->where('logs.0.detail.restricted', true);
+            $page->where('logs.data.0.detail.changed_fields', ['diagnosis'])->where('logs.data.0.detail.restricted', true);
             expect(json_encode(auditLogProps($page)))->not->toContain('RAHASIA');
         });
     }
@@ -365,7 +376,7 @@ dataset('log non-klinis dengan detail sebelum dan sesudah', [
 it('OPS-05, D-218: log non-klinis menampilkan detail sebelum dan sesudah serta properti whitelist', function (string $logName, string $description, array $properties, array $detail) {
     auditLogRow($logName, $description, $properties);
 
-    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('logs.0.detail', $detail));
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('logs.data.0.detail', $detail));
 })->with('log non-klinis dengan detail sebelum dan sesudah');
 
 it('NFR-15, D-218: password, OTP, token, kode, dan hash tidak pernah tampil — kunci tak terdaftar, penyapu rekursif, log asing', function () {
@@ -384,11 +395,11 @@ it('NFR-15, D-218: password, OTP, token, kode, dan hash tidak pernah tampil — 
         $json = json_encode(auditLogProps($page));
         expect($json)->not->toContain('SECRET-')
             ->and($json)->toContain('tampil');
-        $page->where('logs.0.detail.info', [])->where('logs.0.log_label', 'log-masa-depan')->where('logs.0.action_label', 'aksi_masa_depan')
-            ->where('logs.1.detail.info', ['giver_user_id' => 1, 'receiver_user_id' => 2, 'scope' => ['assignment_ids' => []]])
-            ->where('logs.1.detail.before', ['roles' => []])
-            ->where('logs.1.detail.after', ['roles' => ['admin'], 'nested' => ['ok' => 'tampil']])
-            ->where('logs.2.detail.info', ['user_id' => 5, 'result' => 'success', 'method' => 'whatsapp_otp']);
+        $page->where('logs.data.0.detail.info', [])->where('logs.data.0.log_label', 'log-masa-depan')->where('logs.data.0.action_label', 'aksi_masa_depan')
+            ->where('logs.data.1.detail.info', ['giver_user_id' => 1, 'receiver_user_id' => 2, 'scope' => ['assignment_ids' => []]])
+            ->where('logs.data.1.detail.before', ['roles' => []])
+            ->where('logs.data.1.detail.after', ['roles' => ['admin'], 'nested' => ['ok' => 'tampil']])
+            ->where('logs.data.2.detail.info', ['user_id' => 5, 'result' => 'success', 'method' => 'whatsapp_otp']);
     });
 });
 
@@ -399,9 +410,9 @@ it('OPS-05, D-218: nama pelaku dari akun (tanpa HP/role); pelaku bukan akun atau
     $orphan->update(['causer_type' => 'Kelas\Asing\Pelaku', 'causer_id' => 5]);
 
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(function (Assert $page) use ($actor) {
-        $page->where('logs.1.causer', ['id' => $actor->id, 'name' => 'Asisten Penguji'])
-            ->where('logs.1.subject', ['type_label' => 'Akun', 'id' => $actor->id])
-            ->where('logs.0.causer', null)->where('logs.0.subject', ['type_label' => 'Objek lain', 'id' => 99]);
+        $page->where('logs.data.1.causer', ['id' => $actor->id, 'name' => 'Asisten Penguji'])
+            ->where('logs.data.1.subject', ['type_label' => 'Akun', 'id' => $actor->id])
+            ->where('logs.data.0.causer', null)->where('logs.data.0.subject', ['type_label' => 'Objek lain', 'id' => 99]);
         expect(json_encode(auditLogProps($page)))->not->toContain('6281777777777')->not->toContain('App\\\\Models')->not->toContain('Kelas');
     });
 });
@@ -409,7 +420,7 @@ it('OPS-05, D-218: nama pelaku dari akun (tanpa HP/role); pelaku bukan akun atau
 it('OPS-05, D-218: label Indonesia untuk jenis objek umum dan cadangan bila tidak dikenal', function (string $class, string $label) {
     auditLogRow('access', 'assign_role', subjectType: $class, subjectId: 1);
 
-    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('logs.0.subject.type_label', $label));
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('logs.data.0.subject.type_label', $label));
 })->with([
     ['App\Models\Patient', 'Pasien'], ['App\Models\Doctor', 'Dokter'], ['App\Models\Appointment', 'Pendaftaran'],
     ['App\Models\AppointmentSession', 'Sesi'], ['App\Models\PracticeSchedule', 'Jadwal praktik'], ['App\Models\ScheduleException', 'Pengecualian jadwal'],
