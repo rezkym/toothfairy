@@ -95,3 +95,9 @@ Diisi **hanya** oleh worker jalur A, satu bagian per microtask. Isinya dituangka
 - Penanda visual baris terpilih (mis. latar `--primary-soft`): tidak diminta D-265, tidak dibuat; checkbox saja yang menandai.
 - Header tabel menempel (sticky) tetap `[TERBUKA]` di `design/04` §7.1.
 - OQ-48 (aksi massal untuk pilih baris) belum ada keputusan; komponen tidak punya aksi apa pun untuk baris terpilih.
+
+### F2 jalur A (kunci `/tmp/toothfairy-f2.lock`, 23 Nov 2026)
+
+- Percobaan 1: Pint, Larastan, `check`, `types`, Vitest hijau; Pest paralel 5895/5896 — satu merah milik jalur A: `AppearanceRemovedTest` "tidak ada kelas dark: di resources/js" menemukan literal `dark:` di `data-table-source.test.tsx` (pola penjaga saya sendiri) → diperbaiki dengan merangkai pola (`fix/t13-1-02-source-test-dark`), bukan mengubah harapan. Concurrency dengan `phpunit.lane.xml` gagal 7/7 karena test menegaskan nama database `toothfairy_poli_gigi_testing` (bukan masalah kode); dijalankan ulang dengan `phpunit.xml` asli seperti jalur B M12.
+- Percobaan 2 (hasil akhir): `vendor/bin/pint --test` lulus; `phpstan analyse --memory-limit=1G` 0 galat; Pest paralel `Unit,Feature,Browser` 5894/5896 — dua gagal di berkas yang tidak disentuh jalur A (`Admin/AdminBranchUserManagementTest` baris 95: urutan id akun; `Browser/DoctorStatusBranchFlowTest` dialog "Ubah cabang praktik" tidak terlihat), **lulus 37/37 pada dua kali jalan ulang berkas itu** (tidak stabil di bawah beban paralel; bukan dari perubahan jalur A; percobaan 1 tidak gagal di kedua test itu); Concurrency (`phpunit.xml` asli) 7/7, 440 assertion; `vp check resources vite.config.ts` bersih; `npm run types:check` bersih; Vitest 197 berkas, 1457 test hijau. `whatsapp-service/src` tidak diperiksa (tidak disentuh; `node_modules` service tidak dipasang sehingga `vp check` di sana memberi 2 peringatan tipe `Buffer`/`NodeJS.Timeout`, di luar jalur A).
+- Log: `storage/logs/orca/m13-a/f2-*.log`.
