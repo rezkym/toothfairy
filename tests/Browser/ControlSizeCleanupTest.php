@@ -31,24 +31,30 @@ function assertControlHeights(mixed $page, int $width, string $label): void
     expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("{$label} lebar {$width}");
 }
 
-function controlSizeStaff(): User
+/**
+ * Dokter berpraktik di satu cabang, login sebagai dokter itu. Sejak D-266 dokter tidak membuka walk-in, jadi `$asAssistant`
+ * login sebagai asisten dokter yang sama.
+ */
+function controlSizeStaff(bool $asAssistant = false): User
 {
-    $staff = User::factory()->doctor()->withCurrentConsent()->create();
-    DoctorBranch::factory()->create(['doctor_id' => $staff->doctor->id, 'branch_id' => Branch::factory()->create()->id]);
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->doctor->id, 'branch_id' => $branch->id]);
+    $staff = $asAssistant ? User::factory()->assistantOf($doctor->doctor, $branch)->withCurrentConsent()->create() : $doctor;
     test()->actingAs($staff);
 
     return $staff;
 }
 
-it('D-251 butir 7: halaman petugas (pasien, walk-in, persetujuan) — Input dan Button bawaan 44/40', function (string $path, string $name) {
-    controlSizeStaff();
+it('D-251 butir 7, D-265, D-266: halaman petugas (pasien, walk-in oleh asisten, persetujuan) — Input dan Button bawaan 44/40', function (string $path, string $name, bool $asAssistant) {
+    controlSizeStaff($asAssistant);
 
     foreach ([390, 768, 1440] as $width) {
         $page = visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         assertControlHeights($page, $width, $path);
         $page->screenshot(filename: "m11105-{$name}-{$width}");
     }
-})->with([['/staff/patients', 'pasien'], ['/staff/walk-in/create', 'walkin'], ['/staff/approvals', 'persetujuan']]);
+})->with([['/staff/patients', 'pasien', false], ['/staff/walk-in/create', 'walkin', true], ['/staff/approvals', 'persetujuan', false]]);
 
 it('D-251 butir 7: booking pasien — Input dan Button bawaan 44/40', function () {
     $this->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
@@ -64,6 +70,7 @@ it('D-251 butir 7: admin/users, form sheet "Tambah pengguna", dan Audit log — 
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');
     $this->actingAs($superadmin);
+    activity('auth')->causedBy($superadmin)->withProperties(['result' => 'success'])->log('login');
 
     foreach ([390, 768, 1440] as $width) {
         $page = visit('/admin/users')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
@@ -75,7 +82,7 @@ it('D-251 butir 7: admin/users, form sheet "Tambah pengguna", dan Audit log — 
         $page->screenshot(filename: "m11105-form-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
 
-        $audit = visit('/admin/audit-log')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $audit = visit('/admin/audit-log')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('[data-slot="checkbox"]');
         assertControlHeights($audit, $width, 'audit log');
         $audit->screenshot(filename: "m11105-audit-log-{$width}");
     }
