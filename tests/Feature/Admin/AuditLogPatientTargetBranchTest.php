@@ -73,8 +73,8 @@ function patientTargetViewerIds(User $viewer): array
     $page = 1;
     do {
         $response = test()->actingAs($viewer)->get('/admin/audit-log?page='.$page)->assertOk();
-        $all = [...$all, ...collect($response->inertiaProps('logs'))->pluck('id')->map(fn ($id): int => (int) $id)->all()];
-        $last = (int) $response->inertiaProps('pagination.last_page');
+        $all = [...$all, ...collect($response->inertiaProps('logs.data'))->pluck('id')->map(fn ($id): int => (int) $id)->all()];
+        $last = (int) $response->inertiaProps('logs.meta.last_page');
     } while (++$page <= $last);
 
     return $all;
@@ -145,7 +145,7 @@ it('D-251 (6): Admin cabang A melihatnya di audit log, Admin B tidak, Superadmin
     expect(patientTargetViewerIds($this->superadmin))->toContain($reset->id, $temporary->id, $bySuper->id);
 
     $this->actingAs($this->adminA)->get('/admin/audit-log')->assertInertia(function (Assert $page) {
-        $json = json_encode($page->toArray()['props']['logs']);
+        $json = json_encode($page->toArray()['props']['logs']['data']);
         // `manual_code` adalah nama metode, bukan kode reset; kode, hash, dan nomor HP tidak boleh ada.
         expect($json)->not->toContain('"code"')->not->toContain('code_hash')->not->toContain('6281234567890');
     });
