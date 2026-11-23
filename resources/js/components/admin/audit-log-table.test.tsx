@@ -109,19 +109,14 @@ describe('AuditLogTable (D-219 a, b)', () => {
             'columnheader',
         );
 
-        expect(heads).toHaveLength(6);
-        expect(
-            screen.getByRole('checkbox', {
-                name: 'Pilih semua baris di halaman ini',
-            }),
-        ).toBeTruthy();
+        expect(heads).toHaveLength(5);
         expect(
             ['Waktu', 'Pengguna', 'Aksi', 'Objek'].map((title) =>
                 heads.some((head) => head.textContent?.startsWith(title)),
             ),
         ).toEqual([true, true, true, true]);
-        expect(heads[5].textContent).toBe('Detail');
-        expect(heads[5].querySelector('.sr-only')).not.toBeNull();
+        expect(heads[4].textContent).toBe('Detail');
+        expect(heads[4].querySelector('.sr-only')).not.toBeNull();
     });
 
     it('baris: waktu zona klinik, pelaku, aksi + jenis log, objek "{tipe} #{id}"', () => {
@@ -190,11 +185,11 @@ describe('AuditLogTable (D-219 a, b)', () => {
         ]);
     });
 
-    it('ponsel: baris 1 aksi + Detail, baris 2 objek, baris 3 waktu · pengguna; kolom grid keempat untuk pilih baris', () => {
+    it('ponsel: baris 1 aksi + Detail, baris 2 objek, baris 3 waktu · pengguna; tiga kolom grid tanpa kolom pilih (D-271 (4))', () => {
         renderTable();
 
         expect(byTest('audit-log-41').className).toContain(
-            'grid-cols-[auto_minmax(0,1fr)_auto_auto]',
+            'grid-cols-[auto_minmax(0,1fr)_auto]',
         );
         expect(cell(41, 'action').className).toContain('row-start-1');
         expect(cell(41, 'subject').className).toContain('row-start-2');
@@ -217,7 +212,7 @@ describe('AuditLogTable memakai komponen tabel bersama (D-255, D-265)', () => {
         expect(
             table.querySelectorAll('th[data-slot="table-head"][scope="col"]')
                 .length,
-        ).toBe(6);
+        ).toBe(5);
         expect(byTest('audit-log-41').getAttribute('data-slot')).toBe(
             'table-row',
         );
@@ -318,26 +313,13 @@ describe('urut kolom (D-265)', () => {
     });
 });
 
-describe('pilih baris (D-265)', () => {
-    it('kotak centang per baris bernama aksi + waktu; memilih tidak membuka detail dan menambah ringkasan', () => {
-        const onOpen = renderTable(
+describe('tanpa kotak pilih (D-271 (4))', () => {
+    it('tanpa kotak pilih dan tanpa ringkasan pilihan (tidak ada aksi massal)', () => {
+        renderTable(
             singlePage([entry(), entry({ id: 42, action_label: 'Masuk' })]),
         );
 
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Pilih Aktifkan teks persetujuan, 14 Nov 2026, 09.00',
-            }),
-        );
-
-        expect(onOpen).not.toHaveBeenCalled();
-        expect(byTest('audit-log-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
-        expect(
-            screen.getByRole('checkbox', {
-                name: 'Pilih Masuk, 14 Nov 2026, 09.00',
-            }),
-        ).toBeTruthy();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 });

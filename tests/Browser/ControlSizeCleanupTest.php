@@ -82,7 +82,7 @@ it('D-251 butir 7: admin/users, form sheet "Tambah pengguna", dan Audit log — 
         $page->screenshot(filename: "m11105-form-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
 
-        $audit = visit('/admin/audit-log')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('[data-slot="checkbox"]');
+        $audit = visit('/admin/audit-log')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('[data-test="audit-log-table"] tbody tr');
         assertControlHeights($audit, $width, 'audit log');
         $audit->screenshot(filename: "m11105-audit-log-{$width}");
     }

@@ -63,16 +63,9 @@ function renderTable(
     );
 }
 
-/** Judul kolom tanpa kolom pilih baris (D-265: kolom pilih = checkbox "Pilih semua baris di halaman ini"). */
 function columnTitles(): (string | null)[] {
     return screen
         .getAllByRole('columnheader')
-        .filter(
-            (header) =>
-                within(header).queryByRole('checkbox', {
-                    name: 'Pilih semua baris di halaman ini',
-                }) === null,
-        )
         .map(
             (header) =>
                 header.querySelector('button')?.textContent ??
@@ -267,17 +260,11 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
         );
     });
 
-    it('pilih baris: "Pilih {nama}" dan ringkasan "n dari m baris dipilih"; tanpa menavigasi', () => {
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan (tidak ada aksi massal)', () => {
         renderTable([SITI, ASING], true);
 
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
-        );
-
-        expect(byTest('patient-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
-        expect(get).not.toHaveBeenCalled();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
     it('lebih dari satu halaman: paginasi "Halaman daftar pasien" dengan rentang dan tautan server', () => {

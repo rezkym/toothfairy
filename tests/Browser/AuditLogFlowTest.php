@@ -125,7 +125,7 @@ it('OPS-05, design/06 §5, D-219 a: h1, judul, tanpa tombol utama, total, kolom,
     $page = alfPage();
     expect(alfRowIds($page))->toBe(array_map(fn (Activity $log) => $log->id, [
         $logs['file'], $logs['move'], $logs['identity'], $logs['medical'], $logs['cancel'], $logs['tooth'], $logs['consent'], $logs['login'], $logs['guest'],
-    ]))->and($page->script('() => [...new Set([...document.querySelectorAll(\'[data-test="audit-log-table"] tbody button:not([role="checkbox"])\')].map((b) => b.textContent.trim()))]'))->toBe(['Detail']);
+    ]))->and($page->script('() => [...new Set([...document.querySelectorAll(\'[data-test="audit-log-table"] tbody button\')].map((b) => b.textContent.trim()))]'))->toBe(['Detail']);
 });
 
 it('OPS-05, D-219 a: bar filter berlabel — Jenis log, Pengguna + Cari, Tanggal mulai/akhir; tanpa tombol "Hapus filter"', function () {

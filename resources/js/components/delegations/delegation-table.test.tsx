@@ -273,44 +273,12 @@ describe('DelegationTable (D-170, D-171)', () => {
         ).toBe('none');
     });
 
-    it('kotak pilih bernama "Pilih delegasi {nama}"; klik kotak tidak memanggil onRevoke', () => {
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan; tidak memanggil onRevoke', () => {
         const onRevoke = renderTable([ACTIVE, VISIBILITY_ONLY]);
 
-        expect(byTest('delegation-table-selection').textContent).toBe(
-            '0 dari 2 baris dipilih',
-        );
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Pilih delegasi Sari Asisten',
-            }),
-        );
-
-        expect(byTest('delegation-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
         expect(onRevoke).not.toHaveBeenCalled();
-    });
-
-    it('pilihan baris bertahan saat props disegarkan', () => {
-        const element = (rows: Delegation[]) => (
-            <DelegationTable
-                delegations={singlePage(rows)}
-                onRevoke={vi.fn()}
-                isFiltered={false}
-            />
-        );
-        const { rerender } = render(element([ACTIVE, VISIBILITY_ONLY]));
-
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Pilih delegasi Sari Asisten',
-            }),
-        );
-        rerender(element([{ ...ACTIVE }, { ...VISIBILITY_ONLY }]));
-
-        expect(byTest('delegation-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
     });
 
     it('paginasi berlabel "Halaman daftar delegasi" memakai kunci delegations_page', () => {
@@ -396,16 +364,11 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
         );
     });
 
-    it('kotak pilih bernama "Pilih delegasi {nama dokter}"', () => {
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan', () => {
         renderMine([MINE]);
 
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Pilih delegasi drg. Rina' }),
-        );
-
-        expect(byTest('delegation-table-selection').textContent).toBe(
-            '1 dari 1 baris dipilih',
-        );
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
     it('tanpa delegasi menampilkan teks kosong asisten', () => {

@@ -167,7 +167,7 @@ it('D-237 butir 4: tombol Batalkan hanya pada undangan yang masih bisa dibatalka
         ->assertMissing("@revoke-invite-{$expired->id}")
         ->assertMissing("@revoke-invite-{$accepted->id}")
         ->assertMissing("@revoke-invite-{$revoked->id}")
-        ->assertCount('[data-test="invite-table"] tbody button:not([role="checkbox"])', 1)
+        ->assertCount('[data-test="invite-table"] tbody button', 1)
         ->assertSeeIn('[data-test="invite-table"] thead', 'Aksi')
         ->assertAttribute("@revoke-invite-{$pending->id}", 'aria-label', 'Batalkan undangan Cabang Cempaka');
 });
@@ -594,7 +594,7 @@ it('ACCESS-06, D-87, design/04 §1: tombol Cabut hanya pada baris Aktif dan Perl
         ->assertAttribute("@revoke-assignment-{$pending->id}", 'aria-label', 'Cabut Budi Baru')
         ->assertMissing("@revoke-assignment-{$revoked->id}")
         ->assertMissing("@assistant-{$revoked->id} button")
-        ->assertCount('[data-test="assistant-table"] tbody button:not([role="checkbox"])', 2)
+        ->assertCount('[data-test="assistant-table"] tbody button', 2)
         ->assertSeeIn('[data-test="assistant-table"] thead', 'Aksi');
     // design/04 §1: di halaman biasa pemicu berupa outline bertuliskan merah --danger-foreground (#991B1B), bukan tombol merah solid.
     expect($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'color')))->toBe('#991B1B')

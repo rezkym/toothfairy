@@ -191,18 +191,11 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
         );
     });
 
-    it('kotak pilih bernama "Pilih permintaan {nama dokter}"', () => {
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan', () => {
         render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
 
-        fireEvent.click(
-            screen.getAllByRole('checkbox', {
-                name: 'Pilih permintaan drg. Rina',
-            })[0],
-        );
-
-        expect(
-            byTest('my-delegation-request-table-selection').textContent,
-        ).toBe('1 dari 3 baris dipilih');
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
     it('paginasi berlabel "Halaman daftar permintaan saya"', () => {

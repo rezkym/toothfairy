@@ -9,7 +9,7 @@ import { index } from '@/routes/staff/delegations';
 
 /**
  * Seksi "Permintaan" dokter (design/06 §4, design/04 §7.1, teks D-174; D-265): Data Table dengan urut kolom (asisten, cabang,
- * berlaku sampai), pilih baris, paginasi `requests_page`. Nama asisten = tombol pembuka sheet detail; klik baris juga
+ * berlaku sampai), paginasi `requests_page`. Nama asisten = tombol pembuka sheet detail; klik baris juga
  * membukanya (pola approval-table D-122). Tanpa Setujui per baris: keputusan diambil di sheet setelah alasan dibaca.
  */
 export function DelegationRequestTable({
@@ -26,7 +26,7 @@ export function DelegationRequestTable({
         getRowId: (request) => String(request.id),
         url: index().url,
         keys: REQUEST_KEYS,
-        getRowLabel: (request) => `permintaan ${request.assistant_name}`,
+        selectable: false,
     });
 
     return (

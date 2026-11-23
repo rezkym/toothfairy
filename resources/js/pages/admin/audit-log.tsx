@@ -39,7 +39,7 @@ type Props = {
 
 /**
  * `admin/audit-log` (design/06 §5, OPS-05, NFR-15; teks D-219): h1 (tanpa tombol utama) → bar filter (jenis log, pengguna, rentang
- * tanggal) → total "{n} catatan" → Data Table (waktu, pengguna, aksi, objek; urut Waktu dan Pengguna, pilih baris) → paginasi 20 per halaman. "Detail" per baris
+ * tanggal) → total "{n} catatan" → Data Table (waktu, pengguna, aksi, objek; urut Waktu dan Pengguna) → paginasi 20 per halaman. "Detail" per baris
  * membuka sheet read-only berisi keterangan dan sebelum/sesudah; log klinis/pribadi hanya menampilkan catatan pembatasan dan nama
  * field berubah (server sudah menyaring, D-218). Fokus kembali ke tombol "Detail" baris itu saat sheet tutup (D-114).
  */

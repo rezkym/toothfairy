@@ -200,25 +200,16 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         );
     });
 
-    it('kotak pilih bernama "Pilih permintaan {nama}"; klik kotak tidak membuka detail', () => {
-        const onOpen = vi.fn();
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan', () => {
         render(
             <DelegationRequestTable
                 requests={singlePage([PENDING])}
-                onOpen={onOpen}
+                onOpen={vi.fn()}
             />,
         );
 
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Pilih permintaan Sari Asisten',
-            }),
-        );
-
-        expect(byTest('delegation-request-table-selection').textContent).toBe(
-            '1 dari 1 baris dipilih',
-        );
-        expect(onOpen).not.toHaveBeenCalled();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
     it('sel alasan mempertahankan penyesuaian tombol "Tampilkan selengkapnya" di layar lebar', () => {

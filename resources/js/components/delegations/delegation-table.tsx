@@ -9,7 +9,7 @@ import { index } from '@/routes/staff/delegations';
 
 /**
  * Tabel delegasi dokter (design/06 §4, design/04 §7.1, teks D-171; D-265): Data Table dengan urut kolom (asisten, cabang,
- * berlaku sampai), pilih baris, paginasi `delegations_page`, dan "Cabut" per baris yang belum Dicabut (D-170); dialognya
+ * berlaku sampai), paginasi `delegations_page`, dan "Cabut" per baris yang belum Dicabut (D-170); dialognya
  * diurus halaman lewat `onRevoke`. Ponsel: daftar baris (pola `staff/assistants/index`, D-84).
  */
 export function DelegationTable({
@@ -28,7 +28,7 @@ export function DelegationTable({
         getRowId: (delegation) => String(delegation.id),
         url: index().url,
         keys: DELEGATION_KEYS,
-        getRowLabel: (delegation) => `delegasi ${delegation.assistant_name}`,
+        selectable: false,
     });
 
     return (
