@@ -138,7 +138,7 @@ export function formatSessionTime(
     );
 }
 
-/** Nama sesi untuk pembaca layar dan label baris: `sesi {tanggal} {jam}` (aksi "Ubah" dan kotak pilih). */
+/** Nama sesi untuk pembaca layar dan label baris: `sesi {tanggal} {jam}` (aksi "Ubah"). */
 export function sessionLabel(
     session: Pick<Session, 'starts_at' | 'ends_at' | 'branch_timezone'>,
 ): string {

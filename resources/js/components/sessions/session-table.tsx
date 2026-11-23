@@ -3,7 +3,6 @@ import { useDataTable } from '@/components/data-table/use-data-table';
 import type { Paginated } from '@/components/paginated';
 import { sessionColumns } from '@/components/sessions/session-columns';
 import { SessionActionsProvider } from '@/components/sessions/session-context';
-import { sessionLabel } from '@/components/sessions/session-options';
 import type {
     Session,
     SessionDoctor,
@@ -12,7 +11,7 @@ import { index } from '@/routes/staff/sessions';
 
 /**
  * Tabel sesi (design/06 §4, SCHED-06/08; teks D-102; D-265): Data Table dengan urut kolom (tanggal, dokter, cabang),
- * pilih baris, paginasi server, dan "Ubah" per baris. Ponsel: daftar dua baris (design/03 §6).
+ * paginasi server, dan "Ubah" per baris. Ponsel: daftar dua baris (design/03 §6).
  */
 export function SessionTable({
     sessions,
@@ -31,7 +30,7 @@ export function SessionTable({
         paginator: sessions,
         getRowId: (session) => String(session.id),
         url: index().url,
-        getRowLabel: sessionLabel,
+        selectable: false,
     });
 
     return (

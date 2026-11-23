@@ -9,7 +9,7 @@ import { index } from '@/routes/staff/assistants';
 
 /**
  * Tabel asisten (design/06 §4, ACCESS-03; teks D-84, D-87; D-265): Data Table dengan urut kolom (nama, cabang, sejak),
- * pilih baris, paginasi `assistants_page`, dan "Cabut" per baris yang belum Dicabut. Ponsel: daftar dua baris.
+ * paginasi `assistants_page`, dan "Cabut" per baris yang belum Dicabut. Ponsel: daftar dua baris.
  */
 export function AssistantTable({
     assistants,
@@ -27,7 +27,7 @@ export function AssistantTable({
         getRowId: (assistant) => String(assistant.id),
         url: index().url,
         keys: ASSISTANT_KEYS,
-        getRowLabel: (assistant) => assistant.name,
+        selectable: false,
     });
 
     return (

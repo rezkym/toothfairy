@@ -135,7 +135,7 @@ export function ChangeRequestTable({
         rows: changeRequests.data,
         paginator: changeRequests,
         getRowId: (item) => String(item.id),
-        getRowLabel: (item) => item.patient_name,
+        selectable: false,
         url: index().url,
     });
 

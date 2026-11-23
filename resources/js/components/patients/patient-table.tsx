@@ -173,7 +173,7 @@ export function PatientTable({
         rows: patients.data,
         paginator: patients,
         getRowId: (patient) => String(patient.id),
-        getRowLabel: (patient) => patient.name,
+        selectable: false,
         url: index().url,
     });
 

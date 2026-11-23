@@ -185,11 +185,11 @@ describe('AuditLogTable (D-219 a, b)', () => {
         ]);
     });
 
-    it('ponsel: baris 1 aksi + Detail, baris 2 objek, baris 3 waktu · pengguna; kolom grid keempat untuk pilih baris', () => {
+    it('ponsel: baris 1 aksi + Detail, baris 2 objek, baris 3 waktu · pengguna; tiga kolom grid tanpa kolom pilih (D-271 (4))', () => {
         renderTable();
 
         expect(byTest('audit-log-41').className).toContain(
-            'grid-cols-[auto_minmax(0,1fr)_auto_auto]',
+            'grid-cols-[auto_minmax(0,1fr)_auto]',
         );
         expect(cell(41, 'action').className).toContain('row-start-1');
         expect(cell(41, 'subject').className).toContain('row-start-2');
@@ -212,7 +212,7 @@ describe('AuditLogTable memakai komponen tabel bersama (D-255, D-265)', () => {
         expect(
             table.querySelectorAll('th[data-slot="table-head"][scope="col"]')
                 .length,
-        ).toBe(6);
+        ).toBe(5);
         expect(byTest('audit-log-41').getAttribute('data-slot')).toBe(
             'table-row',
         );
