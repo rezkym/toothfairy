@@ -63,16 +63,9 @@ function renderTable(
     );
 }
 
-/** Judul kolom tanpa kolom pilih baris (D-265: kolom pilih = checkbox "Pilih semua baris di halaman ini"). */
 function columnTitles(): (string | null)[] {
     return screen
         .getAllByRole('columnheader')
-        .filter(
-            (header) =>
-                within(header).queryByRole('checkbox', {
-                    name: 'Pilih semua baris di halaman ini',
-                }) === null,
-        )
         .map(
             (header) =>
                 header.querySelector('button')?.textContent ??
@@ -195,6 +188,15 @@ describe('PatientTable (D-133 butir 6/7)', () => {
         expect(screen.queryByText('Detail tidak tersedia')).toBeNull();
     });
 
+    it('D-271 (5): area klik tautan nama ≥44px di ponsel (min-h-11) dan ≥24px mulai md (min-h-6)', () => {
+        renderTable([SITI], true);
+
+        const { className } = byTest('patient-name-link-7');
+
+        expect(className).toContain('min-h-11');
+        expect(className).toContain('md:min-h-6');
+    });
+
     it('can_view_detail=false: tanpa tautan atau tombol, sel aksi "Detail tidak tersedia"', () => {
         renderTable([ASING], true);
 
@@ -267,17 +269,11 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
         );
     });
 
-    it('pilih baris: "Pilih {nama}" dan ringkasan "n dari m baris dipilih"; tanpa menavigasi', () => {
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan (tidak ada aksi massal)', () => {
         renderTable([SITI, ASING], true);
 
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
-        );
-
-        expect(byTest('patient-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
-        expect(get).not.toHaveBeenCalled();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
     it('lebih dari satu halaman: paginasi "Halaman daftar pasien" dengan rentang dan tautan server', () => {

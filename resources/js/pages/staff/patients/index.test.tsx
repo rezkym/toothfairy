@@ -217,7 +217,7 @@ describe('staff/patients/index (D-255)', () => {
         ).toBe('true');
     });
 
-    it('D-265: tabel Data Table, kolom Pasien dapat diurutkan di server dan kolom pilih baris tersedia', () => {
+    it('D-265: tabel Data Table, kolom Pasien dapat diurutkan di server dan tanpa kotak pilih (D-271 (4))', () => {
         renderPage(null, [SITI]);
 
         fireEvent.click(screen.getByRole('button', { name: 'Urutkan Pasien' }));
@@ -227,9 +227,7 @@ describe('staff/patients/index (D-255)', () => {
             { sort: 'name', direction: 'asc' },
             expect.anything(),
         );
-        expect(
-            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
-        ).not.toBeNull();
+        expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
     it('D-265, D-132: kolom Kunjungan terakhir ada hanya bagi yang boleh baca klinis dan tidak pernah dapat diurutkan', () => {

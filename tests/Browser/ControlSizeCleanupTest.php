@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\Patient;
 use App\Models\User;
 
 /**
@@ -9,20 +12,31 @@ use App\Models\User;
  * kolom isian dan tombol ukuran bawaan (`ui/input`, `ui/button`) di halaman utama tetap 44px di 390px dan 40px di ≥768px,
  * tanpa scroll horizontal. Masuk/Daftar dan filter admin/users sudah dibuktikan `TouchTargetSizeTest`.
  */
+/**
+ * D-271 (5): satu-satunya pengecualian — tautan nama baris tabel (nama pasien di Pasien, nama di Persetujuan) tetap 24px di
+ * ≥768px (WCAG 2.2 AA 2.5.8); di ponsel area kliknya ≥44px dan ikut diukur. Tombol urut judul kolom dan tombol aksi baris
+ * ukuran `sm` (`h-8`) tetap dikecualikan aturan lama (design/04 §1).
+ */
+const ROW_NAME_LINK_SELECTOR = '[data-test^="patient-name-link-"], [data-test^="view-approval-"]';
+
+/** Input, pilihan "Urutkan menurut", area sentuh kotak pilih (label induk), dan tombol bawaan. */
 const CONTROL_HEIGHTS = <<<'JS'
 () => {
     const visible = (e) => e.offsetParent !== null && e.getBoundingClientRect().width > 0;
-    const inputs = [...document.querySelectorAll('[data-slot="input"]')].filter(visible);
+    const exempt = window.innerWidth >= 768 ? '__ROW_NAME_LINK__' : null;
+    const fields = [...document.querySelectorAll('[data-slot="input"], [data-slot="select-trigger"]')].filter(visible);
+    const checkboxAreas = [...document.querySelectorAll('table [data-slot="checkbox"]')].map((e) => e.closest('label')).filter(visible);
     const buttons = [...document.querySelectorAll('[data-slot="button"]')].filter(visible)
-        .filter((e) => !/(^|\s)(h-8|size-\d+)(\s|$)/.test(e.className) && !e.className.includes('h-8'));
-    return { inputs: inputs.map((e) => e.offsetHeight), buttons: buttons.map((e) => e.offsetHeight) };
+        .filter((e) => !/(^|\s)(h-8|size-\d+)(\s|$)/.test(e.className) && !e.className.includes('h-8'))
+        .filter((e) => exempt === null || !e.matches(exempt));
+    return { inputs: [...fields, ...checkboxAreas].map((e) => e.offsetHeight), buttons: buttons.map((e) => e.offsetHeight) };
 }
 JS;
 
 function assertControlHeights(mixed $page, int $width, string $label): void
 {
     $expected = $width < 768 ? 44 : 40;
-    $heights = $page->script(CONTROL_HEIGHTS);
+    $heights = $page->script(str_replace('__ROW_NAME_LINK__', ROW_NAME_LINK_SELECTOR, CONTROL_HEIGHTS));
 
     expect(count($heights['inputs']) + count($heights['buttons']))->toBeGreaterThan(0, "{$label} {$width}");
     foreach (array_merge($heights['inputs'], $heights['buttons']) as $height) {
@@ -46,8 +60,20 @@ function controlSizeStaff(bool $asAssistant = false): User
     return $staff;
 }
 
-it('D-251 butir 7, D-265, D-266: halaman petugas (pasien, walk-in oleh asisten, persetujuan) — Input dan Button bawaan 44/40', function (string $path, string $name, bool $asAssistant) {
+/** Dua pendaftaran menunggu persetujuan di praktik petugas: baris sungguhan di tabel Pasien dan Persetujuan (D-271 (5)). */
+function controlSizeRows(): void
+{
+    $practice = DoctorBranch::query()->sole();
+    $session = AppointmentSession::factory()->create(['doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id]);
+
+    foreach (['Siti Aminah', 'Budi Santoso'] as $name) {
+        Appointment::factory()->create(['patient_id' => Patient::factory()->create(['name' => $name])->id, 'appointment_session_id' => $session->id]);
+    }
+}
+
+it('D-251 butir 7, D-265, D-266: halaman petugas (pasien, walk-in oleh asisten, persetujuan; dengan baris data) — Input, Urutkan menurut, kotak pilih, dan Button bawaan 44/40', function (string $path, string $name, bool $asAssistant) {
     controlSizeStaff($asAssistant);
+    controlSizeRows();
 
     foreach ([390, 768, 1440] as $width) {
         $page = visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
@@ -82,7 +108,7 @@ it('D-251 butir 7: admin/users, form sheet "Tambah pengguna", dan Audit log — 
         $page->screenshot(filename: "m11105-form-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
 
-        $audit = visit('/admin/audit-log')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('[data-slot="checkbox"]');
+        $audit = visit('/admin/audit-log')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('[data-test="audit-log-table"] tbody tr');
         assertControlHeights($audit, $width, 'audit log');
         $audit->screenshot(filename: "m11105-audit-log-{$width}");
     }

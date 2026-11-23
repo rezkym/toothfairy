@@ -27,7 +27,7 @@ function PatientNameCell({ patient }: { patient: StaffPatientListItem }) {
                 <Button
                     asChild
                     variant="link"
-                    className="h-auto justify-start p-0 text-left text-base font-semibold break-words whitespace-normal md:h-auto md:text-sm md:font-medium"
+                    className="h-auto min-h-11 justify-start p-0 text-left text-base font-semibold break-words whitespace-normal md:h-auto md:min-h-6 md:text-sm md:font-medium"
                 >
                     <Link
                         href={show(patient.id)}
@@ -173,7 +173,7 @@ export function PatientTable({
         rows: patients.data,
         paginator: patients,
         getRowId: (patient) => String(patient.id),
-        getRowLabel: (patient) => patient.name,
+        selectable: false,
         url: index().url,
     });
 

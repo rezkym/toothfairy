@@ -127,7 +127,7 @@ describe('staff/assistants — tabel Undangan (D-237 butir 4)', () => {
         }
         expect(
             document.querySelectorAll(
-                '[data-test="invite-table"] tbody button:not([role="checkbox"])',
+                '[data-test="invite-table"] tbody button',
             ),
         ).toHaveLength(1);
         expect(

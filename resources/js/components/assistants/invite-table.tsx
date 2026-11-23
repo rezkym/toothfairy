@@ -9,7 +9,7 @@ import { index } from '@/routes/staff/assistants';
 
 /**
  * Tabel undangan (design/06 §4, ACCESS-03; teks D-84, D-249; D-265): Data Table dengan urut kolom (cabang, kedaluwarsa),
- * pilih baris, paginasi `invites_page`, dan "Batalkan" untuk undangan `can_revoke`. Ponsel: daftar dua baris.
+ * paginasi `invites_page`, dan "Batalkan" untuk undangan `can_revoke`. Ponsel: daftar dua baris.
  */
 export function InviteTable({
     invites,
@@ -27,7 +27,7 @@ export function InviteTable({
         getRowId: (invite) => String(invite.id),
         url: index().url,
         keys: INVITE_KEYS,
-        getRowLabel: (invite) => `undangan ${invite.branch_name}`,
+        selectable: false,
     });
 
     return (

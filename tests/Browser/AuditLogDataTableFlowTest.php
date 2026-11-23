@@ -8,8 +8,8 @@ use Spatie\Activitylog\Models\Activity;
 
 /**
  * MT-T13.6-02, D-265, D-267 (b), design/04 §7.1a, design/07 §5: `admin/audit-log` sebagai Data Table — urut Waktu dan Pengguna,
- * `aria-sort`, filter dan urutan saling terbawa, pilih baris tidak membuka detail, tanpa scroll horizontal di 390/768/1440,
- * "Urutkan menurut" di ponsel, area sentuh kotak pilih tidak menutupi "Detail", dan cincin fokus tombol urut/kotak pilih/aksi baris.
+ * `aria-sort`, filter dan urutan saling terbawa, tanpa kotak pilih (D-271 (4)), tanpa scroll horizontal di 390/768/1440,
+ * "Urutkan menurut" di ponsel, "Detail" terjangkau di layar, dan cincin fokus tombol urut/aksi baris.
  */
 const ALDT_ROWS = 22;
 
@@ -89,22 +89,17 @@ it('D-265: filter dan urutan saling terbawa; pindah halaman mempertahankan uruta
         ->assertQueryStringHas('causer', 'Pelaku 0')->assertQueryStringHas('sort', 'time')->assertQueryStringHas('log_name', 'auth');
 });
 
-it('D-265: kotak pilih baris tidak membuka detail dan menambah ringkasan; klik baris tetap membuka detail', function () {
+it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan; klik baris tetap membuka detail', function () {
     aldtSuperadmin();
     $page = visit('/admin/audit-log')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-    $page->assertSeeIn('@audit-log-table-selection', '0 dari 20 baris dipilih')
-        ->click('tbody tr:first-child [role="checkbox"]')
-        ->assertSeeIn('@audit-log-table-selection', '1 dari 20 baris dipilih')
-        ->assertMissing('[data-test="audit-log-sheet"]')
-        ->click('thead [role="checkbox"]')
-        ->assertSeeIn('@audit-log-table-selection', '20 dari 20 baris dipilih')
-        ->assertMissing('[data-test="audit-log-sheet"]')
-        ->click('tbody tr:first-child td:nth-child(4)')
+    $page->assertMissing('[role="checkbox"]')
+        ->assertMissing('@audit-log-table-selection')
+        ->click('tbody tr:first-child td:nth-child(3)')
         ->assertPresent('[data-test="audit-log-sheet"]');
 });
 
-it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/1440; urut, pilih baris, dan Detail terjangkau', function (string $viewer) {
+it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/1440; urut dan Detail terjangkau', function (string $viewer) {
     $viewer === 'superadmin' ? aldtSuperadmin() : aldtBranchAdmin();
     $page = visit('/admin/audit-log?sort=causer&direction=desc');
 
@@ -119,26 +114,21 @@ it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/
     }
 
     $page->resize(390, 900)->refresh();
-    $overlap = $page->script(<<<'JS'
+    $detail = $page->script(<<<'JS'
         () => {
-            const row = document.querySelector('[data-test="audit-log-table"] tbody tr');
-            const box = row.querySelector('[role="checkbox"]').closest('label').getBoundingClientRect();
-            const detail = row.querySelector('button[data-test$="-detail"]').getBoundingClientRect();
-            return {
-                width: Math.round(box.width), height: Math.round(box.height),
-                overlaps: box.left < detail.right && box.right > detail.left && box.top < detail.bottom && box.bottom > detail.top,
-                inside: box.right <= window.innerWidth,
-            };
+            const box = document.querySelector('[data-test="audit-log-table"] tbody tr button[data-test$="-detail"]').getBoundingClientRect();
+
+            return { height: Math.round(box.height), inside: box.left >= 0 && box.right <= window.innerWidth };
         }
         JS);
-    expect($overlap)->toBe(['width' => 44, 'height' => 44, 'overlaps' => false, 'inside' => true]);
+    expect($detail)->toBe(['height' => 44, 'inside' => true]);
 })->with(['superadmin' => ['superadmin'], 'admin cabang' => ['admin']]);
 
-it('design/07 §5: cincin fokus terlihat pada tombol urut, kotak pilih baris, dan Detail', function () {
+it('design/07 §5: cincin fokus terlihat pada tombol urut dan Detail', function () {
     aldtSuperadmin();
     $page = visit('/admin/audit-log')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-    foreach ([aldtSortButton('Waktu'), 'tbody tr:first-child [role="checkbox"]', 'tbody tr:first-child button[data-test$="-detail"]'] as $selector) {
+    foreach ([aldtSortButton('Waktu'), 'tbody tr:first-child button[data-test$="-detail"]'] as $selector) {
         $page->script('() => document.querySelector('.json_encode($selector).').focus()');
         $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     }

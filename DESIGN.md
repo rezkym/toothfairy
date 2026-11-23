@@ -25,7 +25,7 @@ Analisis dan alasan adopsi: [`project_doc/design/01-reference-analysis.md`](proj
 9. **Data ter-poll jujur:** selalu ada tanda "terakhir diperbarui"; bila basi, katakan basi. Polling tidak memindah fokus atau scroll.
 10. **Ponsel adalah komposisi sendiri:**
     - pasien memakai bottom nav [DL-49];
-    - tabel (termasuk Data Table, kotak pilih di kanan) menjadi daftar dua baris;
+    - tabel (termasuk Data Table; kotak pilih, bila ada, di kanan) menjadi daftar dua baris;
     - target sentuh ≥ 44px;
     - tidak ada scroll horizontal halaman.
 
@@ -35,7 +35,7 @@ Analisis dan alasan adopsi: [`project_doc/design/01-reference-analysis.md`](proj
 |---|---|
 | Nilai warna/font/ukuran/radius/bayangan (juga token odontogram) | `design/02-design-tokens.md` |
 | Sidebar, top bar, bottom nav, header, tab | `design/03-layout-navigation.md` |
-| Tombol, form, badge status, tabel dan Data Table (urut kolom, pilih baris; delapan daftar, D-265), paginasi, kolom cari, dialog, toast, state kosong, odontogram | `design/04-components.md` |
+| Tombol, form, badge status, tabel dan Data Table (urut kolom; pilih baris hanya di Persetujuan dan Antrean; delapan daftar, D-265, D-271), paginasi, kolom cari, dialog, toast, state kosong, odontogram | `design/04-components.md` |
 | Alur pendaftaran pasien & walk-in | `design/05-booking-flow.md` |
 | Isi tampilan tiap halaman | `design/06-screens.md` |
 | Teks UI, format tanggal, aksesibilitas | `design/07-ux-writing-accessibility.md` |

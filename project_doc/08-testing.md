@@ -255,10 +255,30 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 **Temuan pengukuran yang belum diputuskan:**
 
-- `ControlSizeCleanupTest` (44px di 390px, 40px di ≥768px untuk `data-slot="button"`/`input`): bila halaman Pasien dan Persetujuan diberi satu baris, dua kontrol **di bawah** 44/40: tautan nama pasien `patient-name-link` (24px di 390px) dan `RowOpenButton` `view-approval-*` (24px di 1440px; `md:min-h-6`, tombol bergaya tautan). Sebelum D-265 kasus itu tidak mengukurnya karena tidak ada baris. Harapan **tidak dilonggarkan** dan komponen tidak diubah; kasus pasien dan persetujuan tetap tanpa baris sampai ada keputusan apakah nama-tautan di baris termasuk aturan 44/40 (`design/04` §7.1: "`RowOpenButton` varian link, 44px di ponsel") `[TERBUKA]`. Bukti: `storage/logs/orca/m13-g/probe.log`.
+- `ControlSizeCleanupTest` (44px di 390px, 40px di ≥768px untuk `data-slot="button"`/`input`): bila halaman Pasien dan Persetujuan diberi satu baris, dua kontrol **di bawah** 44/40: tautan nama pasien `patient-name-link` (24px di 390px) dan `RowOpenButton` `view-approval-*` (24px di 1440px; `md:min-h-6`, tombol bergaya tautan). Sebelum D-265 kasus itu tidak mengukurnya karena tidak ada baris. Harapan **tidak dilonggarkan** dan komponen tidak diubah; kasus pasien dan persetujuan tetap tanpa baris sampai ada keputusan apakah nama-tautan di baris termasuk aturan 44/40 (`design/04` §7.1: "`RowOpenButton` varian link, 44px di ponsel") `[TERBUKA]`. Bukti: `storage/logs/orca/m13-g/probe.log`. **Terjawab D-271 (5), dikerjakan jalur I (T13.9, blok di bawah):** di ponsel area klik tautan nama pasien jadi 44px; mulai 768px tautan nama pasien naik dari 20px ke 24px (`md:min-h-6`, bukan 24px seperti dugaan semula) dan tautan nama baris dikecualikan dari harapan 40px.
 - Lebar 768/1024px: lihat `design/04` §7.1a dan OQ-51; sel kolom Sesi di 768px pada Persetujuan sudah selebar isi minimum (691px dalam wadah 688px).
 
 **F2 per jalur (23 Nov 2026):** A: Pest paralel 5894/5896 (dua gagal di berkas yang tidak disentuh, lulus 37/37 saat diulang, tidak stabil di bawah beban paralel), Concurrency 7/7, Vitest 1457; B: Pest 5916/5916, Vitest 1391; C: Pest 6005/6006 (satu tidak stabil `DoctorStatusBranchFlowTest`, lulus 11/11 diulang), Vitest 1518; D: Pest 5966/5966, Vitest 1482; E: Pest 5992/5992, Vitest 1510; F: Pest 5954/5954. Pint, PHPStan `--memory-limit=1G` (0 galat), `vp check`, `types:check` hijau di tiap jalur; `npm run check` penuh keluar kode 1 hanya karena 2 peringatan `whatsapp-service/src` (`node_modules` service tidak dipasang di worktree jalur). Dua berkas yang tidak stabil di bawah beban paralel: `DoctorStatusBranchFlowTest` (dialog "Ubah cabang praktik"/fokus) dan `AdminBranchUserManagementTest` baris 95 (urutan id akun).
+
+### Jalur M13 — T13.9 (jalur I): kotak pilih disembunyikan dan target sentuh (23 Nov 2026)
+
+**Sumber harapan:** D-271 (4) dan (5) (menjawab OQ-50 dan OQ-53), D-267 (b), `design/04` §7.1a, `design/07` §5; catatan `project_doc/microtask/jalur/m13-i-catatan.md` (log merah/hijau, ukuran sebelum/sesudah).
+
+| Area (MT) | Test | Bukti merah awal → hijau |
+|---|---|---|
+| Tanpa kotak pilih (MT-T13.9-01) | Vitest `patient-table`, `change-request-table`, `session-table`, `assistant-table` (asisten, undangan, dua tabel), `delegation-table` (dokter, asisten), `delegation-request-table`, `my-delegation-request-list`, `audit-log-table`, `pages/staff/patients/index`: `queryByRole('checkbox')` kosong dan tidak ada `[data-test$="-selection"]`; Browser `AuditLogDataTableFlowTest`, `StaffSessionAssistantDelegationTableTest`, `StaffPatientIndexTest`: `[role="checkbox"]` dan ringkasan tidak ada | Vitest `17 failed, 131 passed`; Browser `6 failed, 10 passed` → hijau (Vitest sempit 388/388, Browser 137/137) |
+| Target sentuh nama pasien (MT-T13.9-02) | Vitest `patient-table` (`min-h-11` dan `md:min-h-6`); Browser `ControlSizeCleanupTest` kasus Pasien dan Persetujuan **dengan baris data**, pengukuran diperluas ke `select-trigger` ("Urutkan menurut") dan area sentuh kotak pilih (label induk) | Vitest 1 gagal; Browser `Failed asserting that 24 is identical to 44` (`/staff/patients` lebar 390) → hijau 5/5 |
+
+**Harapan test yang berubah (D-267 b, D-271 (4)):**
+
+| Test | Lama → baru | Dasar |
+|---|---|---|
+| Vitest tujuh halaman di atas | kasus "kotak pilih bernama Pilih {nama} + ringkasan n dari m baris dipilih" dan "pilihan bertahan saat props disegarkan" → "tanpa kotak pilih dan tanpa ringkasan"; helper judul kolom tidak lagi menyaring kolom pilih; audit log: kepala kolom 6 → 5 dan grid ponsel `…_auto_auto]` → `…_auto]` | D-271 (4) |
+| `AuditLogDataTableFlowTest` | tiga kasus "pilih baris": klik kotak/ringkasan, area sentuh kotak ≥44px dan tidak menutupi Detail, cincin fokus kotak → "tanpa kotak pilih", "Detail 44px di layar", cincin fokus tombol urut dan Detail; klik baris memakai `td:nth-child(3)` (kolom Aksi) | D-271 (4) |
+| `StaffSessionAssistantDelegationTableTest` | ringkasan `0 dari 20 baris dipilih`, kotak pilih dalam urutan fokus, area sentuh kotak, klik kotak → `assertMissing` kotak/ringkasan | D-271 (4) |
+| `StaffPatientIndexTest` "alur keyboard saja" | Tab dari "Cari": tiga perhentian tambahan → satu ("Urutkan Pasien") sebelum tautan nama | D-271 (4) |
+| `AuditLogFlowTest`, `AssistantInviteFlowTest`, `assistants/index.test.tsx` | `tbody button:not([role="checkbox"])` → `tbody button` | D-271 (4) |
+| `ControlSizeCleanupTest` | kasus audit log: `assertPresent('[data-slot="checkbox"]')` → baris tabel; kasus Pasien, walk-in, dan Persetujuan diberi dua pendaftaran; satu pengecualian baru: tautan nama baris (`ROW_NAME_LINK_SELECTOR`) di ≥768px (24px, WCAG 2.5.8); harapan 44/40 lain tidak berubah | D-271 (5) |
 
 ### Jalur M12 (D-243) — T12.1 … T12.7c: eksperimen masuk `staging`, tabel/paginasi/cari, UI kit (22 Nov 2026)
 

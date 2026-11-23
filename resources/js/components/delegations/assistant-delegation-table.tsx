@@ -8,7 +8,7 @@ import { index } from '@/routes/staff/delegations';
 
 /**
  * Tabel delegasi milik asisten (design/06 §4, D-173, D-174; D-265): kolom "Dokter" menggantikan "Asisten", urut kolom (dokter,
- * cabang, berlaku sampai), pilih baris, paginasi `my_delegations_page`; tanpa "Cabut" dan tanpa kolom aksi.
+ * cabang, berlaku sampai), paginasi `my_delegations_page`; tanpa "Cabut" dan tanpa kolom aksi.
  */
 export function AssistantDelegationTable({
     delegations,
@@ -24,7 +24,7 @@ export function AssistantDelegationTable({
         getRowId: (delegation) => String(delegation.id),
         url: index().url,
         keys: MY_DELEGATION_KEYS,
-        getRowLabel: (delegation) => `delegasi ${delegation.doctor_name}`,
+        selectable: false,
     });
 
     return (

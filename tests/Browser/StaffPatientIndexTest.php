@@ -127,18 +127,11 @@ it('08-testing §5A, design/07 §5, D-114: alur keyboard saja — cari dengan En
     $page->script("() => document.getElementById('patient-search').focus()");
     $page->keys('#patient-search', ['Tab'])->assertScript('document.activeElement.textContent.trim()', 'Cari')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    // D-265 (D-267 b): Data Table menambah tiga perhentian Tab sebelum tautan nama, urut DOM: kotak "Pilih semua", tombol urut
-    // "Pasien", dan kotak pilih baris pertama; tiap perhentian tetap punya cincin fokus. Perhentian sesudahnya tidak berubah.
+    // D-265, D-271 (4): Data Table menambah satu perhentian Tab sebelum tautan nama (tombol urut "Pasien"); tanpa kotak pilih.
     $page->keys('form[role=search] button[type=submit]', ['Tab'])
-        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Pilih semua baris di halaman ini')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('[aria-label="Pilih semua baris di halaman ini"]', ['Tab'])
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Urutkan Pasien')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('button[aria-label="Urutkan Pasien"]', ['Tab'])
-        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Pilih Siti Aminah')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('[aria-label="Pilih Siti Aminah"]', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "patient-name-link-{$own->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("@patient-name-link-{$own->id}", ['Tab'])

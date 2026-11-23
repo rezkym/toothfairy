@@ -230,23 +230,12 @@ describe('AssistantTable (D-84, D-86, D-87, D-265)', () => {
         ).toBe('none');
     });
 
-    it('kotak pilih bernama "Pilih {nama}"; pilihan bertahan saat props disegarkan; klik kotak tidak memanggil onRevoke', () => {
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan; klik baris tidak memanggil onRevoke', () => {
         const onRevoke = vi.fn();
-        const { rerenderRows } = renderAssistants([ASSISTANT, REVOKED], {
-            onRevoke,
-        });
+        renderAssistants([ASSISTANT, REVOKED], { onRevoke });
 
-        expect(byTest('assistant-table-selection').textContent).toBe(
-            '0 dari 2 baris dipilih',
-        );
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Pilih Sari Asisten' }),
-        );
-        rerenderRows([{ ...ASSISTANT }, { ...REVOKED }]);
-
-        expect(byTest('assistant-table-selection').textContent).toBe(
-            '1 dari 2 baris dipilih',
-        );
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
         expect(onRevoke).not.toHaveBeenCalled();
     });
 
@@ -361,18 +350,11 @@ describe('InviteTable (D-84, D-237 butir 4, D-249, D-265)', () => {
         );
     });
 
-    it('kotak pilih bernama "Pilih undangan {cabang}"', () => {
+    it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan', () => {
         renderInvites([INVITE]);
 
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Pilih undangan Cabang Cempaka',
-            }),
-        );
-
-        expect(byTest('invite-table-selection').textContent).toBe(
-            '1 dari 1 baris dipilih',
-        );
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
     it('kosong: teks menurut ada tidaknya kata cari', () => {
@@ -388,7 +370,7 @@ describe('InviteTable (D-84, D-237 butir 4, D-249, D-265)', () => {
 });
 
 describe('dua tabel pada satu halaman (D-265)', () => {
-    it('pilihan baris dan urutan tiap tabel berdiri sendiri', () => {
+    it('urutan tiap tabel berdiri sendiri dan tanpa kotak pilih (D-271 (4))', () => {
         pageState.url =
             '/staff/assistants?assistants_sort=name&assistants_direction=asc';
         render(
@@ -406,16 +388,9 @@ describe('dua tabel pada satu halaman (D-265)', () => {
             </>,
         );
 
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Pilih Sari Asisten' }),
-        );
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
 
-        expect(byTest('assistant-table-selection').textContent).toBe(
-            '1 dari 1 baris dipilih',
-        );
-        expect(byTest('invite-table-selection').textContent).toBe(
-            '0 dari 1 baris dipilih',
-        );
         expect(
             within(byTest('assistant-table'))
                 .getByRole('columnheader', { name: /Nama/ })
