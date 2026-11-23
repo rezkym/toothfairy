@@ -35,7 +35,7 @@ class NearNowTestPatients
             ->whereIn('id', Patient::query()->select('account_user_id'))->orderBy('id')->first();
     }
 
-    /** Melengkapi pasien uji sampai TOTAL: anggota keluarga `$owner` lebih dulu, sisanya tanpa akun. @return int Jumlah pasien baru. */
+    /** Melengkapi pasien uji sampai TOTAL: anggota keluarga `$owner` lebih dulu, sisanya tanpa akun; mengembalikan jumlah pasien baru. */
     public function topUp(User $owner): int
     {
         $familyMissing = count(self::FAMILY_RELATIONSHIPS) - $this->marked()->where('account_user_id', $owner->id)->count();
@@ -54,19 +54,31 @@ class NearNowTestPatients
         return max($familyMissing, 0) + max($offlineMissing, 0);
     }
 
-    /** Pasien milik akun `$owner` (dipakai pendaftaran online), urut id. @return Collection<int, Patient> */
+    /**
+     * Pasien milik akun `$owner` (dipakai pendaftaran online), urut id.
+     *
+     * @return Collection<int, Patient>
+     */
     public function online(User $owner): Collection
     {
         return Patient::query()->where('account_user_id', $owner->id)->orderBy('id')->get();
     }
 
-    /** Pasien uji tanpa akun (didaftarkan petugas), urut id. @return Collection<int, Patient> */
+    /**
+     * Pasien uji tanpa akun (didaftarkan petugas), urut id.
+     *
+     * @return Collection<int, Patient>
+     */
     public function offline(): Collection
     {
         return $this->marked()->whereNull('account_user_id')->orderBy('id')->get();
     }
 
-    /** Semua pasien uji, urut id. @return Collection<int, Patient> */
+    /**
+     * Semua pasien uji, urut id.
+     *
+     * @return Collection<int, Patient>
+     */
     public function all(): Collection
     {
         return $this->marked()->orderBy('id')->get();

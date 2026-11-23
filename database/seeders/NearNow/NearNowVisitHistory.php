@@ -43,7 +43,7 @@ class NearNowVisitHistory
     {
         $today = ClinicClock::toBranchTimezone(now('UTC'), $branch->timezone)->startOfDay();
         $missing = self::VISITS_PER_DOCTOR - $this->existingCount($doctor, $today);
-        $patients = $this->patients->all()->values();
+        $patients = $this->patients->all()->values()->all();
         $exceptionDates = ScheduleException::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)->get()
             ->map(fn (ScheduleException $exception): string => $exception->date->toDateString())->all();
         $created = 0;
@@ -57,7 +57,7 @@ class NearNowVisitHistory
                 continue;
             }
 
-            $this->visit($doctor, $session->starts_at, $patients[($doctor->id * self::VISITS_PER_DOCTOR + $created) % $patients->count()], $session);
+            $this->visit($doctor, $session->starts_at, $patients[($doctor->id * self::VISITS_PER_DOCTOR + $created) % count($patients)], $session);
             $created++;
         }
 

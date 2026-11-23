@@ -58,8 +58,8 @@ class NearNowTodayAppointments
         }
 
         $actor = $doctor->user()->firstOrFail();
-        $online = $this->patients->online($accountOwner)->values();
-        $offline = $this->patients->offline()->values();
+        $online = $this->patients->online($accountOwner)->values()->all();
+        $offline = $this->patients->offline()->values()->all();
         $offlineIndex = $doctor->id * $this->offlinePerDoctor();
         $created = 0;
 
@@ -67,8 +67,8 @@ class NearNowTodayAppointments
             $onlineIndex = 0;
             foreach (self::SESSION_PLANS[$position] as [$source, $status]) {
                 $patient = $source === AppointmentSource::Online
-                    ? $online[$onlineIndex++ % $online->count()]
-                    : $offline[$offlineIndex++ % $offline->count()];
+                    ? $online[$onlineIndex++ % count($online)]
+                    : $offline[$offlineIndex++ % count($offline)];
                 $this->book($patient, $session, $source, $status, $actor);
                 $created++;
             }
