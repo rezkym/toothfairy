@@ -104,7 +104,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                 <ChangeRequestStatusTabs status={filters.status} />
 
                 <DataTableToolbar
-                    url={index().url}
+                    url={index({ query: { status: filters.status } }).url}
                     search={{
                         id: 'change-request-search',
                         label: 'Cari',
