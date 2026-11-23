@@ -7,6 +7,7 @@ import type {
     QueueAppointment,
 } from '@/components/queue/queue-options';
 import { QueueRowContext } from '@/components/queue/queue-row-context';
+import { QueueSelectedActions } from '@/components/queue/queue-selected-actions';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/staff/queue';
 
@@ -28,7 +29,7 @@ function queueRowProps(appointment: QueueAppointment): DataTableRowProps {
 
 /**
  * Tabel antrean petugas = Data Table (D-265) tanpa urut kolom, paginasi, dan cari; pilih baris memakai id janji, jadi
- * pilihan bertahan saat polling mengganti data. Kolom: `queue-columns`; teks dan pola D-149 butir 6–8. Ponsel (<768px):
+ * pilihan bertahan saat polling mengganti data; baris terpilih dapat ditandai tidak hadir sekaligus (D-271). Kolom: `queue-columns`; teks dan pola D-149 butir 6–8. Ponsel (<768px):
  * daftar dua baris (design/03 §6).
  */
 export function QueueTable({
@@ -58,6 +59,10 @@ export function QueueTable({
         <QueueRowContext.Provider
             value={{ timeZone, processing, onAction, onMarkNoShow, onRestore }}
         >
+            <QueueSelectedActions
+                ids={(table.select?.ids ?? []).map(Number)}
+                onDone={() => table.select?.clear()}
+            />
             <DataTable
                 table={table}
                 data-test="queue-table"

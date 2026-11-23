@@ -11,6 +11,12 @@ return [
     'cancelled_by_system_reason' => 'Sesi telah selesai sebelum pendaftaran diputuskan.',
     'cancelled_by_system_notification' => 'Pendaftaran :reference_number untuk :name dibatalkan otomatis karena sesi telah selesai. Silakan pilih sesi baru atau hubungi klinik.',
     'approved' => 'Pendaftaran :name disetujui. Nomor antrean :number.',
+    'approved_selected' => [
+        'all' => ':processed pendaftaran disetujui.',
+        'some' => ':processed pendaftaran disetujui, :skipped dilewati. Alasan: :reasons',
+        'none' => 'Tidak ada pendaftaran yang disetujui. :skipped dilewati. Alasan: :reasons',
+    ],
+    'selected_not_found' => 'Pendaftaran tidak ditemukan atau tidak dapat diproses.',
     'rejected' => 'Pendaftaran :name ditolak.',
     'approved_notification' => 'Pendaftaran :reference_number untuk :name disetujui. Nomor antrean :number.',
     'rejected_notification' => 'Pendaftaran :reference_number untuk :name ditolak. Alasan: :reason.',

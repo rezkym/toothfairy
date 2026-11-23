@@ -10,8 +10,12 @@ import type {
     Approval,
     ApprovalFilters as Filters,
 } from '@/components/appointments/approval-options';
+import { ApprovalSelectedActions } from '@/components/appointments/approval-selected-actions';
 import { ApprovalSheet } from '@/components/appointments/approval-sheet';
-import { ApprovalTable } from '@/components/appointments/approval-table';
+import {
+    ApprovalTable,
+    useApprovalTable,
+} from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
@@ -62,6 +66,12 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
     const selected =
         approvals.data.find((approval) => approval.id === sheet.id) ?? null;
     const { priority, others } = splitByPriority(approvals.data);
+    const priorityTable = useApprovalTable(priority);
+    const othersTable = useApprovalTable(others);
+    // Aksi massal (D-271): pilihan kedua tabel digabung; prioritas dulu, urutan baris.
+    const selectedIds = [priorityTable, othersTable]
+        .flatMap((table) => table.select?.ids ?? [])
+        .map(Number);
     const { meta, links } = approvals;
 
     function openSheet(approval: Approval) {
@@ -97,10 +107,14 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
         );
     }
 
-    const table = (rows: Approval[], testId: string, showSortSelect = true) => (
+    const table = (
+        model: typeof priorityTable,
+        testId: string,
+        showSortSelect = true,
+    ) => (
         <ApprovalTable
             testId={testId}
-            approvals={rows}
+            table={model}
             processingId={processingId}
             onOpen={openSheet}
             onApprove={approveAppointment}
@@ -145,6 +159,14 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                         {approvalsCountText(meta.total)}
                     </p>
 
+                    <ApprovalSelectedActions
+                        ids={selectedIds}
+                        onDone={() => {
+                            priorityTable.select?.clear();
+                            othersTable.select?.clear();
+                        }}
+                    />
+
                     {approvals.data.length === 0 && (
                         <p
                             data-test="approval-empty"
@@ -167,7 +189,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                                     {priorityAlertText(priority.length)}
                                 </AlertDescription>
                             </Alert>
-                            {table(priority, 'approval-priority-table')}
+                            {table(priorityTable, 'approval-priority-table')}
                         </div>
                     )}
 
@@ -183,7 +205,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                             )}
                             {/* "Urutkan menurut" di ponsel cukup sekali: di tabel prioritas bila tampil. */}
                             {table(
-                                others,
+                                othersTable,
                                 'approval-table',
                                 priority.length === 0,
                             )}

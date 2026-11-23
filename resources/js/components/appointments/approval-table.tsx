@@ -4,38 +4,43 @@ import type { Approval } from '@/components/appointments/approval-options';
 import { ApprovalRowContext } from '@/components/appointments/approval-row-context';
 import { DataTable } from '@/components/data-table/data-table';
 import { useDataTable } from '@/components/data-table/use-data-table';
+import type { DataTableModel } from '@/components/data-table/use-data-table';
 import { index } from '@/routes/staff/approvals';
 
-/**
- * Tabel persetujuan = Data Table (D-265; design/04 §7.1, design/06 §4, D-122 butir 5). Halaman memasang dua tabel
- * (prioritas dan lainnya) dengan kolom yang sama dan urutan dari URL yang sama; pilihan baris terpisah per tabel. Klik
- * baris atau nama pasien (tombol, untuk keyboard) membuka sheet detail; kotak pilih dan tombol di dalam baris tidak.
- * Ponsel: daftar dua baris (design/03 §6).
- */
-export function ApprovalTable({
-    testId,
-    approvals,
-    processingId,
-    onOpen,
-    onApprove,
-    showSortSelect,
-}: {
-    testId: string;
-    approvals: Approval[];
-    processingId: number | null;
-    onOpen: (approval: Approval) => void;
-    onApprove: (approval: Approval) => void;
-    /** Bawaan true; tabel kedua mematikannya agar "Urutkan menurut" di ponsel tampil sekali. */
-    showSortSelect?: boolean;
-}) {
-    const table = useDataTable({
+/** Model Data Table persetujuan; dibuat halaman (bukan tabelnya) agar pilihan kedua tabel dapat digabung untuk aksi massal. */
+export function useApprovalTable(approvals: Approval[]) {
+    return useDataTable({
         columns: APPROVAL_COLUMNS,
         rows: approvals,
         getRowId: (approval) => String(approval.id),
         getRowLabel: (approval) => approval.patient.name,
         url: index().url,
     });
+}
 
+/**
+ * Tabel persetujuan = Data Table (D-265; design/04 §7.1, design/06 §4, D-122 butir 5). Halaman memasang dua tabel
+ * (prioritas dan lainnya) dengan kolom yang sama dan urutan dari URL yang sama; pilihan baris terpisah per tabel dan
+ * digabung halaman untuk aksi massal (D-271). Klik
+ * baris atau nama pasien (tombol, untuk keyboard) membuka sheet detail; kotak pilih dan tombol di dalam baris tidak.
+ * Ponsel: daftar dua baris (design/03 §6).
+ */
+export function ApprovalTable({
+    testId,
+    table,
+    processingId,
+    onOpen,
+    onApprove,
+    showSortSelect,
+}: {
+    testId: string;
+    table: DataTableModel<Approval>;
+    processingId: number | null;
+    onOpen: (approval: Approval) => void;
+    onApprove: (approval: Approval) => void;
+    /** Bawaan true; tabel kedua mematikannya agar "Urutkan menurut" di ponsel tampil sekali. */
+    showSortSelect?: boolean;
+}) {
     return (
         <ApprovalRowContext.Provider
             value={{ processingId, onOpen, onApprove }}
