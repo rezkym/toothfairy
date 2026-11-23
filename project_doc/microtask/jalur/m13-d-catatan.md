@@ -83,4 +83,10 @@ Data: dokter uji (`6285550000001`) dengan 27 pasien beserta akun, 27 permintaan 
 
 ## F2 jalur D
 
-Belum dijalankan saat catatan ini ditulis (diisi setelah F2 penuh, kunci `/tmp/toothfairy-f2.lock`).
+Dijalankan 23 Nov 2026 (13:28–13:39) pada `feature/m13-d` setelah `staging` terbaru (hanya `10-decision-log.md`) digabung, dengan kunci `/tmp/toothfairy-f2.lock`. Log: `storage/logs/orca/m13-m12e1/f2-*.log`.
+
+- Perbaikan tambahan **MT-T13.4-03** (branch `fix/t13-4-03-closure-urut-void`, commit `59e5e95`): F2 pertama gagal di PHPStan (3 galat `argument.type`) karena `listSort()` memakai `fn` yang mengembalikan Builder, sedangkan `ListSort` meminta closure `void` (`@param Closure(...): void`). Closure `defaultOrder` dan kolom `patient`/`requester` diubah menjadi closure `void`; perilaku sama. Tidak ada test yang berubah.
+- `vendor/bin/pint --test` → lulus. `vendor/bin/phpstan analyse --memory-limit=1G` → 0 galat.
+- `php artisan test -c phpunit.lane.xml --parallel --testsuite=Unit,Feature,Browser` → 5966/5966 lulus (49453 assertion). `--testsuite=Concurrency` → 7/7 lulus.
+- `npm run types:check` → bersih. `npm run test` (Vitest) → 198 berkas, 1482 test lulus.
+- `npm run check` → 0 galat, 568 berkas; **keluar kode 1** karena 2 peringatan lint di `whatsapp-service/src/{server,whatsapp-connection}.ts` (`no-redundant-type-constituents` pada `Buffer`/`NodeJS.Timeout`). Penyebab dugaan (belum dibuktikan): `whatsapp-service/node_modules` tidak dipasang di worktree jalur ini (jalur M13 tidak menyentuh service WhatsApp, langkah 0 tidak menjalankan `npm --prefix whatsapp-service ci`). Berkas itu tidak diubah jalur D.
