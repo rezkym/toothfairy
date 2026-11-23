@@ -443,13 +443,6 @@ export default function QueueShow({
                         >
                             Tidak ada sesi hari ini.
                         </p>
-                    ) : appointments.length === 0 ? (
-                        <p
-                            data-test="queue-empty"
-                            className="text-sm text-muted-foreground"
-                        >
-                            Belum ada pasien terdaftar di sesi ini.
-                        </p>
                     ) : (
                         <QueueTable
                             appointments={appointments}

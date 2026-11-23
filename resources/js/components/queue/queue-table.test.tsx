@@ -10,6 +10,8 @@ import { QueueTable } from '@/components/queue/queue-table';
 // design/04 §7.1 (aksi `outline` sm, menu titik tiga), design/03 §6 (ponsel: daftar dua baris), 03-system-design §2.2
 // D-148 (`actions.*` dari server) dan D-149 butir 6–8 (judul kolom, teks waktu, label aksi, menu "Menu {nama}").
 vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({ url: '/staff/queue' }),
     Link: ({
         href,
         children,
@@ -76,7 +78,15 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
             (th) => th.textContent,
         );
 
-        expect(headers).toEqual(['No.', 'Pasien', 'Status', 'Waktu', 'Aksi']);
+        // D-265: kolom pilih baris (kotak "Pilih semua", tanpa teks) menjadi kolom pertama.
+        expect(headers).toEqual([
+            '',
+            'No.',
+            'Pasien',
+            'Status',
+            'Waktu',
+            'Aksi',
+        ]);
         expect(
             document.querySelector('thead th:last-child span')?.className,
         ).toContain('sr-only');
@@ -317,7 +327,7 @@ describe('QueueTable rekomendasi Tidak Hadir (design/04 §7.3, D-151)', () => {
         expect(alert).not.toBeNull();
         expect(
             document
-                .querySelector('[data-test="queue-row-2"] td:nth-child(2)')
+                .querySelector('[data-test="queue-row-2"] td:nth-child(3)')
                 ?.contains(alert),
         ).toBe(true);
     });

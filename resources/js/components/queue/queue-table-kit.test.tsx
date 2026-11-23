@@ -8,6 +8,8 @@ import { QueueTable } from '@/components/queue/queue-table';
 // D-255 + design/04 §7.3: tabel antrean memakai ui/table; baris `in_service` berlatar --primary-soft dan kolom grid ponsel
 // (nomor | pasien | status) tetap lewat className.
 vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({ url: '/staff/queue' }),
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
         <a href={href}>{children}</a>
     ),
@@ -41,7 +43,7 @@ function row(overrides: Partial<QueueAppointment>): QueueAppointment {
 }
 
 describe('QueueTable memakai ui/table (D-255)', () => {
-    it('tabel kit, baris kepala bervarian head, baris tubuh punya kolom grid tiga', () => {
+    it('tabel kit, baris kepala bervarian head, baris tubuh punya kolom grid tiga + satu kolom auto untuk kotak pilih', () => {
         render(
             <QueueTable
                 appointments={[row({ id: 1 }), row({ id: 2, queue_number: 2 })]}
@@ -57,7 +59,7 @@ describe('QueueTable memakai ui/table (D-255)', () => {
         expect(
             table?.querySelectorAll('[data-slot="table-row"]').item(1)
                 .className,
-        ).toContain('grid-cols-[3rem_minmax(0,1fr)_auto]');
+        ).toContain('grid-cols-[3rem_minmax(0,1fr)_auto_auto]');
     });
 
     it('hanya baris in_service berlatar primary-soft', () => {
