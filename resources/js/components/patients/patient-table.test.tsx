@@ -188,6 +188,15 @@ describe('PatientTable (D-133 butir 6/7)', () => {
         expect(screen.queryByText('Detail tidak tersedia')).toBeNull();
     });
 
+    it('D-271 (5): area klik tautan nama ≥44px di ponsel (min-h-11) dan ≥24px mulai md (min-h-6)', () => {
+        renderTable([SITI], true);
+
+        const { className } = byTest('patient-name-link-7');
+
+        expect(className).toContain('min-h-11');
+        expect(className).toContain('md:min-h-6');
+    });
+
     it('can_view_detail=false: tanpa tautan atau tombol, sel aksi "Detail tidak tersedia"', () => {
         renderTable([ASING], true);
 
