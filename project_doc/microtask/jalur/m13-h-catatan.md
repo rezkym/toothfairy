@@ -44,3 +44,9 @@ Diisi **hanya** oleh worker jalur H. Branch jalur: `feature/m13-h` (dari `stagin
 - `components/appointments/approval-table-harness.tsx` adalah berkas pembantu test yang berada di folder komponen (dipakai tiga test lama agar kasusnya tidak berubah). Usulan: pindah ke folder khusus test bila proyek menyediakannya; tidak ada konvensi yang saya temukan, jadi tidak diubah.
 - Pada aksi massal Antrean, tombol tidak dinonaktifkan menurut status baris terpilih (semua id dikirim, backend melewati dan melaporkan) — sesuai persetujuan orchestrator.
 - Teks tombol batal dialog "Kembali" (pola dialog yang sudah ada, `design/04` §8.1), bukan "Batal" seperti kata brief.
+
+## Hasil F2 penuh (23 Nov 2026, kunci `/tmp/toothfairy-f2.lock`, setelah `staging` terbaru termuat)
+
+- Pint lulus; PHPStan `--memory-limit=1G` 0 error; `npm run check` 0 error (2 peringatan lama di `whatsapp-service/src/server.ts`, bukan berkas jalur H); `npm run types:check` lulus.
+- Pest paralel `Unit,Feature,Browser` (konfigurasi jalur `phpunit.lane.xml`): **6.108/6.108**, 53.218 assertion. Concurrency serial dengan `phpunit.xml` asli: **9/9**, 464 assertion. Vitest: **1.605/1.605** (211 berkas). Log: `storage/logs/orca/m13-h/f2-*.log`.
+- WhatsApp service tidak disentuh (tidak ada typecheck/test service).
