@@ -89,11 +89,8 @@ it('BOOK-14, D-122: judul, h1, filter, total, kolom tabel, dan isi baris', funct
         ->assertSeeIn('label[for="filter-date"]', 'Tanggal')
         ->assertValue('#filter-date', '')
         ->assertSeeIn('@approval-count', '1 pendaftaran')
-        ->assertSeeIn('[data-test="approval-table"] thead', 'Pasien')
-        ->assertSeeIn('[data-test="approval-table"] thead', 'Sumber')
-        ->assertSeeIn('[data-test="approval-table"] thead', 'Sesi')
-        ->assertSeeIn('[data-test="approval-table"] thead', 'Diajukan')
-        ->assertSeeIn('[data-test="approval-table"] thead', 'Status')
+        // D-267 b: judul kolom yang dapat diurutkan tertulis dua kali di DOM (tombol ≥768px, teks <768px), jadi diperiksa lewat teks <thead>.
+        ->assertScript('() => ["Pasien", "Sumber", "Sesi", "Diajukan", "Status"].every((title) => document.querySelector(\'[data-test="approval-table"] thead\').textContent.includes(title))', true)
         ->assertSeeIn("@approval-{$appointment->id}", 'Siti Aminah')
         ->assertSeeIn("@approval-{$appointment->id}", 'RM-2036-00007')
         ->assertSeeIn("@approval-{$appointment->id}", 'Online')

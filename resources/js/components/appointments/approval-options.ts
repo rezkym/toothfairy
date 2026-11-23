@@ -1,3 +1,5 @@
+import { DEFAULT_QUERY_KEYS } from '@/components/data-table/data-table-query';
+import type { ActiveSort } from '@/components/data-table/data-table-query';
 import { index } from '@/routes/staff/approvals';
 
 /** Riwayat `approvals.data[].events[]` (03-system-design §2.2, D-121); waktu ISO-8601 UTC. */
@@ -81,12 +83,22 @@ export function approvalFilterParams(
     };
 }
 
-/** URL daftar persetujuan: filter yang terisi dan kata kunci aktif (D-121, D-122 butir 3, D-255). */
-export function approvalsUrl(filters: ApprovalFilters): string {
+/**
+ * URL daftar persetujuan: filter yang terisi, kata kunci aktif (D-121, D-122 butir 3, D-255), dan urutan pilihan pengguna
+ * bila ada (D-265). Tanpa `page`: mengganti filter kembali ke halaman pertama.
+ */
+export function approvalsUrl(
+    filters: ApprovalFilters,
+    sort: ActiveSort | null = null,
+): string {
     return index({
         query: {
             ...approvalFilterParams(filters),
             ...(filters.q !== null && { q: filters.q }),
+            ...(sort !== null && {
+                [DEFAULT_QUERY_KEYS.sort]: sort.column,
+                [DEFAULT_QUERY_KEYS.direction]: sort.direction,
+            }),
         },
     }).url;
 }

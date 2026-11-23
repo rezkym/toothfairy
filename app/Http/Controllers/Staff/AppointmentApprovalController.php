@@ -42,13 +42,14 @@ class AppointmentApprovalController extends Controller
             });
         ListSearch::apply($appointments, $filters['q'], ['patient' => ['name', 'medical_record_number']]);
         $appointments->addSelect(['is_priority' => $this->prioritySessions()])->withAggregate('session', 'starts_at')
-            ->with(['patient', 'rescheduledFromAppointment:id,status', 'events' => fn ($events) => $events->orderBy('occurred_at')->orderBy('id'),
-                'session' => fn ($sessions) => $sessions->with(['doctor', 'branch'])
-                    ->withCount(['appointments as filled_capacity' => fn ($appointments) => $appointments->consumingCapacity()])]);
+            ->orderByDesc('is_priority');
+        $request->listSort()->apply($appointments, $request->validated());
+        $appointments->with(['patient', 'rescheduledFromAppointment:id,status', 'events' => fn ($events) => $events->orderBy('occurred_at')->orderBy('id'),
+            'session' => fn ($sessions) => $sessions->with(['doctor', 'branch'])
+                ->withCount(['appointments as filled_capacity' => fn ($appointments) => $appointments->consumingCapacity()])]);
 
         return Inertia::render('staff/approvals/index', [
-            'approvals' => AppointmentApprovalResource::collection($appointments->orderByDesc('is_priority')->orderBy('session_starts_at')
-                ->orderBy('created_at')->orderBy('id')->paginate(ListPagination::PER_PAGE)->withQueryString()),
+            'approvals' => AppointmentApprovalResource::collection($appointments->paginate(ListPagination::PER_PAGE)->withQueryString()),
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => SessionDoctorResource::make($pairs)->resolve($request))->values()->all(),
             'filters' => $filters,
         ]);

@@ -101,6 +101,16 @@ function pollingFocusState(): string
     return '() => ({ focus: document.activeElement?.dataset.test ?? document.activeElement?.tagName, top: Math.round(document.activeElement.getBoundingClientRect().top) })';
 }
 
+/**
+ * Seperti `pollingFocusState()` untuk halaman dengan tabel antrean, tetapi posisi fokus diukur RELATIF terhadap tabel
+ * (D-269): polling mengubah isi di atas tabel (alasan "Panggil berikutnya" muncul, tombol "Atur urutan" hilang), jadi
+ * `top` viewport ikut bergeser walau fokus di dalam tabel tidak berpindah. `scrollY` tetap diukur: polling tidak menggulir.
+ */
+function pollingQueueFocusState(): string
+{
+    return '() => ({ focus: document.activeElement?.dataset.test ?? document.activeElement?.tagName, scrollY: Math.round(scrollY), topInTable: Math.round(document.activeElement.getBoundingClientRect().top - document.querySelector("[data-test=\\"queue-table\\"]").getBoundingClientRect().top) })';
+}
+
 it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani, status, dan kartu angka berubah tanpa reload; fokus dan scroll tetap setelah ≥ 2 siklus', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     test()->actingAs($staff);
@@ -115,7 +125,7 @@ it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani,
     $page->script(POLLING_MARK_SET);
     $page->script("() => { const menu = document.querySelector('[data-test=\"queue-menu-{$budi->id}\"]'); menu.scrollIntoView({ block: 'center' }); menu.focus(); }");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $before = $page->script(pollingFocusState());
+    $before = $page->script(pollingQueueFocusState());
 
     // Siklus 1: petugas lain memanggil Cici.
     pollingStartService($cici);
@@ -131,7 +141,7 @@ it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani,
         ->assertScript(POLLING_MARK, 'tetap')
         ->assertNoJavaScriptErrors();
 
-    expect($page->script(pollingFocusState()))->toBe($before)
+    expect($page->script(pollingQueueFocusState()))->toBe($before)
         ->and($before['focus'])->toBe("queue-menu-{$budi->id}")
         // Petugas: tabel berubah tiap 2 dtk, jadi tanpa live region (design/07 §5, D-158 butir 6).
         ->and($page->script('() => document.querySelectorAll("main [aria-live]").length'))->toBe(0);

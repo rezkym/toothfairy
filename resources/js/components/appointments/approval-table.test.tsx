@@ -1,11 +1,16 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Approval } from '@/components/appointments/approval-options';
 import { ApprovalTable } from '@/components/appointments/approval-table';
 
 // OQ-38, D-246 butir 1: baris persetujuan menampilkan catatan TEKS (+ ikon pendukung) bila pendaftaran asal permintaan
 // ubah jadwal sudah Dibatalkan/Tidak Hadir; tidak tampil bila `original_ended` null. Status = teks, bukan warna saja (design/04 §5).
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({ url: '/staff/approvals' }),
+}));
+
 afterEach(() => cleanup());
 
 function approval(overrides: Partial<Approval> = {}): Approval {
