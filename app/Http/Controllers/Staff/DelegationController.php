@@ -8,7 +8,7 @@ use App\Enums\AssignmentStatus;
 use App\Enums\DelegationRequestStatus;
 use App\Enums\MedicalRecordField;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\SearchListRequest;
+use App\Http\Requests\Staff\DelegationIndexRequest;
 use App\Http\Requests\Staff\GrantMedicalEditDelegationRequest;
 use App\Http\Requests\Staff\RevokeMedicalEditDelegationRequest;
 use App\Http\Resources\AssistantDelegationResource;
@@ -32,7 +32,7 @@ use Inertia\Response;
 
 class DelegationController extends Controller
 {
-    public function index(SearchListRequest $request): Response
+    public function index(DelegationIndexRequest $request): Response
     {
         Gate::authorize('viewAny', MedicalEditDelegation::class);
         $fields = collect(MedicalRecordField::cases())->reject(fn (MedicalRecordField $field): bool => $field === MedicalRecordField::InternalNote)->values();
@@ -49,20 +49,22 @@ class DelegationController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function doctorProps(SearchListRequest $request): array
+    private function doctorProps(DelegationIndexRequest $request): array
     {
         $doctor = $request->user()->doctor()->firstOrFail();
         $delegations = MedicalEditDelegation::query()->where('doctor_id', $doctor->id)
-            ->with(['assistantUser', 'branch'])->orderByDesc('id')
+            ->with(['assistantUser', 'branch'])
             ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
+            ->tap(fn (Builder $query) => $request->delegationListSort()->apply($query, $request->validated()))
             ->paginate(ListPagination::PER_PAGE, pageName: 'delegations_page')->withQueryString();
         $activeBranchIds = $doctor->branches()->wherePivot('is_active', true)->where('branches.is_active', true)->pluck('branches.id');
         $assistants = DoctorAssistantAssignment::query()->where('doctor_id', $doctor->id)->where('status', AssignmentStatus::Active)
             ->whereIn('branch_id', $activeBranchIds)->with(['assistantUser', 'branch'])->get()
             ->sortBy([['assistantUser.name', 'asc'], ['branch_id', 'asc']])->values();
         $requests = MedicalEditDelegationRequest::query()->where('doctor_id', $doctor->id)->where('status', DelegationRequestStatus::Pending)
-            ->with(['doctor', 'assistantUser', 'branch'])->orderByDesc('id')
+            ->with(['doctor', 'assistantUser', 'branch'])
             ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
+            ->tap(fn (Builder $query) => $request->requestListSort()->apply($query, $request->validated()))
             ->paginate(ListPagination::PER_PAGE, pageName: 'requests_page')->withQueryString();
 
         return [
@@ -73,15 +75,17 @@ class DelegationController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function assistantProps(SearchListRequest $request): array
+    private function assistantProps(DelegationIndexRequest $request): array
     {
         $assistantId = $request->user()->id;
         $searchDoctorOrBranch = fn (Builder $query) => ListSearch::apply($query, $request->term(), ['doctor' => 'display_name', 'branch' => 'name']);
         $delegations = MedicalEditDelegation::query()->where('assistant_user_id', $assistantId)
-            ->with(['doctor', 'assistantUser', 'branch'])->orderByDesc('id')->tap($searchDoctorOrBranch)
+            ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch)
+            ->tap(fn (Builder $query) => $request->myDelegationListSort()->apply($query, $request->validated()))
             ->paginate(ListPagination::PER_PAGE, pageName: 'my_delegations_page')->withQueryString();
         $requests = MedicalEditDelegationRequest::query()->where('assistant_user_id', $assistantId)
-            ->with(['doctor', 'assistantUser', 'branch'])->orderByDesc('id')->tap($searchDoctorOrBranch)
+            ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch)
+            ->tap(fn (Builder $query) => $request->myRequestListSort()->apply($query, $request->validated()))
             ->paginate(ListPagination::PER_PAGE, pageName: 'my_requests_page')->withQueryString();
         $assignments = DoctorAssistantAssignment::query()->where('assistant_user_id', $assistantId)->where('status', AssignmentStatus::Active)
             ->whereHas('doctor.branches', fn (Builder $query) => $query->whereColumn('branches.id', 'doctor_assistant_assignments.branch_id')

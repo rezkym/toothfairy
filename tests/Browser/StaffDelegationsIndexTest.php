@@ -51,17 +51,19 @@ function delegationHorizontalScroll(): string
 }
 
 it('ACCESS-10, D-171: h1, judul halaman, tombol utama Beri delegasi, h2 seksi, dan header kolom', function () {
-    delegationDoctor();
+    // D-265: tabel kosong digantikan kalimat kosong, jadi header diperiksa dengan satu delegasi.
+    [$owner, $branch, $assistant] = delegationDoctor();
+    delegationFor($owner, $branch, $assistant);
 
     delegationPage()
         ->assertTitleContains('Delegasi')
         ->assertScript('document.querySelector("main h1").textContent', 'Delegasi')
         ->assertSeeIn('@grant-delegation-button', 'Beri delegasi')
         ->assertSeeIn('@delegations-heading', 'Delegasi')
-        ->assertSeeIn('[data-test="delegation-table"] thead', 'Asisten')
+        ->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Asisten"]', 'Asisten')
         ->assertSeeIn('[data-test="delegation-table"] thead', 'Field')
-        ->assertSeeIn('[data-test="delegation-table"] thead', 'Cabang')
-        ->assertSeeIn('[data-test="delegation-table"] thead', 'Berlaku sampai')
+        ->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Cabang"]', 'Cabang')
+        ->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Berlaku sampai"]', 'Berlaku sampai')
         ->assertSeeIn('[data-test="delegation-table"] thead', 'Status');
 });
 
