@@ -146,7 +146,7 @@ it('OPS-05, D-218: halaman audit memberi label aksi "Ubah praktik dokter di caba
     $this->actingAs($this->adminA)->patch(($this->practiceUrl)($this->doctorBoth, $this->branchA), ['is_active' => false]);
 
     $this->actingAs($this->superadmin)->get('/admin/audit-log?log_name=access')->assertInertia(fn (Assert $page) => $page
-        ->where('logs.0.action_label', 'Ubah praktik dokter di cabang'));
+        ->where('logs.data.0.action_label', 'Ubah praktik dokter di cabang'));
 });
 
 it('P9, D-222: setelah dinonaktifkan Admin tidak dapat mengoperasikan pasangan itu sampai diaktifkan lagi', function () {
