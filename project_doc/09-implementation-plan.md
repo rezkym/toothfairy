@@ -274,6 +274,20 @@ Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah; aturan ja
 | T12.7c | Seragamkan pencarian daftar (pembuat pola `LIKE`, kelas request `q`, batas panjang kolom cari) — hilangkan duplikasi, tanpa mengubah perilaku [D-255; tambahan orchestrator 22 Nov 2026 setelah audit duplikasi] | Selesai (jalur G): MT-T12.7c-01; staging `4c2f632`; catatan `jalur/m12-g-catatan.md` |
 | T12.8 | Selaraskan seluruh `project_doc/` dan `DESIGN.md` setelah M12, dipecah: T12.8a dokumen desain (jalur I, staging `939bffd`), T12.8b dokumen sistem/backend/test (jalur J, staging `e733365`), T12.8c `design/03` menu/bottom nav/top bar (jalur K) | Selesai: T12.8a (jalur I, `939bffd`), T12.8b (jalur J, `e733365`), T12.8c dan T12.8d (jalur K, `d7cac93`, `e5112e1`); butir `[TERBUKA]` dicatat sebagai OQ-40..OQ-47 |
 
+## M13 — Fase 4: Data Table TanStack untuk delapan daftar + cabut walk-in dari dokter (D-265..D-267)
+
+Dikerjakan **paralel** oleh beberapa worker Orca di worktree terpisah (D-243). Perintah user 23 Nov 2026. Rencana, kepemilikan berkas, dan microtask: [`microtask/m13-fase-4.md`](microtask/m13-fase-4.md). **Status 23 Nov 2026: Wave 0 (dokumen keputusan dan spec) selesai; Wave 1 (T13.1, T13.2) dimulai.** `main` tidak disentuh dan tidak ada push.
+
+| Tiket | Pekerjaan | Status pelaksanaan |
+|---|---|---|
+| T13.1 | Fondasi Data Table: paket `@tanstack/react-table`, `components/data-table/*` (urut kolom di server, cari, paginasi, pilih baris), `ListSort` backend, dokumen [D-265] | Menunggu (jalur A) |
+| T13.2 | Cabut walk-in dan ubah jadwal dari peran dokter: gerbang peran, menu, tombol, test, PRD §5.2/Q60 [D-266, D-267] | Menunggu (jalur B) |
+| T13.3 | `staff/queue` dan `staff/approvals` ke Data Table [D-265] | Menunggu (jalur C, setelah T13.1, T13.2) |
+| T13.4 | `staff/patients` dan `staff/change-requests` ke Data Table [D-265] | Menunggu (jalur D, setelah T13.1, T13.2) |
+| T13.5 | `staff/sessions`, `staff/assistants`, `staff/delegations` ke Data Table [D-265] | Menunggu (jalur E, setelah T13.1, T13.2) |
+| T13.6 | `admin/audit-log` ke Data Table; bentuk data menjadi `Paginated<T>` [D-265, D-267] | Menunggu (jalur F, setelah T13.1) |
+| T13.7 | Integrasi: test bersama, hapus kode tabel lama yang tak terpakai, selaraskan seluruh `project_doc/` [D-265..D-267] | Menunggu (jalur G, setelah T13.3–T13.6) |
+
 ---
 
 ## Lampiran — Cakupan requirement PRD §6
