@@ -39,11 +39,12 @@ class PatientController extends Controller
     {
         $user = $request->user();
         $term = $request->term();
-        $patients = Patient::query()->with('accountUser')
+        $list = Patient::query()->with('accountUser')
             ->when(! $request->canSearchDirectory(), fn (Builder $query) => $query->whereRaw('1 = 0'))
             ->when($term !== null, fn (Builder $query) => $query->searchIdentity($term, $request->normalizedPhone()))
-            ->when($user->mayViewClinicalRecords(), fn (Builder $query) => $query->addSelect(['patients.*', ...$this->lastClinicalVisitColumns($user)]))
-            ->orderBy('name')->orderBy('id')->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->when($user->mayViewClinicalRecords(), fn (Builder $query) => $query->addSelect(['patients.*', ...$this->lastClinicalVisitColumns($user)]));
+        $request->listSort()->apply($list, $request->validated());
+        $patients = $list->paginate(ListPagination::PER_PAGE)->withQueryString();
 
         $viewable = Patient::query()->whereIn('id', $patients->getCollection()->pluck('id'))->visibleToStaff($user)->pluck('id');
         foreach ($patients->items() as $patient) {

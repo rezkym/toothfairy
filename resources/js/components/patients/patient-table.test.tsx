@@ -1,11 +1,33 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
+import { singlePage } from '@/components/paginated';
+import type { Paginated } from '@/components/paginated';
 import { PatientTable } from '@/components/patients/patient-table';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
 
+const { get, pageState } = vi.hoisted(() => ({
+    get: vi.fn(),
+    pageState: { url: '/staff/patients' },
+}));
+
 vi.mock('@inertiajs/react', () => ({
+    router: { get },
+    usePage: () => ({ url: pageState.url }),
     Link: ({
         href,
         children,
@@ -20,7 +42,43 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+beforeEach(() => {
+    get.mockReset();
+    pageState.url = '/staff/patients';
+});
+
 afterEach(cleanup);
+
+function renderTable(
+    patients: StaffPatientListItem[],
+    showLastVisit: boolean,
+    paginated: Paginated<StaffPatientListItem> = singlePage(patients),
+) {
+    return render(
+        <PatientTable
+            patients={paginated}
+            showLastVisit={showLastVisit}
+            emptyState={<p data-test="patient-empty">Belum ada pasien.</p>}
+        />,
+    );
+}
+
+/** Judul kolom tanpa kolom pilih baris (D-265: kolom pilih = checkbox "Pilih semua baris di halaman ini"). */
+function columnTitles(): (string | null)[] {
+    return screen
+        .getAllByRole('columnheader')
+        .filter(
+            (header) =>
+                within(header).queryByRole('checkbox', {
+                    name: 'Pilih semua baris di halaman ini',
+                }) === null,
+        )
+        .map(
+            (header) =>
+                header.querySelector('button')?.textContent ??
+                header.textContent,
+        );
+}
 
 /** Elemen dengan `data-test` (konvensi proyek; bukan `data-testid`). */
 function byTest(id: string): HTMLElement {
@@ -68,13 +126,9 @@ const ASING: StaffPatientListItem = {
 
 describe('PatientTable (D-133 butir 6/7)', () => {
     it('kolom Pasien, Nomor HP, Akun dan aksi; sel berisi nama + No. RM, HP berkelompok, akun + hubungan + HP akun', () => {
-        render(<PatientTable patients={[SITI]} showLastVisit />);
+        renderTable([SITI], true);
 
-        const headers = screen
-            .getAllByRole('columnheader')
-            .map((header) => header.textContent);
-
-        expect(headers).toEqual([
+        expect(columnTitles()).toEqual([
             'Pasien',
             'Nomor HP',
             'Akun',
@@ -94,7 +148,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
     });
 
     it('D-255, design/06 §4: kolom Kunjungan terakhir berisi tanggal lengkap zona cabang, "—" bila belum ada atau di luar scope', () => {
-        render(<PatientTable patients={[SITI, ASING]} showLastVisit />);
+        renderTable([SITI, ASING], true);
 
         expect(
             within(byTest('patient-7')).getByText(/10 November 2026/),
@@ -105,21 +159,21 @@ describe('PatientTable (D-133 butir 6/7)', () => {
     });
 
     it('jawaban Q2: tanpa hak baca klinis kolom Kunjungan terakhir tidak dirender', () => {
-        render(<PatientTable patients={[SITI]} showLastVisit={false} />);
+        renderTable([SITI], false);
 
         expect(screen.queryByText('Kunjungan terakhir')).toBeNull();
         expect(screen.queryByText(/10 November 2026/)).toBeNull();
     });
 
     it('D-255: memakai komponen tabel bersama (ui/table), tanpa salinan kelas tabel', () => {
-        render(<PatientTable patients={[SITI]} showLastVisit />);
+        renderTable([SITI], true);
 
         expect(byTest('patient-table').getAttribute('data-slot')).toBe('table');
         expect(byTest('patient-7').getAttribute('data-slot')).toBe('table-row');
     });
 
     it('can_view_detail=true: nama menjadi tautan ke staff.patients.show dan ada tombol "Lihat {nama}"', () => {
-        render(<PatientTable patients={[SITI]} showLastVisit />);
+        renderTable([SITI], true);
 
         const name = byTest('patient-name-link-7');
         const view = screen.getByRole('link', { name: 'Lihat Siti Aminah' });
@@ -131,7 +185,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
     });
 
     it('can_view_detail=false: tanpa tautan atau tombol, sel aksi "Detail tidak tersedia"', () => {
-        render(<PatientTable patients={[ASING]} showLastVisit />);
+        renderTable([ASING], true);
 
         const row = byTest('patient-9');
 
@@ -142,11 +196,122 @@ describe('PatientTable (D-133 butir 6/7)', () => {
     });
 
     it('tanpa HP pasien → "—"; tanpa akun → "Tanpa akun" (design/04 §7.1 nilai kosong "—")', () => {
-        render(<PatientTable patients={[ASING]} showLastVisit={false} />);
+        renderTable([ASING], false);
 
         const row = byTest('patient-9');
 
         expect(within(row).getByText('—')).not.toBeNull();
         expect(within(row).getByText('Tanpa akun')).not.toBeNull();
+    });
+});
+
+// D-265 (urut kolom di server, pilih baris), D-128/D-132 (urutan tidak boleh membocorkan data klinis), jawaban orchestrator
+// jalur D: hanya kolom Pasien yang dapat diurutkan; kolom Kunjungan terakhir tidak.
+describe('PatientTable sebagai Data Table (D-265)', () => {
+    it('hanya kolom Pasien yang dapat diurutkan; Kunjungan terakhir, Nomor HP, Akun, dan Aksi tidak', () => {
+        renderTable([SITI], true);
+
+        const sortButtons = screen.getAllByRole('button', {
+            name: /^Urutkan /,
+        });
+
+        expect(
+            sortButtons.map((button) => button.getAttribute('aria-label')),
+        ).toEqual(['Urutkan Pasien']);
+        expect(
+            screen
+                .getByRole('columnheader', { name: /Kunjungan terakhir/ })
+                .getAttribute('aria-sort'),
+        ).toBeNull();
+    });
+
+    it('klik judul Pasien mengurutkan menaik di server (query sort=name&direction=asc)', () => {
+        renderTable([SITI], true);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Urutkan Pasien' }));
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/patients',
+            { sort: 'name', direction: 'asc' },
+            expect.anything(),
+        );
+    });
+
+    it('aria-sort pada th Pasien mengikuti URL, dan kata cari terbawa saat urut', () => {
+        pageState.url = '/staff/patients?q=Siti&sort=name&direction=desc';
+        renderTable([SITI], true);
+
+        expect(
+            screen
+                .getByRole('columnheader', { name: /Pasien/ })
+                .getAttribute('aria-sort'),
+        ).toBe('descending');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Urutkan Pasien' }));
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/patients',
+            { q: 'Siti' },
+            expect.anything(),
+        );
+    });
+
+    it('pilih baris: "Pilih {nama}" dan ringkasan "n dari m baris dipilih"; tanpa menavigasi', () => {
+        renderTable([SITI, ASING], true);
+
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Pilih Siti Aminah' }),
+        );
+
+        expect(byTest('patient-table-selection').textContent).toBe(
+            '1 dari 2 baris dipilih',
+        );
+        expect(get).not.toHaveBeenCalled();
+    });
+
+    it('lebih dari satu halaman: paginasi "Halaman daftar pasien" dengan rentang dan tautan server', () => {
+        renderTable([SITI], true, {
+            data: [SITI],
+            meta: { total: 32, last_page: 2, from: 1, to: 20 },
+            links: { prev: null, next: '/staff/patients?page=2' },
+        });
+
+        expect(
+            screen.getByRole('navigation', { name: 'Halaman daftar pasien' }),
+        ).not.toBeNull();
+        expect(
+            screen
+                .getByRole('link', { name: 'Berikutnya' })
+                .getAttribute('href'),
+        ).toBe('/staff/patients?page=2');
+    });
+
+    it('tanpa pasien: slot keadaan kosong menggantikan tabel', () => {
+        renderTable([], true);
+
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(byTest('patient-empty').textContent).toBe('Belum ada pasien.');
+    });
+
+    it('urutan kolom stabil antar-render: mengganti hak klinis menambah/menghapus hanya kolom Kunjungan terakhir', () => {
+        const { rerender } = renderTable([SITI], false);
+        const without = columnTitles();
+
+        rerender(
+            <PatientTable
+                patients={singlePage([SITI])}
+                showLastVisit
+                emptyState={null}
+            />,
+        );
+
+        expect(without).toEqual(['Pasien', 'Nomor HP', 'Akun', 'Aksi']);
+        expect(columnTitles()).toEqual([
+            'Pasien',
+            'Nomor HP',
+            'Akun',
+            'Kunjungan terakhir',
+            'Aksi',
+        ]);
     });
 });
