@@ -281,6 +281,30 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 | `AuditLogFlowTest`, `AssistantInviteFlowTest`, `assistants/index.test.tsx` | `tbody button:not([role="checkbox"])` → `tbody button` | D-271 (4) |
 | `ControlSizeCleanupTest` | kasus audit log: `assertPresent('[data-slot="checkbox"]')` → baris tabel; kasus Pasien, walk-in, dan Persetujuan diberi dua pendaftaran; satu pengecualian baru: tautan nama baris (`ROW_NAME_LINK_SELECTOR`) di ≥768px (24px, WCAG 2.5.8); harapan 44/40 lain tidak berubah | D-271 (5) |
 
+### Jalur M13 — T13.10 tahap 1 (jalur K1): tabel bergaris dan keadaan kosong tetap berbentuk tabel (23 Nov 2026)
+
+**Sumber harapan:** D-273 (tampilan bergaris, keadaan kosong tetap tabel, menjawab OQ-52), D-267 (b), D-114 (cincin fokus), `design/04` §7.1/§7.4, `design/07` §5; catatan `project_doc/microtask/jalur/m13-k-catatan.md` (log merah/hijau, ukuran, potret).
+
+| Area (MT) | Test baru | Bukti merah awal → hijau |
+|---|---|---|
+| Bingkai dan baris kosong (MT-T13.10-01) | Vitest `ui/table.test.tsx` (blok "Table bergaris dan berbingkai", "TableEmpty", "Cincin fokus tidak terpotong"): bingkai `rounded-lg border-table-border overflow-x-auto` tanpa `overflow-hidden`, judul `md:bg-muted`, garis token, tanpa garis tegak, `colSpan`/`col-span-full`, `data-slot` | 12 gagal → 29/29 |
+| `DataTable` kosong (MT-T13.10-01) | Vitest `data-table.test.tsx` ("keadaan kosong (D-273)", "kolom pilih hemat lebar"): judul tetap, pesan di sel yang menjangkau semua kolom, tanpa "Urutkan menurut"/ringkasan, kotak pilih-semua nonaktif, paginasi di halaman luar batas | 5 gagal → hijau |
+| Paginasi luar batas (MT-T13.10-01) | Vitest `ui/pagination.test.tsx` (`last_page > 1`, `from`/`to` null → "0 dari {total}") | 1 gagal → 15/15 |
+| Bingkai, kosong, fokus, lebar (MT-T13.10-01..03) | Browser `TableFrameEmptyStateTest` (berkas baru, 5 test): sudut membulat, border 1px, tanpa garis tegak, tanpa gulir halaman dan bingkai (`frame.scrollWidth <= clientWidth`) di 390/768/1440 untuk Pasien dan Pengguna (`ui/table` lama); tabel kosong (Pasien, Persetujuan) dengan judul tampil ≥768px dan pesan di dalam bingkai; Tab 30 kali di Pasien dengan jarak cincin 4px dari tepi dalam bingkai (toleransi 0.5px); `?page=99` | 4/4 gagal pada kode lama (`red-browser-frame.log`) → 5/5 |
+
+**Pola:** ukuran lebar tabel kini diperiksa pada **bingkai** (`[data-slot="table-frame"]`), bukan hanya halaman, karena tabel yang terlalu lebar bergulir di dalam bingkai tanpa menggeser halaman. Pengukuran cincin fokus: `getBoundingClientRect` elemen terfokus (Tab) vs bingkai; jangan meneruskan argumen ke `$page->script()` (tidak terkirim) — sisipkan nilai lewat `sprintf`.
+
+**Harapan test yang berubah (D-267 b, D-273):**
+
+| Test | Lama → baru | Dasar |
+|---|---|---|
+| `ui/table.test.tsx` | "tanpa pembungkus overflow" → bingkai kontainer gulir (`overflow-x-auto`, tanpa `hidden`/`scroll`); "pemisah `--rule`" → `--table-border`; daftar `data-slot` + `table-frame` | D-273 |
+| `data-table.test.tsx` | "tanpa baris: slot emptyState tampil, tabel dan paginasi tidak" → blok "keadaan kosong (D-273)" | D-273 |
+| Vitest `audit-log-table`, `assistant-table`, `change-request-table`, `delegation-request-table`, `delegation-table`, `patient-table`, `queue-data-table`, `session-table`, `pages/staff/patients/index` | "kosong menggantikan tabel" → "tabel ada, pesan di dalam `tbody td`" (teks pesan tidak berubah) | D-273, D-267 b |
+| Browser `AssistantInviteFlowTest`, `AuditLogFlowTest`, `SessionManagementFlowTest`, `StaffDelegationsIndexTest` | `assertMissing('… tbody tr')`/`assertMissing('[data-test="audit-log-table"]')` → tepat satu `tbody tr` | D-273, D-267 b |
+
+Test lintas halaman (`StaffOperationalListsTest`, `ResponsiveLayoutTest`, `ControlSizeCleanupTest`, `TouchTargetSizeTest`, `StaffQueueShowTest`, `QueuePollingTest`, `kit-adoption-*`, `data-table-adoption`) lulus tanpa perubahan harapan.
+
 ### Jalur M12 (D-243) — T12.1 … T12.7c: eksperimen masuk `staging`, tabel/paginasi/cari, UI kit (22 Nov 2026)
 
 **Sumber harapan:** D-252..D-263 dan catatan jalur `project_doc/microtask/jalur/m12-{a,b,d,e1,e2,f1,f2a,f2b,g}-catatan.md` (rincian bukti merah/hijau, log, dan daftar "lama → baru" lengkap ada di sana). TDD [D-36] berlaku; pengecualian atas harapan test hanya yang diizinkan D-254, D-257, dan D-261 butir 3. Angka di tabel adalah angka **per jalur** pada saat jalur selesai (suite penuh `staging` dijalankan orchestrator; **[VERIFIKASI]** total terkini per suite belum dihitung ulang untuk dokumen ini).
