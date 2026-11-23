@@ -1,6 +1,12 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { approvalsUrl } from '@/components/appointments/approval-options';
 import type { ApprovalFilters as Filters } from '@/components/appointments/approval-options';
+import {
+    DEFAULT_QUERY_KEYS,
+    parseQuery,
+    readSort,
+} from '@/components/data-table/data-table-query';
+import type { ActiveSort } from '@/components/data-table/data-table-query';
 import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
@@ -26,9 +32,9 @@ import {
 const ALL = 'all';
 
 /** Kunjungan GET ke filter (pola D-102 butir 3): tanpa memindah scroll, mengganti entri riwayat. */
-function visitFilters(filters: Filters): void {
+function visitFilters(filters: Filters, sort: ActiveSort | null): void {
     router.get(
-        approvalsUrl(filters),
+        approvalsUrl(filters, sort),
         {},
         { preserveScroll: true, preserveState: true, replace: true },
     );
@@ -48,9 +54,11 @@ export function ApprovalFilters({
     errors: Errors;
 }) {
     const branches = branchOptions(doctors, filters.doctor_id);
+    // Urutan pilihan pengguna dibaca dari URL dan ikut terbawa (D-265), seperti `q`.
+    const sort = readSort(parseQuery(usePage().url), DEFAULT_QUERY_KEYS);
     const apply = (changes: Partial<Filters>) =>
         // URL baru tanpa `page`: ganti filter kembali ke halaman pertama.
-        visitFilters({ ...filters, ...changes });
+        visitFilters({ ...filters, ...changes }, sort);
 
     return (
         <div data-test="approval-filters" className="grid gap-4 md:grid-cols-3">

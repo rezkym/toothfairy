@@ -5,6 +5,11 @@ import type { Approval } from '@/components/appointments/approval-options';
 import { ApprovalTable } from '@/components/appointments/approval-table';
 
 // D-255: tabel persetujuan memakai ui/table dan nama pasien adalah Button kit (bukan <button> native).
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({ url: '/staff/approvals' }),
+}));
+
 afterEach(() => cleanup());
 
 const APPROVAL: Approval = {
