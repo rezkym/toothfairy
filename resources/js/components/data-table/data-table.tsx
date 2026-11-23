@@ -1,0 +1,169 @@
+import { FlexRender } from '@tanstack/react-table';
+import type { Row, RowData } from '@tanstack/react-table';
+import type { MouseEvent, ReactNode } from 'react';
+import { DataTableHeadCell } from '@/components/data-table/data-table-column-header';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { DataTableSortSelect } from '@/components/data-table/data-table-sort-select';
+import { selectionSummary } from '@/components/data-table/data-table-text';
+import {
+    SelectCell,
+    SelectHeadCell,
+} from '@/components/data-table/select-cells';
+import type { DataTableModel } from '@/components/data-table/use-data-table';
+import { Pagination } from '@/components/ui/pagination';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+
+/** Baris dengan kolom pilih: satu kolom `auto` tambahan di kanan pada grid ponsel (kolom 1 dan 2 milik halaman tetap). */
+const SELECTABLE_ROW_CLASS = 'grid-cols-[minmax(0,1fr)_auto_auto]';
+
+export type DataTableRowProps = {
+    'data-test'?: string;
+    interactive?: boolean;
+    className?: string;
+    onClick?: (event: MouseEvent<HTMLTableRowElement>) => void;
+};
+
+type DataTableProps<TData extends RowData> = {
+    table: DataTableModel<TData>;
+    'data-test': string;
+    /** Ditampilkan menggantikan tabel dan paginasi bila tidak ada baris; teksnya milik halaman. */
+    emptyState: ReactNode;
+    /** Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada paginasi. */
+    pagination?: { label: string; testId?: string };
+    rowProps?: (row: TData) => DataTableRowProps;
+};
+
+function DataTableBodyRow<TData extends RowData>({
+    row,
+    select,
+    props = {},
+}: {
+    row: Row<DataTableFeatures, TData>;
+    select: DataTableModel<TData>['select'];
+    props?: DataTableRowProps;
+}) {
+    const rowTestId = props['data-test'];
+
+    return (
+        <TableRow
+            {...props}
+            className={cn(select && SELECTABLE_ROW_CLASS, props.className)}
+        >
+            {select && (
+                <SelectCell
+                    row={row}
+                    rowSelection={select.rowSelection}
+                    label={select.getRowLabel(row.original)}
+                />
+            )}
+            {row.getAllCells().map((cell) => {
+                const { meta } = cell.column.columnDef;
+
+                return (
+                    <TableCell
+                        key={cell.id}
+                        data-test={
+                            meta?.testId && rowTestId
+                                ? `${rowTestId}-${meta.testId}`
+                                : undefined
+                        }
+                        className={meta?.cell}
+                    >
+                        <FlexRender cell={cell} />
+                    </TableCell>
+                );
+            })}
+        </TableRow>
+    );
+}
+
+/**
+ * Data Table (D-265): urut kolom, pilih baris, dan paginasi server di atas `ui/table` (daftar dua baris di ponsel).
+ * Data, urutan, dan halaman berasal dari server; lihat `useDataTable`.
+ */
+export function DataTable<TData extends RowData>({
+    table,
+    'data-test': testId,
+    emptyState,
+    pagination,
+    rowProps,
+}: DataTableProps<TData>) {
+    const { instance, select, paginator } = table;
+    const rows = instance.getRowModel().rows;
+
+    if (rows.length === 0) {
+        return emptyState;
+    }
+
+    return (
+        <div className="space-y-3">
+            <DataTableSortSelect table={table} />
+            <Table data-test={testId}>
+                <TableHeader>
+                    {instance.getHeaderGroups().map((group) => (
+                        <TableRow
+                            key={group.id}
+                            variant="head"
+                            className={cn(select && SELECTABLE_ROW_CLASS)}
+                        >
+                            {select && (
+                                <SelectHeadCell
+                                    rows={rows}
+                                    rowSelection={select.rowSelection}
+                                    onToggleAll={(checked) =>
+                                        instance.toggleAllRowsSelected(checked)
+                                    }
+                                />
+                            )}
+                            {group.headers.map((header) => (
+                                <DataTableHeadCell
+                                    key={header.id}
+                                    header={header}
+                                    sort={table.sort}
+                                    onSort={table.sortBy}
+                                />
+                            ))}
+                        </TableRow>
+                    ))}
+                </TableHeader>
+                <TableBody>
+                    {rows.map((row) => (
+                        <DataTableBodyRow
+                            key={row.id}
+                            row={row}
+                            select={select}
+                            props={rowProps?.(row.original)}
+                        />
+                    ))}
+                </TableBody>
+            </Table>
+            {select && (
+                <p
+                    data-test={`${testId}-selection`}
+                    className="text-sm text-muted-foreground tabular-nums"
+                >
+                    {selectionSummary(
+                        rows.filter((row) => select.rowSelection[row.id])
+                            .length,
+                        rows.length,
+                    )}
+                </p>
+            )}
+            {pagination && paginator && (
+                <Pagination
+                    meta={paginator.meta}
+                    links={paginator.links}
+                    label={pagination.label}
+                    data-test={pagination.testId}
+                />
+            )}
+        </div>
+    );
+}

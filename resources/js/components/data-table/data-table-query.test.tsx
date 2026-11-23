@@ -29,9 +29,9 @@ describe('kunci query bawaan', () => {
 
 describe('parseQuery', () => {
     it('membaca query string dari URL halaman Inertia', () => {
-        expect(parseQuery('/staff/sessions?date=2026-11-20&q=siti%20a')).toEqual(
-            { date: '2026-11-20', q: 'siti a' },
-        );
+        expect(
+            parseQuery('/staff/sessions?date=2026-11-20&q=siti%20a'),
+        ).toEqual({ date: '2026-11-20', q: 'siti a' });
     });
 
     it('URL tanpa query menghasilkan objek kosong', () => {
@@ -80,9 +80,10 @@ describe('nextSort (siklus urut)', () => {
     });
 
     it('asc → desc', () => {
-        expect(
-            nextSort({ column: 'name', direction: 'asc' }, 'name'),
-        ).toEqual({ column: 'name', direction: 'desc' });
+        expect(nextSort({ column: 'name', direction: 'asc' }, 'name')).toEqual({
+            column: 'name',
+            direction: 'desc',
+        });
     });
 
     it('desc → kembali ke bawaan (null)', () => {
@@ -166,13 +167,13 @@ describe('searchQuery', () => {
             invites_sort: 'name',
         };
 
-        expect(
-            searchQuery(query, ['assistants_page', 'invites_page']),
-        ).toEqual({
-            date: '2026-11-20',
-            sort: 'name',
-            direction: 'asc',
-            invites_sort: 'name',
-        });
+        expect(searchQuery(query, ['assistants_page', 'invites_page'])).toEqual(
+            {
+                date: '2026-11-20',
+                sort: 'name',
+                direction: 'asc',
+                invites_sort: 'name',
+            },
+        );
     });
 });

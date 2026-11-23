@@ -1,0 +1,41 @@
+import { usePage } from '@inertiajs/react';
+import type { ComponentProps } from 'react';
+import {
+    DEFAULT_QUERY_KEYS,
+    parseQuery,
+    SEARCH_KEY,
+    searchQuery,
+} from '@/components/data-table/data-table-query';
+import { SearchField } from '@/components/search-field';
+
+type DataTableToolbarProps = {
+    /** Alamat halaman daftar tujuan pencarian. */
+    url: string;
+    search: Omit<
+        ComponentProps<typeof SearchField>,
+        'url' | 'value' | 'params'
+    >;
+    /** Kunci halaman semua daftar di halaman ini; semuanya kembali ke halaman 1 saat mencari. */
+    pageKeys?: string[];
+};
+
+/**
+ * Kotak cari Data Table (D-265): `SearchField` yang sudah ada, dengan `q` dan filter lain (urut, tanggal, dokter) dibaca
+ * dari URL yang sedang berlaku. Dipasang sekali per halaman; satu kata cari untuk semua daftar halaman itu.
+ */
+export function DataTableToolbar({
+    url,
+    search,
+    pageKeys = [DEFAULT_QUERY_KEYS.page],
+}: DataTableToolbarProps) {
+    const query = parseQuery(usePage().url);
+
+    return (
+        <SearchField
+            {...search}
+            url={url}
+            value={query[SEARCH_KEY] ?? null}
+            params={searchQuery(query, pageKeys)}
+        />
+    );
+}

@@ -46,7 +46,13 @@ describe('berkas produksi data-table', () => {
     it('memakai komponen kit: ui/table, ui/button, ui/checkbox, ui/select, ui/pagination', () => {
         const all = sources.map(({ text }) => text).join('\n');
 
-        for (const kit of ['table', 'button', 'checkbox', 'select', 'pagination']) {
+        for (const kit of [
+            'table',
+            'button',
+            'checkbox',
+            'select',
+            'pagination',
+        ]) {
             expect(all).toContain(`@/components/ui/${kit}`);
         }
         expect(all).toContain('@/components/search-field');
