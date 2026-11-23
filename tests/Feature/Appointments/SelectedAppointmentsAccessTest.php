@@ -44,15 +44,16 @@ function selectedAppointment(AppointmentSession $session, string $state, string 
         ->create(['appointment_session_id' => $session->id]);
 }
 
-function flashedToast(object $test): ?array
-{
-    $toast = null;
-    $test->get(route('staff.approvals.index'))->assertInertia(function (Assert $page) use (&$toast): void {
-        $toast = $page->toArray()['props']['flash']['toast'] ?? null;
-    });
+beforeEach(function () {
+    $this->toast = function () {
+        $toast = null;
+        $this->get(route('staff.approvals.index'))->assertInertia(function (Assert $page) use (&$toast): void {
+            $toast = $page->toArray()['flash']['toast'] ?? null;
+        });
 
-    return $toast;
-}
+        return $toast;
+    };
+});
 
 it('D-271: ids wajib berupa daftar id unik berisi 1 sampai batas halaman, tanpa mengubah data', function (string $routeName, string $state, mixed $ids, string $errorKey) {
     $scope = selectedScope();
@@ -94,9 +95,9 @@ it('TC-36, D-271: id praktik lain dan id yang tidak ada dilewati dengan alasan y
 
     $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id]])
         ->assertRedirect(route('staff.approvals.index'))->assertSessionHasNoErrors();
-    $foreignToast = flashedToast($this);
+    $foreignToast = ($this->toast)();
     $this->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id + 1000]])->assertSessionHasNoErrors();
-    $missingToast = flashedToast($this);
+    $missingToast = ($this->toast)();
 
     expect($foreignToast)->toBe($missingToast)->and($foreignToast['type'])->toBe('warning')
         ->and($foreignToast['message'])->toContain(NOT_FOUND_REASON.' (1)')->not->toContain('Identitas privat')
@@ -114,5 +115,5 @@ it('TC-36, D-271: id praktik lain tidak menghalangi baris sendiri yang sah', fun
 
     expect($own->refresh()->status)->not->toBe($foreign->refresh()->status);
     $this->assertDatabaseCount('appointment_events', 1);
-    expect(flashedToast($this)['message'])->toContain('1 dilewati')->toContain(NOT_FOUND_REASON.' (1)');
+    expect(($this->toast)()['message'])->toContain('1 dilewati')->toContain(NOT_FOUND_REASON.' (1)');
 })->with('endpoint aksi massal pendaftaran');

@@ -40,7 +40,7 @@ beforeEach(function () {
     $this->toast = function () {
         $toast = null;
         $this->get(route('staff.queue.show'))->assertInertia(function (Assert $page) use (&$toast): void {
-            $toast = $page->toArray()['props']['flash']['toast'] ?? null;
+            $toast = $page->toArray()['flash']['toast'] ?? null;
         });
 
         return $toast;
@@ -99,7 +99,8 @@ it('D-255, D-271: jumlah query massal naik persis sebesar biaya satu Action per 
         return $count;
     };
     app(MarkAppointmentNoShow::class)->handle(($this->row)(), $this->staff);
-    $perRow = $countQueries(fn () => app(MarkAppointmentNoShow::class)->handle(($this->row)(), $this->staff));
+    $measured = ($this->row)();
+    $perRow = $countQueries(fn () => app(MarkAppointmentNoShow::class)->handle($measured, $this->staff));
     $two = collect(range(1, 2))->map(fn () => ($this->row)())->pluck('id')->all();
     $six = collect(range(1, 6))->map(fn () => ($this->row)())->pluck('id')->all();
 

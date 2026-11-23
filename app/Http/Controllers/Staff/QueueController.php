@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Actions\Appointments\ApplyToSelectedAppointments;
 use App\Actions\Queue\CallNextAppointment;
 use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
@@ -14,6 +15,7 @@ use App\Http\Requests\Staff\CallNextAppointmentRequest;
 use App\Http\Requests\Staff\CheckInAppointmentRequest;
 use App\Http\Requests\Staff\CompleteAppointmentRequest;
 use App\Http\Requests\Staff\MarkAppointmentNoShowRequest;
+use App\Http\Requests\Staff\MarkSelectedAppointmentsNoShowRequest;
 use App\Http\Requests\Staff\QueueShowRequest;
 use App\Http\Requests\Staff\ReorderQueueRequest;
 use App\Http\Requests\Staff\RestoreAppointmentToQueueRequest;
@@ -60,6 +62,14 @@ class QueueController extends Controller
     public function markNoShow(MarkAppointmentNoShowRequest $request, Appointment $appointment, MarkAppointmentNoShow $markAppointmentNoShow): RedirectResponse
     {
         return $this->done('marked_no_show', $markAppointmentNoShow->handle($appointment, $request->user()));
+    }
+
+    public function markSelectedNoShow(MarkSelectedAppointmentsNoShowRequest $request, ApplyToSelectedAppointments $applyToSelected, MarkAppointmentNoShow $markAppointmentNoShow): RedirectResponse
+    {
+        $result = $applyToSelected->handle($request->ids(), $request->user(), 'queue.manage', $markAppointmentNoShow->handle(...));
+        Inertia::flash('toast', $result->toast('queue.marked_no_show_selected'));
+
+        return back();
     }
 
     public function restore(RestoreAppointmentToQueueRequest $request, Appointment $appointment, RestoreAppointmentToQueue $restoreAppointmentToQueue): RedirectResponse

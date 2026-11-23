@@ -7,6 +7,11 @@ return [
     'called' => 'Memanggil pasien :name (nomor :number).',
     'completed' => 'Pemeriksaan pasien :name (nomor :number) selesai.',
     'marked_no_show' => 'Pasien :name (nomor :number) ditandai tidak hadir.',
+    'marked_no_show_selected' => [
+        'all' => ':processed pasien ditandai tidak hadir.',
+        'some' => ':processed pasien ditandai tidak hadir, :skipped dilewati. Alasan: :reasons',
+        'none' => 'Tidak ada pasien yang ditandai tidak hadir. :skipped dilewati. Alasan: :reasons',
+    ],
     'restored' => 'Pasien :name (nomor :number) dikembalikan ke antrean.',
     'invalid_position' => 'Pilih pasien lain yang masih ada di antrean sesi ini.',
     'restored_reorder_reason' => 'Pasien nomor :number dipulihkan ke antrean.',

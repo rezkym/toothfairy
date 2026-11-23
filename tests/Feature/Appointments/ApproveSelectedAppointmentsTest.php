@@ -36,7 +36,7 @@ beforeEach(function () {
     $this->toast = function () {
         $toast = null;
         $this->get(route('staff.approvals.index'))->assertInertia(function (Assert $page) use (&$toast): void {
-            $toast = $page->toArray()['props']['flash']['toast'] ?? null;
+            $toast = $page->toArray()['flash']['toast'] ?? null;
         });
 
         return $toast;
@@ -130,9 +130,11 @@ it('D-265, D-271: persetujuan massal tidak mengubah urutan daftar persetujuan (i
 
     ($this->approveSelected)([$toApprove->id])->assertSessionHasNoErrors();
 
-    $this->actingAs($this->staff)->get(route('staff.approvals.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('approvals.data.*.id', [$priority->id, $other->id])
-        ->where('approvals.data.0.is_priority', true)->where('approvals.data.1.is_priority', false));
+    $this->actingAs($this->staff)->get(route('staff.approvals.index'))->assertInertia(function (Assert $page) use ($priority, $other): void {
+        $rows = $page->toArray()['props']['approvals']['data'];
+        expect(array_column($rows, 'id'))->toBe([$priority->id, $other->id])
+            ->and(array_column($rows, 'is_priority'))->toBe([true, false]);
+    });
 });
 
 it('D-255, D-271: jumlah query massal naik persis sebesar biaya satu Action per baris tambahan (tanpa N+1)', function () {
@@ -148,7 +150,8 @@ it('D-255, D-271: jumlah query massal naik persis sebesar biaya satu Action per 
         return $count;
     };
     app(ApproveAppointment::class)->handle(($this->pending)(), $this->staff); // pemanasan cache izin dan Gate
-    $perRow = $countQueries(fn () => app(ApproveAppointment::class)->handle(($this->pending)(), $this->staff));
+    $measured = ($this->pending)();
+    $perRow = $countQueries(fn () => app(ApproveAppointment::class)->handle($measured, $this->staff));
     $two = collect(range(1, 2))->map(fn () => ($this->pending)())->pluck('id')->all();
     $six = collect(range(1, 6))->map(fn () => ($this->pending)())->pluck('id')->all();
 
