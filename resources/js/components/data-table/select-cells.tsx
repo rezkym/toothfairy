@@ -37,8 +37,7 @@ function SelectCheckbox({
     );
 }
 
-// Keadaan tercentang dibaca dari `rowSelection` (objek yang berganti saat pilihan berubah), bukan dari
-// `row.getIsSelected()`: React Compiler menyimpan hasil panggilan itu per baris sehingga tanda centang basi.
+// Keadaan tercentang dibaca dari `rowSelection` (sumber yang sama dengan ringkasan "n dari m baris dipilih").
 
 export function SelectHeadCell({
     rows,

@@ -53,6 +53,7 @@ TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikk
 | `maatwebsite/excel` | Ekspor XLSX/CSV | 3.1.x (rencana awal); terpasang **4.0.6** — lihat §2.4 |
 | `barryvdh/laravel-dompdf` | Ekspor PDF | 3.1.2 |
 | `@fontsource-variable/plus-jakarta-sans` (npm) | Font aplikasi di-host sendiri [DL-46] | versi terbaru saat M0, dicatat di §2.4 |
+| `@tanstack/react-table` (npm, API v9) | Data Table headless untuk delapan daftar petugas/admin: urut kolom di server dan pilih baris [D-265, persetujuan user 23 Nov 2026]; hanya `rowSortingFeature` (`manualSorting`) dan `rowSelectionFeature` yang dipakai, paginasi tetap tautan server `ui/pagination` (`design/04` §7.1a) | `^9.3.1` (terpasang 9.3.1) |
 
 Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa constraint manual), jalankan test setelah tiap paket. Bila Composer menolak karena tidak kompatibel dengan Laravel 13/PHP 8.5, **berhenti dan laporkan**; jangan memaksa (`--ignore-platform-reqs`) [PRD §8.1 catatan kompatibilitas]. Versi final dikunci oleh `composer.lock` dan dicatat ulang di §2.4.
 

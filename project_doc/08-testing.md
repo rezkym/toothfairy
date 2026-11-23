@@ -188,8 +188,18 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 5. **Penjaga token dan kit:** `resources/js/lib/design-tokens.test.tsx` (nilai token tema `app.css`, `app.css` mengimpor `odontogram.css`, satu nama per nilai, tanpa warna mentah di luar definisi token, setiap `var(--x)` terdefinisi), `lib/kit-adoption-jalur-a.test.tsx` dan `lib/kit-adoption-jalur-f2a.test.tsx` (memindai berkas sumber jalurnya: tanpa `<label>`/`<button>`/`<table>` native di luar pengecualian, tanpa kartu manual, tanpa `text-white`/`rounded-xl`/hex). Ketiganya ada di `resources/js/lib/` karena `vite.config.ts` hanya memuat `resources/js/**/*.test.tsx`.
 6. **Selector Browser mengikuti tema dan komponen bersama:** tombol utama `Button` `default` memakai utilitas `bg-primary-gradient` (bukan `bg-primary`); cincin fokus `DESIGN_FOCUS_RING` di `tests/Pest.php` bernilai `#C94500` (`--ring` = `--primary`); paginasi dicari lewat `[data-test="…-pagination"] [data-slot="pagination-range"]` untuk rentang dan lewat peran/nama ("Sebelumnya", "Berikutnya") untuk tombol; tombol Cari `SearchField` lewat `form[role="search"] button[type="submit"]`.
 7. **Harapan ukuran ponsel mengikuti lembar inset [D-257]:** lebar isi di <768px = lebar layar − 2 × (inset `main` 8px + padding lembar 16px); konstanta bernama `CONSENT_PHONE_INSET` dan `CONSENT_PHONE_SHEET_PADDING` di `ConsentTextManagementFlowTest`; bar aksi ponsel pasien sejajar dengan lembar (`barFlushWithSheet`), bukan selebar layar.
+8. **Vitest Data Table [D-265]:** `@inertiajs/react` di-mock dengan `router.get` (`vi.hoisted`), `usePage` (mengembalikan `{ url }` yang diubah per test; keadaan urut dan query dibaca dari URL) dan `Link`; `data-test` dicari lewat `document.querySelector` (Testing Library tidak memakai atribut itu). Kolom pilih baris bukan kolom TanStack: `SelectHeadCell`/`SelectCell` dirender `DataTable` dan membaca `rowSelection`. Percobaan pertama (kolom pilih sebagai kolom TanStack yang dibuat di dalam hook) membuat tanda centang header tidak berubah dan elemen checkbox lepas dari DOM setelah klik; penyebab pastinya (identitas fungsi `cell` yang berganti tiap render atau memoisasi React Compiler) tidak diselidiki **[VERIFIKASI]**. Opsi `Select` Radix dibuka dengan `fireEvent.keyDown(trigger, { key: 'Enter' })` dan dipilih dengan `keyDown` Enter pada opsi.
 
 ## 4. Pemetaan TC PRD → test
+
+### Jalur M13 (D-243) — T13.1: fondasi Data Table (23 Nov 2026)
+
+**Sumber harapan:** D-265 (Data Table TanStack), D-255, `design/04` §7.1a, `design/07` §5 dan keputusan orchestrator jalur A (catatan: `project_doc/microtask/jalur/m13-a-catatan.md`). TDD [D-36]: semua test ditulis dan merah lebih dulu.
+
+| Area (jalur, tiket) | Test baru | Bukti merah awal → hijau |
+|---|---|---|
+| Data Table (A, MT-T13.1-01/02) | Vitest `components/data-table/{data-table-query, data-table, data-table-toolbar, data-table-source}.test.tsx` (67 test): siklus urut dan query (filter lain terbawa, `page` kembali ke 1, kunci per daftar), `aria-sort`, pengganti urut ponsel, pilih baris (id baris, reset saat URL berubah, klik tidak membuka baris, area sentuh), dua tabel pada satu halaman, dua kumpulan kunci, toolbar cari, penjaga berkas produksi (tanpa native/hex/`console.`) | 3 berkas gagal impor (modul belum ada) + 2 test penjaga gagal; hijau 67/67 |
+| `ListSort` (A, MT-T13.1-03) | `Feature/Support/ListSortTest` (21 test): whitelist, kolom asing → 422 lewat FormRequest, arah tidak valid, bawaan sebagai kunci terakhir, `sort` kosong = urutan lama, kolom relasi satu query | 21 test merah (`Class "App\Support\ListSort" not found`) → hijau 21/21 |
 
 ### Jalur M12 (D-243) — T12.1 … T12.7c: eksperimen masuk `staging`, tabel/paginasi/cari, UI kit (22 Nov 2026)
 
