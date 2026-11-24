@@ -985,7 +985,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 }
 ```
 
-**Kontrak error usulan:** HTTP 401 (belum login), 403 (tidak diizinkan), 404 (tidak ditemukan dalam scope), 409 (konflik kuota/versi/status), 422 (input tidak valid), 429 (rate limited), 503 (service sementara gagal). Pesan tidak boleh mengungkap data privat yang tidak sah.
+**Kontrak error usulan:** HTTP 401 (belum login), 403 (tidak diizinkan), 404 (tidak ditemukan dalam scope), 409 (konflik kuota/versi/status), 422 (input tidak valid), 429 (rate limited), 503 (service sementara gagal). Pesan tidak boleh mengungkap data privat yang tidak sah. [diubah DL-35 (D-10): kode tidak memakai 409. Pelanggaran aturan bisnis (kuota penuh, pendaftaran ganda, lewat batas pembatalan) dikembalikan sebagai **422** `ValidationException`; konflik versi persetujuan perubahan medis (§7.4) bukan galat HTTP, melainkan status permintaan `conflict`.]
 
 ### 10.5 Kontrak internal Laravel -> Baileys [USUL TEKNIS]
 
