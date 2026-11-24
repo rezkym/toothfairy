@@ -689,8 +689,9 @@ flowchart LR
 | Ekspor PDF | `barryvdh/laravel-dompdf` | [DISEPAKATI] PDF laporan |
 | Queue/penjadwalan | Laravel Queue + Laravel Scheduler | [USUL TEKNIS] Pengiriman OTP, tugas berkala antrean, pembuatan sesi, laporan besar |
 | Polling UI | Fetch/HTTP berkala ke endpoint JSON | [DISEPAKATI] 2 detik untuk antrean/kuota, sekitar 10 detik untuk area lain; **tanpa WebSocket** |
+| Data Table | `@tanstack/react-table` `^9.3.1` | [DISEPAKATI D-265] Paket baru disetujui user (23 Nov 2026). Tabel headless untuk delapan daftar petugas/admin (antrean, persetujuan, pasien, permintaan perubahan, sesi, asisten, delegasi, audit log): urut kolom dan pilih baris; urut, cari, dan paginasi dikerjakan server (paginasi berupa tautan; antrean tanpa urut kolom, cari, dan paginasi). Tanpa pemilih kolom tampil/sembunyi |
 
-Tidak menentukan nomor versi Laravel, React, Node, PHP, dan paket sekarang: **[TERBUKA]** pilih versi stabil yang kompatibel bersama saat repositori dibuat, lalu kunci `composer.lock` dan lockfile npm/pnpm yang dipakai. Jangan menganggap package-package tersebut dapat dipasang bersamaan tanpa pemeriksaan kompatibilitas.
+Tidak menentukan nomor versi Laravel, React, Node, PHP, dan paket sekarang: **[TERBUKA]** pilih versi stabil yang kompatibel bersama saat repositori dibuat, lalu kunci `composer.lock` dan lockfile npm/pnpm yang dipakai. [Hasil VERIFIKASI 24 Nov 2026: versi sudah dipilih dan dikunci; `composer.json` (`laravel/framework ^13.17`, `inertiajs/inertia-laravel ^3.0`), `package.json` (`react ^19.2.0`, `@inertiajs/react ^3.0.0`, `tailwindcss ^4.0.0`), `composer.lock` (Laravel v13.40.0), `package-lock.json`; ringkasan di `02-trd.md` §2. Lihat OQ-15 pada §16.3.] Jangan menganggap package-package tersebut dapat dipasang bersamaan tanpa pemeriksaan kompatibilitas.
 
 ### 8.2 Diagram arsitektur logis
 
@@ -1361,7 +1362,7 @@ UAT dilakukan **bersama pihak klinik**, minimal dokter PIC dan asisten pengguna,
 | OQ-12 | Penanganan pasien offline tanpa akun yang kemudian mengklaim akun atau nomor yang sama | Prosedur verifikasi dan deduplikasi aman, tidak auto-link. | UAT pendaftaran offline |
 | OQ-13 | Apakah analitik tindakan memerlukan katalog tindakan baku? | Agar laporan terbanyak valid, disarankan katalog tindakan; dapat dimulai dari entri terstruktur. | UAT laporan |
 | OQ-14 | Durasi penyimpanan log, infrastruktur publik dan biaya riil (topik lain di baris ini dikeluarkan dari MVP, D-26) [terjawab sebagian D-220 butir 4 dan D-226: audit log dihapus otomatis setelah 365 hari (harian 03.00 zona klinik), kecuali log medical-records dan medical-files. Infrastruktur publik dan biaya riil tetap terbuka.] | Tetapkan bersama klinik/PM ketika pindah dari lokal ke hosting. | Deployment |
-| OQ-15 | Versi runtime, package dan desain API final | Validasi kompatibilitas saat membuat repositori, kunci lockfile. | Awal implementasi |
+| OQ-15 | Versi runtime, package dan desain API final | Validasi kompatibilitas saat membuat repositori, kunci lockfile. **Terjawab sebagian:** versi runtime dan paket sudah dikunci (`composer.lock`, `package-lock.json`; ringkasan `02-trd.md` §2; `10-decision-log.md` §4); kontrak API final mengikuti `routes/*.php` dan `03-system-design.md` §2.2 (catatan §10). | Awal implementasi |
 | OQ-16 | Bolehkah anggota keluarga (mis. anak yang sudah dewasa) dipindahkan ke akun sendiri beserta riwayatnya? | **Terjawab v1.2 (Q62):** boleh, beserta seluruh riwayat, melalui petugas, tercatat di audit. | - |
 | OQ-17 | Daftar kondisi gigi final untuk odontogram dan simbol/warnanya | **Terjawab v1.2 (Q63):** daftar kondisi pada ODONTO-02 disetujui. | - |
 | OQ-18 | Teks pemberitahuan privasi dan persetujuan data yang resmi | **Terjawab v1.2 (Q64):** draf pada bagian 12.7 dipakai selama development; teks resmi diubah Superadmin melalui aplikasi. Telaah hukum tetap disarankan sebelum data nyata. | Go-live data nyata (teks final) |
