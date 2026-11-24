@@ -114,9 +114,9 @@ Hasil VERIFIKASI (MT-T0.9-03, 7 Nov 2026):
 
 Pengecualian angka dan ukuran (nilai dari kode):
 
-- Nomor antrean di tabel antrean, angka laporan, dan angka antrean petugas: `text-2xl` 24px **700** `tabular-nums` (`queue-table.tsx`, `staff/reports/index.tsx`, `staff/queue/show.tsx`).
+- Nomor antrean di tabel antrean, angka laporan, dan angka antrean petugas: `text-2xl` 24px **700** `tabular-nums` (`components/queue/queue-columns.tsx`, `pages/staff/reports/index.tsx`, `pages/staff/queue/show.tsx`).
 - Kartu angka dashboard petugas: `text-3xl` 30px **600** `tabular-nums`, rata kanan (`pages/staff/dashboard.tsx`). `[TERBUKA]` dua gaya angka KPI (24px/700 dan 30px/600) belum diputuskan satu.
-- Nomor sedang dilayani/"Nomor Anda" di kartu "Antrean hari ini" portal pasien: 32px/40px **700** (`queue-today-card.tsx`).
+- Nomor sedang dilayani/"Nomor Anda" di kartu "Antrean hari ini" portal pasien: 32px/40px **700** (`components/appointments/queue-today-card.tsx`).
 - Odontogram: label 13px (`--odo-text-label`), judul panel kanan 28px (`--odo-text-title-lg`), judul panel probing 22px (`--odo-text-title-md`); token di §13, bukan skala umum [D-261, E2 MT-T12.6-03].
 
 Aturan:
