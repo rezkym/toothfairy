@@ -498,9 +498,9 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 
 | ID | Kebutuhan / aturan | Kriteria penerimaan |
 |---|---|---|
-| ODONTO-01 | Penomoran gigi memakai standar **FDI (ISO 3950)**: gigi permanen **11-18, 21-28, 31-38, 41-48** (32 gigi) dan gigi susu **51-55, 61-65, 71-75, 81-85** (20 gigi). | Tampilan dapat beralih/menggabungkan gigi permanen dan gigi susu (berguna untuk pasien anak dan masa gigi campuran). |
+| ODONTO-01 | Penomoran gigi memakai standar **FDI (ISO 3950)**: gigi permanen **11-18, 21-28, 31-38, 41-48** (32 gigi) dan gigi susu **51-55, 61-65, 71-75, 81-85** (20 gigi). | **Jenis gigi** dapat dipilih **Permanen, Susu, atau Campuran** (Campuran menampilkan gigi permanen dan gigi susu; berguna untuk pasien anak dan masa gigi campuran) [D-253]. Saran otomatis dari umur pasien saat kunjungan: di bawah 6 tahun Susu, 6-12 tahun Campuran, 13 tahun ke atas Permanen; tanpa tanggal lahir tidak ada saran. Pilihan manual dokter disimpan per pasien dan menggantikan saran. Jenis gigi adalah bagian rekam medis: hanya dokter kunjungan, atau asisten dengan delegasi aktif yang mencakup `odontogram`, yang boleh memilihnya [D-258]. |
 | ODONTO-02 | Setiap gigi dapat diberi **kondisi** dari daftar baku. | Daftar kondisi **disetujui klinik [Q63]**: Sehat/normal, Karies (berlubang), Tambalan, Tambalan sementara, Sisa akar, Gigi hilang, Dicabut (pada kunjungan ini), Mahkota/crown, Jembatan/bridge, Perawatan saluran akar, Gigi tiruan, Implan, Belum erupsi/impaksi, Goyang, Fraktur. Daftar dapat diubah melalui pengaturan tanpa mengubah kode. |
-| ODONTO-03 | Kondisi dapat dicatat per **permukaan gigi**: Mesial, Distal, Oklusal/Insisal, Bukal/Labial, Lingual/Palatal. | Satu gigi dapat memiliki kondisi berbeda pada permukaan berbeda. |
+| ODONTO-03 | Kondisi dapat dicatat per **permukaan gigi**: Mesial, Distal, Oklusal/Insisal, Bukal/Labial, Lingual/Palatal. Permukaan tambahan [D-253]: **Akar**, **Servikal bukal/labial**, **Servikal lingual/palatal**, **Kelas 4 mesial**, dan **Kelas 4 distal** (kelas 4 hanya untuk gigi depan; pada gigi belakang ditolak). | Satu gigi dapat memiliki kondisi berbeda pada permukaan berbeda. |
 | ODONTO-04 | Odontogram **melekat pada kunjungan**. Sistem menampilkan **kondisi gigi terakhir** pasien sebagai titik awal kunjungan berikutnya. | Riwayat perubahan gigi dapat dibandingkan antarkunjungan. |
 | ODONTO-05 | Setiap isian gigi dapat diberi catatan singkat dan dikaitkan dengan tindakan pada kunjungan tersebut. | Catatan dan tindakan tersimpan bersama kunjungan. |
 | ODONTO-06 | Hak edit mengikuti aturan catatan medis: dokter langsung; asisten melalui delegasi atau persetujuan dokter. | Perubahan odontogram tercatat di audit dengan versi lama/baru. |
@@ -508,6 +508,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | ODONTO-08 | Tampilan odontogram dapat dipakai di desktop dan tablet; di ponsel minimal dapat dibaca. | Uji tampilan pada lebar layar desktop, tablet, dan ponsel. |
 | ODONTO-09 | Odontogram dapat ikut dicetak/diekspor bersama ringkasan kunjungan untuk keperluan internal. | Hasil cetak sesuai data kunjungan dan izin akses. |
 
+| ODONTO-10 | **Data periodontal** dicatat **per gigi per kunjungan** untuk enam situs probing (tiga di sisi bukal, tiga di sisi dalam: palatal pada rahang atas, lingual pada rahang bawah): kedalaman poket, resesi, perdarahan, plak, pus, dan karang gigi [D-253]. Penyimpanan baru menandai baris lama `superseded_at`, **tanpa hapus permanen**. Hak edit: dokter langsung; asisten hanya lewat delegasi yang mencakup `odontogram`. | Nilai tersimpan per kunjungan; riwayat lama tetap ada dan dapat ditelusuri; perubahan tercatat di audit. [TERBUKA OQ-45: jalur "Ajukan perubahan" data periodontal oleh asisten belum dibuat dan belum diputuskan.] |
 ### 6.6B Nomor Rekam Medis (No. RM) [DISEPAKATI Q55 - format diserahkan kepada rekomendasi tim]
 
 | Aspek | Ketentuan |
