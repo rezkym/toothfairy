@@ -50,7 +50,7 @@ Nilai ada di `app.css` `:root`; kolom Hex memakai hex yang diverifikasi `DesignT
 | `--muted` | `#F7F7F6` | "Sumur" di dalam kartu (kartu angka, baris key-value), latar input nonaktif | `--foreground` **15.86**, teks sekunder **6.91** ✔ |
 | `--secondary` | `#F3F3F2` | Latar tombol sekunder lunak, chip netral | `--foreground` **15.31** ✔ |
 | `--accent` (arti shadcn: latar hover) | `#F2F2F1` | Hover baris menu/daftar/tabel/tombol ghost | `--foreground` **15.18** ✔ |
-| `--sidebar-hover` | `rgb(255 255 255 / 0.55)` | Hover/aktif item sidebar di atas latar gradien (putih translusen, bukan hex buram) | `[VERIFIKASI]` kontras tidak dihitung: latarnya gradien |
+| `--sidebar-hover` | `rgb(255 255 255 / 0.55)` | Hover item sidebar di atas latar gradien (putih translusen, bukan hex buram); item aktif memakai `--card` + `--shadow-soft` (`03` §2.1) | `[VERIFIKASI]` kontras tidak dihitung: latarnya gradien |
 | `--border` | `#EBEBEA` | Tepi kartu/input nonaktif, pemisah seksi | Dekoratif (1.19 di putih, 1.11 di `--background`) — **bukan** satu-satunya penanda elemen interaktif |
 | `--rule` | `#F1F1F0` | Garis antarbaris **daftar baris** (bukan tabel; `04` §7.2) | Dekoratif |
 | `--table-border` (`border-table-border`) | `#CFCFCD` | Bingkai dan garis antar baris **semua tabel** (`ui/table`, `04` §7.1) [D-273, keputusan orchestrator K1] | Putih **1.56**, `--muted` **1.46**: jelas terlihat tetapi **di bawah 3:1** (1.4.11); dekoratif, struktur tabel juga disampaikan judul/sel/teks. Nilai satu-satunya yang dipilih karena `--border` (1.19) nyaris tak terlihat dan `--input` (3.44) terlalu tegas untuk garis tabel. `[TERBUKA D-275]` kontras 1.4.11 (≥3:1) belum dipenuhi; user dapat mengubah satu nilai ini di `app.css` dan di sini |
