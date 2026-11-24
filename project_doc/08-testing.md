@@ -208,6 +208,8 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 ## 4. Pemetaan TC PRD → test
 
+> **Catatan penyelarasan 24 Nov 2026 [D-276]:** jumlah kasus per berkas pada bagian per tiket di bawah adalah angka saat tiket selesai, kecuali yang diberi penanda "sekarang N" (dihitung ulang dari berkas di `d37ed82`). Tiket berikutnya menambah kasus pada berkas yang sama (mis. `QueuePollingTest` 8, `PatientAppointmentShowTest` Browser 16, `StaffPatientIndexTest` Browser 6, `notification-bell.test.tsx` 17, `patient-top-bar.test.tsx` 4 `it` per 24 Nov 2026), jadi angka lama bukan jumlah terkini. Jumlah terkini per suite ada di bagian Jalur M12 di bawah (angka F2 jalur L).
+
 ### Jalur M13 (D-243) — T13.1: fondasi Data Table (23 Nov 2026)
 
 **Sumber harapan:** D-265 (Data Table TanStack), D-255, `design/04` §7.1a, `design/07` §5 dan keputusan orchestrator jalur A (catatan: `project_doc/microtask/jalur/m13-a-catatan.md`). TDD [D-36]: semua test ditulis dan merah lebih dulu.
