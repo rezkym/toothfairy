@@ -3,7 +3,7 @@
 | Metadata | Nilai |
 |---|---|
 | Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
-| Sumber | `01-prd.md` v1.4 §8, §13; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
+| Sumber | `01-prd.md` v1.4 §8, §13 [D-276]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
 Label: `[PRD …]` dari PRD · `[D-xx]` keputusan user · `[KIT]` fakta isi starter kit yang sudah dicek · `[DL-xx]` usulan tim (lihat decision log) · `[VERIFIKASI]` wajib dicek ulang saat scaffold karena belum dicek langsung.
