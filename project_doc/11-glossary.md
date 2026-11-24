@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Sumber utama | `01-prd.md` v1.3, `10-decision-log.md` |
 | Aturan | **Satu-satunya sumber nama** untuk enum, role, permission, dan label UI. Bila kode/dokumen lain berbeda, dokumen ini yang benar; perubahan nama wajib lewat decision log. |
 
@@ -59,6 +59,8 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Tabel data (Data Table) | `components/data-table` (`useDataTable`, `DataTable`, `DataTableToolbar`, `createDataTableColumnHelper`) | Tabel delapan halaman daftar [D-265]: urut kolom di server, kotak cari, paginasi server, pilih baris (hanya Persetujuan dan Antrean [D-271 (4)]); berbasis `@tanstack/react-table` v9 (`design/04` §7.1a) |
 | Urut kolom | query `sort` (id kolom) dan `direction` (`asc`/`desc`); `App\Support\ListSort` | Pengguna mengurutkan daftar lewat judul kolom (ponsel: pilihan "Urutkan menurut"); kolom di luar whitelist halaman ditolak sebagai galat validasi (302 + `errors.sort` untuk GET biasa, 422 untuk JSON); halaman multi-daftar memakai `<daftar>_sort`/`<daftar>_direction`; urutan bawaan halaman tetap kunci terakhir [D-265, D-268] |
 | Pilih baris | `rowSelection` (keadaan tampilan `useDataTable`) | Kotak centang per baris dan "pilih semua baris di halaman ini"; hanya di Persetujuan dan Antrean (halaman lain `selectable: false` [D-271 (4)]); terikat id baris dan di-reset saat pindah halaman/urut/cari [D-265] |
+| Aksi massal | `ApplyToSelectedAppointments` (`App\Actions\Appointments`), `SelectedAppointmentsResult` (`App\Support`), enum `SelectedAppointmentOutcome` (`processed`, `skipped`); route `staff.appointments.approve-selected` dan `staff.appointments.no-show-selected` | Dua aksi untuk baris terpilih: "Setujui yang dipilih" (Persetujuan) dan "Tandai tidak hadir" (Antrean). Baris yang bisa diproses dikerjakan, sisanya dilewati dan dilaporkan di toast; dialog konfirmasi dengan "Kembali" (fokus awal) dan tombol aksi; urutan menurut `created_at`, lalu `id` [D-271, D-272] |
+| Bilah aksi pilihan | `SelectedAppointmentsBar` (`components/appointments/selected-appointments-bar.tsx`), `ApprovalSelectedActions`, `QueueSelectedActions`, `SelectedAppointmentsDialog` | Bilah di atas tabel, tampil hanya bila ada baris terpilih ("{n} dipilih", region "Aksi untuk baris yang dipilih") [D-271] |
 | Nama baris | `getRowLabel` (opsi `useDataTable`) | Teks yang menamai kotak pilih satu baris: "Pilih {nama baris}" (nama pasien di Persetujuan dan Antrean); wajib hanya bila ada kotak pilih (`design/07` §2b) [D-265, D-271] |
 | Baris kosong tabel | `TableEmpty` (`components/ui/table.tsx`, props `columnCount`, varian baris `empty`) | Satu baris isi berisi pesan halaman bila tabel tidak punya data; judul kolom tetap tampil; dipakai `DataTable` lewat slot `emptyState` dan tabel `ui/table` lain [D-273] |
 | Bingkai tabel | `data-slot="table-frame"` di `Table`; token `--table-border` (`border-table-border`) | Kotak bersudut membulat di sekeliling tabel, sekaligus kontainer gulir; garis antar baris memakai token yang sama, tanpa garis tegak [D-273] |
@@ -78,7 +80,7 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Admin cabang | role `admin` + baris `admin_branches` | Akun Admin yang memegang satu atau lebih cabang (ditetapkan Superadmin lewat sheet akses `admin/users`); paket izin operasional, halaman cabang/dokter/pengguna/audit log terbatas cabangnya; tanpa akses klinis [D-242, D-244 butir 1–2] |
 | Admin tanpa cabang | role `admin` tanpa baris `admin_branches` (bukan `superadmin`/`doctor`/`assistant`) | Ditolak semua kemampuan oleh `Gate::before` (403); hanya halaman profil/ganti password dan halaman keterangan akun [D-244 butir 3, D-247] |
 | Dokter murni | `User::isClinicalOnlyDoctor()` | Akun ber-role `doctor` tanpa `assistant`/`admin`/`superadmin`: hanya mengurus tindakan dan RME; tidak mendaftarkan walk-in dan tidak mengubah jadwal janji pasien (403); akun ganda tetap memegang tugas peran lainnya [D-266, D-268] |
-| Kemampuan walk-in | `auth.user.can_walk_in` (UserResource), `PatientPolicy::viewWalkIn` | Boolean dari server: dua izin walk-in dan bukan dokter murni; dipakai menu "Daftar walk-in" dan tombol/tautan walk-in; React tidak mengecek peran [D-266] |
+| Kemampuan walk-in | `auth.user.can_walk_in` (UserResource), `PatientPolicy::viewWalkIn` | Boolean dari server: dua izin walk-in dan bukan dokter murni; dipakai tombol/tautan walk-in di halaman Pasien (hanya `can_walk_in`); menu "Daftar walk-in" tampil bila `can_walk_in` dan menu kerja harian (peran doctor/assistant/admin + `appointments.manage`, `canDailyWork` di `nav-groups.ts`). Pengecualian dokter murni hanya diputuskan server; React tidak memeriksanya sendiri [D-266, D-268] |
 | Lingkup cabang | `User::administersBranch`, `canOperatePractice`, `DoctorBranch::scopeOperableBy` | Batas data/aksi Admin cabang: praktik (dokter × cabang) di cabang miliknya; objek di luar lingkup 404 [D-244 butir 4] |
 | Akun di cabangnya | `UserPolicy::inBranchScope`, `ListUsers` | Bagi Admin cabang: dokter dengan pasangan `doctor_branches` aktif atau asisten dengan assignment `Active` di cabang Admin; bukan Admin/Superadmin/pasien/akun sendiri [D-242 butir 3c, MT-T10.4-03] |
 | Riwayat perubahan per cabang | tabel `activity_log_branches` | Audit log yang dibatasi catatan berkaitan dengan cabang Admin, hanya jenis operasional P7, tanpa `medical-*` [D-242 butir 3d, D-244 butir 5 + P7]; reset password manual dan akun sementara berobjek pasien kini dipetakan ke cabang pelaku [D-251 butir 6, MT-T11.10-04] |
@@ -196,6 +198,8 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 | `AdditionalToothSurface` | `odontogram_entries.surface` (kolom yang sama, cast `ToothSurfaceCast`) | lihat §6.1a [D-253] |
 | `PeriodontalSite` | `periodontal_measurements.site` | lihat §6.4 [D-253] |
 | `Dentition` | `patient_dentition_preferences.dentition` | `permanent` → Permanen, `primary` → Susu, `mixed` → Campuran (§6.5) [D-253] |
+| `SelectedAppointmentOutcome` | hasil per baris aksi massal (tidak disimpan di database) | `processed`, `skipped`; enum ini tidak punya `label()` [D-271] |
+| `SystemSettingKey` | `system_settings.key` | `default_session_capacity`; enum ini tidak punya `label()` |
 | `MedicalRecordField` | `medical_record_visibilities.field_key`, `medical_edit_delegations.allowed_fields`, `medical_edit_delegation_requests.requested_fields` (dua kolom terakhir tanpa `internal_note` [D-36]) | lihat §7 |
 
 ## 6. Odontogram [PRD §6.6A]
