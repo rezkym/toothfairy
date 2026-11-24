@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
+| Status | Baseline v1.0 — 6 November 2026; 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Sumber | `book_appointment_ui_reference.mp4` `[MP4]` (uraian di `01-reference-analysis.md` §2), `[D-15]`, `[DL-50]`, aturan bisnis `03-system-design.md` §5.1–5.2, `[PRD §5.3, §5.4, §11.1, §11.2, BOOK-*]` |
 | Halaman | Pasien: `patient/booking/create`. Petugas: `staff/walk-in/create`. Satu set komponen `components/booking/*`, dua varian |
 
@@ -77,7 +77,7 @@
 
 ### 3.2 Chip dokter (`doctor-chip`) — MP4 detik 2
 
-- *Pill* 40px: avatar inisial + "drg. Nama" 14px/500 + "Cabang · x sisa" 12px abu.
+- *Pill* 44px (`h-11`): avatar inisial + "drg. Nama" 14px/500 + "Cabang · x sisa" 12px abu.
 - Terpilih: latar `--primary-soft` + border `--primary`.
 - Pilihan tunggal (`radiogroup`).
 - Bila hanya ada satu dokter, chip tetap tampil sebagai informasi (terpilih otomatis).
@@ -143,7 +143,7 @@ Klien boleh mendeteksi lebih awal dari data yang dimiliki (kuota 0, sudah terdaf
 | Sesi tidak dibuka | `state ≠ open` atau `now ≥ ends_at` | Kartu sesi berubah state; alert danger "Sesi ini sudah ditutup" | Pilih sesi lain |
 | Lewat 12 bulan | `starts_at > now + 12 bulan` | Tanggal tidak bisa dipilih (dicegah di strip) | — |
 | Sudah terdaftar | Pasien punya pendaftaran aktif di sesi itu [PRD BOOK-03] | Kartu sesi ber-border danger + alert danger "Siti Aminah sudah terdaftar di sesi ini (Menunggu Persetujuan)" (tautan "Lihat pendaftaran" ditunda sejak D-118 butir 3 dan belum dibuat) | Ganti pasien atau sesi |
-| Kuota penuh | Kuota habis, termasuk **berubah penuh saat sedang mengisi** (polling) [PRD BOOK-04] | Alert danger "Sesi pagi Sel 10 Nov sudah penuh" + **"Sesi lain yang masih tersedia"**: maks 5 tombol sesi (tanggal + jam + sisa) [DL-42], meniru "Open times that fit" | Klik tombol → sesi itu langsung terpilih, alert hilang |
+| Kuota penuh | Kuota habis, termasuk **berubah penuh saat sedang mengisi** (polling) [PRD BOOK-04] | Alert danger berisi pesan server (`lang/id/appointments.php`, `capacity_full`: "Kuota sesi ini sudah penuh. Silakan pilih sesi lain.") + **"Sesi lain yang masih tersedia"**: maks 5 tombol sesi (tanggal + jam + sisa) [DL-42], meniru "Open times that fit" | Klik tombol → sesi itu langsung terpilih, alert hilang |
 | Tidak ada sesi alternatif | Daftar alternatif kosong | Alert danger + kalimat "Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain." | — |
 | Kuota tinggal sedikit | Sisa 1 saat dipilih | Alert warning (tidak memblokir) "Kuota tinggal 1. Segera kirim pendaftaran." | — |
 | Gagal jaringan/server | Request gagal | Toast error (tetap tampil); isian tidak hilang; tombol aktif lagi | Coba lagi |
