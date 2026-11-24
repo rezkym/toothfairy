@@ -626,15 +626,13 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 |---|---|---|
 | `pending_approval` | Pendaftaran diajukan pasien, **sudah memakai kuota**, menunggu keputusan asisten dokter/dokter | `registered` (disetujui), `rejected`, `cancelled` (ditarik pasien atau otomatis saat sesi selesai) |
 | `rejected` | Pendaftaran ditolak asisten dokter/dokter | Terminal; kuota dilepas |
-| `registered` | Booking disetujui dan memiliki antrean | `checked_in`, `late`, `no_show`, `cancelled`, `rescheduled` |
-| `checked_in` | Pasien datang dan tercatat hadir | `waiting`, `in_service`, `cancelled` (override berizin) |
-| `waiting` | Menunggu untuk dipanggil | `in_service` |
-| `late` | Sesi berjalan dan belum check-in melewati toleransi dokter (otomatis) | `checked_in`/`waiting` bila pasien datang atau dipulihkan, atau `no_show` **setelah dikonfirmasi petugas** |
+| `registered` | Booking disetujui dan memiliki antrean | `waiting` (check-in), `late`, `no_show`, `cancelled` [diubah DL-30: `checked_in` dan `rescheduled` bukan status] |
+| `waiting` | Pasien sudah check-in (`checked_in_at` terisi) dan menunggu untuk dipanggil [DL-30: menggantikan `checked_in`] | `in_service`, `no_show` (petugas, D-152), `cancelled` (override berizin) |
+| `late` | Sesi berjalan dan belum check-in melewati toleransi dokter (otomatis) | `waiting` bila pasien datang (check-in) atau dipulihkan, `no_show` **setelah dikonfirmasi petugas**, atau `cancelled` |
 | `no_show` | Ditetapkan **manual** oleh asisten dokter/dokter (atas rekomendasi sistem atau override langsung) | Pemulihan manual berizin jika masih memungkinkan |
 | `in_service` | Sedang dilayani dokter | `completed` |
 | `completed` | Kunjungan selesai | Terminal untuk alur antrean normal |
 | `cancelled` | Dibatalkan | Terminal; kuota dilepas bila sesuai aturan |
-| `rescheduled` | Diganti ke sesi lain | Booking lama terminal; booking baru ditautkan sebagai pengganti |
 
 > **[USUL TEKNIS]** Detail nama dan jumlah status internal bisa berbeda, selama UI membedakan kondisi **Menunggu Persetujuan, Ditolak, Terdaftar, Check-in/Menunggu, Sedang Diperiksa, Selesai, Terlambat, Tidak Hadir, Dibatalkan** dan riwayat transisinya tetap dapat ditelusuri. `rescheduled` boleh menjadi event historis alih-alih status tersendiri. [diubah DL-30 (D-10): 9 status sesuai §11.5 (pending_approval, rejected, registered, waiting, in_service, completed, late, no_show, cancelled). checked_in digabung ke waiting (+ kolom checked_in_at). rescheduled menjadi peristiwa: booking lama cancelled dan booking pengganti menyimpan rescheduled_from_appointment_id.]
 
