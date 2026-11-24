@@ -1018,11 +1018,11 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 | Halaman | Komponen dan tindakan wajib |
 |---|---|
 | Onboarding assignment | Terima invite, isi atau konfirmasi toleransi keterlambatan dokter, atur jadwal dokter yang di-assign; wajib diselesaikan |
-| Persetujuan pendaftaran | Daftar pendaftaran Menunggu Persetujuan (dengan pengingat untuk sesi hari ini/berjalan), setujui/tolak dengan alasan |
+| Persetujuan pendaftaran | Daftar pendaftaran Menunggu Persetujuan (dengan pengingat untuk sesi hari ini/berjalan), setujui/tolak dengan alasan; aksi massal "Setujui yang dipilih" dengan konfirmasi, baris yang tidak dapat disetujui dilewati dan dilaporkan [D-271] |
 | Dokter/cabang tugas | Daftar dokter dan cabang yang ditangani |
 | Pengelolaan jadwal | Jadwal rutin, pengecualian, generasi sesi otomatis, ubah sesi/kuota |
 | Pendaftaran walk-in | Cari pasien/akun keluarga, buat akun sementara, tambah anggota keluarga, atau booking tanpa akun; pilih sesi; bila penuh tampil sesi alternatif |
-| Dashboard antrean | Check-in, nomor dilayani, panggil berikutnya, reorder, status terlambat, **rekomendasi tidak hadir**, tandai tidak hadir kapan saja, restore terlambat |
+| Dashboard antrean | Check-in, nomor dilayani, panggil berikutnya, reorder, status terlambat, **rekomendasi tidak hadir**, tandai tidak hadir kapan saja (juga massal untuk baris terpilih lewat "Tandai tidak hadir" dengan konfirmasi, baris yang tidak dapat ditandai dilewati dan dilaporkan [D-271]), restore terlambat |
 | Catatan & lampiran | Data administrasi dan identitas pasien, upload file privat, request edit klinis/odontogram atau edit terdelegasi |
 | Permintaan perubahan | Status pending/approved/rejected beserta alasan |
 | Laporan | Filter dan ekspor harian/mingguan/bulanan |
