@@ -31,7 +31,7 @@ Aturan fokus berlaku untuk semua komponen:
 - **Ikon:** 16px, jarak 8px ke teks. Panah "→" di tombol utama seperti PNG **hanya** untuk aksi yang berpindah halaman.
 - **Memuat:** label tetap, ikon spinner 16px menggantikan ikon kiri, tombol nonaktif, lebar tidak berubah.
 - **Nonaktif:**
-  - latar `--muted`, teks `--muted-foreground` (tetap terbaca 6.95:1, **bukan** abu pudar tak terbaca [TASTE §8.1]);
+  - `disabled:opacity-50` dan `disabled:pointer-events-none` (`ui/button`; latar `--muted` tidak dipakai, D-237 butir 6, lihat butir "Selaras kode" di bawah);
   - alasan nonaktif harus terlihat di dekatnya (alert/teks bantuan), seperti tombol "Book appointment" di MP4.
 - **Tab pil** (navigasi tab ber-URL): pita `bg-tab-strip` `rounded-tab-strip`, daftar `gap-1 p-1.5`; item `h-11 md:h-10 rounded-full px-4 text-sm font-medium`; aktif `bg-tab-active text-primary-foreground shadow-tab`; tidak aktif `text-muted-foreground hover:bg-card hover:text-foreground`; cincin fokus D-114; bergulir horizontal di dalam pitanya. Pita tab ber-URL hanya diterapkan di `pages/staff/visits/show.tsx` (`components/odontogram/tooth-surface-picker.tsx`, segmented pemilih permukaan gigi yang bukan tab ber-URL, juga memakai `bg-tab-strip`). `[TERBUKA]` `components/patients/patient-tabs.tsx`, `components/change-requests/change-request-status-tabs.tsx`, dan `pages/staff/schedules/index.tsx` masih memakai item `h-10` tanpa pita dan tanpa `shadow-tab`; `components/visits-history/patient-history-tabs.tsx` memakai item `h-11 md:h-10` tanpa pita dan tanpa `shadow-tab`; usulan jalur A: satu komponen tab pil untuk kelima tempat (belum diputuskan). Segmented `ToggleGroup` di filter laporan dan dialog pindah akun memakai `bg-tab-active` untuk item aktif.
 - **Selaras kode:** tombol nonaktif memakai `disabled:opacity-50` (bukan latar `--muted`, D-237 butir 6); `Input` dan `Select` `rounded-md` (10px). Tinggi tombol/isian: lihat butir Ukuran di atas (D-238 butir 3).
@@ -452,7 +452,7 @@ Teks toast selalu menyebut **nama pasien** bila menyangkut pasien tertentu, agar
 |---|---|
 | **Memuat pertama** | Skeleton: layout akhir dengan setiap nilai diganti balok abu `--muted` seukuran nilainya (angka 24px → balok 24px, baris tabel tetap 48px). Label dan judul langsung tampil. Tanpa animasi kilau bergradasi (boleh denyut opacity pelan). Tidak ada lompatan layout saat data datang |
 | **Memuat ulang** (polling, filter) | Nilai lama tetap tampil; tidak ada skeleton ulang; tidak memindah scroll/fokus |
-| **Kosong** | Bingkai dan judul kartu tetap; satu kalimat yang menjelaskan dan, bila ada, satu aksi. Contoh: "Belum ada pendaftaran yang menunggu persetujuan." / "Belum ada anggota keluarga. [Tambah anggota]". Tanpa ilustrasi dan emoji |
+| **Kosong** | Bingkai dan judul kartu tetap; satu kalimat yang menjelaskan dan, bila ada, satu aksi. Contoh dari kode: "Tidak ada pendaftaran yang menunggu persetujuan." (`staff/approvals`) / "Belum ada pendaftaran. Daftar ke dokter untuk mendapatkan nomor antrean." (Beranda pasien). Tanpa ilustrasi dan emoji |
 | **Nol yang nyata** | Ditulis "0" normal, bukan "—" |
 | **Galat memuat blok** | Di dalam blok yang gagal: ikon 16px `--danger-solid` + "Gagal memuat antrean. Terakhir berhasil 14.31." + tombol ghost "Coba lagi". Bukan halaman galat penuh |
 
