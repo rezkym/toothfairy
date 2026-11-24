@@ -3,10 +3,11 @@
 | Metadata | Nilai |
 |---|---|
 | Status | Baseline v1.0 — 6 November 2026 |
+| Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Sumber | PRD §9.2 (konseptual), detail kolom di `05-backend-schema.md` |
 | Aturan | Diagram ini **harus** sama dengan `05-backend-schema.md`. Jika berbeda, schema yang benar dan diagram diperbaiki. |
 
-Tabel bawaan paket (`roles`, `permissions`, `activity_log`, `notifications`, `sessions`, `jobs`, `cache`) tidak digambar agar diagram fokus pada domain. `media` digambar karena terhubung ke kunjungan. Kolom audit ke users bernama `<peran>_user_id` (mis. `created_by_user_id`, `approved_by_user_id`, `updated_by_user_id`) umumnya tidak digambar sebagai garis agar diagram ringkas; daftar lengkap per tabel ada di 05-backend-schema.md.
+Tabel bawaan paket (`roles`, `permissions`, `notifications`, `sessions`, `jobs`, `cache`) tidak digambar agar diagram fokus pada domain. `activity_log` (paket) digambar hanya sebagai induk tabel penghubung audit `activity_log_branches` dan `activity_log_practices` (05 §3.9–§3.10). `media` digambar karena terhubung ke kunjungan. Kolom audit ke users bernama `<peran>_user_id` (mis. `created_by_user_id`, `approved_by_user_id`, `updated_by_user_id`) umumnya tidak digambar sebagai garis agar diagram ringkas; daftar lengkap per tabel ada di 05-backend-schema.md.
 
 ## 1. Akun, pasien, organisasi
 
@@ -25,6 +26,13 @@ erDiagram
     USERS ||--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : "sebagai asisten"
     BRANCHES ||--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : konteks
     DOCTOR_ASSISTANT_INVITES |o--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : "dipakai oleh"
+    USERS ||--o{ ADMIN_BRANCHES : "admin cabang"
+    BRANCHES ||--o{ ADMIN_BRANCHES : "dikelola admin"
+    ACTIVITY_LOG ||--o{ ACTIVITY_LOG_BRANCHES : "dipetakan ke cabang"
+    BRANCHES ||--o{ ACTIVITY_LOG_BRANCHES : "audit cabang"
+    ACTIVITY_LOG ||--o{ ACTIVITY_LOG_PRACTICES : "dipetakan ke praktik"
+    DOCTORS ||--o{ ACTIVITY_LOG_PRACTICES : "audit praktik dokter"
+    BRANCHES |o--o{ ACTIVITY_LOG_PRACTICES : "audit praktik cabang"
     USERS ||--o{ OTP_CHALLENGES : "minta OTP"
     OTP_CHALLENGES ||--o{ WHATSAPP_DELIVERY_ATTEMPTS : "percobaan kirim"
     USERS ||--o{ MANUAL_PASSWORD_RESETS : "akun direset"
@@ -70,6 +78,34 @@ erDiagram
         bigint branch_id FK
         string status
         datetime configured_at "nullable"
+    }
+    ADMIN_BRANCHES {
+        bigint id PK
+        bigint admin_user_id FK "unik bersama branch_id"
+        bigint branch_id FK
+    }
+    ACTIVITY_LOG {
+        bigint id PK
+    }
+    ACTIVITY_LOG_BRANCHES {
+        bigint id PK
+        bigint activity_log_id FK "cascade"
+        bigint branch_id FK
+    }
+    ACTIVITY_LOG_PRACTICES {
+        bigint id PK
+        bigint activity_log_id FK "cascade"
+        bigint doctor_id FK
+        bigint branch_id FK "nullable = semua cabang dokter"
+    }
+    NUMBER_SEQUENCES {
+        string key PK
+        int last_number
+    }
+    SYSTEM_SETTINGS {
+        string key PK
+        json value
+        bigint updated_by_user_id FK "nullable"
     }
     CONSENT_TEXTS {
         bigint id PK
@@ -272,6 +308,9 @@ erDiagram
 | `users` → `doctors` | 1 : 0..1 | User ber-role `doctor` punya tepat satu profil dokter | PRD §4.1 |
 | `doctors` ↔ `branches` | N : M via `doctor_branches` | Unique `(doctor_id, branch_id)`; aktif/nonaktif per pasangan | Schema §3.5, D-74 |
 | `doctors` ↔ `users` (asisten) | N : M via `doctor_assistant_assignments` | Per cabang; unique `(doctor, assistant, branch)` | PRD Q37, ACCESS-04 |
+| `users` (role admin) ↔ `branches` | N : M via `admin_branches` | Unique `(admin_user_id, branch_id)`; tanpa `is_active`; hanya akun ber-role `admin` | Schema §3.8; D-242, D-244 |
+| `activity_log` ↔ `branches` | N : M via `activity_log_branches` | Unique `(activity_log_id, branch_id)`; baris ikut terhapus lewat FK cascade saat `activity_log` dihapus; log `medical-*` tidak diberi baris | Schema §3.9; D-244 |
+| `activity_log` ↔ `doctors` × `branches` | N : M via `activity_log_practices` | `branch_id` NULL = semua cabang dokter (UNIQUE tidak mencegah duplikat saat NULL); baris ikut terhapus lewat FK cascade | Schema §3.10; D-250 |
 | `practice_schedules` → `appointment_sessions` | 1 : N (opsional) | Sesi manual tidak punya jadwal induk | PRD SCHED-05, DL-12 |
 | `appointment_sessions` → `appointments` | 1 : N | Jumlah appointment yang memakai kuota ≤ `capacity` | PRD BR-03 |
 | `patients` → `appointments` | 1 : N | Maksimal satu appointment aktif per `(patient, session)` | PRD BR-01 |
