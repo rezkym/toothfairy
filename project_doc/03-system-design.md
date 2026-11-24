@@ -70,7 +70,7 @@ app/
 │   ├── Appointments/      CreateOnlineAppointment, CreateStaffAppointment, CreateWalkInAppointment, ApproveAppointment,
 │   │                      RejectAppointment, CancelAppointment, RescheduleAppointment,
 │   │                      CancelUndecidedAppointments, RecordAppointmentEvent, GenerateAppointmentReference,
-│   │                      EnsureAppointmentSessionAvailable [D-126]
+│   │                      EnsureAppointmentSessionAvailable [D-126], ApplyToSelectedAppointments [D-271, D-272]
 │   ├── Queue/             CheckInAppointment, StartAppointmentService, CallNextAppointment, CompleteAppointment,
 │   │                      MarkAppointmentNoShow, RestoreAppointmentToQueue, ReorderQueue,
 │   │                      MarkLateAppointments
@@ -102,8 +102,10 @@ app/
 │   │                      UpdateDoctorStatus [D-229], UpdateSystemSetting [D-108], UpdateToothCondition [D-215],
 │   │                      UpdateUserAccess [D-213], UpdateUserAccountStatus [D-213],
 │   │                      EnsureDoctorBranchCanBeReleased, UpdateDoctorBranchStatus [D-222, D-242 3b, MT-T10.4-02],
-│   │                      ListBranches, ListConsentTexts, ListDoctors, ListWhatsappDeliveries [D-255, daftar berpaginasi + cari]
-│   ├── Audit/             ResolveActivityBranchIds, BackfillActivityLogBranches [D-244 butir 5, MT-T10.4-04]
+│   │                      ListBranches, ListConsentTexts, ListDoctors, ListWhatsappDeliveries [D-255, daftar berpaginasi + cari],
+│   │                      ChangeInactiveUserPhone [D-237 butir 2, MT-T10.7-01]
+│   ├── Audit/             ResolveActivityBranchIds, BackfillActivityLogBranches [D-244 butir 5, MT-T10.4-04],
+│   │                      ResolveActivityPracticePairs, BackfillActivityLogPractices [D-250, MT-T11.8-01]
 │   └── Fortify/           AttemptToAuthenticate [D-60], CreateNewUser [D-58]
 ├── Casts/                 ToothSurfaceCast [D-253: surface = ToothSurface atau AdditionalToothSurface]
 ├── Console/Commands/      GenerateSessionsCommand, MarkLateAppointmentsCommand,
@@ -131,7 +133,7 @@ app/
 │   │   ├── Admin/         UserController, UserPasswordResetController [D-36], BranchController,
 │   │   │                  DoctorController, SystemSettingController,
 │   │   │                  ToothConditionController, ConsentTextController, AuditLogController,
-│   │   │                  WhatsappConnectionController
+│   │   │                  WhatsappConnectionController, DoctorAssistantInviteController [D-241 butir 1, MT-T10.5-01]
 │   │   ├── Polling/       SessionSummaryController, MyAppointmentStatusController,
 │   │   │                  StaffQueueController, NotificationCountController
 │   │   ├── NotificationController.php   tandai dibaca (satu / semua), semua role [D-19, DL-53]
@@ -141,7 +143,8 @@ app/
 │   │   └── PublicScheduleController.php
 │   ├── Middleware/        EnsurePasswordIsChanged, EnsureConsentIsCurrent, EnsureAssignmentOnboardingIsComplete [D-92], KeepFlashDataOnPolling [D-166] (+ bawaan kit)
 │   ├── Requests/{Patient,Staff,Admin,Auth}/   satu FormRequest per aksi tulis
-│   ├── Requests/              SearchListRequest (`q` 0–100), PatientSearchListRequest (`q` 2–150), Admin/PagedSearchListRequest (+ `page`) — keluarga kata cari daftar [D-255]
+│   ├── Requests/              SearchListRequest (`q` 0–100), PatientSearchListRequest (`q` 2–150), Admin/PagedSearchListRequest (+ `page`) — keluarga kata cari daftar [D-255];
+│   │                          PublicScheduleRequest (jadwal publik [D-105]); Concerns/ResolvesRescheduleAppointment (trait mode ubah jadwal booking dan walk-in [D-131])
 │   └── Resources/         API Resource untuk SEMUA data yang dikirim ke frontend [DL-32]
 │                          (Daftar kelas yang tidak disebut namanya di pohon ini ada di kontrak masing-masing fitur, §2.2.)
 ├── Integrations/          WhatsappServiceClient (HTTP + HMAC ke whatsapp-service: sendOtp/health/pairingQr), WhatsappSendResult, WhatsappServiceUnavailable [D-198]
@@ -151,7 +154,9 @@ app/
 ├── Policies/
 └── Support/               PhoneNumber, FdiTooth, ClinicClock, TemporaryPassword [D-36], StaffQueueData [D-156], StaffDashboardData [D-161],
                        LatestOdontogram [D-178], OdontogramEntries [D-178], MedicalRecordVisibilities [D-181],
-                       ListPagination [D-213 g, D-255], ListSearch [D-255], ListSort [D-265], DentitionSuggestion [D-253], PeriodontalMeasurements [D-253]
+                       ListPagination [D-213 g, D-255], ListSearch [D-255], ListSort [D-265], DentitionSuggestion [D-253], PeriodontalMeasurements [D-253],
+                       SelectedAppointmentsResult [D-271], WhatsappStatusData [D-241 butir 2–3, MT-T11.2-02],
+                       Audit/ (LogActivityWithBranches, BranchAuditScope [D-244, MT-T10.4-04]; AuditLogViewerScope, PracticeAuditScope [D-250, MT-T11.8-01])
 routes/
 ├── web.php                publik (GET / = home, HomeController: tamu ke login, pengguna login ke dashboard [D-45]), auth, portal pasien; me-require staff.php, admin.php, polling.php
 ├── staff.php              prefix /staff, name staff.*
@@ -286,7 +291,7 @@ Pola memecah route mengikuti cara kit me-`require` `settings.php` dari `web.php`
   - **Audit:** `medical-records`/`save_periodontal`, causedBy aktor, performedOn **Visit**, properties `{tooth_number, old:[SiteData], new:[SiteData], method:'direct'|'delegation' (+ delegation_ids, giver_user_id)}`; `patients`/`update_patient_dentition`, performedOn **Patient**, properties `{old, new, visit_id}`. Atomik dengan penulisan; gagal audit membatalkan semuanya. Tampilan di `AuditLogResource`: `save_periodontal` hanya memuat nomor gigi dan metadata metode/delegasi; `update_patient_dentition` tidak menampilkan nilai apa pun (07 §7).
   - **Props `staff/visits/show` (dua key top-level baru):** `odontogram_detail` (`OdontogramDetailResource`) = `{additional_surfaces:[{value,label,anterior_only}], periodontal:{sites:[{value,label_upper,label_lower}], measurements:[{tooth_number, site, probing_depth_mm, recession_mm, bleeding, plaque, pus, tartar}], limits:{probing_depth_max, probing_depth_over, recession_min, recession_max}, can:{update}}}` — `measurements` hanya baris aktif kunjungan, urut `tooth_number` lalu `id` di SQL (eager loading `periodontalMeasurements`); `odontogram_dentition` (`OdontogramDentitionResource`) = `{preference:'permanent'|'primary'|'mixed'|null, suggested:…|null, age_years:int|null, can:{update}}`; `suggested` dan `age_years` dari `DentitionSuggestion::forVisit` (batas 6 dan 13 tahun; umur pada tanggal kunjungan di zona cabang; tanggal lahir kosong = keduanya null). Kedua `can.update` = izin yang sama dengan `odontogram.can.update`. Tanpa tanggal lahir, ID pencatat, dan baris riwayat di props. Jumlah query props sama untuk nol dan delapan ukuran aktif (diuji, `preventLazyLoading`).
   - **Portal pasien:** `patient/visits/show` menerima `odontogram_detail` (`OdontogramDetailResource` dengan `can.update = false`) **hanya bila odontogram terlihat** untuk pasien (`visit.odontogram !== null`), selain itu `null`; tidak ada `odontogram_dentition` di portal. Visibilitas data periodontal **mengikuti** visibilitas odontogram (field `odontogram`, D-181).
-  - **Tipe TypeScript props** (dari catatan jalur B, dicocokkan dengan resource): `PeriodontalSite = 'disto_buccal' | 'mid_buccal' | 'mesio_buccal' | 'disto_lingual' | 'mid_lingual' | 'mesio_lingual'`; `Dentition = 'permanent' | 'primary' | 'mixed'`; `AdditionalToothSurface = 'root' | 'cervical_buccal' | 'cervical_lingual' | 'class_four_mesial' | 'class_four_distal'`; bentuk objek seperti pada butir props di atas.
+  - **Tipe TypeScript props** (nama tipe di kode, dicocokkan dengan resource): `PeriodontalSiteValue = 'disto_buccal' | 'mid_buccal' | 'mesio_buccal' | 'disto_lingual' | 'mid_lingual' | 'mesio_lingual'` (`components/odontogram/periodontal-data.ts`; enum PHP `PeriodontalSite`); `OdontogramMode = 'permanent' | 'primary' | 'mixed'` (`odontogram-options.ts`; enum PHP `Dentition`); nilai `AdditionalToothSurface` (`'root' | 'cervical_buccal' | 'cervical_lingual' | 'class_four_mesial' | 'class_four_distal'`) tanpa tipe TypeScript bernama, ditulis sebagai literal (`SURFACE_KEYS` di `tooth-anatomy.ts`) dan `AdditionalSurfaceOption.value: string`; bentuk objek seperti pada butir props di atas.
   - **Tampilan [T12.5, T12.6]:** tab Odontogram `staff/visits/show` = grafik rahang (jenis gigi Permanen/Susu/Campuran lewat pil "Jenis gigi" + "Kembali otomatis" yang memanggil route dentition) + layar detail gigi (`tooth-detail`: tiga tampak, skala mm, panel kanan bertingkat kondisi → permukaan → Terapkan, legenda garis) + panel probing (`periodontal-probing-panel`: enam situs, simpan otomatis per gigi lewat route periodontal dengan `only: ['odontogram_detail']`) + ringkasan periodontal. Draf entri odontogram tetap dikirim sebagai set lengkap lewat `PUT …/odontogram`. `patient/visits/show` memakai `components/visits-history/patient-visit-odontogram.tsx` (grafik hanya-baca + ukuran periodontal + label "Jenis gigi"). Istilah: glossary §6.4–§6.6.
 - **Rencana dan batas:** branch `feat/t6-5-odontogram` dari staging → test baru `tests/Feature/Odontogram/{SaveOdontogramTest, LatestOdontogramTest, OdontogramChangeRequestTest}.php` + dataset IdorTest → bukti merah → Action/Policy/Controller/FormRequest/Support/Resource → hijau → penyelarasan dokumen → F2 penuh → commit user + merge no-ff staging. Tanpa `.tsx`, paket, DB manual, subagent. Tidak mengerjakan visibilitas pasien (MT-T6.6-01) maupun cetak (T6.10).
 
@@ -1341,7 +1346,7 @@ resources/js/
 │   └── settings/          (profile, security dari kit; phone [D-68]; appearance dihapus [D-17])
 ├── components/
 │   ├── ui/                shadcn — dihasilkan generator, jangan diedit manual kecuali perlu; M12 [D-255] menambah
-│   │                      table (`Table*`, satu varian responsif: ponsel daftar dua baris, ≥768px tabel) dan pagination (`Pagination`:
+│   │                      table (`Table*`, satu varian responsif: ponsel daftar dua baris, ≥768px tabel; `TableEmpty` = baris kosong yang tetap berbentuk tabel [D-273]) dan pagination (`Pagination`:
 │   │                      props `meta` + `links` + `label`, rentang "1–20 dari 32", tombol Sebelumnya/Berikutnya) — kode kit ditulis di repo, bukan paket baru
 │   ├── search-field.tsx   kolom cari `q` bersama (kirim saat submit/Enter, tanpa debounce, kosong = daftar penuh, galat server di bawah kolom) [D-255]
 │   ├── expandable-text.tsx   sel panjang dua baris + tombol "Tampilkan selengkapnya" (hanya bila terpotong, `aria-expanded`) [D-255]
@@ -1350,22 +1355,26 @@ resources/js/
 │   │                      `data-table-features` (+ `meta` kolom), `data-table-text` (semua teks); paginasi memakai `ui/pagination` (tautan server)
 │   ├── paginated.ts       tipe `Paginated<T>` (`{data, links, meta}`) dan `singlePage` [D-255]
 │   ├── list-search.ts     `LIST_SEARCH_MAX_LENGTH` (100), `PATIENT_LIST_SEARCH_MAX_LENGTH` (150): cermin `SearchListRequest::MAX_LENGTH` [D-255]
-│   ├── appointments/      appointment-status-badge, session-picker, remaining-capacity
+│   ├── row-open-button.tsx   `RowOpenButton`: nama di baris tabel yang membuka detail (target sentuh 44px di ponsel) [D-255, D-271 butir 5]
+│   ├── appointments/      session-picker, remaining-capacity; tabel Persetujuan (`approval-table`, `approval-columns`, `approval-row-context`, `approval-sheet`);
+│   │                      aksi massal [D-271] (`approval-selected-actions`, `selected-appointments-bar`, `selected-appointments-dialog`, `selected-appointments-text`)
 │   ├── booking/           date-strip, doctor-chip, session-card, booking-checklist,
 │   │                      booking-summary-sheet (design/05)
 │   ├── live/              freshness-indicator (design/04 §6)
 │   ├── notifications/     notification-bell (lonceng + panel, design/04 §8.3)
-│   ├── queue/             queue-table (Data Table, `queue-columns`, `queue-row-context`), now-serving-number, late-recommendation
+│   ├── queue/             queue-table (Data Table, `queue-columns`, `queue-row-context`, `queue-row-menu`), now-serving-number, late-recommendation,
+│   │                      queue-reorder-panel, mark-no-show-dialog, restore-to-queue-dialog, aksi massal `queue-selected-actions` [D-271]
 │   ├── odontogram/        grafik rahang (`odontogram-arch`, `arch-*`, `use-arch-*`), geometri gigi (`tooth-anatomy`, `tooth-dimensions`, `tooth-profile`,
 │   │                      `tooth-occlusal`, `tooth-crown-edge`, `tooth-path`, `tooth-detail-lines`), gambar gigi (`tooth-art*`), garis gusi (`arch-gum-*`),
 │   │                      panel (`odontogram-panel`, `use-odontogram-draft`), layar detail gigi (`tooth-detail*`, `tooth-inspector*`), panel probing
 │   │                      (`periodontal-probing-panel`, `probing-*`), ringkasan dan data periodontal (`periodontal-*`), jenis gigi (`dentition`, `use-dentition-choice`) [D-252, D-253];
 │   │                      token `--odo-*` di `resources/css/odontogram.css`; geometri dikunci test golden (08 §3a)
 │   └── …                  dikelompokkan per domain, bukan per jenis
-├── hooks/                 use-polling.ts (+ bawaan kit)
-├── layouts/               (bawaan kit)
-├── lib/                   utils.ts (kit), format-date.ts; penjaga token/kit (`design-tokens.test.tsx`, `kit-adoption-jalur-*.test.tsx`, 08 §3a)
-├── types/                 models.ts tidak ada: tipe props di berkas halaman; index.ts (kit)
+├── hooks/                 use-polling.ts, use-countdown.ts, use-is-phone.ts (+ bawaan kit: use-flash-toast, use-current-url, use-initials, use-mobile, use-mobile-navigation)
+├── layouts/               bawaan kit (app-layout, app/, auth-layout, auth/, settings/) + proyek: patient-layout dan patient/ (bottom nav, top bar) [DL-49],
+│                          public-layout, resolve-layout (kerangka pasien untuk `settings/*` [D-260])
+├── lib/                   utils.ts (kit), format-date.ts, format-phone.ts, format-file-size.ts, patient-age.ts, branch-timezones.ts, json-post.ts; penjaga token/kit (`design-tokens.test.tsx`, `kit-adoption-jalur-*.test.tsx`, 08 §3a)
+├── types/                 models.ts tidak ada: tipe props di berkas halaman; index.ts, auth.ts, navigation.ts, ui.ts, global.d.ts, vite-env.d.ts (kit)
 ├── routes/, actions/      DIHASILKAN Wayfinder — jangan diedit
 ```
 
