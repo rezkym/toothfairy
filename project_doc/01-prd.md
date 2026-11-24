@@ -1435,7 +1435,7 @@ Berikut jejak ringkas keputusan agar developer tidak menebak atau mengulang pert
 | 57 | SATUSEHAT | **Tidak** ada koneksi ke SATUSEHAT. |
 | 58 | Persetujuan pasien | **Ditambahkan** persetujuan penyimpanan/pemrosesan data saat registrasi. |
 | 59 | Layar TV antrean | **Dihapus** dari scope; bukan objektif utama. |
-| 60 | Istilah "asisten dokter/dokter" | Dokter bisa tidak memiliki asisten, sehingga dokter dapat menjalankan semua tugas asisten sendiri. |
+| 60 | Istilah "asisten dokter/dokter" | Dokter bisa tidak memiliki asisten, sehingga dokter dapat menjalankan semua tugas asisten sendiri. [diganti sebagian D-266: kecuali pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf] |
 | 61 | Usulan teknis v1.1 | **Disetujui:** pendaftaran oleh petugas langsung disetujui; nomor antrean diberikan saat disetujui; booking lama dipertahankan sampai reschedule disetujui; pendaftaran menunggu boleh ditarik pasien kapan saja; odontogram tersembunyi dari pasien kecuali ditampilkan dokter. |
 | 62 | Anggota keluarga pindah akun | **Ya**, anak/anggota keluarga dapat pindah ke akun sendiri beserta riwayatnya. |
 | 63 | Daftar kondisi gigi odontogram | **Disetujui** sesuai daftar pada ODONTO-02. |
@@ -1536,7 +1536,7 @@ Sebuah fitur baru dianggap selesai apabila:
 
 ## Penutup
 
-PRD ini adalah **baseline kebutuhan produk yang lengkap berdasarkan kedua PDF dan 64 keputusan diskusi** (v1.2; disesuaikan v1.3 oleh D-27). Fokusnya membangun website registrasi, antrean, operasional klinik, rekam pemeriksaan, tindak lanjut, dan pelaporan dengan Laravel React Starter Kit + MySQL; OTP memakai service Baileys terpisah; dan data antrean/kuota disegarkan tanpa reload halaman. Setiap keputusan yang belum didukung sumber eksplisit dibedakan sebagai usulan atau pertanyaan terbuka. **Keberhasilan uji di PDF dan tercapainya KPI bisnis tidak otomatis dianggap terbukti untuk implementasi baru**.
+PRD ini adalah **baseline kebutuhan produk yang lengkap berdasarkan kedua PDF dan 64 keputusan diskusi** (v1.2; disesuaikan v1.3 oleh D-27; diselaraskan dengan kode v1.4 oleh D-276). Fokusnya membangun website registrasi, antrean, operasional klinik, rekam pemeriksaan, tindak lanjut, dan pelaporan dengan Laravel React Starter Kit + MySQL; OTP memakai service Baileys terpisah; dan data antrean/kuota disegarkan tanpa reload halaman. Setiap keputusan yang belum didukung sumber eksplisit dibedakan sebagai usulan atau pertanyaan terbuka. **Keberhasilan uji di PDF dan tercapainya KPI bisnis tidak otomatis dianggap terbukti untuk implementasi baru**.
 
 **Nama file sumber:** `SRS_Poli_PROTEIN.pdf` dan `Project_Management_Plan_Poli_Gigi.docx.pdf`.
 
