@@ -1011,7 +1011,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 | Riwayat kunjungan | Daftar kunjungan serta catatan yang memang boleh dilihat pasien |
 | Tindak lanjut | Rekomendasi dan jadwal kontrol berikutnya |
 | Profil | Lengkapi informasi tambahan, ubah password, permintaan perubahan nomor HP [diubah D-68 (rujuk AUTH-14): pasien mengubah nomor HP sendiri di Pengaturan, langsung berlaku setelah konfirmasi password; tidak ada alur permintaan ke petugas. Nomor HP profil self ikut berubah.] |
-| Notifikasi | Daftar pesan dalam aplikasi; ditandai telah dibaca |
+| Notifikasi | [diubah D-19, DL-53 (D-31): tidak ada halaman Notifikasi terpisah] Panel daftar pesan dalam aplikasi yang dibuka dari lonceng di bar atas (20 notifikasi terbaru); ditandai telah dibaca satu per satu atau sekaligus |
 
 ### 11.2 Dashboard asisten
 
