@@ -488,6 +488,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | Rekomendasi perawatan | Terlihat | Termasuk saran tindak lanjut |
 | Jadwal kontrol berikutnya | Terlihat | Jika telah diisi |
 | Diagnosis detail | Tersembunyi | Dokter/asisten berizin dapat mengubah visibilitas; hak akses pasien tetap mengikuti hukum |
+| Keluhan, hasil pemeriksaan, tindakan, obat/resep | Tersembunyi | Tidak disebut pada keputusan Q34; bawaan tersembunyi mengikuti DL-26 (D-10). Dokter/asisten berizin dapat mengubah visibilitas |
 | Odontogram | Tersembunyi | Dokter dapat memilih untuk menampilkannya ke pasien [DISEPAKATI Q61] |
 | Catatan internal dokter | Tersembunyi | Khusus operasional/klinis internal |
 | Lampiran medis | Tersembunyi | Dapat dibuka per berkas dengan izin |
@@ -507,8 +508,8 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | ODONTO-07 | Odontogram **tersembunyi** dari portal pasien secara default; dokter dapat menampilkannya. | Pasien hanya melihat odontogram yang ditandai terlihat. |
 | ODONTO-08 | Tampilan odontogram dapat dipakai di desktop dan tablet; di ponsel minimal dapat dibaca. | Uji tampilan pada lebar layar desktop, tablet, dan ponsel. |
 | ODONTO-09 | Odontogram dapat ikut dicetak/diekspor bersama ringkasan kunjungan untuk keperluan internal. | Hasil cetak sesuai data kunjungan dan izin akses. |
-
 | ODONTO-10 | **Data periodontal** dicatat **per gigi per kunjungan** untuk enam situs probing (tiga di sisi bukal, tiga di sisi dalam: palatal pada rahang atas, lingual pada rahang bawah): kedalaman poket, resesi, perdarahan, plak, pus, dan karang gigi [D-253]. Penyimpanan baru menandai baris lama `superseded_at`, **tanpa hapus permanen**. Hak edit: dokter langsung; asisten hanya lewat delegasi yang mencakup `odontogram`. | Nilai tersimpan per kunjungan; riwayat lama tetap ada dan dapat ditelusuri; perubahan tercatat di audit. [TERBUKA OQ-45: jalur "Ajukan perubahan" data periodontal oleh asisten belum dibuat dan belum diputuskan.] |
+
 ### 6.6B Nomor Rekam Medis (No. RM) [DISEPAKATI Q55 - format diserahkan kepada rekomendasi tim]
 
 | Aspek | Ketentuan |
