@@ -3,8 +3,8 @@
 
 | Metadata | Nilai |
 |---|---|
-| Versi dokumen | **1.3 - Penyesuaian keputusan user 6 November 2026 (D-23, D-24, D-26, D-32)** |
-| Tanggal penyusunan | 6 November 2026 (v1.0); revisi v1.1, v1.2, dan v1.3 pada 6 November 2026 |
+| Versi dokumen | **1.4 - Diselaraskan dengan kode `staging` `d37ed82` dan keputusan D-19, D-253, D-258, D-265, D-266, D-271, DL-26, DL-30, DL-35 (24 November 2026) [D-276]** |
+| Tanggal penyusunan | 6 November 2026 (v1.0); revisi v1.1, v1.2, dan v1.3 pada 6 November 2026; revisi v1.4 pada 24 November 2026 |
 | Status | **Siap sebagai acuan desain dan pengembangan; risiko serta keputusan terbuka tercatat** |
 | Produk | Website pendaftaran, antrean, pelayanan, tindak lanjut, dan pelaporan poli gigi |
 | Pelanggan / pilot | Poli Gigi Klinik Dr. Edrizal Anis |
@@ -27,6 +27,7 @@
 | 1.1 | 6 Nov 2026 | Keputusan 42-60: toleransi terlambat **milik dokter** (satu nilai per dokter); definisi terlambat dan rekomendasi tidak hadir (bukan otomatis); durasi sesi diatur asisten dokter/dokter; booking hingga **12 bulan** ke depan; pendaftaran online terbuka selama kuota ada; **akun keluarga** (satu nomor HP untuk beberapa pasien); pasien boleh mendaftar di banyak jadwal dengan **persetujuan asisten dokter/dokter**; booking menunggu persetujuan memakai kuota; walk-in saat kuota penuh ditawarkan sesi lain; password sementara `12345678` dikukuhkan; dokter boleh melihat riwayat lintas dokter; **odontogram FDI**; **format Nomor Rekam Medis**; identitas pasien opsional; persetujuan data pasien; SATUSEHAT dan layar TV antrean dikeluarkan dari scope |
 | 1.2 | 6 Nov 2026 | Keputusan 61-64: lima usulan teknis v1.1 disetujui (booking oleh petugas langsung disetujui, nomor antrean saat disetujui, booking lama dipertahankan saat reschedule, pendaftaran menunggu boleh ditarik, odontogram tersembunyi dari pasien); anggota keluarga **dapat pindah ke akun sendiri** beserta riwayat; **daftar kondisi gigi odontogram disetujui**; **draf teks persetujuan data** ditambahkan dan teks resmi dapat diubah Superadmin melalui aplikasi |
 | 1.3 | 6 Nov 2026 | Atas permintaan user (`10-decision-log.md` D-27): isi yang dikeluarkan dari MVP oleh D-26 dihapus (nomor OPS-06, NFR-16, TC-37 ditandai dihapus, tidak digeser); **OQ-02 terjawab** (D-24: reset manual oleh dokter/asisten/Superadmin tanpa SOP, wajib isian cara verifikasi + alasan, tercatat di audit); **OQ-08 terjawab sebagian** (D-23: masa berlaku undangan dipilih dokter 1-30 hari, bawaan 7 hari; satu kode sekali pakai); **permintaan delegasi oleh asisten** (D-32, menyentuh ACCESS-10/MED-06): asisten mengajukan permintaan izin edit ke dokter, dokter menyetujui apa adanya atau menolak (§4.4 butir 7). Isi lain tidak diubah |
+| 1.4 | 24 Nov 2026 | Diselaraskan dengan kode `staging` `d37ed82` [D-276]; kode menjadi patokan deskripsi teknis, perilaku produk tidak ditambah di luar keputusan yang disetujui. Dokter tidak lagi mendaftarkan walk-in dan tidak mengubah jadwal janji (§3.1, ACCESS-11, BR-28; D-266). Odontogram: jenis gigi Permanen/Susu/Campuran, permukaan akar/servikal/kelas 4, data periodontal ODONTO-10 (D-253, D-258; menjawab OQ-42). Visibilitas bawaan empat field klinis (DL-26). Daftar status booking mengikuti sembilan status kode (DL-30). Kontrak galat memakai 422 untuk pelanggaran aturan bisnis (DL-35). Halaman Notifikasi diganti panel di tempat (D-19, DL-53). Paket Data Table dan aksi massal Persetujuan/Antrean (D-265, D-271). Endpoint odontogram §10.3 mengikuti rute. Versi runtime sudah dikunci (OQ-15 dijawab sebagian). Isi lain tidak diubah |
 
 ---
 
