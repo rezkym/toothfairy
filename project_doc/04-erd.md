@@ -134,7 +134,7 @@ erDiagram
     BRANCHES ||--o{ APPOINTMENT_SESSIONS : lokasi
     APPOINTMENT_SESSIONS ||--o{ APPOINTMENTS : menampung
     PATIENTS ||--o{ APPOINTMENTS : didaftarkan
-    APPOINTMENTS |o--o| APPOINTMENTS : "reschedule dari"
+    APPOINTMENTS |o--o{ APPOINTMENTS : "reschedule dari"
     APPOINTMENTS ||--o{ APPOINTMENT_EVENTS : riwayat
     APPOINTMENT_SESSIONS |o--o| APPOINTMENTS : "sedang dilayani"
 
