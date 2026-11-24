@@ -3,8 +3,8 @@
 
 | Metadata | Nilai |
 |---|---|
-| Versi dokumen | **1.3 - Penyesuaian keputusan user 6 November 2026 (D-23, D-24, D-26, D-32)** |
-| Tanggal penyusunan | 6 November 2026 (v1.0); revisi v1.1, v1.2, dan v1.3 pada 6 November 2026 |
+| Versi dokumen | **1.4 - Diselaraskan dengan kode `staging` `d37ed82` dan keputusan D-19, D-253, D-258, D-265, D-266, D-271, DL-26, DL-30, DL-35 (24 November 2026) [D-276]** |
+| Tanggal penyusunan | 6 November 2026 (v1.0); revisi v1.1, v1.2, dan v1.3 pada 6 November 2026; revisi v1.4 pada 24 November 2026 |
 | Status | **Siap sebagai acuan desain dan pengembangan; risiko serta keputusan terbuka tercatat** |
 | Produk | Website pendaftaran, antrean, pelayanan, tindak lanjut, dan pelaporan poli gigi |
 | Pelanggan / pilot | Poli Gigi Klinik Dr. Edrizal Anis |
@@ -27,6 +27,7 @@
 | 1.1 | 6 Nov 2026 | Keputusan 42-60: toleransi terlambat **milik dokter** (satu nilai per dokter); definisi terlambat dan rekomendasi tidak hadir (bukan otomatis); durasi sesi diatur asisten dokter/dokter; booking hingga **12 bulan** ke depan; pendaftaran online terbuka selama kuota ada; **akun keluarga** (satu nomor HP untuk beberapa pasien); pasien boleh mendaftar di banyak jadwal dengan **persetujuan asisten dokter/dokter**; booking menunggu persetujuan memakai kuota; walk-in saat kuota penuh ditawarkan sesi lain; password sementara `12345678` dikukuhkan; dokter boleh melihat riwayat lintas dokter; **odontogram FDI**; **format Nomor Rekam Medis**; identitas pasien opsional; persetujuan data pasien; SATUSEHAT dan layar TV antrean dikeluarkan dari scope |
 | 1.2 | 6 Nov 2026 | Keputusan 61-64: lima usulan teknis v1.1 disetujui (booking oleh petugas langsung disetujui, nomor antrean saat disetujui, booking lama dipertahankan saat reschedule, pendaftaran menunggu boleh ditarik, odontogram tersembunyi dari pasien); anggota keluarga **dapat pindah ke akun sendiri** beserta riwayat; **daftar kondisi gigi odontogram disetujui**; **draf teks persetujuan data** ditambahkan dan teks resmi dapat diubah Superadmin melalui aplikasi |
 | 1.3 | 6 Nov 2026 | Atas permintaan user (`10-decision-log.md` D-27): isi yang dikeluarkan dari MVP oleh D-26 dihapus (nomor OPS-06, NFR-16, TC-37 ditandai dihapus, tidak digeser); **OQ-02 terjawab** (D-24: reset manual oleh dokter/asisten/Superadmin tanpa SOP, wajib isian cara verifikasi + alasan, tercatat di audit); **OQ-08 terjawab sebagian** (D-23: masa berlaku undangan dipilih dokter 1-30 hari, bawaan 7 hari; satu kode sekali pakai); **permintaan delegasi oleh asisten** (D-32, menyentuh ACCESS-10/MED-06): asisten mengajukan permintaan izin edit ke dokter, dokter menyetujui apa adanya atau menolak (§4.4 butir 7). Isi lain tidak diubah |
+| 1.4 | 24 Nov 2026 | Diselaraskan dengan kode `staging` `d37ed82` [D-276]; kode menjadi patokan deskripsi teknis, perilaku produk tidak ditambah di luar keputusan yang disetujui. Dokter tidak lagi mendaftarkan walk-in dan tidak mengubah jadwal janji (§3.1, ACCESS-11, BR-28; D-266). Odontogram: jenis gigi Permanen/Susu/Campuran, permukaan akar/servikal/kelas 4, data periodontal ODONTO-10 (D-253, D-258; menjawab OQ-42). Visibilitas bawaan empat field klinis (DL-26). Daftar status booking mengikuti sembilan status kode (DL-30). Kontrak galat memakai 422 untuk pelanggaran aturan bisnis (DL-35). Halaman Notifikasi diganti panel di tempat (D-19, DL-53). Paket Data Table dan aksi massal Persetujuan/Antrean (D-265, D-271). Endpoint odontogram §10.3 mengikuti rute. Versi runtime sudah dikunci (OQ-15 dijawab sebagian). Isi lain tidak diubah |
 
 ---
 
@@ -118,7 +119,7 @@ Angka tersebut berasal dari dokumen proyek, **bukan pengukuran ulang yang dilaku
 
 1. Registrasi/login nomor HP dan password; profil pasien dapat dilengkapi kemudian.
 2. Akun pasien yang dibuat petugas dengan password sementara `12345678` dan wajib ganti saat login pertama.
-3. Pendaftaran mandiri online dan pendaftaran offline oleh dokter/asisten/superadmin sesuai izin, termasuk opsi tanpa akun terlebih dahulu.
+3. Pendaftaran mandiri online dan pendaftaran offline oleh asisten dokter, admin klinik (cabangnya), atau superadmin sesuai izin, termasuk opsi tanpa akun terlebih dahulu; dokter tidak mendaftarkan walk-in [D-266].
 4. Lupa password melalui OTP WhatsApp (Baileys) atau bantuan asisten bila proses pemulihan gagal.
 5. RBAC memakai Spatie Permission; role awal Pasien, Asisten, Dokter, Superadmin; Admin opsional.
 6. Dokter jamak, relasi dokter-asisten many-to-many, undangan/kode join dari dokter.
@@ -397,7 +398,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | ACCESS-08 | Superadmin dapat mengelola akun, izin, cabang, konfigurasi, dan audit. | Setiap perubahan privilege dilog, dan akses konten klinis memerlukan kebijakan khusus. [diubah D-242 butir 3, D-244 butir 2: Admin cabang mengelola cabangnya (nama/alamat), praktik dokter di cabangnya, akun dokter/asisten di cabangnya (reset password, nonaktif/aktifkan), dan melihat audit cabangnya; membuat cabang/akun/dokter, ubah role/izin, dan konfigurasi tetap Superadmin] |
 | ACCESS-09 | Hak Admin dapat dikonfigurasi apabila role diaktifkan. | Tidak ada akses otomatis hanya karena label Admin; izin aktual menentukan tindakan. [diubah D-242: izin aktual Admin = paket izin role `admin` + cabang yang ditetapkan Superadmin; Admin tanpa cabang tidak berwenang apa pun] |
 | ACCESS-10 | Dokter dapat mendelegasikan aksi edit medis secara terbatas kepada asisten terkait. | Delegasi hanya berlaku untuk bidang, waktu, dokter, dan cabang yang ditentukan. |
-| ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri [Q60]. | Dokter tanpa assignment asisten tetap bisa mengatur jadwal, toleransi, persetujuan pendaftaran, check-in, dan antrean. |
+| ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri [Q60], **kecuali** pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf, yang dijalankan asisten dokter atau admin klinik [D-266]. [TERBUKA OQ-49: perluasan pengecualian ke tugas operasional dokter lain belum diputuskan.] | Dokter tanpa assignment asisten tetap bisa mengatur jadwal, toleransi, persetujuan pendaftaran, check-in, dan antrean. |
 | ACCESS-12 | Dokter boleh melihat riwayat kunjungan dan catatan medis pasien yang ditangani **dokter lain** [Q54]. | Dokter dapat membuka riwayat lintas dokter; mengedit catatan milik kunjungan dokter lain tetap tidak diizinkan; akses tercatat di audit. |
 
 ### 6.3 Klinik, cabang, dokter, dan jadwal (SCHED)
@@ -487,6 +488,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | Rekomendasi perawatan | Terlihat | Termasuk saran tindak lanjut |
 | Jadwal kontrol berikutnya | Terlihat | Jika telah diisi |
 | Diagnosis detail | Tersembunyi | Dokter/asisten berizin dapat mengubah visibilitas; hak akses pasien tetap mengikuti hukum |
+| Keluhan, hasil pemeriksaan, tindakan, obat/resep | Tersembunyi | Tidak disebut pada keputusan Q34; bawaan tersembunyi mengikuti DL-26 (D-10). Dokter/asisten berizin dapat mengubah visibilitas |
 | Odontogram | Tersembunyi | Dokter dapat memilih untuk menampilkannya ke pasien [DISEPAKATI Q61] |
 | Catatan internal dokter | Tersembunyi | Khusus operasional/klinis internal |
 | Lampiran medis | Tersembunyi | Dapat dibuka per berkas dengan izin |
@@ -497,15 +499,16 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 
 | ID | Kebutuhan / aturan | Kriteria penerimaan |
 |---|---|---|
-| ODONTO-01 | Penomoran gigi memakai standar **FDI (ISO 3950)**: gigi permanen **11-18, 21-28, 31-38, 41-48** (32 gigi) dan gigi susu **51-55, 61-65, 71-75, 81-85** (20 gigi). | Tampilan dapat beralih/menggabungkan gigi permanen dan gigi susu (berguna untuk pasien anak dan masa gigi campuran). |
+| ODONTO-01 | Penomoran gigi memakai standar **FDI (ISO 3950)**: gigi permanen **11-18, 21-28, 31-38, 41-48** (32 gigi) dan gigi susu **51-55, 61-65, 71-75, 81-85** (20 gigi). | **Jenis gigi** dapat dipilih **Permanen, Susu, atau Campuran** (Campuran menampilkan gigi permanen dan gigi susu; berguna untuk pasien anak dan masa gigi campuran) [D-253]. Saran otomatis dari umur pasien saat kunjungan: di bawah 6 tahun Susu, 6-12 tahun Campuran, 13 tahun ke atas Permanen; tanpa tanggal lahir tidak ada saran. Pilihan manual dokter disimpan per pasien dan menggantikan saran. Jenis gigi adalah bagian rekam medis: hanya dokter kunjungan, atau asisten dengan delegasi aktif yang mencakup `odontogram`, yang boleh memilihnya [D-258]. |
 | ODONTO-02 | Setiap gigi dapat diberi **kondisi** dari daftar baku. | Daftar kondisi **disetujui klinik [Q63]**: Sehat/normal, Karies (berlubang), Tambalan, Tambalan sementara, Sisa akar, Gigi hilang, Dicabut (pada kunjungan ini), Mahkota/crown, Jembatan/bridge, Perawatan saluran akar, Gigi tiruan, Implan, Belum erupsi/impaksi, Goyang, Fraktur. Daftar dapat diubah melalui pengaturan tanpa mengubah kode. |
-| ODONTO-03 | Kondisi dapat dicatat per **permukaan gigi**: Mesial, Distal, Oklusal/Insisal, Bukal/Labial, Lingual/Palatal. | Satu gigi dapat memiliki kondisi berbeda pada permukaan berbeda. |
+| ODONTO-03 | Kondisi dapat dicatat per **permukaan gigi**: Mesial, Distal, Oklusal/Insisal, Bukal/Labial, Lingual/Palatal. Permukaan tambahan [D-253]: **Akar**, **Servikal bukal/labial**, **Servikal lingual/palatal**, **Kelas 4 mesial**, dan **Kelas 4 distal** (kelas 4 hanya untuk gigi depan; pada gigi belakang ditolak). | Satu gigi dapat memiliki kondisi berbeda pada permukaan berbeda. |
 | ODONTO-04 | Odontogram **melekat pada kunjungan**. Sistem menampilkan **kondisi gigi terakhir** pasien sebagai titik awal kunjungan berikutnya. | Riwayat perubahan gigi dapat dibandingkan antarkunjungan. |
 | ODONTO-05 | Setiap isian gigi dapat diberi catatan singkat dan dikaitkan dengan tindakan pada kunjungan tersebut. | Catatan dan tindakan tersimpan bersama kunjungan. |
 | ODONTO-06 | Hak edit mengikuti aturan catatan medis: dokter langsung; asisten melalui delegasi atau persetujuan dokter. | Perubahan odontogram tercatat di audit dengan versi lama/baru. |
 | ODONTO-07 | Odontogram **tersembunyi** dari portal pasien secara default; dokter dapat menampilkannya. | Pasien hanya melihat odontogram yang ditandai terlihat. |
 | ODONTO-08 | Tampilan odontogram dapat dipakai di desktop dan tablet; di ponsel minimal dapat dibaca. | Uji tampilan pada lebar layar desktop, tablet, dan ponsel. |
 | ODONTO-09 | Odontogram dapat ikut dicetak/diekspor bersama ringkasan kunjungan untuk keperluan internal. | Hasil cetak sesuai data kunjungan dan izin akses. |
+| ODONTO-10 | **Data periodontal** dicatat **per gigi per kunjungan** untuk enam situs probing (tiga di sisi bukal, tiga di sisi dalam: palatal pada rahang atas, lingual pada rahang bawah): kedalaman poket, resesi, perdarahan, plak, pus, dan karang gigi [D-253]. Penyimpanan baru menandai baris lama `superseded_at`, **tanpa hapus permanen**. Hak edit: dokter langsung; asisten hanya lewat delegasi yang mencakup `odontogram`. | Nilai tersimpan per kunjungan; riwayat lama tetap ada dan dapat ditelusuri; perubahan tercatat di audit. [TERBUKA OQ-45: jalur "Ajukan perubahan" data periodontal oleh asisten belum dibuat dan belum diputuskan.] |
 
 ### 6.6B Nomor Rekam Medis (No. RM) [DISEPAKATI Q55 - format diserahkan kepada rekomendasi tim]
 
@@ -607,7 +610,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | BR-25 | Pendaftaran yang belum diputuskan masih bisa disetujui selama sesi berjalan; otomatis batal saat sesi selesai. | [DISEPAKATI Q51] |
 | BR-26 | Walk-in saat kuota penuh tidak melebihi kuota; petugas menawarkan sesi lain yang tersedia. | [DISEPAKATI Q52] |
 | BR-27 | Dokter boleh melihat riwayat pasien dari dokter lain. | [DISEPAKATI Q54] |
-| BR-28 | Dokter tanpa asisten menjalankan sendiri seluruh fungsi asisten untuk praktiknya. | [DISEPAKATI Q60] |
+| BR-28 | Dokter tanpa asisten menjalankan sendiri seluruh fungsi asisten untuk praktiknya, **kecuali** pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf (dijalankan asisten dokter atau admin klinik) [D-266]. [TERBUKA OQ-49: perluasan ke tugas operasional dokter lain belum diputuskan.] | [DISEPAKATI Q60; diubah D-266] |
 
 ### 7.2 Satu sumber kebenaran untuk kapasitas
 
@@ -623,15 +626,13 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 |---|---|---|
 | `pending_approval` | Pendaftaran diajukan pasien, **sudah memakai kuota**, menunggu keputusan asisten dokter/dokter | `registered` (disetujui), `rejected`, `cancelled` (ditarik pasien atau otomatis saat sesi selesai) |
 | `rejected` | Pendaftaran ditolak asisten dokter/dokter | Terminal; kuota dilepas |
-| `registered` | Booking disetujui dan memiliki antrean | `checked_in`, `late`, `no_show`, `cancelled`, `rescheduled` |
-| `checked_in` | Pasien datang dan tercatat hadir | `waiting`, `in_service`, `cancelled` (override berizin) |
-| `waiting` | Menunggu untuk dipanggil | `in_service` |
-| `late` | Sesi berjalan dan belum check-in melewati toleransi dokter (otomatis) | `checked_in`/`waiting` bila pasien datang atau dipulihkan, atau `no_show` **setelah dikonfirmasi petugas** |
+| `registered` | Booking disetujui dan memiliki antrean | `waiting` (check-in), `late`, `no_show`, `cancelled` [diubah DL-30: `checked_in` dan `rescheduled` bukan status] |
+| `waiting` | Pasien sudah check-in (`checked_in_at` terisi) dan menunggu untuk dipanggil [DL-30: menggantikan `checked_in`] | `in_service`, `no_show` (petugas, D-152), `cancelled` (override berizin) |
+| `late` | Sesi berjalan dan belum check-in melewati toleransi dokter (otomatis) | `waiting` bila pasien datang (check-in) atau dipulihkan, `no_show` **setelah dikonfirmasi petugas**, atau `cancelled` |
 | `no_show` | Ditetapkan **manual** oleh asisten dokter/dokter (atas rekomendasi sistem atau override langsung) | Pemulihan manual berizin jika masih memungkinkan |
 | `in_service` | Sedang dilayani dokter | `completed` |
 | `completed` | Kunjungan selesai | Terminal untuk alur antrean normal |
 | `cancelled` | Dibatalkan | Terminal; kuota dilepas bila sesuai aturan |
-| `rescheduled` | Diganti ke sesi lain | Booking lama terminal; booking baru ditautkan sebagai pengganti |
 
 > **[USUL TEKNIS]** Detail nama dan jumlah status internal bisa berbeda, selama UI membedakan kondisi **Menunggu Persetujuan, Ditolak, Terdaftar, Check-in/Menunggu, Sedang Diperiksa, Selesai, Terlambat, Tidak Hadir, Dibatalkan** dan riwayat transisinya tetap dapat ditelusuri. `rescheduled` boleh menjadi event historis alih-alih status tersendiri. [diubah DL-30 (D-10): 9 status sesuai §11.5 (pending_approval, rejected, registered, waiting, in_service, completed, late, no_show, cancelled). checked_in digabung ke waiting (+ kolom checked_in_at). rescheduled menjadi peristiwa: booking lama cancelled dan booking pengganti menyimpan rescheduled_from_appointment_id.]
 
@@ -688,8 +689,9 @@ flowchart LR
 | Ekspor PDF | `barryvdh/laravel-dompdf` | [DISEPAKATI] PDF laporan |
 | Queue/penjadwalan | Laravel Queue + Laravel Scheduler | [USUL TEKNIS] Pengiriman OTP, tugas berkala antrean, pembuatan sesi, laporan besar |
 | Polling UI | Fetch/HTTP berkala ke endpoint JSON | [DISEPAKATI] 2 detik untuk antrean/kuota, sekitar 10 detik untuk area lain; **tanpa WebSocket** |
+| Data Table | `@tanstack/react-table` `^9.3.1` | [DISEPAKATI D-265] Paket baru disetujui user (23 Nov 2026). Tabel headless untuk delapan daftar petugas/admin (antrean, persetujuan, pasien, permintaan perubahan, sesi, asisten, delegasi, audit log): urut kolom dan pilih baris; urut, cari, dan paginasi dikerjakan server (paginasi berupa tautan; antrean tanpa urut kolom, cari, dan paginasi). Tanpa pemilih kolom tampil/sembunyi |
 
-Tidak menentukan nomor versi Laravel, React, Node, PHP, dan paket sekarang: **[TERBUKA]** pilih versi stabil yang kompatibel bersama saat repositori dibuat, lalu kunci `composer.lock` dan lockfile npm/pnpm yang dipakai. Jangan menganggap package-package tersebut dapat dipasang bersamaan tanpa pemeriksaan kompatibilitas.
+Tidak menentukan nomor versi Laravel, React, Node, PHP, dan paket sekarang: **[TERBUKA]** pilih versi stabil yang kompatibel bersama saat repositori dibuat, lalu kunci `composer.lock` dan lockfile npm/pnpm yang dipakai. [Hasil VERIFIKASI 24 Nov 2026: versi sudah dipilih dan dikunci; `composer.json` (`laravel/framework ^13.17`, `inertiajs/inertia-laravel ^3.0`), `package.json` (`react ^19.2.0`, `@inertiajs/react ^3.0.0`, `tailwindcss ^4.0.0`), `composer.lock` (Laravel v13.40.0), `package-lock.json`; ringkasan di `02-trd.md` §2. Lihat OQ-15 pada §16.3.] Jangan menganggap package-package tersebut dapat dipasang bersamaan tanpa pemeriksaan kompatibilitas.
 
 ### 8.2 Diagram arsitektur logis
 
@@ -836,7 +838,7 @@ FILESYSTEM_DISK=private
 | `system_settings` | `key`, `value`, `scope`, `updated_by` | Konfigurasi yang boleh diubah melalui UI |
 | `export_jobs` | `id`, `requested_by`, `report_type`, `filters_json`, `status`, `file_path`, `expires_at` | Ekspor skala besar dengan akses terbatas |
 
-[diubah keputusan tercatat (D-10 dan lainnya; §9 berstatus [USUL TEKNIS], nama tabel/kolom boleh berubah). Kontrak final: 05-backend-schema.md dan 04-erd.md. Tabel tidak dibuat: doctor_setting_changes (DL-17, pakai activitylog), queue_service_states (DL-10, memakai current_appointment_id dan queue_version di appointment_sessions), medical_record_number_sequences (DL-15, memakai number_sequences), media_visibility (DL-18, memakai custom_properties media), export_jobs (DL-19, ekspor sinkron). Diganti nama: queue_events menjadi appointment_events (DL-09); medical_visibility menjadi medical_record_visibilities. Kolom tidak dibuat: clinics.status (DL-27), appointment_sessions.lock_version (DL-07), schedule_exceptions.kind (DL-12), appointments.late_deadline_at (DL-16), medical_records.follow_up_plan dan next_control_at (DL-13), odontogram_entries.version (DL-24; riwayat lewat superseded_at, D-179), otp_challenges.request_count (DL-28), system_settings.scope (satu klinik). Kolom diganti nama: users.full_name menjadi name dan phone_normalized menjadi phone, unik global (DL-20); patients.full_name menjadi name dan created_by menjadi created_by_user_id; branches/doctors/doctor_branches.status, practice_schedules.active, tooth_conditions.active menjadi is_active; otp_challenges.consumed_at menjadi used_at; whatsapp_delivery_attempts.attempt_no menjadi attempt_number; consents.consent_type + consent_text_version diganti consent_text_id (FK ke consent_texts, D-30); follow_ups.recommendation menjadi note dan due_at menjadi due_on (DL-13); appointments.session_id menjadi appointment_session_id, approved_by menjadi approved_by_user_id, rejected_reason menjadi rejection_reason; doctor_assistant_invites.invite_token_hash menjadi code_hash dan usage_limit menjadi max_uses + used_count; consent_texts.published_by menjadi published_by_user_id; system_settings.updated_by menjadi updated_by_user_id. Daftar ini bukan kamus lengkap; nama final per tabel ada di 05.]
+[diubah keputusan tercatat (D-10 dan lainnya; §9 berstatus [USUL TEKNIS], nama tabel/kolom boleh berubah). Kontrak final: 05-backend-schema.md dan 04-erd.md. Tabel tidak dibuat: doctor_setting_changes (DL-17, pakai activitylog), queue_service_states (DL-10, memakai current_appointment_id dan queue_version di appointment_sessions), medical_record_number_sequences (DL-15, memakai number_sequences), media_visibility (DL-18, memakai custom_properties media), export_jobs (DL-19, ekspor sinkron). Diganti nama: queue_events menjadi appointment_events (DL-09); medical_visibility menjadi medical_record_visibilities. Kolom tidak dibuat: clinics.status (DL-27), appointment_sessions.lock_version (DL-07), schedule_exceptions.kind (DL-12), appointments.late_deadline_at (DL-16), medical_records.follow_up_plan dan next_control_at (DL-13), odontogram_entries.version (DL-24; riwayat lewat superseded_at, D-179), otp_challenges.request_count (DL-28), system_settings.scope (satu klinik). Kolom diganti nama: users.full_name menjadi name dan phone_normalized menjadi phone, unik global (DL-20); patients.full_name menjadi name dan created_by menjadi created_by_user_id; branches/doctors/doctor_branches.status, practice_schedules.active, tooth_conditions.active menjadi is_active; otp_challenges.consumed_at menjadi used_at; whatsapp_delivery_attempts.attempt_no menjadi attempt_number; consents.consent_type + consent_text_version diganti consent_text_id (FK ke consent_texts, D-30); follow_ups.recommendation menjadi note dan due_at menjadi due_on (DL-13); appointments.session_id menjadi appointment_session_id, approved_by menjadi approved_by_user_id, rejected_reason menjadi rejection_reason; doctor_assistant_invites.invite_token_hash menjadi code_hash dan usage_limit menjadi max_uses + used_count; consent_texts.published_by menjadi published_by_user_id; system_settings.updated_by menjadi updated_by_user_id. Tabel tambahan yang sudah ada di kode: periodontal_measurements dan patient_dentition_preferences (D-253); admin_branches (D-244); medical_edit_delegation_requests (DL-54, D-32); manual_password_resets (D-36); activity_log_branches (D-244) dan activity_log_practices (D-250), penyaring catatan audit per cabang dan per praktik. odontogram_entries.surface juga menerima permukaan tambahan akar, servikal, dan kelas 4 (D-253). Daftar ini bukan kamus lengkap; nama final per tabel ada di 05.]
 
 ### 9.2 Relasi utama (konseptual)
 
@@ -942,8 +944,10 @@ Catatan: diagram menunjukkan hubungan operasional, bukan ERD final yang mencakup
 | `POST` | `/medical-records/{id}/change-requests` | Asisten mengajukan perubahan |
 | `POST` | `/medical-change-requests/{id}/approve` | Dokter menyetujui perubahan |
 | `POST` | `/medical-change-requests/{id}/reject` | Dokter menolak perubahan |
-| `GET/PUT` | `/visits/{id}/odontogram` | Lihat/simpan odontogram kunjungan (dokter atau asisten berdelegasi) |
-| `GET` | `/patients/{id}/odontogram/latest` | Kondisi gigi terakhir pasien |
+| `PUT` | `/staff/visits/{visit}/odontogram` | Simpan odontogram kunjungan (dokter, atau asisten berdelegasi) [diubah D-178: tidak ada rute `GET` odontogram terpisah; odontogram kunjungan dikirim sebagai props halaman kunjungan] |
+| `PUT` | `/staff/visits/{visit}/dentition` | Simpan pilihan jenis gigi pasien pada kunjungan (hak edit sama dengan odontogram; dokter kunjungan atau asisten berdelegasi `odontogram`) [D-253, D-258] |
+| `PUT` | `/staff/visits/{visit}/periodontal/{tooth}` | Simpan data periodontal satu gigi (hak edit sama dengan odontogram) [D-253] |
+| — | (kondisi gigi terakhir pasien) | Tidak ada rute `/patients/{id}/odontogram/latest`; dihitung server (`LatestOdontogram`) dan dikirim sebagai props halaman kunjungan [D-178] |
 | `POST` | `/visits/{id}/files` | Upload berkas medis privat |
 | `GET` | `/files/{id}/download` | Download setelah policy dan visibility check |
 | `GET` | `/reports` | Dashboard/filter laporan |
@@ -981,7 +985,7 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 }
 ```
 
-**Kontrak error usulan:** HTTP 401 (belum login), 403 (tidak diizinkan), 404 (tidak ditemukan dalam scope), 409 (konflik kuota/versi/status), 422 (input tidak valid), 429 (rate limited), 503 (service sementara gagal). Pesan tidak boleh mengungkap data privat yang tidak sah.
+**Kontrak error usulan:** HTTP 401 (belum login), 403 (tidak diizinkan), 404 (tidak ditemukan dalam scope), 409 (konflik kuota/versi/status), 422 (input tidak valid), 429 (rate limited), 503 (service sementara gagal). Pesan tidak boleh mengungkap data privat yang tidak sah. [diubah DL-35 (D-10): kode tidak memakai 409. Pelanggaran aturan bisnis (kuota penuh, pendaftaran ganda, lewat batas pembatalan) dikembalikan sebagai **422** `ValidationException`; konflik versi persetujuan perubahan medis (§7.4) bukan galat HTTP, melainkan status permintaan `conflict`.]
 
 ### 10.5 Kontrak internal Laravel -> Baileys [USUL TEKNIS]
 
@@ -1007,18 +1011,18 @@ Ringkasan polling untuk komponen antrean (pasien tidak boleh menerima data sensi
 | Riwayat kunjungan | Daftar kunjungan serta catatan yang memang boleh dilihat pasien |
 | Tindak lanjut | Rekomendasi dan jadwal kontrol berikutnya |
 | Profil | Lengkapi informasi tambahan, ubah password, permintaan perubahan nomor HP [diubah D-68 (rujuk AUTH-14): pasien mengubah nomor HP sendiri di Pengaturan, langsung berlaku setelah konfirmasi password; tidak ada alur permintaan ke petugas. Nomor HP profil self ikut berubah.] |
-| Notifikasi | Daftar pesan dalam aplikasi; ditandai telah dibaca |
+| Notifikasi | [diubah D-19, DL-53 (D-31): tidak ada halaman Notifikasi terpisah] Panel daftar pesan dalam aplikasi yang dibuka dari lonceng di bar atas (20 notifikasi terbaru); ditandai telah dibaca satu per satu atau sekaligus |
 
 ### 11.2 Dashboard asisten
 
 | Halaman | Komponen dan tindakan wajib |
 |---|---|
 | Onboarding assignment | Terima invite, isi atau konfirmasi toleransi keterlambatan dokter, atur jadwal dokter yang di-assign; wajib diselesaikan |
-| Persetujuan pendaftaran | Daftar pendaftaran Menunggu Persetujuan (dengan pengingat untuk sesi hari ini/berjalan), setujui/tolak dengan alasan |
+| Persetujuan pendaftaran | Daftar pendaftaran Menunggu Persetujuan (dengan pengingat untuk sesi hari ini/berjalan), setujui/tolak dengan alasan; aksi massal "Setujui yang dipilih" dengan konfirmasi, baris yang tidak dapat disetujui dilewati dan dilaporkan [D-271] |
 | Dokter/cabang tugas | Daftar dokter dan cabang yang ditangani |
 | Pengelolaan jadwal | Jadwal rutin, pengecualian, generasi sesi otomatis, ubah sesi/kuota |
 | Pendaftaran walk-in | Cari pasien/akun keluarga, buat akun sementara, tambah anggota keluarga, atau booking tanpa akun; pilih sesi; bila penuh tampil sesi alternatif |
-| Dashboard antrean | Check-in, nomor dilayani, panggil berikutnya, reorder, status terlambat, **rekomendasi tidak hadir**, tandai tidak hadir kapan saja, restore terlambat |
+| Dashboard antrean | Check-in, nomor dilayani, panggil berikutnya, reorder, status terlambat, **rekomendasi tidak hadir**, tandai tidak hadir kapan saja (juga massal untuk baris terpilih lewat "Tandai tidak hadir" dengan konfirmasi, baris yang tidak dapat ditandai dilewati dan dilaporkan [D-271]), restore terlambat |
 | Catatan & lampiran | Data administrasi dan identitas pasien, upload file privat, request edit klinis/odontogram atau edit terdelegasi |
 | Permintaan perubahan | Status pending/approved/rejected beserta alasan |
 | Laporan | Filter dan ekspor harian/mingguan/bulanan |
@@ -1360,7 +1364,7 @@ UAT dilakukan **bersama pihak klinik**, minimal dokter PIC dan asisten pengguna,
 | OQ-12 | Penanganan pasien offline tanpa akun yang kemudian mengklaim akun atau nomor yang sama | Prosedur verifikasi dan deduplikasi aman, tidak auto-link. | UAT pendaftaran offline |
 | OQ-13 | Apakah analitik tindakan memerlukan katalog tindakan baku? | Agar laporan terbanyak valid, disarankan katalog tindakan; dapat dimulai dari entri terstruktur. | UAT laporan |
 | OQ-14 | Durasi penyimpanan log, infrastruktur publik dan biaya riil (topik lain di baris ini dikeluarkan dari MVP, D-26) [terjawab sebagian D-220 butir 4 dan D-226: audit log dihapus otomatis setelah 365 hari (harian 03.00 zona klinik), kecuali log medical-records dan medical-files. Infrastruktur publik dan biaya riil tetap terbuka.] | Tetapkan bersama klinik/PM ketika pindah dari lokal ke hosting. | Deployment |
-| OQ-15 | Versi runtime, package dan desain API final | Validasi kompatibilitas saat membuat repositori, kunci lockfile. | Awal implementasi |
+| OQ-15 | Versi runtime, package dan desain API final | Validasi kompatibilitas saat membuat repositori, kunci lockfile. **Terjawab sebagian:** versi runtime dan paket sudah dikunci (`composer.lock`, `package-lock.json`; ringkasan `02-trd.md` §2; `10-decision-log.md` §4); kontrak API final mengikuti `routes/*.php` dan `03-system-design.md` §2.2 (catatan §10). | Awal implementasi |
 | OQ-16 | Bolehkah anggota keluarga (mis. anak yang sudah dewasa) dipindahkan ke akun sendiri beserta riwayatnya? | **Terjawab v1.2 (Q62):** boleh, beserta seluruh riwayat, melalui petugas, tercatat di audit. | - |
 | OQ-17 | Daftar kondisi gigi final untuk odontogram dan simbol/warnanya | **Terjawab v1.2 (Q63):** daftar kondisi pada ODONTO-02 disetujui. | - |
 | OQ-18 | Teks pemberitahuan privasi dan persetujuan data yang resmi | **Terjawab v1.2 (Q64):** draf pada bagian 12.7 dipakai selama development; teks resmi diubah Superadmin melalui aplikasi. Telaah hukum tetap disarankan sebelum data nyata. | Go-live data nyata (teks final) |
@@ -1431,7 +1435,7 @@ Berikut jejak ringkas keputusan agar developer tidak menebak atau mengulang pert
 | 57 | SATUSEHAT | **Tidak** ada koneksi ke SATUSEHAT. |
 | 58 | Persetujuan pasien | **Ditambahkan** persetujuan penyimpanan/pemrosesan data saat registrasi. |
 | 59 | Layar TV antrean | **Dihapus** dari scope; bukan objektif utama. |
-| 60 | Istilah "asisten dokter/dokter" | Dokter bisa tidak memiliki asisten, sehingga dokter dapat menjalankan semua tugas asisten sendiri. |
+| 60 | Istilah "asisten dokter/dokter" | Dokter bisa tidak memiliki asisten, sehingga dokter dapat menjalankan semua tugas asisten sendiri. [diganti sebagian D-266: kecuali pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf] |
 | 61 | Usulan teknis v1.1 | **Disetujui:** pendaftaran oleh petugas langsung disetujui; nomor antrean diberikan saat disetujui; booking lama dipertahankan sampai reschedule disetujui; pendaftaran menunggu boleh ditarik pasien kapan saja; odontogram tersembunyi dari pasien kecuali ditampilkan dokter. |
 | 62 | Anggota keluarga pindah akun | **Ya**, anak/anggota keluarga dapat pindah ke akun sendiri beserta riwayatnya. |
 | 63 | Daftar kondisi gigi odontogram | **Disetujui** sesuai daftar pada ODONTO-02. |
@@ -1532,7 +1536,7 @@ Sebuah fitur baru dianggap selesai apabila:
 
 ## Penutup
 
-PRD ini adalah **baseline kebutuhan produk yang lengkap berdasarkan kedua PDF dan 64 keputusan diskusi** (v1.2; disesuaikan v1.3 oleh D-27). Fokusnya membangun website registrasi, antrean, operasional klinik, rekam pemeriksaan, tindak lanjut, dan pelaporan dengan Laravel React Starter Kit + MySQL; OTP memakai service Baileys terpisah; dan data antrean/kuota disegarkan tanpa reload halaman. Setiap keputusan yang belum didukung sumber eksplisit dibedakan sebagai usulan atau pertanyaan terbuka. **Keberhasilan uji di PDF dan tercapainya KPI bisnis tidak otomatis dianggap terbukti untuk implementasi baru**.
+PRD ini adalah **baseline kebutuhan produk yang lengkap berdasarkan kedua PDF dan 64 keputusan diskusi** (v1.2; disesuaikan v1.3 oleh D-27; diselaraskan dengan kode v1.4 oleh D-276). Fokusnya membangun website registrasi, antrean, operasional klinik, rekam pemeriksaan, tindak lanjut, dan pelaporan dengan Laravel React Starter Kit + MySQL; OTP memakai service Baileys terpisah; dan data antrean/kuota disegarkan tanpa reload halaman. Setiap keputusan yang belum didukung sumber eksplisit dibedakan sebagai usulan atau pertanyaan terbuka. **Keberhasilan uji di PDF dan tercapainya KPI bisnis tidak otomatis dianggap terbukti untuk implementasi baru**.
 
 **Nama file sumber:** `SRS_Poli_PROTEIN.pdf` dan `Project_Management_Plan_Poli_Gigi.docx.pdf`.
 
