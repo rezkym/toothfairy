@@ -18,7 +18,6 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Support\ClinicClock;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,7 +50,7 @@ class AppointmentApprovalController extends Controller
                 ->withCount(['appointments as filled_capacity' => fn ($appointments) => $appointments->consumingCapacity()])]);
 
         return Inertia::render('staff/approvals/index', [
-            'approvals' => AppointmentApprovalResource::collection($appointments->paginate(ListPagination::PER_PAGE)->withQueryString()),
+            'approvals' => AppointmentApprovalResource::collection($appointments->paginate($request->perPage())->withQueryString()),
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => SessionDoctorResource::make($pairs)->resolve($request))->values()->all(),
             'filters' => $filters,
         ]);
