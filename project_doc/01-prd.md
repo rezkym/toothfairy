@@ -119,7 +119,7 @@ Angka tersebut berasal dari dokumen proyek, **bukan pengukuran ulang yang dilaku
 
 1. Registrasi/login nomor HP dan password; profil pasien dapat dilengkapi kemudian.
 2. Akun pasien yang dibuat petugas dengan password sementara `12345678` dan wajib ganti saat login pertama.
-3. Pendaftaran mandiri online dan pendaftaran offline oleh dokter/asisten/superadmin sesuai izin, termasuk opsi tanpa akun terlebih dahulu.
+3. Pendaftaran mandiri online dan pendaftaran offline oleh asisten dokter, admin klinik (cabangnya), atau superadmin sesuai izin, termasuk opsi tanpa akun terlebih dahulu; dokter tidak mendaftarkan walk-in [D-266].
 4. Lupa password melalui OTP WhatsApp (Baileys) atau bantuan asisten bila proses pemulihan gagal.
 5. RBAC memakai Spatie Permission; role awal Pasien, Asisten, Dokter, Superadmin; Admin opsional.
 6. Dokter jamak, relasi dokter-asisten many-to-many, undangan/kode join dari dokter.
@@ -398,7 +398,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | ACCESS-08 | Superadmin dapat mengelola akun, izin, cabang, konfigurasi, dan audit. | Setiap perubahan privilege dilog, dan akses konten klinis memerlukan kebijakan khusus. [diubah D-242 butir 3, D-244 butir 2: Admin cabang mengelola cabangnya (nama/alamat), praktik dokter di cabangnya, akun dokter/asisten di cabangnya (reset password, nonaktif/aktifkan), dan melihat audit cabangnya; membuat cabang/akun/dokter, ubah role/izin, dan konfigurasi tetap Superadmin] |
 | ACCESS-09 | Hak Admin dapat dikonfigurasi apabila role diaktifkan. | Tidak ada akses otomatis hanya karena label Admin; izin aktual menentukan tindakan. [diubah D-242: izin aktual Admin = paket izin role `admin` + cabang yang ditetapkan Superadmin; Admin tanpa cabang tidak berwenang apa pun] |
 | ACCESS-10 | Dokter dapat mendelegasikan aksi edit medis secara terbatas kepada asisten terkait. | Delegasi hanya berlaku untuk bidang, waktu, dokter, dan cabang yang ditentukan. |
-| ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri [Q60]. | Dokter tanpa assignment asisten tetap bisa mengatur jadwal, toleransi, persetujuan pendaftaran, check-in, dan antrean. |
+| ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri [Q60], **kecuali** pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf, yang dijalankan asisten dokter atau admin klinik [D-266]. [TERBUKA OQ-49: perluasan pengecualian ke tugas operasional dokter lain belum diputuskan.] | Dokter tanpa assignment asisten tetap bisa mengatur jadwal, toleransi, persetujuan pendaftaran, check-in, dan antrean. |
 | ACCESS-12 | Dokter boleh melihat riwayat kunjungan dan catatan medis pasien yang ditangani **dokter lain** [Q54]. | Dokter dapat membuka riwayat lintas dokter; mengedit catatan milik kunjungan dokter lain tetap tidak diizinkan; akses tercatat di audit. |
 
 ### 6.3 Klinik, cabang, dokter, dan jadwal (SCHED)
@@ -608,7 +608,7 @@ Bagian ini menggunakan kode requirement agar setiap modul dapat diturunkan menja
 | BR-25 | Pendaftaran yang belum diputuskan masih bisa disetujui selama sesi berjalan; otomatis batal saat sesi selesai. | [DISEPAKATI Q51] |
 | BR-26 | Walk-in saat kuota penuh tidak melebihi kuota; petugas menawarkan sesi lain yang tersedia. | [DISEPAKATI Q52] |
 | BR-27 | Dokter boleh melihat riwayat pasien dari dokter lain. | [DISEPAKATI Q54] |
-| BR-28 | Dokter tanpa asisten menjalankan sendiri seluruh fungsi asisten untuk praktiknya. | [DISEPAKATI Q60] |
+| BR-28 | Dokter tanpa asisten menjalankan sendiri seluruh fungsi asisten untuk praktiknya, **kecuali** pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf (dijalankan asisten dokter atau admin klinik) [D-266]. [TERBUKA OQ-49: perluasan ke tugas operasional dokter lain belum diputuskan.] | [DISEPAKATI Q60; diubah D-266] |
 
 ### 7.2 Satu sumber kebenaran untuk kapasitas
 
