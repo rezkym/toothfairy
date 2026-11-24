@@ -944,8 +944,10 @@ Catatan: diagram menunjukkan hubungan operasional, bukan ERD final yang mencakup
 | `POST` | `/medical-records/{id}/change-requests` | Asisten mengajukan perubahan |
 | `POST` | `/medical-change-requests/{id}/approve` | Dokter menyetujui perubahan |
 | `POST` | `/medical-change-requests/{id}/reject` | Dokter menolak perubahan |
-| `GET/PUT` | `/visits/{id}/odontogram` | Lihat/simpan odontogram kunjungan (dokter atau asisten berdelegasi) |
-| `GET` | `/patients/{id}/odontogram/latest` | Kondisi gigi terakhir pasien |
+| `PUT` | `/staff/visits/{visit}/odontogram` | Simpan odontogram kunjungan (dokter, atau asisten berdelegasi) [diubah D-178: tidak ada rute `GET` odontogram terpisah; odontogram kunjungan dikirim sebagai props halaman kunjungan] |
+| `PUT` | `/staff/visits/{visit}/dentition` | Simpan pilihan jenis gigi pasien pada kunjungan (hak edit sama dengan odontogram; dokter kunjungan atau asisten berdelegasi `odontogram`) [D-253, D-258] |
+| `PUT` | `/staff/visits/{visit}/periodontal/{tooth}` | Simpan data periodontal satu gigi (hak edit sama dengan odontogram) [D-253] |
+| — | (kondisi gigi terakhir pasien) | Tidak ada rute `/patients/{id}/odontogram/latest`; dihitung server (`LatestOdontogram`) dan dikirim sebagai props halaman kunjungan [D-178] |
 | `POST` | `/visits/{id}/files` | Upload berkas medis privat |
 | `GET` | `/files/{id}/download` | Download setelah policy dan visibility check |
 | `GET` | `/reports` | Dashboard/filter laporan |
