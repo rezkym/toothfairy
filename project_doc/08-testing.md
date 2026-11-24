@@ -5,6 +5,7 @@
 | Status | Baseline v1.0 — 6 November 2026; TDD dan penempatan test diperbarui D-36 (7 November 2026) |
 | Sumber | PRD §14 (TC-01..TC-54), §13 (NFR), §19 (DoD); D-04 (Pest), D-07 (Pest Browser Testing) |
 | Database test | MySQL `toothfairy_poli_gigi_testing` di container `toothfairy-mysql` [DL-08] |
+| Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 
 ## 0. Alur TDD (wajib) [D-36]
 
@@ -42,8 +43,8 @@ Aturan:
 | Feature | Pest + `RefreshDatabase` | `tests/Feature/<Modul>/` | MySQL testing (transaksi di-rollback per test) | HTTP endpoint, Policy, Action, validasi, Resource (tidak bocor), notifikasi, command |
 | Concurrency | Pest + `DatabaseTruncation` + `Process::pool` | `tests/Concurrency/` | MySQL testing (commit nyata) | Booking paralel, penomoran No. RM paralel |
 | Browser (e2e) | Pest Browser Testing (Playwright) | `tests/Browser/` | MySQL testing | Alur kritis ujung-ke-ujung di browser |
-| Performa | k6 [D-13] | `tests/Load/` (skrip JS, di luar suite Pest) | lingkungan uji yang dicatat | NFR-04, NFR-06, NFR-08 |
-| Manual/UAT | Checklist | `project_doc/uat/` (dibuat tahap I) | data fiktif | PRD §14.3 |
+| Performa | k6 [D-13] | `tests/Load/` (skrip JS, di luar suite Pest); **belum dibuat**, uji beban T9.2 tidak dikerjakan [D-241] | lingkungan uji yang dicatat | NFR-04, NFR-06, NFR-08 |
+| Manual/UAT | Checklist | `project_doc/uat/` (dibuat tahap I); **belum dibuat**, UAT bersama klinik (T9.4) ditunda [D-241] | data fiktif | PRD §14.3 |
 
 ### 2.1 Konfigurasi
 
@@ -76,7 +77,7 @@ Request paralel tidak bisa dibuktikan di dalam satu proses PHP. Pola yang dipaka
 3. Test menghitung hasil di database (mis. nomor unik, tanpa duplikat, pemakaian kode/assignment hanya sekali).
 Skrip pendukung hanya ada di `tests/Support/` (tidak ikut kode produksi).
 
-Isi saat ini (dicek 10 Nov 2026):
+Isi saat ini (dicek 24 Nov 2026 terhadap `staging` `d37ed82`):
 
 | Test (`tests/Concurrency/`) | Skrip pendukung (`tests/Support/`) | Bukti |
 |---|---|---|
@@ -84,6 +85,7 @@ Isi saat ini (dicek 10 Nov 2026):
 | `ParallelSelectedAppointmentsTest.php` | `apply-to-selected-appointments.php <approve\|no-show> <staffId> <ids>` | D-271, D-272: dua proses aksi massal (setujui / tandai tidak hadir) pada enam baris yang sama; tiap baris diproses tepat sekali (6 diproses + 6 dilewati), nomor antrean unik, `queue_version` naik 6, enam `appointment_events`, tanpa error 500 |
 | `ParallelAssistantInviteTest.php` | `accept-assistant-invite.php` | TC-12, D-23, D-83: penerimaan undangan paralel hanya memakai satu kode atau satu assignment sekali |
 | `ParallelBookingTest.php` | `attempt-booking.php <sessionId> <patientId>` | TC-17/18, BOOK-03/04: 64 proses ke satu slot tersisa dan dua proses pasien sama masing-masing hanya menerima satu booking; jumlah aktif, event, versi sesi dan pesan penolakan diperiksa |
+| `ParallelPatientDentitionTest.php` | `set-patient-dentition.php <visitId> <doctorId> <dentition>` | D-253, D-258: dua proses menyimpan jenis gigi pertama pasien yang sama dari dua kunjungan berbeda; satu baris preferensi, dua catatan audit `update_patient_dentition` berurutan |
 
 Skrip booking mengambil owner dari relasi `Patient::accountUser`, menerima jam test beku melalui stdin, dan mencetak JSON `{database, accepted, errors}` mengikuti pola skrip undangan/No. RM. Hanya `ValidationException` dengan key booking yang menjadi penolakan; exception lain menyebabkan exit 1. Pesan penolakan diverifikasi persis kontrak 03 §2.2 sehingga kegagalan setup tidak dihitung sebagai penolakan booking yang sah. Test Concurrency mengharuskan nama database persis `toothfairy_poli_gigi_testing` sehingga **tidak boleh** dijalankan dengan `--parallel` (§6) [D-110].
 
@@ -179,7 +181,7 @@ Latar: evaluasi menemukan biaya tetap ±0,29 dtk per test Feature dan 64% kasus 
 
 1. **Browser hanya untuk** alur ujung-ke-ujung, tampilan terhitung (ukuran, warna, scroll), keyboard/fokus, dan integrasi yang tidak bisa dibuktikan oleh Feature atau Vitest. Hal yang cukup dibuktikan Feature (status, data, otorisasi) atau Vitest (komponen) tidak diulang di Browser.
 2. **Pemeriksaan 390/768/1440 per halaman memakai pola K1:** satu `it()` (tanpa dataset lebar), halaman/fixture dibuat sekali, tiap lebar berurutan `resize(lebar, tinggi)` + `refresh()` lalu seluruh assertion, setiap `expect` menyebut lebar di pesan (`"lebar {$width}"`). State yang terbawa antarlebar (data DB, limiter, dialog/sheet, galat form) dikembalikan atau halaman dibuka ulang. Contoh: `tests/Browser/ResponsiveLayoutTest.php`, `ButtonOutlineTest.php`.
-3. **Daftar nilai yang disebut dokumen satu per satu** (token warna, nomor gigi, role) boleh berupa dataset di **Unit** (murah). Di **Browser** diperiksa dalam satu kunjungan: kumpulkan selisih per nama lalu satu `expect(...)->toBe([])` (contoh: `DesignTokenTest`, 45 token).
+3. **Daftar nilai yang disebut dokumen satu per satu** (token warna, nomor gigi, role) boleh berupa dataset di **Unit** (murah). Di **Browser** diperiksa dalam satu kunjungan: kumpulkan selisih per nama lalu satu `expect(...)->toBe([])` (contoh: `DesignTokenTest`, 38 token warna sejak tema D-252).
 4. **Gerbang lintas modul** (password sementara, consent, tamu, role/scope) cukup satu kasus per endpoint; matriks lengkapnya di satu file utama: password sementara `Feature/Auth/TemporaryPasswordGateTest.php`, consent `Feature/Consents/ConsentTextVersionTest.php`, role/scope `Feature/Access/IdorTest.php`, `PracticeScopeTest.php`, dan `DoctorWithoutAssistantTest.php`. Kasus tamu tidak punya file utama (satu per endpoint di modulnya).
 5. **Jangan menulis test yang sama di dua level** (Unit/Feature/Browser/Vitest) tanpa alasan tertulis di komentar atau di tiket.
 6. **Tanpa jeda tetap:** pakai assertion Pest Browser yang diulang otomatis (`assertScript`, `assertSee`, dst.), bukan `->wait()`, kecuali alasannya ditulis di komentar (mis. menunggu animasi sheet yang belum punya kondisi selesai).
@@ -201,8 +203,8 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 7. **Harapan ukuran ponsel mengikuti lembar inset [D-257]:** lebar isi di <768px = lebar layar − 2 × (inset `main` 8px + padding lembar 16px); konstanta bernama `CONSENT_PHONE_INSET` dan `CONSENT_PHONE_SHEET_PADDING` di `ConsentTextManagementFlowTest`; bar aksi ponsel pasien sejajar dengan lembar (`barFlushWithSheet`), bukan selebar layar.
 8. **Vitest Data Table [D-265]:** `@inertiajs/react` di-mock dengan `router.get` (`vi.hoisted`), `usePage` (mengembalikan `{ url }` yang diubah per test; keadaan urut dan query dibaca dari URL) dan `Link`; `data-test` dicari lewat `document.querySelector` (Testing Library tidak memakai atribut itu). Kolom pilih baris bukan kolom TanStack: `SelectHeadCell`/`SelectCell` dirender `DataTable` dan membaca `rowSelection`. Percobaan pertama (kolom pilih sebagai kolom TanStack yang dibuat di dalam hook) membuat tanda centang header tidak berubah dan elemen checkbox lepas dari DOM setelah klik; penyebab pastinya (identitas fungsi `cell` yang berganti tiap render atau memoisasi React Compiler) tidak diselidiki **[VERIFIKASI]**. Opsi `Select` Radix dibuka dengan `fireEvent.keyDown(trigger, { key: 'Enter' })` dan dipilih dengan `keyDown` Enter pada opsi.
 9. **Selector Browser untuk Data Table [D-265, D-267 b]:** judul kolom yang dapat diurutkan tertulis **dua kali** di `<th>` (tombol ≥768px dan `<span class="md:hidden">` untuk ponsel), sehingga `assertSeeIn('… thead', 'Judul')` melanggar strict mode Playwright (dua elemen). Pakai `thead [aria-label="Urutkan {judul}"]` untuk kolom yang dapat diurutkan atau satu `assertScript` atas `thead.textContent`. Tombol aksi baris dicari dengan `tbody button:not([role="checkbox"])` (kotak pilih berperan `role="checkbox"`, bukan aksi). Klik urut dua kali berurutan menunggu navigasi lebih dulu (`assertQueryStringHas(..., 'asc')` di antara dua klik) karena klik kedua dapat berbalapan dengan navigasi Inertia dan arah tetap `asc`; arah/urut dibaca setelah navigasi, bukan dari `location.search` sesaat setelah klik. Tabel kosong tidak dirender (keadaan kosong menggantikan tabel): test yang memeriksa judul kolom harus menyiapkan minimal satu baris.
-10. **Penjaga adopsi Data Table [D-265]:** `resources/js/lib/data-table-adoption.test.tsx` (12 test) memindai halaman dan komponen delapan daftar: tiap area memasang `<DataTable`; tanpa `<Table*>`/`<table>`/`<tr>`/`<th>`/`<td>` native, tanpa impor `ui/table`, tanpa `SearchField`; `ui/pagination` hanya di `pages/staff/approvals/index.tsx` (konstanta bernama `SHARED_PAGINATOR_FILES`). PHPStan (Larastan) memindai hanya `app/`, jadi galat tipe pada closure `ListSort` di FormRequest tidak tertangkap test (arrow function mengembalikan `Builder`, kontrak meminta `void`): tulis closure `: void`.
-11. **Concurrency dan `phpunit.lane.xml` [D-110]:** suite `Concurrency` menegaskan nama database `toothfairy_poli_gigi_testing`, sehingga dengan `phpunit.lane.xml` ketujuh test itu gagal hanya karena gerbang nama database (bukan karena kode). Jalur A, C, D, E, dan F menjalankannya dengan `phpunit.xml` asli di bawah kunci giliran F2 (7/7); jalur B menyerahkannya ke orchestrator karena larangan menyentuh database bersama.
+10. **Penjaga adopsi Data Table [D-265]:** `resources/js/lib/data-table-adoption.test.tsx` (12 test) memindai halaman dan komponen delapan daftar: tiap area memasang `<DataTable`; tanpa `<Table*>`/`<table>`/`<tr>`/`<th>`/`<td>` native, tanpa impor `ui/table`, tanpa `SearchField`; `ui/pagination` hanya di `pages/staff/approvals/index.tsx` (konstanta bernama `SHARED_PAGINATOR_FILES`). PHPStan (Larastan, level 7, `phpstan.neon`) memindai `app/`, `bootstrap/app.php`, `config/`, `database/`, dan `routes/`, tetapi tidak `tests/`, jadi galat tipe pada closure `ListSort` di FormRequest tidak dibuktikan oleh test (arrow function mengembalikan `Builder`, kontrak meminta `void`): tulis closure `: void`.
+11. **Concurrency dan `phpunit.lane.xml` [D-110]:** suite `Concurrency` menegaskan nama database `toothfairy_poli_gigi_testing`, sehingga dengan `phpunit.lane.xml` ketujuh test itu (jumlah pada jalur A–F; sejak `ParallelSelectedAppointmentsTest` T13.8 menjadi sembilan) gagal hanya karena gerbang nama database (bukan karena kode). `phpunit.lane.xml` bukan berkas tetap: salinan lokal `phpunit.xml` per worktree jalur, dibuat dengan `sed` sebelum test dan dikecualikan lewat `.git/info/exclude`, sehingga tidak ada di repo [D-243]. Jalur A, C, D, E, dan F menjalankannya dengan `phpunit.xml` asli di bawah kunci giliran F2 (7/7); jalur B menyerahkannya ke orchestrator karena larangan menyentuh database bersama.
 
 ## 4. Pemetaan TC PRD → test
 
@@ -330,7 +332,7 @@ Render lama di `user-table`, `consent-text-table`, `tooth-condition-table`, `bra
 
 ### Jalur M12 (D-243) — T12.1 … T12.7c: eksperimen masuk `staging`, tabel/paginasi/cari, UI kit (22 Nov 2026)
 
-**Sumber harapan:** D-252..D-263 dan catatan jalur `project_doc/microtask/jalur/m12-{a,b,d,e1,e2,f1,f2a,f2b,g}-catatan.md` (rincian bukti merah/hijau, log, dan daftar "lama → baru" lengkap ada di sana). TDD [D-36] berlaku; pengecualian atas harapan test hanya yang diizinkan D-254, D-257, dan D-261 butir 3. Angka di tabel adalah angka **per jalur** pada saat jalur selesai (suite penuh `staging` dijalankan orchestrator; **[VERIFIKASI]** total terkini per suite belum dihitung ulang untuk dokumen ini).
+**Sumber harapan:** D-252..D-263 dan catatan jalur `project_doc/microtask/jalur/m12-{a,b,d,e1,e2,f1,f2a,f2b,g}-catatan.md` (rincian bukti merah/hijau, log, dan daftar "lama → baru" lengkap ada di sana). TDD [D-36] berlaku; pengecualian atas harapan test hanya yang diizinkan D-254, D-257, dan D-261 butir 3. Angka di tabel adalah angka **per jalur** pada saat jalur selesai (suite penuh `staging` dijalankan orchestrator). [Hasil VERIFIKASI 24 Nov 2026: total terkini per suite = angka F2 penuh terakhir yang sah, jalur L, 23 Nov 2026 (`project_doc/microtask/jalur/m13-l-catatan.md`, bagian "Hasil F2"): Pest paralel (`--parallel --testsuite=Unit,Feature,Browser`) 6.118/6.118, Pest Concurrency serial 9/9, Vitest 1.631/1.631 pada 212 berkas; hitung berkas statis di `d37ed82`: Pest 357 berkas (Unit 30, Feature 240, Browser 82, Concurrency 5), Vitest 212 berkas `*.test.tsx`.]
 
 | Area (jalur, tiket) | Test baru | Bukti merah awal → hijau |
 |---|---|---|
