@@ -1,17 +1,15 @@
-import { Link } from '@inertiajs/react';
-import { ClipboardList } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { usePage } from '@inertiajs/react';
+import { DataTable } from '@/components/data-table/data-table';
+import { useDataTable } from '@/components/data-table/use-data-table';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
-import { formatLongDate } from '@/lib/format-date';
-import { show } from '@/routes/staff/visits';
+import { visitColumns } from '@/components/visits-history/staff-visit-history-table';
 
 /**
- * Daftar kunjungan petugas (design/06 §4, design/04 §7.1/§7.2/§10, D-191 e, D-192 e/f): kartu "Riwayat kunjungan dari
- * dokter lain" di `staff/visits/show` (ACCESS-12; tab Kunjungan `staff/patients/show` memakai `StaffVisitHistoryTable`). Judul + total "{n} kunjungan";
- * baris kotak ikon netral, tanggal lengkap zona cabang kunjungan, "dokter · cabang", ghost "Lihat kunjungan" →
- * `staff/visits/show`. Kosong: bingkai + `emptyText`.
+ * Tabel kunjungan petugas (design/06 §4, design/04 §7.1/§10, D-191 e, D-192 e/f, D-265, D-273): kartu "Riwayat kunjungan
+ * dari dokter lain" di `staff/visits/show` (ACCESS-12). Judul + Data Table bergaris tanpa cari dan tanpa paginasi (dimuat
+ * utuh), tanpa teks jumlah; kolom sama dengan tab Kunjungan `staff/patients/show` (`visitColumns`): tanggal lengkap zona
+ * cabang kunjungan, dokter, cabang, dan "Lihat kunjungan" → `staff/visits/show`. Tanpa baris, tabel tetap tampil dan
+ * `emptyText` ada di dalamnya.
  */
 export function StaffVisitHistoryList({
     testId,
@@ -25,67 +23,30 @@ export function StaffVisitHistoryList({
     visits: StaffVisitHistoryItem[];
 }) {
     const titleId = `${testId}-title`;
+    const { url } = usePage();
+    const table = useDataTable({
+        columns: visitColumns,
+        rows: visits,
+        getRowId: (visit) => String(visit.id),
+        url,
+        selectable: false,
+    });
 
     return (
-        <Card role="region" data-test={testId} aria-labelledby={titleId}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 id={titleId} className="text-base font-semibold">
-                    {heading}
-                </h2>
-                {visits.length > 0 && (
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${visits.length} kunjungan`}
-                    </p>
-                )}
-            </div>
-
-            {visits.length === 0 ? (
-                <p className="text-base text-muted-foreground">{emptyText}</p>
-            ) : (
-                <ul className="flex flex-col">
-                    {visits.map((visit) => {
-                        const date = formatLongDate(
-                            visit.started_at,
-                            visit.branch_timezone,
-                        );
-
-                        return (
-                            <li
-                                key={visit.id}
-                                data-test={`${testId}-${visit.id}`}
-                                className="flex items-center gap-3 border-b border-rule py-3 last:border-b-0"
-                            >
-                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                                    <ClipboardList
-                                        aria-hidden
-                                        className="size-5"
-                                    />
-                                </div>
-                                <div className="min-w-0 flex-1 space-y-1">
-                                    <p className="text-base font-semibold break-words tabular-nums">
-                                        {date}
-                                    </p>
-                                    <p className="text-sm break-words text-muted-foreground">
-                                        {`${visit.doctor_name} · ${visit.branch_name}`}
-                                    </p>
-                                </div>
-                                <Button
-                                    asChild
-                                    variant="ghost"
-                                    className="shrink-0 rounded-lg px-3"
-                                >
-                                    <Link
-                                        href={show(visit.id)}
-                                        aria-label={`Lihat kunjungan ${date}`}
-                                    >
-                                        Lihat kunjungan
-                                    </Link>
-                                </Button>
-                            </li>
-                        );
-                    })}
-                </ul>
-            )}
-        </Card>
+        <section
+            data-test={testId}
+            aria-labelledby={titleId}
+            className="space-y-3"
+        >
+            <h2 id={titleId} className="text-base font-semibold">
+                {heading}
+            </h2>
+            <DataTable
+                table={table}
+                data-test={`${testId}-table`}
+                emptyState={emptyText}
+                rowProps={(visit) => ({ 'data-test': `${testId}-${visit.id}` })}
+            />
+        </section>
     );
 }

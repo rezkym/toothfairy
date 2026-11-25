@@ -20,11 +20,11 @@ const DETAIL_CELL =
     'col-start-1 min-w-0 text-sm break-words text-muted-foreground';
 
 /**
- * Kolom tab Kunjungan `staff/patients/show` (design/06 §4, D-191 e, D-255, D-265), diturunkan dari daftar baris lama:
+ * Kolom tab Kunjungan `staff/patients/show` dan kartu riwayat `staff/visits/show` (`StaffVisitHistoryList`) (design/06 §4, D-191 e, D-255, D-265), diturunkan dari daftar baris lama:
  * tanggal lengkap menurut zona cabang kunjungan, dokter, cabang, dan "Lihat kunjungan" → `staff/visits/show`. Hanya
  * isi yang sudah tampil sebelumnya (tanpa isi klinis, D-128/D-132). Tanpa urut kolom.
  */
-const visitColumns = columnHelper.columns([
+export const visitColumns = columnHelper.columns([
     columnHelper.display({
         id: 'date',
         header: 'Tanggal',
