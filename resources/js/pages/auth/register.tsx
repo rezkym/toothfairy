@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import ConsentTextBody from '@/components/consents/consent-text-body';
 import InputError from '@/components/input-error';
@@ -73,6 +73,7 @@ function FocusFirstError({
 }
 
 export default function Register({ passwordRules, consentText }: Props) {
+    const { name } = usePage().props;
     const [consentAccepted, setConsentAccepted] = useState(false);
 
     return (
@@ -219,7 +220,7 @@ export default function Register({ passwordRules, consentText }: Props) {
                                             <strong className="font-semibold">
                                                 {consentText.title}
                                             </strong>{' '}
-                                            Poli Gigi Klinik Dr. Edrizal Anis.
+                                            {name}.
                                         </Label>
                                         <Dialog>
                                             <DialogTrigger asChild>
