@@ -65,7 +65,7 @@ Aturan:
   npm install playwright@latest
   npx playwright install
   ```
-  Terpasang: `pestphp/pest-plugin-browser` v5.2.0 (`require-dev`, `^5.2`), `playwright` 1.65.0. Perintah npm resmi tanpa `-D`, jadi `playwright` tercatat di `dependencies` (bukan `devDependencies`) di `package.json`. `npx playwright install` mengunduh browser ke cache Playwright di mesin (di luar repo); wajib dijalankan sekali per mesin. Perintah ini mengunduh Chromium, Chromium headless shell, Firefox, WebKit, dan FFmpeg; bila koneksi putus di tengah, jalankan ulang perintah yang sama (yang sudah terunduh dilewati).
+  Terpasang: `pestphp/pest-plugin-browser` v5.2.0 (`require-dev`, `^5.2`), `playwright` 1.65.0. Perintah npm resmi tanpa `-D`, jadi `playwright` semula tercatat di `dependencies` (bukan `devDependencies`) di `package.json`; **sejak D-278 butir 5e dipindah ke `devDependencies` dengan versi yang sama (`^1.65.0`)**, lockfile hanya memindah baris dan menambah `"dev": true`. `npx playwright install` mengunduh browser ke cache Playwright di mesin (di luar repo); wajib dijalankan sekali per mesin. Perintah ini mengunduh Chromium, Chromium headless shell, Firefox, WebKit, dan FFmpeg; bila koneksi putus di tengah, jalankan ulang perintah yang sama (yang sudah terunduh dilewati).
   - Pest inti sudah punya fungsi `visit()` sebagai stub: bila plugin belum terpasang, fungsi itu menampilkan petunjuk instal lalu berhenti — jadi keberadaan `visit()` bukan tanda plugin sudah ada.
   - Dokumentasi resmi juga meminta `tests/Browser/Screenshots` dan `tests/Browser/Traces` ditambahkan ke `.gitignore`; sudah ditambahkan [D-43].
 
@@ -2877,14 +2877,17 @@ Dikerjakan di cabang `fix/d278-temuan-penyelarasan`. Semua harapan dari D-278 da
 | Butir D-278 | Test | Merah sebelum kode |
 |---|---|---|
 | (1) nomor HP akun walk-in terformat | Vitest `components/booking/walk-in-patient-field.test.tsx`: test baru "akun terpilih menampilkan nomor HP terformat 0813 1111 2222" | ya (`'Hendra Gunawan6281311112222Ganti akun'` tidak memuat `0813 1111 2222`) |
-| (2) angka batas pendaftaran dari config | Vitest `date-strip.test.tsx`: test baru "angka bulan pada teks batas mengikuti `bookingWindow.horizon_months`" (6 bulan); Feature `PublicScheduleTest` (`bookingWindow` memuat `horizon_months` = `config`, termasuk dataset 1/12 bulan, akhir bulan, tahun kabisat), `OnlineBookingHttpTest`, `WalkInTest` | ya (Vitest 1 gagal; Feature 5 gagal: kunci `horizon_months` belum ada) |
+| (2) angka batas pendaftaran dari config | Vitest `date-strip.test.tsx`: test baru "angka bulan pada teks batas mengikuti `bookingWindow.horizon_months`" (6 bulan); Feature `PublicScheduleTest` (`bookingWindow` memuat `horizon_months` = `config`, termasuk dataset 12 bulan, akhir bulan dengan config 2 bulan, dan tahun kabisat), `OnlineBookingHttpTest`, `WalkInTest` | ya (Vitest 1 gagal; Feature 6 gagal: `PublicScheduleTest` 4, `OnlineBookingHttpTest` 1, `WalkInTest` 1; kunci `horizon_months` belum ada) |
 | (3) satu sumber nama klinik | Feature `Otp/SendPasswordResetOtpJobTest` test baru (nama dari `config('app.name')`); Unit `AppNameConfigTest` test baru `.env.example` tanpa `VITE_APP_NAME`; Vitest baru `layouts/auth/auth-card-layout.test.tsx` (2) dan `components/app-top-bar.test.tsx` (1): merek = satu nama dari prop `name` | ya (Vitest 2 gagal: `'Poli GigiKlinik Dr. Edrizal Anis'`; PHP gagal) |
 | (5c) batas login dari config | Feature `Auth/LoginTest` test baru: `config(['clinic.login_attempts_per_minute' => 2])` lalu percobaan ketiga dibatasi; test lama (batas 5 pada nilai bawaan) tetap | ya (angka 5 tertulis mati: percobaan ketiga tidak dibatasi) |
+| (D-280 butir 2) nomor HP pasien walk-in | Vitest `walk-in-patient-field.test.tsx` (baris hasil dan kartu pasien terpilih) dan Browser `StaffWalkInCreateTest` (alur pasien lama) | ya (Vitest 2 gagal; Browser 1 gagal: `Expected to see text [0812 3456 7890 · Tanpa akun]`; log `red2-*.log`) |
 | (5b), (5e), (5g), (5j) kerapian | tanpa test merah baru: `rg` sebelum/sesudah, test yang ada tetap hijau | — |
 
-**Pola:** `phpunit.xml` memasang `<env name="APP_NAME" value="Klinik Gigi Dr. Edrizal"/>` (D-278, disetujui orchestrator) agar test Browser/Feature tidak bergantung `.env` mesin. Konsekuensinya test "nama bawaan `config/app.php`" tidak bisa lagi memakai `Env::getRepository()->clear('APP_NAME')` (variabel dari luar Dotenv tidak terhapus, test jadi tidak menguji apa pun); `Unit/AppNameConfigTest` kini mengosongkan `putenv`, `$_ENV`, dan `$_SERVER` lalu mengembalikannya. Test yang memeriksa teks pesan atau judul memakai `config(['app.name' => …])` sendiri (OTP) atau nilai `phpunit.xml` (Browser).
+**Pola:** `phpunit.xml` memasang `<env name="APP_NAME" value="Klinik Gigi Dr. Edrizal"/>` (D-278, disetujui orchestrator) agar test Browser/Feature tidak bergantung `.env` mesin. Konsekuensinya test "nama bawaan `config/app.php`" tidak bisa lagi memakai `Env::getRepository()->clear('APP_NAME')` (variabel dari luar Dotenv tidak terhapus, test jadi tidak menguji apa pun); `Unit/AppNameConfigTest` kini mengosongkan `putenv`, `$_ENV`, dan `$_SERVER` lalu mengembalikannya. Bukti merah: log merah awal memuat 2 dari 3 test `AppNameConfigTest` gagal (`.env.example` ×2; test "nama bawaan" masih hijau karena cara lama kosong makna); test "nama bawaan" baru terbukti merah setelah cara pengosongan diganti (dijalankan terpisah, 3/3 gagal), dan diperiksa ulang peninjau (`review-AppNameEnvTest.php`).
 
-**Test lama yang harapannya berubah (lama → baru, semuanya D-278 [dan izin orchestrator 25 Nov 2026]):**
+**Test merek (`layouts/auth/auth-card-layout.test.tsx`, putaran 2 [D-280]):** assertion jumlah `<span>` dihapus karena merupakan detail implementasi (`06-code-style.md` §E: uji yang terlihat pengguna); kini yang diperiksa teks merek = satu nama dari `name` dan teks lama "Poli Gigi"/"Klinik Dr. Edrizal Anis" tidak ada. Test "merek tetap tautan ke beranda" hijau sejak awal (penjaga perilaku lama, bukan test merah TDD). Test yang memeriksa teks pesan atau judul memakai `config(['app.name' => …])` sendiri (OTP) atau nilai `phpunit.xml` (Browser).
+
+**Test lama yang harapannya berubah (lama → baru, semuanya D-278; izin di luar D-278 (7) dicatat di D-280 butir 1):**
 
 | Berkas | Lama | Baru |
 |---|---|---|
@@ -2897,13 +2900,15 @@ Dikerjakan di cabang `fix/d278-temuan-penyelarasan`. Semua harapan dari D-278 da
 | `Feature/Otp/SendPasswordResetOtpJobTest` (pesan) | `Kode pemulihan akun Poli Gigi Klinik Dr. Edrizal Anis: …` | `Kode pemulihan akun Klinik Gigi Dr. Edrizal: …` |
 | `Feature/Appointments/OnlineBookingHttpTest`, `WalkInTest`, `Feature/Schedules/PublicScheduleTest` (2 tempat) | `bookingWindow` = `{min_date, max_date, branch_timezone}` (pencocokan array persis) | ditambah `horizon_months` (12, atau `$months` pada dataset) [kontrak berubah, 03 §2.2] |
 | `Unit/ClinicConfigTest` (dataset dan daftar kunci) | 23 kunci | 24 kunci: `login_attempts_per_minute` = 5 |
-| `Browser/StaffWalkInCreateTest` (alur akun keluarga) | hasil dan kartu akun terpilih memuat `6281311112222` | `0813 1111 2222` (ditemukan saat F2: test Browser kedua yang mengunci nomor mentah) |
+| `Browser/StaffWalkInCreateTest` (alur akun keluarga) | hasil akun memuat `6281311112222` | `0813 1111 2222`, dan kartu akun terpilih memuat `0813 1111 2222` (ditemukan saat F2: test Browser yang mengunci nomor mentah) [D-280 butir 1] |
+| `Browser/StaffWalkInCreateTest` (alur pasien lama) | hasil cari memuat `6281234567890 · Tanpa akun` | `0812 3456 7890 · Tanpa akun`, dan kartu pasien terpilih memuat `0812 3456 7890 · Tanpa akun` [D-280 butir 2] |
+| Vitest `walk-in-patient-field.test.tsx` ("baris hasil nama + No. RM + HP + akun") | `Siti AminahRM-2026-000126281234567890 · Tanpa akun` | `Siti AminahRM-2026-000120812 3456 7890 · Tanpa akun` (baris `Dodi Aminah` tanpa nomor tetap `— · Akun …`); kartu pasien terpilih ditambah assertion `0812 3456 7890 · Tanpa akun` [D-280 butir 2] |
 | Vitest `walk-in-patient-field.test.tsx` ("mode akun keluarga…") | baris hasil `Hendra Gunawan6281311112222` | `Hendra Gunawan0813 1111 2222` (test lama mengunci nomor mentah, yaitu temuan OQ-54) |
 | Vitest `date-strip.test.tsx`, `appointments/session-picker.test.tsx` | fixture `BookingWindow` tanpa `horizon_months` | fixture memuat `horizon_months: 12` (hanya tipe) |
 
 **Nama berkas yang diganti:** `Feature/Database/NearNowAppointmentSeederTest.php` → `NearNowScheduleSeederAppointmentDataTest.php` (isinya data pendaftaran dan kunjungan uji `NearNowScheduleSeeder`, D-274; tidak ada berkas lain yang menggabungkannya).
 
-**Tidak diubah:** `ConsentTextSeederTest`, `ClinicSeederTest`, `DatabaseSeederTest` (nama klinik di database dan teks persetujuan versi 1 tidak diubah, D-278 butir 3); nama akun WhatsApp contoh "Klinik Edrizal" di test PHP/Node/Vitest bukan nama klinik yang dikunci. Butir 5a (hapus `Appointment::rescheduledAppointment()`) **dibatalkan** atas instruksi orchestrator: relasi itu dikunci `AppointmentsSchemaTest` (ERD §2, D-97).
+**Tidak diubah:** `ConsentTextSeederTest`, `ClinicSeederTest`, `DatabaseSeederTest` (nama klinik di database dan teks persetujuan versi 1 tidak diubah, D-278 butir 3); nama akun WhatsApp contoh "Klinik Edrizal" di test PHP/Node/Vitest bukan nama klinik yang dikunci. Butir 5a (hapus `Appointment::rescheduledAppointment()`) **dibatalkan** [D-279]: relasi itu dikunci `AppointmentsSchemaTest` (ERD §2, D-97).
 
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
