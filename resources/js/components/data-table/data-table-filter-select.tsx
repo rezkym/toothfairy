@@ -41,7 +41,8 @@ type DataTableFilterSelectProps = {
 
 /**
  * Filter pilihan bar atas Data Table dengan label di dalam pemicu ("Jenis log: Semua"), dipasang di slot `filters`
- * `DataTableToolbar`. Nama aksesibel = isi pemicu (label + nilai); galat server di bawahnya (`aria-invalid`,
+ * `DataTableToolbar`. Nama aksesibel = `label` (`aria-label`; peran combobox
+ * tidak mengambil nama dari isi), nilai dibacakan dari isi pemicu; galat server di bawahnya (`aria-invalid`,
  * `aria-describedby`, design/04 §2.1). Tinggi 44px di ponsel, 40px mulai 768px; teks 16px (`SELECT_TRIGGER`).
  */
 export function DataTableFilterSelect({
@@ -65,6 +66,7 @@ export function DataTableFilterSelect({
                 <SelectTrigger
                     id={id}
                     data-test={testId}
+                    aria-label={label}
                     className={cn(SELECT_TRIGGER, 'md:w-auto md:max-w-72')}
                     {...errorProps({ [id]: error }, id)}
                 >
