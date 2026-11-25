@@ -25,7 +25,6 @@ use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
-use App\Support\ListPagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +43,7 @@ class PatientController extends Controller
             ->when($term !== null, fn (Builder $query) => $query->searchIdentity($term, $request->normalizedPhone()))
             ->when($user->mayViewClinicalRecords(), fn (Builder $query) => $query->addSelect(['patients.*', ...$this->lastClinicalVisitColumns($user)]));
         $request->listSort()->apply($list, $request->validated());
-        $patients = $list->paginate(ListPagination::PER_PAGE)->withQueryString();
+        $patients = $list->paginate($request->perPage())->withQueryString();
 
         $viewable = Patient::query()->whereIn('id', $patients->getCollection()->pluck('id'))->visibleToStaff($user)->pluck('id');
         foreach ($patients->items() as $patient) {
