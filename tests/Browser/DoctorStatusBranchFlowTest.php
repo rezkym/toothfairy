@@ -239,9 +239,12 @@ it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjak
     $page->script("() => document.querySelector('[data-test=\"doctor-{$doctor->id}-menu\"]').focus()");
     $page->keys("@doctor-{$doctor->id}-menu", ['Enter'])->assertSeeIn('[role="menu"]', 'Ubah cabang praktik');
     // keys() memfokuskan elemen sasaran lebih dulu; tekan di body agar fokus tetap di item menu (pola UserAccessManagementFlowTest).
-    // Home = item pertama. Bukan ketikan huruf "u" lalu "b": item "Undangan asisten" (MT-T10.5-02, D-249) juga berawalan "U", dan
-    // typeahead Radix hanya mengingat ketikan 1 detik sedangkan keys() menekan satu tombol per aksi Playwright; bila mesin sibuk
-    // jeda dua ketikan melewati 1 detik dan fokus tertinggal di "Undangan asisten" (D-284, OQ-59). Satu tombol tanpa jendela waktu.
+    // Setelah Enter fokus sudah di item pertama, jadi ArrowDown lebih dulu memindahkannya ke "Nonaktifkan" agar Home benar-benar
+    // memindahkan fokus kembali ke "Ubah cabang praktik". Bukan ketikan huruf "u" lalu "b": item "Undangan asisten" (MT-T10.5-02,
+    // D-249) juga berawalan "U", dan typeahead Radix hanya mengingat ketikan 1 detik sedangkan keys() menekan satu tombol per aksi
+    // Playwright; bila mesin sibuk jeda dua ketikan melewati 1 detik dan fokus tertinggal di "Undangan asisten" (D-284, OQ-59).
+    // Panah dan Home tanpa jendela waktu; assertScript diulang otomatis.
+    $page->keys('html > body', ['ArrowDown'])->assertScript('document.activeElement.textContent', 'Nonaktifkan');
     $page->keys('html > body', ['Home'])->assertScript('document.activeElement.textContent', 'Ubah cabang praktik');
     $page->keys('html > body', ['Enter'])->assertSeeIn('[role="dialog"]', 'Ubah cabang praktik drg. Heidi Mariska');
 
