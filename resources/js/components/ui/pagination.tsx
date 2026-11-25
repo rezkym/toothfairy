@@ -5,7 +5,14 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 type PaginationMeta = {
+  /**
+   * Halaman yang tampil (mulai 1); `pageIndex` TanStack = `current_page - 1`. Selalu dikirim Laravel; opsional hanya
+   * agar objek `meta` lama (tanpa kolom ini) tetap sah, dengan cadangan halaman 1.
+   */
+  current_page?: number
   last_page: number
+  /** Baris per halaman yang dipakai server (`ListPagination`); `pageSize` TanStack. Cadangan: `DEFAULT_PAGE_SIZE`. */
+  per_page?: number
   from: number | null
   to: number | null
   total: number

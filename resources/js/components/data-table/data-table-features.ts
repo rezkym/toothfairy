@@ -1,6 +1,7 @@
 import {
     createColumnHelper,
     metaHelper,
+    rowPaginationFeature,
     rowSelectionFeature,
     rowSortingFeature,
     tableFeatures,
@@ -22,9 +23,11 @@ export type DataTableColumnMeta = {
     hideHeader?: boolean;
 };
 
-// Urut dan cari dikerjakan server (manualSorting); paginasi memakai tautan server, bukan fitur paginasi TanStack.
+// Urut, cari, dan paginasi dikerjakan server: `manualSorting` dan `manualPagination` (halaman dan jumlah baris dari
+// `meta` paginator Laravel). Cari tidak memakai filter TanStack: kata cari dikirim ke server (`q`).
 export const dataTableFeatures = tableFeatures({
     rowSortingFeature,
+    rowPaginationFeature,
     rowSelectionFeature,
     columnMeta: metaHelper<DataTableColumnMeta>(),
 });
