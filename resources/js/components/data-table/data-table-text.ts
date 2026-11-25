@@ -36,7 +36,7 @@ export const LAST_PAGE_LABEL = 'Ke halaman terakhir';
 export const pageOfLabel = (page: number, pageCount: number): string =>
     `Halaman ${page} dari ${pageCount}`;
 
-/** Rentang tanpa kata benda "1–10 dari 32" (pola `ui/pagination`); halaman kosong atau di luar batas = "0 dari {total}". */
+/** Rentang tanpa kata benda "1–10 dari 32"; halaman kosong atau di luar batas = "0 dari {total}". */
 export const rangeLabel = (
     from: number | null,
     to: number | null,
