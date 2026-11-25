@@ -59,6 +59,7 @@ export default function PatientsIndex({
 
                 <DataTableToolbar
                     url={index().url}
+                    data-test="patient-toolbar"
                     search={{
                         id: 'patient-search',
                         label: 'Cari pasien',
