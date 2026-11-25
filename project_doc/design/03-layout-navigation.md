@@ -14,7 +14,7 @@
 | **Kerangka aplikasi** | Petugas (asisten, dokter), Admin, Superadmin (termasuk halaman `settings/*` mereka di semua lebar), dan pasien di layar ≥1024px | `AppSidebarLayout` di `resources/js/layouts/app/app-sidebar-layout.tsx` (hasil VERIFIKASI §2.4) |
 | **Kerangka pasien ponsel** | Pasien di layar <1024px: halaman `patient/*` dan `settings/*` akun berperan pasien tanpa role petugas [D-260, D-264] | `PatientLayout`: top bar + bottom nav menggantikan sidebar [DL-49] |
 | **Kerangka auth** | Login, daftar akun, lupa password/OTP, kode reset dari klinik [D-36], ganti password sementara, persetujuan data | `AuthCardLayout` (kartu di tengah, latar `bg-app`) |
-| **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | `PublicLayout`: top bar sederhana (`AppLogo`: kotak logo + nama aplikasi dari `config('app.name')`, tautan ke beranda; tombol "Masuk" + "Daftar akun") + `main` tanpa lembar putih [D-107] |
+| **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | `PublicLayout`: top bar sederhana (`AppLogo`: **teks nama aplikasi saja** dari shared prop `name` (= `config('app.name')`), 14px/600, tanpa kotak atau ikon logo [D-281; ikon bawaan starter kit dibuang seperti di kerangka aplikasi, D-46], tautan ke beranda; nama tidak dipotong dan boleh turun ke baris kedua bila kurang tempat (di 360px; di 390px, 768px, dan 1440px satu baris); tombol "Masuk" + "Daftar akun" tidak berubah) + `main` tanpa lembar putih [D-107] |
 
 Pemilihan kerangka per nama halaman: `resources/js/layouts/resolve-layout.ts` (§3.1).
 
