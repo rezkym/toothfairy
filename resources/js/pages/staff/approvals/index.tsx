@@ -2,7 +2,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ApprovalFilters } from '@/components/appointments/approval-filters';
 import {
-    approvalsCountText,
     priorityAlertText,
     splitByPriority,
 } from '@/components/appointments/approval-options';
@@ -17,11 +16,12 @@ import {
     useApprovalTable,
 } from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
+import { DataTableSelectionSummary } from '@/components/data-table/data-table';
+import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Pagination } from '@/components/ui/pagination';
 import { approve } from '@/routes/staff/appointments';
 import { index } from '@/routes/staff/approvals';
 
@@ -34,13 +34,13 @@ type Props = {
 
 /**
  * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicu (design/04 §8.1, design/07 §5). Bila
- * pemicunya hilang (baris sudah diputuskan), fokus ke total di atas daftar (D-122 butir 9).
+ * pemicunya hilang (baris sudah diputuskan), fokus ke daftar (`approval-list`, menggantikan total di atas daftar).
  */
-function focusTriggerOrCount(event: Event, testId: string): void {
+function focusTriggerOrList(event: Event, testId: string): void {
     event.preventDefault();
     const target =
         document.querySelector<HTMLElement>(`[data-test="${testId}"]`) ??
-        document.querySelector<HTMLElement>('[data-test="approval-count"]');
+        document.querySelector<HTMLElement>('[data-test="approval-list"]');
     target?.focus();
 }
 
@@ -66,13 +66,13 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
     const selected =
         approvals.data.find((approval) => approval.id === sheet.id) ?? null;
     const { priority, others } = splitByPriority(approvals.data);
-    const priorityTable = useApprovalTable(priority);
-    const othersTable = useApprovalTable(others);
+    // Satu paginator untuk kedua tabel: `DataTablePagination` di bawah keduanya memakai model `othersTable`.
+    const priorityTable = useApprovalTable(priority, approvals);
+    const othersTable = useApprovalTable(others, approvals);
     // Aksi massal (D-271): pilihan kedua tabel digabung; prioritas dulu, urutan baris.
     const selectedIds = [priorityTable, othersTable]
         .flatMap((table) => table.select?.ids ?? [])
         .map(Number);
-    const { meta, links } = approvals;
 
     function openSheet(approval: Approval) {
         setApproveError((current) =>
@@ -159,15 +159,12 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                     }}
                 />
 
-                <section className="space-y-3">
-                    <p
-                        data-test="approval-count"
-                        tabIndex={-1}
-                        className="text-sm text-muted-foreground tabular-nums outline-hidden"
-                    >
-                        {approvalsCountText(meta.total)}
-                    </p>
-
+                <section
+                    data-test="approval-list"
+                    tabIndex={-1}
+                    aria-label="Daftar persetujuan"
+                    className="space-y-3 outline-hidden"
+                >
                     <ApprovalSelectedActions
                         ids={selectedIds}
                         onDone={() => {
@@ -213,11 +210,19 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                         </div>
                     )}
 
-                    <Pagination
-                        meta={meta}
-                        links={links}
+                    <DataTablePagination
+                        table={othersTable}
                         label="Halaman daftar persetujuan"
                         data-test="approval-pagination"
+                        summary={
+                            approvals.data.length > 0 ? (
+                                <DataTableSelectionSummary
+                                    data-test="approval-selection"
+                                    selected={selectedIds.length}
+                                    total={approvals.data.length}
+                                />
+                            ) : undefined
+                        }
                     />
                 </section>
             </div>
@@ -235,7 +240,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                     setSheet((state) => ({ ...state, open }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusTriggerOrCount(event, `view-approval-${sheet.id}`)
+                    focusTriggerOrList(event, `view-approval-${sheet.id}`)
                 }
                 onApprove={() => selected && approveAppointment(selected)}
                 onReject={() => setRejectOpen(true)}
@@ -254,7 +259,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                     setSheet((state) => ({ ...state, open: false }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusTriggerOrCount(event, 'sheet-reject-button')
+                    focusTriggerOrList(event, 'sheet-reject-button')
                 }
             />
         </>
