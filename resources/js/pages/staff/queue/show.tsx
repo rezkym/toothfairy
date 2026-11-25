@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ArrowUpDown, ListOrdered } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FreshnessIndicator } from '@/components/live/freshness-indicator';
@@ -120,6 +120,7 @@ export default function QueueShow({
     reorder: propsReorder,
     filters,
 }: Props) {
+    const { clinicTimezone } = usePage().props;
     const fromProps: QueueData | null =
         propsSession === null
             ? null
@@ -448,17 +449,13 @@ export default function QueueShow({
                         />
                     )}
 
-                    {reordering ? null : session === null ? (
-                        <p
-                            data-test="queue-no-session"
-                            className="text-sm text-muted-foreground"
-                        >
-                            Tidak ada sesi hari ini.
-                        </p>
-                    ) : (
+                    {reordering ? null : (
                         <QueueTable
-                            appointments={appointments}
-                            timeZone={session.branch_timezone}
+                            appointments={session === null ? [] : appointments}
+                            noSession={session === null}
+                            timeZone={
+                                session?.branch_timezone ?? clinicTimezone
+                            }
                             processing={processing}
                             onAction={(appointment, action) =>
                                 post(ACTION_URL[action](appointment.id), {

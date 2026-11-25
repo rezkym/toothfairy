@@ -28,7 +28,7 @@ function queueRowProps(appointment: QueueAppointment): DataTableRowProps {
 }
 
 /**
- * Tabel antrean petugas = Data Table (D-265) tanpa urut kolom, paginasi, dan cari; pilih baris memakai id janji, jadi
+ * Tabel antrean petugas = Data Table (D-265) tanpa urut kolom, paginasi, dan cari; tanpa sesi tabel tetap tampil kosong (`noSession`); pilih baris memakai id janji, jadi
  * pilihan bertahan saat polling mengganti data; baris terpilih dapat ditandai tidak hadir sekaligus (D-271). Kolom: `queue-columns`; teks dan pola D-149 butir 6–8. Ponsel (<768px):
  * daftar dua baris (design/03 §6).
  */
@@ -39,6 +39,7 @@ export function QueueTable({
     onAction,
     onMarkNoShow,
     onRestore,
+    noSession = false,
 }: {
     appointments: QueueAppointment[];
     timeZone: string;
@@ -46,6 +47,8 @@ export function QueueTable({
     onAction: (appointment: QueueAppointment, action: QueueAction) => void;
     onMarkNoShow?: (appointment: QueueAppointment) => void;
     onRestore?: (appointment: QueueAppointment) => void;
+    /** Tidak ada sesi hari ini: tabel tetap tampil kosong dan pesannya ada di dalam tabel (D-273). */
+    noSession?: boolean;
 }) {
     const table = useDataTable({
         columns: QUEUE_COLUMNS,
@@ -67,9 +70,15 @@ export function QueueTable({
                 table={table}
                 data-test="queue-table"
                 emptyState={
-                    <p data-test="queue-empty">
-                        Belum ada pasien terdaftar di sesi ini.
-                    </p>
+                    noSession ? (
+                        <p data-test="queue-no-session">
+                            Tidak ada sesi hari ini.
+                        </p>
+                    ) : (
+                        <p data-test="queue-empty">
+                            Belum ada pasien terdaftar di sesi ini.
+                        </p>
+                    )
                 }
                 rowProps={queueRowProps}
             />
