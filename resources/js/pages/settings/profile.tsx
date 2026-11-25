@@ -74,7 +74,7 @@ export default function Profile() {
 
                                 <Input
                                     id="phone"
-                                    className="block w-full"
+                                    className="block w-full bg-muted text-foreground"
                                     value={formatPhone(auth.user.phone)}
                                     readOnly
                                     autoComplete="tel"
