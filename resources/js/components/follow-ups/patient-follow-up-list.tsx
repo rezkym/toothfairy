@@ -1,7 +1,6 @@
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import { FollowUpStatusBadge } from '@/components/follow-ups/follow-up-status-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Card } from '@/components/ui/card';
 import { useInitials } from '@/hooks/use-initials';
 import { formatLongCalendarDate } from '@/lib/format-date';
 
@@ -54,39 +53,5 @@ export function PatientFollowUpRow({
                 />
             </div>
         </li>
-    );
-}
-
-/**
- * Daftar `patient/follow-ups/index` (design/06 §3, MED-07, D-189, D-190): seluruh anggota keluarga dalam urutan server, kartu
- * dasar berbingkai (design/04 §3); kosong = bingkai + "Belum ada jadwal kontrol." (design/04 §10).
- */
-export function PatientFollowUpList({
-    followUps,
-    emptyText = 'Belum ada jadwal kontrol.',
-}: {
-    followUps: PatientFollowUp[];
-    emptyText?: string;
-}) {
-    return (
-        <Card
-            role="region"
-            data-test="patient-follow-ups"
-            aria-label="Daftar jadwal kontrol"
-        >
-            {followUps.length === 0 ? (
-                <p className="text-base text-muted-foreground">{emptyText}</p>
-            ) : (
-                <ul className="-my-1 flex flex-col">
-                    {followUps.map((followUp) => (
-                        <PatientFollowUpRow
-                            key={followUp.id}
-                            followUp={followUp}
-                            testId={`patient-follow-up-${followUp.id}`}
-                        />
-                    ))}
-                </ul>
-            )}
-        </Card>
     );
 }
