@@ -3,7 +3,7 @@
 | Metadata | Nilai |
 |---|---|
 | Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
-| Sumber | `01-prd.md` v1.4 §8, §13 [D-276]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
+| Sumber | `01-prd.md` v1.5 §8, §13 [D-276, D-280]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
 Label: `[PRD …]` dari PRD · `[D-xx]` keputusan user · `[KIT]` fakta isi starter kit yang sudah dicek · `[DL-xx]` usulan tim (lihat decision log) · `[VERIFIKASI]` wajib dicek ulang saat scaffold karena belum dicek langsung.
@@ -106,7 +106,7 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | typescript | 5.9.3 |
 | pestphp/pest | v5.3.5 |
 | pestphp/pest-plugin-browser (dev) | v5.2.0 |
-| playwright (npm, `dependencies`) | 1.65.0 |
+| playwright (npm, `devDependencies`; sebelumnya `dependencies`, dipindah D-278 butir 5e dengan versi yang sama) | 1.65.0 |
 | spatie/laravel-permission | 8.5.0 |
 | spatie/laravel-activitylog | 5.1.4 |
 | spatie/laravel-medialibrary | 11.23.12 |
