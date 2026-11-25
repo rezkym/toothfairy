@@ -28,6 +28,7 @@ dataset('aturan bisnis klinik', [
     'notification_panel_limit' => ['notification_panel_limit', 20],
     'polling_requests_per_minute' => ['polling_requests_per_minute', 120],
     'assistant_invite_accepts_per_minute' => ['assistant_invite_accepts_per_minute', 5],
+    'login_attempts_per_minute' => ['login_attempts_per_minute', 5],
 ]);
 
 it('menyediakan aturan bisnis tetap klinik', function (string $key, int $value) {
@@ -57,6 +58,7 @@ it('hanya berisi key yang tercantum di tabel schema', function () {
         'invite_max_uses',
         'alternative_sessions_max',
         'assistant_invite_accepts_per_minute',
+        'login_attempts_per_minute',
         'notification_panel_limit',
         'polling_requests_per_minute',
     ]);
