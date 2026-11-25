@@ -5,7 +5,11 @@ import type {
     AuditLogScope,
     AuditPracticeRole,
 } from '@/components/admin/audit-log-scope-note';
-import { AuditLogFilters } from '@/components/admin/audit-log-filters';
+import {
+    AUDIT_LOG_FILTER_KEYS,
+    AUDIT_LOG_SEARCH_KEY,
+    AuditLogFilters,
+} from '@/components/admin/audit-log-filters';
 import { auditLogHasFilters } from '@/components/admin/audit-log-options';
 import type {
     AuditLogEntry,
@@ -20,6 +24,7 @@ import {
     parseQuery,
     readSort,
 } from '@/components/data-table/data-table-query';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/admin/audit-log';
@@ -38,8 +43,8 @@ type Props = {
 };
 
 /**
- * `admin/audit-log` (design/06 §5, OPS-05, NFR-15; teks D-219): h1 (tanpa tombol utama) → bar filter (jenis log, pengguna, rentang
- * tanggal; semuanya berlaku otomatis) → Data Table (waktu, pengguna, aksi, objek; urut Waktu dan Pengguna) → paginasi dengan pilihan baris per halaman. "Detail" per baris
+ * `admin/audit-log` (design/06 §5, OPS-05, NFR-15; teks D-219): h1 (tanpa tombol utama) → bar atas (kolom Pengguna, jenis log, rentang
+ * tanggal, Reset; semuanya berlaku otomatis) → Data Table (bar info "1–10 dari N · Baris per halaman" di atasnya; waktu, pengguna, aksi, objek; urut Waktu dan Pengguna) → paginasi bernomor. "Detail" per baris
  * membuka sheet read-only berisi keterangan dan sebelum/sesudah; log klinis/pribadi hanya menampilkan catatan pembatasan dan nama
  * field berubah (server sudah menyaring, D-218). Fokus kembali ke tombol "Detail" baris itu saat sheet tutup (D-114).
  */
@@ -76,12 +81,26 @@ export default function AuditLog({
                     />
                 </header>
 
-                <AuditLogFilters
-                    filters={filters}
-                    logNames={options.log_names}
-                    errors={props.errors}
-                    sort={sort}
-                    perPage={query[DEFAULT_QUERY_KEYS.perPage] ?? null}
+                <DataTableToolbar
+                    url={index().url}
+                    data-test="audit-log-filters"
+                    search={{
+                        id: 'audit-log-causer',
+                        name: AUDIT_LOG_SEARCH_KEY,
+                        label: 'Pengguna',
+                        placeholder: 'Nama pengguna',
+                        error: props.errors.causer,
+                    }}
+                    filterKeys={AUDIT_LOG_FILTER_KEYS}
+                    filters={
+                        <AuditLogFilters
+                            filters={filters}
+                            logNames={options.log_names}
+                            errors={props.errors}
+                            sort={sort}
+                            perPage={query[DEFAULT_QUERY_KEYS.perPage] ?? null}
+                        />
+                    }
                 />
 
                 <section className="space-y-3">
