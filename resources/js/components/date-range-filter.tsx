@@ -230,6 +230,8 @@ type DateRangeFilterProps = {
     timeZone: string;
     /** Batas jumlah hari rentang (termasuk kedua ujung); pilihan cepat yang melebihi dinonaktifkan, kalender membatasi pilihan. */
     maxDays?: number;
+    /** Rentang selalu ada (Laporan: server selalu memakai satu rentang): tanpa "Hapus tanggal". Tanpa prop: bisa dikosongkan. */
+    required?: boolean;
     /** Galat server, mis. `errors.date_from ?? errors.date_to`. */
     error?: string;
     'data-test'?: string;
@@ -249,6 +251,7 @@ export function DateRangeFilter({
     onChange,
     timeZone,
     maxDays,
+    required = false,
     error,
     'data-test': testId,
 }: DateRangeFilterProps) {
@@ -368,6 +371,7 @@ export function DateRangeFilter({
                 </>
             }
             footer={
+                !required &&
                 value !== null && (
                     <ClearDateButton onClear={() => apply(null)} />
                 )
