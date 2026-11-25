@@ -4,7 +4,9 @@ Branch kode: `experimental/datatable-shadcn` (worktree `datatable_fix`), dibuat 
 
 Berkas ini **bukan** dokumen proyek. Ini bahan kerja untuk agent yang nanti menggabungkan branch ini dan menyelaraskan `project_doc/`. Tidak ada berkas `project_doc/**`, `AGENTS.md`, `CLAUDE.md`, `SOUL.md`, atau `DESIGN.md` yang diubah di branch ini. Tidak ada test yang diubah atau dimatikan.
 
-> **Peringatan nomor dan dokumen terbaru.** Dokumen terbaru ada di branch **`ready-to-staging`** (PRD v1.5, decision log sampai **D-281**), **bukan** `staging`. Perbarui `project_doc/` di atas `ready-to-staging`; jangan menimpa dokumen dengan versi `staging` yang lama. Nomor keputusan perombakan ini mulai dari **D-282** (nomor bisa bertambah lagi; agent integrasi wajib membaca baris "Ringkasan status" `ready-to-staging`). Agent integrasi **wajib mengecek baris "Ringkasan status"** di `project_doc/10-decision-log.md` pada `ready-to-staging` saat integrasi, karena nomornya bisa sudah bertambah. Nomor D-282…D-287 di bagian (c) hanya usulan urutan.
+> **Peringatan nomor dan dokumen terbaru.** Dokumen terbaru ada di branch **`ready-to-staging`**, **bukan** `staging`. Perbarui `project_doc/` di atas `ready-to-staging`; jangan menimpa dokumen dengan versi `staging` yang lama. **Jangan memakai nomor D-xx tetap dari berkas ini.** Agent integrasi mengambil nomor berikutnya dari baris "Ringkasan status" di `project_doc/10-decision-log.md` pada `ready-to-staging` saat integrasi (nomor sudah bertambah beberapa kali selama pekerjaan ini). Keputusan di berkas ini diberi label **K1, K2, …** (urutan); label itu diganti nomor D-xx berikutnya saat ditulis (aturan lengkap: bagian Tahap 2 (b)).
+>
+> **Berkas ini punya dua tahap.** Bagian (a)–(j) ditulis pada tahap 1 (W1–W5). **Tahap 2 (W6–W7) ada di bagian terakhir** dan **menang bila bertentangan** dengan bagian (a)–(j) (bar atas, bar info, paginasi bernomor, pemilih tanggal, paket baru).
 
 ---
 
@@ -54,31 +56,33 @@ Perintah user: **semua tabel daftar menjadi Data Table shadcn/TanStack penuh.**
 
 ---
 
-## (c) Keputusan lama yang berubah, dan usulan nomor D-xx (mulai D-282)
+## (c) Keputusan lama yang berubah, dan usulan keputusan baru (label K1–K6; nomor D-xx diambil saat integrasi)
+
+Label **K1…K6** = keputusan urutan ke-1…6 tahap 1. Agent integrasi menuliskannya memakai nomor berikutnya dari "Ringkasan status" `ready-to-staging`, berurutan dari K1.
 
 Setiap baris: keputusan lama → apa yang berubah → usulan nomor baru. Agent integrasi memberi nomor final dan menulisnya di `10-decision-log.md`; jangan mengubah teks keputusan lama diam-diam, tulis "Diganti sebagian oleh D-xxx".
 
 | Keputusan lama | Yang berubah | Usulan |
 |---|---|---|
-| **D-133 butir 2** (`staff/patients`: tombol "Cari" submit/Enter, tanpa debounce) | Cari otomatis setelah 300 ms, tanpa tombol; Enter langsung; kunjungan `replace`. Berlaku di semua `SearchField`. | D-284 |
-| **D-133 butir 5** ("{n} pasien" dan "Menampilkan 20 pasien pertama…") | Teks jumlah dihapus; kalimat 20 pertama sudah tidak ada di kode sejak M12. | D-285 |
-| **D-213 (g)** (`admin/users` paginasi 20/halaman) | Bawaan 10, bisa dipilih lewat `per_page` (pilihan 10/20/25/30/40/50). | D-283 |
-| **D-255** (a) `PER_PAGE = 20`, satu nilai; (b) `ui/pagination` = satu komponen paginasi; (c) daftar "yang kini memakai `get()` penuh" wajib paginasi; (d) `admin/users` dan `admin/audit-log` pengecualian bentuk props | (a) bawaan 10, `per_page` hanya pilihan 10/20/25/30/40/50 (lainnya = bawaan, bukan galat), kunci `*_per_page` per daftar; (b) `ui/pagination` **dihapus**, diganti `DataTablePagination`; (c) uraian itu tidak sesuai kode (hampir semua sudah berpaginasi sejak M12; hanya `tooth-conditions` memang tanpa paginasi, disengaja); (d) pengecualian `admin/users` dicabut. | D-283, D-286 |
-| **D-265** (delapan daftar; "tanpa `rowPaginationFeature`/`manualPagination`"; paginasi = tautan server `ui/pagination`; cari = `SearchField` tanpa jeda) | Cakupan jadi semua tabel daftar. TanStack kini memakai `rowPaginationFeature` + `manualPagination` (`pageCount`, `rowCount`, `onPaginationChange` → `router.get`). Paginasi = `DataTablePagination`. Cari otomatis. | D-282, D-283 |
-| **D-268 butir 5** (tanpa `manualPagination`; paginasi tautan server) | Dibalik: `manualPagination` dipakai. | D-283 |
-| **D-268 butir 10** (`PaginationMeta` tipe bersama di `ui/pagination.tsx`) | Tipe `PaginationMeta`/`PaginationLinks` pindah ke `components/paginated.ts`; `ui/pagination.tsx` dihapus. | D-283 |
-| **D-273** (tabel bergaris; keadaan kosong di dalam tabel; "paginasi tetap tampil bila halaman melewati batas") | Tampilan bergaris dan keadaan kosong **tetap**, berlaku juga untuk tabel baru. Dua perubahan: (1) paginasi **selalu tampil** (menjawab OQ-52 sebaliknya dari "hanya bila melewati batas"); (2) `TableEmpty` diberi `max-md:block` supaya pesan kosong rata tengah di ponsel (menutup `[TERBUKA]` K2 di `design/04` §7.1). | D-287 |
-| **OQ-48 (a)** (migrasi tabel lain ke Data Table?) | **Terjawab** oleh perintah user: semua tabel daftar. Pengecualian: `staff/reports` (tabel laporan, D-210 a, bergulir sendiri) dan `patient/family-members`. Tiga panel `staff/visits/show` kini juga Data Table (W5, bagian a). | D-286 |
+| **D-133 butir 2** (`staff/patients`: tombol "Cari" submit/Enter, tanpa debounce) | Cari otomatis setelah 300 ms, tanpa tombol; Enter langsung; kunjungan `replace`. Berlaku di semua `SearchField`. | K3 |
+| **D-133 butir 5** ("{n} pasien" dan "Menampilkan 20 pasien pertama…") | Teks jumlah dihapus; kalimat 20 pertama sudah tidak ada di kode sejak M12. | K4 |
+| **D-213 (g)** (`admin/users` paginasi 20/halaman) | Bawaan 10, bisa dipilih lewat `per_page` (pilihan 10/20/25/30/40/50). | K2 |
+| **D-255** (a) `PER_PAGE = 20`, satu nilai; (b) `ui/pagination` = satu komponen paginasi; (c) daftar "yang kini memakai `get()` penuh" wajib paginasi; (d) `admin/users` dan `admin/audit-log` pengecualian bentuk props | (a) bawaan 10, `per_page` hanya pilihan 10/20/25/30/40/50 (lainnya = bawaan, bukan galat), kunci `*_per_page` per daftar; (b) `ui/pagination` **dihapus**, diganti `DataTablePagination`; (c) uraian itu tidak sesuai kode (hampir semua sudah berpaginasi sejak M12; hanya `tooth-conditions` memang tanpa paginasi, disengaja); (d) pengecualian `admin/users` dicabut. | K2, K5 |
+| **D-265** (delapan daftar; "tanpa `rowPaginationFeature`/`manualPagination`"; paginasi = tautan server `ui/pagination`; cari = `SearchField` tanpa jeda) | Cakupan jadi semua tabel daftar. TanStack kini memakai `rowPaginationFeature` + `manualPagination` (`pageCount`, `rowCount`, `onPaginationChange` → `router.get`). Paginasi = `DataTablePagination`. Cari otomatis. | K1, K2 |
+| **D-268 butir 5** (tanpa `manualPagination`; paginasi tautan server) | Dibalik: `manualPagination` dipakai. | K2 |
+| **D-268 butir 10** (`PaginationMeta` tipe bersama di `ui/pagination.tsx`) | Tipe `PaginationMeta`/`PaginationLinks` pindah ke `components/paginated.ts`; `ui/pagination.tsx` dihapus. | K2 |
+| **D-273** (tabel bergaris; keadaan kosong di dalam tabel; "paginasi tetap tampil bila halaman melewati batas") | Tampilan bergaris dan keadaan kosong **tetap**, berlaku juga untuk tabel baru. Dua perubahan: (1) paginasi **selalu tampil** (menjawab OQ-52 sebaliknya dari "hanya bila melewati batas"); (2) `TableEmpty` diberi `max-md:block` supaya pesan kosong rata tengah di ponsel (menutup `[TERBUKA]` K2 di `design/04` §7.1). | K6 |
+| **OQ-48 (a)** (migrasi tabel lain ke Data Table?) | **Terjawab** oleh perintah user: semua tabel daftar. Pengecualian: `staff/reports` (tabel laporan, D-210 a, bergulir sendiri) dan `patient/family-members`. Tiga panel `staff/visits/show` kini juga Data Table (W5, bagian a). | K5 |
 | **OQ-48 (b)** (aksi pilih baris) | Tidak berubah; pilih baris tetap hanya di Persetujuan dan Antrean. | — |
-| **OQ-52** (paginasi dua tabel / melewati batas) | Terjawab oleh D-287 butir 1. | D-287 |
+| **OQ-52** (paginasi dua tabel / melewati batas) | Terjawab oleh K6 butir 1. | K6 |
 
 **Usulan susunan keputusan baru (ringkas):**
-- **D-282** — Perintah user 25 Nov 2026: semua tabel daftar = Data Table; antrean dan kondisi gigi tanpa cari/paginasi.
-- **D-283** — Paginasi bawaan TanStack + `DataTablePagination`; `per_page` hanya 10/20/25/30/40/50 (nilai lain = bawaan 10, tanpa galat), bawaan 10, maks 50; kunci `*_per_page`; `ui/pagination` dihapus.
-- **D-284** — Cari otomatis 300 ms, `replace`, minimal 2 huruf (halaman pasien), tanpa tombol "Cari".
-- **D-285** — Teks jumlah dihapus (daftar rinci di bagian b butir 7).
-- **D-286** — Daftar `<ul>` jadi tabel (termasuk tiga panel `staff/visits/show`); props `admin/users` berbentuk Resource collection; OQ-48 (a) terjawab.
-- **D-287** — Paginasi selalu tampil; `TableEmpty` rata tengah di ponsel.
+- **K1** — Perintah user 25 Nov 2026: semua tabel daftar = Data Table; antrean dan kondisi gigi tanpa cari/paginasi.
+- **K2** — Paginasi bawaan TanStack + `DataTablePagination`; `per_page` hanya 10/20/25/30/40/50 (nilai lain = bawaan 10, tanpa galat), bawaan 10, maks 50; kunci `*_per_page`; `ui/pagination` dihapus.
+- **K3** — Cari otomatis 300 ms, `replace`, minimal 2 huruf (halaman pasien), tanpa tombol "Cari".
+- **K4** — Teks jumlah dihapus (daftar rinci di bagian b butir 7).
+- **K5** — Daftar `<ul>` jadi tabel (termasuk tiga panel `staff/visits/show`); props `admin/users` berbentuk Resource collection; OQ-48 (a) terjawab.
+- **K6** — Paginasi selalu tampil; `TableEmpty` rata tengah di ponsel.
 
 ---
 
@@ -234,7 +238,7 @@ Berkas non-test yang sempat diubah W4 di luar daftar daftar-daftar, dan alasanny
 Gabungan W1 §7, W2 §8, W3 §8, ditambah temuan W4. Semuanya **belum dikerjakan**.
 
 **`project_doc/10-decision-log.md`**
-- Tambah D-282…D-287 (bagian c). Tandai D-133 butir 2 dan 5, D-213 (g), D-255, D-265, D-268 butir 5 dan 10, D-273 sebagai "diganti sebagian".
+- Tambah K1…K6 (bagian c). Tandai D-133 butir 2 dan 5, D-213 (g), D-255, D-265, D-268 butir 5 dan 10, D-273 sebagai "diganti sebagian".
 - OQ-48 (a) terjawab; OQ-52 terjawab.
 - D-255: uraian "yang kini memakai `get()` penuh" tidak sesuai kode. Hampir semua sudah berpaginasi.
 - Perbarui baris "Ringkasan status" (D-xx berikutnya).
@@ -265,7 +269,7 @@ Gabungan W1 §7, W2 §8, W3 §8, ditambah temuan W4. Semuanya **belum dikerjakan
 
 ## (g) Test lama yang akan merah
 
-Tidak ada test yang dijalankan atau diubah. Daftar ini berasal dari membaca kode. Harapan baru adalah saran; sumbernya D-282…D-287 setelah ditulis.
+Tidak ada test yang dijalankan atau diubah. Daftar ini berasal dari membaca kode. Harapan baru adalah saran; sumbernya K1…K6 setelah ditulis.
 
 ### Pest Feature / Unit
 
@@ -397,3 +401,192 @@ Hanya DB khusus worktree ini, bukan DB bersama. Tidak ada data yang dihapus. Tan
 12. **Saran kontrol di tab Kontrol kunjungan (W5):** kini memakai `ExpandableText` (dua baris, "Tampilkan selengkapnya"), seperti tab Kontrol pasien (W4), karena teks panjang membuat baris tabel menjulang. Dulu di daftar `<ul>` tampil utuh. Teks utuh tetap di DOM dan baris baru dipertahankan. Bila user ingin tampil utuh, ganti sel `note` di `staff-follow-up-list.tsx` dengan `<p className="whitespace-pre-line">`.
 13. **`per_page=abc`** (bukan bilangan bulat) tetap ditolak validasi (`integer`): halaman dialihkan kembali dengan galat validasi. Bila ingin diam-diam memakai bawaan juga untuk ini, hapus `integer` dari `ListPagination::rules()` (keputusan user W5 hanya menyebut nilai bilangan bulat di luar pilihan).
 14. **`MAX_PER_PAGE = PER_PAGE_OPTIONS[5]`** diturunkan lewat indeks karena konstanta PHP tidak bisa memanggil `max()`; bila daftar pilihan diubah panjangnya, perbarui indeksnya.
+
+---
+
+# Tahap 2 — bar atas, pemilih tanggal, paginasi bernomor (W6 dan W7, 25 Nov 2026)
+
+Tahap ini **menang** bila bertentangan dengan bagian (a)–(j) di atas. Dikerjakan W6 (fondasi dan tiga halaman pilot: Persetujuan, Audit log, Pasien; commit `d1f00d4..edb01ba`) dan W7 (semua halaman lain). Berkas kode non-test tahap 2 tidak mengubah PHP, `project_doc/**`, atau test. Perbarui `project_doc/` di atas `ready-to-staging`.
+
+## (a) Keluhan dan keputusan user tahap 2 (25 Nov 2026)
+
+**Keluhan user:** posisi cari, filter, dan baris per halaman masih amatiran, belum standar aplikasi enterprise. Tetap harus mudah dipakai pengguna umur 18 sampai lebih dari 40 tahun yang nanti dilatih.
+- "Baris per halaman" ada di bawah dan tenggelam.
+- Filter tanggal "Tanggal mulai/akhir" terlihat di-*hardcode*.
+- Paginasi tidak punya nomor halaman.
+- Menu jangan terlalu banyak disembunyikan, tapi juga jangan terlalu sederhana.
+
+**Keputusan user:**
+1. **Paket:** `react-day-picker` dan `@radix-ui/react-popover` disetujui. Tidak ada paket lain.
+2. **Tata letak "satu bar atas":**
+   - kiri: cari, filter berlabel di dalam, Reset;
+   - di atas tabel: "1–10 dari N · Baris per halaman";
+   - di bawah tabel: nomor halaman;
+   - di ponsel turun baris, tidak ada yang disembunyikan.
+3. **Pilihan cepat rentang tanggal:** Hari ini, 7/14/30/90 hari terakhir, Kustom. Klik tanggal dua kali = satu hari (Kustom). Klik X lalu Y = rentang Kustom. Hasil pilihan langsung terisi dan berlaku.
+4. **Cakupan tanggal:**
+   - rentang: Audit log dan Laporan;
+   - satu tanggal: Persetujuan (boleh kosong = semua tanggal) dan Sesi (Hari ini/Besok; wajib, tanpa hapus);
+   - isian tanggal di form/sheet **tidak** diubah (`follow-up-sheet`, `exception-sheet`, `session-sheet`, `family-member-sheets` tetap `type="date"`).
+5. **Paket dan perubahan D-210 (b):** tidak ada perubahan pada D-210. Segmen Periode (Hari/Minggu/Bulan) di Laporan **tetap ada**, berdampingan dengan rentang.
+
+## (b) Aturan nomor keputusan
+
+- **Jangan menulis nomor D-xx tetap** (tidak di berkas ini, tidak di kode, tidak di commit). Nomor sudah bergeser beberapa kali selama pekerjaan ini (D-281 → D-283 → …).
+- Agent integrasi mengambil nomor berikutnya dari baris **"Ringkasan status"** di `project_doc/10-decision-log.md` pada `ready-to-staging` **saat integrasi** (bukan dari berkas ini), lalu menulis keputusan berurutan.
+- Nomor tetap D-282…D-287 yang dulu ada di bagian (c)–(g) sudah diganti label **K1…K6** (urutan). Label di bawah melanjutkan urutan itu: **K7…K11**. Agent integrasi menukar label K dengan nomor D-xx pada saat menulis.
+- Daftar keputusan tahap 1 (K1–K6) tetap dipertahankan. Tahap 2 menambah:
+
+| Label | Isi keputusan |
+|---|---|
+| **K7** | **Satu bar atas untuk semua daftar.** Bar atas (`DataTableToolbar`): kolom cari berikon, filter berlabel di dalam pemicu ("Dokter: Semua"), Reset (hanya bila cari/filter aktif). Bar info tepat di atas tabel ("1–10 dari N · Baris per halaman"). Ponsel: turun baris, tidak ada kontrol disembunyikan. Melanjutkan K3 (cari otomatis). Mengganti sebagian D-219 (label di atas field, "tanpa tombol Hapus filter"), D-102/D-122 butir filter (label di atas), `design/04` §7.5 (label di atas kolom cari → `sr-only` + ikon), K2 (letak "Baris per halaman" di paginasi bawah). |
+| **K8** | **Pemilih tanggal dan pilihan cepat.** Rentang (`DateRangeFilter`): Audit log, Laporan. Satu tanggal (`DatePickerFilter`): Persetujuan (tidak wajib), Sesi (wajib). Pilihan cepat Hari ini, 7/14/30/90 hari terakhir, Kustom (rentang) dan Hari ini/Besok (satu tanggal). Klik tanggal sama dua kali = satu hari. "Hari ini" menurut zona klinik (`clinicTimezone`). Isian tanggal di form/sheet tidak berubah. Mengganti sebagian D-219 (a) "Tanggal mulai/akhir `type=date`, hanya sebagai pasangan lengkap, bantuan 'Isi kedua tanggal…'" dan D-102 butir 3 / D-122 butir 3 (isian `type=date`). |
+| **K9** | **Paket baru** `react-day-picker` dan `@radix-ui/react-popover` (lihat (c)). |
+| **K10** | **Paginasi bernomor.** `« ‹ Sebelumnya 1 … 4 [5] 6 … 12 Berikutnya › »` di bawah tabel; ponsel `‹ Halaman 5 dari 12 ›` (tanpa nomor; tombol 44×44). `ui/pagination.tsx` **hadir lagi** sebagai primitif shadcn (tombol, bukan tautan). Menjawab `[TERBUKA]` "Tanpa nomor halaman" di `design/04` §7.4. Membalik sebagian K2/K6 yang menyebut `ui/pagination` "dihapus" dan letak rentang/"Baris per halaman" di paginasi bawah. |
+| **K11** | **Laporan memakai bar atas yang sama tanpa cari.** Segmen Periode **tetap** (Hari/Minggu/Bulan, D-210 b) berdampingan dengan satu tombol rentang. Memilih Periode mengirim `period` saja; memilih rentang atau pilihan cepat mengirim `date_from`/`date_to` tanpa `period`. Tombol rentang menampilkan rentang yang berlaku dari server. `maxDays` 366 mencegah galat >366 hari di kalender. Laporan bukan Data Table: tanpa bar info dan paginasi. Mengganti sebagian D-210 (a2)/(b): jarak dan susunan baris filter (satu baris ≥1536px, dua baris 768–1535px) diganti "bar atas turun baris"; teks "Tanggal mulai"/"Tanggal akhir" dihapus dari halaman (tetap ada di berkas ekspor, server). |
+
+Perbaikan teknis ikut dicatat di K7 (bukan keputusan baru): balapan cari + filter (lihat (f)).
+
+## (c) Persetujuan user untuk dua paket baru (wajib dicatat, AGENTS §4)
+
+Disetujui user 25 Nov 2026 (tahap 2, lewat spesifikasi W6): `react-day-picker` dan `@radix-ui/react-popover`. Wajib ditulis sebagai keputusan di `10-decision-log.md` (label K9) **dan** ditambahkan ke daftar paket `project_doc/02-trd.md` §2.
+
+- Terpasang (commit `d1f00d4`): `react-day-picker` **10.0.2** (`^10.0.2`), `@radix-ui/react-popover` `^1.3.1`. Keduanya `dependencies`.
+- Turunan di `package-lock.json` (bukan paket yang disetujui terpisah): `date-fns` 4.4.0 dan `@date-fns/tz` 1.5.0 (dependensi `react-day-picker`), serta paket Radix pendukung popover. Tulis di keputusan bahwa ini ikut terpasang.
+- Alasan: `Calendar` dan `Popover` shadcn butuh keduanya; kode `ui/calendar.tsx`, `ui/popover.tsx`, `ui/pagination.tsx` disalin manual dari registry shadcn (`npx shadcn add` gagal: CLI memanggil `pnpm` dan registry meminta paket `radix-ui`, `date-fns`, dan `cn` yang tidak disetujui). Nilai warna/ukuran hanya dari token proyek.
+- Dampak ukuran: chunk `date-range-filter` ±91 kB (27 kB gzip) karena `react-day-picker` dan `date-fns`.
+- Versi: user belum memutuskan apakah `react-day-picker` v10 dipertahankan atau diturunkan ke v9 (lihat (i)).
+
+## (d) Menggabung konflik `package.json` / `package-lock.json` dengan `ready-to-staging`
+
+`ready-to-staging` memindahkan `playwright` ke `devDependencies` (D-278 butir 5e); branch ini menambah dua paket di `dependencies`. Cara menggabung:
+1. Di `package.json`: ambil versi `ready-to-staging`, lalu tambahkan `"@radix-ui/react-popover": "^1.3.1"` dan `"react-day-picker": "^10.0.2"` ke `dependencies` (urut abjad), dan pastikan `playwright` ada di `devDependencies` (dan tidak lagi di `dependencies`).
+2. **Jangan** menyelesaikan konflik `package-lock.json` secara manual. Ambil `package-lock.json` dari `ready-to-staging`, lalu jalankan:
+   ```bash
+   npm install --package-lock-only --ignore-scripts
+   ```
+3. Periksa diff lock: hanya boleh bertambah `react-day-picker`, `@radix-ui/react-popover` (+ turunannya: `date-fns`, `@date-fns/tz`, paket Radix pendukung) dan perubahan `playwright` (dev). **Tidak boleh ada versi paket lain yang naik/turun**; bila ada, kembalikan.
+4. Jalankan `npm run build` dan `npm run check` sebagai bukti.
+
+## (e) Titipan
+
+- **`formatPhone`** di `components/patients/patient-table.tsx` dan `components/admin/user-columns.tsx` (titipan D-282 sesi sync-docs): **jangan hilang** saat menggabung `ready-to-staging`. Branch ini tidak mengubah fungsinya.
+- **`ListUsers::matchKeyword`** (OQ-58): dipertahankan; kode tahap 2 tidak menyentuh PHP.
+
+## (f) Kontrak dan API tahap 2
+
+Tidak ada perubahan backend (tanpa PHP, route, migrasi, resource). Semua di `resources/js`.
+
+### Bar atas (`components/data-table/data-table-toolbar.tsx`)
+```tsx
+<DataTableToolbar
+    url={index().url}
+    data-test="session-filters"            // Reset = `${data-test}-reset`; bawaan "data-table-toolbar"
+    search={{ id, label, placeholder, name?, minLength?, maxLength?, error? }}   // opsional; label jadi sr-only
+    pageKeys={[...]}                       // kunci halaman semua daftar; bawaan ['page']
+    filterKeys={['doctor_id', 'branch_id', 'date']}   // dikosongkan Reset bersama kunci cari
+    filters={<…filter…/>}                  // ReactNode: kontrol filter
+/>
+```
+- Satu baris `flex-wrap`: cari (penuh di ponsel, **`md:w-96` mulai 768px**) → filter → Reset. Tanpa `search` toolbar hanya memuat filter (Laporan).
+- **Reset** tampil hanya bila kunci cari atau salah satu `filterKeys` ada di URL. Membuang kunci cari + `filterKeys` + `pageKeys`, mempertahankan urut dan `per_page`, `replace: true`, tanpa `preserveState`, lalu memindah fokus ke kolom cari.
+- `DataTableFilterItem` (`wide` untuk rentang tanggal: satu baris sendiri di ponsel).
+- `resetQuery(query, names)` di `data-table-query.ts`.
+- **Perubahan W7:** lebar kolom cari 320 → 384px mulai 768px (placeholder panjang "Cari alasan, nama dokter, atau cabang" terpotong di 320px).
+
+### Filter pilihan (`data-table-filter-select.tsx`)
+`DataTableFilterSelect({ id, label, allLabel, value, options, onChange, error?, 'data-test'? })`: label di dalam pemicu ("Dokter: Semua"), `aria-label` = label (peran combobox tidak mengambil nama dari isi), teks 16px, 44px ponsel / 40px md, `md:max-w-72`, galat di bawahnya. **Perubahan W7:** pemicu diberi `min-w-0` (di 390px tombol "Sumber: Semua" melewati tepi lembar 5px).
+
+### Bar info dan paginasi
+- `DataTable` dengan paginator **dan** prop `pagination` memasang `DataTableInfoBar` otomatis: kanan "1–10 dari 46 · Baris per halaman [10]"; kiri ringkasan pilihan dan, di ponsel, "Urutkan menurut". Tiap `DataTable` punya bar sendiri (halaman multi-daftar). Dua tabel satu paginator (Persetujuan): `DataTableInfoBar` dan `DataTablePagination` dipasang sendiri (`showSortSelect` untuk "Urutkan menurut" sekali).
+- `DataTablePagination({ table, label, 'data-test'? })`: prop `summary` **dihapus**. Pola `« ‹ Sebelumnya 1 … 4 [5] 6 … 12 Berikutnya › »`; `aria-current="page"` pada halaman aktif; tombol nomor ber-`aria-label` "Ke halaman N"; «/» mulai 768px; teks "Sebelumnya/Berikutnya" mulai 640px; ponsel (<640px) `‹ Halaman 5 dari 12 ›` tanpa nomor (tombol 44×44). `pageItems(current, count, siblings = 1)` diekspor.
+- `PAGE_SIZE_OPTIONS` tetap diekspor dari `data-table-pagination.tsx`.
+- `ui/pagination.tsx` baru: primitif shadcn; `PaginationLink` berupa `<button type="button">`. Tipe `PaginationMeta`/`PaginationLinks` tetap di `components/paginated.ts`.
+- Panel tanpa paginator (tiga panel `staff/visits/show`, `admin/tooth-conditions`, antrean) tidak memasang bar info maupun paginasi; dicek rapi (tanpa bar kosong).
+
+### `DateRangeFilter` (`components/date-range-filter.tsx`)
+```tsx
+<DateRangeFilter id label="Tanggal" value={from && to ? { from, to } : null}   // Y-m-d; null = "Semua tanggal"
+    onChange={(range) => …} timeZone={usePage().props.clinicTimezone}
+    maxDays={366} required error={errors.date_from ?? errors.date_to} data-test />
+```
+- Pilihan cepat: Hari ini, 7, 14, 30, 90 hari terakhir (= hari ini − (N−1) … hari ini), Kustom. Preset atau rentang lengkap langsung memanggil `onChange` dan menutup popover; nilai sama tidak memanggil `onChange`.
+- Klik X lalu Y = X–Y (urutan dibalik otomatis); klik tanggal sama dua kali = satu hari. Label tombol: nama preset bila rentang URL sama persis dengan preset hari ini, selain itu "1 Nov – 12 Nov 2026" (satu hari "12 Nov 2026"; beda tahun "28 Des 2026 – 3 Jan 2027").
+- "Hapus tanggal" (hanya bila ada nilai) → `onChange(null)`. Esc menutup dan fokus kembali ke tombol. Kalender 2 bulan ≥768px, 1 di ponsel; Senin di awal pekan; locale `id`.
+- **Prop `required` baru (W7):** tanpa "Hapus tanggal" (dipakai Laporan, karena server selalu memakai satu rentang). `maxDays`: preset >maxDays nonaktif; kalender membatasi ±(maxDays−1) dari tanggal pertama.
+- Helper baru di `lib/format-date.ts` (W6): `todayInZone`, `addCalendarDays`, `calendarDateToLocal`, `localToCalendarDate`, `formatCalendarRange`.
+
+### `DatePickerFilter` (`components/date-picker-filter.tsx`)
+`DatePickerFilter({ id, label, value, onChange, timeZone, required?, error?, 'data-test'? })`: Hari ini/Besok, kalender `single`. `required` (Sesi): tanpa "Hapus tanggal". Tanpa `required` (Persetujuan): "Semua tanggal" + "Hapus tanggal". Kerangka sama dengan rentang (`DateFilterPopover`, `ClearDateButton`).
+
+### Balapan cari + filter (`hooks/use-debounced-search.ts`) — perbaikan W7 di fondasi
+- **Masalah:** bila pengguna mengetik lalu dalam 300 ms mengganti filter, kiriman cari berjeda membawa filter lama (URL kiriman dibuat dari tangkapan render lama) dan menimpa filter baru.
+- **Perbaikan:** hook memantau event `inertia:before` dan `inertia:finish` di `document` (bukan `router.on`, supaya mock `router` di test lama tidak pecah). Saat kunjungan GET lain yang menjaga keadaan halaman (`preserveState === true`, bukan `async`, bukan milik hook sendiri) dimulai sementara jeda cari masih berjalan atau kiriman cari belum selesai: jeda dibatalkan; setelah kunjungan filter itu selesai dan halaman dirender ulang, kata cari terkini dikirim sekali lagi dengan filter baru. Nilai `visit`/`value`/`minLength` dibaca dari `ref` terbaru, bukan tangkapan lama.
+- Berlaku otomatis untuk semua halaman (fondasi), tanpa perubahan di tiap filter. Dicek di Sesi: ketik "Tomi", 40 ms kemudian pilih "Hari ini" → URL akhir `?date=2026-11-25&q=Tomi`.
+
+### Komponen filter per halaman
+- `SessionFilters` (`components/sessions/session-filters.tsx`): kini hanya isi slot `filters` (Tanggal `DatePickerFilter required`, Dokter, Cabang). `SESSION_FILTER_KEYS = ['date','doctor_id','branch_id']`. `sessionsUrl`/`sortParams`/`useSortParams`/`visitFilters` tidak berubah. Halaman `staff/sessions/index.tsx` memasang `DataTableToolbar` sekali.
+- `UserFilters` (`components/admin/user-filters.tsx`): merender `DataTableToolbar` (cari `q` + Role berlabel di dalam). Props tidak berubah (`role`, `roleOptions`).
+- `ReportFilters` (`components/reports/report-filters.tsx`): merender `DataTableToolbar` tanpa `search` (Periode + `DateRangeFilter` + Cabang/Dokter/Status/Sumber berlabel di dalam). Props, `reportsUrl`, `reportQuery`, `isManualRange` tidak berubah. Label "Periode" tetap terlihat di sisi kiri segmen.
+- Halaman lain (Persetujuan, Audit log, Pasien, Permintaan perubahan, Asisten, Delegasi, Jadwal, Dokter/Cabang/Teks persetujuan/WhatsApp lewat `AdminListSection`, tab pasien, `patient/visits`, `patient/follow-ups`) sudah memakai pola ini sejak tahap 1/W6; tidak ada salinan logika toolbar per halaman.
+
+### Berkas tahap 2
+- W6: `ui/{calendar,popover,pagination}.tsx` (baru), `data-table/{data-table-info-bar,data-table-filter-select}.tsx` (baru), `date-range-filter.tsx`, `date-picker-filter.tsx` (baru), perubahan `data-table/{data-table,data-table-toolbar,data-table-pagination,data-table-query,data-table-text}`, `search-field.tsx`, `lib/format-date.ts`, filter dan halaman Audit log, Persetujuan, Pasien.
+- W7: `hooks/use-debounced-search.ts`, `date-range-filter.tsx` (prop `required`), `data-table/data-table-filter-select.tsx`, `data-table/data-table-toolbar.tsx` (lebar cari), `sessions/session-filters.tsx`, `pages/staff/sessions/index.tsx`, `admin/user-filters.tsx`, `reports/report-filters.tsx`, `INTEGRASI-DATATABLE.md`.
+- `isCompleteDate` di `sessions/session-options.ts` kini **tidak dipakai kode produksi** (hanya `session-options.test.tsx`). Hapus bersama test-nya saat penyelarasan test, seperti `approvalsCountText`/`sessionsCountText` (bagian (j) butir 2).
+
+## (g) Teks UI baru dan keputusan lama yang berubah
+
+**Teks UI baru (perlu masuk `design/07` §2/§2a):**
+- "Reset" (tombol bar atas).
+- "Semua" di dalam pemicu filter ("Jenis log: Semua", "Dokter: Semua", "Role: Semua"); daftar pilihan tetap "Semua jenis log", "Semua dokter", "Semua role", dst.
+- "Tanggal: …" (pemicu), "Semua tanggal", "Hapus tanggal", "Kustom", "Pilihan cepat" (nama grup), "Hari ini", "Besok", "N hari terakhir" (7/14/30/90), "Pilih tanggal akhir, atau klik tanggal yang sama untuk satu hari."
+- "Ke halaman N", "Halaman lainnya", "Sebelumnya/Berikutnya" (kini juga di paginasi Data Table), "Halaman x dari y" (hanya <640px).
+- "Periode" tetap terlihat di Laporan di sisi kiri segmen Hari/Minggu/Bulan.
+
+**Keputusan lama yang berubah (tandai "diganti sebagian oleh K…"):**
+- D-219 (a): "Tanggal mulai/akhir `type=date` sebagai pasangan lengkap", bantuan "Isi kedua tanggal…", label di atas field, "tanpa tombol Hapus filter" → satu pemilih rentang, Reset, label di dalam. (K7, K8)
+- D-210 (a2)/(b): susunan bar filter Laporan (satu baris ≥1536px, dua baris 768–1535px, label di atas, tanggal `type=date`) → bar atas yang turun baris, rentang satu tombol; **Periode tetap**; galat ">366 hari di bawah Tanggal akhir" → `maxDays` mencegahnya di kalender (galat server tetap tampil di bawah tombol rentang). (K11)
+- D-102 butir 3 / D-122 butir 3 (filter Sesi/Persetujuan: label di atas, `type=date`) → label di dalam, `DatePickerFilter`. (K7, K8)
+- D-214 (a) (filter Role `admin/users` label di atas) → label di dalam. (K7)
+- `design/04` §7.5: label di atas kolom cari → `sr-only` + ikon cari di dalam kolom; §7.4: "Tanpa nomor halaman `[TERBUKA]`" → terjawab (K10); §7.1: urutan blok daftar (cari → total → tabel → paginasi) → bar atas → bar info → tabel → paginasi bernomor.
+- (d) bagian lama: "`DataTablePagination` kiri rentang, kanan Baris per halaman" dan "`ui/pagination` dihapus" → tidak berlaku. (K10)
+- `design/02`: penanda hari ini di kalender memakai `--brand-pink-soft` (lihat (i)); ukuran sel kalender 44px ponsel / 36px ≥768px.
+
+## (h) Test lama tambahan yang akan merah
+
+Tidak ada test yang dijalankan atau diubah. Daftar dari membaca kode. Ditambahkan ke daftar bagian (g) di atas.
+
+**Vitest**
+- `data-table/data-table.test.tsx`, `data-table-toolbar.test.tsx`, `data-table-source.test.tsx`: paginasi bawah tidak lagi memuat "Baris per halaman"/rentang/"Halaman x dari y" (pindah ke bar info; "Halaman x dari y" kini hanya <640px); `DataTablePagination` tanpa `summary`; label kolom cari kini `sr-only`; kolom cari `md:w-96`.
+- `ui/pagination.test.tsx`: mengharapkan API lama (`meta`/`links`); kini primitif shadcn (galat tipe juga).
+- `search-field.test.tsx`: label tidak terlihat (sr-only), spinner di dalam kolom.
+- `admin/audit-log-filters.test.tsx`: tidak ada lagi `DateField` "Tanggal mulai/akhir", bantuan "Isi kedua tanggal…", kolom Pengguna pindah ke toolbar, label "Jenis log" di atas.
+- `appointments/approval-filters.test.tsx`: wadah `approval-filters`, label di atas, `Input type=date` diganti `DatePickerFilter`.
+- `admin/user-filters.test.tsx` (sudah merah tahap 1): kini `DataTableToolbar` + `DataTableFilterSelect` ("Role: Semua"), wadah `user-filters`.
+- `reports/report-filters.test.tsx`: `DateField` "Tanggal mulai"/"Tanggal akhir" (`#report-date-from`, `#report-date-to`) diganti satu `DateRangeFilter` (`report-filter-date`); `FilterSelect` berlabel di atas diganti `DataTableFilterSelect` (label di dalam, `data-test` baru `report-filter-branch|doctor|status|source`); wadah `report-filters` kini toolbar. Fungsi murni `reportsUrl`/`reportQuery`/`isManualRange` tidak berubah (tetap hijau).
+- `sessions/session-filters.test.tsx`: hanya menguji `sessionsUrl`/`sortParams` (tetap hijau). Harapan komponen `SessionFilters` (label di atas, `#filter-date` `type=date`) tidak ada di Vitest, tetapi ada di Pest Browser (di bawah).
+- `pages/staff/approvals/index.test.tsx`, `pages/staff/patients/index.test.tsx`, `patients/patient-table.test.tsx`, `change-requests/change-request-table.test.tsx`: posisi rentang/pemilih jumlah baris dan tombol paginasi.
+- `lib/data-table-adoption.test.tsx`: kemungkinan memindai pemakaian `ui/pagination` (kini dipakai lagi lewat `DataTablePagination`).
+- `sessions/session-options.test.tsx`: tetap hijau, tetapi menguji `isCompleteDate` yang sudah tidak dipakai produksi (lihat (f)).
+
+**Pest Browser**
+- `SessionManagementFlowTest.php` (`:96–101` label di atas `filter-date|doctor|branch`, `assertValue('#filter-date', …)` `:97,:145,:232`; `:164–179` `pickSessionOption` dan `fill('#filter-date', …)`; `:358` fokus `#filter-date`; `:394–396` ukuran `#filter-date`/`#filter-doctor`). Id `#filter-date`, `#filter-doctor`, `#filter-branch` tetap ada tetapi kini tombol/combobox (bukan `input type=date`), teks "Tanggal: Hari ini", "Dokter: Semua", "Cabang: Semua"; memilih tanggal lewat popover.
+- `StaffReportsIndexTest.php` (`:139–151` label di atas dan `assertValue('#report-date-from'/'#report-date-to')`; `:207,:217` `#report-status`, `#report-branch` `assertSeeIn`; `:223,:247–251` `fill('#report-date-to')`; `:234–235`; `:240` rentang >366 hari kini dicegah kalender, galat di bawah tombol rentang `report-date-error`). `#report-period-label` dan `[data-test="report-period"]` tetap ada.
+- `StaffReportsExportTest.php` (`:110` `fill('#report-date-to')`; `:113,:127` Periode dan label tetap valid).
+- `ToggleSizeTest.php` (`report-period` tetap ada; cek tinggi 44px/40px di dalam bar atas), `TouchTargetSizeTest.php`, `ControlSizeCleanupTest.php` (kontrol baru: filter, tombol tanggal, nomor halaman, kalender 36px ≥768px).
+- `UserAccessManagementFlowTest.php` (`#user-role-filter` kini combobox berlabel di dalam; "Semua role" di daftar, "Role: Semua" di pemicu), `AuditLogFlowTest.php` dan `AppointmentApprovalFlowTest.php` (sudah ada di daftar W6 di atas), `StaffSessionAssistantDelegationTableTest.php`, `TableFrameEmptyStateTest.php`.
+- `tests/Feature/Reports/ReportExportTest.php`: **tetap hijau** (kata "Tanggal mulai/akhir" di sini = berkas ekspor dari server, bukan UI).
+
+## (i) Hal yang masih terbuka / perlu keputusan user
+
+1. **Penanda hari ini di kalender** memakai `--brand-pink-soft` bertuliskan teks gelap (SOUL B1 "penanda hari ini" pink; DESIGN aturan 3). Bawaan shadcn `--accent`. Ganti bila tidak diinginkan.
+2. **`react-day-picker` 10.0.2** (bukan 9 yang menjadi acuan docs shadcn). Kode Calendar shadcn lolos `tsc` dan berjalan tanpa perubahan API. Bila ingin persis acuan docs, pasang `react-day-picker@9` (lock diperbarui dengan `npm install --package-lock-only --ignore-scripts`).
+3. **Ukuran sel kalender:** 44px di ponsel, 36px mulai 768px (agar dua bulan muat di 768). 36px memenuhi WCAG 2.2 AA 2.5.8 (≥24px) tetapi di bawah tinggi kontrol 40px desktop.
+4. **Klik kotak pilih lewat alat Orca `click`** sempat membuka sheet baris (klik `element.click()` biasa memilih benar). Kemungkinan artefak koordinat alat; tidak diubah. Cek manual. Catatan serupa W7: `click` Orca pada pemicu popover tanggal tidak selalu membuka popover; `keypress Enter` atau `element.click()` membukanya (perilaku alat, bukan halaman).
+5. **Laporan: Periode vs pilihan cepat.** "Hari ini" (rentang) sama dengan Periode "Hari", tetapi "7 hari terakhir" **tidak** sama dengan "Minggu" (Minggu = minggu kalender berjalan menurut server, mis. "23 Nov – 29 Nov 2026"). Keduanya berdampingan sesuai keputusan user; memilih rentang/preset mengosongkan pilihan Periode. Tidak mengubah D-210. Bila pengguna bingung, pertimbangkan menamai segmen "Hari ini/Minggu ini/Bulan ini".
+6. **Laporan di 1440px:** bar atas dua baris (Periode, Tanggal, Cabang, Dokter, Status, lalu Sumber turun). D-210 (a2) sudah mencatat tujuh kontrol tidak muat satu baris di lebar isi 1102px; "turun baris" sesuai keputusan user. Satu baris hanya bila layar ≥1536px.
+7. **Status permintaan perubahan** (`staff/change-requests`) tetap tab tautan "Menunggu | Selesai" (D-177, bukan filter pilihan: dua antrean kerja). Tidak diubah menjadi filter berlabel di dalam; ubah bila user mau.
+8. **Chip anggota keluarga** di `patient/visits` (filter `patient`) tetap chip di atas kolom cari, bukan di dalam bar atas; juga tidak membawa `q`/`per_page` saat berpindah (bagian (j) butir 5). Ubah bila user mau seragam.
+9. **Placeholder panjang terpotong di ponsel 390px** (mis. "Anggota keluarga, dokter, atau cabang" di `patient/visits`, "Cari nama pasien, No. RM, atau pengaju"): kolom cari 342px memuat ±32 karakter. Teks placeholder mengikuti `design/07` §2a; ubah teks atau biarkan (label `sr-only` tetap lengkap).
+10. **Catatan alat:** `full-screenshot` Orca pada halaman panjang/ber-viewport emulasi menyambung gambar dua kali (artefak alat); viewport emulasi (`viewport --width`) hilang tiap `goto`/`reload`, atur ulang setelah navigasi.
