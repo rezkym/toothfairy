@@ -81,6 +81,7 @@ class SendPasswordResetOtp implements ShouldBeEncrypted, ShouldQueue
     private function message(): string
     {
         return trans('otp.message', [
+            'clinic' => config('app.name'),
             'code' => $this->otp,
             'minutes' => config()->integer('clinic.otp_valid_minutes'),
         ]);
