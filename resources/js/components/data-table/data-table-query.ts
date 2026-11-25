@@ -116,3 +116,18 @@ export function paginationQuery(
 export function searchQuery(query: Query, pageKeys: string[]): Query {
     return omit(query, [SEARCH_KEY, ...pageKeys]);
 }
+
+/**
+ * Query setelah satu filter daftar (mis. `role`) berubah: kunci halaman semua daftar dibuang (kembali ke halaman 1), filter
+ * diganti (`null` = dibuang), dan sisanya (`q`, urut, jumlah baris, filter lain) terbawa.
+ */
+export function filterQuery(
+    query: Query,
+    pageKeys: string[],
+    name: string,
+    value: string | null,
+): Query {
+    const rest = omit(query, [...pageKeys, name]);
+
+    return value === null ? rest : { ...rest, [name]: value };
+}

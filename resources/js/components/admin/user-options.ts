@@ -1,5 +1,3 @@
-import { index } from '@/routes/admin/users';
-
 /** Cabang pada `branch_options` (aktif) dan `users[].branches` (semua kaitan Admin) [D-244 butir 1]. */
 export type AdminBranch = { id: number; name: string };
 
@@ -32,22 +30,3 @@ export type PermissionOption = { name: string; label: string };
 
 /** `filters` (D-213 g, D-255): nilai query `q` dan `role` yang sedang berlaku. */
 export type UserFilterValues = { q: string | null; role: string | null };
-
-/**
- * URL daftar dengan parameter yang terisi saja (D-213 g): kata kunci kosong dan role null dibuang. Mengganti filter selalu
- * kembali ke halaman 1; paginasi memakai tautan dari server (`Pagination`).
- */
-export function usersUrl(filters: UserFilterValues): string {
-    const query: Record<string, string> = {};
-    const keyword = filters.q?.trim();
-
-    if (keyword) {
-        query.q = keyword;
-    }
-
-    if (filters.role) {
-        query.role = filters.role;
-    }
-
-    return index.url({ query });
-}

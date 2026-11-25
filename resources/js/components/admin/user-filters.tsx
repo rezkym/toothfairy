@@ -1,14 +1,15 @@
-import { router } from '@inertiajs/react';
-import { usersUrl } from '@/components/admin/user-options';
-import type {
-    RoleOption,
-    UserFilterValues,
-} from '@/components/admin/user-options';
+import { router, usePage } from '@inertiajs/react';
+import type { RoleOption } from '@/components/admin/user-options';
+import {
+    DEFAULT_QUERY_KEYS,
+    filterQuery,
+    parseQuery,
+} from '@/components/data-table/data-table-query';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER,
 } from '@/components/schedules/practice-fields';
-import { SearchField } from '@/components/search-field';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -21,43 +22,49 @@ import { index } from '@/routes/admin/users';
 
 /** Radix Select tidak menerima nilai kosong: "Semua role" memakai sentinel yang dibuang dari query. */
 const ALL = 'all';
+const ROLE_KEY = 'role';
 
 /**
- * Bar cari + filter role `admin/users` (design/06 §5, D-214 a, D-255). Cari memakai `SearchField` bersama (parameter `q`,
- * tombol/Enter tanpa debounce, kembali ke halaman 1); filter role berlaku langsung dan membawa kata kunci yang sedang berlaku.
- * Select ditaruh di luar `<form>` agar tidak ikut terkirim.
+ * Bar cari + filter role `admin/users` (design/06 §5, D-214 a, D-255). Cari memakai `DataTableToolbar` (cari otomatis setelah
+ * jeda, Enter langsung, tanpa tombol "Cari"; `role` dan jumlah baris terbawa dari URL); filter role berlaku langsung dan
+ * membawa kata cari dan jumlah baris yang sedang berlaku, halaman kembali ke 1. Select ditaruh di luar `<form>` agar tidak
+ * ikut terkirim.
  */
 export function UserFilters({
-    filters,
+    role,
     roleOptions,
 }: {
-    filters: UserFilterValues;
+    role: string | null;
     roleOptions: RoleOption[];
 }) {
+    const { url } = usePage();
+
     return (
         <div className="flex flex-col gap-4 md:flex-row md:items-end">
             <div className="md:max-w-180 md:flex-1">
-                <SearchField
-                    id="user-search"
-                    label="Cari pengguna"
-                    placeholder="Nama atau nomor HP"
+                <DataTableToolbar
                     url={index.url()}
-                    value={filters.q}
-                    params={filters.role ? { role: filters.role } : {}}
+                    search={{
+                        id: 'user-search',
+                        label: 'Cari pengguna',
+                        placeholder: 'Nama atau nomor HP',
+                    }}
                 />
             </div>
 
             <div className="grid gap-2 md:w-48">
                 <Label htmlFor="user-role-filter">Role</Label>
                 <Select
-                    value={filters.role ?? ALL}
+                    value={role ?? ALL}
                     onValueChange={(next) =>
                         router.get(
-                            usersUrl({
-                                q: filters.q,
-                                role: next === ALL ? null : next,
-                            }),
-                            {},
+                            index.url(),
+                            filterQuery(
+                                parseQuery(url),
+                                [DEFAULT_QUERY_KEYS.page],
+                                ROLE_KEY,
+                                next === ALL ? null : next,
+                            ),
                             { preserveScroll: true, preserveState: true },
                         )
                     }
@@ -72,13 +79,13 @@ export function UserFilters({
                         <SelectItem value={ALL} className={SELECT_ITEM}>
                             Semua role
                         </SelectItem>
-                        {roleOptions.map((role) => (
+                        {roleOptions.map((roleOption) => (
                             <SelectItem
-                                key={role.name}
-                                value={role.name}
+                                key={roleOption.name}
+                                value={roleOption.name}
                                 className={SELECT_ITEM}
                             >
-                                {role.label}
+                                {roleOption.label}
                             </SelectItem>
                         ))}
                     </SelectContent>
