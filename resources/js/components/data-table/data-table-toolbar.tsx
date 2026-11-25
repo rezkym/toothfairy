@@ -68,7 +68,7 @@ export function DataTableToolbar({
     return (
         <div data-test={testId} className="flex flex-wrap items-start gap-3">
             {search && (
-                <div className="w-full md:w-72 lg:w-80">
+                <div className="w-full md:w-96">
                     <SearchField
                         {...search}
                         url={url}
