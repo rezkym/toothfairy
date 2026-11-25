@@ -71,11 +71,12 @@ it('DL-49: kartu auth radius 16px, border 1px --border, tanpa bayangan, padding 
         ->and($page->script(authShellStyle(AUTH_CARD, 'paddingLeft')))->toBe('20px');
 });
 
-it('DL-49: merek teks D-46 tampil di atas kartu tanpa ikon gambar', function () {
+it('DL-49: merek teks satu nama (D-46, D-278 (3)) tampil di atas kartu tanpa ikon gambar', function () {
     $page = visitLoginAt(1440);
 
-    $page->assertSeeIn(AUTH_BRAND, 'Poli Gigi')
-        ->assertSeeIn(AUTH_BRAND, 'Klinik Dr. Edrizal Anis')
+    $page->assertSeeIn(AUTH_BRAND, 'Klinik Gigi Dr. Edrizal')
+        ->assertDontSeeIn(AUTH_BRAND, 'Poli Gigi')
+        ->assertDontSeeIn(AUTH_BRAND, 'Klinik Dr. Edrizal Anis')
         ->assertMissing(AUTH_BRAND.' svg')
         ->assertMissing(AUTH_BRAND.' img');
 
