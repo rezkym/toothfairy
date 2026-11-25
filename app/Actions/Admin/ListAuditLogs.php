@@ -22,7 +22,7 @@ class ListAuditLogs
      * Superadmin dan pemegang izin tanpa role (P4) melihat semua.
      *
      * @param  array{log_name: ?string, causer: ?string, date_from: ?string, date_to: ?string}  $filters
-     * @param  array<string, mixed>  $validated  hasil `IndexAuditLogRequest::validated()` (kunci `sort` dan `direction`)
+     * @param  array<string, mixed>  $validated  hasil `IndexAuditLogRequest::validated()` (kunci `sort`, `direction`, dan `per_page`)
      * @return LengthAwarePaginator<int, Activity>
      */
     public function handle(array $filters, ListSort $sort, array $validated, ?User $viewer = null): LengthAwarePaginator
@@ -36,7 +36,7 @@ class ListAuditLogs
                 ->where('created_at', '>=', $this->startOfClinicDay((string) $filters['date_from']))
                 ->where('created_at', '<', $this->startOfClinicDay((string) $filters['date_to'])->addDay()));
         $sort->apply($query, $validated);
-        $logs = $query->paginate(ListPagination::PER_PAGE)->withQueryString();
+        $logs = $query->paginate(ListPagination::perPage($validated))->withQueryString();
 
         $this->attachCausers($logs);
 

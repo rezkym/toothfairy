@@ -13,7 +13,6 @@ import {
     SELECT_ITEM,
     SELECT_TRIGGER,
 } from '@/components/schedules/practice-fields';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -24,6 +23,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 
 /** Radix Select tidak menerima nilai kosong: "Semua jenis log" memakai sentinel yang dibuang dari query. */
 const ALL = 'all';
@@ -79,45 +79,60 @@ function DateField({
 }
 
 /**
- * Bar filter `admin/audit-log` (design/06 §5, D-219 a): Select "Jenis log" langsung berlaku; kotak cari "Pengguna" (nama saja)
- * lewat tombol/Enter tanpa debounce (pola `UserFilters`, D-214); "Tanggal mulai"/"Tanggal akhir" dikirim hanya bila KEDUANYA
- * terisi lengkap (server mewajibkan pasangan, D-218), dan mengosongkan keduanya menghapus rentang. Baru satu tanggal terisi =
- * bantuan di bawah field yang kosong. Semua perubahan kembali ke halaman 1; filter lain dan kata kunci di kolom ikut terbawa.
- * Galat validasi GET dari server tampil di bawah field terkait. Tanpa tombol "Hapus filter" (keputusan orchestrator D-219).
+ * Bar filter `admin/audit-log` (design/06 §5, D-219 a), tanpa tombol "Cari"/"Terapkan": Select "Jenis log" langsung berlaku saat
+ * berubah; kolom "Pengguna" (nama saja) cari otomatis setelah jeda atau Enter lewat `useDebouncedSearch`, hook yang sama dengan
+ * `SearchField`; "Tanggal mulai"/"Tanggal akhir" dikirim saat berubah, hanya bila KEDUANYA terisi lengkap (server mewajibkan
+ * pasangan, D-218), dan mengosongkan keduanya menghapus rentang. Baru satu tanggal terisi = bantuan di bawah field yang kosong.
+ * Semua perubahan kembali ke halaman 1; filter lain, kata kunci di kolom, urutan kolom, dan jumlah baris ikut terbawa. Galat
+ * validasi GET dari server (mis. tanggal akhir sebelum tanggal mulai) tampil di bawah field terkait. Tanpa tombol "Hapus filter"
+ * (keputusan orchestrator D-219).
  */
 export function AuditLogFilters({
     filters,
     logNames,
     errors,
     sort = null,
+    perPage = null,
 }: {
     filters: AuditLogFilterValues;
     logNames: AuditLogOption[];
     errors: Errors;
     /** Urutan kolom yang berlaku (dari URL); ikut terbawa saat filter diganti. */
     sort?: ActiveSort | null;
+    /** Jumlah baris per halaman yang berlaku (dari URL); ikut terbawa saat filter diganti. */
+    perPage?: string | null;
 }) {
-    const [causer, setCauser] = useState(filters.causer ?? '');
     const [dateFrom, setDateFrom] = useState(filters.date_from ?? '');
     const [dateTo, setDateTo] = useState(filters.date_to ?? '');
-    const [processing, setProcessing] = useState(false);
+    const {
+        query: causer,
+        processing,
+        change: changeCauser,
+        submit,
+        cancel,
+    } = useDebouncedSearch({
+        value: filters.causer,
+        visit: (keyword, options) =>
+            router.get(
+                auditLogUrl({ ...filters, causer: keyword }, sort, perPage),
+                {},
+                options,
+            ),
+    });
 
+    /** Select dan tanggal: kata di kolom Pengguna ikut terkirim, jadi jeda yang masih berjalan dibatalkan. */
     function apply(next: AuditLogFilterValues): void {
+        cancel();
         router.get(
-            auditLogUrl(next, sort),
+            auditLogUrl({ ...next, causer }, sort, perPage),
             {},
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onStart: () => setProcessing(true),
-                onFinish: () => setProcessing(false),
-            },
+            { preserveScroll: true, preserveState: true },
         );
     }
 
     function search(event: FormEvent): void {
         event.preventDefault();
-        apply({ ...filters, causer });
+        submit();
     }
 
     function changeDate(key: 'date_from' | 'date_to', value: string): void {
@@ -129,14 +144,14 @@ export function AuditLogFilters({
 
         if (COMPLETE_DATE.test(from) && COMPLETE_DATE.test(to)) {
             if (from !== filters.date_from || to !== filters.date_to) {
-                apply({ ...filters, causer, date_from: from, date_to: to });
+                apply({ ...filters, date_from: from, date_to: to });
             }
         } else if (
             from === '' &&
             to === '' &&
             (filters.date_from !== null || filters.date_to !== null)
         ) {
-            apply({ ...filters, causer, date_from: null, date_to: null });
+            apply({ ...filters, date_from: null, date_to: null });
         }
     }
 
@@ -154,7 +169,6 @@ export function AuditLogFilters({
                     onValueChange={(next) =>
                         apply({
                             ...filters,
-                            causer,
                             log_name: next === ALL ? null : next,
                         })
                     }
@@ -195,31 +209,26 @@ export function AuditLogFilters({
                 className="grid min-w-0 gap-2 xl:max-w-100 xl:flex-1"
                 onSubmit={search}
             >
-                <Label htmlFor="audit-log-causer">Pengguna</Label>
-                <div className="flex gap-2">
-                    <Input
-                        id="audit-log-causer"
-                        type="search"
-                        autoComplete="off"
-                        placeholder="Nama pengguna"
-                        value={causer}
-                        aria-invalid={errors.causer ? true : undefined}
-                        aria-describedby={
-                            errors.causer ? 'audit-log-causer-error' : undefined
-                        }
-                        onChange={(event) => setCauser(event.target.value)}
-                        className="min-w-0 flex-1 bg-card"
-                    />
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        data-test="audit-log-causer-submit"
-                        disabled={processing}
-                    >
-                        {processing && <Spinner />}
-                        Cari
-                    </Button>
+                <div className="flex items-center gap-2">
+                    <Label htmlFor="audit-log-causer">Pengguna</Label>
+                    {/* Ruang tetap untuk indikator memuat agar tata letak tidak bergeser. */}
+                    <span className="flex size-4 items-center">
+                        {processing && <Spinner aria-label="Memuat hasil" />}
+                    </span>
                 </div>
+                <Input
+                    id="audit-log-causer"
+                    type="search"
+                    autoComplete="off"
+                    placeholder="Nama pengguna"
+                    value={causer}
+                    aria-invalid={errors.causer ? true : undefined}
+                    aria-describedby={
+                        errors.causer ? 'audit-log-causer-error' : undefined
+                    }
+                    onChange={(event) => changeCauser(event.target.value)}
+                    className="min-w-0 bg-card"
+                />
                 <InputError
                     id="audit-log-causer-error"
                     message={errors.causer}

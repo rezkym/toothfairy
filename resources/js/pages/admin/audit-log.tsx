@@ -24,7 +24,7 @@ import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/admin/audit-log';
 
-/** Props `admin/audit-log` (03-system-design §2.2, kontrak D-218): hanya baris halaman ini, 20 per halaman. */
+/** Props `admin/audit-log` (03-system-design §2.2, kontrak D-218): hanya baris halaman ini (`per_page`, bawaan 10). */
 type Props = {
     logs: Paginated<AuditLogEntry>;
     filters: AuditLogFilterValues;
@@ -39,7 +39,7 @@ type Props = {
 
 /**
  * `admin/audit-log` (design/06 §5, OPS-05, NFR-15; teks D-219): h1 (tanpa tombol utama) → bar filter (jenis log, pengguna, rentang
- * tanggal) → total "{n} catatan" → Data Table (waktu, pengguna, aksi, objek; urut Waktu dan Pengguna) → paginasi 20 per halaman. "Detail" per baris
+ * tanggal; semuanya berlaku otomatis) → Data Table (waktu, pengguna, aksi, objek; urut Waktu dan Pengguna) → paginasi dengan pilihan baris per halaman. "Detail" per baris
  * membuka sheet read-only berisi keterangan dan sebelum/sesudah; log klinis/pribadi hanya menampilkan catatan pembatasan dan nama
  * field berubah (server sudah menyaring, D-218). Fokus kembali ke tombol "Detail" baris itu saat sheet tutup (D-114).
  */
@@ -53,7 +53,8 @@ export default function AuditLog({
     property_labels: propertyLabels,
 }: Props) {
     const { props, url } = usePage();
-    const sort = readSort(parseQuery(url), DEFAULT_QUERY_KEYS);
+    const query = parseQuery(url);
+    const sort = readSort(query, DEFAULT_QUERY_KEYS);
     // Baris yang sheet-nya terbuka; tetap tersimpan saat menutup agar fokus kembali ke tombol barisnya.
     const [selected, setSelected] = useState<AuditLogEntry | null>(null);
     const [isOpen, setOpen] = useState(false);
@@ -80,16 +81,10 @@ export default function AuditLog({
                     logNames={options.log_names}
                     errors={props.errors}
                     sort={sort}
+                    perPage={query[DEFAULT_QUERY_KEYS.perPage] ?? null}
                 />
 
                 <section className="space-y-3">
-                    <p
-                        data-test="audit-log-count"
-                        className="text-sm text-muted-foreground tabular-nums"
-                    >
-                        {logs.meta.total} catatan
-                    </p>
-
                     <AuditLogTable
                         logs={logs}
                         onOpen={(log) => {
