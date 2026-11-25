@@ -76,11 +76,7 @@ export default function Whatsapp({
                     onPairingReset={() => setResetOpen(true)}
                 />
 
-                <WhatsappDeliveryTable
-                    deliveries={deliveries}
-                    q={filters.q}
-                    timeZone={clinicTimezone}
-                />
+                <WhatsappDeliveryTable deliveries={deliveries} q={filters.q} />
             </div>
 
             <WhatsappPairingResetDialog
