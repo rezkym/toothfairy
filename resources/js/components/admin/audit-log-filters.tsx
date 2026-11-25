@@ -9,6 +9,7 @@ import type {
 import type { ActiveSort } from '@/components/data-table/data-table-query';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER,
@@ -221,6 +222,7 @@ export function AuditLogFilters({
                     type="search"
                     autoComplete="off"
                     placeholder="Nama pengguna"
+                    maxLength={LIST_SEARCH_MAX_LENGTH}
                     value={causer}
                     aria-invalid={errors.causer ? true : undefined}
                     aria-describedby={
