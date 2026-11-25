@@ -3,7 +3,9 @@
 /**
  * D-281 (menggantikan pilihan logo D-280 butir 3), design/03 §1 kerangka publik: merek top bar publik = teks nama klinik dari
  * shared prop `name` (= APP_NAME), tanpa kotak/ikon logo, tidak boleh terpotong (boleh turun ke baris kedua), tanpa scroll
- * horizontal, tombol "Masuk" dan "Daftar akun" tidak berubah (44px di ponsel <768px, 40px di atasnya), fokus tautan beranda terlihat.
+ * horizontal, tombol "Masuk" dan "Daftar akun" tidak berubah (44px di ponsel <768px, 40px di atasnya), tautan beranda memenuhi area
+ * sentuh yang sama (design/07 §5, DESIGN.md aturan 10: ≥44px di <768px, ≥40px di atasnya), nama satu baris di 390/768/1440 dan paling
+ * banyak dua baris di 360 (design/03 §1, hitungan baris diukur pada elemen teks nama), fokus tautan beranda terlihat.
  * Pola K1 (08-testing §3): satu `it()`, lebar berurutan 360/390/768/1440.
  */
 const PUBLIC_BRAND_WIDTHS = [360, 390, 768, 1440];
@@ -16,13 +18,14 @@ function publicBrandProbe(): string
             const link = bar.querySelector('a[href="/"]');
             const [login, register] = bar.querySelectorAll('nav a');
             const clipped = [link, ...link.querySelectorAll('*')].filter((element) => element.scrollWidth > element.clientWidth);
-            const lineHeight = parseFloat(getComputedStyle(link).lineHeight) || link.getBoundingClientRect().height;
+            const name = link.firstElementChild;
 
             return {
                 icons: link.querySelectorAll('svg, img').length,
                 text: link.textContent.trim(),
                 clipped: clipped.length,
-                lines: Math.round(link.getBoundingClientRect().height / lineHeight) <= 2,
+                nameLines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)),
+                linkHeight: Math.round(link.getBoundingClientRect().height),
                 scrollsHorizontally: document.documentElement.scrollWidth > document.documentElement.clientWidth,
                 loginHeight: Math.round(login.getBoundingClientRect().height),
                 registerHeight: Math.round(register.getBoundingClientRect().height),
@@ -33,7 +36,7 @@ function publicBrandProbe(): string
         JS;
 }
 
-it('D-281: merek publik teks nama klinik tanpa ikon, tidak terpotong, tanpa scroll horizontal, tombol tetap, fokus terlihat di 360/390/768/1440', function () {
+it('D-281: merek publik teks nama klinik tanpa ikon, tidak terpotong, nama 1 baris (2 di 360), tautan dan tombol memenuhi area sentuh, tanpa scroll horizontal, fokus terlihat di 360/390/768/1440', function () {
     $page = visit('/jadwal');
 
     foreach (PUBLIC_BRAND_WIDTHS as $width) {
@@ -46,7 +49,8 @@ it('D-281: merek publik teks nama klinik tanpa ikon, tidak terpotong, tanpa scro
             'icons' => 0,
             'text' => config('app.name'),
             'clipped' => 0,
-            'lines' => true,
+            'nameLines' => $width <= 360 ? 2 : 1,
+            'linkHeight' => $buttonHeight,
             'scrollsHorizontally' => false,
             'loginHeight' => $buttonHeight,
             'registerHeight' => $buttonHeight,

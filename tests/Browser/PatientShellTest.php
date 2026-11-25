@@ -84,6 +84,19 @@ it('DL-49: merek teks satu nama (D-46, D-278 (3)) tampil di atas kartu tanpa iko
         ->toBeLessThanOrEqual($page->script(authShellBox(AUTH_CARD, 'top')));
 });
 
+it('D-281, design/07 §5: tautan merek di atas kartu memenuhi area sentuh (≥44px di <768px, ≥40px di atasnya) dan tampilan teks tidak berubah', function () {
+    $page = visit('/login');
+
+    foreach ([360, 390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent(AUTH_BRAND);
+
+        expect($page->script(authShellBox(AUTH_BRAND, 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script("() => { const brand = document.querySelector('".AUTH_BRAND."'); return brand.scrollWidth <= brand.clientWidth; }"))->toBeTrue("lebar {$width}")
+            ->and($page->script(authShellStyle(AUTH_BRAND.' span', 'fontSize')))->toBe('16px', "lebar {$width}")
+            ->and($page->script(authShellStyle(AUTH_BRAND.' span', 'fontWeight')))->toBe('600', "lebar {$width}");
+    }
+});
+
 it('DL-49: h1 di dalam kartu 24px/600 dan form login kit tampil di kartu', function () {
     $page = visitLoginAt(1440);
 

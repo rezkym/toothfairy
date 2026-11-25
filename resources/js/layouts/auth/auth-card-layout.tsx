@@ -23,7 +23,7 @@ export default function AuthCardLayout({
                 <Link
                     href={home()}
                     data-test="auth-brand"
-                    className="self-center rounded-lg text-center outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                    className="flex min-h-11 items-center self-center rounded-lg text-center outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid md:min-h-10"
                 >
                     <span className="text-base font-semibold text-foreground">
                         {name}
