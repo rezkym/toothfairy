@@ -296,3 +296,60 @@ function offsetMinutes(epochMs: number, timeZone: string): number {
 function pad(value: number): string {
     return String(value).padStart(2, '0');
 }
+
+/**
+ * Tanggal kalender hari ini `Y-m-d` di `timeZone` (shared prop `clinicTimezone`, D-73), disusun dari bagian tanggal `Intl`,
+ * bukan `toISOString()` (yang memakai UTC), sehingga "hari ini" mengikuti klinik walau zona browser berbeda.
+ */
+export function todayInZone(timeZone: string, now: Date = new Date()): string {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            timeZone,
+        })
+            .formatToParts(now)
+            .map((part) => [part.type, part.value]),
+    );
+
+    return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/** Tanggal kalender `Y-m-d` digeser `days` hari (boleh negatif); hitungan kalender murni, tanpa zona. */
+export function addCalendarDays(date: string, days: number): string {
+    const [year, month, day] = date.split('-').map(Number);
+
+    return new Date(Date.UTC(year, month - 1, day + days))
+        .toISOString()
+        .slice(0, 10);
+}
+
+/** `Y-m-d` → `Date` tengah malam waktu browser, untuk komponen kalender (`ui/calendar`) yang bekerja dengan tanggal lokal. */
+export function calendarDateToLocal(date: string): Date {
+    const [year, month, day] = date.split('-').map(Number);
+
+    return new Date(year, month - 1, day);
+}
+
+/** Kebalikan `calendarDateToLocal`: tanggal pilihan kalender → `Y-m-d` dari bagian tanggal lokal (bukan `toISOString()`). */
+export function localToCalendarDate(date: Date): string {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * Rentang tanggal kalender ringkas (design/07 §3 `d MMM yyyy`): satu hari `12 Nov 2026`; tahun sama `1 Nov – 12 Nov 2026`;
+ * tahun berbeda `28 Des 2026 – 3 Jan 2027`.
+ */
+export function formatCalendarRange(from: string, to: string): string {
+    if (from === to) {
+        return formatShortDate(from);
+    }
+
+    const start =
+        from.slice(0, 4) === to.slice(0, 4)
+            ? formatCalendarDate(from, { day: 'numeric', month: 'short' })
+            : formatShortDate(from);
+
+    return `${start} – ${formatShortDate(to)}`;
+}
