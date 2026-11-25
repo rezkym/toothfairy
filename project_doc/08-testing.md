@@ -2959,7 +2959,17 @@ Dikerjakan di cabang `fix/d282-standar-nomor-hp` (dari `ready-to-staging` `ea014
 
 Tiga dataset baru `PhoneUpdateTest` `'D-282 sudah 62'`, `'D-282 tanpa awalan'`, dan `'D-282 +62 dengan tanda hubung'` sebagian mengulang masukan `Unit/Support/PhoneNumberTest` (dan test "nomor akun sendiri boleh dikirim ulang"); dibiarkan karena yang diuji di sini jalur HTTP + penyimpanan, bukan penormalnya.
 
-Tidak ada penjaga pemindai "tanpa nomor mentah" (rapuh, YAGNI; disepakati orchestrator). Tabel `patient-table.tsx` dan `user-table.tsx` (area sesi Data Table) sudah memakai `formatPhone`: **jangan dihilangkan saat tabel dirombak**.
+Tidak ada penjaga pemindai "tanpa nomor mentah" (rapuh, YAGNI; disepakati orchestrator).
+
+**Isian hanya-baca profil bergaya hanya-baca — D-283 (25 Nov 2026; temuan tinjauan SEBAIKNYA-2):**
+
+| Perubahan | Test | Merah sebelum kode |
+|---|---|---|
+| `settings/profile`: `Input` "Nomor HP" `readOnly` berlatar `--muted`, teks `--foreground`; isian "Nama lengkap" tetap tanpa latar itu | Browser `ProfileSettingsTest`: test baru "D-283, design/04 §2.1: isian hanya-baca Nomor HP berlatar --muted…" (pola K1 390/768/1440; nilai token dibaca dari elemen contoh berkelas `bg-muted text-foreground`, bukan hex tertulis) | ya (`phoneBackground => false` di lebar 390: latar isian `rgba(0, 0, 0, 0)` dari `bg-transparent` kit) |
+
+Tidak ada harapan test lama yang berubah. Kode: satu `className` (`bg-muted text-foreground`) pada isian itu saja; tanpa komponen atau paket baru (pola `bg-muted text-foreground` sudah dipakai di `staff/patients/show.tsx`, `staff/queue/show.tsx`). Potret `storage/logs/orca/fix-d282/shots/d283-settings-profile-{390,768,1440}.png` (tidak ter-track): latar `rgb(247, 247, 246)`, teks `rgb(28, 28, 31)`, tanpa scroll horizontal, fokus Tab dari isian "Nama" melewati isian hanya-baca lalu ke "Ubah nomor HP" dengan cincin `solid 2px`. Tabel `patient-table.tsx` dan `user-table.tsx` (area sesi Data Table) sudah memakai `formatPhone`: **jangan dihilangkan saat tabel dirombak**.
+
+**F2 D-283 (25 Nov 2026):** Pint lulus; PHPStan 1G 0 error; `vp check` 607 berkas format / 605 lint bersih; `types:check` lulus; Vitest **1.637/1.637 pada 214 berkas** (sama dengan sebelum); build sukses; Concurrency serial `phpunit.xml` asli **9/9** (sama); Pest paralel `phpunit.lane.xml` **6.129/6.130, 53.851 assertion** (acuan sebelum D-283 6.127; selisih **+3** = dua penjaga tindak lanjut tinjauan (satu test `PhoneUpdateTest`, satu kasus dataset `UserPhoneChangeTest`) + satu test D-283; satu gagal = flaky di bawah). **Satu kegagalan flaky dicatat apa adanya:** `Browser/DoctorStatusBranchFlowTest` ("menu, sheet, dan dialog bisa dikerjakan dengan keyboard, fokus kembali ke menu baris dengan cincin fokus": fokus berada di "Undangan asisten", bukan "Ubah cabang praktik") gagal pada lari paralel, lalu pada ulangan serial berkas yang sama lulus 11/11 sekali dan gagal pada dua ulangan lain; berkas, halaman `admin/doctors`, dan kodenya tidak disentuh branch ini (lulus pada F2 sebelumnya di branch yang sama). Pola yang sama dengan "Test flaky saat paralel" di §4; tidak diperbaiki di tiket ini.
 
 **F2 (25 Nov 2026):** Pint lulus; PHPStan 1G 0 error; `vp check` 607 berkas format dan 605 berkas lint tanpa peringatan; `types:check` lulus; Vitest **1.637/1.637 pada 214 berkas** (sama dengan sebelum); build sukses; Pest paralel (`phpunit.lane.xml`) **6.127/6.127, 53.853 assertion** (sebelum 6.124: selisih +3 = tiga kasus dataset baru di `PhoneUpdateTest`); Concurrency serial `phpunit.xml` asli **9/9, 464 assertion** (sama). Service WhatsApp tidak disentuh sehingga typecheck/test-nya tidak dijalankan.
 
