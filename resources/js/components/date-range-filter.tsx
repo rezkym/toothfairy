@@ -81,7 +81,7 @@ function calendarSelection(
         : undefined;
 }
 
-/** Satu pilihan cepat di kiri popover (tombol `aria-pressed`; yang aktif bertanda centang). */
+/** Satu pilihan cepat di kiri popover (tombol `aria-pressed`; yang aktif berlatar `--secondary`, tebal, dan mulai 768px bertanda centang). */
 export type DatePresetItem = {
     label: string;
     active: boolean;
@@ -147,13 +147,13 @@ export function DateFilterPopover({
                     align="start"
                     collisionPadding={16}
                     data-test={testId ? `${testId}-popover` : undefined}
-                    className="w-auto max-w-[calc(100vw-2rem)] p-0"
+                    className="max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-2rem)] overflow-y-auto p-0"
                 >
                     <div className="flex flex-col md:flex-row">
                         <div
                             role="group"
                             aria-label={PRESETS_LABEL}
-                            className="flex flex-wrap gap-1 border-b p-2 md:w-44 md:flex-col md:flex-nowrap md:border-r md:border-b-0"
+                            className="grid grid-cols-3 gap-1 border-b p-2 md:flex md:w-44 md:flex-col md:border-r md:border-b-0"
                         >
                             {presets.map((preset) => (
                                 <Button
@@ -166,14 +166,15 @@ export function DateFilterPopover({
                                     disabled={preset.disabled}
                                     onClick={preset.onSelect}
                                     className={cn(
-                                        'justify-start text-base font-normal md:text-sm',
+                                        'justify-center px-2 font-normal md:justify-start md:px-3',
                                         preset.active && 'font-semibold',
                                     )}
                                 >
                                     <Check
                                         aria-hidden
                                         className={cn(
-                                            !preset.active && 'invisible',
+                                            'hidden md:block',
+                                            !preset.active && 'md:invisible',
                                         )}
                                     />
                                     {preset.label}

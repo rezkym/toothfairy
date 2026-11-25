@@ -74,7 +74,7 @@ function PaginationPrevious({
     <PaginationLink
       aria-label="Ke halaman sebelumnya"
       size="default"
-      className={cn("gap-1 px-2.5 sm:pl-2.5", className)}
+      className={cn("min-w-11 gap-1 px-2.5 sm:pl-2.5 md:min-w-10", className)}
       {...props}
     >
       <ChevronLeftIcon aria-hidden />
@@ -91,7 +91,7 @@ function PaginationNext({
     <PaginationLink
       aria-label="Ke halaman berikutnya"
       size="default"
-      className={cn("gap-1 px-2.5 sm:pr-2.5", className)}
+      className={cn("min-w-11 gap-1 px-2.5 sm:pr-2.5 md:min-w-10", className)}
       {...props}
     >
       <span className="hidden sm:block">Berikutnya</span>
