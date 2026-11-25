@@ -5,7 +5,10 @@ import { DataTable } from '@/components/data-table/data-table';
 import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
 import { useDataTable } from '@/components/data-table/use-data-table';
 import { fileTypeLabel } from '@/components/medical-files/medical-file';
-import type { StaffPatientMedicalFile } from '@/components/medical-files/medical-file';
+import type {
+    StaffMedicalFile,
+    StaffPatientMedicalFile,
+} from '@/components/medical-files/medical-file';
 import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
 import { VisibilityBadge } from '@/components/visits/visibility-badge';
@@ -19,7 +22,8 @@ const columnHelper = createDataTableColumnHelper<StaffPatientMedicalFile>();
 const DETAIL_CELL =
     'col-start-1 min-w-0 text-sm break-words text-muted-foreground';
 
-function FileNameCell({ file }: { file: StaffPatientMedicalFile }) {
+/** Sel "Berkas" (ikon, nama, jenis · ukuran); dipakai juga tabel lampiran `staff/visits/show` (`MedicalFileList`). */
+export function FileNameCell({ file }: { file: StaffMedicalFile }) {
     const Icon = file.mime_type.startsWith('image/') ? FileImage : FileText;
 
     return (

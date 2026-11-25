@@ -1,15 +1,20 @@
-import { Download, FileImage, FileText } from 'lucide-react';
-
+import { usePage } from '@inertiajs/react';
+import { Download } from 'lucide-react';
+import { DataTable } from '@/components/data-table/data-table';
+import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
+import { useDataTable } from '@/components/data-table/use-data-table';
 import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
-import { fileTypeLabel } from '@/components/medical-files/medical-file';
+import {
+    MedicalFileListProvider,
+    useMedicalFileList,
+} from '@/components/medical-files/medical-file-list-context';
+import { FileNameCell } from '@/components/medical-files/patient-medical-file-table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { VisibilityBadge } from '@/components/visits/visibility-badge';
 import { formatDateTimeWithZone } from '@/lib/format-date';
-import { formatFileSize } from '@/lib/format-file-size';
 
 /** Pengaturan visibilitas per baris (D-187 c): baris yang sedang disimpan + pemicu PUT. */
 export type FileVisibilityControl = {
@@ -25,11 +30,13 @@ type Props = {
     visibility?: FileVisibilityControl;
 };
 
-/** Deskripsi baris "{JENIS} · {ukuran} · {tanggal jam zona} · {pengunggah}"; pengunggah null dilewati (D-187 d). */
-function fileMeta(file: StaffMedicalFile, timeZone: string): string {
+const columnHelper = createDataTableColumnHelper<StaffMedicalFile>();
+
+/** "tanggal jam zona · pengunggah" menurut zona cabang kunjungan; pengunggah null dilewati (D-187 d). */
+function FileUploadedCell({ file }: { file: StaffMedicalFile }) {
+    const { timeZone } = useMedicalFileList();
+
     return [
-        fileTypeLabel(file.mime_type),
-        formatFileSize(file.size),
         formatDateTimeWithZone(file.created_at, timeZone),
         file.uploaded_by_name,
     ]
@@ -37,13 +44,99 @@ function fileMeta(file: StaffMedicalFile, timeZone: string): string {
         .join(' · ');
 }
 
-const ACTION_CLASS = 'rounded-lg px-3';
+/** Sakelar visibilitas (bila diberi) + "Unduh"; baris yang disimpan tetap fokus (aria-disabled), yang lain nonaktif (D-183 b). */
+function FileActionsCell({ file }: { file: StaffMedicalFile }) {
+    const { visibility } = useMedicalFileList();
+    const statusId = `medical-file-status-${file.id}`;
+    const saving = visibility?.savingId === file.id;
+
+    return (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+            {visibility !== undefined && (
+                <div className="mr-1 flex items-center gap-2">
+                    {saving && (
+                        <Spinner
+                            aria-hidden
+                            className="text-muted-foreground"
+                        />
+                    )}
+                    <Switch
+                        checked={file.visible_to_patient}
+                        aria-label={`Tampilkan ${file.name} ke pasien`}
+                        aria-describedby={statusId}
+                        disabled={visibility.savingId !== null && !saving}
+                        aria-disabled={saving || undefined}
+                        aria-busy={saving || undefined}
+                        data-test={`medical-file-switch-${file.id}`}
+                        onCheckedChange={(visible) =>
+                            visibility.onToggle(file.id, visible)
+                        }
+                    />
+                </div>
+            )}
+            <Button asChild variant="outline" size="sm" className="h-11 md:h-8">
+                <a
+                    href={file.download_url}
+                    download
+                    aria-label={`Unduh ${file.name}`}
+                    data-test={`medical-file-download-${file.id}`}
+                >
+                    <Download aria-hidden />
+                    Unduh
+                </a>
+            </Button>
+        </div>
+    );
+}
 
 /**
- * Daftar lampiran (design/04 §7.2 daftar baris, §7.1 total, §10 kosong; FILE-02/05; D-186, D-187): per baris kotak ikon
- * netral (PDF/gambar), nama + deskripsi abu, status "Terlihat pasien"/"Tersembunyi" (D-168), "Unduh" (`<a download>` ke
- * route unduh terotorisasi D-185), + switch visibilitas bila `visibility` diberi (pola D-183). Dipakai tab Lampiran
- * `staff/visits/show`; tab Lampiran `staff/patients/show` adalah Data Table (`PatientMedicalFileTable`, D-265).
+ * Kolom tab Lampiran `staff/visits/show` (design/04 §7.1a, FILE-02/05; D-186, D-187, D-265), diturunkan dari daftar baris
+ * lama: berkas (ikon PDF/gambar, nama, jenis · ukuran), status "Terlihat pasien"/"Tersembunyi" (D-168), tanggal unggah dan
+ * pengunggah, lalu sakelar visibilitas (pola D-183) dan "Unduh" (`<a download>` ke route unduh terotorisasi D-185). Sel
+ * "Berkas" dipakai bersama tab Lampiran `staff/patients/show`. Tanpa urut kolom.
+ */
+const fileColumns = columnHelper.columns([
+    columnHelper.accessor('name', {
+        id: 'name',
+        header: 'Berkas',
+        cell: ({ row }) => <FileNameCell file={row.original} />,
+        meta: { cell: 'col-start-1 row-start-1 min-w-0' },
+    }),
+    columnHelper.accessor('visible_to_patient', {
+        id: 'visibility',
+        header: 'Status',
+        cell: ({ row }) => (
+            <VisibilityBadge
+                id={`medical-file-status-${row.original.id}`}
+                visible={row.original.visible_to_patient}
+                data-test={`medical-file-status-${row.original.id}`}
+            />
+        ),
+        meta: { cell: 'col-start-1 row-start-2' },
+    }),
+    columnHelper.display({
+        id: 'uploaded',
+        header: 'Diunggah',
+        cell: ({ row }) => <FileUploadedCell file={row.original} />,
+        meta: {
+            cell: 'col-start-1 row-start-3 min-w-0 text-sm break-words text-muted-foreground tabular-nums',
+        },
+    }),
+    columnHelper.display({
+        id: 'actions',
+        header: 'Aksi',
+        cell: ({ row }) => <FileActionsCell file={row.original} />,
+        meta: {
+            hideHeader: true,
+            cell: 'col-span-2 col-start-1 row-start-4 md:col-span-1',
+        },
+    }),
+]);
+
+/**
+ * Tabel lampiran tab Lampiran `staff/visits/show` (design/04 §7.1/§10, FILE-02/05; D-186, D-187, D-265, D-273): judul + Data
+ * Table bergaris tanpa cari dan tanpa paginasi (dimuat utuh), tanpa teks jumlah. Tanpa baris, tabel tetap tampil dan
+ * `emptyText` ada di dalamnya. Tab Lampiran `staff/patients/show` adalah Data Table berpaginasi (`PatientMedicalFileTable`).
  */
 export function MedicalFileList({
     heading,
@@ -52,127 +145,38 @@ export function MedicalFileList({
     files,
     visibility,
 }: Props) {
+    const { url } = usePage();
+    const table = useDataTable({
+        columns: fileColumns,
+        rows: files,
+        getRowId: (file) => String(file.id),
+        url,
+        selectable: false,
+    });
+
     return (
-        <Card
-            role="region"
+        <section
             data-test="medical-file-list"
             aria-labelledby="medical-file-list-title"
+            className="space-y-3"
         >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2
-                    id="medical-file-list-title"
-                    className="text-base font-semibold"
-                >
-                    {heading}
-                </h2>
-                {files.length > 0 && (
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${files.length} lampiran`}
-                    </p>
-                )}
-            </div>
-
-            {files.length === 0 ? (
-                <p className="text-base text-muted-foreground">{emptyText}</p>
-            ) : (
-                <ul className="flex flex-col">
-                    {files.map((file) => {
-                        const Icon = file.mime_type.startsWith('image/')
-                            ? FileImage
-                            : FileText;
-                        const statusId = `medical-file-status-${file.id}`;
-                        const saving = visibility?.savingId === file.id;
-
-                        return (
-                            <li
-                                key={file.id}
-                                data-test={`medical-file-${file.id}`}
-                                className="flex items-start gap-3 border-b border-rule py-3 last:border-b-0"
-                            >
-                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                                    <Icon aria-hidden className="size-5" />
-                                </div>
-
-                                <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                                    <div className="min-w-0 space-y-1">
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                            <p className="text-base font-semibold break-words">
-                                                {file.name}
-                                            </p>
-                                            <VisibilityBadge
-                                                id={statusId}
-                                                visible={
-                                                    file.visible_to_patient
-                                                }
-                                                data-test={statusId}
-                                            />
-                                        </div>
-                                        <p className="text-sm break-words text-muted-foreground tabular-nums">
-                                            {fileMeta(file, timeZone)}
-                                        </p>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {visibility !== undefined && (
-                                            <div className="mr-1 flex items-center gap-2">
-                                                {saving && (
-                                                    <Spinner
-                                                        aria-hidden
-                                                        className="text-muted-foreground"
-                                                    />
-                                                )}
-                                                <Switch
-                                                    checked={
-                                                        file.visible_to_patient
-                                                    }
-                                                    aria-label={`Tampilkan ${file.name} ke pasien`}
-                                                    aria-describedby={statusId}
-                                                    // Switch yang disimpan tetap fokus (aria-disabled), yang lain nonaktif (D-183 b).
-                                                    disabled={
-                                                        visibility.savingId !==
-                                                            null && !saving
-                                                    }
-                                                    aria-disabled={
-                                                        saving || undefined
-                                                    }
-                                                    aria-busy={
-                                                        saving || undefined
-                                                    }
-                                                    data-test={`medical-file-switch-${file.id}`}
-                                                    onCheckedChange={(
-                                                        visible,
-                                                    ) =>
-                                                        visibility.onToggle(
-                                                            file.id,
-                                                            visible,
-                                                        )
-                                                    }
-                                                />
-                                            </div>
-                                        )}
-                                        <Button
-                                            asChild
-                                            variant="ghost"
-                                            className={ACTION_CLASS}
-                                        >
-                                            <a
-                                                href={file.download_url}
-                                                download
-                                                aria-label={`Unduh ${file.name}`}
-                                                data-test={`medical-file-download-${file.id}`}
-                                            >
-                                                <Download aria-hidden />
-                                                Unduh
-                                            </a>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </li>
-                        );
+            <h2
+                id="medical-file-list-title"
+                className="text-base font-semibold"
+            >
+                {heading}
+            </h2>
+            <MedicalFileListProvider value={{ timeZone, visibility }}>
+                <DataTable
+                    table={table}
+                    data-test="medical-file-table"
+                    emptyState={emptyText}
+                    rowProps={(file) => ({
+                        'data-test': `medical-file-${file.id}`,
                     })}
-                </ul>
-            )}
-        </Card>
+                />
+            </MedicalFileListProvider>
+        </section>
     );
 }
 
