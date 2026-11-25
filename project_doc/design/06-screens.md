@@ -111,7 +111,7 @@ Catatan PRD §11.4:
 
 | Halaman | Tujuan | Komposisi | Aksi utama | Catatan |
 |---|---|---|---|---|
-| `settings/profile` | AUTH-05, AUTH-14 | Nama; Nomor HP (hanya-baca, tampil `formatPhone` `0812 3456 7890` [D-282] + tombol "Ubah nomor HP" → konfirmasi password [PRD AUTH-14]) | Simpan | Tanpa email, tanpa hapus akun [TRD §3]. Teks halaman: D-67; tombol: D-69 |
+| `settings/profile` | AUTH-05, AUTH-14 | Nama; Nomor HP (hanya-baca: latar `--muted`, teks `--foreground` [D-283], tampil `formatPhone` `0812 3456 7890` [D-282] + tombol "Ubah nomor HP" → konfirmasi password [PRD AUTH-14]) | Simpan | Tanpa email, tanpa hapus akun [TRD §3]. Teks halaman: D-67; tombol: D-69 |
 | `settings/phone` (langkah alur ubah nomor HP dari `settings/profile`, bukan halaman terpisah di menu) | AUTH-14 | Alur: profil → "Ubah nomor HP" → `auth/confirm-password` → `settings/phone`. Field Nomor HP (nilai awal nomor saat ini, tampil `formatPhone` `0812 3456 7890` dan dinormalkan server ke `62…` saat disimpan [D-282]; bantuan "Contoh: 0812 3456 7890") | Simpan nomor HP | Tautan "Batal" kembali ke profil. Sukses: kembali ke profil + toast "Nomor HP Anda berhasil diubah." [D-68]. Teks halaman: D-69 |
 | `settings/security` (nama halaman kit) | AUTH-05 | Password saat ini, Password baru, Ulangi | Simpan password | Teks halaman: D-67 |
 | ~~`settings/appearance`~~ | — | **Dihapus** [D-17] | — | — |
