@@ -1,9 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { AdminListSection } from '@/components/admin/admin-list-section';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
-import type { Paginated } from '@/components/paginated';
 import type { BranchOption } from '@/components/doctors/branch-field';
 import { DoctorPracticeDialog } from '@/components/doctors/doctor-practice-dialog';
 import type { DoctorPracticeTarget } from '@/components/doctors/doctor-practice-dialog';
@@ -14,6 +12,7 @@ import { DoctorStatusDialog } from '@/components/doctors/doctor-status-dialog';
 import { DoctorTable } from '@/components/doctors/doctor-table';
 import type { Doctor } from '@/components/doctors/doctor-table';
 import { focusTrigger } from '@/components/form-sheet';
+import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/doctors';
 
@@ -81,45 +80,28 @@ export default function Doctors({
                     )}
                 </header>
 
-                <AdminListSection
-                    id="doctor"
-                    noun="dokter"
-                    search={{
-                        label: 'Cari dokter',
-                        placeholder: 'Nama dokter',
-                    }}
-                    url={index.url()}
+                <DoctorTable
+                    doctors={doctors}
                     q={filters.q}
-                    meta={doctors.meta}
-                    links={doctors.links}
-                    emptyText="Belum ada dokter. Tambah dokter agar pasien bisa mendaftar ke jadwalnya."
-                    paginationLabel="Halaman daftar dokter"
-                >
-                    {(emptyState) => (
-                        <DoctorTable
-                            doctors={rows}
-                            emptyState={emptyState}
-                            canManageAll={can_manage_all}
-                            canSeeInvites={canSeeInvites}
-                            onEditBranches={(id) => {
-                                setBranchesId(id);
-                                setBranchesOpen(true);
-                            }}
-                            onToggleStatus={(id) => {
-                                setStatusId(id);
-                                setStatusOpen(true);
-                            }}
-                            onPractice={(target) => {
-                                setPractice(target);
-                                setPracticeOpen(true);
-                            }}
-                            onInvites={(id) => {
-                                setInvitesId(id);
-                                setInvitesOpen(true);
-                            }}
-                        />
-                    )}
-                </AdminListSection>
+                    canManageAll={can_manage_all}
+                    canSeeInvites={canSeeInvites}
+                    onEditBranches={(id) => {
+                        setBranchesId(id);
+                        setBranchesOpen(true);
+                    }}
+                    onToggleStatus={(id) => {
+                        setStatusId(id);
+                        setStatusOpen(true);
+                    }}
+                    onPractice={(target) => {
+                        setPractice(target);
+                        setPracticeOpen(true);
+                    }}
+                    onInvites={(id) => {
+                        setInvitesId(id);
+                        setInvitesOpen(true);
+                    }}
+                />
             </div>
 
             {can_manage_all && (

@@ -28,7 +28,7 @@ class DoctorController extends Controller
     {
         $user = $request->user();
         $scoped = $user->isBranchScopedAdmin();
-        $doctors = $listDoctors->handle($request->validated('q'), $user);
+        $doctors = $listDoctors->handle($request->validated('q'), $user, $request->perPage());
 
         return Inertia::render('admin/doctors', [
             'doctors' => $scoped ? BranchAdminDoctorResource::collection($doctors) : DoctorResource::collection($doctors),
