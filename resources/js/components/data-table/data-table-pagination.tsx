@@ -27,7 +27,11 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-/** Pilihan "Baris per halaman" bawaan shadcn; terbesar = `ListPagination::MAX_PER_PAGE`. */
+/**
+ * Pilihan "Baris per halaman" bawaan shadcn. Cermin backend `ListPagination::PER_PAGE_OPTIONS` (`app/Support/ListPagination.php`):
+ * keduanya harus sama, ubah satu ubah keduanya. Nilai `per_page` di luar pilihan dijawab server dengan bawaan (10), jadi pemilih
+ * selalu terisi. Terbesar = `ListPagination::MAX_PER_PAGE`.
+ */
 export const PAGE_SIZE_OPTIONS = [10, 20, 25, 30, 40, 50] as const;
 
 type DataTablePaginationProps<TData extends RowData> = {
