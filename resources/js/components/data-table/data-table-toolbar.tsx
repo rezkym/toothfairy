@@ -20,8 +20,10 @@ type DataTableToolbarProps = {
 };
 
 /**
- * Kotak cari Data Table (D-265): `SearchField` yang sudah ada, dengan `q` dan filter lain (urut, tanggal, dokter) dibaca
- * dari URL yang sedang berlaku. Dipasang sekali per halaman; satu kata cari untuk semua daftar halaman itu.
+ * Kotak cari Data Table (D-265): `SearchField` (cari otomatis setelah jeda, Enter langsung) dengan `q` dan filter lain
+ * (urut, jumlah baris, tanggal, dokter) dibaca dari URL yang sedang berlaku. Dipasang sekali per halaman; satu kata cari
+ * untuk semua daftar halaman itu; kunci halaman semua daftar (`pageKeys`) dibuang. Halaman pasien memberi
+ * `search.minLength` (`PATIENT_LIST_SEARCH_MIN_LENGTH`).
  */
 export function DataTableToolbar({
     url,
