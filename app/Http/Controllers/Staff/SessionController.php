@@ -18,7 +18,6 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\SystemSetting;
 use App\Support\ClinicClock;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,7 +45,7 @@ class SessionController extends Controller
 
         $sessionPage = $sessions->with('branch')
             ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($request->perPage())->withQueryString();
         $this->loadAffectedAppointments($sessionPage->getCollection());
 
         return Inertia::render('staff/sessions/index', [

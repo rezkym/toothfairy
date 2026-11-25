@@ -43,16 +43,20 @@ function filterParams(filters: Filters): Record<string, string | number> {
     };
 }
 
-/** Urutan kolom yang berlaku menurut `query` URL (`sort`, `direction`); kosong = urutan bawaan (D-265). */
+/**
+ * Urutan kolom (`sort`, `direction`; kosong = urutan bawaan, D-265) dan jumlah baris per halaman (`per_page`, bila dipilih)
+ * yang berlaku menurut `query` URL.
+ */
 export function sortParams(query: Query): Query {
-    return sortQuery(
-        {},
-        DEFAULT_QUERY_KEYS,
-        readSort(query, DEFAULT_QUERY_KEYS),
-    );
+    const perPage = query[DEFAULT_QUERY_KEYS.perPage];
+
+    return {
+        ...sortQuery({}, DEFAULT_QUERY_KEYS, readSort(query, DEFAULT_QUERY_KEYS)),
+        ...(perPage !== undefined && { [DEFAULT_QUERY_KEYS.perPage]: perPage }),
+    };
 }
 
-/** Urutan kolom yang sedang berlaku, agar terbawa saat filter berubah atau sheet disimpan. */
+/** Urutan kolom dan jumlah baris yang sedang berlaku, agar terbawa saat filter berubah atau sheet disimpan. */
 export function useSortParams(): Query {
     return sortParams(parseQuery(usePage().url));
 }

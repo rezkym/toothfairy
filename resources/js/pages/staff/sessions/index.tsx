@@ -9,7 +9,6 @@ import {
     useSortParams,
     visitFilters,
 } from '@/components/sessions/session-filters';
-import { sessionsCountText } from '@/components/sessions/session-options';
 import type {
     Session,
     SessionDoctor,
@@ -32,7 +31,7 @@ type Props = {
 
 /**
  * `staff/sessions/index` (design/06 §4, SCHED-06/08/09, teks & pola D-102): filter tanggal/dokter/cabang yang
- * langsung diterapkan, total, tabel tanggal/jam/dokter/cabang/terisi/status (ponsel: daftar dua baris, design/03 §6),
+ * langsung diterapkan, tabel tanggal/jam/dokter/cabang/terisi/status (ponsel: daftar dua baris, design/03 §6),
  * tombol utama "Buat sesi manual" dan "Ubah" per baris yang membuka sheet. Badge warning "Terdampak" di sel Status bila
  * daftar terdampak tidak kosong; daftarnya tampil di sheet Ubah sesi (SCHED-12, D-103, D-104).
  */
@@ -103,12 +102,6 @@ export default function Sessions({
                 />
 
                 <section className="space-y-3">
-                    <p
-                        data-test="session-count"
-                        className="text-sm text-muted-foreground tabular-nums"
-                    >
-                        {sessionsCountText(sessions.meta.total)}
-                    </p>
                     <SessionTable
                         sessions={sessions}
                         doctors={doctors}
