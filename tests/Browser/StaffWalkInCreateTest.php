@@ -263,9 +263,10 @@ it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke a
         ->assertSeeIn('@walk-in-account-empty', 'Akun tidak ditemukan.');
     $page->type('#walk-in-account-search', 'Hendra')->click('@walk-in-account-search-submit')
         ->assertSeeIn("@walk-in-account-{$owner->id}", 'Hendra Gunawan')
-        ->assertSeeIn("@walk-in-account-{$owner->id}", '6281311112222')
+        ->assertSeeIn("@walk-in-account-{$owner->id}", '0813 1111 2222')
         ->click("@walk-in-account-{$owner->id}")
         ->assertSeeIn('@walk-in-selected-account', 'Hendra Gunawan')
+        ->assertSeeIn('@walk-in-selected-account', '0813 1111 2222')
         ->assertSeeIn('#walk-in-relationship', 'Lainnya');
     $page->type('#walk-in-name', 'Rafi Gunawan')
         ->click('#walk-in-relationship')->click('[role="option"]:has-text("Anak")');
