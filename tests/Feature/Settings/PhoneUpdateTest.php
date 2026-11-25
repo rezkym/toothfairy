@@ -78,7 +78,13 @@ it('AUTH-14, D-68: nomor baru dinormalisasi dan disimpan dengan flash bahasa Ind
         ->where('auth.user.phone', '6281234567890')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Nomor HP Anda berhasil diubah.',
         ]));
-})->with(['lokal' => '0812 3456 7890', 'internasional' => '+62 (812) 3456-7890']);
+})->with([
+    'lokal' => '0812 3456 7890',
+    'internasional' => '+62 (812) 3456-7890',
+    'D-282 +62 dengan tanda hubung' => '+62 812-3456-7890',
+    'D-282 sudah 62' => '6281234567890',
+    'D-282 tanpa awalan' => '81234567890',
+]);
 
 it('AUTH-14, D-68: nomor akun lain termasuk nonaktif ditolak setelah normalisasi', function (string $phone, AccountStatus $status) {
     $user = User::factory()->withCurrentConsent()->create();
