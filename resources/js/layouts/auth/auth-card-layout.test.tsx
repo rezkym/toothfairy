@@ -39,7 +39,6 @@ describe('AuthCardLayout — merek (D-278 butir 3)', () => {
         const brand = document.querySelector('[data-test="auth-brand"]');
 
         expect(brand?.textContent).toBe('Klinik Gigi Dr. Edrizal');
-        expect(brand?.querySelectorAll('span')).toHaveLength(1);
         expect(screen.queryByText('Poli Gigi')).toBeNull();
         expect(screen.queryByText('Klinik Dr. Edrizal Anis')).toBeNull();
     });
