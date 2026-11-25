@@ -31,11 +31,18 @@ import {
 
 const ALL = 'all';
 
-/** Kunjungan GET ke filter (pola D-102 butir 3): tanpa memindah scroll, mengganti entri riwayat. */
-function visitFilters(filters: Filters, sort: ActiveSort | null): void {
+/**
+ * Kunjungan GET ke filter (pola D-102 butir 3): tanpa memindah scroll, mengganti entri riwayat. Jumlah baris per halaman
+ * (`per_page`) yang sedang berlaku ikut terbawa (seperti halaman Sesi dan Audit log).
+ */
+function visitFilters(
+    filters: Filters,
+    sort: ActiveSort | null,
+    perPage: string | undefined,
+): void {
     router.get(
         approvalsUrl(filters, sort),
-        {},
+        perPage === undefined ? {} : { [DEFAULT_QUERY_KEYS.perPage]: perPage },
         { preserveScroll: true, preserveState: true, replace: true },
     );
 }
@@ -55,10 +62,12 @@ export function ApprovalFilters({
 }) {
     const branches = branchOptions(doctors, filters.doctor_id);
     // Urutan pilihan pengguna dibaca dari URL dan ikut terbawa (D-265), seperti `q`.
-    const sort = readSort(parseQuery(usePage().url), DEFAULT_QUERY_KEYS);
+    const query = parseQuery(usePage().url);
+    const sort = readSort(query, DEFAULT_QUERY_KEYS);
+    const perPage = query[DEFAULT_QUERY_KEYS.perPage];
     const apply = (changes: Partial<Filters>) =>
         // URL baru tanpa `page`: ganti filter kembali ke halaman pertama.
-        visitFilters({ ...filters, ...changes }, sort);
+        visitFilters({ ...filters, ...changes }, sort, perPage);
 
     return (
         <div data-test="approval-filters" className="grid gap-4 md:grid-cols-3">
