@@ -3,11 +3,13 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { resolveLayout } from '@/layouts/resolve-layout';
 
-/** Judul tab = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (design/07 §5, DL-57 b2). */
-const clinicName = 'Poli Gigi Klinik Dr. Edrizal Anis';
-
 void createInertiaApp({
-    title: (title) => (title ? `${title} · ${clinicName}` : clinicName),
+    // Judul tab = "{h1} · {nama klinik}" (design/07 §5, D-278 butir 3); nama dari shared prop `name` (= APP_NAME).
+    title: (title, page) => {
+        const clinicName = String(page.props.name);
+
+        return title ? `${title} · ${clinicName}` : clinicName;
+    },
     layout: resolveLayout,
     strictMode: true,
     withApp(app) {

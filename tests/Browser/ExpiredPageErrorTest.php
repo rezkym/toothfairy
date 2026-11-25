@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * MT-T11.10-02 (D-251 butir 2-3, D-245; design/03 §6/§8, design/07 §5): halaman 419 "Halaman kedaluwarsa" di 390/768/1440 untuk
- * tamu (PublicLayout) dan pengguna masuk (AppLayout). Logo publik memakai APP_NAME (VITE_APP_NAME); judul tab memakai nama klinik tetap (DL-57, app.tsx).
+ * tamu (PublicLayout) dan pengguna masuk (AppLayout). Logo publik dan judul tab memakai APP_NAME lewat shared prop `name` (D-278 (3)).
  */
 beforeEach(function () {
     config(['app.debug' => false]);
@@ -23,7 +23,7 @@ it('D-251 butir 2-3: tamu — judul, isi, satu tombol "Kembali ke Beranda" ke lo
         $page->screenshot(filename: "m11102-419-tamu-{$width}");
     }
 
-    visit('/_uji/galat-419')->resize(1440, 900)->assertSee('Poli Gigi Dr. Edrizal')->click('@error-home-link')->assertPathIs('/login');
+    visit('/_uji/galat-419')->resize(1440, 900)->assertSee('Klinik Gigi Dr. Edrizal')->click('@error-home-link')->assertPathIs('/login');
 });
 
 it('D-251 butir 2: pengguna masuk — kerangka aplikasi, isi sama, "Kembali ke Beranda" ke beranda sesuai peran; tanpa scroll horizontal di 390/768/1440', function () {

@@ -79,7 +79,7 @@ it('DL-28, 07 §3: payload job di tabel jobs terenkripsi, OTP asli tidak terbaca
 });
 
 it('AUTH-11, OPS-03: pesan memuat kode dengan teks draf DL-34 dan masa berlaku dari config', function () {
-    config(['clinic.otp_valid_minutes' => 7]);
+    config(['clinic.otp_valid_minutes' => 7, 'app.name' => 'Klinik Gigi Dr. Edrizal']);
     otpFakeSend([200, ['request_id' => OTP_JOB_REQUEST_ID, 'state' => 'accepted_by_client']]);
 
     otpRunAttempt(otpJob($this->challenge));
@@ -90,8 +90,18 @@ it('AUTH-11, OPS-03: pesan memuat kode dengan teks draf DL-34 dan masa berlaku d
         return $request->url() === OTP_JOB_SEND_URL
             && $body['request_id'] === OTP_JOB_REQUEST_ID
             && $body['phone'] === '6281234567890'
-            && $body['message'] === 'Kode pemulihan akun Poli Gigi Klinik Dr. Edrizal Anis: '.OTP_JOB_CODE.'. Berlaku 7 menit. Jangan berikan kode ini kepada siapa pun.';
+            && $body['message'] === 'Kode pemulihan akun Klinik Gigi Dr. Edrizal: '.OTP_JOB_CODE.'. Berlaku 7 menit. Jangan berikan kode ini kepada siapa pun.';
     });
+});
+
+it('D-278 (3): nama klinik di pesan kode pemulihan mengikuti config app.name, bukan teks tertulis mati', function () {
+    config(['app.name' => 'Klinik Uji Nama']);
+    otpFakeSend([200, ['request_id' => OTP_JOB_REQUEST_ID, 'state' => 'accepted_by_client']]);
+
+    otpRunAttempt(otpJob($this->challenge));
+
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->data()['message'], 'Kode pemulihan akun Klinik Uji Nama: '.OTP_JOB_CODE.'.')
+        && ! str_contains($request->data()['message'], 'Poli Gigi'));
 });
 
 it('OPS-03: accepted_by_client mencatat percobaan 1 dan selesai tanpa retry', function () {

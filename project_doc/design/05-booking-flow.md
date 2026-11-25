@@ -68,7 +68,7 @@
 
 - Panah ‹ › menggeser 7 hari.
 - Pemilih bulan untuk loncat.
-- Rentang dibatasi **hari ini s.d. hari ini + 12 bulan** [PRD Q46]. Panah dinonaktifkan di batas, dengan teks bantuan "Pendaftaran paling jauh 12 bulan ke depan".
+- Rentang dibatasi **hari ini s.d. hari ini + 12 bulan** [PRD Q46]. Panah dinonaktifkan di batas, dengan teks bantuan "Pendaftaran paling jauh {N} bulan ke depan"; {N} = `bookingWindow.horizon_months` (= `config('clinic.booking_horizon_months')`, bawaan 12), bukan angka tertulis [D-278 butir 2].
 
 **Keyboard dan ponsel**
 

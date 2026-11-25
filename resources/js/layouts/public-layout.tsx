@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { home, login, register } from '@/routes';
 
 /**
- * Kerangka publik (design/03 §1, DL-43, D-107 butir 1): top bar sederhana — logo ke beranda, "Masuk", "Daftar akun" —
+ * Kerangka publik (design/03 §1, DL-43, D-107 butir 1, D-281): top bar sederhana — merek (teks nama klinik) ke beranda, "Masuk", "Daftar akun" —
  * lalu lembar konten. Sama untuk tamu maupun pengguna yang sudah login.
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
@@ -19,7 +19,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                 <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 lg:h-16 lg:px-6">
                     <Link
                         href={home()}
-                        className="flex min-w-0 items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                        className="flex min-h-11 min-w-0 items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid md:min-h-10"
                     >
                         <AppLogo />
                     </Link>

@@ -200,7 +200,7 @@ export function initialOdontogramMode(teeth: number[]): OdontogramMode {
     return primary ? 'primary' : 'permanent';
 }
 
-/** aria-label tombol gigi (design/04 §12): "Gigi 36, Karies, permukaan oklusal; Tambalan, seluruh gigi". */
+/** aria-label tombol gigi (design/04 §12): "Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi". */
 export function toothAriaLabel(
     tooth: number,
     entries: Pick<

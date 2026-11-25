@@ -6,7 +6,7 @@ Dokumen acuan pengembangan **Website Pendaftaran & Operasional Poli Gigi Klinik 
 
 | No | File | Isi | Kapan dibaca |
 |---|---|---|---|
-| 01 | [`01-prd.md`](01-prd.md) | Product Requirements v1.4 [D-276] — kebutuhan produk & 64 keputusan diskusi (+ penyesuaian keputusan user v1.3; v1.4 diselaraskan dengan kode `staging` `d37ed82`) | Selalu, sebagai sumber requirement |
+| 01 | [`01-prd.md`](01-prd.md) | Product Requirements v1.5 [D-280] — kebutuhan produk & 64 keputusan diskusi (+ penyesuaian keputusan user v1.3; v1.4 diselaraskan dengan kode `staging` `d37ed82` [D-276]; v1.5 kalimat persetujuan halaman Daftar memakai nama klinik dari `APP_NAME` [D-278, D-280]) | Selalu, sebagai sumber requirement |
 | 02 | [`02-trd.md`](02-trd.md) | Technical Requirements — stack, versi, penyesuaian starter kit, `.env`, scheduler, NFR teknis | Sebelum setup & memilih teknologi |
 | 03 | [`03-system-design.md`](03-system-design.md) | Arsitektur, struktur folder, alur request, transisi status, polling, kontrak WhatsApp, notifikasi | Sebelum menulis fitur |
 | 04 | [`04-erd.md`](04-erd.md) | Diagram relasi entitas | Saat memahami data |
@@ -67,6 +67,7 @@ File di root repo:
 | 2026-11-23 | M13 jalur G (T13.7): dokumen diselaraskan dengan hasil M13 (D-265..D-270) — `design/04` (§7.1a Data Table, §7.3 antrean dengan ruang tetap, §7.7), `design/06` (delapan halaman: urut kolom, pilih baris), `design/07` (§2b teks Data Table dan `getRowLabel`; §5 `aria-sort`, area sentuh, perhentian Tab), `design/03` §6, `03` ("Urut kolom daftar": kunci query, whitelist per halaman, galat validasi 302 + `errors.sort` untuk GET biasa dan 422 untuk JSON; props audit log `logs {data, meta, links}`; `app/Support/ListSort`; `components/data-table`), `06` (§B7a, §C2), `07` (urut kolom tidak membocorkan data klinis), `08` (§3a butir 9–11, jalur M13 T13.3–T13.7, harapan test yang berubah, F2 per jalur), `11`, `DESIGN.md`. Rincian dan daftar koreksi untuk dokumen milik orchestrator: `microtask/jalur/m13-g-catatan.md`. |
 | 2026-11-23/24 | M13 jalur H–L (T13.8–T13.11): aksi massal, target sentuh, tabel bergaris dan keadaan kosong, seeder uji pendaftaran dan kunjungan; keputusan D-271..D-275; OQ-48b, OQ-50, OQ-52, OQ-53 terjawab. |
 | 2026-11-24 | Penyelarasan seluruh dokumen dengan kode `staging` `d37ed82` [D-276]: PRD v1.4, `02`–`08`, `11`, `design/*`, `DESIGN.md`; berkas arsip (`microtask/m*-*.md`, `microtask/jalur/*`, `serah-terima/*`) tidak diubah. |
+| 2026-11-25 | Perbaikan temuan penyelarasan [D-278..D-281]: satu sumber nama klinik (`APP_NAME`), merek kerangka publik teks saja (tanpa ikon logo, area sentuh tautan merek 44/40px), nomor HP walk-in terformat, angka batas pendaftaran dari config, batas login ke config, kerapian kecil; PRD v1.5; dokumen teknis dan desain diselaraskan (rincian: `08-testing.md` bagian D-278). |
 
 ## Infrastruktur lokal yang sudah ada
 
