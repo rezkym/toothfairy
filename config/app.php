@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Poli Gigi Dr. Edrizal'),
+    'name' => env('APP_NAME', 'Klinik Gigi Dr. Edrizal'),
 
     /*
     |--------------------------------------------------------------------------
