@@ -26,7 +26,7 @@ it('D-29, DL-20: halaman profil tidak punya field email karena kolom users.email
  */
 function profileUser(): User
 {
-    $user = User::factory()->withCurrentConsent()->create(['name' => 'Budi Santoso', 'phone' => '081234567890']);
+    $user = User::factory()->withCurrentConsent()->create(['name' => 'Budi Santoso', 'phone' => '6281234567890']);
     test()->actingAs($user);
 
     return $user;
@@ -43,7 +43,7 @@ it('AUTH-05, design/06 §6: h1, nama, HP hanya-baca, tombol Ubah nomor HP, tombo
         ->assertSee('Nama lengkap')
         ->assertValue('#name', 'Budi Santoso')
         ->assertSee('Nomor HP')
-        ->assertValue('#phone', '081234567890')
+        ->assertValue('#phone', '0812 3456 7890')
         ->assertAttribute('#phone', 'readonly', '')
         ->assertAttributeMissing('#phone', 'disabled')
         ->assertSeeIn('@update-profile-button', 'Simpan')
