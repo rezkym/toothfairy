@@ -1,16 +1,18 @@
 import { Head, usePage } from '@inertiajs/react';
 
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import {
+    PATIENT_LIST_SEARCH_MAX_LENGTH,
+    PATIENT_LIST_SEARCH_MIN_LENGTH,
+} from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
-import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
-import { SearchField } from '@/components/search-field';
-import { Pagination } from '@/components/ui/pagination';
 import { FamilyMemberChips } from '@/components/visits-history/family-member-chips';
 import { PatientHistoryTabs } from '@/components/visits-history/patient-history-tabs';
 import type {
     PatientVisitListItem,
     PatientVisitMember,
 } from '@/components/visits-history/patient-visit';
-import { PatientVisitList } from '@/components/visits-history/patient-visit-list';
+import { PatientVisitTable } from '@/components/visits-history/patient-visit-table';
 import { index } from '@/routes/patient/visits';
 
 /** Props `patient/visits/index` (03-system-design §2.2 "Riwayat kunjungan", D-191 a). */
@@ -24,7 +26,7 @@ type Props = {
 /**
  * `patient/visits/index` (Riwayat, design/06 §3, MED-11, PRD §11.1; teks D-192 f): h1 "Riwayat kunjungan", tab tautan
  * `Kunjungan | Kontrol`, chip anggota keluarga (>1 anggota), kolom cari (anggota, dokter, cabang), daftar baris seluruh
- * keluarga berpaginasi (D-255), kosong. Tanpa tombol utama.
+ * keluarga berupa Data Table (D-255, D-265) dengan cari otomatis dan paginasi bawaan TanStack, kosong. Tanpa tombol utama.
  */
 export default function VisitIndex({ visits, members, filters }: Props) {
     const { errors } = usePage().props;
@@ -47,34 +49,25 @@ export default function VisitIndex({ visits, members, filters }: Props) {
                     />
                 </div>
 
-                <SearchField
-                    id="visit-search"
-                    label="Cari riwayat kunjungan"
-                    placeholder="Anggota keluarga, dokter, atau cabang"
+                <DataTableToolbar
                     url={index().url}
-                    value={filters.q}
-                    params={
-                        filters.patient === null
-                            ? {}
-                            : { patient: filters.patient }
-                    }
-                    maxLength={PATIENT_LIST_SEARCH_MAX_LENGTH}
-                    error={errors.q}
+                    search={{
+                        id: 'visit-search',
+                        label: 'Cari riwayat kunjungan',
+                        placeholder: 'Anggota keluarga, dokter, atau cabang',
+                        maxLength: PATIENT_LIST_SEARCH_MAX_LENGTH,
+                        minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
+                        error: errors.q,
+                    }}
                 />
 
-                <PatientVisitList
-                    visits={visits.data}
-                    emptyText={
+                <PatientVisitTable
+                    visits={visits}
+                    emptyState={
                         filters.q === null
-                            ? undefined
+                            ? 'Belum ada riwayat kunjungan.'
                             : 'Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
                     }
-                />
-
-                <Pagination
-                    meta={visits.meta}
-                    links={visits.links}
-                    label="Halaman riwayat kunjungan"
                 />
             </div>
         </>
