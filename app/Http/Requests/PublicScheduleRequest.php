@@ -95,12 +95,13 @@ class PublicScheduleRequest extends FormRequest
         $branch = $this->branch();
         $timezone = $branch === null ? config('clinic.timezone') : $branch->timezone;
         $today = ClinicClock::toBranchTimezone(now('UTC'), $timezone)->startOfDay();
+        $horizonMonths = config()->integer('clinic.booking_horizon_months');
 
         return [
             'min_date' => $today->toDateString(),
-            'max_date' => $today->addMonthsNoOverflow(config('clinic.booking_horizon_months'))->toDateString(),
+            'max_date' => $today->addMonthsNoOverflow($horizonMonths)->toDateString(),
             'branch_timezone' => $timezone,
-            'horizon_months' => config()->integer('clinic.booking_horizon_months'),
+            'horizon_months' => $horizonMonths,
         ];
     }
 }
