@@ -24,7 +24,7 @@ class ConsentTextController extends Controller
     public function index(IndexConsentTextRequest $request, ListConsentTexts $listConsentTexts): Response
     {
         return Inertia::render('admin/consent-texts/index', [
-            'consentTexts' => ConsentTextResource::collection($listConsentTexts->handle($request->validated('q'))),
+            'consentTexts' => ConsentTextResource::collection($listConsentTexts->handle($request->validated('q'), $request->perPage())),
             'filters' => ['q' => $request->validated('q')],
             'new_version_target_id' => $listConsentTexts->newVersionTargetId(),
             'consentTypes' => EnumOptionResource::collection(ConsentType::cases())->resolve($request),
