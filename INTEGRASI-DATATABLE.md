@@ -472,6 +472,7 @@ Disetujui user 25 Nov 2026 (tahap 2, lewat spesifikasi W6): `react-day-picker` d
 
 - **`formatPhone`** di `components/patients/patient-table.tsx` dan `components/admin/user-columns.tsx` (titipan D-282 sesi sync-docs): **jangan hilang** saat menggabung `ready-to-staging`. Branch ini tidak mengubah fungsinya.
 - **`ListUsers::matchKeyword`** (OQ-58): dipertahankan; kode tahap 2 tidak menyentuh PHP.
+- **`tests/Browser/DoctorStatusBranchFlowTest.php`** diubah di `ready-to-staging`/fix-d278 (D-284). Yang diubah hanya kasus keyboard "Ubah cabang praktik": cara memilih item menu diganti karena typeahead Radix, harapannya tetap. Branch ini tidak mengubah `doctor-row-menu.tsx`. Tetapi tabel Dokter dipindah ke Data Table (W3), jadi periksa test ini saat menggabung. Bila urutan atau teks item menu baris berubah, sesuaikan langkah keyboard-nya.
 
 ## (f) Kontrak dan API tahap 2
 
