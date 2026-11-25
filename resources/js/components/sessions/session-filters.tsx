@@ -51,7 +51,11 @@ export function sortParams(query: Query): Query {
     const perPage = query[DEFAULT_QUERY_KEYS.perPage];
 
     return {
-        ...sortQuery({}, DEFAULT_QUERY_KEYS, readSort(query, DEFAULT_QUERY_KEYS)),
+        ...sortQuery(
+            {},
+            DEFAULT_QUERY_KEYS,
+            readSort(query, DEFAULT_QUERY_KEYS),
+        ),
         ...(perPage !== undefined && { [DEFAULT_QUERY_KEYS.perPage]: perPage }),
     };
 }

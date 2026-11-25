@@ -74,7 +74,11 @@ export function SearchField({
     }
 
     return (
-        <form role="search" className="grid max-w-180 gap-2" onSubmit={onSubmit}>
+        <form
+            role="search"
+            className="grid max-w-180 gap-2"
+            onSubmit={onSubmit}
+        >
             <div className="flex items-center gap-2">
                 <Label htmlFor={id}>{label}</Label>
                 {/* Ruang tetap untuk indikator memuat agar tata letak tidak bergeser. */}
