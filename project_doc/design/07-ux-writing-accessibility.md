@@ -136,7 +136,7 @@ Teks di `components/appointments/selected-appointments-text.ts`, `approval-selec
 | Waktu relatif (notifikasi, terakhir diperbarui) | Hari ini/Kemarin + jam; "Diperbarui 14.32.05" | Hari ini, 14.32 |
 | Bilangan | Pemisah ribuan titik | 1.250 |
 | Nomor antrean | Angka tanpa nol di depan | 7 |
-| Nomor HP tampil | Dikelompokkan, mulai `0`, lewat `formatPhone` (`lib/format-phone.ts`) **di semua layar** [D-282]: tabel dan kartu pasien, tabel pengguna, sheet "Ganti nomor HP" (`user-phone-sheet.tsx`), pemilih akun dan pasien di walk-in [D-278 butir 1, D-280 butir 2], isian hanya-baca "Nomor HP" di `settings/profile`, nilai awal isian `settings/phone`, dan nomor pengirim WhatsApp di `admin/whatsapp` (`null` tetap "tidak diketahui"). Yang tersimpan dan dikirim server selalu `62…` (`11-glossary.md` §8); isian yang diketik pengguna boleh berbentuk apa pun dan dinormalkan server oleh `PhoneNumber::normalize` | 0812 3456 7890 |
+| Nomor HP tampil | Dikelompokkan, mulai `0`, lewat `formatPhone` (`lib/format-phone.ts`) **di semua layar** [D-282]: tabel dan kartu pasien, tabel pengguna, sheet "Ganti nomor HP" (`user-phone-sheet.tsx`), pemilih akun dan pasien di walk-in [D-278 butir 1, D-280 butir 2], isian hanya-baca "Nomor HP" di `settings/profile`, nilai awal isian `settings/phone`, dan nomor pengirim WhatsApp di `admin/whatsapp` (`null` tetap "tidak diketahui"). Yang tersimpan dan dikirim server selalu `62…` (`11-glossary.md` §8); isian yang diketik pengguna boleh berbentuk yang dikenali penormal (glosarium §8) dan dinormalkan server oleh `PhoneNumber::normalize` | 0812 3456 7890 |
 | Nomor HP tersamar (OTP) | 4 digit awal + 4 akhir | 0812••••7890 |
 
 - Semua tanggal/jam dikonversi ke **zona cabang** (`branch_timezone` dari Resource [06-code-style B9]).
