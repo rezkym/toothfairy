@@ -119,14 +119,14 @@ it('AUTH-14: nomor tidak sah, sama dengan nomor sekarang, atau sudah dipakai aku
     $target = upcTarget();
     $taken = User::factory()->create(['phone' => '6281300009999']);
     $phone = match ($case) {
-        'tidak sah' => '12345', 'sama' => UPC_PHONE, 'dipakai' => $taken->phone,
+        'tidak sah' => '12345', 'sama' => UPC_PHONE, 'sama bentuk lokal D-282' => '0813 0000 1111', 'dipakai' => $taken->phone,
     };
 
     upcPatch($this, upcActor('primary'), $target, ['phone' => $phone, 'reason' => 'Alasan uji'])->assertUnprocessable()->assertJsonValidationErrors('phone');
 
     expect($target->refresh()->phone)->toBe(UPC_PHONE);
     $this->assertDatabaseCount('activity_log', 0);
-})->with(['tidak sah', 'sama', 'dipakai']);
+})->with(['tidak sah', 'sama', 'sama bentuk lokal D-282', 'dipakai']);
 
 it('D-237 butir 2: alasan wajib (kosong, hilang, lebih dari 255 karakter) → 422 tanpa perubahan', function (array $body) {
     $target = upcTarget();
