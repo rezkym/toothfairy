@@ -106,19 +106,23 @@ export const DELEGATION_KEYS = {
     page: 'delegations_page',
     sort: 'delegations_sort',
     direction: 'delegations_direction',
+    perPage: 'delegations_per_page',
 };
 export const REQUEST_KEYS = {
     page: 'requests_page',
     sort: 'requests_sort',
     direction: 'requests_direction',
+    perPage: 'requests_per_page',
 };
 export const MY_DELEGATION_KEYS = {
     page: 'my_delegations_page',
     sort: 'my_delegations_sort',
     direction: 'my_delegations_direction',
+    perPage: 'my_delegations_per_page',
 };
 export const MY_REQUEST_KEYS = {
     page: 'my_requests_page',
     sort: 'my_requests_sort',
     direction: 'my_requests_direction',
+    perPage: 'my_requests_per_page',
 };

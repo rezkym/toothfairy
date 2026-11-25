@@ -56,7 +56,7 @@ class DelegationController extends Controller
             ->with(['assistantUser', 'branch'])
             ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
             ->tap(fn (Builder $query) => $request->delegationListSort()->apply($query, $request->validated()))
-            ->paginate(ListPagination::PER_PAGE, pageName: 'delegations_page')->withQueryString();
+            ->paginate($request->perPage('delegations_per_page'), pageName: 'delegations_page')->withQueryString();
         $activeBranchIds = $doctor->branches()->wherePivot('is_active', true)->where('branches.is_active', true)->pluck('branches.id');
         $assistants = DoctorAssistantAssignment::query()->where('doctor_id', $doctor->id)->where('status', AssignmentStatus::Active)
             ->whereIn('branch_id', $activeBranchIds)->with(['assistantUser', 'branch'])->get()
@@ -65,7 +65,7 @@ class DelegationController extends Controller
             ->with(['doctor', 'assistantUser', 'branch'])
             ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
             ->tap(fn (Builder $query) => $request->requestListSort()->apply($query, $request->validated()))
-            ->paginate(ListPagination::PER_PAGE, pageName: 'requests_page')->withQueryString();
+            ->paginate($request->perPage('requests_per_page'), pageName: 'requests_page')->withQueryString();
 
         return [
             'delegations' => StaffDelegationResource::collection($delegations),
@@ -82,11 +82,11 @@ class DelegationController extends Controller
         $delegations = MedicalEditDelegation::query()->where('assistant_user_id', $assistantId)
             ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch)
             ->tap(fn (Builder $query) => $request->myDelegationListSort()->apply($query, $request->validated()))
-            ->paginate(ListPagination::PER_PAGE, pageName: 'my_delegations_page')->withQueryString();
+            ->paginate($request->perPage('my_delegations_per_page'), pageName: 'my_delegations_page')->withQueryString();
         $requests = MedicalEditDelegationRequest::query()->where('assistant_user_id', $assistantId)
             ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch)
             ->tap(fn (Builder $query) => $request->myRequestListSort()->apply($query, $request->validated()))
-            ->paginate(ListPagination::PER_PAGE, pageName: 'my_requests_page')->withQueryString();
+            ->paginate($request->perPage('my_requests_per_page'), pageName: 'my_requests_page')->withQueryString();
         $assignments = DoctorAssistantAssignment::query()->where('assistant_user_id', $assistantId)->where('status', AssignmentStatus::Active)
             ->whereHas('doctor.branches', fn (Builder $query) => $query->whereColumn('branches.id', 'doctor_assistant_assignments.branch_id')
                 ->where('doctor_branches.is_active', true)->where('branches.is_active', true))

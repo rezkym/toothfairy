@@ -8,13 +8,15 @@ use App\Models\Doctor;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
+use App\Support\ListPagination;
 use App\Support\ListSort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Query halaman `staff/delegations`: satu kata cari `q` untuk empat daftar, dan urut kolom tiap daftar dengan kunci sendiri
- * (`delegations_*`, `requests_*`, `my_delegations_*`, `my_requests_*`) [D-265]. Keempat kunci diterima tanpa memandang audiens;
+ * (`delegations_*`, `requests_*`, `my_delegations_*`, `my_requests_*`) [D-265] dan jumlah baris per halaman sendiri
+ * (`*_per_page`, D-255). Keempat kunci diterima tanpa memandang audiens;
  * server hanya mengisi daftar audiens yang berhak. Izin tetap diperiksa controller.
  */
 class DelegationIndexRequest extends SearchListRequest
@@ -24,6 +26,8 @@ class DelegationIndexRequest extends SearchListRequest
     {
         return [
             ...parent::rules(),
+            ...ListPagination::rules('delegations_per_page'), ...ListPagination::rules('requests_per_page'),
+            ...ListPagination::rules('my_delegations_per_page'), ...ListPagination::rules('my_requests_per_page'),
             ...$this->delegationListSort()->rules(), ...$this->requestListSort()->rules(),
             ...$this->myDelegationListSort()->rules(), ...$this->myRequestListSort()->rules(),
         ];
