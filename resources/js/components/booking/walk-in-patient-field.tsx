@@ -166,7 +166,7 @@ function patientMeta(patient: WalkInPatient): string {
             ? 'Tanpa akun'
             : `Akun ${patient.account_name}${patient.relationship_label ? ` (${patient.relationship_label})` : ''}`;
 
-    return `${patient.phone ?? '—'} · ${account}`;
+    return `${patient.phone === null ? '—' : formatPhone(patient.phone)} · ${account}`;
 }
 
 function SelectedPatient({

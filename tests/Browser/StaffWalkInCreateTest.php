@@ -117,10 +117,11 @@ it('design/06 §4, design/05 §3.4, PRD §5.2 [D-129 butir 2a/2b/2e]: h1, cari p
     $page->type('#walk-in-search', 'Siti')->click('@walk-in-search-submit')
         ->assertSeeIn("@walk-in-result-{$patient->id}", 'Siti Aminah')
         ->assertSeeIn("@walk-in-result-{$patient->id}", $patient->medical_record_number)
-        ->assertSeeIn("@walk-in-result-{$patient->id}", '6281234567890 · Tanpa akun');
+        ->assertSeeIn("@walk-in-result-{$patient->id}", '0812 3456 7890 · Tanpa akun');
     $page->click("@walk-in-result-{$patient->id}")
         ->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
         ->assertSeeIn('@walk-in-selected-patient', $patient->medical_record_number)
+        ->assertSeeIn('@walk-in-selected-patient', '0812 3456 7890 · Tanpa akun')
         ->assertSeeIn('@walk-in-change-patient', 'Ganti pasien')
         ->assertSeeIn('@booking-checklist', 'Pasien: Siti Aminah')
         ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu');

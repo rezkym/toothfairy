@@ -149,8 +149,9 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
 
         const rows = screen.getAllByRole('button', { name: /Aminah/ });
 
+        // D-280 (2), design/07 §3: nomor HP pasien terkelompok (lama: "…RM-2026-000126281234567890 · Tanpa akun"); null tetap "—".
         expect(rows.map((row) => row.textContent)).toEqual([
-            'Siti AminahRM-2026-000126281234567890 · Tanpa akun',
+            'Siti AminahRM-2026-000120812 3456 7890 · Tanpa akun',
             'Dodi AminahRM-2026-00013— · Akun Hendra Gunawan (Anak)',
         ]);
     });
@@ -208,6 +209,8 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
 
         expect(card.textContent).toContain('Siti Aminah');
         expect(card.textContent).toContain('RM-2026-00012');
+        expect(card.textContent).toContain('0812 3456 7890 · Tanpa akun');
+        expect(card.textContent).not.toContain('6281234567890');
         expect(screen.queryByLabelText('Cari pasien')).toBeNull();
 
         fireEvent.click(screen.getByRole('button', { name: 'Ganti pasien' }));
