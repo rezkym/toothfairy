@@ -34,7 +34,7 @@ Isi `reference/` lainnya **belum dibaca** dan tidak boleh dijadikan acuan tanpa 
 
 | Elemen | Keputusan | Dipakai di aplikasi sebagai | Sumber |
 |---|---|---|---|
-| P1 | **Adaptasi** | Nama produk berupa teks saja di top bar aplikasi: "Poli Gigi" + "Klinik Dr. Edrizal Anis" (`components/app-top-bar.tsx`), tanpa logo gambar [D-46]. Kotak logo berwarna `--sidebar-primary` (`components/app-logo.tsx`) hanya di kerangka publik (`layouts/public-layout.tsx`) | `03-layout-navigation.md` §2.2 |
+| P1 | **Adaptasi** | Nama produk berupa teks saja di top bar aplikasi: satu nama klinik dari shared prop `name` (`components/app-top-bar.tsx`; dulu dua baris "Poli Gigi" + "Klinik Dr. Edrizal Anis", D-278 butir 3), tanpa logo gambar [D-46]. Kotak logo berwarna `--sidebar-primary` (`components/app-logo.tsx`) hanya di kerangka publik (`layouts/public-layout.tsx`) | `03-layout-navigation.md` §2.2 |
 | P2 | **Adaptasi** | Sidebar **ikon + tulisan**, bisa diciutkan jadi ikon saja (gaya P2). Item aktif = pil `--card` berbayang lembut (`--shadow-soft`) + ikon `--foreground`; hover = `--sidebar-hover` (putih translusen) [D-252] | [D-16] — 10+ halaman staf sulit dihafal bila ikon saja |
 | P3 | **Adaptasi** | Lonceng notifikasi bertitik (jumlah belum dibaca, poll 10 dtk) + *pill* user. Tombol "pesan" **dibuang** | Tidak ada fitur chat di PRD |
 | P4 | **Adaptasi** | Latar gradien lembut sage → krem (`--app-gradient`, kelas `bg-app`) mengikuti PNG | [D-252] (menggantikan latar polos dan larangan gradasi D-16) |

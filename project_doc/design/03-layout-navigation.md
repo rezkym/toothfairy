@@ -22,8 +22,7 @@ Pemilihan kerangka per nama halaman: `resources/js/layouts/resolve-layout.ts` (�
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
-│ Poli Gigi                   (latar bg-app)          (🔔•) (◯ Nama ▾)  │  top bar 64px
-│ Klinik Dr. Edrizal Anis                                               │
+│ Klinik Gigi Dr. Edrizal     (latar bg-app)          (🔔•) (◯ Nama ▾)  │  top bar 64px
 │ ┌──────────┐ ┌───────────────────────────────────────────────────────┐│
 │ │ (◧)      │ │ lembar konten putih, radius 28, tanpa border, bayangan││
 │ │ ◯ Dashb. │ │  breadcrumb (kedalaman ≥ 2)                           ││
@@ -151,7 +150,7 @@ Item Administrasi dan Laporan hanya memeriksa izin pada `auth.user.permissions`.
 ### 2.2 Top bar [D-46, D-252]
 
 - Tinggi 64px, latar `bg-app` (gradien latar, §8 `02`), tanpa garis; menempel di atas saat halaman bergulir (`sticky`). Padding samping 20px.
-- Kiri: nama produk berupa **teks saja**, tanpa logo gambar [D-46]: "Poli Gigi" (18px/700) dan di bawahnya "Klinik Dr. Edrizal Anis" (12px/500 `--muted-foreground`). Bukan tautan.
+- Kiri: nama klinik berupa **teks saja**, tanpa logo gambar [D-46], **satu baris** (18px/700) dari shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal") [D-278 butir 3; dulu dua baris "Poli Gigi" dan "Klinik Dr. Edrizal Anis"]. Bukan tautan.
 - Kanan, jarak 12px antarelemen:
   1. **Lonceng notifikasi** [D-19]:
      - tombol ikon bulat **kaca** 44px di semua lebar (`--glass`, `--glass-border`, `--shadow-glass`), ikon `Bell` 20px;

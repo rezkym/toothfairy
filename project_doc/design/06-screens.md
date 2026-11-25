@@ -30,7 +30,7 @@ Format setiap entri:
 Kerangka: kartu putih 440px di tengah layar berlatar aplikasi (`bg-app`), logo + nama klinik di atas kartu, `h1` 20–24px di dalam kartu. Rincian [D-47]:
 
 - Latar layar = latar aplikasi (`bg-app`, `--app-gradient`; `02` §8); blok merek + kartu di tengah layar (horizontal dan vertikal); gutter layar 16px di semua lebar.
-- Merek di atas kartu, rata tengah: teks "Poli Gigi" 16px/600 + "Klinik Dr. Edrizal Anis" 12px/500 `--muted-foreground` [D-46], berupa link ke beranda, **tanpa ikon/logo gambar** sampai user memberi file logo. Jarak merek → kartu 24px.
+- Merek di atas kartu, rata tengah: satu teks nama klinik 16px/600 dari shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal") [D-46, D-278 butir 3; dulu dua baris "Poli Gigi" dan "Klinik Dr. Edrizal Anis"], berupa link ke beranda, **tanpa ikon/logo gambar** sampai user memberi file logo. Jarak merek → kartu 24px.
 - Kartu: `--card`, lebar maksimal 440px (ponsel: selebar layar dikurangi gutter), radius 16px (`rounded-2xl`), border 1px `--border`, **tanpa bayangan** (`Card`); padding 20px (ponsel <768px 16px).
 - Di dalam kartu: `h1` 24px (ponsel <768px 20px)/600 + deskripsi 14px `--muted-foreground`, rata tengah; jarak ke isi form 24px.
 - Implementasi: `resources/js/layouts/auth/auth-card-layout.tsx`, dipakai `resources/js/layouts/auth-layout.tsx` untuk semua halaman `auth/*` (MT-T0.9-07). Layout kit `auth-simple-layout` dan `auth-split-layout` tidak dipakai lagi dan **dihapus MT-T11.7-01 [OQ-33 b, D-241 butir 2]** (bersama `app-header-layout`, `app-header`, `heading`, `ui/icon`, `ui/collapsible`, `ui/navigation-menu`).

@@ -136,7 +136,7 @@ Teks di `components/appointments/selected-appointments-text.ts`, `approval-selec
 | Waktu relatif (notifikasi, terakhir diperbarui) | Hari ini/Kemarin + jam; "Diperbarui 14.32.05" | Hari ini, 14.32 |
 | Bilangan | Pemisah ribuan titik | 1.250 |
 | Nomor antrean | Angka tanpa nol di depan | 7 |
-| Nomor HP tampil | Dikelompokkan, mulai `0` | 0812 3456 7890 |
+| Nomor HP tampil | Dikelompokkan, mulai `0`; di semua layar lewat `formatPhone` (`lib/format-phone.ts`), termasuk akun di pemilih akun walk-in [D-278 butir 1] | 0812 3456 7890 |
 | Nomor HP tersamar (OTP) | 4 digit awal + 4 akhir | 0812••••7890 |
 
 - Semua tanggal/jam dikonversi ke **zona cabang** (`branch_timezone` dari Resource [06-code-style B9]).
@@ -221,7 +221,7 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 | Ukuran target (2.5.8 AA, WCAG 2.2) | **Tombol gigi di grafik odontogram [D-263]:** ponsel (390px) lebar dan tinggi ≥ 44px; tablet/desktop tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px (terukur 29–38px). Pil tampilan/lapisan odontogram 32px di ≥1024px (≥24px) `[TERBUKA]` (`04` §12.1) | Pest Browser `StaffVisitOdontogramTest` (ODONTO-08/NFR-01) |
 | Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
-| Judul halaman 2.4.2 | `<title>` = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (komponen `Head` Inertia) | Review |
+| Judul halaman 2.4.2 | `<title>` = "{h1} · {nama klinik}" (komponen `Head` Inertia); nama klinik = shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal"), dibaca `resources/js/app.tsx` lewat argumen kedua callback `title` Inertia; satu sumber, tanpa `VITE_APP_NAME` [D-278 butir 3, mengganti nama di DL-57 b2]; tanpa judul h1 = nama klinik saja | Review; `tests/Browser/PageTitleTest.php` |
 
 ## 6. Privasi di layar (turunan PRD §11.5, 07-security)
 
