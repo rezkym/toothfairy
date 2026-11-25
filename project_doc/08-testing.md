@@ -2897,6 +2897,7 @@ Dikerjakan di cabang `fix/d278-temuan-penyelarasan`. Semua harapan dari D-278 da
 | `Feature/Otp/SendPasswordResetOtpJobTest` (pesan) | `Kode pemulihan akun Poli Gigi Klinik Dr. Edrizal Anis: …` | `Kode pemulihan akun Klinik Gigi Dr. Edrizal: …` |
 | `Feature/Appointments/OnlineBookingHttpTest`, `WalkInTest`, `Feature/Schedules/PublicScheduleTest` (2 tempat) | `bookingWindow` = `{min_date, max_date, branch_timezone}` (pencocokan array persis) | ditambah `horizon_months` (12, atau `$months` pada dataset) [kontrak berubah, 03 §2.2] |
 | `Unit/ClinicConfigTest` (dataset dan daftar kunci) | 23 kunci | 24 kunci: `login_attempts_per_minute` = 5 |
+| `Browser/StaffWalkInCreateTest` (alur akun keluarga) | hasil dan kartu akun terpilih memuat `6281311112222` | `0813 1111 2222` (ditemukan saat F2: test Browser kedua yang mengunci nomor mentah) |
 | Vitest `walk-in-patient-field.test.tsx` ("mode akun keluarga…") | baris hasil `Hendra Gunawan6281311112222` | `Hendra Gunawan0813 1111 2222` (test lama mengunci nomor mentah, yaitu temuan OQ-54) |
 | Vitest `date-strip.test.tsx`, `appointments/session-picker.test.tsx` | fixture `BookingWindow` tanpa `horizon_months` | fixture memuat `horizon_months: 12` (hanya tipe) |
 
