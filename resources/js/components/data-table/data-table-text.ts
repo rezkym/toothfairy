@@ -33,6 +33,9 @@ export const NEXT_PAGE_LABEL = 'Ke halaman berikutnya';
 
 export const LAST_PAGE_LABEL = 'Ke halaman terakhir';
 
+/** `aria-label` tombol nomor halaman, mis. "Ke halaman 2" (halaman aktif juga `aria-current="page"`). */
+export const pageLinkLabel = (page: number): string => `Ke halaman ${page}`;
+
 export const pageOfLabel = (page: number, pageCount: number): string =>
     `Halaman ${page} dari ${pageCount}`;
 
@@ -45,3 +48,13 @@ export const rangeLabel = (
     from === null || to === null
         ? `0 dari ${total}`
         : `${from}–${to} dari ${total}`;
+
+/** Tombol bar atas yang mengosongkan cari dan filter halaman (keputusan user 25 Nov 2026). */
+export const RESET_FILTERS_LABEL = 'Reset';
+
+/** Teks "Semua" di dalam pemicu filter berlabel, mis. "Jenis log: Semua" (daftar pilihan tetap "Semua jenis log"). */
+export const ALL_FILTER_VALUE = 'Semua';
+
+/** Label pemicu filter berlabel: "{label}: {nilai}", mis. "Jenis log: Semua", "Tanggal: 7 hari terakhir". */
+export const filterTriggerLabel = (label: string, value: string): string =>
+    `${label}: ${value}`;

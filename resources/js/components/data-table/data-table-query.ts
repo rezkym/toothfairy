@@ -131,3 +131,11 @@ export function filterQuery(
 
     return value === null ? rest : { ...rest, [name]: value };
 }
+
+/**
+ * Query setelah tombol "Reset" bar atas: kata cari, filter halaman, dan kunci halaman semua daftar dibuang (`names`);
+ * urut dan jumlah baris per halaman terbawa.
+ */
+export function resetQuery(query: Query, names: string[]): Query {
+    return omit(query, names);
+}
