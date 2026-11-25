@@ -226,7 +226,6 @@ export default function PatientShow({
                     files={files}
                     followUps={follow_ups}
                     canManageFiles={can_manage_files}
-                    timeZone={clinicTimezone}
                 />
             </div>
 

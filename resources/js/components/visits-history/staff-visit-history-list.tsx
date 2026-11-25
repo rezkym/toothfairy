@@ -8,8 +8,8 @@ import { formatLongDate } from '@/lib/format-date';
 import { show } from '@/routes/staff/visits';
 
 /**
- * Daftar kunjungan petugas (design/06 §4, design/04 §7.1/§7.2/§10, D-191 e, D-192 e/f): dipakai kartu "Riwayat kunjungan dari
- * dokter lain" di `staff/visits/show` (ACCESS-12) dan tab "Kunjungan" `staff/patients/show`. Judul + total "{n} kunjungan";
+ * Daftar kunjungan petugas (design/06 §4, design/04 §7.1/§7.2/§10, D-191 e, D-192 e/f): kartu "Riwayat kunjungan dari
+ * dokter lain" di `staff/visits/show` (ACCESS-12; tab Kunjungan `staff/patients/show` memakai `StaffVisitHistoryTable`). Judul + total "{n} kunjungan";
  * baris kotak ikon netral, tanggal lengkap zona cabang kunjungan, "dokter · cabang", ghost "Lihat kunjungan" →
  * `staff/visits/show`. Kosong: bingkai + `emptyText`.
  */
@@ -18,14 +18,11 @@ export function StaffVisitHistoryList({
     heading,
     emptyText,
     visits,
-    total = visits.length,
 }: {
     testId: string;
     heading: string;
     emptyText: string;
     visits: StaffVisitHistoryItem[];
-    /** Jumlah seluruh kunjungan bila daftar berpaginasi (meta.total); bawaan = baris yang tampil. */
-    total?: number;
 }) {
     const titleId = `${testId}-title`;
 
@@ -37,7 +34,7 @@ export function StaffVisitHistoryList({
                 </h2>
                 {visits.length > 0 && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${total} kunjungan`}
+                        {`${visits.length} kunjungan`}
                     </p>
                 )}
             </div>

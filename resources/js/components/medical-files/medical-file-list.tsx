@@ -1,10 +1,6 @@
-import { Link } from '@inertiajs/react';
 import { Download, FileImage, FileText } from 'lucide-react';
 
-import type {
-    StaffMedicalFile,
-    StaffPatientMedicalFile,
-} from '@/components/medical-files/medical-file';
+import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
 import { fileTypeLabel } from '@/components/medical-files/medical-file';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,9 +8,8 @@ import { Card } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { VisibilityBadge } from '@/components/visits/visibility-badge';
-import { formatDateTimeWithZone, formatLongDate } from '@/lib/format-date';
+import { formatDateTimeWithZone } from '@/lib/format-date';
 import { formatFileSize } from '@/lib/format-file-size';
-import { show } from '@/routes/staff/visits';
 
 /** Pengaturan visibilitas per baris (D-187 c): baris yang sedang disimpan + pemicu PUT. */
 export type FileVisibilityControl = {
@@ -25,17 +20,10 @@ export type FileVisibilityControl = {
 type Props = {
     heading: string;
     emptyText: string;
-    /** Jumlah seluruh lampiran bila daftar berpaginasi (meta.total); bawaan = baris yang tampil. */
-    total?: number;
     timeZone: string;
-} & (
-    | {
-          variant: 'visit';
-          files: StaffMedicalFile[];
-          visibility?: FileVisibilityControl;
-      }
-    | { variant: 'patient'; files: StaffPatientMedicalFile[] }
-);
+    files: StaffMedicalFile[];
+    visibility?: FileVisibilityControl;
+};
 
 /** Deskripsi baris "{JENIS} · {ukuran} · {tanggal jam zona} · {pengunggah}"; pengunggah null dilewati (D-187 d). */
 function fileMeta(file: StaffMedicalFile, timeZone: string): string {
@@ -54,13 +42,16 @@ const ACTION_CLASS = 'rounded-lg px-3';
 /**
  * Daftar lampiran (design/04 §7.2 daftar baris, §7.1 total, §10 kosong; FILE-02/05; D-186, D-187): per baris kotak ikon
  * netral (PDF/gambar), nama + deskripsi abu, status "Terlihat pasien"/"Tersembunyi" (D-168), "Unduh" (`<a download>` ke
- * route unduh terotorisasi D-185). `variant="visit"`: + switch visibilitas bila `visibility` diberi (pola D-183).
- * `variant="patient"`: + baris kunjungan dan "Lihat kunjungan" ke tab Lampiran kunjungan, hanya-baca.
+ * route unduh terotorisasi D-185), + switch visibilitas bila `visibility` diberi (pola D-183). Dipakai tab Lampiran
+ * `staff/visits/show`; tab Lampiran `staff/patients/show` adalah Data Table (`PatientMedicalFileTable`, D-265).
  */
-export function MedicalFileList(props: Props) {
-    const { heading, emptyText, timeZone, files } = props;
-    const total = props.total ?? files.length;
-
+export function MedicalFileList({
+    heading,
+    emptyText,
+    timeZone,
+    files,
+    visibility,
+}: Props) {
     return (
         <Card
             role="region"
@@ -76,7 +67,7 @@ export function MedicalFileList(props: Props) {
                 </h2>
                 {files.length > 0 && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${total} lampiran`}
+                        {`${files.length} lampiran`}
                     </p>
                 )}
             </div>
@@ -90,18 +81,7 @@ export function MedicalFileList(props: Props) {
                             ? FileImage
                             : FileText;
                         const statusId = `medical-file-status-${file.id}`;
-                        const visibility =
-                            props.variant === 'visit'
-                                ? props.visibility
-                                : undefined;
                         const saving = visibility?.savingId === file.id;
-                        const visitDate =
-                            'visit_started_at' in file
-                                ? formatLongDate(
-                                      file.visit_started_at,
-                                      timeZone,
-                                  )
-                                : null;
 
                         return (
                             <li
@@ -130,11 +110,6 @@ export function MedicalFileList(props: Props) {
                                         <p className="text-sm break-words text-muted-foreground tabular-nums">
                                             {fileMeta(file, timeZone)}
                                         </p>
-                                        {'visit_started_at' in file && (
-                                            <p className="text-sm break-words text-muted-foreground">
-                                                {`Kunjungan ${visitDate} · ${file.doctor_name}`}
-                                            </p>
-                                        )}
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-2">
@@ -190,25 +165,6 @@ export function MedicalFileList(props: Props) {
                                                 Unduh
                                             </a>
                                         </Button>
-                                        {'visit_id' in file && (
-                                            <Button
-                                                asChild
-                                                variant="ghost"
-                                                className={ACTION_CLASS}
-                                            >
-                                                <Link
-                                                    href={show(file.visit_id, {
-                                                        query: {
-                                                            tab: 'files',
-                                                        },
-                                                    })}
-                                                    aria-label={`Lihat kunjungan ${visitDate}`}
-                                                    data-test={`medical-file-visit-${file.id}`}
-                                                >
-                                                    Lihat kunjungan
-                                                </Link>
-                                            </Button>
-                                        )}
                                     </div>
                                 </div>
                             </li>
