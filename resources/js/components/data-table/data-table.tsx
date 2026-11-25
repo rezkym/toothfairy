@@ -3,6 +3,7 @@ import type { Row, RowData } from '@tanstack/react-table';
 import type { MouseEvent, ReactNode } from 'react';
 import { DataTableHeadCell } from '@/components/data-table/data-table-column-header';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { DataTableInfoBar } from '@/components/data-table/data-table-info-bar';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { DataTableSortSelect } from '@/components/data-table/data-table-sort-select';
 import { selectionSummary } from '@/components/data-table/data-table-text';
@@ -37,8 +38,9 @@ type DataTableProps<TData extends RowData> = {
     /** Isi satu baris kosong di dalam tabel (judul kolom dan paginasi tetap tampil, D-273) bila tidak ada baris; teksnya milik halaman. */
     emptyState: ReactNode;
     /**
-     * Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada paginasi. Halaman dengan dua tabel berbagi satu
-     * paginator tidak memberi prop ini dan memasang `DataTablePagination` sendiri di bawah kedua tabel.
+     * Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada bar info maupun paginasi. Dengan ini: `DataTableInfoBar`
+     * di atas tabel (`{data-test}-info`) dan `DataTablePagination` bernomor di bawahnya. Halaman dengan dua tabel berbagi
+     * satu paginator tidak memberi prop ini dan memasang keduanya sendiri sekali.
      */
     pagination?: { label: string; testId?: string };
     /** Bawaan true; matikan pada tabel kedua bila satu halaman memasang dua tabel dengan urutan bersama. */
@@ -125,8 +127,9 @@ export function DataTable<TData extends RowData>({
     const { instance, select, paginator } = table;
     const rows = instance.getRowModel().rows;
     const hasRows = rows.length > 0;
-    // Ringkasan pilihan tampil sekali: di kiri paginasi bila daftar berpaginasi (halaman yang memasang paginasi sendiri
-    // memberi ringkasannya lewat `DataTablePagination summary`), atau sendiri bila tanpa paginator (antrean).
+    const withPagination = paginator !== undefined && pagination !== undefined;
+    // Ringkasan pilihan tampil sekali: di kiri bar info bila daftar berpaginasi (halaman yang memasang bar info sendiri
+    // memberi ringkasannya lewat `DataTableInfoBar summary`), atau sendiri di bawah tabel bila tanpa paginator (antrean).
     const selectionText = select && hasRows && (
         <DataTableSelectionSummary
             data-test={`${testId}-selection`}
@@ -137,7 +140,17 @@ export function DataTable<TData extends RowData>({
 
     return (
         <div className="space-y-3">
-            {showSortSelect && hasRows && <DataTableSortSelect table={table} />}
+            {withPagination ? (
+                <DataTableInfoBar
+                    table={table}
+                    data-test={`${testId}-info`}
+                    summary={selectionText || undefined}
+                    showSortSelect={showSortSelect && hasRows}
+                />
+            ) : (
+                showSortSelect &&
+                hasRows && <DataTableSortSelect table={table} />
+            )}
             <Table data-test={testId}>
                 <TableHeader>
                     {instance.getHeaderGroups().map((group) => (
@@ -187,16 +200,14 @@ export function DataTable<TData extends RowData>({
                     ))}
                 </TableBody>
             </Table>
-            {paginator
-                ? pagination && (
-                      <DataTablePagination
-                          table={table}
-                          label={pagination.label}
-                          data-test={pagination.testId}
-                          summary={selectionText || undefined}
-                      />
-                  )
-                : selectionText}
+            {withPagination && (
+                <DataTablePagination
+                    table={table}
+                    label={pagination.label}
+                    data-test={pagination.testId}
+                />
+            )}
+            {!paginator && selectionText}
         </div>
     );
 }

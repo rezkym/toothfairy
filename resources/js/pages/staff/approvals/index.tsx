@@ -1,6 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { ApprovalFilters } from '@/components/appointments/approval-filters';
+import {
+    APPROVAL_FILTER_KEYS,
+    ApprovalFilters,
+} from '@/components/appointments/approval-filters';
 import {
     priorityAlertText,
     splitByPriority,
@@ -17,6 +20,7 @@ import {
 } from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
 import { DataTableSelectionSummary } from '@/components/data-table/data-table';
+import { DataTableInfoBar } from '@/components/data-table/data-table-info-bar';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
@@ -66,7 +70,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
     const selected =
         approvals.data.find((approval) => approval.id === sheet.id) ?? null;
     const { priority, others } = splitByPriority(approvals.data);
-    // Satu paginator untuk kedua tabel: `DataTablePagination` di bawah keduanya memakai model `othersTable`.
+    // Satu paginator untuk kedua tabel: bar info (atas) dan `DataTablePagination` (bawah) dipasang sekali memakai model `othersTable`.
     const priorityTable = useApprovalTable(priority, approvals);
     const othersTable = useApprovalTable(others, approvals);
     // Aksi massal (D-271): pilihan kedua tabel digabung; prioritas dulu, urutan baris.
@@ -115,18 +119,15 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
         </p>
     );
 
-    const table = (
-        model: typeof priorityTable,
-        testId: string,
-        showSortSelect = true,
-    ) => (
+    // "Urutkan menurut" (ponsel) cukup sekali, di bar info atas; kedua tabel tidak memasangnya.
+    const table = (model: typeof priorityTable, testId: string) => (
         <ApprovalTable
             testId={testId}
             table={model}
             processingId={processingId}
             onOpen={openSheet}
             onApprove={approveAppointment}
-            showSortSelect={showSortSelect}
+            showSortSelect={false}
             emptyState={emptyState}
         />
     );
@@ -143,20 +144,23 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                     </h1>
                 </header>
 
-                <ApprovalFilters
-                    filters={filters}
-                    doctors={doctors}
-                    errors={errors}
-                />
-
                 <DataTableToolbar
                     url={index().url}
+                    data-test="approval-toolbar"
                     search={{
                         id: 'approval-search',
                         label: 'Cari',
                         placeholder: 'Cari nama pasien atau No. RM',
                         error: errors.q,
                     }}
+                    filterKeys={APPROVAL_FILTER_KEYS}
+                    filters={
+                        <ApprovalFilters
+                            filters={filters}
+                            doctors={doctors}
+                            errors={errors}
+                        />
+                    }
                 />
 
                 <section
@@ -171,6 +175,21 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                             priorityTable.select?.clear();
                             othersTable.select?.clear();
                         }}
+                    />
+
+                    <DataTableInfoBar
+                        table={othersTable}
+                        data-test="approval-info"
+                        showSortSelect={approvals.data.length > 0}
+                        summary={
+                            approvals.data.length > 0 ? (
+                                <DataTableSelectionSummary
+                                    data-test="approval-selection"
+                                    selected={selectedIds.length}
+                                    total={approvals.data.length}
+                                />
+                            ) : undefined
+                        }
                     />
 
                     {approvals.data.length === 0 &&
@@ -201,12 +220,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                                     Sesi lainnya
                                 </h2>
                             )}
-                            {/* "Urutkan menurut" di ponsel cukup sekali: di tabel prioritas bila tampil. */}
-                            {table(
-                                othersTable,
-                                'approval-table',
-                                priority.length === 0,
-                            )}
+                            {table(othersTable, 'approval-table')}
                         </div>
                     )}
 
@@ -214,15 +228,6 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                         table={othersTable}
                         label="Halaman daftar persetujuan"
                         data-test="approval-pagination"
-                        summary={
-                            approvals.data.length > 0 ? (
-                                <DataTableSelectionSummary
-                                    data-test="approval-selection"
-                                    selected={selectedIds.length}
-                                    total={approvals.data.length}
-                                />
-                            ) : undefined
-                        }
                     />
                 </section>
             </div>
