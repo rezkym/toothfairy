@@ -26,7 +26,7 @@ it('D-29, DL-20: halaman profil tidak punya field email karena kolom users.email
  */
 function profileUser(): User
 {
-    $user = User::factory()->withCurrentConsent()->create(['name' => 'Budi Santoso', 'phone' => '081234567890']);
+    $user = User::factory()->withCurrentConsent()->create(['name' => 'Budi Santoso', 'phone' => '6281234567890']);
     test()->actingAs($user);
 
     return $user;
@@ -43,7 +43,7 @@ it('AUTH-05, design/06 §6: h1, nama, HP hanya-baca, tombol Ubah nomor HP, tombo
         ->assertSee('Nama lengkap')
         ->assertValue('#name', 'Budi Santoso')
         ->assertSee('Nomor HP')
-        ->assertValue('#phone', '081234567890')
+        ->assertValue('#phone', '0812 3456 7890')
         ->assertAttribute('#phone', 'readonly', '')
         ->assertAttributeMissing('#phone', 'disabled')
         ->assertSeeIn('@update-profile-button', 'Simpan')
@@ -116,5 +116,37 @@ it('NFR-01: halaman profil tidak bergulir horizontal', function () {
 
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+    }
+});
+
+it('D-283, design/04 §2.1: isian hanya-baca Nomor HP berlatar --muted dan teks --foreground, isian Nama yang bisa diubah tidak', function () {
+    profileUser();
+
+    $page = visit('/settings/profile');
+
+    // Nilai token dibaca dari kelas utilitas `bg-muted`/`text-foreground` pada elemen contoh, bukan hex tertulis di test.
+    $measure = <<<'JS'
+        () => {
+            const probe = document.createElement('span');
+            probe.className = 'bg-muted text-foreground';
+            document.body.append(probe);
+            const token = getComputedStyle(probe);
+            const expected = { background: token.backgroundColor, color: token.color };
+            probe.remove();
+            const phone = getComputedStyle(document.querySelector('#phone'));
+            const name = getComputedStyle(document.querySelector('#name'));
+
+            return {
+                phoneBackground: phone.backgroundColor === expected.background,
+                phoneColor: phone.color === expected.color,
+                nameBackground: name.backgroundColor === expected.background,
+            };
+        }
+        JS;
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+
+        expect($page->script($measure))->toBe(['phoneBackground' => true, 'phoneColor' => true, 'nameBackground' => false], "lebar {$width}");
     }
 });

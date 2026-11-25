@@ -2930,6 +2930,49 @@ Fixture `name` di Vitest `layouts/public-layout.test.tsx` diganti dari nama lama
 
 Tidak ada test lama yang mencari kotak logo atau ikon (`rg 'app-logo|AppLogo|svg logo'` pada `tests` dan `resources/js`: hanya daftar berkas `lib/kit-adoption-jalur-a.test.tsx`, yang tetap benar karena `components/app-logo.tsx` masih ada). Perubahan harapan lama → baru [D-281]: deskripsi test `public-layout.test.tsx` "top bar berisi **logo** ke beranda" → "**merek** ke beranda" (isi assertion sama). `components/app-logo-icon.tsx` dihapus (tanpa pemakai; `rg AppLogoIcon|app-logo-icon` kosong). Ukuran terukur 8030 (potret `storage/logs/orca/fix-d278/logo-d281-{360,390,768,1440}.png`): nama satu baris 18px di 390/768/1440; di 360px turun ke dua baris (35px) dalam bar 56px, tidak terpotong.
 
+### Standar nomor HP — D-282 (25 Nov 2026; simpan `62…`, tampil `0812 3456 7890`)
+
+Dikerjakan di cabang `fix/d282-standar-nomor-hp` (dari `ready-to-staging` `ea01428`). Harapan dari D-282, `design/07` §3, dan glosarium §8, bukan dari perilaku kode (§0). Audit jalur simpan/tampil/test: semua jalur simpan sudah lewat `PhoneNumber::normalize` (tidak ada kode backend diubah); hanya tiga tempat tampil yang belum memakai `formatPhone`. Bukti: `storage/logs/orca/fix-d282/{audit-abc.md, red-*.log, green-*.log, f2-*.log}` (tidak ter-track).
+
+| Perubahan | Test | Merah sebelum kode |
+|---|---|---|
+| `admin/whatsapp` nomor pengirim terformat | Vitest `components/admin/whatsapp-status-card.test.tsx` (diubah) dan Browser `WhatsappHealthSummaryFlowTest` (diubah) | ya (Vitest: nilai `6281234567890`, harapan `0812 3456 7890`; Browser: teks `0898 7654 3210` tidak ditemukan) |
+| `settings/profile` isian hanya-baca terformat | Browser `ProfileSettingsTest` (diubah) | ya (`#phone` bernilai `6281234567890`, harapan `0812 3456 7890`) |
+| `settings/phone` nilai awal terformat | Browser `ChangePhoneFlowTest` (diubah) | ya (nilai awal `6281234567890`; setelah simpan, profil `6281234567891` bukan `0812 3456 7891`) |
+| Server menormalkan lima bentuk input ubah nomor | Feature `Settings/PhoneUpdateTest`: dataset "nomor baru dinormalisasi" ditambah `+62 812-3456-7890`, `6281234567890`, `81234567890` (selain `0812 3456 7890` dan `+62 (812) 3456-7890` yang sudah ada); semuanya tersimpan `6281234567890` | **tidak** (hijau sejak awal: penjaga perilaku yang sudah benar, bukan fitur baru; merahnya dibuktikan lewat test Browser nilai awal isian di atas) |
+
+**Test lama yang berubah (lama → baru; izin D-282; harapan simpan/DB tidak berubah):**
+
+- Vitest `whatsapp-status-card.test.tsx`: judul "…\"Nomor pengirim\" apa adanya…" → "…terformat 0812 3456 7890…"; harapan `'6281234567890'` → `'0812 3456 7890'`.
+- Browser `WhatsappHealthSummaryFlowTest`: judul "nomor pengirim apa adanya" → "terformat"; harapan `6289876543210` → `0898 7654 3210`.
+- Browser `ProfileSettingsTest`: `assertValue('#phone', '081234567890')` → `'0812 3456 7890'`.
+- Browser `ChangePhoneFlowTest`: nilai awal isian `'081234567890'` → `'0812 3456 7890'`; setelah simpan `assertValue('#phone', $user->fresh()->phone)` → `'0812 3456 7891'` (nilai tampil dari ketikan, bukan dari kode).
+- **Perbaikan fixture (disetujui orchestrator):** `ProfileSettingsTest` dan `ChangePhoneFlowTest` menyimpan `'081234567890'` mentah ke database (melanggar D-282 butir 1; `formatPhone` akan menampilkan `0081 2345 67890`). Diganti `'6281234567890'`; tiga gema "nomor tidak berubah" di `ChangePhoneFlowTest` (`toBe('081234567890')`) ikut menjadi `toBe('6281234567890')`. Harapan "nomor tidak berubah" tetap.
+
+**Penjaga tambahan tindak lanjut tinjauan (REVIEW.md butir SEBAIKNYA-1 dan CATATAN-3; semuanya hijau sejak awal karena perilakunya sudah benar, jadi penjaga, bukan fitur baru; tidak ada harapan lama yang berubah):**
+
+| Penjaga | Test | Isi |
+|---|---|---|
+| Nomor sendiri dalam bentuk tampil | Feature `Settings/PhoneUpdateTest`: test baru "D-282: nomor sendiri dikirim dalam bentuk tampil 0812 3456 7890…" | akun `6281234567890` menekan simpan dengan nilai awal isian `0812 3456 7890` → tanpa galat (`unique` mengabaikan akun sendiri setelah normalisasi), redirect ke profil, tetap `6281234567890` |
+| "Sama dengan nomor sekarang" bentuk lokal | Feature `Admin/UserPhoneChangeTest`: kasus dataset baru `'sama bentuk lokal D-282'` | Superadmin mengirim `0813 0000 1111` untuk akun nonaktif `6281300001111` → 422 `phone`, tanpa perubahan dan tanpa audit |
+| Nomor OTP tidak bocor dalam bentuk tampil | Browser `WhatsappConnectionFlowTest`: `assertDontSee('0812 3456 7890')` di samping bentuk mentah | pola sama dengan `ForgotPasswordFlowTest`; halaman hanya memuat `phone_masked` |
+
+Tiga dataset baru `PhoneUpdateTest` `'D-282 sudah 62'`, `'D-282 tanpa awalan'`, dan `'D-282 +62 dengan tanda hubung'` sebagian mengulang masukan `Unit/Support/PhoneNumberTest` (dan test "nomor akun sendiri boleh dikirim ulang"); dibiarkan karena yang diuji di sini jalur HTTP + penyimpanan, bukan penormalnya.
+
+Tidak ada penjaga pemindai "tanpa nomor mentah" (rapuh, YAGNI; disepakati orchestrator).
+
+**Isian hanya-baca profil bergaya hanya-baca — D-283 (25 Nov 2026; temuan tinjauan SEBAIKNYA-2):**
+
+| Perubahan | Test | Merah sebelum kode |
+|---|---|---|
+| `settings/profile`: `Input` "Nomor HP" `readOnly` berlatar `--muted`, teks `--foreground`; isian "Nama lengkap" tetap tanpa latar itu | Browser `ProfileSettingsTest`: test baru "D-283, design/04 §2.1: isian hanya-baca Nomor HP berlatar --muted…" (pola K1 390/768/1440; nilai token dibaca dari elemen contoh berkelas `bg-muted text-foreground`, bukan hex tertulis) | ya (`phoneBackground => false` di lebar 390: latar isian `rgba(0, 0, 0, 0)` dari `bg-transparent` kit) |
+
+Tidak ada harapan test lama yang berubah. Kode: satu `className` (`bg-muted text-foreground`) pada isian itu saja; tanpa komponen atau paket baru (pola `bg-muted text-foreground` sudah dipakai di `staff/patients/show.tsx`, `staff/queue/show.tsx`). Potret `storage/logs/orca/fix-d282/shots/d283-settings-profile-{390,768,1440}.png` (tidak ter-track): latar `rgb(247, 247, 246)`, teks `rgb(28, 28, 31)`, tanpa scroll horizontal, fokus Tab dari isian "Nama" melewati isian hanya-baca lalu ke "Ubah nomor HP" dengan cincin `solid 2px`. Tabel `patient-table.tsx` dan `user-table.tsx` (area sesi Data Table) sudah memakai `formatPhone`: **jangan dihilangkan saat tabel dirombak**.
+
+**F2 D-283 (25 Nov 2026):** Pint lulus; PHPStan 1G 0 error; `vp check` 607 berkas format / 605 lint bersih; `types:check` lulus; Vitest **1.637/1.637 pada 214 berkas** (sama dengan sebelum); build sukses; Concurrency serial `phpunit.xml` asli **9/9** (sama); Pest paralel `phpunit.lane.xml` **6.129/6.130, 53.851 assertion** (acuan sebelum D-283 6.127; selisih **+3** = dua penjaga tindak lanjut tinjauan (satu test `PhoneUpdateTest`, satu kasus dataset `UserPhoneChangeTest`) + satu test D-283; satu gagal = flaky di bawah). **Satu kegagalan flaky dicatat apa adanya:** `Browser/DoctorStatusBranchFlowTest` ("menu, sheet, dan dialog bisa dikerjakan dengan keyboard, fokus kembali ke menu baris dengan cincin fokus": fokus berada di "Undangan asisten", bukan "Ubah cabang praktik") gagal pada lari paralel, lalu pada ulangan serial berkas yang sama lulus 11/11 sekali dan gagal pada dua ulangan lain; berkas, halaman `admin/doctors`, dan kodenya tidak disentuh branch ini (lulus pada F2 sebelumnya di branch yang sama). Pola yang sama dengan "Test flaky saat paralel" di §4; tidak diperbaiki di tiket ini.
+
+**F2 (25 Nov 2026):** Pint lulus; PHPStan 1G 0 error; `vp check` 607 berkas format dan 605 berkas lint tanpa peringatan; `types:check` lulus; Vitest **1.637/1.637 pada 214 berkas** (sama dengan sebelum); build sukses; Pest paralel (`phpunit.lane.xml`) **6.127/6.127, 53.853 assertion** (sebelum 6.124: selisih +3 = tiga kasus dataset baru di `PhoneUpdateTest`); Concurrency serial `phpunit.xml` asli **9/9, 464 assertion** (sama). Service WhatsApp tidak disentuh sehingga typecheck/test-nya tidak dijalankan.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest` [22 saat MT-T1.7-01; sekarang 24 setelah kunci `assistant_invite_accepts_per_minute` ditambahkan, MT-T10.5]; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.

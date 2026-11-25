@@ -32,13 +32,13 @@ function whsFlowPage(int $width = 1440): mixed
     return visit('/admin/whatsapp')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('D-241: Sehat — status, nomor pengirim apa adanya, nama akun, dan keterangan gagal 24 jam di zona klinik', function () {
+it('D-241: Sehat — status, nomor pengirim terformat, nama akun, dan keterangan gagal 24 jam di zona klinik', function () {
     WhatsappDeliveryAttempt::factory()->create(['delivery_state' => WhatsappDeliveryState::Failed, 'error_code' => 'send_failed', 'created_at' => '2026-11-13 09:15:00']);
 
     whsFlowPage()
         ->assertSeeIn('[data-test="whatsapp-summary"]', 'Sehat')
         ->assertMissing('[data-test="whatsapp-summary-reason"]')
-        ->assertSeeIn('[data-test="whatsapp-account-phone"]', '6289876543210')
+        ->assertSeeIn('[data-test="whatsapp-account-phone"]', '0898 7654 3210')
         ->assertSeeIn('[data-test="whatsapp-account-name"]', 'Klinik Edrizal')
         ->assertSeeIn('[data-test="whatsapp-delivery-failures"]', '1 pengiriman OTP gagal dalam 24 jam terakhir · terakhir 13 Nov 2026, 16.15');
 });

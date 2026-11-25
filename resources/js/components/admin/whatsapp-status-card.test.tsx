@@ -238,7 +238,8 @@ describe('WhatsappStatusCard ringkasan dan akun pengirim (D-241)', () => {
         },
     );
 
-    it('akun ada: "Nomor pengirim" apa adanya dan "Nama akun"', () => {
+    // D-282, design/07 §3: nomor pengirim tampil terkelompok (lama: '6281234567890' apa adanya).
+    it('akun ada: "Nomor pengirim" terformat 0812 3456 7890 dan "Nama akun"', () => {
         renderCard({
             connection: connected,
             summary: HEALTHY,
@@ -249,7 +250,7 @@ describe('WhatsappStatusCard ringkasan dan akun pengirim (D-241)', () => {
             'Nomor pengirim',
         );
         expect(byTest('whatsapp-account-phone')?.textContent).toBe(
-            '6281234567890',
+            '0812 3456 7890',
         );
         expect(byTest('whatsapp-account')?.textContent).toContain('Nama akun');
         expect(byTest('whatsapp-account-name')?.textContent).toBe(

@@ -332,8 +332,9 @@ Tanggal pemeriksaan, nama dokter, dan jadwal kontrol (`follow_ups`) selalu terli
 | No. RM | `RM-YYYY-NNNNN` | `RM-2026-00001` | Unik seluruh klinik, tidak berubah; urut bertambah digit bila > 99.999 [PRD §6.6B] |
 | Referensi pendaftaran | `BK-YYYYMMDD-NNNN` | `BK-20261120-0003` | `YYYYMMDD` = tanggal sesi (zona cabang); urut per tanggal; bertambah digit bila > 9.999 [PRD §6.6B] |
 | Nomor antrean | bilangan bulat | `3` | Per sesi, mulai 1, urutan persetujuan [PRD Q61] |
-| Nomor HP tersimpan | `62` + digit | `6281234567890` | Hasil normalisasi [DL-14] |
-| Nomor pengirim WhatsApp (nomor klinik sendiri, `account.phone` di `/internal/health` dan props `admin/whatsapp`) | `62` + digit | `6281234567890` | Format sama dengan nomor tersimpan, tanpa `+`, sufiks perangkat, atau domain; `null` ("tidak diketahui") bila WhatsApp hanya memberi LID; tampil **penuh** hanya untuk pemegang `whatsapp.manage` [D-241 butir 2, MT-T11.2-01/02] |
+| Nomor HP tersimpan (database, props, kontrak server) | `62` + digit | `6281234567890` | Hasil normalisasi [DL-14]; apa pun yang diketik pengguna (`08…`, `8…`, `62…`, `+62…`, dengan atau tanpa spasi/tanda hubung) menjadi bentuk ini lewat satu-satunya penormal `App\Support\PhoneNumber::normalize` [D-282 butir 1] |
+| Nomor HP tampil (semua layar) | `0` + digit, dikelompokkan 4-4-sisa | `0812 3456 7890` | Hanya lewat `formatPhone` (`resources/js/lib/format-phone.ts`); menggantikan "tampil apa adanya" [D-282 butir 2]. Nomor tersamar OTP (`PhoneNumber::mask`) tidak berubah: `0812••••7890` |
+| Nomor pengirim WhatsApp (nomor klinik sendiri, `account.phone` di `/internal/health` dan props `admin/whatsapp`) | tersimpan/props `62` + digit; tampil `0812 3456 7890` | `6281234567890` → `0812 3456 7890` | Kontrak server sama dengan nomor tersimpan, tanpa `+`, sufiks perangkat, atau domain; kartu `admin/whatsapp` menampilkannya lewat `formatPhone` [D-282 butir 2]; `null` ("tidak diketahui") bila WhatsApp hanya memberi LID; tampil **penuh** hanya untuk pemegang `whatsapp.manage` [D-241 butir 2, MT-T11.2-01/02] |
 
 Tahun No. RM mengikuti jam klinik WIB (`config('clinic.timezone') = 'Asia/Jakarta'`); pergantian tahun terjadi pada 31 Desember pukul 17.00 UTC [D-56].
 
