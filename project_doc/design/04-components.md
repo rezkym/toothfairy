@@ -56,7 +56,8 @@ Aturan fokus berlaku untuk semua komponen:
 - **Nomor HP:**
   - `inputmode="tel"`, `autocomplete="tel"`;
   - contoh format di teks bantuan ("Contoh: 0812 3456 7890");
-  - normalisasi di server [DL-14].
+  - normalisasi di server [DL-14];
+  - nomor yang sudah tersimpan **ditampilkan** `0812 3456 7890` lewat `formatPhone`, termasuk di isian hanya-baca (`Input` `readOnly`) dan nilai awal isian ubah nomor; server tetap menyimpan `62…` [D-282].
 - **Password:** tombol tampil/sembunyikan berikon mata dengan `aria-label`; `Button` varian `ghost` ikon setinggi input (44px ponsel, 40px ≥768px), input `pr-11 md:pr-10` (T12.1-03).
 - **OTP 6 digit:** satu input `inputmode="numeric"`, `autocomplete="one-time-code"`, huruf 24px `tabular-nums`, jarak huruf lebar. Bukan 6 kotak terpisah (lebih sederhana dan mendukung tempel).
 
