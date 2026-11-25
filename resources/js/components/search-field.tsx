@@ -1,14 +1,12 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import {
-    LIST_SEARCH_DEBOUNCE_MS,
-    LIST_SEARCH_MAX_LENGTH,
-} from '@/components/list-search';
+import { LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 
 type SearchFieldProps = {
     id: string;
@@ -29,11 +27,10 @@ type SearchFieldProps = {
 };
 
 /**
- * Kolom cari daftar (D-255) dengan cari otomatis: pola `DebouncedInput` contoh resmi TanStack Table. Kata cari dikirim
- * `LIST_SEARCH_DEBOUNCE_MS` setelah berhenti mengetik, atau langsung dengan Enter; tanpa tombol "Cari". Kata cari kosong
- * menghapus `q` (daftar penuh); kata cari yang sama dengan yang berlaku (atau sedang diminta) tidak dikirim. Kunjungan
- * Inertia biasa (sinkron) membatalkan kunjungan sebelumnya yang masih berjalan, jadi hanya respons terakhir yang dipakai.
- * `preserveState` menjaga fokus dan isi kolom saat respons datang.
+ * Kolom cari daftar (D-255) dengan cari otomatis: logika jeda, pembandingan, dan pembatalan ada di
+ * `useDebouncedSearch` (dipakai juga filter "Pengguna" audit log); komponen ini hanya menyusun URL dan tampilan.
+ * Kata cari kosong menghapus `q` (daftar penuh); kunjungan memakai `replace` agar tombol Kembali tidak melewati
+ * tiap pencarian.
  */
 export function SearchField({
     id,
@@ -46,13 +43,23 @@ export function SearchField({
     minLength = 0,
     error,
 }: SearchFieldProps) {
-    const [query, setQuery] = useState(value ?? '');
-    const [processing, setProcessing] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-    // Kata cari kunjungan yang sedang berjalan; selama itu menggantikan `value` sebagai pembanding.
-    const inFlight = useRef<string | null>(null);
     const errorId = `${id}-error`;
+    const { query, processing, change, submit } = useDebouncedSearch({
+        value,
+        minLength,
+        visit: (keyword, options) => {
+            const filters = Object.fromEntries(
+                Object.entries(params).filter(([name]) => name !== 'page'),
+            );
+
+            router.get(
+                url,
+                { ...filters, ...(keyword !== '' && { q: keyword }) },
+                options,
+            );
+        },
+    });
 
     // Galat validasi: fokus kembali ke kolom (design/04 §2.1).
     useEffect(() => {
@@ -61,58 +68,13 @@ export function SearchField({
         }
     }, [error]);
 
-    useEffect(() => () => clearTimeout(timer.current), []);
-
-    function send(text: string): void {
-        const keyword = text.trim();
-        const current = inFlight.current ?? value ?? '';
-
-        if (
-            keyword === current ||
-            (keyword !== '' && keyword.length < minLength)
-        ) {
-            return;
-        }
-
-        const filters = Object.fromEntries(
-            Object.entries(params).filter(([name]) => name !== 'page'),
-        );
-
-        router.get(
-            url,
-            { ...filters, ...(keyword !== '' && { q: keyword }) },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                onStart: () => {
-                    inFlight.current = keyword;
-                    setProcessing(true);
-                },
-                // Kunjungan yang dibatalkan kunjungan lebih baru tidak mematikan indikator milik kunjungan baru.
-                onFinish: () => {
-                    if (inFlight.current === keyword) {
-                        inFlight.current = null;
-                        setProcessing(false);
-                    }
-                },
-            },
-        );
-    }
-
-    function change(text: string): void {
-        setQuery(text);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => send(text), LIST_SEARCH_DEBOUNCE_MS);
-    }
-
-    function submit(event: FormEvent): void {
+    function onSubmit(event: FormEvent): void {
         event.preventDefault();
-        clearTimeout(timer.current);
-        send(query);
+        submit();
     }
 
     return (
-        <form role="search" className="grid max-w-180 gap-2" onSubmit={submit}>
+        <form role="search" className="grid max-w-180 gap-2" onSubmit={onSubmit}>
             <div className="flex items-center gap-2">
                 <Label htmlFor={id}>{label}</Label>
                 {/* Ruang tetap untuk indikator memuat agar tata letak tidak bergeser. */}
