@@ -9,7 +9,7 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         url: '/jadwal',
         props: {
-            name: 'Poli Gigi Klinik Dr. Edrizal Anis',
+            name: 'Klinik Uji',
             auth: { user: null },
         },
     }),
@@ -61,7 +61,7 @@ describe('PublicLayout (design/03 §1)', () => {
 
         const brand = screen.getByRole('banner').querySelector('a[href="/"]');
 
-        expect(brand?.textContent).toBe('Poli Gigi Klinik Dr. Edrizal Anis');
+        expect(brand?.textContent).toBe('Klinik Uji');
         expect(brand?.querySelector('svg, img')).toBeNull();
     });
 
