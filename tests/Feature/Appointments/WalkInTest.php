@@ -76,7 +76,7 @@ it('D-128: halaman memuat jadwal scope tanpa permission jadwal dan whitelist pas
             ->where('branches', [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']])
             ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'remaining_capacity' => 2]])
             ->where('filters', ['branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-10'])
-            ->where('bookingWindow', ['min_date' => '2036-11-10', 'max_date' => '2037-11-10', 'branch_timezone' => 'Asia/Jakarta'])
+            ->where('bookingWindow', ['min_date' => '2036-11-10', 'max_date' => '2037-11-10', 'branch_timezone' => 'Asia/Jakarta', 'horizon_months' => 12])
             ->has('dates', 366)->has('sessions', 1)->where('sessions.0.id', $this->session->id)
             ->where('selectedPatient.id', $this->patient->id)->missing('selectedPatient.nik')->missing('selectedPatient.address')
             ->has('activeAppointments', 1)->where('activeAppointments.0.patient_id', $this->patient->id)
