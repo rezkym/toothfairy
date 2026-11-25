@@ -288,12 +288,32 @@ describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => 
         expect(fetchMock.mock.calls[0][0]).toBe(
             '/staff/walk-in/accounts?q=Hendra',
         );
-        expect(row.textContent).toBe('Hendra Gunawan6281311112222');
+        // D-278 (1), design/07 §3: nomor HP dikelompokkan dan diawali 0 (lama: "Hendra Gunawan6281311112222").
+        expect(row.textContent).toBe('Hendra Gunawan0813 1111 2222');
 
         fireEvent.click(row);
         expect(onNewPatientChange).toHaveBeenCalledWith({
             account_user_id: 3,
         });
+    });
+
+    it('D-278 (1): akun terpilih menampilkan nomor HP terformat 0813 1111 2222, bukan 6281311112222', async () => {
+        respond([{ id: 3, name: 'Hendra Gunawan', phone: '6281311112222' }]);
+        renderField({ mode: 'family_member' });
+
+        fireEvent.change(screen.getByLabelText('Cari akun keluarga'), {
+            target: { value: 'Hendra' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Cari akun' }));
+        fireEvent.click(await screen.findByRole('button', { name: /Hendra/ }));
+
+        const selected = document.querySelector(
+            '[data-test="walk-in-selected-account"]',
+        ) as HTMLElement;
+
+        expect(selected.textContent).toContain('Hendra Gunawan');
+        expect(selected.textContent).toContain('0813 1111 2222');
+        expect(selected.textContent).not.toContain('6281311112222');
     });
 
     it('akun keluarga tidak ditemukan: "Akun tidak ditemukan."', async () => {
