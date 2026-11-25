@@ -67,7 +67,10 @@ export function DataTableFilterSelect({
                     id={id}
                     data-test={testId}
                     aria-label={label}
-                    className={cn(SELECT_TRIGGER, 'min-w-0 md:w-auto md:max-w-72')}
+                    className={cn(
+                        SELECT_TRIGGER,
+                        'min-w-0 md:w-auto md:max-w-72',
+                    )}
                     {...errorProps({ [id]: error }, id)}
                 >
                     <SelectValue>
