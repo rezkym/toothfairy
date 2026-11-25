@@ -5,19 +5,25 @@ namespace App\Http\Requests\Staff;
 use App\Http\Requests\SearchListRequest;
 use App\Models\Branch;
 use App\Models\User;
+use App\Support\ListPagination;
 use App\Support\ListSort;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Query halaman `staff/assistants`: satu kata cari `q` untuk dua daftar, dan urut kolom tiap daftar dengan kunci sendiri
- * (`assistants_sort`/`assistants_direction`, `invites_sort`/`invites_direction`) [D-265]. Izin tetap diperiksa controller.
+ * (`assistants_sort`/`assistants_direction`, `invites_sort`/`invites_direction`) [D-265] dan jumlah baris per halaman sendiri
+ * (`assistants_per_page`, `invites_per_page`, D-255). Izin tetap diperiksa controller.
  */
 class AssistantInviteIndexRequest extends SearchListRequest
 {
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
-        return [...parent::rules(), ...$this->assistantListSort()->rules(), ...$this->inviteListSort()->rules()];
+        return [
+            ...parent::rules(),
+            ...ListPagination::rules('assistants_per_page'), ...ListPagination::rules('invites_per_page'),
+            ...$this->assistantListSort()->rules(), ...$this->inviteListSort()->rules(),
+        ];
     }
 
     /** Kolom daftar asisten (id kolom di `assistant-columns.tsx`); bawaan: nama asisten A–Z lalu `id`. */
