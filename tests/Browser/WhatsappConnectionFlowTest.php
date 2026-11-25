@@ -68,6 +68,7 @@ it('OPS-02, OPS-04, D-202, D-203: terhubung — judul, h1, badge, diperiksa pada
         ->assertSeeIn('[data-test="whatsapp-delivery-table"]', '0812••••7890')
         ->assertSeeIn('[data-test="whatsapp-delivery-table"]', 'Diterima layanan WhatsApp')
         ->assertDontSee('6281234567890')
+        ->assertDontSee('0812 3456 7890')
         ->assertMissing('[data-test="whatsapp-qr"]')
         ->assertCount('main button.bg-primary', 0)
         ->assertSeeIn(WA_FLOW_NAV, 'WhatsApp')
