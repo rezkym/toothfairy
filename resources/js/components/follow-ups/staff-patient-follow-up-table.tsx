@@ -76,7 +76,9 @@ const followUpColumns = columnHelper.columns([
                 <ExpandableText>{row.original.note ?? '—'}</ExpandableText>
             </div>
         ),
-        meta: { cell: `${DETAIL_CELL} col-span-2 row-start-2` },
+        meta: {
+            cell: `${DETAIL_CELL} col-span-2 row-start-2 md:w-1/4 md:min-w-40`,
+        },
     }),
     columnHelper.display({
         id: 'visit',
