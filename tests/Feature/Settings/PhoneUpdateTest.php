@@ -153,6 +153,14 @@ it('D-68: nomor akun sendiri boleh dikirim ulang dan tetap diaudit tanpa nomor a
     $this->assertDatabaseCount('patients', 0);
 });
 
+it('D-282: nomor sendiri dikirim dalam bentuk tampil 0812 3456 7890 diterima tanpa galat dan tetap tersimpan 62…', function () {
+    $user = User::factory()->withCurrentConsent()->create(['phone' => '6281234567890']);
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->timestamp])
+        ->from('/settings/phone')->patch('/settings/phone', ['phone' => '0812 3456 7890'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
+    expect($user->refresh()->phone)->toBe('6281234567890');
+});
+
 it('AUTH-14, D-68: perubahan ke nomor baru diaudit tanpa nomor lama atau baru', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $previousPhone = $user->phone;
