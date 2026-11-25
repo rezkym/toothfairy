@@ -2949,6 +2949,16 @@ Dikerjakan di cabang `fix/d282-standar-nomor-hp` (dari `ready-to-staging` `ea014
 - Browser `ChangePhoneFlowTest`: nilai awal isian `'081234567890'` → `'0812 3456 7890'`; setelah simpan `assertValue('#phone', $user->fresh()->phone)` → `'0812 3456 7891'` (nilai tampil dari ketikan, bukan dari kode).
 - **Perbaikan fixture (disetujui orchestrator):** `ProfileSettingsTest` dan `ChangePhoneFlowTest` menyimpan `'081234567890'` mentah ke database (melanggar D-282 butir 1; `formatPhone` akan menampilkan `0081 2345 67890`). Diganti `'6281234567890'`; tiga gema "nomor tidak berubah" di `ChangePhoneFlowTest` (`toBe('081234567890')`) ikut menjadi `toBe('6281234567890')`. Harapan "nomor tidak berubah" tetap.
 
+**Penjaga tambahan tindak lanjut tinjauan (REVIEW.md butir SEBAIKNYA-1 dan CATATAN-3; semuanya hijau sejak awal karena perilakunya sudah benar, jadi penjaga, bukan fitur baru; tidak ada harapan lama yang berubah):**
+
+| Penjaga | Test | Isi |
+|---|---|---|
+| Nomor sendiri dalam bentuk tampil | Feature `Settings/PhoneUpdateTest`: test baru "D-282: nomor sendiri dikirim dalam bentuk tampil 0812 3456 7890…" | akun `6281234567890` menekan simpan dengan nilai awal isian `0812 3456 7890` → tanpa galat (`unique` mengabaikan akun sendiri setelah normalisasi), redirect ke profil, tetap `6281234567890` |
+| "Sama dengan nomor sekarang" bentuk lokal | Feature `Admin/UserPhoneChangeTest`: kasus dataset baru `'sama bentuk lokal D-282'` | Superadmin mengirim `0813 0000 1111` untuk akun nonaktif `6281300001111` → 422 `phone`, tanpa perubahan dan tanpa audit |
+| Nomor OTP tidak bocor dalam bentuk tampil | Browser `WhatsappConnectionFlowTest`: `assertDontSee('0812 3456 7890')` di samping bentuk mentah | pola sama dengan `ForgotPasswordFlowTest`; halaman hanya memuat `phone_masked` |
+
+Tiga dataset baru `PhoneUpdateTest` `'D-282 sudah 62'`, `'D-282 tanpa awalan'`, dan `'D-282 +62 dengan tanda hubung'` sebagian mengulang masukan `Unit/Support/PhoneNumberTest` (dan test "nomor akun sendiri boleh dikirim ulang"); dibiarkan karena yang diuji di sini jalur HTTP + penyimpanan, bukan penormalnya.
+
 Tidak ada penjaga pemindai "tanpa nomor mentah" (rapuh, YAGNI; disepakati orchestrator). Tabel `patient-table.tsx` dan `user-table.tsx` (area sesi Data Table) sudah memakai `formatPhone`: **jangan dihilangkan saat tabel dirombak**.
 
 **F2 (25 Nov 2026):** Pint lulus; PHPStan 1G 0 error; `vp check` 607 berkas format dan 605 berkas lint tanpa peringatan; `types:check` lulus; Vitest **1.637/1.637 pada 214 berkas** (sama dengan sebelum); build sukses; Pest paralel (`phpunit.lane.xml`) **6.127/6.127, 53.853 assertion** (sebelum 6.124: selisih +3 = tiga kasus dataset baru di `PhoneUpdateTest`); Concurrency serial `phpunit.xml` asli **9/9, 464 assertion** (sama). Service WhatsApp tidak disentuh sehingga typecheck/test-nya tidak dijalankan.
