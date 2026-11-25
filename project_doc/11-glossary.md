@@ -3,7 +3,7 @@
 | Metadata | Nilai |
 |---|---|
 | Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
-| Sumber utama | `01-prd.md` v1.4 [D-276], `10-decision-log.md` |
+| Sumber utama | `01-prd.md` v1.5 [D-276, D-280], `10-decision-log.md` |
 | Aturan | **Satu-satunya sumber nama** untuk enum, role, permission, dan label UI. Bila kode/dokumen lain berbeda, dokumen ini yang benar; perubahan nama wajib lewat decision log. |
 
 Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usulan tim (lihat `10-decision-log.md`, status bisa *Diusulkan*).
