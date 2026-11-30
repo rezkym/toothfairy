@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Query halaman `staff/delegations`: satu kata cari `q` untuk empat daftar, dan urut kolom tiap daftar dengan kunci sendiri
  * (`delegations_*`, `requests_*`, `my_delegations_*`, `my_requests_*`) [D-265] dan jumlah baris per halaman sendiri
- * (`*_per_page`, D-255). Keempat kunci diterima tanpa memandang audiens;
+ * (`*_per_page`, D-286). Keempat kunci diterima tanpa memandang audiens;
  * server hanya mengisi daftar audiens yang berhak. Izin tetap diperiksa controller.
  */
 class DelegationIndexRequest extends SearchListRequest

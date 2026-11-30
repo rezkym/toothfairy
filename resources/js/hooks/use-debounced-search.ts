@@ -27,7 +27,7 @@ type VisitEvent = CustomEvent<{
 }>;
 
 /**
- * Satu-satunya logika cari otomatis daftar (D-255, pola `DebouncedInput` contoh resmi TanStack Table): kata cari dikirim
+ * Satu-satunya logika cari otomatis daftar (D-287, pola `DebouncedInput` contoh resmi TanStack Table): kata cari dikirim
  * `LIST_SEARCH_DEBOUNCE_MS` setelah berhenti mengetik, atau langsung lewat `submit()` (Enter). Kata cari kosong dikirim
  * sebagai `''` (pemanggil membuang parameternya); kata cari yang sama dengan yang berlaku atau sedang diminta, dan kata
  * cari tidak kosong yang lebih pendek dari `minLength`, tidak dikirim. Kunjungan Inertia biasa (sinkron) membatalkan

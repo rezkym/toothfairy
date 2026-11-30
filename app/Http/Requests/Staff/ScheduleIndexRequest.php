@@ -7,7 +7,7 @@ use App\Support\ListPagination;
 
 /**
  * Query halaman `staff/schedules`: satu kata cari `q` untuk dua daftar dan jumlah baris per halaman tiap daftar dengan kunci
- * sendiri (`schedules_per_page`, `exceptions_per_page`, D-255). Halamannya `schedules_page` dan `exceptions_page` (nama paginator).
+ * sendiri (`schedules_per_page`, `exceptions_per_page`, D-286). Halamannya `schedules_page` dan `exceptions_page` (nama paginator).
  * Kedua daftar tidak punya urut kolom. Izin tetap diperiksa controller.
  */
 class ScheduleIndexRequest extends SearchListRequest

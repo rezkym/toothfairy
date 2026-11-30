@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-/** D-218: query filter halaman audit log, termasuk jumlah baris per halaman `per_page` (D-255); izin `audit-log.view` (permission, tanpa bypass role). */
+/** D-218: query filter halaman audit log, termasuk jumlah baris per halaman `per_page` (D-286); izin `audit-log.view` (permission, tanpa bypass role). */
 class IndexAuditLogRequest extends FormRequest
 {
     public function authorize(): bool

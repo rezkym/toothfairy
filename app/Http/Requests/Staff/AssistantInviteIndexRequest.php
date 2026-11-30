@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Query halaman `staff/assistants`: satu kata cari `q` untuk dua daftar, dan urut kolom tiap daftar dengan kunci sendiri
  * (`assistants_sort`/`assistants_direction`, `invites_sort`/`invites_direction`) [D-265] dan jumlah baris per halaman sendiri
- * (`assistants_per_page`, `invites_per_page`, D-255). Izin tetap diperiksa controller.
+ * (`assistants_per_page`, `invites_per_page`, D-286). Izin tetap diperiksa controller.
  */
 class AssistantInviteIndexRequest extends SearchListRequest
 {

@@ -120,7 +120,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 // (colSpan di tabel, col-span-full di grid ponsel) dan isinya milik halaman.
 // Di ponsel sel menjadi blok selebar bingkai (max-md:block): sel tabel di dalam
 // baris blok membentuk tabel anonim selebar isinya sehingga pesan tampak
-// bergeser ke kiri, bukan di tengah (K2).
+// bergeser ke kiri, bukan di tengah (D-290 (2)).
 function TableEmpty({
   columnCount,
   className,
