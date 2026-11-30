@@ -243,6 +243,7 @@
     );
     --calendar-hour-height: --spacing(24);
     --motion-panel-duration: 300ms;
+    --motion-step-duration: 150ms;
     --motion-panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

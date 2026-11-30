@@ -229,6 +229,15 @@ describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
         );
     });
 
+    it('--motion-step-duration 150ms = setengah durasi panel (keputusan orchestrator P-#4): fade keluar + masuk = 300ms', () => {
+        expect(tokens.get('--motion-step-duration')).toBe('150ms');
+        expect(
+            Number.parseInt(tokens.get('--motion-step-duration') ?? '', 10) * 2,
+        ).toBe(
+            Number.parseInt(tokens.get('--motion-panel-duration') ?? '', 10),
+        );
+    });
+
     it('--unavailable-pattern hanya memakai variabel token yang ada (garis 1px tiap 8px) dan kelas bg-unavailable ada', () => {
         const pattern = tokens.get('--unavailable-pattern') ?? '';
 

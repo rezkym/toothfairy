@@ -88,7 +88,9 @@ describe('CalendarGrid — header kolom dan sumbu (design/04 §14.3)', () => {
         const labels = allByTest('calendar-hour-label');
 
         expect(labels[0].textContent).toBe('08.00');
-        expect(labels[labels.length - 1].textContent).toBe('16.00');
+        // Keputusan orchestrator K #5: label penutup di akhir sumbu (17.00 untuk sumbu 8–17).
+        expect(labels).toHaveLength(10);
+        expect(labels[labels.length - 1].textContent).toBe('17.00');
         expect(labels[0].className).toContain('tabular-nums');
     });
 

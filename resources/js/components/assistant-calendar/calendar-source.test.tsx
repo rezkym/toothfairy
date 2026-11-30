@@ -82,7 +82,14 @@ describe('berkas kalender asisten: token saja', () => {
         ]);
     });
 
-    it('K tidak membuat berkas di panels/ (milik worker P)', () => {
-        expect(existsSync(join(calendarDir, 'panels'))).toBe(false);
+    it('stub panel sementara sudah dihapus; halaman memakai CalendarPanels milik P (putaran 2)', () => {
+        expect(existsSync(join(calendarDir, 'calendar-panels-stub.tsx'))).toBe(
+            false,
+        );
+        expect(
+            read(join(jsDir, 'pages/staff/assistant-dashboard.tsx')),
+        ).toContain(
+            "from '@/components/assistant-calendar/panels/calendar-panels'",
+        );
     });
 });

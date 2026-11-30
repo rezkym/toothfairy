@@ -177,7 +177,7 @@ function WizardBody({
                     ref={transition.contentRef}
                     onAnimationEnd={transition.onAnimationEnd}
                     className={cn(
-                        'grid gap-4 duration-(--motion-panel-duration) ease-(--motion-panel-ease) motion-reduce:animate-none',
+                        'grid gap-4 duration-(--motion-step-duration) ease-(--motion-panel-ease) motion-reduce:animate-none',
                         transition.isLeaving
                             ? 'animate-out fade-out-0 fill-mode-forwards'
                             : 'animate-in fade-in-0',
