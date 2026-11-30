@@ -54,6 +54,8 @@ export function useWizardSave({
 }) {
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
+    // Naik tiap kali galat baru datang dari Simpan (bukan saat galat dihapus karena isian diketik).
+    const [errorsVersion, setErrorsVersion] = useState(0);
     const [chainError, setChainError] = useState<string | null>(null);
 
     function save(
@@ -66,6 +68,7 @@ export function useWizardSave({
 
         if (changes.request.length > 0 && reason.trim() === '') {
             setErrors({ [REASON_FIELD]: PANEL_TEXT.wizard.reasonRequired });
+            setErrorsVersion((version) => version + 1);
 
             return;
         }
@@ -147,6 +150,7 @@ export function useWizardSave({
         };
         const fail = (kind: StepKind, received: Errors) => {
             setErrors(received);
+            setErrorsVersion((version) => version + 1);
             const message =
                 received.change_request ?? Object.values(received)[0] ?? '';
 
@@ -213,6 +217,7 @@ export function useWizardSave({
     return {
         processing,
         errors,
+        errorsVersion,
         chainError,
         save,
         clearError: (field: string) =>

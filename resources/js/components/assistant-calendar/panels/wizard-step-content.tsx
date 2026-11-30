@@ -6,6 +6,7 @@ import { WizardRecordField } from '@/components/assistant-calendar/panels/wizard
 import {
     fieldMode,
     isFieldChanged,
+    STEP_FIELDS,
 } from '@/components/assistant-calendar/panels/wizard-changes';
 import type {
     WizardValues,
@@ -22,14 +23,6 @@ import type {
     MedicalRecordTextField,
     WizardStep,
 } from '@/types/assistant-calendar';
-
-/** Field per langkah (design/04 §15.4, D-308). */
-const STEP_FIELDS: Record<WizardStep, MedicalRecordTextField[]> = {
-    1: ['complaint', 'findings'],
-    2: ['diagnosis', 'treatment'],
-    3: ['medication'],
-    4: ['summary', 'recommendation'],
-};
 
 export type WizardStepContentProps = {
     step: WizardStep;

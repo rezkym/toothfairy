@@ -2,6 +2,7 @@ import type {
     CalendarMedicalRecord,
     CalendarWizard,
     MedicalRecordTextField,
+    WizardStep,
 } from '@/types/assistant-calendar';
 
 export const RECORD_FIELDS: MedicalRecordTextField[] = [
@@ -13,6 +14,40 @@ export const RECORD_FIELDS: MedicalRecordTextField[] = [
     'summary',
     'recommendation',
 ];
+
+/** Field per langkah (design/04 §15.4, D-308). */
+export const STEP_FIELDS: Record<WizardStep, MedicalRecordTextField[]> = {
+    1: ['complaint', 'findings'],
+    2: ['diagnosis', 'treatment'],
+    3: ['medication'],
+    4: ['summary', 'recommendation'],
+};
+
+/** Langkah yang memuat field galat pertama (urut field catatan) dan id isiannya; null bila tanpa galat field. */
+export function firstErrorTarget(
+    errors: Record<string, string>,
+    reasonField: string,
+): { step: WizardStep; elementId: string } | null {
+    const field = RECORD_FIELDS.find(
+        (item) =>
+            errors[item] !== undefined ||
+            errors[`proposed_values.${item}`] !== undefined,
+    );
+
+    if (field !== undefined) {
+        const step = (
+            Object.keys(STEP_FIELDS).map(Number) as WizardStep[]
+        ).find((item) => STEP_FIELDS[item].includes(field));
+
+        return step === undefined
+            ? null
+            : { step, elementId: `wizard-${field}` };
+    }
+
+    return errors[reasonField] === undefined
+        ? null
+        : { step: 4, elementId: `wizard-${reasonField}` };
+}
 
 export type WizardValues = Record<MedicalRecordTextField, string>;
 export type WizardVisibility = Record<MedicalRecordTextField, boolean>;

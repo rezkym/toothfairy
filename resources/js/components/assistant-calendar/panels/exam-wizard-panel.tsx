@@ -9,9 +9,13 @@ import {
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { useStepTransition } from '@/components/assistant-calendar/panels/use-step-transition';
-import { useWizardSave } from '@/components/assistant-calendar/panels/use-wizard-save';
+import {
+    REASON_FIELD,
+    useWizardSave,
+} from '@/components/assistant-calendar/panels/use-wizard-save';
 import {
     computeChanges,
+    firstErrorTarget,
     hasChanges,
     initialValues,
     initialVisibility,
@@ -113,6 +117,27 @@ function WizardBody({
     }, [isDirty, onDirtyChange]);
 
     useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+
+    // Galat validasi: fokus ke field galat pertama, pindah langkah bila perlu (design/04 §15.4, §2.1).
+    const { errors, errorsVersion } = saver;
+    const { shownStep, goTo } = transition;
+
+    useEffect(() => {
+        const target = firstErrorTarget(errors, REASON_FIELD);
+
+        if (target === null) {
+            return;
+        }
+
+        if (target.step === shownStep) {
+            document.getElementById(target.elementId)?.focus();
+
+            return;
+        }
+
+        goTo(target.step, target.elementId);
+        // Hanya saat galat baru datang: mengetik (galat dihapus) atau pindah langkah tidak memindah fokus.
+    }, [errorsVersion]);
 
     return (
         <>

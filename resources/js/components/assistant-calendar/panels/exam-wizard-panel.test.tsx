@@ -357,6 +357,11 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         fireEvent.click(button('Simpan'));
 
         expect(within(panel).getByText('Alasan wajib diisi.')).not.toBeNull();
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                within(panel).getByLabelText('Alasan perubahan'),
+            ),
+        );
         expect(router.post).not.toHaveBeenCalled();
         expect(router.patch).not.toHaveBeenCalled();
     });
@@ -558,6 +563,27 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
             proposed_values: { diagnosis: 'Karies' },
             reason: 'Koreksi',
         });
+    });
+
+    it('galat 422 field di langkah lain: pindah ke langkah itu dan fokus ke field galat pertama (§15.4)', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        fireEvent.click(button('Simpan'));
+
+        await act(async () => {
+            lastCall(router.patch)[2].onError?.({
+                complaint: 'Keluhan maksimal 5000 karakter.',
+            });
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        const field = await within(wizardPanel()).findByLabelText('Keluhan');
+        await waitFor(() => expect(document.activeElement).toBe(field));
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(
+            within(wizardPanel()).getByText('Keluhan maksimal 5000 karakter.'),
+        ).not.toBeNull();
     });
 
     it('mode direct tanpa catatan + hanya perubahan permintaan: PATCH {} lebih dulu untuk membuat catatan', async () => {

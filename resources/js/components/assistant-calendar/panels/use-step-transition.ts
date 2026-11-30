@@ -5,7 +5,7 @@ import type { WizardStep } from '@/types/assistant-calendar';
 /**
  * Pergantian langkah wizard (design/04 §15.5, 02 §10): isi lama memudar keluar → isi baru memudar masuk, tanpa
  * skeleton. Isi baru dipasang saat animasi keluar selesai; tanpa animasi (reduced motion, `animate-none`) langsung ganti.
- * Sesudah ganti, fokus pindah ke judul langkah (`h3`).
+ * Sesudah ganti, fokus pindah ke judul langkah (`h3`) atau ke elemen yang diminta.
  */
 export function useStepTransition(initialStep: WizardStep) {
     const [shownStep, setShownStep] = useState(initialStep);
@@ -13,6 +13,7 @@ export function useStepTransition(initialStep: WizardStep) {
     const contentRef = useRef<HTMLDivElement>(null);
     const headingRef = useRef<HTMLHeadingElement>(null);
     const hasMovedRef = useRef(false);
+    const focusTargetRef = useRef<string | null>(null);
     const isLeaving = targetStep !== shownStep;
 
     useEffect(() => {
@@ -30,9 +31,16 @@ export function useStepTransition(initialStep: WizardStep) {
     }, [isLeaving, targetStep]);
 
     useEffect(() => {
-        if (hasMovedRef.current) {
-            headingRef.current?.focus();
+        if (!hasMovedRef.current) {
+            return;
         }
+
+        const target =
+            focusTargetRef.current === null
+                ? null
+                : document.getElementById(focusTargetRef.current);
+        focusTargetRef.current = null;
+        (target ?? headingRef.current)?.focus();
     }, [shownStep]);
 
     return {
@@ -41,8 +49,10 @@ export function useStepTransition(initialStep: WizardStep) {
         isLeaving,
         contentRef,
         headingRef,
-        goTo: (step: WizardStep) => {
+        /** `focusElementId`: fokus ke elemen itu (mis. field galat) sesudah ganti, bukan ke judul langkah. */
+        goTo: (step: WizardStep, focusElementId: string | null = null) => {
             hasMovedRef.current = true;
+            focusTargetRef.current = focusElementId;
             setTargetStep(step);
         },
         onAnimationEnd: () => {
