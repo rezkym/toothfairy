@@ -69,11 +69,19 @@ describe('AppointmentCard — isi dan aksesibilitas', () => {
         expect(screen.queryByText('Langsung (petugas)')).toBeNull();
     });
 
-    it('tinggi minimum 44px, tombol asli, dan menandai dialog yang dibuka', () => {
+    it('tinggi minimum dari skala spasi (min-h-14 = 56px ≥ 44px) dan tidak menyusut di bingkai gulir flex (V4 T2)', () => {
+        const { card } = renderCard();
+
+        // Isi dua baris utuh = 54px; `min-h-11` + `shrink` membuat kartu 44px sehingga baris chip/No. RM terpotong.
+        expect(card.className).toContain('min-h-14');
+        expect(card.className).not.toContain('min-h-11');
+        expect(card.className).toContain('shrink-0');
+    });
+
+    it('tombol asli dan menandai dialog yang dibuka', () => {
         const { card } = renderCard();
 
         expect(card.tagName).toBe('BUTTON');
-        expect(card.className).toContain('min-h-11');
         expect(card.className).toContain('rounded-lg');
         expect(card.getAttribute('aria-haspopup')).toBe('dialog');
         expect(card.getAttribute('aria-expanded')).toBe('false');

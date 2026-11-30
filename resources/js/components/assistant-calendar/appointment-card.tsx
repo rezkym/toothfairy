@@ -50,7 +50,8 @@ export function AppointmentCard({
             aria-expanded={isOpen}
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
-                'flex min-h-11 w-full flex-col gap-1 rounded-lg border p-2 text-left outline-none',
+                // Isi dua baris utuh 54px: `shrink-0` mencegah kartu menyusut ke min-h di bingkai gulir flex; min-h-14 (56px) ≥ target sentuh 44px.
+                'flex min-h-14 w-full shrink-0 flex-col gap-1 rounded-lg border p-2 text-left outline-none',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
                 'hover:bg-accent',
                 style.card,
