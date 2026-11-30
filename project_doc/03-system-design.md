@@ -1381,6 +1381,7 @@ resources/js/
 │   │                      `data-table-toolbar` (bar atas: membungkus `search-field`, slot filter, Reset [D-291]), `data-table-filter-select` (filter pilihan berlabel di dalam pemicu), `data-table-info-bar` (rentang "1–10 dari N" dan "Baris per halaman" [D-291]),
 │   │                      `data-table-pagination` (paginasi bernomor, `PAGE_SIZE_OPTIONS` [D-286, D-294]), `data-table-column-header`, `data-table-sort-select`, `select-cells`, `data-table-query` (fungsi murni URL/urut/halaman/filter/Reset),
 │   │                      `data-table-features` (+ `meta` kolom), `data-table-text` (semua teks); ~~paginasi memakai `ui/pagination` (tautan server)~~ **[diganti D-286, D-294: paginasi = `DataTablePagination` di atas primitif `ui/pagination`, perubahan halaman lewat TanStack, bukan tautan]**
+│   ├── date-filter-popover.tsx   kerangka bersama `DateFilterPopover`, `ClearDateButton` [D-303]
 │   ├── date-range-filter.tsx, date-picker-filter.tsx   `DateRangeFilter` (rentang: Audit log, Laporan) dan `DatePickerFilter` (satu tanggal: Persetujuan, Sesi) dengan pilihan cepat [D-292]
 │   ├── admin/admin-list-section.tsx   pembungkus bersama daftar admin berpaginasi (bar atas + Data Table + kalimat kosong + paginasi): Dokter, Cabang, Teks persetujuan, WhatsApp [D-285 (1)]
 │   ├── paginated.ts       tipe `Paginated<T>` (`{data, links, meta}`), `PaginationMeta`, `PaginationLinks`, `DEFAULT_PAGE_SIZE` (10) dan `singlePage` [D-255, D-286 (6)]
