@@ -83,6 +83,8 @@ export type CalendarAppointment = {
     status_label: string;
     source: AppointmentSourceValue;
     source_label: string;
+    /** Label pendek untuk chip kartu: "Online" / "Langsung" (`AppointmentSource::shortLabel()`, D-312 U3 (4)). */
+    source_short_label: string;
 };
 
 /** Apakah ruang kosong di blok sesi bisa diklik untuk walk-in (D-309); `reason` null bila tersedia. */
@@ -95,6 +97,7 @@ export type CalendarWalkInAvailability = {
 export type CalendarSession = {
     id: number;
     doctor_id: number;
+    doctor_name: string;
     branch_id: number;
     branch_name: string;
     branch_timezone: string;
@@ -121,13 +124,19 @@ export type CalendarSession = {
     appointments: CalendarAppointment[];
 };
 
-/** Cuti/libur (`schedule_exceptions`) dokter pada tanggal kolom. */
+/**
+ * Cuti/libur (`schedule_exceptions`) dokter yang beririsan dengan hari kolom (R0 W3). `date` = tanggal lokal cabang;
+ * `start_minute`/`end_minute` = irisan hari itu dengan hari kolom di zona sumbu (0–1440; zona sama = seluruh hari).
+ */
 export type CalendarException = {
-    /** `Y-m-d`. */
+    /** `Y-m-d`, tanggal lokal cabang. */
     date: string;
     doctor_id: number;
     branch_id: number;
+    branch_name: string;
     reason: string | null;
+    start_minute: number;
+    end_minute: number;
 };
 
 /** `day`: satu kolom per dokter (`doctor-{id}`); `week`: satu kolom per hari (`day-{Y-m-d}`) untuk satu dokter. */
@@ -179,15 +188,18 @@ export type CalendarAppointmentActions = {
     check_in: boolean;
     call: boolean;
     complete: boolean;
+    /** Alasan dari server saat `complete` false (ditampilkan apa adanya di bawah tombol "Selesai"); null bila `complete` true. */
+    complete_reason: string | null;
     mark_no_show: boolean;
     restore: boolean;
     cancel: boolean;
 };
 
 /**
- * Mode simpan wizard (D-308, jawaban Q2/Q3):
- * - `direct`: delegasi berlaku; hanya `delegated_fields` yang bisa diubah (PATCH catatan);
- * - `request_change`: tanpa delegasi dan catatan sudah ada (POST permintaan perubahan);
+ * Mode simpan wizard (D-308, D-312 U2):
+ * - `direct`: delegasi berlaku; `direct_fields` disimpan langsung (PATCH), sisanya dikirim sebagai permintaan
+ *   perubahan (`request_fields`) sesudah PATCH;
+ * - `request_change`: tanpa delegasi dan catatan sudah ada; semua field lewat permintaan perubahan;
  * - `unavailable`: tanpa delegasi dan catatan belum ada; Simpan nonaktif (OQ-67).
  */
 export type WizardMode = 'direct' | 'request_change' | 'unavailable';
@@ -217,15 +229,17 @@ export type CalendarWizard = {
     /** Alasan wizard tidak aktif (mis. kunjungan belum ada); null bila aktif. */
     reason: string | null;
     mode: WizardMode | null;
-    /** Gabungan `allowed_fields` delegasi berlaku; kosong di luar mode `direct`. */
-    delegated_fields: MedicalRecordTextField[];
-    /** Field yang bisa diubah di wizard menurut mode; sisanya hanya-baca "Di luar delegasi". */
-    editable_fields: MedicalRecordTextField[];
+    /** Disimpan langsung (PATCH): gabungan `allowed_fields` delegasi berlaku ∩ `DELEGABLE_FIELDS`; kosong di luar mode `direct`. */
+    direct_fields: MedicalRecordTextField[];
+    /** Dikirim sebagai permintaan perubahan (POST), sesudah PATCH; field di luar kedua daftar hanya-baca. */
+    request_fields: MedicalRecordTextField[];
     /** `VisitPolicy::updateVisibility`; terpisah dari `mode`. */
     can_manage_visibility: boolean;
     /** `VisitPolicy::manageMedicalFiles`; terpisah dari `mode`. */
     can_manage_files: boolean;
     has_record: boolean;
+    /** Catatan ada dan minimal satu field teks berisi; dasar tombol hijau "Edit catatan pemeriksaan" (D-312 U3 (2)). */
+    has_content: boolean;
     record_version: number | null;
     record: CalendarMedicalRecord | null;
     fields: CalendarRecordFieldVisibility[];
@@ -339,12 +353,18 @@ export type CalendarWalkInPatient = WalkInPatient;
 /** Langkah wizard 1–4 (D-308). */
 export type WizardStep = 1 | 2 | 3 | 4;
 
+/**
+ * Ringkasan sesi yang dibawa entri walk-in (R0 W5): sesi kalender, atau sesi alternatif dari 422 kapasitas penuh yang
+ * tidak tampil di kalender. Bidang bersama dipakai ringkasan sesi (dokter, cabang, jam, kuota).
+ */
+export type CalendarWalkInSession = CalendarSession | CalendarWalkInAlternative;
+
 /** Satu panel di tumpukan. `detail` selalu paling bawah bila ada; `walk-in` berdiri sendiri. */
 export type CalendarPanelEntry =
     | { type: 'detail'; appointment_id: number }
     | { type: 'wizard'; appointment_id: number; start_step?: WizardStep }
     | { type: 'history'; appointment_id: number }
-    | { type: 'walk-in'; session_id: number };
+    | { type: 'walk-in'; session: CalendarWalkInSession };
 
 /** Tumpukan panel terbuka, panel teratas di elemen terakhir; kosong = semua tertutup. Dimiliki halaman. */
 export type CalendarPanelsState = {
@@ -356,13 +376,14 @@ export type CalendarPanelsState = {
 /** Pemicu yang dipanggil kalender (kartu pasien, ruang kosong); diimplementasikan halaman lewat `onStateChange`. */
 export type CalendarPanelsOpeners = {
     openAppointment: (id: number, trigger?: HTMLElement | null) => void;
-    openWalkIn: (sessionId: number, trigger?: HTMLElement | null) => void;
+    openWalkIn: (
+        session: CalendarSession,
+        trigger?: HTMLElement | null,
+    ) => void;
 };
 
 export type CalendarPanelsProps = {
     state: CalendarPanelsState;
-    /** Sesi yang tampil, untuk ringkasan sesi dan kuota di panel walk-in. */
-    sessions: CalendarSession[];
     /** Zona sumbu kalender (`calendar.timezone`). */
     timezone: string;
     familyRelationships: EnumOption[];
@@ -372,4 +393,9 @@ export type CalendarPanelsProps = {
     onClose: () => void;
     /** Data berubah (status, catatan, lampiran, walk-in): halaman memuat ulang kalender. */
     onChanged: () => void;
+    /**
+     * Dipanggil `true` di awal rantai simpan dan `false` di akhirnya; kalender menjeda reload periodik selama `true`
+     * (03-system-design §2.2 "Penyimpanan wizard").
+     */
+    onSavingChange: (saving: boolean) => void;
 };
