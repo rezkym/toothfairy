@@ -82,8 +82,6 @@ export const PANEL_TEXT = {
         fileVisible: 'Tampil ke pasien',
         fileHidden: 'Tidak tampil ke pasien',
         pickFiles: 'Pilih berkas',
-        uploadHelp: (maxMegabytes: number) =>
-            `JPG, JPEG, PNG, atau PDF, maksimal ${maxMegabytes} MB`,
         noFilePermission: 'Anda tidak punya izin mengelola lampiran.',
         visibility: 'Visibilitas',
         showToPatient: 'Tampilkan ke pasien',
@@ -109,6 +107,16 @@ export const PANEL_TEXT = {
         ]
             .filter((part) => part !== null)
             .join(' '),
+    /** Label bagian catatan di panel riwayat (JSON riwayat tanpa label; sama `MedicalRecordField::label`, 07 §2d). */
+    recordFields: {
+        complaint: 'Keluhan',
+        findings: 'Hasil pemeriksaan',
+        diagnosis: 'Diagnosis',
+        treatment: 'Tindakan',
+        medication: 'Obat/resep',
+        summary: 'Ringkasan pemeriksaan',
+        recommendation: 'Rekomendasi perawatan',
+    },
     history: {
         title: 'Riwayat Kunjungan',
         loading: 'Memuat riwayat kunjungan',
@@ -125,6 +133,7 @@ export const PANEL_TEXT = {
         branch: 'Cabang',
         session: 'Sesi',
         date: 'Tanggal',
+        quota: 'Kuota',
         remaining: (count: number) => `Sisa kuota ${count}`,
         success: 'Pasien terdaftar',
         queueNumber: (count: number) => `Nomor antrean ${count}`,

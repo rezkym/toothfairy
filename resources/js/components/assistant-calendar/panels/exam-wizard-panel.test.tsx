@@ -1,0 +1,701 @@
+import {
+    act,
+    fireEvent,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import {
+    detailFixture,
+    jsonResponse,
+    wizardFixture,
+} from '@/components/assistant-calendar/panels/panel-fixtures';
+import {
+    panelElement,
+    cleanupPanels,
+    clickOverlay,
+    renderPanels,
+} from '@/components/assistant-calendar/panels/panel-harness';
+import type {
+    CalendarAppointmentDetail,
+    CalendarWizard,
+} from '@/types/assistant-calendar';
+
+type VisitOptions = {
+    onSuccess?: () => void;
+    onError?: (errors: Record<string, string>) => void;
+    onHttpException?: (response: { status: number }) => boolean | void;
+    onFinish?: () => void;
+};
+type VisitCall = [string, Record<string, unknown>, VisitOptions];
+
+const router = vi.hoisted(() => ({
+    post: vi.fn(),
+    patch: vi.fn(),
+    put: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+
+vi.mock('@inertiajs/react', () => ({
+    router,
+    Link: ({ href, children, ...rest }: { href: string; children: never }) => (
+        <a href={href} {...rest}>
+            {children}
+        </a>
+    ),
+}));
+vi.mock('sonner', () => ({ toast }));
+
+// Harapan dari design/04 §15 (D-308, D-312 U1/U2/U4 (e)), 03 §2.2 "Penyimpanan wizard" (rantai PATCH → permintaan →
+// visibilitas, berurutan lewat onSuccess; alasan hanya bila ada perubahan `request_fields`; gagal sebagian; jeda polling;
+// 403/404), design/07 §2d (teks), §5 (stepper, kotak info `role="status"`).
+const spies = {
+    onClose: vi.fn(),
+    onStateChange: vi.fn(),
+    onChanged: vi.fn(),
+    onSavingChange: vi.fn(),
+};
+let detail: CalendarAppointmentDetail;
+let fetchMock: ReturnType<typeof vi.fn>;
+
+function useWizard(overrides: Partial<CalendarWizard>) {
+    detail = detailFixture({ wizard: wizardFixture(overrides) });
+}
+
+beforeEach(() => {
+    detail = detailFixture();
+    fetchMock = vi.fn(async () => jsonResponse(detail));
+    vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+    cleanupPanels();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+});
+
+async function openWizard(startStep?: 1 | 2 | 3 | 4) {
+    renderPanels(
+        [
+            { type: 'detail', appointment_id: 12 },
+            { type: 'wizard', appointment_id: 12, start_step: startStep },
+        ],
+        spies,
+    );
+    await screen.findByRole('dialog', { name: 'Catatan Pemeriksaan' });
+
+    return panelElement('wizard') as HTMLElement;
+}
+
+function wizardPanel(): HTMLElement {
+    return panelElement('wizard') as HTMLElement;
+}
+
+function button(name: string): HTMLElement {
+    return within(wizardPanel()).getByRole('button', { name });
+}
+
+async function goToStep(step: number) {
+    for (let current = 1; current < step; current++) {
+        fireEvent.click(button('Lanjut'));
+        await screen.findByRole('heading', {
+            level: 3,
+            name: STEP_TITLES[current],
+        });
+    }
+}
+
+const STEP_TITLES = [
+    'Keluhan & Pemeriksaan',
+    'Diagnosis & Tindakan',
+    'Obat & Lampiran',
+    'Ringkasan, Rekomendasi & Visibilitas',
+];
+
+function type(label: string, value: string) {
+    fireEvent.change(within(wizardPanel()).getByLabelText(label), {
+        target: { value },
+    });
+}
+
+function lastCall(mock: ReturnType<typeof vi.fn>): VisitCall {
+    return mock.mock.calls.at(-1) as VisitCall;
+}
+
+describe('ExamWizardPanel: susunan dan navigasi (design/04 §15.1, §15.5)', () => {
+    it('kepala "Catatan Pemeriksaan" + ">" Tutup panel; stepper; kotak info role=status; isi langkah 1 terisi catatan', async () => {
+        const panel = await openWizard();
+
+        expect(
+            within(panel).getByRole('heading', {
+                level: 2,
+                name: 'Catatan Pemeriksaan',
+            }),
+        ).not.toBeNull();
+        expect(
+            within(panel).getByRole('button', { name: 'Tutup panel' }),
+        ).not.toBeNull();
+        expect(
+            within(panel)
+                .getByRole('list', { name: 'Langkah catatan pemeriksaan' })
+                .querySelector('[aria-current="step"]')?.textContent,
+        ).toContain('Keluhan & Pemeriksaan');
+        expect(within(panel).getByRole('status').textContent).toContain(
+            'Perubahan Anda langsung disimpan sesuai delegasi dokter.',
+        );
+        expect(
+            (within(panel).getByLabelText('Keluhan') as HTMLTextAreaElement)
+                .value,
+        ).toBe('Gigi ngilu');
+        expect(
+            within(panel).getByLabelText('Hasil pemeriksaan'),
+        ).not.toBeNull();
+        expect(
+            within(panel).getByRole('region', { name: 'Isi langkah 1' }),
+        ).not.toBeNull();
+    });
+
+    it('footer langkah 1: Batal + Lanjut melebar, tanpa Sebelumnya; panah Lanjut hanya saat hover/fokus', async () => {
+        await openWizard();
+
+        expect(button('Batal')).not.toBeNull();
+        expect(
+            within(wizardPanel()).queryByRole('button', { name: 'Sebelumnya' }),
+        ).toBeNull();
+        const next = button('Lanjut');
+        expect(next.className).toContain('basis-1/2');
+        const arrow = next.querySelector('svg');
+        expect(arrow?.getAttribute('class')).toContain('hidden');
+        expect(arrow?.getAttribute('class')).toContain('group-hover:block');
+        expect(arrow?.getAttribute('class')).toContain(
+            'group-focus-visible:block',
+        );
+    });
+
+    it('Lanjut pindah langkah, fokus ke judul langkah (h3); langkah 2–3 punya Sebelumnya; langkah 4 = Simpan', async () => {
+        await openWizard();
+
+        await goToStep(2);
+        const heading = screen.getByRole('heading', {
+            level: 3,
+            name: 'Diagnosis & Tindakan',
+        });
+        await waitFor(() => expect(document.activeElement).toBe(heading));
+        expect(button('Sebelumnya')).not.toBeNull();
+        expect(button('Lanjut').className).toContain('basis-3/8');
+        expect(
+            within(wizardPanel()).getByLabelText('Diagnosis'),
+        ).not.toBeNull();
+        expect(within(wizardPanel()).getByLabelText('Tindakan')).not.toBeNull();
+
+        await goToStepFrom(2, 4);
+        expect(button('Simpan')).not.toBeNull();
+        expect(
+            within(wizardPanel()).queryByRole('button', { name: 'Lanjut' }),
+        ).toBeNull();
+
+        fireEvent.click(button('Sebelumnya'));
+        expect(
+            await screen.findByRole('heading', {
+                level: 3,
+                name: 'Obat & Lampiran',
+            }),
+        ).not.toBeNull();
+    });
+
+    it('start_step 3 (rel Lampiran) membuka langsung langkah 3 dengan daftar lampiran dan input unggah', async () => {
+        useWizard({
+            files: [
+                {
+                    id: 3,
+                    name: 'rontgen.png',
+                    size: 2048,
+                    mime_type: 'image/png',
+                    created_at: '2026-11-30T02:00:00.000000Z',
+                    uploaded_by_name: 'Asisten A',
+                    visible_to_patient: true,
+                    download_url: '/staff/files/3/download',
+                },
+            ],
+        });
+        await openWizard(3);
+
+        expect(
+            screen.getByRole('heading', { level: 3, name: 'Obat & Lampiran' }),
+        ).not.toBeNull();
+        const panel = wizardPanel();
+        expect(within(panel).getByText('rontgen.png')).not.toBeNull();
+        expect(within(panel).getByText('Tampil ke pasien')).not.toBeNull();
+        expect(within(panel).getByLabelText('Pilih berkas')).not.toBeNull();
+    });
+
+    it('tanpa can_manage_files: keterangan "Anda tidak punya izin mengelola lampiran."', async () => {
+        useWizard({ can_manage_files: false });
+        await openWizard(3);
+
+        expect(
+            within(wizardPanel()).getByText(
+                'Anda tidak punya izin mengelola lampiran.',
+            ),
+        ).not.toBeNull();
+        expect(
+            within(wizardPanel()).queryByLabelText('Pilih berkas'),
+        ).toBeNull();
+    });
+
+    it('memilih berkas langsung mengunggah lewat route lampiran lama (tanpa menunggu Simpan)', async () => {
+        await openWizard(3);
+
+        const file = new File(['x'], 'foto.png', { type: 'image/png' });
+        fireEvent.change(within(wizardPanel()).getByLabelText('Pilih berkas'), {
+            target: { files: [file] },
+        });
+        const [url, body, options] = lastCall(router.post);
+        expect(url).toBe('/staff/visits/40/files');
+        expect(body).toEqual({ files: [file] });
+        expect(options).toEqual(
+            expect.objectContaining({ forceFormData: true }),
+        );
+        await act(async () => options.onSuccess?.());
+        expect(spies.onChanged).toHaveBeenCalled();
+    });
+
+    it('langkah 2: "Lihat riwayat kunjungan" membuka panel ketiga di atas wizard', async () => {
+        await openWizard(2);
+
+        fireEvent.click(button('Lihat riwayat kunjungan'));
+        expect(spies.onStateChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                stack: [
+                    { type: 'detail', appointment_id: 12 },
+                    { type: 'wizard', appointment_id: 12, start_step: 2 },
+                    { type: 'history', appointment_id: 12 },
+                ],
+            }),
+        );
+    });
+
+    it('langkah 4: satu sakelar "Tampilkan ke pasien" per bagian; tanpa izin nonaktif + keterangan', async () => {
+        useWizard({ can_manage_visibility: false });
+        await openWizard(4);
+
+        const switches = within(wizardPanel()).getAllByRole('switch');
+        expect(switches).toHaveLength(7);
+        switches.forEach((item) =>
+            expect(item.hasAttribute('disabled')).toBe(true),
+        );
+        expect(
+            within(wizardPanel()).getByText(
+                'Anda tidak punya izin mengatur visibilitas.',
+            ),
+        ).not.toBeNull();
+    });
+});
+
+describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
+    it('unavailable: alert warning + tautan halaman kunjungan; Simpan nonaktif; field hanya-baca', async () => {
+        useWizard({
+            mode: 'unavailable',
+            direct_fields: [],
+            request_fields: [],
+            has_record: false,
+            record: null,
+        });
+        await openWizard(4);
+        const panel = wizardPanel();
+
+        expect(
+            within(panel).getByText('Catatan belum bisa disimpan'),
+        ).not.toBeNull();
+        expect(
+            within(panel)
+                .getByRole('link', { name: 'Buka halaman kunjungan' })
+                .getAttribute('href'),
+        ).toBe('/staff/visits/40');
+        expect(button('Simpan').hasAttribute('disabled')).toBe(true);
+        const summary = within(panel).getByLabelText('Ringkasan pemeriksaan');
+        expect(summary.hasAttribute('readonly')).toBe(true);
+        expect(within(panel).getAllByText('Hanya-baca.').length).toBe(2);
+    });
+
+    it('request_change: field berubah diberi badge "Menunggu dokter"; Simpan tanpa alasan ditolak di tempat', async () => {
+        useWizard({
+            mode: 'request_change',
+            direct_fields: [],
+            request_fields: [
+                'complaint',
+                'findings',
+                'diagnosis',
+                'treatment',
+                'medication',
+                'summary',
+                'recommendation',
+            ],
+            can_manage_visibility: false,
+        });
+        await openWizard();
+        const panel = wizardPanel();
+
+        expect(within(panel).getByRole('status').textContent).toContain(
+            'Perubahan Anda dikirim ke dokter sebagai permintaan dan menunggu persetujuan.',
+        );
+        expect(within(panel).queryByText('Menunggu dokter')).toBeNull();
+        type('Keluhan', 'Ngilu saat minum dingin');
+        expect(within(panel).getByText('Menunggu dokter')).not.toBeNull();
+
+        await goToStep(4);
+        expect(within(panel).getByLabelText('Alasan perubahan')).not.toBeNull();
+        fireEvent.click(button('Simpan'));
+
+        expect(within(panel).getByText('Alasan wajib diisi.')).not.toBeNull();
+        expect(router.post).not.toHaveBeenCalled();
+        expect(router.patch).not.toHaveBeenCalled();
+    });
+
+    it('request_change: hanya POST permintaan perubahan dengan field berubah + alasan; sukses → ringkasan di panel detail', async () => {
+        useWizard({
+            mode: 'request_change',
+            direct_fields: [],
+            request_fields: ['complaint', 'diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu saat minum dingin');
+        await goToStep(4);
+        type('Alasan perubahan', 'Pasien menambah keluhan');
+        fireEvent.click(button('Simpan'));
+
+        expect(router.patch).not.toHaveBeenCalled();
+        const [url, body, options] = lastCall(router.post);
+        expect(url).toBe('/staff/visits/40/medical-record/change-requests');
+        expect(body).toEqual({
+            proposed_values: { complaint: 'Ngilu saat minum dingin' },
+            reason: 'Pasien menambah keluhan',
+        });
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+
+        await act(async () => {
+            options.onSuccess?.();
+            options.onFinish?.();
+        });
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-test="save-summary"]')
+                    ?.textContent,
+            ).toBe('Menunggu persetujuan dokter: Keluhan.'),
+        );
+    });
+
+    it('direct penuh: PATCH hanya field berubah, lalu PUT visibilitas per sakelar berubah, berurutan', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        expect(
+            within(wizardPanel()).queryByLabelText('Alasan perubahan'),
+        ).toBeNull();
+        const findingsSwitch = within(wizardPanel()).getByRole('switch', {
+            name: 'Tampilkan ke pasien: Hasil pemeriksaan',
+        });
+        fireEvent.click(findingsSwitch);
+        fireEvent.click(button('Simpan'));
+
+        const [url, body, options] = lastCall(router.patch);
+        expect(url).toBe('/staff/visits/40/medical-record');
+        expect(body).toEqual({ complaint: 'Ngilu' });
+        expect(router.put).not.toHaveBeenCalled();
+
+        await act(async () => {
+            options.onSuccess?.();
+            options.onFinish?.();
+        });
+        const [putUrl, putBody, putOptions] = lastCall(router.put);
+        expect(putUrl).toBe('/staff/visits/40/medical-record/visibility');
+        expect(putBody).toEqual({
+            field: 'findings',
+            is_visible_to_patient: true,
+        });
+        expect(spies.onSavingChange).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            putOptions.onSuccess?.();
+            putOptions.onFinish?.();
+        });
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-test="save-summary"]')
+                    ?.textContent,
+            ).toBe('Tersimpan: Keluhan.'),
+        );
+    });
+
+    it('direct sebagian: PATCH field delegasi dulu, sesudah onSuccess baru POST permintaan untuk field lain', async () => {
+        useWizard({
+            direct_fields: ['complaint', 'findings'],
+            request_fields: [
+                'diagnosis',
+                'treatment',
+                'medication',
+                'summary',
+                'recommendation',
+            ],
+        });
+        await openWizard();
+        expect(within(wizardPanel()).getByRole('status').textContent).toContain(
+            'Perubahan pada bagian yang didelegasikan langsung disimpan; bagian lain dikirim ke dokter sebagai permintaan.',
+        );
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Diagnosis dari dokter jaga');
+        fireEvent.click(button('Simpan'));
+
+        expect(lastCall(router.patch)[1]).toEqual({ complaint: 'Ngilu' });
+        expect(router.post).not.toHaveBeenCalled();
+
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onFinish?.();
+        });
+        const [url, body, options] = lastCall(router.post);
+        expect(url).toBe('/staff/visits/40/medical-record/change-requests');
+        expect(body).toEqual({
+            proposed_values: { diagnosis: 'Karies' },
+            reason: 'Diagnosis dari dokter jaga',
+        });
+
+        await act(async () => {
+            options.onSuccess?.();
+            options.onFinish?.();
+        });
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-test="save-summary"]')
+                    ?.textContent,
+            ).toBe(
+                'Tersimpan: Keluhan. Menunggu persetujuan dokter: Diagnosis.',
+            ),
+        );
+    });
+
+    it('direct sebagian, langkah kedua gagal: bagian pertama tersimpan, alert danger, isian permintaan tetap, wizard tetap terbuka', async () => {
+        useWizard({
+            direct_fields: ['complaint'],
+            request_fields: ['diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        // Server sudah menyimpan bagian langsung: detail dimuat ulang dengan catatan terbaru.
+        detail = detailFixture({
+            wizard: wizardFixture({
+                direct_fields: ['complaint'],
+                request_fields: ['diagnosis'],
+                record: { ...wizardFixture().record!, complaint: 'Ngilu' },
+            }),
+        });
+        await act(async () => {
+            lastCall(router.post)[2].onError?.({
+                change_request: 'Catatan sedang diubah dokter.',
+            });
+            lastCall(router.post)[2].onFinish?.();
+        });
+
+        expect(within(wizardPanel()).getByRole('alert').textContent).toContain(
+            'Perubahan langsung sudah tersimpan, tetapi permintaan perubahan belum terkirim. Catatan sedang diubah dokter.',
+        );
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(panelElement('wizard')).not.toBeNull();
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.length).toBeGreaterThan(1),
+        );
+
+        // Simpan berikutnya hanya mengirim permintaan (PATCH terlewat karena tidak ada beda).
+        router.patch.mockClear();
+        fireEvent.click(button('Sebelumnya'));
+        await screen.findByRole('heading', {
+            level: 3,
+            name: 'Obat & Lampiran',
+        });
+        fireEvent.click(button('Sebelumnya'));
+        await screen.findByRole('heading', {
+            level: 3,
+            name: 'Diagnosis & Tindakan',
+        });
+        expect(
+            (
+                within(wizardPanel()).getByLabelText(
+                    'Diagnosis',
+                ) as HTMLTextAreaElement
+            ).value,
+        ).toBe('Karies');
+        await goToStepFrom(2, 4);
+        fireEvent.click(button('Simpan'));
+        expect(router.patch).not.toHaveBeenCalled();
+        expect(lastCall(router.post)[1]).toEqual({
+            proposed_values: { diagnosis: 'Karies' },
+            reason: 'Koreksi',
+        });
+    });
+
+    it('mode direct tanpa catatan + hanya perubahan permintaan: PATCH {} lebih dulu untuk membuat catatan', async () => {
+        useWizard({
+            direct_fields: ['complaint'],
+            request_fields: ['diagnosis'],
+            has_record: false,
+            record: null,
+        });
+        await openWizard(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+
+        expect(lastCall(router.patch)[1]).toEqual({});
+        expect(router.post).not.toHaveBeenCalled();
+    });
+
+    it('403 di tengah rantai: tumpukan ditutup, toast error izin, polling dilanjutkan', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        fireEvent.click(button('Simpan'));
+
+        let result: boolean | void = undefined;
+        await act(async () => {
+            result = lastCall(router.patch)[2].onHttpException?.({
+                status: 403,
+            });
+        });
+        expect(result).toBe(false);
+        expect(spies.onClose).toHaveBeenCalledTimes(1);
+        expect(toast.error).toHaveBeenCalledWith(
+            'Anda tidak punya izin menyimpan catatan ini.',
+            expect.anything(),
+        );
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+    });
+});
+
+describe('ExamWizardPanel: buang isian (design/04 §15.5, §16.3)', () => {
+    it('tanpa perubahan: Batal menutup wizard tanpa dialog', async () => {
+        await openWizard();
+
+        fireEvent.click(button('Batal'));
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        expect(
+            screen.queryByText('Buang isian yang belum disimpan?'),
+        ).toBeNull();
+    });
+
+    it('dengan perubahan: Batal membuka dialog; "Kembali" mempertahankan isian; "Buang" menutup wizard', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+
+        fireEvent.click(button('Batal'));
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Buang isian yang belum disimpan?',
+        });
+        expect(
+            within(dialog).getByText(
+                'Perubahan pada catatan pemeriksaan Budi Santoso tidak akan disimpan.',
+            ),
+        ).not.toBeNull();
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                within(dialog).getByRole('button', { name: 'Kembali' }),
+            ),
+        );
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Kembali' }),
+        );
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('dialog', {
+                    name: 'Buang isian yang belum disimpan?',
+                }),
+            ).toBeNull(),
+        );
+        expect(
+            (
+                within(wizardPanel()).getByLabelText(
+                    'Keluhan',
+                ) as HTMLTextAreaElement
+            ).value,
+        ).toBe('Ngilu');
+
+        fireEvent.click(button('Batal'));
+        fireEvent.click(
+            within(
+                await screen.findByRole('dialog', {
+                    name: 'Buang isian yang belum disimpan?',
+                }),
+            ).getByRole('button', { name: 'Buang' }),
+        );
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        expect(panelElement('detail')).not.toBeNull();
+    });
+
+    it('dengan perubahan: Esc dan klik overlay juga meminta konfirmasi', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+        expect(
+            await screen.findByRole('dialog', {
+                name: 'Buang isian yang belum disimpan?',
+            }),
+        ).not.toBeNull();
+        expect(panelElement('wizard')).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('dialog', {
+                    name: 'Buang isian yang belum disimpan?',
+                }),
+            ).toBeNull(),
+        );
+
+        await clickOverlay();
+        expect(
+            await screen.findByRole('dialog', {
+                name: 'Buang isian yang belum disimpan?',
+            }),
+        ).not.toBeNull();
+        expect(spies.onClose).not.toHaveBeenCalled();
+    });
+});
+
+async function goToStepFrom(from: number, to: number) {
+    for (let current = from; current < to; current++) {
+        fireEvent.click(button('Lanjut'));
+        await screen.findByRole('heading', {
+            level: 3,
+            name: STEP_TITLES[current],
+        });
+    }
+}

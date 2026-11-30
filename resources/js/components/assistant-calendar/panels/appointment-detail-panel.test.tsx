@@ -1,0 +1,486 @@
+import {
+    act,
+    fireEvent,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import {
+    detailFixture,
+    jsonResponse,
+    wizardFixture,
+} from '@/components/assistant-calendar/panels/panel-fixtures';
+import {
+    panelElement,
+    cleanupPanels,
+    renderPanels,
+} from '@/components/assistant-calendar/panels/panel-harness';
+import type { CalendarAppointmentDetail } from '@/types/assistant-calendar';
+
+type VisitOptions = {
+    onSuccess?: () => void;
+    onError?: (errors: Record<string, string>) => void;
+    onHttpException?: (response: { status: number }) => boolean | void;
+    onFinish?: () => void;
+    preserveScroll?: boolean;
+    preserveState?: boolean;
+};
+
+const router = vi.hoisted(() => ({
+    post: vi.fn(),
+    patch: vi.fn(),
+    put: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+
+vi.mock('@inertiajs/react', () => ({
+    router,
+    Link: ({ href, children, ...rest }: { href: string; children: never }) => (
+        <a href={href} {...rest}>
+            {children}
+        </a>
+    ),
+}));
+vi.mock('sonner', () => ({ toast }));
+
+// Harapan dari design/04 §17 (D-310 butir 2, 5, 6; D-312 U3), 03 §2.2 (JSON detail, `actions`, `complete_reason`,
+// route lama lewat `router` Inertia, 403/404 menutup tumpukan), design/04 §8.1 (dialog batal), §10 (skeleton `bg-muted`),
+// design/07 §2d (teks).
+const spies = {
+    onClose: vi.fn(),
+    onStateChange: vi.fn(),
+    onChanged: vi.fn(),
+    onSavingChange: vi.fn(),
+};
+let detail: CalendarAppointmentDetail;
+let fetchMock: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+    detail = detailFixture();
+    fetchMock = vi.fn(async () => jsonResponse(detail));
+    vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+    cleanupPanels();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+});
+
+async function openDetail() {
+    const view = renderPanels([{ type: 'detail', appointment_id: 12 }], spies);
+    await screen.findByText('TF-0012');
+
+    return view;
+}
+
+function lastVisit(): [string, Record<string, unknown>, VisitOptions] {
+    return router.post.mock.calls.at(-1) as [
+        string,
+        Record<string, unknown>,
+        VisitOptions,
+    ];
+}
+
+function openStatusMenu() {
+    const trigger = screen.getByRole('button', {
+        name: 'Status: Sedang Diperiksa',
+    });
+    // Radix DropdownMenu: Enter pada pemicu membuka menu (jsdom tanpa PointerEvent).
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+}
+
+describe('AppointmentDetailPanel: memuat dan isi (design/04 §17)', () => {
+    it('memuat GET staff/calendar/appointments/{id} saat dibuka dengan skeleton bg-muted', async () => {
+        let resolve: (response: Response) => void = () => {};
+        fetchMock.mockImplementationOnce(
+            () => new Promise<Response>((done) => (resolve = done)),
+        );
+        renderPanels([{ type: 'detail', appointment_id: 12 }], spies);
+
+        expect(fetchMock.mock.calls[0][0]).toBe(
+            '/staff/calendar/appointments/12',
+        );
+        const loading = document.querySelector(
+            '[data-test="appointment-detail-loading"]',
+        );
+        expect(loading).not.toBeNull();
+        expect(loading?.querySelector('.bg-muted')).not.toBeNull();
+
+        await act(async () => resolve(jsonResponse(detail)));
+        expect(await screen.findByText('TF-0012')).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="appointment-detail-loading"]'),
+        ).toBeNull();
+    });
+
+    it('menampilkan header, kartu pasien, baris info, dan informasi umum whitelist', async () => {
+        await openDetail();
+        const panel = panelElement('detail') as HTMLElement;
+
+        expect(within(panel).getByText('No. Referensi')).not.toBeNull();
+        expect(within(panel).getAllByText('Langsung (petugas)').length).toBe(2);
+        expect(within(panel).getAllByText('Budi Santoso').length).toBe(2);
+        expect(within(panel).getAllByText('RM-000123').length).toBe(2);
+        expect(within(panel).getByText('No. 3')).not.toBeNull();
+        expect(
+            within(panel).getByText('drg. Rina · Cabang Utama'),
+        ).not.toBeNull();
+        expect(within(panel).getByText(/08\.00–12\.00 WIB/)).not.toBeNull();
+        for (const label of [
+            'Nama lengkap',
+            'No. RM',
+            'Cabang',
+            'Dokter',
+            'Sumber',
+            'Status',
+        ]) {
+            expect(within(panel).getByText(label)).not.toBeNull();
+        }
+        expect(within(panel).queryByText(/NIK|Nomor HP|Alamat/)).toBeNull();
+    });
+
+    it('rel ikon: Riwayat kunjungan dan Lampiran; Profil pasien hanya bila patient_url ada (D-132)', async () => {
+        await openDetail();
+
+        expect(
+            screen.getByRole('button', { name: 'Riwayat kunjungan' }),
+        ).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Lampiran' })).not.toBeNull();
+        expect(
+            screen
+                .getByRole('link', { name: 'Profil pasien' })
+                .getAttribute('href'),
+        ).toBe('/staff/patients/9');
+    });
+
+    it('tanpa patient_url: Profil pasien tidak dirender', async () => {
+        detail = detailFixture({ patient_url: null });
+        await openDetail();
+
+        expect(
+            screen.queryByRole('link', { name: 'Profil pasien' }),
+        ).toBeNull();
+    });
+
+    it('galat memuat: alert danger + "Coba lagi" memuat ulang', async () => {
+        fetchMock.mockImplementationOnce(async () => jsonResponse({}, 500));
+        renderPanels([{ type: 'detail', appointment_id: 12 }], spies);
+
+        expect(
+            await screen.findByText('Gagal memuat detail pendaftaran.'),
+        ).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+        expect(await screen.findByText('TF-0012')).not.toBeNull();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('404: tumpukan ditutup dan toast error "Pendaftaran tidak ditemukan."', async () => {
+        fetchMock.mockImplementationOnce(async () => jsonResponse({}, 404));
+        renderPanels([{ type: 'detail', appointment_id: 12 }], spies);
+
+        await waitFor(() => expect(spies.onClose).toHaveBeenCalledTimes(1));
+        expect(toast.error).toHaveBeenCalledWith(
+            'Pendaftaran tidak ditemukan.',
+            expect.objectContaining({ duration: Infinity }),
+        );
+    });
+});
+
+describe('AppointmentDetailPanel: dropdown Status (D-310 butir 6)', () => {
+    it('hanya aksi yang diizinkan server; "Selesai" tidak ada di dropdown', async () => {
+        detail = detailFixture({
+            actions: {
+                ...detailFixture().actions,
+                check_in: true,
+                cancel: true,
+            },
+        });
+        await openDetail();
+        openStatusMenu();
+
+        const items = (await screen.findAllByRole('menuitem')).map(
+            (item) => item.textContent,
+        );
+        expect(items).toEqual(['Check-in', 'Batalkan pendaftaran']);
+    });
+
+    it('tanpa aksi: pemicu hanya badge status tanpa menu', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, complete: false },
+        });
+        await openDetail();
+
+        expect(
+            screen.queryByRole('button', { name: 'Status: Sedang Diperiksa' }),
+        ).toBeNull();
+        expect(
+            within(panelElement('detail') as HTMLElement).getAllByText(
+                'Sedang Diperiksa',
+            ).length,
+        ).toBeGreaterThan(0);
+    });
+
+    it('Check-in memakai route lama lewat router Inertia, lalu memuat ulang detail dan onChanged', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, check_in: true },
+        });
+        await openDetail();
+        openStatusMenu();
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Check-in' }),
+        );
+
+        const [url, body, options] = lastVisit();
+        expect(url).toBe('/staff/appointments/12/check-in');
+        expect(body).toEqual({});
+        expect(options.preserveScroll).toBe(true);
+        expect(options.preserveState).toBe(true);
+
+        await act(async () => options.onSuccess?.());
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    });
+
+    it('galat 422 aksi tampil sebagai alert danger di panel', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, call: true },
+        });
+        await openDetail();
+        openStatusMenu();
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Panggil' }),
+        );
+
+        await act(async () =>
+            lastVisit()[2].onError?.({ status: 'Masih ada pasien diperiksa.' }),
+        );
+        expect(screen.getByRole('alert').textContent).toContain(
+            'Masih ada pasien diperiksa.',
+        );
+        expect(spies.onChanged).not.toHaveBeenCalled();
+    });
+
+    it('403/404 di tengah jalan menutup tumpukan dan toast error, tanpa modal galat Inertia', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, restore: true },
+        });
+        await openDetail();
+        openStatusMenu();
+        fireEvent.click(
+            await screen.findByRole('menuitem', {
+                name: 'Pulihkan ke antrean',
+            }),
+        );
+
+        let result: boolean | void = undefined;
+        await act(async () => {
+            result = lastVisit()[2].onHttpException?.({ status: 404 });
+        });
+        expect(result).toBe(false);
+        expect(spies.onClose).toHaveBeenCalledTimes(1);
+        expect(toast.error).toHaveBeenCalledWith(
+            'Anda tidak lagi punya akses ke pendaftaran ini.',
+            expect.anything(),
+        );
+    });
+
+    it('"Batalkan pendaftaran" membuka dialog alasan wajib, lalu POST cancel dengan cancellation_reason', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, cancel: true },
+        });
+        await openDetail();
+        openStatusMenu();
+        fireEvent.click(
+            await screen.findByRole('menuitem', {
+                name: 'Batalkan pendaftaran',
+            }),
+        );
+
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Batalkan pendaftaran Budi Santoso?',
+        });
+        expect(
+            within(dialog).getByText(
+                'Kuota sesi akan dibuka untuk pasien lain.',
+            ),
+        ).not.toBeNull();
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                within(dialog).getByRole('button', { name: 'Kembali' }),
+            ),
+        );
+        fireEvent.change(within(dialog).getByLabelText('Alasan pembatalan'), {
+            target: { value: 'Pasien pulang' },
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'Batalkan pendaftaran',
+            }),
+        );
+
+        const [url, body] = lastVisit();
+        expect(url).toBe('/staff/appointments/12/cancel');
+        expect(body).toEqual({ cancellation_reason: 'Pasien pulang' });
+    });
+
+    it('"Tandai Tidak Hadir" lewat dialog konfirmasi, lalu POST no-show', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, mark_no_show: true },
+        });
+        await openDetail();
+        openStatusMenu();
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Tandai Tidak Hadir' }),
+        );
+
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Tandai Budi Santoso tidak hadir?',
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+        expect(lastVisit()[0]).toBe('/staff/appointments/12/no-show');
+    });
+});
+
+describe('AppointmentDetailPanel: kaki panel (D-312 U3)', () => {
+    it('"Selesai" aktif bila actions.complete; klik = POST complete tanpa dialog; tanpa keterangan', async () => {
+        await openDetail();
+
+        const button = screen.getByRole('button', { name: 'Selesai' });
+        expect(button.hasAttribute('disabled')).toBe(false);
+        fireEvent.click(button);
+        expect(lastVisit()[0]).toBe('/staff/appointments/12/complete');
+        expect(
+            document.querySelector('[data-test="complete-reason"]'),
+        ).toBeNull();
+    });
+
+    it('"Selesai" nonaktif dengan keterangan complete_reason dari server apa adanya', async () => {
+        detail = detailFixture({
+            status: 'waiting',
+            status_label: 'Menunggu',
+            actions: {
+                ...detailFixture().actions,
+                complete: false,
+                complete_reason: 'Pasien belum dipanggil.',
+            },
+        });
+        await openDetail();
+
+        expect(
+            screen
+                .getByRole('button', { name: 'Selesai' })
+                .hasAttribute('disabled'),
+        ).toBe(true);
+        expect(
+            document.querySelector('[data-test="complete-reason"]')
+                ?.textContent,
+        ).toBe('Pasien belum dipanggil.');
+    });
+
+    it('catatan belum berisi: tombol putus-putus "Isi catatan pemeriksaan" membuka wizard', async () => {
+        await openDetail();
+
+        const button = screen.getByRole('button', {
+            name: 'Isi catatan pemeriksaan',
+        });
+        expect(button.className).toContain('border-dashed');
+        expect(button.className).toContain('border-primary');
+        fireEvent.click(button);
+        expect(spies.onStateChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                stack: [
+                    { type: 'detail', appointment_id: 12 },
+                    {
+                        type: 'wizard',
+                        appointment_id: 12,
+                        start_step: undefined,
+                    },
+                ],
+            }),
+        );
+    });
+
+    it('catatan sudah berisi: tombol hijau penuh "Edit catatan pemeriksaan" + centang', async () => {
+        detail = detailFixture({
+            wizard: wizardFixture({ has_content: true }),
+        });
+        await openDetail();
+
+        const button = screen.getByRole('button', {
+            name: 'Edit catatan pemeriksaan',
+        });
+        expect(button.className).toContain('bg-success-solid');
+        expect(button.className).toContain('text-primary-foreground');
+        expect(button.querySelector('svg')).not.toBeNull();
+    });
+
+    it('wizard tidak aktif: tombol catatan nonaktif dengan alasan terlihat; Lampiran juga nonaktif', async () => {
+        detail = detailFixture({
+            visit_id: null,
+            visit_url: null,
+            wizard: wizardFixture({
+                active: false,
+                reason: 'Catatan pemeriksaan bisa diisi setelah pasien dipanggil.',
+                mode: null,
+            }),
+        });
+        await openDetail();
+
+        expect(
+            screen
+                .getByRole('button', { name: 'Isi catatan pemeriksaan' })
+                .hasAttribute('disabled'),
+        ).toBe(true);
+        expect(
+            screen.getByText(
+                'Catatan pemeriksaan bisa diisi setelah pasien dipanggil.',
+            ),
+        ).not.toBeNull();
+        expect(
+            screen
+                .getByRole('button', { name: 'Lampiran' })
+                .hasAttribute('disabled'),
+        ).toBe(true);
+        expect(
+            screen
+                .getByRole('button', { name: 'Buka halaman kunjungan' })
+                .hasAttribute('disabled'),
+        ).toBe(true);
+    });
+
+    it('"Buka halaman kunjungan" = tautan ke visit_url', async () => {
+        await openDetail();
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Buka halaman kunjungan' })
+                .getAttribute('href'),
+        ).toBe('/staff/visits/40');
+    });
+
+    it('rel Lampiran membuka wizard langsung di langkah 3', async () => {
+        await openDetail();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Lampiran' }));
+        expect(spies.onStateChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                stack: [
+                    { type: 'detail', appointment_id: 12 },
+                    { type: 'wizard', appointment_id: 12, start_step: 3 },
+                ],
+            }),
+        );
+    });
+});

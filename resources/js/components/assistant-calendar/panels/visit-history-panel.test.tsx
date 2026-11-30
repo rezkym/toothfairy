@@ -1,0 +1,157 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import {
+    detailFixture,
+    historyFixture,
+    jsonResponse,
+} from '@/components/assistant-calendar/panels/panel-fixtures';
+import {
+    panelElement,
+    cleanupPanels,
+    renderPanels,
+} from '@/components/assistant-calendar/panels/panel-harness';
+import type { CalendarVisitHistory } from '@/types/assistant-calendar';
+
+vi.mock('@inertiajs/react', () => ({
+    router: { post: vi.fn(), patch: vi.fn(), put: vi.fn() },
+    Link: ({ href, children, ...rest }: { href: string; children: never }) => (
+        <a href={href} {...rest}>
+            {children}
+        </a>
+    ),
+}));
+
+// Harapan dari design/04 §18 (D-308, D-311 butir 3), 03 §2.2 (GET …/visit-history, maks 10 + `total`, tanpa
+// `internal_note`), design/07 §2d (teks), §10 (skeleton).
+const spies = {
+    onClose: vi.fn(),
+    onStateChange: vi.fn(),
+    onChanged: vi.fn(),
+    onSavingChange: vi.fn(),
+};
+let history: CalendarVisitHistory;
+let historyResponse: () => Promise<Response>;
+
+beforeEach(() => {
+    history = historyFixture();
+    historyResponse = async () => jsonResponse(history);
+    vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string) =>
+            url.includes('visit-history')
+                ? historyResponse()
+                : Promise.resolve(jsonResponse(detailFixture())),
+        ),
+    );
+});
+
+afterEach(() => {
+    cleanupPanels();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+});
+
+function openHistory() {
+    return renderPanels(
+        [
+            { type: 'detail', appointment_id: 12 },
+            { type: 'history', appointment_id: 12 },
+        ],
+        spies,
+    );
+}
+
+describe('VisitHistoryPanel (design/04 §18)', () => {
+    it('memuat GET …/visit-history saat dibuka dengan skeleton bg-muted', async () => {
+        let resolve: (response: Response) => void = () => {};
+        historyResponse = () =>
+            new Promise<Response>((done) => (resolve = done));
+        openHistory();
+
+        await screen.findByRole('dialog', { name: /Riwayat Kunjungan/ });
+        const fetchMock = vi.mocked(fetch);
+        expect(
+            fetchMock.mock.calls.some(
+                ([url]) =>
+                    url === '/staff/calendar/appointments/12/visit-history',
+            ),
+        ).toBe(true);
+        const loading = document.querySelector(
+            '[data-test="visit-history-loading"]',
+        );
+        expect(loading?.querySelectorAll('.bg-muted').length).toBe(3);
+
+        await act(async () => resolve(jsonResponse(history)));
+        expect(await screen.findByText('Gusi bengkak')).not.toBeNull();
+    });
+
+    it('timeline terbaru dulu: tanggal panjang, dokter · cabang, bagian catatan berisi saja, tautan Buka kunjungan, "{n} dari {total}"', async () => {
+        openHistory();
+        await screen.findByText('Gusi bengkak');
+        const panel = panelElement('history') as HTMLElement;
+
+        const items = within(panel).getAllByRole('listitem');
+        expect(items).toHaveLength(2);
+        expect(items[0].textContent).toContain('Selasa, 10 November 2026');
+        expect(items[0].textContent).toContain('drg. Rina · Cabang Utama');
+        expect(within(items[0]).getByText('Keluhan')).not.toBeNull();
+        expect(within(items[0]).getByText('Diagnosis')).not.toBeNull();
+        expect(within(items[0]).queryByText('Tindakan')).toBeNull();
+        expect(
+            within(items[0])
+                .getByRole('link', { name: 'Buka kunjungan' })
+                .getAttribute('href'),
+        ).toBe('/staff/visits/31');
+        expect(
+            within(items[1]).getByText('Catatan kunjungan ini belum diisi.'),
+        ).not.toBeNull();
+        expect(
+            within(items[1]).queryByRole('link', { name: 'Buka kunjungan' }),
+        ).toBeNull();
+        expect(within(panel).getByText('2 dari 14')).not.toBeNull();
+    });
+
+    it('judul memuat nama pasien dan tombol ">" Tutup panel', async () => {
+        openHistory();
+
+        expect(
+            await screen.findByRole('dialog', {
+                name: 'Riwayat Kunjungan Budi Santoso',
+            }),
+        ).not.toBeNull();
+        expect(
+            within(panelElement('history') as HTMLElement).getByRole('button', {
+                name: 'Tutup panel',
+            }),
+        ).not.toBeNull();
+    });
+
+    it('kosong: "Belum ada kunjungan sebelumnya."', async () => {
+        history = { visits: [], total: 0 };
+        openHistory();
+
+        expect(
+            await screen.findByText('Belum ada kunjungan sebelumnya.'),
+        ).not.toBeNull();
+    });
+
+    it('galat: alert danger + "Coba lagi"', async () => {
+        historyResponse = async () => jsonResponse({}, 500);
+        openHistory();
+
+        expect(
+            await screen.findByText('Gagal memuat riwayat kunjungan.'),
+        ).not.toBeNull();
+        historyResponse = async () => jsonResponse(history);
+        fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+        expect(await screen.findByText('Gusi bengkak')).not.toBeNull();
+    });
+});
