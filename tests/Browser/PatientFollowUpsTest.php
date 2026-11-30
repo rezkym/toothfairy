@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
  * `nextFollowUp`) sudah dibuktikan `tests/Feature/FollowUps/PatientFollowUpsTest.php`; isi baris per elemen di Vitest
  * `resources/js/components/follow-ups/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]). Waktu nyata (tanpa travelTo).
  */
+// D-289: wadah `patient-follow-ups` kini `<table>` (dulu daftar `<ul>`), baris `<tr>`.
 const FOLLOW_UP_LIST = '[data-test="patient-follow-ups"]';
 const FOLLOW_UP_REGISTER = '[data-test="patient-follow-ups-register"]';
 
@@ -61,7 +62,7 @@ function followUpsPage(int $width = 1440): mixed
     return visit('/follow-ups')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('MED-07, design/06 §3, design/07 §6 [D-189, D-190 d]: judul, h1, baris seluruh keluarga urut server dengan nama pasien, tanggal, dokter · cabang, saran, badge; "Daftar ke dokter" ke pendaftaran', function () {
+it('MED-07, design/06 §3, design/07 §6 [D-189, D-190 d], D-289: judul, h1, baris tabel seluruh keluarga urut server dengan nama pasien, tanggal, dokter, cabang, saran, badge; "Daftar ke dokter" ke pendaftaran', function () {
     [, $self, $child, $visits] = followUpsFixture();
     $later = patientFollowUpOf($visits[$self->id], 14, 'Kontrol tambalan gigi geraham kiri.');
     $sooner = patientFollowUpOf($visits[$child->id], 3, null);
@@ -72,7 +73,9 @@ it('MED-07, design/06 §3, design/07 §6 [D-189, D-190 d]: judul, h1, baris selu
         ->assertScript("document.querySelector('main h1').textContent", 'Jadwal kontrol')
         ->assertSeeIn("@patient-follow-up-{$sooner->id}", 'Dodi Pemilik')
         ->assertSeeIn("@patient-follow-up-{$sooner->id}", 'Kontrol '.followUpLongDate(3))
-        ->assertSeeIn("@patient-follow-up-{$sooner->id}", 'drg. Rina Wijaya · Cabang Utama')
+        // D-289: dokter dan cabang kini dua sel (dulu satu baris "drg. Rina Wijaya · Cabang Utama").
+        ->assertSeeIn("[data-test=\"patient-follow-up-{$sooner->id}\"] td:nth-child(3)", 'drg. Rina Wijaya')
+        ->assertSeeIn("[data-test=\"patient-follow-up-{$sooner->id}\"] td:nth-child(4)", 'Cabang Utama')
         ->assertSeeIn("[data-test=\"patient-follow-up-{$sooner->id}\"] [data-slot=\"badge\"]", 'Terjadwal')
         ->assertSeeIn("@patient-follow-up-{$later->id}", 'Budi Pemilik')
         ->assertSeeIn("@patient-follow-up-{$later->id}", 'Kontrol tambalan gigi geraham kiri.')
@@ -81,19 +84,20 @@ it('MED-07, design/06 §3, design/07 §6 [D-189, D-190 d]: judul, h1, baris selu
         ->assertSeeIn(FOLLOW_UP_REGISTER, 'Daftar ke dokter')
         ->assertAttribute(FOLLOW_UP_REGISTER, 'href', '/booking');
 
-    expect($page->script('() => [...document.querySelectorAll(\''.FOLLOW_UP_LIST.' li\')].map((li) => li.dataset.test)'))
+    expect($page->script('() => [...document.querySelectorAll(\''.FOLLOW_UP_LIST.' tbody tr\')].map((row) => row.dataset.test)'))
         ->toBe(["patient-follow-up-{$sooner->id}", "patient-follow-up-{$later->id}", "patient-follow-up-{$closed->id}"])
         ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
 
     $page->click(FOLLOW_UP_REGISTER)->assertPathIs('/booking');
 });
 
-it('design/04 §10, design/06 §3 [D-190 d]: tanpa jadwal → "Belum ada jadwal kontrol." dalam bingkai, tombol utama tetap', function () {
+it('design/04 §10, design/06 §3 [D-190 d], D-273, D-289: tanpa jadwal → "Belum ada jadwal kontrol." di satu baris tabel, tombol utama tetap', function () {
     followUpsFixture();
 
     followUpsPage()
         ->assertSeeIn(FOLLOW_UP_LIST, 'Belum ada jadwal kontrol.')
-        ->assertMissing(FOLLOW_UP_LIST.' ul')
+        ->assertScript('() => document.querySelectorAll(\''.FOLLOW_UP_LIST.' tbody tr\').length', 1)
+        ->assertPresent(FOLLOW_UP_LIST.' tbody tr [data-slot="table-empty"]')
         ->assertSeeIn(FOLLOW_UP_REGISTER, 'Daftar ke dokter');
 });
 
