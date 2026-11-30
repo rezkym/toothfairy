@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 class StaffQueueData
 {
     /** Status yang tampil sebagai baris antrean; pending_approval, rejected, dan cancelled bukan bagian antrean. */
-    private const ROW_STATUSES = [
+    public const ROW_STATUSES = [
         AppointmentStatus::Registered, AppointmentStatus::Waiting, AppointmentStatus::InService,
         AppointmentStatus::Late, AppointmentStatus::Completed, AppointmentStatus::NoShow,
     ];

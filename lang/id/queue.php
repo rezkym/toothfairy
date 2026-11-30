@@ -20,4 +20,18 @@ return [
     'order_unavailable' => 'Urutan antrean tidak dapat disimpan. Silakan hubungi petugas klinik.',
     'order_attribute' => 'urutan antrean',
     'appointment_attribute' => 'pendaftaran',
+
+    // D-312 U3 (3), 03 §2.2: alasan tombol "Selesai" nonaktif di panel detail kalender asisten.
+    'calendar' => [
+        'complete_reason' => [
+            'forbidden' => 'Anda tidak punya izin menyelesaikan pemeriksaan.',
+            'waiting' => 'Pasien belum dipanggil.',
+            'not_checked_in' => 'Pasien belum check-in.',
+            'completed' => 'Pemeriksaan sudah selesai.',
+            'no_show' => 'Pasien ditandai tidak hadir.',
+            'pending_approval' => 'Pendaftaran belum disetujui.',
+            'rejected' => 'Pendaftaran ditolak.',
+            'cancelled' => 'Pendaftaran dibatalkan.',
+        ],
+    ],
 ];
