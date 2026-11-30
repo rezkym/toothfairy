@@ -8,7 +8,7 @@ use App\Models\User;
  */
 function phoneUser(array $attributes = []): User
 {
-    $user = User::factory()->withCurrentConsent()->create(['phone' => '081234567890', ...$attributes]);
+    $user = User::factory()->withCurrentConsent()->create(['phone' => '6281234567890', ...$attributes]);
     test()->actingAs($user);
 
     return $user;
@@ -45,7 +45,7 @@ it('AUTH-14, D-69: form berisi h1, nomor awal, bantuan contoh, tombol utama, dan
         ->assertScript('document.querySelector("main h1").textContent', 'Ubah nomor HP')
         ->assertSee('Masukkan nomor HP baru Anda.')
         ->assertSeeIn('label[for="phone"]', 'Nomor HP')
-        ->assertValue('#phone', '081234567890')
+        ->assertValue('#phone', '0812 3456 7890')
         ->assertAttribute('#phone', 'type', 'tel')
         ->assertAttribute('#phone', 'inputmode', 'tel')
         ->assertAttribute('#phone', 'autocomplete', 'tel')
@@ -78,7 +78,7 @@ it('AUTH-14, D-68: nomor yang tersimpan tampil di kolom hanya-baca profil', func
         ->press('@update-phone-button')
         ->assertPathIs('/settings/profile');
 
-    $page->assertValue('#phone', $user->fresh()->phone)->assertAttribute('#phone', 'readonly', '');
+    $page->assertValue('#phone', '0812 3456 7891')->assertAttribute('#phone', 'readonly', '');
 });
 
 it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah field, aria-describedby, fokus ke field', function () {
@@ -94,7 +94,7 @@ it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah fiel
         ->assertScript('document.activeElement.id', 'phone')
         ->assertNoJavaScriptErrors();
 
-    expect($user->fresh()->phone)->toBe('081234567890');
+    expect($user->fresh()->phone)->toBe('6281234567890');
 });
 
 it('AUTH-14, D-68: nomor milik akun lain ditolak dengan galat di bawah field', function () {
@@ -108,7 +108,7 @@ it('AUTH-14, D-68: nomor milik akun lain ditolak dengan galat di bawah field', f
         ->assertAttribute('#phone', 'aria-describedby', 'phone-error phone-help')
         ->assertNoJavaScriptErrors();
 
-    expect($user->fresh()->phone)->toBe('081234567890');
+    expect($user->fresh()->phone)->toBe('6281234567890');
 });
 
 it('AUTH-14: link Batal kembali ke profil tanpa mengubah nomor', function () {
@@ -120,7 +120,7 @@ it('AUTH-14: link Batal kembali ke profil tanpa mengubah nomor', function () {
         ->assertPathIs('/settings/profile')
         ->assertNoJavaScriptErrors();
 
-    expect($user->fresh()->phone)->toBe('081234567890');
+    expect($user->fresh()->phone)->toBe('6281234567890');
 });
 
 it('08-testing §5A, design/07 §5: keyboard — Tab dari field ke tombol lalu ke Batal, Enter mengirim form', function () {

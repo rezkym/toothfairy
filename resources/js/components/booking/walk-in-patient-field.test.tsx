@@ -149,8 +149,9 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
 
         const rows = screen.getAllByRole('button', { name: /Aminah/ });
 
+        // D-280 (2), design/07 §3: nomor HP pasien terkelompok (lama: "…RM-2026-000126281234567890 · Tanpa akun"); null tetap "—".
         expect(rows.map((row) => row.textContent)).toEqual([
-            'Siti AminahRM-2026-000126281234567890 · Tanpa akun',
+            'Siti AminahRM-2026-000120812 3456 7890 · Tanpa akun',
             'Dodi AminahRM-2026-00013— · Akun Hendra Gunawan (Anak)',
         ]);
     });
@@ -208,6 +209,8 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
 
         expect(card.textContent).toContain('Siti Aminah');
         expect(card.textContent).toContain('RM-2026-00012');
+        expect(card.textContent).toContain('0812 3456 7890 · Tanpa akun');
+        expect(card.textContent).not.toContain('6281234567890');
         expect(screen.queryByLabelText('Cari pasien')).toBeNull();
 
         fireEvent.click(screen.getByRole('button', { name: 'Ganti pasien' }));
@@ -288,12 +291,32 @@ describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => 
         expect(fetchMock.mock.calls[0][0]).toBe(
             '/staff/walk-in/accounts?q=Hendra',
         );
-        expect(row.textContent).toBe('Hendra Gunawan6281311112222');
+        // D-278 (1), design/07 §3: nomor HP dikelompokkan dan diawali 0 (lama: "Hendra Gunawan6281311112222").
+        expect(row.textContent).toBe('Hendra Gunawan0813 1111 2222');
 
         fireEvent.click(row);
         expect(onNewPatientChange).toHaveBeenCalledWith({
             account_user_id: 3,
         });
+    });
+
+    it('D-278 (1): akun terpilih menampilkan nomor HP terformat 0813 1111 2222, bukan 6281311112222', async () => {
+        respond([{ id: 3, name: 'Hendra Gunawan', phone: '6281311112222' }]);
+        renderField({ mode: 'family_member' });
+
+        fireEvent.change(screen.getByLabelText('Cari akun keluarga'), {
+            target: { value: 'Hendra' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Cari akun' }));
+        fireEvent.click(await screen.findByRole('button', { name: /Hendra/ }));
+
+        const selected = document.querySelector(
+            '[data-test="walk-in-selected-account"]',
+        ) as HTMLElement;
+
+        expect(selected.textContent).toContain('Hendra Gunawan');
+        expect(selected.textContent).toContain('0813 1111 2222');
+        expect(selected.textContent).not.toContain('6281311112222');
     });
 
     it('akun keluarga tidak ditemukan: "Akun tidak ditemukan."', async () => {

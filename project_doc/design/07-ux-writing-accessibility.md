@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a) |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Sumber | `[PRD §11.5]`, `[D-01]`, karakter produk di `SOUL.md` bagian B, WCAG 2.1 AA, `[DL-52]` |
 
 ## 1. Suara dan nada
@@ -91,7 +91,7 @@ Teks komponen (`components/data-table/data-table-text.ts`, satu berkas; komponen
 | `aria-label` kotak pilih per baris | Pilih {nama baris} |
 | Ringkasan di bawah tabel | {n} dari {m} baris dipilih |
 
-`{nama baris}` (`getRowLabel` per halaman; nama aksesibel kotak pilih). **Hanya halaman yang punya kotak pilih (aksi massal): Persetujuan dan Antrean.** Pasien, Permintaan perubahan, Sesi, Asisten (dan Undangan), Delegasi (ketiga tabelnya), dan Audit log tanpa kotak pilih sehingga tanpa `getRowLabel` dan tanpa ringkasan "{n} dari {m} baris dipilih" [D-271 (4)]:
+`{nama baris}` (`getRowLabel` per halaman; nama aksesibel kotak pilih). **Hanya halaman yang punya kotak pilih (aksi massal): Persetujuan dan Antrean.** Pasien, Permintaan perubahan, Sesi, Asisten (dan Undangan), Delegasi (keempat tabelnya: dua untuk dokter, dua untuk asisten), dan Audit log tanpa kotak pilih sehingga tanpa `getRowLabel` dan tanpa ringkasan "{n} dari {m} baris dipilih" [D-271 (4)]:
 
 | Halaman / tabel | `getRowLabel` → "Pilih …" |
 |---|---|
@@ -136,7 +136,7 @@ Teks di `components/appointments/selected-appointments-text.ts`, `approval-selec
 | Waktu relatif (notifikasi, terakhir diperbarui) | Hari ini/Kemarin + jam; "Diperbarui 14.32.05" | Hari ini, 14.32 |
 | Bilangan | Pemisah ribuan titik | 1.250 |
 | Nomor antrean | Angka tanpa nol di depan | 7 |
-| Nomor HP tampil | Dikelompokkan, mulai `0` | 0812 3456 7890 |
+| Nomor HP tampil | Dikelompokkan, mulai `0`, lewat `formatPhone` (`lib/format-phone.ts`) **di semua layar** [D-282]: tabel dan kartu pasien, tabel pengguna, sheet "Ganti nomor HP" (`user-phone-sheet.tsx`), pemilih akun dan pasien di walk-in [D-278 butir 1, D-280 butir 2], isian hanya-baca "Nomor HP" di `settings/profile`, nilai awal isian `settings/phone`, dan nomor pengirim WhatsApp di `admin/whatsapp` (`null` tetap "tidak diketahui"). Yang tersimpan dan dikirim server selalu `62…` (`11-glossary.md` §8); isian yang diketik pengguna boleh berbentuk yang dikenali penormal (glosarium §8) dan dinormalkan server oleh `PhoneNumber::normalize` | 0812 3456 7890 |
 | Nomor HP tersamar (OTP) | 4 digit awal + 4 akhir | 0812••••7890 |
 
 - Semua tanggal/jam dikonversi ke **zona cabang** (`branch_timezone` dari Resource [06-code-style B9]).
@@ -217,11 +217,11 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 | Data Table: urut kolom 1.3.1 / 4.1.2 / 2.4.7 [D-265] | `aria-sort` (`ascending`/`descending`/`none`) ada pada `<th>` kolom yang dapat diurutkan dan mengikuti URL setelah tiap klik; tombol judul kolom ber-`aria-label` "Urutkan {judul}". Di ponsel (<768px) `<thead>` `sr-only`, sehingga tombol judul disembunyikan (tombol tak terlihat yang dapat difokus melanggar 2.4.7) dan diganti `Select` "Urutkan menurut" | Vitest `data-table*`, `AuditLogDataTableFlowTest`, Browser halaman |
 | Data Table: pilih baris 2.5.5 / 4.1.2 [D-265] | Hanya Persetujuan dan Antrean memiliki kotak pilih (aksi massal; halaman lain tanpa kotak pilih [D-271 (4)]). Kotak pilih punya nama ("Pilih semua baris di halaman ini", "Pilih {nama}"); area sentuh 44×44px di ponsel dan 40×40px mulai md (kotak visual tetap kecil, tidak menutupi tombol aksi baris); klik di area itu tidak membuka baris; ringkasan "{n} dari {m} baris dipilih" bukan live region (tidak mengganggu polling [D-158]). Perhentian Tab sebelum tautan nama baris bertambah: tombol "Urutkan {judul}" (dan, di Persetujuan dan Antrean, kotak "Pilih semua…" dan "Pilih {nama}") | Browser test halaman (cincin fokus `DESIGN_FOCUS_RING`) |
 | Tabel berbingkai 1.4.11 / 2.4.7 [D-273] | Bingkai dan garis antar baris memakai `--table-border` (`#CFCFCD`, 1.56:1 di putih): **di bawah 3:1 dan dilaporkan apa adanya** sebagai garis dekoratif (bukan kontrol; struktur tetap disampaikan judul kolom, sel, dan teks). Cincin fokus elemen di dalam tabel tidak terpotong tepi bingkai: jarak ≥ 4px dari tepi dalam bingkai ke elemen (`04` §7.1) | Browser `TableFrameEmptyStateTest` (Tab + ukur jarak cincin di 390/768/1440) |
-| Tautan nama baris tabel 2.5.5 / 2.5.8 [D-271 (5)] | Tautan atau tombol nama baris (nama pasien di Pasien; `RowOpenButton` di Persetujuan, Permintaan perubahan, dan permintaan delegasi): di ponsel (<768px) area klik ≥ 44px tingginya (`min-h-11`; tampilan teks hampir sama, teks tidak diperbesar); mulai 768px tingginya ≥ 24px (`md:min-h-6`, WCAG 2.2 AA 2.5.8) dan **dikecualikan** dari harapan 40px di `ControlSizeCleanupTest` (satu konstanta `ROW_NAME_LINK_SELECTOR`). Tombol aksi baris ukuran `sm` (`h-8`, 32px) dan tombol urut judul kolom tetap dikecualikan oleh aturan lama (`04` §1) | Browser `ControlSizeCleanupTest` (dengan baris data), Vitest `patient-table` |
+| Tautan nama baris tabel 2.5.5 / 2.5.8 [D-271 (5)] | Tautan atau tombol nama baris (nama pasien di Pasien; `RowOpenButton` di Persetujuan, Permintaan perubahan, dan permintaan delegasi): di ponsel (<768px) area klik ≥ 44px tingginya (`min-h-11`; teks nama 16px semibold, `text-base font-semibold`); mulai 768px tingginya ≥ 24px (`md:min-h-6`, WCAG 2.2 AA 2.5.8; teks 14px medium, `md:text-sm md:font-medium`) dan **dikecualikan** dari harapan 40px di `ControlSizeCleanupTest` (satu konstanta `ROW_NAME_LINK_SELECTOR`, hanya untuk awalan `patient-name-link-` dan `view-approval-`; test itu hanya menguji halaman Pasien dan Persetujuan untuk tautan nama baris). Tombol aksi baris ukuran `sm` (`h-8`, 32px) dan tombol urut judul kolom tetap dikecualikan oleh aturan lama (`04` §1) | Browser `ControlSizeCleanupTest` (dengan baris data), Vitest `patient-table` |
 | Ukuran target (2.5.8 AA, WCAG 2.2) | **Tombol gigi di grafik odontogram [D-263]:** ponsel (390px) lebar dan tinggi ≥ 44px; tablet/desktop tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px (terukur 29–38px). Pil tampilan/lapisan odontogram 32px di ≥1024px (≥24px) `[TERBUKA]` (`04` §12.1) | Pest Browser `StaffVisitOdontogramTest` (ODONTO-08/NFR-01) |
 | Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
-| Judul halaman 2.4.2 | `<title>` = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (komponen `Head` Inertia) | Review |
+| Judul halaman 2.4.2 | `<title>` = "{h1} · {nama klinik}" (komponen `Head` Inertia); nama klinik = shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal"), dibaca `resources/js/app.tsx` lewat argumen kedua callback `title` Inertia; satu sumber, tanpa `VITE_APP_NAME` [D-278 butir 3, mengganti nama di DL-57 b2]; tanpa judul h1 = nama klinik saja | Review; `tests/Browser/PageTitleTest.php` |
 
 ## 6. Privasi di layar (turunan PRD §11.5, 07-security)
 

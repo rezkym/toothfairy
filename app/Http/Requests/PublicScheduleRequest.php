@@ -89,17 +89,19 @@ class PublicScheduleRequest extends FormRequest
         ];
     }
 
-    /** @return array{min_date: string, max_date: string, branch_timezone: string} */
+    /** @return array{min_date: string, max_date: string, branch_timezone: string, horizon_months: int} */
     public function bookingWindow(): array
     {
         $branch = $this->branch();
         $timezone = $branch === null ? config('clinic.timezone') : $branch->timezone;
         $today = ClinicClock::toBranchTimezone(now('UTC'), $timezone)->startOfDay();
+        $horizonMonths = config()->integer('clinic.booking_horizon_months');
 
         return [
             'min_date' => $today->toDateString(),
-            'max_date' => $today->addMonthsNoOverflow(config('clinic.booking_horizon_months'))->toDateString(),
+            'max_date' => $today->addMonthsNoOverflow($horizonMonths)->toDateString(),
             'branch_timezone' => $timezone,
+            'horizon_months' => $horizonMonths,
         ];
     }
 }

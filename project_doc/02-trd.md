@@ -2,8 +2,8 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
-| Sumber | `01-prd.md` v1.3 §8, §13; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
+| Sumber | `01-prd.md` v1.5 §8, §13 [D-276, D-280]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
 Label: `[PRD …]` dari PRD · `[D-xx]` keputusan user · `[KIT]` fakta isi starter kit yang sudah dicek · `[DL-xx]` usulan tim (lihat decision log) · `[VERIFIKASI]` wajib dicek ulang saat scaffold karena belum dicek langsung.
@@ -106,7 +106,7 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | typescript | 5.9.3 |
 | pestphp/pest | v5.3.5 |
 | pestphp/pest-plugin-browser (dev) | v5.2.0 |
-| playwright (npm, `dependencies`) | 1.65.0 |
+| playwright (npm, `devDependencies`; sebelumnya `dependencies`, dipindah D-278 butir 5e dengan versi yang sama) | 1.65.0 |
 | spatie/laravel-permission | 8.5.0 |
 | spatie/laravel-activitylog | 5.1.4 |
 | spatie/laravel-medialibrary | 11.23.12 |
@@ -121,12 +121,14 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | @testing-library/react (dev) [D-37] | 16.3.3 |
 | jsdom (dev) [D-37] | 31.0.0 |
 | @fontsource-variable/plus-jakarta-sans [DL-46] | 5.3.0 |
+| @tanstack/react-table (npm) [D-265] | 9.3.1 |
 
 Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
 
 - Perbedaan dengan "versi terbaru" di §2.2: `spatie/laravel-permission` 8.5.0 (bukan 8.4.0), `spatie/laravel-activitylog` 5.1.4 (bukan 5.1.3), dan `maatwebsite/excel` **4.0.6 — major baru**, bukan 3.1.x. Semua dipasang dengan `composer require <paket>` tanpa constraint manual (aturan §2.2); versi di atas adalah pilihan Composer sendiri (constraint yang tertulis di `composer.json`: `^8.5`, `^5.1`, `^4.0`).
 - `@whiskeysockets/baileys`, `qrcode`, `typescript` dan `@types/node` di `whatsapp-service/` terpasang 12 Nov 2026 (MT-T7.1-01, D-195); nilainya dibaca dari `whatsapp-service/package-lock.json` (detail VERIFIKASI di §2.3). Tabel ini sebelumnya mencatat Baileys sebagai versi yang diputuskan [D-03], belum hasil lock file.
 - `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang 7 Nov 2026 (MT-T0.9-03), dibaca dari `package-lock.json`.
+- `@tanstack/react-table` 9.3.1: paket disetujui user 23 Nov 2026 (D-265); versi dibaca dari `package-lock.json` pada 24 Nov 2026 (`package.json`: `^9.3.1`).
 
 ## 3. Penyesuaian starter kit [DL-01, DL-02]
 
@@ -188,7 +190,7 @@ Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [D
 
 | Variabel | Nilai lokal | Sumber |
 |---|---|---|
-| `APP_NAME` | `Poli Gigi Dr. Edrizal` — **terpasang** di `.env.example` (`APP_NAME="Poli Gigi Dr. Edrizal"`, bertanda kutip karena ada spasi dan titik) dan sebagai nilai bawaan `config/app.php` (`env('APP_NAME', 'Poli Gigi Dr. Edrizal')`) [D-251 butir 3, MT-T11.10-02; sebelumnya hanya disarankan dan `.env.example` memakai bawaan Laravel]. **Dampak:** nama cookie sesi (`config/session.php`) dan prefix cache (`config/cache.php`) diturunkan dari `APP_NAME` (`Str::slug`), jadi menjadi `poli-gigi-dr-edrizal-session` dan `poli-gigi-dr-edrizal-cache-`; pengguna yang sedang masuk keluar satu kali dan cache lama tidak terbaca. `APP_NAME` dipakai logo/header publik (`VITE_APP_NAME`), nama pengirim surel, cookie, dan prefix cache; **judul tab, top bar, dan kartu masuk tetap memakai nama klinik tetap "Poli Gigi Klinik Dr. Edrizal Anis" (`resources/js/app.tsx`, DL-57)**. Paket npm `@radix-ui/react-collapsible` dan `@radix-ui/react-navigation-menu` dihapus dari `package.json` karena tidak diimpor (D-251 butir 5, MT-T11.10-03; tidak terdaftar di §2) | 02-trd §5; D-251 |
+| `APP_NAME` | `Klinik Gigi Dr. Edrizal` — **terpasang** di `.env.example` (`APP_NAME="Klinik Gigi Dr. Edrizal"`, bertanda kutip karena ada spasi dan titik) dan sebagai nilai bawaan `config/app.php` (`env('APP_NAME', 'Klinik Gigi Dr. Edrizal')`) [D-278 butir 3; sebelumnya "Poli Gigi Dr. Edrizal", D-251 butir 3, MT-T11.10-02]. `phpunit.xml` memasang nilai yang sama (`<env name="APP_NAME" ...>`) agar test tidak bergantung `.env` mesin. **Dampak:** nama cookie sesi (`config/session.php:132`), prefix cache (`config/cache.php:121`), dan prefix Redis (`config/database.php:152`) diturunkan dari `APP_NAME` lewat `Str::slug` (hasil dicek dengan `php artisan tinker`), jadi menjadi `klinik-gigi-dr-edrizal-session`, `klinik-gigi-dr-edrizal-cache-`, dan `klinik-gigi-dr-edrizal-database-`; ketika `APP_NAME` di `.env` diganti, pengguna yang sedang masuk keluar satu kali dan cache lama tidak terbaca. **Satu sumber nama klinik di layar [D-278 butir 3]:** `APP_NAME` → `config('app.name')` → shared prop Inertia `name` (`HandleInertiaRequests`) dipakai judul tab (`resources/js/app.tsx`, argumen kedua callback `title`), merek kerangka publik (`AppLogo`, teks saja tanpa ikon [D-281]), merek halaman Masuk/Daftar dan bar atas aplikasi, kalimat persetujuan di halaman Daftar, dan pesan WhatsApp kode pemulihan (`lang/id/otp.php`, parameter `:clinic`); ditambah nama pengirim surel, cookie, dan prefix cache. Variabel `VITE_APP_NAME` **dihapus** dari `.env.example` (tidak dibaca kode mana pun; tidak ada SSR). Yang **tidak** berubah: teks persetujuan versi 1 (`ConsentTextSeeder`), nama klinik di database (`ClinicSeeder`, "Klinik Dr. Edrizal Anis"), dan judul dokumen proyek. Paket npm `@radix-ui/react-collapsible` dan `@radix-ui/react-navigation-menu` dihapus dari `package.json` karena tidak diimpor (D-251 butir 5, MT-T11.10-03; tidak terdaftar di §2) | 02-trd §5; D-251 |
 | `APP_ENV` | `local` | PRD §8.5 |
 | `APP_URL` | `http://localhost:8000` | PRD §8.5 |
 | `APP_TIMEZONE` | — (tidak dipakai) | PRD §9.3. Hasil VERIFIKASI (MT-T0.3-01, 7 Nov 2026): Laravel 13 **tidak** membaca `APP_TIMEZONE` — `config/app.php` kit dan `vendor/laravel/framework/config/app.php` menulis `'timezone' => 'UTC'` langsung tanpa `env()`, dan `.env`/`.env.example` kit tidak memuat variabel ini. Timezone diatur di `config/app.php` (`UTC`); variabel tidak ditambahkan ke `.env` |

@@ -40,7 +40,7 @@ it('BOOK-01, DL-43, D-105: tamu membuka jadwal dengan kontrak publik dan pilihan
         ->where('filters', ['branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-09'])
         ->where('branches.0', ['id' => $this->branch->id, 'name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta'])
         ->where('doctors', [['id' => $this->doctor->id, 'display_name' => 'drg. Dokter Publik', 'remaining_capacity' => 5]])
-        ->where('bookingWindow', ['min_date' => '2036-11-09', 'max_date' => '2037-11-09', 'branch_timezone' => 'Asia/Jakarta'])
+        ->where('bookingWindow', ['min_date' => '2036-11-09', 'max_date' => '2037-11-09', 'branch_timezone' => 'Asia/Jakarta', 'horizon_months' => 12])
         ->has('dates', 366)->where('dates.0', ['date' => '2036-11-09', 'has_sessions' => true, 'remaining_capacity' => 5])
         ->where('dates.365', ['date' => '2037-11-09', 'has_sessions' => false, 'remaining_capacity' => 0])
         ->where('sessions', [[
@@ -186,7 +186,7 @@ it('Q46, D-98/105: horizon lokal inklusif memakai config dan menjepit akhir bula
     $last = publicScheduleSession($this->doctor, $this->branch, $maxDate.' 23:30');
     publicScheduleSession($this->doctor, $this->branch, CarbonImmutable::parse($maxDate)->addDay()->toDateString().' 00:00');
     $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
-        ->where('filters.date', $minDate)->where('bookingWindow', ['min_date' => $minDate, 'max_date' => $maxDate, 'branch_timezone' => 'Asia/Jayapura'])
+        ->where('filters.date', $minDate)->where('bookingWindow', ['min_date' => $minDate, 'max_date' => $maxDate, 'branch_timezone' => 'Asia/Jayapura', 'horizon_months' => $months])
         ->has('sessions', 1)->where('sessions.0.id', $first->id)->where('dates.0.has_sessions', true)
         ->where('dates', function ($dates) use ($maxDate): bool {
             expect($dates->last()['date'])->toBe($maxDate)->and($dates->last()['has_sessions'])->toBeTrue();

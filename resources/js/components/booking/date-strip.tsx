@@ -31,6 +31,8 @@ export type BookingWindow = {
     min_date: string;
     max_date: string;
     branch_timezone: string;
+    /** Batas pendaftaran dalam bulan = `config('clinic.booking_horizon_months')` [D-278 butir 2]. */
+    horizon_months: number;
 };
 
 type DateStripProps = {
@@ -201,7 +203,7 @@ export function DateStrip({
 
             {atEnd && (
                 <p id={helpId} className="text-sm text-muted-foreground">
-                    Pendaftaran paling jauh 12 bulan ke depan
+                    {`Pendaftaran paling jauh ${bookingWindow.horizon_months} bulan ke depan`}
                 </p>
             )}
 

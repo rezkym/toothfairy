@@ -24,6 +24,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { formatPhone } from '@/lib/format-phone';
 import { accounts, patients } from '@/routes/staff/walk-in';
 
 /** `WalkInPatientResource` (kontrak D-128, 03-system-design §2.2): identitas saja, tanpa NIK/klinis. */
@@ -165,7 +166,7 @@ function patientMeta(patient: WalkInPatient): string {
             ? 'Tanpa akun'
             : `Akun ${patient.account_name}${patient.relationship_label ? ` (${patient.relationship_label})` : ''}`;
 
-    return `${patient.phone ?? '—'} · ${account}`;
+    return `${patient.phone === null ? '—' : formatPhone(patient.phone)} · ${account}`;
 }
 
 function SelectedPatient({
@@ -558,7 +559,7 @@ export function AccountPicker({
                             {selected.name}
                         </span>
                         <span className="text-xs text-muted-foreground tabular-nums">
-                            {selected.phone}
+                            {formatPhone(selected.phone)}
                         </span>
                     </span>
                     <Button
@@ -606,7 +607,7 @@ export function AccountPicker({
                                 {account.name}
                             </span>
                             <span className="text-xs text-muted-foreground tabular-nums">
-                                {account.phone}
+                                {formatPhone(account.phone)}
                             </span>
                         </ResultButton>
                     ))}

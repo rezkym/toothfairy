@@ -5,6 +5,7 @@ import type { BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/format-date';
+import { formatPhone } from '@/lib/format-phone';
 
 /** Bentuk props `connection` / `serviceError` halaman `admin/whatsapp` (03-system-design §2.2, D-202). */
 export type WhatsappConnection = {
@@ -223,7 +224,7 @@ function SummaryStatus({ summary }: { summary: WhatsappSummary }) {
 
 const UNKNOWN = 'tidak diketahui';
 
-/** Nomor pengirim apa adanya (glossary §8, nomor klinik sendiri) dan nama akun; null → "tidak diketahui". */
+/** Nomor pengirim terformat `formatPhone` (D-282; nomor klinik sendiri, simpan `62…` glossary §8) dan nama akun; null → "tidak diketahui". */
 function SenderAccount({ account }: { account: WhatsappAccount }) {
     return (
         <dl
@@ -235,7 +236,7 @@ function SenderAccount({ account }: { account: WhatsappAccount }) {
                 data-test="whatsapp-account-phone"
                 className="font-medium break-words tabular-nums"
             >
-                {account.phone ?? UNKNOWN}
+                {account.phone === null ? UNKNOWN : formatPhone(account.phone)}
             </dd>
             <dt className="text-muted-foreground">Nama akun</dt>
             <dd

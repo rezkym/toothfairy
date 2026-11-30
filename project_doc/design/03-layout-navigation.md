@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Diselaraskan dengan kode `staging` `b43b551` — 22 November 2026 (T12.8c, M12) |
+| Status | Diselaraskan dengan kode `staging` `b43b551` — 22 November 2026 (T12.8c, M12); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Sumber | `[PNG]` P1–P9, `[D-16]`, `[D-17]`, `[D-252]`, `[D-257]`, `[D-259]`, `[D-260]`, `[D-262]`, `[D-264]`, `[DL-49]`, tasteskill *app screens* §3–4, §12 `[TASTE]`, pohon halaman `03-system-design.md` §2.3 |
 | Nilai | Semua ukuran/warna merujuk `02-design-tokens.md` |
 | Bukti kode | `components/{app-sidebar,nav-main,nav-groups,nav-items,app-top-bar,user-menu-content}.tsx`, `components/ui/sidebar.tsx`, `layouts/**`, `app.tsx`, `css/app.css`; tes `components/app-sidebar.test.tsx`, `components/app-sidebar-nested.test.tsx`, `layouts/resolve-layout.test.tsx` |
@@ -13,8 +13,8 @@
 |---|---|---|
 | **Kerangka aplikasi** | Petugas (asisten, dokter), Admin, Superadmin (termasuk halaman `settings/*` mereka di semua lebar), dan pasien di layar ≥1024px | `AppSidebarLayout` di `resources/js/layouts/app/app-sidebar-layout.tsx` (hasil VERIFIKASI §2.4) |
 | **Kerangka pasien ponsel** | Pasien di layar <1024px: halaman `patient/*` dan `settings/*` akun berperan pasien tanpa role petugas [D-260, D-264] | `PatientLayout`: top bar + bottom nav menggantikan sidebar [DL-49] |
-| **Kerangka auth** | Login, daftar akun, lupa password/OTP, kode reset dari klinik [D-36], ganti password sementara, persetujuan data | `AuthCardLayout` (kartu di tengah, latar `bg-app`) |
-| **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | `PublicLayout`: top bar sederhana (logo teks ke beranda + "Masuk" + "Daftar akun") + lembar konten [D-107] |
+| **Kerangka auth** | Login, daftar akun, lupa password/OTP, kode reset dari klinik [D-36], ganti password sementara, persetujuan data | `AuthCardLayout` (kartu di tengah, latar `bg-app`; merek teks nama klinik berupa tautan ke beranda dengan area sentuh minimal 44px di <768px dan 40px di atasnya, `design/07` §5, D-281) |
+| **Kerangka publik** | Jadwal & sisa kuota tanpa login [DL-43] | `PublicLayout`: top bar sederhana (`AppLogo`: **teks nama aplikasi saja** dari shared prop `name` (= `config('app.name')`), 14px/600, tanpa kotak atau ikon logo [D-281; ikon bawaan starter kit dibuang seperti di kerangka aplikasi, D-46], tautan ke beranda dengan area sentuh minimal 44px tingginya di <768px dan 40px di atasnya (`min-h-11 md:min-h-10`, teks tetap di tengah, tinggi bar tidak berubah; `design/07` §5, D-281); nama tidak dipotong dan boleh turun ke baris kedua bila kurang tempat (di 360px; di 390px, 768px, dan 1440px satu baris); tombol "Masuk" + "Daftar akun" tidak berubah) + `main` tanpa lembar putih [D-107] |
 
 Pemilihan kerangka per nama halaman: `resources/js/layouts/resolve-layout.ts` (§3.1).
 
@@ -22,8 +22,7 @@ Pemilihan kerangka per nama halaman: `resources/js/layouts/resolve-layout.ts` (�
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
-│ Poli Gigi                   (latar bg-app)          (🔔•) (◯ Nama ▾)  │  top bar 64px
-│ Klinik Dr. Edrizal Anis                                               │
+│ Klinik Gigi Dr. Edrizal     (latar bg-app)          (🔔•) (◯ Nama ▾)  │  top bar 64px
 │ ┌──────────┐ ┌───────────────────────────────────────────────────────┐│
 │ │ (◧)      │ │ lembar konten putih, radius 28, tanpa border, bayangan││
 │ │ ◯ Dashb. │ │  breadcrumb (kedalaman ≥ 2)                           ││
@@ -138,7 +137,7 @@ Admin cabang = role `admin` + paket izin D-242 butir 2 dan D-244 butir 2; tanpa 
 | | ▸ Teks persetujuan → `admin/consent-texts` (aktif juga di `/admin/consent-texts/{id}`) | `ScrollText` | `nav-admin-consent-texts` | `consent-texts.manage` [D-217] |
 | | ▸ WhatsApp → `admin/whatsapp` | `MessageCircle` | `nav-admin-whatsapp` | `whatsapp.manage` [D-203] |
 | | Audit log → `admin/audit-log` | `FileClock` | `nav-admin-audit-log` | `audit-log.view`, tanpa syarat role [D-219, D-250] |
-| (tanpa judul) | Onboarding → `staff/onboarding/show` | `ClipboardCheck` | `nav-onboarding` | hanya selama halaman itu; selalu aktif |
+| (tanpa judul) | Onboarding → `staff/onboarding/index` (mengalihkan ke `staff/onboarding/show` bila ada penugasan menunggu), didefinisikan di `app-sidebar.tsx` (`OnboardingNav`), bukan di `nav-items.ts` | `ClipboardCheck` | `nav-onboarding` | hanya selama halaman `staff/onboarding/show`; selalu aktif |
 
 Item Administrasi dan Laporan hanya memeriksa izin pada `auth.user.permissions`. Server tetap memeriksa Policy/Gate masing-masing.
 
@@ -151,7 +150,7 @@ Item Administrasi dan Laporan hanya memeriksa izin pada `auth.user.permissions`.
 ### 2.2 Top bar [D-46, D-252]
 
 - Tinggi 64px, latar `bg-app` (gradien latar, §8 `02`), tanpa garis; menempel di atas saat halaman bergulir (`sticky`). Padding samping 20px.
-- Kiri: nama produk berupa **teks saja**, tanpa logo gambar [D-46]: "Poli Gigi" (18px/700) dan di bawahnya "Klinik Dr. Edrizal Anis" (12px/500 `--muted-foreground`). Bukan tautan.
+- Kiri: nama klinik berupa **teks saja**, tanpa logo gambar [D-46], **satu baris** (18px/700) dari shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal") [D-278 butir 3; dulu dua baris "Poli Gigi" dan "Klinik Dr. Edrizal Anis"]. Bukan tautan.
 - Kanan, jarak 12px antarelemen:
   1. **Lonceng notifikasi** [D-19]:
      - tombol ikon bulat **kaca** 44px di semua lebar (`--glass`, `--glass-border`, `--shadow-glass`), ikon `Bell` 20px;
@@ -231,7 +230,7 @@ Pada layar ≥1024px pasien memakai kerangka aplikasi §2 dengan sidebar grup "P
 - `PatientLayout` (`layouts/patient-layout.tsx`): `PatientMobileLayout` saat `useIsMobile()` benar (<1024px), selain itu `AppSidebarLayout` (§2). Komponen: `patient-top-bar.tsx`, `patient-bottom-nav.tsx`, `patient-mobile-layout.tsx`.
 - **Menu avatar pasien ponsel [D-264]:** `PatientTopBar` memanggil `UserMenuContent` dengan `showSettings={false}`; `UserMenuContent` bawaannya menampilkan "Pengaturan akun" (§2.2). Dikunci `patient-top-bar.test.tsx`, `user-menu-content.test.tsx`.
 - **Sidebar pasien (≥1024px)** [D-73, D-262]: grup "Pasien" tampil bila role `patient` **dan** izin `appointments.book-own`: Beranda (hanya tanpa `appointments.manage`, D-137), Daftar, Keluarga, Riwayat ▸ Kontrol. Syarat per item: katalog §2.1.
-- **Tombol Kembali [D-139]:** `PatientTopBar` menerima prop opsional `backHref` (diteruskan `AppLayoutProps.backHref` → `PatientLayout` → `PatientMobileLayout`); bila ada, tampil tautan ikon `ChevronLeft` (`aria-label="Kembali"`, 44×44px, `data-test="patient-top-bar-back"`, cincin fokus D-114) di kiri h1. Hanya `patient/appointments/show` yang mengisinya (ke Beranda).
+- **Tombol Kembali [D-139]:** `PatientTopBar` menerima prop opsional `backHref` (diteruskan `AppLayoutProps.backHref` → `PatientLayout` → `PatientMobileLayout`); bila ada, tampil tautan ikon `ChevronLeft` (`aria-label="Kembali"`, 44×44px, `data-test="patient-top-bar-back"`, cincin fokus D-114) di kiri h1. Diisi oleh `patient/appointments/show` (ke Beranda), `patient/visits/show` (ke Riwayat), dan `patient/booking/create` saat ubah jadwal (ke detail pendaftaran lama).
 - **Judul ponsel detail pendaftaran [Keputusan USER 11 Nov 2026, D-144]:** di `patient/appointments/show` judul top bar (<1024px) cukup **"Pendaftaran"**; **nomor BK lengkap** tampil di badan halaman tepat di bawah judul sebagai paragraf (bukan heading, `data-test="appointment-reference"`, tanpa dipotong, hanya <1024px); ≥1024px h1 "Pendaftaran BK-…" di badan halaman. Sama dengan `staff/appointments/show` [D-142]. `<title>` halaman tetap "Pendaftaran BK-…".
 - **Riwayat dan Kontrol [D-192]:** "Riwayat" aktif di `/visits`, `/visits/*`, dan `/follow-ups` pada bottom nav; di sidebar Riwayat aktif di `/visits/{id}` (field `NavItem.activePrefixes`) dan Kontrol aktif di `/follow-ups`. Tab tautan `Kunjungan | Kontrol` ada di `patient/visits/index` dan `patient/follow-ups/index`.
 - Asersi browser bottom nav (`tests/Browser/PatientShellTest.php`): tampil di 390/768px, hilang di 1440px, tinggi bar 56px, item ≥ 56×48px, aturan CSS `env(safe-area-inset-bottom)` + ruang bawah isi, item aktif `aria-current="page"`, urutan lima tujuan. Bar aksi selebar lembar: `tests/Browser/PatientAppointmentShowTest.php` [D-257].
@@ -287,7 +286,7 @@ Aturan judul [TASTE §4.3]:
 
   Field **tidak boleh hilang**, hanya pindah ke baris 2 [TASTE §12].
 - **Delapan Data Table [D-265]:** hanya Persetujuan dan Antrean yang punya kotak pilih [D-271 (4)]; di keduanya kotak pilih baris berada di **kolom kanan tambahan** (area sentuh 44px, `max-md:-col-start-2`, menempati dua baris kartu) sehingga penempatan `col-start-1`/`col-start-2` milik halaman tidak bergeser; judul kolom disembunyikan dan urut kolom lewat `Select` "Urutkan menurut" di atas daftar (`04` §7.1a). Halaman dengan grid sendiri dan kotak pilih menambah satu kolom `auto` (antrean: tiga baris per pendaftaran, `04` §7.3); halaman tanpa kotak pilih memakai grid bawaan dua kolom, audit log tiga kolom `grid-cols-[auto_minmax(0,1fr)_auto]`.
-- Tabel yang harus tetap tabel (laporan) bergulir horizontal **di dalam bingkainya sendiri**, kolom pertama menempel. Pembungkus `overflow-x-auto` dipasang oleh **pemanggil** (mis. `reports/report-table`), bukan oleh `ui/table` [D-210 a, `04-components.md` §7.1]. Halaman tidak pernah bergulir horizontal.
+- Tabel yang harus tetap tabel (laporan) bergulir horizontal **di dalam bingkainya sendiri**, kolom pertama menempel. Bingkai gulir ada di `ui/table` (`div[data-slot="table-frame"]`, `overflow-x-auto`) [D-273]; `reports/report-table` tidak memasang pembungkus `overflow-x-auto` kedua [D-210 a, `04-components.md` §7.1]. Halaman tidak pernah bergulir horizontal.
 
 ## 7. Tab
 

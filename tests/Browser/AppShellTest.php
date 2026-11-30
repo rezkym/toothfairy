@@ -49,11 +49,12 @@ it('D-16: html memakai lang="id" (design/07 §5)', function () {
     expect($page->script("() => document.documentElement.getAttribute('lang')"))->toBe('id');
 });
 
-it('D-252: top bar desktop 64px berlatar --background (bersama gradien) dengan nama produk dan menu user (design/03 §2.2, D-46)', function () {
+it('D-252: top bar desktop 64px berlatar --background (bersama gradien) dengan nama klinik satu baris dan menu user (design/03 §2.2, D-46, D-278 (3))', function () {
     $page = visitDashboardAt(1440);
 
-    $page->assertSeeIn(APP_SHELL_TOP_BAR, 'Poli Gigi')
-        ->assertSeeIn(APP_SHELL_TOP_BAR, 'Klinik Dr. Edrizal Anis')
+    $page->assertSeeIn(APP_SHELL_TOP_BAR, 'Klinik Gigi Dr. Edrizal')
+        ->assertDontSeeIn(APP_SHELL_TOP_BAR, 'Poli Gigi')
+        ->assertDontSeeIn(APP_SHELL_TOP_BAR, 'Klinik Dr. Edrizal Anis')
         ->assertSeeIn(APP_SHELL_TOP_BAR, 'Siti Aminah');
 
     expect($page->script(appShellBox(APP_SHELL_TOP_BAR, 'height')))->toBe(64)

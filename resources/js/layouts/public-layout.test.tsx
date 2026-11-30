@@ -4,12 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import PublicLayout from '@/layouts/public-layout';
 
-// Harapan dari design/03 §1 (kerangka publik: top bar logo + "Masuk" + "Daftar akun" + lembar konten) dan D-107 butir 1.
+// Harapan dari design/03 §1 (kerangka publik: top bar merek teks + "Masuk" + "Daftar akun" + lembar konten, D-281) dan D-107 butir 1.
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         url: '/jadwal',
         props: {
-            name: 'Poli Gigi Klinik Dr. Edrizal Anis',
+            name: 'Klinik Uji',
             auth: { user: null },
         },
     }),
@@ -32,7 +32,7 @@ vi.mock('@inertiajs/react', () => ({
 afterEach(() => cleanup());
 
 describe('PublicLayout (design/03 §1)', () => {
-    it('top bar berisi logo ke beranda, "Masuk" dan "Daftar akun"', () => {
+    it('top bar berisi merek ke beranda, "Masuk" dan "Daftar akun"', () => {
         render(
             <PublicLayout>
                 <p>Isi halaman</p>
@@ -50,6 +50,19 @@ describe('PublicLayout (design/03 §1)', () => {
                 .getByRole('link', { name: 'Daftar akun' })
                 .getAttribute('href'),
         ).toBe('/register');
+    });
+
+    it('D-281: merek = teks nama dari prop name tanpa ikon atau gambar', () => {
+        render(
+            <PublicLayout>
+                <p>Isi halaman</p>
+            </PublicLayout>,
+        );
+
+        const brand = screen.getByRole('banner').querySelector('a[href="/"]');
+
+        expect(brand?.textContent).toBe('Klinik Uji');
+        expect(brand?.querySelector('svg, img')).toBeNull();
     });
 
     it('isi halaman tampil di dalam main', () => {

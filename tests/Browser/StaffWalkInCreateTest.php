@@ -117,10 +117,11 @@ it('design/06 §4, design/05 §3.4, PRD §5.2 [D-129 butir 2a/2b/2e]: h1, cari p
     $page->type('#walk-in-search', 'Siti')->click('@walk-in-search-submit')
         ->assertSeeIn("@walk-in-result-{$patient->id}", 'Siti Aminah')
         ->assertSeeIn("@walk-in-result-{$patient->id}", $patient->medical_record_number)
-        ->assertSeeIn("@walk-in-result-{$patient->id}", '6281234567890 · Tanpa akun');
+        ->assertSeeIn("@walk-in-result-{$patient->id}", '0812 3456 7890 · Tanpa akun');
     $page->click("@walk-in-result-{$patient->id}")
         ->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
         ->assertSeeIn('@walk-in-selected-patient', $patient->medical_record_number)
+        ->assertSeeIn('@walk-in-selected-patient', '0812 3456 7890 · Tanpa akun')
         ->assertSeeIn('@walk-in-change-patient', 'Ganti pasien')
         ->assertSeeIn('@booking-checklist', 'Pasien: Siti Aminah')
         ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu');
@@ -263,9 +264,10 @@ it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke a
         ->assertSeeIn('@walk-in-account-empty', 'Akun tidak ditemukan.');
     $page->type('#walk-in-account-search', 'Hendra')->click('@walk-in-account-search-submit')
         ->assertSeeIn("@walk-in-account-{$owner->id}", 'Hendra Gunawan')
-        ->assertSeeIn("@walk-in-account-{$owner->id}", '6281311112222')
+        ->assertSeeIn("@walk-in-account-{$owner->id}", '0813 1111 2222')
         ->click("@walk-in-account-{$owner->id}")
         ->assertSeeIn('@walk-in-selected-account', 'Hendra Gunawan')
+        ->assertSeeIn('@walk-in-selected-account', '0813 1111 2222')
         ->assertSeeIn('#walk-in-relationship', 'Lainnya');
     $page->type('#walk-in-name', 'Rafi Gunawan')
         ->click('#walk-in-relationship')->click('[role="option"]:has-text("Anak")');

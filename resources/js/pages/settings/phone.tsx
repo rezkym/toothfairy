@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { formatPhone } from '@/lib/format-phone';
 import { edit } from '@/routes/phone';
 import { edit as editProfile } from '@/routes/profile';
 
-/** Props bersama D-66: nomor awal dari `auth.user.phone`; halaman tanpa props tambahan (D-68). */
+/** Props bersama D-66: nomor awal dari `auth.user.phone` (format simpan `62…`, tampil `formatPhone` [D-282]); halaman tanpa props tambahan (D-68). */
 type PageProps = {
     auth: { user: { phone: string } };
 };
@@ -75,7 +76,7 @@ export default function Phone() {
                                     type="tel"
                                     name="phone"
                                     className="block w-full"
-                                    defaultValue={auth.user.phone}
+                                    defaultValue={formatPhone(auth.user.phone)}
                                     required
                                     inputMode="tel"
                                     autoComplete="tel"

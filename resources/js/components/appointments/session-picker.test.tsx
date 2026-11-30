@@ -15,6 +15,7 @@ const WINDOW = {
     min_date: '2036-11-09',
     max_date: '2037-11-09',
     branch_timezone: 'Asia/Jakarta',
+    horizon_months: 12,
 };
 const DOCTORS = [
     { id: 1, display_name: 'drg. Rina Wijaya', remaining_capacity: 5 },

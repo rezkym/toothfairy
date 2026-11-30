@@ -172,7 +172,7 @@ class FortifyServiceProvider extends ServiceProvider
             $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';
             $throttleKey = $normalizedPhone.'|'.$request->ip();
 
-            return Limit::perMinute(5)->by($throttleKey)->response(function (Request $request, array $headers): never {
+            return Limit::perMinute(config('clinic.login_attempts_per_minute'))->by($throttleKey)->response(function (Request $request, array $headers): never {
                 throw ValidationException::withMessages([
                     'throttle' => trans('auth.throttle', ['seconds' => $headers['Retry-After']]),
                 ]);
