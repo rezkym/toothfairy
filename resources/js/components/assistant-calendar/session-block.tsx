@@ -37,7 +37,7 @@ type SessionBlockProps = {
     lane: number;
     lanes: number;
     axisStartHour: number;
-    /** Kolom sempit (Week): kartu pasien memakai varian ringkas. */
+    /** Kolom sempit (Week): kartu pasien memakai varian ringkas; juga bila sesi berbagi lajur (beririsan). */
     compact: boolean;
     openAppointmentId: number | null;
     newAppointmentIds: ReadonlySet<number>;
@@ -153,7 +153,7 @@ export function SessionBlock({
                             key={key}
                             ref={registerCard(key)}
                             appointment={appointment}
-                            compact={compact}
+                            compact={compact || lanes > 1}
                             isOpen={openAppointmentId === appointment.id}
                             isNew={newAppointmentIds.has(appointment.id)}
                             tabIndex={activeCardKey === key ? 0 : -1}

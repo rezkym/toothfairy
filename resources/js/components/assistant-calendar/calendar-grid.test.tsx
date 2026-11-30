@@ -458,6 +458,37 @@ describe('CalendarGrid — kartu ringkas di Week (V4 T3)', () => {
     });
 });
 
+describe('CalendarGrid — kartu ringkas di lajur sempit Day (sesi beririsan, V4 T3)', () => {
+    it('sesi beririsan (lajur ½ lebar): kartu ringkas (sesi tunggal di Day tetap biasa, diuji di atas)', () => {
+        const appointments = [makeAppointment({ id: 1 })];
+
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                id: 1,
+                                start_minute: 540,
+                                end_minute: 720,
+                                appointments,
+                            }),
+                            makeSession({
+                                id: 2,
+                                start_minute: 600,
+                                end_minute: 780,
+                                appointments: [makeAppointment({ id: 2 })],
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        );
+
+        expect(allByTest('card-row-status')).toHaveLength(2);
+    });
+});
+
 describe('CalendarGrid — Week view (design/04 §14.8)', () => {
     const week = makeCalendar({
         columns: [
