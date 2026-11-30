@@ -161,3 +161,54 @@ describe('AppointmentCard — warna per status lewat tone (design/04 §14.5)', (
         );
     });
 });
+
+describe('AppointmentCard — varian ringkas untuk kolom sempit (Minggu, V4 T3)', () => {
+    const appointment = makeAppointment({
+        queue_number: 5,
+        patient_name: 'Vivi Namaga',
+        status: 'in_service',
+        status_label: 'Sedang Diperiksa',
+    });
+    const mainRow = (card: HTMLElement) =>
+        card.querySelector('[data-test="card-row-main"]');
+    const statusRow = (card: HTMLElement) =>
+        card.querySelector('[data-test="card-row-status"]');
+
+    it('bawaan: badge status satu baris dengan nama (tanpa baris status sendiri)', () => {
+        const { card } = renderCard({ appointment });
+
+        expect(statusRow(card)).toBeNull();
+        expect(
+            mainRow(card)?.contains(screen.getByText('Sedang Diperiksa')),
+        ).toBe(true);
+    });
+
+    it('compact: No. dan nama di baris utama (nama boleh terpotong elipsis, tidak hilang), status TEKS penuh dari server di baris sendiri', () => {
+        const { card } = renderCard({ appointment, compact: true });
+        const name = screen.getByText('Vivi Namaga');
+
+        expect(mainRow(card)?.contains(name)).toBe(true);
+        expect(mainRow(card)?.textContent).toContain('No. 5');
+        expect(name.className).toContain('truncate');
+        expect(name.className).toContain('min-w-0');
+        expect(name.className).toContain('flex-1');
+
+        const badge = screen.getByText('Sedang Diperiksa');
+
+        expect(statusRow(card)?.contains(badge)).toBe(true);
+        expect(mainRow(card)?.contains(badge)).toBe(false);
+        expect(badge.className).toContain('bg-primary text-primary-foreground');
+        expect(badge.className).not.toContain('truncate');
+        expect(badge.className).toContain('whitespace-nowrap');
+    });
+
+    it('compact: chip sumber dan No. RM tetap ada; aria-label sama dengan bawaan', () => {
+        const { card } = renderCard({ appointment, compact: true });
+
+        expect(card.getAttribute('aria-label')).toBe(
+            'No. 5, Vivi Namaga, Sedang Diperiksa',
+        );
+        expect(screen.getByText('Online')).toBeTruthy();
+        expect(screen.getByText('RM-0001').className).toContain('truncate');
+    });
+});

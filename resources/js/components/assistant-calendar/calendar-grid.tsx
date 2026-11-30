@@ -225,6 +225,7 @@ export function CalendarGrid({
                                             lane={lane}
                                             lanes={lanes}
                                             axisStartHour={axis.start_hour}
+                                            compact={view === 'week'}
                                             columnKey={column.key}
                                             openAppointmentId={
                                                 openAppointmentId

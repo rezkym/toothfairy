@@ -17,6 +17,8 @@ type AppointmentCardProps = {
     /** Roving tabindex: 0 untuk satu kartu aktif di seluruh kalender, selain itu -1. */
     tabIndex: 0 | -1;
     onOpen: (trigger: HTMLElement) => void;
+    /** Kolom sempit (Week): badge status pindah ke baris sendiri agar nama pasien tetap terlihat (V4 T3). */
+    compact?: boolean;
     ref?: Ref<HTMLButtonElement>;
 };
 
@@ -30,6 +32,7 @@ export function AppointmentCard({
     isNew,
     tabIndex,
     onOpen,
+    compact = false,
     ref,
 }: AppointmentCardProps) {
     const style = statusStyle(appointment.status);
@@ -58,7 +61,7 @@ export function AppointmentCard({
                 isOpen && 'border-2 border-primary',
             )}
         >
-            <span className="flex items-center gap-2">
+            <span data-test="card-row-main" className="flex items-center gap-2">
                 <span
                     data-test="card-status-icon"
                     className={cn(
@@ -74,21 +77,32 @@ export function AppointmentCard({
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                     {appointment.patient_name}
                 </span>
-                {isNew && (
-                    <Badge className="border-transparent bg-brand-pink-soft text-foreground">
-                        {CALENDAR_TEXT.newBadge}
-                    </Badge>
+                {isNew && <NewBadge />}
+                {!compact && (
+                    <Badge tone={style.tone}>{appointment.status_label}</Badge>
                 )}
-                <Badge tone={style.tone}>{appointment.status_label}</Badge>
             </span>
+            {compact && (
+                <span data-test="card-row-status" className="flex">
+                    <Badge tone={style.tone}>{appointment.status_label}</Badge>
+                </span>
+            )}
             <span className="flex items-center gap-2 text-xs">
-                <span className="rounded-full border border-border bg-card px-2 text-foreground">
+                <span className="shrink-0 rounded-full border border-border bg-card px-2 text-foreground">
                     {appointment.source_short_label}
                 </span>
-                <span className="text-muted-foreground">
+                <span className="min-w-0 truncate text-muted-foreground">
                     {appointment.medical_record_number}
                 </span>
             </span>
         </button>
+    );
+}
+
+function NewBadge() {
+    return (
+        <Badge className="border-transparent bg-brand-pink-soft text-foreground">
+            {CALENDAR_TEXT.newBadge}
+        </Badge>
     );
 }

@@ -432,6 +432,32 @@ describe('CalendarGrid — Tidak tersedia dan Cuti (design/04 §14.6, W3)', () =
     });
 });
 
+describe('CalendarGrid — kartu ringkas di Week (V4 T3)', () => {
+    const session = makeSession({
+        appointments: [makeAppointment({ status_label: 'Terdaftar' })],
+    });
+    const column = (key: string, date: string) =>
+        makeColumn({ key, date, sessions: [session] });
+
+    it('Week: badge status di baris sendiri; Day: satu baris dengan nama', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [column('day-2026-11-30', '2026-11-30')],
+            }),
+            { view: 'week' },
+        );
+
+        expect(allByTest('card-row-status')).toHaveLength(1);
+
+        cleanup();
+        renderGrid(
+            makeCalendar({ columns: [column('doctor-7', '2026-11-30')] }),
+        );
+
+        expect(allByTest('card-row-status')).toHaveLength(0);
+    });
+});
+
 describe('CalendarGrid — Week view (design/04 §14.8)', () => {
     const week = makeCalendar({
         columns: [
