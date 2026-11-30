@@ -60,6 +60,13 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                         </span>
                     </div>
                 ))}
+                {/* Label penutup di akhir sumbu (keputusan orchestrator K #5): di dalam kolom agar tidak menambah gulir. */}
+                <span
+                    data-test="calendar-hour-label"
+                    className="absolute inset-x-0 bottom-0 block px-2 pb-1 text-right text-xs text-muted-foreground tabular-nums"
+                >
+                    {hourLabel(axis.end_hour)}
+                </span>
                 {now !== null && (
                     <div
                         data-test="calendar-now-marker"

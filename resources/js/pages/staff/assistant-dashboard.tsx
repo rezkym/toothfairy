@@ -1,14 +1,14 @@
 import { Head, Link } from '@inertiajs/react';
 import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
-import { CalendarPanelsStub } from '@/components/assistant-calendar/calendar-panels-stub';
 import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
+import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
 import {
     CALENDAR_TEXT,
     pendingReminderText,
 } from '@/components/assistant-calendar/calendar-text';
 import { useCalendarPanels } from '@/components/assistant-calendar/use-calendar-panels';
 import { useCalendarReload } from '@/components/assistant-calendar/use-calendar-reload';
-import { useNewAppointments } from '@/components/assistant-calendar/use-new-appointments';
+import { useHighlightedAppointments } from '@/components/assistant-calendar/use-highlighted-appointments';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -25,14 +25,12 @@ export default function AssistantDashboard({
     calendarFilters,
     calendarDoctors,
     familyRelationships,
+    bookingRules,
     calendar,
 }: AssistantDashboardProps) {
     const panels = useCalendarPanels();
     const reload = useCalendarReload({ paused: panels.saving });
-    const newAppointmentIds = useNewAppointments(
-        calendar,
-        `${calendarFilters.date}|${calendarFilters.view}|${calendarFilters.doctor_id}`,
-    );
+    const highlighted = useHighlightedAppointments();
     const hasSessions = calendar.columns.some(
         (column) => column.sessions.length > 0,
     );
@@ -98,7 +96,7 @@ export default function AssistantDashboard({
                             calendar={calendar}
                             view={calendarFilters.view}
                             openAppointmentId={panels.openAppointmentId}
-                            newAppointmentIds={newAppointmentIds}
+                            newAppointmentIds={highlighted.ids}
                             onOpenAppointment={panels.openers.openAppointment}
                             onOpenWalkIn={panels.openers.openWalkIn}
                         />
@@ -106,13 +104,22 @@ export default function AssistantDashboard({
                 )}
             </div>
 
-            <CalendarPanelsStub
+            <CalendarPanels
                 state={panels.state}
                 timezone={calendar.timezone}
                 familyRelationships={familyRelationships}
+                cancellationCutoffMinutes={
+                    bookingRules.self_cancellation_cutoff_minutes
+                }
                 onStateChange={panels.setState}
                 onClose={panels.close}
-                onChanged={reload.refresh}
+                onChanged={(highlightAppointmentId) => {
+                    reload.refresh();
+
+                    if (highlightAppointmentId !== undefined) {
+                        highlighted.highlight(highlightAppointmentId);
+                    }
+                }}
                 onSavingChange={panels.setSaving}
             />
         </>

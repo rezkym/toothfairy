@@ -50,10 +50,10 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: '/staff/dashboard' }),
 }));
 
-// Panel milik worker P belum ada: halaman memakai stub; di sini diganti pengganti yang menampilkan state dan
+// Panel asli (milik worker P, tes sendiri di `panels/`): di sini diganti pengganti yang menampilkan state dan
 // memperlihatkan callback `CalendarPanelsProps` agar kontraknya bisa dites.
-vi.mock('@/components/assistant-calendar/calendar-panels-stub', () => ({
-    CalendarPanelsStub: (props: CalendarPanelsProps): ReactNode => {
+vi.mock('@/components/assistant-calendar/panels/calendar-panels', () => ({
+    CalendarPanels: (props: CalendarPanelsProps): ReactNode => {
         panelProps.current = props;
 
         return props.state.stack.length === 0 ? null : (
@@ -95,6 +95,7 @@ function props(
         },
         calendarDoctors: [{ id: 7, display_name: 'drg. Rina', branches: [] }],
         familyRelationships: [],
+        bookingRules: { self_cancellation_cutoff_minutes: 120 },
         calendar: makeCalendar({
             appointment_count: 2,
             columns: [
@@ -301,40 +302,100 @@ describe('assistant-dashboard — reload dan penyimpanan (S3)', () => {
     });
 });
 
-describe('assistant-dashboard — kartu baru disorot (D-312 U5)', () => {
-    it('pendaftaran yang baru muncul setelah reload bertanda "Baru"; yang lama tidak; render pertama tanpa sorot', () => {
-        const { rerender } = render(<AssistantDashboard {...props()} />);
-
-        expect(screen.queryByText('Baru')).toBeNull();
-
-        rerender(
+describe('assistant-dashboard — bookingRules (kontrak P-Q1)', () => {
+    it('self_cancellation_cutoff_minutes diteruskan ke panel sebagai cancellationCutoffMinutes', () => {
+        render(
             <AssistantDashboard
                 {...props({
-                    calendar: makeCalendar({
-                        appointment_count: 3,
-                        columns: [
-                            makeColumn({
-                                sessions: [
-                                    makeSession({
-                                        appointments: [
-                                            ...APPOINTMENTS,
-                                            makeAppointment({
-                                                id: 3,
-                                                queue_number: 3,
-                                                patient_name: 'Dewi',
-                                            }),
-                                        ],
+                    bookingRules: { self_cancellation_cutoff_minutes: 45 },
+                })}
+            />,
+        );
+
+        expect(panelProps.current?.cancellationCutoffMinutes).toBe(45);
+    });
+});
+
+describe('assistant-dashboard — tumpukan panel hanya lewat aksi berurutan (P-LAPORAN §7 no. 1)', () => {
+    it('render awal tanpa panel terbuka; membuka kartu menghasilkan tepat satu panel', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        expect(panelProps.current?.state.stack).toEqual([]);
+
+        fireEvent.click(card(1));
+
+        expect(panelProps.current?.state.stack).toHaveLength(1);
+    });
+});
+
+describe('assistant-dashboard — sorot "Baru" hanya dari panel (keputusan orchestrator K #9)', () => {
+    const withThird = (): AssistantDashboardProps =>
+        props({
+            calendar: makeCalendar({
+                appointment_count: 3,
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                appointments: [
+                                    ...APPOINTMENTS,
+                                    makeAppointment({
+                                        id: 3,
+                                        queue_number: 3,
+                                        patient_name: 'Dewi',
                                     }),
                                 ],
                             }),
                         ],
                     }),
-                })}
-            />,
-        );
+                ],
+            }),
+        });
+
+    it('pendaftaran yang muncul dari reload/polling tanpa id dari panel tidak disorot', () => {
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+
+        rerender(<AssistantDashboard {...withThird()} />);
+
+        expect(screen.queryByText('Baru')).toBeNull();
+    });
+
+    it('onChanged(id) dari panel (walk-in) menyorot kartu itu saja dan memuat ulang kalender', () => {
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+
+        act(() => panelProps.current?.onChanged(3));
+
+        expect(reload).toHaveBeenCalledTimes(1);
+
+        rerender(<AssistantDashboard {...withThird()} />);
 
         expect(screen.getAllByText('Baru')).toHaveLength(1);
         expect(card(3).textContent).toContain('Baru');
         expect(card(1).textContent).not.toContain('Baru');
+    });
+
+    it('onChanged() tanpa id memuat ulang tanpa sorot', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        act(() => panelProps.current?.onChanged());
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText('Baru')).toBeNull();
+    });
+
+    it('sorot hilang setelah 30 detik', () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+
+        act(() => panelProps.current?.onChanged(3));
+        rerender(<AssistantDashboard {...withThird()} />);
+
+        expect(screen.getAllByText('Baru')).toHaveLength(1);
+
+        act(() => {
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(screen.queryByText('Baru')).toBeNull();
     });
 });
