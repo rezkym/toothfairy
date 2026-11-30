@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — istilah Data Table, bar atas, paginasi, dan pemilih tanggal [D-285..D-295] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — istilah Data Table, bar atas, paginasi, dan pemilih tanggal [D-285..D-295]; 30 Nov 2026 — istilah kalender sesi asisten, blok sesi, panel bertumpuk, wizard pemeriksaan [D-306..D-311] |
 | Sumber utama | `01-prd.md` v1.5 [D-276, D-280], `10-decision-log.md` |
 | Aturan | **Satu-satunya sumber nama** untuk enum, role, permission, dan label UI. Bila kode/dokumen lain berbeda, dokumen ini yang benar; perubahan nama wajib lewat decision log. |
 
@@ -95,6 +95,17 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Riwayat perubahan per cabang | tabel `activity_log_branches` | Audit log yang dibatasi catatan berkaitan dengan cabang Admin, hanya jenis operasional P7, tanpa `medical-*` [D-242 butir 3d, D-244 butir 5 + P7]; reset password manual dan akun sementara berobjek pasien kini dipetakan ke cabang pelaku [D-251 butir 6, MT-T11.10-04] |
 | Lingkup praktik | `App\Support\Audit\AuditLogViewerScope`, tabel `activity_log_practices` | Batas riwayat perubahan dokter dan asisten: pasangan (dokter, cabang) praktiknya; asisten hanya dokter yang ia bantu dengan assignment Active saat halaman dibuka; ditentukan role, bukan izin langsung; tanpa klausul = nol baris (gagal-tertutup) [D-250, MT-T11.8-01] |
 | Riwayat perubahan praktik | halaman `admin/audit-log` untuk dokter/asisten | Audit log yang dibatasi lingkup praktik: dokter melihat catatan operasional praktiknya dan `medical-*` kunjungan yang ia tangani tanpa isi klinis (D-218), asisten hanya operasional dan tidak pernah `medical-*`; akun ganda = gabungan [D-250 butir 1–3] |
+| Kalender sesi (asisten) | halaman `staff/assistant-dashboard`, `components/assistant-calendar/*`, `App\Support\AssistantCalendarData`, `User::usesAssistantCalendar()` | Dashboard khusus peran asisten: kolom per dokter, sumbu jam, sesi sebagai blok [D-306, D-307]. Dokter, admin, superadmin, dan akun ganda tetap `staff/dashboard`. Bukan "jadwal" (`practice_schedules`) dan bukan "sesi" di halaman `staff/sessions` |
+| Blok sesi | `CalendarSession` (`resources/js/types/assistant-calendar.ts`), `--slot-top`/`--slot-height` | Satu `appointment_sessions` yang digambar setinggi `starts_at`–`ends_at` di sumbu jam; berisi kartu pasien menurut `queue_number` [D-306] |
+| Kartu pasien (kalender) | `CalendarAppointment` | Satu pendaftaran berstatus baris antrean di dalam blok sesi; ikon dan warna menurut status, badge teks, chip sumber [D-310 butir 1]. Bukan "kartu sesi" booking (`session-card`) |
+| Sumbu jam / zona sumbu | `calendar.timezone`, `calendar.axis` | Garis waktu vertikal kalender dalam satu zona (zona cabang pertama dalam scope); jam di kartu tetap zona cabangnya [D-311] |
+| Tidak tersedia / Cuti | `bg-unavailable` (`--unavailable-pattern`), `CalendarException` | Ruang di luar sesi (bergaris) dan hari dengan `schedule_exceptions` (beserta alasan) [D-310 butir 3]; "istirahat" tidak ada (OQ-66) |
+| Garis waktu sekarang | `--now-line` | Garis dan bubble jam di kalender untuk hari ini [D-310 butir 3] |
+| Panel bertumpuk | `components/assistant-calendar/panels/*`, `CalendarPanels` | Panel melayang dari kanan yang dapat bertumpuk: detail → wizard → riwayat, atau walk-in; hanya satu panel lama terlihat sebagai "intip" [D-310 butir 8–9] |
+| Panel detail | `AppointmentDetailPanel`, `GET staff/calendar/appointments/{appointment}` | Ringkasan pendaftaran, aksi status, dan pintu ke wizard/kunjungan [D-310 butir 2, 5, 6] |
+| Wizard pemeriksaan | `ExamWizard`, `ExamStepper`, `wizard.mode` | Pengisian catatan pemeriksaan 4 langkah di panel; mode `direct` (delegasi), `request_change` (tanpa delegasi, catatan ada), `unavailable` (tanpa delegasi dan catatan belum ada) [D-308] |
+| Panel riwayat kunjungan | `VisitHistoryPanel`, `GET staff/calendar/appointments/{appointment}/visit-history` | Timeline hingga 10 kunjungan sebelumnya pasien (tanpa `internal_note`) [D-311 (3)] |
+| Panel walk-in | `WalkInPanel` | Pendaftaran walk-in dari ruang kosong blok sesi, memakai form walk-in yang ada [D-309] |
 | Service WhatsApp | folder `whatsapp-service/` | Node.js + Baileys, hanya kirim OTP [D-05] |
 
 ## 3. Role (Spatie) [PRD §4.1]
