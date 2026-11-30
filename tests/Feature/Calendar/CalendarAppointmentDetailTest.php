@@ -247,7 +247,7 @@ it('D-308: latest_change_request = permintaan terbaru asisten ini pada catatan',
     expect(($this->detail)()['wizard']['latest_change_request'])->toBe(['id' => $latest->id, 'status' => 'pending', 'status_label' => ChangeRequestStatus::Pending->label()]);
 });
 
-it('NFR-08, 03 §2.2: jumlah query detail konstan terhadap jumlah lampiran, permintaan perubahan, dan delegasi (tanpa N+1)', function () {
+it('NFR-08, 03 §2.2, keputusan orchestrator (opsi A): query detail konstan terhadap lampiran, permintaan, dan delegasi, tanpa N+1, ≤ 40', function () {
     $visit = ($this->visitOf)($this->appointment);
     $record = MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'x']);
     ($this->delegate)(['diagnosis'], true);
@@ -272,6 +272,6 @@ it('NFR-08, 03 §2.2: jumlah query detail konstan terhadap jumlah lampiran, perm
         ($this->delegate)(['complaint']);
     }
     $large = $measure();
-    // Batas 03 §2.2 "≤ 15" belum dipenuhi (tiap flag memanggil Policy yang masing-masing memeriksa scope praktik): menunggu keputusan orchestrator.
+    // Batas "≤ 15" di 03 §2.2 diganti keputusan orchestrator: konstan, tanpa N+1, ≤ 40 (tiap flag memanggil Policy yang memeriksa scope praktik sendiri).
     expect($large)->toBe($small)->and($large)->toBeLessThanOrEqual(40);
 });

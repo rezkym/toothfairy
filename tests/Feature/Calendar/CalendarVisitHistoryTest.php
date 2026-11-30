@@ -92,22 +92,24 @@ it('D-311 (3): 403 tanpa medical-records.view dan 404 untuk pendaftaran di luar 
     $this->actingAs($this->assistant->fresh())->getJson("/staff/calendar/appointments/{$this->current->id}/visit-history")->assertForbidden();
 });
 
-it('NFR-08, 03 §2.2: riwayat ≤ 8 query (di luar otorisasi route tidak ikut dihitung lebih dari kontrak) dan konstan terhadap jumlah kunjungan', function () {
-    $count = function (): int {
+it('NFR-08, 03 §2.2: query riwayat konstan terhadap jumlah kunjungan dan ≤ 8 di luar middleware dan otorisasi route', function () {
+    $measure = function (): array {
         $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$this->current->id}/visit-history")->assertOk();
         DB::enableQueryLog();
         DB::flushQueryLog();
         $this->getJson("/staff/calendar/appointments/{$this->current->id}/visit-history")->assertOk();
-        $queries = count(DB::getQueryLog());
+        $queries = array_column(DB::getQueryLog(), 'query');
         DB::disableQueryLog();
+        // Isi controller = query sesudah pemeriksaan scope praktik oleh Policy route (query terakhir ke doctor_assistant_assignments).
+        $lastPolicy = collect($queries)->keys()->filter(fn (int $index): bool => str_contains($queries[$index], 'doctor_assistant_assignments'))->last();
 
-        return $queries;
+        return [count($queries), count($queries) - $lastPolicy - 1];
     };
     ($this->visitAt)(1);
-    $small = $count();
+    [$small, $smallHandler] = $measure();
     foreach (range(2, 12) as $index) {
         MedicalRecord::factory()->create(['visit_id' => ($this->visitAt)($index)->id, 'complaint' => 'x']);
     }
-    $large = $count();
-    expect($large)->toBe($small)->and($large)->toBeLessThanOrEqual(15);
+    [$large, $largeHandler] = $measure();
+    expect($large)->toBe($small)->and($largeHandler)->toBe($smallHandler)->and($largeHandler)->toBeLessThanOrEqual(8);
 });
