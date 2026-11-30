@@ -520,4 +520,16 @@ describe('AppointmentDetailPanel: tata letak sempit (V4 T4, T5)', () => {
             screen.getByRole('button', { name: 'Selesai' }).className,
         ).toContain('min-w-0');
     });
+
+    it('T5: baris info dua kolom mulai sm, "Dokter & cabang" selebar baris; satu kolom di ponsel', async () => {
+        await openDetail();
+
+        const doctor = screen.getByText('Dokter & cabang');
+        const list = doctor.closest('dl') as HTMLElement;
+        const doctorBox = doctor.closest('dl > div') as HTMLElement;
+
+        expect(list.className).toContain('sm:grid-cols-2');
+        expect(list.className).not.toContain('md:grid-cols-3');
+        expect(doctorBox.className).toContain('sm:col-span-2');
+    });
 });
