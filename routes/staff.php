@@ -7,6 +7,8 @@ use App\Http\Controllers\Staff\AppointmentRescheduleController;
 use App\Http\Controllers\Staff\AssignmentOnboardingController;
 use App\Http\Controllers\Staff\AssistantAssignmentController;
 use App\Http\Controllers\Staff\AssistantInviteController;
+use App\Http\Controllers\Staff\CalendarAppointmentController;
+use App\Http\Controllers\Staff\CalendarVisitHistoryController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\DelegationController;
 use App\Http\Controllers\Staff\DelegationRequestController;
@@ -61,6 +63,8 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('patients/{patient}/password-reset', [PatientPasswordResetController::class, 'store'])->name('patients.password-reset.store');
     Route::get('dashboard', [DashboardController::class, 'index'])->can('viewAny', Appointment::class)->name('dashboard');
     Route::get('approvals', [AppointmentApprovalController::class, 'index'])->name('approvals.index');
+    Route::get('calendar/appointments/{appointment}', [CalendarAppointmentController::class, 'show'])->whereNumber('appointment')->can('viewForStaff', 'appointment')->name('calendar.appointments.show');
+    Route::get('calendar/appointments/{appointment}/visit-history', [CalendarVisitHistoryController::class, 'index'])->whereNumber('appointment')->can('viewForStaff', 'appointment')->can('medical-records.view')->name('calendar.appointments.visit-history');
     Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->can('viewForStaff', 'appointment')->name('appointments.show');
     Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
     Route::post('appointments/approve-selected', [AppointmentApprovalController::class, 'approveSelected'])->name('appointments.approve-selected');
