@@ -603,6 +603,69 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         expect(router.post).not.toHaveBeenCalled();
     });
 
+    it('R1 #2: langkah 1 dari 2 berakhir tanpa onSuccess/onError (500): rantai berhenti, processing false, onSavingChange(false), alert galat', async () => {
+        useWizard({
+            direct_fields: ['complaint'],
+            request_fields: ['diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+
+        await act(async () => {
+            lastCall(router.patch)[2].onHttpException?.({ status: 500 });
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(button('Simpan').hasAttribute('disabled')).toBe(false);
+        expect(router.post).not.toHaveBeenCalled();
+        expect(within(wizardPanel()).getByRole('alert').textContent).toContain(
+            'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        );
+        expect(spies.onClose).not.toHaveBeenCalled();
+        expect(panelElement('wizard')).not.toBeNull();
+    });
+
+    it('R1 #2: langkah 2 berakhir tanpa onSuccess/onError sesudah PATCH sukses: alert gagal sebagian, detail dimuat ulang', async () => {
+        useWizard({
+            direct_fields: ['complaint'],
+            request_fields: ['diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onFinish?.();
+        });
+        const fetchCount = fetchMock.mock.calls.length;
+
+        await act(async () => {
+            lastCall(router.post)[2].onHttpException?.({ status: 419 });
+            lastCall(router.post)[2].onFinish?.();
+        });
+
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(button('Simpan').hasAttribute('disabled')).toBe(false);
+        expect(within(wizardPanel()).getByRole('alert').textContent).toContain(
+            'Perubahan langsung sudah tersimpan, tetapi permintaan perubahan belum terkirim. Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        );
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.length).toBeGreaterThan(fetchCount),
+        );
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+    });
+
     it('403 di tengah rantai: tumpukan ditutup, toast error izin, polling dilanjutkan', async () => {
         await openWizard();
         type('Keluhan', 'Ngilu');
