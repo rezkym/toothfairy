@@ -98,3 +98,54 @@ it('D-255: jumlah query halaman delegasi tidak tumbuh seiring jumlah baris (dokt
     expect($countQueries($this->owner, 'delegations_page=1&requests_page=1'))->toBe($countQueries($this->owner, 'delegations_page=2&requests_page=2'))
         ->and($countQueries($this->assistant, 'my_delegations_page=1&my_requests_page=1'))->toBe($countQueries($this->assistant, 'my_delegations_page=2&my_requests_page=2'));
 });
+
+it('D-286, D-303: dokter — delegations_per_page dan requests_per_page memengaruhi daftarnya sendiri saja dan terbawa di tautan', function () {
+    ($this->delegations)(25);
+    ($this->requests)(25);
+
+    $this->actingAs($this->owner)->get('/staff/delegations?delegations_per_page=20')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('delegations.data', 20)->where('delegations.meta.per_page', 20)->where('delegations.meta.total', 25)
+        ->has('requests.data', ListPagination::PER_PAGE)->where('requests.meta.per_page', ListPagination::PER_PAGE)->where('requests.meta.total', 25));
+    $this->get('/staff/delegations?requests_per_page=25')->assertInertia(fn (Assert $page) => $page
+        ->has('requests.data', 25)->where('requests.meta.per_page', 25)->where('requests.meta.last_page', 1)
+        ->has('delegations.data', ListPagination::PER_PAGE)->where('delegations.meta.per_page', ListPagination::PER_PAGE));
+    $this->get('/staff/delegations?delegations_per_page=20&requests_per_page=40')->assertInertia(fn (Assert $page) => $page
+        ->where('delegations.meta.per_page', 20)->where('requests.meta.per_page', 40)
+        ->where('delegations.links.next', fn (string $url) => str_contains($url, 'delegations_per_page=20') && str_contains($url, 'requests_per_page=40')));
+    // `per_page` polos bukan kunci halaman ini: tidak memengaruhi satu pun daftar.
+    $this->get('/staff/delegations?per_page=50')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('delegations.meta.per_page', ListPagination::PER_PAGE)->where('requests.meta.per_page', ListPagination::PER_PAGE));
+});
+
+it('D-286, D-303: asisten — my_delegations_per_page dan my_requests_per_page memengaruhi daftarnya sendiri saja dan terbawa di tautan', function () {
+    ($this->delegations)(25);
+    ($this->requests)(25);
+
+    $this->actingAs($this->assistant)->get('/staff/delegations?my_delegations_per_page=20')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('myDelegations.data', 20)->where('myDelegations.meta.per_page', 20)->where('myDelegations.meta.total', 25)
+        ->has('myRequests.data', ListPagination::PER_PAGE)->where('myRequests.meta.per_page', ListPagination::PER_PAGE)->where('myRequests.meta.total', 25));
+    $this->get('/staff/delegations?my_requests_per_page=25')->assertInertia(fn (Assert $page) => $page
+        ->has('myRequests.data', 25)->where('myRequests.meta.per_page', 25)->where('myRequests.meta.last_page', 1)
+        ->has('myDelegations.data', ListPagination::PER_PAGE)->where('myDelegations.meta.per_page', ListPagination::PER_PAGE));
+    $this->get('/staff/delegations?my_delegations_per_page=20&my_requests_per_page=40')->assertInertia(fn (Assert $page) => $page
+        ->where('myDelegations.meta.per_page', 20)->where('myRequests.meta.per_page', 40)
+        ->where('myDelegations.links.next', fn (string $url) => str_contains($url, 'my_delegations_per_page=20') && str_contains($url, 'my_requests_per_page=40')));
+    $this->get('/staff/delegations?per_page=50')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('myDelegations.meta.per_page', ListPagination::PER_PAGE)->where('myRequests.meta.per_page', ListPagination::PER_PAGE));
+});
+
+it('D-286, D-303: kunci jumlah baris di luar pilihan jatuh ke bawaan tanpa galat; bukan bilangan bulat ditolak validasi', function (string $key, string $prop, string $actor) {
+    ($this->delegations)(ListPagination::PER_PAGE + 1);
+    ($this->requests)(ListPagination::PER_PAGE + 1);
+
+    foreach ([3, 51, 0] as $outside) {
+        $this->actingAs($this->{$actor})->get("/staff/delegations?{$key}={$outside}")->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where("{$prop}.meta.per_page", ListPagination::PER_PAGE)->has("{$prop}.data", ListPagination::PER_PAGE), "{$key}={$outside}");
+    }
+    $this->from('/staff/delegations')->get("/staff/delegations?{$key}=abc")->assertRedirect('/staff/delegations')->assertSessionHasErrors($key);
+})->with([
+    ['delegations_per_page', 'delegations', 'owner'],
+    ['requests_per_page', 'requests', 'owner'],
+    ['my_delegations_per_page', 'myDelegations', 'assistant'],
+    ['my_requests_per_page', 'myRequests', 'assistant'],
+]);
