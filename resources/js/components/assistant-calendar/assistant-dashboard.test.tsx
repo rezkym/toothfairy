@@ -198,7 +198,8 @@ describe('assistant-dashboard — panel dan fokus (design/04 §16.3)', () => {
             { type: 'detail', appointment_id: 2 },
         ]);
         expect(panelProps.current?.state.trigger).toBe(card(2));
-        expect(panelProps.current?.timezone).toBe('Asia/Jakarta');
+        // R1 #7: prop `timezone` dihapus dari kontrak (tidak dipakai CalendarPanels).
+        expect(panelProps.current).not.toHaveProperty('timezone');
         expect(card(2).getAttribute('aria-expanded')).toBe('true');
         expect(card(1).getAttribute('aria-expanded')).toBe('false');
     });
