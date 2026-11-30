@@ -46,7 +46,10 @@ const FORBIDDEN: [string, RegExp][] = [
     ['kelas varian dark', new RegExp(`\\bdark${':'}`)],
     ['ukuran arbitrer px/rem', /\[[0-9.]+(px|rem)\]/],
     // `max-w-[calc(100vw-2rem)]` (R1 #4): ukuran mentah di dalam kurung siku, juga di dalam `calc(...)`.
-    ['ukuran arbitrer calc/vw/vh', /\[[^\]\s]*(calc\(|[0-9.](vw|vh|dvh|svh)\b)[^\]\s]*\]/],
+    [
+        'ukuran arbitrer calc/vw/vh',
+        /\[[^\]\s]*(calc\(|[0-9.](vw|vh|dvh|svh)\b)[^\]\s]*\]/,
+    ],
     ['warna rgb/hsl/oklch', /\b(rgb|rgba|hsl|hsla|oklch)\(/],
     ['console.', /console\./],
     ['TODO', /TODO/],
