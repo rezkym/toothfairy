@@ -229,7 +229,7 @@ it('D-148, D-149 butir 4, design/04 §10: pemilih sesi (> 1 sesi) mengganti sesi
         ->assertSeeIn('@queue-count-registered-value', '1');
 });
 
-it('D-148, D-149 butir 3: tanpa sesi hari ini — h1 Antrean, kalimat "Tidak ada sesi hari ini.", kartu angka 0, tanpa angka, tombol utama, dan pemilih', function () {
+it('D-148, D-149 butir 3, D-273, D-285: tanpa sesi hari ini — h1 Antrean, kalimat "Tidak ada sesi hari ini." di dalam tabel antrean yang tetap tampil, kartu angka 0, tanpa angka, tombol utama, dan pemilih', function () {
     queueFixture();
 
     $page = queuePage()
@@ -240,7 +240,8 @@ it('D-148, D-149 butir 3: tanpa sesi hari ini — h1 Antrean, kalimat "Tidak ada
         ->assertMissing('@now-serving')
         ->assertMissing('@queue-call-next')
         ->assertMissing('@queue-session-picker')
-        ->assertMissing('[data-test="queue-table"]');
+        // D-273, D-285: Data Table selalu merender tabel; kalimat tanpa sesi tampil di satu baris isi tabel.
+        ->assertPresent('[data-test="queue-table"] tbody tr [data-test="queue-no-session"]');
 
     expect($page->script('() => document.querySelector(\'[data-test="queue-no-session"] a\') === null'))->toBeTrue();
 });
