@@ -160,6 +160,8 @@ Jumlah per milestone: M0 28 · M1 24 · M2 15 · M3 13 · M4 26 · M5 16 · M6 2
 
 Kolom "No" = urutan pengerjaan. Sisipan 161a..161c mempertahankan nomor lama: T10.0 dikerjakan setelah M9 tahap 1 dan sebelum sisa M9 [D-237, D-240]. **Sisa M9 (No 162–171) berstatus Ditunda [D-241]**; M10 dan M11 (No 172–199) dikerjakan lebih dulu, berurutan. Kolom "Blokir" menyatakan blokir; untuk microtask yang sudah dikerjakan kolom itu memuat "Selesai (jalur, staging hash)" menurut kolom "Status pelaksanaan" di `09` (seluruh milestone M0–M13 berstatus Selesai kecuali sisa M9 yang Ditunda [D-241], per 24 Nov 2026; M0–M9 tanpa hash; bukti T10.0 di `m10-fase-2.md` dan `08-testing.md` §4). Baris T13.8–T13.11 (No 244–253) memakai urutan di dalam tiket sebagai dependensi; rencana `m13-fase-4.md` tidak memuat keempat tiket itu.
 
+**Integrasi Data Table (30 Nov 2026, D-285..D-299):** penggabungan `ready-to-staging` + `experimental/datatable-shadcn` ke `staging` dan penyelarasan test lamanya tidak menambah baris microtask: indeks di atas tetap **288 baris**. Catatan kerjanya memakai pola catatan jalur M13 H–L (lama → baru + D-xx): [`jalur/integrasi-dt-catatan.md`](jalur/integrasi-dt-catatan.md) (tabel per worker test T1 Pest Unit/Feature, T2 Vitest + `tsc`, T3 Pest Browser; angka garis awal). Ringkasan dan status ada di `09-implementation-plan.md` (catatan status integrasi).
+
 <!-- INDEX:START -->
 | No | ID | Judul | Tiket | Bergantung pada | Blokir | File |
 |---:|---|---|---|---|---|---|

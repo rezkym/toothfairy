@@ -1,0 +1,68 @@
+# Catatan jalur integrasi Data Table (penyelarasan test) — [D-285..D-299]
+
+Diisi oleh worker test integrasi: **T1** (Pest Unit/Feature), **T2** (Vitest + `tsc`), **T3** (Pest Browser). Tiap worker hanya mengisi bagiannya. Pola isi mengikuti catatan jalur M13 (mis. [`m13-l-catatan.md`](m13-l-catatan.md)): harapan lama → harapan baru + D-xx.
+
+## Kepala
+
+- **Tujuan:** menggabungkan `ready-to-staging` dan `experimental/datatable-shadcn` ke `staging` tanpa kode rusak. Test lama yang harapannya sudah diganti keputusan D-285..D-299 diselaraskan **berdasarkan keputusan itu saja** (`08-testing.md` §0 dan §3b); dokumen diperbarui lebih dulu, test sesudahnya.
+- **Branch:** `chore/integrasi-staging-datatable` (dari `staging` `d37ed82`; isi: `staging` + `ready-to-staging` + `experimental/datatable-shadcn`, dua commit merge, tanpa konflik).
+- **Keputusan dasar:** D-285 (semua tabel daftar menjadi Data Table), D-286 (paginasi bawaan 10 + `per_page`), D-287 (cari otomatis 300 ms, tanpa tombol "Cari"), D-288 (teks jumlah daftar dihapus), D-289 (daftar `<ul>` menjadi tabel), D-290 (paginasi selalu tampil, pesan kosong rata tengah di ponsel), D-291 (satu bar atas untuk semua daftar), D-292 (pemilih tanggal dengan pilihan cepat), D-293 (paket `react-day-picker` + `@radix-ui/react-popover`), D-294 (paginasi bernomor), D-295 (Laporan memakai bar atas tanpa cari), D-296 (hapus `approvalsCountText`, `sessionsCountText`, `isCompleteDate` bersama test-nya), D-297 (tombol baris 44px ponsel / 32px mulai 768px), D-298 (tinggi baris `patient/visits` diukur di `tr`), D-299 (item terbuka memakai default kode).
+- **Aturan:**
+  - Setiap baris tabel di bawah menyebut D-xx pendukungnya. Harapan yang tidak punya D-xx pendukung tidak diubah; bila merah, laporkan dan tanya.
+  - Titipan yang harus utuh: `formatPhone` (D-282), `ListUsers::matchKeyword` (OQ-58), `Appointment::rescheduledAppointment()` (D-279).
+  - Worker menulis nomor baris dari berkas **setelah** perubahannya.
+
+## T1 — Pest Unit/Feature
+
+| Berkas:baris | Harapan lama | Harapan baru | Dasar (D-xx) |
+|---|---|---|---|
+| | | | |
+
+## T2 — Vitest + tsc
+
+| Berkas:baris | Harapan lama | Harapan baru | Dasar (D-xx) |
+|---|---|---|---|
+| | | | |
+
+## T3 — Pest Browser
+
+| Berkas:baris | Harapan lama | Harapan baru | Dasar (D-xx) |
+|---|---|---|---|
+| | | | |
+
+## Garis awal (sebelum penyelarasan test)
+
+Diukur worker I0 pada `4982504` (30 Nov 2026), tanpa perbaikan apa pun; laporan lengkap di luar repo (`storage/logs/orca/integrasi-dt/I0-LAPORAN.md`, di-ignore git). Ringkasan sebagai titik awal:
+
+| Pemeriksaan | Hasil garis awal |
+|---|---|
+| `vendor/bin/pint --test` | lulus, 0 pelanggaran |
+| `vendor/bin/phpstan analyse --memory-limit=1G` | lulus, 0 galat |
+| `npm run check` | lulus setelah `npm --prefix whatsapp-service ci` (0 galat/format di aplikasi; sebelumnya merah hanya karena `whatsapp-service/node_modules` belum ada di worktree baru) |
+| `npm run types:check` | **54 galat** di 17 berkas, semuanya berkas test |
+| `npm run test` (Vitest) | 214 berkas: 177 lulus, **37 gagal** (36 dengan test gagal + 1 gagal dimuat); 1.635 test: 1.514 lulus, **121 gagal** |
+| `npm run build` | lulus |
+| Pest paralel `--testsuite=Unit,Feature,Browser` | 6.130 test: 5.995 lulus, **135 merah** (130 gagal + 5 galat "Undefined array key") |
+| Pest Concurrency (serial) | lulus, 9/9 |
+
+Rincian merah Pest (135):
+
+| Kelompok | Merah | Sudah diperkirakan sebelum integrasi | **Tidak** diperkirakan |
+|---|---|---|---|
+| Pest Unit | 1 | 1 | 0 |
+| Pest Feature | 58 | 48 | 10 |
+| Pest Browser | 76 | 69 | 7 |
+| **Pest total** | **135** | **118** | **17** |
+| Vitest (per berkas) | 37 | 31 | 6 berkas (13 test) |
+| `tsc` | 54 galat / 17 berkas | 54 | 0 |
+
+Catatan dari I0 untuk T1–T3:
+
+- Dari 17 Pest yang tidak diperkirakan, 13 efek perubahan kontrak/teks yang sama dengan yang diperkirakan (bawaan 10 baris, props `users` berbentuk `{data, meta, links}`, teks jumlah `audit-log-count` dihapus). Empat test di empat berkas sempat **tidak pasti**:
+  - `StaffVisitFilesTest` dan `StaffPatientShowTest` (tinggi tombol baris 32px di 768px): diputuskan **D-297**;
+  - `PatientVisitsTest` (tinggi diukur pada tautan, bukan baris): diputuskan **D-298**;
+  - `AuditLogDataTableFlowTest:81` (Timeout; klik `[data-test="audit-log-pagination"] div > :last-child`): kemungkinan hanya selektor usang karena paginasi bernomor [D-294], belum diperiksa di DOM. T3 memeriksa dulu; bila ternyata kode yang salah, tanya.
+- Vitest: 6 berkas (13 test) yang tidak diperkirakan: `audit-log-table.test.tsx`, `tooth-condition-table.test.tsx` (butuh `usePage`), `data-table-query.test.tsx` (`DEFAULT_QUERY_KEYS` kini punya `perPage`), `pages/admin/doctors.test.tsx`, `pages/patient/follow-ups/index.test.tsx`, `pages/patient/visits/index.test.tsx` (mock `usePage` tanpa `url`).
+- Hijau di garis awal padahal diperkirakan merah (T3/T2 periksa apakah masih menguji perilaku baru, tanpa melemahkan harapan): `DoctorManagementFlowTest`, `BranchManagementFlowTest`, `ConsentTextManagementFlowTest`, `WhatsappConnectionFlowTest`, `ToothConditionManagementFlowTest`, `ToggleSizeTest`, `TouchTargetSizeTest`, `ControlSizeCleanupTest`, Vitest `data-table-source.test.tsx`, `data-table-toolbar.test.tsx`, `kit-adoption-jalur-*`.
+- Tidak ada test labil di garis awal; `DoctorStatusBranchFlowTest` hijau (D-284 bertemu tabel Dokter yang baru; tetap diperiksa).
+- Lane DB uji worktree integrasi: `toothfairy_poli_gigi_wt_integrasi_testing` lewat `phpunit.lane.xml` (di-ignore git).
