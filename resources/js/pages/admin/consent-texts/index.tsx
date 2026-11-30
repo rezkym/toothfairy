@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { AdminListSection } from '@/components/admin/admin-list-section';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
 import type { Paginated } from '@/components/paginated';
 import { ConsentTextTable } from '@/components/admin/consent-text-table';
@@ -60,27 +59,7 @@ export default function ConsentTextsIndex({
                     tidak dapat diubah; perubahan disimpan sebagai versi baru.
                 </p>
 
-                <AdminListSection
-                    id="consent-text"
-                    noun="versi"
-                    search={{
-                        label: 'Cari teks persetujuan',
-                        placeholder: 'Judul atau nomor versi',
-                    }}
-                    url={index.url()}
-                    q={filters.q}
-                    meta={consentTexts.meta}
-                    links={consentTexts.links}
-                    emptyText="Belum ada versi teks persetujuan."
-                    paginationLabel="Halaman daftar versi teks persetujuan"
-                >
-                    {(emptyState) => (
-                        <ConsentTextTable
-                            texts={consentTexts.data}
-                            emptyState={emptyState}
-                        />
-                    )}
-                </AdminListSection>
+                <ConsentTextTable texts={consentTexts} q={filters.q} />
             </div>
         </>
     );

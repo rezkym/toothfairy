@@ -1,7 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { changeRequestsCountText } from '@/components/change-requests/change-request-options';
 import type {
     ChangeRequest,
     ChangeRequestFilters,
@@ -28,21 +27,21 @@ const EMPTY_TEXT: Record<ChangeRequestFilters['status'], string> = {
 
 /**
  * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicu (design/04 §8.1, design/07 §5). Bila
- * pemicunya hilang (permintaan sudah diputuskan), fokus ke total di atas daftar (pola D-122 butir 9).
+ * pemicunya hilang (permintaan sudah diputuskan), fokus ke daftar (`change-request-list`, menggantikan total di atas daftar).
  */
-function focusTriggerOrCount(event: Event, testId: string): void {
+function focusTriggerOrList(event: Event, testId: string): void {
     event.preventDefault();
     const target =
         document.querySelector<HTMLElement>(`[data-test="${testId}"]`) ??
         document.querySelector<HTMLElement>(
-            '[data-test="change-request-count"]',
+            '[data-test="change-request-list"]',
         );
     target?.focus();
 }
 
 /**
  * `staff/change-requests/index` (design/06 §4, MED-03..05, PRD §11.3 Approval klinis, kontrak D-176, teks D-177): tab
- * tautan `Menunggu | Selesai`, total, tabel → daftar baris di ponsel, sheet perbandingan sebelum/sesudah, dokter "Setujui"
+ * tautan `Menunggu | Selesai`, tabel → daftar baris di ponsel, sheet perbandingan sebelum/sesudah, dokter "Setujui"
  * (di sheet) + "Tolak" (outline merah → dialog catatan); asisten hanya melihat pengajuannya beserta alasan penolakan.
  * Toast dari flash server (termasuk warning konflik, D-175); redirect memperbarui daftar dan hitungan sidebar.
  */
@@ -58,7 +57,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
     const [approveError, setApproveError] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
     const selected = sheet.changeRequest;
-    const { data, meta } = changeRequests;
+    const { data } = changeRequests;
 
     function openSheet(id: number) {
         const item = data.find((row) => row.id === id) ?? null;
@@ -113,15 +112,12 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                     }}
                 />
 
-                <section className="space-y-3">
-                    <p
-                        data-test="change-request-count"
-                        tabIndex={-1}
-                        className="text-sm text-muted-foreground tabular-nums outline-hidden"
-                    >
-                        {changeRequestsCountText(meta.total)}
-                    </p>
-
+                <section
+                    data-test="change-request-list"
+                    tabIndex={-1}
+                    aria-label="Daftar permintaan perubahan"
+                    className="space-y-3 outline-hidden"
+                >
                     <ChangeRequestTable
                         changeRequests={changeRequests}
                         onOpen={openSheet}
@@ -145,7 +141,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                     setSheet((state) => ({ ...state, open }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusTriggerOrCount(
+                    focusTriggerOrList(
                         event,
                         `view-change-request-${selected?.id}`,
                     )
@@ -162,7 +158,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                     setSheet((state) => ({ ...state, open: false }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusTriggerOrCount(event, 'reject-change-request-button')
+                    focusTriggerOrList(event, 'reject-change-request-button')
                 }
             />
         </>

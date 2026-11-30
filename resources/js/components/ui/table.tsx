@@ -118,6 +118,9 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 
 // Baris kosong (D-273): tabel tidak hilang; satu sel menjangkau semua kolom
 // (colSpan di tabel, col-span-full di grid ponsel) dan isinya milik halaman.
+// Di ponsel sel menjadi blok selebar bingkai (max-md:block): sel tabel di dalam
+// baris blok membentuk tabel anonim selebar isinya sehingga pesan tampak
+// bergeser ke kiri, bukan di tengah (K2).
 function TableEmpty({
   columnCount,
   className,
@@ -129,7 +132,7 @@ function TableEmpty({
         data-slot="table-empty"
         colSpan={columnCount}
         className={cn(
-          "col-span-full px-3 py-8 text-center text-muted-foreground",
+          "col-span-full px-3 py-8 text-center text-muted-foreground max-md:block",
           className
         )}
         {...props}

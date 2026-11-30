@@ -14,7 +14,7 @@ class FollowUpController extends Controller
     public function index(PatientSearchListRequest $request): Response
     {
         return Inertia::render('patient/follow-ups/index', [
-            'followUps' => PatientFollowUpResource::paginatedFor($request->user(), $request, $request->term()),
+            'followUps' => PatientFollowUpResource::paginatedFor($request->user(), $request, $request->term(), $request->perPage()),
             'filters' => ['q' => $request->term()],
         ]);
     }

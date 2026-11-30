@@ -82,9 +82,7 @@ export function VisitFollowUpsPanel({
             )}
 
             <StaffFollowUpList
-                variant="visit"
                 emptyText="Belum ada jadwal kontrol untuk kunjungan ini."
-                timeZone={branchTimezone}
                 followUps={followUps}
                 actions={
                     canUpdate

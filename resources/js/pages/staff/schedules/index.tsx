@@ -1,13 +1,17 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CalendarDays, CalendarX2, Plus, Timer } from 'lucide-react';
 import { useState } from 'react';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
-import { SearchField } from '@/components/search-field';
-import { ExceptionList } from '@/components/schedules/exception-list';
 import { ExceptionSheet } from '@/components/schedules/exception-sheet';
+import { ExceptionTable } from '@/components/schedules/exception-table';
 import { LateTolerancePanel } from '@/components/schedules/late-tolerance-panel';
-import { scheduleTab } from '@/components/schedules/schedule-options';
+import {
+    EXCEPTION_KEYS,
+    SCHEDULE_KEYS,
+    scheduleTab,
+} from '@/components/schedules/schedule-options';
 import type {
     PracticeSchedule,
     ScheduleDoctor,
@@ -17,7 +21,6 @@ import type {
 import { ScheduleSheet } from '@/components/schedules/schedule-sheet';
 import { ScheduleTable } from '@/components/schedules/schedule-table';
 import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/schedules';
 
@@ -42,15 +45,15 @@ const TABS: { value: ScheduleTab; label: string; icon: typeof CalendarDays }[] =
         },
     ];
 
-const EMPTY = 'text-sm text-muted-foreground';
 /** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px), sama dengan tombol password D-73. */
 const FOCUS_RING =
     'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
  * `staff/schedules/index` (design/06 §4, SCHED-03/04, teks & pola D-91): tab ber-URL `?tab=` (design/03 §7)
- * "Jadwal rutin" (tabel hari, jam, durasi, cabang, kuota default, status) dan "Pengecualian" (daftar baris
- * tanggal + alasan), dan "Toleransi keterlambatan" (nilai aktif, pengubah terakhir, form per dokter, D-96).
+ * "Jadwal rutin" (Data Table hari, jam, durasi, cabang, kuota default, status) dan "Pengecualian" (Data Table tanggal,
+ * alasan, cabang), dan "Toleransi keterlambatan" (nilai aktif, pengubah terakhir, form per dokter, D-96). Satu kolom cari
+ * untuk kedua daftar; tiap daftar punya halaman dan jumlah baris per halaman sendiri (D-265).
  * Tombol utama berganti per tab dan membuka sheet (tanpa tombol utama di tab Toleransi); Ubah per baris membuka sheet yang sama.
  */
 export default function Schedules({
@@ -172,23 +175,22 @@ export default function Schedules({
                     <LateTolerancePanel doctors={doctors} />
                 ) : (
                     <>
-                        <SearchField
-                            id="schedule-search"
-                            label="Cari"
-                            placeholder={
-                                isRoutine
-                                    ? 'Cari nama dokter atau cabang'
-                                    : 'Cari alasan, nama dokter, atau cabang'
-                            }
+                        <DataTableToolbar
                             url={index().url}
-                            value={filters.q}
-                            params={{ tab }}
-                            error={errors.q}
+                            pageKeys={[SCHEDULE_KEYS.page, EXCEPTION_KEYS.page]}
+                            search={{
+                                id: 'schedule-search',
+                                label: 'Cari',
+                                placeholder: isRoutine
+                                    ? 'Cari nama dokter atau cabang'
+                                    : 'Cari alasan, nama dokter, atau cabang',
+                                error: errors.q,
+                            }}
                         />
                         {isRoutine ? (
                             <section className="space-y-3">
                                 <ScheduleTable
-                                    schedules={practiceSchedules.data}
+                                    schedules={practiceSchedules}
                                     doctors={doctors}
                                     emptyState={
                                         <p data-test="schedule-empty">
@@ -201,39 +203,22 @@ export default function Schedules({
                                         setScheduleSheet({ open: true, id })
                                     }
                                 />
-                                <Pagination
-                                    meta={practiceSchedules.meta}
-                                    links={practiceSchedules.links}
-                                    label="Halaman daftar jadwal rutin"
-                                />
                             </section>
                         ) : (
                             <section className="space-y-3">
-                                {scheduleExceptions.data.length === 0 ? (
-                                    <p
-                                        data-test="exception-empty"
-                                        className={EMPTY}
-                                    >
-                                        {filters.q === null
-                                            ? 'Belum ada pengecualian jadwal.'
-                                            : 'Tidak ada pengecualian yang cocok. Periksa kata kunci.'}
-                                    </p>
-                                ) : (
-                                    <ExceptionList
-                                        exceptions={scheduleExceptions.data}
-                                        doctors={doctors}
-                                        onEdit={(id) =>
-                                            setExceptionSheet({
-                                                open: true,
-                                                id,
-                                            })
-                                        }
-                                    />
-                                )}
-                                <Pagination
-                                    meta={scheduleExceptions.meta}
-                                    links={scheduleExceptions.links}
-                                    label="Halaman daftar pengecualian"
+                                <ExceptionTable
+                                    exceptions={scheduleExceptions}
+                                    doctors={doctors}
+                                    emptyState={
+                                        <p data-test="exception-empty">
+                                            {filters.q === null
+                                                ? 'Belum ada pengecualian jadwal.'
+                                                : 'Tidak ada pengecualian yang cocok. Periksa kata kunci.'}
+                                        </p>
+                                    }
+                                    onEdit={(id) =>
+                                        setExceptionSheet({ open: true, id })
+                                    }
                                 />
                             </section>
                         )}

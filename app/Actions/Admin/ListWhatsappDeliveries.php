@@ -18,7 +18,7 @@ class ListWhatsappDeliveries
      *
      * @return LengthAwarePaginator<int, WhatsappDeliveryAttempt>
      */
-    public function handle(?string $keyword): LengthAwarePaginator
+    public function handle(?string $keyword, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator
     {
         return WhatsappDeliveryAttempt::query()
             ->with('otpChallenge:id,phone')
@@ -26,7 +26,7 @@ class ListWhatsappDeliveries
                 ->where('error_code', 'like', ListSearch::pattern((string) $keyword))
                 ->orWhereIn('delivery_state', $this->statesLabelled((string) $keyword))))
             ->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
     }
 
     /** @return array<int, string> Nilai status yang labelnya memuat kata kunci. */

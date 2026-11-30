@@ -43,9 +43,11 @@ export const ASSISTANT_KEYS = {
     page: 'assistants_page',
     sort: 'assistants_sort',
     direction: 'assistants_direction',
+    perPage: 'assistants_per_page',
 };
 export const INVITE_KEYS = {
     page: 'invites_page',
     sort: 'invites_sort',
     direction: 'invites_direction',
+    perPage: 'invites_per_page',
 };

@@ -3,7 +3,6 @@
 namespace App\Http\Resources;
 
 use App\Models\Visit;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -31,15 +30,16 @@ class StaffVisitHistoryResource extends JsonResource
 
     /**
      * Satu halaman kunjungan di `$visits` (sudah dibatasi scope pemanggil) untuk tab Kunjungan [D-255]; `$term` = kata cari
-     * (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama dokter dan nama cabang.
+     * (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama dokter dan nama cabang; `$perPage` = jumlah baris per halaman
+     * (`ListPagination`).
      *
      * @param  Builder<Visit>  $visits
      */
-    public static function paginatedFor(Builder $visits, Request $request, ?string $term): AnonymousResourceCollection
+    public static function paginatedFor(Builder $visits, Request $request, ?string $term, int $perPage): AnonymousResourceCollection
     {
         $page = self::ordered($visits)
             ->tap(fn (Builder $query) => ListSearch::apply($query, $term, ['doctor' => 'display_name', 'branch' => 'name']))
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
 
         return self::collection($page);
     }

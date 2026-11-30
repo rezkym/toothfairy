@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { functionalUpdate, useTable } from '@tanstack/react-table';
 import type {
     ColumnDef,
+    PaginationState,
     ReactTable,
     RowData,
     RowSelectionState,
@@ -9,6 +10,7 @@ import type {
 import { useState } from 'react';
 import {
     DEFAULT_QUERY_KEYS,
+    paginationQuery,
     parseQuery,
     readSort,
     sortQuery,
@@ -21,9 +23,25 @@ import {
     dataTableFeatures,
     type DataTableFeatures,
 } from '@/components/data-table/data-table-features';
+import { DEFAULT_PAGE_SIZE } from '@/components/paginated';
 import type { Paginated } from '@/components/paginated';
 
 const NO_SELECTION: RowSelectionState = {};
+
+type Paginator<Row> = Pick<Paginated<Row>, 'meta' | 'links'>;
+
+/** Halaman tanpa paginator (antrean): satu halaman berisi semua baris. */
+function paginationState(
+    paginator: Paginator<unknown> | undefined,
+    rowCount: number,
+): PaginationState {
+    return paginator
+        ? {
+              pageIndex: (paginator.meta.current_page ?? 1) - 1,
+              pageSize: paginator.meta.per_page ?? DEFAULT_PAGE_SIZE,
+          }
+        : { pageIndex: 0, pageSize: Math.max(rowCount, DEFAULT_PAGE_SIZE) };
+}
 
 type SelectionOptions<Row extends RowData> =
     | { selectable?: true; getRowLabel: (row: Row) => string }
@@ -34,7 +52,7 @@ export type DataTableOptions<Row extends RowData> = {
     columns: ColumnDef<DataTableFeatures, Row>[];
     rows: Row[];
     /** `meta` dan `links` paginator Laravel; tanpa ini tidak ada paginasi (antrean). */
-    paginator?: Pick<Paginated<Row>, 'meta' | 'links'>;
+    paginator?: Paginator<Row>;
     /** Id baris: pilihan tidak hilang saat data diperbarui (polling). */
     getRowId: (row: Row) => string;
     /** Alamat halaman daftar tujuan `router.get`. */
@@ -47,7 +65,8 @@ export type DataTableModel<Row extends RowData> = {
     /** Urutan yang berlaku menurut URL; `null` = urutan bawaan halaman. */
     sort: ActiveSort | null;
     sortBy: (next: ActiveSort | null) => void;
-    paginator?: Pick<Paginated<Row>, 'meta' | 'links'>;
+    /** Ada bila daftar berpaginasi; `DataTablePagination` memakai `instance` (fitur paginasi TanStack) dan `meta`. */
+    paginator?: Paginator<Row>;
     /** `null` bila tidak dapat dipilih (`selectable: false`). */
     select: {
         rowSelection: RowSelectionState;
@@ -61,7 +80,8 @@ export type DataTableModel<Row extends RowData> = {
 
 /**
  * Data Table server-driven (D-265): data, urutan, dan paginasi datang dari server lewat query string Inertia;
- * keadaan urut dibaca dari URL yang sedang berlaku. Pilihan baris hanya keadaan tampilan dan di-reset saat URL berubah.
+ * keadaan urut dibaca dari URL yang sedang berlaku, halaman dan jumlah baris dari `meta` paginator
+ * (`manualPagination`). Pilihan baris hanya keadaan tampilan dan di-reset saat URL berubah.
  */
 export function useDataTable<Row extends RowData>({
     columns,
@@ -82,6 +102,7 @@ export function useDataTable<Row extends RowData>({
     });
     const rowSelection =
         selection.url === currentUrl ? selection.value : NO_SELECTION;
+    const pagination = paginationState(paginator, rows.length);
 
     const instance = useTable({
         features: dataTableFeatures,
@@ -89,9 +110,13 @@ export function useDataTable<Row extends RowData>({
         data: rows,
         getRowId,
         manualSorting: true,
+        manualPagination: true,
+        pageCount: paginator?.meta.last_page ?? 1,
+        rowCount: paginator?.meta.total ?? rows.length,
         defaultColumn: { enableSorting: false },
         state: {
             rowSelection,
+            pagination,
             sorting: sort
                 ? [{ id: sort.column, desc: sort.direction === 'desc' }]
                 : [],
@@ -101,6 +126,18 @@ export function useDataTable<Row extends RowData>({
                 url: currentUrl,
                 value: functionalUpdate(updater, rowSelection),
             }),
+        onPaginationChange: (updater) =>
+            router.get(
+                url,
+                paginationQuery(
+                    query,
+                    keys,
+                    functionalUpdate(updater, pagination),
+                    pagination,
+                    DEFAULT_PAGE_SIZE,
+                ),
+                { preserveState: true, preserveScroll: true },
+            ),
     });
 
     function clearSelection(): void {

@@ -16,7 +16,7 @@ class ListConsentTexts
      *
      * @return LengthAwarePaginator<int, ConsentText>
      */
-    public function handle(?string $keyword): LengthAwarePaginator
+    public function handle(?string $keyword, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator
     {
         return ConsentText::query()
             ->select(['id', 'consent_type', 'version', 'title', 'is_active', 'published_at', 'created_at'])
@@ -24,7 +24,7 @@ class ListConsentTexts
                 ->where('title', 'like', ListSearch::pattern((string) $keyword))
                 ->when(ctype_digit((string) $keyword), fn (Builder $byVersion) => $byVersion->orWhere('version', (int) $keyword))))
             ->orderBy('consent_type')->orderByDesc('version')->orderByDesc('id')
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
     }
 
     /** Tujuan "Buat versi baru" [D-216 a]: versi aktif; bila tidak ada, versi pertama menurut urutan daftar; daftar kosong = null. */

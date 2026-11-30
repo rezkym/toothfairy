@@ -2,12 +2,14 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { CalendarPlus } from 'lucide-react';
 
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
-import { PatientFollowUpList } from '@/components/follow-ups/patient-follow-up-list';
+import { PatientFollowUpTable } from '@/components/follow-ups/patient-follow-up-table';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import {
+    PATIENT_LIST_SEARCH_MAX_LENGTH,
+    PATIENT_LIST_SEARCH_MIN_LENGTH,
+} from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
-import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
-import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
 import { PatientHistoryTabs } from '@/components/visits-history/patient-history-tabs';
 import { create as booking } from '@/routes/patient/booking';
 import { index } from '@/routes/patient/follow-ups';
@@ -22,7 +24,7 @@ type Props = {
 /**
  * `patient/follow-ups/index` (design/06 §3, MED-07, PRD §11.1 Tindak lanjut, D-189, teks D-190 d): h1 "Jadwal kontrol",
  * tombol utama "Daftar ke dokter" (→ `patient.booking.create` tanpa prefill, D-189 c), daftar jadwal kontrol seluruh
- * keluarga berpaginasi dengan kolom cari (anggota, dokter, cabang; D-255). Tab tautan `Kunjungan | Kontrol` (MT-T6.9-02, D-36,
+ * keluarga berupa Data Table dengan cari otomatis (anggota, dokter, cabang; D-255) dan paginasi bawaan TanStack (D-265). Tab tautan `Kunjungan | Kontrol` (MT-T6.9-02, D-36,
  * D-192 b) di bawah header.
  */
 export default function FollowUpIndex({ followUps, filters }: Props) {
@@ -55,29 +57,25 @@ export default function FollowUpIndex({ followUps, filters }: Props) {
 
                 <PatientHistoryTabs active="follow-ups" />
 
-                <SearchField
-                    id="follow-up-search"
-                    label="Cari jadwal kontrol"
-                    placeholder="Anggota keluarga, dokter, atau cabang"
+                <DataTableToolbar
                     url={index().url}
-                    value={filters.q}
-                    maxLength={PATIENT_LIST_SEARCH_MAX_LENGTH}
-                    error={errors.q}
+                    search={{
+                        id: 'follow-up-search',
+                        label: 'Cari jadwal kontrol',
+                        placeholder: 'Anggota keluarga, dokter, atau cabang',
+                        maxLength: PATIENT_LIST_SEARCH_MAX_LENGTH,
+                        minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
+                        error: errors.q,
+                    }}
                 />
 
-                <PatientFollowUpList
-                    followUps={followUps.data}
-                    emptyText={
+                <PatientFollowUpTable
+                    followUps={followUps}
+                    emptyState={
                         filters.q === null
-                            ? undefined
+                            ? 'Belum ada jadwal kontrol.'
                             : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
                     }
-                />
-
-                <Pagination
-                    meta={followUps.meta}
-                    links={followUps.links}
-                    label="Halaman jadwal kontrol"
                 />
             </div>
         </>

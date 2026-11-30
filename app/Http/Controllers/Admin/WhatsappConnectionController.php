@@ -48,7 +48,7 @@ class WhatsappConnectionController extends Controller
             'qr' => $qr,
             'serviceError' => $serviceError,
             'checkedAt' => now()->toISOString(),
-            'deliveries' => WhatsappDeliveryAttemptResource::collection($listDeliveries->handle($request->validated('q'))),
+            'deliveries' => WhatsappDeliveryAttemptResource::collection($listDeliveries->handle($request->validated('q'), $request->perPage())),
             'filters' => ['q' => $request->validated('q')],
             // D-241 butir 2–3: akun pengirim, ringkasan Sehat/Bermasalah, kegagalan OTP 24 jam terakhir.
             'account' => $statusData->account($state, $account),

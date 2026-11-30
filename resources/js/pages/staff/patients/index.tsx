@@ -3,7 +3,10 @@ import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
 import { PatientList } from '@/components/patients/patient-list';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
-import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
+import {
+    PATIENT_LIST_SEARCH_MAX_LENGTH,
+    PATIENT_LIST_SEARCH_MIN_LENGTH,
+} from '@/components/list-search';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/staff/patients';
 import { create as walkIn } from '@/routes/staff/walk-in';
@@ -56,11 +59,13 @@ export default function PatientsIndex({
 
                 <DataTableToolbar
                     url={index().url}
+                    data-test="patient-toolbar"
                     search={{
                         id: 'patient-search',
                         label: 'Cari pasien',
                         placeholder: 'Nama, nomor HP, No. RM, atau NIK',
                         maxLength: PATIENT_LIST_SEARCH_MAX_LENGTH,
+                        minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
                         error: errors.q,
                     }}
                 />

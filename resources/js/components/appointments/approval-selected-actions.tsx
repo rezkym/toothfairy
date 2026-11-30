@@ -22,7 +22,7 @@ const TRIGGER_TEST_ID = 'approve-selected-button';
 
 /**
  * Aksi massal "Setujui yang dipilih" (D-271): bilah di atas daftar menghitung pilihan gabungan kedua tabel, dialog
- * konfirmasi, lalu POST id ke backend. Setelah berhasil fokus kembali ke total di atas daftar (pemicu sudah hilang).
+ * konfirmasi, lalu POST id ke backend. Setelah berhasil fokus kembali ke daftar (`approval-list`; pemicu sudah hilang).
  */
 export function ApprovalSelectedActions({
     ids,
@@ -53,7 +53,7 @@ export function ApprovalSelectedActions({
                 onCloseAutoFocus={(event) =>
                     focusFirstAvailable(event, [
                         `[data-test="${TRIGGER_TEST_ID}"]`,
-                        '[data-test="approval-count"]',
+                        '[data-test="approval-list"]',
                     ])
                 }
             />

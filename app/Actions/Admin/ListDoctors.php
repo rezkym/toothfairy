@@ -23,7 +23,7 @@ class ListDoctors
      *
      * @return LengthAwarePaginator<int, Doctor>
      */
-    public function handle(?string $keyword, User $viewer): LengthAwarePaginator
+    public function handle(?string $keyword, User $viewer, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator
     {
         $branchIds = $viewer->isBranchScopedAdmin() ? $viewer->adminBranches()->pluck('branches.id') : null;
 
@@ -36,7 +36,7 @@ class ListDoctors
                         ->whereColumn('doctor_id', 'doctors.id')->where('status', AssignmentStatus::Active)]),
                 fn (Builder $query) => $query->whereIn('id', DoctorBranch::query()->select('doctor_id')->whereIn('branch_id', $branchIds)))
             ->orderBy('id')
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
 
         if ($branchIds !== null) {
             $this->attachBranchScope($doctors, $branchIds);

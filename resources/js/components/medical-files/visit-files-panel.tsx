@@ -67,7 +67,6 @@ export function VisitFilesPanel({
                 </Alert>
             )}
             <MedicalFileList
-                variant="visit"
                 heading="Lampiran kunjungan"
                 emptyText="Belum ada lampiran untuk kunjungan ini."
                 timeZone={branchTimezone}

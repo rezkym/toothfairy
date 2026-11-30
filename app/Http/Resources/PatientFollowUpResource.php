@@ -5,7 +5,6 @@ namespace App\Http\Resources;
 use App\Enums\FollowUpStatus;
 use App\Models\FollowUp;
 use App\Models\User;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -33,13 +32,14 @@ class PatientFollowUpResource extends JsonResource
 
     /**
      * Satu halaman tindak lanjut akun `owner` untuk `patient/follow-ups/index` [D-255], urutan sama dengan `listFor`; `$term` =
-     * kata cari (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama anggota, dokter, dan cabang (Saran kontrol tidak dicari).
+     * kata cari (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama anggota, dokter, dan cabang (Saran kontrol tidak dicari);
+     * `$perPage` = jumlah baris per halaman (`ListPagination`).
      */
-    public static function paginatedFor(User $owner, Request $request, ?string $term): AnonymousResourceCollection
+    public static function paginatedFor(User $owner, Request $request, ?string $term, int $perPage): AnonymousResourceCollection
     {
         $page = self::ordered(self::ownedBy($owner))
             ->tap(fn (Builder $query) => ListSearch::apply($query, $term, ['patient' => 'name', 'doctor' => 'display_name', 'visit.branch' => 'name']))
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
 
         return self::collection($page);
     }

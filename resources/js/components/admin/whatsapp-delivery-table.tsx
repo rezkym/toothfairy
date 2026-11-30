@@ -1,17 +1,10 @@
+import { usePage } from '@inertiajs/react';
 import { AdminListSection } from '@/components/admin/admin-list-section';
+import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
 import type { Paginated } from '@/components/paginated';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeTone } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format-date';
 import { show } from '@/routes/admin/whatsapp';
 
@@ -31,8 +24,6 @@ export type WhatsappDelivery = {
     error_code: string | null;
 };
 
-const COLUMN_COUNT = 5;
-
 // Tone per WhatsappDeliveryState = design/04 §5.2 (satu sumber).
 const toneByState: Record<WhatsappDelivery['delivery_state'], BadgeTone> = {
     queued: 'neutral',
@@ -42,21 +33,93 @@ const toneByState: Record<WhatsappDelivery['delivery_state'], BadgeTone> = {
     connection_disconnected: 'danger',
 };
 
+const columnHelper = createDataTableColumnHelper<WhatsappDelivery>();
+
+function AttemptedAtCell({ delivery }: { delivery: WhatsappDelivery }) {
+    const { clinicTimezone } = usePage().props;
+
+    return formatDateTime(delivery.attempted_at, clinicTimezone);
+}
+
 /**
- * Kartu "Pengiriman terakhir" `admin/whatsapp` (design/06 §5, D-202, teks D-203, D-255): pengiriman OTP terbaru dulu,
- * berpaginasi server dan bisa dicari (kode galat dan label status; nomor tujuan tersamar tidak dicari): waktu, nomor tersamar,
- * percobaan, badge `WhatsappDeliveryState` (label server D-20), kode galat ("—" bila kosong). Di ponsel menjadi daftar
- * (design/03 §6): baris 1 nomor + status, baris 2 waktu + percobaan, baris 3 kode galat. Kosong: kartu dan tabel tetap
- * tampil, kalimat kosong berada di satu baris yang menjangkau semua kolom (D-273).
+ * Kolom daftar pengiriman OTP (design/06 §5, D-202, D-203; D-265): waktu (zona klinik), nomor tersamar, percobaan ke-n, badge
+ * `WhatsappDeliveryState` (label server D-20), kode galat ("—" bila kosong). Ponsel: baris 1 nomor + status, baris 2 waktu +
+ * percobaan, baris 3 kode galat. Tanpa urut kolom.
+ */
+const deliveryColumns = columnHelper.columns([
+    columnHelper.accessor('attempted_at', {
+        id: 'attempted_at',
+        header: 'Waktu',
+        cell: ({ row }) => <AttemptedAtCell delivery={row.original} />,
+        meta: {
+            testId: 'time',
+            cell: 'col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums',
+        },
+    }),
+    columnHelper.accessor('phone_masked', {
+        id: 'phone',
+        header: 'Nomor tujuan',
+        meta: {
+            testId: 'phone',
+            cell: 'col-start-1 row-start-1 min-w-0 text-base font-semibold tabular-nums md:text-sm md:font-medium',
+        },
+    }),
+    columnHelper.accessor('attempt_number', {
+        id: 'attempt',
+        header: 'Percobaan',
+        cell: ({ row }) => (
+            <>
+                <span className="md:hidden">Percobaan </span>ke-
+                {row.original.attempt_number}
+            </>
+        ),
+        meta: {
+            head: 'text-right',
+            testId: 'attempt',
+            cell: 'col-start-2 row-start-2 text-right text-sm text-muted-foreground tabular-nums',
+        },
+    }),
+    columnHelper.accessor('delivery_state', {
+        id: 'state',
+        header: 'Status',
+        cell: ({ row }) => (
+            <Badge tone={toneByState[row.original.delivery_state]}>
+                {row.original.delivery_state_label}
+            </Badge>
+        ),
+        meta: {
+            testId: 'state',
+            cell: 'col-start-2 row-start-1 text-right md:text-left',
+        },
+    }),
+    columnHelper.accessor('error_code', {
+        id: 'error',
+        header: 'Kode galat',
+        cell: ({ row }) => (
+            <>
+                <span className="md:hidden">Kode galat: </span>
+                {row.original.error_code ?? '—'}
+            </>
+        ),
+        meta: {
+            testId: 'error',
+            cell: 'col-span-2 col-start-1 row-start-3 text-sm break-all text-muted-foreground',
+        },
+    }),
+]);
+
+/**
+ * Kartu "Pengiriman terakhir" `admin/whatsapp` (design/06 §5, D-202, teks D-203, D-255, D-265): pengiriman OTP terbaru dulu,
+ * berpaginasi server dan bisa dicari (kode galat dan label status; nomor tujuan tersamar tidak dicari) lewat
+ * `AdminListSection`. Kosong: kartu dan tabel tetap tampil, kalimat kosong berada di satu baris yang menjangkau semua kolom
+ * (D-273).
  */
 export function WhatsappDeliveryTable({
     deliveries,
     q,
-    timeZone,
 }: {
     deliveries: Paginated<WhatsappDelivery>;
     q: string | null;
-    timeZone: string;
 }) {
     return (
         <section
@@ -78,6 +141,7 @@ export function WhatsappDeliveryTable({
 
                 <AdminListSection
                     id="whatsapp-deliveries"
+                    data-test="whatsapp-delivery-table"
                     noun="pengiriman"
                     search={{
                         label: 'Cari pengiriman',
@@ -85,88 +149,16 @@ export function WhatsappDeliveryTable({
                     }}
                     url={show.url()}
                     q={q}
-                    meta={deliveries.meta}
-                    links={deliveries.links}
+                    list={deliveries}
+                    columns={deliveryColumns}
+                    getRowId={(delivery) => String(delivery.id)}
                     emptyText="Belum ada pengiriman kode OTP."
                     paginationLabel="Halaman daftar pengiriman OTP"
-                >
-                    {(emptyState) => (
-                        <Table data-test="whatsapp-delivery-table">
-                            <TableHeader>
-                                <TableRow variant="head">
-                                    <TableHead>Waktu</TableHead>
-                                    <TableHead>Nomor tujuan</TableHead>
-                                    <TableHead className="text-right">
-                                        Percobaan
-                                    </TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Kode galat</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {deliveries.data.length === 0 && (
-                                    <TableEmpty columnCount={COLUMN_COUNT}>
-                                        {emptyState}
-                                    </TableEmpty>
-                                )}
-                                {deliveries.data.map((delivery) => (
-                                    <DeliveryRow
-                                        key={delivery.id}
-                                        delivery={delivery}
-                                        timeZone={timeZone}
-                                    />
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </AdminListSection>
+                    rowProps={(delivery) => ({
+                        'data-test': `delivery-${delivery.id}`,
+                    })}
+                />
             </Card>
         </section>
-    );
-}
-
-function DeliveryRow({
-    delivery,
-    timeZone,
-}: {
-    delivery: WhatsappDelivery;
-    timeZone: string;
-}) {
-    const id = `delivery-${delivery.id}`;
-
-    return (
-        <TableRow data-test={id}>
-            <TableCell
-                data-test={`${id}-time`}
-                className="col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums"
-            >
-                {formatDateTime(delivery.attempted_at, timeZone)}
-            </TableCell>
-            <TableCell className="col-start-1 row-start-1 min-w-0 text-base font-semibold tabular-nums md:text-sm md:font-medium">
-                <span data-test={`${id}-phone`}>{delivery.phone_masked}</span>
-            </TableCell>
-            <TableCell
-                data-test={`${id}-attempt`}
-                className="col-start-2 row-start-2 text-right text-sm text-muted-foreground tabular-nums"
-            >
-                <span className="md:hidden">Percobaan </span>ke-
-                {delivery.attempt_number}
-            </TableCell>
-            <TableCell className="col-start-2 row-start-1 text-right md:text-left">
-                <Badge
-                    data-test={`${id}-state`}
-                    tone={toneByState[delivery.delivery_state]}
-                >
-                    {delivery.delivery_state_label}
-                </Badge>
-            </TableCell>
-            <TableCell
-                data-test={`${id}-error`}
-                className="col-span-2 col-start-1 row-start-3 text-sm break-all text-muted-foreground"
-            >
-                <span className="md:hidden">Kode galat: </span>
-                {delivery.error_code ?? '—'}
-            </TableCell>
-        </TableRow>
     );
 }

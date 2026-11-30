@@ -5,13 +5,21 @@ import { ApprovalRowContext } from '@/components/appointments/approval-row-conte
 import { DataTable } from '@/components/data-table/data-table';
 import { useDataTable } from '@/components/data-table/use-data-table';
 import type { DataTableModel } from '@/components/data-table/use-data-table';
+import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/approvals';
 
-/** Model Data Table persetujuan; dibuat halaman (bukan tabelnya) agar pilihan kedua tabel dapat digabung untuk aksi massal. */
-export function useApprovalTable(approvals: Approval[]) {
+/**
+ * Model Data Table persetujuan; dibuat halaman (bukan tabelnya) agar pilihan kedua tabel dapat digabung untuk aksi
+ * massal. Kedua tabel menerima paginator halaman yang sama; satu `DataTablePagination` di bawah keduanya.
+ */
+export function useApprovalTable(
+    approvals: Approval[],
+    paginator?: Pick<Paginated<Approval>, 'meta' | 'links'>,
+) {
     return useDataTable({
         columns: APPROVAL_COLUMNS,
         rows: approvals,
+        paginator,
         getRowId: (approval) => String(approval.id),
         getRowLabel: (approval) => approval.patient.name,
         url: index().url,

@@ -21,7 +21,7 @@ class ListUsers
      *
      * @return LengthAwarePaginator<int, User>
      */
-    public function handle(?string $keyword, ?string $role, ?User $viewer = null): LengthAwarePaginator
+    public function handle(?string $keyword, ?string $role, ?User $viewer = null, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator
     {
         $scoped = $viewer?->isBranchScopedAdmin() === true;
 
@@ -31,7 +31,7 @@ class ListUsers
             ->when($role !== null, fn ($query) => $query->role($role))
             ->when($keyword !== null, fn ($query) => $query->where(fn ($match) => $this->matchKeyword($match, $keyword ?? '')))
             ->orderBy('id')
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
     }
 
     /**

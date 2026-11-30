@@ -1,110 +1,127 @@
-import { Link } from "@inertiajs/react"
+import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 import * as React from "react"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants, type Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-type PaginationMeta = {
-  last_page: number
-  from: number | null
-  to: number | null
-  total: number
-}
-
-type PaginationLinks = {
-  prev: string | null
-  next: string | null
-}
-
-type PaginationProps = React.ComponentProps<"nav"> & {
-  /** `meta` paginator Resource Laravel, atau objek `pagination` yang berisi kolom ini. */
-  meta: PaginationMeta
-  /** Tautan dari server (`withQueryString`), sehingga filter lain ikut terbawa. */
-  links: PaginationLinks
-  /** `aria-label` nav, mis. "Halaman daftar pengguna". */
-  label: string
-}
-
-const PAGE_BUTTON_CLASS = "flex-1 md:flex-none"
-
-function PaginationLink({
-  href,
-  children,
-}: {
-  href: string | null
-  children: string
-}) {
-  if (href === null) {
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        disabled
-        aria-disabled="true"
-        className={PAGE_BUTTON_CLASS}
-      >
-        {children}
-      </Button>
-    )
-  }
-
-  return (
-    <Button asChild variant="outline" className={PAGE_BUTTON_CLASS}>
-      <Link href={href} preserveScroll>
-        {children}
-      </Link>
-    </Button>
-  )
-}
-
 /**
- * Paginasi di bawah daftar (design/04 §7.1): rentang "1–20 dari 32" dan
- * Sebelumnya/Berikutnya; hanya tampil bila lebih dari satu halaman (termasuk
- * halaman di luar batas, rentang "0 dari {total}").
+ * Pagination shadcn (new-york v4, MIT). Penyesuaian proyek: teks Indonesia; `PaginationLink` berupa `<button>` (halaman
+ * diganti lewat TanStack Table, bukan `href`); ukuran mengikuti `Button` (44px ponsel, 40px mulai 768px, design/07 §5).
+ * Paginasi Data Table: `components/data-table/data-table-pagination.tsx`.
  */
-function Pagination({
-  meta,
-  links,
-  label,
-  className,
-  ...props
-}: PaginationProps) {
-  const { last_page: lastPage, from, to, total } = meta
-
-  if (lastPage <= 1) {
-    return null
-  }
-
-  // Halaman di luar batas (mis. ?page=99): Laravel mengirim from/to null; tetap
-  // tampil agar ada tautan keluar (D-273).
-  const range = from === null || to === null ? "0" : `${from}–${to}`
-
+function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
       data-slot="pagination"
-      aria-label={label}
-      className={cn(
-        "flex flex-col gap-3 pt-2 md:flex-row md:items-center md:justify-between",
-        className
-      )}
+      className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
-    >
-      <p
-        data-slot="pagination-range"
-        className="text-sm text-muted-foreground tabular-nums"
-      >
-        {range} dari {total}
-      </p>
-      <div className="flex gap-2">
-        <PaginationLink href={links.prev}>
-          Sebelumnya
-        </PaginationLink>
-        <PaginationLink href={links.next}>
-          Berikutnya
-        </PaginationLink>
-      </div>
-    </nav>
+    />
   )
 }
 
-export { Pagination, type PaginationLinks, type PaginationMeta }
+function PaginationContent({
+  className,
+  ...props
+}: React.ComponentProps<"ul">) {
+  return (
+    <ul
+      data-slot="pagination-content"
+      className={cn("flex flex-row items-center gap-1", className)}
+      {...props}
+    />
+  )
+}
+
+function PaginationItem({ ...props }: React.ComponentProps<"li">) {
+  return <li data-slot="pagination-item" {...props} />
+}
+
+type PaginationLinkProps = {
+  isActive?: boolean
+} & Pick<React.ComponentProps<typeof Button>, "size"> &
+  React.ComponentProps<"button">
+
+function PaginationLink({
+  className,
+  isActive,
+  size = "icon",
+  ...props
+}: PaginationLinkProps) {
+  return (
+    <button
+      type="button"
+      aria-current={isActive ? "page" : undefined}
+      data-slot="pagination-link"
+      data-active={isActive}
+      className={cn(
+        buttonVariants({
+          variant: isActive ? "outline" : "ghost",
+          size,
+        }),
+        "tabular-nums",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function PaginationPrevious({
+  className,
+  ...props
+}: React.ComponentProps<typeof PaginationLink>) {
+  return (
+    <PaginationLink
+      aria-label="Ke halaman sebelumnya"
+      size="default"
+      className={cn("min-w-11 gap-1 px-2.5 sm:pl-2.5 md:min-w-10", className)}
+      {...props}
+    >
+      <ChevronLeftIcon aria-hidden />
+      <span className="hidden sm:block">Sebelumnya</span>
+    </PaginationLink>
+  )
+}
+
+function PaginationNext({
+  className,
+  ...props
+}: React.ComponentProps<typeof PaginationLink>) {
+  return (
+    <PaginationLink
+      aria-label="Ke halaman berikutnya"
+      size="default"
+      className={cn("min-w-11 gap-1 px-2.5 sm:pr-2.5 md:min-w-10", className)}
+      {...props}
+    >
+      <span className="hidden sm:block">Berikutnya</span>
+      <ChevronRightIcon aria-hidden />
+    </PaginationLink>
+  )
+}
+
+function PaginationEllipsis({
+  className,
+  ...props
+}: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="pagination-ellipsis"
+      className={cn("flex size-11 items-center justify-center md:size-10", className)}
+      {...props}
+    >
+      <MoreHorizontalIcon aria-hidden className="size-4" />
+      <span className="sr-only">Halaman lainnya</span>
+    </span>
+  )
+}
+
+export {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+}
