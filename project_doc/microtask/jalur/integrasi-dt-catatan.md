@@ -117,6 +117,7 @@ Catatan T1 (30 Nov 2026, worker T1, `php artisan test --parallel --testsuite=Uni
 | T2a: `resources/js/components/data-table/data-table-toolbar.test.tsx:136` | Hanya menguji kolom cari lewat Enter (hijau di garis awal karena tidak menyentuh bagian yang berubah) | Ditambah: urutan DOM cari→filter→Reset, "Reset" tampil hanya bila q/filterKeys ada, Reset membuang q+filterKeys+kunci halaman (urut dan per_page terbawa, replace, fokus ke kolom cari), tanpa search (Laporan), search.name=causer. Test lama tetap utuh | D-291, D-295, D-287 |
 | T2a: `resources/js/components/appointments/approval-options.test.tsx:1` | Kasus approvalsCountText ("32 pendaftaran", "0 pendaftaran") | Dihapus bersama fungsinya (commit terpisah); kasus lain (approvalsUrl, canApprove, dll.) tidak berubah | D-296, D-288 |
 | T2a: `resources/js/components/sessions/session-options.test.tsx:1` | Kasus sessionsCountText ("3 sesi") dan isCompleteDate (tahun berawalan nol ditolak) | Dihapus bersama fungsinya (commit terpisah); describe filledText dan kasus lain tetap | D-296, D-288, D-292 |
+| T2b: `visits-history/patient-visit-table.test.tsx` (kasus tanggal lintas hari) | (kasus ini ada di `patient-visit-list.test.tsx`, dihapus T2a karena komponennya diganti) | 2036-11-09 17.30 UTC di Asia/Makassar tampil "Senin, 10 November 2036" (zona cabang) pada baris `<tr>` tabel | D-289, D-73, D-192 |
 
 ## T3 — Pest Browser
 

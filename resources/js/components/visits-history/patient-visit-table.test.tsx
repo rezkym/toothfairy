@@ -115,6 +115,28 @@ describe('PatientVisitTable (D-285, D-289, D-297)', () => {
         expect(row.getByText('Cabang Utama')).toBeTruthy();
     });
 
+    // design/06 `patient/visits/index` + D-73/D-192: tanggal mengikuti zona cabang. 17.30 UTC = 01.30 WITA tanggal berikutnya.
+    it('tanggal lintas hari mengikuti zona cabang: 2036-11-09 17.30 UTC di Asia/Makassar = Senin, 10 November 2036', () => {
+        renderTable(
+            visits([
+                patientVisitListItem({
+                    id: 6,
+                    patient_name: 'Dodi Pemilik',
+                    doctor_name: 'drg. Budi',
+                    branch_name: 'Cabang Timur',
+                    branch_timezone: 'Asia/Makassar',
+                    started_at: '2036-11-09T17:30:00.000Z',
+                }),
+            ]),
+        );
+
+        const row = within(byTest('patient-visit-6'));
+
+        expect(row.getByText('Senin, 10 November 2036')).toBeTruthy();
+        expect(row.getByText('drg. Budi')).toBeTruthy();
+        expect(row.getByText('Cabang Timur')).toBeTruthy();
+    });
+
     it('"Lihat kunjungan" ke /visits/{id} (portal pasien, 03 §Riwayat), bernama aksesibel lengkap, tinggi h-11 md:h-8 (D-297)', () => {
         renderTable(visits([patientVisitListItem()]));
 
