@@ -31,7 +31,7 @@ export type PageItem = number | 'ellipsis-start' | 'ellipsis-end';
 /**
  * Nomor halaman yang tampil (mulai 1): halaman pertama dan terakhir selalu, ditambah `siblings` tetangga halaman aktif;
  * celah lebih dari satu halaman menjadi elipsis, celah tepat satu halaman diisi nomornya. Mis. 5 dari 12 →
- * `1 … 4 5 6 … 12`; 2 dari 5 → `1 2 3 … 5`.
+ * `1 … 4 5 6 … 12`; 2 dari 5 → `1 2 3 4 5` (celah tepat satu halaman diisi).
  */
 export function pageItems(
     current: number,
@@ -94,6 +94,8 @@ export function DataTablePagination<TData extends RowData>({
     const pageCount = Math.max(instance.getPageCount(), 1);
     const canPrevious = instance.getCanPreviousPage();
     const canNext = instance.getCanNextPage();
+    // Dari halaman di luar batas (mis. ?page=99) "Ke halaman terakhir" tetap aktif sebagai jalan kembali (design/04 §7.4, D-290).
+    const canLast = current !== pageCount;
 
     return (
         <Pagination data-test={testId} aria-label={label} className="pt-1">
@@ -151,7 +153,7 @@ export function DataTablePagination<TData extends RowData>({
                 <PaginationItem className="hidden md:block">
                     <PaginationLink
                         aria-label={LAST_PAGE_LABEL}
-                        disabled={!canNext}
+                        disabled={!canLast}
                         onClick={() => instance.lastPage()}
                     >
                         <ChevronsRight aria-hidden />
