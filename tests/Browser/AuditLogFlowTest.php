@@ -410,7 +410,7 @@ it('08-testing §5A, design/07 §5, D-114, D-219 b: tombol Detail, sheet, dan pe
         ->assertQueryStringHas('causer', 'rina');
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a: tanpa scroll horizontal, satu h1, target sentuh, daftar di ponsel, sheet muat layar di 390/768/1440', function () {
+it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scroll horizontal, satu h1, target sentuh, daftar di ponsel, sheet muat layar di 390/768/1440', function () {
     $logs = alfFixtures();
     $id = $logs['tooth']->id;
 
@@ -428,8 +428,8 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a: tanpa scroll hori
             ->assertSeeIn("@audit-log-{$id}", '14 Nov 2026, 09.00');
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script(alfHorizontalScroll()))->toBeFalse("lebar {$width}")
-            // Teks isian wajib 16px di ponsel (design/04 §2.1, DL-52); tablet/desktop memakai ukuran bawaan kit.
-            ->and($page->script('() => getComputedStyle(document.querySelector("#audit-log-causer")).fontSize'))->toBe($width < 768 ? '16px' : '14px', "lebar {$width}")
+            // D-300: teks kolom cari (`SearchField`) 16px di semua lebar (design/04 §2.1, DL-52; dulu 14px mulai 768px).
+            ->and($page->script('() => getComputedStyle(document.querySelector("#audit-log-causer")).fontSize'))->toBe('16px', "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#audit-log-causer").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#audit-log-name").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"audit-log-{$id}-detail\"]').getBoundingClientRect().height)"))

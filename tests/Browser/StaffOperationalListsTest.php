@@ -128,7 +128,7 @@ it('D-255, D-286, D-287, D-291: asisten — asisten dan undangan dipaginasi send
         ->type('#assistant-search', $last)->assertQueryStringHas('q', $last)->assertSee($last)->assertDontSee('Asisten 01');
 });
 
-it('D-255, D-286, D-287, D-291: jadwal — jadwal rutin dan pengecualian dipaginasi sendiri, cari q otomatis, responsif', function () {
+it('D-255, D-286, D-287, D-291, D-301: jadwal — jadwal rutin dan pengecualian dipaginasi sendiri, cari q otomatis (tab bawaan tidak ditulis, tab Pengecualian terbawa), responsif', function () {
     [$owner, $branch] = listDoctor();
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     foreach (range(0, LIST_TOTAL - 1) as $index) {
@@ -143,9 +143,14 @@ it('D-255, D-286, D-287, D-291: jadwal — jadwal rutin dan pengecualian dipagin
     }
 
     $page = assertListResponsive('/staff/schedules', 'schedules', ['schedule-table-info' => LIST_FIRST_RANGE]);
+    // D-301: tab bawaan (Jadwal rutin) tidak ditulis ke URL saat cari (dulu `tab=routine`); tab yang tampil tetap Jadwal rutin.
     $page->type('#schedule-search', 'zzz')->assertQueryStringHas('q', 'zzz')->assertSee('Tidak ada jadwal yang cocok. Periksa kata kunci.')
-        ->assertQueryStringHas('tab', 'routine');
-    assertListResponsive('/staff/schedules?tab=exceptions', 'schedule-exceptions', ['exception-table-info' => LIST_FIRST_RANGE]);
+        ->assertQueryStringMissing('tab')
+        ->assertAttribute('@tab-routine', 'aria-current', 'page');
+    $exceptions = assertListResponsive('/staff/schedules?tab=exceptions', 'schedule-exceptions', ['exception-table-info' => LIST_FIRST_RANGE]);
+    // D-301: `?tab=` yang sudah ada di URL tetap terbawa saat cari.
+    $exceptions->type('#schedule-search', 'zzz')->assertQueryStringHas('q', 'zzz')->assertQueryStringHas('tab', 'exceptions')
+        ->assertSee('Tidak ada pengecualian yang cocok. Periksa kata kunci.');
 });
 
 it('D-255, D-286, D-287, D-291, D-294: persetujuan — PER_PAGE + 1 menunggu, rentang bersama, cari q otomatis, fokus keyboard pada nama dan "Ke halaman berikutnya"', function () {
