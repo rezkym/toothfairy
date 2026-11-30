@@ -39,6 +39,10 @@ function uamPage(int $width = 1440, string $path = '/admin/users'): mixed
     return visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
+// D-291, D-294: rentang di bar info atas tabel; tombol paginasi bernomor di `user-pagination`.
+const UAM_RANGE = '[data-test="user-table-info"] [data-slot="pagination-range"]';
+const UAM_PAGINATION = '[data-test="user-pagination"]';
+
 function uamHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
@@ -63,23 +67,24 @@ function uamMenuItems(mixed $page, int $userId): array
     return $page->script('() => [...document.querySelectorAll(\'[role="menu"] [role="menuitem"]\')].map((item) => item.textContent.trim())');
 }
 
-it('ACCESS-08, D-214 a: bar cari berlabel + filter Role + total di atas tabel; satu tombol utama tetap "Tambah pengguna"', function () {
+it('ACCESS-08, D-214 a, D-287, D-288, D-291: bar atas — kolom cari (label sr-only, tanpa tombol Cari) + filter "Role: Semua" + rentang di bar info; satu tombol utama tetap "Tambah pengguna"', function () {
     uamSuperadmin();
     uamUser('Budi Pasien', 'patient', '628111222333');
 
     uamPage()
-        ->assertSeeIn('label[for="user-search"]', 'Cari pengguna')
+        ->assertScript('document.querySelector(\'label[for="user-search"]\').textContent', 'Cari pengguna')
+        ->assertScript('document.querySelector(\'label[for="user-search"]\').classList.contains("sr-only")', true)
         ->assertAttribute('#user-search', 'placeholder', 'Nama atau nomor HP')
         ->assertAttribute('#user-search', 'type', 'search')
-        ->assertSeeIn('form[role="search"] button[type="submit"]', 'Cari')
-        ->assertSeeIn('label[for="user-role-filter"]', 'Role')
-        ->assertSeeIn('#user-role-filter', 'Semua role')
-        ->assertSeeIn('@user-count', '2 pengguna')
+        ->assertCount('form[role="search"] button', 0)
+        ->assertSeeIn('#user-role-filter', 'Role: Semua')
+        ->assertAttribute('#user-role-filter', 'aria-label', 'Role')
+        ->assertSeeIn(UAM_RANGE, '1–2 dari 2')
         ->assertCount('main button[data-slot="button"][class*="bg-primary"]', 1)
         ->assertSeeIn('@add-user-button', 'Tambah pengguna');
 });
 
-it('ACCESS-08, D-213 g, D-214 a: cari nama atau nomor HP mengubah URL dan daftar; hasil kosong menampilkan tabel dengan judul tetap dan satu baris kalimat', function () {
+it('ACCESS-08, D-213 g, D-214 a, D-287, D-288: cari nama atau nomor HP (otomatis atau Enter) mengubah URL dan daftar; hasil kosong menampilkan tabel dengan judul tetap dan satu baris kalimat', function () {
     uamSuperadmin();
     $budi = uamUser('Budi Pasien', 'patient', '628135555001');
     $citra = uamUser('Citra Asisten', 'assistant', '628136666002');
@@ -87,9 +92,10 @@ it('ACCESS-08, D-213 g, D-214 a: cari nama atau nomor HP mengubah URL dan daftar
     $page = uamPage();
     expect(uamRowNames($page))->toHaveCount(3);
 
-    $page->fill('#user-search', 'budi')->press('form[role="search"] button[type="submit"]')
+    // D-287: tanpa tombol "Cari"; kata cari terkirim otomatis setelah berhenti mengetik.
+    $page->fill('#user-search', 'budi')
         ->assertQueryStringHas('q', 'budi')
-        ->assertSeeIn('@user-count', '1 pengguna')
+        ->assertSeeIn(UAM_RANGE, '1–1 dari 1')
         ->assertPresent("@user-{$budi->id}")
         ->assertMissing("@user-{$citra->id}");
     expect(uamRowNames($page))->toBe(['Budi Pasien']);
@@ -100,14 +106,15 @@ it('ACCESS-08, D-213 g, D-214 a: cari nama atau nomor HP mengubah URL dan daftar
         ->assertPresent("@user-{$citra->id}")
         ->assertMissing("@user-{$budi->id}");
 
-    $page->fill('#user-search', 'tidak-ada-nama-ini')->press('form[role="search"] button[type="submit"]')
+    $page->fill('#user-search', 'tidak-ada-nama-ini')
+        ->assertQueryStringHas('q', 'tidak-ada-nama-ini')
         ->assertSeeIn('@user-empty', 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.')
-        ->assertSeeIn('@user-count', '0 pengguna')
+        ->assertSeeIn(UAM_RANGE, '0 dari 0')
         ->assertPresent('[data-test="user-table"] tbody tr [data-test="user-empty"]')
         ->assertNoJavaScriptErrors();
 });
 
-it('ACCESS-08, D-213 g, D-214 a: filter role langsung mengubah URL dan daftar, ikut membawa kata kunci; "Semua role" menghapusnya', function () {
+it('ACCESS-08, D-213 g, D-214 a, D-287, D-288, D-291: filter role langsung mengubah URL dan daftar, ikut membawa kata kunci; "Semua role" menghapusnya', function () {
     uamSuperadmin();
     $assistant = uamUser('Citra Asisten', 'assistant', '628136666002');
     $doctor = uamUser('Dedi Dokter', 'doctor', '628137777003');
@@ -116,40 +123,44 @@ it('ACCESS-08, D-213 g, D-214 a: filter role langsung mengubah URL dan daftar, i
     $page = uamPage();
     uamPickRole($page, 'Asisten')
         ->assertQueryStringHas('role', 'assistant')
-        ->assertSeeIn('#user-role-filter', 'Asisten')
+        ->assertSeeIn('#user-role-filter', 'Role: Asisten')
         ->assertPresent("@user-{$assistant->id}")
         ->assertMissing("@user-{$doctor->id}")
         ->assertMissing("@user-{$patient->id}")
-        ->assertSeeIn('@user-count', '1 pengguna');
+        ->assertSeeIn(UAM_RANGE, '1–1 dari 1');
 
-    $page->fill('#user-search', 'zzz')->press('form[role="search"] button[type="submit"]')
+    $page->fill('#user-search', 'zzz')
         ->assertQueryStringHas('role', 'assistant')
         ->assertQueryStringHas('q', 'zzz')
         ->assertSeeIn('@user-empty', 'Tidak ada pengguna yang cocok.');
 
-    $page->fill('#user-search', '')->press('form[role="search"] button[type="submit"]')->assertQueryStringMissing('q');
+    // D-287: kata kosong dikirim otomatis sehingga `q` dibuang.
+    $page->fill('#user-search', '')->assertQueryStringMissing('q');
     uamPickRole($page, 'Semua role')
         ->assertQueryStringMissing('role')
         ->assertPresent("@user-{$doctor->id}");
 });
 
-it('ACCESS-08, D-213 g, D-214 a: paginasi 20 per halaman dengan rentang, Sebelumnya/Berikutnya, dan page di URL', function () {
+it('ACCESS-08, D-213 g, D-214 a, D-286, D-294: paginasi bawaan 10 per halaman dengan rentang di bar info, tombol bernomor, dan page di URL', function () {
     uamSuperadmin();
     User::factory()->count(25)->create();
 
     $page = uamPage();
-    expect(uamRowNames($page))->toHaveCount(20);
-    $page->assertSeeIn('@user-count', '26 pengguna')
-        ->assertSeeIn('[data-test="user-pagination"] [data-slot="pagination-range"]', '1–20 dari 26')
-        ->assertAttribute('[data-test="user-pagination"]', 'aria-label', 'Halaman daftar pengguna')
-        ->assertAttribute('[data-test="user-pagination"] div > :first-child', 'aria-disabled', 'true');
+    expect(uamRowNames($page))->toHaveCount(10);
+    $page->assertSeeIn(UAM_RANGE, '1–10 dari 26')
+        ->assertAttribute(UAM_PAGINATION, 'aria-label', 'Halaman daftar pengguna')
+        ->assertAttribute(UAM_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '');
 
-    $page->click('[data-test="user-pagination"] div > :last-child')->assertQueryStringHas('page', '2')
-        ->assertSeeIn('[data-test="user-pagination"] [data-slot="pagination-range"]', '21–26 dari 26')
-        ->assertAttribute('[data-test="user-pagination"] div > :last-child', 'aria-disabled', 'true');
+    $page->click(UAM_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('page', '2')
+        ->assertSeeIn(UAM_RANGE, '11–20 dari 26');
+    expect(uamRowNames($page))->toHaveCount(10);
+
+    $page->click(UAM_PAGINATION.' button[aria-label="Ke halaman terakhir"]')->assertQueryStringHas('page', '3')
+        ->assertSeeIn(UAM_RANGE, '21–26 dari 26')
+        ->assertAttribute(UAM_PAGINATION.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '');
     expect(uamRowNames($page))->toHaveCount(6);
 
-    $page->click('[data-test="user-pagination"] div > :first-child')->assertSeeIn('[data-test="user-pagination"] [data-slot="pagination-range"]', '1–20 dari 26');
+    $page->click(UAM_PAGINATION.' button[aria-label="Ke halaman pertama"]')->assertSeeIn(UAM_RANGE, '1–10 dari 26');
     expect(uamRowNames(visit('/admin/users?role=superadmin')->resize(1440, 900)->refresh()))->toHaveCount(1);
 });
 
@@ -380,12 +391,13 @@ it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjak
     expect($target->refresh()->account_status)->toBe(AccountStatus::Active);
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§7.1/§8: tanpa scroll horizontal, satu h1, kontrol cari/filter/menu bertarget sentuh, sheet dan dialog muat layar di 390/768/1440', function () {
+it('NFR-01, design/03 §6, design/04 §1/§7.1/§8, D-286, D-294: tanpa scroll horizontal, satu h1, kontrol cari/filter/paginasi/menu bertarget sentuh, sheet dan dialog muat layar di 390/768/1440', function () {
     uamSuperadmin();
     $long = uamUser('Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna', ['doctor', 'assistant'], '628136666002'); // D-244: Admin diuji di tes sheet Admin + cabang (kotak izin disembunyikan untuk Admin)
     User::factory()->count(22)->create();
 
-    $page = visit('/admin/users');
+    // D-286: bawaan 10 per halaman; `per_page=50` (pilihan resmi) menjaga baris nama panjang tetap di halaman yang dibuka.
+    $page = visit('/admin/users?per_page=50');
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
@@ -395,7 +407,7 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8: tanpa scroll horizontal, sat
             ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#user-search").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#user-role-filter").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
-            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="user-pagination"] div > :last-child\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="user-pagination"] button[aria-label="Ke halaman berikutnya"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script("() => document.querySelector('[data-test=\"user-{$long->id}-menu\"]').offsetHeight"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
         if ($width < 768) {
             expect($page->script('() => getComputedStyle(document.querySelector("[data-test=\"user-table\"] thead")).position'))->toBe('absolute', "lebar {$width}")
