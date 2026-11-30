@@ -407,7 +407,7 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8, D-286, D-294: tanpa scroll h
             ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#user-search").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#user-role-filter").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
-            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="user-pagination"] button[aria-label="Ke halaman berikutnya"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="user-pagination"] button[aria-label="Ke halaman berikutnya"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}") // D-304, D-297: tombol paginasi 44px ponsel / 32px mulai 768px
             ->and($page->script("() => document.querySelector('[data-test=\"user-{$long->id}-menu\"]').offsetHeight"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
         if ($width < 768) {
             expect($page->script('() => getComputedStyle(document.querySelector("[data-test=\"user-table\"] thead")).position'))->toBe('absolute', "lebar {$width}")

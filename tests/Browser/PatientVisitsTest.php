@@ -101,8 +101,8 @@ it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f], D-289: 
         ->toBe(["patient-visit-{$mine->id}", "patient-visit-{$childVisit->id}"])
         ->and($page->script('() => [...document.querySelectorAll(\''.MEMBER_CHIPS.' a\')].map((a) => a.textContent.trim())'))
         ->toBe(['Semua', 'Budi Pemilik', 'Dodi Pemilik'])
-        // Tanpa tombol utama (design/06 §3 Aksi utama "—"). D-289: tombol aksi "Lihat" kini di kolom baris tabel, tidak dihitung.
-        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\') && !button.closest(\'tbody\')).length'))->toBe(0);
+        // Tanpa tombol utama (design/06 §3 Aksi utama "—"). D-289: tombol aksi "Lihat" kini di kolom baris tabel dan tombol paginasi `« ‹ › »` (D-304, tombol outline) tidak dihitung.
+        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\') && !button.closest(\'tbody\') && !button.closest(\'[data-slot="pagination"]\')).length'))->toBe(0);
 
     $page->click(MEMBER_CHIPS.' a:has-text("Dodi Pemilik")')
         ->assertScript('window.location.search', "?patient={$child->id}")
@@ -206,7 +206,11 @@ it('08-testing §5A, design/07 §5, D-114 [D-192], D-287, D-289, D-291: keyboard
     $page->keys('#visit-search', ['Tab'])
         ->assertScript('document.activeElement.closest("tr")?.dataset.test', "patient-visit-{$mine->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    // Riwayat berisi dua baris (kunjungan sendiri dan anggota keluarga): "Baris per halaman" menyusul sesudah baris terakhir.
     $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Tab'])
+        ->assertScript('document.activeElement.closest("tbody tr:last-child") !== null', true)
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-test="patient-visits"] tbody tr:last-child a', ['Tab'])
         ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Enter'])->assertPathIs("/visits/{$mine->id}");
