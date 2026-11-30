@@ -6,6 +6,7 @@
 | Sumber | PRD §14 (TC-01..TC-54), §13 (NFR), §19 (DoD); D-04 (Pest), D-07 (Pest Browser Testing) |
 | Database test | MySQL `toothfairy_poli_gigi_testing` di container `toothfairy-mysql` [DL-08] |
 | Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
+| Penyelarasan | 1 Des 2026 — kalender asisten: tiga test lama diselaraskan ke D-307 (§3c) |
 | Penyelarasan | 30 Nov 2026 — integrasi Data Table: harapan paginasi, cari, jumlah daftar, pemilih tanggal, dan ukuran baris mengikuti D-285..D-299 (§3b; rincian per test di `microtask/jalur/integrasi-dt-catatan.md`) |
 
 ## 0. Alur TDD (wajib) [D-36]
@@ -236,6 +237,18 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 | Filter Laporan di ponsel | Di bawah 768px keempat filter pilihan selebar penuh; harapan D-210 "teks pilihan tidak terpotong" tetap | D-302 |
 
 **Berkas yang diselaraskan dan hasilnya** ditulis di `microtask/jalur/integrasi-dt-catatan.md` oleh worker test (T1 Pest Unit/Feature, T2 Vitest + `tsc`, T3 Pest Browser); angka garis awal (sebelum penyelarasan test) ada di sana.
+
+### 3c. Penyelarasan test lama ke D-307 (kalender asisten, 1 Des 2026) [D-307, D-311]
+
+Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashboard`, sehingga tiga test lama yang memakai asisten murni sebagai contoh `staff/dashboard` harus diubah harapannya. Dilakukan worker B dengan izin orchestrator (`msg_8f7674b62efa`); bagian dokter, admin, dan superadmin **tidak diubah**, dan cakupan tidak berkurang (padanan di `tests/Feature/Calendar/AssistantCalendarPageTest.php`). Judul ketiganya menyebut D-307. Bukti rinci: `B-LAPORAN.md` §4.
+
+| Test (berkas:baris awal) | Harapan lama (asisten murni) | Harapan baru | Dasar |
+|---|---|---|---|
+| `tests/Feature/Staff/StaffDashboardTest.php:125` (dokter dan asisten hanya pasangan aktif) | props `dashboardCounts`, `todaySessions`, `handledDoctors`, `nextQueueSessionId`; sesi `[session]`, dokter `[doctor]`, `waiting` = 1; loop nonaktif: semua kosong; akhir: sesi `[foreign]`, dokter `[other]` | `component('staff/assistant-dashboard')`; id sesi dari `calendar.columns[].sessions` = `[session]`, `calendarDoctors` = `[doctor]`, `calendar.appointment_count` = 1; nonaktif: `columns = []`, `calendarDoctors = []`, `appointment_count` = 0; akhir: sesi `[foreign]`, dokter `[other]`. **Akun ganda dokter+asisten ditambahkan** ke loop dengan harapan lama (`staff/dashboard`) | D-307 |
+| `StaffDashboardTest.php:159` (cabang ditangani berurut unik) | `handledDoctors` ids `[doctor, other]`, cabang dokter pertama `[branch]` | `calendarDoctors` dengan assert yang sama + `component` kalender | D-307 |
+| `tests/Feature/Appointments/DashboardPendingApprovalsTest.php:109` (TC-36, scope pasangan tepat) | `component('staff/dashboard')`, pengingat 2 lalu 1 | `component('staff/assistant-dashboard')`, pengingat 2 lalu 1 (prop sama di kalender); **akun ganda ditambahkan**: `staff/dashboard` lama, pengingat 2 lalu 1 | D-307, BOOK-17 |
+
+**Sepuluh test merah sementara** pada cabang backend (`RescheduleAppointmentTest` BOOK-10 dataset `registered` dan `late`, `AssignmentOnboardingTest` TC-13, `MedicalEditDelegationRequestTest` ACCESS-10, `MedicalEditDelegationTest` TC-28, `RequestMedicalRecordChangeTest` TC-25, `DoctorLateToleranceTest` TC-14, ditambah tiga test yang diselaraskan di atas: `DashboardPendingApprovalsTest` 1 dan `StaffDashboardTest` 2) **hanya karena** `staff/assistant-dashboard.tsx` belum ada saat itu (manifest Vite). Harapannya **tidak berubah**; B membuktikan dengan salinan sementara 8 berkas yang diberi `withoutVite()`: 305/305 hijau, salinan dihapus. Diverifikasi ulang setelah integrasi dan `npm run build` (F2).
 
 ## 4. Pemetaan TC PRD → test
 
