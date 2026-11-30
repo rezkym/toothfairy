@@ -124,12 +124,14 @@ function reportCards(mixed $page): array
 }
 
 /** Jeda 0,3 dtk agar Select siap dibuka setelah kunjungan Inertia (pola SessionManagementFlowTest). */
+const REPORT_DATE_POPOVER = '[data-test="report-filter-date-popover"]';
+
 function pickReportOption(mixed $page, string $field, string $label): mixed
 {
     return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
-it('design/06 §4, REPORT-01..05, D-210: h1, bar filter berlabel, tujuh kartu urut dengan angka = hasil laporan, tabel dokter/cabang/tindakan angka rata kanan, menu Laporan aktif', function () {
+it('design/06 §4, REPORT-01..05, D-210, D-291, D-295: h1, bar atas (Periode, satu tombol rentang, filter berlabel di pemicu), tujuh kartu urut dengan angka = hasil laporan, tabel dokter/cabang/tindakan angka rata kanan, menu Laporan aktif', function () {
     [$owner] = reportFixture();
     $expected = reportExpected($owner);
 
@@ -137,18 +139,19 @@ it('design/06 §4, REPORT-01..05, D-210: h1, bar filter berlabel, tujuh kartu ur
         ->assertTitleContains('Laporan')
         ->assertScript('() => document.querySelector("main h1").textContent', 'Laporan')
         ->assertSeeIn('#report-period-label', 'Periode')
-        ->assertSeeIn('label[for="report-date-from"]', 'Tanggal mulai')
-        ->assertValue('#report-date-from', REPORT_FROM)
-        ->assertSeeIn('label[for="report-date-to"]', 'Tanggal akhir')
-        ->assertValue('#report-date-to', REPORT_TO)
-        ->assertSeeIn('label[for="report-branch"]', 'Cabang')
-        ->assertSeeIn('#report-branch', 'Semua cabang')
-        ->assertSeeIn('label[for="report-doctor"]', 'Dokter')
-        ->assertSeeIn('#report-doctor', 'Semua dokter')
-        ->assertSeeIn('label[for="report-status"]', 'Status')
-        ->assertSeeIn('#report-status', 'Semua status')
-        ->assertSeeIn('label[for="report-source"]', 'Sumber')
-        ->assertSeeIn('#report-source', 'Semua sumber')
+        // D-295: satu tombol rentang menampilkan rentang yang berlaku; teks "Tanggal mulai/akhir" tidak lagi tampil di halaman.
+        ->assertSeeIn('#report-date', 'Tanggal: 10 Nov – 16 Nov 2036')
+        ->assertDontSee('Tanggal mulai')
+        ->assertDontSee('Tanggal akhir')
+        // D-291: label di dalam pemicu ("Cabang: Semua"), nama aksesibel = label.
+        ->assertSeeIn('#report-branch', 'Cabang: Semua')
+        ->assertAttribute('#report-branch', 'aria-label', 'Cabang')
+        ->assertSeeIn('#report-doctor', 'Dokter: Semua')
+        ->assertAttribute('#report-doctor', 'aria-label', 'Dokter')
+        ->assertSeeIn('#report-status', 'Status: Semua')
+        ->assertAttribute('#report-status', 'aria-label', 'Status')
+        ->assertSeeIn('#report-source', 'Sumber: Semua')
+        ->assertAttribute('#report-source', 'aria-label', 'Sumber')
         ->assertSeeIn('#report-group-registrations-title', 'Pendaftaran')
         ->assertSeeIn('#report-group-patients-title', 'Pasien')
         ->assertSeeIn('@report-doctors', 'Kunjungan per dokter')
@@ -197,14 +200,14 @@ it('design/06 §4, REPORT-01..05, D-210: h1, bar filter berlabel, tujuh kartu ur
     expect($alignments)->toHaveCount(8)->each->toBe('right tabular-nums');
 });
 
-it('REPORT-02, REPORT-03, D-210: filter langsung diterapkan — status & cabang mengubah angka sesuai laporan, "Semua" menghapus param, tanggal mengirim rentang tanpa period, Hari mengirim period saja', function () {
+it('REPORT-02, REPORT-03, D-210, D-291, D-295: filter langsung diterapkan — status & cabang mengubah angka sesuai laporan, "Semua" menghapus param, tanggal mengirim rentang tanpa period, Hari mengirim period saja', function () {
     [$owner, , $melati] = reportFixture();
     $page = reportPage();
 
     pickReportOption($page, 'report-status', 'Dibatalkan');
     $page->assertQueryStringHas('status', 'cancelled')
         ->assertQueryStringHas('date_from', REPORT_FROM)
-        ->assertSeeIn('#report-status', 'Dibatalkan')
+        ->assertSeeIn('#report-status', 'Status: Dibatalkan')
         ->assertSeeIn('@report-count-completed-value', (string) reportExpected($owner, ['status' => 'cancelled'])['counts']['completed']);
     expect(array_column(reportCards($page), 'value', 'key'))
         ->toBe(array_map('strval', reportExpected($owner, ['status' => 'cancelled'])['counts']));
@@ -214,14 +217,18 @@ it('REPORT-02, REPORT-03, D-210: filter langsung diterapkan — status & cabang 
 
     pickReportOption($page, 'report-branch', 'Cabang Melati');
     $page->assertQueryStringHas('branch_id', (string) $melati->branch_id)
-        ->assertSeeIn('#report-branch', 'Cabang Melati')
+        ->assertSeeIn('#report-branch', 'Cabang: Cabang Melati')
         ->assertSeeIn('@report-count-completed-value', '1');
     expect(array_column(reportCards($page), 'value', 'key'))
         ->toBe(array_map('strval', reportExpected($owner, ['branch_id' => $melati->branch_id])['counts']))
         ->and(reportRows($page, 'report-branches'))->toBe([['Cabang Melati', '1']]);
 
-    $page->fill('#report-date-to', '2036-11-12')
+    // D-295: rentang dipilih lewat satu tombol popover kalender (dua tanggal) dan langsung berlaku.
+    $page->click('#report-date')
+        ->click(REPORT_DATE_POPOVER.' td[data-day="'.REPORT_FROM.'"] button')
+        ->click(REPORT_DATE_POPOVER.' td[data-day="2036-11-12"] button')
         ->assertQueryStringHas('date_to', '2036-11-12')
+        ->assertSeeIn('#report-date', 'Tanggal: 10 Nov – 12 Nov 2036')
         ->assertQueryStringHas('date_from', REPORT_FROM)
         ->assertQueryStringHas('branch_id', (string) $melati->branch_id)
         ->assertQueryStringMissing('period');
@@ -231,24 +238,22 @@ it('REPORT-02, REPORT-03, D-210: filter langsung diterapkan — status & cabang 
         ->assertQueryStringMissing('date_from')
         ->assertQueryStringMissing('date_to')
         ->assertQueryStringHas('branch_id', (string) $melati->branch_id)
-        ->assertValue('#report-date-from', now(config('clinic.timezone'))->toDateString())
-        ->assertValue('#report-date-to', now(config('clinic.timezone'))->toDateString())
+        // Rentang hari ini–hari ini (zona klinik) = pilihan cepat "Hari ini" (D-292).
+        ->assertSeeIn('#report-date', 'Tanggal: Hari ini')
         ->assertScript('() => document.querySelector(\'[data-test="report-period"] [data-state="on"]\')?.textContent', 'Hari')
         ->assertNoJavaScriptErrors();
 });
 
-it('REPORT-03, D-209, D-210: rentang lebih dari 366 hari menampilkan galat di bawah Tanggal akhir, terhubung aria, data lama tetap', function () {
+it('REPORT-03, D-209, D-210, D-295: rentang lebih dari 366 hari (lewat URL; kalender membatasi 366 hari) menampilkan galat server di bawah tombol rentang, terhubung aria, data lama tetap', function () {
     reportDoctor();
     $page = reportPage('/staff/reports')
         ->assertScript('() => document.querySelector(\'[data-test="report-period"] [data-state="on"]\')?.textContent', 'Minggu');
-    $from = $page->script('() => document.getElementById("report-date-from").value');
-    $limit = CarbonImmutable::parse($from)->addDays(365)->toDateString();
 
-    $page->fill('#report-date-to', '2036-11-16')
-        ->assertSeeIn('#report-date-to-error', 'Tanggal akhir harus berupa tanggal sebelum atau sama dengan '.$limit.'.')
-        ->assertAttribute('#report-date-to', 'aria-invalid', 'true')
-        ->assertAttribute('#report-date-to', 'aria-describedby', 'report-date-to-error')
-        ->assertValue('#report-date-to', '2036-11-16')
+    // 1 Jan – 2 Jan 2037 = 367 hari; batas = tanggal mulai + 365 hari.
+    $page->navigate('/staff/reports?date_from=2036-01-01&date_to=2037-01-02')
+        ->assertSeeIn('#report-date-error', 'Tanggal akhir harus berupa tanggal sebelum atau sama dengan 2036-12-31.')
+        ->assertAttribute('#report-date', 'aria-invalid', 'true')
+        ->assertAttribute('#report-date', 'aria-describedby', 'report-date-error')
         ->assertSeeIn('@report-count-registered-value', '0')
         ->assertNoJavaScriptErrors();
 });
@@ -286,7 +291,7 @@ it('REPORT-08, D-208, D-209, D-210: Superadmin berizin melihat menu Laporan (gru
         ->and(reportRows($page, 'report-branches'))->toBe([['Cabang Cempaka', '3'], ['Cabang Melati', '1']]);
 });
 
-it('D-114, design/07 §5: keyboard saja — Tab ke Periode (Minggu) dengan cincin fokus, panah ke Hari lalu Enter menerapkan, Tab ke Tanggal mulai', function () {
+it('D-114, design/07 §5, D-295: keyboard saja — Tab ke Periode (Minggu) dengan cincin fokus, panah ke Hari lalu Enter menerapkan, Tab ke tombol rentang tanggal', function () {
     reportDoctor();
     $page = reportPage('/staff/reports');
 
@@ -307,11 +312,11 @@ it('D-114, design/07 §5: keyboard saja — Tab ke Periode (Minggu) dengan cinci
 
     $page->script('() => document.querySelector(\'[data-test="report-period"] [data-state="on"]\').focus()');
     $page->keys('[data-test="report-period"] [data-state="on"]', ['Tab']);
-    $page->assertScript('() => document.activeElement.id', 'report-date-from')
+    $page->assertScript('() => document.activeElement.id', 'report-date')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('design/06 §4, design/03 §6, design/04 §3, K1, D-210: 390/768/1440 tanpa scroll horizontal, satu h1, kontrol ≥44px ponsel, filter dua baris rapi dan kartu satu baris di 1440, kontrol di dalam lembar tanpa menimpa/terpotong, tabel di dalam layar', function () {
+it('design/06 §4, design/03 §6, design/04 §3, K1, D-210, D-295: 390/768/1440 tanpa scroll horizontal, satu h1, kontrol ≥44px ponsel, filter dua baris rapi dan kartu satu baris di 1440, kontrol di dalam lembar tanpa menimpa/terpotong, tabel di dalam layar', function () {
     reportFixture();
     $page = visit(REPORT_URL);
 
@@ -325,7 +330,8 @@ it('design/06 §4, design/03 §6, design/04 §3, K1, D-210: 390/768/1440 tanpa s
             async () => {
                 await document.fonts.ready;
                 const rect = (element) => element.getBoundingClientRect();
-                const controls = ['#report-date-from', '#report-date-to', '#report-branch', '#report-doctor', '#report-status', '#report-source']
+                // D-295: satu tombol rentang tanggal menggantikan dua isian tanggal.
+                const controls = ['#report-date', '#report-branch', '#report-doctor', '#report-status', '#report-source']
                     .map((selector) => rect(document.querySelector(selector)));
                 const segments = [...document.querySelectorAll('[data-test="report-period"] button')].map(rect);
                 const cards = [...document.querySelectorAll('[data-test^="report-count-"]:not([data-test$="-value"])')].map(rect);
@@ -341,7 +347,7 @@ it('design/06 §4, design/03 §6, design/04 §3, K1, D-210: 390/768/1440 tanpa s
                     framesInside: frames.every((r) => r.left >= 0 && r.right <= window.innerWidth),
                     minCardWidth: Math.round(Math.min(...cards.map((r) => r.width))),
                     // Kontrol filter di dalam lembar konten dan tidak saling menimpa; teks "Semua …" tidak terpotong.
-                    selectWidths: [...new Set(controls.slice(2).map((r) => Math.round(r.width)))],
+                    selectWidths: [...new Set(controls.slice(1).map((r) => Math.round(r.width)))],
                     filtersInSheet: [...controls, ...segments].every((r) => r.left >= sheet.left && r.right <= sheet.right),
                     controlsOverlap: [...controls, segments[0]].some((a, i, all) => all.some((b, j) => i !== j
                         && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)),
