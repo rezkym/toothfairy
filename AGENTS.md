@@ -92,10 +92,12 @@ Aturan user (30 Nov 2026). Wajib diikuti tanpa pengecualian. Bila sebuah butir t
 | Menulis kode, sangat kompleks | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
 | Menelusuri berkas/folder dan menjalankan test | Claude Haiku 5.5 (`claude` / `claude-haiku-5-5` / effort sesuai kebutuhan, **maksimal `high`**) **atau** GPT Terra 6.2 (`codex` / `gpt-6.2-terra` `[VERIFIKASI]` nama model di Codex / effort sesuai kebutuhan, **maksimal `high`**) |
 | Meninjau (baca-saja, mis. sebelum merge ke `staging`) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
+| Menganalisa gambar/video (tangkapan layar, video referensi, cek visual hasil UI) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
 
 - "Menulis kode" mencakup setiap pekerjaan yang mengubah berkas di repo (kode, test, dokumen).
 - Worker penelusur/test **tidak memperbaiki** kode. Hasil test selalu dilaporkan ke orchestrator; orchestrator yang meneruskannya ke worker penulis bila masih perlu perbaikan.
 - Worker peninjau hanya membaca dan menulis laporannya sendiri; temuan diteruskan orchestrator ke worker penulis.
+- Haiku 5.5 dan GPT Terra 6.2 **tidak dipakai** untuk menganalisa gambar/video. Bila hasil analisa visual sudah terlanjur dibuat model lain, hasil itu diverifikasi ulang oleh Opus 5.5 medium sebelum dipakai.
 
 **Selalu memakai skill Orca**
 
