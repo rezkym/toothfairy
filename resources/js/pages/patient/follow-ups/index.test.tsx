@@ -13,14 +13,15 @@ import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
 import { singlePage } from '@/components/paginated';
 import FollowUpIndex from '@/pages/patient/follow-ups/index';
 
-const { get, pageProps } = vi.hoisted(() => ({
+const { get, pageProps, pageState } = vi.hoisted(() => ({
     get: vi.fn(),
     pageProps: { current: { errors: {} } as Record<string, unknown> },
+    pageState: { url: '/follow-ups' },
 }));
 
 vi.mock('@inertiajs/react', () => ({
     router: { get },
-    usePage: () => ({ props: pageProps.current }),
+    usePage: () => ({ url: pageState.url, props: pageProps.current }),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     Link: ({
         href,
@@ -39,14 +40,28 @@ vi.mock('@inertiajs/react', () => ({
 beforeEach(() => {
     get.mockReset();
     pageProps.current = { errors: {} };
+    pageState.url = '/follow-ups';
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
-// D-255, jawaban orchestrator Q4/Q6: Jadwal kontrol = daftar baris + kolom cari (anggota, dokter, cabang; Saran kontrol tidak
-// dicari) + paginasi bersama; tombol utama "Daftar ke dokter" tetap satu-satunya tombol utama (design/04).
+// D-255, jawaban orchestrator Q4/Q6: Jadwal kontrol + kolom cari (anggota, dokter, cabang; Saran kontrol tidak dicari) +
+// paginasi bersama; tombol utama "Daftar ke dokter" tetap satu-satunya tombol utama (design/04). D-289: daftar = Data Table
+// bergaris (`PatientFollowUpTable`, bukan daftar baris); D-287: cari otomatis (Enter langsung); D-291, D-294: rentang di bar
+// info, paginasi bernomor.
 describe('patient/follow-ups/index (D-255)', () => {
-    it('kolom cari anggota/dokter/cabang mengirim q; tombol utama tetap ada', () => {
+    it('D-287, D-289: kolom cari anggota/dokter/cabang mengirim q (Enter); tombol utama tetap ada', () => {
         render(
             <FollowUpIndex
                 followUps={singlePage([patientFollowUp()])}
@@ -71,12 +86,19 @@ describe('patient/follow-ups/index (D-255)', () => {
         );
     });
 
-    it('paginasi di bawah daftar; kosong dengan kata cari = "tidak ditemukan"', () => {
+    it('D-291, D-294: paginasi bernomor di bawah daftar, rentang "1–10 dari 25" di bar info; kosong dengan kata cari = "tidak ditemukan"', () => {
         const { unmount } = render(
             <FollowUpIndex
                 followUps={{
                     data: [patientFollowUp()],
-                    meta: { total: 25, last_page: 2, from: 1, to: 20 },
+                    meta: {
+                        current_page: 1,
+                        per_page: 10,
+                        total: 25,
+                        last_page: 3,
+                        from: 1,
+                        to: 10,
+                    },
                     links: { prev: null, next: '/follow-ups?page=2' },
                 }}
                 filters={{ q: null }}
@@ -85,6 +107,7 @@ describe('patient/follow-ups/index (D-255)', () => {
         expect(
             screen.getByRole('navigation', { name: 'Halaman jadwal kontrol' }),
         ).not.toBeNull();
+        expect(screen.getByText('1–10 dari 25')).not.toBeNull();
         unmount();
 
         render(

@@ -67,11 +67,6 @@ export type ApprovalFilters = {
     q: string | null;
 };
 
-/** Total di atas tabel (design/04 §7.1, D-122 butir 4). */
-export function approvalsCountText(total: number): string {
-    return `${total} pendaftaran`;
-}
-
 /** Filter selain `q`: hanya yang terisi (D-121, D-122 butir 3). */
 export function approvalFilterParams(
     filters: ApprovalFilters,

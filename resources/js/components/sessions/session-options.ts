@@ -152,11 +152,6 @@ export function filledText(
     return `${session.filled_capacity}/${session.capacity}`;
 }
 
-/** Total di atas tabel (design/04 §7.1, D-102 butir 4). */
-export function sessionsCountText(count: number): string {
-    return `${count} sesi`;
-}
-
 /**
  * Opsi filter Cabang (D-102 butir 3): cabang dokter terpilih, atau gabungan cabang semua dokter tanpa duplikat
  * (urut ID) bila "Semua dokter".
@@ -176,12 +171,4 @@ export function branchOptions(
     }
 
     return [...branches.values()].sort((a, b) => a.id - b.id);
-}
-
-/**
- * Nilai input date yang sudah lengkap (D-102 butir 3). Saat tahun diketik digit demi digit browser memberi
- * nilai sementara bertahun nol di depan (mis. `0203-11-10`), yang tidak boleh langsung memicu kunjungan.
- */
-export function isCompleteDate(value: string): boolean {
-    return /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value);
 }

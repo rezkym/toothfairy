@@ -44,7 +44,8 @@ vi.mock('@inertiajs/react', () => ({
 
 // Sumber harapan: D-271 butir 1-3 (bilah "Setujui yang dipilih", konfirmasi, ringkasan hasil lewat toast server) dan
 // jawaban orchestrator jalur H (satu bilah di atas daftar menghitung pilihan gabungan kedua tabel; setelah sukses pilihan
-// di-reset dan fokus ke total di atas daftar, `approval-count`).
+// di-reset dan fokus ke total di atas daftar, `approval-count`). D-288: teks total dihapus, fokus kini ke wadah daftar
+// (`approval-list`).
 beforeAll(() => {
     window.matchMedia ??= ((query: string) => ({
         matches: false,
@@ -159,7 +160,7 @@ describe('staff/approvals aksi massal (D-271)', () => {
         expect(post.mock.calls[0][1]).toEqual({ ids: [12, 21] });
     });
 
-    it('sukses: pilihan di-reset di kedua tabel, bilah hilang, fokus ke total di atas daftar', async () => {
+    it('D-288: sukses: pilihan di-reset di kedua tabel, bilah hilang, fokus ke wadah daftar (approval-list)', async () => {
         renderPage();
         check('Siti Aminah');
         check('Dewi Lestari');
@@ -181,7 +182,7 @@ describe('staff/approvals aksi massal (D-271)', () => {
         ).toBe(true);
         await vi.waitFor(() =>
             expect(document.activeElement?.getAttribute('data-test')).toBe(
-                'approval-count',
+                'approval-list',
             ),
         );
     });

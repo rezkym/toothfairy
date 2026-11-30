@@ -17,14 +17,15 @@ import { PatientTabContent } from '@/components/patients/patient-tab-content';
 import type { StaffPatient } from '@/components/patients/patient-options';
 import { staffVisitHistoryItem } from '@/components/visits-history/patient-visit-fixture';
 
-const { get, pageProps } = vi.hoisted(() => ({
+const { get, pageProps, pageState } = vi.hoisted(() => ({
     get: vi.fn(),
     pageProps: { current: { errors: {} } as Record<string, unknown> },
+    pageState: { url: '/staff/patients/7?tab=visits' },
 }));
 
 vi.mock('@inertiajs/react', () => ({
     router: { get },
-    usePage: () => ({ props: pageProps.current }),
+    usePage: () => ({ url: pageState.url, props: pageProps.current }),
     Link: ({
         href,
         children,
@@ -42,6 +43,7 @@ vi.mock('@inertiajs/react', () => ({
 beforeEach(() => {
     get.mockReset();
     pageProps.current = { errors: {} };
+    pageState.url = '/staff/patients/7?tab=visits';
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -54,8 +56,11 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-// D-255, jawaban orchestrator Q4/Q5/Q6: tab Kunjungan, Kontrol, Lampiran = daftar baris (design/04 §7.2) + kolom cari `q` +
-// paginasi bersama; tab aktif di URL (`?tab=`) dibawa saat mencari; kata cari memilih kalimat kosong "tidak ditemukan".
+// D-255, jawaban orchestrator Q4/Q5/Q6: tab Kunjungan, Kontrol, Lampiran + kolom cari `q` + paginasi bersama; tab aktif di URL
+// (`?tab=`) dibawa saat mencari; kata cari memilih kalimat kosong "tidak ditemukan". D-289: ketiga tab = Data Table bergaris
+// (bukan daftar baris); D-288: tanpa teks jumlah "{n} kunjungan/jadwal kontrol/lampiran" (rentang di bar info, D-291);
+// D-287: cari otomatis (Enter langsung), minimal 2 huruf; `PatientTabContent` tanpa prop `timeZone` (sel membaca
+// `clinicTimezone` lewat `usePage()`).
 const PATIENT: StaffPatient = {
     id: 7,
     name: 'Siti Aminah',
@@ -85,7 +90,6 @@ function renderTab(
             files={null}
             followUps={null}
             canManageFiles
-            timeZone="Asia/Jakarta"
             {...overrides}
         />,
     );
@@ -94,18 +98,30 @@ function renderTab(
 function manyPages<T>(rows: T[], total: number): Paginated<T> {
     return {
         data: rows,
-        meta: { total, last_page: 2, from: 1, to: rows.length },
+        meta: {
+            current_page: 1,
+            per_page: 10,
+            total,
+            last_page: 3,
+            from: 1,
+            to: rows.length,
+        },
         links: { prev: null, next: '/staff/patients/7?tab=visits&page=2' },
     };
 }
 
 describe('PatientTabContent (D-255)', () => {
-    it('tab Kunjungan: kolom cari dokter/cabang, mencari mengirim tab + q, total dari meta, paginasi', () => {
+    it('D-287, D-288, D-289: tab Kunjungan: kolom cari dokter/cabang, mencari (Enter) mengirim tab + q, tanpa total tetapi rentang di bar info, paginasi bernomor', () => {
         renderTab({ visits: manyPages([staffVisitHistoryItem()], 22) });
 
         const field = screen.getByLabelText('Cari kunjungan');
         expect(field.getAttribute('placeholder')).toBe('Dokter atau cabang');
-        expect(screen.getByText('22 kunjungan')).not.toBeNull();
+        expect(screen.queryByText('22 kunjungan')).toBeNull();
+        expect(
+            document
+                .querySelector('[data-test="patient-visit-history-table-info"]')
+                ?.querySelector('[data-slot="pagination-range"]')?.textContent,
+        ).toBe('1–1 dari 22');
         expect(
             screen.getByRole('navigation', {
                 name: 'Halaman kunjungan pasien',
@@ -137,7 +153,18 @@ describe('PatientTabContent (D-255)', () => {
         ).not.toBeNull();
     });
 
-    it('tab Kontrol: kolom cari nama dokter dan daftar jadwal kontrol', () => {
+    it('D-287 (2): kata cari satu huruf tidak dikirim (minimal 2 huruf)', () => {
+        renderTab({ visits: singlePage([staffVisitHistoryItem()]) });
+
+        const field = screen.getByLabelText('Cari kunjungan');
+        fireEvent.change(field, { target: { value: 'R' } });
+        fireEvent.submit(field.closest('form')!);
+
+        expect(get).not.toHaveBeenCalled();
+    });
+
+    it('D-288, D-289: tab Kontrol: kolom cari nama dokter dan daftar jadwal kontrol (tabel, tanpa total)', () => {
+        pageState.url = '/staff/patients/7?tab=follow-ups';
         renderTab({
             tab: 'follow-ups',
             visits: null,
@@ -149,7 +176,11 @@ describe('PatientTabContent (D-255)', () => {
                 .getByLabelText('Cari jadwal kontrol')
                 .getAttribute('placeholder'),
         ).toBe('Nama dokter');
-        expect(screen.getByText('1 jadwal kontrol')).not.toBeNull();
+        expect(screen.queryByText('1 jadwal kontrol')).toBeNull();
+        expect(
+            document.querySelector('[data-test="staff-follow-up-table"]')
+                ?.tagName,
+        ).toBe('TABLE');
 
         const field = screen.getByLabelText('Cari jadwal kontrol');
         fireEvent.change(field, { target: { value: 'Rina' } });
@@ -161,7 +192,8 @@ describe('PatientTabContent (D-255)', () => {
         );
     });
 
-    it('tab Lampiran: kolom cari nama berkas atau dokter; tanpa hak kelola hanya alert tanpa kolom cari', () => {
+    it('D-288, D-289: tab Lampiran: kolom cari nama berkas atau dokter, tabel tanpa total; tanpa hak kelola hanya alert tanpa kolom cari', () => {
+        pageState.url = '/staff/patients/7?tab=files';
         renderTab({
             tab: 'files',
             visits: null,
@@ -171,7 +203,10 @@ describe('PatientTabContent (D-255)', () => {
         expect(
             screen.getByLabelText('Cari lampiran').getAttribute('placeholder'),
         ).toBe('Nama berkas atau dokter');
-        expect(screen.getByText('1 lampiran')).not.toBeNull();
+        expect(screen.queryByText('1 lampiran')).toBeNull();
+        expect(
+            document.querySelector('[data-test="medical-file-table"]')?.tagName,
+        ).toBe('TABLE');
 
         cleanup();
         renderTab({

@@ -8,11 +8,9 @@ import {
     filledText,
     formatSessionDate,
     formatSessionTime,
-    isCompleteDate,
     SESSION_STATE_TONE,
     sessionLocalDate,
     sessionLocalTime,
-    sessionsCountText,
 } from '@/components/sessions/session-options';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 
@@ -73,15 +71,10 @@ describe('SESSION_STATE_TONE (design/04 §5.2)', () => {
     });
 });
 
-describe('filledText / sessionsCountText (D-102 butir 4–5)', () => {
+describe('filledText (D-102 butir 5)', () => {
     it('terisi/kapasitas, nol ditulis 0 (design/04 §10)', () => {
         expect(filledText({ filled_capacity: 2, capacity: 5 })).toBe('2/5');
         expect(filledText({ filled_capacity: 0, capacity: 12 })).toBe('0/12');
-    });
-
-    it('total di atas tabel', () => {
-        expect(sessionsCountText(3)).toBe('3 sesi');
-        expect(sessionsCountText(0)).toBe('0 sesi');
     });
 });
 
@@ -120,20 +113,6 @@ describe('branchOptions (D-102 butir 3)', () => {
 
     it('dokter tidak dikenal: tanpa opsi', () => {
         expect(branchOptions(DOCTORS, 99)).toEqual([]);
-    });
-});
-
-// D-102 butir 3: filter tanggal langsung diterapkan; saat tahun diketik digit demi digit, browser memberi nilai
-// sementara (mis. 0203-11-10) yang tidak boleh memicu kunjungan.
-describe('isCompleteDate (D-102 butir 3)', () => {
-    it('menerima tanggal Y-m-d lengkap', () => {
-        expect(isCompleteDate('2036-11-10')).toBe(true);
-    });
-
-    it('menolak nilai kosong, tahun berawalan nol, dan format lain', () => {
-        for (const value of ['', '0203-11-10', '0002-11-10', '10/11/2036']) {
-            expect(isCompleteDate(value)).toBe(false);
-        }
     });
 });
 
