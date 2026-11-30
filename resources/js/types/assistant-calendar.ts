@@ -176,6 +176,8 @@ export type AssistantDashboardProps = {
     calendarDoctors: CalendarDoctor[];
     /** Opsi "Hubungan keluarga" untuk `WalkInPatientField` (tanpa `self`). */
     familyRelationships: EnumOption[];
+    /** Bentuk persis `WalkInController::create`; batas pembatalan di checklist panel walk-in (P-Q1). */
+    bookingRules: { self_cancellation_cutoff_minutes: number };
     calendar: AssistantCalendar;
 };
 
@@ -387,12 +389,17 @@ export type CalendarPanelsProps = {
     /** Zona sumbu kalender (`calendar.timezone`). */
     timezone: string;
     familyRelationships: EnumOption[];
+    /** `bookingRules.self_cancellation_cutoff_minutes` halaman, untuk `BookingChecklist` panel walk-in (P-Q1). */
+    cancellationCutoffMinutes: number;
     /** Panel mengganti tumpukan (membuka wizard/riwayat di atas detail, menutup panel teratas). */
     onStateChange: (next: CalendarPanelsState) => void;
     /** Seluruh tumpukan ditutup (tombol "×", overlay, atau Esc pada panel terakhir). */
     onClose: () => void;
-    /** Data berubah (status, catatan, lampiran, walk-in): halaman memuat ulang kalender. */
-    onChanged: () => void;
+    /**
+     * Data berubah (status, catatan, lampiran, walk-in): halaman memuat ulang kalender. Walk-in sukses mengirim `id`
+     * pendaftaran baru agar kartunya disorot "Baru" (P-Q3); selain itu tanpa argumen.
+     */
+    onChanged: (highlightAppointmentId?: number) => void;
     /**
      * Dipanggil `true` di awal rantai simpan dan `false` di akhirnya; kalender menjeda reload periodik selama `true`
      * (03-system-design §2.2 "Penyimpanan wizard").

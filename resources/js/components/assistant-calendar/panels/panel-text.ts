@@ -1,0 +1,152 @@
+/**
+ * Teks panel bertumpuk kalender asisten (design/07 §2d baris "Panel detail" sampai "Tombol tutup panel"; R0 S1).
+ * Teks server (`status_label`, `source_label`, `actions.complete_reason`, label bagian catatan) tidak ditulis ulang di
+ * sini. Teks kalender (toolbar, kartu, blok) ada di `calendar-text.ts` milik worker kalender.
+ */
+export const PANEL_TEXT = {
+    close: 'Tutup',
+    closePanel: 'Tutup panel',
+    retry: 'Coba lagi',
+    back: 'Kembali',
+    detail: {
+        title: 'Detail Pendaftaran',
+        referenceLabel: 'No. Referensi',
+        patientNameLabel: 'Nama pasien',
+        loading: 'Memuat detail pendaftaran',
+        loadFailed: 'Gagal memuat detail pendaftaran.',
+        notFound: 'Pendaftaran tidak ditemukan.',
+        sessionLabel: 'Sesi',
+        queueLabel: 'No. antrean',
+        doctorBranchLabel: 'Dokter & cabang',
+        generalInfo: 'Informasi umum',
+        fullName: 'Nama lengkap',
+        medicalRecordNumber: 'No. RM',
+        branch: 'Cabang',
+        doctor: 'Dokter',
+        source: 'Sumber',
+        status: 'Status',
+        fillExam: 'Isi catatan pemeriksaan',
+        editExam: 'Edit catatan pemeriksaan',
+        openVisit: 'Buka halaman kunjungan',
+        complete: 'Selesai',
+        railHistory: 'Riwayat kunjungan',
+        railFiles: 'Lampiran',
+        railProfile: 'Profil pasien',
+        statusMenu: (statusLabel: string) => `Status: ${statusLabel}`,
+    },
+    statusActions: {
+        check_in: 'Check-in',
+        call: 'Panggil',
+        mark_no_show: 'Tandai Tidak Hadir',
+        restore: 'Pulihkan ke antrean',
+        cancel: 'Batalkan pendaftaran',
+    },
+    cancelDialog: {
+        title: (name: string) => `Batalkan pendaftaran ${name}?`,
+        description: 'Kuota sesi akan dibuka untuk pasien lain.',
+        reasonLabel: 'Alasan pembatalan',
+        confirm: 'Batalkan pendaftaran',
+    },
+    noShowDialog: {
+        title: (name: string) => `Tandai ${name} tidak hadir?`,
+        description:
+            'Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.',
+        confirm: 'Tandai Tidak Hadir',
+    },
+    discardDialog: {
+        title: 'Buang isian yang belum disimpan?',
+        description: (name: string) =>
+            `Perubahan pada catatan pemeriksaan ${name} tidak akan disimpan.`,
+        confirm: 'Buang',
+    },
+    wizard: {
+        title: 'Catatan Pemeriksaan',
+        stepperLabel: 'Langkah catatan pemeriksaan',
+        stepLabel: (step: number) => `Langkah ${step}`,
+        stepDone: 'selesai',
+        stepContentLabel: (step: number) => `Isi langkah ${step}`,
+        infoDirect:
+            'Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda langsung disimpan sesuai delegasi dokter.',
+        infoDirectWithRequest:
+            'Isian diambil dari catatan yang sudah tersimpan. Perubahan pada bagian yang didelegasikan langsung disimpan; bagian lain dikirim ke dokter sebagai permintaan.',
+        infoRequestChange:
+            'Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda dikirim ke dokter sebagai permintaan dan menunggu persetujuan.',
+        unavailableTitle: 'Catatan belum bisa disimpan',
+        unavailableBody:
+            'Catatan pemeriksaan belum dibuat dokter. Minta dokter mengisinya atau memberi delegasi.',
+        requestHelp: 'Dikirim ke dokter sebagai permintaan.',
+        requestBadge: 'Menunggu dokter',
+        readOnlyHelp: 'Hanya-baca.',
+        viewHistory: 'Lihat riwayat kunjungan',
+        files: 'Lampiran',
+        fileVisible: 'Tampil ke pasien',
+        fileHidden: 'Tidak tampil ke pasien',
+        pickFiles: 'Pilih berkas',
+        noFilePermission: 'Anda tidak punya izin mengelola lampiran.',
+        visibility: 'Visibilitas',
+        showToPatient: 'Tampilkan ke pasien',
+        noVisibilityPermission: 'Anda tidak punya izin mengatur visibilitas.',
+        reason: 'Alasan perubahan',
+        reasonRequired: 'Alasan wajib diisi.',
+        cancel: 'Batal',
+        previous: 'Sebelumnya',
+        next: 'Lanjut',
+        save: 'Simpan',
+        partialFailure: (error: string) =>
+            `Perubahan langsung sudah tersimpan, tetapi permintaan perubahan belum terkirim. ${error}`,
+        saveFailed: 'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        accessLost404: 'Anda tidak lagi punya akses ke pendaftaran ini.',
+        accessLost403: 'Anda tidak punya izin menyimpan catatan ini.',
+    },
+    saveSummary: (saved: string[], pending: string[]) =>
+        [
+            saved.length > 0 ? `Tersimpan: ${saved.join(', ')}.` : null,
+            pending.length > 0
+                ? `Menunggu persetujuan dokter: ${pending.join(', ')}.`
+                : null,
+        ]
+            .filter((part) => part !== null)
+            .join(' '),
+    /** Label bagian catatan di panel riwayat (JSON riwayat tanpa label; sama `MedicalRecordField::label`, 07 §2d). */
+    recordFields: {
+        complaint: 'Keluhan',
+        findings: 'Hasil pemeriksaan',
+        diagnosis: 'Diagnosis',
+        treatment: 'Tindakan',
+        medication: 'Obat/resep',
+        summary: 'Ringkasan pemeriksaan',
+        recommendation: 'Rekomendasi perawatan',
+    },
+    history: {
+        title: 'Riwayat Kunjungan',
+        loading: 'Memuat riwayat kunjungan',
+        emptyRecord: 'Catatan kunjungan ini belum diisi.',
+        empty: 'Belum ada kunjungan sebelumnya.',
+        loadFailed: 'Gagal memuat riwayat kunjungan.',
+        openVisit: 'Buka kunjungan',
+        count: (shown: number, total: number) => `${shown} dari ${total}`,
+    },
+    walkIn: {
+        title: 'Daftarkan pasien',
+        submit: 'Daftarkan pasien',
+        doctor: 'Dokter',
+        branch: 'Cabang',
+        session: 'Sesi',
+        date: 'Tanggal',
+        quota: 'Kuota',
+        remaining: (count: number) => `Sisa kuota ${count}`,
+        success: 'Pasien terdaftar',
+        queueNumber: (count: number) => `Nomor antrean ${count}`,
+        registerAnother: 'Daftarkan pasien lain',
+        done: 'Selesai',
+        alternatives: 'Sesi lain yang masih tersedia',
+        remainingShort: (count: number) => `${count} sisa`,
+        noAlternatives:
+            'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.',
+        submitFailed:
+            'Gagal mengirim pendaftaran. Periksa koneksi lalu coba lagi.',
+        pickPatient: 'Pilih pasien dulu',
+        completeNewPatient: 'Lengkapi data pasien baru dulu',
+        checkIdentity: 'Centang "Identitas pasien sudah dicek" dulu',
+    },
+} as const;

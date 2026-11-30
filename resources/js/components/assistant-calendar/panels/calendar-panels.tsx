@@ -1,0 +1,281 @@
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+
+import { AppointmentDetailPanel } from '@/components/assistant-calendar/panels/appointment-detail-panel';
+import { DiscardChangesDialog } from '@/components/assistant-calendar/panels/discard-changes-dialog';
+import { ExamWizardPanel } from '@/components/assistant-calendar/panels/exam-wizard-panel';
+import { PanelLayer } from '@/components/assistant-calendar/panels/panel-layer';
+import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import { usePanelJson } from '@/components/assistant-calendar/panels/use-panel-json';
+import { usePanelLayers } from '@/components/assistant-calendar/panels/use-panel-layers';
+import type { PanelLayerEntry } from '@/components/assistant-calendar/panels/use-panel-layers';
+import { VisitHistoryPanel } from '@/components/assistant-calendar/panels/visit-history-panel';
+import { WalkInPanel } from '@/components/assistant-calendar/panels/walk-in-panel';
+import { show } from '@/routes/staff/calendar/appointments';
+import type {
+    CalendarAppointmentDetail,
+    CalendarPanelEntry,
+    CalendarPanelsProps,
+    WizardStep,
+} from '@/types/assistant-calendar';
+
+type CloseScope = 'top' | 'all';
+
+function appointmentIdOf(stack: CalendarPanelEntry[]): number | null {
+    for (const entry of stack) {
+        if (entry.type !== 'walk-in') {
+            return entry.appointment_id;
+        }
+    }
+
+    return null;
+}
+
+/** Klik di atas intip panel lama tidak menutup apa pun (design/04 §16.2: intip tidak interaktif). */
+function isOnLowerPanel(event: Event): boolean {
+    const pointer = (event as CustomEvent<{ originalEvent: PointerEvent }>)
+        .detail.originalEvent;
+    const target = pointer.target as Element | null;
+
+    if (target?.closest?.('[data-sonner-toaster]')) {
+        return true;
+    }
+
+    return Array.from(
+        document.querySelectorAll('[data-test^="calendar-panel-"][inert]'),
+    ).some((element) => {
+        const rect = element.getBoundingClientRect();
+
+        return (
+            rect.width > 0 &&
+            pointer.clientX >= rect.left &&
+            pointer.clientX <= rect.right &&
+            pointer.clientY >= rect.top &&
+            pointer.clientY <= rect.bottom
+        );
+    });
+}
+
+/**
+ * Panel bertumpuk kalender asisten (design/04 §16, D-310 butir 8–9, D-312 U5): detail → wizard → riwayat, atau walk-in.
+ * Tumpukan dimiliki halaman (`state`); Esc dan `>` menutup panel teratas, "×" dan overlay menutup seluruhnya; wizard
+ * berisi perubahan meminta konfirmasi buang. Detail JSON dimuat sekali untuk detail dan wizard; 404 menutup tumpukan.
+ */
+export function CalendarPanels({
+    state,
+    familyRelationships,
+    cancellationCutoffMinutes,
+    onStateChange,
+    onClose,
+    onChanged,
+    onSavingChange,
+}: CalendarPanelsProps) {
+    const { stack } = state;
+    const { layers, removeExited } = usePanelLayers(stack);
+    const triggerRef = useRef<HTMLElement | null>(state.trigger);
+    const stackRef = useRef(stack);
+    const [isWizardDirty, setWizardDirty] = useState(false);
+    const [pendingClose, setPendingClose] = useState<CloseScope | null>(null);
+    const [saveSummary, setSaveSummary] = useState<string | null>(null);
+    const appointmentId = appointmentIdOf(stack);
+    const detail = usePanelJson<CalendarAppointmentDetail>(
+        appointmentId === null ? null : show.url(appointmentId),
+        () => closeWithError(PANEL_TEXT.detail.notFound),
+    );
+
+    useEffect(() => {
+        stackRef.current = stack;
+
+        if (state.trigger !== null) {
+            triggerRef.current = state.trigger;
+        }
+    });
+
+    if (appointmentId === null && saveSummary !== null) {
+        setSaveSummary(null);
+    }
+
+    function performClose(scope: CloseScope): void {
+        if (scope === 'all' || stack.length <= 1) {
+            onClose();
+
+            return;
+        }
+
+        onStateChange({ ...state, stack: stack.slice(0, -1) });
+    }
+
+    function requestClose(scope: CloseScope): void {
+        const closesWizard =
+            scope === 'all'
+                ? stack.some((entry) => entry.type === 'wizard')
+                : stack.at(-1)?.type === 'wizard';
+
+        if (isWizardDirty && closesWizard) {
+            setPendingClose(scope);
+
+            return;
+        }
+
+        performClose(scope);
+    }
+
+    function push(entry: CalendarPanelEntry): void {
+        onStateChange({ ...state, stack: [...stack, entry] });
+    }
+
+    /**
+     * Fokus kembali ke pemicu (design/04 §16.3): seluruh tumpukan tertutup → pemicu panel pertama; panel teratas
+     * tertutup → tombol yang membukanya, atau judul panel yang kini teratas bila tombol itu tidak ada lagi.
+     */
+    function returnFocus(opener: HTMLElement | null): void {
+        if (stackRef.current.length === 0) {
+            triggerRef.current?.focus();
+
+            return;
+        }
+
+        if (opener !== null && opener.isConnected && opener !== document.body) {
+            opener.focus();
+
+            return;
+        }
+
+        document
+            .querySelector<HTMLElement>(
+                '[data-test^="calendar-panel-"]:not([inert]) h2',
+            )
+            ?.focus();
+    }
+
+    function closeWithError(message: string): void {
+        toast.error(message, { duration: Infinity });
+        onClose();
+    }
+
+    function renderPanel({ entry, index }: PanelLayerEntry) {
+        const isFirst = index === 0;
+
+        switch (entry.type) {
+            case 'detail':
+                return (
+                    <AppointmentDetailPanel
+                        detail={detail}
+                        isFirst={isFirst}
+                        saveSummary={saveSummary}
+                        onClose={() => requestClose(isFirst ? 'all' : 'top')}
+                        onOpenWizard={(step?: WizardStep) =>
+                            push({
+                                type: 'wizard',
+                                appointment_id: entry.appointment_id,
+                                start_step: step,
+                            })
+                        }
+                        onOpenHistory={() =>
+                            push({
+                                type: 'history',
+                                appointment_id: entry.appointment_id,
+                            })
+                        }
+                        onChanged={() => onChanged()}
+                        onAccessLost={closeWithError}
+                    />
+                );
+            case 'wizard':
+                return (
+                    <ExamWizardPanel
+                        detail={detail.data}
+                        startStep={entry.start_step}
+                        isFirst={isFirst}
+                        onClose={() => requestClose(isFirst ? 'all' : 'top')}
+                        onDirtyChange={setWizardDirty}
+                        onOpenHistory={() =>
+                            push({
+                                type: 'history',
+                                appointment_id: entry.appointment_id,
+                            })
+                        }
+                        onSavingChange={onSavingChange}
+                        onReloadDetail={detail.reload}
+                        onChanged={() => onChanged()}
+                        onSaved={(summary) => {
+                            setSaveSummary(summary);
+                            setWizardDirty(false);
+                            detail.reload();
+                            performClose(isFirst ? 'all' : 'top');
+                        }}
+                        onAccessLost={closeWithError}
+                    />
+                );
+            case 'history':
+                return (
+                    <VisitHistoryPanel
+                        appointmentId={entry.appointment_id}
+                        patientName={detail.data?.patient_name ?? null}
+                        isFirst={isFirst}
+                        onClose={() => requestClose(isFirst ? 'all' : 'top')}
+                        onAccessLost={closeWithError}
+                    />
+                );
+            case 'walk-in':
+                return (
+                    <WalkInPanel
+                        session={entry.session}
+                        isFirst={isFirst}
+                        familyRelationships={familyRelationships}
+                        cancellationCutoffMinutes={cancellationCutoffMinutes}
+                        onClose={() => requestClose(isFirst ? 'all' : 'top')}
+                        onSessionChange={(session) =>
+                            onStateChange({
+                                ...state,
+                                stack: stack.map((item, position) =>
+                                    position === index
+                                        ? { type: 'walk-in', session }
+                                        : item,
+                                ),
+                            })
+                        }
+                        onChanged={onChanged}
+                    />
+                );
+        }
+    }
+
+    const openCount = stack.length;
+
+    return (
+        <div data-test="calendar-panels">
+            {layers.map((layer) => (
+                <PanelLayer
+                    key={layer.key}
+                    kind={layer.entry.type}
+                    index={layer.index}
+                    depth={layer.open ? openCount - 1 - layer.index : 0}
+                    open={layer.open}
+                    onEscape={() => requestClose('top')}
+                    onPointerDownOutside={(event) => {
+                        if (!isOnLowerPanel(event)) {
+                            requestClose('all');
+                        }
+                    }}
+                    onCloseAutoFocus={(opener) => returnFocus(opener)}
+                    onExited={() => removeExited(layer.key)}
+                >
+                    {renderPanel(layer)}
+                </PanelLayer>
+            ))}
+
+            <DiscardChangesDialog
+                open={pendingClose !== null}
+                patientName={detail.data?.patient_name ?? ''}
+                onCancel={() => setPendingClose(null)}
+                onDiscard={() => {
+                    const scope = pendingClose ?? 'top';
+                    setPendingClose(null);
+                    setWizardDirty(false);
+                    performClose(scope);
+                }}
+            />
+        </div>
+    );
+}
