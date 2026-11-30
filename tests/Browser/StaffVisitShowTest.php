@@ -421,7 +421,7 @@ it('NFR-01, design/04 §2.2/§8.1 (K1), D-177 a1: tampilan asisten — alert, "A
     }
 });
 
-it('ACCESS-12, MED-11, TC-51, design/06 §4 [D-191 b/e, D-192 e/f]: dokter melihat "Riwayat kunjungan dari dokter lain" di tab Pemeriksaan (tanggal zona cabang, dokter · cabang) dan membukanya; asisten dan dokter tanpa riwayat lain tidak melihat kartunya', function () {
+it('ACCESS-12, MED-11, TC-51, design/06 §4 [D-191 b/e, D-192 e/f], D-289: dokter melihat "Riwayat kunjungan dari dokter lain" di tab Pemeriksaan (tanggal zona cabang, dokter, cabang) dan membukanya; asisten dan dokter tanpa riwayat lain tidak melihat kartunya', function () {
     [$doctorUser, $visit, $doctor, $branch] = staffVisitFixture();
     $otherUser = User::factory()->doctor()->create();
     $other = $otherUser->doctor()->sole();
@@ -438,7 +438,9 @@ it('ACCESS-12, MED-11, TC-51, design/06 §4 [D-191 b/e, D-192 e/f]: dokter melih
     $page = staffVisitPage($visit)
         ->assertSeeIn('[data-test="visit-history"] h2', 'Riwayat kunjungan dari dokter lain')
         ->assertSeeIn("@visit-history-{$otherVisit->id}", 'Rabu, 1 Oktober 2036')
-        ->assertSeeIn("@visit-history-{$otherVisit->id}", 'drg. Budi · Cabang Timur');
+        // D-289: dokter dan cabang kini dua sel tabel (dulu satu baris "drg. Budi · Cabang Timur").
+        ->assertSeeIn("[data-test=\"visit-history-{$otherVisit->id}\"] td:nth-child(2)", 'drg. Budi')
+        ->assertSeeIn("[data-test=\"visit-history-{$otherVisit->id}\"] td:nth-child(3)", 'Cabang Timur');
     // Kartu riwayat sesudah isi pemeriksaan (D-192 e).
     expect($page->script('() => !!(document.querySelector(\'[data-test="medical-record-internal_note"]\').compareDocumentPosition(document.querySelector(\'[data-test="visit-history"]\')) & Node.DOCUMENT_POSITION_FOLLOWING)'))->toBeTrue();
 
