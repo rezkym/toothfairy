@@ -4,7 +4,7 @@ import {
     ALL_DATES_LABEL,
     ClearDateButton,
     DateFilterPopover,
-} from '@/components/date-range-filter';
+} from '@/components/date-filter-popover';
 import { Calendar } from '@/components/ui/calendar';
 import {
     addCalendarDays,

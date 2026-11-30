@@ -22,6 +22,7 @@ const SHARED_FILES = [
     'components/search-field.tsx',
     'components/date-range-filter.tsx',
     'components/date-picker-filter.tsx',
+    'components/date-filter-popover.tsx',
     'components/ui/calendar.tsx',
     'components/ui/popover.tsx',
 ];
