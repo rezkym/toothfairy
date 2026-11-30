@@ -73,3 +73,44 @@ docker compose ps        # harus "healthy"
 ```
 
 Database: `toothfairy_poli_gigi` (development), `toothfairy_poli_gigi_testing` (test otomatis). Perintah menjalankan aplikasi, queue, scheduler, dan service WhatsApp: `project_doc/02-trd.md` §4.
+
+## 7. Orkestrasi AI dan pembagian model (aturan ketat)
+
+Aturan user (30 Nov 2026). Wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipenuhi, berhenti dan tanya user.
+
+**Orchestrator**
+
+- Orchestrator **selalu** memakai **Claude Opus 5.5, effort high** (`claude-opus-5-5`). Ini berlaku juga untuk orchestrator pengganti saat handoff orchestrator: sesi pengganti dimulai dengan model dan effort yang sama.
+- Orchestrator hanya merencanakan, menulis spec, meninjau, merge ke `staging`, mencatat, dan melapor ke user. Pekerjaan diserahkan ke worker.
+
+**Pembagian model worker**
+
+| Pekerjaan | Model (Orca `--agent` / `--model` / `--effort`) |
+|---|---|
+| Menulis kode, biasa | GPT Sol 6.2 medium (`codex` / `gpt-6.2-sol` / `medium`) **atau** Claude Sonnet 5.5 medium (`claude` / `claude-sonnet-5-5` / `medium`) |
+| Menulis kode, kompleks | Claude Sonnet 5.5 high (`claude` / `claude-sonnet-5-5` / `high`) |
+| Menulis kode, sangat kompleks | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
+| Menelusuri berkas/folder dan menjalankan test | Claude Haiku 5.5 (`claude` / `claude-haiku-5-5`) **atau** GPT Terra 6.2 (`codex` / `gpt-6.2-terra` `[VERIFIKASI]` nama model di Codex) |
+
+- "Menulis kode" mencakup setiap pekerjaan yang mengubah berkas di repo (kode, test, dokumen).
+- Worker penelusur/test **tidak memperbaiki** kode. Hasil test selalu dilaporkan ke orchestrator; orchestrator yang meneruskannya ke worker penulis bila masih perlu perbaikan.
+
+**Selalu memakai skill Orca**
+
+- Semua delegasi memakai skill Orca (`orchestration` dan `orca-cli`), bukan subagent di luar Orca.
+- Sebelum memulai, muat panduan yang sesuai versi Orca yang terpasang dan baca **utuh**: `orca skills get orchestration`, `orca skills get orca-cli`, ditambah referensi yang disebut panduan untuk situasinya (`orca skills get orchestration --reference references/<berkas>.md`).
+- Ikuti praktik terbaik di panduan itu: spec lengkap (tujuan, berkas yang boleh diubah, bukti selesai), tidak memantau dengan skrip polling, berkomunikasi lewat `orchestration send`/`reply`, worker selesai dengan `worker_done`.
+
+**Workspace baru untuk setiap perubahan berkas**
+
+- Pekerjaan yang mengubah berkas **selalu** dikerjakan di workspace (worktree) baru buatan Orca, tidak di folder utama:
+  `orca orchestration worker-start --environment local --worktree new-child --name <nama> --base-branch staging --agent <agent> --model <model> --effort <effort> --spec-file <spec>`.
+- Jangan membuat checkout sendiri (`git worktree add`); biarkan Orca yang membuatnya.
+- Worker yang hanya membaca atau menjalankan test tanpa mengubah berkas boleh memakai `--worktree current`.
+
+**Struktur bertingkat (nested)**
+
+- Delegasi ke **worker** (`orca orchestration worker-start`) dilacak orchestrator: worker bertanya lewat `ask` dan melapor dengan `worker_done`.
+- Delegasi ke **sesi biasa** (`orca worktree create --agent …` atau `orca agent launch`) adalah penyerahan penuh tanpa laporan balik.
+- Pola yang dianjurkan: `new-child` membuat workspace worker **bersarang di bawah** workspace yang memulainya. Bila sebuah sesi yang didelegasikan memulai worker-nya sendiri, worker itu juga dibuat `new-child` di bawah workspace sesi tersebut, sehingga di Orca terlihat bertingkat (orchestrator → sesi → worker).
+- Jangan membuat workspace tanpa induk (`new-top-level`/`--no-parent`) kecuali user memintanya.
