@@ -51,8 +51,8 @@ beforeEach(function () {
     $this->otherDoctor->doctor()->sole()->update(['display_name' => 'drg. Budi Kedua']);
 });
 
-it('D-255, Q5: tab Kunjungan berpaginasi 20 per halaman terbaru dulu; tab lain tidak dimuat; tautan membawa tab dan kata kunci', function () {
-    foreach (range(1, 22) as $unused) {
+it('D-255, D-286, Q5: tab Kunjungan berpaginasi 10 per halaman terbaru dulu; tab lain tidak dimuat; tautan membawa tab dan kata kunci', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 2) as $unused) {
         ($this->makeVisit)();
     }
 
@@ -60,7 +60,7 @@ it('D-255, Q5: tab Kunjungan berpaginasi 20 per halaman terbaru dulu; tab lain t
     $ids = array_column($first->inertiaProps('visits.data'), 'id');
 
     expect($ids)->toHaveCount(ListPagination::PER_PAGE)
-        ->and($first->inertiaProps('visits.meta'))->toMatchArray(['total' => 22, 'last_page' => 2, 'from' => 1, 'to' => 20])
+        ->and($first->inertiaProps('visits.meta'))->toMatchArray(['total' => ListPagination::PER_PAGE + 2, 'last_page' => 2, 'from' => 1, 'to' => ListPagination::PER_PAGE])
         ->and($first->inertiaProps('visits.links.next'))->toContain('tab=visits')->toContain('page=2')
         ->and($first->inertiaProps('files'))->toBeNull()->and($first->inertiaProps('follow_ups'))->toBeNull()
         ->and($first->inertiaProps('filters'))->toBe(['q' => null]);
@@ -107,18 +107,18 @@ it('D-255, D-244 butir 4: tanpa hak baca klinis tab klinis tidak dimuat walau di
     }
 });
 
-it('D-255, Q5: tab Kontrol berpaginasi (id turun), cari lewat nama dokter, Saran kontrol tidak dicari', function () {
+it('D-255, D-286, Q5: tab Kontrol berpaginasi (id turun), cari lewat nama dokter, Saran kontrol tidak dicari', function () {
     $mine = ($this->makeVisit)();
     $theirs = ($this->makeVisit)();
     $note = FollowUp::factory()->create(['visit_id' => $mine->id, 'created_by_user_id' => $this->owner->id, 'note' => 'Kontrol karang gigi rahasia']);
     $other = FollowUp::factory()->create(['visit_id' => $theirs->id, 'created_by_user_id' => $this->owner->id, 'doctor_id' => $this->doctor->id]);
-    foreach (range(1, 21) as $unused) {
+    foreach (range(1, ListPagination::PER_PAGE + 1) as $unused) {
         FollowUp::factory()->create(['visit_id' => $mine->id, 'created_by_user_id' => $this->owner->id]);
     }
 
     $first = ($this->open)(['tab' => 'follow-ups']);
-    expect($first->inertiaProps('follow_ups.data'))->toHaveCount(20)
-        ->and($first->inertiaProps('follow_ups.meta.total'))->toBe(23)
+    expect($first->inertiaProps('follow_ups.data'))->toHaveCount(ListPagination::PER_PAGE)
+        ->and($first->inertiaProps('follow_ups.meta.total'))->toBe(ListPagination::PER_PAGE + 3)
         ->and($first->inertiaProps('follow_ups.links.next'))->toContain('tab=follow-ups')
         ->and($first->inertiaProps('visits'))->toBeNull()->and($first->inertiaProps('files'))->toBeNull();
 
@@ -129,21 +129,21 @@ it('D-255, Q5: tab Kontrol berpaginasi (id turun), cari lewat nama dokter, Saran
         ->and(($this->open)(['tab' => 'follow-ups', 'q' => 'Budi Kedua'])->inertiaProps('follow_ups.data'))->toBe([]);
 });
 
-it('D-255, Q5/Q6: tab Lampiran berpaginasi terbaru dulu; cari nama berkas atau nama dokter kunjungan', function () {
+it('D-255, D-286, Q5/Q6: tab Lampiran berpaginasi terbaru dulu; cari nama berkas atau nama dokter kunjungan', function () {
     $mine = ($this->makeVisit)();
     $named = ($this->makeFile)($mine, 'Rontgen Panoramik');
-    foreach (range(1, 21) as $number) {
+    foreach (range(1, ListPagination::PER_PAGE + 1) as $number) {
         ($this->makeFile)($mine, 'Foto '.$number);
     }
 
     $first = ($this->open)(['tab' => 'files']);
-    expect($first->inertiaProps('files.data'))->toHaveCount(20)
-        ->and($first->inertiaProps('files.meta.total'))->toBe(22)
+    expect($first->inertiaProps('files.data'))->toHaveCount(ListPagination::PER_PAGE)
+        ->and($first->inertiaProps('files.meta.total'))->toBe(ListPagination::PER_PAGE + 2)
         ->and($first->inertiaProps('files.links.next'))->toContain('tab=files')
         ->and($first->inertiaProps('visits'))->toBeNull()->and($first->inertiaProps('follow_ups'))->toBeNull();
 
     expect(array_column(($this->open)(['tab' => 'files', 'q' => 'Panoramik'])->inertiaProps('files.data'), 'id'))->toBe([$named->id])
-        ->and(($this->open)(['tab' => 'files', 'q' => 'Rina Pertama'])->inertiaProps('files.meta.total'))->toBe(22)
+        ->and(($this->open)(['tab' => 'files', 'q' => 'Rina Pertama'])->inertiaProps('files.meta.total'))->toBe(ListPagination::PER_PAGE + 2)
         ->and(($this->open)(['tab' => 'files', 'q' => 'Budi Kedua'])->inertiaProps('files.data'))->toBe([]);
 });
 

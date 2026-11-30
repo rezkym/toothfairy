@@ -45,8 +45,8 @@ beforeEach(function () {
     $this->get = fn (string $url) => $this->actingAs($this->owner)->get($url)->assertOk();
 });
 
-it('D-255, Q5: riwayat kunjungan berpaginasi 20 per halaman terbaru dulu; tautan membawa kata cari dan anggota', function () {
-    foreach (range(1, 22) as $unused) {
+it('D-255, D-286, Q5: riwayat kunjungan berpaginasi 10 per halaman terbaru dulu; tautan membawa kata cari dan anggota', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 2) as $unused) {
         ($this->visitFor)($this->child);
     }
 
@@ -54,7 +54,7 @@ it('D-255, Q5: riwayat kunjungan berpaginasi 20 per halaman terbaru dulu; tautan
     $ids = array_column($first->inertiaProps('visits.data'), 'id');
 
     expect($ids)->toHaveCount(ListPagination::PER_PAGE)
-        ->and($first->inertiaProps('visits.meta'))->toMatchArray(['total' => 22, 'last_page' => 2, 'from' => 1, 'to' => 20])
+        ->and($first->inertiaProps('visits.meta'))->toMatchArray(['total' => ListPagination::PER_PAGE + 2, 'last_page' => 2, 'from' => 1, 'to' => ListPagination::PER_PAGE])
         ->and($first->inertiaProps('visits.links.next'))->toContain('page=2')
         ->and($first->inertiaProps('filters'))->toBe(['patient' => null, 'q' => null]);
 
@@ -86,13 +86,13 @@ it('D-191 a: anggota di luar akun tetap 404 walau ada kata cari', function () {
     $this->actingAs($this->owner)->get('/visits?q=Anak&patient='.$other->id)->assertNotFound();
 });
 
-it('D-255, Q8: jadwal kontrol berpaginasi dengan urutan D-189 (Terjadwal bertanggal naik, tanpa tanggal, lalu selesai/batal id turun) lintas halaman', function () {
+it('D-255, D-286, Q8: jadwal kontrol berpaginasi dengan urutan D-189 (Terjadwal bertanggal naik, tanpa tanggal, lalu selesai/batal id turun) lintas halaman', function () {
     $closedOld = ($this->followUp)($this->self, ['status' => FollowUpStatus::Completed]);
     $undated = ($this->followUp)($this->child);
     $later = ($this->followUp)($this->self, ['due_on' => '2036-03-20']);
     $sooner = ($this->followUp)($this->child, ['due_on' => '2036-03-01']);
     $cancelled = ($this->followUp)($this->self, ['status' => FollowUpStatus::Cancelled]);
-    foreach (range(1, 20) as $number) {
+    foreach (range(1, ListPagination::PER_PAGE) as $number) {
         ($this->followUp)($this->self, ['status' => FollowUpStatus::Completed]);
     }
 
@@ -102,7 +102,7 @@ it('D-255, Q8: jadwal kontrol berpaginasi dengan urutan D-189 (Terjadwal bertang
 
     $closedIds = FollowUp::query()->where('status', '!=', FollowUpStatus::Scheduled)->orderByDesc('id')->pluck('id')->all();
 
-    expect($first->inertiaProps('followUps.meta'))->toMatchArray(['total' => 25, 'last_page' => 2])
+    expect($first->inertiaProps('followUps.meta'))->toMatchArray(['total' => ListPagination::PER_PAGE + 5, 'last_page' => 2])
         ->and($first->inertiaProps('followUps.links.next'))->toContain('page=2')
         ->and($all)->toBe([$sooner->id, $later->id, $undated->id, ...$closedIds])
         ->and($closedIds)->toContain($cancelled->id)->toContain($closedOld->id);
