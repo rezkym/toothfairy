@@ -52,8 +52,9 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-// D-255 (menggantikan D-133 butir 3 dan 5): tabel langsung tampil, total di atas tabel, paginasi di bawah (design/04 §7.1),
-// kata kunci memakai SearchField (`q`), kosong sesuai design/04 §10. Jawaban orchestrator Q3: tabel kosong "Belum ada pasien.".
+// D-255 (menggantikan D-133 butir 3 dan 5): tabel langsung tampil, paginasi di bawah (design/04 §7.1), kata kunci memakai
+// SearchField (`q`), kosong sesuai design/04 §10. Jawaban orchestrator Q3: tabel kosong "Belum ada pasien.". D-288: tanpa
+// teks total "{n} pasien" (rentang "1–10 dari N" di bar info, D-291); D-294: paginasi bernomor berupa tombol (router.get).
 const SITI: StaffPatientListItem = {
     id: 7,
     name: 'Siti Aminah',
@@ -70,10 +71,12 @@ const SITI: StaffPatientListItem = {
 
 function meta(total: number, lastPage = 1) {
     return {
+        current_page: 1,
+        per_page: 10,
         total,
         last_page: lastPage,
         from: total === 0 ? null : 1,
-        to: total === 0 ? null : Math.min(total, 20),
+        to: total === 0 ? null : Math.min(total, 10),
     };
 }
 
@@ -97,12 +100,17 @@ function renderPage(
 }
 
 describe('staff/patients/index (D-255)', () => {
-    it('tanpa kata kunci langsung menampilkan tabel, total pasien dan kolom cari', () => {
+    it('D-288, D-291: tanpa kata kunci langsung menampilkan tabel dan kolom cari, tanpa teks total tetapi rentang di bar info', () => {
         renderPage(null, [SITI]);
 
         expect(screen.getByRole('table')).not.toBeNull();
         expect(screen.getByText('Siti Aminah')).not.toBeNull();
-        expect(screen.getByText('1 pasien')).not.toBeNull();
+        expect(screen.queryByText('1 pasien')).toBeNull();
+        expect(
+            document
+                .querySelector('[data-test="patient-table-info"]')
+                ?.querySelector('[data-slot="pagination-range"]')?.textContent,
+        ).toBe('1–1 dari 1');
         expect(screen.getByLabelText('Cari pasien')).not.toBeNull();
         expect(
             screen.queryByText(
@@ -111,18 +119,25 @@ describe('staff/patients/index (D-255)', () => {
         ).toBeNull();
     });
 
-    it('lebih dari satu halaman: paginasi Sebelumnya/Berikutnya dengan rentang', () => {
-        renderPage(null, [SITI], meta(32, 2));
+    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor, rentang "1–10 dari 32" di bar info, tombol berikutnya memanggil router.get', () => {
+        renderPage(null, [SITI], meta(32, 4));
 
-        expect(
-            screen.getByRole('navigation', { name: 'Halaman daftar pasien' }),
-        ).not.toBeNull();
-        expect(screen.getByText('1–20 dari 32')).not.toBeNull();
-        expect(
-            screen
-                .getByRole('link', { name: 'Berikutnya' })
-                .getAttribute('href'),
-        ).toBe('/staff/patients?page=2');
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar pasien',
+        });
+
+        expect(screen.getByText('1–10 dari 32')).not.toBeNull();
+        expect(nav.textContent).not.toContain('dari 32');
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/patients',
+            { page: '2' },
+            expect.anything(),
+        );
     });
 
     it('tidak ada pasien dan tanpa kata kunci: tabel tetap ada, "Belum ada pasien." di dalam sel (D-273)', () => {
