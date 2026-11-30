@@ -366,4 +366,25 @@ describe('DataTablePagination selalu tampil (D-290)', () => {
             expect.anything(),
         );
     });
+
+    it('halaman di luar batas (?page=99 dari 12): "Ke halaman terakhir" aktif dan mengembalikan ke halaman 12', () => {
+        renderAt('/staff/people?page=99', {
+            current_page: 99,
+            last_page: 12,
+            per_page: 10,
+            from: null,
+            to: null,
+            total: 112,
+        });
+
+        expect(button('Ke halaman terakhir').disabled).toBe(false);
+
+        fireEvent.click(button('Ke halaman terakhir'));
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/people',
+            { page: '12' },
+            expect.anything(),
+        );
+    });
 });
