@@ -7,6 +7,7 @@
 | Database test | MySQL `toothfairy_poli_gigi_testing` di container `toothfairy-mysql` [DL-08] |
 | Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Penyelarasan | 30 Nov 2026 — integrasi Data Table: harapan paginasi, cari, jumlah daftar, pemilih tanggal, dan ukuran baris mengikuti D-285..D-299 (§3b; rincian per test di `microtask/jalur/integrasi-dt-catatan.md`) |
+| Penyelarasan | 30 Nov 2026 — paginasi pindah ke bawah tabel dengan pola bawaan shadcn: harapan letak dan bentuk paginasi mengikuti D-304 (§3c) |
 
 ## 0. Alur TDD (wajib) [D-36]
 
@@ -225,7 +226,7 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 | Cari | Otomatis **300 ms** setelah berhenti mengetik (`LIST_SEARCH_DEBOUNCE_MS`); Enter mengirim langsung; tanpa tombol "Cari"; halaman pasien, riwayat, dan kontrol **minimal 2 huruf**. Di Browser test: ketik ≥2 huruf lalu tunggu hasilnya lewat assertion yang diulang otomatis (§3 butir 6 "Agar test tidak membengkak"), bukan klik tombol. Pengecualian: pemilih pasien walk-in tetap bertombol "Cari" [D-129] | D-287 |
 | Teks jumlah daftar | Tidak ada: elemen `approval-count`, `change-request-count`, `session-count`, `patient-count`, `audit-log-count`, `user-count`, dan `{id}-count` daftar admin dihapus, begitu pula "{n} kunjungan/lampiran/jadwal kontrol" di tab dan panel. Yang tetap: rentang "1–10 dari N" di bar info, ringkasan pilihan "N dari M baris dipilih", alert prioritas Persetujuan, `notification-panel-count`, dan "{n} lampiran" di detail kunjungan pasien. Fokus yang dulu ke total kini ke wadah daftar (`approval-list`, `change-request-list`) | D-288 |
 | Daftar `<ul>` | Kini tabel (`<tr>`): `exception-list` → `exception-table`; tab Kunjungan/Lampiran/Kontrol dan `patient/visits`, `patient/follow-ups`; `data-test` baris lama (mis. `patient-visit-{id}`, `exception-{id}`) dipertahankan | D-289, D-299 (j1) |
-| Paginasi | Selalu tampil bila tabel punya paginator (satu halaman, nol baris, halaman di luar batas: "0 dari N"); bernomor, `aria-current="page"` pada halaman aktif, tombol "Ke halaman N"; «/» mulai 768px, nomor halaman mulai 640px, di bawah itu "Halaman N dari M". Rentang dan "Baris per halaman" di bar info `[data-test="{id}-info"]` di atas tabel, bukan di bawah | D-290, D-291, D-294 |
+| Paginasi | Selalu tampil bila tabel punya paginator (satu halaman, nol baris, halaman di luar batas: "0 dari N"); **baris bawah** tabel: rentang di kiri (`[data-test="{id}-pagination"] [data-slot="pagination-range"]`), "Baris per halaman", "Halaman x dari y", dan empat tombol ikon « ‹ › » (tanpa nomor halaman, tanpa elipsis, tanpa "Sebelumnya"/"Berikutnya"); « » mulai 768px; tombol 44px ponsel / 32px mulai 768px; tidak ada bar info `{id}-info`. ~~Bernomor, `aria-current="page"`, tombol "Ke halaman N", bar info `{id}-info` di atas tabel~~ diganti D-304 (lihat §3c) | D-290, D-304 (menggantikan D-291 (3), D-294 (1)–(3)) |
 | Bar atas | Satu baris berisi cari, filter, dan "Reset" (`{data-test}-reset`); filter pilihan memakai teks pemicu "{label}: {nilai}" (mis. "Dokter: Semua"), bukan `<label for=…>` terpisah | D-291 |
 | Pemilih tanggal | Tombol pemicu popover berkalender dengan pilihan cepat (Hari ini, 7/14/30/90 hari terakhir, Kustom), bukan `input type=date`, di Persetujuan, Sesi, Audit log, dan Laporan; id `#filter-date` di Sesi/Persetujuan dan `data-test` `audit-log-filter-date`, `report-filter-date` kini menunjuk tombol. Isian tanggal di form/sheet (`follow-up-sheet`, `exception-sheet`, `session-sheet`, `family-member-sheets`) tetap `type="date"` | D-292, D-295 |
 | Laporan | Segmen Periode tetap, satu tombol rentang `required` maks. 366 hari, tanpa teks "Tanggal mulai/Tanggal akhir" di halaman | D-295 |
@@ -236,6 +237,23 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 | Filter Laporan di ponsel | Di bawah 768px keempat filter pilihan selebar penuh; harapan D-210 "teks pilihan tidak terpotong" tetap | D-302 |
 
 **Berkas yang diselaraskan dan hasilnya** ditulis di `microtask/jalur/integrasi-dt-catatan.md` oleh worker test (T1 Pest Unit/Feature, T2 Vitest + `tsc`, T3 Pest Browser); angka garis awal (sebelum penyelarasan test) ada di sana.
+
+### 3c. Paginasi di bawah tabel, pola bawaan shadcn (30 Nov 2026) [D-304]
+
+**Dasar:** D-304 (bar info dihapus; baris bawah tabel: rentang kiri, "Baris per halaman", "Halaman x dari y", `« ‹ › »`; tombol 44px ponsel / 32px mulai 768px). Izin user: hanya harapan yang mengunci letak atau bentuk paginasi lama yang diubah; harapan lain tidak.
+
+**Test lama → baru:**
+
+| Berkas | Lama | Baru + dasar |
+|---|---|---|
+| `data-table/data-table-pagination.test.tsx` (ditulis ulang) | Nomor halaman, elipsis, `pageItems`, teks Sebelumnya/Berikutnya, `aria-current`, ukuran 40px `size-11 md:size-10`, nav ber-`data-test` | Rentang kiri, "Baris per halaman" (dipindah dari test bar info), "Halaman x dari y", empat tombol ikon `hidden md:inline-flex` untuk « », `size-11 md:size-8`, tanpa nomor, `pageItems` tidak diekspor, nav tidak di tengah; wadah ber-`data-test` (D-304) |
+| `data-table/data-table-info-bar.test.tsx` (dihapus bersama `DataTableInfoBar`) | Rentang, "Baris per halaman", ringkasan, "Urutkan menurut" di bar info | Kasus rentang dan "Baris per halaman" pindah ke test paginasi; ringkasan dan "Urutkan menurut" diuji di `data-table.test.tsx` "baris atas tabel" (D-304 (3)) |
+| `data-table/data-table.test.tsx` | `{tabel}-info` di atas tabel; nav ber-`data-test`; "Ke halaman N" | Baris bawah di bawah tabel, `data-test` bawaan `{data-test tabel}-pagination`, tanpa `[data-test$="-info"]`, "Ke halaman terakhir" sebagai jalan kembali, `DataTableTopRow` |
+| `lib/data-table-adoption.test.tsx` | Halaman dua tabel memasang `DataTableInfoBar` | Memasang `DataTableTopRow`; tidak ada `DataTableInfoBar` di seluruh sumber |
+| Test komponen dan halaman tabel (`patient-table`, `audit-log-table`, `change-request-table`, `whatsapp-delivery-table`, `admin-list-section`, `exception-table`, `patient-visit-table`, `staff-visit-history-table`, follow-up, `patient-medical-file-table`, `patient-tab-content`, `pages/admin/consent-texts`, `pages/patient/visits`, `pages/staff/patients`) | Rentang di `[data-test="{tabel}-info"]`; "Ke halaman N" dan `aria-current` | Rentang di `[data-test="…-pagination"]` (wadah baris bawah); "Ke halaman berikutnya/terakhir" dan teks "Halaman x dari y"; `data-test` pada wadah, bukan nav |
+| Pest Browser (`AppointmentApprovalFlowTest`, `StaffPatientIndexTest`, `StaffPatientShowTest`, `PatientVisitsTest`, `AuditLog*Test`, `AdminAuditLogFlowTest`, `StaffOperationalListsTest`, `StaffSessionAssistantDelegationTableTest`, `SessionManagementFlowTest`, `StaffChangeRequestsIndexTest`, `PatientHistoryListsTest`, `UserAccessManagementFlowTest`, `TableFrameEmptyStateTest`) | Selector `{tabel}-info`; `aria-current` halaman; Tab setelah kolom cari → "Baris per halaman" | Selector `…-pagination`; teks "Halaman x dari y"; "Baris per halaman" kini perhentian Tab sesudah tabel (setelah baris/tombol terakhir tabel), dan perhentian setelah kolom cari adalah isi tabel |
+| `ControlSizeCleanupTest` | Tombol paginasi `pagination-link` 44/40px | Tombol di `[data-slot="pagination"]` 44px ponsel / 32px mulai 768px, dikecualikan dari harapan 40px seperti tombol aksi baris (D-297); pemilih "Baris per halaman" tetap 44/40 |
+| `DataTableBottomBarTest` (baru, Pest Browser) | — | 1440px: rentang kiri, nav kanan, keduanya di bawah bingkai; 390px: dua baris, tanpa scroll horizontal, tombol 44px, « » tidak tampil; 768px: 32px satu baris; urutan Tab; tanpa `[data-test$="-info"]` (D-304) |
 
 ## 4. Pemetaan TC PRD → test
 
