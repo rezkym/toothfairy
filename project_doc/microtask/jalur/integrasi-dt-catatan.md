@@ -30,6 +30,7 @@ Diisi oleh worker test integrasi: **T1** (Pest Unit/Feature), **T2** (Vitest + `
 | T2b: `components/ui/calendar.test.tsx`, `components/ui/popover.test.tsx` | (belum ada test; pola test primitif `ui/*` ada) | Sel 44px/36px, penanda hari ini `--brand-pink-soft` + teks gelap, ujung/tengah rentang, tanpa warna mentah; popover `shadow-float`, Esc + fokus kembali | D-292 (4), D-293, D-299 i1/i3 |
 | T2b: `hooks/use-debounced-search.test.tsx` | (belum ada test) | 300 ms, ketik ulang mengulang hitungan, Enter langsung, kata sama tidak dikirim, kosong dikirim, `minLength` 2, `replace: true`, balapan cari + filter (batal, kirim ulang sekali, event non-filter diabaikan, kunjungan milik hook sendiri diabaikan) | D-287 (1), (2), (4) |
 | T2b: `exception-table`, `patient-visit-table`, `patient-follow-up-table`, `staff-visit-history-table`, `patient-medical-file-table`, `staff-patient-follow-up-table` (`*.test.tsx`) | (belum ada test) | Kolom, isi baris, `data-test` (D-289), tombol `h-11 md:h-8`, tanpa urut kolom dan tanpa teks jumlah, bar info + paginasi bernomor selalu tampil (kunci `exceptions_*`), keadaan kosong di dalam tabel | D-285, D-286 (4), D-288, D-289, D-290, D-294, D-297, D-299 j1/j8 |
+| T2b: `visits-history/patient-visit-table.test.tsx` (kasus tanggal lintas hari) | (kasus ini ada di `patient-visit-list.test.tsx`, dihapus T2a karena komponennya diganti) | 2036-11-09 17.30 UTC di Asia/Makassar tampil "Senin, 10 November 2036" (zona cabang) pada baris `<tr>` tabel | D-289, D-73, D-192 |
 | | | | |
 
 ## T3 — Pest Browser
