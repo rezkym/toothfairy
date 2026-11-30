@@ -15,7 +15,9 @@ const page = vi.hoisted(() => ({ roles: ['superadmin'] as string[] }));
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
+    // D-285/D-289: Data Table membaca `usePage().url` (tanpa ini `parseQuery` gagal pada `url` undefined).
     usePage: () => ({
+        url: '/admin/doctors',
         props: { auth: { user: { roles: page.roles } }, errors: {} },
     }),
 }));
@@ -58,7 +60,14 @@ function menuItems(doctor = DOCTOR, canManageAll = true): string[] {
         <Doctors
             doctors={{
                 data: [doctor],
-                meta: { last_page: 1, from: 1, to: 1, total: 1 },
+                meta: {
+                    current_page: 1,
+                    per_page: 10,
+                    last_page: 1,
+                    from: 1,
+                    to: 1,
+                    total: 1,
+                },
                 links: { prev: null, next: null },
             }}
             filters={{ q: null }}

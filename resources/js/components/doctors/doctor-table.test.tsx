@@ -9,13 +9,23 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { DoctorTable } from '@/components/doctors/doctor-table';
 import type { Doctor } from '@/components/doctors/doctor-table';
+import { singlePage } from '@/components/paginated';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+
+// D-285/D-289: Data Table lewat `AdminListSection` membaca `usePage()` (`url`, `errors`) dan memakai `router.get`.
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({
+        url: '/admin/doctors',
+        props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
+    }),
+}));
 
 afterEach(cleanup);
 
 // Harapan: design/06 §5 baris `admin/doctors` (kolom Nama (nama tampil + nama akun), Cabang (chip), Toleransi keterlambatan,
 // Asisten, Status, sr-only "Aksi"; ponsel = daftar tiga baris), D-79, D-231, D-244 P6 ("(nonaktif)" pada chip praktik nonaktif),
-// D-255 (Table bersama).
+// D-255 (Table bersama). D-285: props `doctors: Paginated` + `q`; kalimat kosong D-79 milik `AdminListSection`.
 function doctor(overrides: Partial<Doctor> = {}): Doctor {
     return {
         id: 9,
@@ -37,8 +47,8 @@ function renderTable(
 ) {
     return render(
         <DoctorTable
-            emptyState={null}
-            doctors={[doctor()]}
+            q={null}
+            doctors={singlePage([doctor()])}
             canManageAll
             canSeeInvites={false}
             onEditBranches={vi.fn()}
@@ -90,7 +100,9 @@ describe('DoctorTable (D-255)', () => {
 
     it('toleransi kosong = "Belum diatur"; tanpa cabang = "—"', () => {
         renderTable({
-            doctors: [doctor({ late_after_minutes: null, branches: [] })],
+            doctors: singlePage([
+                doctor({ late_after_minutes: null, branches: [] }),
+            ]),
         });
 
         const row = document.querySelector<HTMLElement>(
@@ -133,15 +145,14 @@ describe('DoctorTable (D-255)', () => {
 describe('DoctorTable kosong tetap berbentuk tabel (D-273)', () => {
     it('judul enam kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
         renderTable({
-            doctors: [],
-            emptyState: <p data-test="doctor-empty">Belum ada dokter.</p>,
+            doctors: singlePage([]),
         });
 
         expectEmptyTable(
             screen.getByRole('table'),
             6,
             'doctor-empty',
-            'Belum ada dokter.',
+            'Belum ada dokter. Tambah dokter agar pasien bisa mendaftar ke jadwalnya.',
         );
     });
 });

@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -10,20 +17,54 @@ import {
 } from 'vite-plus/test';
 
 import { AdminListSection } from '@/components/admin/admin-list-section';
+import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
+import { LIST_SEARCH_DEBOUNCE_MS } from '@/components/list-search';
+import { singlePage } from '@/components/paginated';
+import type { Paginated } from '@/components/paginated';
 
-const get = vi.hoisted(() => vi.fn());
+const { get, pageState } = vi.hoisted(() => ({
+    get: vi.fn(),
+    pageState: {
+        url: '/admin/branches',
+        errors: {} as Record<string, string>,
+    },
+}));
 
 vi.mock('@inertiajs/react', () => ({
     router: { get },
-    usePage: () => ({ props: { errors: {} } }),
+    usePage: () => ({
+        url: pageState.url,
+        props: { errors: pageState.errors },
+    }),
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
         <a href={href}>{children}</a>
     ),
 }));
 
-// Harapan: D-255 (kolom cari `q`, total di atas tabel, paginasi server, state kosong), design/04 §7.1 (total di atas, rentang
-// di bawah), design/04 §10 (kosong = satu kalimat), design/07 §2 (kata baku "Cari").
+// Harapan: D-255 (kolom cari `q`, paginasi server, state kosong), D-285 (1) dan design/04 §7.7 (`AdminListSection` =
+// bar atas + hook + Data Table + kalimat kosong + paginasi; props `list`, `columns`, `getRowId`, bukan lagi `children`/
+// `meta`/`links`), design/04 §10 (kosong = satu kalimat, D-273). D-287 (cari otomatis 300 ms, tanpa tombol "Cari"),
+// D-288 (tanpa teks jumlah `{id}-count`), D-290 (paginasi selalu tampil), D-291 (bar atas, bar info), D-294 (paginasi
+// bernomor).
+type Branch = { id: number; name: string };
+
+const columnHelper = createDataTableColumnHelper<Branch>();
+const columns = columnHelper.columns([
+    columnHelper.accessor('name', {
+        id: 'name',
+        header: 'Nama',
+        meta: { testId: 'name' },
+    }),
+]);
+
+const BRANCHES: Branch[] = [
+    { id: 1, name: 'Cabang Melati' },
+    { id: 2, name: 'Cabang Mawar' },
+];
+
 beforeEach(() => {
+    pageState.url = '/admin/branches';
+    pageState.errors = {};
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -37,18 +78,17 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     get.mockReset();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
 });
 
-const META = { last_page: 1, from: 1, to: 2, total: 2 };
-const LINKS = { prev: null, next: null };
-
 function renderSection(
-    overrides: Partial<Parameters<typeof AdminListSection>[0]> = {},
+    overrides: Partial<Parameters<typeof AdminListSection<Branch>>[0]> = {},
 ) {
     return render(
-        <AdminListSection
+        <AdminListSection<Branch>
             id="branch"
+            data-test="branch-table"
             noun="cabang"
             search={{
                 label: 'Cari cabang',
@@ -56,19 +96,28 @@ function renderSection(
             }}
             url="/admin/branches"
             q={null}
-            meta={META}
-            links={LINKS}
+            list={singlePage(BRANCHES)}
+            columns={columns}
+            getRowId={(branch) => String(branch.id)}
             emptyText="Belum ada cabang."
             paginationLabel="Halaman daftar cabang"
             {...overrides}
-        >
-            {overrides.children ?? (() => <p>isi tabel</p>)}
-        </AdminListSection>,
+        />,
     );
 }
 
-describe('AdminListSection (D-255)', () => {
-    it('menampilkan kolom cari berlabel, total di atas daftar, dan isi', () => {
+function byTest(id: string): HTMLElement {
+    const element = document.querySelector<HTMLElement>(`[data-test="${id}"]`);
+
+    if (element === null) {
+        throw new Error(`data-test="${id}" tidak ditemukan`);
+    }
+
+    return element;
+}
+
+describe('AdminListSection (D-255, D-285)', () => {
+    it('D-287, D-288, D-291: kolom cari berlabel sr-only dengan placeholder dan batas 100, di atas tabel; tanpa tombol "Cari" dan tanpa teks jumlah', () => {
         renderSection();
 
         const input = screen.getByLabelText('Cari cabang') as HTMLInputElement;
@@ -78,95 +127,156 @@ describe('AdminListSection (D-255)', () => {
         );
         expect(input.getAttribute('maxlength')).toBe('100');
         expect(
-            document.querySelector('[data-test="branch-count"]')?.textContent,
-        ).toBe('2 cabang');
-        expect(screen.getByText('isi tabel')).not.toBeNull();
+            document.querySelector('label[for="branch-search"]')?.className,
+        ).toContain('sr-only');
+        expect(screen.queryByRole('button', { name: 'Cari' })).toBeNull();
+        // D-288: `{id}-count` dihapus; jumlah hanya sebagai rentang di bar info.
+        expect(document.querySelector('[data-test="branch-count"]')).toBeNull();
+        expect(
+            input.compareDocumentPosition(byTest('branch-table')) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
-    it('cari mengirim GET ke url dengan q dan kembali ke halaman 1', () => {
+    it('D-285: baris daftar dirender sebagai Data Table (tabel bergaris) dengan data-test dari prop', () => {
+        renderSection();
+
+        const table = byTest('branch-table');
+
+        expect(table.tagName).toBe('TABLE');
+        expect(
+            within(table)
+                .getAllByRole('cell')
+                .map((cell) => cell.textContent),
+        ).toEqual(['Cabang Melati', 'Cabang Mawar']);
+    });
+
+    it('D-287: cari mengirim GET ke url dengan q (dipangkas) 300 ms setelah berhenti mengetik, halaman kembali ke 1', () => {
+        vi.useFakeTimers();
+        pageState.url = '/admin/branches?page=3';
         renderSection();
 
         fireEvent.change(screen.getByLabelText('Cari cabang'), {
             target: { value: ' melati ' },
         });
-        fireEvent.submit(screen.getByRole('search'));
+        act(() => {
+            vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MS - 1);
+        });
+        expect(get).not.toHaveBeenCalled();
+
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
 
         expect(get).toHaveBeenCalledTimes(1);
         expect(get.mock.calls[0][0]).toBe('/admin/branches');
         expect(get.mock.calls[0][1]).toEqual({ q: 'melati' });
+        expect(get.mock.calls[0][2]).toMatchObject({ replace: true });
     });
 
-    it('isi selalu dirender dan menerima kalimat kosong halaman: tanpa q = kalimat kosong, dengan q = kalimat tidak cocok (D-273)', () => {
-        const children = (emptyState: ReactNode) => (
-            <div data-test="isi">{emptyState}</div>
-        );
-        const { rerender } = renderSection({ children });
+    it('D-273: tabel tetap tampil saat kosong; tanpa q = kalimat kosong, dengan q = kalimat tidak cocok', () => {
+        const { rerender } = renderSection({ list: singlePage([]) });
 
-        expect(document.querySelector('[data-test="isi"]')).not.toBeNull();
-        expect(
-            document.querySelector('[data-test="branch-empty"]')?.textContent,
-        ).toBe('Belum ada cabang.');
+        expect(byTest('branch-table').tagName).toBe('TABLE');
+        expect(byTest('branch-empty').closest('tbody td')).not.toBeNull();
+        expect(byTest('branch-empty').textContent).toBe('Belum ada cabang.');
 
+        pageState.url = '/admin/branches?q=zzz';
         rerender(
-            <AdminListSection
+            <AdminListSection<Branch>
                 id="branch"
+                data-test="branch-table"
                 noun="cabang"
                 search={{ label: 'Cari cabang', placeholder: 'Nama' }}
                 url="/admin/branches"
                 q="zzz"
-                meta={{ ...META, total: 0 }}
-                links={LINKS}
+                list={singlePage([])}
+                columns={columns}
+                getRowId={(branch) => String(branch.id)}
                 emptyText="Belum ada cabang."
                 paginationLabel="Halaman daftar cabang"
-            >
-                {children}
-            </AdminListSection>,
+            />,
         );
 
-        expect(
-            document.querySelector(
-                '[data-test="isi"] [data-test="branch-empty"]',
-            )?.textContent,
-        ).toBe('Tidak ada cabang yang cocok. Periksa kata kunci.');
+        expect(byTest('branch-empty').textContent).toBe(
+            'Tidak ada cabang yang cocok. Periksa kata kunci.',
+        );
     });
 
-    it('kata kunci yang berlaku terisi di kolom cari', () => {
+    it('kata kunci yang berlaku (q di URL) terisi di kolom cari; D-291: tombol "Reset" tampil hanya saat ada kata cari', () => {
+        renderSection();
+        expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
+        cleanup();
+
+        pageState.url = '/admin/branches?q=zzz';
         renderSection({ q: 'zzz' });
 
         expect(
             (screen.getByLabelText('Cari cabang') as HTMLInputElement).value,
         ).toBe('zzz');
+        expect(screen.getByRole('button', { name: 'Reset' })).toBeTruthy();
     });
 
-    it('paginasi hanya bila lebih dari satu halaman, memakai tautan server', () => {
-        const { rerender } = renderSection();
+    it('galat validasi q dari server tampil di bawah kolom cari (aria-invalid) dan fokus pindah ke kolom', () => {
+        pageState.errors = { q: 'Kata kunci terlalu panjang.' };
+        renderSection();
 
-        expect(screen.queryByRole('navigation')).toBeNull();
+        const input = screen.getByLabelText('Cari cabang');
 
-        rerender(
-            <AdminListSection
-                id="branch"
-                noun="cabang"
-                search={{ label: 'Cari cabang', placeholder: 'Nama' }}
-                url="/admin/branches"
-                q={null}
-                meta={{ last_page: 2, from: 1, to: 20, total: 25 }}
-                links={{ prev: null, next: '/admin/branches?page=2' }}
-                emptyText="Belum ada cabang."
-                paginationLabel="Halaman daftar cabang"
-            >
-                {() => <p>isi tabel</p>}
-            </AdminListSection>,
+        expect(screen.getByText('Kata kunci terlalu panjang.')).toBeTruthy();
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(input);
+    });
+
+    it('D-290, D-291, D-294: satu halaman tetap menampilkan bar info "1–2 dari 2" dan paginasi bernomor (tombol nonaktif)', () => {
+        renderSection();
+
+        expect(
+            byTest('branch-table-info').querySelector(
+                '[data-slot="pagination-range"]',
+            )?.textContent,
+        ).toBe('1–2 dari 2');
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar cabang',
+        });
+
+        expect(nav.getAttribute('data-test')).toBe('branch-pagination');
+        expect(
+            (
+                within(nav).getByRole('button', {
+                    name: 'Ke halaman berikutnya',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+    });
+
+    it('D-294: lebih dari satu halaman: nomor halaman mengirim GET ke url dengan page; rentang di bar info', () => {
+        const list: Paginated<Branch> = {
+            data: BRANCHES,
+            meta: {
+                current_page: 1,
+                per_page: 10,
+                last_page: 3,
+                from: 1,
+                to: 10,
+                total: 25,
+            },
+            links: { prev: null, next: '/admin/branches?page=2' },
+        };
+        renderSection({ list });
+
+        expect(
+            byTest('branch-table-info').querySelector(
+                '[data-slot="pagination-range"]',
+            )?.textContent,
+        ).toBe('1–10 dari 25');
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
         );
 
-        expect(
-            screen.getByRole('navigation', { name: 'Halaman daftar cabang' })
-                .textContent,
-        ).toContain('1–20 dari 25');
-        expect(
-            screen
-                .getByRole('link', { name: 'Berikutnya' })
-                .getAttribute('href'),
-        ).toBe('/admin/branches?page=2');
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][0]).toBe('/admin/branches');
+        expect(get.mock.calls[0][1]).toEqual({ page: '2' });
     });
 });

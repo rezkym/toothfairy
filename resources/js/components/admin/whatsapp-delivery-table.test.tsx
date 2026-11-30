@@ -15,7 +15,11 @@ import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },
-    usePage: () => ({ props: { errors: {} } }),
+    // D-285/D-289: Data Table membaca `url`; sel waktu membaca `clinicTimezone` (prop `timeZone` dihapus).
+    usePage: () => ({
+        url: '/admin/whatsapp',
+        props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
+    }),
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
         <a href={href}>{children}</a>
     ),
@@ -24,7 +28,9 @@ vi.mock('@inertiajs/react', () => ({
 // Harapan: kontrak 03-system-design §2.2 (D-202: nomor tersamar; D-255: `deliveries` berpaginasi server dan bisa dicari, label D-20 dari server, kode galat
 // atau null, bisa kosong), design/04 §5.2 (WhatsappDeliveryState: queued neutral, attempted info, accepted_by_client
 // success, failed danger, connection_disconnected danger), design/04 §7.1 (nilai kosong "—", angka tabular rata kanan),
-// design/04 §10 (kosong: judul tetap + satu kalimat), design/07 §3, teks D-203 (a).
+// design/04 §10 (kosong: judul tetap + satu kalimat), design/07 §3, teks D-203 (a). D-288: tanpa teks jumlah
+// `whatsapp-deliveries-count` (rentang "1–10 dari N" di bar info, D-291); D-285/D-289: sel waktu membaca zona klinik dari
+// `usePage().props.clinicTimezone`, prop `timeZone` dihapus.
 beforeEach(() => {
     vi.stubGlobal(
         'ResizeObserver',
@@ -46,6 +52,8 @@ function page(rows: WhatsappDelivery[], total = rows.length) {
     return {
         data: rows,
         meta: {
+            current_page: 1,
+            per_page: 10,
             last_page: 1,
             from: rows.length > 0 ? 1 : null,
             to: rows.length || null,
@@ -85,7 +93,6 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
                     },
                 ])}
                 q={null}
-                timeZone="Asia/Jakarta"
             />,
         );
 
@@ -138,29 +145,20 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
             delivery_state_label: state,
         }));
 
-        render(
-            <WhatsappDeliveryTable
-                deliveries={page(rows)}
-                q={null}
-                timeZone="Asia/Jakarta"
-            />,
-        );
+        render(<WhatsappDeliveryTable deliveries={page(rows)} q={null} />);
 
         rows.forEach((row) => {
-            expect(byTest(`delivery-${row.id}-state`)?.className).toContain(
-                tones[row.delivery_state],
-            );
+            // `delivery-{id}-state` kini sel tabel; badge di dalamnya (selector berubah, makna sama).
+            expect(
+                byTest(`delivery-${row.id}-state`)?.querySelector(
+                    '[data-slot="badge"]',
+                )?.className,
+            ).toContain(tones[row.delivery_state]);
         });
     });
 
     it('kosong (D-273): judul kartu tetap, tabel dan judul lima kolom tetap, satu baris memuat kalimat', () => {
-        render(
-            <WhatsappDeliveryTable
-                deliveries={page([])}
-                q={null}
-                timeZone="Asia/Jakarta"
-            />,
-        );
+        render(<WhatsappDeliveryTable deliveries={page([])} q={null} />);
 
         expect(
             screen.getByRole('heading', {
@@ -176,13 +174,9 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         );
     });
 
-    it('memakai ui/table (D-255); kolom pencarian, total, dan kalimat tidak cocok saat q berlaku', () => {
+    it('memakai ui/table (D-255); kolom pencarian, D-288 tanpa teks total tetapi rentang di bar info, dan kalimat tidak cocok saat q berlaku', () => {
         const { rerender } = render(
-            <WhatsappDeliveryTable
-                deliveries={page([ROW], 21)}
-                q={null}
-                timeZone="Asia/Jakarta"
-            />,
+            <WhatsappDeliveryTable deliveries={page([ROW], 21)} q={null} />,
         );
 
         expect(screen.getByRole('table').getAttribute('data-slot')).toBe(
@@ -193,17 +187,14 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
                 screen.getByLabelText('Cari pengiriman') as HTMLInputElement
             ).getAttribute('placeholder'),
         ).toBe('Status atau kode galat');
-        expect(byTest('whatsapp-deliveries-count')?.textContent).toBe(
-            '21 pengiriman',
-        );
+        expect(byTest('whatsapp-deliveries-count')).toBeNull();
+        expect(
+            byTest('whatsapp-delivery-table-info')?.querySelector(
+                '[data-slot="pagination-range"]',
+            )?.textContent,
+        ).toBe('1–1 dari 21');
 
-        rerender(
-            <WhatsappDeliveryTable
-                deliveries={page([], 0)}
-                q="zzz"
-                timeZone="Asia/Jakarta"
-            />,
-        );
+        rerender(<WhatsappDeliveryTable deliveries={page([], 0)} q="zzz" />);
 
         expectEmptyTable(
             screen.getByRole('table'),

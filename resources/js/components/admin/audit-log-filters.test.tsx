@@ -1,6 +1,13 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -20,13 +27,19 @@ import type {
 
 const get = vi.hoisted(() => vi.fn());
 
-vi.mock('@inertiajs/react', () => ({ router: { get } }));
+// D-292: pemilih tanggal memakai zona klinik dari shared prop `clinicTimezone` (`usePage().props`).
+vi.mock('@inertiajs/react', () => ({
+    router: { get },
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
+}));
 
 // Harapan: kontrak D-218 (03-system-design §2.2: `GET /admin/audit-log?log_name=&causer=&date_from=&date_to=&page=`; rentang
 // WAJIB berpasangan, galat 422 per key), design/06 §5 baris `admin/audit-log` (filter jenis log, pengguna, rentang), keputusan
-// D-219 (a) (jawaban orchestrator): Select "Jenis log" ("Semua jenis log") langsung berlaku; pengguna lewat tombol "Cari"/Enter tanpa
-// debounce (pola D-214); tanggal dikirim hanya bila KEDUANYA terisi lengkap, bantuan "Isi kedua tanggal untuk memakai rentang."
-// bila baru satu; galat server di bawah field; TIDAK ada tombol "Hapus filter"; semua perubahan kembali ke halaman 1.
+// D-219 (a) (jawaban orchestrator): "Jenis log" ("Semua jenis log") langsung berlaku; galat server di bawah kontrol; TIDAK ada
+// tombol "Hapus filter"; semua perubahan kembali ke halaman 1. Diganti sebagian: D-287 (kolom "Pengguna" = kolom cari bar atas
+// halaman, kunci `causer`, otomatis 300 ms, tanpa tombol "Cari"; diuji di `search-field.test.tsx`), D-291 (filter berlabel di
+// dalam pemicu "Jenis log: Semua", tanpa `<label>` terpisah), D-292 (rentang tanggal = satu tombol popover dengan pilihan cepat
+// dan kalender, bukan dua `input type=date`; rentang selalu berpasangan sehingga bantuan "Isi kedua tanggal…" tidak ada lagi).
 const NONE: AuditLogFilterValues = {
     log_name: null,
     causer: null,
@@ -47,6 +60,19 @@ function query(url: string): Record<string, string> {
     return Object.fromEntries(parsed.searchParams);
 }
 
+beforeAll(() => {
+    window.matchMedia ??= ((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+        onchange: null,
+    })) as unknown as typeof window.matchMedia;
+});
+
 beforeEach(() => {
     vi.stubGlobal(
         'ResizeObserver',
@@ -61,6 +87,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     get.mockReset();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
 });
 
@@ -110,198 +137,238 @@ describe('auditLogHasFilters', () => {
     });
 });
 
-describe('AuditLogFilters (D-219 a)', () => {
-    it('label terlihat, placeholder, tombol Cari, "Semua jenis log", dan tanpa tombol "Hapus filter"', () => {
-        render(
-            <AuditLogFilters filters={NONE} logNames={LOG_NAMES} errors={{}} />,
+describe('AuditLogFilters (D-219 a, D-291, D-292)', () => {
+    function renderFilters(
+        props: Partial<Parameters<typeof AuditLogFilters>[0]> = {},
+    ) {
+        return render(
+            <AuditLogFilters
+                filters={NONE}
+                logNames={LOG_NAMES}
+                errors={{}}
+                {...props}
+            />,
         );
+    }
 
-        const input = screen.getByLabelText('Pengguna') as HTMLInputElement;
+    function choose(trigger: HTMLElement, option: string): void {
+        fireEvent.keyDown(trigger, { key: 'Enter' });
+        fireEvent.keyDown(screen.getByRole('option', { name: option }), {
+            key: 'Enter',
+        });
+    }
 
-        expect(input.getAttribute('type')).toBe('search');
-        expect(input.getAttribute('placeholder')).toBe('Nama pengguna');
-        expect(screen.getByRole('search')).not.toBeNull();
-        expect(screen.getByRole('button', { name: 'Cari' })).not.toBeNull();
-        expect(screen.getByLabelText('Jenis log').textContent).toBe(
-            'Semua jenis log',
-        );
-        expect(
-            (screen.getByLabelText('Tanggal mulai') as HTMLInputElement).type,
-        ).toBe('date');
-        expect(
-            (screen.getByLabelText('Tanggal akhir') as HTMLInputElement).type,
-        ).toBe('date');
+    function openDate(): HTMLElement {
+        const button = screen.getByRole('button', { name: /^Tanggal:/ });
+
+        fireEvent.click(button);
+
+        return screen.getByRole('group', { name: 'Pilihan cepat' });
+    }
+
+    it('D-291, D-292: label di dalam pemicu ("Jenis log: Semua", "Tanggal: Semua tanggal"); tanpa kolom Pengguna, tombol Cari, input tanggal, atau tombol "Hapus filter"', () => {
+        renderFilters();
+
+        const select = screen.getByRole('combobox', { name: 'Jenis log' });
+        expect(select.textContent).toBe('Jenis log: Semua');
+        expect(select.getAttribute('data-test')).toBe('audit-log-filter-name');
+
+        const date = screen.getByRole('button', { name: /^Tanggal:/ });
+        expect(date.textContent).toBe('Tanggal: Semua tanggal');
+        expect(date.getAttribute('data-test')).toBe('audit-log-filter-date');
+        expect(date.id).toBe('audit-log-date');
+
+        // Kolom "Pengguna" sekarang kolom cari bar atas halaman (D-287), bukan bagian filter ini.
+        expect(screen.queryByLabelText('Pengguna')).toBeNull();
+        expect(screen.queryByRole('search')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Cari' })).toBeNull();
+        expect(document.querySelector('input[type="date"]')).toBeNull();
+        expect(screen.queryByText('Tanggal mulai')).toBeNull();
+        expect(screen.queryByText('Tanggal akhir')).toBeNull();
         expect(screen.queryByText('Hapus filter')).toBeNull();
     });
 
-    it('nilai awal dari filters: jenis log memakai label server, kata kunci dan tanggal terisi; tanpa tombol Hapus filter', () => {
-        render(
-            <AuditLogFilters
-                filters={{
-                    log_name: 'consents',
-                    causer: 'Budi',
-                    date_from: '2026-11-01',
-                    date_to: '2026-11-14',
-                }}
-                logNames={LOG_NAMES}
-                errors={{}}
-            />,
-        );
+    it('D-291, D-292: nilai awal dari filters: jenis log memakai label server, rentang tampil di tombol tanggal', () => {
+        renderFilters({
+            filters: {
+                log_name: 'consents',
+                causer: 'Budi',
+                date_from: '2026-11-01',
+                date_to: '2026-11-14',
+            },
+        });
 
-        expect(screen.getByLabelText('Jenis log').textContent).toBe(
+        expect(
+            screen.getByRole('combobox', { name: 'Jenis log' }).textContent,
+        ).toBe('Jenis log: Teks persetujuan');
+        expect(
+            screen.getByRole('button', { name: /^Tanggal:/ }).textContent,
+        ).toBe('Tanggal: 1 Nov – 14 Nov 2026');
+    });
+
+    it('D-219 a, D-291: memilih jenis log langsung mengirim GET dengan filter lain, tanpa page', () => {
+        renderFilters({
+            filters: {
+                ...NONE,
+                causer: 'Rina',
+                date_from: '2026-11-01',
+                date_to: '2026-11-14',
+            },
+        });
+
+        choose(
+            screen.getByRole('combobox', { name: 'Jenis log' }),
             'Teks persetujuan',
         );
-        expect(
-            (screen.getByLabelText('Pengguna') as HTMLInputElement).value,
-        ).toBe('Budi');
-        expect(
-            (screen.getByLabelText('Tanggal mulai') as HTMLInputElement).value,
-        ).toBe('2026-11-01');
-        expect(
-            (screen.getByLabelText('Tanggal akhir') as HTMLInputElement).value,
-        ).toBe('2026-11-14');
-        expect(screen.queryByText('Hapus filter')).toBeNull();
-    });
-
-    it('Cari (tombol atau Enter) mengirim GET dengan kata kunci + filter lain tanpa page, tanpa menunggu ketikan', () => {
-        render(
-            <AuditLogFilters
-                filters={{ ...NONE, log_name: 'auth' }}
-                logNames={LOG_NAMES}
-                errors={{}}
-            />,
-        );
-
-        fireEvent.change(screen.getByLabelText('Pengguna'), {
-            target: { value: 'Rina' },
-        });
-        expect(get).not.toHaveBeenCalled();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
 
         expect(get).toHaveBeenCalledTimes(1);
         expect(query(get.mock.calls[0][0])).toEqual({
-            log_name: 'auth',
-            causer: 'Rina',
-        });
-        expect(get.mock.calls[0][2]).toMatchObject({
-            preserveScroll: true,
-            preserveState: true,
-        });
-
-        fireEvent.submit(screen.getByRole('search'));
-        expect(get).toHaveBeenCalledTimes(2);
-    });
-
-    it('kedua tanggal terisi lengkap langsung mengirim rentang beserta filter lain', () => {
-        render(
-            <AuditLogFilters
-                filters={{ ...NONE, log_name: 'auth', causer: 'Rina' }}
-                logNames={LOG_NAMES}
-                errors={{}}
-            />,
-        );
-
-        fireEvent.change(screen.getByLabelText('Tanggal mulai'), {
-            target: { value: '2026-11-01' },
-        });
-        expect(get).not.toHaveBeenCalled();
-
-        fireEvent.change(screen.getByLabelText('Tanggal akhir'), {
-            target: { value: '2026-11-14' },
-        });
-
-        expect(get).toHaveBeenCalledTimes(1);
-        expect(query(get.mock.calls[0][0])).toEqual({
-            log_name: 'auth',
+            log_name: 'consents',
             causer: 'Rina',
             date_from: '2026-11-01',
             date_to: '2026-11-14',
         });
+        expect(get.mock.calls[0][2]).toMatchObject({
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+        });
     });
 
-    it('baru satu tanggal terisi: tidak mengirim apa pun dan menampilkan bantuan di bawah field yang kosong', () => {
-        render(
-            <AuditLogFilters filters={NONE} logNames={LOG_NAMES} errors={{}} />,
+    it('D-291: memilih "Semua jenis log" membuang log_name dari query', () => {
+        renderFilters({ filters: { ...NONE, log_name: 'auth' } });
+
+        choose(
+            screen.getByRole('combobox', { name: 'Jenis log' }),
+            'Semua jenis log',
         );
 
-        expect(
-            screen.queryByText('Isi kedua tanggal untuk memakai rentang.'),
-        ).toBeNull();
-
-        fireEvent.change(screen.getByLabelText('Tanggal mulai'), {
-            target: { value: '2026-11-01' },
-        });
-
-        expect(get).not.toHaveBeenCalled();
-
-        const help = screen.getByText(
-            'Isi kedua tanggal untuk memakai rentang.',
-        );
-
-        expect(help.id).toBe('audit-log-date-to-help');
-        expect(
-            screen
-                .getByLabelText('Tanggal akhir')
-                .getAttribute('aria-describedby'),
-        ).toContain('audit-log-date-to-help');
-
-        fireEvent.change(screen.getByLabelText('Tanggal mulai'), {
-            target: { value: '' },
-        });
-        expect(
-            screen.queryByText('Isi kedua tanggal untuk memakai rentang.'),
-        ).toBeNull();
+        expect(query(get.mock.calls[0][0])).toEqual({});
     });
 
-    it('mengosongkan kedua tanggal pada rentang aktif menghapus rentang dari query', () => {
-        render(
-            <AuditLogFilters
-                filters={{
-                    ...NONE,
-                    log_name: 'auth',
-                    date_from: '2026-11-01',
-                    date_to: '2026-11-14',
-                }}
-                logNames={LOG_NAMES}
-                errors={{}}
-            />,
+    it('D-292: pilihan cepat "7 hari terakhir" mengirim rentang berpasangan menurut zona klinik (hari ini − 6 … hari ini) beserta filter lain, lalu popover menutup', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-20T03:00:00Z'));
+        renderFilters({ filters: { ...NONE, log_name: 'auth' } });
+
+        const presets = openDate();
+        expect(
+            within(presets)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual([
+            'Hari ini',
+            '7 hari terakhir',
+            '14 hari terakhir',
+            '30 hari terakhir',
+            '90 hari terakhir',
+            'Kustom',
+        ]);
+
+        fireEvent.click(
+            within(presets).getByRole('button', { name: '7 hari terakhir' }),
         );
 
-        fireEvent.change(screen.getByLabelText('Tanggal mulai'), {
-            target: { value: '' },
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(query(get.mock.calls[0][0])).toEqual({
+            log_name: 'auth',
+            date_from: '2026-11-14',
+            date_to: '2026-11-20',
         });
-        expect(get).not.toHaveBeenCalled();
+        expect(
+            screen.queryByRole('group', { name: 'Pilihan cepat' }),
+        ).toBeNull();
+        vi.useRealTimers();
+    });
 
-        fireEvent.change(screen.getByLabelText('Tanggal akhir'), {
-            target: { value: '' },
+    it('D-292: rentang yang sama dengan pilihan cepat tampil dengan nama pilihan itu ("Tanggal: 7 hari terakhir")', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-20T03:00:00Z'));
+        renderFilters({
+            filters: {
+                ...NONE,
+                date_from: '2026-11-14',
+                date_to: '2026-11-20',
+            },
         });
+
+        expect(
+            screen.getByRole('button', { name: /^Tanggal:/ }).textContent,
+        ).toBe('Tanggal: 7 hari terakhir');
+        vi.useRealTimers();
+    });
+
+    it('D-292: pilihan cepat yang sama dengan rentang berlaku tidak mengirim ulang', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-20T03:00:00Z'));
+        renderFilters({
+            filters: {
+                ...NONE,
+                date_from: '2026-11-14',
+                date_to: '2026-11-20',
+            },
+        });
+
+        const presets = openDate();
+        fireEvent.click(
+            within(presets).getByRole('button', { name: '7 hari terakhir' }),
+        );
+
+        expect(get).not.toHaveBeenCalled();
+        vi.useRealTimers();
+    });
+
+    it('D-292: "Hapus tanggal" (filter tidak wajib) membuang kedua tanggal; filter lain tetap', () => {
+        renderFilters({
+            filters: {
+                ...NONE,
+                log_name: 'auth',
+                date_from: '2026-11-01',
+                date_to: '2026-11-14',
+            },
+        });
+
+        openDate();
+        fireEvent.click(screen.getByRole('button', { name: 'Hapus tanggal' }));
 
         expect(get).toHaveBeenCalledTimes(1);
         expect(query(get.mock.calls[0][0])).toEqual({ log_name: 'auth' });
     });
 
-    it('galat server tampil di bawah field terkait dengan aria-invalid dan aria-describedby', () => {
-        render(
-            <AuditLogFilters
-                filters={NONE}
-                logNames={LOG_NAMES}
-                errors={{
-                    date_to: 'Tanggal akhir tidak boleh sebelum tanggal mulai.',
-                    log_name: 'Jenis log tidak dikenal.',
-                }}
-            />,
-        );
+    it('D-292: tanpa rentang berlaku tidak ada tombol "Hapus tanggal"', () => {
+        renderFilters();
 
-        const dateTo = screen.getByLabelText('Tanggal akhir');
+        openDate();
 
-        expect(dateTo.getAttribute('aria-invalid')).toBe('true');
-        expect(dateTo.getAttribute('aria-describedby')).toContain(
-            'audit-log-date-to-error',
+        expect(
+            screen.queryByRole('button', { name: 'Hapus tanggal' }),
+        ).toBeNull();
+    });
+
+    it('galat server tampil di bawah kontrol terkait dengan aria-invalid dan aria-describedby (design/04 §2.1)', () => {
+        renderFilters({
+            errors: {
+                date_to: 'Tanggal akhir tidak boleh sebelum tanggal mulai.',
+                log_name: 'Jenis log tidak dikenal.',
+            },
+        });
+
+        const date = screen.getByRole('button', { name: /^Tanggal:/ });
+
+        expect(date.getAttribute('aria-invalid')).toBe('true');
+        expect(date.getAttribute('aria-describedby')).toBe(
+            'audit-log-date-error',
         );
         expect(
-            document.getElementById('audit-log-date-to-error')?.textContent,
+            document.getElementById('audit-log-date-error')?.textContent,
         ).toContain('Tanggal akhir tidak boleh sebelum tanggal mulai.');
+
+        const select = screen.getByRole('combobox', { name: 'Jenis log' });
+
+        expect(select.getAttribute('aria-invalid')).toBe('true');
+        expect(select.getAttribute('aria-describedby')).toContain(
+            'audit-log-name-error',
+        );
         expect(
             document.getElementById('audit-log-name-error')?.textContent,
         ).toContain('Jenis log tidak dikenal.');
@@ -309,7 +376,8 @@ describe('AuditLogFilters (D-219 a)', () => {
 });
 
 // D-265 + jawaban orchestrator jalur F (Q2 = B1): mengganti filter mempertahankan urutan (sort/direction) dan halaman kembali ke 1.
-describe('filter mempertahankan urutan (D-265)', () => {
+// D-286: jumlah baris per halaman (`per_page`) yang berlaku ikut terbawa.
+describe('filter mempertahankan urutan dan jumlah baris (D-265, D-286)', () => {
     const SORT = { column: 'causer', direction: 'desc' } as const;
 
     it('auditLogUrl menambahkan sort dan direction bila ada urutan; tanpa urutan tidak ada', () => {
@@ -321,30 +389,45 @@ describe('filter mempertahankan urutan (D-265)', () => {
         );
     });
 
-    it('Cari mengirim kata kunci bersama urutan yang berlaku', () => {
+    it('D-286: auditLogUrl membawa per_page yang berlaku; tanpa itu tidak ada', () => {
+        expect(
+            query(auditLogUrl({ ...NONE, log_name: 'auth' }, null, '25')),
+        ).toEqual({ log_name: 'auth', per_page: '25' });
+    });
+
+    it('jenis log berganti mengirim filter bersama urutan dan per_page yang berlaku', () => {
         render(
             <AuditLogFilters
-                filters={{ ...NONE, log_name: 'auth' }}
+                filters={{ ...NONE, causer: 'Rina' }}
                 logNames={LOG_NAMES}
                 errors={{}}
                 sort={SORT}
+                perPage="25"
             />,
         );
 
-        fireEvent.change(screen.getByLabelText('Pengguna'), {
-            target: { value: 'Rina' },
+        fireEvent.keyDown(screen.getByRole('combobox', { name: 'Jenis log' }), {
+            key: 'Enter',
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
+        fireEvent.keyDown(
+            screen.getByRole('option', { name: 'Akun & login' }),
+            {
+                key: 'Enter',
+            },
+        );
 
         expect(query(get.mock.calls[0][0])).toEqual({
             log_name: 'auth',
             causer: 'Rina',
+            per_page: '25',
             sort: 'causer',
             direction: 'desc',
         });
     });
 
-    it('rentang tanggal lengkap mengirim rentang bersama urutan yang berlaku', () => {
+    it('D-292: pilihan cepat mengirim rentang bersama urutan yang berlaku', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-20T03:00:00Z'));
         render(
             <AuditLogFilters
                 filters={NONE}
@@ -354,18 +437,15 @@ describe('filter mempertahankan urutan (D-265)', () => {
             />,
         );
 
-        fireEvent.change(screen.getByLabelText('Tanggal mulai'), {
-            target: { value: '2026-11-01' },
-        });
-        fireEvent.change(screen.getByLabelText('Tanggal akhir'), {
-            target: { value: '2026-11-14' },
-        });
+        fireEvent.click(screen.getByRole('button', { name: /^Tanggal:/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Hari ini' }));
 
         expect(query(get.mock.calls[0][0])).toEqual({
-            date_from: '2026-11-01',
-            date_to: '2026-11-14',
+            date_from: '2026-11-20',
+            date_to: '2026-11-20',
             sort: 'time',
             direction: 'asc',
         });
+        vi.useRealTimers();
     });
 });

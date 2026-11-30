@@ -8,7 +8,11 @@ import { cn } from '@/lib/utils';
 
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },
-    usePage: () => ({ props: { errors: {} } }),
+    // D-285: tabel WhatsApp kini Data Table; `useDataTable` membaca `url`, selnya membaca `clinicTimezone`.
+    usePage: () => ({
+        url: '/admin/whatsapp',
+        props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
+    }),
 }));
 
 afterEach(() => cleanup());
@@ -58,11 +62,17 @@ describe('Card (design/04 §3, D-240)', () => {
                 <WhatsappDeliveryTable
                     deliveries={{
                         data: [],
-                        meta: { last_page: 1, from: null, to: null, total: 0 },
+                        meta: {
+                            current_page: 1,
+                            per_page: 10,
+                            last_page: 1,
+                            from: null,
+                            to: null,
+                            total: 0,
+                        },
                         links: { prev: null, next: null },
                     }}
                     q={null}
-                    timeZone="Asia/Jakarta"
                 />
             ),
         );
