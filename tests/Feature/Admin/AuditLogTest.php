@@ -80,7 +80,7 @@ it('OPS-05, D-218: audit log read-only — satu route GET; ubah/hapus 405; detai
     expect(Activity::query()->count())->toBe($before)->and(Activity::query()->whereNotNull('updated_at')->where('updated_at', '!=', '2026-11-14 02:00:00')->count())->toBe(0);
 });
 
-it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk baris, filters, pagination, opsi jenis log', function () {
+it('OPS-05, D-218, D-286: kontrak props — urut terbaru (created_at lalu id), bentuk baris, filters, pagination, opsi jenis log', function () {
     $actor = User::factory()->create(['name' => 'Dokter Penguji', 'phone' => '6281300000001']);
     $old = auditLogRow('auth', 'login', ['user_id' => 1, 'result' => 'success', 'method' => 'phone_password'], $actor, at: '2026-11-13 05:00:00');
     $sameTimeA = auditLogRow('schedules', 'update_session', ['doctor_id' => 1], at: '2026-11-14 01:00:00');
@@ -101,7 +101,7 @@ it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk b
         ])
         ->where('logs.data.1.causer', null)->where('logs.data.1.subject', null)
         ->where('filters', ['log_name' => null, 'causer' => null, 'date_from' => null, 'date_to' => null])
-        ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 20)->where('logs.meta.total', 3)->where('logs.meta.from', 1)->where('logs.meta.to', 3)
+        ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 10)->where('logs.meta.total', 3)->where('logs.meta.from', 1)->where('logs.meta.to', 3)
         ->where('options.log_names', collect([
             'auth' => 'Akun & login', 'medical-files' => 'Berkas medis', 'branches' => 'Cabang', 'patients' => 'Data pasien', 'access' => 'Hak akses',
             'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
@@ -111,9 +111,9 @@ it('OPS-05, D-218: kontrak props — urut terbaru (created_at lalu id), bentuk b
         ->has('property_labels')->where('property_labels.before', 'Sebelum')->where('property_labels.after', 'Sesudah'));
 });
 
-it('OPS-05, D-218: tanpa log, daftar kosong dan pagination total nol', function () {
+it('OPS-05, D-218, D-286: tanpa log, daftar kosong dan pagination total nol', function () {
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->has('logs.data', 0)
-        ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 20)->where('logs.meta.total', 0)->where('logs.meta.from', null)->where('logs.meta.to', null));
+        ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 10)->where('logs.meta.total', 0)->where('logs.meta.from', null)->where('logs.meta.to', null));
 });
 
 it('OPS-05, D-218: filter jenis log', function () {
@@ -188,28 +188,44 @@ it('OPS-05, D-218: rentang tanggal sangat panjang diterima (tanpa batas maksimum
     $this->actingAs($this->admin)->get('/admin/audit-log?date_from=2000-01-01&date_to=2026-11-14')->assertOk();
 });
 
-it('OPS-05, D-218: paginasi 20 per halaman dengan filter terbawa ke halaman berikutnya', function () {
-    foreach (range(1, 25) as $minute) {
+it('OPS-05, D-218, D-286: paginasi 10 per halaman dengan filter terbawa ke halaman berikutnya', function () {
+    foreach (range(1, 15) as $minute) {
         auditLogRow('auth', 'login', at: CarbonImmutable::parse('2026-11-13 00:00:00', 'UTC')->addMinutes($minute)->toDateTimeString());
     }
     auditLogRow('access', 'assign_role');
     $newest = Activity::query()->where('log_name', 'auth')->orderByDesc('created_at')->pluck('id')->all();
 
     $this->actingAs($this->admin)->get('/admin/audit-log?log_name=auth')
-        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 20)->where('logs.data.0.id', $newest[0])->where('logs.data.19.id', $newest[19])
-            ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 2)->where('logs.meta.per_page', 20)->where('logs.meta.total', 25)->where('logs.meta.from', 1)->where('logs.meta.to', 20));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 10)->where('logs.data.0.id', $newest[0])->where('logs.data.9.id', $newest[9])
+            ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 2)->where('logs.meta.per_page', 10)->where('logs.meta.total', 15)->where('logs.meta.from', 1)->where('logs.meta.to', 10));
     $this->get('/admin/audit-log?log_name=auth&page=2')
-        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 5)->where('logs.data.0.id', $newest[20])->where('logs.data.4.id', $newest[24])
-            ->where('logs.meta.current_page', 2)->where('logs.meta.last_page', 2)->where('logs.meta.per_page', 20)->where('logs.meta.total', 25)->where('logs.meta.from', 21)->where('logs.meta.to', 25));
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 5)->where('logs.data.0.id', $newest[10])->where('logs.data.4.id', $newest[14])
+            ->where('logs.meta.current_page', 2)->where('logs.meta.last_page', 2)->where('logs.meta.per_page', 10)->where('logs.meta.total', 15)->where('logs.meta.from', 11)->where('logs.meta.to', 15));
 });
 
-it('D-265, D-267 (c): logs berbentuk {data, meta, links} dan tidak ada props pagination atau links di level atas', function () {
-    foreach (range(1, 21) as $minute) {
+it('D-286: per_page pilihan (20) dipakai; di luar pilihan jatuh ke 10 tanpa galat; bukan bilangan bulat ditolak validasi', function () {
+    foreach (range(1, 25) as $minute) {
+        auditLogRow('auth', 'login', at: CarbonImmutable::parse('2026-11-13 00:00:00', 'UTC')->addMinutes($minute)->toDateTimeString());
+    }
+
+    $this->actingAs($this->admin)->get('/admin/audit-log?per_page=20')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('logs.data', 20)->where('logs.meta.per_page', 20)->where('logs.meta.total', 25)->where('logs.meta.last_page', 2));
+    foreach ([3, 51, 0, -1, 99999] as $outside) {
+        $this->get('/admin/audit-log?per_page='.$outside)->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('logs.data', 10)->where('logs.meta.per_page', 10), "per_page={$outside}");
+    }
+    foreach (['abc', '10.5'] as $invalid) {
+        $this->from('/admin/audit-log')->get('/admin/audit-log?per_page='.$invalid)->assertRedirect('/admin/audit-log')->assertSessionHasErrors('per_page');
+    }
+});
+
+it('D-265, D-267 (c), D-286: logs berbentuk {data, meta, links} dan tidak ada props pagination atau links di level atas', function () {
+    foreach (range(1, 11) as $minute) {
         auditLogRow('auth', 'login', at: CarbonImmutable::parse('2026-11-13 00:00:00', 'UTC')->addMinutes($minute)->toDateTimeString());
     }
 
     $this->actingAs($this->admin)->get('/admin/audit-log?log_name=auth')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('logs.data', 20)->has('logs.meta')->has('logs.links')
+        ->has('logs.data', 10)->has('logs.meta')->has('logs.links')
         ->where('logs.links.prev', null)->where('logs.links.next', fn (string $url) => str_contains($url, 'page=2') && str_contains($url, 'log_name=auth'))
         ->missing('pagination')->missing('links'));
 });

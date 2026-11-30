@@ -16,10 +16,21 @@ import {
 
 import { BranchTable } from '@/components/branches/branch-table';
 import type { Branch } from '@/components/branches/branch-sheet';
+import { singlePage } from '@/components/paginated';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+
+// D-285/D-289: Data Table lewat `AdminListSection` membaca `usePage()` (`url`, `errors`) dan memakai `router.get`.
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({
+        url: '/admin/branches',
+        props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
+    }),
+}));
 
 // Harapan: design/06 §5 baris `admin/branches` (tabel nama, alamat, zona waktu, status; satu tombol ghost "Ubah" per baris;
 // ponsel = daftar dua baris), D-77, D-255 (Table bersama; alamat panjang = "Tampilkan selengkapnya"), design/04 §7.1.
+// D-285: props `branches: Paginated` + `q` (kalimat kosong D-77 milik `AdminListSection`, bukan prop `emptyState`).
 beforeEach(() => {
     vi.stubGlobal(
         'ResizeObserver',
@@ -63,8 +74,8 @@ describe('BranchTable (D-255)', () => {
     it('memakai ui/table; kepala Nama, Alamat, Zona waktu, Status, dan "Aksi" hanya untuk pembaca layar', () => {
         render(
             <BranchTable
-                emptyState={null}
-                branches={[branch()]}
+                q={null}
+                branches={singlePage([branch()])}
                 onEdit={vi.fn()}
             />,
         );
@@ -90,8 +101,8 @@ describe('BranchTable (D-255)', () => {
     it('baris: nama, alamat, zona waktu, badge Aktif/Nonaktif; alamat kosong = "—"', () => {
         render(
             <BranchTable
-                emptyState={null}
-                branches={[
+                q={null}
+                branches={singlePage([
                     branch(),
                     branch({
                         id: 5,
@@ -99,7 +110,7 @@ describe('BranchTable (D-255)', () => {
                         address: null,
                         is_active: false,
                     }),
-                ]}
+                ])}
                 onEdit={vi.fn()}
             />,
         );
@@ -119,8 +130,8 @@ describe('BranchTable (D-255)', () => {
 
         render(
             <BranchTable
-                emptyState={null}
-                branches={[branch()]}
+                q={null}
+                branches={singlePage([branch()])}
                 onEdit={onEdit}
             />,
         );
@@ -135,18 +146,14 @@ describe('BranchTable (D-255)', () => {
 describe('BranchTable kosong tetap berbentuk tabel (D-273)', () => {
     it('judul lima kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
         render(
-            <BranchTable
-                branches={[]}
-                emptyState={<p data-test="branch-empty">Belum ada cabang.</p>}
-                onEdit={vi.fn()}
-            />,
+            <BranchTable q={null} branches={singlePage([])} onEdit={vi.fn()} />,
         );
 
         expectEmptyTable(
             screen.getByRole('table'),
             5,
             'branch-empty',
-            'Belum ada cabang.',
+            'Belum ada cabang. Tambah cabang untuk mulai mengatur dokter dan jadwal.',
         );
     });
 });

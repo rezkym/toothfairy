@@ -13,13 +13,16 @@ import ConsentTextsIndex from '@/pages/admin/consent-texts/index';
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
+    // D-285/D-289: Data Table membaca `usePage().url`.
     usePage: () => ({
+        url: '/admin/consent-texts',
         props: { clinicTimezone: 'Asia/Jakarta', errors: {} },
     }),
 }));
 
 // Harapan: D-216 (a) + D-217 (a) "Buat versi baru" menuju versi aktif (bila tidak ada, versi terbesar); D-255 daftar berpaginasi
-// server, jadi tujuan dihitung server (`new_version_target_id`) dan tidak bergantung pada baris di halaman ini.
+// server, jadi tujuan dihitung server (`new_version_target_id`) dan tidak bergantung pada baris di halaman ini. D-288: tanpa
+// teks total `consent-text-count` (rentang di bar info, D-291).
 beforeEach(() => {
     vi.stubGlobal(
         'ResizeObserver',
@@ -36,7 +39,14 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-const META = { last_page: 2, from: 1, to: 1, total: 21 };
+const META = {
+    current_page: 1,
+    per_page: 10,
+    last_page: 3,
+    from: 1,
+    to: 1,
+    total: 21,
+};
 const LINKS = { prev: null, next: '/admin/consent-texts?page=2' };
 
 function renderPage(targetId: number | null, rows = [ROW]) {
@@ -79,13 +89,17 @@ describe('admin/consent-texts/index (D-255)', () => {
         ).toBeNull();
     });
 
-    it('total, tabel, dan paginasi dari paginator server', () => {
+    it('D-288, D-291, D-294: tabel dan paginasi dari paginator server; tanpa teks total, rentang di bar info', () => {
         renderPage(7);
 
         expect(
-            document.querySelector('[data-test="consent-text-count"]')
-                ?.textContent,
-        ).toBe('21 versi');
+            document.querySelector('[data-test="consent-text-count"]'),
+        ).toBeNull();
+        expect(
+            document
+                .querySelector('[data-test="consent-text-table-info"]')
+                ?.querySelector('[data-slot="pagination-range"]')?.textContent,
+        ).toBe('1–1 dari 21');
         expect(screen.getByRole('table')).not.toBeNull();
         expect(
             screen.getByRole('navigation', {

@@ -10,6 +10,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\ListPagination;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
@@ -111,21 +112,21 @@ it('D-132: karakter wildcard LIKE dianggap teks biasa', function () {
     }
 });
 
-it('D-255: hasil cari berpaginasi 20 per halaman, urut nama lalu id, halaman kedua memuat sisanya', function () {
-    foreach (range(1, 22) as $number) {
-        Patient::factory()->create(['name' => 'Anggota Uji '.str_pad((string) (23 - $number), 2, '0', STR_PAD_LEFT)]);
+it('D-255, D-286: hasil cari berpaginasi 10 per halaman, urut nama lalu id, halaman kedua memuat sisanya', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 2) as $number) {
+        Patient::factory()->create(['name' => 'Anggota Uji '.str_pad((string) (ListPagination::PER_PAGE + 3 - $number), 2, '0', STR_PAD_LEFT)]);
     }
     $this->actingAs($this->staff);
     $expected = fn (int $from, int $to): array => array_map(fn (int $n): string => 'Anggota Uji '.str_pad((string) $n, 2, '0', STR_PAD_LEFT), range($from, $to));
 
     $first = $this->get(route('staff.patients.index', ['q' => 'Anggota Uji']))->assertOk();
-    expect(array_column($first->inertiaProps('patients.data'), 'name'))->toBe($expected(1, 20))
-        ->and($first->inertiaProps('patients.meta.total'))->toBe(22)
+    expect(array_column($first->inertiaProps('patients.data'), 'name'))->toBe($expected(1, ListPagination::PER_PAGE))
+        ->and($first->inertiaProps('patients.meta.total'))->toBe(ListPagination::PER_PAGE + 2)
         ->and($first->inertiaProps('patients.meta.last_page'))->toBe(2)
         ->and($first->inertiaProps('patients.links.next'))->toContain('page=2')->toContain('q=Anggota');
 
     $second = $this->get(route('staff.patients.index', ['q' => 'Anggota Uji', 'page' => 2]))->assertOk();
-    expect(array_column($second->inertiaProps('patients.data'), 'name'))->toBe($expected(21, 22));
+    expect(array_column($second->inertiaProps('patients.data'), 'name'))->toBe($expected(ListPagination::PER_PAGE + 1, ListPagination::PER_PAGE + 2));
 });
 
 it('D-132: can_view_detail benar bagi pasien pernah terdaftar di praktik operable status apa pun dan pasien buatan petugas', function () {

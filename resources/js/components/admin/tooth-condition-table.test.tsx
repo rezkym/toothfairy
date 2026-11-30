@@ -11,10 +11,20 @@ import { ToothConditionTable } from '@/components/admin/tooth-condition-table';
 import type { ToothCondition } from '@/components/admin/tooth-condition-sheet';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
+// D-285 (2): daftar kondisi gigi kini Data Table tanpa cari dan tanpa paginasi; `useDataTable` membaca `usePage().url`.
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({
+        url: '/admin/tooth-conditions',
+        props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
+    }),
+}));
+
 afterEach(cleanup);
 
 // Harapan: design/06 §5 baris `admin/tooth-conditions` (kolom Kode, Label, Simbol, Warna, Status, "Ubah"; "Belum diatur" bila
-// simbol kosong), D-215, D-255 (daftar kecil: hanya komponen tabel bersama, tanpa paginasi/cari).
+// simbol kosong), D-215, D-255 (daftar kecil: hanya komponen tabel bersama, tanpa paginasi/cari). D-285 (1)(2): Data Table
+// tanpa paginator (tanpa bar info dan paginasi).
 function condition(overrides: Partial<ToothCondition> = {}): ToothCondition {
     return {
         id: 3,

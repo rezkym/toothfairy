@@ -11,6 +11,7 @@ use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
+use App\Support\ListPagination;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,7 @@ it('D-121: permission appointments.manage wajib termasuk superadmin', function (
     $this->actingAs($user)->get('/staff/approvals')->assertForbidden();
 })->with(['patient', 'admin', 'superadmin']);
 
-it('BOOK-14/17, DL-32, D-121: props daftar dan sheet hanya whitelist dengan kuota dan riwayat', function () {
+it('BOOK-14/17, DL-32, D-121, D-286: props daftar dan sheet hanya whitelist dengan kuota dan riwayat', function () {
     $appointment = Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
     Appointment::factory()->registered()->create(['appointment_session_id' => $this->session->id]);
     Appointment::factory()->create(['appointment_session_id' => $this->session->id, 'status' => AppointmentStatus::Cancelled]);
@@ -81,7 +82,7 @@ it('BOOK-14/17, DL-32, D-121: props daftar dan sheet hanya whitelist dengan kuot
                     'from_status' => null, 'from_status_label' => null, 'to_status' => null, 'to_status_label' => null,
                     'from_sort_order' => 2, 'to_sort_order' => 1, 'reason' => 'Koreksi urutan', 'occurred_at' => '2036-11-10T00:59:00.000000Z'],
             ],
-        ]])->where('approvals.meta.total', 1)->where('approvals.meta.per_page', 20)
+        ]])->where('approvals.meta.total', 1)->where('approvals.meta.per_page', ListPagination::PER_PAGE)
         ->has('approvals.links')->where('pendingApprovalsCount', 1));
     expect(route('staff.approvals.index', absolute: false))->toBe('/staff/approvals');
 });
@@ -216,14 +217,14 @@ it('D-121: pending pada sesi closed cancelled dan selesai tetap tampil', functio
         ->has('approvals.data', 3)->where('pendingApprovalsCount', 3)->where('approvals.data.0.session.is_finished', true));
 });
 
-it('D-121: pagination 20 menyimpan filter dan count sidebar tidak mengikuti page', function () {
-    Appointment::factory()->count(21)->create(['appointment_session_id' => $this->session->id]);
+it('D-121, D-286: pagination 10 per halaman menyimpan filter dan count sidebar tidak mengikuti page', function () {
+    Appointment::factory()->count(ListPagination::PER_PAGE + 1)->create(['appointment_session_id' => $this->session->id]);
     $this->actingAs($this->staff)->get('/staff/approvals?branch_id='.$this->branch->id)->assertInertia(fn (Assert $page) => $page
-        ->has('approvals.data', 20)->where('approvals.meta.total', 21)->where('approvals.meta.last_page', 2)
+        ->has('approvals.data', ListPagination::PER_PAGE)->where('approvals.meta.total', ListPagination::PER_PAGE + 1)->where('approvals.meta.last_page', 2)
         ->where('approvals.links.next', fn ($url) => str_contains($url, 'branch_id='.$this->branch->id) && str_contains($url, 'page=2'))
-        ->where('pendingApprovalsCount', 21));
+        ->where('pendingApprovalsCount', ListPagination::PER_PAGE + 1));
     $this->get('/staff/approvals?branch_id='.$this->branch->id.'&page=2')->assertInertia(fn (Assert $page) => $page
-        ->has('approvals.data', 1)->where('approvals.meta.current_page', 2)->where('pendingApprovalsCount', 21));
+        ->has('approvals.data', 1)->where('approvals.meta.current_page', 2)->where('pendingApprovalsCount', ListPagination::PER_PAGE + 1));
 });
 
 it('D-121, DL-40: relasi eager loaded dan jumlah query tetap saat baris sesi pasien dan event bertambah', function () {

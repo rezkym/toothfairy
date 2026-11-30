@@ -1,193 +1,186 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { Pagination } from '@/components/ui/pagination';
-
-vi.mock('@inertiajs/react', () => ({
-    Link: ({
-        href,
-        children,
-        ...props
-    }: {
-        href: string;
-        children: React.ReactNode;
-    }) => (
-        <a href={href} {...props}>
-            {children}
-        </a>
-    ),
-}));
+import {
+    Pagination,
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
 
 afterEach(() => {
     cleanup();
 });
 
-// Harapan: design/04 §7.1 "Daftar penuh" (rentang "1–20 dari 32" di bawah tabel), D-255 (satu komponen paginasi
-// menggantikan tiga komponen lama), perilaku tiga komponen lama (tampil hanya bila > 1 halaman, "Sebelumnya"/
-// "Berikutnya", nonaktif bila tanpa tautan), design/07 §5 (nav berlabel, target sentuh 44px, fokus terlihat).
-const meta = { last_page: 2, from: 1, to: 20, total: 21 };
-const links = {
-    prev: null,
-    next: '/staff/approvals?doctor_id=3&page=2',
-};
-
+// Harapan: D-294 (4) dan design/04 §7.4: `ui/pagination` hadir lagi sebagai primitif shadcn (teks Indonesia;
+// `PaginationLink` berupa `<button type="button">`, bukan tautan; halaman diganti lewat TanStack Table, bukan `href`);
+// tipe `PaginationMeta`/`PaginationLinks` tetap di `components/paginated.ts`. Menggantikan harapan lama komponen tautan
+// server (props `meta`/`links`/`label`, rentang "1–20 dari 21", hanya tampil bila > 1 halaman; design/04 §7.1 lama, D-255).
+// Perilaku yang masih berlaku dipertahankan: nav berlabel, target sentuh 44px di ponsel, nonaktif bila tidak berlaku,
+// tanpa warna mentah, fokus terlihat (design/07 §5). Rentang, nomor halaman, dan tampil-selalu diuji di
+// `data-table-pagination` dan `data-table-info-bar` (D-290, D-291, D-294).
 function renderPagination(
-    overrides: Partial<Parameters<typeof Pagination>[0]> = {},
+    props: { onPrevious?: () => void; onNext?: () => void } = {},
 ) {
     return render(
-        <Pagination
-            label="Halaman daftar persetujuan"
-            meta={meta}
-            links={links}
-            {...overrides}
-        />,
+        <Pagination aria-label="Halaman daftar persetujuan">
+            <PaginationContent>
+                <PaginationItem>
+                    <PaginationPrevious
+                        disabled
+                        onClick={props.onPrevious}
+                    />
+                </PaginationItem>
+                <PaginationItem>
+                    <PaginationLink isActive>1</PaginationLink>
+                </PaginationItem>
+                <PaginationItem>
+                    <PaginationLink>2</PaginationLink>
+                </PaginationItem>
+                <PaginationItem>
+                    <PaginationEllipsis />
+                </PaginationItem>
+                <PaginationItem>
+                    <PaginationNext onClick={props.onNext} />
+                </PaginationItem>
+            </PaginationContent>
+        </Pagination>,
     );
 }
 
-describe('Pagination tampil (design/04 §7.1)', () => {
-    it('menampilkan rentang "1–20 dari 21" tanpa kata benda', () => {
-        renderPagination();
-
-        expect(screen.getByText('1–20 dari 21')).toBeTruthy();
-    });
-
-    it('rentang halaman tengah memakai from/to dari server', () => {
-        renderPagination({
-            meta: { last_page: 3, from: 21, to: 40, total: 45 },
-            links: { prev: '/x?page=1', next: '/x?page=3' },
+describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
+    it('D-294: nav berlabel dari aria-label berisi daftar (ul/li); atribut pemanggil (data-test) diteruskan ke nav', () => {
+        const { container } = render(
+            <Pagination
+                aria-label="Halaman daftar persetujuan"
+                data-test="approval-pagination"
+            >
+                <PaginationContent>
+                    <PaginationItem>
+                        <PaginationLink>1</PaginationLink>
+                    </PaginationItem>
+                </PaginationContent>
+            </Pagination>,
+        );
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar persetujuan',
         });
 
-        expect(screen.getByText('21–40 dari 45')).toBeTruthy();
+        expect(nav.getAttribute('data-slot')).toBe('pagination');
+        expect(nav.getAttribute('data-test')).toBe('approval-pagination');
+        expect(container.querySelector('nav > ul > li')).not.toBeNull();
+        expect(screen.getAllByRole('listitem')).toHaveLength(1);
     });
 
-    it('tidak tampil bila hanya satu halaman', () => {
-        const { container } = renderPagination({
-            meta: { last_page: 1, from: 1, to: 5, total: 5 },
-        });
-
-        expect(container.firstElementChild).toBeNull();
-    });
-
-    it('tidak tampil bila daftar kosong (from/to null)', () => {
-        const { container } = renderPagination({
-            meta: { last_page: 1, from: null, to: null, total: 0 },
-        });
-
-        expect(container.firstElementChild).toBeNull();
-    });
-
-    // D-273 (menjawab OQ-52): halaman di luar batas (mis. ?page=99) dikirim Laravel dengan from/to null dan last_page > 1;
-    // paginasi tetap tampil supaya pengguna punya tautan keluar. Rentang memakai pola "x dari total" dengan nol baris.
-    it('D-273: halaman di luar batas (last_page > 1, from/to null) tetap tampil dengan rentang "0 dari {total}"', () => {
-        renderPagination({
-            meta: { last_page: 3, from: null, to: null, total: 41 },
-            links: { prev: '/x?page=98', next: null },
-        });
-
-        expect(screen.getByText('0 dari 41')).toBeTruthy();
-        expect(
-            screen.getByRole('link', { name: 'Sebelumnya' }).getAttribute('href'),
-        ).toBe('/x?page=98');
-        expect(
-            screen.getByText('Berikutnya').closest('button')?.disabled,
-        ).toBe(true);
-    });
-
-    it('nav berlabel dari prop (design/07 §5)', () => {
+    it('D-294: PaginationLink berupa <button type="button">, bukan tautan; tidak ada role link di paginasi', () => {
         renderPagination();
 
-        expect(
-            screen.getByRole('navigation', {
-                name: 'Halaman daftar persetujuan',
-            }),
-        ).toBeTruthy();
+        const link = screen.getByRole('button', { name: '2' });
+        expect(link.tagName).toBe('BUTTON');
+        expect(link.getAttribute('type')).toBe('button');
+        expect(link.getAttribute('data-slot')).toBe('pagination-link');
+        expect(link.hasAttribute('href')).toBe(false);
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
     });
 
-    it('rentang memakai tabular-nums dan teks abu token', () => {
+    it('D-294: halaman aktif ber-aria-current="page" dan tombol outline; lainnya tanpa aria-current dan ghost', () => {
         renderPagination();
-        const classes = screen.getByText('1–20 dari 21').classList;
 
-        expect(classes.contains('tabular-nums')).toBe(true);
-        expect(classes.contains('text-muted-foreground')).toBe(true);
+        const active = screen.getByRole('button', { name: '1' });
+        const other = screen.getByRole('button', { name: '2' });
+
+        expect(active.getAttribute('aria-current')).toBe('page');
+        expect(active.classList.contains('border-input')).toBe(true);
+        expect(other.getAttribute('aria-current')).toBeNull();
+        expect(other.classList.contains('border-input')).toBe(false);
+        expect(other.classList.contains('hover:bg-accent')).toBe(true);
     });
-});
 
-describe('Pagination tombol Sebelumnya/Berikutnya', () => {
-    it('halaman pertama: "Sebelumnya" nonaktif, "Berikutnya" tautan apa adanya (query lain ikut dari server)', () => {
+    it('D-294: PaginationPrevious/PaginationNext berlabel "Ke halaman sebelumnya"/"Ke halaman berikutnya" dengan teks Indonesia "Sebelumnya"/"Berikutnya" (disembunyikan di bawah 640px)', () => {
         renderPagination();
-        const previous = screen.getByText('Sebelumnya').closest('button');
-        const next = screen.getByRole('link', { name: 'Berikutnya' });
 
-        expect(previous?.disabled).toBe(true);
-        expect(previous?.getAttribute('aria-disabled')).toBe('true');
-        expect(next.getAttribute('href')).toBe(
-            '/staff/approvals?doctor_id=3&page=2',
+        const previous = screen.getByRole('button', {
+            name: 'Ke halaman sebelumnya',
+        });
+        const next = screen.getByRole('button', {
+            name: 'Ke halaman berikutnya',
+        });
+
+        expect(previous.textContent).toBe('Sebelumnya');
+        expect(next.textContent).toBe('Berikutnya');
+        for (const text of [
+            previous.querySelector('span'),
+            next.querySelector('span'),
+        ]) {
+            expect(text?.classList.contains('hidden')).toBe(true);
+            expect(text?.classList.contains('sm:block')).toBe(true);
+        }
+        // Ikon dekoratif: tidak dibacakan.
+        expect(previous.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+            'true',
         );
     });
 
-    it('halaman terakhir: "Sebelumnya" tautan, "Berikutnya" nonaktif', () => {
-        renderPagination({
-            meta: { last_page: 2, from: 21, to: 21, total: 21 },
-            links: { prev: '/staff/approvals?page=1', next: null },
-        });
-        const next = screen.getByText('Berikutnya').closest('button');
+    it('D-294: tombol nonaktif tidak memanggil onClick; tombol aktif memanggil onClick', () => {
+        const onPrevious = vi.fn();
+        const onNext = vi.fn();
+        renderPagination({ onPrevious, onNext });
 
-        expect(
-            screen
-                .getByRole('link', { name: 'Sebelumnya' })
-                .getAttribute('href'),
-        ).toBe('/staff/approvals?page=1');
-        expect(next?.disabled).toBe(true);
+        const previous = screen.getByRole('button', {
+            name: 'Ke halaman sebelumnya',
+        }) as HTMLButtonElement;
+        expect(previous.disabled).toBe(true);
+        fireEvent.click(previous);
+        expect(onPrevious).not.toHaveBeenCalled();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
+        expect(onNext).toHaveBeenCalledTimes(1);
     });
 
-    it('halaman tengah: keduanya tautan, tanpa nomor halaman', () => {
-        renderPagination({
-            meta: { last_page: 3, from: 21, to: 40, total: 45 },
-            links: { prev: '/x?page=1', next: '/x?page=3' },
-        });
+    it('D-294: PaginationEllipsis berteks sr-only "Halaman lainnya" dengan ikon dekoratif', () => {
+        const { container } = renderPagination();
+        const ellipsis = container.querySelector(
+            '[data-slot="pagination-ellipsis"]',
+        );
 
-        expect(
-            screen.getAllByRole('link').map((link) => link.textContent),
-        ).toEqual(['Sebelumnya', 'Berikutnya']);
+        expect(ellipsis?.querySelector('.sr-only')?.textContent).toBe(
+            'Halaman lainnya',
+        );
+        expect(ellipsis?.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+            'true',
+        );
     });
 
-    it('menerima objek `pagination` penuh (current_page, per_page) tanpa mengubahnya', () => {
-        // Seperti pemakaian nyata: objek dari props halaman, bukan literal.
-        const pagination = {
-            current_page: 1,
-            last_page: 2,
-            per_page: 20,
-            total: 32,
-            from: 1,
-            to: 20,
-        };
-        renderPagination({ meta: pagination });
-
-        expect(screen.getByText('1–20 dari 32')).toBeTruthy();
-    });
-
-    it('target sentuh: kedua tombol memakai Button kit (tinggi 44px di ponsel)', () => {
+    it('target sentuh (design/07 §5): tombol nomor 44px di ponsel dan 40px mulai 768px; sebelumnya/berikutnya min lebar 44/40px, tinggi 44/40px', () => {
         renderPagination();
-        const buttons = [
-            screen.getByText('Sebelumnya').closest('[data-slot="button"]'),
-            screen.getByRole('link', { name: 'Berikutnya' }),
-        ];
 
-        for (const button of buttons) {
-            expect(button?.getAttribute('data-slot')).toBe('button');
-            expect(button?.classList.contains('h-11')).toBe(true);
+        const number = screen.getByRole('button', { name: '2' });
+        expect(number.classList.contains('size-11')).toBe(true);
+        expect(number.classList.contains('md:size-10')).toBe(true);
+
+        for (const name of ['Ke halaman sebelumnya', 'Ke halaman berikutnya']) {
+            const button = screen.getByRole('button', { name });
+
+            expect(button.classList.contains('h-11')).toBe(true);
+            expect(button.classList.contains('md:h-10')).toBe(true);
+            expect(button.classList.contains('min-w-11')).toBe(true);
+            expect(button.classList.contains('md:min-w-10')).toBe(true);
         }
     });
 
-    it('atribut pemanggil (data-test) diteruskan ke nav', () => {
-        const { container } = renderPagination({
-            'data-test': 'approval-pagination',
-        } as Partial<Parameters<typeof Pagination>[0]>);
+    it('angka halaman memakai tabular-nums', () => {
+        renderPagination();
 
         expect(
-            container.querySelector('[data-test="approval-pagination"]')
-                ?.tagName,
-        ).toBe('NAV');
+            screen
+                .getByRole('button', { name: '1' })
+                .classList.contains('tabular-nums'),
+        ).toBe(true);
     });
 });
 
@@ -213,8 +206,7 @@ describe('Pagination token dan fokus (06-code-style C6, design/07 §5)', () => {
         expect(
             tokens.filter(
                 (token) =>
-                    rawColor.test(token) ||
-                    /#[0-9a-fA-F]{3,8}/.test(token),
+                    rawColor.test(token) || /#[0-9a-fA-F]{3,8}/.test(token),
             ),
         ).toEqual([]);
     });

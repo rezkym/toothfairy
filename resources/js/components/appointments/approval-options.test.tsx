@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
-    approvalsCountText,
     approvalsUrl,
     canApprove,
     eventStatusText,
@@ -9,14 +8,6 @@ import {
     sessionPracticeText,
     splitByPriority,
 } from '@/components/appointments/approval-options';
-
-// design/04 §7.1 + D-122 butir 4: total di atas tabel (rentang paginasi kini komponen bersama `ui/pagination`, D-255).
-describe('approvalsCountText (design/04 §7.1, D-122 butir 4)', () => {
-    it('total "{n} pendaftaran", nol tetap ditulis 0', () => {
-        expect(approvalsCountText(32)).toBe('32 pendaftaran');
-        expect(approvalsCountText(0)).toBe('0 pendaftaran');
-    });
-});
 
 // D-121 (query filter nullable) + D-122 butir 3: hanya filter yang terisi masuk URL.
 describe('approvalsUrl (D-121, D-122 butir 3)', () => {

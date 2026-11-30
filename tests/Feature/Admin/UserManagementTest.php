@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->attributes = ['name' => 'Sari Anisa', 'phone' => '0812 3456 7890'];
 });
 
-it('ACCESS-08, D-80: daftar semua akun memakai whitelist Resource urut ID termasuk role dan status', function () {
+it('ACCESS-08, D-80, D-289: daftar semua akun memakai whitelist Resource urut ID termasuk role dan status', function () {
     $this->admin->update(['name' => 'Z Superadmin', 'last_login_at' => '2026-11-08 03:04:05']);
     $patient = User::factory()->create(['account_status' => AccountStatus::Inactive]);
     $patient->assignRole('patient');
@@ -31,7 +31,7 @@ it('ACCESS-08, D-80: daftar semua akun memakai whitelist Resource urut ID termas
     $withoutRole = User::factory()->create();
 
     $response = $this->actingAs($this->admin)->get('/admin/users')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/users')->where('users', [
+        ->assertInertia(fn (Assert $page) => $page->component('admin/users')->where('users.data', [
             [
                 'id' => $this->admin->id, 'name' => 'Z Superadmin', 'phone' => $this->admin->phone,
                 'roles' => [['name' => 'superadmin', 'label' => 'Superadmin']], 'permissions' => [], 'branches' => [],
@@ -60,8 +60,8 @@ it('ACCESS-08, D-80: daftar semua akun memakai whitelist Resource urut ID termas
                 'roles' => [], 'permissions' => [], 'branches' => [], 'account_status' => 'active', 'account_status_label' => 'Aktif',
                 'last_login_at' => null, 'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true, 'can_change_phone' => false,
             ],
-        ])->missing('users.0.password')->missing('users.0.remember_token')
-            ->missing('users.0.must_change_password')->missing('users.0.created_at')->missing('users.0.patients'));
+        ])->missing('users.data.0.password')->missing('users.data.0.remember_token')
+            ->missing('users.data.0.must_change_password')->missing('users.data.0.created_at')->missing('users.data.0.patients'));
     foreach ([$this->admin->password, $patient->password, $staff->password] as $password) {
         expect($response->getContent())->not->toContain($password);
     }

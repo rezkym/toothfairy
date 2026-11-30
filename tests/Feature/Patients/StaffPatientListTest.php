@@ -7,6 +7,7 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\ListPagination;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -30,15 +31,15 @@ function visitFor(Patient $patient, AppointmentSession $session, string $started
     return Visit::factory()->create(['appointment_id' => $appointment->id, 'started_at' => $startedAt]);
 }
 
-it('D-255: daftar pasien klinik tampil tanpa kata kunci, urut nama lalu id, meta total dan tautan halaman', function () {
-    foreach (range(1, 23) as $number) {
+it('D-255, D-286: daftar pasien klinik tampil tanpa kata kunci, 10 per halaman, urut nama lalu id, meta total dan tautan halaman', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 3) as $number) {
         Patient::factory()->create(['name' => 'Pasien Daftar '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);
     }
 
     $first = $this->actingAs($this->staff)->get(route('staff.patients.index'))->assertOk();
 
-    expect(array_column($first->inertiaProps('patients.data'), 'name'))->toBe(array_map(fn (int $n): string => 'Pasien Daftar '.str_pad((string) $n, 2, '0', STR_PAD_LEFT), range(1, 20)))
-        ->and($first->inertiaProps('patients.meta'))->toMatchArray(['total' => 23, 'last_page' => 2, 'from' => 1, 'to' => 20])
+    expect(array_column($first->inertiaProps('patients.data'), 'name'))->toBe(array_map(fn (int $n): string => 'Pasien Daftar '.str_pad((string) $n, 2, '0', STR_PAD_LEFT), range(1, ListPagination::PER_PAGE)))
+        ->and($first->inertiaProps('patients.meta'))->toMatchArray(['total' => ListPagination::PER_PAGE + 3, 'last_page' => 2, 'from' => 1, 'to' => ListPagination::PER_PAGE])
         ->and($first->inertiaProps('patients.links.prev'))->toBeNull()
         ->and($first->inertiaProps('patients.links.next'))->toContain('page=2');
 });
@@ -51,15 +52,15 @@ it('D-255, D-128: tanpa praktik yang boleh dioperasikan daftar kosong dan cakupa
         ->assertInertia(fn (Assert $page) => $page->where('patients.data', [])->where('patients.meta.total', 0));
 });
 
-it('D-255: halaman berikutnya membawa kata kunci dan tidak memuat pasien yang tidak cocok', function () {
-    foreach (range(1, 21) as $number) {
+it('D-255, D-286: halaman berikutnya membawa kata kunci dan tidak memuat pasien yang tidak cocok', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 1) as $number) {
         Patient::factory()->create(['name' => 'Cocok Uji '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);
     }
     Patient::factory()->create(['name' => 'Lainnya Sekali']);
 
     $page2 = $this->actingAs($this->staff)->get(route('staff.patients.index', ['q' => 'Cocok Uji', 'page' => 2]))->assertOk();
 
-    expect(array_column($page2->inertiaProps('patients.data'), 'name'))->toBe(['Cocok Uji 21'])
+    expect(array_column($page2->inertiaProps('patients.data'), 'name'))->toBe(['Cocok Uji '.(ListPagination::PER_PAGE + 1)])
         ->and($page2->inertiaProps('patients.links.prev'))->toContain('q=Cocok')->toContain('page=1');
 });
 

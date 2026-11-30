@@ -6,15 +6,25 @@ import {
     within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-
 import {
-    staffFollowUp,
-    staffPatientFollowUp,
-} from '@/components/follow-ups/follow-up-fixture';
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import { staffFollowUp } from '@/components/follow-ups/follow-up-fixture';
 import { StaffFollowUpList } from '@/components/follow-ups/staff-follow-up-list';
 
+// D-289 (2): panel menjadi Data Table tanpa cari dan tanpa paginasi; `useDataTable` membaca `usePage().url`.
 vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({
+        url: '/staff/visits/12?tab=follow-ups',
+        props: { clinicTimezone: 'Asia/Jakarta' },
+    }),
     Link: ({
         href,
         children,
@@ -31,8 +41,24 @@ vi.mock('@inertiajs/react', () => ({
 
 // Harapan: design/06 §4 (tab Kontrol `staff/visits/show` dan `staff/patients/show`), design/04 §7.1 (total di atas daftar;
 // satu aksi baris terlihat, aksi lain di menu titik tiga; nilai kosong "—"), §7.2 (daftar baris), §10 (kosong), kontrak
-// D-189 (`can_update` per baris; patients/show + visit_id/visit_started_at/doctor_name), teks D-190 (d).
-afterEach(() => cleanup());
+// D-189 (`can_update` per baris), teks D-190 (d). D-289 (2): `StaffFollowUpList` = Data Table bergaris tanpa cari dan tanpa
+// paginasi; tanpa prop `variant`/`timeZone`; kasus varian pasien (baris kunjungan + "Lihat kunjungan") pindah ke
+// `StaffPatientFollowUpTable` (tab Kontrol `staff/patients/show`). D-288: tanpa judul/total "{n} jadwal kontrol".
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 function row(id: number): HTMLElement {
     return document.querySelector<HTMLElement>(
@@ -47,12 +73,10 @@ const handlers = () => ({
 });
 
 describe('StaffFollowUpList (design/06 §4, D-189, D-190)', () => {
-    it('kunjungan: judul + total, baris tanggal lengkap / "Tanpa tanggal kontrol", saran / "—", badge', () => {
+    it('D-289, D-288: judul tanpa total, tabel bergaris (kolom Tanggal kontrol, Status, Saran kontrol), baris tanggal lengkap / "Tanpa tanggal kontrol", saran / "—", badge', () => {
         render(
             <StaffFollowUpList
-                variant="visit"
                 emptyText="Belum ada jadwal kontrol untuk kunjungan ini."
-                timeZone="Asia/Jakarta"
                 followUps={[
                     staffFollowUp(),
                     staffFollowUp({
@@ -70,7 +94,23 @@ describe('StaffFollowUpList (design/06 §4, D-189, D-190)', () => {
         expect(
             screen.getByRole('heading', { level: 2, name: 'Jadwal kontrol' }),
         ).not.toBeNull();
-        expect(screen.getByText('2 jadwal kontrol')).not.toBeNull();
+        // D-288: "{n} jadwal kontrol" dihapus; wadah `<section>` berisi `<table>` (D-289 (3)); tanpa bar info dan paginasi.
+        expect(screen.queryByText(/^\d+ jadwal kontrol$/)).toBeNull();
+        expect(
+            document.querySelector('[data-test="staff-follow-up-list"]')
+                ?.tagName,
+        ).toBe('SECTION');
+        const table = screen.getByRole('table');
+        expect(table.getAttribute('data-test')).toBe('staff-follow-up-table');
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map((head) => head.textContent),
+        ).toEqual(['Tanggal kontrol', 'Status', 'Saran kontrol']);
+        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(
+            document.querySelector('[data-slot="pagination-range"]'),
+        ).toBeNull();
 
         const first = within(row(4));
         expect(first.getByText('Selasa, 18 November 2036')).not.toBeNull();
@@ -93,9 +133,7 @@ describe('StaffFollowUpList (design/06 §4, D-189, D-190)', () => {
         const actions = handlers();
         render(
             <StaffFollowUpList
-                variant="visit"
                 emptyText="-"
-                timeZone="Asia/Jakarta"
                 followUps={[
                     staffFollowUp(),
                     staffFollowUp({ id: 2, can_update: false }),
@@ -129,55 +167,33 @@ describe('StaffFollowUpList (design/06 §4, D-189, D-190)', () => {
 
     it('tanpa handler (hanya-baca) tidak ada tombol walau can_update', () => {
         render(
-            <StaffFollowUpList
-                variant="visit"
-                emptyText="-"
-                timeZone="Asia/Jakarta"
-                followUps={[staffFollowUp()]}
-            />,
+            <StaffFollowUpList emptyText="-" followUps={[staffFollowUp()]} />,
         );
 
         expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 
-    it('pasien: baris kunjungan "Kunjungan {tanggal lengkap} · {dokter}" + "Lihat kunjungan" ke tab Kontrol kunjungan', () => {
+    it('D-273, D-289: kosong: judul tetap, tabel dan judul kolom tetap tampil, satu kalimat di dalam sel, tanpa total dan paginasi', () => {
         render(
             <StaffFollowUpList
-                variant="patient"
-                emptyText="-"
-                timeZone="Asia/Jakarta"
-                followUps={[staffPatientFollowUp()]}
-            />,
-        );
-
-        const scope = within(row(4));
-        expect(
-            scope.getByText('Kunjungan Senin, 10 November 2036 · drg. Rina'),
-        ).not.toBeNull();
-        const link = scope.getByRole('link', {
-            name: 'Lihat kunjungan Senin, 10 November 2036',
-        });
-        expect(link.textContent).toBe('Lihat kunjungan');
-        expect(link.getAttribute('href')).toBe(
-            '/staff/visits/12?tab=follow-ups',
-        );
-        expect(scope.queryAllByRole('button')).toHaveLength(0);
-    });
-
-    it('kosong: judul tetap, satu kalimat, tanpa total dan daftar', () => {
-        render(
-            <StaffFollowUpList
-                variant="visit"
                 emptyText="Belum ada jadwal kontrol untuk kunjungan ini."
-                timeZone="Asia/Jakarta"
                 followUps={[]}
             />,
         );
 
         expect(
-            screen.getByText('Belum ada jadwal kontrol untuk kunjungan ini.'),
+            screen.getByRole('heading', { level: 2, name: 'Jadwal kontrol' }),
         ).not.toBeNull();
+        expect(
+            screen
+                .getByText('Belum ada jadwal kontrol untuk kunjungan ini.')
+                .closest('tbody td'),
+        ).not.toBeNull();
+        expect(
+            within(screen.getByRole('table')).getAllByRole('columnheader'),
+        ).toHaveLength(3);
         expect(screen.queryByText(/^\d+ jadwal kontrol$/)).toBeNull();
+        expect(screen.queryByRole('navigation')).toBeNull();
         expect(document.querySelector('ul')).toBeNull();
     });
 });

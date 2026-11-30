@@ -1,12 +1,22 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, it, vi } from 'vite-plus/test';
 
+import { singlePage } from '@/components/paginated';
 import type { ScheduleDoctor } from '@/components/schedules/schedule-options';
 import { ScheduleTable } from '@/components/schedules/schedule-table';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
 // Harapan: design/04 §7.1 + D-273 (keadaan kosong tetap berbentuk tabel: judul semua kolom tetap, satu baris isi memuat
 // kalimat halaman, sel menjangkau semua kolom); kolom "Dokter" hanya bila lebih dari satu dokter (design/06 §4, D-91).
+// D-285: jadwal rutin kini Data Table dengan paginator; `useDataTable` membaca `usePage().url`.
+vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({
+        url: '/staff/schedules',
+        props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
+    }),
+}));
+
 afterEach(cleanup);
 
 function doctor(id: number): ScheduleDoctor {
@@ -23,7 +33,7 @@ function doctor(id: number): ScheduleDoctor {
 function renderEmpty(doctors: ScheduleDoctor[]) {
     render(
         <ScheduleTable
-            schedules={[]}
+            schedules={singlePage([])}
             doctors={doctors}
             emptyState={
                 <p data-test="schedule-empty">Belum ada jadwal rutin.</p>

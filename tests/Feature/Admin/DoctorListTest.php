@@ -47,16 +47,16 @@ function doctorListQueryCount(User $viewer, string $url = '/admin/doctors'): int
     return $count;
 }
 
-it('D-255: Superadmin: dokter berpaginasi per ListPagination::PER_PAGE urut ID dengan links, meta, dan filters', function () {
-    $doctors = collect(range(1, 25))->map(fn () => doctorWithPairs([$this->own]));
+it('D-255, D-286: Superadmin: dokter berpaginasi per ListPagination::PER_PAGE urut ID dengan links, meta, dan filters', function () {
+    $doctors = collect(range(1, ListPagination::PER_PAGE + 5))->map(fn () => doctorWithPairs([$this->own]));
 
     $this->actingAs($this->superadmin)->get('/admin/doctors')
         ->assertInertia(fn (Assert $page) => $page->has('doctors.data', ListPagination::PER_PAGE)
-            ->where('doctors.data.0.id', $doctors[0]->id)->where('doctors.data.19.id', $doctors[19]->id)
-            ->where('doctors.meta.total', 25)->where('doctors.links.prev', null)
+            ->where('doctors.data.0.id', $doctors[0]->id)->where('doctors.data.'.(ListPagination::PER_PAGE - 1).'.id', $doctors[ListPagination::PER_PAGE - 1]->id)
+            ->where('doctors.meta.total', ListPagination::PER_PAGE + 5)->where('doctors.links.prev', null)
             ->where('doctors.links.next', fn (string $url) => str_contains($url, 'page=2'))
             ->where('filters', ['q' => null])->where('can_manage_all', true)->has('branches', 2));
-    $this->get('/admin/doctors?page=2')->assertInertia(fn (Assert $page) => $page->has('doctors.data', 5)->where('doctors.data.0.id', $doctors[20]->id));
+    $this->get('/admin/doctors?page=2')->assertInertia(fn (Assert $page) => $page->has('doctors.data', 5)->where('doctors.data.0.id', $doctors[ListPagination::PER_PAGE]->id));
 });
 
 it('D-255: Superadmin: q mencocokkan nama tampil dan nama akun tanpa membedakan huruf besar kecil; wildcard LIKE apa adanya', function () {
@@ -97,15 +97,15 @@ it('D-255: Superadmin tanpa N+1: cabang aktif per dokter dan jumlah asisten tida
     expect(doctorListQueryCount($this->superadmin))->toBe($few);
 });
 
-it('D-255, D-244 P6: Admin cabang: berpaginasi, hanya dokter dan cabang miliknya, jumlah asisten hanya cabangnya', function () {
-    $doctors = collect(range(1, 22))->map(fn () => doctorWithPairs([$this->own, $this->other]));
+it('D-255, D-244 P6, D-286: Admin cabang: berpaginasi, hanya dokter dan cabang miliknya, jumlah asisten hanya cabangnya', function () {
+    $doctors = collect(range(1, ListPagination::PER_PAGE + 2))->map(fn () => doctorWithPairs([$this->own, $this->other]));
     doctorWithPairs([$this->other], ['display_name' => 'drg. Hanya Cabang Lain']);
     DoctorAssistantAssignment::factory()->for($doctors[0])->for($this->own)->create(['status' => AssignmentStatus::Active, 'configured_at' => now()]);
     DoctorAssistantAssignment::factory()->for($doctors[0])->for($this->other)->create(['status' => AssignmentStatus::Active, 'configured_at' => now()]);
 
     $response = $this->actingAs($this->admin)->get('/admin/doctors')
         ->assertInertia(fn (Assert $page) => $page->has('doctors.data', ListPagination::PER_PAGE)
-            ->where('doctors.meta.total', 22)->where('doctors.data.0.id', $doctors[0]->id)->where('doctors.data.0.assistants_count', 1)
+            ->where('doctors.meta.total', ListPagination::PER_PAGE + 2)->where('doctors.data.0.id', $doctors[0]->id)->where('doctors.data.0.assistants_count', 1)
             ->where('doctors.data.0.branches', [['id' => $this->own->id, 'name' => 'Cabang Milik Admin', 'practice_active' => true]])
             ->where('doctors.links.next', fn (string $url) => str_contains($url, 'page=2'))->where('can_manage_all', false)->where('branches', []));
 
