@@ -316,7 +316,7 @@ it('D-114, design/07 §5, D-295: keyboard saja — Tab ke Periode (Minggu) denga
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('design/06 §4, design/03 §6, design/04 §3, K1, D-210, D-295: 390/768/1440 tanpa scroll horizontal, satu h1, kontrol ≥44px ponsel, filter dua baris rapi dan kartu satu baris di 1440, kontrol di dalam lembar tanpa menimpa/terpotong, tabel di dalam layar', function () {
+it('design/06 §4, design/03 §6, design/04 §3, K1, D-210, D-291, D-295, D-302: 390/768/1440 tanpa scroll horizontal, satu h1, kontrol ≥44px ponsel, filter dua baris rapi dan kartu satu baris di 1440, kontrol di dalam lembar tanpa menimpa/terpotong, tabel di dalam layar', function () {
     reportFixture();
     $page = visit(REPORT_URL);
 
@@ -347,7 +347,12 @@ it('design/06 §4, design/03 §6, design/04 §3, K1, D-210, D-295: 390/768/1440 
                     framesInside: frames.every((r) => r.left >= 0 && r.right <= window.innerWidth),
                     minCardWidth: Math.round(Math.min(...cards.map((r) => r.width))),
                     // Kontrol filter di dalam lembar konten dan tidak saling menimpa; teks "Semua …" tidak terpotong.
-                    selectWidths: [...new Set(controls.slice(1).map((r) => Math.round(r.width)))],
+                    // D-291 (2), D-295: pemicu filter selebar isinya (menggantikan "empat pilihan sama lebar" D-210 (a2)).
+                    unfitTriggers: ['#report-branch', '#report-doctor', '#report-status', '#report-source']
+                        .filter((selector) => {
+                            const trigger = document.querySelector(selector);
+                            return trigger.scrollWidth > trigger.clientWidth;
+                        }),
                     filtersInSheet: [...controls, ...segments].every((r) => r.left >= sheet.left && r.right <= sheet.right),
                     controlsOverlap: [...controls, segments[0]].some((a, i, all) => all.some((b, j) => i !== j
                         && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)),
@@ -371,9 +376,9 @@ it('design/06 §4, design/03 §6, design/04 §3, K1, D-210, D-295: 390/768/1440 
             ->and($box['clippedValues'])->toBe([], "lebar {$width}: teks pilihan terpotong");
 
         if ($width === 1440) {
-            // Keputusan USER D-210: 1024–1535px bar filter dua baris (Periode + dua tanggal / empat pilihan sama lebar).
+            // Keputusan USER D-210 diganti sebagian D-295: 1024–1535px bar atas dua baris; D-291 (2): pemicu filter selebar isinya.
             expect($box['filterTops'])->toBe(2, "lebar {$width}: bar filter bukan dua baris")
-                ->and($box['selectWidths'])->toHaveCount(1, "lebar {$width}: empat pilihan tidak sama lebar")
+                ->and($box['unfitTriggers'])->toBe([], "lebar {$width}: pemicu filter tidak selebar isinya")
                 ->and($box['cardTops'])->toBe(1, "lebar {$width}: kartu tidak satu baris");
         }
     }

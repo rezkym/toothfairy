@@ -158,7 +158,7 @@ Catatan T1 (30 Nov 2026, worker T1, `php artisan test --parallel --testsuite=Uni
 | `StaffReportsIndexTest:247` | isi tanggal akhir > 366 hari → galat di bawah "Tanggal akhir" | rentang 367 hari lewat URL → galat server di bawah tombol `#report-date` (aria), data lama tetap | D-295 |
 | `StaffReportsIndexTest:294, 319` | Tab ke `report-date-from`; ukur dua isian tanggal | Tab ke `report-date`; ukur satu tombol rentang | D-295 |
 | `StaffQueueShowTest:232` | `assertMissing(queue-table)` tanpa sesi | tabel tampil, `queue-no-session` di baris isi tabel | D-273, D-285 |
-| `TableFrameEmptyStateTest:179` | "0 dari 23" di nav, tautan Sebelumnya `href` page=98 | "0 dari 23" di bar info, paginasi tampil, "Ke halaman sebelumnya" aktif / "berikutnya" nonaktif, "Ke halaman terakhir" → page 3 (lihat butir tanya) | D-290, D-291, D-294 |
+| `TableFrameEmptyStateTest:179` | "0 dari 23" di nav, tautan Sebelumnya `href` page=98 | "0 dari 23" di bar info, paginasi tampil, "Ke halaman sebelumnya" aktif / "berikutnya" nonaktif, "Ke halaman terakhir" → page 3 (hijau setelah perbaikan kode T2b `canLast`, c2ca3cc) | D-290, D-291, D-294 |
 | `ScheduleManagementFlowTest:121, 173, 299, 343` | teks satu `<li>` "alasan · cabang · dokter"; urutan `exception-list > li` | sel terpisah (`exceptionCells`), urutan `exception-table tbody tr`; judul kolom Dokter | D-289 |
 | `ScheduleManagementFlowTest:149` | `assertMissing(exception-list > li)` | kalimat kosong di satu baris `exception-table` | D-273, D-289 |
 | `PatientFollowUpsTest:65, 94` | "drg. Rina Wijaya · Cabang Utama", `li`, `assertMissing(ul)` | sel Dokter/Cabang terpisah, `tbody tr`, kosong = satu baris `table-empty` | D-273, D-289 |
@@ -174,6 +174,9 @@ Catatan T1 (30 Nov 2026, worker T1, `php artisan test --parallel --testsuite=Uni
 | `StaffVisitFilesTest:238` | Unduh ≥ 40 di 768 | Unduh ≥ 32 mulai 768px (unggah tetap 44/40) | D-297 |
 | `StaffVisitFollowUpsTest:59` | "1 jadwal kontrol" | satu baris di `staff-follow-up-table` (panel tanpa paginator) | D-288, D-289 |
 | `StaffVisitShowTest:424` | "drg. Budi · Cabang Timur" satu teks | sel Dokter "drg. Budi" dan Cabang "Cabang Timur" | D-289 |
+| `AuditLogFlowTest` test NFR-01 (±402) | teks kolom cari 14px mulai 768px | 16px di semua lebar | D-300 |
+| `StaffOperationalListsTest:131` | `tab=routine` setelah cari di `/staff/schedules` | tanpa `tab` (tab Jadwal rutin tetap aktif); cari di `?tab=exceptions` tetap membawa `tab=exceptions` | D-301 |
+| `StaffReportsIndexTest` test K1 (±319) | 390px: teks pilihan terpotong (merah, kode); 1440px: empat pilihan sama lebar | harapan "tidak terpotong" tetap (kode diperbaiki D-302); 1440px: tiap pemicu selebar isinya (`scrollWidth <= clientWidth`), dua baris, tanpa menimpa/keluar lembar | D-291, D-295, D-302 |
 | `ControlSizeCleanupTest:79, 100 (d7)` | tidak mengukur tombol paginasi | ikut mengukur `[data-slot=pagination-link]` 44/40 (filter berlabel, "Baris per halaman", tombol tanggal sudah terukur lewat `select-trigger`/`button`) | D-291, D-292, D-294 |
 
 ## Garis awal (sebelum penyelarasan test)
