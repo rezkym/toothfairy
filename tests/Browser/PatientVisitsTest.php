@@ -197,16 +197,17 @@ it('08-testing §5A, design/07 §5, D-114 [D-192], D-287, D-289, D-291: keyboard
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->script("() => document.querySelector('".MEMBER_CHIPS." li:last-child a').focus()");
     // Dua langkah ditambah atas izin orchestrator (D-255, kolom cari baru): kolom cari lalu perhentian berikutnya; harapan lain tetap.
-    // D-287: tombol "Cari" dihapus; D-291: perhentian setelah kolom cari = "Baris per halaman" di bar info di atas tabel.
+    // D-287: tombol "Cari" dihapus; D-304: "Baris per halaman" kini di baris bawah (sesudah tabel), jadi setelah kolom cari
+    // perhentian berikutnya = baris kunjungan, lalu "Baris per halaman" (harapan letak lama diubah atas izin user, D-304).
     $page->keys(MEMBER_CHIPS.' li:last-child a', ['Tab'])
         ->assertScript('document.activeElement.id', 'visit-search')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('#visit-search', ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     // D-289: baris kini `<tr>` (dulu `<li>`).
-    $page->keys('[data-test="patient-visits-info"] [role="combobox"]:focus', ['Tab'])
+    $page->keys('#visit-search', ['Tab'])
         ->assertScript('document.activeElement.closest("tr")?.dataset.test', "patient-visit-{$mine->id}")
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Enter'])->assertPathIs("/visits/{$mine->id}");
 

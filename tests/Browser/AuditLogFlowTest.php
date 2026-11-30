@@ -77,8 +77,8 @@ function alfPage(int $width = 1440, string $query = ''): mixed
     return visit('/admin/audit-log'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-// D-291, D-294: rentang "1–10 dari N" di bar info atas tabel, tombol paginasi bernomor di `audit-log-pagination`.
-const ALF_RANGE = '[data-test="audit-log-table-info"] [data-slot="pagination-range"]';
+// D-291, D-294: rentang "1–10 dari N" di baris bawah tabel, tombol paginasi di `audit-log-pagination`.
+const ALF_RANGE = '[data-test="audit-log-pagination"] [data-slot="pagination-range"]';
 const ALF_PAGINATION = '[data-test="audit-log-pagination"]';
 const ALF_DATE_POPOVER = '[data-test="audit-log-filter-date-popover"]';
 
@@ -112,14 +112,14 @@ function alfRowIds(mixed $page): array
     return $page->script('() => [...document.querySelectorAll(\'[data-test="audit-log-table"] tbody tr\')].map((tr) => Number(tr.dataset.test.replace("audit-log-", "")))');
 }
 
-it('OPS-05, design/06 §5, D-219 a, D-288: h1, judul, tanpa tombol utama, rentang bar info, kolom, dan isi baris (zona klinik, tamu, objek)', function () {
+it('OPS-05, design/06 §5, D-219 a, D-288: h1, judul, tanpa tombol utama, rentang baris bawah, kolom, dan isi baris (zona klinik, tamu, objek)', function () {
     $logs = alfFixtures();
 
     alfPage()
         ->assertTitleContains('Audit log')
         ->assertScript('document.querySelector("main h1").textContent', 'Audit log')
         ->assertCount('main button[data-slot="button"][class*="bg-primary"]', 0)
-        // D-288: teks "9 catatan" dihapus; jumlah tetap terbaca di rentang bar info.
+        // D-288: teks "9 catatan" dihapus; jumlah tetap terbaca di rentang baris bawah.
         ->assertSeeIn(ALF_RANGE, '1–9 dari 9')
         ->assertScript('() => ["Waktu", "Pengguna", "Aksi", "Objek"].every((title) => document.querySelector(\'[data-test="audit-log-table"] thead\').textContent.includes(title))', true)
         ->assertSeeIn("@audit-log-{$logs['consent']->id}-time", '14 Nov 2026, 08.00')
@@ -242,7 +242,7 @@ it('OPS-05, D-218, D-219 a, D-292: rentang tanggal lewat kalender popover — ta
         ->assertAttribute('#audit-log-date', 'aria-describedby', 'audit-log-date-error');
 });
 
-it('OPS-05, D-218, D-219 a, D-286, D-294: paginasi bawaan 10 per halaman dengan rentang di bar info, tombol bernomor, dan filter ikut terbawa', function () {
+it('OPS-05, D-218, D-219 a, D-286, D-294: paginasi bawaan 10 per halaman dengan rentang di baris bawah, tombol paginasi, dan filter ikut terbawa', function () {
     $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     test()->actingAs($admin);
 

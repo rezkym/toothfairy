@@ -176,7 +176,7 @@ it('D-273, design/07 §5 kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak 
     }
 });
 
-it('D-273, OQ-52, D-290, D-291, D-294: halaman di luar batas menampilkan tabel kosong, rentang "0 dari {total}" di bar info, paginasi tetap tampil, dan "Ke halaman terakhir" kembali ke halaman berisi', function () {
+it('D-273, OQ-52, D-290, D-291, D-294: halaman di luar batas menampilkan tabel kosong, rentang "0 dari {total}" di baris bawah, paginasi tetap tampil, dan "Ke halaman terakhir" kembali ke halaman berisi', function () {
     $doctor = frameDoctorWithPatients();
     $session = AppointmentSession::query()->where('doctor_id', $doctor->doctor->id)->firstOrFail();
     Appointment::factory()->count(20)->create(['appointment_session_id' => $session->id]);
@@ -184,7 +184,7 @@ it('D-273, OQ-52, D-290, D-291, D-294: halaman di luar batas menampilkan tabel k
     foreach (FRAME_WIDTHS as $width) {
         $page = framePage('/staff/patients?page=99', $width)
             ->assertPresent('@patient-empty')
-            ->assertSeeIn('[data-test="patient-table-info"] [data-slot="pagination-range"]', '0 dari 23')
+            ->assertSeeIn('[data-test="patient-table-pagination"] [data-slot="pagination-range"]', '0 dari 23')
             ->assertPresent('nav[aria-label="Halaman daftar pasien"]');
 
         expect($page->script('() => document.querySelector(\'nav[aria-label="Halaman daftar pasien"] button[aria-label="Ke halaman sebelumnya"]\').disabled'))->toBeFalse("lebar {$width}")
@@ -196,7 +196,7 @@ it('D-273, OQ-52, D-290, D-291, D-294: halaman di luar batas menampilkan tabel k
     framePage('/staff/patients?page=99', 1440)
         ->click('nav[aria-label="Halaman daftar pasien"] button[aria-label="Ke halaman terakhir"]')
         ->assertQueryStringHas('page', '3')
-        ->assertSeeIn('[data-test="patient-table-info"] [data-slot="pagination-range"]', '21–23 dari 23');
+        ->assertSeeIn('[data-test="patient-table-pagination"] [data-slot="pagination-range"]', '21–23 dari 23');
 });
 
 // --- T13.10 tahap 2 (jalur K2, MT-T13.10-04): delapan tabel `ui/table` lain ---

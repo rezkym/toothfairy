@@ -19,7 +19,7 @@ use App\Support\ListPagination;
 const TABLE_E_TOTAL = ListPagination::PER_PAGE + 1;
 const TABLE_E_WIDTHS = [390, 768, 1440];
 const TABLE_E_DATE = '2036-11-10';
-// D-286, D-291: bawaan 10 per halaman; rentang di bar info `{data-test tabel}-info` di atas tabel.
+// D-286, D-291: bawaan 10 per halaman; rentang di baris bawah `{data-test tabel}-pagination` di baris bawah tabel.
 const TABLE_E_FIRST_RANGE = '1–'.ListPagination::PER_PAGE.' dari '.TABLE_E_TOTAL;
 
 function tableEHorizontalScroll(): string
@@ -43,7 +43,7 @@ it('D-265, D-286, D-287, D-291, D-292, D-294: sesi — urut kolom, filter dan ca
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="session-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="session-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@session-table-selection')
             ->screenshot(filename: "m13e-sessions-{$width}");
     }
@@ -94,8 +94,8 @@ it('D-265, D-286, D-287, D-291, D-294: asisten dan undangan — dua tabel, dua k
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="assistant-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertSeeIn('[data-test="invite-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="assistant-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+            ->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@assistant-table-selection')
             ->assertMissing('@invite-table-selection')
             ->screenshot(filename: "m13e-assistants-{$width}");
@@ -153,8 +153,8 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi dokter — dua tabel, dua kumpul
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="delegation-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertSeeIn('[data-test="delegation-request-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+            ->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
             ->assertMissing('@delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-doctor-{$width}");
@@ -211,8 +211,8 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi asisten — delegasi dan permint
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="delegation-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertSeeIn('[data-test="my-delegation-request-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+            ->assertSeeIn('[data-test="my-delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
             ->assertMissing('@my-delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-assistant-{$width}");

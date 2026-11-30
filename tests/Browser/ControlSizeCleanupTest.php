@@ -20,9 +20,10 @@ use App\Models\User;
 const ROW_NAME_LINK_SELECTOR = '[data-test^="patient-name-link-"], [data-test^="view-approval-"]';
 
 /**
- * Input, pilihan "Urutkan menurut", area sentuh kotak pilih (label induk), dan tombol bawaan. Termasuk kontrol bar atas dan bar
- * info yang ditambah D-291/D-292 (filter berlabel di pemicu dan "Baris per halaman" = `select-trigger`, tombol pemilih tanggal =
- * `button`) dan tombol paginasi bernomor D-294 (`pagination-link`, 44px ponsel / 40px mulai 768px).
+ * Input, pilihan "Urutkan menurut", area sentuh kotak pilih (label induk), dan tombol bawaan. Termasuk kontrol bar atas yang
+ * ditambah D-291/D-292 (filter berlabel di pemicu dan pemilih "Baris per halaman" di baris bawah = `select-trigger`, tombol
+ * pemilih tanggal = `button`). Tombol paginasi `« ‹ › »` (D-304) dikecualikan dari harapan 40px seperti tombol aksi baris (D-297):
+ * 44px di ponsel dan 32px mulai 768px (`size-11 md:size-8`), diukur terpisah di `pageButtons`.
  */
 const CONTROL_HEIGHTS = <<<'JS'
 () => {
@@ -33,8 +34,8 @@ const CONTROL_HEIGHTS = <<<'JS'
     const buttons = [...document.querySelectorAll('[data-slot="button"]')].filter(visible)
         .filter((e) => !/(^|\s)(h-8|size-\d+)(\s|$)/.test(e.className) && !e.className.includes('h-8'))
         .filter((e) => exempt === null || !e.matches(exempt));
-    const pageLinks = [...document.querySelectorAll('[data-slot="pagination-link"]')].filter(visible);
-    return { inputs: [...fields, ...checkboxAreas].map((e) => e.offsetHeight), buttons: [...buttons, ...pageLinks].map((e) => e.offsetHeight) };
+    const pageButtons = [...document.querySelectorAll('[data-slot="pagination"] button')].filter(visible);
+    return { inputs: [...fields, ...checkboxAreas].map((e) => e.offsetHeight), buttons: buttons.map((e) => e.offsetHeight), pageButtons: pageButtons.map((e) => e.offsetHeight) };
 }
 JS;
 
@@ -46,6 +47,10 @@ function assertControlHeights(mixed $page, int $width, string $label): void
     expect(count($heights['inputs']) + count($heights['buttons']))->toBeGreaterThan(0, "{$label} {$width}");
     foreach (array_merge($heights['inputs'], $heights['buttons']) as $height) {
         expect($height)->toBe($expected, "{$label} lebar {$width}");
+    }
+    // D-304: tombol paginasi 44px di ponsel, 32px mulai 768px (bukan 40px).
+    foreach ($heights['pageButtons'] as $height) {
+        expect($height)->toBe($width < 768 ? 44 : 32, "{$label} tombol paginasi lebar {$width}");
     }
     expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("{$label} lebar {$width}");
 }
