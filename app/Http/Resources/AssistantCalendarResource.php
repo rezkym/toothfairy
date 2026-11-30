@@ -75,8 +75,7 @@ class AssistantCalendarResource extends JsonResource
         $session = $entry['session'];
         $filled = (int) $session->getAttribute('filled_capacity');
         $remaining = $session->capacity - $filled;
-        $now = now('UTC');
-        $running = $session->starts_at <= $now && $session->ends_at > $now;
+        $running = ClinicClock::isSessionRunning($session->starts_at, $session->ends_at);
         $finished = ClinicClock::isSessionFinished($session->ends_at);
 
         return [
