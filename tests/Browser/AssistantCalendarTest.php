@@ -115,6 +115,12 @@ function calExamFixture(User $assistant, Doctor $doctor, Appointment $appointmen
     return [$visit, $record];
 }
 
+/** Ekspresi JS: teks elemen pertama `$selector` memuat `$text` (menghindari strict mode Playwright bila teks tampil di beberapa tempat). */
+function calHas(string $selector, string $text): string
+{
+    return '() => (document.querySelector('.json_encode($selector).')?.textContent ?? "").includes('.json_encode($text).')';
+}
+
 /** Fokus saat ini: `data-test` elemen aktif (atau tag). */
 const CAL_ACTIVE = '() => document.activeElement?.dataset?.test ?? document.activeElement?.tagName';
 
@@ -186,9 +192,11 @@ it('NFR-01, design/04 §14.3, §14.5: 390/768/1440 tanpa scroll horizontal halam
 });
 
 it('design/07 §5, design/04 §14.5, §16.4: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu', function () {
-    [, , , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
+    [, , , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::InService, 'Budi Santoso' => AppointmentStatus::Waiting]);
     $first = $appointments['Siti Aminah'];
     $second = $appointments['Budi Santoso'];
+    // Wizard aktif hanya bila kunjungan + catatan ada.
+    MedicalRecord::factory()->create(['visit_id' => Visit::factory()->create(['appointment_id' => $first->id])->id, 'complaint' => 'Sakit gigi']);
 
     $page = calPage();
 
@@ -210,14 +218,16 @@ it('design/07 §5, design/04 §14.5, §16.4: Tab ke kartu, panah antar-kartu, En
     // Enter membuka panel detail; fokus awal ke judul panel; kartu bertanda terbuka.
     $page->keys(calCard($first), ['Enter'])
         ->assertPresent(CAL_DETAIL)
-        ->assertSeeIn(CAL_DETAIL, 'Siti Aminah')
+        ->assertScript(calHas(CAL_DETAIL, 'Siti Aminah'), true)
         ->assertAttribute(calCard($first), 'aria-expanded', 'true')
         ->assertScript('() => document.activeElement?.tagName', 'H2');
 
     // Tumpukan dua panel: Esc menutup hanya panel teratas (wizard), detail tetap terbuka.
-    $page->click('button:has-text("Isi catatan pemeriksaan")')->assertPresent(CAL_WIZARD)->assertSeeIn(CAL_WIZARD, 'Catatan Pemeriksaan');
+    $page->click('button:has-text("Edit catatan pemeriksaan")')->assertPresent(CAL_WIZARD)->assertSeeIn(CAL_WIZARD, 'Catatan Pemeriksaan');
+    // Esc baru dikirim setelah fokus awal mendarat di judul wizard (tanda lapisan Radix sudah siap), bukan sekadar DOM ada.
+    $page->assertScript('() => document.activeElement?.closest(\'[data-test="calendar-panel-wizard"]\') !== null && document.activeElement?.tagName === "H2"', true);
     $page->keys(CAL_WIZARD.' h2', ['Escape'])->assertMissing(CAL_WIZARD)->assertPresent(CAL_DETAIL);
-    $page->assertScript('() => document.activeElement?.textContent?.includes("Isi catatan pemeriksaan") ?? false', true);
+    $page->assertScript('() => document.activeElement?.textContent?.includes("Edit catatan pemeriksaan") ?? false', true);
 
     // Esc lagi menutup detail; fokus kembali ke kartu pemicu.
     $page->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL)
@@ -240,7 +250,7 @@ it('design/04 §15–§17, D-312 U2/U3: klik kartu → detail (skeleton lalu isi
         ->assertPresent(CAL_DETAIL)
         ->assertSeeIn(CAL_DETAIL, 'Detail Pendaftaran')
         ->assertSeeIn(CAL_DETAIL, $appointment->reference_number)
-        ->assertSeeIn(CAL_DETAIL, 'Siti Aminah')
+        ->assertScript(calHas(CAL_DETAIL, 'Siti Aminah'), true)
         ->assertMissing('@appointment-detail-loading')
         ->assertScript('() => window.__skeletonSeen', true);
 
@@ -248,11 +258,11 @@ it('design/04 §15–§17, D-312 U2/U3: klik kartu → detail (skeleton lalu isi
     // Catatan sudah berisi → tombol hijau "Edit…"; langkah 1 terbuka dengan stepper.
     $page->assertPresent(CAL_WIZARD)
         ->assertSeeIn(CAL_WIZARD.' [aria-label="Langkah catatan pemeriksaan"]', 'LANGKAH 1')
-        ->assertScript('() => document.querySelector(\'[data-test="calendar-panel-wizard"] [aria-label="Langkah catatan pemeriksaan"] li[aria-current="step"]\')?.textContent.includes("LANGKAH 1") ?? false', true)
+        ->assertScript('() => document.querySelector(\'[data-test="calendar-panel-wizard"] [aria-label="Langkah catatan pemeriksaan"] li[aria-current="step"]\')?.textContent.includes("Langkah 1") ?? false', true)
         ->assertScript('() => document.querySelectorAll(\'[data-test="calendar-panel-wizard"] [aria-label="Langkah catatan pemeriksaan"] li[aria-current="step"]\').length', 1)
         ->assertPresent('#wizard-complaint');
     $page->click(CAL_WIZARD.' button:has-text("Lanjut")')
-        ->assertScript('() => document.querySelector(\'[data-test="calendar-panel-wizard"] [aria-label="Langkah catatan pemeriksaan"] li[aria-current="step"]\')?.textContent.includes("LANGKAH 2") ?? false', true)
+        ->assertScript('() => document.querySelector(\'[data-test="calendar-panel-wizard"] [aria-label="Langkah catatan pemeriksaan"] li[aria-current="step"]\')?.textContent.includes("Langkah 2") ?? false', true)
         ->assertPresent('#wizard-diagnosis');
 
     // Panel ketiga: riwayat kunjungan menumpuk di atas wizard; wizard menjadi inert.
@@ -275,10 +285,10 @@ it('design/04 §15–§17, D-312 U2/U3: klik kartu → detail (skeleton lalu isi
         ->assertPresent('@discard-changes-dialog')
         ->assertSeeIn('@discard-changes-dialog', 'Buang isian yang belum disimpan?');
     // "Kembali" menutup dialog saja; wizard dan isiannya utuh. Esc pada wizard berisi menampilkan dialog lagi; "Buang" menutup wizard.
-    $page->click('@discard-changes-dialog button:has-text("Kembali")')->assertMissing('@discard-changes-dialog')->assertPresent(CAL_WIZARD);
+    $page->click('[data-test="discard-changes-dialog"] button:has-text("Kembali")')->assertMissing('@discard-changes-dialog')->assertPresent(CAL_WIZARD);
     expect($page->script('() => document.getElementById("wizard-complaint").value'))->toContain('kambuh');
     $page->keys('#wizard-complaint', ['Escape'])->assertPresent('@discard-changes-dialog');
-    $page->click('@discard-changes-dialog button:has-text("Buang")')->assertMissing(CAL_WIZARD)->assertMissing('@discard-changes-dialog')->assertPresent(CAL_DETAIL);
+    $page->click('[data-test="discard-changes-dialog"] button:has-text("Buang")')->assertMissing(CAL_WIZARD)->assertMissing('@discard-changes-dialog')->assertPresent(CAL_DETAIL);
     expect(MedicalRecord::query()->where('visit_id', $visit->id)->value('complaint'))->toBe('Sakit gigi');
 });
 
@@ -297,7 +307,7 @@ it('03 §2.2 "Penyimpanan wizard", D-308, D-312 U2: simpan wizard direct sebagia
         ->assertPresent('#wizard-complaint')
         ->type('#wizard-complaint', 'Sakit gigi geraham kanan');
     $page->click(CAL_WIZARD.' button:has-text("Lanjut")')->assertPresent('#wizard-diagnosis')
-        ->assertSeeIn(CAL_WIZARD, 'Dikirim ke dokter sebagai permintaan.')
+        ->assertScript(calHas(CAL_WIZARD, 'Dikirim ke dokter sebagai permintaan.'), true)
         ->type('#wizard-diagnosis', 'Pulpitis irreversibel');
     $page->assertSeeIn(CAL_WIZARD, 'Menunggu dokter');
     $page->click(CAL_WIZARD.' button:has-text("Lanjut")')->click(CAL_WIZARD.' button:has-text("Lanjut")')
@@ -329,7 +339,7 @@ it('design/04 §17, 03 §2.2: aksi status dari dropdown (check-in) mengubah stat
     $page = calPage();
     $page->script('() => { window.__calendarMark = "tetap"; return true; }');
     $page->click(calCard($appointment))->assertPresent(CAL_DETAIL)
-        ->assertSeeIn(CAL_DETAIL, 'Terdaftar')
+        ->assertScript(calHas(CAL_DETAIL, 'Terdaftar'), true)
         ->click(CAL_DETAIL.' button[aria-label="Status: Terdaftar"]')
         ->assertSeeIn('[role="menu"]', 'Check-in')
         ->click('[role="menuitem"]:has-text("Check-in")');
@@ -350,7 +360,7 @@ it('design/04 §14.4, §19, D-309, D-312 U5: ruang kosong → panel walk-in → 
         ->assertSeeIn('@calendar-free-space', 'Daftarkan pasien (sisa 4)')
         ->click('@calendar-free-space')
         ->assertPresent(CAL_WALK_IN)
-        ->assertSeeIn(CAL_WALK_IN, 'Daftarkan pasien')
+        ->assertSeeIn(CAL_WALK_IN.' h2', 'Daftarkan pasien')
         ->assertSeeIn('@walk-in-session', 'drg. Rina Wijaya')
         ->assertSeeIn('@walk-in-session', 'Cabang Utama')
         ->assertSeeIn('@walk-in-session', 'Sisa kuota 4');
@@ -374,7 +384,7 @@ it('design/04 §14.4, §19, D-309, D-312 U5: ruang kosong → panel walk-in → 
     expect($appointment->status)->toBe(AppointmentStatus::Registered)->and($appointment->queue_number)->toBe(2);
 
     // "Selesai" menutup panel; kartu baru ada dan tersorot "Baru"; kartu lama tidak.
-    $page->click('@walk-in-success ~ footer button:has-text("Selesai")')->assertMissing(CAL_WALK_IN)
+    $page->click('[data-test="walk-in-success"] ~ footer button:has-text("Selesai")')->assertMissing(CAL_WALK_IN)
         ->assertPresent(calCard($appointment))
         ->assertSeeIn(calCard($appointment), 'Baru')
         ->assertSeeIn("@calendar-session-{$session->id}", 'Terisi 2/5');
@@ -385,12 +395,12 @@ it('D-309, 03 §2.2: ruang kosong saat kuota penuh menampilkan alasan dari serve
     [, , , $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting], 2);
 
     $page = calPage()
-        ->assertSeeIn("@calendar-session-{$session->id}", 'Penuh')
+        ->assertSeeIn("@calendar-session-header-{$session->id}", 'Penuh')
         ->assertSeeIn('@calendar-free-space', 'Kuota penuh.')
         ->assertAttribute('@calendar-free-space', 'aria-disabled', 'true');
 
     expect($page->script('() => document.querySelector(\'[data-test="calendar-free-space"]\').tagName'))->not->toBe('BUTTON');
-    $page->click('@calendar-free-space', force: true)->assertMissing(CAL_WALK_IN);
+    $page->click('@calendar-free-space')->assertMissing(CAL_WALK_IN);
 });
 
 it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang terbuka dan kartu di belakangnya diperbarui', function () {
@@ -399,7 +409,7 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
 
     $page = calPage()->assertSeeIn('@calendar-count', '1 janji temu');
     $page->script('() => { window.__pollingMark = "tetap"; return true; }');
-    $page->click(calCard($appointment))->assertPresent(CAL_DETAIL)->assertSeeIn(CAL_DETAIL, 'Siti Aminah');
+    $page->click(calCard($appointment))->assertPresent(CAL_DETAIL)->assertScript(calHas(CAL_DETAIL, 'Siti Aminah'), true);
 
     // Pendaftaran baru muncul di server saat panel terbuka. Interval polling kalender 10 dtk (POLLING_INTERVAL_SLOW_MS)
     // lebih lama dari batas assertion 5 dtk, jadi satu `wait(11)` menunggu satu siklus penuh (08 §3 butir 6: alasan ditulis).
@@ -409,7 +419,7 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
     $page->assertSeeIn('@calendar-count', '2 janji temu')
         ->assertPresent(calCard($other))
         ->assertPresent(CAL_DETAIL)
-        ->assertSeeIn(CAL_DETAIL, 'Siti Aminah')
+        ->assertScript(calHas(CAL_DETAIL, 'Siti Aminah'), true)
         ->assertAttribute(calCard($appointment), 'aria-expanded', 'true')
         ->assertScript('() => document.activeElement?.tagName', 'H2')
         ->assertScript('() => window.__pollingMark ?? null', 'tetap')
