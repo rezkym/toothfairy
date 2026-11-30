@@ -100,6 +100,14 @@ it('03 §2.2: props bawaan, filter dokter, opsi hubungan keluarga tanpa self, da
         ]]);
 });
 
+it('D-311: bookingRules identik dengan WalkInController::create (batas pembatalan mandiri dari config)', function () {
+    config(['clinic.self_cancellation_cutoff_minutes' => 45]);
+    $props = ($this->calendar)();
+    expect($props['bookingRules'])->toBe(['self_cancellation_cutoff_minutes' => 45]);
+    $walkIn = $this->get('/staff/walk-in/create')->assertOk()->inertiaProps();
+    expect($props['bookingRules'])->toBe($walkIn['bookingRules']);
+});
+
 it('03 §2.2: tanpa sesi sumbu bawaan 8–17, kolom per dokter urut doctor_id tetap ada, tanpa dokter kolom kosong', function () {
     $second = ($this->addPractice)('drg. Budi');
     $props = ($this->calendar)();
