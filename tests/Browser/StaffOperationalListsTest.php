@@ -22,21 +22,24 @@ use Carbon\CarbonImmutable;
 
 /**
  * D-255 (T12.7b, MT-T12.7b-02): halaman operasional berpaginasi, bisa dicari, dan responsif. Per halaman (pola K1, 08 §3):
- * 390/768/1440 tanpa scroll horizontal halaman, rentang paginasi "1–20 dari 21", cari `q` (Enter) menampilkan kalimat
- * "cocok", fokus keyboard pada tombol tabel dan "Berikutnya", dan potret di tests/Browser/Screenshots (disalin ke
+ * 390/768/1440 tanpa scroll horizontal halaman, rentang "1–10 dari 11" di bar info atas tabel (bawaan 10 per halaman D-286,
+ * bar info D-291), cari `q` otomatis setelah mengetik (D-287) menampilkan kalimat "cocok", fokus keyboard pada tombol tabel
+ * dan "Ke halaman berikutnya" (D-294), dan potret di tests/Browser/Screenshots (disalin ke
  * storage/logs/orca/m12-f2b/shots). Isi props, urutan, scope, dan N+1 dibuktikan Feature; komponen oleh Vitest.
  */
 const LIST_TOTAL = ListPagination::PER_PAGE + 1;
 const LIST_WIDTHS = [390, 768, 1440];
+const LIST_FIRST_RANGE = '1–'.ListPagination::PER_PAGE.' dari '.LIST_TOTAL;
 
 function listHasHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-function listRange(string $label): string
+/** D-291: rentang ada di bar info `{data-test tabel}-info` di atas tabel (Persetujuan: `approval-info`). */
+function listRange(string $info): string
 {
-    return '[aria-label="'.$label.'"] [data-slot="pagination-range"]';
+    return '[data-test="'.$info.'"] [data-slot="pagination-range"]';
 }
 
 /** Dokter berpraktik di satu cabang, login sebagai dokter itu. @return array{0: User, 1: Branch} */
@@ -53,7 +56,7 @@ function listDoctor(): array
 /**
  * K1 satu halaman: tiap lebar halaman dibuka ulang, diperiksa tanpa scroll horizontal, rentang paginasi, lalu dipotret.
  *
- * @param  array<string, string>  $ranges  pasangan "label nav" => teks rentang yang diharapkan
+ * @param  array<string, string>  $ranges  pasangan `data-test` bar info => teks rentang yang diharapkan
  */
 function assertListResponsive(string $url, string $shot, array $ranges): mixed
 {
@@ -61,8 +64,8 @@ function assertListResponsive(string $url, string $shot, array $ranges): mixed
     foreach (LIST_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(listHasHorizontalScroll()))->toBeFalse("lebar {$width}");
-        foreach ($ranges as $label => $text) {
-            $page->assertSeeIn(listRange($label), $text);
+        foreach ($ranges as $info => $text) {
+            $page->assertSeeIn(listRange($info), $text);
         }
         $page->screenshot(filename: "f2b-{$shot}-{$width}");
     }
@@ -70,7 +73,7 @@ function assertListResponsive(string $url, string $shot, array $ranges): mixed
     return $page;
 }
 
-it('D-255: sesi — 21 sesi dipaginasi, cari q, responsif', function () {
+it('D-255, D-286, D-287, D-291: sesi — PER_PAGE + 1 sesi dipaginasi, cari q otomatis, responsif', function () {
     [$owner, $branch] = listDoctor();
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     foreach (range(0, LIST_TOTAL - 1) as $index) {
@@ -78,13 +81,13 @@ it('D-255: sesi — 21 sesi dipaginasi, cari q, responsif', function () {
         AppointmentSession::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'starts_at' => $start, 'ends_at' => $start->addMinutes(10)]);
     }
 
-    $page = assertListResponsive('/staff/sessions?date=2036-11-10', 'sessions', ['Halaman daftar sesi' => '1–20 dari 21']);
-    $page->type('#session-search', 'zzz')->click('[role="search"] button[type="submit"]')
+    $page = assertListResponsive('/staff/sessions?date=2036-11-10', 'sessions', ['session-table-info' => LIST_FIRST_RANGE]);
+    $page->type('#session-search', 'zzz')
         ->assertSee('Tidak ada sesi yang cocok. Periksa kata kunci.')
         ->assertQueryStringHas('q', 'zzz')->assertQueryStringHas('date', '2036-11-10');
 });
 
-it('D-255: delegasi — delegasi dan permintaan dipaginasi sendiri, cari q, responsif, fokus keyboard', function () {
+it('D-255, D-286, D-287, D-291, D-294: delegasi — delegasi dan permintaan dipaginasi sendiri, cari q otomatis, responsif, fokus keyboard', function () {
     [$owner, $branch] = listDoctor();
     $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
     MedicalEditDelegation::factory()->count(LIST_TOTAL)->create(['doctor_id' => $owner->doctor->id, 'assistant_user_id' => $assistant->id, 'branch_id' => $branch->id]);
@@ -96,18 +99,18 @@ it('D-255: delegasi — delegasi dan permintaan dipaginasi sendiri, cari q, resp
     }
 
     $page = assertListResponsive('/staff/delegations', 'delegations', [
-        'Halaman daftar delegasi' => '1–20 dari 21', 'Halaman daftar permintaan delegasi' => '1–20 dari 21',
+        'delegation-table-info' => LIST_FIRST_RANGE, 'delegation-request-table-info' => LIST_FIRST_RANGE,
     ]);
     $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->click('[aria-label="Halaman daftar delegasi"] a')->assertQueryStringHas('delegations_page', '2')
-        ->assertSeeIn(listRange('Halaman daftar delegasi'), '21–21 dari 21')
-        ->assertSeeIn(listRange('Halaman daftar permintaan delegasi'), '1–20 dari 21');
-    $page->type('#delegation-search', 'tidak-ada')->click('[role="search"] button[type="submit"]')->assertSee('Tidak ada delegasi yang cocok. Periksa kata kunci.')
+    $page->click('[aria-label="Halaman daftar delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('delegations_page', '2')
+        ->assertSeeIn(listRange('delegation-table-info'), LIST_TOTAL.'–'.LIST_TOTAL.' dari '.LIST_TOTAL)
+        ->assertSeeIn(listRange('delegation-request-table-info'), LIST_FIRST_RANGE);
+    $page->type('#delegation-search', 'tidak-ada')->assertQueryStringHas('q', 'tidak-ada')->assertSee('Tidak ada delegasi yang cocok. Periksa kata kunci.')
         ->assertSee('Tidak ada permintaan yang cocok. Periksa kata kunci.');
 });
 
-it('D-255: asisten — asisten dan undangan dipaginasi sendiri, cari q, responsif', function () {
+it('D-255, D-286, D-287, D-291: asisten — asisten dan undangan dipaginasi sendiri, cari q otomatis, responsif', function () {
     [$owner, $branch] = listDoctor();
     foreach (range(1, LIST_TOTAL) as $number) {
         DoctorAssistantAssignment::factory()->create([
@@ -118,13 +121,14 @@ it('D-255: asisten — asisten dan undangan dipaginasi sendiri, cari q, responsi
     DoctorAssistantInvite::factory()->count(LIST_TOTAL)->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
 
     $page = assertListResponsive('/staff/assistants', 'assistants', [
-        'Halaman daftar asisten' => '1–20 dari 21', 'Halaman daftar undangan' => '1–20 dari 21',
+        'assistant-table-info' => LIST_FIRST_RANGE, 'invite-table-info' => LIST_FIRST_RANGE,
     ]);
-    $page->assertSee('Asisten 01')->assertDontSee('Asisten 21')
-        ->type('#assistant-search', 'Asisten 21')->click('[role="search"] button[type="submit"]')->assertSee('Asisten 21')->assertDontSee('Asisten 01');
+    $last = sprintf('Asisten %02d', LIST_TOTAL);
+    $page->assertSee('Asisten 01')->assertDontSee($last)
+        ->type('#assistant-search', $last)->assertQueryStringHas('q', $last)->assertSee($last)->assertDontSee('Asisten 01');
 });
 
-it('D-255: jadwal — jadwal rutin dan pengecualian dipaginasi sendiri, cari q, responsif', function () {
+it('D-255, D-286, D-287, D-291: jadwal — jadwal rutin dan pengecualian dipaginasi sendiri, cari q otomatis, responsif', function () {
     [$owner, $branch] = listDoctor();
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     foreach (range(0, LIST_TOTAL - 1) as $index) {
@@ -138,13 +142,13 @@ it('D-255: jadwal — jadwal rutin dan pengecualian dipaginasi sendiri, cari q, 
         ]);
     }
 
-    $page = assertListResponsive('/staff/schedules', 'schedules', ['Halaman daftar jadwal rutin' => '1–20 dari 21']);
-    $page->type('#schedule-search', 'zzz')->click('[role="search"] button[type="submit"]')->assertSee('Tidak ada jadwal yang cocok. Periksa kata kunci.')
+    $page = assertListResponsive('/staff/schedules', 'schedules', ['schedule-table-info' => LIST_FIRST_RANGE]);
+    $page->type('#schedule-search', 'zzz')->assertQueryStringHas('q', 'zzz')->assertSee('Tidak ada jadwal yang cocok. Periksa kata kunci.')
         ->assertQueryStringHas('tab', 'routine');
-    assertListResponsive('/staff/schedules?tab=exceptions', 'schedule-exceptions', ['Halaman daftar pengecualian' => '1–20 dari 21']);
+    assertListResponsive('/staff/schedules?tab=exceptions', 'schedule-exceptions', ['exception-table-info' => LIST_FIRST_RANGE]);
 });
 
-it('D-255: persetujuan — 21 menunggu, rentang bersama, cari q, fokus keyboard pada nama dan Berikutnya', function () {
+it('D-255, D-286, D-287, D-291, D-294: persetujuan — PER_PAGE + 1 menunggu, rentang bersama, cari q otomatis, fokus keyboard pada nama dan "Ke halaman berikutnya"', function () {
     [$owner, $branch] = listDoctor();
     $session = AppointmentSession::factory()->create([
         'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id,
@@ -157,15 +161,17 @@ it('D-255: persetujuan — 21 menunggu, rentang bersama, cari q, fokus keyboard 
         ]);
     }
 
-    $page = assertListResponsive('/staff/approvals', 'approvals', ['Halaman daftar persetujuan' => '1–20 dari 21']);
+    $page = assertListResponsive('/staff/approvals', 'approvals', ['approval-info' => LIST_FIRST_RANGE]);
     $page->script('() => document.querySelector(\'[data-test^="view-approval-"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->script('() => [...document.querySelectorAll(\'[aria-label="Halaman daftar persetujuan"] a\')][0].focus()');
+    $page->script('() => document.querySelector(\'[aria-label="Halaman daftar persetujuan"] button[aria-label="Ke halaman berikutnya"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->type('#approval-search', '60021')->click('[role="search"] button[type="submit"]')->assertSee('Pasien 21')->assertDontSee('Pasien 01');
+    $last = sprintf('Pasien %02d', LIST_TOTAL);
+    $page->type('#approval-search', (string) (60000 + LIST_TOTAL))->assertQueryStringHas('q', (string) (60000 + LIST_TOTAL))
+        ->assertSee($last)->assertDontSee('Pasien 01');
 });
 
-it('D-255: permintaan perubahan — 21 menunggu, rentang bersama, cari q, responsif', function () {
+it('D-255, D-286, D-287, D-291: permintaan perubahan — PER_PAGE + 1 menunggu, rentang bersama, cari q otomatis, responsif', function () {
     [$owner, $branch] = listDoctor();
     $session = AppointmentSession::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
     $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create();
@@ -178,8 +184,8 @@ it('D-255: permintaan perubahan — 21 menunggu, rentang bersama, cari q, respon
         ]);
     }
 
-    $page = assertListResponsive('/staff/change-requests', 'change-requests', ['Halaman daftar permintaan perubahan' => '1–20 dari 21']);
-    $page->type('#change-request-search', 'zzz')->click('[role="search"] button[type="submit"]')
+    $page = assertListResponsive('/staff/change-requests', 'change-requests', ['change-request-table-info' => LIST_FIRST_RANGE]);
+    $page->type('#change-request-search', 'zzz')->assertQueryStringHas('q', 'zzz')
         ->assertSee('Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.')->assertQueryStringHas('status', 'pending');
 });
 
