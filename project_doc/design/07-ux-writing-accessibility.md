@@ -165,44 +165,47 @@ Teks di `components/appointments/selected-appointments-text.ts`, `approval-selec
 
 ### 2d. Kalender sesi asisten, wizard, dan panel [D-306..D-311]
 
-Teks di `components/assistant-calendar/*` (satu berkas teks, pola `data-table-text.ts`). Komponen: `04` §14–§19. Format jam/tanggal: §3.
+Teks di **dua berkas** (pola `data-table-text.ts`) agar K dan P tidak bertabrakan [R0 S1]: **`components/assistant-calendar/calendar-text.ts` (milik K)** untuk baris sampai "Galat memuat" di tabel (toolbar, header kolom, blok sesi, kartu, ruang kosong, Tidak tersedia/Cuti, garis waktu, kosong, galat memuat); **`components/assistant-calendar/panels/panel-text.ts` (milik P)** untuk baris "Panel detail" sampai "Tombol tutup panel" (detail, dropdown, dialog, wizard, stepper, riwayat, walk-in). Teks server (`status_label`, `source_label`, `source_short_label`, `walk_in.reason`, `actions.complete_reason`) **tidak** ditulis ulang di berkas mana pun. Komponen: `04` §14–§19. Format jam/tanggal: §3.
 
 | Elemen | Teks |
 |---|---|
 | `h1`/`<title>`/breadcrumb | Dashboard |
-| Jumlah di toolbar | "{n} janji temu" (angka `tabular-nums`; satuan "janji temu" tanpa kata benda jamak lain) |
+| Jumlah di toolbar | "{n} janji temu" (angka `tabular-nums`; `aria-live="polite"`, diumumkan hanya saat angka berubah karena polling; R0 W2) |
 | Tombol hari ini | Hari ini |
 | Panah | `aria-label`: "Hari sebelumnya" · "Hari berikutnya" (Week: "Pekan sebelumnya" · "Pekan berikutnya") |
 | Pemilih tanggal | Label "Tanggal" (mengikuti §2b) |
 | Segmen tampilan | Hari · Minggu (`aria-label` grup "Tampilan kalender") |
 | Filter dokter | "Dokter: Semua" · pilihan "Semua dokter" (Week: tanpa "Semua dokter") |
 | Header kolom dokter | "Pasien hari ini: {n}" (Week: "{n} pasien") |
-| Blok sesi (`aria-label`) | "Sesi {jam}–{jam} WIB, drg. {nama}, {cabang}, terisi {n} dari {m}" |
+| Blok sesi (`aria-label`) | "Sesi {jam}–{jam} {singkatan zona cabang}, drg. {nama}, {cabang}, terisi {n} dari {m}" — singkatan zona dari `zoneAbbreviation(branch_timezone)` (`lib/format-date.ts:238`; WIB/WITA/WIT), **bukan** "WIB" tetap [R0 S7] |
 | Isi blok (gulir) | `aria-label` "Pasien sesi {jam}–{jam}" |
 | Kartu pasien (`aria-label`) | "No. {n}, {nama pasien}, {status_label}" — contoh "No. 3, Budi Santoso, Terdaftar" (+ ", {sumber}" bila ruang; sumber tetap terlihat sebagai chip) |
-| Chip sumber | Online · Langsung |
+| Chip sumber (kartu) | `source_short_label` dari server: "Online" · "Langsung" (label lengkap "Langsung (petugas)" hanya di panel detail, `source_label`; D-312 U3 (4)) |
 | Ruang kosong yang bisa diklik | "Daftarkan pasien (sisa {n})" (`aria-label`: "Daftarkan pasien walk-in di sesi {jam}–{jam}, sisa kuota {n}") |
-| Ruang kosong tidak bisa (alasan, 12px) | "Kuota penuh." · "Sesi sudah ditutup." · "Sesi sudah selesai." · "Sesi dibatalkan." · "Anda tidak punya izin mendaftarkan pasien langsung." |
-| Blok tidak tersedia | "Tidak tersedia" · tanpa sesi seharian "Tidak ada sesi" · cuti "Cuti" + alasan |
+| Ruang kosong tidak bisa (alasan, 12px) | "Kuota penuh." · "Sesi sudah ditutup." · "Sesi sudah selesai." · "Anda tidak punya izin mendaftarkan pasien langsung." (dari `walk_in.reason` server; tanpa "dibatalkan": sesi `cancelled` tidak dikirim) |
+| Blok tidak tersedia | "Tidak tersedia" · tanpa sesi seharian "Tidak ada sesi" · cuti "Cuti · {cabang}" + alasan (`aria-label` "Cuti {cabang}: {alasan}") |
 | Garis waktu sekarang | Tanpa teks bacaan (dekoratif); bubble = jam "14.32" |
 | Kosong | "Belum ada dokter yang Anda tangani." · "Tidak ada sesi pada tanggal ini." |
 | Galat memuat | "Gagal memuat kalender. Periksa koneksi internet." + "Muat ulang" (indikator kesegaran, `04` §6) |
-| Panel detail: judul/tombol | Judul "Detail Pendaftaran" · tutup "Tutup" · "Isi catatan pemeriksaan" (setelah tersimpan "Ubah catatan pemeriksaan") · "Buka halaman kunjungan" · rel ikon "Riwayat kunjungan", "Lampiran", "Profil pasien" |
+| Panel detail: judul/tombol | Judul "Detail Pendaftaran" · tutup "Tutup" · "Isi catatan pemeriksaan" (sudah ada isi: **"Edit catatan pemeriksaan"** + centang, tombol hijau) · "Buka halaman kunjungan" · **"Selesai"** (tombol besar terpisah; keterangan di bawahnya = `actions.complete_reason` server) · rel ikon "Riwayat kunjungan", "Lampiran", "Profil pasien" |
 | Panel detail: bantuan | "Catatan pemeriksaan bisa diisi setelah pasien dipanggil." |
 | Panel detail: galat | "Gagal memuat detail pendaftaran." + "Coba lagi"; toast 404 "Pendaftaran tidak ditemukan." |
-| Dropdown status | "Check-in" · "Panggil" · "Selesai" · "Tandai Tidak Hadir" · "Pulihkan ke antrean" · "Batalkan pendaftaran" (kata sama dengan antrean, `04` §7.3) |
+| Dropdown status | "Check-in" · "Panggil" · "Tandai Tidak Hadir" · "Pulihkan ke antrean" · "Batalkan pendaftaran" (kata sama dengan antrean, `04` §7.3); "Selesai" **tidak** di dropdown (tombol terpisah, D-312 U3 (3)) |
 | Dialog batal | Judul "Batalkan pendaftaran {nama}?" · kalimat "Kuota sesi akan dibuka untuk pasien lain." · field "Alasan pembatalan" (wajib) · "Kembali" · "Batalkan pendaftaran" (`04` §8.1) |
 | Wizard: judul | Catatan Pemeriksaan |
-| Stepper | Label "Langkah {n}" · judul "Keluhan & Pemeriksaan" · "Diagnosis & Tindakan" · "Obat & Lampiran" · "Ringkasan & Visibilitas" · `aria-label` daftar "Langkah catatan pemeriksaan" · teks tersembunyi lingkaran selesai "selesai" |
-| Kotak info | `direct`: "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda langsung disimpan sesuai delegasi dokter." · `request_change`: "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda dikirim ke dokter sebagai permintaan dan menunggu persetujuan." |
+| Stepper | Label **"LANGKAH {n}"** (sumber teks "Langkah {n}" ditampilkan kapital lewat `uppercase`; pengecualian label kapital khusus stepper, D-312 U1, `02` §6.2) · judul "Keluhan & Pemeriksaan" · "Diagnosis & Tindakan" · "Obat & Lampiran" · "Ringkasan & Visibilitas" · `aria-label` daftar "Langkah catatan pemeriksaan" · teks tersembunyi lingkaran selesai "selesai" |
+| Kotak info | `direct` (tanpa `request_fields`): "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda langsung disimpan sesuai delegasi dokter." · `direct` (dengan `request_fields`): "Isian diambil dari catatan yang sudah tersimpan. Perubahan pada bagian yang didelegasikan langsung disimpan; bagian lain dikirim ke dokter sebagai permintaan." · `request_change`: "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda dikirim ke dokter sebagai permintaan dan menunggu persetujuan." |
 | Alert `unavailable` | Judul "Catatan belum bisa disimpan" · "Catatan pemeriksaan belum dibuat dokter. Minta dokter mengisinya atau memberi delegasi." + tautan "Buka halaman kunjungan" |
-| Field | Keluhan · Hasil pemeriksaan · Diagnosis · Tindakan · Obat/resep · Ringkasan pemeriksaan · Rekomendasi perawatan (label dari server, `MedicalRecordField::label`) · di luar delegasi: "Di luar delegasi." |
+| Field | Keluhan · Hasil pemeriksaan · Diagnosis · Tindakan · Obat/resep · Ringkasan pemeriksaan · Rekomendasi perawatan (label dari server, `MedicalRecordField::label`) · bagian `request_fields` yang berubah: bantuan "Dikirim ke dokter sebagai permintaan." + badge "Menunggu dokter" · di luar `direct_fields` dan `request_fields`: "Hanya-baca." |
 | Langkah 2 | Tombol "Lihat riwayat kunjungan" |
 | Langkah 3 | "Lampiran" · "Tampil ke pasien" / "Tidak tampil ke pasien" · "Pilih berkas" (JPG, JPEG, PNG, atau PDF, maksimal {n} MB) · tanpa izin: "Anda tidak punya izin mengelola lampiran." |
-| Langkah 4 | "Visibilitas" · sakelar "Tampilkan ke pasien" · tanpa izin: "Anda tidak punya izin mengatur visibilitas." · mode `request_change`: field "Alasan perubahan" |
+| Langkah 4 | "Visibilitas" · sakelar "Tampilkan ke pasien" · tanpa izin: "Anda tidak punya izin mengatur visibilitas." · "Alasan perubahan" (wajib; **hanya bila ada bagian `request_fields` yang berubah**, di mode `direct` maupun `request_change`) |
 | Footer | Batal · Sebelumnya · Lanjut · Simpan (kata baku §2: "Kembali" hanya untuk menutup dialog; di footer wizard "Batal" berarti menutup wizard) |
 | Dialog buang isian | Judul "Buang isian yang belum disimpan?" · "Perubahan pada catatan pemeriksaan {nama} tidak akan disimpan." · "Kembali" · "Buang" |
-| Toast sukses (flash server, §4) | `direct`: "Catatan pemeriksaan {nama} disimpan." (`medical-records.saved`) · `request_change`: permintaan perubahan terkirim (`medical-records.change_request_submitted`) |
+| Toast sukses (flash server, §4) | `PATCH`: "Catatan pemeriksaan {nama} disimpan." (`medical-records.saved`) · permintaan: permintaan perubahan terkirim (`medical-records.change_request_submitted`); simpan campuran memunculkan keduanya |
+| Ringkasan simpan (`Alert` info di panel detail) | "Tersimpan: {bagian}. Menunggu persetujuan dokter: {bagian}." (bagian kosong dihilangkan; label bagian dari `wizard.fields[].label`) |
+| Gagal sebagian (`Alert` danger di wizard) | "Perubahan langsung sudah tersimpan, tetapi permintaan perubahan belum terkirim. {galat}" |
+| Akses hilang saat menyimpan (toast `error`) | 404 "Anda tidak lagi punya akses ke pendaftaran ini." · 403 "Anda tidak punya izin menyimpan catatan ini." |
 | Panel riwayat | Judul "Riwayat Kunjungan" · bagian kosong tidak tampil · "Catatan kunjungan ini belum diisi." · "Belum ada kunjungan sebelumnya." · "Gagal memuat riwayat kunjungan." + "Coba lagi" · tautan "Buka kunjungan" |
 | Panel walk-in | Judul "Daftarkan pasien" · tombol "Daftarkan pasien" · sukses "Pasien terdaftar" + "Daftarkan pasien lain" · "Selesai" (teks lain mengikuti `05`) |
 | Tombol tutup panel | "Tutup" (panel pertama) · "Tutup panel" (panel bertumpuk, ikon `>`) |
