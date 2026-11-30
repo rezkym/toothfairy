@@ -204,3 +204,112 @@ describe('D-252: token tema dan CSS odontogram terpisah', () => {
         expect([...missing]).toEqual([]);
     });
 });
+
+// Sumber: design/02 §4 (`--now-line`), §3 (`text-primary-active`), §7.4 (geometri), §7.5 (gerak panel), §8
+// (`--unavailable-pattern`), §12 butir 6; D-306, D-310 butir 3, 9, 10; D-312 U4. Pemilik token: worker K (R0 S2).
+describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
+    const tokens = rootTokens(appCss);
+
+    it('--now-line adalah alias --tab-active (bukan hex baru) dan terdaftar sebagai warna Tailwind', () => {
+        expect(tokens.get('--now-line')).toBe('var(--tab-active)');
+        expect(appCss).toMatch(/--color-now-line:\s*var\(--now-line\)/);
+    });
+
+    it('--color-primary-active terdaftar agar kelas text-primary-active ada (jam pada judul blok sesi)', () => {
+        expect(appCss).toMatch(
+            /--color-primary-active:\s*var\(--primary-active\)/,
+        );
+    });
+
+    it('geometri: tinggi satu jam 96px (spacing 24) dan gerak panel 300ms dengan kurva keluar-lembut', () => {
+        expect(tokens.get('--calendar-hour-height')).toBe('--spacing(24)');
+        expect(tokens.get('--motion-panel-duration')).toBe('300ms');
+        expect(tokens.get('--motion-panel-ease')).toBe(
+            'cubic-bezier(0.22, 1, 0.36, 1)',
+        );
+    });
+
+    it('--unavailable-pattern hanya memakai variabel token yang ada (garis 1px tiap 8px) dan kelas bg-unavailable ada', () => {
+        const pattern = tokens.get('--unavailable-pattern') ?? '';
+
+        expect(pattern).toContain('repeating-linear-gradient(');
+        expect(pattern).toContain('135deg');
+        expect(pattern).toContain('var(--table-border) 0 1px');
+        expect(pattern).toContain('var(--muted) 1px 8px');
+        expect(pattern).not.toMatch(colorLiteral);
+        expect(appCss).toContain('@utility bg-unavailable');
+    });
+});
+
+// Angka kontras di design/02 §3, §4, §8 dan design/04 §14.4–§14.5 (rumus WCAG 2.1, 2 desimal) untuk pasangan yang
+// semua nilainya hex di `:root`; pasangan dengan token oklch (status `-soft`) dibuktikan `DesignTokenTest` di browser.
+describe('D-312: kontras pasangan warna kalender sesuai angka dokumen', () => {
+    const tokens = rootTokens(appCss);
+
+    const resolve = (name: string): string => {
+        let value = tokens.get(name) ?? '';
+
+        for (let depth = 0; depth < 5; depth += 1) {
+            const match = /^var\((--[a-z0-9-]+)\)$/.exec(value);
+
+            if (match === null) {
+                break;
+            }
+
+            value = tokens.get(match[1]) ?? '';
+        }
+
+        return value === 'oklch(1 0 0)' ? '#ffffff' : value;
+    };
+
+    const channel = (hex: string, start: number): number => {
+        const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+
+        return value <= 0.03928
+            ? value / 12.92
+            : ((value + 0.055) / 1.055) ** 2.4;
+    };
+
+    const luminance = (hex: string): number =>
+        0.2126 * channel(hex, 1) +
+        0.7152 * channel(hex, 3) +
+        0.0722 * channel(hex, 5);
+
+    const ratio = (foreground: string, background: string): number => {
+        const [light, dark] = [
+            luminance(resolve(foreground)),
+            luminance(resolve(background)),
+        ].sort((a, b) => b - a);
+
+        return Math.round(((light + 0.05) / (dark + 0.05)) * 100) / 100;
+    };
+
+    it.each([
+        ['--primary-active', '--primary-soft', 6.58],
+        ['--foreground', '--primary-soft', 15.27],
+        ['--muted-foreground', '--primary-soft', 6.66],
+        ['--primary-active', '--white', 7.33],
+        ['--now-line', '--white', 15.79],
+        ['--now-line', '--muted', 14.73],
+        ['--now-line', '--primary-soft', 14.18],
+        ['--muted-foreground', '--muted', 6.91],
+        ['--white', '--now-line', 15.79],
+    ])('%s di atas %s = %f', (foreground, background, expected) => {
+        expect(ratio(foreground, background)).toBe(expected);
+    });
+
+    it('semua pasangan teks kalender memenuhi ≥4.5:1', () => {
+        for (const [foreground, background] of [
+            ['--primary-active', '--primary-soft'],
+            ['--foreground', '--primary-soft'],
+            ['--muted-foreground', '--primary-soft'],
+            ['--muted-foreground', '--muted'],
+            ['--white', '--now-line'],
+        ]) {
+            expect(
+                ratio(foreground, background),
+                `${foreground}/${background}`,
+            ).toBeGreaterThanOrEqual(4.5);
+        }
+    });
+});
