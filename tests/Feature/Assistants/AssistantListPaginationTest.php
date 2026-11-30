@@ -24,12 +24,12 @@ beforeEach(function () {
     ]);
 });
 
-it('D-255: asisten dan undangan dipaginasi sendiri; asisten urut nama A-Z lalu id, undangan terbaru dulu', function () {
+it('D-255, D-286: asisten dan undangan dipaginasi sendiri; asisten urut nama A-Z lalu id, undangan terbaru dulu', function () {
     ($this->assignments)(ListPagination::PER_PAGE + 1);
     $invites = ($this->invites)(ListPagination::PER_PAGE + 1);
     $this->actingAs($this->owner)->get('/staff/assistants')->assertInertia(fn (Assert $page) => $page
         ->has('assistants.data', ListPagination::PER_PAGE)->where('assistants.meta.total', ListPagination::PER_PAGE + 1)
-        ->where('assistants.data.0.name', 'Asisten 01')->where('assistants.data.19.name', 'Asisten 20')
+        ->where('assistants.data.0.name', 'Asisten 01')->where('assistants.data.'.(ListPagination::PER_PAGE - 1).'.name', sprintf('Asisten %02d', ListPagination::PER_PAGE))
         ->has('invites.data', ListPagination::PER_PAGE)->where('invites.data.0.id', $invites->last()->id)
         ->where('assistants.links.next', fn (string $url) => str_contains($url, 'assistants_page=2'))
         ->where('invites.links.next', fn (string $url) => str_contains($url, 'invites_page=2')));
@@ -37,6 +37,36 @@ it('D-255: asisten dan undangan dipaginasi sendiri; asisten urut nama A-Z lalu i
         ->has('invites.data', 1)->where('invites.data.0.id', $invites->first()->id)->where('invites.meta.current_page', 2)
         ->where('assistants.meta.current_page', 1)->has('assistants.data', ListPagination::PER_PAGE));
 });
+
+it('D-286: asisten dan undangan punya kunci jumlah baris sendiri (assistants_per_page, invites_per_page) yang tidak saling memengaruhi', function () {
+    ($this->assignments)(25);
+    ($this->invites)(25);
+
+    $this->actingAs($this->owner)->get('/staff/assistants?assistants_per_page=20')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('assistants.data', 20)->where('assistants.meta.per_page', 20)->where('assistants.meta.total', 25)
+        ->has('invites.data', ListPagination::PER_PAGE)->where('invites.meta.per_page', ListPagination::PER_PAGE)->where('invites.meta.total', 25));
+    $this->get('/staff/assistants?invites_per_page=25')->assertInertia(fn (Assert $page) => $page
+        ->has('invites.data', 25)->where('invites.meta.per_page', 25)->where('invites.meta.last_page', 1)
+        ->has('assistants.data', ListPagination::PER_PAGE)->where('assistants.meta.per_page', ListPagination::PER_PAGE));
+    $this->get('/staff/assistants?assistants_per_page=20&invites_per_page=40')->assertInertia(fn (Assert $page) => $page
+        ->where('assistants.meta.per_page', 20)->where('invites.meta.per_page', 40)
+        ->where('assistants.links.next', fn (string $url) => str_contains($url, 'assistants_per_page=20') && str_contains($url, 'invites_per_page=40')));
+    // `per_page` polos bukan kunci halaman ini: tidak memengaruhi satu pun daftar.
+    $this->get('/staff/assistants?per_page=50')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('assistants.meta.per_page', ListPagination::PER_PAGE)->where('invites.meta.per_page', ListPagination::PER_PAGE));
+});
+
+it('D-286: assistants_per_page di luar pilihan jatuh ke bawaan tanpa galat; bukan bilangan bulat ditolak validasi', function (string $key) {
+    ($this->assignments)(ListPagination::PER_PAGE + 1);
+    ($this->invites)(ListPagination::PER_PAGE + 1);
+    $listKey = str_replace('_per_page', '', $key);
+
+    foreach ([3, 51, 0] as $outside) {
+        $this->actingAs($this->owner)->get("/staff/assistants?{$key}={$outside}")->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where("{$listKey}.meta.per_page", ListPagination::PER_PAGE)->has("{$listKey}.data", ListPagination::PER_PAGE), "{$key}={$outside}");
+    }
+    $this->from('/staff/assistants')->get("/staff/assistants?{$key}=abc")->assertRedirect('/staff/assistants')->assertSessionHasErrors($key);
+})->with(['assistants_per_page', 'invites_per_page']);
 
 it('D-255: q mencari nama asisten dan cabang pada asisten, cabang saja pada undangan (kode tersamar tidak dicari)', function () {
     ($this->assignments)(2);
