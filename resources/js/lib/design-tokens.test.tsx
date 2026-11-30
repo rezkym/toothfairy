@@ -204,3 +204,37 @@ describe('D-252: token tema dan CSS odontogram terpisah', () => {
         expect([...missing]).toEqual([]);
     });
 });
+
+// Sumber: design/02 §4 (`--now-line`), §3 (`text-primary-active`), §7.4 (geometri), §7.5 (gerak panel), §8
+// (`--unavailable-pattern`), §12 butir 6; D-306, D-310 butir 3, 9, 10; D-312 U4. Pemilik token: worker K (R0 S2).
+describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
+    const tokens = rootTokens(appCss);
+
+    it('--now-line adalah alias --tab-active (bukan hex baru) dan terdaftar sebagai warna Tailwind', () => {
+        expect(tokens.get('--now-line')).toBe('var(--tab-active)');
+        expect(appCss).toMatch(/--color-now-line:\s*var\(--now-line\)/);
+    });
+
+    it('--color-primary-active terdaftar agar kelas text-primary-active ada (jam pada judul blok sesi)', () => {
+        expect(appCss).toMatch(/--color-primary-active:\s*var\(--primary-active\)/);
+    });
+
+    it('geometri: tinggi satu jam 96px (spacing 24) dan gerak panel 300ms dengan kurva keluar-lembut', () => {
+        expect(tokens.get('--calendar-hour-height')).toBe('--spacing(24)');
+        expect(tokens.get('--motion-panel-duration')).toBe('300ms');
+        expect(tokens.get('--motion-panel-ease')).toBe(
+            'cubic-bezier(0.22, 1, 0.36, 1)',
+        );
+    });
+
+    it('--unavailable-pattern hanya memakai variabel token yang ada (garis 1px tiap 8px) dan kelas bg-unavailable ada', () => {
+        const pattern = tokens.get('--unavailable-pattern') ?? '';
+
+        expect(pattern).toContain('repeating-linear-gradient(');
+        expect(pattern).toContain('135deg');
+        expect(pattern).toContain('var(--table-border) 0 1px');
+        expect(pattern).toContain('var(--muted) 1px 8px');
+        expect(pattern).not.toMatch(colorLiteral);
+        expect(appCss).toContain('@utility bg-unavailable');
+    });
+});
