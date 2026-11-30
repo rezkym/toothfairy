@@ -35,4 +35,14 @@ return [
     'approval_origin_cancelled' => 'Pendaftaran asal sudah Dibatalkan.',
     'approval_origin_no_show' => 'Pasien tidak hadir di pendaftaran asal.',
     'rescheduled_notification' => 'Jadwal pendaftaran :previous_reference_number untuk :name dipindahkan ke :reference_number. Nomor antrean :number.',
+
+    // D-309, design/07 §2d: alasan ruang kosong kalender asisten tidak bisa diklik untuk walk-in.
+    'calendar' => [
+        'walk_in' => [
+            'full' => 'Kuota penuh.',
+            'closed' => 'Sesi sudah ditutup.',
+            'finished' => 'Sesi sudah selesai.',
+            'forbidden' => 'Anda tidak punya izin mendaftarkan pasien langsung.',
+        ],
+    ],
 ];

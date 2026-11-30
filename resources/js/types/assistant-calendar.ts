@@ -386,8 +386,6 @@ export type CalendarPanelsOpeners = {
 
 export type CalendarPanelsProps = {
     state: CalendarPanelsState;
-    /** Zona sumbu kalender (`calendar.timezone`). */
-    timezone: string;
     familyRelationships: EnumOption[];
     /** `bookingRules.self_cancellation_cutoff_minutes` halaman, untuk `BookingChecklist` panel walk-in (P-Q1). */
     cancellationCutoffMinutes: number;

@@ -132,6 +132,18 @@ function lastCall(mock: ReturnType<typeof vi.fn>): VisitCall {
 }
 
 describe('ExamWizardPanel: susunan dan navigasi (design/04 §15.1, §15.5)', () => {
+    it('keputusan orchestrator P-#4: pergantian langkah memakai --motion-step-duration (150ms; keluar + masuk = 300ms), bukan durasi panel', async () => {
+        const panel = await openWizard();
+        const content = panel.querySelector('[role="region"] > div');
+
+        expect(content?.className).toContain(
+            'duration-(--motion-step-duration)',
+        );
+        expect(content?.className).not.toContain('--motion-panel-duration');
+        expect(content?.className).toContain('ease-(--motion-panel-ease)');
+        expect(content?.className).toContain('motion-reduce:animate-none');
+    });
+
     it('kepala "Catatan Pemeriksaan" + ">" Tutup panel; stepper; kotak info role=status; isi langkah 1 terisi catatan', async () => {
         const panel = await openWizard();
 

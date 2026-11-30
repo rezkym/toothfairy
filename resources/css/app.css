@@ -54,6 +54,8 @@
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary-soft: var(--primary-soft);
+    --color-primary-active: var(--primary-active);
+    --color-now-line: var(--now-line);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -231,6 +233,18 @@
         #f8f8f8 45%,
         #f9f4f1 100%
     );
+
+    /* Kalender sesi asisten [D-306, D-310 butir 3, 9, 10; design/02 §4, §7.4, §7.5, §8] */
+    --now-line: var(--tab-active);
+    --unavailable-pattern: repeating-linear-gradient(
+        135deg,
+        var(--table-border) 0 1px,
+        var(--muted) 1px 8px
+    );
+    --calendar-hour-height: --spacing(24);
+    --motion-panel-duration: 300ms;
+    --motion-step-duration: 150ms;
+    --motion-panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @utility bg-app {
@@ -247,6 +261,12 @@
 @utility bg-tab-strip {
     background-color: var(--muted);
     background-image: var(--tab-strip-gradient);
+}
+
+/* Pola garis blok "Tidak tersedia" dan "Cuti" di kalender sesi asisten (design/02 §8); dilarang dipakai di tempat lain. */
+@utility bg-unavailable {
+    background-color: var(--muted);
+    background-image: var(--unavailable-pattern);
 }
 
 @layer base {

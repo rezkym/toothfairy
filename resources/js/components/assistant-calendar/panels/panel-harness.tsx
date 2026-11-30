@@ -43,7 +43,6 @@ function Harness({
     return (
         <CalendarPanels
             state={state}
-            timezone="Asia/Jakarta"
             familyRelationships={[{ value: 'child', label: 'Anak' }]}
             cancellationCutoffMinutes={60}
             onStateChange={(next) => {

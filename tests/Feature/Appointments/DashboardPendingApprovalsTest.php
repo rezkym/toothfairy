@@ -110,7 +110,7 @@ it('BOOK-17, D-123: satu waktu UTC dihitung berbeda sesuai tanggal tiap cabang',
         ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 1)->where('pendingApprovalsCount', 2));
 });
 
-it('TC-36, BOOK-17, D-123: scope pasangan tepat untuk asisten dan pencabutan langsung tercermin', function () {
+it('TC-36, BOOK-17, D-123, D-307: scope pasangan tepat untuk asisten (kalender) dan akun ganda (dashboard lama), pencabutan langsung tercermin', function () {
     $otherDoctor = Doctor::factory()->create();
     $otherBranch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
@@ -122,11 +122,18 @@ it('TC-36, BOOK-17, D-123: scope pasangan tepat untuk asisten dan pencabutan lan
             'starts_at' => now()->addMinutes($index + 1), 'ends_at' => now()->addHour()]);
         Appointment::factory()->create(['appointment_session_id' => $session->id]);
     }
-    $this->actingAs($assistant)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
+    $dual = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create()->assignRole('doctor');
+    DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $dual->id, 'doctor_id' => $otherDoctor->id,
+        'branch_id' => $otherBranch->id, 'status' => AssignmentStatus::Active]);
+    $this->actingAs($dual)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
         ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 2));
-    DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->where('doctor_id', $this->doctor->id)
+    $this->actingAs($assistant)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->component('staff/assistant-dashboard')->where('pendingApprovalsReminderCount', 2));
+    DoctorAssistantAssignment::query()->whereIn('assistant_user_id', [$assistant->id, $dual->id])->where('doctor_id', $this->doctor->id)
         ->update(['status' => AssignmentStatus::Revoked]);
     $this->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->component('staff/assistant-dashboard')->where('pendingApprovalsReminderCount', 1));
+    $this->actingAs($dual)->get('/staff/dashboard')->assertInertia(fn (Assert $page) => $page
         ->component('staff/dashboard')->where('pendingApprovalsReminderCount', 1));
 });
 
