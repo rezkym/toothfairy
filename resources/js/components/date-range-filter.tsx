@@ -147,7 +147,7 @@ export function DateFilterPopover({
                     align="start"
                     collisionPadding={16}
                     data-test={testId ? `${testId}-popover` : undefined}
-                    className="max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-2rem)] overflow-y-auto p-0"
+                    className="max-h-(--radix-popover-content-available-height) w-auto max-w-(--radix-popover-content-available-width) overflow-y-auto p-0"
                 >
                     <div className="flex flex-col md:flex-row">
                         <div
