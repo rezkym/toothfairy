@@ -36,6 +36,8 @@ class AssistantCalendarResource extends JsonResource
             // D-129 butir 2d: sama dengan WalkInController::create (tanpa Self).
             'familyRelationships' => EnumOptionResource::collection(collect(FamilyRelationship::cases())
                 ->reject(fn (FamilyRelationship $relationship): bool => $relationship === FamilyRelationship::Self)->values())->resolve($request),
+            // Sama dengan WalkInController::create: panel walk-in memakainya untuk ringkasan batas pembatalan mandiri.
+            'bookingRules' => (new JsonResource(['self_cancellation_cutoff_minutes' => (int) config('clinic.self_cancellation_cutoff_minutes')]))->resolve($request),
             'calendar' => [
                 'timezone' => $this->data['timezone'],
                 'today' => $this->data['today'],
