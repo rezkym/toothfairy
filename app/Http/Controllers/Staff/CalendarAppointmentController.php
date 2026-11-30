@@ -13,7 +13,7 @@ class CalendarAppointmentController extends Controller
     /** Detail pendaftaran untuk panel kalender asisten (D-310, D-311); izin `viewForStaff` dipasang di route. */
     public function show(Request $request, Appointment $appointment): JsonResponse
     {
-        $appointment->load(['patient', 'visit', 'session.doctor', 'session.branch']);
+        $appointment->loadMissing(['patient', 'visit', 'session.doctor', 'session.branch']);
 
         return (new CalendarAppointmentDetailResource($appointment))->response($request);
     }

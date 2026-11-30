@@ -109,6 +109,15 @@ class User extends Authenticatable
         return $this->hasRole('doctor') && ! $this->hasAnyRole(['assistant', 'admin', 'superadmin']);
     }
 
+    /**
+     * Kalender dashboard asisten [D-307]: ber-role `assistant` dan bukan dokter, admin, atau Superadmin. Akun ganda [D-133]
+     * tetap memakai `staff/dashboard` lama.
+     */
+    public function usesAssistantCalendar(): bool
+    {
+        return $this->hasRole('assistant') && ! $this->hasAnyRole(['doctor', 'admin', 'superadmin']);
+    }
+
     public function ownsPatient(Patient $patient): bool
     {
         return $patient->account_user_id === $this->id;
