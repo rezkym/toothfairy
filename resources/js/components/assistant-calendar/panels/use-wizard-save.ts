@@ -166,6 +166,24 @@ export function useWizardSave({
                 setChainError(received.change_request);
             }
         };
+        // Langkah berakhir tanpa onSuccess/onError (mis. 500, 419; R1 #2): alert galat teknis (design/07 §2d, §4).
+        const failUnexpected = (kind: StepKind) => {
+            const message = PANEL_TEXT.wizard.saveFailed;
+
+            if (!hasSaved) {
+                setChainError(message);
+
+                return;
+            }
+
+            setChainError(
+                kind === 'change_request'
+                    ? PANEL_TEXT.wizard.partialFailure(message)
+                    : message,
+            );
+            onReloadDetail();
+            onChanged();
+        };
         const run = (index: number) => {
             const step = steps[index];
             const isLast = index === steps.length - 1;
@@ -174,10 +192,13 @@ export function useWizardSave({
                 onAccessLost(message);
             }, RECORD_SAVE_ACCESS_LOST);
 
+            let hasSucceeded = false;
+
             step.send({
                 ...shared,
                 onSuccess: () => {
                     hasSaved = true;
+                    hasSucceeded = true;
 
                     if (isLast) {
                         end();
@@ -199,8 +220,17 @@ export function useWizardSave({
 
                     return handled;
                 },
+                // Langkah yang tidak berlanjut selalu mengakhiri rantai, apa pun sebabnya (R1 #2).
                 onFinish: () => {
-                    if (isLast) {
+                    if (isEnded) {
+                        return;
+                    }
+
+                    if (!hasSucceeded) {
+                        failUnexpected(step.kind);
+                    }
+
+                    if (!hasSucceeded || isLast) {
                         end();
                     }
                 },
