@@ -13,14 +13,15 @@ import { singlePage } from '@/components/paginated';
 import { patientVisitListItem } from '@/components/visits-history/patient-visit-fixture';
 import VisitIndex from '@/pages/patient/visits/index';
 
-const { get, pageProps } = vi.hoisted(() => ({
+const { get, pageProps, pageState } = vi.hoisted(() => ({
     get: vi.fn(),
     pageProps: { current: { errors: {} } as Record<string, unknown> },
+    pageState: { url: '/visits' },
 }));
 
 vi.mock('@inertiajs/react', () => ({
     router: { get },
-    usePage: () => ({ props: pageProps.current }),
+    usePage: () => ({ url: pageState.url, props: pageProps.current }),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     Link: ({
         href,
@@ -39,19 +40,33 @@ vi.mock('@inertiajs/react', () => ({
 beforeEach(() => {
     get.mockReset();
     pageProps.current = { errors: {} };
+    pageState.url = '/visits';
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
-// D-255, jawaban orchestrator Q4/Q5/Q6: Riwayat kunjungan = daftar baris (design/04 §7.2) + kolom cari (anggota, dokter, cabang)
-// + paginasi bersama; filter anggota `?patient=` ikut terbawa saat mencari.
+// D-255, jawaban orchestrator Q4/Q5/Q6: Riwayat kunjungan + kolom cari (anggota, dokter, cabang) + paginasi bersama; filter
+// anggota `?patient=` ikut terbawa saat mencari. D-289: daftar = Data Table bergaris (bukan daftar baris); D-287: cari otomatis
+// (Enter langsung), kunci filter terbawa dibaca dari URL (string); D-291, D-294: rentang di bar info, paginasi bernomor.
 const MEMBERS = [
     { id: 1, name: 'Siti Aminah' },
     { id: 2, name: 'Anak Pertama' },
 ];
 
 describe('patient/visits/index (D-255)', () => {
-    it('kolom cari anggota/dokter/cabang; mencari membawa filter anggota', () => {
+    it('D-287, D-289: kolom cari anggota/dokter/cabang; mencari (Enter) membawa filter anggota dari URL', () => {
+        pageState.url = '/visits?patient=2';
         render(
             <VisitIndex
                 visits={singlePage([patientVisitListItem()])}
@@ -69,17 +84,24 @@ describe('patient/visits/index (D-255)', () => {
         fireEvent.submit(field.closest('form')!);
         expect(get).toHaveBeenCalledWith(
             '/visits',
-            { patient: 2, q: 'Rina' },
+            { patient: '2', q: 'Rina' },
             expect.anything(),
         );
     });
 
-    it('lebih dari satu halaman: paginasi; kosong dengan kata cari = "tidak ditemukan"', () => {
+    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor, rentang "1–10 dari 32" di bar info; kosong dengan kata cari = "tidak ditemukan"', () => {
         const { unmount } = render(
             <VisitIndex
                 visits={{
                     data: [patientVisitListItem()],
-                    meta: { total: 32, last_page: 2, from: 1, to: 20 },
+                    meta: {
+                        current_page: 1,
+                        per_page: 10,
+                        total: 32,
+                        last_page: 4,
+                        from: 1,
+                        to: 10,
+                    },
                     links: { prev: null, next: '/visits?page=2' },
                 }}
                 members={MEMBERS}
@@ -91,7 +113,12 @@ describe('patient/visits/index (D-255)', () => {
                 name: 'Halaman riwayat kunjungan',
             }),
         ).not.toBeNull();
-        expect(screen.getByText('1–20 dari 32')).not.toBeNull();
+        expect(screen.getByText('1–10 dari 32')).not.toBeNull();
+        expect(
+            document
+                .querySelector('[data-test="patient-visits-pagination"]')
+                ?.textContent?.includes('dari 32'),
+        ).toBe(false);
         unmount();
 
         render(

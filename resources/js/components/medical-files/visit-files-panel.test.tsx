@@ -5,7 +5,14 @@ import {
     render,
     screen,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import { staffMedicalFile } from '@/components/medical-files/medical-file-fixture';
 import { VisitFilesPanel } from '@/components/medical-files/visit-files-panel';
@@ -20,16 +27,35 @@ type VisitOptions = {
 
 const { put, post } = vi.hoisted(() => ({ put: vi.fn(), post: vi.fn() }));
 
-vi.mock('@inertiajs/react', () => ({ router: { put, post } }));
+// D-289 (2): daftar di dalam panel = Data Table (`MedicalFileList`) yang membaca `usePage().url`.
+vi.mock('@inertiajs/react', () => ({
+    router: { put, post, get: vi.fn() },
+    usePage: () => ({
+        url: '/staff/visits/12?tab=files',
+        props: { clinicTimezone: 'Asia/Jakarta' },
+    }),
+}));
 
 // Harapan: design/06 §4 `staff/visits/show` tab Lampiran (unggah multi-file, daftar baris, atur visibilitas; switch per
 // lampiran mengikuti `medical-files.manage`), kontrak D-185/D-186 (PUT `staff.files.visibility.update` body
 // `{is_visible_to_patient}`, `can_manage_files`), keputusan D-187 (b) tanpa izin: alert info tanpa unggah/daftar/switch;
 // (c) PUT per klik menunggu respons, switch lain nonaktif, yang diklik aria-disabled + spinner, 422 = alert danger.
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
+});
+
 afterEach(() => {
     cleanup();
     put.mockReset();
     post.mockReset();
+    vi.unstubAllGlobals();
 });
 
 const NO_PERMISSION =
