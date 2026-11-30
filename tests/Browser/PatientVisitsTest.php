@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
  * 404, urutan) sudah dibuktikan `tests/Feature/Patient/VisitHistoryPrivacyTest.php`; isi komponen per elemen di Vitest
  * `resources/js/components/visits-history/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
  */
+// D-289: wadah `patient-visits` kini `<table>` (dulu `<ul>`), baris `<tr>` dengan `data-test` lama `patient-visit-{id}`.
 const VISIT_LIST = '[data-test="patient-visits"]';
 const HISTORY_TABS = '[data-test="patient-history-tabs"]';
 const MEMBER_CHIPS = '[data-test="family-member-chips"]';
@@ -78,7 +79,7 @@ function patientVisitsPage(string $path = '/visits', int $width = 1440): mixed
     return visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f]: judul, h1, tab tautan Kunjungan aktif, chip anggota, baris seluruh keluarga urut server; chip menyaring; baris membuka detail; menu "Riwayat" aktif', function () {
+it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f], D-289: judul, h1, tab tautan Kunjungan aktif, chip anggota, baris tabel seluruh keluarga urut server; chip menyaring; baris membuka detail; menu "Riwayat" aktif', function () {
     [, $self, $child, $mine, $childVisit] = patientVisitsFixture();
 
     $page = patientVisitsPage()
@@ -89,17 +90,19 @@ it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f]: judul, 
         ->assertSeeIn(MEMBER_CHIPS.' a[aria-current="page"]', 'Semua')
         ->assertSeeIn("@patient-visit-{$mine->id}", 'Budi Pemilik')
         ->assertSeeIn("@patient-visit-{$mine->id}", 'Senin, 10 November 2036')
-        ->assertSeeIn("@patient-visit-{$mine->id}", 'drg. Rina Wijaya · Cabang Utama')
+        // D-289: dokter dan cabang kini dua sel (dulu satu baris "drg. Rina Wijaya · Cabang Utama").
+        ->assertSeeIn("[data-test=\"patient-visit-{$mine->id}\"] td:nth-child(3)", 'drg. Rina Wijaya')
+        ->assertSeeIn("[data-test=\"patient-visit-{$mine->id}\"] td:nth-child(4)", 'Cabang Utama')
         ->assertSeeIn("@patient-visit-{$childVisit->id}", 'Dodi Pemilik')
         ->assertSeeIn("@patient-visit-{$childVisit->id}", 'Rabu, 1 Oktober 2036')
         ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-patient-visits');
 
-    expect($page->script('() => [...document.querySelectorAll(\''.VISIT_LIST.' li\')].map((li) => li.dataset.test)'))
+    expect($page->script('() => [...document.querySelectorAll(\''.VISIT_LIST.' tbody tr\')].map((row) => row.dataset.test)'))
         ->toBe(["patient-visit-{$mine->id}", "patient-visit-{$childVisit->id}"])
         ->and($page->script('() => [...document.querySelectorAll(\''.MEMBER_CHIPS.' a\')].map((a) => a.textContent.trim())'))
         ->toBe(['Semua', 'Budi Pemilik', 'Dodi Pemilik'])
-        // Tanpa tombol utama (design/06 §3 Aksi utama "—").
-        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\')).length'))->toBe(0);
+        // Tanpa tombol utama (design/06 §3 Aksi utama "—"). D-289: tombol aksi "Lihat" kini di kolom baris tabel, tidak dihitung.
+        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\') && !button.closest(\'tbody\')).length'))->toBe(0);
 
     $page->click(MEMBER_CHIPS.' a:has-text("Dodi Pemilik")')
         ->assertScript('window.location.search', "?patient={$child->id}")
@@ -112,12 +115,13 @@ it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f]: judul, 
     expect($self->id)->not->toBe($child->id);
 });
 
-it('design/04 §10, design/06 §3 [D-192 c/f]: akun satu anggota tanpa kunjungan → "Belum ada riwayat kunjungan." dalam bingkai, tanpa chip', function () {
+it('design/04 §10, design/06 §3 [D-192 c/f], D-273, D-289: akun satu anggota tanpa kunjungan → "Belum ada riwayat kunjungan." di satu baris tabel, tanpa chip', function () {
     test()->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
 
     patientVisitsPage()
         ->assertSeeIn(VISIT_LIST, 'Belum ada riwayat kunjungan.')
-        ->assertMissing(VISIT_LIST.' ul')
+        ->assertScript('() => document.querySelectorAll(\''.VISIT_LIST.' tbody tr\').length', 1)
+        ->assertPresent(VISIT_LIST.' tbody tr [data-slot="table-empty"]')
         ->assertMissing(MEMBER_CHIPS)
         ->assertPresent(HISTORY_TABS);
 });
@@ -178,7 +182,7 @@ it('design/06 §3 `patient/follow-ups/index` [D-36, D-192 a/b]: tab tautan "Kunj
         ->assertSeeIn(HISTORY_TABS.' a[aria-current="page"]', 'Kunjungan');
 });
 
-it('08-testing §5A, design/07 §5, D-114 [D-192]: keyboard saja — tab "Kontrol", chip, baris kunjungan bercincin fokus; Enter membuka detail; di detail Tab ke gigi dan "Unduh"', function () {
+it('08-testing §5A, design/07 §5, D-114 [D-192], D-287, D-289, D-291: keyboard saja — tab "Kontrol", chip, baris kunjungan bercincin fokus; Enter membuka detail; di detail Tab ke gigi dan "Unduh"', function () {
     [, $self, $child, $mine] = patientVisitsFixture();
     patientVisitRecord($mine, $self, true);
     $file = $mine->getMedia('medical_files')->firstWhere('name', 'Rontgen panoramik');
@@ -192,15 +196,17 @@ it('08-testing §5A, design/07 §5, D-114 [D-192]: keyboard saja — tab "Kontro
         ->assertScript('document.activeElement.textContent', 'Semua')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->script("() => document.querySelector('".MEMBER_CHIPS." li:last-child a').focus()");
-    // Dua langkah ditambah atas izin orchestrator (D-255, kolom cari baru): kolom cari lalu tombol "Cari"; harapan lain tetap.
+    // Dua langkah ditambah atas izin orchestrator (D-255, kolom cari baru): kolom cari lalu perhentian berikutnya; harapan lain tetap.
+    // D-287: tombol "Cari" dihapus; D-291: perhentian setelah kolom cari = "Baris per halaman" di bar info di atas tabel.
     $page->keys(MEMBER_CHIPS.' li:last-child a', ['Tab'])
         ->assertScript('document.activeElement.id', 'visit-search')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('#visit-search', ['Tab'])
-        ->assertScript('document.activeElement.textContent.trim()', 'Cari')
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('form[role=search] button[type=submit]', ['Tab'])
-        ->assertScript('document.activeElement.closest("li")?.dataset.test', "patient-visit-{$mine->id}")
+    // D-289: baris kini `<tr>` (dulu `<li>`).
+    $page->keys('[data-test="patient-visits-info"] [role="combobox"]:focus', ['Tab'])
+        ->assertScript('document.activeElement.closest("tr")?.dataset.test', "patient-visit-{$mine->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Enter'])->assertPathIs("/visits/{$mine->id}");
 
@@ -214,7 +220,7 @@ it('08-testing §5A, design/07 §5, D-114 [D-192]: keyboard saja — tab "Kontro
     expect($child->name)->toBe('Dodi Pemilik');
 });
 
-it('NFR-01, design/03 §6/§7, design/04 §7.2 (K1) [D-192]: daftar dan detail rapi di 390/768/1440 tanpa scroll horizontal; chip, baris, tab, "Unduh" ≥ 44px ponsel / 40px', function () {
+it('NFR-01, design/03 §6/§7, design/04 §7.2 (K1) [D-192], D-298: daftar dan detail rapi di 390/768/1440 tanpa scroll horizontal; chip, tab, "Unduh" ≥ 44px ponsel / 40px; baris tabel ≥ 64px ponsel / 48px mulai 768px', function () {
     [, $self, , $mine] = patientVisitsFixture();
     patientVisitRecord($mine, $self, true);
     $file = $mine->getMedia('medical_files')->firstWhere('name', 'Rontgen panoramik');
@@ -225,7 +231,8 @@ it('NFR-01, design/03 §6/§7, design/04 §7.2 (K1) [D-192]: daftar dan detail r
         $page->resize($width, 900)->refresh()->assertPresent("@patient-visit-{$mine->id}");
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script('() => Math.min(...[...document.querySelectorAll(\''.MEMBER_CHIPS.' a, '.HISTORY_TABS.' a\')].map((a) => Math.round(a.getBoundingClientRect().height)))'))->toBeGreaterThanOrEqual(40, "lebar {$width}")
-            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"patient-visit-{$mine->id}\"] a').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual(64, "lebar {$width}");
+            // D-298: tinggi diukur pada baris `tr` (dulu tautan `a` di dalam `<li>`): ≥64px di ponsel, 48px mulai 768px.
+            ->and($page->script("() => Math.round(document.querySelector('tr[data-test=\"patient-visit-{$mine->id}\"]').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($width < 768 ? 64 : 48, "lebar {$width}");
         if ($width < 768) {
             expect($page->script('() => Math.min(...[...document.querySelectorAll(\''.MEMBER_CHIPS.' a\')].map((a) => Math.round(a.getBoundingClientRect().height)))'))->toBeGreaterThanOrEqual(44, "lebar {$width}");
         }
