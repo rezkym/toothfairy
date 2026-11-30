@@ -53,7 +53,9 @@ TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikk
 | `maatwebsite/excel` | Ekspor XLSX/CSV | 3.1.x (rencana awal); terpasang **4.0.6** — lihat §2.4 |
 | `barryvdh/laravel-dompdf` | Ekspor PDF | 3.1.2 |
 | `@fontsource-variable/plus-jakarta-sans` (npm) | Font aplikasi di-host sendiri [DL-46] | versi terbaru saat M0, dicatat di §2.4 |
-| `@tanstack/react-table` (npm, API v9) | Data Table headless untuk delapan daftar petugas/admin: urut kolom di server dan pilih baris [D-265, persetujuan user 23 Nov 2026]; hanya `rowSortingFeature` (`manualSorting`) dan `rowSelectionFeature` yang dipakai, paginasi tetap tautan server `ui/pagination` (`design/04` §7.1a) | `^9.3.1` (terpasang 9.3.1) |
+| `@tanstack/react-table` (npm, API v9) | Data Table headless untuk delapan daftar petugas/admin: urut kolom di server dan pilih baris [D-265, persetujuan user 23 Nov 2026]; hanya `rowSortingFeature` (`manualSorting`) dan `rowSelectionFeature` yang dipakai, paginasi tetap tautan server `ui/pagination` (`design/04` §7.1a) **[Diubah D-285/D-286 (keputusan user 25 Nov 2026, dicatat 30 Nov 2026): dipakai semua tabel daftar; `rowPaginationFeature` + `manualPagination` kini juga dipakai, paginasi `DataTablePagination` bernomor (D-294).]** | `^9.3.1` (terpasang 9.3.1) |
+| `react-day-picker` (npm) | Kalender `ui/calendar` untuk pemilih tanggal filter daftar (`DateRangeFilter`, `DatePickerFilter`) [D-292, D-293; disetujui user 25 Nov 2026, dikonfirmasi 30 Nov 2026 tetap v10]; turunan yang ikut terpasang `date-fns` dan `@date-fns/tz` (bukan paket yang disetujui terpisah) | `^10.0.2` (terpasang 10.0.2) |
+| `@radix-ui/react-popover` (npm) | Popover `ui/popover` pembungkus kalender pemilih tanggal [D-292, D-293; disetujui user 25 Nov 2026]; paket Radix pendukungnya sudah ada di lock | `^1.3.1` (terpasang 1.3.1) |
 
 Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa constraint manual), jalankan test setelah tiap paket. Bila Composer menolak karena tidak kompatibel dengan Laravel 13/PHP 8.5, **berhenti dan laporkan**; jangan memaksa (`--ignore-platform-reqs`) [PRD §8.1 catatan kompatibilitas]. Versi final dikunci oleh `composer.lock` dan dicatat ulang di §2.4.
 
@@ -122,6 +124,8 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | jsdom (dev) [D-37] | 31.0.0 |
 | @fontsource-variable/plus-jakarta-sans [DL-46] | 5.3.0 |
 | @tanstack/react-table (npm) [D-265] | 9.3.1 |
+| react-day-picker (npm) [D-293] | 10.0.2 (menarik date-fns 4.4.0 dan @date-fns/tz 1.5.0) |
+| @radix-ui/react-popover (npm) [D-293] | 1.3.1 |
 
 Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
 
@@ -129,6 +133,7 @@ Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Cata
 - `@whiskeysockets/baileys`, `qrcode`, `typescript` dan `@types/node` di `whatsapp-service/` terpasang 12 Nov 2026 (MT-T7.1-01, D-195); nilainya dibaca dari `whatsapp-service/package-lock.json` (detail VERIFIKASI di §2.3). Tabel ini sebelumnya mencatat Baileys sebagai versi yang diputuskan [D-03], belum hasil lock file.
 - `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang 7 Nov 2026 (MT-T0.9-03), dibaca dari `package-lock.json`.
 - `@tanstack/react-table` 9.3.1: paket disetujui user 23 Nov 2026 (D-265); versi dibaca dari `package-lock.json` pada 24 Nov 2026 (`package.json`: `^9.3.1`).
+- `react-day-picker` 10.0.2 dan `@radix-ui/react-popover` 1.3.1: paket disetujui user 25 Nov 2026 dan dikonfirmasi 30 Nov 2026 (D-293); versi dibaca dari `package-lock.json` pada 30 Nov 2026 (`package.json`: `^10.0.2`, `^1.3.1`). Turunan `date-fns` 4.4.0 dan `@date-fns/tz` 1.5.0 ikut terpasang sebagai dependensi `react-day-picker`; paket Radix pendukung popover sudah ada di lock dengan versi sama. Komponen `ui/calendar`, `ui/popover`, `ui/pagination` disalin manual dari registry shadcn (D-293).
 
 ## 3. Penyesuaian starter kit [DL-01, DL-02]
 
