@@ -40,13 +40,13 @@ function deliveryListQueryCount(User $viewer, string $url = '/admin/whatsapp'): 
     return $count;
 }
 
-it('D-255: pengiriman berpaginasi per ListPagination::PER_PAGE, terbaru dulu, dengan links, meta, dan filters', function () {
-    $rows = collect(range(1, 25))->map(fn (int $minute) => deliveryAttempt(['created_at' => Carbon::parse('2026-11-13 08:00:00', 'UTC')->addMinutes($minute)]));
+it('D-255, D-286: pengiriman berpaginasi per ListPagination::PER_PAGE, terbaru dulu, dengan links, meta, dan filters', function () {
+    $rows = collect(range(1, ListPagination::PER_PAGE + 5))->map(fn (int $minute) => deliveryAttempt(['created_at' => Carbon::parse('2026-11-13 08:00:00', 'UTC')->addMinutes($minute)]));
 
     $this->actingAs($this->superadmin)->get('/admin/whatsapp')
         ->assertInertia(fn (Assert $page) => $page->has('deliveries.data', ListPagination::PER_PAGE)
-            ->where('deliveries.data.0.id', $rows[24]->id)->where('deliveries.data.19.id', $rows[5]->id)
-            ->where('deliveries.meta.total', 25)->where('deliveries.links.prev', null)
+            ->where('deliveries.data.0.id', $rows[ListPagination::PER_PAGE + 4]->id)->where('deliveries.data.'.(ListPagination::PER_PAGE - 1).'.id', $rows[5]->id)
+            ->where('deliveries.meta.total', ListPagination::PER_PAGE + 5)->where('deliveries.links.prev', null)
             ->where('deliveries.links.next', fn (string $url) => str_contains($url, 'page=2'))->where('filters', ['q' => null]));
     $this->get('/admin/whatsapp?page=2')->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 5)->where('deliveries.data.0.id', $rows[4]->id));
 });
