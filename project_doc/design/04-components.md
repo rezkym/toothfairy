@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — §1 (tinggi tombol baris tabel), §7.1–§7.7 diselaraskan dengan Data Table semua daftar, bar atas, bar info, paginasi bernomor, dan pemilih tanggal [D-285..D-299] |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — §1 (tinggi tombol baris tabel), §7.1–§7.7 diselaraskan dengan Data Table semua daftar, bar atas, bar info, paginasi bernomor, dan pemilih tanggal [D-285..D-299]; 30 November 2026 — §14–§19 baru: kalender sesi asisten, stepper wizard, panel bertumpuk, panel detail/riwayat/walk-in [D-306..D-311] |
 | Sumber | `[PNG]`, `[MP4]`, komponen shadcn/ui kit `[KIT]`, tasteskill *app screens* `[TASTE]`, `[PRD §11.5]`, `[DL-47]`, `[DL-48]`, `[D-252]`, `[D-255]`, `[D-261]`, `[D-263]`, `[D-285..D-299]`, kode `resources/js/components/ui/*` dan `resources/js/components/data-table/*` |
 | Prinsip | Pakai komponen shadcn yang sudah ada di `resources/js/components/ui/` [KIT]; ubah **lewat token** (`02`), bukan dengan menulis ulang komponen. Komponen domain baru hanya bila dipakai ≥ 2 tempat atau logikanya khusus domain (YAGNI). |
 
@@ -578,3 +578,226 @@ Letak, ukuran, dan aturan perilaku menu: `03` §2.1 (tidak diulang di sini). Bag
 - State buka/tutup induk ada di komponen (`useState`), awalnya mengikuti item aktif; tidak ada cookie atau paket baru.
 - State komponen yang wajib ada: default, hover (`--sidebar-hover`), fokus-keyboard (aturan fokus di awal dokumen ini), aktif, diciutkan (rail), terbuka/tertutup (induk).
 - Label dan teks bantu: `07` §2 (baris Sidebar) dan §5 (aksesibilitas menu bersarang).
+
+## 14. Kalender sesi asisten (`components/assistant-calendar/*`) [D-306, D-307, D-309, D-310]
+
+Halaman `staff/assistant-dashboard` (hanya peran asisten, D-307). Anatomi visual dari V3 §2.1 (kalender referensi per jam); isi dan istilah dari domain kita. **Kartu sesi untuk booking pasien dan walk-in tidak berubah** (`session-card`, §11). Nilai ukuran/warna: `02` §4 (`--now-line`), §7.4 (geometri), §8 (`--unavailable-pattern`). Kontrak data: `03` §2.2 "Kalender dashboard asisten". Tipe: `resources/js/types/assistant-calendar.ts`.
+
+### 14.1 Susunan halaman
+
+Dari atas, di dalam lembar konten (`03` §2.3): `h1` "Dashboard" (hanya ≥1024px, seperti `staff/dashboard`) → alert `warning` BOOK-17 (bila `pendingApprovalsReminderCount` > 0; teks dan tombol "Tinjau" sama dengan dashboard lama, `06` §4) → **toolbar** (§14.2) → **bingkai kalender** (§14.3–§14.8). Tidak ada kartu angka dan daftar "Sesi hari ini" di halaman ini (D-307).
+
+### 14.2 Toolbar
+
+Satu baris `flex-wrap` (ponsel: turun baris; **tidak ada kontrol yang disembunyikan**, pola bar atas §7.5). Urutan DOM = urutan tampilan:
+
+| Elemen | Spesifikasi |
+|---|---|
+| **"N janji temu"** | Kotak ikon netral 40px (`CalendarDays`, `02` §9) + angka `text-2xl` 700 `tabular-nums` + label 14px `--muted-foreground` ("janji temu"). N = `appointment_count` untuk rentang yang tampil (Day: hari itu; Week: 7 hari), hanya pendaftaran berstatus pemakai kuota **dan** tampil di kalender (`pending_approval`, `rejected`, `cancelled` tidak dihitung). Satu angka penting per bar [`03` §5]; bukan live region (hanya angka penting yang diumumkan, `07` §5) |
+| **Hari ini** | `Button` `outline`, "Hari ini" (kata baku `07` §2); nonaktif bila `date` sudah hari ini menurut `clinicTimezone` |
+| **Panah ‹ ›** | Dua `Button` `outline` ikon (`ChevronLeft`/`ChevronRight`), `aria-label` "Hari sebelumnya"/"Hari berikutnya" (Week: "Pekan sebelumnya"/"Pekan berikutnya"); 44px ponsel, 40px ≥768px |
+| **Tanggal** | `DatePickerFilter` (§7.5b; `required`, label "Tanggal"; teks tombol "Tanggal: Jum, 16 Mei 2026"); memilih tanggal = kunjungan Inertia ke `staff.dashboard` dengan `date` |
+| **Hari / Minggu** | `ToggleGroup` `type="single"` segmented (`ui/toggle-group`, 44px/40px, item aktif `bg-tab-active` seperti filter laporan §1): "Hari" dan "Minggu"; bukan tab ber-URL, tetapi nilai tetap di URL (`view=day|week`) agar bisa dibuka langsung |
+| **Dokter** | `DataTableFilterSelect` (§7.5a): "Dokter: Semua", daftar "Semua dokter" + dokter yang boleh dioperasikan. Di **Week** wajib satu dokter: pilihan "Semua dokter" tidak ada dan bawaannya dokter pertama (D-310 butir 4) |
+| **FreshnessIndicator** | `components/live/freshness-indicator` (§6) di ujung kanan (ponsel: baris sendiri); `timeZone` = zona sumbu; kalender di-poll **10 detik** (`POLLING_INTERVAL_SLOW_MS`, `hooks/use-polling.ts`) lewat reload parsial Inertia (`only` props kalender); polling tidak memindah fokus atau scroll dan **tidak menutup panel yang terbuka** |
+
+Tanpa tombol "Filters" referensi (satu-satunya filter adalah Dokter) dan tanpa ikon aktivitas/gear/pencarian global (tidak ada di PRD).
+
+### 14.3 Bingkai, header kolom, dan sumbu jam
+
+- **Bingkai kalender:** `Card` tanpa padding (`rounded-2xl`, border `--border`, `overflow-x-auto`) yang menjadi **satu-satunya kontainer gulir** kalender: halaman tidak pernah bergulir mendatar (D-310 butir 8; pola bingkai tabel §7.1, D-273). Kolom sumbu jam dan baris header menempel (`sticky`); kolom dokter bergulir. Tinggi: mengikuti isi (tanpa gulir vertikal sendiri; halaman yang menggulir). Cincin fokus tidak boleh terpotong: isi interaktif menjaga jarak ≥4px dari tepi bingkai (aturan §7.1).
+- **Header kolom** (menempel di atas): sudut kiri berisi zona sumbu ("WIB", singkatan dari `zoneAbbreviation`, 12px `--muted-foreground`); tiap kolom dokter: `Avatar` inisial (`useInitials`, gradien `from-primary-soft to-brand-pink-soft` seperti top bar) 40px + nama dokter 14px/600 (`display_name`) + "Pasien hari ini: **N**" (12px `--muted-foreground`, angka `--foreground` `tabular-nums`; N = pendaftaran yang tampil di kolom itu pada hari itu). Tombol titik tiga (`⋯`) referensi **tidak dibuat**. Week view: header = nama hari + tanggal ("Sen 16") dan "N pasien"; hari ini ditandai isian `--brand-pink-soft` bertuliskan `--foreground` (aturan 3 DESIGN.md), bukan teks pink.
+- **Sumbu jam:** label jam penuh ("08.00") di kolom `w-14`, `tabular-nums`; satu jam = `--calendar-hour-height` (96px). Rentang tampil = dari jam penuh sebelum awal sesi paling awal sampai jam penuh setelah akhir sesi paling akhir **pada hari/pekan itu dan semua kolom**, minimal 08.00–17.00 bila tidak ada sesi (`axis.start_hour`, `axis.end_hour` dari server; sesi yang melewati tengah malam dipotong pada 24.00/00.00 dengan penanda "berlanjut", `03` §2.2). Garis jam penuh `--table-border` 1px; garis setengah jam putus-putus `--rule`; tanpa zebra.
+
+### 14.4 Blok sesi
+
+- **Posisi:** `--slot-top`/`--slot-height` dari `start_minute`/`end_minute` (menit sejak 00.00 zona sumbu, dipotong ke rentang hari) × `--calendar-hour-height` ÷ 60 (`02` §7.4); lebar penuh kolom dengan jarak 4px kiri-kanan.
+- **Tampilan:** latar `--card`, border `--border`, `rounded-lg`; header blok (selalu terlihat, menempel di atas blok) berisi **jam** "08.00–12.00" (zona cabang, `formatTimeRange`, 14px/600 `tabular-nums`), **cabang** (12px abu), **kuota** "Terisi 3/5" (`filled_capacity`/`capacity`, `tabular-nums`) dan **badge state** (`SESSION_STATE_TONE`: Dibuka `success`, Ditutup `neutral`) — "Sedang berjalan" (brand) bila `is_running`; "Penuh" (neutral) bila `remaining_capacity = 0` (§5.2).
+- **Isi:** kartu pasien (§14.5) **berurutan menurut `queue_number`** (pendaftaran tanpa nomor, yaitu belum disetujui, tidak tampil di kalender). Bila isi lebih tinggi dari blok, **isi blok bergulir vertikal di dalam blok** (tinggi blok tidak berubah karena isi, sehingga jam di sumbu tetap jujur; bingkai gulir `tabindex="0"`, `aria-label` "Pasien sesi 08.00–12.00") dan header blok tetap terlihat.
+- **Ruang kosong dalam blok:** area di bawah kartu terakhir. **Kuota tersisa dan sesi `open`, belum lewat `ends_at`, `can_walk_in`:** `button` selebar area, teks 14px `--muted-foreground` "Daftarkan pasien (sisa N)" dengan ikon `Plus` 16px, tepi putus-putus `--input`, hover `--accent`, tinggi ≥44px; klik membuka panel walk-in (§19) dengan sesi dan dokter terisi [D-309]. **Kuota penuh, sesi ditutup/selesai, atau tanpa izin walk-in:** bukan kontrol: teks 12px `--muted-foreground` berisi alasan ("Kuota penuh." / "Sesi sudah ditutup." / "Sesi sudah selesai." / "Anda tidak punya izin mendaftarkan pasien langsung."), `aria-disabled`, tidak bisa difokus untuk aksi (teks tetap terbaca). Teks persis: `07` §2d.
+- **Blok sesi di Week view:** sama, per hari.
+
+### 14.5 Kartu pasien
+
+`button` (satu pasien = satu kartu, membuka panel detail, §17), `rounded-lg`, tinggi ≥44px, padding 8px, isi dua baris:
+
+| Bagian | Spesifikasi |
+|---|---|
+| **Ikon status** (kiri atas) | Kotak 24px `rounded-md` dengan ikon lucide 16px menurut status, warna `-foreground` di atas `-soft` sesuai **tone** dari `APPOINTMENT_STATUS_TONE` (`components/sessions/session-options.ts:59`): `registered` `info` (`Clock`), `waiting` `brand` (`Hourglass`), `in_service` `brand-solid` (`Stethoscope`), `completed` `success` (`Check`), `late` `warning` (`AlarmClock`), `no_show` `danger` (`UserX`), `cancelled` `neutral` (`Ban`). Ikon **bukan** pembayaran (D-310 butir 1); arti tidak bergantung warna karena ada badge teks |
+| **Latar kartu** | `-soft` dari tone yang sama (`--info-soft`, `--primary-soft` untuk `brand`, dst.); `brand-solid` ("Sedang Diperiksa") hanya pada badge, latar kartu `--primary-soft` (satu pasien per sesi, DL-36); teks `-foreground`/`--foreground` (kontras tabel `02` §5, §3) |
+| **Baris 1** | "No. 3" (`tabular-nums` 700) + nama pasien 14px/600 (satu baris, terpotong "…", nama lengkap di `aria-label`) + **badge status** di kanan (`ui/badge`, `status_label` dari server, tidak ditulis ulang) |
+| **Baris 2** | Chip sumber (`rounded-full`, outline, 12px: "Online" / "Langsung", `source_label`) + No. RM abu 12px |
+| **Fokus** | Roving tabindex (`07` §5); cincin `--ring` (D-114) |
+| **Aktif (panel terbuka)** | Border `--primary` 2px pada kartu yang sedang dibuka |
+
+Kartu **tidak** menampilkan jam per pasien (tidak ada, D-306), harga, ikon pembayaran, atau tombol aksi (aksi ada di panel). Hover: `--accent` di atas latar status (tanpa mengubah teks).
+
+### 14.6 Blok "Tidak tersedia" dan "Cuti"
+
+- **Tidak tersedia:** di kolom dokter, di luar blok sesi **dan** di dalam rentang sumbu: latar `bg-unavailable` (`--unavailable-pattern`, `02` §8) selebar kolom, tinggi mengisi ruang di antara blok sesi dan batas sumbu; satu *chip* `bg-muted` rata tengah berteks "Tidak tersedia" (12px/500 `--muted-foreground`). Bukan kontrol dan tidak bisa difokus. Tidak ada blok istirahat ("BREAK TIME" tidak dibuat; OQ-66).
+- **Cuti:** untuk hari yang punya `schedule_exceptions` (`reason` opsional): seluruh kolom hari itu memakai `bg-unavailable` dan satu chip "Cuti" + alasan di bawahnya (12px abu, terpotong dua baris dengan `ExpandableText`-pola atau `title`); hari Cuti tidak punya blok sesi.
+- **Dokter tanpa sesi pada hari itu (bukan cuti):** seluruh kolom "Tidak tersedia" dengan chip "Tidak ada sesi".
+
+### 14.7 Garis waktu sekarang
+
+Hanya bila tanggal yang tampil memuat **hari ini** (zona sumbu) dan jam sekarang berada di rentang sumbu: garis horizontal 2px `--now-line` selebar semua kolom, titik 8px `--now-line` di ujung kiri (di tepi sumbu jam), dan **bubble** `bg-now-line` berteks `--primary-foreground` berisi jam ("14.32", `formatTime`, 12px/500 `tabular-nums`, `rounded-full`) di kolom sumbu jam. Posisi lewat `--slot-top`. Tidak menutupi kartu: `pointer-events-none`, `aria-hidden` (jam sekarang bukan informasi yang perlu dibacakan berulang). Bergerak per menit (timer sisi klien, tanpa animasi). Bila data basi (indikator kesegaran `stale`), garis tetap tampil tetapi indikator kesegaran memberi tahu; garis tidak diberi label "langsung"/"real-time" (SOUL B3).
+
+### 14.8 Week view
+
+`view=week`: **7 kolom hari** (Senin–Minggu menurut zona sumbu, pekan memuat `date`) untuk **satu dokter** (filter Dokter wajib satu). Kolom `min-w-40` (`02` §7.4); blok sesi, kartu, Tidak tersedia, Cuti, dan garis waktu sama dengan Day. Header kolom = hari + tanggal + "N pasien". Hari ini ditandai di header (§14.3). Panah bergeser satu pekan.
+
+### 14.9 Ponsel (<768px) dan tablet
+
+- Bingkai kalender bergulir mendatar **di dalam bingkainya** (kolom sumbu jam menempel); halaman tidak bergulir mendatar. Kolom dokter `min-w-64`: ±1,2 kolom terlihat di 390px sebagai petunjuk ada lanjutan.
+- Toolbar turun baris (§14.2); kartu pasien dan ruang kosong ≥44px.
+- Panel (§16) penuh layar.
+- Diuji di 390 / 768 / 1440px (`08` §3).
+
+### 14.10 Keadaan
+
+| Keadaan | Tampilan |
+|---|---|
+| **Memuat pertama** | Kerangka kalender (toolbar, header, sumbu jam) langsung tampil; blok sesi diganti balok `Skeleton` `bg-muted` setinggi blok; tanpa lompatan layout (§10) |
+| **Memuat ulang** (polling, ganti tanggal/filter) | Isi lama tetap tampil; tidak ada skeleton ulang; fokus dan scroll tidak berpindah |
+| **Kosong** (tidak ada dokter dalam scope) | Satu kalimat di dalam bingkai: "Belum ada dokter yang Anda tangani." |
+| **Tidak ada sesi pada rentang** | Kolom dokter tetap ada, semua "Tidak ada sesi" (§14.6); di atas bingkai teks "Tidak ada sesi pada tanggal ini." |
+| **Galat memuat / basi** | Indikator kesegaran basi (§6) dengan "Muat ulang"; angka lama tetap |
+
+## 15. Stepper wizard pemeriksaan (`components/assistant-calendar/panels/exam-stepper`) [D-308, V3 §2.4]
+
+Anatomi **persis** referensi V3 §2.4, dengan teks Indonesia (`07` §2d) dan warna dari token (biru referensi → `--primary`/`--ring`; hijau → `--success-solid`; tidak ada hex referensi).
+
+### 15.1 Susunan wizard (dari atas ke bawah, di dalam panel wizard)
+
+1. **Header** — judul "Catatan Pemeriksaan" (`text-section` 20px/600) di kiri; tombol bulat `>` (`ChevronRight`, `Button` `ghost` ikon, `aria-label` "Tutup panel") di kanan; garis pemisah `--border` di bawah. Tidak ikut tergulir.
+2. **Stepper** (§15.2) — tidak ikut tergulir.
+3. **Kotak info** (§15.3) — tidak ikut tergulir.
+4. **Isi langkah** — satu-satunya area yang **bergulir** (`overflow-y-auto`, `tabindex="0"` bila isi melebihi tinggi, `aria-label` "Isi langkah {n}").
+5. **Footer** (§15.5) — menempel di bawah, garis pemisah `--border` di atasnya. Tidak ikut tergulir.
+
+### 15.2 Stepper (4 langkah)
+
+Empat kolom sama lebar. Tiap kolom, urutan vertikal: **lingkaran** → label **"Langkah n"** → **judul langkah**.
+
+| Langkah | Judul | Ikon (lucide, 16–20px) |
+|---|---|---|
+| 1 | Keluhan & Pemeriksaan | `ClipboardList` |
+| 2 | Diagnosis & Tindakan | `Stethoscope` |
+| 3 | Obat & Lampiran | `Pill` |
+| 4 | Ringkasan & Visibilitas | `ClipboardCheck` |
+
+(Judul penuh langkah 4 di isi: "Ringkasan, Rekomendasi & Visibilitas"; di stepper disingkat agar muat dua baris.) Label "Langkah n" = 12px/500 `--muted-foreground`, **huruf biasa**: referensi memakai huruf kapital ("STEP n"), tetapi `02` §6.2 melarang label kecil berhuruf kapital (keterbacaan menang, D-16). Judul = 14px/600 `--foreground`, boleh dua baris, rata tengah.
+
+**Lingkaran** (`size-8` = 32px, ikon 16px; tidak interaktif, jadi di luar aturan target sentuh):
+
+| Keadaan | Tampilan |
+|---|---|
+| **Belum** | Latar `--card`, border 1px `--input`, ikon `--muted-foreground` |
+| **Aktif** | Latar `--primary` (solid, **bukan** gradien), ikon `--primary-foreground`, dikelilingi **cincin putus-putus** 2px `--primary` berjarak 3px (`outline-dashed outline-2 outline-primary outline-offset-2`, pola cincin D-114 tetapi putus-putus dan dekoratif); `aria-current="step"` pada kolom aktif |
+| **Selesai** | Latar `--success-solid`, ikon centang `Check` `--primary-foreground`; teks tersembunyi "selesai" |
+
+**Garis penghubung** (tinggi 2px; panjang ±60% jarak antar-lingkaran dengan jarak di kedua ujung; di antara dua lingkaran):
+
+| Keadaan garis | Warna |
+|---|---|
+| Belum dilalui | `--table-border` |
+| Langkah kiri **selesai** | `--success-solid` |
+| Tepat di kanan langkah **aktif** | **terisi sebagian**: ±50% `--primary` lalu sisanya `--table-border` (lebar isian dari gradien dua titik berhenti dengan `var()` token; bukan gradien terdaftar baru: diperlakukan sebagai dua `div` bertumpuk, bukan `linear-gradient`) |
+
+Di langkah 1 garis 1→2 sebagian biru; di langkah 2 garis 1→2 hijau dan 2→3 sebagian; saat **Simpan** diklik (langkah 4 selesai) semua lingkaran dan garis hijau sesaat sebelum panel menutup (V3 42,3 dtk).
+
+**Sub-langkah "1 — 2":** referensi memakainya hanya di langkah 2 (Medical service/Cosmetic service). **Tidak dipakai di wizard ini** (isi langkah 2 satu halaman); anatomi dicatat untuk bila langkah dipecah kelak: dua lingkaran kecil 20px bernomor + garis pendek; aktif border/angka gelap, selesai border/angka hijau.
+
+### 15.3 Kotak info
+
+`Alert` varian `info` (§4: `--info-soft`/`--info-foreground`, ikon `Info`), `rounded-lg`, **tidak ikut tergulir**, ada di **semua** langkah. Teks menurut mode (`wizard.mode`, `07` §2d): `direct` "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda langsung disimpan sesuai delegasi dokter."; `request_change` "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda dikirim ke dokter sebagai permintaan dan menunggu persetujuan."; `unavailable` memakai `Alert` `warning` (bukan info) berisi alasan (D-308 butir d) + tautan "Buka halaman kunjungan" (`visit_url`).
+
+### 15.4 Isi tiap langkah
+
+Satu kolom; label di atas field (`Label`, §2.1); field = `Textarea` (`ui/textarea`, 16px di ponsel) kecuali dinyatakan lain. Field di luar delegasi (mode `direct`): `Textarea` `readOnly`, latar `--muted`, dengan teks bantuan "Di luar delegasi." Nilai awal = catatan yang tersimpan (prefill dari JSON detail).
+
+| Langkah | Isi |
+|---|---|
+| 1. Keluhan & Pemeriksaan | `complaint` "Keluhan"; `findings` "Hasil pemeriksaan" |
+| 2. Diagnosis & Tindakan | `diagnosis` "Diagnosis"; `treatment` "Tindakan"; tombol `outline` "Lihat riwayat kunjungan" (ikon `History`) yang membuka **panel ketiga** (§18). Tidak ada odontogram |
+| 3. Obat & Lampiran | `medication` "Obat/resep"; **Lampiran**: daftar berkas kunjungan (nama, ukuran, "Tampil ke pasien"/"Tidak tampil") dan input unggah (JPG, JPEG, PNG, PDF; maks `config('clinic.medical_file_max_kilobytes')`); hanya bila `wizard.can_manage_files` — selain itu keterangan "Anda tidak punya izin mengelola lampiran." |
+| 4. Ringkasan & Visibilitas | `summary` "Ringkasan pemeriksaan"; `recommendation` "Rekomendasi perawatan"; **Visibilitas**: satu `Switch` per bagian catatan ("Tampilkan ke pasien", dari `fields[].is_visible_to_patient`), hanya aktif bila `wizard.can_manage_visibility`, selain itu hanya-baca dengan keterangan |
+
+`internal_note` dan kontrol/odontogram **tidak ada** (D-308). Galat validasi server tampil di bawah field (§2.1), fokus ke field galat pertama; galat gabungan `change_request` sebagai `Alert` `danger` di atas isi.
+
+### 15.5 Footer
+
+Garis pemisah di atasnya; tiga bagian `flex`:
+
+| Langkah | Kiri | Tengah | Kanan |
+|---|---|---|---|
+| **1** | "Batal" (`ghost`) | — (tidak ada "Sebelumnya") | **"Lanjut"** (`default`, melebar ±50%) |
+| **2–3** | "Batal" (`ghost`) | "Sebelumnya" (`outline`, ±37%) | **"Lanjut"** (`default`, ±37%) |
+| **4 (akhir)** | "Batal" | "Sebelumnya" | **"Simpan"** (`default`; **nonaktif** bila mode `unavailable`, dengan alasan terlihat di kotak info) |
+
+- **Satu tombol utama per panel** (aturan 4 DESIGN.md): "Lanjut"/"Simpan".
+- **Panah:** "Lanjut" menampilkan ikon `ArrowRight` 16px **hanya saat hover atau fokus keyboard**; tanpa panah pada keadaan diam dan pada "Simpan" (pengecualian atas `§1` "panah → hanya untuk pindah halaman": ini pindah langkah, mengikuti V3 §2.4). Tekan = `brightness-90` (bawaan tombol).
+- **"Batal":** menutup wizard bila tidak ada isian yang berubah; bila ada, dialog konfirmasi (§8.1) "Buang isian yang belum disimpan?" (kalimat akibat "Perubahan pada catatan pemeriksaan {nama pasien} tidak akan disimpan.", tombol "Kembali" dengan fokus awal dan "Buang" `destructive`).
+- **Simpan:** mengirim sesuai mode (`03` §2.2): `direct` = satu `PATCH` catatan (hanya field berubah) lalu `PUT` visibilitas per field yang berubah; `request_change` = satu `POST` permintaan perubahan (dengan kolom "Alasan" wajib, ditampilkan sebagai field di langkah 4 pada mode ini: "Alasan perubahan"); lampiran diunggah saat dipilih di langkah 3 (tidak menunggu Simpan). Sukses: lingkaran 4 hijau → wizard menutup (§16) → toast dari flash server (`07` §4) → tombol di panel detail menjadi "Ubah catatan pemeriksaan" (hijau-sukses tidak dipakai: tombol tetap putus-putus; centang `Check` 16px di kanan teks, V3 §2.6).
+- Navigasi: "Lanjut" tidak memvalidasi isi (semua field boleh kosong, MED-02) kecuali kolom "Alasan" pada mode `request_change` saat Simpan.
+- Pergantian langkah: isi lama **memudar keluar → kosong → isi baru memudar masuk**, **tanpa skeleton** (V3 §2.5), total ≤0,5 dtk; mengikuti `prefers-reduced-motion` (langsung ganti). Fokus pindah ke judul langkah (`h3`, `tabIndex=-1`).
+
+## 16. Panel bertumpuk (`components/assistant-calendar/panels/panel-stack`) [D-310 butir 8 dan 9; V3 §2.2, §2.5]
+
+Panel melayang dari tepi kanan: **detail** (§17) → **wizard** (§15) → **riwayat kunjungan** (§18); atau **walk-in** (§19). Dibangun dari `@radix-ui/react-dialog` (sudah terpasang; tanpa paket baru), satu `Dialog` per panel dalam tumpukan, bukan `ui/sheet` bawaan (overlay Sheet menutup layar sekali dan tidak memuat panel kedua yang tetap terlihat).
+
+### 16.1 Ukuran dan posisi
+
+- **Lebar panel: 540px (`w-135`) di ≥768px** [alasan: sheet `FormSheet` 440px (§8.2) terlalu sempit untuk stepper empat kolom berjudul dua baris dan grid dua kolom panel detail; 540px = ±45% jendela 1210px di V3 dan tetap ≤50% pada 1280px; satu lebar yang sama untuk semua panel membuat hitungan geser sederhana]; **penuh layar di <768px** (`inset-0`, tanpa radius).
+- Tinggi ±92% tinggi layar (`top-4 bottom-4` = 16px dari tepi atas/bawah), jarak kanan `right-4` (16px), `rounded-2xl` (§7.3), bayangan `--shadow-float`, latar `--card`. Panel menimpa top bar (`z` di atas lembar).
+- **Overlay:** satu `--overlay` polos di belakang **seluruh tumpukan** (hanya dipasang panel pertama); panel di bawahnya tidak diberi redup tambahan dan **tidak mengecil** (V3 §2.5).
+
+### 16.2 Tumpukan dan geser
+
+- **Panel pertama** masuk **dari kanan** (geser ke kiri) selama `--motion-panel-duration` dengan `--motion-panel-ease`; overlay memudar masuk sedikit lebih dulu.
+- **Panel kedua dan ketiga** muncul **di sisi kiri panel di bawahnya** (mulai transparan), lalu **bergeser ke kanan** sambil makin jelas ke posisi panel teratas (jarak kanan 16px + lebar "intip" di bawah); **panel di bawahnya terdorong ke kanan** hingga hanya tepi kirinya terlihat selebar **`w-28` (112px, ±10% jendela di V3)** — rel ikon dan sedikit isi — sisanya keluar layar. **Hanya satu panel lama terlihat**; panel yang lebih dalam keluar layar sepenuhnya.
+- **Penutupan** panel teratas: bergeser **ke kiri sambil memudar**, panel di bawahnya meluncur kembali ke posisi penuh; durasi dan kurva sama.
+- **Panel lama tetap terpasang** (state wizard tidak hilang saat panel riwayat dibuka di atasnya) tetapi `inert` + `aria-hidden` (Radix) dan **bagian "intip" tidak interaktif** (tidak diperagakan V3; kembali hanya lewat `>`, Esc, atau tombol di panel).
+- **Ponsel (<768px): tanpa "intip":** tiap panel penuh layar; panel baru masuk dari kanan dan menutupi panel di bawahnya (yang tetap terpasang tetapi `inert`, tersembunyi setelah animasi); tutup = geser balik. Satu panel terlihat.
+- **Reduced motion:** `prefers-reduced-motion: reduce` mematikan semua geser dan memudar (`02` §10): panel langsung muncul/hilang di posisi akhir; urutan DOM, fokus, dan "intip" tidak berubah.
+
+### 16.3 Menutup, Esc, dan fokus
+
+- **Tombol `>`** (`ChevronRight`, `aria-label` "Tutup panel") di kanan atas panel **bertumpuk** (wizard, riwayat, walk-in) menutup **hanya panel teratas** dan kembali ke panel di bawahnya. Panel **pertama** (detail) memakai tombol "×" (`X`, `aria-label` "Tutup") yang menutup seluruh tumpukan dan overlay.
+- **Esc** menutup **hanya panel teratas** (Radix `DismissableLayer`: Esc diproses lapisan teratas). Esc di wizard dengan isian berubah memicu dialog konfirmasi yang sama dengan "Batal" (§15.5) — dialog itu menjadi lapisan teratas, Esc berikutnya menutup dialog dulu. Klik di overlay menutup **seluruh tumpukan** hanya bila tidak ada isian wizard berubah; bila ada, dialog konfirmasi.
+- **Fokus:** saat panel terbuka, fokus pindah ke **judul panel** (`h2`, `tabIndex=-1`) — bukan ke kontrol pertama; fokus terkurung di panel teratas (Radix Dialog modal); saat ditutup, fokus **kembali ke pemicunya**: panel detail → kartu pasien (atau ruang kosong) yang dibuka; wizard → tombol "Isi catatan pemeriksaan"; riwayat → tombol "Lihat riwayat kunjungan"/ikon rel; walk-in → ruang kosong yang diklik. Polling kalender tidak memindah fokus panel.
+- Tidak ada `ui/popover` di dalam panel yang meluber keluar panel (referensi: daftar treatment meluber menutupi footer, V3 §2.4): `Select` memakai portal bawaan `ui/select` dan tidak menutupi footer wizard.
+- Atribut: tiap panel `role="dialog"` `aria-labelledby` judul; tumpukan diberi `data-test="calendar-panels"`, panel `data-test="calendar-panel-{detail|wizard|history|walk-in}"`.
+
+## 17. Panel detail pendaftaran (`panels/appointment-detail-panel`) [D-310 butir 2, 5, 6; V3 §2.2]
+
+Dibuka dari kartu pasien. Data dimuat **saat dibuka** dari `GET staff/calendar/appointments/{appointment}` (JSON, `03` §2.2); selama memuat: **skeleton `Skeleton className="bg-muted"`** seukuran isi (kartu pasien, tiga baris info, grid umum) — referensi tidak memakai skeleton (V3 §2.2), tetapi `§10` mewajibkannya untuk blok yang dimuat. Galat: `Alert` `danger` "Gagal memuat detail pendaftaran." + "Coba lagi" (`ghost`); 404 di luar scope: panel menutup dan toast `error` "Pendaftaran tidak ditemukan." (tidak membocorkan keberadaan).
+
+**Susunan (dari atas):**
+
+| Bagian | Isi |
+|---|---|
+| **Rel ikon kiri** (strip `--muted`, tiga tombol bulat `Button` `outline` ikon 44px) | (1) `History` "Riwayat kunjungan" → panel ketiga (§18); (2) `Paperclip` "Lampiran" → membuka wizard langsung di langkah 3 (nonaktif bila wizard belum aktif, alasan di tooltip); (3) `UserRound` "Profil pasien" → tautan ke `patient_url` — **hanya dirender bila `patient_url` bukan null** (D-132). Semua `aria-label`+tooltip (`02` §9) |
+| **Header** | "No. Referensi" (12px abu) + `reference_number` (16px/600) + titik pemisah + chip sumber ("Online"/"Langsung (petugas)"); kanan: tombol "×" (§16.3) |
+| **Kartu pasien** | `Avatar` inisial 40px; "Nama pasien" abu 12px + `patient_name` 16px/600 + No. RM; kanan: **dropdown Status** (`ui/dropdown-menu`; pemicu = badge status + chevron, label `status_label`) berisi **hanya aksi yang diizinkan server** (`actions`: "Check-in", "Panggil", "Tandai Tidak Hadir", "Pulihkan ke antrean", "Batalkan pendaftaran"); semua memakai route lama (`03` §2.2); "Batalkan" dan "Tidak Hadir" membuka dialog konfirmasi (§8.1; batal dengan alasan wajib, `07` §2d). Tanpa aksi tersedia: pemicu hanya badge tanpa menu. "Selesai" muncul di menu bila `actions.complete` |
+| **Baris info** | Tiga kolom (satu kolom di ponsel), tiap kolom kotak ikon netral 40px (§7.2 `02` §9): **Sesi** "08.00–12.00 WIB" (+ tanggal) · **No. antrean** "No. 3" · **Dokter & cabang** "drg. Rina · Cabang Utama". Menggantikan baris Payment/Bill/Send Reminder (D-310 butir 2); tidak ada baris catatan bibir/alergi di kartu pasien (tidak ada datanya) |
+| **Alasan** (bila ada) | `Alert` `info`/`danger`: `rejection_reason` / `cancellation_reason` (satu-satunya catatan tingkat pendaftaran) |
+| **Informasi umum** | Grid dua kolom, label 12px abu + nilai: Nama lengkap, No. RM, Cabang, Dokter, Sumber, Status. **Tanpa** NIK, nomor HP, e-mail, alamat, tanggal lahir (whitelist D-132: tidak ada di JSON detail) |
+| **Kaki panel** (garis di atasnya) | Dua tombol **putus-putus** berdampingan sama lebar (`outline`, `border-dashed`, 44px): **"Isi catatan pemeriksaan"** (membuka wizard, §15; setelah tersimpan berganti "Ubah catatan pemeriksaan" + ikon centang) dan **"Buka halaman kunjungan"** (tautan ke `visit_url`; nonaktif bila `visit_url` null). Satu tombol utama pada panel ini: **tidak ada** — dua tombol aksi sama berat dan dropdown Status (aturan 4 DESIGN.md dipenuhi: tidak ada tombol terisi) |
+| **Teks bantuan** (ikon `Info`) | Bila wizard belum aktif (kunjungan belum ada): "Catatan pemeriksaan bisa diisi setelah pasien dipanggil." |
+
+## 18. Panel riwayat kunjungan (`panels/visit-history-panel`) [D-308, D-311 butir 3; MED-11]
+
+Panel **ketiga** (di atas wizard) atau di atas detail (dari rel ikon). Dimuat saat dibuka dari `GET staff/calendar/appointments/{appointment}/visit-history`; skeleton `bg-muted` (tiga entri). Judul "Riwayat Kunjungan" + nama pasien; tombol `>` (§16.3).
+
+- **Timeline vertikal** terbaru dulu (maks 10 kunjungan): garis kiri 2px `--table-border`, titik 8px per entri (`--foreground`; kunjungan terbaru `--primary`), di kanan titik: tanggal lengkap "Selasa, 10 November 2026" (zona cabang, `formatLongDate`) + jam, "drg. Rina · Cabang Utama" (14px abu), lalu bagian catatan tiap kunjungan sebagai daftar label–nilai: Keluhan, Hasil pemeriksaan, Diagnosis, Tindakan, Obat/resep, Ringkasan pemeriksaan, Rekomendasi perawatan. Bagian kosong tidak ditampilkan; seluruhnya kosong: "Catatan kunjungan ini belum diisi." Teks panjang memakai `ExpandableText` (§7.6).
+- **Visibilitas dan privasi:** tampil **hanya** apa yang boleh dibaca asisten di kode sekarang (scope praktik, `Visit::clinicallyViewableBy`, D-167/D-191) dan **tanpa `internal_note`** (D-308 butir f). Bagian catatan **tidak** disaring menurut `is_visible_to_patient` (itu untuk portal pasien, MED-08); petugas dalam scope membaca isi klinis kunjungan yang boleh dibukanya. Kunjungan dari praktik di luar scope tidak muncul sama sekali. Tidak ada nomor HP/NIK.
+- Tiap entri: tautan "Buka kunjungan" (`visit_url`, bila ada) berupa `Button` `link`.
+- Kosong: "Belum ada kunjungan sebelumnya." Galat: `Alert` `danger` "Gagal memuat riwayat kunjungan." + "Coba lagi".
+
+## 19. Panel walk-in (`panels/walk-in-panel`) [D-309]
+
+Dibuka dari klik **ruang kosong** di dalam blok sesi dengan kuota tersisa (§14.4). Memakai **form dan route walk-in yang ada** (tidak membuat route baru): komponen `components/booking/walk-in-patient-field.tsx` (cari pasien, akun sementara, anggota keluarga, pasien tanpa akun; tombol "Cari" tetap, D-287 (5)) dan checklist `booking-checklist` varian petugas. Susunan, dari atas: judul "Daftarkan pasien" + tombol `>` (atau "×" bila panel pertama) → **ringkasan sesi terisi dan hanya-baca** (sumur key-value §3: Dokter, Cabang, Sesi "08.00–12.00 WIB", Tanggal, "Sisa kuota N") → pilih pasien → alert masalah (kuota penuh dengan sesi alternatif DL-42, sudah terdaftar) → checklist "Identitas pasien sudah dicek" (wajib) → satu tombol utama **"Daftarkan pasien"** (nonaktif bila belum ada pasien atau checklist belum dicentang, alasan terlihat `05` §3.4).
+
+- Simpan = `POST staff/walk-in` dengan `Accept: application/json` (`03` §2.2): sukses `201 {booking}` → panel menampilkan ringkasan sukses (isi mengikuti sheet petugas `05` §5: "Pasien terdaftar", badge **Terdaftar**, "Nomor antrean N", "Daftarkan pasien lain"/"Selesai") di dalam panel yang sama, kalender dimuat ulang (`onChanged`), dan kartu baru disorot (`--primary-soft` + isian `--brand-pink-soft` "Baru", `05` §5). Galat 422 kapasitas = `Alert` `danger` + `alternativeSessions` (maks 5 tombol sesi; memilih salah satu **tidak** pindah ke sesi di kalender: panel membuka kembali dengan sesi itu).
+- Tidak ada wizard dan tidak ada langkah (bukan panel pemeriksaan).
