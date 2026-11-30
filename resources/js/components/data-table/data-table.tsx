@@ -3,6 +3,8 @@ import type { Row, RowData } from '@tanstack/react-table';
 import type { MouseEvent, ReactNode } from 'react';
 import { DataTableHeadCell } from '@/components/data-table/data-table-column-header';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { DataTableInfoBar } from '@/components/data-table/data-table-info-bar';
+import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { DataTableSortSelect } from '@/components/data-table/data-table-sort-select';
 import { selectionSummary } from '@/components/data-table/data-table-text';
 import {
@@ -10,7 +12,6 @@ import {
     SelectHeadCell,
 } from '@/components/data-table/select-cells';
 import type { DataTableModel } from '@/components/data-table/use-data-table';
-import { Pagination } from '@/components/ui/pagination';
 import {
     Table,
     TableBody,
@@ -36,7 +37,11 @@ type DataTableProps<TData extends RowData> = {
     'data-test': string;
     /** Isi satu baris kosong di dalam tabel (judul kolom dan paginasi tetap tampil, D-273) bila tidak ada baris; teksnya milik halaman. */
     emptyState: ReactNode;
-    /** Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada paginasi. */
+    /**
+     * Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada bar info maupun paginasi. Dengan ini: `DataTableInfoBar`
+     * di atas tabel (`{data-test}-info`) dan `DataTablePagination` bernomor di bawahnya. Halaman dengan dua tabel berbagi
+     * satu paginator tidak memberi prop ini dan memasang keduanya sendiri sekali.
+     */
     pagination?: { label: string; testId?: string };
     /** Bawaan true; matikan pada tabel kedua bila satu halaman memasang dua tabel dengan urutan bersama. */
     showSortSelect?: boolean;
@@ -87,6 +92,26 @@ function DataTableBodyRow<TData extends RowData>({
     );
 }
 
+/** Ringkasan "n dari m baris dipilih" (bukan live region, D-158); dipakai juga halaman yang memasang paginasi sendiri. */
+export function DataTableSelectionSummary({
+    selected,
+    total,
+    'data-test': testId,
+}: {
+    selected: number;
+    total: number;
+    'data-test'?: string;
+}) {
+    return (
+        <p
+            data-test={testId}
+            className="text-sm text-muted-foreground tabular-nums"
+        >
+            {selectionSummary(selected, total)}
+        </p>
+    );
+}
+
 /**
  * Data Table (D-265): urut kolom, pilih baris, dan paginasi server di atas `ui/table` (daftar dua baris di ponsel).
  * Data, urutan, dan halaman berasal dari server; lihat `useDataTable`.
@@ -102,10 +127,30 @@ export function DataTable<TData extends RowData>({
     const { instance, select, paginator } = table;
     const rows = instance.getRowModel().rows;
     const hasRows = rows.length > 0;
+    const withPagination = paginator !== undefined && pagination !== undefined;
+    // Ringkasan pilihan tampil sekali: di kiri bar info bila daftar berpaginasi (halaman yang memasang bar info sendiri
+    // memberi ringkasannya lewat `DataTableInfoBar summary`), atau sendiri di bawah tabel bila tanpa paginator (antrean).
+    const selectionText = select && hasRows && (
+        <DataTableSelectionSummary
+            data-test={`${testId}-selection`}
+            selected={rows.filter((row) => select.rowSelection[row.id]).length}
+            total={rows.length}
+        />
+    );
 
     return (
         <div className="space-y-3">
-            {showSortSelect && hasRows && <DataTableSortSelect table={table} />}
+            {withPagination ? (
+                <DataTableInfoBar
+                    table={table}
+                    data-test={`${testId}-info`}
+                    summary={selectionText || undefined}
+                    showSortSelect={showSortSelect && hasRows}
+                />
+            ) : (
+                showSortSelect &&
+                hasRows && <DataTableSortSelect table={table} />
+            )}
             <Table data-test={testId}>
                 <TableHeader>
                     {instance.getHeaderGroups().map((group) => (
@@ -155,26 +200,14 @@ export function DataTable<TData extends RowData>({
                     ))}
                 </TableBody>
             </Table>
-            {select && hasRows && (
-                <p
-                    data-test={`${testId}-selection`}
-                    className="text-sm text-muted-foreground tabular-nums"
-                >
-                    {selectionSummary(
-                        rows.filter((row) => select.rowSelection[row.id])
-                            .length,
-                        rows.length,
-                    )}
-                </p>
-            )}
-            {pagination && paginator && (
-                <Pagination
-                    meta={paginator.meta}
-                    links={paginator.links}
+            {withPagination && (
+                <DataTablePagination
+                    table={table}
                     label={pagination.label}
                     data-test={pagination.testId}
                 />
             )}
+            {!paginator && selectionText}
         </div>
     );
 }

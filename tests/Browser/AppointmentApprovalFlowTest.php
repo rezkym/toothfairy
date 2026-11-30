@@ -20,7 +20,9 @@ use Carbon\CarbonImmutable;
 const APPROVAL_SIDEBAR_NAV = '[data-sidebar="sidebar"] [data-test="nav-approvals"]';
 const APPROVAL_SHEET = '[data-test="approval-sheet"]';
 const REJECT_DIALOG = '[data-test="reject-dialog"]';
-const APPROVAL_RANGE = '[data-test="approval-pagination"] [data-slot="pagination-range"]';
+// D-291, D-294: rentang "1–10 dari N" di bar info atas tabel; tombol paginasi bernomor di `approval-pagination`.
+const APPROVAL_RANGE = '[data-test="approval-info"] [data-slot="pagination-range"]';
+const APPROVAL_PAGINATION = '[data-test="approval-pagination"]';
 
 /** Dokter pemilik praktik di satu cabang WIB. */
 function approvalDoctor(string $branchName = 'Cabang Cempaka'): User
@@ -75,20 +77,21 @@ function approvalHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('BOOK-14, D-122: judul, h1, filter, total, kolom tabel, dan isi baris', function () {
+it('BOOK-14, D-122, D-288, D-291, D-292: judul, h1, filter berlabel di pemicu, rentang di bar info, kolom tabel, dan isi baris', function () {
     $owner = approvalDoctor();
     $appointment = pendingApproval(approvalSession($owner), 'Siti Aminah', 'RM-2036-00007');
 
     approvalPage()
         ->assertTitleContains('Persetujuan pendaftaran')
         ->assertScript('document.querySelector("main h1").textContent', 'Persetujuan pendaftaran')
-        ->assertSeeIn('label[for="filter-doctor"]', 'Dokter')
-        ->assertSeeIn('#filter-doctor', 'Semua dokter')
-        ->assertSeeIn('label[for="filter-branch"]', 'Cabang')
-        ->assertSeeIn('#filter-branch', 'Semua cabang')
-        ->assertSeeIn('label[for="filter-date"]', 'Tanggal')
-        ->assertValue('#filter-date', '')
-        ->assertSeeIn('@approval-count', '1 pendaftaran')
+        // D-291: label di dalam pemicu ("Dokter: Semua"), nama aksesibel = label; D-292: tanggal = tombol popover, kosong = semua tanggal.
+        ->assertSeeIn('#filter-doctor', 'Dokter: Semua')
+        ->assertAttribute('#filter-doctor', 'aria-label', 'Dokter')
+        ->assertSeeIn('#filter-branch', 'Cabang: Semua')
+        ->assertAttribute('#filter-branch', 'aria-label', 'Cabang')
+        ->assertSeeIn('#filter-date', 'Tanggal: Semua tanggal')
+        // D-288: teks jumlah "1 pendaftaran" dihapus; total tetap terbaca di rentang bar info.
+        ->assertSeeIn(APPROVAL_RANGE, '1–1 dari 1')
         // D-267 b: judul kolom yang dapat diurutkan tertulis dua kali di DOM (tombol ≥768px, teks <768px), jadi diperiksa lewat teks <thead>.
         ->assertScript('() => ["Pasien", "Sumber", "Sesi", "Diajukan", "Status"].every((title) => document.querySelector(\'[data-test="approval-table"] thead\').textContent.includes(title))', true)
         ->assertSeeIn("@approval-{$appointment->id}", 'Siti Aminah')
@@ -106,7 +109,7 @@ it('BOOK-14, D-122: judul, h1, filter, total, kolom tabel, dan isi baris', funct
         ->assertMissing('@approval-other-heading');
 });
 
-it('BOOK-17, D-121, D-122: grup Sesi hari ini/berjalan di atas dengan alert warning, sisanya di bawah judul Sesi lainnya', function () {
+it('BOOK-17, D-121, D-122, D-288: grup Sesi hari ini/berjalan di atas dengan alert warning, sisanya di bawah judul Sesi lainnya', function () {
     $owner = approvalDoctor();
     $later = pendingApproval(approvalSession($owner), 'Budi Santoso', 'RM-2036-00001');
     $running = pendingApproval(runningApprovalSession($owner), 'Siti Aminah', 'RM-2036-00002');
@@ -116,7 +119,7 @@ it('BOOK-17, D-121, D-122: grup Sesi hari ini/berjalan di atas dengan alert warn
         ->assertSeeIn('@approval-priority-alert', '1 pendaftaran menunggu untuk sesi hari ini atau yang sedang berjalan. Setujui atau tolak sebelum sesi berakhir.')
         ->assertAttribute('@approval-priority-alert', 'role', 'status')
         ->assertSeeIn('@approval-other-heading', 'Sesi lainnya')
-        ->assertSeeIn('@approval-count', '2 pendaftaran');
+        ->assertSeeIn(APPROVAL_RANGE, '1–2 dari 2');
 
     expect($page->script('() => document.querySelector(\'[data-test="approval-priority-alert"]\').className'))->toContain('bg-warning-soft')
         ->and($page->script('() => [...document.querySelectorAll(\'[data-test="approval-priority-table"] tbody tr\')].map((row) => row.dataset.test)'))
@@ -127,41 +130,55 @@ it('BOOK-17, D-121, D-122: grup Sesi hari ini/berjalan di atas dengan alert warn
         ->toBeTrue();
 });
 
-it('BOOK-14, D-122: state kosong persis dan tanpa tabel', function () {
+it('BOOK-14, D-122, D-288, D-290: state kosong persis di dalam tabel, rentang "0 dari 0", paginasi tetap tampil', function () {
     approvalDoctor();
 
     approvalPage()
         ->assertSeeIn('@approval-empty', 'Tidak ada pendaftaran yang menunggu persetujuan.')
-        ->assertSeeIn('@approval-count', '0 pendaftaran')
+        ->assertPresent('[data-test="approval-table"] tbody tr [data-test="approval-empty"]')
+        ->assertSeeIn(APPROVAL_RANGE, '0 dari 0')
         ->assertMissing('@approval-priority-alert')
-        ->assertMissing('@approval-pagination');
+        ->assertPresent(APPROVAL_PAGINATION)
+        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '');
 });
 
-it('D-121, D-122: filter dokter, cabang, dan tanggal langsung diterapkan lewat URL; tanggal dikosongkan kembali ke semua', function () {
+it('D-121, D-122, D-291, D-292: filter dokter, cabang, dan tanggal (popover kalender) langsung diterapkan lewat URL; "Hapus tanggal" kembali ke semua', function () {
     $owner = approvalDoctor();
     $practice = DoctorBranch::query()->where('doctor_id', $owner->doctor->id)->sole();
     $kept = pendingApproval(approvalSession($owner), 'Siti Aminah', 'RM-2036-00001');
     $other = pendingApproval(approvalSession($owner, '2036-11-12 01:00:00', '2036-11-12 01:30:00'), 'Budi Santoso', 'RM-2036-00002');
 
-    $page = approvalPage()
+    // D-292: kalender popover dibuka pada bulan tanggal yang berlaku, jadi halaman dibuka dengan tanggal di bulan fixture.
+    $page = approvalPage('?date=2036-11-12')
+        ->assertSeeIn('#filter-date', 'Tanggal: 12 Nov 2036')
+        ->assertPresent("@approval-{$other->id}")
+        ->assertMissing("@approval-{$kept->id}")
         ->click('#filter-doctor')
         ->click('[role="option"]:has-text("drg. Heidi Mariska")')
         ->assertQueryStringHas('doctor_id', (string) $owner->doctor->id)
+        ->assertSeeIn('#filter-doctor', 'Dokter: drg. Heidi Mariska')
         ->click('#filter-branch')
         ->click('[role="option"]:has-text("Cabang Cempaka")')
         ->assertQueryStringHas('branch_id', (string) $practice->branch_id)
-        ->fill('#filter-date', '2036-11-10')
+        ->assertQueryStringHas('date', '2036-11-12')
+        ->click('#filter-date')
+        ->click('[data-test="approval-filter-date-popover"] td[data-day="2036-11-10"] button')
         ->assertQueryStringHas('date', '2036-11-10')
-        ->assertSeeIn('@approval-count', '1 pendaftaran')
+        ->assertQueryStringHas('doctor_id', (string) $owner->doctor->id)
+        ->assertSeeIn('#filter-date', 'Tanggal: 10 Nov 2036')
+        ->assertSeeIn(APPROVAL_RANGE, '1–1 dari 1')
         ->assertPresent("@approval-{$kept->id}")
         ->assertMissing("@approval-{$other->id}");
 
-    $page->fill('#filter-date', '')
+    $page->click('#filter-date')
+        ->click('[data-test="approval-filter-date-popover"] button:has-text("Hapus tanggal")')
         ->assertQueryStringMissing('date')
-        ->assertSeeIn('@approval-count', '2 pendaftaran');
+        ->assertQueryStringHas('branch_id', (string) $practice->branch_id)
+        ->assertSeeIn('#filter-date', 'Tanggal: Semua tanggal')
+        ->assertSeeIn(APPROVAL_RANGE, '1–2 dari 2');
 });
 
-it('D-121, D-122, design/04 §7.1: total dan rentang paginasi, tombol Berikutnya membuka halaman berikut', function () {
+it('D-121, D-122, D-286, D-294, design/04 §7.4: rentang 10 per halaman, paginasi bernomor membuka halaman berikut dan terakhir', function () {
     $owner = approvalDoctor();
     $session = approvalSession($owner, attributes: ['capacity' => 30]);
 
@@ -170,12 +187,18 @@ it('D-121, D-122, design/04 §7.1: total dan rentang paginasi, tombol Berikutnya
     }
 
     approvalPage()
-        ->assertSeeIn('@approval-count', '21 pendaftaran')
-        ->assertSeeIn(APPROVAL_RANGE, '1–20 dari 21')
-        ->assertAttribute('[data-test="approval-pagination"] button', 'aria-disabled', 'true')
-        ->click('[data-test="approval-pagination"] a')
+        ->assertSeeIn(APPROVAL_RANGE, '1–10 dari 21')
+        ->assertCount('[data-test="approval-table"] tbody tr', 10)
+        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '')
+        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman 1"]', 'aria-current', 'page')
+        ->click(APPROVAL_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
         ->assertQueryStringHas('page', '2')
+        ->assertSeeIn(APPROVAL_RANGE, '11–20 dari 21')
+        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman 2"]', 'aria-current', 'page')
+        ->click(APPROVAL_PAGINATION.' button[aria-label="Ke halaman terakhir"]')
+        ->assertQueryStringHas('page', '3')
         ->assertSeeIn(APPROVAL_RANGE, '21–21 dari 21')
+        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '')
         ->assertSee('Pasien 21');
 });
 

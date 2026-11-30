@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use App\Models\User;
 use App\Models\Visit;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -45,17 +44,18 @@ class StaffMedicalFileResource extends JsonResource
     /**
      * Satu halaman lampiran tab Lampiran `staff/patients/show` [D-255], terbaru dulu, dengan info kunjungan; `$term` = kata
      * cari (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama berkas dan nama dokter kunjungan (pengunggah
-     * disimpan di properti media, tidak dicari). Query tetap: Media (+ kunjungan dan dokter) dan nama pengunggah.
+     * disimpan di properti media, tidak dicari); `$perPage` = jumlah baris per halaman (`ListPagination`). Query tetap: Media
+     * (+ kunjungan dan dokter) dan nama pengunggah.
      *
      * @param  Builder<Visit>  $visits
      */
-    public static function paginatedFor(Builder $visits, Request $request, ?string $term): AnonymousResourceCollection
+    public static function paginatedFor(Builder $visits, Request $request, ?string $term, int $perPage): AnonymousResourceCollection
     {
         $page = self::forVisits($visits)->with('model.doctor')
             ->when($term !== null, fn (Builder $query) => $query->where(fn (Builder $match) => $match
                 ->where('name', 'like', ListSearch::pattern($term))
                 ->orWhereIn('model_id', (clone $visits)->tap(fn (Builder $byDoctor) => ListSearch::apply($byDoctor, $term, ['doctor' => 'display_name']))->select('visits.id'))))
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
         $names = self::uploaderNames($page->getCollection());
         $page->through(fn (Media $file): self => new StaffPatientMedicalFileResource($file, $names));
 

@@ -161,7 +161,7 @@ describe('AuditLogTable (D-219 a, b)', () => {
         expect(onOpen.mock.calls[1][0].id).toBe(42);
     });
 
-    it('hanya tombol Detail pada baris (tanpa tombol ubah atau hapus); tombol lain hanya tombol urut', () => {
+    it('D-290: hanya tombol Detail pada baris (tanpa tombol ubah atau hapus); tombol lain hanya tombol urut dan tombol paginasi (paginasi selalu tampil)', () => {
         renderTable(singlePage([entry(), entry({ id: 42 })]));
 
         expect(
@@ -182,6 +182,11 @@ describe('AuditLogTable (D-219 a, b)', () => {
             'Urutkan Pengguna',
             'Lihat detail Aktifkan teks persetujuan, 14 Nov 2026, 09.00',
             'Lihat detail Aktifkan teks persetujuan, 14 Nov 2026, 09.00',
+            'Ke halaman pertama',
+            'Ke halaman sebelumnya',
+            'Ke halaman 1',
+            'Ke halaman berikutnya',
+            'Ke halaman terakhir',
         ]);
     });
 
@@ -229,10 +234,17 @@ describe('AuditLogTable memakai komponen tabel bersama (D-255, D-265)', () => {
         expect(screen.getByRole('table')).toBeTruthy();
     });
 
-    it('paginasi dengan aria-label dan data-test lama muncul bila halaman lebih dari satu', () => {
+    it('D-291, D-294: paginasi bernomor dengan aria-label dan data-test lama; rentang "1–10 dari 26" di bar info di atas tabel', () => {
         renderTable({
             ...singlePage([entry()]),
-            meta: { total: 26, last_page: 2, from: 1, to: 20 },
+            meta: {
+                current_page: 1,
+                per_page: 10,
+                total: 26,
+                last_page: 3,
+                from: 1,
+                to: 10,
+            },
             links: { prev: null, next: '/admin/audit-log?page=2' },
         });
 
@@ -241,7 +253,27 @@ describe('AuditLogTable memakai komponen tabel bersama (D-255, D-265)', () => {
         expect(nav.getAttribute('aria-label')).toBe(
             'Halaman daftar catatan audit',
         );
-        expect(nav.textContent).toContain('1–20 dari 26');
+        expect(nav.textContent).not.toContain('dari 26');
+        expect(
+            byTest('audit-log-table-info').querySelector(
+                '[data-slot="pagination-range"]',
+            )?.textContent,
+        ).toBe('1–10 dari 26');
+        expect(
+            within(nav)
+                .getByRole('button', { name: 'Ke halaman 1' })
+                .getAttribute('aria-current'),
+        ).toBe('page');
+        expect(
+            within(nav).getByRole('button', { name: 'Ke halaman 3' }),
+        ).toBeTruthy();
+    });
+
+    it('D-290: satu halaman tetap menampilkan paginasi (tombol nonaktif) dan bar info', () => {
+        renderTable();
+
+        expect(byTest('audit-log-pagination')).toBeTruthy();
+        expect(byTest('audit-log-table-info')).toBeTruthy();
     });
 });
 

@@ -11,6 +11,7 @@ use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\ListPagination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -32,12 +33,12 @@ beforeEach(function () {
     ]);
 });
 
-it('MED-04/05, D-176: daftar kosong dokter dan asisten dengan default Menunggu serta route bernama', function () {
+it('MED-04/05, D-176, D-286: daftar kosong dokter dan asisten dengan default Menunggu serta route bernama', function () {
     expect(route('staff.change-requests.index', absolute: false))->toBe('/staff/change-requests');
     foreach ([$this->owner, $this->assistant] as $actor) {
         $this->actingAs($actor)->get('/staff/change-requests')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('staff/change-requests/index', false)->where('filters', ['status' => 'pending', 'q' => null])
-            ->has('changeRequests.data', 0)->where('changeRequests.meta.per_page', 20));
+            ->has('changeRequests.data', 0)->where('changeRequests.meta.per_page', ListPagination::PER_PAGE));
     }
     $this->assertDatabaseCount('activity_log', 0);
 });
@@ -71,21 +72,23 @@ it('MED-05, DL-32, D-176: whitelist klinis hanya untuk dokter kunjungan atau asi
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('D-176: tab Selesai berisi seluruh terminal, terbaru dahulu dengan tie id, pagination20 mempertahankan status', function () {
+it('D-176, D-286: tab Selesai berisi seluruh terminal, terbaru dahulu dengan tie id, paginasi 10 per halaman mempertahankan status', function () {
     ($this->makeRequest)();
     $items = [];
-    foreach (range(1, 22) as $index) {
+    foreach (range(1, ListPagination::PER_PAGE + 3) as $index) {
         $status = [ChangeRequestStatus::Approved, ChangeRequestStatus::Rejected, ChangeRequestStatus::Conflict][($index - 1) % 3];
         $items[] = ($this->makeRequest)(['status' => $status, 'review_note' => $status === ChangeRequestStatus::Rejected ? 'Alasan penolakan privat' : null, 'reviewed_at' => now()]);
     }
     $this->actingAs($this->owner)->get('/staff/change-requests?status=completed')->assertInertia(fn (Assert $page) => $page
-        ->where('filters.status', 'completed')->has('changeRequests.data', 20)->where('changeRequests.meta.total', 22)
-        ->where('changeRequests.data.0.id', $items[21]->id)->where('changeRequests.data.0.status_label', 'Disetujui')
+        ->where('filters.status', 'completed')->has('changeRequests.data', ListPagination::PER_PAGE)->where('changeRequests.meta.total', ListPagination::PER_PAGE + 3)
+        ->where('changeRequests.data.0.id', $items[ListPagination::PER_PAGE + 2]->id)->where('changeRequests.data.0.status_label', 'Disetujui')
         ->where('changeRequests.data.0.can', ['approve' => false, 'reject' => false])
         ->where('changeRequests.links.next', fn ($url) => str_contains($url, 'status=completed') && str_contains($url, 'page=2')));
-    $this->get('/staff/change-requests?status=completed&page=2')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 2)
-        ->where('changeRequests.data.0.id', $items[1]->id)->where('changeRequests.data.0.review_note', 'Alasan penolakan privat'));
-    $this->actingAs($this->assistant)->get('/staff/change-requests?status=completed')->assertInertia(fn (Assert $page) => $page->where('changeRequests.meta.total', 22));
+    // Halaman 2 memuat tiga terminal tertua: items[2] (Konflik), items[1] (Ditolak, dengan catatan), items[0] (Disetujui).
+    $this->get('/staff/change-requests?status=completed&page=2')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 3)
+        ->where('changeRequests.data.0.id', $items[2]->id)
+        ->where('changeRequests.data.1.id', $items[1]->id)->where('changeRequests.data.1.review_note', 'Alasan penolakan privat'));
+    $this->actingAs($this->assistant)->get('/staff/change-requests?status=completed')->assertInertia(fn (Assert $page) => $page->where('changeRequests.meta.total', ListPagination::PER_PAGE + 3));
     foreach (['invalid', 'approved', '', ['pending']] as $status) {
         $this->getJson('/staff/change-requests?'.http_build_query(['status' => $status]))->assertUnprocessable()->assertJsonValidationErrors('status');
     }

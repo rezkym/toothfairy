@@ -263,10 +263,17 @@ describe('ChangeRequestTable sebagai Data Table (D-265)', () => {
         expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
-    it('paginasi "Halaman daftar permintaan perubahan" dengan data-test change-request-pagination', () => {
+    it('D-291, D-294: paginasi bernomor "Halaman daftar permintaan perubahan" (change-request-pagination); rentang di bar info; pindah halaman lewat router.get dengan status terbawa', () => {
         renderTable([changeRequest()], {
             data: [changeRequest()],
-            meta: { total: 21, last_page: 2, from: 1, to: 20 },
+            meta: {
+                current_page: 1,
+                per_page: 10,
+                total: 21,
+                last_page: 3,
+                from: 1,
+                to: 10,
+            },
             links: {
                 prev: null,
                 next: '/staff/change-requests?status=pending&page=2',
@@ -278,11 +285,25 @@ describe('ChangeRequestTable sebagai Data Table (D-265)', () => {
         expect(nav.getAttribute('aria-label')).toBe(
             'Halaman daftar permintaan perubahan',
         );
+        expect(nav.textContent).not.toContain('dari 21');
+        expect(
+            byTest('change-request-table-info').querySelector(
+                '[data-slot="pagination-range"]',
+            )?.textContent,
+        ).toBe('1–10 dari 21');
         expect(
             within(nav)
-                .getByRole('link', { name: 'Berikutnya' })
-                .getAttribute('href'),
-        ).toBe('/staff/change-requests?status=pending&page=2');
+                .getByRole('button', { name: 'Ke halaman 1' })
+                .getAttribute('aria-current'),
+        ).toBe('page');
+
+        fireEvent.click(
+            within(nav).getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][0]).toBe('/staff/change-requests');
+        expect(get.mock.calls[0][1]).toEqual({ status: 'pending', page: '2' });
     });
 
     it('tanpa permintaan: slot keadaan kosong tampil di dalam sel tabel (D-273)', () => {

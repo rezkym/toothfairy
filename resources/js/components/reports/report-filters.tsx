@@ -1,23 +1,29 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import { DataTableFilterSelect } from '@/components/data-table/data-table-filter-select';
+import {
+    DataTableFilterItem,
+    DataTableToolbar,
+} from '@/components/data-table/data-table-toolbar';
+import { DateRangeFilter } from '@/components/date-range-filter';
 import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
-import {
-    SELECT_ITEM,
-    SELECT_TRIGGER,
-} from '@/components/schedules/practice-fields';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/reports';
+
+/** Batas rentang laporan (server menolak lebih dari 366 hari, D-209/D-210 b): dipakai `DateRangeFilter`. */
+const REPORT_MAX_DAYS = 366;
+
+/** Kunci query filter halaman ini; dikosongkan tombol "Reset" `DataTableToolbar` (kembali ke Periode Hari). */
+const REPORT_FILTER_KEYS = [
+    'period',
+    'date_from',
+    'date_to',
+    'branch_id',
+    'doctor_id',
+    'status',
+    'source',
+];
 
 export type ReportPeriod = 'day' | 'week' | 'month';
 
@@ -39,8 +45,6 @@ export type ReportOptions = {
     statuses: { value: string; label: string }[];
     sources: { value: string; label: string }[];
 };
-
-const ALL = 'all';
 
 const PERIODS: { value: ReportPeriod; label: string }[] = [
     { value: 'day', label: 'Hari' },
@@ -95,17 +99,14 @@ export function reportsUrl(
     }).url;
 }
 
-/** Tanggal `type=date` lengkap (`Y-m-d`) sebelum dikirim. */
-function isCompleteDate(value: string): boolean {
-    return /^\d{4}-\d{2}-\d{2}$/.test(value);
-}
-
 /**
- * Bar filter laporan (design/06 §4, D-210 a/b): Periode (Hari|Minggu|Bulan) · Tanggal mulai · Tanggal akhir · Cabang ·
- * Dokter · Status · Sumber. Langsung diterapkan saat berubah (pola filter sesi D-102), tanpa tombol Terapkan/Atur ulang.
- * Keputusan USER (D-210): satu baris ≥1536px; 768–1535px dua baris (Periode + dua tanggal / empat pilihan sama lebar);
- * ponsel periode penuh lebar lalu grid dua kolom. Teks isian 16px tidak dipotong. Galat validasi GET dari
- * server tampil di bawah field terkait.
+ * Bar atas laporan (design/06 §4, D-210 a/b; tata letak "satu bar atas" 25 Nov 2026): Periode (Hari|Minggu|Bulan) +
+ * satu tombol rentang tanggal (`DateRangeFilter`: pilihan cepat + kalender) + Cabang, Dokter, Status, Sumber (label di dalam
+ * pemicu, "Cabang: Semua") + Reset, memakai `DataTableToolbar` yang sama dengan semua daftar tetapi tanpa kolom cari (laporan
+ * bukan Data Table: tanpa bar info dan paginasi). Langsung diterapkan saat berubah, tanpa tombol Terapkan. Memilih Periode
+ * mengirim `period` saja (server menghitung hari/minggu/bulan ini; tombol rentang lalu menampilkan rentang dari server
+ * `filters.date_from`/`date_to`); memilih rentang atau pilihan cepat mengirim `date_from`/`date_to` tanpa `period` (D-210 b).
+ * Galat validasi GET dari server tampil di bawah kontrol terkait; bar turun baris di layar sempit, tidak ada yang disembunyikan.
  */
 export function ReportFilters({
     filters,
@@ -118,224 +119,153 @@ export function ReportFilters({
     options: ReportOptions;
     errors: Errors;
 }) {
+    const { clinicTimezone } = usePage().props;
     const apply = (changes: Partial<ReportFilterValues>) =>
         router.get(
             reportsUrl(filters, manualRange, changes),
             {},
             { preserveScroll: true, preserveState: true, replace: true },
         );
-    const fieldErrors: Errors = {
-        'report-period': errors.period,
-        'report-date-from': errors.date_from,
-        'report-date-to': errors.date_to,
-        'report-branch': errors.branch_id,
-        'report-doctor': errors.doctor_id,
-        'report-status': errors.status,
-        'report-source': errors.source,
-    };
-    const changeDate = (key: 'date_from' | 'date_to', value: string) => {
-        if (isCompleteDate(value) && value !== filters[key]) {
-            apply({ [key]: value });
-        }
-    };
+    const toId = (value: string | null) =>
+        value === null ? null : Number(value);
 
     return (
-        <div
+        <DataTableToolbar
+            url={index().url}
             data-test="report-filters"
-            className="grid grid-cols-2 items-end gap-3 md:grid-cols-4 md:gap-x-2 2xl:flex 2xl:gap-2"
-        >
-            <div className="col-span-2 grid gap-2 2xl:flex-none">
-                <p
-                    id="report-period-label"
-                    className="text-sm leading-none font-medium"
-                >
-                    Periode
-                </p>
-                <ToggleGroup
-                    type="single"
-                    data-test="report-period"
-                    aria-labelledby="report-period-label"
-                    value={manualRange ? '' : filters.period}
-                    onValueChange={(value) => {
-                        const period = PERIODS.find(
-                            (item) => item.value === value,
-                        );
+            filterKeys={REPORT_FILTER_KEYS}
+            filters={
+                <>
+                    <DataTableFilterItem wide>
+                        <div className="flex items-center gap-2">
+                            <p
+                                id="report-period-label"
+                                className="text-base font-medium md:text-sm"
+                            >
+                                Periode
+                            </p>
+                            <ToggleGroup
+                                type="single"
+                                data-test="report-period"
+                                aria-labelledby="report-period-label"
+                                value={manualRange ? '' : filters.period}
+                                onValueChange={(value) => {
+                                    const period = PERIODS.find(
+                                        (item) => item.value === value,
+                                    );
 
-                        if (period !== undefined) {
-                            apply({ period: period.value });
+                                    if (period !== undefined) {
+                                        apply({ period: period.value });
+                                    }
+                                }}
+                                className="flex-1 gap-1 rounded-full bg-muted md:flex-none"
+                                {...errorProps(
+                                    { 'report-period': errors.period },
+                                    'report-period',
+                                )}
+                            >
+                                {PERIODS.map((period) => (
+                                    <ToggleGroupItem
+                                        key={period.value}
+                                        value={period.value}
+                                        className={SEGMENT}
+                                    >
+                                        {period.label}
+                                    </ToggleGroupItem>
+                                ))}
+                            </ToggleGroup>
+                        </div>
+                        <InputError
+                            id="report-period-error"
+                            message={errors.period}
+                        />
+                    </DataTableFilterItem>
+
+                    <DateRangeFilter
+                        id="report-date"
+                        data-test="report-filter-date"
+                        label="Tanggal"
+                        timeZone={clinicTimezone}
+                        maxDays={REPORT_MAX_DAYS}
+                        required
+                        value={{
+                            from: filters.date_from,
+                            to: filters.date_to,
+                        }}
+                        error={errors.date_from ?? errors.date_to}
+                        onChange={(range) =>
+                            range !== null &&
+                            apply({
+                                date_from: range.from,
+                                date_to: range.to,
+                            })
                         }
-                    }}
-                    className="gap-1 rounded-full bg-muted"
-                    {...errorProps(fieldErrors, 'report-period')}
-                >
-                    {PERIODS.map((period) => (
-                        <ToggleGroupItem
-                            key={period.value}
-                            value={period.value}
-                            className={SEGMENT}
-                        >
-                            {period.label}
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
-                <InputError id="report-period-error" message={errors.period} />
-            </div>
+                    />
 
-            <DateField
-                id="report-date-from"
-                label="Tanggal mulai"
-                value={filters.date_from}
-                error={errors.date_from}
-                errors={fieldErrors}
-                onChange={(value) => changeDate('date_from', value)}
-            />
-            <DateField
-                id="report-date-to"
-                label="Tanggal akhir"
-                value={filters.date_to}
-                error={errors.date_to}
-                errors={fieldErrors}
-                onChange={(value) => changeDate('date_to', value)}
-            />
-
-            <FilterSelect
-                id="report-branch"
-                label="Cabang"
-                allLabel="Semua cabang"
-                value={filters.branch_id}
-                items={options.branches.map((branch) => ({
-                    value: String(branch.id),
-                    label: branch.name,
-                }))}
-                error={errors.branch_id}
-                errors={fieldErrors}
-                onChange={(value) =>
-                    apply({ branch_id: value === null ? null : Number(value) })
-                }
-            />
-            <FilterSelect
-                id="report-doctor"
-                label="Dokter"
-                allLabel="Semua dokter"
-                value={filters.doctor_id}
-                items={options.doctors.map((doctor) => ({
-                    value: String(doctor.id),
-                    label: doctor.display_name,
-                }))}
-                error={errors.doctor_id}
-                errors={fieldErrors}
-                onChange={(value) =>
-                    apply({ doctor_id: value === null ? null : Number(value) })
-                }
-            />
-            <FilterSelect
-                id="report-status"
-                label="Status"
-                allLabel="Semua status"
-                value={filters.status}
-                items={options.statuses}
-                error={errors.status}
-                errors={fieldErrors}
-                onChange={(value) => apply({ status: value })}
-            />
-            <FilterSelect
-                id="report-source"
-                label="Sumber"
-                allLabel="Semua sumber"
-                value={filters.source}
-                items={options.sources}
-                error={errors.source}
-                errors={fieldErrors}
-                onChange={(value) => apply({ source: value })}
-            />
-        </div>
-    );
-}
-
-/** Kolom bar filter ≥1536px (D-210 a, keputusan USER): tanggal lebar tetap, pilihan berbagi sisa lebar baris. */
-const FIELD = 'grid min-w-0 gap-2';
-
-function DateField({
-    id,
-    label,
-    value,
-    error,
-    errors,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    value: string;
-    error?: string;
-    errors: Errors;
-    onChange: (value: string) => void;
-}) {
-    return (
-        <div className={cn(FIELD, '2xl:w-36 2xl:flex-none')}>
-            <Label htmlFor={id}>{label}</Label>
-            <Input
-                id={id}
-                type="date"
-                defaultValue={value}
-                key={value}
-                className="bg-card tabular-nums"
-                onChange={(event) => onChange(event.target.value)}
-                {...errorProps(errors, id)}
-            />
-            <InputError id={`${id}-error`} message={error} />
-        </div>
-    );
-}
-
-function FilterSelect({
-    id,
-    label,
-    allLabel,
-    value,
-    items,
-    error,
-    errors,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    allLabel: string;
-    value: number | string | null;
-    items: { value: string; label: string }[];
-    error?: string;
-    errors: Errors;
-    onChange: (value: string | null) => void;
-}) {
-    return (
-        <div className={cn(FIELD, '2xl:flex-1')}>
-            <Label htmlFor={id}>{label}</Label>
-            <Select
-                value={value === null ? ALL : String(value)}
-                onValueChange={(next) => onChange(next === ALL ? null : next)}
-            >
-                <SelectTrigger
-                    id={id}
-                    className={cn(SELECT_TRIGGER, 'min-w-0')}
-                    {...errorProps(errors, id)}
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL} className={SELECT_ITEM}>
-                        {allLabel}
-                    </SelectItem>
-                    {items.map((item) => (
-                        <SelectItem
-                            key={item.value}
-                            value={item.value}
-                            className={SELECT_ITEM}
-                        >
-                            {item.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <InputError id={`${id}-error`} message={error} />
-        </div>
+                    {/* D-302: di bawah 768px tiap filter pilihan selebar penuh (satu per baris) agar "Label: Semua" tidak
+                        terpotong; mulai 768px wadah ini `contents` sehingga tata letak bar atas tidak berubah. */}
+                    <div className="grid basis-full gap-3 md:contents">
+                        <DataTableFilterSelect
+                            id="report-branch"
+                            data-test="report-filter-branch"
+                            label="Cabang"
+                            allLabel="Semua cabang"
+                            value={
+                                filters.branch_id === null
+                                    ? null
+                                    : String(filters.branch_id)
+                            }
+                            options={options.branches.map((branch) => ({
+                                value: String(branch.id),
+                                label: branch.name,
+                            }))}
+                            error={errors.branch_id}
+                            onChange={(value) =>
+                                apply({ branch_id: toId(value) })
+                            }
+                        />
+                        <DataTableFilterSelect
+                            id="report-doctor"
+                            data-test="report-filter-doctor"
+                            label="Dokter"
+                            allLabel="Semua dokter"
+                            value={
+                                filters.doctor_id === null
+                                    ? null
+                                    : String(filters.doctor_id)
+                            }
+                            options={options.doctors.map((doctor) => ({
+                                value: String(doctor.id),
+                                label: doctor.display_name,
+                            }))}
+                            error={errors.doctor_id}
+                            onChange={(value) =>
+                                apply({ doctor_id: toId(value) })
+                            }
+                        />
+                        <DataTableFilterSelect
+                            id="report-status"
+                            data-test="report-filter-status"
+                            label="Status"
+                            allLabel="Semua status"
+                            value={filters.status}
+                            options={options.statuses}
+                            error={errors.status}
+                            onChange={(value) => apply({ status: value })}
+                        />
+                        <DataTableFilterSelect
+                            id="report-source"
+                            data-test="report-filter-source"
+                            label="Sumber"
+                            allLabel="Semua sumber"
+                            value={filters.source}
+                            options={options.sources}
+                            error={errors.source}
+                            onChange={(value) => apply({ source: value })}
+                        />
+                    </div>
+                </>
+            }
+        />
     );
 }

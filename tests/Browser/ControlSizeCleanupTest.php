@@ -19,7 +19,11 @@ use App\Models\User;
  */
 const ROW_NAME_LINK_SELECTOR = '[data-test^="patient-name-link-"], [data-test^="view-approval-"]';
 
-/** Input, pilihan "Urutkan menurut", area sentuh kotak pilih (label induk), dan tombol bawaan. */
+/**
+ * Input, pilihan "Urutkan menurut", area sentuh kotak pilih (label induk), dan tombol bawaan. Termasuk kontrol bar atas dan bar
+ * info yang ditambah D-291/D-292 (filter berlabel di pemicu dan "Baris per halaman" = `select-trigger`, tombol pemilih tanggal =
+ * `button`) dan tombol paginasi bernomor D-294 (`pagination-link`, 44px ponsel / 40px mulai 768px).
+ */
 const CONTROL_HEIGHTS = <<<'JS'
 () => {
     const visible = (e) => e.offsetParent !== null && e.getBoundingClientRect().width > 0;
@@ -29,7 +33,8 @@ const CONTROL_HEIGHTS = <<<'JS'
     const buttons = [...document.querySelectorAll('[data-slot="button"]')].filter(visible)
         .filter((e) => !/(^|\s)(h-8|size-\d+)(\s|$)/.test(e.className) && !e.className.includes('h-8'))
         .filter((e) => exempt === null || !e.matches(exempt));
-    return { inputs: [...fields, ...checkboxAreas].map((e) => e.offsetHeight), buttons: buttons.map((e) => e.offsetHeight) };
+    const pageLinks = [...document.querySelectorAll('[data-slot="pagination-link"]')].filter(visible);
+    return { inputs: [...fields, ...checkboxAreas].map((e) => e.offsetHeight), buttons: [...buttons, ...pageLinks].map((e) => e.offsetHeight) };
 }
 JS;
 
@@ -71,7 +76,7 @@ function controlSizeRows(): void
     }
 }
 
-it('D-251 butir 7, D-265, D-266: halaman petugas (pasien, walk-in oleh asisten, persetujuan; dengan baris data) — Input, Urutkan menurut, kotak pilih, dan Button bawaan 44/40', function (string $path, string $name, bool $asAssistant) {
+it('D-251 butir 7, D-265, D-266, D-291, D-292, D-294: halaman petugas (pasien, walk-in oleh asisten, persetujuan; dengan baris data) — Input, Urutkan menurut, kotak pilih, dan Button bawaan 44/40', function (string $path, string $name, bool $asAssistant) {
     controlSizeStaff($asAssistant);
     controlSizeRows();
 
@@ -92,7 +97,7 @@ it('D-251 butir 7: booking pasien — Input dan Button bawaan 44/40', function (
     }
 });
 
-it('D-251 butir 7: admin/users, form sheet "Tambah pengguna", dan Audit log — Input dan Button bawaan 44/40', function () {
+it('D-251 butir 7, D-291, D-292, D-294: admin/users, form sheet "Tambah pengguna", dan Audit log — Input dan Button bawaan 44/40', function () {
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');
     $this->actingAs($superadmin);

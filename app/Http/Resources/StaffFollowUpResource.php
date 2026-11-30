@@ -6,7 +6,6 @@ use App\Enums\FollowUpStatus;
 use App\Models\FollowUp;
 use App\Models\User;
 use App\Models\Visit;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -47,16 +46,16 @@ class StaffFollowUpResource extends JsonResource
     /**
      * Satu halaman tindak lanjut tab Kontrol `staff/patients/show` [D-255], id turun, dengan info kunjungan; `$term` = kata
      * cari (null = tanpa cari) yang hanya mencocokkan kolom yang tampil: nama dokter (Saran kontrol tidak dicari).
-     * Hak ubah per baris seperti `listFor` dengan `$ownerUser`.
+     * Hak ubah per baris seperti `listFor` dengan `$ownerUser`; `$perPage` = jumlah baris per halaman (`ListPagination`).
      *
      * @param  Builder<Visit>  $visits
      */
-    public static function paginatedFor(Builder $visits, Request $request, bool $mayEdit, User $ownerUser, ?string $term): AnonymousResourceCollection
+    public static function paginatedFor(Builder $visits, Request $request, bool $mayEdit, User $ownerUser, ?string $term, int $perPage): AnonymousResourceCollection
     {
         $ownDoctorId = $ownerUser->doctor()->value('id');
         $page = self::forVisits($visits)->with('visit', 'doctor')
             ->tap(fn (Builder $query) => ListSearch::apply($query, $term, ['doctor' => 'display_name']))
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
         $page->through(fn (FollowUp $followUp): self => new self($followUp, self::editable($followUp, $mayEdit, $ownerUser, $ownDoctorId), true));
 
         return self::collection($page);

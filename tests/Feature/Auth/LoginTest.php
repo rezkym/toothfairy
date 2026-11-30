@@ -80,6 +80,20 @@ it('AUTH-13, D-60: respons JSON pembatasan memakai key throttle dan sisa detik',
         ->assertJsonMissingValidationErrors('phone');
 });
 
+it('AUTH-13, D-278 (5c): batas percobaan login dibaca dari config clinic.login_attempts_per_minute', function () {
+    config(['clinic.login_attempts_per_minute' => 2]);
+
+    foreach (range(1, 2) as $attempt) {
+        $this->postJson(route('login.store'), ['phone' => '081234567890', 'password' => 'salah'])
+            ->assertJsonValidationErrors('credentials')
+            ->assertJsonMissingValidationErrors('throttle');
+    }
+
+    $this->postJson(route('login.store'), ['phone' => '081234567890', 'password' => 'salah'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam 60 detik.']);
+});
+
 it('AUTH-13, security §2: login kembali diizinkan tepat setelah satu menit', function () {
     $user = User::factory()->create(['phone' => '6281234567890']);
     for ($attempt = 0; $attempt < 5; $attempt++) {

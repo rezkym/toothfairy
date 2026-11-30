@@ -10,6 +10,7 @@ import {
 
 import { UserAccessSheet } from '@/components/admin/user-access-sheet';
 import { UserTable } from '@/components/admin/user-table';
+import { singlePage } from '@/components/paginated';
 import type {
     AdminUser,
     PermissionOption,
@@ -18,9 +19,13 @@ import type {
 
 const put = vi.hoisted(() => vi.fn());
 
+// D-285/D-289: `UserTable` (Data Table) membaca `usePage().url` dan memakai `router.get`.
 vi.mock('@inertiajs/react', () => ({
-    router: { put },
-    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
+    router: { put, get: vi.fn() },
+    usePage: () => ({
+        url: '/admin/users',
+        props: { clinicTimezone: 'Asia/Jakarta' },
+    }),
 }));
 
 // Harapan: D-242 butir 1–2, D-244 butir 1–2 dan kontrak MT-T10.2-01: grup "Cabang" (kotak centang `branch_options`) muncul
@@ -272,7 +277,7 @@ describe('UserTable — cabang Admin (D-244)', () => {
         return render(
             <UserTable
                 emptyState={null}
-                users={users}
+                users={singlePage(users)}
                 onEditAccess={() => {}}
                 onResetPassword={() => {}}
                 onToggleStatus={() => {}}

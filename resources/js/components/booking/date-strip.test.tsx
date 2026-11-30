@@ -21,6 +21,7 @@ const WINDOW: BookingWindow = {
     min_date: '2026-11-09',
     max_date: '2027-11-09',
     branch_timezone: 'Asia/Jakarta',
+    horizon_months: 12,
 };
 
 function isoDate(offset: number): string {
@@ -357,6 +358,22 @@ describe('DateStrip — panah geser 7 hari dan batas 12 bulan (PRD Q46)', () => 
         expect(help.id).not.toBe('');
         expect(radios().at(-1)?.textContent).toContain('9');
         expect(radios()).toHaveLength(7);
+    });
+
+    it('D-278 (2): angka bulan pada teks batas mengikuti bookingWindow.horizon_months, bukan 12 tertulis', () => {
+        render(
+            <DateStrip
+                dates={makeDates(DEFAULT_OVERRIDES)}
+                bookingWindow={{ ...WINDOW, horizon_months: 6 }}
+                value="2027-11-09"
+                onChange={() => {}}
+            />,
+        );
+
+        expect(
+            screen.getByText('Pendaftaran paling jauh 6 bulan ke depan'),
+        ).toBeTruthy();
+        expect(screen.queryByText(LIMIT_TEXT)).toBeNull();
     });
 });
 

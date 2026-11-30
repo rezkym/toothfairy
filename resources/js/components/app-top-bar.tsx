@@ -14,7 +14,7 @@ import type { BreadcrumbItem } from '@/types';
 
 /**
  * Top bar kerangka aplikasi (design/03 §2.2, §4; D-46).
- * Desktop: nama produk + lonceng + menu user. <1024px: tombol menu, h1 nama halaman, lonceng, menu user.
+ * Desktop: nama klinik satu baris [D-278 butir 3] + lonceng + menu user. <1024px: tombol menu, h1 nama halaman, lonceng, menu user.
  * Lonceng (design/04 §8.3, D-160) hanya untuk user login.
  */
 export function AppTopBar({
@@ -23,6 +23,7 @@ export function AppTopBar({
     breadcrumbs?: BreadcrumbItem[];
 }) {
     const { isMobile } = useSidebar();
+    const { name } = usePage().props;
     const pageTitle = breadcrumbs.at(-1)?.title;
 
     return (
@@ -40,12 +41,9 @@ export function AppTopBar({
                     )}
                 </>
             ) : (
-                <div className="flex min-w-0 flex-1 flex-col pl-1">
+                <div className="flex min-w-0 flex-1 pl-1">
                     <span className="truncate text-lg leading-tight font-bold tracking-tight">
-                        Poli Gigi
-                    </span>
-                    <span className="truncate text-xs font-medium text-muted-foreground">
-                        Klinik Dr. Edrizal Anis
+                        {name}
                     </span>
                 </div>
             )}

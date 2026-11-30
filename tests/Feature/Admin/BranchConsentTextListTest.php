@@ -31,15 +31,15 @@ function listQueryCount(User $viewer, string $url): int
     return $count;
 }
 
-it('D-255: admin/branches berpaginasi per ListPagination::PER_PAGE urut ID dengan links dan meta', function () {
-    $branches = Branch::factory()->count(25)->for($this->clinic)->create();
+it('D-255, D-286: admin/branches berpaginasi per ListPagination::PER_PAGE urut ID dengan links dan meta', function () {
+    $branches = Branch::factory()->count(ListPagination::PER_PAGE + 5)->for($this->clinic)->create();
 
     $this->actingAs($this->superadmin)->get('/admin/branches')
         ->assertInertia(fn (Assert $page) => $page->has('branches.data', ListPagination::PER_PAGE)
-            ->where('branches.data.0.id', $branches[0]->id)->where('branches.data.19.id', $branches[19]->id)
-            ->where('branches.meta.total', 25)->where('branches.meta.last_page', 2)->where('branches.links.prev', null)
+            ->where('branches.data.0.id', $branches[0]->id)->where('branches.data.'.(ListPagination::PER_PAGE - 1).'.id', $branches[ListPagination::PER_PAGE - 1]->id)
+            ->where('branches.meta.total', ListPagination::PER_PAGE + 5)->where('branches.meta.last_page', 2)->where('branches.links.prev', null)
             ->where('branches.links.next', fn (string $url) => str_contains($url, 'page=2'))->where('filters', ['q' => null]));
-    $this->get('/admin/branches?page=2')->assertInertia(fn (Assert $page) => $page->has('branches.data', 5)->where('branches.data.0.id', $branches[20]->id));
+    $this->get('/admin/branches?page=2')->assertInertia(fn (Assert $page) => $page->has('branches.data', 5)->where('branches.data.0.id', $branches[ListPagination::PER_PAGE]->id));
 });
 
 it('D-255: admin/branches cari q mencocokkan nama dan alamat tanpa membedakan huruf besar kecil; wildcard LIKE apa adanya', function () {
@@ -78,15 +78,15 @@ it('D-255: admin/branches tanpa N+1 (BranchResource hanya kolom sendiri): jumlah
     expect(listQueryCount($this->superadmin, '/admin/branches'))->toBe($few);
 });
 
-it('D-255: admin/consent-texts berpaginasi urut jenis lalu versi terbesar, tanpa body, dengan links dan meta', function () {
-    foreach (range(1, 25) as $version) {
+it('D-255, D-286: admin/consent-texts berpaginasi urut jenis lalu versi terbesar, tanpa body, dengan links dan meta', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 5) as $version) {
         ConsentText::factory()->create(['version' => $version, 'title' => "Versi {$version}"]);
     }
     $versions = ConsentText::query()->orderByDesc('version')->pluck('version'); // termasuk teks persetujuan milik fixture pengguna
 
     $this->actingAs($this->superadmin)->get('/admin/consent-texts')
         ->assertInertia(fn (Assert $page) => $page->has('consentTexts.data', ListPagination::PER_PAGE)
-            ->where('consentTexts.data.0.version', $versions[0])->where('consentTexts.data.19.version', $versions[19])->missing('consentTexts.data.0.body')
+            ->where('consentTexts.data.0.version', $versions[0])->where('consentTexts.data.'.(ListPagination::PER_PAGE - 1).'.version', $versions[ListPagination::PER_PAGE - 1])->missing('consentTexts.data.0.body')
             ->where('consentTexts.meta.total', $versions->count())->where('consentTexts.links.next', fn (string $url) => str_contains($url, 'page=2'))
             ->where('filters', ['q' => null]));
 });

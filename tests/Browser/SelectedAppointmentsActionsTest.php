@@ -52,7 +52,7 @@ function selectedActionsTargetScript(string $selector): string
     return '() => { const box = document.querySelector('.json_encode($selector).').getBoundingClientRect(); return box.height >= (window.innerWidth < 768 ? 44 : 40); }';
 }
 
-it('D-271, NFR-01: Setujui yang dipilih di 390/768/1440 — bilah, dialog, toast, fokus, target sentuh, tanpa scroll horizontal', function () {
+it('D-271, D-288, NFR-01: Setujui yang dipilih di 390/768/1440 — bilah, dialog, toast, fokus, target sentuh, tanpa scroll horizontal', function () {
     [$owner, $session] = selectedActionsSession();
     $page = visit('/staff/approvals');
 
@@ -76,7 +76,8 @@ it('D-271, NFR-01: Setujui yang dipilih di 390/768/1440 — bilah, dialog, toast
 
         $page->click('@approve-selected-button')->click('@selected-appointments-confirm')
             ->assertSee('2 pendaftaran disetujui.')->assertMissing(SELECTED_BAR)
-            ->assertScript('document.activeElement.dataset.test', 'approval-count');
+            // D-288: total "n pendaftaran" dihapus; fokus setelah dialog jatuh ke wadah daftar.
+            ->assertScript('document.activeElement.dataset.test', 'approval-list');
         expect($siti->refresh()->status)->toBe(AppointmentStatus::Registered)
             ->and($budi->refresh()->status)->toBe(AppointmentStatus::Registered)
             ->and($page->script(HORIZONTAL_SCROLL))->toBeFalse("toast, lebar {$width}");

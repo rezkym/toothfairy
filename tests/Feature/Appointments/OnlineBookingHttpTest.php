@@ -94,7 +94,7 @@ it('BOOK-01/19, D-105/117: halaman mengirim kontrak whitelist keluarga dan jadwa
         ->where('branches', [['id' => $this->branch->id, 'name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']])
         ->where('doctors', [['id' => $this->doctor->id, 'display_name' => 'drg. Rina', 'remaining_capacity' => 2]])
         ->where('filters', ['branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'date' => '2036-11-10'])
-        ->where('bookingWindow', ['min_date' => '2036-11-10', 'max_date' => '2037-11-10', 'branch_timezone' => 'Asia/Jakarta'])
+        ->where('bookingWindow', ['min_date' => '2036-11-10', 'max_date' => '2037-11-10', 'branch_timezone' => 'Asia/Jakarta', 'horizon_months' => 12])
         ->has('dates', 366)->where('dates.0', ['date' => '2036-11-10', 'has_sessions' => true, 'remaining_capacity' => 2])
         ->where('sessions', [[
             'id' => $this->session->id, 'doctor_id' => $this->doctor->id, 'doctor_name' => 'drg. Rina',

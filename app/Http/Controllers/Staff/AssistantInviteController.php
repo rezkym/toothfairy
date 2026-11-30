@@ -15,7 +15,6 @@ use App\Http\Resources\BranchOptionResource;
 use App\Http\Resources\StaffAssistantResource;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -34,11 +33,11 @@ class AssistantInviteController extends Controller
             ->with(['assistantUser', 'branch'])
             ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
             ->tap(fn (Builder $query) => $request->assistantListSort()->apply($query, $request->validated()))
-            ->paginate(ListPagination::PER_PAGE, pageName: 'assistants_page')->withQueryString();
+            ->paginate($request->perPage('assistants_per_page'), pageName: 'assistants_page')->withQueryString();
         $invites = DoctorAssistantInvite::query()->where('doctor_id', $doctor->id)->with('branch')
             ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['branch' => 'name']))
             ->tap(fn (Builder $query) => $request->inviteListSort()->apply($query, $request->validated()))
-            ->paginate(ListPagination::PER_PAGE, pageName: 'invites_page')->withQueryString();
+            ->paginate($request->perPage('invites_per_page'), pageName: 'invites_page')->withQueryString();
         $branches = $doctor->branches()->wherePivot('is_active', true)->where('branches.is_active', true)->orderBy('branches.id')->get();
 
         return Inertia::render('staff/assistants/index', [

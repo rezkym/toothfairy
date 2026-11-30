@@ -284,12 +284,12 @@ it('D-220 (1), D-24: dokter dan asisten (tanpa users.manage) tetap 403 untuk pem
 
 // ---------------------------------------------------------------- flag per baris
 
-it('D-220 (1): AdminUserResource memuat can_reset_password setelah can_update_status, sesuai matriks, untuk baris diri sendiri, utama, Superadmin lain, dan non-Superadmin', function () {
+it('D-220 (1), D-289: AdminUserResource memuat can_reset_password setelah can_update_status, sesuai matriks, untuk baris diri sendiri, utama, Superadmin lain, dan non-Superadmin', function () {
     $other = uarActor('other');
     $primary = User::factory()->withCurrentConsent()->primarySuperadmin()->create();
     $second = uarUser(['superadmin']);
     $patient = uarUser(['patient']);
-    $rows = fn (User $actor): array => collect(test()->actingAs($actor)->get('/admin/users')->assertOk()->inertiaProps('users'))
+    $rows = fn (User $actor): array => collect(test()->actingAs($actor)->get('/admin/users')->assertOk()->inertiaProps('users.data'))
         ->mapWithKeys(fn (array $row): array => [$row['id'] => [$row['can_update_access'], $row['can_update_status'], $row['can_reset_password']]])->all();
 
     expect($rows($other))->toBe([

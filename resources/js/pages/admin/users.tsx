@@ -15,23 +15,17 @@ import { UserScopeNote } from '@/components/admin/user-scope-note';
 import { UserStatusDialog } from '@/components/admin/user-status-dialog';
 import { UserTable } from '@/components/admin/user-table';
 import { focusTrigger } from '@/components/form-sheet';
+import type { Paginated } from '@/components/paginated';
 import { ManualResetDialog } from '@/components/password-reset/manual-reset-dialog';
 import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/ui/pagination';
-import type {
-    PaginationLinks,
-    PaginationMeta,
-} from '@/components/ui/pagination';
 import { UserSheet } from '@/components/users/user-sheet';
 import { index } from '@/routes/admin/users';
 import { store as passwordReset } from '@/routes/admin/users/password-reset';
 
-/** Props `admin/users` (03-system-design §2.2, D-80, D-213 g, D-255): hanya baris halaman ini, 20 per halaman. */
+/** Props `admin/users` (03-system-design §2.2, D-80, D-213 g, D-255): `users` = Resource collection berpaginasi `{data, links, meta}`. */
 type Props = {
-    users: AdminUser[];
+    users: Paginated<AdminUser>;
     filters: UserFilterValues;
-    pagination: PaginationMeta;
-    links: PaginationLinks;
     role_options: RoleOption[];
     permission_options: PermissionOption[];
     /** Cabang aktif untuk sheet akses; hanya terisi bagi Superadmin (D-244 butir 1). */
@@ -41,8 +35,8 @@ type Props = {
 };
 
 /**
- * `admin/users` (design/06 §5, ACCESS-08/09; teks D-81, D-205, D-214): tabel + sheet "Tambah pengguna", cari (`q`) + filter
- * role + paginasi 20 per halaman, menu baris "Ubah role dan izin" / "Reset password" / "Nonaktifkan" atau "Aktifkan
+ * `admin/users` (design/06 §5, ACCESS-08/09; teks D-81, D-205, D-214): Data Table + sheet "Tambah pengguna", cari otomatis (`q`)
+ * + filter role + paginasi dengan jumlah baris per halaman (`per_page`), menu baris "Ubah role dan izin" / "Reset password" / "Nonaktifkan" atau "Aktifkan
  * kembali" (dua aksi pertama dan terakhir hanya Superadmin lewat `can_update_*`, D-213). Satu tombol utama: "Tambah
  * pengguna". Tanpa halaman role terpisah. Hasil cari kosong menampilkan tabel dengan judul tetap dan satu baris kalimat (D-273);
  * tanpa filter daftar tidak pernah kosong (selalu memuat akun yang sedang masuk).
@@ -50,8 +44,6 @@ type Props = {
 export default function Users({
     users,
     filters,
-    pagination,
-    links,
     role_options: roleOptions,
     permission_options: permissionOptions,
     branch_options: branchOptions,
@@ -93,16 +85,9 @@ export default function Users({
 
                 <UserScopeNote scoped={!canManageAll} />
 
-                <UserFilters filters={filters} roleOptions={roleOptions} />
+                <UserFilters role={filters.role} roleOptions={roleOptions} />
 
                 <section className="space-y-3">
-                    <p
-                        data-test="user-count"
-                        className="text-sm text-muted-foreground tabular-nums"
-                    >
-                        {pagination.total} pengguna
-                    </p>
-
                     <UserTable
                         users={users}
                         emptyState={
@@ -130,13 +115,6 @@ export default function Users({
                             setPhoneUser(user);
                             setPhoneOpen(true);
                         }}
-                    />
-
-                    <Pagination
-                        data-test="user-pagination"
-                        label="Halaman daftar pengguna"
-                        meta={pagination}
-                        links={links}
                     />
                 </section>
             </div>

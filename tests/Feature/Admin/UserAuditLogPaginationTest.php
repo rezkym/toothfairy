@@ -11,9 +11,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * D-255, MT-T12.7b-01: `admin/users` dan `admin/audit-log` memakai `Pagination` bersama, sehingga controller mengirim `links`
- * (`prev`/`next` dari paginator, membawa query yang berlaku) di samping `pagination`; jumlah baris = `ListPagination::PER_PAGE`;
- * tanpa N+1 (jumlah query tidak tumbuh seiring jumlah baris, `preventLazyLoading` aktif di non-produksi).
+ * D-255, MT-T12.7b-01: `admin/users` dan `admin/audit-log` mengirim `links` (`prev`/`next` dari paginator, membawa query yang
+ * berlaku); jumlah baris = `ListPagination::PER_PAGE`; tanpa N+1 (jumlah query tidak tumbuh seiring jumlah baris,
+ * `preventLazyLoading` aktif di non-produksi). D-289: props `admin/users` berbentuk Resource collection `{data, meta, links}`
+ * (tanpa `pagination`/`links` tingkat atas); D-286: bawaan 10 baris.
  */
 beforeEach(function () {
     $this->superadmin = User::factory()->withCurrentConsent()->create(['name' => 'Zeta Superadmin', 'phone' => '6280000000001'])->assignRole('superadmin');
@@ -31,20 +32,20 @@ function paginationQueryCount(User $viewer, string $url): int
     return $count;
 }
 
-it('D-255: admin/users mengirim links prev/next dari paginator dengan q dan role terbawa', function () {
-    User::factory()->count(24)->create(['name' => 'Sari Pengguna'])->each->assignRole('assistant');
+it('D-255, D-286, D-289: admin/users mengirim users.links prev/next dari paginator dengan q dan role terbawa', function () {
+    User::factory()->count(ListPagination::PER_PAGE + 4)->create(['name' => 'Sari Pengguna'])->each->assignRole('assistant');
 
     $this->actingAs($this->superadmin)->get('/admin/users?q=Sari&role=assistant')
-        ->assertInertia(fn (Assert $page) => $page->has('users', ListPagination::PER_PAGE)
-            ->where('links.prev', null)
-            ->where('links.next', fn (string $url) => str_contains($url, 'page=2') && str_contains($url, 'q=Sari') && str_contains($url, 'role=assistant'))
-            ->where('filters', ['q' => 'Sari', 'role' => 'assistant']));
+        ->assertInertia(fn (Assert $page) => $page->has('users.data', ListPagination::PER_PAGE)
+            ->where('users.links.prev', null)
+            ->where('users.links.next', fn (string $url) => str_contains($url, 'page=2') && str_contains($url, 'q=Sari') && str_contains($url, 'role=assistant'))
+            ->where('filters', ['q' => 'Sari', 'role' => 'assistant'])->missing('links')->missing('pagination'));
     $this->get('/admin/users?q=Sari&role=assistant&page=2')
-        ->assertInertia(fn (Assert $page) => $page->has('users', 4)->where('links.next', null)
-            ->where('links.prev', fn (string $url) => str_contains($url, 'page=1') && str_contains($url, 'q=Sari')));
+        ->assertInertia(fn (Assert $page) => $page->has('users.data', 4)->where('users.links.next', null)
+            ->where('users.links.prev', fn (string $url) => str_contains($url, 'page=1') && str_contains($url, 'q=Sari')));
 });
 
-it('D-255: admin/users tanpa N+1 untuk Superadmin: jumlah query halaman 3 baris = halaman 20 baris', function () {
+it('D-255, D-286: admin/users tanpa N+1 untuk Superadmin: jumlah query halaman 3 baris = halaman penuh 10 baris', function () {
     User::factory()->count(2)->create()->each->assignRole('assistant');
     $few = paginationQueryCount($this->superadmin, '/admin/users');
 
@@ -70,8 +71,8 @@ it('D-255: admin/users tanpa N+1 untuk Admin cabang (policy per baris memakai re
     expect($many)->toBe($few);
 });
 
-it('D-255: admin/audit-log mengirim links prev/next dengan filter terbawa dan per halaman = ListPagination::PER_PAGE', function () {
-    foreach (range(1, 25) as $minute) {
+it('D-255, D-286: admin/audit-log mengirim links prev/next dengan filter terbawa dan per halaman = ListPagination::PER_PAGE', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 5) as $minute) {
         Activity::query()->create(['log_name' => 'auth', 'description' => 'login', 'created_at' => "2026-11-13 00:{$minute}:00", 'updated_at' => '2026-11-13 00:00:00']);
     }
 

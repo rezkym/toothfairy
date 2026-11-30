@@ -19,13 +19,15 @@ use App\Support\ListPagination;
 const TABLE_E_TOTAL = ListPagination::PER_PAGE + 1;
 const TABLE_E_WIDTHS = [390, 768, 1440];
 const TABLE_E_DATE = '2036-11-10';
+// D-286, D-291: bawaan 10 per halaman; rentang di bar info `{data-test tabel}-info` di atas tabel.
+const TABLE_E_FIRST_RANGE = '1–'.ListPagination::PER_PAGE.' dari '.TABLE_E_TOTAL;
 
 function tableEHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif', function () {
+it('D-265, D-286, D-287, D-291, D-292, D-294: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
@@ -41,7 +43,7 @@ it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif'
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[aria-label="Halaman daftar sesi"] [data-slot="pagination-range"]', '1–20 dari 21')
+        $page->assertSeeIn('[data-test="session-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@session-table-selection')
             ->screenshot(filename: "m13e-sessions-{$width}");
     }
@@ -53,12 +55,14 @@ it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif'
 
     $page->click('[aria-label="Urutkan Tanggal"]')->assertQueryStringMissing('sort')->assertQueryStringHas('date', TABLE_E_DATE)
         ->click('[aria-label="Urutkan Dokter"]')->assertQueryStringHas('sort', 'doctor')->assertQueryStringHas('direction', 'asc')
-        ->type('#session-search', $owner->doctor->display_name)->click('[role="search"] button[type="submit"]')
+        ->type('#session-search', $owner->doctor->display_name)
         ->assertQueryStringHas('q', $owner->doctor->display_name)->assertQueryStringHas('sort', 'doctor')
         ->assertQueryStringHas('date', TABLE_E_DATE)
-        ->click('[aria-label="Halaman daftar sesi"] a')->assertQueryStringHas('page', '2')->assertQueryStringHas('sort', 'doctor')
+        ->click('[aria-label="Halaman daftar sesi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('page', '2')->assertQueryStringHas('sort', 'doctor')
         ->assertQueryStringHas('q', $owner->doctor->display_name)
-        ->fill('#filter-date', '2036-11-11')->assertQueryStringHas('date', '2036-11-11')->assertQueryStringHas('sort', 'doctor')
+        // D-292: tanggal dipilih lewat popover kalender (dibuka pada bulan tanggal yang berlaku).
+        ->click('#filter-date')->click('[data-test="session-filter-date-popover"] td[data-day="2036-11-11"] button')
+        ->assertQueryStringHas('date', '2036-11-11')->assertQueryStringHas('sort', 'doctor')
         ->assertQueryStringMissing('page');
 
     $page = visit('/staff/sessions?date='.TABLE_E_DATE)->resize(1440, 900);
@@ -71,7 +75,7 @@ it('D-265: sesi — urut kolom, filter dan cari terbawa, pilih baris, responsif'
     $page->assertMissing('[role="checkbox"]')->assertMissing('@session-table-selection')->assertNoJavaScriptErrors();
 });
 
-it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
+it('D-265, D-286, D-287, D-291, D-294: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
@@ -90,8 +94,8 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[aria-label="Halaman daftar asisten"] [data-slot="pagination-range"]', '1–20 dari 21')
-            ->assertSeeIn('[aria-label="Halaman daftar undangan"] [data-slot="pagination-range"]', '1–20 dari 21')
+        $page->assertSeeIn('[data-test="assistant-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+            ->assertSeeIn('[data-test="invite-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@assistant-table-selection')
             ->assertMissing('@invite-table-selection')
             ->screenshot(filename: "m13e-assistants-{$width}");
@@ -104,16 +108,16 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
         ->assertQueryStringHas('assistants_sort', 'name')->assertQueryStringHas('assistants_direction', 'desc')
         ->assertAttribute('[data-test="assistant-table"] th:has([aria-label="Urutkan Nama"])', 'aria-sort', 'descending')
         ->assertAttribute('[data-test="invite-table"] th:has([aria-label="Urutkan Cabang"])', 'aria-sort', 'none');
-    expect($page->script('() => document.querySelector(\'[data-test="assistant-table"] tbody tr\').textContent'))->toContain('Asisten 21');
+    expect($page->script('() => document.querySelector(\'[data-test="assistant-table"] tbody tr\').textContent'))->toContain(sprintf('Asisten %02d', TABLE_E_TOTAL)); // D-286: nama terakhir = PER_PAGE + 1
 
     $page->click('[data-test="invite-table"] [aria-label="Urutkan Kedaluwarsa"]')
         ->assertQueryStringHas('invites_sort', 'expires')->assertQueryStringHas('assistants_sort', 'name')
         ->assertQueryStringHas('assistants_direction', 'desc')
-        ->click('[aria-label="Halaman daftar asisten"] a')->assertQueryStringHas('assistants_page', '2')
+        ->click('[aria-label="Halaman daftar asisten"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('assistants_page', '2')
         ->assertQueryStringHas('invites_sort', 'expires')
-        ->click('[aria-label="Halaman daftar undangan"] a')->assertQueryStringHas('invites_page', '2')
+        ->click('[aria-label="Halaman daftar undangan"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('invites_page', '2')
         ->assertQueryStringHas('assistants_page', '2')
-        ->type('#assistant-search', 'Cabang')->click('[role="search"] button[type="submit"]')
+        ->type('#assistant-search', 'Cabang')
         ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('assistants_page')->assertQueryStringMissing('invites_page')
         ->assertQueryStringHas('assistants_sort', 'name')->assertQueryStringHas('invites_sort', 'expires');
 
@@ -133,7 +137,7 @@ it('D-265: asisten dan undangan — dua tabel, dua kumpulan kunci, satu kotak ca
         ->assertMissing('@invite-table-selection')->assertNoJavaScriptErrors();
 });
 
-it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
+it('D-265, D-286, D-287, D-291, D-294: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, responsif', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
@@ -149,8 +153,8 @@ it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, r
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[aria-label="Halaman daftar delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
-            ->assertSeeIn('[aria-label="Halaman daftar permintaan delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
+        $page->assertSeeIn('[data-test="delegation-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+            ->assertSeeIn('[data-test="delegation-request-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
             ->assertMissing('@delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-doctor-{$width}");
@@ -163,15 +167,15 @@ it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, r
         ->assertQueryStringHas('delegations_sort', 'assistant')->assertQueryStringHas('delegations_direction', 'desc')
         ->assertAttribute('[data-test="delegation-table"] th:has([aria-label="Urutkan Asisten"])', 'aria-sort', 'descending')
         ->assertAttribute('[data-test="delegation-request-table"] th:has([aria-label="Urutkan Asisten"])', 'aria-sort', 'none');
-    expect($page->script('() => document.querySelector(\'[data-test="delegation-table"] tbody tr\').textContent'))->toContain('Asisten 21');
+    expect($page->script('() => document.querySelector(\'[data-test="delegation-table"] tbody tr\').textContent'))->toContain(sprintf('Asisten %02d', TABLE_E_TOTAL)); // D-286: nama terakhir = PER_PAGE + 1
 
     $page->click('[data-test="delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]')
         ->assertQueryStringHas('requests_sort', 'valid_until')->assertQueryStringHas('delegations_sort', 'assistant')
-        ->click('[aria-label="Halaman daftar delegasi"] a')->assertQueryStringHas('delegations_page', '2')
+        ->click('[aria-label="Halaman daftar delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('delegations_page', '2')
         ->assertQueryStringHas('requests_sort', 'valid_until')
-        ->click('[aria-label="Halaman daftar permintaan delegasi"] a')->assertQueryStringHas('requests_page', '2')
+        ->click('[aria-label="Halaman daftar permintaan delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('requests_page', '2')
         ->assertQueryStringHas('delegations_page', '2')
-        ->type('#delegation-search', 'Cabang')->click('[role="search"] button[type="submit"]')
+        ->type('#delegation-search', 'Cabang')
         ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('delegations_page')->assertQueryStringMissing('requests_page')
         ->assertQueryStringHas('delegations_sort', 'assistant')->assertQueryStringHas('requests_sort', 'valid_until');
 
@@ -191,7 +195,7 @@ it('D-265: delegasi dokter — dua tabel, dua kumpulan kunci, satu kotak cari, r
         ->assertMissing('@delegation-request-table-selection')->assertNoJavaScriptErrors();
 });
 
-it('D-265: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci, responsif', function () {
+it('D-265, D-286, D-287, D-291, D-294: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci, responsif', function () {
     $doctor = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
     $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
@@ -207,8 +211,8 @@ it('D-265: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[aria-label="Halaman daftar delegasi"] [data-slot="pagination-range"]', '1–20 dari 21')
-            ->assertSeeIn('[aria-label="Halaman daftar permintaan saya"] [data-slot="pagination-range"]', '1–20 dari 21')
+        $page->assertSeeIn('[data-test="delegation-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+            ->assertSeeIn('[data-test="my-delegation-request-table-info"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
             ->assertMissing('@my-delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-assistant-{$width}");
@@ -223,9 +227,9 @@ it('D-265: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci
         ->assertAttribute('[data-test="my-delegation-request-table"] th:has([aria-label="Urutkan Berlaku sampai"])', 'aria-sort', 'none')
         ->click('[data-test="my-delegation-request-table"] [aria-label="Urutkan Dokter"]')
         ->assertQueryStringHas('my_requests_sort', 'doctor')->assertQueryStringHas('my_delegations_sort', 'valid_until')
-        ->click('[aria-label="Halaman daftar permintaan saya"] a')->assertQueryStringHas('my_requests_page', '2')
+        ->click('[aria-label="Halaman daftar permintaan saya"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('my_requests_page', '2')
         ->assertQueryStringHas('my_requests_sort', 'doctor')
-        ->type('#delegation-search', 'Cabang')->click('[role="search"] button[type="submit"]')
+        ->type('#delegation-search', 'Cabang')
         ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('my_requests_page')->assertQueryStringMissing('my_delegations_page')
         ->assertQueryStringHas('my_delegations_sort', 'valid_until')->assertQueryStringHas('my_requests_sort', 'doctor');
 

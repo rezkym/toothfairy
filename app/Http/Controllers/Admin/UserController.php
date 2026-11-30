@@ -27,7 +27,7 @@ class UserController extends Controller
     public function index(IndexUserRequest $request, ListUsers $listUsers): Response
     {
         $scoped = $request->user()?->isBranchScopedAdmin() === true;
-        $users = $listUsers->handle($request->validated('q'), $request->validated('role'), $request->user());
+        $users = $listUsers->handle($request->validated('q'), $request->validated('role'), $request->user(), $request->perPage());
         $roleOptions = collect(UpdateUserAccess::ROLE_LABELS)
             ->when($scoped, fn ($roles) => $roles->only(['doctor', 'assistant'])) // Admin cabang: filter hanya Dokter dan Asisten [MT-T10.4-03]
             ->map(fn (string $label, string $name): array => [
@@ -35,13 +35,8 @@ class UserController extends Controller
             ])->values();
 
         return Inertia::render('admin/users', [
-            'users' => AdminUserResource::collection($users->getCollection())->resolve($request),
+            'users' => AdminUserResource::collection($users),
             'filters' => ['q' => $request->validated('q'), 'role' => $request->validated('role')],
-            'pagination' => [
-                'current_page' => $users->currentPage(), 'last_page' => $users->lastPage(), 'per_page' => $users->perPage(),
-                'total' => $users->total(), 'from' => $users->firstItem(), 'to' => $users->lastItem(),
-            ],
-            'links' => ['prev' => $users->previousPageUrl(), 'next' => $users->nextPageUrl()],
             // False untuk Admin cabang: tanpa "Tambah pengguna" dan tanpa sheet akses (D-242 3c, D-244 butir 2).
             'can_manage_all' => ! $scoped,
             'role_options' => AdminAccessOptionResource::collection($roleOptions)->resolve($request),

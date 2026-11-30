@@ -1,21 +1,23 @@
-import { Link } from '@inertiajs/react';
-import { CalendarClock, EllipsisVertical } from 'lucide-react';
-
-import type {
-    StaffFollowUp,
-    StaffPatientFollowUp,
-} from '@/components/follow-ups/follow-up';
+import { usePage } from '@inertiajs/react';
+import { EllipsisVertical } from 'lucide-react';
+import { DataTable } from '@/components/data-table/data-table';
+import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
+import { useDataTable } from '@/components/data-table/use-data-table';
+import { ExpandableText } from '@/components/expandable-text';
+import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
 import { FollowUpStatusBadge } from '@/components/follow-ups/follow-up-status-badge';
+import {
+    StaffFollowUpListProvider,
+    useFollowUpRowActions,
+} from '@/components/follow-ups/staff-follow-up-list-context';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { formatLongCalendarDate, formatLongDate } from '@/lib/format-date';
-import { show } from '@/routes/staff/visits';
+import { formatLongCalendarDate } from '@/lib/format-date';
 
 /** Aksi baris dokter pemilik (D-188, D-190 b): "Ubah" (sheet), "Tandai selesai" dan "Batalkan jadwal kontrol" (dialog). */
 export type FollowUpRowActions = {
@@ -26,18 +28,9 @@ export type FollowUpRowActions = {
 
 type Props = {
     emptyText: string;
-    /** Jumlah seluruh jadwal kontrol bila daftar berpaginasi (meta.total); bawaan = baris yang tampil. */
-    total?: number;
-    /** Zona tanggal kunjungan asal (patients/show: `clinicTimezone`, D-73 pola D-187 f). */
-    timeZone: string;
-} & (
-    | {
-          variant: 'visit';
-          followUps: StaffFollowUp[];
-          actions?: FollowUpRowActions;
-      }
-    | { variant: 'patient'; followUps: StaffPatientFollowUp[] }
-);
+    followUps: StaffFollowUp[];
+    actions?: FollowUpRowActions;
+};
 
 /** Nama tanggal untuk `aria-label` aksi baris: tanggal lengkap atau "tanpa tanggal" (D-190 d). */
 export function followUpDateLabel(followUp: StaffFollowUp): string {
@@ -48,192 +41,164 @@ export function followUpDateLabel(followUp: StaffFollowUp): string {
 
 const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
-/**
- * Daftar tab Kontrol petugas (design/06 §4, design/04 §7.1/§7.2/§10, MED-07, D-189, D-190): judul "Jadwal kontrol" + total,
- * per baris kotak ikon netral, tanggal lengkap (atau "Tanpa tanggal kontrol") + Saran kontrol (atau "—"), badge status.
- * `variant="visit"` + `actions`: baris `can_update` mendapat ghost "Ubah" dan menu titik tiga ("Tandai selesai",
- * "Batalkan jadwal kontrol"). `variant="patient"`: + baris kunjungan asal dan "Lihat kunjungan" ke tab Kontrol kunjungan,
- * hanya-baca (D-190 d).
- */
-export function StaffFollowUpList(props: Props) {
-    const { emptyText, timeZone, followUps } = props;
-    const total = props.total ?? followUps.length;
+const columnHelper = createDataTableColumnHelper<StaffFollowUp>();
+
+/** Ghost "Ubah" dan menu titik tiga, hanya pada baris `can_update` (D-188, D-190 b); baris lain kosong. */
+function FollowUpActionsCell({ followUp }: { followUp: StaffFollowUp }) {
+    const actions = useFollowUpRowActions();
+
+    if (!followUp.can_update) {
+        return null;
+    }
+
+    const dateLabel = followUpDateLabel(followUp);
 
     return (
-        <Card
-            role="region"
+        <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+                type="button"
+                variant="ghost"
+                aria-label={`Ubah jadwal kontrol ${dateLabel}`}
+                data-test={`follow-up-edit-${followUp.id}`}
+                className="rounded-lg px-3"
+                onClick={() => actions.onEdit(followUp)}
+            >
+                Ubah
+            </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Menu jadwal kontrol ${dateLabel}`}
+                        data-test={`follow-up-menu-${followUp.id}`}
+                        className="size-11 shrink-0 md:size-10"
+                    >
+                        <EllipsisVertical aria-hidden className="size-5" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                        className={MENU_ITEM}
+                        onSelect={() => actions.onComplete(followUp)}
+                    >
+                        Tandai selesai
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        className={MENU_ITEM}
+                        onSelect={() => actions.onCancel(followUp)}
+                    >
+                        Batalkan jadwal kontrol
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+    );
+}
+
+const dueOnColumn = columnHelper.accessor('due_on', {
+    id: 'due_on',
+    header: 'Tanggal kontrol',
+    cell: ({ row }) =>
+        row.original.due_on === null
+            ? 'Tanpa tanggal kontrol'
+            : formatLongCalendarDate(row.original.due_on),
+    meta: {
+        cell: 'col-start-1 row-start-1 min-w-0 text-base font-semibold break-words tabular-nums md:text-sm md:font-medium',
+    },
+});
+
+const statusColumn = columnHelper.accessor('status', {
+    id: 'status',
+    header: 'Status',
+    cell: ({ row }) => (
+        <FollowUpStatusBadge
+            status={row.original.status}
+            statusLabel={row.original.status_label}
+        />
+    ),
+    meta: { cell: 'col-start-2 row-start-1 text-right md:text-left' },
+});
+
+const noteColumn = columnHelper.accessor('note', {
+    id: 'note',
+    header: 'Saran kontrol',
+    cell: ({ row }) => (
+        <div className="whitespace-pre-line">
+            <ExpandableText>{row.original.note ?? '—'}</ExpandableText>
+        </div>
+    ),
+    meta: {
+        cell: 'col-span-2 col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:w-1/2 md:min-w-40',
+    },
+});
+
+/**
+ * Kolom tab Kontrol `staff/visits/show` (design/06 §4, MED-07; D-189, D-190, D-265), diturunkan dari daftar baris lama:
+ * tanggal kontrol lengkap ("Tanpa tanggal kontrol" bila kosong), status, dan Saran kontrol utuh ("—" bila kosong). Kolom
+ * aksi ("Ubah" + menu titik tiga) hanya ada bila halaman memberi `actions` (dokter pemilik). Tanpa urut kolom.
+ */
+const readonlyColumns = columnHelper.columns([
+    dueOnColumn,
+    statusColumn,
+    noteColumn,
+]);
+
+const actionColumns = columnHelper.columns([
+    dueOnColumn,
+    statusColumn,
+    noteColumn,
+    columnHelper.display({
+        id: 'actions',
+        header: 'Aksi',
+        cell: ({ row }) => <FollowUpActionsCell followUp={row.original} />,
+        meta: {
+            hideHeader: true,
+            cell: 'col-span-2 col-start-1 row-start-3 md:col-span-1',
+        },
+    }),
+]);
+
+/**
+ * Tabel tab Kontrol petugas (design/06 §4, design/04 §7.1/§10, MED-07, D-189, D-190, D-265, D-273): judul "Jadwal kontrol" +
+ * Data Table bergaris tanpa cari dan tanpa paginasi (dimuat utuh), tanpa teks jumlah. Dengan `actions`, baris `can_update`
+ * mendapat ghost "Ubah" dan menu titik tiga ("Tandai selesai", "Batalkan jadwal kontrol") di kolom aksi. Tanpa baris, tabel
+ * tetap tampil dan `emptyText` ada di dalamnya. Dipakai tab Kontrol `staff/visits/show`; tab Kontrol `staff/patients/show`
+ * adalah Data Table berpaginasi (`StaffPatientFollowUpTable`).
+ */
+export function StaffFollowUpList({ emptyText, followUps, actions }: Props) {
+    const { url } = usePage();
+    const table = useDataTable({
+        columns: actions === undefined ? readonlyColumns : actionColumns,
+        rows: followUps,
+        getRowId: (followUp) => String(followUp.id),
+        url,
+        selectable: false,
+    });
+
+    return (
+        <section
             data-test="staff-follow-up-list"
             aria-labelledby="staff-follow-up-list-title"
+            className="space-y-3"
         >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2
-                    id="staff-follow-up-list-title"
-                    className="text-base font-semibold"
-                >
-                    Jadwal kontrol
-                </h2>
-                {followUps.length > 0 && (
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {`${total} jadwal kontrol`}
-                    </p>
-                )}
-            </div>
-
-            {followUps.length === 0 ? (
-                <p className="text-base text-muted-foreground">{emptyText}</p>
-            ) : (
-                <ul className="flex flex-col">
-                    {followUps.map((followUp) => {
-                        const actions =
-                            props.variant === 'visit' && followUp.can_update
-                                ? props.actions
-                                : undefined;
-                        const dateLabel = followUpDateLabel(followUp);
-                        const visitDate =
-                            'visit_started_at' in followUp
-                                ? formatLongDate(
-                                      followUp.visit_started_at,
-                                      timeZone,
-                                  )
-                                : null;
-
-                        return (
-                            <li
-                                key={followUp.id}
-                                data-test={`staff-follow-up-${followUp.id}`}
-                                className="flex items-start gap-3 border-b border-rule py-3 last:border-b-0"
-                            >
-                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                                    <CalendarClock
-                                        aria-hidden
-                                        className="size-5"
-                                    />
-                                </div>
-
-                                <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                                    <div className="min-w-0 space-y-1">
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                            <p className="text-base font-semibold break-words tabular-nums">
-                                                {followUp.due_on === null
-                                                    ? 'Tanpa tanggal kontrol'
-                                                    : formatLongCalendarDate(
-                                                          followUp.due_on,
-                                                      )}
-                                            </p>
-                                            <FollowUpStatusBadge
-                                                status={followUp.status}
-                                                statusLabel={
-                                                    followUp.status_label
-                                                }
-                                            />
-                                        </div>
-                                        <p className="text-sm break-words whitespace-pre-line text-muted-foreground">
-                                            {followUp.note ?? '—'}
-                                        </p>
-                                        {'visit_started_at' in followUp && (
-                                            <p className="text-sm break-words text-muted-foreground">
-                                                {`Kunjungan ${visitDate} · ${followUp.doctor_name}`}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {(actions !== undefined ||
-                                        'visit_id' in followUp) && (
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            {actions !== undefined && (
-                                                <>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        aria-label={`Ubah jadwal kontrol ${dateLabel}`}
-                                                        data-test={`follow-up-edit-${followUp.id}`}
-                                                        className="rounded-lg px-3"
-                                                        onClick={() =>
-                                                            actions.onEdit(
-                                                                followUp,
-                                                            )
-                                                        }
-                                                    >
-                                                        Ubah
-                                                    </Button>
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger
-                                                            asChild
-                                                        >
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                aria-label={`Menu jadwal kontrol ${dateLabel}`}
-                                                                data-test={`follow-up-menu-${followUp.id}`}
-                                                                className="size-11 shrink-0 md:size-10"
-                                                            >
-                                                                <EllipsisVertical
-                                                                    aria-hidden
-                                                                    className="size-5"
-                                                                />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuItem
-                                                                className={
-                                                                    MENU_ITEM
-                                                                }
-                                                                onSelect={() =>
-                                                                    actions.onComplete(
-                                                                        followUp,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Tandai selesai
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem
-                                                                className={
-                                                                    MENU_ITEM
-                                                                }
-                                                                onSelect={() =>
-                                                                    actions.onCancel(
-                                                                        followUp,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Batalkan jadwal
-                                                                kontrol
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </>
-                                            )}
-                                            {'visit_id' in followUp && (
-                                                <Button
-                                                    asChild
-                                                    variant="ghost"
-                                                    className="rounded-lg px-3"
-                                                >
-                                                    <Link
-                                                        href={show(
-                                                            followUp.visit_id,
-                                                            {
-                                                                query: {
-                                                                    tab: 'follow-ups',
-                                                                },
-                                                            },
-                                                        )}
-                                                        aria-label={`Lihat kunjungan ${visitDate}`}
-                                                        data-test={`follow-up-visit-${followUp.id}`}
-                                                    >
-                                                        Lihat kunjungan
-                                                    </Link>
-                                                </Button>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            </li>
-                        );
+            <h2
+                id="staff-follow-up-list-title"
+                className="text-base font-semibold"
+            >
+                Jadwal kontrol
+            </h2>
+            <StaffFollowUpListProvider value={actions ?? null}>
+                <DataTable
+                    table={table}
+                    data-test="staff-follow-up-table"
+                    emptyState={emptyText}
+                    rowProps={(followUp) => ({
+                        'data-test': `staff-follow-up-${followUp.id}`,
                     })}
-                </ul>
-            )}
-        </Card>
+                />
+            </StaffFollowUpListProvider>
+        </section>
     );
 }

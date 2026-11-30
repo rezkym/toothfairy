@@ -39,7 +39,7 @@ function practiceAuditFixture(string $role): Doctor
     return $mine;
 }
 
-it('D-250 (3): dokter membuka Audit log dari sidebar, melihat kalimat lingkup, praktiknya sendiri, dan catatan medis tanpa isi klinis', function () {
+it('D-250 (3), D-288: dokter membuka Audit log dari sidebar, melihat kalimat lingkup, praktiknya sendiri, dan catatan medis tanpa isi klinis', function () {
     practiceAuditFixture('doctor');
 
     visit('/dashboard')->resize(1440, 900)->refresh()
@@ -47,12 +47,13 @@ it('D-250 (3): dokter membuka Audit log dari sidebar, melihat kalimat lingkup, p
         ->click('[data-test="nav-admin-audit-log"]')
         ->assertPathIs('/admin/audit-log')->assertNoJavaScriptErrors()
         ->assertSee('Menampilkan riwayat perubahan praktik Anda, termasuk akses rekam medis pasien yang Anda tangani tanpa isi klinis.')
-        ->assertSeeIn('[data-test="audit-log-count"]', '2 catatan')
+        // D-288: teks jumlah dihapus; jumlah tetap terbaca di rentang bar info (D-291).
+        ->assertSeeIn('[data-test="audit-log-table-info"] [data-slot="pagination-range"]', '1–2 dari 2')
         ->assertSee('Rekam medis')
         ->assertDontSee('RAHASIA')->assertDontSee('Pengaturan sistem');
 });
 
-it('D-250 (3): asisten membuka Audit log dari sidebar, melihat kalimat lingkup dan hanya catatan operasional praktik dokter yang ia bantu', function () {
+it('D-250 (3), D-288: asisten membuka Audit log dari sidebar, melihat kalimat lingkup dan hanya catatan operasional praktik dokter yang ia bantu', function () {
     practiceAuditFixture('assistant');
 
     visit('/dashboard')->resize(1440, 900)->refresh()
@@ -60,7 +61,7 @@ it('D-250 (3): asisten membuka Audit log dari sidebar, melihat kalimat lingkup d
         ->click('[data-test="nav-admin-audit-log"]')
         ->assertPathIs('/admin/audit-log')->assertNoJavaScriptErrors()
         ->assertSee('Menampilkan riwayat perubahan praktik dokter yang Anda bantu.')
-        ->assertSeeIn('[data-test="audit-log-count"]', '1 catatan')
+        ->assertSeeIn('[data-test="audit-log-table-info"] [data-slot="pagination-range"]', '1–1 dari 1')
         ->assertDontSee('Rekam medis')->assertDontSee('RAHASIA');
 });
 

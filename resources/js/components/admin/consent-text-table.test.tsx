@@ -4,10 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { ConsentTextTable } from '@/components/admin/consent-text-table';
 import type { ConsentTextRow } from '@/components/admin/consent-text-table';
+import { singlePage } from '@/components/paginated';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
+// D-285: tabel versi memakai `AdminListSection` + `useDataTable`: `usePage` memberi `url` dan `errors`; `router` dipakai paginasi.
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
+    router: { get: vi.fn() },
+    usePage: () => ({
+        url: '/admin/consent-texts',
+        props: { clinicTimezone: 'Asia/Jakarta', errors: {} },
+    }),
     Link: ({
         href,
         children,
@@ -27,6 +33,8 @@ vi.mock('@inertiajs/react', () => ({
 // Judul, Dibuat, Diterbitkan, Status, sr-only "Aksi"; "Nonaktif" neutral; "—" bila belum pernah diterbitkan; "Buka"
 // ber-aria-label "Buka versi {n}"; kosong "Belum ada versi teks persetujuan."; "Buat versi baru" menuju versi aktif atau
 // versi pertama), design/04 §5 (badge, label teks), §7.1 (kosong "—" abu) dan design/07 §3 (tanggal zona klinik).
+// D-285 (1): tabel versi = Data Table lewat `AdminListSection` (props `texts: Paginated`, `q`; kalimat kosong milik
+// `AdminListSection`, bukan prop `emptyState`; `usePage` memberi `url`).
 afterEach(cleanup);
 
 function byTest(id: string): HTMLElement {
@@ -54,7 +62,7 @@ function row(overrides: Partial<ConsentTextRow> = {}): ConsentTextRow {
 
 describe('ConsentTextTable (D-217 a)', () => {
     it('kepala kolom Versi, Judul, Dibuat, Diterbitkan, Status, dan "Aksi" hanya untuk pembaca layar', () => {
-        render(<ConsentTextTable emptyState={null} texts={[row()]} />);
+        render(<ConsentTextTable q={null} texts={singlePage([row()])} />);
         const head = within(screen.getByRole('table')).getAllByRole(
             'columnheader',
         );
@@ -73,15 +81,15 @@ describe('ConsentTextTable (D-217 a)', () => {
     it('baris versi aktif: badge "Aktif" success, tanggal diterbitkan zona klinik, tautan Buka ke detail', () => {
         render(
             <ConsentTextTable
-                emptyState={null}
-                texts={[
+                q={null}
+                texts={singlePage([
                     row({
                         id: 9,
                         version: 4,
                         is_active: true,
                         published_at: '2026-11-07T09:00:00.000000Z',
                     }),
-                ]}
+                ])}
             />,
         );
         const tableRow = byTest('consent-text-9');
@@ -100,7 +108,7 @@ describe('ConsentTextTable (D-217 a)', () => {
     });
 
     it('versi tidak aktif: badge "Nonaktif" neutral; belum pernah diterbitkan = "—" abu, bukan kosong', () => {
-        render(<ConsentTextTable emptyState={null} texts={[row()]} />);
+        render(<ConsentTextTable q={null} texts={singlePage([row()])} />);
         const tableRow = byTest('consent-text-5');
         const badge = within(tableRow).getByText('Nonaktif');
 
@@ -113,12 +121,12 @@ describe('ConsentTextTable (D-217 a)', () => {
     it('urutan baris mengikuti urutan props (versi terbesar dulu)', () => {
         render(
             <ConsentTextTable
-                emptyState={null}
-                texts={[
+                q={null}
+                texts={singlePage([
                     row({ id: 3, version: 3 }),
                     row({ id: 2, version: 2 }),
                     row({ id: 1, version: 1, is_active: true }),
-                ]}
+                ])}
             />,
         );
 
@@ -130,7 +138,7 @@ describe('ConsentTextTable (D-217 a)', () => {
     });
 
     it('memakai ui/table (D-255); kepala kolom berskop kolom', () => {
-        render(<ConsentTextTable emptyState={null} texts={[row()]} />);
+        render(<ConsentTextTable q={null} texts={singlePage([row()])} />);
 
         const table = screen.getByRole('table');
 
@@ -144,16 +152,7 @@ describe('ConsentTextTable (D-217 a)', () => {
 
 describe('ConsentTextTable kosong tetap berbentuk tabel (D-273)', () => {
     it('judul enam kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
-        render(
-            <ConsentTextTable
-                texts={[]}
-                emptyState={
-                    <p data-test="consent-text-empty">
-                        Belum ada versi teks persetujuan.
-                    </p>
-                }
-            />,
-        );
+        render(<ConsentTextTable q={null} texts={singlePage([])} />);
 
         expectEmptyTable(
             screen.getByRole('table'),

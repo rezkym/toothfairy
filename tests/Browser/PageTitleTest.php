@@ -3,12 +3,12 @@
 use App\Models\User;
 
 /**
- * DL-57 (b2), design/07 §5 baris "Judul halaman 2.4.2": `<title>` = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis".
+ * DL-57 (b2), D-278 (3), design/07 §5 baris "Judul halaman 2.4.2": `<title>` = "{h1} · Klinik Gigi Dr. Edrizal".
  * Teks h1 dibaca dari layar, bukan disalin dari kode.
  */
-const PAGE_TITLE_SUFFIX = 'Poli Gigi Klinik Dr. Edrizal Anis';
+const PAGE_TITLE_SUFFIX = 'Klinik Gigi Dr. Edrizal';
 
-it('design/07 §5: judul tab login = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis"', function () {
+it('design/07 §5: judul tab login = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
     $page = visit('/login')->resize(1440, 900)->refresh()->assertTitleContains('Masuk')->assertNoJavaScriptErrors();
 
     $h1 = $page->script('() => document.querySelector(\'[data-test="auth-card"] h1\').textContent.trim()');
@@ -17,7 +17,7 @@ it('design/07 §5: judul tab login = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis"
         ->and($page->script('() => document.title'))->toBe($h1.' · '.PAGE_TITLE_SUFFIX);
 });
 
-it('design/07 §5: judul tab profil = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis"', function () {
+it('design/07 §5: judul tab profil = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
     test()->actingAs(User::factory()->withCurrentConsent()->create());
 
     $page = visit('/settings/profile')->resize(1440, 900)->refresh()->assertTitleContains('Profil')->assertNoJavaScriptErrors();
@@ -28,7 +28,7 @@ it('design/07 §5: judul tab profil = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis
         ->and($page->script('() => document.title'))->toBe($h1.' · '.PAGE_TITLE_SUFFIX);
 });
 
-it('design/07 §5: judul tab anggota keluarga = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis"', function () {
+it('design/07 §5: judul tab anggota keluarga = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
     test()->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
 
     $page = visit('/family-members')->resize(1440, 900)->refresh()->assertTitleContains('Anggota keluarga')->assertNoJavaScriptErrors();

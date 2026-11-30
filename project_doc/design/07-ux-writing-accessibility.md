@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a) |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — teks bar atas, bar info, paginasi bernomor, dan pemilih tanggal, teks jumlah daftar dihapus, §5 filter berlabel dan paginasi [D-285..D-299] |
 | Sumber | `[PRD §11.5]`, `[D-01]`, karakter produk di `SOUL.md` bagian B, WCAG 2.1 AA, `[DL-52]` |
 
 ## 1. Suara dan nada
@@ -36,8 +36,12 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 | Persetujuan | Setujui / Tolak | Approve / Reject, Terima |
 | Antrean | Check-in · Panggil · Selesai · Tandai Tidak Hadir · Pulihkan ke antrean · Atur urutan | Proses, Next |
 | Masuk/keluar | Masuk · Keluar | Login, Logout, Sign in |
-| Mencari di daftar | Cari (label tombol kolom cari) | Temukan, Go, Filter |
-| Halaman daftar | Sebelumnya · Berikutnya | Prev/Next, Lanjut |
+| Mencari di daftar [D-287, D-291] | Tanpa tombol: kolom cari otomatis (label `sr-only`, ikon cari, placeholder). ~~Cari (label tombol kolom cari)~~ dihapus dari semua daftar; satu-satunya tombol "Cari" yang tersisa ada di pencarian pasien halaman walk-in (pemilih pasien, bukan daftar) | Temukan, Go, Filter |
+| Mengosongkan cari dan filter [D-291] | Reset (tombol `ghost` berikon X di bar atas, hanya bila cari atau filter aktif) | Hapus, Bersihkan, Hapus filter |
+| Halaman daftar [D-294] | Sebelumnya · Berikutnya · Ke halaman N · Ke halaman pertama/sebelumnya/berikutnya/terakhir · Halaman x dari y (di bawah 640px) | Prev/Next, Lanjut |
+| Jumlah baris per halaman dan rentang [D-286, D-291] | Baris per halaman · "1–10 dari 46" | Tampilkan N entri, Page size |
+| Filter pilihan di bar atas [D-291] | "{label}: {nilai}" di pemicu, mis. Dokter: Semua | Label terpisah di atas pemicu |
+| Pemilih tanggal [D-292] | Tanggal: {nilai} · Pilihan cepat · Hari ini · Besok · N hari terakhir · Kustom · Hapus tanggal · Semua tanggal | Reset tanggal, Pilih tanggal |
 | Teks panjang di sel | Tampilkan selengkapnya · Tampilkan lebih sedikit | Selengkapnya, Lihat semua |
 | Odontogram (layar detail gigi) | Grafik (kembali ke grafik) · Kosongkan · Batal · Terapkan (mengubah draf, belum menyimpan) · Sembunyikan/Tampilkan (legenda) | Simpan di layar detail (Simpan hanya pada tombol tab, `04` §12.5) |
 | Ekspor | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV | Download |
@@ -51,7 +55,7 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 
 ### 2a. Kolom cari, paginasi, dan kalimat kosong [D-255]
 
-Pola (komponen: `04` §7.4–§7.6): tombol selalu "Cari"; label di atas kolom; rentang paginasi "1–20 dari 32" tanpa kata benda; total di atas daftar memakai kata benda ("32 pasien"); `aria-label` nav paginasi "Halaman daftar {objek}". Kalimat saat kata kunci tidak cocok: "Tidak ada {objek} yang cocok. Periksa kata kunci." Kalimat saat belum ada data: "Belum ada …" (§4 pola Kosong). Teks tiap halaman (sumber: kode, T12.8a):
+Pola (komponen: `04` §7.4–§7.6) [D-287, D-288, D-291, D-294]: **tanpa tombol "Cari"** (cari otomatis 300 ms; Enter mengirim langsung); kolom cari berikon dengan label `sr-only` (kolom "Label" di tabel di bawah = nama aksesibel, tidak tampil) dan placeholder; rentang paginasi "1–10 dari 32" tanpa kata benda, di bar info di atas tabel; **tanpa teks jumlah berkata benda di atas daftar** ("32 pasien", "{n} pendaftaran", "{n} sesi", "{n} catatan", "{n} pengguna", "{n} lampiran/kunjungan/jadwal kontrol" di tab dan panel dihapus; `{id}-count` hilang); `aria-label` nav paginasi "Halaman daftar {objek}". **Tidak disentuh:** "{n} lampiran" di detail kunjungan pasien (`components/visits-history/patient-visit-file-list.tsx:37`, D-192; bukan daftar Data Table). Kalimat saat kata kunci tidak cocok: "Tidak ada {objek} yang cocok. Periksa kata kunci." Kalimat saat belum ada data: "Belum ada …" (§4 pola Kosong). Teks tiap halaman (sumber: kode, T12.8a):
 
 | Halaman | Label | Placeholder | Kalimat tanpa hasil | `aria-label` paginasi |
 |---|---|---|---|---|
@@ -66,18 +70,21 @@ Pola (komponen: `04` §7.4–§7.6): tombol selalu "Cari"; label di atas kolom; 
 | `admin/doctors` | Cari dokter | Nama dokter | Tidak ada dokter yang cocok. Periksa kata kunci. | Halaman daftar dokter |
 | `admin/consent-texts` | Cari teks persetujuan | Judul atau nomor versi | Tidak ada versi yang cocok. Periksa kata kunci. | Halaman daftar versi teks persetujuan |
 | `admin/whatsapp` | Cari pengiriman | Status atau kode galat | Tidak ada pengiriman yang cocok. Periksa kata kunci. | Halaman daftar pengiriman OTP |
-| `admin/audit-log` (filter pelaku, bukan `q`) | Pengguna | — | Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log. | Halaman daftar catatan audit |
+| `admin/audit-log` (kolom cari = filter pelaku `causer`, bukan `q`) | Pengguna | Nama pengguna | Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log. | Halaman daftar catatan audit |
 | `staff/sessions/index` | Cari | Cari nama dokter atau cabang | Tidak ada sesi yang cocok. Periksa kata kunci. | Halaman daftar sesi |
 | `staff/delegations/index` (dokter) | Cari | Cari nama asisten atau cabang | Tidak ada delegasi yang cocok. Periksa kata kunci. / Tidak ada permintaan yang cocok. Periksa kata kunci. | Halaman daftar delegasi · Halaman daftar permintaan delegasi |
 | `staff/delegations/index` (asisten) | Cari | Cari nama dokter atau cabang | idem | Halaman daftar delegasi · Halaman daftar permintaan saya |
 | `staff/assistants/index` | Cari | Cari nama asisten atau cabang | Tidak ada asisten yang cocok. Periksa kata kunci. / Tidak ada undangan yang cocok. Periksa kata kunci. | Halaman daftar asisten · Halaman daftar undangan |
 | `staff/schedules/index` | Cari | Cari nama dokter atau cabang (rutin) · Cari alasan, nama dokter, atau cabang (pengecualian) | Tidak ada jadwal yang cocok. Periksa kata kunci. / Tidak ada pengecualian yang cocok. Periksa kata kunci. | Halaman daftar jadwal rutin · Halaman daftar pengecualian |
-| `admin/tooth-conditions` (tanpa kolom cari) | — | — | Belum ada kondisi gigi. Tambah kondisi agar dokter bisa mengisi odontogram. | — |
+| `admin/tooth-conditions` (tanpa kolom cari dan paginasi) | — | — | Belum ada kondisi gigi. Tambah kondisi agar dokter bisa mengisi odontogram. | — |
+| `staff/visits/show` tab Lampiran (tanpa cari dan paginasi, judul "Lampiran kunjungan") | — | — | Belum ada lampiran untuk kunjungan ini. | — |
+| `staff/visits/show` tab Kontrol (tanpa cari dan paginasi, judul "Jadwal kontrol") | — | — | Belum ada jadwal kontrol untuk kunjungan ini. | — |
+| `staff/visits/show` "Riwayat kunjungan dari dokter lain" (tanpa cari dan paginasi; hanya dirender bila ada riwayat) | — | — | — | — |
 | `staff/reports/index` tabel laporan (tanpa kolom cari) | — | — | Belum ada kunjungan selesai pada rentang ini. (per dokter dan per cabang) · Tidak ada data (tindakan terbanyak) | — |
 | `staff/approvals/index` | Cari | Cari nama pasien atau No. RM | Tidak ada pendaftaran yang cocok. Periksa kata kunci. | Halaman daftar persetujuan |
 | `staff/change-requests/index` | Cari | Cari nama pasien, No. RM, atau pengaju | Tidak ada permintaan perubahan yang cocok. Periksa kata kunci. | Halaman daftar permintaan perubahan |
 
-### 2b. Data Table: urut dan pilih baris [D-265]
+### 2b. Data Table: urut, pilih baris, bar atas, bar info, paginasi, dan pemilih tanggal [D-265, D-286, D-287, D-291, D-292, D-294]
 
 Teks komponen (`components/data-table/data-table-text.ts`, satu berkas; komponen `04` §7.1a):
 
@@ -91,14 +98,45 @@ Teks komponen (`components/data-table/data-table-text.ts`, satu berkas; komponen
 | `aria-label` kotak pilih per baris | Pilih {nama baris} |
 | Ringkasan di bawah tabel | {n} dari {m} baris dipilih |
 
-`{nama baris}` (`getRowLabel` per halaman; nama aksesibel kotak pilih). **Hanya halaman yang punya kotak pilih (aksi massal): Persetujuan dan Antrean.** Pasien, Permintaan perubahan, Sesi, Asisten (dan Undangan), Delegasi (ketiga tabelnya), dan Audit log tanpa kotak pilih sehingga tanpa `getRowLabel` dan tanpa ringkasan "{n} dari {m} baris dipilih" [D-271 (4)]:
+Teks bar atas, bar info, dan paginasi (`data-table-text.ts`; komponen `04` §7.4–§7.5a). Semua disalin dari kode:
+
+| Elemen | Teks |
+|---|---|
+| Tombol bar atas yang mengosongkan cari dan filter (hanya bila cari atau filter aktif) | Reset |
+| Nama aksesibel kolom cari (label `sr-only`) | per halaman, §2a (mis. "Cari pasien", "Cari") |
+| Indikator memuat di dalam kolom cari (`aria-label` spinner) | Memuat hasil |
+| Pemicu filter pilihan | {label}: {nilai}, mis. Dokter: Semua · Cabang: Semua · Role: Semua · Jenis log: Semua · Status: Semua · Sumber: Semua |
+| Nilai "semua" di pemicu | Semua |
+| Pilihan pertama di daftar filter | Semua dokter · Semua cabang · Semua role · Semua jenis log · Semua status · Semua sumber |
+| Rentang di bar info | 1–10 dari 46 (halaman kosong atau di luar batas: 0 dari 46) |
+| Label pilihan jumlah baris | Baris per halaman (pilihan 10, 20, 25, 30, 40, 50) |
+| Tombol paginasi (`aria-label`) | Ke halaman pertama · Ke halaman sebelumnya · Ke halaman berikutnya · Ke halaman terakhir · Ke halaman {N} |
+| Teks tombol paginasi (mulai 640px) | Sebelumnya · Berikutnya |
+| Teks halaman di bawah 640px | Halaman {x} dari {y} |
+| Elipsis (teks `sr-only`) | Halaman lainnya |
+
+Teks pemilih tanggal (`components/date-range-filter.tsx`, `date-picker-filter.tsx`; komponen `04` §7.5b):
+
+| Elemen | Teks |
+|---|---|
+| Pemicu | Tanggal: {nilai}; nilai = nama pilihan cepat, rentang "1 Nov – 12 Nov 2026" (tahun berbeda "28 Des 2026 – 3 Jan 2027"), satu hari "12 Nov 2026", atau "Semua tanggal" |
+| Nilai tanpa tanggal (filter tidak wajib) | Semua tanggal |
+| Judul grup pilihan cepat (`aria-label`) | Pilihan cepat |
+| Pilihan cepat rentang (Audit log, Laporan) | Hari ini · 7 hari terakhir · 14 hari terakhir · 30 hari terakhir · 90 hari terakhir · Kustom |
+| Pilihan cepat satu tanggal (Persetujuan, Sesi) | Hari ini · Besok |
+| Tombol di bawah kalender (hanya bila ada nilai dan filter tidak wajib) | Hapus tanggal |
+| Kalimat bantuan setelah tanggal pertama diklik (`aria-live="polite"`) | Pilih tanggal akhir, atau klik tanggal yang sama untuk satu hari. |
+
+Label filter per halaman (teks di pemicu = "{label}: {nilai}"): Persetujuan = Dokter, Cabang, Tanggal; Sesi = Tanggal (wajib), Dokter, Cabang; Pengguna = Role; Audit log = Jenis log, Tanggal (pasangan `date_from`/`date_to`) dan kolom cari "Pengguna"; Laporan = Periode (Hari · Minggu · Bulan, segmen yang tetap terlihat), Tanggal (wajib), Cabang, Dokter, Status, Sumber. Teks lama yang **dihapus**: tombol "Cari" pada semua kolom cari daftar, "Tanggal mulai" dan "Tanggal akhir" (tidak lagi tampil di halaman; tetap di berkas ekspor dari server), kalimat bantuan "Isi kedua tanggal untuk memakai rentang." dan "Hapus filter", dan semua teks jumlah daftar (§2a).
+
+`{nama baris}` (`getRowLabel` per halaman; nama aksesibel kotak pilih). **Hanya halaman yang punya kotak pilih (aksi massal): Persetujuan dan Antrean.** Pasien, Permintaan perubahan, Sesi, Asisten (dan Undangan), Delegasi (keempat tabelnya: dua untuk dokter, dua untuk asisten), dan Audit log tanpa kotak pilih sehingga tanpa `getRowLabel` dan tanpa ringkasan "{n} dari {m} baris dipilih" [D-271 (4)]:
 
 | Halaman / tabel | `getRowLabel` → "Pilih …" |
 |---|---|
 | `staff/queue`, `staff/approvals` | nama pasien → "Pilih {nama pasien}" |
 
 - Judul kolom yang dapat diurutkan wajib teks (dipakai tombol, `aria-label`, dan pilihan ponsel). Kolom Aksi bersifat `sr-only` ("Aksi").
-- Keadaan kosong delapan daftar dan delapan tabel `ui/table` lain (Pengguna, Cabang, Dokter, Teks persetujuan, WhatsApp, Kondisi gigi, Jadwal rutin, tabel laporan) [D-273, menggantikan "menggantikan tabel dan paginasi"; tahap 2 jalur K2 tanpa teks baru, hanya mencatat dua kalimat yang sudah ada di tabel §2a]: teks di §2a tampil di dalam satu baris isi tabel (`TableEmpty`); judul kolom tetap tampil dan paginasi tetap tampil bila halaman melewati batas. Tidak ada teks baru: tiap halaman sudah membedakan "belum ada data" dan "tidak ada yang cocok" (delegasi permintaan dan antrean hanya punya satu kalimat karena seksinya hanya tampil bila ada isi / satu sesi).
+- Keadaan kosong **semua tabel daftar** (Data Table, §7.1a) dan tabel laporan [D-273, D-285, menggantikan "menggantikan tabel dan paginasi"]: teks di §2a tampil di dalam satu baris isi tabel (`TableEmpty`, rata tengah juga di ponsel [D-290]); judul kolom tetap tampil; **bar info dan paginasi selalu tampil** pada tabel berpaginator [D-290], tidak hanya bila halaman melewati batas. Tidak ada teks baru: tiap halaman sudah membedakan "belum ada data" dan "tidak ada yang cocok" (delegasi permintaan dan antrean hanya punya satu kalimat karena seksinya hanya tampil bila ada isi / satu sesi).
 
 - Aturan `q`: halaman pasien, riwayat, dan kontrol 2–150 karakter (pesan "Ketik minimal 2 huruf."); semua daftar lain 0–100 (boleh kosong); `%`, `_`, `\` dianggap teks. Batas diberi `maxLength` di kolom (`04` §7.5).
 - **Teks tombol "Tampilkan selengkapnya"/"Tampilkan lebih sedikit"** hanya muncul bila teks terpotong (`04` §7.6).
@@ -136,7 +174,7 @@ Teks di `components/appointments/selected-appointments-text.ts`, `approval-selec
 | Waktu relatif (notifikasi, terakhir diperbarui) | Hari ini/Kemarin + jam; "Diperbarui 14.32.05" | Hari ini, 14.32 |
 | Bilangan | Pemisah ribuan titik | 1.250 |
 | Nomor antrean | Angka tanpa nol di depan | 7 |
-| Nomor HP tampil | Dikelompokkan, mulai `0` | 0812 3456 7890 |
+| Nomor HP tampil | Dikelompokkan, mulai `0`, lewat `formatPhone` (`lib/format-phone.ts`) **di semua layar** [D-282]: tabel dan kartu pasien, tabel pengguna, sheet "Ganti nomor HP" (`user-phone-sheet.tsx`), pemilih akun dan pasien di walk-in [D-278 butir 1, D-280 butir 2], isian hanya-baca "Nomor HP" di `settings/profile`, nilai awal isian `settings/phone`, dan nomor pengirim WhatsApp di `admin/whatsapp` (`null` tetap "tidak diketahui"). Yang tersimpan dan dikirim server selalu `62…` (`11-glossary.md` §8); isian yang diketik pengguna boleh berbentuk yang dikenali penormal (glosarium §8) dan dinormalkan server oleh `PhoneNumber::normalize` | 0812 3456 7890 |
 | Nomor HP tersamar (OTP) | 4 digit awal + 4 akhir | 0812••••7890 |
 
 - Semua tanggal/jam dikonversi ke **zona cabang** (`branch_timezone` dari Resource [06-code-style B9]).
@@ -217,11 +255,15 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 | Data Table: urut kolom 1.3.1 / 4.1.2 / 2.4.7 [D-265] | `aria-sort` (`ascending`/`descending`/`none`) ada pada `<th>` kolom yang dapat diurutkan dan mengikuti URL setelah tiap klik; tombol judul kolom ber-`aria-label` "Urutkan {judul}". Di ponsel (<768px) `<thead>` `sr-only`, sehingga tombol judul disembunyikan (tombol tak terlihat yang dapat difokus melanggar 2.4.7) dan diganti `Select` "Urutkan menurut" | Vitest `data-table*`, `AuditLogDataTableFlowTest`, Browser halaman |
 | Data Table: pilih baris 2.5.5 / 4.1.2 [D-265] | Hanya Persetujuan dan Antrean memiliki kotak pilih (aksi massal; halaman lain tanpa kotak pilih [D-271 (4)]). Kotak pilih punya nama ("Pilih semua baris di halaman ini", "Pilih {nama}"); area sentuh 44×44px di ponsel dan 40×40px mulai md (kotak visual tetap kecil, tidak menutupi tombol aksi baris); klik di area itu tidak membuka baris; ringkasan "{n} dari {m} baris dipilih" bukan live region (tidak mengganggu polling [D-158]). Perhentian Tab sebelum tautan nama baris bertambah: tombol "Urutkan {judul}" (dan, di Persetujuan dan Antrean, kotak "Pilih semua…" dan "Pilih {nama}") | Browser test halaman (cincin fokus `DESIGN_FOCUS_RING`) |
 | Tabel berbingkai 1.4.11 / 2.4.7 [D-273] | Bingkai dan garis antar baris memakai `--table-border` (`#CFCFCD`, 1.56:1 di putih): **di bawah 3:1 dan dilaporkan apa adanya** sebagai garis dekoratif (bukan kontrol; struktur tetap disampaikan judul kolom, sel, dan teks). Cincin fokus elemen di dalam tabel tidak terpotong tepi bingkai: jarak ≥ 4px dari tepi dalam bingkai ke elemen (`04` §7.1) | Browser `TableFrameEmptyStateTest` (Tab + ukur jarak cincin di 390/768/1440) |
-| Tautan nama baris tabel 2.5.5 / 2.5.8 [D-271 (5)] | Tautan atau tombol nama baris (nama pasien di Pasien; `RowOpenButton` di Persetujuan, Permintaan perubahan, dan permintaan delegasi): di ponsel (<768px) area klik ≥ 44px tingginya (`min-h-11`; tampilan teks hampir sama, teks tidak diperbesar); mulai 768px tingginya ≥ 24px (`md:min-h-6`, WCAG 2.2 AA 2.5.8) dan **dikecualikan** dari harapan 40px di `ControlSizeCleanupTest` (satu konstanta `ROW_NAME_LINK_SELECTOR`). Tombol aksi baris ukuran `sm` (`h-8`, 32px) dan tombol urut judul kolom tetap dikecualikan oleh aturan lama (`04` §1) | Browser `ControlSizeCleanupTest` (dengan baris data), Vitest `patient-table` |
+| Tautan nama baris tabel 2.5.5 / 2.5.8 [D-271 (5)] | Tautan atau tombol nama baris (nama pasien di Pasien; `RowOpenButton` di Persetujuan, Permintaan perubahan, dan permintaan delegasi): di ponsel (<768px) area klik ≥ 44px tingginya (`min-h-11`; teks nama 16px semibold, `text-base font-semibold`); mulai 768px tingginya ≥ 24px (`md:min-h-6`, WCAG 2.2 AA 2.5.8; teks 14px medium, `md:text-sm md:font-medium`) dan **dikecualikan** dari harapan 40px di `ControlSizeCleanupTest` (satu konstanta `ROW_NAME_LINK_SELECTOR`, hanya untuk awalan `patient-name-link-` dan `view-approval-`; test itu hanya menguji halaman Pasien dan Persetujuan untuk tautan nama baris). Tombol aksi baris ukuran `sm` (`h-8`, 32px) dan tombol urut judul kolom tetap dikecualikan oleh aturan lama (`04` §1) | Browser `ControlSizeCleanupTest` (dengan baris data), Vitest `patient-table` |
+| Bar atas: cari dan filter berlabel 1.3.1 / 3.3.2 / 4.1.2 [D-287, D-291] | Kolom cari: `<form role="search">` dengan `<label>` **`sr-only`** (nama terbaca pembaca layar walau tampilan hanya ikon dan placeholder); indikator memuat berupa spinner ber-`aria-label` "Memuat hasil". Filter pilihan: tanpa label terlihat di atas pemicu; **nama aksesibel = `aria-label` pemicu = label** ("Dokter"), nilai ("Semua") dibacakan dari isi pemicu (peran combobox tidak mengambil nama dari isi); galat server di bawah pemicu dengan `aria-invalid` dan `aria-describedby`. "Reset" memindah fokus ke kolom cari setelah selesai; cari otomatis memakai `replace` sehingga tombol Kembali tidak melewati tiap pencarian. Bar turun baris di ponsel, tidak ada kontrol yang disembunyikan | Vitest `data-table-toolbar.test.tsx`, `search-field.test.tsx` |
+| Paginasi bernomor dan bar info 1.3.1 / 2.4.7 / 4.1.2 [D-290, D-294] | `<nav aria-label="Halaman daftar {objek}">`; halaman aktif `aria-current="page"`; tombol nomor ber-`aria-label` "Ke halaman N", tombol lain "Ke halaman pertama/sebelumnya/berikutnya/terakhir"; elipsis bertulisan `sr-only` "Halaman lainnya"; tombol yang tidak berlaku `disabled`. Di bawah 640px nomor halaman diganti teks "Halaman x dari y" agar tidak bergulir ke samping (1.4.10). Paginasi tampil selalu, termasuk satu halaman dan nol baris. Tombol 44px di ponsel dan 40px mulai 768px; label "Baris per halaman" terhubung ke pilihannya (`<label>`) | Vitest `data-table-pagination.test.tsx` (27 test: nomor, elipsis, `aria-current`, nama tombol, nonaktif, ponsel), `data-table.test.tsx`, `ui/pagination.test.tsx` (token dan fokus primitif); `[VERIFIKASI]` selaras komponen bernomor terjawab 30 Nov 2026 (test paginasi lama ditulis ulang, D-294, D-296) |
+| Pemilih tanggal 2.1.1 / 2.4.3 / 2.5.8 / 4.1.3 [D-292, D-299] | Tombol pemicu dapat dioperasikan keyboard; popover Radix: **Esc menutup dan fokus kembali ke tombol**; "Pilihan cepat" = `role="group"` bernama dengan tombol `aria-pressed`; kalender react-day-picker dapat dinavigasi dengan panah, Enter memilih; tombol "Kustom" memindah fokus ke kalender; kalimat bantuan rentang `aria-live="polite"`. Sel kalender 44px di ponsel dan 36px mulai 768px (≥24px, WCAG 2.2 AA 2.5.8; di bawah tinggi kontrol 40px `[TERBUKA]` tidak diputuskan lebih jauh, D-299 i3); penanda hari ini `--brand-pink-soft` bertuliskan teks gelap, bukan hanya warna (hari ini juga dibacakan sebagai tanggal) | Vitest `date-range-filter.test.tsx` (33 test), `date-picker-filter.test.tsx` (14), `ui/calendar.test.tsx` (4), `ui/popover.test.tsx` (2: Esc menutup dan fokus kembali); `[VERIFIKASI]` ketiadaan test pemilih tanggal terjawab 30 Nov 2026 (test ditambah T2b) |
+| Tombol aksi di baris tabel 2.5.5 / 2.5.8 [D-297] | `h-11 md:h-8`: 44px di bawah 768px dan 32px mulai 768px (≥24px AA 2.5.8); baris tabel (`tr`) setinggi minimal 64px di ponsel dan 48px mulai 768px, diukur pada baris [D-298] | Browser `StaffVisitFilesTest`, `StaffPatientShowTest` (D-297), `PatientVisitsTest` (D-298) |
 | Ukuran target (2.5.8 AA, WCAG 2.2) | **Tombol gigi di grafik odontogram [D-263]:** ponsel (390px) lebar dan tinggi ≥ 44px; tablet/desktop tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px (terukur 29–38px). Pil tampilan/lapisan odontogram 32px di ≥1024px (≥24px) `[TERBUKA]` (`04` §12.1) | Pest Browser `StaffVisitOdontogramTest` (ODONTO-08/NFR-01) |
 | Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
-| Judul halaman 2.4.2 | `<title>` = "{h1} · Poli Gigi Klinik Dr. Edrizal Anis" (komponen `Head` Inertia) | Review |
+| Judul halaman 2.4.2 | `<title>` = "{h1} · {nama klinik}" (komponen `Head` Inertia); nama klinik = shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal"), dibaca `resources/js/app.tsx` lewat argumen kedua callback `title` Inertia; satu sumber, tanpa `VITE_APP_NAME` [D-278 butir 3, mengganti nama di DL-57 b2]; tanpa judul h1 = nama klinik saja | Review; `tests/Browser/PageTitleTest.php` |
 
 ## 6. Privasi di layar (turunan PRD §11.5, 07-security)
 

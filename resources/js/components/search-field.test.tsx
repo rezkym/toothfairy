@@ -15,8 +15,10 @@ import {
 } from 'vite-plus/test';
 
 import {
+    LIST_SEARCH_DEBOUNCE_MS,
     LIST_SEARCH_MAX_LENGTH,
     PATIENT_LIST_SEARCH_MAX_LENGTH,
+    PATIENT_LIST_SEARCH_MIN_LENGTH,
 } from '@/components/list-search';
 import { SearchField } from '@/components/search-field';
 
@@ -32,9 +34,10 @@ afterEach(() => {
     cleanup();
 });
 
-// Harapan: D-255 (kolom cari `q`, tanpa debounce: kirim saat submit/Enter seperti `staff/patients/index` D-133 butir 2 dan
-// `UserFilters`), jawaban orchestrator Q1/Q2 (q tetap, maxLength lewat prop, galat server lewat prop `error` dengan
-// aria-invalid/aria-describedby/fokus, tanpa tombol hapus), design/04 §2.1 (label di atas field), design/07 §5.
+// Harapan: D-255 (kolom cari `q`), jawaban orchestrator Q1/Q2 (q tetap, maxLength lewat prop, galat server lewat prop
+// `error` dengan aria-invalid/aria-describedby/fokus, tanpa tombol hapus), design/04 §2.1, design/07 §5.
+// D-287 (cari otomatis 300 ms setelah berhenti mengetik, Enter mengirim langsung, tanpa tombol "Cari", `replace: true`,
+// `minLength` halaman pasien, label `sr-only`, spinner "Memuat hasil" di dalam kolom), design/04 §7.5, design/07 §2.
 function renderField(props: Partial<Parameters<typeof SearchField>[0]> = {}) {
     return render(
         <SearchField
@@ -102,18 +105,27 @@ describe('SearchField tampil', () => {
         ).toBe(150);
     });
 
-    it('tombol "Cari" bertipe submit; tidak ada tombol hapus', () => {
+    it('D-287: tanpa tombol "Cari" dan tanpa tombol hapus (hanya kolom cari); label tetap ada tetapi sr-only', () => {
         renderField();
 
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.getByLabelText('Cari pasien').getAttribute('type')).toBe(
+            'search',
+        );
         expect(
-            screen.getByRole('button', { name: 'Cari' }).getAttribute('type'),
-        ).toBe('submit');
-        expect(screen.getAllByRole('button')).toHaveLength(1);
+            document.querySelector('label[for="patient-search"]')?.className,
+        ).toContain('sr-only');
+    });
+
+    it('D-287: tombol "Cari" tidak ada walau ada kata cari yang berlaku', () => {
+        renderField({ value: 'siti' });
+
+        expect(screen.queryByRole('button', { name: /Cari/ })).toBeNull();
     });
 });
 
-describe('SearchField kirim saat submit', () => {
-    it('submit mengirim ?q= ke url dengan state dipertahankan', () => {
+describe('SearchField kirim saat Enter (submit langsung)', () => {
+    it('D-287: Enter (submit) mengirim ?q= ke url langsung, state dan gulir dipertahankan, `replace: true`', () => {
         renderField();
         fireEvent.change(screen.getByLabelText('Cari pasien'), {
             target: { value: 'siti' },
@@ -123,16 +135,11 @@ describe('SearchField kirim saat submit', () => {
         expect(get).toHaveBeenCalledTimes(1);
         expect(get.mock.calls[0][0]).toBe('/staff/patients');
         expect(get.mock.calls[0][1]).toEqual({ q: 'siti' });
-        expect(get.mock.calls[0][2]).toMatchObject({ preserveState: true });
-    });
-
-    it('mengetik saja tidak mengirim apa pun (tanpa debounce)', () => {
-        renderField();
-        fireEvent.change(screen.getByLabelText('Cari pasien'), {
-            target: { value: 'siti' },
+        expect(get.mock.calls[0][2]).toMatchObject({
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
         });
-
-        expect(get).not.toHaveBeenCalled();
     });
 
     it('filter lain (`params`) dipertahankan dan halaman tidak ikut (kembali ke halaman 1)', () => {
@@ -155,18 +162,150 @@ describe('SearchField kirim saat submit', () => {
         expect(get.mock.calls[0][1]).toEqual({ role: 'doctor' });
     });
 
-    it('saat memuat tombol nonaktif; selesai kembali aktif', () => {
+    it('D-287: saat memuat ikon cari berganti spinner "Memuat hasil" di dalam kolom; selesai kembali ikon', () => {
         renderField();
+        expect(screen.queryByLabelText('Memuat hasil')).toBeNull();
+        fireEvent.change(screen.getByLabelText('Cari pasien'), {
+            target: { value: 'siti' },
+        });
         fireEvent.submit(screen.getByRole('search'));
         const options = get.mock.calls[0][2];
 
         act(() => {
             options.onStart();
         });
-        expect(
-            (screen.getByRole('button', { name: /Cari/ }) as HTMLButtonElement)
-                .disabled,
-        ).toBe(true);
+        expect(screen.getByLabelText('Memuat hasil')).toBeTruthy();
+
+        act(() => {
+            options.onFinish();
+        });
+        expect(screen.queryByLabelText('Memuat hasil')).toBeNull();
+    });
+});
+
+describe('SearchField cari otomatis (D-287)', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    function type(text: string): void {
+        fireEvent.change(screen.getByLabelText('Cari pasien'), {
+            target: { value: text },
+        });
+    }
+
+    function wait(ms: number): void {
+        act(() => {
+            vi.advanceTimersByTime(ms);
+        });
+    }
+
+    it('D-287: jeda 300 ms (LIST_SEARCH_DEBOUNCE_MS): belum terkirim sebelum jeda, terkirim sekali sesudahnya', () => {
+        expect(LIST_SEARCH_DEBOUNCE_MS).toBe(300);
+        renderField();
+
+        type('siti');
+        wait(LIST_SEARCH_DEBOUNCE_MS - 1);
+        expect(get).not.toHaveBeenCalled();
+
+        wait(1);
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][0]).toBe('/staff/patients');
+        expect(get.mock.calls[0][1]).toEqual({ q: 'siti' });
+        expect(get.mock.calls[0][2]).toMatchObject({
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    });
+
+    it('D-287: mengetik lagi dalam jeda mengulang hitungan; hanya kata terakhir yang terkirim', () => {
+        renderField();
+
+        type('si');
+        wait(200);
+        type('siti');
+        wait(200);
+        expect(get).not.toHaveBeenCalled();
+
+        wait(100);
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][1]).toEqual({ q: 'siti' });
+    });
+
+    it('D-287: Enter mengirim langsung tanpa menunggu jeda, dan jeda yang tersisa dibatalkan (tidak terkirim dua kali)', () => {
+        renderField();
+
+        type('siti');
+        fireEvent.submit(screen.getByRole('search'));
+        expect(get).toHaveBeenCalledTimes(1);
+
+        wait(LIST_SEARCH_DEBOUNCE_MS * 2);
+        expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it('D-287: kata yang sama dengan yang sedang berlaku (`value`) tidak dikirim ulang', () => {
+        renderField({ value: 'siti' });
+
+        type('siti');
+        wait(LIST_SEARCH_DEBOUNCE_MS);
+        fireEvent.submit(screen.getByRole('search'));
+
+        expect(get).not.toHaveBeenCalled();
+    });
+
+    it('D-287: filter lain (`params`) dipertahankan, `page` dibuang, kata dipangkas', () => {
+        renderField({ params: { role: 'doctor', page: 3 } });
+
+        type(' Budi ');
+        wait(LIST_SEARCH_DEBOUNCE_MS);
+
+        expect(get.mock.calls[0][1]).toEqual({ role: 'doctor', q: 'Budi' });
+    });
+
+    it('D-287: kata kosong/spasi dikirim sebagai kosong: `q` dibuang dari query (kembali ke daftar penuh)', () => {
+        renderField({ value: 'siti', params: { role: 'doctor' } });
+
+        type('   ');
+        wait(LIST_SEARCH_DEBOUNCE_MS);
+
+        expect(get.mock.calls[0][1]).toEqual({ role: 'doctor' });
+    });
+
+    it('D-287: `name` mengganti kunci query (audit log memakai `causer`)', () => {
+        renderField({ name: 'causer' });
+
+        type('budi');
+        wait(LIST_SEARCH_DEBOUNCE_MS);
+
+        expect(get.mock.calls[0][1]).toEqual({ causer: 'budi' });
+    });
+
+    it('D-287 (2): `minLength` 2 (halaman pasien): 1 huruf tidak dikirim, 2 huruf dikirim; kosong tetap dikirim', () => {
+        expect(PATIENT_LIST_SEARCH_MIN_LENGTH).toBe(2);
+        renderField({
+            minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
+            value: 'siti',
+        });
+
+        type('s');
+        wait(LIST_SEARCH_DEBOUNCE_MS);
+        fireEvent.submit(screen.getByRole('search'));
+        expect(get).not.toHaveBeenCalled();
+
+        type('si');
+        wait(LIST_SEARCH_DEBOUNCE_MS);
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][1]).toEqual({ q: 'si' });
+
+        type('');
+        wait(LIST_SEARCH_DEBOUNCE_MS);
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(get.mock.calls[1][1]).toEqual({});
     });
 });
 

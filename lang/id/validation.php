@@ -297,8 +297,6 @@ return [
         'roles.*' => 'role',
         'permissions' => 'izin',
         'permissions.*' => 'izin',
-        'branch_ids' => 'cabang',
-        'branch_ids.*' => 'cabang',
         'account_status' => 'status akun',
         'search' => 'kata kunci',
         'role' => 'role',

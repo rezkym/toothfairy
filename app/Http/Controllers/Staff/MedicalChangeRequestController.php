@@ -15,7 +15,6 @@ use App\Http\Resources\MedicalChangeRequestFiltersResource;
 use App\Http\Resources\StaffMedicalChangeRequestResource;
 use App\Models\MedicalChangeRequest;
 use App\Models\Visit;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -35,7 +34,7 @@ class MedicalChangeRequestController extends Controller
             ]))
             ->with(['medicalRecord.visit.patient', 'medicalRecord.visit.doctor', 'medicalRecord.visit.branch', 'requestedByUser']);
         $request->listSort()->apply($list, $request->validated());
-        $requests = $list->paginate(ListPagination::PER_PAGE)->withQueryString();
+        $requests = $list->paginate($request->perPage())->withQueryString();
 
         return Inertia::render('staff/change-requests/index', [
             'changeRequests' => StaffMedicalChangeRequestResource::collection($requests),

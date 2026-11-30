@@ -56,11 +56,6 @@ export const CHANGE_REQUEST_STATUS_TONE: Record<
     conflict: 'danger',
 };
 
-/** Total di atas tabel "21 permintaan" (design/04 §7.1, D-177 b). */
-export function changeRequestsCountText(total: number): string {
-    return `${total} permintaan`;
-}
-
 /** Nilai perbandingan: null/kosong/spasi = "—" (design/04 §7.1, D-177 c). */
 export function comparisonValueText(value: string | null | undefined): string {
     return value === null || value === undefined || value.trim() === ''

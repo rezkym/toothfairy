@@ -10,10 +10,14 @@ import {
 
 import type { AdminUser } from '@/components/admin/user-options';
 import { UserTable } from '@/components/admin/user-table';
+import { singlePage } from '@/components/paginated';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
+// D-285/D-289: Data Table membaca `usePage().url` dan memakai `router.get`.
 vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
     usePage: () => ({
+        url: '/admin/users',
         props: { clinicTimezone: 'Asia/Jakarta' },
     }),
 }));
@@ -44,7 +48,7 @@ function renderTable(users: AdminUser[]) {
     return render(
         <UserTable
             emptyState={null}
-            users={users}
+            users={singlePage(users)}
             onEditAccess={vi.fn()}
             onResetPassword={vi.fn()}
             onToggleStatus={vi.fn()}
@@ -187,7 +191,7 @@ describe('UserTable kosong tetap berbentuk tabel (D-273)', () => {
     it('judul enam kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
         render(
             <UserTable
-                users={[]}
+                users={singlePage([])}
                 emptyState={<p data-test="user-empty">Belum ada pengguna.</p>}
                 onEditAccess={vi.fn()}
                 onResetPassword={vi.fn()}

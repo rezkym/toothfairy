@@ -276,21 +276,43 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
         expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
-    it('lebih dari satu halaman: paginasi "Halaman daftar pasien" dengan rentang dan tautan server', () => {
+    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor "Halaman daftar pasien", rentang "1–10 dari 32" di bar info, pindah halaman lewat router.get', () => {
+        pageState.url = '/staff/patients?q=siti';
         renderTable([SITI], true, {
             data: [SITI],
-            meta: { total: 32, last_page: 2, from: 1, to: 20 },
-            links: { prev: null, next: '/staff/patients?page=2' },
+            meta: {
+                current_page: 1,
+                per_page: 10,
+                total: 32,
+                last_page: 4,
+                from: 1,
+                to: 10,
+            },
+            links: { prev: null, next: '/staff/patients?q=siti&page=2' },
         });
 
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar pasien',
+        });
+
+        expect(nav.textContent).not.toContain('dari 32');
         expect(
-            screen.getByRole('navigation', { name: 'Halaman daftar pasien' }),
-        ).not.toBeNull();
+            byTest('patient-table-info').querySelector(
+                '[data-slot="pagination-range"]',
+            )?.textContent,
+        ).toBe('1–10 dari 32');
         expect(
-            screen
-                .getByRole('link', { name: 'Berikutnya' })
-                .getAttribute('href'),
-        ).toBe('/staff/patients?page=2');
+            within(nav)
+                .getByRole('button', { name: 'Ke halaman 1' })
+                .getAttribute('aria-current'),
+        ).toBe('page');
+
+        fireEvent.click(
+            within(nav).getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][1]).toEqual({ q: 'siti', page: '2' });
     });
 
     it('tanpa pasien: slot keadaan kosong tampil di dalam sel tabel (D-273)', () => {

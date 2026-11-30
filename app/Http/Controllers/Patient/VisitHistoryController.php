@@ -12,7 +12,6 @@ use App\Http\Resources\PatientVisitResource;
 use App\Models\FollowUp;
 use App\Models\Patient;
 use App\Models\Visit;
-use App\Support\ListPagination;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -36,7 +35,7 @@ class VisitHistoryController extends Controller
         $visits = Visit::query()->whereIn('patient_id', $filter === null ? $members->modelKeys() : [(int) $filter])
             ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['patient' => 'name', 'doctor' => 'display_name', 'branch' => 'name']))
             ->with(['patient', 'doctor', 'branch'])->orderByDesc('started_at')->orderByDesc('id')
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($request->perPage())->withQueryString();
 
         return Inertia::render('patient/visits/index', [
             'visits' => PatientVisitListResource::collection($visits),

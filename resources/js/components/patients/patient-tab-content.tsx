@@ -1,21 +1,20 @@
 import { usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { StaffPatientFollowUp } from '@/components/follow-ups/follow-up';
-import { StaffFollowUpList } from '@/components/follow-ups/staff-follow-up-list';
+import { StaffPatientFollowUpTable } from '@/components/follow-ups/staff-patient-follow-up-table';
+import { NoFilePermissionAlert } from '@/components/medical-files/medical-file-list';
 import type { StaffPatientMedicalFile } from '@/components/medical-files/medical-file';
+import { PatientMedicalFileTable } from '@/components/medical-files/patient-medical-file-table';
 import {
-    MedicalFileList,
-    NoFilePermissionAlert,
-} from '@/components/medical-files/medical-file-list';
+    PATIENT_LIST_SEARCH_MAX_LENGTH,
+    PATIENT_LIST_SEARCH_MIN_LENGTH,
+} from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
 import { PatientInfoCards } from '@/components/patients/patient-info-cards';
 import type { PatientTab } from '@/components/patients/patient-tabs';
 import type { StaffPatient } from '@/components/patients/patient-options';
-import { PATIENT_LIST_SEARCH_MAX_LENGTH } from '@/components/list-search';
-import { SearchField } from '@/components/search-field';
-import { Pagination } from '@/components/ui/pagination';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
-import { StaffVisitHistoryList } from '@/components/visits-history/staff-visit-history-list';
+import { StaffVisitHistoryTable } from '@/components/visits-history/staff-visit-history-table';
 import { show } from '@/routes/staff/patients';
 
 type Props = {
@@ -27,36 +26,36 @@ type Props = {
     files: Paginated<StaffPatientMedicalFile> | null;
     followUps: Paginated<StaffPatientFollowUp> | null;
     canManageFiles: boolean;
-    /** Zona tanggal item tanpa zona cabang (D-73, pola D-187 f). */
-    timeZone: string;
 };
 
-/** Kolom cari tab aktif: `?tab=` ikut terbawa, halaman kembali ke 1 (D-255, desain parameter tab Q5). */
+/**
+ * Kolom cari tab aktif (cari otomatis, minimal 2 huruf, D-255): `?tab=` dan `per_page` ikut terbawa dari URL, halaman kembali
+ * ke 1. Satu kunci halaman (`page`) dan satu `per_page` untuk ketiga tab, karena hanya tab aktif yang dimuat server.
+ */
 function TabSearch({
     patient,
     tab,
-    q,
     label,
     placeholder,
 }: {
     patient: StaffPatient;
     tab: PatientTab;
-    q: string | null;
     label: string;
     placeholder: string;
 }) {
     const { errors } = usePage().props;
 
     return (
-        <SearchField
-            id={`patient-${tab}-search`}
-            label={label}
-            placeholder={placeholder}
+        <DataTableToolbar
             url={show(patient.id).url}
-            value={q}
-            params={{ tab }}
-            maxLength={PATIENT_LIST_SEARCH_MAX_LENGTH}
-            error={errors.q}
+            search={{
+                id: `patient-${tab}-search`,
+                label,
+                placeholder,
+                maxLength: PATIENT_LIST_SEARCH_MAX_LENGTH,
+                minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
+                error: errors.q,
+            }}
         />
     );
 }
@@ -75,30 +74,10 @@ function Summary({ patient }: { patient: StaffPatient }) {
     );
 }
 
-function Paged({
-    search,
-    page,
-    label,
-    children,
-}: {
-    search: ReactNode;
-    page: Paginated<unknown>;
-    label: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="space-y-4">
-            {search}
-            {children}
-            <Pagination meta={page.meta} links={page.links} label={label} />
-        </div>
-    );
-}
-
 /**
- * Isi tab `staff/patients/show` (design/06 §4, D-255): Ringkasan (kartu identitas) atau salah satu daftar riwayat
- * (Kunjungan, Lampiran, Kontrol) — daftar baris `design/04` §7.2 + kolom cari `q` + paginasi bersama. Hanya tab aktif yang
- * dimuat server; tab klinis tanpa hak tidak pernah sampai ke sini (D-244 butir 4).
+ * Isi tab `staff/patients/show` (design/06 §4, D-255, D-265): Ringkasan (kartu identitas) atau salah satu daftar riwayat
+ * (Kunjungan, Lampiran, Kontrol) berupa Data Table dengan kolom cari otomatis `q` dan paginasi bawaan TanStack (`per_page`).
+ * Hanya tab aktif yang dimuat server; tab klinis tanpa hak tidak pernah sampai ke sini (D-244 butir 4). Tanpa teks jumlah.
  */
 export function PatientTabContent({
     tab,
@@ -108,60 +87,48 @@ export function PatientTabContent({
     files,
     followUps,
     canManageFiles,
-    timeZone,
 }: Props) {
-    const search = (label: string, placeholder: string) => (
-        <TabSearch
-            patient={patient}
-            tab={tab}
-            q={q}
-            label={label}
-            placeholder={placeholder}
-        />
-    );
-
     if (tab === 'visits' && visits !== null) {
         return (
-            <Paged
-                search={search('Cari kunjungan', 'Dokter atau cabang')}
-                page={visits}
-                label="Halaman kunjungan pasien"
-            >
-                <StaffVisitHistoryList
-                    testId="patient-visit-history"
-                    heading="Kunjungan"
-                    emptyText={
+            <div className="space-y-4">
+                <TabSearch
+                    patient={patient}
+                    tab={tab}
+                    label="Cari kunjungan"
+                    placeholder="Dokter atau cabang"
+                />
+                <StaffVisitHistoryTable
+                    patientId={patient.id}
+                    visits={visits}
+                    emptyState={
                         q === null
                             ? `Belum ada kunjungan untuk ${patient.name}.`
                             : 'Kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
                     }
-                    visits={visits.data}
-                    total={visits.meta.total}
                 />
-            </Paged>
+            </div>
         );
     }
 
     if (tab === 'files') {
         return files !== null && canManageFiles ? (
-            <Paged
-                search={search('Cari lampiran', 'Nama berkas atau dokter')}
-                page={files}
-                label="Halaman lampiran pasien"
-            >
-                <MedicalFileList
-                    variant="patient"
-                    heading="Lampiran"
-                    emptyText={
+            <div className="space-y-4">
+                <TabSearch
+                    patient={patient}
+                    tab={tab}
+                    label="Cari lampiran"
+                    placeholder="Nama berkas atau dokter"
+                />
+                <PatientMedicalFileTable
+                    patientId={patient.id}
+                    files={files}
+                    emptyState={
                         q === null
                             ? `Belum ada lampiran untuk ${patient.name}.`
                             : 'Lampiran tidak ditemukan. Periksa ejaan kata kunci.'
                     }
-                    timeZone={timeZone}
-                    files={files.data}
-                    total={files.meta.total}
                 />
-            </Paged>
+            </div>
         ) : (
             <NoFilePermissionAlert />
         );
@@ -169,23 +136,23 @@ export function PatientTabContent({
 
     if (tab === 'follow-ups' && followUps !== null) {
         return (
-            <Paged
-                search={search('Cari jadwal kontrol', 'Nama dokter')}
-                page={followUps}
-                label="Halaman jadwal kontrol pasien"
-            >
-                <StaffFollowUpList
-                    variant="patient"
-                    emptyText={
+            <div className="space-y-4">
+                <TabSearch
+                    patient={patient}
+                    tab={tab}
+                    label="Cari jadwal kontrol"
+                    placeholder="Nama dokter"
+                />
+                <StaffPatientFollowUpTable
+                    patientId={patient.id}
+                    followUps={followUps}
+                    emptyState={
                         q === null
                             ? `Belum ada jadwal kontrol untuk ${patient.name}.`
                             : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
                     }
-                    timeZone={timeZone}
-                    followUps={followUps.data}
-                    total={followUps.meta.total}
                 />
-            </Paged>
+            </div>
         );
     }
 

@@ -73,7 +73,7 @@ function scopeIdsOrBlocked(User $viewer): array
     return $response->status() === 200 ? collect($response->inertiaProps('logs.data'))->pluck('id')->map(fn ($id): int => (int) $id)->all() : [];
 }
 
-/** Semua halaman (20 per halaman). @return list<int> */
+/** Semua halaman (bawaan 10 per halaman, D-286). @return list<int> */
 function scopeIds(User $viewer, string $query = ''): array
 {
     $ids = [];

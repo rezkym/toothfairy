@@ -85,7 +85,7 @@ const FOCUS_RING =
  * D-178); tab Lampiran = `VisitFilesPanel` (D-186, D-187); tab Visibilitas = `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
- * (D-176, D-177); selain itu hanya-baca. Di bawah isi Pemeriksaan: kartu "Riwayat kunjungan dari dokter lain" (hanya dokter,
+ * (D-176, D-177); selain itu hanya-baca. Di bawah isi Pemeriksaan: tabel "Riwayat kunjungan dari dokter lain" (hanya dokter,
  * bila `history` berisi; ACCESS-12, D-191 e, D-192 e). Tombol sekunder "Cetak PDF" ada di `VisitDetailHeader` (ODONTO-09, D-193).
  */
 export default function StaffVisitShow({

@@ -26,7 +26,7 @@ it('TC-06, AUTH-01, AUTH-15: pasien mendaftar dengan nama, nomor HP, password, d
         ->assertSee('Contoh: 0812 3456 7890')
         ->assertAttribute('#phone', 'inputmode', 'tel')
         ->assertAttribute('#phone', 'autocomplete', 'tel')
-        ->assertSee('Saya telah membaca dan menyetujui Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi Poli Gigi Klinik Dr. Edrizal Anis.')
+        ->assertSee('Saya telah membaca dan menyetujui Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi Klinik Gigi Dr. Edrizal.')
         ->assertButtonDisabled('@register-user-button')
         ->assertSee('Centang persetujuan di atas untuk melanjutkan.')
         ->assertSeeLink('Masuk');

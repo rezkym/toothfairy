@@ -74,12 +74,13 @@ it('D-265: klik judul Pengguna mengurutkan di server menaik, menurun, lalu kemba
     expect(aldtSortedTitle($page, 'none'))->toBe('Urutkan Waktu');
 });
 
-it('D-265: filter dan urutan saling terbawa; pindah halaman mempertahankan urutan dan filter; mengganti urutan kembali ke halaman 1', function () {
+it('D-265, D-286, D-294: filter dan urutan saling terbawa; pindah halaman mempertahankan urutan dan filter; mengganti urutan kembali ke halaman 1', function () {
     aldtSuperadmin();
     $page = visit('/admin/audit-log?log_name=auth&sort=causer&direction=asc')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-    $page->click('[data-test="audit-log-pagination"] div > :last-child')
-        ->assertQueryStringHas('page', '2')->assertQueryStringHas('sort', 'causer')->assertQueryStringHas('log_name', 'auth');
+    // D-286: 22 log "auth" dengan bawaan 10 per halaman = tiga halaman; D-294: tombol bernomor "Ke halaman terakhir".
+    $page->click('[data-test="audit-log-pagination"] button[aria-label="Ke halaman terakhir"]')
+        ->assertQueryStringHas('page', '3')->assertQueryStringHas('sort', 'causer')->assertQueryStringHas('log_name', 'auth');
     expect(aldtCausers($page))->toBe(['Pelaku 21', 'Pelaku 22']);
 
     $page->click(aldtSortButton('Waktu'))->assertQueryStringHas('sort', 'time')->assertQueryStringHas('log_name', 'auth');

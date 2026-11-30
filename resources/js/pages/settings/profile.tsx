@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { formatPhone } from '@/lib/format-phone';
 import { edit } from '@/routes/profile';
 import { edit as editPhone } from '@/routes/phone';
 
@@ -73,8 +74,8 @@ export default function Profile() {
 
                                 <Input
                                     id="phone"
-                                    className="block w-full"
-                                    value={auth.user.phone}
+                                    className="block w-full bg-muted text-foreground"
+                                    value={formatPhone(auth.user.phone)}
                                     readOnly
                                     autoComplete="tel"
                                 />

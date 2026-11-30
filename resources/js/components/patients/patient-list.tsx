@@ -36,7 +36,7 @@ function EmptyState({
 }
 
 /**
- * Isi halaman pasien petugas (D-255, D-265): total di atas tabel, tabel Data Table (paginasi di dalamnya, design/04 §7.1a);
+ * Isi halaman pasien petugas (D-255, D-265): tabel Data Table (paginasi di dalamnya, design/04 §7.1a);
  * catatan detail terbatas (D-132) bila ada baris yang tidak bisa dibuka.
  */
 export function PatientList({
@@ -50,18 +50,8 @@ export function PatientList({
     canWalkIn: boolean;
     showLastVisit: boolean;
 }) {
-    const hasRows = patients.data.length > 0;
-
     return (
         <>
-            {hasRows && (
-                <p
-                    data-test="patient-count"
-                    className="text-sm text-muted-foreground tabular-nums"
-                >
-                    {patients.meta.total} pasien
-                </p>
-            )}
             {patients.data.some((patient) => !patient.can_view_detail) && (
                 <p
                     data-test="patient-no-detail-note"

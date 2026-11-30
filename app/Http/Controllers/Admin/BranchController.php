@@ -22,7 +22,7 @@ class BranchController extends Controller
         $user = $request->user();
 
         return Inertia::render('admin/branches', [
-            'branches' => BranchResource::collection($listBranches->handle($request->validated('q'), $user)),
+            'branches' => BranchResource::collection($listBranches->handle($request->validated('q'), $user, $request->perPage())),
             'filters' => ['q' => $request->validated('q')],
             // Satu sumber aturan P2: Admin cabang tidak membuat cabang dan tidak mengubah zona waktu/status [D-244 P2].
             'can_manage_all' => ! $user->isBranchScopedAdmin(),

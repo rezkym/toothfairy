@@ -11,8 +11,13 @@ import {
 import { staffFollowUp } from '@/components/follow-ups/follow-up-fixture';
 import { VisitFollowUpsPanel } from '@/components/follow-ups/visit-follow-ups-panel';
 
+// D-289 (2): daftar di dalam panel = Data Table (`StaffFollowUpList`) yang membaca `usePage().url`.
 vi.mock('@inertiajs/react', () => ({
-    router: { post: vi.fn(), patch: vi.fn() },
+    router: { post: vi.fn(), patch: vi.fn(), get: vi.fn() },
+    usePage: () => ({
+        url: '/staff/visits/12?tab=follow-ups',
+        props: { clinicTimezone: 'Asia/Jakarta' },
+    }),
 }));
 
 // Harapan: design/06 §4 tab Kontrol `staff/visits/show`, kontrak D-188/D-189 (hanya dokter pemilik membuat/mengubah:
@@ -27,6 +32,14 @@ beforeEach(() => {
         addEventListener: () => {},
         removeEventListener: () => {},
     }));
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
 });
 
 afterEach(() => {

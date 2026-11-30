@@ -6,15 +6,25 @@ import {
     within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-
 import {
-    staffMedicalFile,
-    staffPatientMedicalFile,
-} from '@/components/medical-files/medical-file-fixture';
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import { staffMedicalFile } from '@/components/medical-files/medical-file-fixture';
 import { MedicalFileList } from '@/components/medical-files/medical-file-list';
 
+// D-289 (2): panel menjadi Data Table tanpa cari dan tanpa paginasi; `useDataTable` membaca `usePage().url`.
 vi.mock('@inertiajs/react', () => ({
+    router: { get: vi.fn() },
+    usePage: () => ({
+        url: '/staff/visits/5?tab=files',
+        props: { clinicTimezone: 'Asia/Jakarta' },
+    }),
     Link: ({
         href,
         children,
@@ -32,9 +42,24 @@ vi.mock('@inertiajs/react', () => ({
 // Harapan: design/04 §7.2 (daftar baris: kotak ikon netral 40px, judul + deskripsi abu, kanan badge/aksi), §7.1 (total
 // di atas daftar), §10 (kosong: bingkai + satu kalimat), design/07 §3 (tanggal + jam + zona), kontrak D-186 (item
 // `files`), teks D-187 (d)/(f): deskripsi "{JENIS} · {ukuran} · {tanggal jam zona} · {pengunggah}" (pengunggah null
-// dilewati), "Unduh" (<a download>, aria-label "Unduh {nama}"), status badge D-168, patients/show + baris kunjungan dan
-// "Lihat kunjungan" ke `?tab=files`.
-afterEach(() => cleanup());
+// dilewati), "Unduh" (<a download>, aria-label "Unduh {nama}"), status badge D-168. D-289 (2): `MedicalFileList` = Data Table
+// bergaris tanpa cari dan tanpa paginasi, tanpa prop `variant`; kasus varian pasien (baris kunjungan + "Lihat kunjungan"
+// ke `?tab=files`) pindah ke `PatientMedicalFileTable` (tab Lampiran `staff/patients/show`). D-288: tanpa total "{n} lampiran".
+beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 /** Elemen ber-`data-test` (pola Vitest proyek). */
 function byTest(id: string): HTMLElement {
@@ -48,10 +73,9 @@ function byTest(id: string): HTMLElement {
 }
 
 describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
-    it('baris kunjungan: judul, total, nama, jenis · ukuran · tanggal jam zona · pengunggah, status, tautan "Unduh"', () => {
+    it('D-288, D-289: baris kunjungan: judul tanpa total, nama, jenis · ukuran · tanggal jam zona · pengunggah, status, tautan "Unduh"', () => {
         render(
             <MedicalFileList
-                variant="visit"
                 heading="Lampiran kunjungan"
                 emptyText="Belum ada lampiran untuk kunjungan ini."
                 timeZone="Asia/Jakarta"
@@ -73,15 +97,19 @@ describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
         expect(
             screen.getByRole('heading', { name: 'Lampiran kunjungan' }),
         ).toBeTruthy();
-        expect(screen.getByText('2 lampiran')).toBeTruthy();
+        // D-288: "{n} lampiran" dihapus; wadah <section> berisi <table> bergaris tanpa bar info dan paginasi (D-289 (3)).
+        expect(screen.queryByText('2 lampiran')).toBeNull();
+        expect(byTest('medical-file-list').tagName).toBe('SECTION');
+        expect(byTest('medical-file-table').tagName).toBe('TABLE');
+        expect(screen.queryByRole('navigation')).toBeNull();
 
         const first = byTest('medical-file-7');
 
         expect(within(first).getByText('Rontgen panoramik')).toBeTruthy();
+        // D-289 (3): deskripsi lama dipecah per kolom: "Berkas" memuat "jenis · ukuran", "Diunggah" memuat "tanggal jam zona · pengunggah".
+        expect(within(first).getByText('PDF · 1,2 MB')).toBeTruthy();
         expect(
-            within(first).getByText(
-                'PDF · 1,2 MB · 12 Nov 2036, 10.15 WIB · drg. Rina',
-            ),
+            within(first).getByText('12 Nov 2036, 10.15 WIB · drg. Rina'),
         ).toBeTruthy();
         expect(within(first).getByText('Tersembunyi')).toBeTruthy();
 
@@ -95,18 +123,16 @@ describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
 
         const second = byTest('medical-file-8');
 
-        expect(
-            within(second).getByText('JPEG · 500 KB · 12 Nov 2036, 10.15 WIB'),
-        ).toBeTruthy();
+        expect(within(second).getByText('JPEG · 500 KB')).toBeTruthy();
+        expect(within(second).getByText('12 Nov 2036, 10.15 WIB')).toBeTruthy();
         expect(within(second).getByText('Terlihat pasien')).toBeTruthy();
         expect(screen.queryByRole('switch')).toBeNull();
         expect(screen.queryByText('Lihat kunjungan')).toBeNull();
     });
 
-    it('kosong: judul tetap + satu kalimat, tanpa total', () => {
+    it('D-273, D-289: kosong: judul tetap + satu kalimat di dalam sel tabel, tanpa total dan paginasi', () => {
         render(
             <MedicalFileList
-                variant="visit"
                 heading="Lampiran kunjungan"
                 emptyText="Belum ada lampiran untuk kunjungan ini."
                 timeZone="Asia/Jakarta"
@@ -120,7 +146,13 @@ describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
         expect(
             screen.getByText('Belum ada lampiran untuk kunjungan ini.'),
         ).toBeTruthy();
-        expect(screen.queryByText(/lampiran$/)).toBeNull();
+        expect(
+            screen
+                .getByText('Belum ada lampiran untuk kunjungan ini.')
+                .closest('tbody td'),
+        ).not.toBeNull();
+        expect(screen.queryByText(/^\d+ lampiran$/)).toBeNull();
+        expect(screen.queryByRole('navigation')).toBeNull();
         expect(screen.queryByRole('list')).toBeNull();
     });
 
@@ -129,7 +161,6 @@ describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
 
         render(
             <MedicalFileList
-                variant="visit"
                 heading="Lampiran kunjungan"
                 emptyText="Belum ada lampiran untuk kunjungan ini."
                 timeZone="Asia/Jakarta"
@@ -152,34 +183,5 @@ describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
         fireEvent.click(control);
 
         expect(onToggle).toHaveBeenCalledWith(7, true);
-    });
-
-    it('halaman pasien: baris kunjungan "Kunjungan {tanggal lengkap} · {dokter}" + "Lihat kunjungan" ke tab Lampiran kunjungan, tanpa switch', () => {
-        render(
-            <MedicalFileList
-                variant="patient"
-                heading="Lampiran"
-                emptyText="Belum ada lampiran untuk Siti Aminah."
-                timeZone="Asia/Jakarta"
-                files={[staffPatientMedicalFile()]}
-            />,
-        );
-
-        const row = byTest('medical-file-7');
-
-        expect(
-            within(row).getByText(
-                'Kunjungan Senin, 10 November 2036 · drg. Rina',
-            ),
-        ).toBeTruthy();
-
-        const visit = within(row).getByRole('link', {
-            name: 'Lihat kunjungan Senin, 10 November 2036',
-        });
-
-        expect(visit.getAttribute('href')).toBe('/staff/visits/5?tab=files');
-        expect(visit.textContent).toBe('Lihat kunjungan');
-        expect(within(row).getByText('Tersembunyi')).toBeTruthy();
-        expect(screen.queryByRole('switch')).toBeNull();
     });
 });

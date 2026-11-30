@@ -48,11 +48,12 @@ export type AuditLogPropertyLabels = Record<string, string>;
 /**
  * URL daftar dengan parameter yang terisi saja (D-218, D-219 a): kata kunci kosong dibuang; rentang tanggal hanya dikirim
  * sebagai PASANGAN (server mewajibkan keduanya). Mengganti filter selalu kembali ke halaman 1 dan mempertahankan urutan kolom
- * yang berlaku (D-265); paginasi memakai tautan dari server (`Pagination`).
+ * (D-265) serta jumlah baris per halaman (`perPage`, bila dipilih) yang berlaku.
  */
 export function auditLogUrl(
     filters: AuditLogFilterValues,
     sort: ActiveSort | null = null,
+    perPage: string | null = null,
 ): string {
     const query: Record<string, string> = {};
     const causer = filters.causer?.trim();
@@ -68,6 +69,10 @@ export function auditLogUrl(
     if (filters.date_from && filters.date_to) {
         query.date_from = filters.date_from;
         query.date_to = filters.date_to;
+    }
+
+    if (perPage !== null) {
+        query[DEFAULT_QUERY_KEYS.perPage] = perPage;
     }
 
     return index.url({ query: sortQuery(query, DEFAULT_QUERY_KEYS, sort) });

@@ -16,12 +16,12 @@ class ListBranches
      *
      * @return LengthAwarePaginator<int, Branch>
      */
-    public function handle(?string $keyword, User $viewer): LengthAwarePaginator
+    public function handle(?string $keyword, User $viewer, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator
     {
         return Branch::query()
             ->when($viewer->isBranchScopedAdmin(), fn ($query) => $query->whereIn('id', $viewer->adminBranches()->select('branches.id')))
             ->tap(fn (Builder $query) => ListSearch::apply($query, $keyword, [], ['name', 'address']))
             ->orderBy('id')
-            ->paginate(ListPagination::PER_PAGE)->withQueryString();
+            ->paginate($perPage)->withQueryString();
     }
 }

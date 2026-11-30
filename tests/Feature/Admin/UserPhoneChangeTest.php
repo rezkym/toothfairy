@@ -119,14 +119,14 @@ it('AUTH-14: nomor tidak sah, sama dengan nomor sekarang, atau sudah dipakai aku
     $target = upcTarget();
     $taken = User::factory()->create(['phone' => '6281300009999']);
     $phone = match ($case) {
-        'tidak sah' => '12345', 'sama' => UPC_PHONE, 'dipakai' => $taken->phone,
+        'tidak sah' => '12345', 'sama' => UPC_PHONE, 'sama bentuk lokal D-282' => '0813 0000 1111', 'dipakai' => $taken->phone,
     };
 
     upcPatch($this, upcActor('primary'), $target, ['phone' => $phone, 'reason' => 'Alasan uji'])->assertUnprocessable()->assertJsonValidationErrors('phone');
 
     expect($target->refresh()->phone)->toBe(UPC_PHONE);
     $this->assertDatabaseCount('activity_log', 0);
-})->with(['tidak sah', 'sama', 'dipakai']);
+})->with(['tidak sah', 'sama', 'sama bentuk lokal D-282', 'dipakai']);
 
 it('D-237 butir 2: alasan wajib (kosong, hilang, lebih dari 255 karakter) → 422 tanpa perubahan', function (array $body) {
     $target = upcTarget();
@@ -182,7 +182,7 @@ it('D-237 butir 2: ganti nomor tidak mengaktifkan akun, tidak memberi sesi, dan 
         ->and($target->account_status)->toBe(AccountStatus::Inactive);
 });
 
-it('D-220, D-237: flag can_change_phone di props admin/users mengikuti Policy (hanya Superadmin, target nonaktif non-utama, bukan akun sendiri)', function () {
+it('D-220, D-237, D-289: flag can_change_phone di props admin/users mengikuti Policy (hanya Superadmin, target nonaktif non-utama, bukan akun sendiri)', function () {
     $actor = upcActor('other');
     $inactive = upcTarget();
     $active = User::factory()->create(['name' => 'Aktif Biasa']);
@@ -190,7 +190,7 @@ it('D-220, D-237: flag can_change_phone di props admin/users mengikuti Policy (h
     $this->withoutVite();
 
     $flag = fn (User $viewer, User $subject) => collect($this->actingAs($viewer)->get('/admin/users?q='.urlencode($subject->name))->assertOk()
-        ->viewData('page')['props']['users'])->firstWhere('id', $subject->id)['can_change_phone'] ?? null;
+        ->viewData('page')['props']['users']['data'])->firstWhere('id', $subject->id)['can_change_phone'] ?? null;
 
     expect($flag($actor, $inactive))->toBeTrue()->and($flag($actor, $active))->toBeFalse()->and($flag($actor, $primary))->toBeFalse()
         ->and(Gate::forUser(upcActor('admin-users-manage'))->allows('changePhone', $inactive))->toBeFalse();

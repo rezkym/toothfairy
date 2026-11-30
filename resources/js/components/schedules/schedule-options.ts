@@ -1,4 +1,8 @@
-import { formatDateTimeWithZone, formatLongDate } from '@/lib/format-date';
+import {
+    formatDateTimeWithZone,
+    formatLongDate,
+    formatTimeRange,
+} from '@/lib/format-date';
 
 /** Bentuk PracticeScheduleResource (03-system-design §2.2, D-90); jam `HH:mm` lokal cabang. */
 export type PracticeSchedule = {
@@ -90,4 +94,40 @@ export function lateToleranceChangeText(
  */
 export function formatExceptionDate(date: string): string {
     return formatLongDate(`${date}T00:00:00Z`, 'UTC');
+}
+
+/** Kunci query dua daftar halaman `staff/schedules` (D-265); sama dengan nama paginator dan `ScheduleIndexRequest`. Belum ada urut kolom. */
+export const SCHEDULE_KEYS = {
+    page: 'schedules_page',
+    sort: 'schedules_sort',
+    direction: 'schedules_direction',
+    perPage: 'schedules_per_page',
+};
+export const EXCEPTION_KEYS = {
+    page: 'exceptions_page',
+    sort: 'exceptions_sort',
+    direction: 'exceptions_direction',
+    perPage: 'exceptions_per_page',
+};
+
+/** Cabang praktik sebuah jadwal atau pengecualian menurut pilihan dokter berscope; `undefined` bila di luar pilihan. */
+export function scheduleBranch(
+    item: Pick<PracticeSchedule, 'doctor_id' | 'branch_id'>,
+    doctors: ScheduleDoctor[],
+): ScheduleDoctor['branches'][number] | undefined {
+    return doctors
+        .find((doctor) => doctor.id === item.doctor_id)
+        ?.branches.find((branch) => branch.id === item.branch_id);
+}
+
+/** Jam jadwal "08:00–12:00" dalam zona cabangnya (D-91). */
+export function scheduleTimeText(
+    schedule: PracticeSchedule,
+    doctors: ScheduleDoctor[],
+): string {
+    return formatTimeRange(
+        schedule.start_time,
+        schedule.end_time,
+        scheduleBranch(schedule, doctors)?.timezone ?? '',
+    );
 }

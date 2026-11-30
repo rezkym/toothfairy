@@ -1,7 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { AdminListSection } from '@/components/admin/admin-list-section';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
 import type { Paginated } from '@/components/paginated';
 import { BranchSheet } from '@/components/branches/branch-sheet';
@@ -53,31 +52,14 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
                     )}
                 </header>
 
-                <AdminListSection
-                    id="branch"
-                    noun="cabang"
-                    search={{
-                        label: 'Cari cabang',
-                        placeholder: 'Nama atau alamat cabang',
-                    }}
-                    url={index.url()}
+                <BranchTable
+                    branches={branches}
                     q={filters.q}
-                    meta={branches.meta}
-                    links={branches.links}
-                    emptyText="Belum ada cabang. Tambah cabang untuk mulai mengatur dokter dan jadwal."
-                    paginationLabel="Halaman daftar cabang"
-                >
-                    {(emptyState) => (
-                        <BranchTable
-                            branches={rows}
-                            emptyState={emptyState}
-                            onEdit={(id) => {
-                                setEditId(id);
-                                setEditOpen(true);
-                            }}
-                        />
-                    )}
-                </AdminListSection>
+                    onEdit={(id) => {
+                        setEditId(id);
+                        setEditOpen(true);
+                    }}
+                />
             </div>
 
             {can_manage_all && (

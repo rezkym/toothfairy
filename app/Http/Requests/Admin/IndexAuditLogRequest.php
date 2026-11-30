@@ -4,13 +4,14 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\User;
 use App\Support\Audit\AuditLogViewerScope;
+use App\Support\ListPagination;
 use App\Support\ListSort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-/** D-218: query filter halaman audit log; izin `audit-log.view` (permission, tanpa bypass role). */
+/** D-218: query filter halaman audit log, termasuk jumlah baris per halaman `per_page` (D-286); izin `audit-log.view` (permission, tanpa bypass role). */
 class IndexAuditLogRequest extends FormRequest
 {
     public function authorize(): bool
@@ -27,6 +28,7 @@ class IndexAuditLogRequest extends FormRequest
             'date_from' => ['nullable', 'required_with:date_to', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'required_with:date_from', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'page' => ['nullable', 'integer', 'min:1'],
+            ...ListPagination::rules(),
             ...$this->listSort()->rules(),
         ];
     }

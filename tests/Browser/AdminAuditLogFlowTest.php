@@ -29,12 +29,13 @@ function adminAuditFixture(): array
     return [$a, $b];
 }
 
-it('D-242 (3d), P7: Admin melihat hanya catatan cabangnya dengan kalimat penjelas; menu Audit log tampil; pilihan jenis tanpa medis', function () {
+it('D-242 (3d), P7, D-288: Admin melihat hanya catatan cabangnya dengan kalimat penjelas; menu Audit log tampil; pilihan jenis tanpa medis', function () {
     adminAuditFixture();
 
     visit('/admin/audit-log')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
         ->assertSee('Menampilkan catatan yang berkaitan dengan cabang Anda.')
-        ->assertSeeIn('[data-test="audit-log-count"]', '2 catatan')
+        // D-288: teks "2 catatan" dihapus; jumlah tetap terbaca di rentang bar info (D-291).
+        ->assertSeeIn('[data-test="audit-log-table-info"] [data-slot="pagination-range"]', '1–2 dari 2')
         ->assertDontSee('Rekam medis')
         ->assertPresent('[data-sidebar="sidebar"] [data-test="nav-admin-audit-log"]');
     expect(Activity::query()->count())->toBe(4);

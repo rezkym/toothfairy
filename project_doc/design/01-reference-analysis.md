@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; keputusan adopsi tema diselaraskan dengan D-252 pada 22 November 2026 (T12.8a) |
+| Status | Baseline v1.0 — 6 November 2026; keputusan adopsi tema diselaraskan dengan D-252 pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Referensi utama | `reference/main_dashboard_ui_reference.png` (1088×810) — **patokan utama** tampilan seluruh aplikasi |
 | Referensi alur | `reference/book_appointment_ui_reference.mp4` (720×720, 12,8 detik) — patokan UI & alur **pendaftaran (booking)** |
 | Aturan | Referensi menunjukkan **gaya dan pola**, bukan isi. Teks, data, nama produk, logo, dan fitur di referensi **tidak** disalin. Fitur yang tidak ada di PRD **dibuang**. Bila referensi bertentangan dengan keterbacaan, keterbacaan menang [D-16] |
@@ -34,8 +34,8 @@ Isi `reference/` lainnya **belum dibaca** dan tidak boleh dijadikan acuan tanpa 
 
 | Elemen | Keputusan | Dipakai di aplikasi sebagai | Sumber |
 |---|---|---|---|
-| P1 | **Adopsi** | Logo klinik + "Poli Gigi" di atas sidebar; kotak logo berwarna `--sidebar-primary` | `03-layout-navigation.md` §2 |
-| P2 | **Adaptasi** | Sidebar **ikon + tulisan**, bisa diciutkan jadi ikon saja (gaya P2). Item aktif = pil putih translusen (`--sidebar-hover`) berbayang lembut + ikon `--foreground` [D-252] | [D-16] — 10+ halaman staf sulit dihafal bila ikon saja |
+| P1 | **Adaptasi** | Nama produk berupa teks saja di top bar aplikasi: satu nama klinik dari shared prop `name` (`components/app-top-bar.tsx`; dulu dua baris "Poli Gigi" + "Klinik Dr. Edrizal Anis", D-278 butir 3), tanpa logo gambar [D-46]. Kerangka publik (`layouts/public-layout.tsx`) juga hanya teks nama (`components/app-logo.tsx`); kotak ikon logo bawaan starter kit dibuang [D-281] | `03-layout-navigation.md` §2.2 |
+| P2 | **Adaptasi** | Sidebar **ikon + tulisan**, bisa diciutkan jadi ikon saja (gaya P2). Item aktif = pil `--card` berbayang lembut (`--shadow-soft`) + ikon `--foreground`; hover = `--sidebar-hover` (putih translusen) [D-252] | [D-16] — 10+ halaman staf sulit dihafal bila ikon saja |
 | P3 | **Adaptasi** | Lonceng notifikasi bertitik (jumlah belum dibaca, poll 10 dtk) + *pill* user. Tombol "pesan" **dibuang** | Tidak ada fitur chat di PRD |
 | P4 | **Adaptasi** | Latar gradien lembut sage → krem (`--app-gradient`, kelas `bg-app`) mengikuti PNG | [D-252] (menggantikan latar polos dan larangan gradasi D-16) |
 | P5 | **Adopsi** | Lembar konten putih berbayang lembut, radius 28px (≥768px) / 24px (ponsel); di ponsel lembar berjarak 8px dari tepi layar [D-252, D-257] | `02-design-tokens.md` §7 |

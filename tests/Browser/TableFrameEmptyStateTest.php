@@ -176,7 +176,7 @@ it('D-273, design/07 §5 kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak 
     }
 });
 
-it('D-273, OQ-52: halaman di luar batas menampilkan tabel kosong dan paginasi "0 dari {total}" dengan tautan Sebelumnya', function () {
+it('D-273, OQ-52, D-290, D-291, D-294: halaman di luar batas menampilkan tabel kosong, rentang "0 dari {total}" di bar info, paginasi tetap tampil, dan "Ke halaman terakhir" kembali ke halaman berisi', function () {
     $doctor = frameDoctorWithPatients();
     $session = AppointmentSession::query()->where('doctor_id', $doctor->doctor->id)->firstOrFail();
     Appointment::factory()->count(20)->create(['appointment_session_id' => $session->id]);
@@ -184,11 +184,19 @@ it('D-273, OQ-52: halaman di luar batas menampilkan tabel kosong dan paginasi "0
     foreach (FRAME_WIDTHS as $width) {
         $page = framePage('/staff/patients?page=99', $width)
             ->assertPresent('@patient-empty')
-            ->assertSeeIn('nav[aria-label="Halaman daftar pasien"]', '0 dari 23');
+            ->assertSeeIn('[data-test="patient-table-info"] [data-slot="pagination-range"]', '0 dari 23')
+            ->assertPresent('nav[aria-label="Halaman daftar pasien"]');
 
-        expect($page->script('() => document.querySelector(\'nav[aria-label="Halaman daftar pasien"] a\').getAttribute("href")'))->toContain('page=98')
+        expect($page->script('() => document.querySelector(\'nav[aria-label="Halaman daftar pasien"] button[aria-label="Ke halaman sebelumnya"]\').disabled'))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => document.querySelector(\'nav[aria-label="Halaman daftar pasien"] button[aria-label="Ke halaman berikutnya"]\').disabled'))->toBeTrue("lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue("lebar {$width}");
     }
+
+    // D-290 (1), D-294: jalan kembali mulai 768px = tombol "Ke halaman terakhir" (23 baris, 10 per halaman = 3 halaman).
+    framePage('/staff/patients?page=99', 1440)
+        ->click('nav[aria-label="Halaman daftar pasien"] button[aria-label="Ke halaman terakhir"]')
+        ->assertQueryStringHas('page', '3')
+        ->assertSeeIn('[data-test="patient-table-info"] [data-slot="pagination-range"]', '21–23 dari 23');
 });
 
 // --- T13.10 tahap 2 (jalur K2, MT-T13.10-04): delapan tabel `ui/table` lain ---

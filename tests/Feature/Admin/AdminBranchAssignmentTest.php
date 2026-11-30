@@ -205,11 +205,11 @@ it('OPS-05, D-218, D-244 (1): halaman audit menampilkan cabang sebelum/sesudah d
 
 // ---------------------------------------------------------------- resource dan props
 
-it('D-244 (1): AdminUserResource memuat cabang Admin (id dan nama), kosong untuk akun lain', function () {
+it('D-244 (1), D-289: AdminUserResource memuat cabang Admin (id dan nama), kosong untuk akun lain', function () {
     $admin = User::factory()->withCurrentConsent()->adminOf($this->branchA, $this->branchB)->create();
 
     $this->actingAs($this->superadmin)->get('/admin/users')->assertOk()->assertInertia(function (Assert $page) use ($admin) {
-        $rows = collect($page->toArray()['props']['users'])->keyBy('id');
+        $rows = collect($page->toArray()['props']['users']['data'])->keyBy('id');
         expect($rows[$admin->id]['branches'])->toBe([['id' => $this->branchA->id, 'name' => 'Cabang Alpha'], ['id' => $this->branchB->id, 'name' => 'Cabang Beta']])
             ->and($rows[$this->target->id]['branches'])->toBe([])
             ->and(array_key_exists('branches', $rows[$this->superadmin->id]))->toBeTrue();
