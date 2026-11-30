@@ -163,6 +163,53 @@ Teks di `components/appointments/selected-appointments-text.ts`, `approval-selec
 - Kata baku: "yang dipilih" (bukan "terpilih") pada tombol; "dilewati" (bukan "gagal") untuk baris yang tidak diproses; tidak ada tombol "Tolak" atau "Pulihkan" massal [D-271 butir 1].
 - Aksesibilitas: bilah = region bernama (bukan live region, D-158); dialog: fokus awal di "Kembali", Esc menutup, fokus kembali ke pemicu atau (bila pemicu hilang) ke total/kotak "Pilih semua"; tombol aksi `disabled` + `Spinner` saat memproses; hasil diumumkan lewat toast (live region Sonner, §9).
 
+### 2d. Kalender sesi asisten, wizard, dan panel [D-306..D-311]
+
+Teks di `components/assistant-calendar/*` (satu berkas teks, pola `data-table-text.ts`). Komponen: `04` §14–§19. Format jam/tanggal: §3.
+
+| Elemen | Teks |
+|---|---|
+| `h1`/`<title>`/breadcrumb | Dashboard |
+| Jumlah di toolbar | "{n} janji temu" (angka `tabular-nums`; satuan "janji temu" tanpa kata benda jamak lain) |
+| Tombol hari ini | Hari ini |
+| Panah | `aria-label`: "Hari sebelumnya" · "Hari berikutnya" (Week: "Pekan sebelumnya" · "Pekan berikutnya") |
+| Pemilih tanggal | Label "Tanggal" (mengikuti §2b) |
+| Segmen tampilan | Hari · Minggu (`aria-label` grup "Tampilan kalender") |
+| Filter dokter | "Dokter: Semua" · pilihan "Semua dokter" (Week: tanpa "Semua dokter") |
+| Header kolom dokter | "Pasien hari ini: {n}" (Week: "{n} pasien") |
+| Blok sesi (`aria-label`) | "Sesi {jam}–{jam} WIB, drg. {nama}, {cabang}, terisi {n} dari {m}" |
+| Isi blok (gulir) | `aria-label` "Pasien sesi {jam}–{jam}" |
+| Kartu pasien (`aria-label`) | "No. {n}, {nama pasien}, {status_label}" — contoh "No. 3, Budi Santoso, Terdaftar" (+ ", {sumber}" bila ruang; sumber tetap terlihat sebagai chip) |
+| Chip sumber | Online · Langsung |
+| Ruang kosong yang bisa diklik | "Daftarkan pasien (sisa {n})" (`aria-label`: "Daftarkan pasien walk-in di sesi {jam}–{jam}, sisa kuota {n}") |
+| Ruang kosong tidak bisa (alasan, 12px) | "Kuota penuh." · "Sesi sudah ditutup." · "Sesi sudah selesai." · "Sesi dibatalkan." · "Anda tidak punya izin mendaftarkan pasien langsung." |
+| Blok tidak tersedia | "Tidak tersedia" · tanpa sesi seharian "Tidak ada sesi" · cuti "Cuti" + alasan |
+| Garis waktu sekarang | Tanpa teks bacaan (dekoratif); bubble = jam "14.32" |
+| Kosong | "Belum ada dokter yang Anda tangani." · "Tidak ada sesi pada tanggal ini." |
+| Galat memuat | "Gagal memuat kalender. Periksa koneksi internet." + "Muat ulang" (indikator kesegaran, `04` §6) |
+| Panel detail: judul/tombol | Judul "Detail Pendaftaran" · tutup "Tutup" · "Isi catatan pemeriksaan" (setelah tersimpan "Ubah catatan pemeriksaan") · "Buka halaman kunjungan" · rel ikon "Riwayat kunjungan", "Lampiran", "Profil pasien" |
+| Panel detail: bantuan | "Catatan pemeriksaan bisa diisi setelah pasien dipanggil." |
+| Panel detail: galat | "Gagal memuat detail pendaftaran." + "Coba lagi"; toast 404 "Pendaftaran tidak ditemukan." |
+| Dropdown status | "Check-in" · "Panggil" · "Selesai" · "Tandai Tidak Hadir" · "Pulihkan ke antrean" · "Batalkan pendaftaran" (kata sama dengan antrean, `04` §7.3) |
+| Dialog batal | Judul "Batalkan pendaftaran {nama}?" · kalimat "Kuota sesi akan dibuka untuk pasien lain." · field "Alasan pembatalan" (wajib) · "Kembali" · "Batalkan pendaftaran" (`04` §8.1) |
+| Wizard: judul | Catatan Pemeriksaan |
+| Stepper | Label "Langkah {n}" · judul "Keluhan & Pemeriksaan" · "Diagnosis & Tindakan" · "Obat & Lampiran" · "Ringkasan & Visibilitas" · `aria-label` daftar "Langkah catatan pemeriksaan" · teks tersembunyi lingkaran selesai "selesai" |
+| Kotak info | `direct`: "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda langsung disimpan sesuai delegasi dokter." · `request_change`: "Isian diambil dari catatan yang sudah tersimpan. Perubahan Anda dikirim ke dokter sebagai permintaan dan menunggu persetujuan." |
+| Alert `unavailable` | Judul "Catatan belum bisa disimpan" · "Catatan pemeriksaan belum dibuat dokter. Minta dokter mengisinya atau memberi delegasi." + tautan "Buka halaman kunjungan" |
+| Field | Keluhan · Hasil pemeriksaan · Diagnosis · Tindakan · Obat/resep · Ringkasan pemeriksaan · Rekomendasi perawatan (label dari server, `MedicalRecordField::label`) · di luar delegasi: "Di luar delegasi." |
+| Langkah 2 | Tombol "Lihat riwayat kunjungan" |
+| Langkah 3 | "Lampiran" · "Tampil ke pasien" / "Tidak tampil ke pasien" · "Pilih berkas" (JPG, JPEG, PNG, atau PDF, maksimal {n} MB) · tanpa izin: "Anda tidak punya izin mengelola lampiran." |
+| Langkah 4 | "Visibilitas" · sakelar "Tampilkan ke pasien" · tanpa izin: "Anda tidak punya izin mengatur visibilitas." · mode `request_change`: field "Alasan perubahan" |
+| Footer | Batal · Sebelumnya · Lanjut · Simpan (kata baku §2: "Kembali" hanya untuk menutup dialog; di footer wizard "Batal" berarti menutup wizard) |
+| Dialog buang isian | Judul "Buang isian yang belum disimpan?" · "Perubahan pada catatan pemeriksaan {nama} tidak akan disimpan." · "Kembali" · "Buang" |
+| Toast sukses (flash server, §4) | `direct`: "Catatan pemeriksaan {nama} disimpan." (`medical-records.saved`) · `request_change`: permintaan perubahan terkirim (`medical-records.change_request_submitted`) |
+| Panel riwayat | Judul "Riwayat Kunjungan" · bagian kosong tidak tampil · "Catatan kunjungan ini belum diisi." · "Belum ada kunjungan sebelumnya." · "Gagal memuat riwayat kunjungan." + "Coba lagi" · tautan "Buka kunjungan" |
+| Panel walk-in | Judul "Daftarkan pasien" · tombol "Daftarkan pasien" · sukses "Pasien terdaftar" + "Daftarkan pasien lain" · "Selesai" (teks lain mengikuti `05`) |
+| Tombol tutup panel | "Tutup" (panel pertama) · "Tutup panel" (panel bertumpuk, ikon `>`) |
+
+- Tanpa "BREAK TIME"/"Payment"/"Send Reminder" (D-310). Tidak ada istilah Inggris di UI.
+- Teks mode wizard dan flag aksi berasal dari server (`03` §2.2); frontend tidak menurunkan aturan sendiri.
+
 ## 3. Tanggal, jam, angka [PRD §11.5, 03-system-design §2.2 `ClinicClock`]
 
 | Data | Format | Contoh |
@@ -261,7 +308,14 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 | Pemilih tanggal 2.1.1 / 2.4.3 / 2.5.8 / 4.1.3 [D-292, D-299] | Tombol pemicu dapat dioperasikan keyboard; popover Radix: **Esc menutup dan fokus kembali ke tombol**; "Pilihan cepat" = `role="group"` bernama dengan tombol `aria-pressed`; kalender react-day-picker dapat dinavigasi dengan panah, Enter memilih; tombol "Kustom" memindah fokus ke kalender; kalimat bantuan rentang `aria-live="polite"`. Sel kalender 44px di ponsel dan 36px mulai 768px (≥24px, WCAG 2.2 AA 2.5.8; di bawah tinggi kontrol 40px `[TERBUKA]` tidak diputuskan lebih jauh, D-299 i3); penanda hari ini `--brand-pink-soft` bertuliskan teks gelap, bukan hanya warna (hari ini juga dibacakan sebagai tanggal) | Vitest `date-range-filter.test.tsx` (33 test), `date-picker-filter.test.tsx` (14), `ui/calendar.test.tsx` (4), `ui/popover.test.tsx` (2: Esc menutup dan fokus kembali); `[VERIFIKASI]` ketiadaan test pemilih tanggal terjawab 30 Nov 2026 (test ditambah T2b) |
 | Tombol aksi di baris tabel 2.5.5 / 2.5.8 [D-297] | `h-11 md:h-8`: 44px di bawah 768px dan 32px mulai 768px (≥24px AA 2.5.8); baris tabel (`tr`) setinggi minimal 64px di ponsel dan 48px mulai 768px, diukur pada baris [D-298] | Browser `StaffVisitFilesTest`, `StaffPatientShowTest` (D-297), `PatientVisitsTest` (D-298) |
 | Ukuran target (2.5.8 AA, WCAG 2.2) | **Tombol gigi di grafik odontogram [D-263]:** ponsel (390px) lebar dan tinggi ≥ 44px; tablet/desktop tinggi ≥ 40px dan lebar mengikuti gigi dengan minimum 24px (terukur 29–38px). Pil tampilan/lapisan odontogram 32px di ≥1024px (≥24px) `[TERBUKA]` (`04` §12.1) | Pest Browser `StaffVisitOdontogramTest` (ODONTO-08/NFR-01) |
-| Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
+| Gerak 2.3.3 | **Odontogram** mengikuti `prefers-reduced-motion` (animasi dimatikan bila pengguna meminta kurangi gerak) [D-261 butir 1]. **Panel bertumpuk kalender asisten juga mengikuti `prefers-reduced-motion`** [D-310 butir 9]. Bagian lain aplikasi: dukungan tidak diterapkan; animasi bawaan komponen tetap [D-240 butir 1] | Keputusan D-240, D-261; `odontogram.css` dan `odontogram-transition.ts` |
+| Kalender sesi asisten: keyboard 2.1.1 / 2.4.3 [D-306, D-310] | **Roving tabindex:** satu kartu pasien dalam seluruh kalender ada di urutan Tab (kartu terakhir fokus, atau kartu pertama); **panah atas/bawah** pindah antar kartu dalam satu kolom (menurut urutan visual: blok sesi demi blok, nomor antrean menaik), **panah kiri/kanan** pindah ke kolom (dokter/hari) berikutnya pada kartu terdekat; **Home/End** ke kartu pertama/terakhir kolom; **Enter atau Spasi** membuka panel detail; **Esc** menutup **hanya panel teratas** dan fokus kembali ke pemicunya (kartu/ruang kosong/tombol). Ruang kosong yang bisa diklik adalah `button` biasa dalam urutan Tab setelah kartu blok itu. Toolbar mengikuti urutan Tab normal sebelum kalender | Browser test |
+| Panel bertumpuk 2.4.3 / 4.1.2 [D-310] | Tiap panel `role="dialog"` dengan `aria-labelledby`; fokus awal di judul panel, terkurung di panel teratas, panel di bawahnya `inert`/`aria-hidden`; kembali ke pemicu saat ditutup; tombol tutup bernama ("Tutup"/"Tutup panel"); reduced motion mematikan geser (`04` §16.2) | Browser test |
+| Stepper wizard 1.3.1 / 4.1.2 [D-308] | Daftar langkah `ol` ber-`aria-label` "Langkah catatan pemeriksaan"; langkah aktif **`aria-current="step"`**; langkah selesai memuat teks tersembunyi "selesai"; pergantian langkah memindahkan fokus ke judul langkah; kotak info `role="status"` (bukan live region polling) | Vitest + Browser |
+| Kartu pasien 1.3.1 / 4.1.2 [D-310] | `aria-label` "No. {n}, {nama pasien}, {status_label}" (mis. "No. 3, Budi Santoso, Terdaftar"); status = teks + warna (badge); ikon status `aria-hidden`; kartu aktif diberi `aria-expanded` bila panel detail terbuka (`aria-haspopup="dialog"`) | Vitest |
+| Blok Tidak tersedia / Cuti 1.4.1 / 1.1.1 [D-310] | Pola garis dekoratif (`aria-hidden`); arti ada pada teks chip "Tidak tersedia"/"Cuti" dan `aria-label` blok; bukan kontrol, tidak difokus | Vitest |
+| Kalender: pengumuman 4.1.3 [D-310] | `aria-live="polite"` **hanya** untuk angka penting: "{n} janji temu" saat berubah karena polling dan kuota sesi yang panelnya terbuka ("Sisa kuota sekarang {n}"); kartu, garis waktu, dan jam tidak diumumkan; polling tidak memindah fokus atau scroll | Browser test |
+| Target sentuh kalender 2.5.5 [D-310 butir 8] | Kartu pasien, ruang kosong, tombol toolbar, dan tombol panel ≥44×44px di ponsel; bingkai kalender menggulir mendatar di dalam bingkainya, halaman tidak (1.4.10) | Browser test 390/768/1440px |
 | Bahasa halaman 3.1.1 | `<html lang="id">` | Review |
 | Judul halaman 2.4.2 | `<title>` = "{h1} · {nama klinik}" (komponen `Head` Inertia); nama klinik = shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal"), dibaca `resources/js/app.tsx` lewat argumen kedua callback `title` Inertia; satu sumber, tanpa `VITE_APP_NAME` [D-278 butir 3, mengganti nama di DL-57 b2]; tanpa judul h1 = nama klinik saja | Review; `tests/Browser/PageTitleTest.php` |
 

@@ -84,6 +84,8 @@
 
 ### 3.3 Kartu sesi (`session-card`) — pengganti linimasa MP4
 
+> **Diganti sebagian oleh D-306:** hanya untuk dashboard asisten (`staff/assistant-dashboard`), sesi tampil sebagai blok di kalender per jam (`04` §14). Teks di bawah tetap berlaku untuk booking pasien (`patient/booking/create`), jadwal publik, dan halaman walk-in `staff/walk-in/create`; panel walk-in di kalender (`04` §19, D-309) memakai form walk-in yang sama.
+
 **Isi**
 
 - Baris 1: nama/label sesi (bila ada) + jam "08.00–12.00" (zona cabang) 16px/600.
