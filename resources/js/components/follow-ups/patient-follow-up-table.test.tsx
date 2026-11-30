@@ -161,17 +161,19 @@ describe('PatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
         );
 
         expect(
-            byTest('patient-follow-ups-info').querySelector(
+            byTest('patient-follow-ups-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 24');
         expect(
             screen
                 .getByRole('navigation', { name: 'Halaman jadwal kontrol' })
-                .getAttribute('data-test'),
-        ).toBe('patient-follow-ups-pagination');
+                .closest('[data-test="patient-follow-ups-pagination"]'),
+        ).not.toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ke halaman 3' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman terakhir' }),
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/follow-ups',
@@ -190,7 +192,7 @@ describe('PatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
         ).toBeTruthy();
         expect(table.querySelectorAll('thead th')).toHaveLength(6);
         expect(
-            byTest('patient-follow-ups-info').querySelector(
+            byTest('patient-follow-ups-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('0 dari 0');

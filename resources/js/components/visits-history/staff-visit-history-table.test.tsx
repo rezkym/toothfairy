@@ -162,17 +162,19 @@ describe('StaffVisitHistoryTable paginasi dan kosong (D-290, D-294)', () => {
         );
 
         expect(
-            byTest('patient-visit-history-table-info').querySelector(
+            byTest('patient-visit-history-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('11–20 dari 24');
         expect(
             screen
                 .getByRole('navigation', { name: 'Halaman kunjungan pasien' })
-                .getAttribute('data-test'),
-        ).toBe('patient-visit-history-pagination');
+                .closest('[data-test="patient-visit-history-pagination"]'),
+        ).not.toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ke halaman 3' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/staff/patients/9',

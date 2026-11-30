@@ -184,7 +184,6 @@ describe('AuditLogTable (D-219 a, b)', () => {
             'Lihat detail Aktifkan teks persetujuan, 14 Nov 2026, 09.00',
             'Ke halaman pertama',
             'Ke halaman sebelumnya',
-            'Ke halaman 1',
             'Ke halaman berikutnya',
             'Ke halaman terakhir',
         ]);
@@ -234,7 +233,7 @@ describe('AuditLogTable memakai komponen tabel bersama (D-255, D-265)', () => {
         expect(screen.getByRole('table')).toBeTruthy();
     });
 
-    it('D-291, D-294: paginasi bernomor dengan aria-label dan data-test lama; rentang "1–10 dari 26" di bar info di atas tabel', () => {
+    it('D-291, D-294: baris bawah dengan data-test lama, nav ber-aria-label, rentang "1–10 dari 26" dan "Halaman 1 dari 3"', () => {
         renderTable({
             ...singlePage([entry()]),
             meta: {
@@ -248,32 +247,25 @@ describe('AuditLogTable memakai komponen tabel bersama (D-255, D-265)', () => {
             links: { prev: null, next: '/admin/audit-log?page=2' },
         });
 
-        const nav = byTest('audit-log-pagination');
+        const nav = byTest('audit-log-pagination').querySelector('nav')!;
 
         expect(nav.getAttribute('aria-label')).toBe(
             'Halaman daftar catatan audit',
         );
         expect(nav.textContent).not.toContain('dari 26');
         expect(
-            byTest('audit-log-table-info').querySelector(
+            byTest('audit-log-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 26');
-        expect(
-            within(nav)
-                .getByRole('button', { name: 'Ke halaman 1' })
-                .getAttribute('aria-current'),
-        ).toBe('page');
-        expect(
-            within(nav).getByRole('button', { name: 'Ke halaman 3' }),
-        ).toBeTruthy();
+        expect(within(nav).getByText('Halaman 1 dari 3')).toBeTruthy();
     });
 
-    it('D-290: satu halaman tetap menampilkan paginasi (tombol nonaktif) dan bar info', () => {
+    it('D-290: satu halaman tetap menampilkan paginasi (tombol nonaktif) dan rentang di baris bawah', () => {
         renderTable();
 
         expect(byTest('audit-log-pagination')).toBeTruthy();
-        expect(byTest('audit-log-table-info')).toBeTruthy();
+        expect(document.querySelector('[data-test$="-info"]')).toBeNull();
     });
 });
 

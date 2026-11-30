@@ -89,7 +89,7 @@ describe('patient/visits/index (D-255)', () => {
         );
     });
 
-    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor, rentang "1–10 dari 32" di bar info; kosong dengan kata cari = "tidak ditemukan"', () => {
+    it('D-291, D-294: lebih dari satu halaman: baris bawah dengan rentang "1–10 dari 32"; kosong dengan kata cari = "tidak ditemukan"', () => {
         const { unmount } = render(
             <VisitIndex
                 visits={{
@@ -114,10 +114,16 @@ describe('patient/visits/index (D-255)', () => {
             }),
         ).not.toBeNull();
         expect(screen.getByText('1–10 dari 32')).not.toBeNull();
+        // Rentang di baris bawah, di luar nav paginasi (D-304).
         expect(
             document
                 .querySelector('[data-test="patient-visits-pagination"]')
                 ?.textContent?.includes('dari 32'),
+        ).toBe(true);
+        expect(
+            screen
+                .getByRole('navigation', { name: 'Halaman riwayat kunjungan' })
+                .textContent?.includes('dari 32'),
         ).toBe(false);
         unmount();
 

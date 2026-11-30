@@ -217,7 +217,7 @@ describe('ExceptionTable paginasi dan kosong (D-286 (4), D-290, D-294)', () => {
         );
 
         expect(
-            byTest('exception-table-info').querySelector(
+            byTest('exception-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 24');
@@ -226,10 +226,12 @@ describe('ExceptionTable paginasi dan kosong (D-286 (4), D-290, D-294)', () => {
                 .getByRole('navigation', {
                     name: 'Halaman daftar pengecualian',
                 })
-                .getAttribute('data-test'),
-        ).toBe('exception-pagination');
+                .closest('[data-test="exception-pagination"]'),
+        ).not.toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ke halaman 2' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/staff/schedules',
@@ -272,7 +274,7 @@ describe('ExceptionTable paginasi dan kosong (D-286 (4), D-290, D-294)', () => {
         ).toBeTruthy();
         expect(headings()).toEqual(['Tanggal', 'Alasan', 'Cabang', 'Aksi']);
         expect(
-            byTest('exception-table-info').querySelector(
+            byTest('exception-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('0 dari 0');

@@ -97,7 +97,7 @@ describe('admin/consent-texts/index (D-255)', () => {
         ).toBeNull();
         expect(
             document
-                .querySelector('[data-test="consent-text-table-info"]')
+                .querySelector('[data-test="consent-text-pagination"]')
                 ?.querySelector('[data-slot="pagination-range"]')?.textContent,
         ).toBe('1–1 dari 21');
         expect(screen.getByRole('table')).not.toBeNull();

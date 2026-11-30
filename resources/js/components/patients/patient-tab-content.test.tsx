@@ -119,7 +119,7 @@ describe('PatientTabContent (D-255)', () => {
         expect(screen.queryByText('22 kunjungan')).toBeNull();
         expect(
             document
-                .querySelector('[data-test="patient-visit-history-table-info"]')
+                .querySelector('[data-test="patient-visit-history-pagination"]')
                 ?.querySelector('[data-slot="pagination-range"]')?.textContent,
         ).toBe('1–1 dari 22');
         expect(

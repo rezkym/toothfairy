@@ -199,17 +199,19 @@ describe('PatientMedicalFileTable paginasi dan kosong (D-290, D-294)', () => {
         );
 
         expect(
-            byTest('medical-file-table-info').querySelector(
+            byTest('medical-file-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 24');
         expect(
             screen
                 .getByRole('navigation', { name: 'Halaman lampiran pasien' })
-                .getAttribute('data-test'),
-        ).toBe('medical-file-pagination');
+                .closest('[data-test="medical-file-pagination"]'),
+        ).not.toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ke halaman 2' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/staff/patients/9',

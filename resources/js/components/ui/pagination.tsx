@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils"
 /**
  * Pagination shadcn (new-york v4, MIT). Penyesuaian proyek: teks Indonesia; `PaginationLink` berupa `<button>` (halaman
  * diganti lewat TanStack Table, bukan `href`); ukuran mengikuti `Button` (44px ponsel, 40px mulai 768px, design/07 §5).
- * Paginasi Data Table: `components/data-table/data-table-pagination.tsx`.
+ * Paginasi Data Table (D-304) hanya memakai `Pagination` (elemen `<nav>`, kelas tengahnya ditimpa) dan `Button`; bagian
+ * primitif lain (`PaginationContent`, `PaginationLink`, dst.) tetap tersedia sebagai primitif shadcn:
+ * `components/data-table/data-table-pagination.tsx`.
  */
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   return (

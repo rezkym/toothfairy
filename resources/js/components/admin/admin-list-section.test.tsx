@@ -228,11 +228,11 @@ describe('AdminListSection (D-255, D-285)', () => {
         expect(document.activeElement).toBe(input);
     });
 
-    it('D-290, D-291, D-294: satu halaman tetap menampilkan bar info "1–2 dari 2" dan paginasi bernomor (tombol nonaktif)', () => {
+    it('D-290, D-291, D-294: satu halaman tetap menampilkan rentang "1–2 dari 2" dan paginasi di baris bawah (tombol nonaktif)', () => {
         renderSection();
 
         expect(
-            byTest('branch-table-info').querySelector(
+            byTest('branch-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–2 dari 2');
@@ -240,7 +240,7 @@ describe('AdminListSection (D-255, D-285)', () => {
             name: 'Halaman daftar cabang',
         });
 
-        expect(nav.getAttribute('data-test')).toBe('branch-pagination');
+        expect(nav.closest('[data-test="branch-pagination"]')).not.toBeNull();
         expect(
             (
                 within(nav).getByRole('button', {
@@ -250,7 +250,7 @@ describe('AdminListSection (D-255, D-285)', () => {
         ).toBe(true);
     });
 
-    it('D-294: lebih dari satu halaman: nomor halaman mengirim GET ke url dengan page; rentang di bar info', () => {
+    it('D-294: lebih dari satu halaman: tombol berikutnya mengirim GET ke url dengan page; rentang di baris bawah', () => {
         const list: Paginated<Branch> = {
             data: BRANCHES,
             meta: {
@@ -266,7 +266,7 @@ describe('AdminListSection (D-255, D-285)', () => {
         renderSection({ list });
 
         expect(
-            byTest('branch-table-info').querySelector(
+            byTest('branch-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 25');

@@ -297,15 +297,11 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
 
         expect(nav.textContent).not.toContain('dari 32');
         expect(
-            byTest('patient-table-info').querySelector(
+            byTest('patient-table-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 32');
-        expect(
-            within(nav)
-                .getByRole('button', { name: 'Ke halaman 1' })
-                .getAttribute('aria-current'),
-        ).toBe('page');
+        expect(within(nav).getByText('Halaman 1 dari 4')).toBeTruthy();
 
         fireEvent.click(
             within(nav).getByRole('button', { name: 'Ke halaman berikutnya' }),

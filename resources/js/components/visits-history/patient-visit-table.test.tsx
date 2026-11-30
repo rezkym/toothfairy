@@ -172,7 +172,7 @@ describe('PatientVisitTable paginasi dan kosong (D-288, D-290, D-294)', () => {
         );
 
         expect(
-            byTest('patient-visits-info').querySelector(
+            byTest('patient-visits-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 24');
@@ -180,18 +180,18 @@ describe('PatientVisitTable paginasi dan kosong (D-288, D-290, D-294)', () => {
         const nav = screen.getByRole('navigation', {
             name: 'Halaman riwayat kunjungan',
         });
-        expect(nav.getAttribute('data-test')).toBe('patient-visits-pagination');
         expect(
-            byTest('patient-visits-info').compareDocumentPosition(
-                byTest('patient-visits'),
+            nav.closest('[data-test="patient-visits-pagination"]'),
+        ).not.toBeNull();
+        expect(
+            byTest('patient-visits').compareDocumentPosition(
+                byTest('patient-visits-pagination'),
             ) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
-        expect(
-            byTest('patient-visits').compareDocumentPosition(nav) &
-                Node.DOCUMENT_POSITION_FOLLOWING,
-        ).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ke halaman 2' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/visits',
@@ -209,7 +209,7 @@ describe('PatientVisitTable paginasi dan kosong (D-288, D-290, D-294)', () => {
         ).toBeTruthy();
         expect(table.querySelectorAll('thead th')).toHaveLength(5);
         expect(
-            byTest('patient-visits-info').querySelector(
+            byTest('patient-visits-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('0 dari 0');

@@ -194,7 +194,7 @@ describe('StaffPatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
         );
 
         expect(
-            byTest('staff-follow-up-table-info').querySelector(
+            byTest('staff-follow-up-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 24');
@@ -203,10 +203,12 @@ describe('StaffPatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
                 .getByRole('navigation', {
                     name: 'Halaman jadwal kontrol pasien',
                 })
-                .getAttribute('data-test'),
-        ).toBe('staff-follow-up-pagination');
+                .closest('[data-test="staff-follow-up-pagination"]'),
+        ).not.toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ke halaman 2' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/staff/patients/9',

@@ -189,7 +189,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         ).toBe('Status atau kode galat');
         expect(byTest('whatsapp-deliveries-count')).toBeNull();
         expect(
-            byTest('whatsapp-delivery-table-info')?.querySelector(
+            byTest('whatsapp-deliveries-pagination')?.querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–1 dari 21');

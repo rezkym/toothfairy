@@ -108,7 +108,7 @@ describe('staff/patients/index (D-255)', () => {
         expect(screen.queryByText('1 pasien')).toBeNull();
         expect(
             document
-                .querySelector('[data-test="patient-table-info"]')
+                .querySelector('[data-test="patient-table-pagination"]')
                 ?.querySelector('[data-slot="pagination-range"]')?.textContent,
         ).toBe('1–1 dari 1');
         expect(screen.getByLabelText('Cari pasien')).not.toBeNull();
