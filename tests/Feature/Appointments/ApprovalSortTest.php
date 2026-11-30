@@ -95,7 +95,7 @@ it('D-265: sort tanpa direction = menaik; direction tanpa sort diabaikan (urutan
         ->and(approvalNames('direction=desc'))->toBe(['Budi', 'Ani', 'Dewi', 'Citra', 'Eko']);
 });
 
-it('D-265, BOOK-17: baris prioritas tetap di atas pada setiap halaman walau urutan pilihan menempatkannya di bawah', function () {
+it('D-265, D-286, BOOK-17: baris prioritas tetap di atas pada setiap halaman walau urutan pilihan menempatkannya di bawah', function () {
     $running = approvalSortSession('2036-11-10 01:00:00');
     foreach (['Zaki', 'Yani', 'Xena'] as $name) {
         approvalSortRow($running, $name, '2036-11-02 10:00:00');
@@ -110,7 +110,11 @@ it('D-265, BOOK-17: baris prioritas tetap di atas pada setiap halaman walau urut
     expect($firstPage)->toHaveCount(ListPagination::PER_PAGE)
         ->and(array_slice($firstPage, 0, 3))->toBe(['Xena', 'Yani', 'Zaki'])
         ->and($firstPage[3])->toBe('Anggi 01')
-        ->and(approvalNames('sort=patient&direction=asc&page=2'))->toBe(['Anggi 18', 'Anggi 19', 'Anggi 20']);
+        // Halaman 2 memuat tiga baris terakhir (3 baris prioritas + PER_PAGE baris "Anggi" = PER_PAGE + 3 baris).
+        ->and(approvalNames('sort=patient&direction=asc&page=2'))->toBe(array_map(
+            fn (int $number): string => sprintf('Anggi %02d', $number),
+            range(ListPagination::PER_PAGE - 2, ListPagination::PER_PAGE),
+        ));
 });
 
 it('D-265: kolom di luar whitelist (sumber, status, aksi, id, kolom tak dikenal) ditolak 422, bukan diabaikan', function (string $column) {
