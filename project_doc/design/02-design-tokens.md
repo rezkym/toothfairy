@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan tema D-252 pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan tema D-252 pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — tinggi baris tabel [D-298], sel kalender dan penanda hari ini [D-299 i1, i3] (nilai token tidak berubah) |
 | Sumber | Tema UI hasil eksperimen `[D-252]` (nilai: `resources/css/app.css`, `resources/css/odontogram.css`), `main_dashboard_ui_reference.png` `[PNG]`, skill tasteskill bagian *app screens* `[TASTE]`, `[D-17]`, `[DL-46]`, `[DL-47]` (bagian yang tidak diganti D-252), `[DL-52]`, `[D-261]`, `[D-263]` |
 | Aturan | **Nilai warna, ukuran huruf, radius, bayangan hanya boleh ditulis di file ini** dan di dua file CSS tema: `resources/css/app.css` (tema umum) dan `resources/css/odontogram.css` (token `--odo-*`, §13). Komponen memakai kelas Tailwind/variabel CSS, **tidak pernah** hex mentah [DL-47]. |
 
@@ -25,7 +25,7 @@ Nilai ada di `app.css` `:root`; kolom Hex memakai hex yang diverifikasi `DesignT
 | `--primary` (= `--ring`, `--sidebar-primary`) | `#C94500` | Warna aksi utama | Isi tombol utama (lewat `--primary-gradient`, §8), tautan `Button` varian `link`, cincin fokus, tab/pil/ikon terpilih, titik indikator | Latar area luas | Putih di atasnya **4.84** ✔. Di atas putih **4.84** ✔, di atas `--muted` **4.52** ✔. Teks `--primary` di atas `--background` **3.67** ✘, di atas `--primary-soft` **4.35** ✘, di atas `--secondary` **4.36** ✘ `[TERBUKA]` |
 | `--background` | `#DBE2DA` | Warna rujukan latar aplikasi; latar yang tampil adalah `--app-gradient` (§8) di `<html>` | Latar halaman, latar sidebar (`--sidebar` transparan) | Teks berwarna `--background` | `--foreground` di atasnya **12.87** ✔, `--muted-foreground` **5.61** ✔. Di ujung-ujung gradien (`#CFDFDB`…`#EEE3D5`): `--foreground` **12.33–13.43**, `--muted-foreground` **5.38–5.85** ✔; teks `--primary` **3.51–3.83** ✘ |
 | `--brand-pink` | `#F3A2BE` | Aksen sekunder kecil | **Isian** bertuliskan teks gelap `--foreground`: penanda "Hari ini" di strip tanggal, titik notifikasi belum dibaca di panel lonceng (titik kecil tanpa teks = **pengecualian kontras** [D-36]: selalu disertai penanda non-warna — huruf tebal + teks tersembunyi "Belum dibaca", atau `aria-label` "Hari ini" + label tanggal) | Warna teks di atas putih (**1.96** ✘). Teks putih di atasnya (**1.96** ✘). Tombol | `--foreground` di atasnya **8.68** ✔ |
-| `--brand-pink-soft` | `#FCE7EF` | Versi pucat pink | Latar kartu "Antrean hari ini" di portal pasien, badge "Baru", ujung gradien avatar (`from-primary-soft to-brand-pink-soft`), penanda permukaan bergalat di layar detail gigi | Sebagai latar luas halaman | `--foreground` **14.42** ✔, `--muted-foreground` **6.29** ✔ |
+| `--brand-pink-soft` | `#FCE7EF` | Versi pucat pink | Latar kartu "Antrean hari ini" di portal pasien, badge "Baru", ujung gradien avatar (`from-primary-soft to-brand-pink-soft`), penanda permukaan bergalat di layar detail gigi, **penanda hari ini di kalender pemilih tanggal** (`components/ui/calendar.tsx:114`, `rounded-md bg-brand-pink-soft text-foreground`; isian bertuliskan teks gelap, bukan teks pink) [D-292 (4), D-299 i1] | Sebagai latar luas halaman | `--foreground` **14.42** ✔, `--muted-foreground` **6.29** ✔ |
 
 - Penanda merek: **teks nama klinik saja, tanpa kotak atau ikon logo di kerangka mana pun** [D-46, D-281]. Kerangka publik (`layouts/public-layout.tsx`, `components/app-logo.tsx`) memakai teks `text-sm font-semibold` berwarna teks biasa; kotak `bg-sidebar-primary` dan ikon bawaan starter kit (`app-logo-icon.tsx`) dibuang [D-281]. Pink tidak dipakai di merek. [Hasil VERIFIKASI 24 Nov 2026: rujukan lama "tanda di logo" untuk pink tidak ada di kode]
 - **Pembagian porsi** [TASTE §9.2]: latar aplikasi mendominasi, putih (lembar dan kartu) kedua, `--primary` dan pink bersama ≤ 5% (aksi dan penanda). Bila satu layar tampak "penuh oranye" atau "penuh pink", itu salah. `[VERIFIKASI]`: persentase ini adalah acuan lama dan belum diukur ulang pada tema D-252.
@@ -36,7 +36,7 @@ Nilai ada di `app.css` `:root`; kolom Hex memakai hex yang diverifikasi `DesignT
 | Token | Hex | Pemakaian | Kontras |
 |---|---|---|---|
 | `--primary-active` | `#9A3400` | Titik gelap gradien tombol utama dan bayangan oranye (`--shadow-primary`) | Putih **7.33** ✔ |
-| `--primary-soft` | `#FFF0E6` | Latar elemen terpilih yang tidak berupa tombol utama: baris antrean "Sedang Diperiksa", badge `brand`, ujung gradien avatar | `--foreground` **15.27** ✔, `--muted-foreground` **6.66** ✔, teks/ikon `--primary` **4.35** ✘ untuk teks, ✔ untuk ikon ≥3 `[TERBUKA]` |
+| `--primary-soft` | `#FFF0E6` | Latar elemen terpilih yang tidak berupa tombol utama: baris antrean "Sedang Diperiksa", badge `brand`, ujung gradien avatar, tengah rentang terpilih di kalender pemilih tanggal (teks `--foreground`, bukan teks `--primary` yang di bawah 4.5:1; `components/ui/calendar.tsx`) [D-292 (4)] | `--foreground` **15.27** ✔, `--muted-foreground` **6.66** ✔, teks/ikon `--primary` **4.35** ✘ untuk teks, ✔ untuk ikon ≥3 `[TERBUKA]` |
 | Titik gradien tombol `#DA560F` / `#B93E00` | — | Atas / bawah `--primary-gradient` (§8); teks tombol berada di tengah | Putih di titik atas **3.95** ✘, di titik bawah **5.60** ✔; di titik tengah (`--primary`) **4.84** ✔ `[TERBUKA]` |
 
 ## 4. Warna netral
@@ -152,7 +152,10 @@ Sumber gutter dan padding lembar: `layouts/app/app-sidebar-layout.tsx` (`px-2 md
 | Tab *pill* | 40px | 44px di `staff/visits/show` dan `components/visits-history/patient-history-tabs.tsx` (`h-11 md:h-10`); 40px (`h-10`) di tiga tab lain: `patient-tabs`, `change-request-status-tabs`, `staff/schedules` (baris tab bisa digeser horizontal) `[TERBUKA]` (lihat `04` §1) |
 | Pil dan pengalih odontogram | 32px (pil, ≥1024px), 40px (pengalih rahang dan jenis gigi) | 44px |
 | Tombol ikon | 40×40px | 44×44px |
-| Baris tabel satu baris | 48px (`ui/table`, sel `md:h-12`) | menjadi daftar dua baris, tinggi min 64px (lihat 04 §7) |
+| Baris tabel satu baris [D-298] | 48px mulai 768px (`ui/table`, sel `md:h-12`) | di bawah 768px menjadi daftar dua baris, tinggi **minimal 64px** (`min-h-16`); **diukur pada baris (`tr`)**, bukan pada tautan atau tombol di dalamnya (lihat 04 §7.1) |
+| Tombol aksi di baris tabel [D-297] | 32px mulai 768px (`h-11 md:h-8`) | 44px |
+| Sel kalender pemilih tanggal [D-299 i3] | 36px (`--cell-size` = `--spacing(9)`, `components/ui/calendar.tsx:32`), di bawah tinggi kontrol 40px tetapi ≥24px (WCAG 2.2 AA 2.5.8) | 44px (`--spacing(11)`) |
+| Tombol paginasi dan pemilih "Baris per halaman" (`ui/pagination`, `data-table-info-bar`) [D-294] | 40px (`size-10`, `min-w-10`) | 44px (`size-11`, `min-w-11`) |
 | Baris daftar dua baris (ikon + judul + deskripsi, seperti PNG) | 64–72px | 64–72px |
 | Item sidebar | 40px | — (diganti bottom nav / sheet) |
 | Item bottom nav pasien | 56px tinggi bar | — |
@@ -225,8 +228,8 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
 | Nama | Lebar minimum | Perilaku utama |
 |---|---|---|
 | (dasar) | 0 | Ponsel: satu kolom, bottom nav pasien, sidebar petugas jadi menu sheet |
-| `sm` | 640px | Ponsel lebar |
-| `md` | 768px | Tablet: dua kolom kartu, tabel 4–5 kolom |
+| `sm` | 640px | Ponsel lebar; paginasi Data Table menampilkan nomor halaman dan teks "Sebelumnya"/"Berikutnya" (di bawahnya "Halaman x dari y") [D-294] |
+| `md` | 768px | Tablet: dua kolom kartu, tabel 4–5 kolom (baris tabel 48px, daftar dua baris di bawahnya [D-298]); tombol pertama/terakhir paginasi, kalender dua bulan, kolom cari `md:w-96` [D-291, D-292, D-294] |
 | `lg` | 1024px | Desktop: sidebar tampil, panel kanan booking tampil berdampingan |
 | `xl` | 1280px | Desktop lebar |
 | `2xl` | 1536px | Desktop sangat lebar; dipakai bar filter `staff/reports/index` satu baris (keputusan user, D-210) |
