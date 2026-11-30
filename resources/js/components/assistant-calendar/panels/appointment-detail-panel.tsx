@@ -28,8 +28,8 @@ type AppointmentDetailPanelProps = {
     isFirst: boolean;
     saveSummary: string | null;
     onClose: () => void;
-    onOpenWizard: (step?: WizardStep) => void;
-    onOpenHistory: () => void;
+    onOpenWizard: (step: WizardStep | undefined, opener: HTMLElement) => void;
+    onOpenHistory: (opener: HTMLElement) => void;
     onChanged: () => void;
     onAccessLost: (message: string) => void;
 };
@@ -115,8 +115,8 @@ function DetailContent({
 }: {
     detail: CalendarAppointmentDetail;
     saveSummary: string | null;
-    onOpenWizard: (step?: WizardStep) => void;
-    onOpenHistory: () => void;
+    onOpenWizard: (step: WizardStep | undefined, opener: HTMLElement) => void;
+    onOpenHistory: (opener: HTMLElement) => void;
     onDone: () => void;
     onAccessLost: (message: string) => void;
 }) {
@@ -136,7 +136,7 @@ function DetailContent({
                     detail.wizard.active ? null : detail.wizard.reason
                 }
                 onOpenHistory={onOpenHistory}
-                onOpenFiles={() => onOpenWizard(FILES_STEP)}
+                onOpenFiles={(opener) => onOpenWizard(FILES_STEP, opener)}
             />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
@@ -169,7 +169,7 @@ function DetailContent({
                 <DetailFooter
                     detail={detail}
                     processing={actions.processing}
-                    onOpenWizard={() => onOpenWizard()}
+                    onOpenWizard={(opener) => onOpenWizard(undefined, opener)}
                     onComplete={() => actions.select('complete')}
                 />
             </div>

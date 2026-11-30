@@ -22,7 +22,7 @@ export function DetailFooter({
 }: {
     detail: CalendarAppointmentDetail;
     processing: boolean;
-    onOpenWizard: () => void;
+    onOpenWizard: (opener: HTMLElement) => void;
     onComplete: () => void;
 }) {
     const { wizard, actions, visit_url: visitUrl } = detail;
@@ -44,7 +44,7 @@ export function DetailFooter({
                             ? 'border-solid border-success-solid bg-success-solid text-primary-foreground hover:bg-success-solid hover:text-primary-foreground hover:brightness-95 active:brightness-90'
                             : 'border-primary text-primary hover:text-primary',
                     )}
-                    onClick={onOpenWizard}
+                    onClick={(event) => onOpenWizard(event.currentTarget)}
                 >
                     {!hasContent && <NotebookPen aria-hidden />}
                     {hasContent

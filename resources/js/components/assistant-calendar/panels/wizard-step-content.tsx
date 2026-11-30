@@ -38,7 +38,7 @@ export type WizardStepContentProps = {
         visible: boolean,
     ) => void;
     onReasonChange: (reason: string) => void;
-    onOpenHistory: () => void;
+    onOpenHistory: (opener: HTMLElement) => void;
     onFilesUploaded: () => void;
     onAccessLost: (message: string) => void;
 };
@@ -70,7 +70,9 @@ export function WizardStepContent(props: WizardStepContentProps) {
                     type="button"
                     variant="outline"
                     className="justify-self-start"
-                    onClick={props.onOpenHistory}
+                    onClick={(event) =>
+                        props.onOpenHistory(event.currentTarget)
+                    }
                 >
                     <History aria-hidden />
                     {PANEL_TEXT.wizard.viewHistory}
