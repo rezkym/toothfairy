@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan tema D-252 pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — tinggi baris tabel [D-298], sel kalender dan penanda hari ini [D-299 i1, i3] (nilai token tidak berubah); 30 November 2026 — token kalender sesi asisten: `--now-line`, `--unavailable-pattern`, geometri `--calendar-*`, gerak panel `--motion-panel-*` [D-306, D-310 butir 3, 9, 10] (hanya dokumen; definisi CSS ditulis worker kalender) |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan tema D-252 pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — tinggi baris tabel [D-298], sel kalender dan penanda hari ini [D-299 i1, i3] (nilai token tidak berubah); 30 November 2026 — token kalender sesi asisten: `--now-line`, `--unavailable-pattern`, geometri `--calendar-*`, gerak panel `--motion-panel-*` [D-306, D-310 butir 3, 9, 10] (hanya dokumen; definisi CSS ditulis worker kalender); 30 November 2026 putaran 2 — warna kalender dan stepper, pengecualian label stepper kapital dan kotak ikon toolbar, gradien avatar dokter [D-312] |
 | Sumber | Tema UI hasil eksperimen `[D-252]` (nilai: `resources/css/app.css`, `resources/css/odontogram.css`), `main_dashboard_ui_reference.png` `[PNG]`, skill tasteskill bagian *app screens* `[TASTE]`, `[D-17]`, `[DL-46]`, `[DL-47]` (bagian yang tidak diganti D-252), `[DL-52]`, `[D-261]`, `[D-263]` |
 | Aturan | **Nilai warna, ukuran huruf, radius, bayangan hanya boleh ditulis di file ini** dan di dua file CSS tema: `resources/css/app.css` (tema umum) dan `resources/css/odontogram.css` (token `--odo-*`, §13). Komponen memakai kelas Tailwind/variabel CSS, **tidak pernah** hex mentah [DL-47]. |
 
@@ -37,6 +37,7 @@ Nilai ada di `app.css` `:root`; kolom Hex memakai hex yang diverifikasi `DesignT
 |---|---|---|---|
 | `--primary-active` | `#9A3400` | Titik gelap gradien tombol utama dan bayangan oranye (`--shadow-primary`) | Putih **7.33** ✔ |
 | `--primary-soft` | `#FFF0E6` | Latar elemen terpilih yang tidak berupa tombol utama: baris antrean "Sedang Diperiksa", badge `brand`, ujung gradien avatar, tengah rentang terpilih di kalender pemilih tanggal (teks `--foreground`, bukan teks `--primary` yang di bawah 4.5:1; `components/ui/calendar.tsx`) [D-292 (4)] | `--foreground` **15.27** ✔, `--muted-foreground` **6.66** ✔, teks/ikon `--primary` **4.35** ✘ untuk teks, ✔ untuk ikon ≥3 `[TERBUKA]` |
+| `--primary-active` sebagai **teks** [D-312 U4 (c)] (kelas `text-primary-active`; `--color-primary-active: var(--primary-active)` di `@theme`, ditulis pemilik `app.css`, §12 butir 6) | `#9A3400` | **Jam pada judul blok sesi** di kalender asisten (`04` §14.4) dan teks tautan kecil di atas `--primary-soft`, tempat `--primary` (4.35 ✘) tidak cukup | `--primary-soft` **6.58** ✔, putih **7.33** ✔ |
 | Titik gradien tombol `#DA560F` / `#B93E00` | — | Atas / bawah `--primary-gradient` (§8); teks tombol berada di tengah | Putih di titik atas **3.95** ✘, di titik bawah **5.60** ✔; di titik tengah (`--primary`) **4.84** ✔ `[TERBUKA]` |
 
 ## 4. Warna netral
@@ -124,7 +125,7 @@ Aturan:
 
 - Body 16px dipilih karena pengguna termasuk pasien lanjut usia [DL-52].
 - Teks isian input **minimal 16px di ponsel** agar iOS tidak memperbesar layar saat input disentuh [DL-52].
-- Huruf kapital semua hanya untuk singkatan (RM, NIK). Tidak ada label kecil huruf kapital berjarak lebar [TASTE].
+- Huruf kapital semua hanya untuk singkatan (RM, NIK). Tidak ada label kecil huruf kapital berjarak lebar [TASTE]. **Satu pengecualian [D-312 U1]: label "LANGKAH n" di stepper wizard pemeriksaan** (`04` §15.2) berhuruf kapital seperti referensi, karena user meminta stepper sama persis referensi. Bentuknya: sumber teks "Langkah n" ditampilkan kapital lewat `uppercase`, `text-caption` 12px/500 `--muted-foreground`, **tanpa jarak huruf lebar** (tracking 0) dan tidak lebih kecil dari 12px; pembaca layar membaca "Langkah n". Tidak berlaku untuk label atau komponen lain (D-16 tetap).
 - Rata kiri. Angka di tabel rata kanan.
 - Satu baris teks paragraf maksimal ±75 karakter (kelas `max-w-prose` untuk teks panjang seperti teks persetujuan).
 
@@ -224,6 +225,7 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
   - `--primary-gradient` — isi tombol utama lewat `bg-primary-gradient` (titik tengah = `--primary`).
   - `--tab-strip-gradient` — pita tab pil lewat `bg-tab-strip`.
   - Gradien Tailwind `from-primary-soft to-brand-pink-soft` pada avatar inisial (`app-top-bar.tsx`, `patient-top-bar.tsx`).
+  - **Gradien avatar dokter di kalender [D-312 U4 (b)]** — lima pasangan Tailwind `from-*-soft to-*-soft` dari token yang ada, dipilih **deterministik** menurut `doctor_id % 5` (satu konstanta di `components/assistant-calendar/`, kelas ditulis utuh agar terdeteksi Tailwind): (0) `from-primary-soft to-brand-pink-soft` (sama avatar top bar), (1) `from-info-soft to-success-soft`, (2) `from-success-soft to-warning-soft`, (3) `from-warning-soft to-brand-pink-soft`, (4) `from-info-soft to-brand-pink-soft`. Inisial `--foreground` di atasnya (kontras ≥14:1: `--primary-soft` 15.27, `--info-soft` 15.62, `--success-soft` 16.24, `--warning-soft` 16.39, `--brand-pink-soft` 14.42). Hanya untuk avatar kolom dokter.
   - **`--unavailable-pattern`** [D-310 butir 3] — pola garis diagonal untuk blok **"Tidak tersedia"** dan **"Cuti"** di kalender sesi asisten, lewat kelas `bg-unavailable` (`@utility` di `app.css`). Nilai: `repeating-linear-gradient(135deg, var(--table-border) 0 1px, var(--muted) 1px 8px)` (garis 1px tiap 8px = dua langkah spasi); **hanya variabel token yang sudah ada**, tanpa hex. Pola bersifat dekoratif (garis `--table-border` di atas `--muted` 1.46:1): arti disampaikan **teks** "Tidak tersedia"/"Cuti" dalam *chip* `bg-muted` di atas pola (`--muted-foreground` **6.91** ✔ di atas `--muted`; **4.75** ✔ bila bersinggungan dengan garis `--table-border`) dan `aria-label` blok. Dilarang dipakai di luar blok itu.
 - **Kaca (`--glass`, `--glass-hover`, `--glass-border`)** hanya untuk: tombol menu sidebar, lonceng notifikasi, dan bar atas layar detail gigi (`odontogram`, dengan `backdrop-blur`). Bottom nav pasien memakai `bg-card/90` + `backdrop-blur-xl` (bukan token kaca).
 - **Dilarang:** glow, garis dekoratif, gradien/kaca di luar daftar di atas [D-252].
@@ -239,6 +241,7 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
   - kotak 40×40px, `rounded-lg` 12px (§7.3), latar `--muted`, ikon 20px `--foreground`;
   - boleh dipakai di kartu info dan daftar baris;
   - **tidak boleh** berwarna-warni per kategori, dan tidak boleh di kartu angka (KPI) [TASTE].
+  - **Pengecualian [D-312 U4 (d)]:** ikon kalender di depan "N janji temu" pada toolbar kalender asisten memakai kotak 40px `rounded-lg` berlatar `--primary-soft` dengan ikon `--primary` (4.35:1 ≥3 untuk ikon). Satu warna aksen tetap (bukan per kategori) dan bukan kartu KPI.
 - Ikon tanpa teks wajib punya `aria-label` dan tooltip.
 
 ## 10. Gerak (motion)
@@ -281,7 +284,7 @@ Tiga lebar uji wajib: **390px, 768px, 1440px** (`08-testing.md`).
    - Variabel `--chart-1..5` kit dihapus (tidak dipakai).
 4. Daftarkan font §6.1 sebagai `--font-sans`.
 5. Token odontogram (`--odo-*`) tinggal di `resources/css/odontogram.css`, diimpor dari `app.css` (§13).
-6. **Token kalender sesi asisten [D-306, D-310; hanya dokumen sampai worker kalender menulis CSS-nya]:** semua didefinisikan di `resources/css/app.css` (bukan berkas CSS baru): `--now-line: var(--tab-active)` di `:root` + `--color-now-line: var(--now-line)` di `@theme` (kelas `bg-now-line`, `border-now-line`); `--unavailable-pattern` di `:root` + `@utility bg-unavailable` (isi hanya `var()`); `--calendar-hour-height: --spacing(24)`, `--motion-panel-duration`, `--motion-panel-ease` di `:root`. Mengikuti aturan "satu nama token per nilai" (butir 3): `--now-line` adalah alias `var(--tab-active)`, bukan hex baru. **Penjaga** `resources/js/lib/design-tokens.test.tsx` (hex di luar blok token dilarang, tanpa `dark:`) tidak boleh dilemahkan; worker kalender menambah harapan keberadaan token baru dan alias `--now-line` ke berkas itu, dan nilai `--slot-top`/`--slot-height` tetap hanya variabel (tidak ada hex/piksel mentah).
+6. **Token kalender sesi asisten [D-306, D-310, D-312; hanya dokumen sampai worker kalender menulis CSS-nya]. Pemilik selama F1 [R0 S2]: worker K memiliki `resources/css/app.css` (semua token baru di bawah, termasuk `--color-primary-active`) dan `resources/js/lib/design-tokens.test.tsx`; worker P tidak menyentuh keduanya.** P memakai **nama kelas/variabel persis seperti di `02` §7.5** (`--motion-panel-duration`, `--motion-panel-ease`, kelas turunannya) dan baru melihat hasilnya setelah cabang K digabung; sebelum itu P menguji perilaku (urutan, fokus, Esc) tanpa mengandalkan nilai gerak. semua didefinisikan di `resources/css/app.css` (bukan berkas CSS baru): `--now-line: var(--tab-active)` di `:root` + `--color-now-line: var(--now-line)` di `@theme` (kelas `bg-now-line`, `border-now-line`); `--unavailable-pattern` di `:root` + `@utility bg-unavailable` (isi hanya `var()`); `--calendar-hour-height: --spacing(24)`, `--motion-panel-duration`, `--motion-panel-ease` di `:root`. Mengikuti aturan "satu nama token per nilai" (butir 3): `--now-line` adalah alias `var(--tab-active)`, bukan hex baru. **Penjaga** `resources/js/lib/design-tokens.test.tsx` (hex di luar blok token dilarang, tanpa `dark:`) tidak boleh dilemahkan; worker kalender menambah harapan keberadaan token baru dan alias `--now-line` ke berkas itu, dan nilai `--slot-top`/`--slot-height` tetap hanya variabel (tidak ada hex/piksel mentah).
 
 ## 13. Token odontogram (`resources/css/odontogram.css`) [D-252, D-261, D-263]
 
