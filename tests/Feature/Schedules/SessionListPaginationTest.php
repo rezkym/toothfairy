@@ -26,15 +26,29 @@ beforeEach(function () {
         ]));
 });
 
-it('D-255: daftar sesi berpaginasi ListPagination::PER_PAGE, urut awal lalu id, tautan membawa filter', function () {
+it('D-255, D-286: daftar sesi berpaginasi ListPagination::PER_PAGE, urut awal lalu id, tautan membawa filter', function () {
     $sessions = ($this->makeSessions)(ListPagination::PER_PAGE + 1);
     $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
         ->has('sessions.data', ListPagination::PER_PAGE)->where('sessions.meta.per_page', ListPagination::PER_PAGE)
         ->where('sessions.meta.total', ListPagination::PER_PAGE + 1)
-        ->where('sessions.data.0.id', $sessions[0]->id)->where('sessions.data.19.id', $sessions[19]->id)
+        ->where('sessions.data.0.id', $sessions[0]->id)->where('sessions.data.'.(ListPagination::PER_PAGE - 1).'.id', $sessions[ListPagination::PER_PAGE - 1]->id)
         ->where('sessions.links.next', fn (string $url) => str_contains($url, 'date=2036-11-10') && str_contains($url, 'page=2')));
     $this->get(route('staff.sessions.index', ['date' => '2036-11-10', 'page' => 2]))->assertInertia(fn (Assert $page) => $page
-        ->has('sessions.data', 1)->where('sessions.data.0.id', $sessions[20]->id));
+        ->has('sessions.data', 1)->where('sessions.data.0.id', $sessions[ListPagination::PER_PAGE]->id));
+});
+
+it('D-286: per_page pilihan dipakai (tautan membawanya); di luar pilihan jatuh ke bawaan tanpa galat; bukan bilangan bulat ditolak validasi', function () {
+    ($this->makeSessions)(ListPagination::PER_PAGE + 11);
+    $url = fn (array $query) => route('staff.sessions.index', ['date' => '2036-11-10', ...$query]);
+
+    $this->actingAs($this->owner)->get($url(['per_page' => 20]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('sessions.data', 20)->where('sessions.meta.per_page', 20)->where('sessions.meta.total', ListPagination::PER_PAGE + 11)
+        ->where('sessions.links.next', fn (string $link) => str_contains($link, 'per_page=20') && str_contains($link, 'page=2')));
+    foreach ([3, 51, 0, -1] as $outside) {
+        $this->get($url(['per_page' => $outside]))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('sessions.data', ListPagination::PER_PAGE)->where('sessions.meta.per_page', ListPagination::PER_PAGE), "per_page={$outside}");
+    }
+    $this->from($url([]))->get($url(['per_page' => 'abc']))->assertRedirect($url([]))->assertSessionHasErrors('per_page');
 });
 
 it('D-255: q mencari nama dokter dan nama cabang saja, wildcard % dan _ tidak menjadi pola', function () {

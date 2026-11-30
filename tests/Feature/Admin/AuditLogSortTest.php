@@ -111,9 +111,9 @@ it('D-265, D-250: urutan tidak membuka baris lintas cabang; Admin cabang hanya m
         ->and(sortedLogIds('?sort=causer&direction=asc'))->toBe([$betaAldo, $alphaAldo, $betaZainal, $alphaZainal]);
 });
 
-it('D-265: tautan halaman membawa filter, urutan, dan arah; halaman berikutnya melanjutkan urutan tanpa baris ganda', function () {
+it('D-265, D-286: tautan halaman membawa filter, urutan, dan arah; halaman berikutnya melanjutkan urutan tanpa baris ganda', function () {
     $names = ['Ayu', 'Budi', 'Citra', 'Dewi', 'Eka'];
-    foreach (range(1, 25) as $number) {
+    foreach (range(1, 15) as $number) {
         $causer = User::factory()->create(['name' => $names[$number % 5].' '.$number]);
         sortLogRow(CarbonImmutable::parse('2026-11-01 00:00:00', 'UTC')->addMinutes($number)->toDateTimeString(), $causer);
     }
@@ -121,7 +121,7 @@ it('D-265: tautan halaman membawa filter, urutan, dan arah; halaman berikutnya m
     $query = '?log_name=auth&sort=causer&direction=desc';
 
     $this->actingAs($this->viewer)->get('/admin/audit-log'.$query)->assertInertia(fn (Assert $page) => $page
-        ->has('logs.data', 20)->where('logs.links.next', fn (string $url) => collect(['log_name=auth', 'sort=causer', 'direction=desc', 'page=2'])
+        ->has('logs.data', 10)->where('logs.links.next', fn (string $url) => collect(['log_name=auth', 'sort=causer', 'direction=desc', 'page=2'])
         ->every(fn (string $part) => str_contains($url, $part))));
 
     $first = sortedLogIds($query);

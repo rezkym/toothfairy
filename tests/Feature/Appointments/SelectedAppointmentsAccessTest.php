@@ -55,7 +55,7 @@ beforeEach(function () {
     };
 });
 
-it('D-271: ids wajib berupa daftar id unik berisi 1 sampai batas halaman, tanpa mengubah data', function (string $routeName, string $state, mixed $ids, string $errorKey) {
+it('D-271, D-286: ids wajib berupa daftar id unik berisi 1 sampai batas halaman terbesar (MAX_PER_PAGE), tanpa mengubah data', function (string $routeName, string $state, mixed $ids, string $errorKey) {
     $scope = selectedScope();
     $appointment = selectedAppointment($scope['sessionA'], $state);
     $before = $appointment->refresh()->getRawOriginal();
@@ -72,8 +72,21 @@ it('D-271: ids wajib berupa daftar id unik berisi 1 sampai batas halaman, tanpa 
     'ids bukan daftar' => ['1,2', 'ids'],
     'id bukan bilangan bulat' => [['abc'], 'ids.0'],
     'id ganda' => [[5, 5], 'ids.0'],
-    'di atas batas halaman' => [range(1, ListPagination::PER_PAGE + 1), 'ids'],
+    'di atas batas halaman terbesar' => [range(1, ListPagination::MAX_PER_PAGE + 1), 'ids'],
 ]);
+
+it('D-286: tepat MAX_PER_PAGE (50) id diterima validasi; satu halaman terbesar daftar bisa dipilih seluruhnya', function (string $routeName, string $state) {
+    $scope = selectedScope();
+    $appointment = selectedAppointment($scope['sessionA'], $state);
+    $before = $appointment->refresh()->getRawOriginal();
+    $ids = range($appointment->id + 1000, $appointment->id + 1000 + ListPagination::MAX_PER_PAGE - 1); // id yang tidak ada dilewati, bukan galat
+
+    expect($ids)->toHaveCount(ListPagination::MAX_PER_PAGE);
+    $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => $ids])
+        ->assertRedirect(route('staff.approvals.index'))->assertSessionHasNoErrors();
+
+    expect($appointment->refresh()->getRawOriginal())->toBe($before);
+})->with('endpoint aksi massal pendaftaran');
 
 it('TC-36, D-271: tamu diarahkan ke login dan akun tanpa izin ditolak 403, tanpa mengubah data', function (string $routeName, string $state) {
     $scope = selectedScope();

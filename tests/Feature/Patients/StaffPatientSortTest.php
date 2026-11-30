@@ -7,6 +7,7 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\ListPagination;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -89,8 +90,8 @@ it('D-128, D-132: urutan tidak membocorkan tanggal kunjungan klinis; petugas tan
     $this->getJson(route('staff.patients.index', ['sort' => 'last_visit']))->assertUnprocessable()->assertInvalid('sort');
 });
 
-it('D-265: tautan paginasi membawa sort, direction, dan q', function () {
-    foreach (range(1, 21) as $number) {
+it('D-265, D-286: tautan paginasi membawa sort, direction, dan q', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 1) as $number) {
         Patient::factory()->create(['name' => 'Cocok Urut '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);
     }
 
@@ -98,7 +99,7 @@ it('D-265: tautan paginasi membawa sort, direction, dan q', function () {
     $page2 = $this->get(route('staff.patients.index', ['q' => 'Cocok Urut', 'sort' => 'name', 'direction' => 'desc', 'page' => 2]))->assertOk();
 
     expect($page1->inertiaProps('patients.links.next'))->toContain('sort=name')->toContain('direction=desc')->toContain('q=Cocok')
-        ->and(sortedPatientNames($page1)[0])->toBe('Cocok Urut 21')
+        ->and(sortedPatientNames($page1)[0])->toBe('Cocok Urut '.(ListPagination::PER_PAGE + 1))
         ->and(sortedPatientNames($page2))->toBe(['Cocok Urut 01']);
 });
 

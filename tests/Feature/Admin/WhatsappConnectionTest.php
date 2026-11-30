@@ -7,6 +7,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\OtpChallenge;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
+use App\Support\ListPagination;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -125,7 +126,7 @@ it('OPS-04, D-202: perlu pairing tetapi QR gagal diambil → status tetap tampil
             ->where('serviceError', ['code' => 'connection_failed', 'message' => 'Layanan WhatsApp tidak dapat dihubungi.']));
 });
 
-it('OPS-03, D-20, D-202, D-255: tabel pengiriman — terbaru dulu (20 per halaman, bukan lagi 10), label D-20, nomor tersamar, kolom whitelist', function () {
+it('OPS-03, D-20, D-202, D-255, D-286: tabel pengiriman — terbaru dulu (10 per halaman, bawaan D-286; baris ke-11 di halaman 2), label D-20, nomor tersamar, kolom whitelist', function () {
     wacFake([200, ['connection' => 'connected']]);
     $first = WhatsappDeliveryAttempt::factory()->create([
         'otp_challenge_id' => OtpChallenge::factory()->create(['phone' => '6281234567890'])->id,
@@ -143,13 +144,14 @@ it('OPS-03, D-20, D-202, D-255: tabel pengiriman — terbaru dulu (20 per halama
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('deliveries.data', 11)
-            ->where('deliveries.data.0.id', $rows[9]->id)->where('deliveries.data.9.id', $rows[0]->id)->where('deliveries.data.10.id', $first->id)
+            ->has('deliveries.data', ListPagination::PER_PAGE)->where('deliveries.meta.total', 11)
+            ->where('deliveries.data.0.id', $rows[9]->id)->where('deliveries.data.9.id', $rows[0]->id)
             ->where('deliveries.data.0.delivery_state', 'connection_disconnected')
             ->where('deliveries.data.0.delivery_state_label', 'WhatsApp terputus')
             ->where('deliveries.data.0.error_code', 'needs_pairing')
             ->where('deliveries.data.0.attempted_at', '2026-11-13T09:40:00.000000Z'));
     expect(WhatsappDeliveryAttempt::query()->count())->toBe(11);
+    $this->get('/admin/whatsapp?page=2')->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 1)->where('deliveries.data.0.id', $first->id));
 
     $first->forceFill(['created_at' => '2026-11-13 09:50:00'])->save();
     $this->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page

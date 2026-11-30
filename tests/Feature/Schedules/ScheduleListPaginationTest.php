@@ -29,7 +29,7 @@ beforeEach(function () {
         ]));
 });
 
-it('D-255, D-91: jadwal rutin dan pengecualian dipaginasi sendiri; urut hari-jam-id dan tanggal naik-id dari SQL', function () {
+it('D-255, D-91, D-286: jadwal rutin dan pengecualian dipaginasi sendiri; urut hari-jam-id dan tanggal naik-id dari SQL', function () {
     $schedules = ($this->schedules)(ListPagination::PER_PAGE + 1);
     $exceptions = ($this->exceptions)(ListPagination::PER_PAGE + 1);
     $this->actingAs($this->owner)->get(route('staff.schedules.index'))->assertInertia(fn (Assert $page) => $page
@@ -39,9 +39,36 @@ it('D-255, D-91: jadwal rutin dan pengecualian dipaginasi sendiri; urut hari-jam
         ->where('practiceSchedules.links.next', fn (string $url) => str_contains($url, 'schedules_page=2'))
         ->where('scheduleExceptions.links.next', fn (string $url) => str_contains($url, 'exceptions_page=2')));
     $this->get(route('staff.schedules.index', ['exceptions_page' => 2]))->assertInertia(fn (Assert $page) => $page
-        ->has('scheduleExceptions.data', 1)->where('scheduleExceptions.data.0.id', $exceptions[20]->id)
+        ->has('scheduleExceptions.data', 1)->where('scheduleExceptions.data.0.id', $exceptions[ListPagination::PER_PAGE]->id)
         ->where('practiceSchedules.meta.current_page', 1)->has('practiceSchedules.data', ListPagination::PER_PAGE));
 });
+
+it('D-286: jadwal rutin dan pengecualian punya kunci jumlah baris sendiri (schedules_per_page, exceptions_per_page) yang tidak saling memengaruhi', function () {
+    ($this->schedules)(25);
+    ($this->exceptions)(25);
+
+    $this->actingAs($this->owner)->get(route('staff.schedules.index', ['schedules_per_page' => 20]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('practiceSchedules.data', 20)->where('practiceSchedules.meta.per_page', 20)->where('practiceSchedules.meta.total', 25)
+        ->has('scheduleExceptions.data', ListPagination::PER_PAGE)->where('scheduleExceptions.meta.per_page', ListPagination::PER_PAGE)->where('scheduleExceptions.meta.total', 25));
+    $this->get(route('staff.schedules.index', ['exceptions_per_page' => 25]))->assertInertia(fn (Assert $page) => $page
+        ->has('scheduleExceptions.data', 25)->where('scheduleExceptions.meta.per_page', 25)->where('scheduleExceptions.meta.last_page', 1)
+        ->has('practiceSchedules.data', ListPagination::PER_PAGE)->where('practiceSchedules.meta.per_page', ListPagination::PER_PAGE));
+    $this->get(route('staff.schedules.index', ['schedules_per_page' => 20, 'exceptions_per_page' => 40]))->assertInertia(fn (Assert $page) => $page
+        ->where('practiceSchedules.meta.per_page', 20)->where('scheduleExceptions.meta.per_page', 40)
+        ->where('practiceSchedules.links.next', fn (string $url) => str_contains($url, 'schedules_per_page=20') && str_contains($url, 'exceptions_per_page=40')));
+});
+
+it('D-286: schedules_per_page dan exceptions_per_page di luar pilihan jatuh ke bawaan tanpa galat; bukan bilangan bulat ditolak validasi', function (string $key, string $prop) {
+    ($this->schedules)(ListPagination::PER_PAGE + 1);
+    ($this->exceptions)(ListPagination::PER_PAGE + 1);
+
+    foreach ([3, 51, 0] as $outside) {
+        $this->actingAs($this->owner)->get(route('staff.schedules.index', [$key => $outside]))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where("{$prop}.meta.per_page", ListPagination::PER_PAGE)->has("{$prop}.data", ListPagination::PER_PAGE), "{$key}={$outside}");
+    }
+    $this->from(route('staff.schedules.index'))->get(route('staff.schedules.index', [$key => 'abc']))
+        ->assertRedirect(route('staff.schedules.index'))->assertSessionHasErrors($key);
+})->with([['schedules_per_page', 'practiceSchedules'], ['exceptions_per_page', 'scheduleExceptions']]);
 
 it('D-255: urutan hari lalu jam mulai lalu id walau dibuat acak', function () {
     $late = PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'day_of_week' => 2, 'start_time' => '08:00:00']);

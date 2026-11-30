@@ -9,6 +9,7 @@ use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
+use App\Support\ListPagination;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
@@ -61,7 +62,7 @@ beforeEach(function () {
 /** @return list<int> */
 function adminListedUserIds(User $viewer, string $query = ''): array
 {
-    return collect(test()->actingAs($viewer)->get('/admin/users'.$query)->assertOk()->inertiaProps('users'))->pluck('id')->map(fn ($id): int => (int) $id)->all();
+    return collect(test()->actingAs($viewer)->get('/admin/users'.$query)->assertOk()->inertiaProps('users.data'))->pluck('id')->map(fn ($id): int => (int) $id)->all();
 }
 
 // ---------------------------------------------------------------- izin dan gerbang
@@ -76,7 +77,7 @@ it('D-244 (2), D-242 (3c): role admin memegang users.manage; Admin tanpa cabang 
 
 // ---------------------------------------------------------------- daftar
 
-it('D-242 (3c), P3: daftar Admin hanya dokter dengan pasangan aktif dan asisten Active di cabangnya (akun ganda ikut); pasien, Admin, Superadmin tidak', function () {
+it('D-242 (3c), P3, D-289: daftar Admin hanya dokter dengan pasangan aktif dan asisten Active di cabangnya (akun ganda ikut); pasien, Admin, Superadmin tidak', function () {
     $ids = adminListedUserIds($this->adminA);
 
     expect($ids)->toEqualCanonicalizing([$this->doctorA->user_id, $this->doctorBoth->user_id, $this->assistantA->id, $this->dual->id])
@@ -84,7 +85,7 @@ it('D-242 (3c), P3: daftar Admin hanya dokter dengan pasangan aktif dan asisten 
         ->and($ids)->not->toContain($this->patient->id, $this->otherAdminA->id, $this->adminA->id, $this->superadmin->id, $this->primary->id, $this->holder->id);
 });
 
-it('D-242 (3c): akun nonaktif di cabangnya tetap tampil (agar bisa diaktifkan kembali) dan filter cari/role/status bekerja di dalam lingkup', function () {
+it('D-242 (3c), D-289: akun nonaktif di cabangnya tetap tampil (agar bisa diaktifkan kembali) dan filter cari/role/status bekerja di dalam lingkup', function () {
     $this->assistantA->update(['account_status' => AccountStatus::Inactive]);
     $this->doctorA->user->update(['name' => 'Rina Dokter']);
     $this->assistantA->update(['name' => 'Sari Asisten']);
@@ -105,8 +106,8 @@ it('D-242 (3c): pilihan filter role Admin hanya Dokter dan Asisten', function ()
         ->and($this->actingAs($this->adminA)->get('/admin/users')->inertiaProps('branch_options'))->toBe([]);
 });
 
-it('D-242 (3c): flag aksi baris Admin — reset dan status true; ubah akses dan ganti nomor HP false', function () {
-    $rows = collect($this->actingAs($this->adminA)->get('/admin/users')->inertiaProps('users'));
+it('D-242 (3c), D-289: flag aksi baris Admin — reset dan status true; ubah akses dan ganti nomor HP false', function () {
+    $rows = collect($this->actingAs($this->adminA)->get('/admin/users')->inertiaProps('users.data'));
 
     expect($rows)->not->toBeEmpty()
         ->and($rows->every(fn (array $row): bool => $row['can_reset_password'] === true && $row['can_update_status'] === true
@@ -134,8 +135,9 @@ it('D-242 (3c): jumlah query daftar Admin tetap saat akun bertambah (tanpa N+1)'
     expect($count())->toBe($few);
 });
 
-it('P4, D-220 (1): pemegang users.manage non-Admin tetap melihat semua akun, termasuk pasien dan Admin, dan tombol Tambah', function () {
-    $ids = adminListedUserIds($this->holder);
+it('P4, D-220 (1), D-286, D-289: pemegang users.manage non-Admin tetap melihat semua akun, termasuk pasien dan Admin, dan tombol Tambah', function () {
+    // Fixture melebihi satu halaman (bawaan 10, D-286): satu halaman terbesar (`MAX_PER_PAGE`) memuat semua akun agar lingkup global terbukti.
+    $ids = adminListedUserIds($this->holder, '?per_page='.ListPagination::MAX_PER_PAGE);
 
     expect($ids)->toContain($this->patient->id, $this->adminA->id, $this->superadmin->id, $this->doctorB->user_id);
     $this->actingAs($this->holder)->get('/admin/users')->assertInertia(fn (Assert $page) => $page->where('can_manage_all', true));
