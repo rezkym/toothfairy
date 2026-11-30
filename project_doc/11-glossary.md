@@ -101,9 +101,9 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Sumbu jam / zona sumbu | `calendar.timezone`, `calendar.axis` | Garis waktu vertikal kalender dalam satu zona (zona cabang pertama dalam scope); jam di kartu tetap zona cabangnya [D-311] |
 | Tidak tersedia / Cuti | `bg-unavailable` (`--unavailable-pattern`), `CalendarException` | Ruang di luar sesi (bergaris) dan hari dengan `schedule_exceptions` (beserta alasan) [D-310 butir 3]; "istirahat" tidak ada (OQ-66) |
 | Garis waktu sekarang | `--now-line` | Garis dan bubble jam di kalender untuk hari ini [D-310 butir 3] |
-| Panel bertumpuk | `components/assistant-calendar/panels/*`, `CalendarPanels` | Panel melayang dari kanan yang dapat bertumpuk: detail → wizard → riwayat, atau walk-in; hanya satu panel lama terlihat sebagai "intip" [D-310 butir 8–9] |
-| Panel detail | `AppointmentDetailPanel`, `GET staff/calendar/appointments/{appointment}` | Ringkasan pendaftaran, aksi status, dan pintu ke wizard/kunjungan [D-310 butir 2, 5, 6] |
-| Wizard pemeriksaan | `ExamWizard`, `ExamStepper`, `wizard.mode` | Pengisian catatan pemeriksaan 4 langkah di panel; mode `direct` (delegasi), `request_change` (tanpa delegasi, catatan ada), `unavailable` (tanpa delegasi dan catatan belum ada) [D-308] |
+| Panel bertumpuk | `components/assistant-calendar/panels/*`, `CalendarPanels` (ekspor bernama dari `panels/calendar-panels.tsx`; stub K: `calendar-panels-stub.tsx`) | Panel melayang dari kanan yang dapat bertumpuk: detail → wizard → riwayat, atau walk-in; hanya satu panel lama terlihat sebagai "intip" [D-310 butir 8–9] |
+| Panel detail | `AppointmentDetailPanel`, `GET staff/calendar/appointments/{appointment}` | Ringkasan pendaftaran, aksi status (dropdown), tombol catatan pemeriksaan (hijau "Edit catatan pemeriksaan ✓" bila sudah ada isi), tombol besar "Selesai" dengan keterangan server `actions.complete_reason`, dan pintu ke kunjungan [D-310 butir 2, 5, 6; D-312 U3] |
+| Wizard pemeriksaan | `ExamWizard`, `ExamStepper`, `wizard.mode`, `wizard.direct_fields`, `wizard.request_fields` | Pengisian catatan pemeriksaan 4 langkah di panel; mode `direct` (delegasi: field tercakup disimpan langsung, field lain dikirim sebagai permintaan perubahan sesudahnya [D-312 U2]), `request_change` (tanpa delegasi, catatan ada), `unavailable` (tanpa delegasi dan catatan belum ada) [D-308] |
 | Panel riwayat kunjungan | `VisitHistoryPanel`, `GET staff/calendar/appointments/{appointment}/visit-history` | Timeline hingga 10 kunjungan sebelumnya pasien (tanpa `internal_note`) [D-311 (3)] |
 | Panel walk-in | `WalkInPanel` | Pendaftaran walk-in dari ruang kosong blok sesi, memakai form walk-in yang ada [D-309] |
 | Service WhatsApp | folder `whatsapp-service/` | Node.js + Baileys, hanya kirim OTP [D-05] |
@@ -184,6 +184,8 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 |---|---|---|
 | `online` | Online | Dibuat pemilik akun lewat portal pasien → status awal `pending_approval` |
 | `offline` | Langsung (petugas) | Dibuat petugas → langsung `registered` [PRD Q61] |
+
+**Label pendek [D-312 U3 (4)]:** `AppointmentSource::shortLabel()` (method baru, di samping `label()`): `online` → "Online", `offline` → "Langsung". Dipakai hanya chip kartu pasien di kalender asisten (`source_short_label`); label lengkap tetap di panel detail dan layar lain.
 
 ### 5.3 `SessionState` — `appointment_sessions.state` [DL-11]
 
