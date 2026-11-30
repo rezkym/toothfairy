@@ -44,8 +44,8 @@ vi.mock('@inertiajs/react', () => ({
 // Harapan: D-255 (kolom cari `q`, paginasi server, state kosong), D-285 (1) dan design/04 §7.7 (`AdminListSection` =
 // bar atas + hook + Data Table + kalimat kosong + paginasi; props `list`, `columns`, `getRowId`, bukan lagi `children`/
 // `meta`/`links`), design/04 §10 (kosong = satu kalimat, D-273). D-287 (cari otomatis 300 ms, tanpa tombol "Cari"),
-// D-288 (tanpa teks jumlah `{id}-count`), D-290 (paginasi selalu tampil), D-291 (bar atas, bar info), D-294 (paginasi
-// bernomor).
+// D-288 (tanpa teks jumlah `{id}-count`), D-290 (paginasi selalu tampil), D-291 (bar atas), D-304 (baris bawah
+// paginasi).
 type Branch = { id: number; name: string };
 
 const columnHelper = createDataTableColumnHelper<Branch>();
@@ -130,7 +130,7 @@ describe('AdminListSection (D-255, D-285)', () => {
             document.querySelector('label[for="branch-search"]')?.className,
         ).toContain('sr-only');
         expect(screen.queryByRole('button', { name: 'Cari' })).toBeNull();
-        // D-288: `{id}-count` dihapus; jumlah hanya sebagai rentang di bar info.
+        // D-288: `{id}-count` dihapus; jumlah hanya sebagai rentang di baris bawah.
         expect(document.querySelector('[data-test="branch-count"]')).toBeNull();
         expect(
             input.compareDocumentPosition(byTest('branch-table')) &

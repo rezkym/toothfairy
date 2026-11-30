@@ -58,7 +58,7 @@ afterEach(() => {
 
 // D-255, jawaban orchestrator Q4/Q5/Q6: Riwayat kunjungan + kolom cari (anggota, dokter, cabang) + paginasi bersama; filter
 // anggota `?patient=` ikut terbawa saat mencari. D-289: daftar = Data Table bergaris (bukan daftar baris); D-287: cari otomatis
-// (Enter langsung), kunci filter terbawa dibaca dari URL (string); D-291, D-294: rentang di bar info, paginasi bernomor.
+// (Enter langsung), kunci filter terbawa dibaca dari URL (string); D-291, D-294: rentang di baris bawah, paginasi.
 const MEMBERS = [
     { id: 1, name: 'Siti Aminah' },
     { id: 2, name: 'Anak Pertama' },

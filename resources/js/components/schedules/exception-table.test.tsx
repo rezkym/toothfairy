@@ -202,11 +202,11 @@ describe('ExceptionTable (D-285, D-289, D-299 j1)', () => {
     });
 });
 
-// Harapan: D-286 (4), D-290, D-294, design/04 §7.7, design/07 §2a: kunci `exceptions_page`/`exceptions_per_page`; bar info di
-// atas dan paginasi "Halaman daftar pengecualian" (`exception-pagination`) di bawah, selalu tampil; kosong di dalam tabel
+// Harapan: D-286 (4), D-290, D-294, design/04 §7.7, design/07 §2a: kunci `exceptions_page`/`exceptions_per_page`; baris bawah
+// paginasi "Halaman daftar pengecualian" (`exception-pagination`, rentang di kiri), selalu tampil; kosong di dalam tabel
 // (D-273).
 describe('ExceptionTable paginasi dan kosong (D-286 (4), D-290, D-294)', () => {
-    it('bar info "1–10 dari 24"; pindah halaman memakai exceptions_page dan membawa tab dan q', () => {
+    it('rentang baris bawah "1–10 dari 24"; pindah halaman memakai exceptions_page dan membawa tab dan q', () => {
         renderTable(
             exceptions([exception()], {
                 last_page: 3,
@@ -264,7 +264,7 @@ describe('ExceptionTable paginasi dan kosong (D-286 (4), D-290, D-294)', () => {
         );
     });
 
-    it('kosong: kalimat di dalam tabel, judul kolom tetap, bar info "0 dari 0" dan paginasi tetap tampil', () => {
+    it('kosong: kalimat di dalam tabel, judul kolom tetap, baris bawah paginasi ("0 dari 0") tetap tampil', () => {
         renderTable(exceptions([]));
 
         const table = byTest('exception-table');

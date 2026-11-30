@@ -157,10 +157,10 @@ describe('PatientVisitTable (D-285, D-289, D-297)', () => {
     });
 });
 
-// Harapan: D-290/D-291/D-294 dan design/06: bar info "1–10 dari N" di atas dan paginasi bernomor "Halaman riwayat kunjungan"
+// Harapan: D-290/D-291/D-294 dan design/06: rentang baris bawah "1–10 dari N" di atas dan paginasi "Halaman riwayat kunjungan"
 // di bawah, selalu tampil; keadaan kosong di dalam tabel (D-273); tanpa teks jumlah (D-288).
 describe('PatientVisitTable paginasi dan kosong (D-288, D-290, D-294)', () => {
-    it('bar info di atas dan paginasi `patient-visits-pagination` di bawah tabel; pindah halaman membawa q', () => {
+    it('baris bawah paginasi `patient-visits-pagination` di bawah tabel; pindah halaman membawa q', () => {
         renderTable(
             visits([patientVisitListItem()], {
                 current_page: 1,
@@ -200,7 +200,7 @@ describe('PatientVisitTable paginasi dan kosong (D-288, D-290, D-294)', () => {
         );
     });
 
-    it('kosong: tabel tetap tampil dengan kalimat kosong di dalamnya; bar info "0 dari 0" dan paginasi tetap tampil', () => {
+    it('kosong: tabel tetap tampil dengan kalimat kosong di dalamnya; baris bawah paginasi ("0 dari 0") tetap tampil', () => {
         renderTable(visits([]));
 
         const table = byTest('patient-visits');

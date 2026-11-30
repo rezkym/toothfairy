@@ -54,7 +54,7 @@ afterEach(cleanup);
 
 // D-255 (menggantikan D-133 butir 3 dan 5): tabel langsung tampil, paginasi di bawah (design/04 §7.1), kata kunci memakai
 // SearchField (`q`), kosong sesuai design/04 §10. Jawaban orchestrator Q3: tabel kosong "Belum ada pasien.". D-288: tanpa
-// teks total "{n} pasien" (rentang "1–10 dari N" di bar info, D-291); D-294: paginasi bernomor berupa tombol (router.get).
+// teks total "{n} pasien" (rentang "1–10 dari N" di baris bawah, D-291); D-294: paginasi berupa tombol (router.get).
 const SITI: StaffPatientListItem = {
     id: 7,
     name: 'Siti Aminah',
@@ -100,7 +100,7 @@ function renderPage(
 }
 
 describe('staff/patients/index (D-255)', () => {
-    it('D-288, D-291: tanpa kata kunci langsung menampilkan tabel dan kolom cari, tanpa teks total tetapi rentang di bar info', () => {
+    it('D-288, D-291: tanpa kata kunci langsung menampilkan tabel dan kolom cari, tanpa teks total tetapi rentang di baris bawah', () => {
         renderPage(null, [SITI]);
 
         expect(screen.getByRole('table')).not.toBeNull();
@@ -119,7 +119,7 @@ describe('staff/patients/index (D-255)', () => {
         ).toBeNull();
     });
 
-    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor, rentang "1–10 dari 32" di bar info, tombol berikutnya memanggil router.get', () => {
+    it('D-291, D-294: lebih dari satu halaman: paginasi, rentang "1–10 dari 32" di baris bawah, tombol berikutnya memanggil router.get', () => {
         renderPage(null, [SITI], meta(32, 4));
 
         const nav = screen.getByRole('navigation', {

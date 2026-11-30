@@ -276,7 +276,7 @@ describe('keadaan kosong (D-273)', () => {
         expect(checkbox.hasAttribute('disabled')).toBe(true);
     });
 
-    it('D-290: halaman di luar batas (last_page > 1): paginasi tetap tampil di bawah tabel kosong, tombol maju nonaktif, nomor halaman terakhir menjadi jalan kembali', () => {
+    it('D-290: halaman di luar batas (last_page > 1): paginasi tetap tampil di bawah tabel kosong, tombol maju nonaktif, "Ke halaman terakhir" menjadi jalan kembali', () => {
         renderAt('/staff/people?page=99', {
             rows: [],
             paginator: OUT_OF_RANGE_PAGINATOR,
@@ -320,6 +320,35 @@ describe('keadaan kosong (D-273)', () => {
         expect(get.mock.calls[0][0]).toBe('/staff/people');
         // per_page 20 bukan bawaan (10), jadi ikut ditulis ke URL (D-286 (1)).
         expect(get.mock.calls[0][1]).toEqual({ per_page: '20', page: '3' });
+    });
+
+    // Jalan kembali di bawah 768px (tombol « » tersembunyi): "Ke halaman sebelumnya" dari halaman di luar batas mendarat di
+    // halaman terakhir, karena TanStack `setPageIndex` menjepit indeks ke `pageCount - 1` (`pageCount` = `last_page`)
+    // (D-304, tinjauan R1). Perilaku bawaan TanStack; test ini mengunci saja.
+    it('D-290, D-304: dari ?page=99 (last_page 12) "Ke halaman sebelumnya" mengirim page=12 (dijepit ke halaman terakhir), jalan kembali di bawah 768px', () => {
+        renderAt('/staff/people?page=99', {
+            rows: [],
+            paginator: {
+                meta: {
+                    current_page: 99,
+                    per_page: 10,
+                    last_page: 12,
+                    from: null,
+                    to: null,
+                    total: 112,
+                },
+                links: { prev: '/staff/people?page=98', next: null },
+            },
+            pagination: { label: 'Halaman daftar pasien' },
+        });
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman sebelumnya' }),
+        );
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][0]).toBe('/staff/people');
+        expect(get.mock.calls[0][1]).toEqual({ page: '12' });
     });
 
     it('D-290: satu halaman (last_page = 1) atau nol baris: paginasi tetap tampil (tombol nonaktif, "0 dari 0"); tanpa paginator: tidak ada paginasi', () => {

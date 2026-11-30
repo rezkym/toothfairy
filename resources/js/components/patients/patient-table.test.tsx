@@ -276,7 +276,7 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
         expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
-    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor "Halaman daftar pasien", rentang "1–10 dari 32" di bar info, pindah halaman lewat router.get', () => {
+    it('D-291, D-294: lebih dari satu halaman: paginasi "Halaman daftar pasien", rentang "1–10 dari 32" di baris bawah, pindah halaman lewat router.get', () => {
         pageState.url = '/staff/patients?q=siti';
         renderTable([SITI], true, {
             data: [SITI],

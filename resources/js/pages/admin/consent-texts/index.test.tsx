@@ -22,7 +22,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
 
 // Harapan: D-216 (a) + D-217 (a) "Buat versi baru" menuju versi aktif (bila tidak ada, versi terbesar); D-255 daftar berpaginasi
 // server, jadi tujuan dihitung server (`new_version_target_id`) dan tidak bergantung pada baris di halaman ini. D-288: tanpa
-// teks total `consent-text-count` (rentang di bar info, D-291).
+// teks total `consent-text-count` (rentang di baris bawah, D-291).
 beforeEach(() => {
     vi.stubGlobal(
         'ResizeObserver',
@@ -89,7 +89,7 @@ describe('admin/consent-texts/index (D-255)', () => {
         ).toBeNull();
     });
 
-    it('D-288, D-291, D-294: tabel dan paginasi dari paginator server; tanpa teks total, rentang di bar info', () => {
+    it('D-288, D-291, D-294: tabel dan paginasi dari paginator server; tanpa teks total, rentang di baris bawah', () => {
         renderPage(7);
 
         expect(

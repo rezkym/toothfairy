@@ -731,6 +731,11 @@ it('08-testing §5A, design/07 §5, D-114 [D-187], D-287, D-291: alur keyboard t
     $page->keys("@medical-file-download-{$first->id}", ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "medical-file-visit-{$first->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    // D-304: dari kontrol terakhir tabel lampiran, Tab berikutnya = "Baris per halaman" di baris bawah (langkah lama dari D-291
+    // dikembalikan, kini sesudah tabel).
+    $page->keys('[data-test="medical-file-table"] tbody tr:last-child [data-test^="medical-file-visit-"]', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
 it('NFR-01, design/03 §7, design/04 §7.2 (K1) [D-187], D-297: daftar lampiran pasien rapi di 390/768/1440 tanpa scroll horizontal; "Unduh" dan "Lihat kunjungan" di baris tabel 44px ponsel / 32px mulai 768px', function () {

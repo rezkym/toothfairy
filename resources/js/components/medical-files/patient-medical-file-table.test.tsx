@@ -185,10 +185,10 @@ describe('PatientMedicalFileTable (D-285, D-288, D-289, D-297)', () => {
     });
 });
 
-// Harapan: D-290/D-291/D-294, design/07 §2a: paginasi "Halaman lampiran pasien" di bawah, bar info di atas, selalu tampil;
+// Harapan: D-290/D-291/D-294, design/07 §2a: baris bawah paginasi "Halaman lampiran pasien" (rentang di kiri), selalu tampil;
 // kosong di dalam tabel (D-273).
 describe('PatientMedicalFileTable paginasi dan kosong (D-290, D-294)', () => {
-    it('bar info "1–10 dari 24"; paginasi `medical-file-pagination`; pindah halaman ke /staff/patients/9 membawa tab dan q', () => {
+    it('rentang baris bawah "1–10 dari 24"; paginasi `medical-file-pagination`; pindah halaman ke /staff/patients/9 membawa tab dan q', () => {
         renderTable(
             files([staffPatientMedicalFile()], {
                 last_page: 3,
