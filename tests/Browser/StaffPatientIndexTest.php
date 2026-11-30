@@ -201,4 +201,3 @@ it('D-255, D-286, D-291, D-294, design/04 §7.4: lebih dari 10 hasil berpaginasi
     expect($page->script('() => new URL(location.href).searchParams.get("page")'))->toBe('2')
         ->and($page->script('() => new URL(location.href).searchParams.get("q")'))->toBe('Daftar Panjang');
 });
-
