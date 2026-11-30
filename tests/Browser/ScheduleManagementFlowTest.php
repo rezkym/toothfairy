@@ -66,6 +66,12 @@ function ownerException(User $owner, array $attributes = []): ScheduleException
     ]);
 }
 
+/** D-289: baris pengecualian kini `<tr>` (dulu `<li>` berisi "alasan · cabang · dokter"); isi sel kecuali kolom Aksi, urut kolom. */
+function exceptionCells(mixed $page, int $id): array
+{
+    return $page->script("() => [...document.querySelectorAll('[data-test=\"exception-{$id}\"] td')].slice(0, -1).map((cell) => cell.textContent.trim())");
+}
+
 it('SCHED-03, D-91, D-96: h1, judul halaman, tiga tab, tombol utama, dan kolom tabel jadwal rutin', function () {
     $owner = scheduleDoctor();
     $schedule = ownerSchedule($owner, ['day_of_week' => 2, 'start_time' => '08:00', 'end_time' => '12:00', 'session_duration_minutes' => 30, 'default_capacity' => 6]);
@@ -112,7 +118,7 @@ it('SCHED-03, D-91: jadwal nonaktif berbadge Nonaktif, urut hari lalu jam, zona 
         ->toBe(["schedule-{$early->id}", "schedule-{$late->id}", "schedule-{$sunday->id}"]);
 });
 
-it('SCHED-03, D-91: kolom Dokter tampil bila ada lebih dari satu dokter dalam pilihan', function () {
+it('SCHED-03, D-91, D-289: kolom Dokter tampil bila ada lebih dari satu dokter dalam pilihan', function () {
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
     $first = User::factory()->doctor()->create();
@@ -130,14 +136,17 @@ it('SCHED-03, D-91: kolom Dokter tampil bila ada lebih dari satu dokter dalam pi
     $exception = ScheduleException::factory()->create(['doctor_id' => $second->doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10']);
     $this->actingAs($assistant);
 
-    schedulePage()
+    $page = schedulePage()
         ->assertSeeIn('[data-test="schedule-table"] thead', 'Dokter')
         ->assertSeeIn("@schedule-{$schedule->id}", 'drg. Kedua')
         ->click('@tab-exceptions')
-        ->assertSeeIn("@exception-{$exception->id}", 'Tanpa alasan · Cabang Cempaka · drg. Kedua');
+        ->assertSeeIn('[data-test="exception-table"] thead', 'Dokter')
+        ->assertSeeIn("@exception-{$exception->id}", 'drg. Kedua');
+    // D-289: alasan, cabang, dan dokter kini sel terpisah (dulu satu baris "Tanpa alasan · Cabang Cempaka · drg. Kedua").
+    expect(exceptionCells($page, $exception->id))->toBe(['Senin, 10 November 2036', 'Tanpa alasan', 'Cabang Cempaka', 'drg. Kedua']);
 });
 
-it('SCHED-03, D-91: state kosong jadwal rutin dan pengecualian', function () {
+it('SCHED-03, D-91, D-273, D-289: state kosong jadwal rutin dan pengecualian', function () {
     scheduleDoctor();
 
     schedulePage()
@@ -147,7 +156,9 @@ it('SCHED-03, D-91: state kosong jadwal rutin dan pengecualian', function () {
 
     schedulePage('?tab=exceptions')
         ->assertSeeIn('@exception-empty', 'Belum ada pengecualian jadwal.')
-        ->assertMissing('[data-test="exception-list"] > li');
+        // D-289 (j1): `exception-list` (daftar `<li>`) → `exception-table`; kosong = satu baris kalimat di dalam tabel.
+        ->assertPresent('[data-test="exception-table"] tbody tr [data-test="exception-empty"]')
+        ->assertScript('() => document.querySelectorAll(\'[data-test="exception-table"] tbody tr\').length', 1);
 });
 
 it('SCHED-03, D-91: tanpa praktik yang dapat diatur, tombol utama nonaktif dengan keterangan', function () {
@@ -159,7 +170,7 @@ it('SCHED-03, D-91: tanpa praktik yang dapat diatur, tombol utama nonaktif denga
         ->assertSeeIn('@no-practice-hint', 'Belum ada praktik aktif yang dapat Anda atur.');
 });
 
-it('SCHED-04, D-91, design/03 §7: tab Pengecualian ber-URL, daftar tanggal + alasan, tombol utama berganti, Kembali browser memulihkan tab', function () {
+it('SCHED-04, D-91, design/03 §7, D-289: tab Pengecualian ber-URL, tabel tanggal + alasan, tombol utama berganti, Kembali browser memulihkan tab', function () {
     $owner = scheduleDoctor();
     $later = ownerException($owner, ['date' => '2036-12-01', 'reason' => null]);
     $sooner = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Cuti tahunan']);
@@ -171,13 +182,12 @@ it('SCHED-04, D-91, design/03 §7: tab Pengecualian ber-URL, daftar tanggal + al
         ->assertSeeIn('@add-exception-button', 'Tambah pengecualian')
         ->assertMissing('@add-schedule-button')
         ->assertMissing('@schedule-table')
-        ->assertSeeIn("@exception-{$sooner->id}", 'Senin, 10 November 2036')
-        ->assertSeeIn("@exception-{$sooner->id}", 'Cuti tahunan · Cabang Cempaka')
-        ->assertSeeIn("@exception-{$later->id}", 'Senin, 1 Desember 2036')
-        ->assertSeeIn("@exception-{$later->id}", 'Tanpa alasan · Cabang Cempaka')
         ->assertAttribute("@edit-exception-{$sooner->id}", 'aria-label', 'Ubah pengecualian Senin, 10 November 2036');
 
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test="exception-list"] > li\')].map((row) => row.dataset.test)'))
+    // D-289: sel terpisah (dulu "Cuti tahunan · Cabang Cempaka" dalam satu `<li>`), baris `<tr>` di `exception-table`.
+    expect(exceptionCells($page, $sooner->id))->toBe(['Senin, 10 November 2036', 'Cuti tahunan', 'Cabang Cempaka'])
+        ->and(exceptionCells($page, $later->id))->toBe(['Senin, 1 Desember 2036', 'Tanpa alasan', 'Cabang Cempaka'])
+        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="exception-table"] tbody tr\')].map((row) => row.dataset.test)'))
         ->toBe(["exception-{$sooner->id}", "exception-{$later->id}"]);
 
     $page->back()
@@ -286,7 +296,7 @@ it('SCHED-03, SCHED-13, D-91: sheet Ubah jadwal berisi nilai saat ini, alert war
     expect($schedule->default_capacity)->toBe(7)->and($schedule->is_active)->toBeFalse();
 });
 
-it('SCHED-04, D-91: tambah pengecualian dengan alert warning, toast, dan baris baru', function () {
+it('SCHED-04, D-91, D-289: tambah pengecualian dengan alert warning, toast, dan baris baru', function () {
     $owner = scheduleDoctor();
 
     $page = schedulePage('?tab=exceptions')
@@ -309,8 +319,9 @@ it('SCHED-04, D-91: tambah pengecualian dengan alert warning, toast, dan baris b
         ->and($exception->date->toDateString())->toBe('2036-11-11')
         ->and($exception->reason)->toBe('Seminar');
 
-    $page->assertSeeIn("@exception-{$exception->id}", 'Selasa, 11 November 2036')
-        ->assertSeeIn("@exception-{$exception->id}", 'Seminar · Cabang Cempaka');
+    // D-289: baris `<tr>` dengan sel terpisah (dulu "Seminar · Cabang Cempaka").
+    $page->assertSeeIn("@exception-{$exception->id}", 'Selasa, 11 November 2036');
+    expect(exceptionCells($page, $exception->id))->toBe(['Selasa, 11 November 2036', 'Seminar', 'Cabang Cempaka']);
 });
 
 it('SCHED-04, D-90, D-91: tanggal pengecualian ganda ditolak dengan galat di bawah field', function () {
@@ -329,11 +340,11 @@ it('SCHED-04, D-90, D-91: tanggal pengecualian ganda ditolak dengan galat di baw
     expect(ScheduleException::query()->count())->toBe(1);
 });
 
-it('SCHED-04, D-91: ubah pengecualian berisi nilai saat ini, alert, lalu menyimpan alasan baru', function () {
+it('SCHED-04, D-91, D-289: ubah pengecualian berisi nilai saat ini, alert, lalu menyimpan alasan baru', function () {
     $owner = scheduleDoctor();
     $exception = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Cuti']);
 
-    schedulePage('?tab=exceptions')
+    $page = schedulePage('?tab=exceptions')
         ->click("@edit-exception-{$exception->id}")
         ->assertSeeIn('[role="dialog"] h2', 'Ubah pengecualian')
         ->assertSeeIn('[role="dialog"]', 'drg. Heidi Mariska · Cabang Cempaka')
@@ -344,9 +355,11 @@ it('SCHED-04, D-91: ubah pengecualian berisi nilai saat ini, alert, lalu menyimp
         ->fill('#reason', 'Cuti bersama')
         ->press('@save-exception-button')
         ->assertSee('Pengecualian jadwal berhasil diperbarui.')
-        ->assertSeeIn("@exception-{$exception->id}", 'Cuti bersama · Cabang Cempaka');
+        ->assertSeeIn("@exception-{$exception->id}", 'Cuti bersama');
 
-    expect($exception->refresh()->reason)->toBe('Cuti bersama');
+    // D-289: sel terpisah (dulu "Cuti bersama · Cabang Cempaka").
+    expect(exceptionCells($page, $exception->id))->toBe(['Senin, 10 November 2036', 'Cuti bersama', 'Cabang Cempaka'])
+        ->and($exception->refresh()->reason)->toBe('Cuti bersama');
 });
 
 it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
