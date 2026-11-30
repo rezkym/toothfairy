@@ -484,3 +484,40 @@ describe('AppointmentDetailPanel: kaki panel (D-312 U3)', () => {
         );
     });
 });
+
+// V4 T4/T5: jsdom tidak mengukur tata letak, jadi test mengunci kelas yang menjamin muat (kolom `minmax(0,1fr)` lewat
+// `grid-cols-*`, `min-w-0`, teks boleh terbungkus) sesuai design/04 §17 dan DESIGN.md aturan 10 (tanpa scroll
+// horizontal), tanpa nilai arbitrer.
+describe('AppointmentDetailPanel: tata letak sempit (V4 T4, T5)', () => {
+    it('T4: kaki panel satu kolom minmax(0,1fr); dua tombol putus-putus bertumpuk di ponsel, berdampingan mulai sm; teks boleh terbungkus', async () => {
+        detail = detailFixture({
+            wizard: wizardFixture({ has_content: true }),
+        });
+        await openDetail();
+
+        const edit = screen.getByRole('button', {
+            name: 'Edit catatan pemeriksaan',
+        });
+        const visit = screen.getByRole('link', {
+            name: 'Buka halaman kunjungan',
+        });
+        const row = edit.parentElement as HTMLElement;
+        const footer = row.parentElement as HTMLElement;
+
+        expect(footer.tagName).toBe('FOOTER');
+        expect(footer.className).toContain('grid-cols-1');
+        expect(row.className).toContain('grid');
+        expect(row.className).toContain('grid-cols-1');
+        expect(row.className).toContain('sm:grid-cols-2');
+        for (const button of [edit, visit]) {
+            expect(button.className).toContain('min-w-0');
+            expect(button.className).toContain('whitespace-normal');
+            expect(button.className).toContain('h-auto');
+            expect(button.className).toContain('min-h-11');
+            expect(button.className).not.toMatch(/\[[^\]]*(px|calc)/);
+        }
+        expect(
+            screen.getByRole('button', { name: 'Selesai' }).className,
+        ).toContain('min-w-0');
+    });
+});
