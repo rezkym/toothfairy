@@ -17,9 +17,10 @@ const AXIS = { start_hour: 8, end_hour: 17 };
 
 /** Bilangan menit di dalam `calc(<menit> * var(--calendar-hour-height) / 60)`. */
 function minutesOf(value: unknown): number {
-    const match = /^calc\(\s*(-?\d+(?:\.\d+)?)\s*\*\s*var\(--calendar-hour-height\)\s*\/\s*60\s*\)$/.exec(
-        String(value),
-    );
+    const match =
+        /^calc\(\s*(-?\d+(?:\.\d+)?)\s*\*\s*var\(--calendar-hour-height\)\s*\/\s*60\s*\)$/.exec(
+            String(value),
+        );
 
     expect(match, String(value)).not.toBeNull();
 
@@ -159,9 +160,7 @@ describe('columnGaps (design/04 §14.6)', () => {
 
     it('Cuti sebagian hari: bagian di luar Cuti tetap "Tidak tersedia"', () => {
         const column = makeColumn({
-            exceptions: [
-                makeException({ start_minute: 0, end_minute: 600 }),
-            ],
+            exceptions: [makeException({ start_minute: 0, end_minute: 600 })],
             sessions: [makeSession({ start_minute: 900, end_minute: 960 })],
         });
 

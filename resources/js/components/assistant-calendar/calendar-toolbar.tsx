@@ -7,7 +7,10 @@ import {
     nextLabel,
     previousLabel,
 } from '@/components/assistant-calendar/calendar-text';
-import { calendarUrl, shiftDate } from '@/components/assistant-calendar/calendar-url';
+import {
+    calendarUrl,
+    shiftDate,
+} from '@/components/assistant-calendar/calendar-url';
 import { FreshnessIndicator } from '@/components/live/freshness-indicator';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -100,7 +103,9 @@ export function CalendarToolbar({
                     className="size-11 md:size-10"
                     aria-label={previousLabel(filters.view)}
                     onClick={() =>
-                        visit({ date: shiftDate(filters.date, filters.view, -1) })
+                        visit({
+                            date: shiftDate(filters.date, filters.view, -1),
+                        })
                     }
                 >
                     <ChevronLeft aria-hidden="true" className="size-4" />
@@ -112,7 +117,9 @@ export function CalendarToolbar({
                     className="size-11 md:size-10"
                     aria-label={nextLabel(filters.view)}
                     onClick={() =>
-                        visit({ date: shiftDate(filters.date, filters.view, 1) })
+                        visit({
+                            date: shiftDate(filters.date, filters.view, 1),
+                        })
                     }
                 >
                     <ChevronRight aria-hidden="true" className="size-4" />
@@ -155,7 +162,9 @@ export function CalendarToolbar({
                 label={CALENDAR_TEXT.doctorLabel}
                 allLabel={CALENDAR_TEXT.allDoctors}
                 value={
-                    filters.doctor_id === null ? null : String(filters.doctor_id)
+                    filters.doctor_id === null
+                        ? null
+                        : String(filters.doctor_id)
                 }
                 options={doctors.map((doctor) => ({
                     value: String(doctor.id),
@@ -184,4 +193,3 @@ export function CalendarToolbar({
         </div>
     );
 }
-

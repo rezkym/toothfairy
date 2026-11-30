@@ -7,7 +7,10 @@ import {
 } from '@/components/assistant-calendar/calendar-text';
 
 /** Cabang dan alasan dari Cuti yang beririsan dengan celah (nama unik, urutan data). */
-function leaveSummary(gap: ColumnGap): { branches: string; reason: string | null } {
+function leaveSummary(gap: ColumnGap): {
+    branches: string;
+    reason: string | null;
+} {
     const branches = [
         ...new Set(gap.exceptions.map((exception) => exception.branch_name)),
     ].join(', ');
@@ -52,7 +55,11 @@ export function ColumnGaps({
                 role={gap.showChip ? 'group' : undefined}
                 aria-label={gap.showChip ? label : undefined}
                 aria-hidden={gap.showChip ? undefined : true}
-                style={slotStyle(gap.start_minute, gap.end_minute, axisStartHour)}
+                style={slotStyle(
+                    gap.start_minute,
+                    gap.end_minute,
+                    axisStartHour,
+                )}
                 className="absolute inset-x-1 top-(--slot-top) flex h-(--slot-height) items-center justify-center overflow-hidden rounded-lg bg-unavailable"
             >
                 {gap.showChip && (

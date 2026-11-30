@@ -75,7 +75,9 @@ describe('CalendarToolbar — jumlah janji temu (W2)', () => {
         expect(box?.className).toContain('bg-primary-soft');
         expect(box?.className).toContain('size-10');
         expect(box?.className).toContain('rounded-lg');
-        expect(box?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+        expect(box?.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+            'true',
+        );
     });
 });
 
@@ -84,8 +86,11 @@ describe('CalendarToolbar — navigasi tanggal lewat Inertia (D-286, D-301)', ()
         renderToolbar({ ...DAY, date: '2026-11-30' });
 
         expect(
-            (screen.getByRole('button', { name: 'Hari ini' }) as HTMLButtonElement)
-                .disabled,
+            (
+                screen.getByRole('button', {
+                    name: 'Hari ini',
+                }) as HTMLButtonElement
+            ).disabled,
         ).toBe(true);
     });
 
@@ -105,22 +110,28 @@ describe('CalendarToolbar — navigasi tanggal lewat Inertia (D-286, D-301)', ()
     it('panah Hari: aria-label "Hari sebelumnya/berikutnya" dan geser satu hari', () => {
         renderToolbar();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Hari berikutnya' }));
-        expect(new URL(visited().url, 'http://x').searchParams.get('date')).toBe(
-            '2026-12-03',
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Hari berikutnya' }),
         );
+        expect(
+            new URL(visited().url, 'http://x').searchParams.get('date'),
+        ).toBe('2026-12-03');
 
         get.mockReset();
-        fireEvent.click(screen.getByRole('button', { name: 'Hari sebelumnya' }));
-        expect(new URL(visited().url, 'http://x').searchParams.get('date')).toBe(
-            '2026-12-01',
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Hari sebelumnya' }),
         );
+        expect(
+            new URL(visited().url, 'http://x').searchParams.get('date'),
+        ).toBe('2026-12-01');
     });
 
     it('Minggu: panah "Pekan …", geser 7 hari, view=week dan dokter tetap di URL', () => {
         renderToolbar({ date: '2026-12-02', view: 'week', doctor_id: 5 });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Pekan berikutnya' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Pekan berikutnya' }),
+        );
 
         const params = new URL(visited().url, 'http://x').searchParams;
 
@@ -129,13 +140,17 @@ describe('CalendarToolbar — navigasi tanggal lewat Inertia (D-286, D-301)', ()
             view: 'week',
             doctor_id: '5',
         });
-        expect(screen.getByRole('button', { name: 'Pekan sebelumnya' })).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Pekan sebelumnya' }),
+        ).toBeTruthy();
     });
 
     it('panah ke hari ini kembali ke URL tanpa query (nilai bawaan tidak ditulis)', () => {
         renderToolbar({ ...DAY, date: '2026-12-01' });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Hari sebelumnya' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Hari sebelumnya' }),
+        );
 
         expect(visited().url).toBe('/staff/dashboard');
     });
@@ -143,11 +158,15 @@ describe('CalendarToolbar — navigasi tanggal lewat Inertia (D-286, D-301)', ()
     it('ToggleGroup Hari/Minggu (aria-label "Tampilan kalender"): Hari terpilih; Minggu → view=week, dokter bawaan tidak ditulis', () => {
         renderToolbar();
 
-        const group = screen.getByRole('radiogroup', { name: 'Tampilan kalender' });
+        const group = screen.getByRole('radiogroup', {
+            name: 'Tampilan kalender',
+        });
 
         expect(group).toBeTruthy();
         expect(
-            screen.getByRole('radio', { name: 'Hari' }).getAttribute('aria-checked'),
+            screen
+                .getByRole('radio', { name: 'Hari' })
+                .getAttribute('aria-checked'),
         ).toBe('true');
 
         fireEvent.click(screen.getByRole('radio', { name: 'Minggu' }));
@@ -171,17 +190,17 @@ describe('CalendarToolbar — filter dan kesegaran', () => {
         renderToolbar();
 
         expect(screen.getByRole('button', { name: /^Tanggal:/ })).toBeTruthy();
-        expect(screen.getByRole('combobox', { name: 'Dokter' }).textContent).toBe(
-            'Dokter: Semua',
-        );
+        expect(
+            screen.getByRole('combobox', { name: 'Dokter' }).textContent,
+        ).toBe('Dokter: Semua');
     });
 
     it('Minggu: filter menampilkan dokter terpilih (wajib satu dokter)', () => {
         renderToolbar({ date: '2026-12-02', view: 'week', doctor_id: 5 });
 
-        expect(screen.getByRole('combobox', { name: 'Dokter' }).textContent).toBe(
-            'Dokter: drg. Budi',
-        );
+        expect(
+            screen.getByRole('combobox', { name: 'Dokter' }).textContent,
+        ).toBe('Dokter: drg. Budi');
     });
 
     it('FreshnessIndicator: segar menampilkan jam zona sumbu; basi menampilkan "Muat ulang" yang memanggil onRetry', () => {

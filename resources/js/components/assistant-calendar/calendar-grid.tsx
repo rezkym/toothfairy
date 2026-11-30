@@ -45,7 +45,8 @@ function cardKeys(column: CalendarColumn): string[] {
         );
 }
 
-const HOUR_LINES = 'h-(--calendar-hour-height) border-t border-table-border first:border-t-0';
+const HOUR_LINES =
+    'h-(--calendar-hour-height) border-t border-table-border first:border-t-0';
 
 /**
  * Bingkai kalender (design/04 §14.3–§14.8): satu-satunya kontainer gulir mendatar, sumbu jam menempel di kiri. Kolom =

@@ -113,12 +113,17 @@ export function SessionBlock({
                     {session.is_running && (
                         <Badge tone="brand">{CALENDAR_TEXT.running}</Badge>
                     )}
-                    {isFull && <Badge tone="neutral">{CALENDAR_TEXT.full}</Badge>}
+                    {isFull && (
+                        <Badge tone="neutral">{CALENDAR_TEXT.full}</Badge>
+                    )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                     <span>{session.branch_name}</span>
                     <span className="text-foreground tabular-nums">
-                        {capacityText(session.filled_capacity, session.capacity)}
+                        {capacityText(
+                            session.filled_capacity,
+                            session.capacity,
+                        )}
                     </span>
                 </div>
                 {session.continues_before && (
@@ -135,7 +140,7 @@ export function SessionBlock({
             <div
                 tabIndex={0}
                 aria-label={sessionPatientsLabel(range)}
-                className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-1 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"
+                className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-1 outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
             >
                 {sortedAppointments(session.appointments).map((appointment) => {
                     const key = `${columnKey}:${appointment.id}`;
@@ -179,9 +184,12 @@ function FreeSpace({
             <button
                 type="button"
                 data-test="calendar-free-space"
-                aria-label={walkInButtonLabel(range, session.remaining_capacity)}
+                aria-label={walkInButtonLabel(
+                    range,
+                    session.remaining_capacity,
+                )}
                 onClick={(event) => onOpenWalkIn(session, event.currentTarget)}
-                className="flex min-h-11 w-full flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-input text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-11 w-full flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-input text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
             >
                 <Plus aria-hidden="true" className="size-4" />
                 {walkInButtonText(session.remaining_capacity)}

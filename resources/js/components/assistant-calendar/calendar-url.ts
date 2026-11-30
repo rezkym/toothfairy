@@ -40,5 +40,8 @@ export function shiftDate(
     view: CalendarView,
     direction: -1 | 1,
 ): string {
-    return addCalendarDays(date, direction * (view === 'week' ? DAYS_PER_WEEK : 1));
+    return addCalendarDays(
+        date,
+        direction * (view === 'week' ? DAYS_PER_WEEK : 1),
+    );
 }

@@ -48,22 +48,10 @@ describe('calendarUrl (D-286, D-301)', () => {
             doctor_id: '5',
         });
         expect(
-            query(
-                calendarUrl(
-                    DAY,
-                    { view: 'week', doctor_id: 3 },
-                    CONTEXT,
-                ),
-            ),
+            query(calendarUrl(DAY, { view: 'week', doctor_id: 3 }, CONTEXT)),
         ).toEqual({ view: 'week' });
         expect(
-            query(
-                calendarUrl(
-                    DAY,
-                    { view: 'week', doctor_id: 5 },
-                    CONTEXT,
-                ),
-            ),
+            query(calendarUrl(DAY, { view: 'week', doctor_id: 5 }, CONTEXT)),
         ).toEqual({ view: 'week', doctor_id: '5' });
     });
 

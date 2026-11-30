@@ -1,4 +1,7 @@
-import { axisStyle, slotStyle } from '@/components/assistant-calendar/calendar-geometry';
+import {
+    axisStyle,
+    slotStyle,
+} from '@/components/assistant-calendar/calendar-geometry';
 import { zoneAbbreviation } from '@/lib/format-date';
 import type { NowTime } from '@/components/assistant-calendar/use-now-time';
 import type { CalendarAxis } from '@/types/assistant-calendar';
@@ -43,10 +46,7 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                     {zoneAbbreviation(timezone)}
                 </span>
             </div>
-            <div
-                className="relative h-(--slot-height)"
-                style={axisStyle(axis)}
-            >
+            <div className="relative h-(--slot-height)" style={axisStyle(axis)}>
                 {hours.map((hour) => (
                     <div
                         key={hour}
@@ -64,7 +64,11 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                     <div
                         data-test="calendar-now-marker"
                         aria-hidden="true"
-                        style={slotStyle(now.minute, now.minute, axis.start_hour)}
+                        style={slotStyle(
+                            now.minute,
+                            now.minute,
+                            axis.start_hour,
+                        )}
                         className="pointer-events-none absolute inset-x-0 top-(--slot-top) z-10 flex -translate-y-1/2 items-center justify-end gap-1 pr-0"
                     >
                         <span

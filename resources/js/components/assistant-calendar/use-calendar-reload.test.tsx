@@ -1,5 +1,12 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import { useCalendarReload } from '@/components/assistant-calendar/use-calendar-reload';
 
@@ -13,8 +20,6 @@ vi.mock('@inertiajs/react', () => ({ router: { reload } }));
 const INTERVAL = 10_000;
 type ReloadOptions = {
     only: string[];
-    preserveScroll: boolean;
-    preserveState: boolean;
     onSuccess: () => void;
     onFinish: () => void;
 };
@@ -34,18 +39,19 @@ afterEach(() => {
 });
 
 describe('useCalendarReload', () => {
-    it('memuat ulang calendar dan pengingat tiap 10 detik tanpa memindah scroll/state', () => {
+    // `router.reload` Inertia v3 sudah mempertahankan scroll dan state (`ReloadOptions` tidak memuat kedua opsi itu).
+    it('memuat ulang calendar dan pengingat tiap 10 detik lewat reload parsial', () => {
         renderHook(() => useCalendarReload({ paused: false }));
 
         expect(reload).not.toHaveBeenCalled();
 
-        act(() => vi.advanceTimersByTime(INTERVAL));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
 
         expect(reload).toHaveBeenCalledTimes(1);
         expect(lastOptions()).toMatchObject({
             only: ['calendar', 'pendingApprovalsReminderCount'],
-            preserveScroll: true,
-            preserveState: true,
         });
     });
 
@@ -55,11 +61,15 @@ describe('useCalendarReload', () => {
             { initialProps: { paused: true } },
         );
 
-        act(() => vi.advanceTimersByTime(INTERVAL * 3));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL * 3);
+        });
         expect(reload).not.toHaveBeenCalled();
 
         rerender({ paused: false });
-        act(() => vi.advanceTimersByTime(INTERVAL));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
 
         expect(reload).toHaveBeenCalledTimes(1);
     });
@@ -67,13 +77,19 @@ describe('useCalendarReload', () => {
     it('reload yang sedang berjalan dibiarkan selesai dan tidak diganda', () => {
         renderHook(() => useCalendarReload({ paused: false }));
 
-        act(() => vi.advanceTimersByTime(INTERVAL));
-        act(() => vi.advanceTimersByTime(INTERVAL));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
 
         expect(reload).toHaveBeenCalledTimes(1);
 
         act(() => lastOptions().onFinish());
-        act(() => vi.advanceTimersByTime(INTERVAL));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
 
         expect(reload).toHaveBeenCalledTimes(2);
     });
@@ -84,7 +100,9 @@ describe('useCalendarReload', () => {
             .mockReturnValue(true);
 
         renderHook(() => useCalendarReload({ paused: false }));
-        act(() => vi.advanceTimersByTime(INTERVAL * 2));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL * 2);
+        });
 
         expect(reload).not.toHaveBeenCalled();
 
@@ -100,14 +118,20 @@ describe('useCalendarReload', () => {
         expect(mountedAt).toBe('2026-11-30T07:00:00.000Z');
         expect(result.current.isStale).toBe(false);
 
-        act(() => vi.advanceTimersByTime(INTERVAL));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
         act(() => lastOptions().onFinish());
-        act(() => vi.advanceTimersByTime(INTERVAL));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
         act(() => lastOptions().onFinish());
 
         expect(result.current.isStale).toBe(true);
 
-        act(() => vi.advanceTimersByTime(INTERVAL));
+        act(() => {
+            vi.advanceTimersByTime(INTERVAL);
+        });
         act(() => {
             lastOptions().onSuccess();
             lastOptions().onFinish();

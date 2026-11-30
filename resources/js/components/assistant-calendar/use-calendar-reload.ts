@@ -42,9 +42,8 @@ export function useCalendarReload({
 
         runningRef.current = true;
         router.reload({
+            // `router.reload` Inertia v3 selalu mempertahankan scroll dan state (opsinya tidak ada di `ReloadOptions`).
             only: RELOAD_ONLY,
-            preserveScroll: true,
-            preserveState: true,
             onSuccess: () => {
                 succeeded = true;
                 setLastUpdatedAt(new Date().toISOString());

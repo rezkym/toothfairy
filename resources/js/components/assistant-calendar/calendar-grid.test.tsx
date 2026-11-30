@@ -1,5 +1,19 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import {
     makeAppointment,
@@ -58,7 +72,9 @@ const byTest = (id: string): HTMLElement => {
 };
 
 const cards = (): HTMLElement[] =>
-    Array.from(document.querySelectorAll<HTMLElement>('[data-test^="calendar-card-"]'));
+    Array.from(
+        document.querySelectorAll<HTMLElement>('[data-test^="calendar-card-"]'),
+    );
 
 const slot = (element: HTMLElement, name: '--slot-top' | '--slot-height') =>
     element.style.getPropertyValue(name);
@@ -94,14 +110,17 @@ describe('CalendarGrid — header kolom dan sumbu (design/04 §14.3)', () => {
         expect(within(first).getByText('drg. Rina')).toBeTruthy();
         expect(within(first).getByText('Pasien hari ini: 2')).toBeTruthy();
 
-        const avatar = first.querySelector('[data-test="doctor-avatar-fallback"]');
+        const avatar = first.querySelector(
+            '[data-test="doctor-avatar-fallback"]',
+        );
 
         expect(avatar?.textContent).toBe('DR');
         expect(avatar?.className).toContain('from-success-soft');
         expect(avatar?.className).toContain('to-warning-soft');
 
-        const second = byTest('calendar-column-header-doctor-5')
-            .querySelector('[data-test="doctor-avatar-fallback"]');
+        const second = byTest('calendar-column-header-doctor-5').querySelector(
+            '[data-test="doctor-avatar-fallback"]',
+        );
 
         expect(second?.className).toContain('from-primary-soft');
         expect(second?.className).toContain('to-brand-pink-soft');
@@ -110,9 +129,7 @@ describe('CalendarGrid — header kolom dan sumbu (design/04 §14.3)', () => {
     it('kolom bergulir mendatar di dalam bingkai (min-w-64), sumbu jam menempel', () => {
         renderGrid(makeCalendar());
 
-        expect(byTest('calendar-frame').className).toContain(
-            'overflow-x-auto',
-        );
+        expect(byTest('calendar-frame').className).toContain('overflow-x-auto');
         expect(byTest('calendar-axis').className).toContain('sticky');
         expect(byTest('calendar-axis').className).toContain('left-0');
         expect(
@@ -152,10 +169,9 @@ describe('CalendarGrid — blok sesi (design/04 §14.4)', () => {
     it('aria-label blok memuat jam + singkatan zona cabang, dokter, cabang, kuota (S7)', () => {
         renderGrid(calendar);
 
-        expect(
-            byTest('calendar-session-10')
-                .getAttribute('aria-label'),
-        ).toBe('Sesi 09.00–12.00 WIB, drg. Rina, Cabang Pusat, terisi 3 dari 5');
+        expect(byTest('calendar-session-10').getAttribute('aria-label')).toBe(
+            'Sesi 09.00–12.00 WIB, drg. Rina, Cabang Pusat, terisi 3 dari 5',
+        );
     });
 
     it('zona cabang lain memakai singkatannya sendiri, bukan WIB tetap', () => {
@@ -176,8 +192,7 @@ describe('CalendarGrid — blok sesi (design/04 §14.4)', () => {
         );
 
         expect(
-            byTest('calendar-session-10')
-                .getAttribute('aria-label'),
+            byTest('calendar-session-10').getAttribute('aria-label'),
         ).toContain('09.00–12.00 WITA');
     });
 
@@ -220,9 +235,7 @@ describe('CalendarGrid — blok sesi (design/04 §14.4)', () => {
     it('kartu berurutan menurut queue_number lalu id; bingkai isi bisa digulir dan fokus (aria-label)', () => {
         renderGrid(calendar);
 
-        expect(
-            cards().map((card) => card.getAttribute('aria-label')),
-        ).toEqual([
+        expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual([
             'No. 1, Ani, Terdaftar',
             'No. 2, Citra, Terdaftar',
             'No. 2, Dewi, Terdaftar',
@@ -283,20 +296,24 @@ describe('CalendarGrid — blok sesi (design/04 §14.4)', () => {
                 columns: [
                     makeColumn({
                         sessions: [
-                            makeSession({ id: 1, start_minute: 540, end_minute: 720 }),
-                            makeSession({ id: 2, start_minute: 600, end_minute: 780 }),
+                            makeSession({
+                                id: 1,
+                                start_minute: 540,
+                                end_minute: 720,
+                            }),
+                            makeSession({
+                                id: 2,
+                                start_minute: 600,
+                                end_minute: 780,
+                            }),
                         ],
                     }),
                 ],
             }),
         );
 
-        expect(byTest('calendar-session-1').className).toContain(
-            'w-1/2',
-        );
-        expect(byTest('calendar-session-2').className).toContain(
-            'left-1/2',
-        );
+        expect(byTest('calendar-session-1').className).toContain('w-1/2');
+        expect(byTest('calendar-session-2').className).toContain('left-1/2');
     });
 });
 
@@ -341,7 +358,9 @@ describe('CalendarGrid — ruang kosong untuk walk-in (D-309)', () => {
         expect(reason.className).toContain('text-xs');
         expect(reason.getAttribute('aria-disabled')).toBe('true');
         expect(reason.closest('button')).toBeNull();
-        expect(screen.queryByRole('button', { name: /Daftarkan pasien/ })).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /Daftarkan pasien/ }),
+        ).toBeNull();
 
         fireEvent.click(reason);
 
@@ -435,8 +454,7 @@ describe('CalendarGrid — Week view (design/04 §14.8)', () => {
         expect(within(first).getByText('Sen 30')).toBeTruthy();
         expect(within(first).getByText('2 pasien')).toBeTruthy();
         expect(
-            byTest('calendar-column-day-2026-11-30').parentElement
-                ?.className,
+            byTest('calendar-column-day-2026-11-30').parentElement?.className,
         ).toContain('min-w-40');
     });
 
@@ -478,11 +496,11 @@ describe('CalendarGrid — garis waktu sekarang (design/04 §14.7)', () => {
         vi.setSystemTime(new Date('2026-11-30T07:32:00Z'));
         renderGrid(makeCalendar());
 
-        act(() => vi.advanceTimersByTime(60_000));
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
 
-        expect(byTest('calendar-now-bubble').textContent).toBe(
-            '14.33',
-        );
+        expect(byTest('calendar-now-bubble').textContent).toBe('14.33');
     });
 
     it('tanggal yang tampil tidak memuat hari ini, atau jam di luar sumbu: tanpa garis', () => {
@@ -607,8 +625,6 @@ describe('CalendarGrid — keyboard (design/07 §5)', () => {
         renderGrid(calendar, { newAppointmentIds: new Set([5]) });
 
         expect(screen.getAllByText('Baru')).toHaveLength(1);
-        expect(
-            within(cards()[4]).getByText('Baru'),
-        ).toBeTruthy();
+        expect(within(cards()[4]).getByText('Baru')).toBeTruthy();
     });
 });

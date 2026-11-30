@@ -51,7 +51,7 @@ export function AppointmentCard({
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
                 'flex min-h-11 w-full flex-col gap-1 rounded-lg border p-2 text-left outline-none',
-                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
                 'hover:bg-accent',
                 style.card,
                 isOpen && 'border-2 border-primary',
@@ -74,7 +74,7 @@ export function AppointmentCard({
                     {appointment.patient_name}
                 </span>
                 {isNew && (
-                    <Badge className="bg-brand-pink-soft text-foreground border-transparent">
+                    <Badge className="border-transparent bg-brand-pink-soft text-foreground">
                         {CALENDAR_TEXT.newBadge}
                     </Badge>
                 )}
