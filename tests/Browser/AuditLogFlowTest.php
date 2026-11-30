@@ -77,6 +77,17 @@ function alfPage(int $width = 1440, string $query = ''): mixed
     return visit('/admin/audit-log'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
+// D-291, D-294: rentang "1–10 dari N" di bar info atas tabel, tombol paginasi bernomor di `audit-log-pagination`.
+const ALF_RANGE = '[data-test="audit-log-table-info"] [data-slot="pagination-range"]';
+const ALF_PAGINATION = '[data-test="audit-log-pagination"]';
+const ALF_DATE_POPOVER = '[data-test="audit-log-filter-date-popover"]';
+
+/** D-292: klik satu tanggal di kalender popover rentang (`td[data-day]` = Y-m-d). */
+function alfPickDay(mixed $page, string $date): mixed
+{
+    return $page->click(ALF_DATE_POPOVER." td[data-day=\"{$date}\"] button");
+}
+
 function alfHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
@@ -101,14 +112,15 @@ function alfRowIds(mixed $page): array
     return $page->script('() => [...document.querySelectorAll(\'[data-test="audit-log-table"] tbody tr\')].map((tr) => Number(tr.dataset.test.replace("audit-log-", "")))');
 }
 
-it('OPS-05, design/06 §5, D-219 a: h1, judul, tanpa tombol utama, total, kolom, dan isi baris (zona klinik, tamu, objek)', function () {
+it('OPS-05, design/06 §5, D-219 a, D-288: h1, judul, tanpa tombol utama, rentang bar info, kolom, dan isi baris (zona klinik, tamu, objek)', function () {
     $logs = alfFixtures();
 
     alfPage()
         ->assertTitleContains('Audit log')
         ->assertScript('document.querySelector("main h1").textContent', 'Audit log')
         ->assertCount('main button[data-slot="button"][class*="bg-primary"]', 0)
-        ->assertSeeIn('@audit-log-count', '9 catatan')
+        // D-288: teks "9 catatan" dihapus; jumlah tetap terbaca di rentang bar info.
+        ->assertSeeIn(ALF_RANGE, '1–9 dari 9')
         ->assertScript('() => ["Waktu", "Pengguna", "Aksi", "Objek"].every((title) => document.querySelector(\'[data-test="audit-log-table"] thead\').textContent.includes(title))', true)
         ->assertSeeIn("@audit-log-{$logs['consent']->id}-time", '14 Nov 2026, 08.00')
         ->assertSeeIn("@audit-log-{$logs['consent']->id}-causer", 'Rina Superadmin')
@@ -128,30 +140,31 @@ it('OPS-05, design/06 §5, D-219 a: h1, judul, tanpa tombol utama, total, kolom,
     ]))->and($page->script('() => [...new Set([...document.querySelectorAll(\'[data-test="audit-log-table"] tbody button\')].map((b) => b.textContent.trim()))]'))->toBe(['Detail']);
 });
 
-it('OPS-05, D-219 a: bar filter berlabel — Jenis log, Pengguna + Cari, Tanggal mulai/akhir; tanpa tombol "Hapus filter"', function () {
+it('OPS-05, D-219 a, D-287, D-291, D-292: bar atas — kolom cari "Pengguna" (label sr-only, tanpa tombol Cari), "Jenis log: Semua", tombol "Tanggal: Semua tanggal"; tanpa "Hapus filter"', function () {
     alfFixtures();
 
     alfPage()
-        ->assertSeeIn('label[for="audit-log-name"]', 'Jenis log')
-        ->assertSeeIn('#audit-log-name', 'Semua jenis log')
-        ->assertSeeIn('label[for="audit-log-causer"]', 'Pengguna')
+        ->assertScript('document.querySelector(\'label[for="audit-log-causer"]\').textContent', 'Pengguna')
+        ->assertScript('document.querySelector(\'label[for="audit-log-causer"]\').classList.contains("sr-only")', true)
         ->assertAttribute('#audit-log-causer', 'placeholder', 'Nama pengguna')
         ->assertAttribute('#audit-log-causer', 'type', 'search')
-        ->assertSeeIn('@audit-log-causer-submit', 'Cari')
-        ->assertSeeIn('label[for="audit-log-date-from"]', 'Tanggal mulai')
-        ->assertSeeIn('label[for="audit-log-date-to"]', 'Tanggal akhir')
-        ->assertAttribute('#audit-log-date-from', 'type', 'date')
+        ->assertCount('[data-test="audit-log-filters"] form[role="search"] button', 0)
+        ->assertSeeIn('#audit-log-name', 'Jenis log: Semua')
+        ->assertAttribute('#audit-log-name', 'aria-label', 'Jenis log')
+        ->assertSeeIn('#audit-log-date', 'Tanggal: Semua tanggal')
+        ->assertDontSee('Tanggal mulai')
+        ->assertDontSee('Tanggal akhir')
         ->assertDontSee('Hapus filter');
 });
 
-it('OPS-05, D-218, D-219 a: filter jenis log langsung mengubah URL dan daftar; "Semua jenis log" menghapusnya', function () {
+it('OPS-05, D-218, D-219 a, D-288, D-291: filter jenis log langsung mengubah URL dan daftar; "Semua jenis log" menghapusnya', function () {
     $logs = alfFixtures();
 
     $page = alfPage();
     alfPickLogName($page, 'Akun & login')
         ->assertQueryStringHas('log_name', 'auth')
-        ->assertSeeIn('#audit-log-name', 'Akun & login')
-        ->assertSeeIn('@audit-log-count', '2 catatan')
+        ->assertSeeIn('#audit-log-name', 'Jenis log: Akun & login')
+        ->assertSeeIn(ALF_RANGE, '1–2 dari 2')
         ->assertPresent("@audit-log-{$logs['login']->id}")
         ->assertPresent("@audit-log-{$logs['guest']->id}")
         ->assertMissing("@audit-log-{$logs['consent']->id}");
@@ -159,16 +172,18 @@ it('OPS-05, D-218, D-219 a: filter jenis log langsung mengubah URL dan daftar; "
 
     alfPickLogName($page, 'Semua jenis log')
         ->assertQueryStringMissing('log_name')
-        ->assertSeeIn('@audit-log-count', '9 catatan');
+        ->assertSeeIn('#audit-log-name', 'Jenis log: Semua')
+        ->assertSeeIn(ALF_RANGE, '1–9 dari 9');
 });
 
-it('OPS-05, D-218, D-219 a: cari nama pengguna (tombol atau Enter) mengubah URL dan daftar, ikut membawa jenis log; kosong menampilkan kalimat tanpa tabel', function () {
+it('OPS-05, D-218, D-219 a, D-287, D-288: cari nama pengguna (otomatis setelah mengetik atau Enter) mengubah URL dan daftar, ikut membawa jenis log; kosong menampilkan kalimat di dalam tabel', function () {
     $logs = alfFixtures();
 
     $page = alfPage();
-    $page->fill('#audit-log-causer', 'dokter penguji')->press('@audit-log-causer-submit')
+    // D-287: tanpa tombol "Cari"; kata cari terkirim otomatis setelah berhenti mengetik (assertion diulang otomatis).
+    $page->fill('#audit-log-causer', 'dokter penguji')
         ->assertQueryStringHas('causer', 'dokter penguji')
-        ->assertSeeIn('@audit-log-count', '1 catatan');
+        ->assertSeeIn(ALF_RANGE, '1–1 dari 1');
     expect(alfRowIds($page))->toBe([$logs['login']->id]);
 
     // Log tanpa pelaku tidak ikut; jenis log dibawa saat kata kunci berubah.
@@ -177,44 +192,57 @@ it('OPS-05, D-218, D-219 a: cari nama pengguna (tombol atau Enter) mengubah URL 
         ->assertQueryStringHas('causer', 'dokter penguji');
     $page->fill('#audit-log-causer', 'tidak-ada-nama-ini')->keys('#audit-log-causer', ['Enter'])
         ->assertSeeIn('@audit-log-empty', 'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.')
-        ->assertSeeIn('@audit-log-count', '0 catatan')
+        ->assertQueryStringHas('causer', 'tidak-ada-nama-ini')
+        ->assertSeeIn(ALF_RANGE, '0 dari 0')
         ->assertScript('document.querySelectorAll(`[data-test="audit-log-table"] tbody tr`).length', 1)
         ->assertNoJavaScriptErrors();
 });
 
-it('OPS-05, D-218, D-219 a: rentang tanggal terbit setelah kedua tanggal terisi; satu tanggal saja memberi bantuan; galat server di bawah field', function () {
+it('OPS-05, D-218, D-219 a, D-292: rentang tanggal lewat kalender popover — tanggal pertama memberi bantuan tanpa mengirim, dua tanggal (dibalik otomatis) menerapkan rentang, tanggal sama dua kali = satu hari, "Hapus tanggal" menghapus; galat server di bawah tombol', function () {
     $logs = alfFixtures();
 
-    $page = alfPage();
-    $page->fill('#audit-log-date-from', '2026-11-12')
-        ->assertSee('Isi kedua tanggal untuk memakai rentang.')
-        ->assertQueryStringMissing('date_from')
-        ->assertSeeIn('@audit-log-count', '9 catatan');
+    // Kalender dibuka pada bulan rentang yang berlaku: halaman dibuka dengan rentang 14 Nov (tujuh log 14 Nov WIB).
+    $page = alfPage(query: '?date_from=2026-11-14&date_to=2026-11-14')
+        ->assertSeeIn('#audit-log-date', 'Tanggal: 14 Nov 2026')
+        ->assertSeeIn(ALF_RANGE, '1–7 dari 7');
 
-    $page->fill('#audit-log-date-to', '2026-11-13')
+    // Tanggal pertama saja: kalimat bantuan, belum ada kiriman.
+    alfPickDay($page->click('#audit-log-date'), '2026-11-13')
+        ->assertSeeIn(ALF_DATE_POPOVER, 'Pilih tanggal akhir, atau klik tanggal yang sama untuk satu hari.')
+        ->assertQueryStringHas('date_from', '2026-11-14')
+        ->assertSeeIn(ALF_RANGE, '1–7 dari 7');
+
+    // Tanggal kedua lebih awal: urutan dibalik otomatis, rentang 12–13 Nov langsung berlaku dan popover menutup.
+    alfPickDay($page, '2026-11-12')
         ->assertQueryStringHas('date_from', '2026-11-12')
         ->assertQueryStringHas('date_to', '2026-11-13')
-        ->assertSeeIn('@audit-log-count', '2 catatan')
-        ->assertDontSee('Isi kedua tanggal untuk memakai rentang.');
+        ->assertMissing(ALF_DATE_POPOVER)
+        ->assertSeeIn('#audit-log-date', 'Tanggal: 12 Nov – 13 Nov 2026')
+        ->assertSeeIn(ALF_RANGE, '1–2 dari 2');
     expect(alfRowIds($page))->toBe([$logs['login']->id, $logs['guest']->id]);
 
-    // Hari kalender zona klinik: 13 Nov saja = hanya login 13 Nov 12.00 WIB.
-    $page->fill('#audit-log-date-from', '2026-11-13')
-        ->assertSeeIn('@audit-log-count', '1 catatan');
+    // Hari kalender zona klinik: 13 Nov saja (klik tanggal yang sama dua kali) = hanya login 13 Nov 12.00 WIB.
+    alfPickDay(alfPickDay($page->click('#audit-log-date'), '2026-11-13'), '2026-11-13')
+        ->assertQueryStringHas('date_from', '2026-11-13')
+        ->assertQueryStringHas('date_to', '2026-11-13')
+        ->assertSeeIn('#audit-log-date', 'Tanggal: 13 Nov 2026')
+        ->assertSeeIn(ALF_RANGE, '1–1 dari 1');
 
-    // Tanggal akhir sebelum mulai: galat 422 server di bawah "Tanggal akhir", data lama tetap.
-    $page->fill('#audit-log-date-to', '2026-11-12')
-        ->assertSeeIn('#audit-log-date-to-error', 'Tanggal akhir harus berupa tanggal setelah atau sama dengan')
-        ->assertAttribute('#audit-log-date-to', 'aria-invalid', 'true')
-        ->assertAttribute('#audit-log-date-to', 'aria-describedby', 'audit-log-date-to-error');
-
-    // Mengosongkan kedua tanggal menghapus rentang.
-    $page->fill('#audit-log-date-from', '')->fill('#audit-log-date-to', '')
+    // "Hapus tanggal" menghapus rentang.
+    $page->click('#audit-log-date')->click(ALF_DATE_POPOVER.' button:has-text("Hapus tanggal")')
         ->assertQueryStringMissing('date_from')
-        ->assertSeeIn('@audit-log-count', '9 catatan');
+        ->assertQueryStringMissing('date_to')
+        ->assertSeeIn('#audit-log-date', 'Tanggal: Semua tanggal')
+        ->assertSeeIn(ALF_RANGE, '1–9 dari 9');
+
+    // Tanggal akhir sebelum mulai (hanya lewat URL; kalender membalik urutan): galat 422 server di bawah tombol rentang.
+    $page->navigate('/admin/audit-log?date_from=2026-11-13&date_to=2026-11-12')
+        ->assertSeeIn('#audit-log-date-error', 'Tanggal akhir harus berupa tanggal setelah atau sama dengan')
+        ->assertAttribute('#audit-log-date', 'aria-invalid', 'true')
+        ->assertAttribute('#audit-log-date', 'aria-describedby', 'audit-log-date-error');
 });
 
-it('OPS-05, D-218, D-219 a: paginasi 20 per halaman dengan rentang, Sebelumnya/Berikutnya, dan filter ikut terbawa', function () {
+it('OPS-05, D-218, D-219 a, D-286, D-294: paginasi bawaan 10 per halaman dengan rentang di bar info, tombol bernomor, dan filter ikut terbawa', function () {
     $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     test()->actingAs($admin);
 
@@ -224,25 +252,27 @@ it('OPS-05, D-218, D-219 a: paginasi 20 per halaman dengan rentang, Sebelumnya/B
     alfRow('auth', 'login', ['result' => 'success'], null, null, null, '2026-10-01 00:00:00');
 
     $page = alfPage();
-    $page->assertSeeIn('@audit-log-count', '26 catatan')
-        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '1–20 dari 26')
-        ->assertAttribute('[data-test="audit-log-pagination"] div > :first-child', 'disabled', '')
-        ->click('[data-test="audit-log-pagination"] div > :last-child')
+    $page->assertSeeIn(ALF_RANGE, '1–10 dari 26')
+        ->assertAttribute(ALF_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '')
+        ->click(ALF_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
         ->assertQueryStringHas('page', '2')
-        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '21–26 dari 26')
-        ->assertAttribute('[data-test="audit-log-pagination"] div > :last-child', 'disabled', '');
+        ->assertSeeIn(ALF_RANGE, '11–20 dari 26')
+        ->click(ALF_PAGINATION.' button[aria-label="Ke halaman terakhir"]')
+        ->assertQueryStringHas('page', '3')
+        ->assertSeeIn(ALF_RANGE, '21–26 dari 26')
+        ->assertAttribute(ALF_PAGINATION.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '');
     expect(alfRowIds($page))->toHaveCount(6);
 
-    $page->click('[data-test="audit-log-pagination"] div > :first-child')->assertQueryStringHas('page', '1');
-    expect(alfRowIds($page))->toHaveCount(20);
+    $page->click(ALF_PAGINATION.' button[aria-label="Ke halaman pertama"]')->assertSeeIn(ALF_RANGE, '1–10 dari 26');
+    expect(alfRowIds($page))->toHaveCount(10);
 
     alfPickLogName($page, 'Jadwal & sesi')
         ->assertQueryStringHas('log_name', 'schedules')
-        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '1–20 dari 25')
-        ->click('[data-test="audit-log-pagination"] div > :last-child')
+        ->assertSeeIn(ALF_RANGE, '1–10 dari 25')
+        ->click(ALF_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
         ->assertQueryStringHas('log_name', 'schedules')
         ->assertQueryStringHas('page', '2')
-        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '21–25 dari 25');
+        ->assertSeeIn(ALF_RANGE, '11–20 dari 25');
 });
 
 it('OPS-05, D-219 b: sheet log non-klinis memuat waktu zona, pengguna, objek, Keterangan, serta Sebelum dan Sesudah berlabel', function () {
@@ -380,7 +410,7 @@ it('08-testing §5A, design/07 §5, D-114, D-219 b: tombol Detail, sheet, dan pe
         ->assertQueryStringHas('causer', 'rina');
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a: tanpa scroll horizontal, satu h1, target sentuh, daftar di ponsel, sheet muat layar di 390/768/1440', function () {
+it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scroll horizontal, satu h1, target sentuh, daftar di ponsel, sheet muat layar di 390/768/1440', function () {
     $logs = alfFixtures();
     $id = $logs['tooth']->id;
 
@@ -398,8 +428,8 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a: tanpa scroll hori
             ->assertSeeIn("@audit-log-{$id}", '14 Nov 2026, 09.00');
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script(alfHorizontalScroll()))->toBeFalse("lebar {$width}")
-            // Teks isian wajib 16px di ponsel (design/04 §2.1, DL-52); tablet/desktop memakai ukuran bawaan kit.
-            ->and($page->script('() => getComputedStyle(document.querySelector("#audit-log-causer")).fontSize'))->toBe($width < 768 ? '16px' : '14px', "lebar {$width}")
+            // D-300: teks kolom cari (`SearchField`) 16px di semua lebar (design/04 §2.1, DL-52; dulu 14px mulai 768px).
+            ->and($page->script('() => getComputedStyle(document.querySelector("#audit-log-causer")).fontSize'))->toBe('16px', "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#audit-log-causer").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#audit-log-name").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"audit-log-{$id}-detail\"]').getBoundingClientRect().height)"))

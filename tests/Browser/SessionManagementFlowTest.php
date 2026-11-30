@@ -74,6 +74,9 @@ function sessionPage(string $query = '?date='.SESSION_DATE, int $width = 1440): 
     return visit('/staff/sessions'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
+// D-291: rentang "1–10 dari N" di bar info atas tabel sesi.
+const SESSION_RANGE = '[data-test="session-table-info"] [data-slot="pagination-range"]';
+
 function sessionHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
@@ -85,7 +88,7 @@ function pickSessionOption(mixed $page, string $field, string $label): mixed
     return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
-it('SCHED-08, D-102: h1, judul, filter, tombol utama, total, kolom tabel, dan isi baris', function () {
+it('SCHED-08, D-102, D-288, D-291, D-292: h1, judul, filter berlabel di pemicu, tombol utama, rentang bar info, kolom tabel, dan isi baris', function () {
     $owner = sessionDoctor();
     $session = ownerSession($owner, attributes: ['capacity' => 5]);
     Appointment::factory()->count(2)->create(['appointment_session_id' => $session->id]);
@@ -93,14 +96,15 @@ it('SCHED-08, D-102: h1, judul, filter, tombol utama, total, kolom tabel, dan is
     sessionPage()
         ->assertTitleContains('Sesi')
         ->assertScript('document.querySelector("main h1").textContent', 'Sesi')
-        ->assertSeeIn('label[for="filter-date"]', 'Tanggal')
-        ->assertValue('#filter-date', SESSION_DATE)
-        ->assertSeeIn('label[for="filter-doctor"]', 'Dokter')
-        ->assertSeeIn('#filter-doctor', 'Semua dokter')
-        ->assertSeeIn('label[for="filter-branch"]', 'Cabang')
-        ->assertSeeIn('#filter-branch', 'Semua cabang')
+        // D-292: tanggal = tombol popover berisi tanggal ringkas; D-291: label di dalam pemicu ("Dokter: Semua").
+        ->assertSeeIn('#filter-date', 'Tanggal: 10 Nov 2036')
+        ->assertSeeIn('#filter-doctor', 'Dokter: Semua')
+        ->assertAttribute('#filter-doctor', 'aria-label', 'Dokter')
+        ->assertSeeIn('#filter-branch', 'Cabang: Semua')
+        ->assertAttribute('#filter-branch', 'aria-label', 'Cabang')
         ->assertSeeIn('@add-session-button', 'Buat sesi manual')
-        ->assertSeeIn('@session-count', '1 sesi')
+        // D-288: teks "1 sesi" dihapus; jumlah tetap terbaca di rentang bar info.
+        ->assertSeeIn(SESSION_RANGE, '1–1 dari 1')
         ->assertSeeIn(SESSION_TABLE.' thead [aria-label="Urutkan Tanggal"]', 'Tanggal')
         ->assertSeeIn(SESSION_TABLE.' thead', 'Jam')
         ->assertSeeIn(SESSION_TABLE.' thead [aria-label="Urutkan Dokter"]', 'Dokter')
@@ -116,7 +120,7 @@ it('SCHED-08, D-102: h1, judul, filter, tombol utama, total, kolom tabel, dan is
         ->assertAttribute("@edit-session-{$session->id}", 'aria-label', 'Ubah sesi 10 Nov 2036 08.00–08.30 WIB');
 });
 
-it('design/07 §3, design/04 §5.2/§7.1: terisi rata kanan tabular-nums, badge tone per state, urut props, zona cabang', function () {
+it('design/07 §3, design/04 §5.2/§7.1, D-288: terisi rata kanan tabular-nums, badge tone per state, urut props, zona cabang', function () {
     $owner = sessionDoctor('Cabang Timur', 'Asia/Makassar');
     $cancelled = ownerSession($owner, '2036-11-10 05:00:00', ['state' => SessionState::Cancelled]);
     $open = ownerSession($owner, '2036-11-10 00:00:00');
@@ -126,7 +130,7 @@ it('design/07 §3, design/04 §5.2/§7.1: terisi rata kanan tabular-nums, badge 
         ->assertSeeIn("@session-{$open->id}", '08.00–08.30 WITA')
         ->assertSeeIn("[data-test=\"session-{$closed->id}\"] [data-slot=\"badge\"]", 'Ditutup')
         ->assertSeeIn("[data-test=\"session-{$cancelled->id}\"] [data-slot=\"badge\"]", 'Dibatalkan')
-        ->assertSeeIn('@session-count', '3 sesi');
+        ->assertSeeIn(SESSION_RANGE, '1–3 dari 3');
 
     $badgeClass = fn (AppointmentSession $session) => $page->script("() => document.querySelector('[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]').className");
     expect($badgeClass($open))->toContain('bg-success-soft')
@@ -138,14 +142,18 @@ it('design/07 §3, design/04 §5.2/§7.1: terisi rata kanan tabular-nums, badge 
         ->toBe(["session-{$open->id}", "session-{$closed->id}", "session-{$cancelled->id}"]);
 });
 
-it('D-100, D-102: tanpa query filter tanggal bawaan hari ini menurut zona klinik', function () {
+it('D-100, D-102, D-292: tanpa query filter tanggal bawaan hari ini menurut zona klinik (pilihan cepat "Hari ini" aktif)', function () {
     sessionDoctor();
 
     sessionPage('')
-        ->assertValue('#filter-date', now(config('clinic.timezone'))->toDateString());
+        ->assertSeeIn('#filter-date', 'Tanggal: Hari ini')
+        ->click('#filter-date')
+        ->assertCount('[data-test="session-filter-date-popover"] button[aria-pressed="true"]', 1)
+        ->assertSeeIn('[data-test="session-filter-date-popover"] button[aria-pressed="true"]', 'Hari ini')
+        ->assertPresent('[data-test="session-filter-date-popover"] td[data-day="'.now(config('clinic.timezone'))->toDateString().'"][data-selected="true"]');
 });
 
-it('SCHED-08, D-102: filter tanggal, dokter, dan cabang langsung diterapkan lewat URL', function () {
+it('SCHED-08, D-102, D-291, D-292: filter tanggal (popover kalender), dokter, dan cabang langsung diterapkan lewat URL', function () {
     $owner = sessionDoctor();
     $second = Branch::factory()->create(['name' => 'Cabang Melati', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $second->id]);
@@ -165,14 +173,15 @@ it('SCHED-08, D-102: filter tanggal, dokter, dan cabang langsung diterapkan lewa
     $page->assertQueryStringHas('branch_id', (string) $second->id)
         ->assertMissing("@session-{$first->id}")
         ->assertPresent("@session-{$other->id}")
-        ->assertSeeIn('#filter-branch', 'Cabang Melati');
+        ->assertSeeIn('#filter-branch', 'Cabang: Cabang Melati');
 
     pickSessionOption($page, 'filter-doctor', 'drg. Heidi Mariska');
     $page->assertQueryStringHas('doctor_id', (string) $owner->doctor->id)
         ->assertQueryStringHas('branch_id', (string) $second->id);
 
-    $page->fill('#filter-date', '2036-11-11')
+    $page->click('#filter-date')->click('[data-test="session-filter-date-popover"] td[data-day="2036-11-11"] button')
         ->assertQueryStringHas('date', '2036-11-11')
+        ->assertSeeIn('#filter-date', 'Tanggal: 11 Nov 2036')
         ->assertMissing("@session-{$other->id}")
         ->assertSeeIn('@session-empty', 'Belum ada sesi pada tanggal ini.');
 
@@ -182,13 +191,13 @@ it('SCHED-08, D-102: filter tanggal, dokter, dan cabang langsung diterapkan lewa
         ->assertNoJavaScriptErrors();
 });
 
-it('D-102: state kosong dan tanpa praktik tombol utama nonaktif dengan keterangan', function () {
+it('D-102, D-288: state kosong dan tanpa praktik tombol utama nonaktif dengan keterangan', function () {
     sessionDoctor();
 
     sessionPage()
         ->assertSeeIn('@session-empty', 'Belum ada sesi pada tanggal ini.')
         ->assertScript('document.querySelectorAll(`'.SESSION_TABLE.' tbody tr`).length', 1)
-        ->assertSeeIn('@session-count', '0 sesi');
+        ->assertSeeIn(SESSION_RANGE, '0 dari 0');
 
     $this->actingAs(User::factory()->doctor()->withCurrentConsent()->create());
     sessionPage()
@@ -217,7 +226,7 @@ it('SCHED-06, D-102: sheet Buat sesi manual berisi label, nilai awal tanggal fil
         ->assertSeeIn('@cancel-session-button', 'Kembali');
 });
 
-it('SCHED-06, D-100, D-102: buat sesi manual menyimpan, toast, dan tetap di tanggal filter', function () {
+it('SCHED-06, D-100, D-102, D-292: buat sesi manual menyimpan, toast, dan tetap di tanggal filter', function () {
     $owner = sessionDoctor();
 
     $page = sessionPage()
@@ -229,7 +238,7 @@ it('SCHED-06, D-100, D-102: buat sesi manual menyimpan, toast, dan tetap di tang
         ->assertSee('Sesi manual berhasil ditambahkan.')
         ->assertMissing('[role="dialog"]')
         ->assertQueryStringHas('date', SESSION_DATE)
-        ->assertValue('#filter-date', SESSION_DATE);
+        ->assertSeeIn('#filter-date', 'Tanggal: 10 Nov 2036');
 
     $session = AppointmentSession::query()->sole();
     expect($session->doctor_id)->toBe($owner->doctor->id)

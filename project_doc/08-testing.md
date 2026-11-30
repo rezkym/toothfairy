@@ -207,9 +207,9 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 10. **Penjaga adopsi Data Table [D-265]:** `resources/js/lib/data-table-adoption.test.tsx` (12 test) memindai halaman dan komponen delapan daftar: tiap area memasang `<DataTable`; tanpa `<Table*>`/`<table>`/`<tr>`/`<th>`/`<td>` native, tanpa impor `ui/table`, tanpa `SearchField`; `ui/pagination` hanya di `pages/staff/approvals/index.tsx` (konstanta bernama `SHARED_PAGINATOR_FILES`; `ui/pagination` kini ada lagi sebagai primitif `DataTablePagination` [D-294], sehingga penjaga ini tetap hanya memeriksa pemakaian langsung di area daftar; cakupan penjaga tetap delapan area, sedangkan daftar lain ikut Data Table lewat D-285). PHPStan (Larastan, level 7, `phpstan.neon`) memindai `app/`, `bootstrap/app.php`, `config/`, `database/`, dan `routes/`, tetapi tidak `tests/`, jadi galat tipe pada closure `ListSort` di FormRequest tidak dibuktikan oleh test (arrow function mengembalikan `Builder`, kontrak meminta `void`): tulis closure `: void`.
 11. **Concurrency dan `phpunit.lane.xml` [D-110]:** suite `Concurrency` menegaskan nama database `toothfairy_poli_gigi_testing`, sehingga dengan `phpunit.lane.xml` ketujuh test itu (jumlah pada jalur A–F; sejak `ParallelSelectedAppointmentsTest` T13.8 menjadi sembilan) gagal hanya karena gerbang nama database (bukan karena kode). `phpunit.lane.xml` bukan berkas tetap: salinan lokal `phpunit.xml` per worktree jalur, dibuat dengan `sed` sebelum test dan dikecualikan lewat `.git/info/exclude`, sehingga tidak ada di repo [D-243]. Jalur A, C, D, E, dan F menjalankannya dengan `phpunit.xml` asli di bawah kunci giliran F2 (7/7); jalur B menyerahkannya ke orchestrator karena larangan menyentuh database bersama.
 
-### 3b. Penyelarasan test integrasi Data Table (30 Nov 2026) [D-285..D-299]
+### 3b. Penyelarasan test integrasi Data Table (30 Nov 2026) [D-285..D-302]
 
-**Dasar:** D-285..D-299 (semua tabel daftar menjadi Data Table, cari otomatis, bar atas, pemilih tanggal, paginasi bernomor, ukuran tombol baris, tinggi baris riwayat kunjungan) dan dokumen yang diselaraskan bersamanya (`design/04` §7, `design/06`, `design/07` §2/§2a, `03`, `06`, `11`). Keputusan ini sengaja diambil setelah test lama ditulis, sehingga sebagian test lama merah **karena harapannya sudah diganti keputusan**, bukan karena kode rusak.
+**Dasar:** D-285..D-302 (semua tabel daftar menjadi Data Table, cari otomatis, bar atas, pemilih tanggal, paginasi bernomor, ukuran tombol baris, tinggi baris riwayat kunjungan) dan dokumen yang diselaraskan bersamanya (`design/04` §7, `design/06`, `design/07` §2/§2a, `03`, `06`, `11`). Keputusan ini sengaja diambil setelah test lama ditulis, sehingga sebagian test lama merah **karena harapannya sudah diganti keputusan**, bukan karena kode rusak.
 
 **Aturan (menegaskan §0, bukan pengecualian):**
 
@@ -231,6 +231,9 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 | Laporan | Segmen Periode tetap, satu tombol rentang `required` maks. 366 hari, tanpa teks "Tanggal mulai/Tanggal akhir" di halaman | D-295 |
 | Tombol aksi di baris tabel | 44px di bawah 768px, **32px mulai 768px** (`h-11 md:h-8`); harapan "≥40px di 768px" untuk tombol baris diganti | D-297 |
 | Tinggi baris `patient/visits` | Diukur pada `tr` `[data-test="patient-visit-{id}"]`: ≥64px di ponsel, 48px mulai 768px; bukan pada tautan di dalamnya. Bila baris ponsel < 64px, kodenya yang diperbaiki | D-298 |
+| Teks kolom cari | `SearchField` 16px di semua lebar (bukan 14px mulai 768px) | D-300 |
+| Tab bawaan di URL | Cari di `staff/schedules` tanpa `?tab=` tidak menulis `tab=routine`; `?tab=` yang sudah ada (mis. `exceptions`) tetap terbawa | D-301 |
+| Filter Laporan di ponsel | Di bawah 768px keempat filter pilihan selebar penuh; harapan D-210 "teks pilihan tidak terpotong" tetap | D-302 |
 
 **Berkas yang diselaraskan dan hasilnya** ditulis di `microtask/jalur/integrasi-dt-catatan.md` oleh worker test (T1 Pest Unit/Feature, T2 Vitest + `tsc`, T3 Pest Browser); angka garis awal (sebelum penyelarasan test) ada di sana.
 

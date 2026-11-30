@@ -235,7 +235,7 @@ it('08-testing §5A, design/07 §5, D-114 [D-187]: alur keyboard — Tab ke tab 
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §5/§7, design/04 §2.2/§7.2 (K1) [D-187]: kartu unggah dan daftar lampiran rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px; tombol unggah penuh lebar di ponsel', function () {
+it('NFR-01, design/03 §5/§7, design/04 §2.2/§7.2 (K1) [D-187], D-297: kartu unggah dan daftar lampiran rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px, tombol baris tabel 44/32px; tombol unggah penuh lebar di ponsel', function () {
     [$doctorUser, $visit] = filesVisitFixture();
     $file = storedMedicalFile($visit, $doctorUser, 'Rontgen panoramik rahang atas dan bawah sebelum perawatan saluran akar');
     test()->actingAs($doctorUser);
@@ -253,7 +253,8 @@ it('NFR-01, design/03 §5/§7, design/04 §2.2/§7.2 (K1) [D-187]: kartu unggah 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($buttonHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($inputHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
-            ->and($downloadHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            // D-297: "Unduh" kini tombol aksi di baris tabel `h-11 md:h-8` (dulu ≥40px di 768px); kontrol unggah tetap 44/40.
+            ->and($downloadHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}")
             ->and($downloadRight)->toBeLessThanOrEqual($width, "lebar {$width}");
 
         if ($width < 768) {

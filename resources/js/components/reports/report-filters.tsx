@@ -202,60 +202,68 @@ export function ReportFilters({
                         }
                     />
 
-                    <DataTableFilterSelect
-                        id="report-branch"
-                        data-test="report-filter-branch"
-                        label="Cabang"
-                        allLabel="Semua cabang"
-                        value={
-                            filters.branch_id === null
-                                ? null
-                                : String(filters.branch_id)
-                        }
-                        options={options.branches.map((branch) => ({
-                            value: String(branch.id),
-                            label: branch.name,
-                        }))}
-                        error={errors.branch_id}
-                        onChange={(value) => apply({ branch_id: toId(value) })}
-                    />
-                    <DataTableFilterSelect
-                        id="report-doctor"
-                        data-test="report-filter-doctor"
-                        label="Dokter"
-                        allLabel="Semua dokter"
-                        value={
-                            filters.doctor_id === null
-                                ? null
-                                : String(filters.doctor_id)
-                        }
-                        options={options.doctors.map((doctor) => ({
-                            value: String(doctor.id),
-                            label: doctor.display_name,
-                        }))}
-                        error={errors.doctor_id}
-                        onChange={(value) => apply({ doctor_id: toId(value) })}
-                    />
-                    <DataTableFilterSelect
-                        id="report-status"
-                        data-test="report-filter-status"
-                        label="Status"
-                        allLabel="Semua status"
-                        value={filters.status}
-                        options={options.statuses}
-                        error={errors.status}
-                        onChange={(value) => apply({ status: value })}
-                    />
-                    <DataTableFilterSelect
-                        id="report-source"
-                        data-test="report-filter-source"
-                        label="Sumber"
-                        allLabel="Semua sumber"
-                        value={filters.source}
-                        options={options.sources}
-                        error={errors.source}
-                        onChange={(value) => apply({ source: value })}
-                    />
+                    {/* D-302: di bawah 768px tiap filter pilihan selebar penuh (satu per baris) agar "Label: Semua" tidak
+                        terpotong; mulai 768px wadah ini `contents` sehingga tata letak bar atas tidak berubah. */}
+                    <div className="grid basis-full gap-3 md:contents">
+                        <DataTableFilterSelect
+                            id="report-branch"
+                            data-test="report-filter-branch"
+                            label="Cabang"
+                            allLabel="Semua cabang"
+                            value={
+                                filters.branch_id === null
+                                    ? null
+                                    : String(filters.branch_id)
+                            }
+                            options={options.branches.map((branch) => ({
+                                value: String(branch.id),
+                                label: branch.name,
+                            }))}
+                            error={errors.branch_id}
+                            onChange={(value) =>
+                                apply({ branch_id: toId(value) })
+                            }
+                        />
+                        <DataTableFilterSelect
+                            id="report-doctor"
+                            data-test="report-filter-doctor"
+                            label="Dokter"
+                            allLabel="Semua dokter"
+                            value={
+                                filters.doctor_id === null
+                                    ? null
+                                    : String(filters.doctor_id)
+                            }
+                            options={options.doctors.map((doctor) => ({
+                                value: String(doctor.id),
+                                label: doctor.display_name,
+                            }))}
+                            error={errors.doctor_id}
+                            onChange={(value) =>
+                                apply({ doctor_id: toId(value) })
+                            }
+                        />
+                        <DataTableFilterSelect
+                            id="report-status"
+                            data-test="report-filter-status"
+                            label="Status"
+                            allLabel="Semua status"
+                            value={filters.status}
+                            options={options.statuses}
+                            error={errors.status}
+                            onChange={(value) => apply({ status: value })}
+                        />
+                        <DataTableFilterSelect
+                            id="report-source"
+                            data-test="report-filter-source"
+                            label="Sumber"
+                            allLabel="Semua sumber"
+                            value={filters.source}
+                            options={options.sources}
+                            error={errors.source}
+                            onChange={(value) => apply({ source: value })}
+                        />
+                    </div>
                 </>
             }
         />

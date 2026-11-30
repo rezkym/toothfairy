@@ -78,7 +78,7 @@ function pickExportOption(mixed $page, string $field, string $label): mixed
     return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
-it('REPORT-06, design/07 §2, D-211, D-212: pemegang reports.export melihat satu tombol utama "Ekspor"; menu berisi tiga tautan unduh berteks baku dengan href = filter terpakai + format', function () {
+it('REPORT-06, design/07 §2, D-211, D-212, D-295: pemegang reports.export melihat satu tombol utama "Ekspor"; menu berisi tiga tautan unduh berteks baku dengan href = filter terpakai + format', function () {
     [, , $melati] = exportReportDoctor();
     $page = exportPage()
         ->assertSeeIn(EXPORT_TRIGGER, 'Ekspor')
@@ -107,7 +107,11 @@ it('REPORT-06, design/07 §2, D-211, D-212: pemegang reports.export melihat satu
     pickExportOption($page, 'report-status', 'Dibatalkan')->assertQueryStringHas('status', 'cancelled');
     assertExportHrefs($page, [...$base, 'branch_id' => $melati->branch_id, 'status' => 'cancelled']);
 
-    $page->fill('#report-date-to', '2036-11-12')->assertQueryStringHas('date_to', '2036-11-12');
+    // D-295: rentang dipilih lewat satu tombol popover kalender (dua tanggal), bukan isian "Tanggal akhir".
+    $page->click('#report-date')
+        ->click('[data-test="report-filter-date-popover"] td[data-day="'.EXPORT_FROM.'"] button')
+        ->click('[data-test="report-filter-date-popover"] td[data-day="2036-11-12"] button')
+        ->assertQueryStringHas('date_to', '2036-11-12');
     assertExportHrefs($page, ['date_from' => EXPORT_FROM, 'date_to' => '2036-11-12', 'branch_id' => $melati->branch_id, 'status' => 'cancelled']);
 
     $page->click('[data-test="report-period"] button:has-text("Hari")')->assertQueryStringHas('period', 'day');

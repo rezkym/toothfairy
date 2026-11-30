@@ -56,7 +56,7 @@ function followUpTab(Visit $visit, int $width = 1440): mixed
     return visit("/staff/visits/{$visit->id}?tab=follow-ups")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('MED-07, design/06 §4, design/03 §7, design/04 §2.1 [D-188, D-190 b/d/e]: tab "Kontrol" ber-URL, kosong; tambah di sheet → 422 tanggal lampau di bawah field + fokus, lalu tersimpan → toast + baris; "Ubah" menyimpan saran', function () {
+it('MED-07, design/06 §4, design/03 §7, design/04 §2.1 [D-188, D-190 b/d/e], D-288, D-289: tab "Kontrol" ber-URL, kosong; tambah di sheet → 422 tanggal lampau di bawah field + fokus, lalu tersimpan → toast + baris; "Ubah" menyimpan saran', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -96,7 +96,8 @@ it('MED-07, design/06 §4, design/03 §7, design/04 §2.1 [D-188, D-190 b/d/e]: 
 
     $page->assertSeeIn("@staff-follow-up-{$followUp->id}", followUpDateText(7))
         ->assertSeeIn("@staff-follow-up-{$followUp->id}", 'Terjadwal')
-        ->assertSeeIn('@staff-follow-up-list', '1 jadwal kontrol')
+        // D-288: teks "1 jadwal kontrol" dihapus; panel kini tabel tanpa paginator (D-289), jumlah dihitung dari barisnya.
+        ->assertScript('() => document.querySelectorAll(\'[data-test="staff-follow-up-table"] tbody tr\').length', 1)
         ->click("@follow-up-edit-{$followUp->id}")
         ->assertSeeIn('[role="dialog"]', 'Ubah jadwal kontrol Siti Aminah')
         ->assertValue('#note', 'Kontrol tambalan gigi geraham kiri.')
