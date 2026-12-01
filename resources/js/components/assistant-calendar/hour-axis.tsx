@@ -1,8 +1,10 @@
 import {
     axisStyle,
+    sessionHeightPx,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
 import { zoneAbbreviation } from '@/lib/format-date';
+import { cn } from '@/lib/utils';
 import type { NowTime } from '@/components/assistant-calendar/use-now-time';
 import type { CalendarAxis } from '@/types/assistant-calendar';
 
@@ -16,6 +18,18 @@ type HourAxisProps = {
     now: NowTime | null;
 };
 
+/** Label jam sumbu yang lebih dekat dari ini ke bubble jam sekarang disembunyikan (A1 #15, design/04 §14.3). */
+const NOW_LABEL_CLEARANCE_PX = 16;
+
+/** Label jam sumbu disembunyikan (tetap di DOM) bila jaraknya < 16px dari bubble jam sekarang. */
+function nearNow(hour: number, now: NowTime | null): boolean {
+    return (
+        now !== null &&
+        sessionHeightPx(Math.abs(now.minute - hour * 60)) <
+            NOW_LABEL_CLEARANCE_PX
+    );
+}
+
 /** "08.00" dari jam penuh. */
 function hourLabel(hour: number): string {
     return `${String(hour).padStart(2, '0')}.00`;
@@ -23,7 +37,7 @@ function hourLabel(hour: number): string {
 
 /**
  * Sumbu jam (design/04 §14.3): kolom `w-14` yang menempel di kiri bingkai; sudut atas berisi singkatan zona sumbu,
- * lalu label jam penuh tiap `--slot-hour-height` (skala tampilan). Penanda jam sekarang (titik + bubble) bila `now` ada.
+ * lalu label jam penuh tiap `--calendar-hour-height` (skala tetap 80px, D-314). Penanda jam sekarang (titik + bubble) bila `now` ada.
  */
 export function HourAxis({ axis, timezone, now }: HourAxisProps) {
     const hours = Array.from(
@@ -50,11 +64,14 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                 {hours.map((hour) => (
                     <div
                         key={hour}
-                        className="h-(--slot-hour-height) border-t border-table-border first:border-t-0"
+                        className="h-(--calendar-hour-height) border-t border-table-border first:border-t-0"
                     >
                         <span
                             data-test="calendar-hour-label"
-                            className="block px-2 pt-1 text-right text-xs text-muted-foreground tabular-nums"
+                            className={cn(
+                                'block px-2 pt-1 text-right text-xs text-muted-foreground tabular-nums',
+                                nearNow(hour, now) && 'invisible',
+                            )}
                         >
                             {hourLabel(hour)}
                         </span>
@@ -63,7 +80,10 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                 {/* Label penutup di akhir sumbu (keputusan orchestrator K #5): di dalam kolom agar tidak menambah gulir. */}
                 <span
                     data-test="calendar-hour-label"
-                    className="absolute inset-x-0 bottom-0 block px-2 pb-1 text-right text-xs text-muted-foreground tabular-nums"
+                    className={cn(
+                        'absolute inset-x-0 bottom-0 block px-2 pb-1 text-right text-xs text-muted-foreground tabular-nums',
+                        nearNow(axis.end_hour, now) && 'invisible',
+                    )}
                 >
                     {hourLabel(axis.end_hour)}
                 </span>

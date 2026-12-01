@@ -64,16 +64,14 @@ describe('berkas kalender asisten: token saja', () => {
     );
 
     it.each(files.map((path) => [label(path), path]))(
-        '%s: atribut style hanya dari slotStyle/axisStyle/hourHeightStyle (variabel --slot-*)',
+        '%s: atribut style hanya dari slotStyle/axisStyle (variabel --slot-*; skala tetap D-314)',
         (_name, path) => {
             const source = read(path);
 
             expect(source).not.toMatch(/style=\{\{/);
 
             for (const match of source.matchAll(/style=\{([^}]*)\}/g)) {
-                expect(match[1]).toMatch(
-                    /^\s*(slotStyle|axisStyle|hourHeightStyle)\(/,
-                );
+                expect(match[1]).toMatch(/^\s*(slotStyle|axisStyle)\(/);
             }
         },
     );

@@ -159,3 +159,92 @@ describe('FreshnessIndicator — className', () => {
         expect(root?.className).toContain('justify-end');
     });
 });
+
+// Harapan: design/04 §6 "Varian inline khusus kalender asisten" (D-319 (4)), design/07 §2d v2 (teks sebaris).
+describe('FreshnessIndicator — varian bawaan tidak berubah (D-319 (4))', () => {
+    it.each([
+        ['segar', { isStale: false }],
+        ['basi', { isStale: true }],
+        ['basi tanpa data', { isStale: true, lastUpdatedAt: null }],
+        ['memuat', { isStale: false, lastUpdatedAt: null }],
+    ])(
+        '%s: variant="default" sama persis dengan tanpa variant',
+        (_name, props) => {
+            renderIndicator(props);
+            const withoutVariant = document.body.innerHTML;
+
+            cleanup();
+            renderIndicator({ ...props, variant: 'default' });
+
+            expect(document.body.innerHTML).toBe(withoutVariant);
+        },
+    );
+
+    it('basi bawaan tetap Alert (bukan baris inline)', () => {
+        renderIndicator({ isStale: true, lastUpdatedAt: STALE_SINCE });
+
+        expect(document.querySelector('[data-slot="alert"]')).not.toBeNull();
+    });
+});
+
+describe('FreshnessIndicator — varian inline (kalender asisten, D-319 (4))', () => {
+    it('segar: sama seperti bawaan (titik + "Diperbarui 14.32.05")', () => {
+        const { root } = renderIndicator({ variant: 'inline' });
+
+        expect(root?.getAttribute('data-state')).toBe('fresh');
+        expect(screen.getByText('Diperbarui 14.32.05').className).toContain(
+            'text-xs',
+        );
+    });
+
+    it('basi: satu baris tanpa Alert, ikon peringatan, "Belum diperbarui sejak 14.31", tautan "Muat ulang"; role="status"', () => {
+        const { root, onRetry } = renderIndicator({
+            variant: 'inline',
+            isStale: true,
+            lastUpdatedAt: STALE_SINCE,
+        });
+
+        expect(root?.getAttribute('data-state')).toBe('stale');
+        expect(root?.getAttribute('role')).toBe('status');
+        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+        expect(root?.className).toContain('min-h-5');
+        expect(root?.className).toContain('items-center');
+
+        const text = screen.getByText('Belum diperbarui sejak 14.31');
+
+        expect(text.className).toContain('text-xs');
+        expect(text.className).toContain('text-muted-foreground');
+
+        const icon = root?.querySelector('svg');
+
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(icon?.getAttribute('class')).toContain(
+            'text-warning-foreground',
+        );
+        expect(icon?.getAttribute('class')).toContain('size-4');
+
+        const retry = screen.getByRole('button', { name: 'Muat ulang' });
+
+        expect(retry.getAttribute('data-variant') ?? retry.className).toMatch(
+            /link|underline/,
+        );
+        expect(retry.className).toContain('min-h-11');
+        expect(retry.className).toContain('md:min-h-0');
+
+        fireEvent.click(retry);
+
+        expect(onRetry).toHaveBeenCalledOnce();
+        expect(screen.queryByText(/Periksa koneksi internet/)).toBeNull();
+    });
+
+    it('basi tanpa data: "Data belum dapat dimuat"', () => {
+        renderIndicator({
+            variant: 'inline',
+            isStale: true,
+            lastUpdatedAt: null,
+        });
+
+        expect(screen.getByText('Data belum dapat dimuat')).toBeTruthy();
+        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+    });
+});

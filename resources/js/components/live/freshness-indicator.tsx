@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,6 +14,11 @@ type FreshnessIndicatorProps = {
     /** Biasanya `refresh` dari `usePolling`. */
     onRetry: () => void;
     className?: string;
+    /**
+     * `inline` khusus kalender asisten (design/04 §6, D-319 (4)): basi tampil sebaris tanpa `Alert` dan tanpa mengubah
+     * tinggi. Bawaan `default` tidak berubah untuk pemakaian lain.
+     */
+    variant?: 'default' | 'inline';
 };
 
 /**
@@ -27,7 +33,19 @@ export function FreshnessIndicator({
     timeZone,
     onRetry,
     className,
+    variant = 'default',
 }: FreshnessIndicatorProps) {
+    if (isStale && variant === 'inline') {
+        return (
+            <InlineStale
+                lastUpdatedAt={lastUpdatedAt}
+                timeZone={timeZone}
+                onRetry={onRetry}
+                className={className}
+            />
+        );
+    }
+
     if (isStale) {
         const message =
             lastUpdatedAt === null
@@ -85,6 +103,48 @@ export function FreshnessIndicator({
             <span className="text-xs text-muted-foreground tabular-nums">
                 {`Diperbarui ${formatTimeWithSeconds(lastUpdatedAt, timeZone)}`}
             </span>
+        </div>
+    );
+}
+
+/** Basi sebaris (varian `inline`): ikon + kalimat + tautan "Muat ulang"; diumumkan sekali lewat `role="status"`. */
+function InlineStale({
+    lastUpdatedAt,
+    timeZone,
+    onRetry,
+    className,
+}: Pick<
+    FreshnessIndicatorProps,
+    'lastUpdatedAt' | 'timeZone' | 'onRetry' | 'className'
+>) {
+    const message =
+        lastUpdatedAt === null
+            ? 'Data belum dapat dimuat'
+            : `Belum diperbarui sejak ${formatTime(lastUpdatedAt, timeZone)}`;
+
+    return (
+        <div
+            role="status"
+            data-test="freshness-indicator"
+            data-state="stale"
+            className={cn('flex min-h-5 items-center gap-2', className)}
+        >
+            <AlertTriangle
+                aria-hidden="true"
+                className="size-4 shrink-0 text-warning-foreground"
+            />
+            <span className="text-xs text-muted-foreground tabular-nums">
+                {message}
+            </span>
+            <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto min-h-11 px-0 text-xs md:min-h-0"
+                onClick={onRetry}
+            >
+                Muat ulang
+            </Button>
         </div>
     );
 }

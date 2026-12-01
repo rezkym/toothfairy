@@ -1,3 +1,4 @@
+import type { SessionChip } from '@/components/assistant-calendar/calendar-geometry';
 import type { CalendarView } from '@/types/assistant-calendar';
 
 /**
@@ -19,12 +20,14 @@ export const CALENDAR_TEXT = {
     noSession: 'Tidak ada sesi',
     emptyDoctors: 'Belum ada dokter yang Anda tangani.',
     emptySessions: 'Tidak ada sesi pada tanggal ini.',
-    continuesBefore: 'Lanjutan dari hari sebelumnya',
-    continuesAfter: 'Berlanjut ke hari berikutnya',
-    full: 'Penuh',
-    running: 'Sedang berjalan',
-    pendingReviewButton: 'Tinjau',
     calendarLabel: 'Kalender sesi',
+    registerShort: 'Daftarkan',
+    pendingBadge: 'Belum disetujui',
+    rescheduleRequest: 'Pindah jadwal',
+    dragInstructions:
+        'Tekan Spasi untuk mengambil. Panah atas dan bawah mengubah urutan, panah kiri dan kanan memilih sesi lain. Tekan Enter untuk melepas atau Esc untuk membatalkan.',
+    dragDropped: 'Dilepas. Konfirmasi di dialog.',
+    dateTriggerSuffix: 'ubah tanggal',
 } as const;
 
 export function previousLabel(view: CalendarView): string {
@@ -35,8 +38,18 @@ export function nextLabel(view: CalendarView): string {
     return view === 'week' ? 'Pekan berikutnya' : 'Hari berikutnya';
 }
 
-export function pendingReminderText(count: number): string {
-    return `${count} pendaftaran menunggu untuk sesi hari ini`;
+/** Tombol toolbar "N menunggu" (D-315, design/07 §2d). */
+export function pendingButtonText(count: number): string {
+    return `${count} menunggu`;
+}
+
+export function pendingButtonLabel(count: number): string {
+    return `${count} pendaftaran menunggu persetujuan, buka Persetujuan`;
+}
+
+/** `aria-label` tanggal-judul toolbar (D-319 (4)). */
+export function dateTriggerLabel(longDate: string): string {
+    return `Tanggal: ${longDate}, ${CALENDAR_TEXT.dateTriggerSuffix}`;
 }
 
 export function dayHeaderPatients(count: number): string {
@@ -47,35 +60,134 @@ export function weekHeaderPatients(count: number): string {
     return `${count} pasien`;
 }
 
-export function capacityText(filled: number, capacity: number): string {
-    return `Terisi ${filled}/${capacity}`;
-}
-
-/** `aria-label` blok sesi; `range` = `formatSessionTime` (jam + singkatan zona cabang, R0 S7). */
-export function sessionLabel(
+/** Label kecil pita "09.30–10.00 · 5/5" (design/04 §14.4, D-318 (1)). */
+export function sessionShortLabel(
     range: string,
-    doctorName: string,
-    branchName: string,
     filled: number,
     capacity: number,
 ): string {
-    return `Sesi ${range}, ${doctorName}, ${branchName}, terisi ${filled} dari ${capacity}`;
+    return `${range} · ${filled}/${capacity}`;
 }
 
-export function sessionPatientsLabel(range: string): string {
-    return `Pasien sesi ${range}`;
+type SessionLabelParts = {
+    range: string;
+    doctorName: string;
+    branchName: string;
+    stateLabel: string;
+    filled: number;
+    capacity: number;
+    isRunning: boolean;
+    isFull: boolean;
+    continuesBefore: boolean;
+    continuesAfter: boolean;
+    walkInReason: string | null;
+};
+
+/** `aria-label` dan `title` pita (design/07 §2d v2); `range` = jam + singkatan zona cabang (R0 S7). */
+export function sessionLabel(parts: SessionLabelParts): string {
+    return [
+        `Sesi ${parts.range}`,
+        parts.doctorName,
+        parts.branchName,
+        parts.stateLabel,
+        `terisi ${parts.filled} dari ${parts.capacity}`,
+        parts.isRunning && 'sedang berjalan',
+        parts.isFull && 'penuh',
+        parts.continuesBefore && 'berlanjut dari hari sebelumnya',
+        parts.continuesAfter && 'berlanjut ke hari berikutnya',
+        parts.walkInReason,
+    ]
+        .filter(Boolean)
+        .join(', ');
 }
 
+/** `aria-label` kotak janji temu (design/07 §2d v2). */
 export function appointmentLabel(
     queueNumber: number,
     patientName: string,
     statusLabel: string,
+    sourceLabel: string,
 ): string {
-    return `No. ${queueNumber}, ${patientName}, ${statusLabel}`;
+    return `No. ${queueNumber}, ${patientName}, ${statusLabel}, ${sourceLabel}`;
 }
 
-export function walkInButtonText(remaining: number): string {
-    return `Daftarkan pasien (sisa ${remaining})`;
+/** `aria-label` kotak menunggu persetujuan (D-315, D-323). */
+export function pendingLabel(
+    patientName: string,
+    range: string,
+    isRescheduleRequest: boolean,
+): string {
+    const label = `${patientName}, menunggu persetujuan, sesi ${range}`;
+
+    return isRescheduleRequest ? `${label}, permintaan pindah jadwal` : label;
+}
+
+export function approveLabel(patientName: string): string {
+    return `Setujui ${patientName}`;
+}
+
+export function rejectLabel(patientName: string): string {
+    return `Tolak ${patientName}`;
+}
+
+/** Teks chip pita: "+N pasien", "N pasien", atau "Daftarkan" (design/04 §14.4). */
+export function chipText(chip: SessionChip): string {
+    switch (chip.kind) {
+        case 'more':
+            return `+${chip.hidden} pasien`;
+        case 'all':
+            return `${chip.total} pasien`;
+        case 'register':
+            return CALENDAR_TEXT.registerShort;
+    }
+}
+
+export function chipLabel(chip: SessionChip, range: string): string {
+    switch (chip.kind) {
+        case 'more':
+            return `Lihat ${chip.hidden} pasien lain di sesi ${range}`;
+        case 'all':
+            return `Lihat ${chip.total} pasien di sesi ${range}`;
+        case 'register':
+            return `Buka daftar pasien sesi ${range} untuk mendaftarkan pasien`;
+    }
+}
+
+// Drag (design/07 §2d "Drag: pengumuman" dan "teks di hantu"); `range` = jam sesi.
+export function dragPickedText(
+    patientName: string,
+    range: string,
+    position: number,
+): string {
+    return `Diambil. ${patientName}, sesi ${range}, urutan ke-${position}.`;
+}
+
+export function dragPositionText(position: number, range: string): string {
+    return `Urutan ke-${position} di sesi ${range}.`;
+}
+
+export function dragSessionText(
+    range: string,
+    doctorName: string,
+    remaining: number,
+): string {
+    return `Sesi ${range}, ${doctorName}, sisa ${remaining}.`;
+}
+
+export function dragForbiddenText(range: string, reason: string): string {
+    return `Tidak bisa dipindah ke sesi ${range}: ${reason}`;
+}
+
+export function dragCancelText(patientName: string, range: string): string {
+    return `Batal. ${patientName} kembali ke sesi ${range}.`;
+}
+
+export function ghostPositionText(position: number): string {
+    return `Urutan ke-${position}`;
+}
+
+export function ghostSessionText(range: string, remaining: number): string {
+    return `Pindah ke ${range} (sisa ${remaining})`;
 }
 
 export function walkInButtonLabel(range: string, remaining: number): string {

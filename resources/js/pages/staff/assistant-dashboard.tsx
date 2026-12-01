@@ -1,25 +1,51 @@
-import { Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
 import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
-import {
-    CALENDAR_TEXT,
-    pendingReminderText,
-} from '@/components/assistant-calendar/calendar-text';
+import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
+// STUB SEMENTARA F1: diganti `MoveAppointmentDialog` milik P2 (`panels/move-appointment-dialog.tsx`) saat integrasi.
+import { MoveAppointmentDialog } from '@/components/assistant-calendar/move-appointment-dialog-stub';
 import { useCalendarPanels } from '@/components/assistant-calendar/use-calendar-panels';
 import { useCalendarReload } from '@/components/assistant-calendar/use-calendar-reload';
 import { useHighlightedAppointments } from '@/components/assistant-calendar/use-highlighted-appointments';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { useMoveDialog } from '@/components/assistant-calendar/use-move-dialog';
+import { RejectDialog } from '@/components/appointments/reject-dialog';
+import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Card } from '@/components/ui/card';
-import { index as approvals } from '@/routes/staff/approvals';
-import type { AssistantDashboardProps } from '@/types/assistant-calendar';
+import { useIsPhone } from '@/hooks/use-is-phone';
+import type {
+    AssistantCalendar,
+    AssistantDashboardProps,
+    CalendarFilters,
+} from '@/types/assistant-calendar';
 
 /**
- * `staff/assistant-dashboard` (design/04 §14, D-306, D-307; props 03-system-design §2.2): h1 (hanya ≥1024px) → alert
- * BOOK-17 bila ada → toolbar → bingkai kalender per jam. Panel detail/wizard/riwayat/walk-in dimiliki halaman ini
- * (`useCalendarPanels`); kalender dimuat ulang tiap 10 detik dan dijeda selama panel menyimpan.
+ * Ponsel (<768px) Hari = satu dokter per layar (design/04 §14.9, D-319 (7)): tanpa dokter terpilih, kolom disaring di klien ke
+ * dokter pertama (tafsiran disetujui orchestrator: tanpa perubahan URL otomatis saat ukuran layar berubah).
+ */
+function visibleCalendar(
+    calendar: AssistantCalendar,
+    filters: CalendarFilters,
+    firstDoctorId: number | null,
+    phone: boolean,
+): AssistantCalendar {
+    if (!phone || filters.view !== 'day' || filters.doctor_id !== null) {
+        return calendar;
+    }
+
+    return {
+        ...calendar,
+        columns: calendar.columns.filter(
+            (column) => column.doctor.id === firstDoctorId,
+        ),
+    };
+}
+
+/**
+ * `staff/assistant-dashboard` (design/04 §14 v2, D-306, D-307, D-313..D-319; props 03-system-design §2.2): h1 sr-only →
+ * toolbar + kesegaran sebaris → bingkai kalender per jam. Panel bertumpuk, dialog Pindahkan (satu instans), dan dialog tolak
+ * dimiliki halaman ini; kalender dimuat ulang tiap 10 detik dan dijeda selama panel menyimpan, drag, atau dialog terbuka.
  */
 export default function AssistantDashboard({
     pendingApprovalsReminderCount,
@@ -29,49 +55,44 @@ export default function AssistantDashboard({
     bookingRules,
     calendar,
 }: AssistantDashboardProps) {
+    const phone = useIsPhone();
     const panels = useCalendarPanels();
-    const reload = useCalendarReload({ paused: panels.saving });
+    const move = useMoveDialog(calendar);
+    const [dragging, setDragging] = useState(false);
+    const [reject, setReject] = useState<RejectTarget | null>(null);
+    // Pemicu dialog tolak (kotak menunggu): fokus kembali ke sini setelah dialog tertutup (dibaca setelah state dikosongkan).
+    const rejectTrigger = useRef<HTMLElement | null>(null);
+    const reload = useCalendarReload({
+        paused: panels.saving || dragging || move.isOpen || reject !== null,
+    });
     const highlighted = useHighlightedAppointments();
-    // Kartu hasil walk-in yang menunggu muncul setelah reload (N2).
+    // Kotak hasil walk-in/pindah sesi yang menunggu muncul setelah reload (N2).
     const [pendingFocusId, setPendingFocusId] = useState<number | null>(null);
-    const hasSessions = calendar.columns.some(
+    const shown = visibleCalendar(
+        calendar,
+        calendarFilters,
+        calendarDoctors[0]?.id ?? null,
+        phone,
+    );
+    const hasSessions = shown.columns.some(
         (column) => column.sessions.length > 0,
     );
+
+    function changed(highlightAppointmentId?: number): void {
+        reload.refresh();
+
+        if (highlightAppointmentId !== undefined) {
+            highlighted.highlight(highlightAppointmentId);
+            setPendingFocusId(highlightAppointmentId);
+        }
+    }
 
     return (
         <>
             <Head title={CALENDAR_TEXT.pageTitle} />
 
-            <div className="space-y-4 md:space-y-6">
-                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                <h1 className="hidden text-2xl font-semibold lg:block">
-                    {CALENDAR_TEXT.pageTitle}
-                </h1>
-
-                {pendingApprovalsReminderCount > 0 && (
-                    <Alert
-                        variant="warning"
-                        data-test="dashboard-pending-alert"
-                    >
-                        <AlertTitle>
-                            {pendingReminderText(pendingApprovalsReminderCount)}
-                        </AlertTitle>
-                        <AlertDescription>
-                            <Button
-                                asChild
-                                variant="outline"
-                                className="mt-2 h-11 w-full md:h-10 md:w-auto"
-                            >
-                                <Link
-                                    href={approvals()}
-                                    data-test="dashboard-review"
-                                >
-                                    {CALENDAR_TEXT.pendingReviewButton}
-                                </Link>
-                            </Button>
-                        </AlertDescription>
-                    </Alert>
-                )}
+            <div className="space-y-4">
+                <h1 className="sr-only">{CALENDAR_TEXT.pageTitle}</h1>
 
                 <CalendarToolbar
                     calendar={calendar}
@@ -80,9 +101,10 @@ export default function AssistantDashboard({
                     lastUpdatedAt={reload.lastUpdatedAt}
                     isStale={reload.isStale}
                     onRetry={reload.refresh}
+                    pendingCount={pendingApprovalsReminderCount}
                 />
 
-                {calendar.columns.length === 0 ? (
+                {shown.columns.length === 0 ? (
                     <Card data-test="calendar-empty">
                         <p className="text-sm text-muted-foreground">
                             {CALENDAR_TEXT.emptyDoctors}
@@ -96,19 +118,34 @@ export default function AssistantDashboard({
                             </p>
                         )}
                         <CalendarGrid
-                            calendar={calendar}
+                            calendar={shown}
                             view={calendarFilters.view}
                             openAppointmentId={panels.openAppointmentId}
                             newAppointmentIds={highlighted.ids}
                             onOpenAppointment={panels.openers.openAppointment}
                             onOpenWalkIn={panels.openers.openWalkIn}
+                            onOpenSessionList={(session, columnKey, trigger) =>
+                                panels.openers.openSessionList?.(
+                                    session,
+                                    columnKey,
+                                    trigger,
+                                )
+                            }
+                            onReject={(target, trigger) => {
+                                rejectTrigger.current = trigger;
+                                setReject(target);
+                            }}
+                            onChanged={() => changed()}
+                            onMoveRequest={move.fromDrag}
+                            onDraggingChange={setDragging}
+                            movingAppointmentId={move.movingAppointmentId}
                             pendingFocusId={pendingFocusId}
                             onPendingFocus={(card) => {
                                 setPendingFocusId(null);
                                 card.scrollIntoView({ block: 'nearest' });
 
-                                // Pengecualian design/04 §16.3 khusus walk-in sukses: fokus ke kartu baru, bukan ke tombol
-                                // walk-in. Panel masih terbuka: kartu menjadi pemicu fokus-kembali; sudah tertutup: langsung.
+                                // Pengecualian design/04 §16.3 khusus walk-in/pindah sesi sukses: fokus ke kotak baru, bukan ke
+                                // pemicu. Panel masih terbuka: kotak menjadi pemicu fokus-kembali; sudah tertutup: langsung.
                                 if (panels.state.stack.length === 0) {
                                     card.focus();
                                 } else {
@@ -128,15 +165,38 @@ export default function AssistantDashboard({
                 }
                 onStateChange={panels.setState}
                 onClose={panels.close}
-                onChanged={(highlightAppointmentId) => {
-                    reload.refresh();
+                onChanged={changed}
+                onSavingChange={panels.setSaving}
+                calendar={calendar}
+                onMoveRequest={move.fromButton}
+            />
 
-                    if (highlightAppointmentId !== undefined) {
-                        highlighted.highlight(highlightAppointmentId);
-                        setPendingFocusId(highlightAppointmentId);
+            {move.props !== null && (
+                <MoveAppointmentDialog
+                    {...move.props}
+                    onClose={() => move.close(true)}
+                    onMoved={(highlightAppointmentId) => {
+                        move.close(false);
+                        changed(highlightAppointmentId);
+                    }}
+                />
+            )}
+
+            <RejectDialog
+                target={reject}
+                open={reject !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setReject(null);
                     }
                 }}
-                onSavingChange={panels.setSaving}
+                onRejected={() => changed()}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    if (rejectTrigger.current?.isConnected) {
+                        rejectTrigger.current.focus();
+                    }
+                }}
             />
         </>
     );
