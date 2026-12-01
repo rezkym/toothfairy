@@ -245,6 +245,57 @@ describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)'
     });
 });
 
+describe('Panel detail: putaran perbaikan (R2 + V5)', () => {
+    it('B7 (390): badge status di baris sendiri saat sempit (basis-full < sm) agar nama dan No. RM tidak pecah', async () => {
+        const panel = await openDetail();
+        const status = panel.querySelector(
+            '[data-test="patient-card-status"]',
+        ) as HTMLElement;
+
+        expect(status.className).toContain('basis-full');
+        expect(status.className).toContain('sm:basis-auto');
+        const card = status.parentElement as HTMLElement;
+        expect(card.className).toContain('flex-wrap');
+        const identity = panel.querySelector(
+            '[data-test="patient-card-identity"]',
+        ) as HTMLElement;
+        expect(identity.className).toContain('min-w-0');
+        expect(identity.className).toContain('flex-1');
+        expect(identity.contains(status)).toBe(false);
+    });
+
+    it('R4: polling dijeda selama dialog Tolak dari panel detail terbuka', async () => {
+        await openDetail();
+        fireEvent.click(screen.getByRole('button', { name: 'Tolak' }));
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Tolak pendaftaran Budi Santoso?',
+        });
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Kembali' }),
+        );
+        await waitFor(() =>
+            expect(spies.onSavingChange).toHaveBeenLastCalledWith(false),
+        );
+    });
+
+    it('R5: Setujui 404 = tumpukan ditutup + toast akses hilang (sama aksi status panel)', async () => {
+        await openDetail();
+        fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+        const options = lastPost()[2];
+
+        await act(async () => {
+            expect(options.onHttpException?.({ status: 404 })).toBe(false);
+        });
+        expect(toast.error).toHaveBeenCalledWith(
+            'Anda tidak lagi punya akses ke pendaftaran ini.',
+            { duration: Infinity },
+        );
+        expect(spies.onClose).toHaveBeenCalled();
+    });
+});
+
 describe('Jadwal lama permintaan pindah jadwal (D-323)', () => {
     it('kotak "Jadwal lama" (sumur --muted): jam + zona · tanggal pendek, dokter · cabang, referensi · status, catatan server apa adanya; label "Pindah jadwal" di header', async () => {
         detail = pendingFixture({ reschedule_from: RESCHEDULE_FROM });

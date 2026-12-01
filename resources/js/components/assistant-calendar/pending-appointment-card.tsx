@@ -1,8 +1,6 @@
-import { router } from '@inertiajs/react';
 import { CalendarClock, Check, Hourglass, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { Ref } from 'react';
-import { toast } from 'sonner';
 import type { BoxVariant } from '@/components/assistant-calendar/appointment-card';
 import {
     approveLabel,
@@ -10,13 +8,13 @@ import {
     pendingLabel,
     rejectLabel,
 } from '@/components/assistant-calendar/calendar-text';
+import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
-import { approve } from '@/routes/staff/appointments';
 import type { CalendarPendingAppointment } from '@/types/assistant-calendar';
 
 type PendingAppointmentCardProps = {
@@ -53,7 +51,9 @@ export function PendingAppointmentCard({
     ref,
 }: PendingAppointmentCardProps) {
     const getInitials = useInitials();
-    const [approving, setApproving] = useState(false);
+    // Setujui bersama panel (R2-REVIEW R5, P2): toast galat, 403/404, dan muat ulang seragam.
+    const approval = useApproveAppointment({ onDone: onChanged });
+    const approving = approval.approvingId === pending.id;
     const boxRef = useRef<HTMLButtonElement | null>(null);
     const showActions = !phone && (pending.can_approve || pending.can_reject);
     const isReschedule = pending.is_reschedule_request === true;
@@ -66,29 +66,6 @@ export function PendingAppointmentCard({
         } else if (ref) {
             ref.current = element;
         }
-    }
-
-    function approvePending(): void {
-        router.post(
-            approve.url(pending.id),
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setApproving(true),
-                onSuccess: () => onChanged(),
-                // 422 (sesi ditutup/berakhir): toast galat dengan pesan server, kalender dimuat ulang (design/04 §14.5a).
-                onError: (errors) => {
-                    const message = Object.values(errors)[0];
-
-                    if (message) {
-                        toast.error(message);
-                    }
-
-                    onChanged();
-                },
-                onFinish: () => setApproving(false),
-            },
-        );
     }
 
     return (
@@ -169,7 +146,7 @@ export function PendingAppointmentCard({
                             className="size-7 bg-card"
                             aria-label={approveLabel(pending.patient_name)}
                             disabled={approving}
-                            onClick={approvePending}
+                            onClick={() => approval.approve(pending.id)}
                         >
                             {approving ? (
                                 <Spinner />
