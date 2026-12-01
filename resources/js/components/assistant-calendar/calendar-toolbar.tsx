@@ -18,7 +18,12 @@ import { FreshnessIndicator } from '@/components/live/freshness-indicator';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useIsPhone } from '@/hooks/use-is-phone';
-import { formatCalendarRange, formatLongCalendarDate } from '@/lib/format-date';
+import {
+    formatCalendarRange,
+    formatLongCalendarDate,
+    formatShortDate,
+    formatWeekdayShort,
+} from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 import { index as approvals } from '@/routes/staff/approvals';
 import type {
@@ -42,6 +47,18 @@ type CalendarToolbarProps = {
     /** `pendingApprovalsReminderCount` (D-123): tombol "N menunggu", disembunyikan bila 0 (D-315). */
     pendingCount: number;
 };
+
+/** Judul tanggal ponsel (V5b N3, OQ-74): "Rab, 2 Des 2026" (Hari) atau rentang ringkas (Week); lengkap di aria-label. */
+function shortDateTitle(
+    calendar: AssistantCalendar,
+    filters: CalendarFilters,
+): string {
+    if (filters.view === 'week') {
+        return dateTitle(calendar, filters);
+    }
+
+    return `${formatWeekdayShort(filters.date)}, ${formatShortDate(filters.date)}`;
+}
 
 /** Judul tanggal: lengkap (Hari) atau rentang kolom (Week), design/04 §14.2. */
 function dateTitle(
@@ -88,12 +105,14 @@ export function CalendarToolbar({
         );
     }
 
+    const fullTitle = dateTitle(calendar, filters);
+
     const count = (
         <p
             aria-live="polite"
             aria-atomic="true"
             data-test="calendar-count"
-            className="flex items-baseline gap-1.5"
+            className="flex items-baseline gap-1.5 whitespace-nowrap"
         >
             <span
                 className={cn(
@@ -157,15 +176,41 @@ export function CalendarToolbar({
     const date = (
         <div
             data-toolbar-item="date"
-            className="min-w-0 flex-1 xl:flex-initial"
+            className="min-w-0 flex-1 xl:flex-initial xl:shrink-0"
         >
             <CalendarDateTitle
-                title={dateTitle(calendar, filters)}
+                title={phone ? shortDateTitle(calendar, filters) : fullTitle}
+                fullTitle={fullTitle}
+                compact={phone}
                 value={filters.date}
                 today={calendar.today}
                 onChange={(next) => visit({ date: next })}
             />
         </div>
+    );
+
+    const pending = pendingCount > 0 && (
+        <Button
+            asChild
+            variant="outline"
+            size="sm"
+            data-toolbar-item="pending"
+            className="h-11 shrink-0 md:h-8"
+        >
+            <Link
+                href={approvals.url()}
+                data-test="calendar-pending-button"
+                aria-label={pendingButtonLabel(pendingCount)}
+            >
+                <span
+                    aria-hidden="true"
+                    className="size-2 shrink-0 rounded-full bg-warning-solid"
+                />
+                <span className="tabular-nums">
+                    {pendingButtonText(pendingCount)}
+                </span>
+            </Link>
+        </Button>
     );
 
     const controls = (
@@ -174,7 +219,8 @@ export function CalendarToolbar({
                 'flex items-center',
                 // Ponsel: baris 2 tanpa bungkus, dokter mengisi sisa lebar (D-319 (7), V5 B5).
                 phone ? 'flex-nowrap gap-2' : 'flex-wrap gap-3',
-                'xl:ml-auto xl:shrink-0 xl:flex-nowrap',
+                // ≥1280: kontrol kanan boleh menyusut (pemilih dokter lebih dulu) agar judul tanggal utuh (V5b N4).
+                'min-w-0 xl:ml-auto xl:flex-nowrap',
             )}
         >
             <ToggleGroup
@@ -205,7 +251,7 @@ export function CalendarToolbar({
             </ToggleGroup>
             <div
                 data-toolbar-item="doctor"
-                className={cn('min-w-0', phone && 'flex-1')}
+                className={cn('min-w-0 shrink', phone && 'flex-1')}
             >
                 {phone && firstDoctorId !== null ? (
                     <PhoneDoctorSelect
@@ -243,29 +289,7 @@ export function CalendarToolbar({
                     />
                 )}
             </div>
-            {pendingCount > 0 && (
-                <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    data-toolbar-item="pending"
-                    className="h-11 shrink-0 md:h-8"
-                >
-                    <Link
-                        href={approvals.url()}
-                        data-test="calendar-pending-button"
-                        aria-label={pendingButtonLabel(pendingCount)}
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="size-2 shrink-0 rounded-full bg-warning-solid"
-                        />
-                        <span className="tabular-nums">
-                            {pendingButtonText(pendingCount)}
-                        </span>
-                    </Link>
-                </Button>
-            )}
+            {!phone && pending}
         </div>
     );
 
@@ -292,10 +316,10 @@ export function CalendarToolbar({
                         {today}
                     </div>
                 ) : (
-                    <div className="flex min-w-0 flex-wrap items-center gap-3 xl:flex-1 xl:flex-nowrap">
+                    <div className="flex min-w-0 flex-wrap items-center gap-3 xl:min-w-max xl:shrink-0 xl:flex-nowrap">
                         <div
                             data-toolbar-item="count"
-                            className="flex items-center gap-3"
+                            className="flex shrink-0 items-center gap-3"
                         >
                             <span
                                 data-test="calendar-count-icon"
@@ -318,11 +342,15 @@ export function CalendarToolbar({
             <div
                 data-test="calendar-freshness"
                 className={cn(
-                    'flex min-h-5 items-center gap-3',
-                    phone ? 'justify-between' : 'justify-end',
+                    'flex min-h-5 items-center',
+                    phone
+                        ? 'flex-wrap justify-between gap-x-3 gap-y-1'
+                        : 'justify-end gap-3',
                 )}
             >
+                {/* Ponsel (V5b N3, OQ-74): hitungan dan "N menunggu" di baris kecil agar toolbar 2 baris tetap lega. */}
                 {phone && count}
+                {phone && pending}
                 {freshness}
             </div>
         </div>

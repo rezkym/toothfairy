@@ -344,7 +344,9 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
         ]);
     });
 
-    it('ponsel: baris 1 tanggal + panah + Hari ini; baris 2 tampilan + dokter + menunggu; hitungan di baris kecil bersama kesegaran', () => {
+    // V5b N3 / OQ-74 (keputusan orchestrator: atur ulang toolbar ponsel, tetap 2 baris): "N menunggu" pindah ke baris kecil
+    // hitungan + kesegaran agar tanggal dan pemilih dokter terbaca.
+    it('ponsel: baris 1 tanggal + panah + Hari ini; baris 2 tampilan + dokter; hitungan, "N menunggu", dan kesegaran di baris kecil', () => {
         phone = true;
         renderToolbar(DAY, { pendingCount: 2 });
 
@@ -354,14 +356,7 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
             ),
         ].map((element) => element.getAttribute('data-toolbar-item'));
 
-        expect(order).toEqual([
-            'date',
-            'arrows',
-            'today',
-            'view',
-            'doctor',
-            'pending',
-        ]);
+        expect(order).toEqual(['date', 'arrows', 'today', 'view', 'doctor']);
 
         const small = document.querySelector(
             '[data-test="calendar-freshness"]',
@@ -369,6 +364,22 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
 
         expect(small?.textContent).toContain('5 janji temu');
         expect(small?.querySelector('[aria-live]')).not.toBeNull();
+        expect(
+            small?.querySelector('[data-toolbar-item="pending"]')?.textContent,
+        ).toBe('2 menunggu');
+    });
+
+    it('ponsel: judul tanggal pendek 16px "Rab, 2 Des 2026" dengan aria-label tanggal lengkap (V5b N3)', () => {
+        phone = true;
+        renderToolbar();
+
+        const title = screen.getByRole('button', {
+            name: 'Tanggal: Rabu, 2 Desember 2026, ubah tanggal',
+        });
+
+        expect(title.textContent).toContain('Rab, 2 Des 2026');
+        expect(title.className).toContain('text-base');
+        expect(title.className).not.toContain('text-xl');
     });
 
     it('ponsel Hari: pemilih dokter tanpa "Semua dokter", bawaan dokter pertama (tafsiran orchestrator)', () => {
@@ -459,9 +470,7 @@ describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
         expect(
             document.querySelector('[data-toolbar-item="view"]')?.className,
         ).toContain('shrink-0');
-        expect(
-            document.querySelector('[data-toolbar-item="pending"]')?.className,
-        ).toContain('shrink-0');
+        expect(row?.querySelector('[data-toolbar-item="pending"]')).toBeNull();
         expect(
             screen.getByRole('combobox', { name: 'Dokter' }).className,
         ).toContain('w-full');
@@ -471,7 +480,7 @@ describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
         );
     });
 
-    it('B4 ≥1280: kelompok kiri tidak membungkus dan menyusut (judul terpotong), kontrol kanan tidak menyusut', () => {
+    it('B4 ≥1280: kelompok kiri tidak membungkus; kontrol kanan menyusut bila perlu (V5b N4)', () => {
         renderToolbar({ date: '2026-12-02', view: 'week', doctor_id: 5 });
 
         const date = document.querySelector('[data-toolbar-item="date"]');
@@ -480,11 +489,33 @@ describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
             '[data-toolbar-item="doctor"]',
         )?.parentElement;
 
+        // Diperbarui V5b N4: kelompok kiri utuh (tidak menyusut), kontrol kanan yang menyusut.
         expect(left?.className).toContain('xl:flex-nowrap');
-        expect(left?.className).toContain('xl:flex-1');
-        expect(left?.className).toContain('min-w-0');
+        expect(left?.className).toContain('xl:shrink-0');
+        expect(left?.className).toContain('xl:min-w-max');
         expect(date?.className).toContain('min-w-0');
         expect(controls?.className).toContain('xl:flex-nowrap');
-        expect(controls?.className).toContain('xl:shrink-0');
+        expect(controls?.className).toContain('min-w-0');
+    });
+});
+
+// V5b N4: toolbar Minggu 1440 — hitungan tidak pecah baris, judul rentang tidak menyusut; pemilih dokter yang menyusut.
+describe('CalendarToolbar — Minggu ≥1280 (V5b N4)', () => {
+    it('hitungan nowrap, judul tidak menyusut, pemilih dokter menyusut lebih dulu', () => {
+        renderToolbar({ date: '2026-12-02', view: 'week', doctor_id: 5 });
+
+        const count = document.querySelector('[data-toolbar-item="count"]');
+        const date = document.querySelector('[data-toolbar-item="date"]');
+        const doctor = document.querySelector('[data-toolbar-item="doctor"]');
+
+        expect(count?.className).toContain('shrink-0');
+        expect(
+            document.querySelector('[data-test="calendar-count"]')?.className,
+        ).toContain('whitespace-nowrap');
+        expect(date?.className).toContain('xl:shrink-0');
+        expect(doctor?.className).toContain('min-w-0');
+        expect(doctor?.className).toContain('shrink');
+        expect(doctor?.parentElement?.className).not.toContain('xl:shrink-0');
+        expect(doctor?.parentElement?.className).toContain('min-w-0');
     });
 });
