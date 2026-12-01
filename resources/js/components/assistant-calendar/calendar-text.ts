@@ -47,9 +47,14 @@ export function pendingButtonLabel(count: number): string {
     return `${count} pendaftaran menunggu persetujuan, buka Persetujuan`;
 }
 
-/** `aria-label` tanggal-judul toolbar (D-319 (4)). */
-export function dateTriggerLabel(longDate: string): string {
-    return `Tanggal: ${longDate}, ${CALENDAR_TEXT.dateTriggerSuffix}`;
+/**
+ * `aria-label` tanggal-judul toolbar (D-319 (4)). Bila teks tampak lebih pendek dari tanggal lengkap (ponsel, V5b N3),
+ * nama memuat teks tampak lebih dulu lalu tanggal lengkap dalam kurung (R2c S2, WCAG 2.5.3).
+ */
+export function dateTriggerLabel(longDate: string, visible = longDate): string {
+    const date = visible === longDate ? longDate : `${visible} (${longDate})`;
+
+    return `Tanggal: ${date}, ${CALENDAR_TEXT.dateTriggerSuffix}`;
 }
 
 export function dayHeaderPatients(count: number): string {

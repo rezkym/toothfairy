@@ -57,6 +57,11 @@ export function PendingAppointmentCard({
     const boxRef = useRef<HTMLButtonElement | null>(null);
     const showActions = !phone && (pending.can_approve || pending.can_reject);
     const isReschedule = pending.is_reschedule_request;
+    // Ambang sempit (container query): kotak "Pindah jadwal" punya dua label, jadi teks disembunyikan lebih awal (24rem,
+    // V5c N8); kotak menunggu biasa 16rem (V5b N1). Kelas ditulis utuh agar terdeteksi Tailwind.
+    const narrowAt = isReschedule
+        ? { text: '@max-sm:sr-only', dot: '@max-sm:block' }
+        : { text: '@max-3xs:sr-only', dot: '@max-3xs:block' };
 
     function registerBox(element: HTMLButtonElement | null): void {
         boxRef.current = element;
@@ -115,11 +120,11 @@ export function PendingAppointmentCard({
                     >
                         <CalendarClock
                             aria-hidden="true"
-                            className="size-3.5 shrink-0"
+                            className="size-4 shrink-0"
                         />
                         <span
                             className={cn(
-                                'truncate @max-3xs:sr-only',
+                                'truncate @max-sm:sr-only',
                                 variant !== 'full' && 'sr-only',
                             )}
                         >
@@ -141,9 +146,12 @@ export function PendingAppointmentCard({
                         <span
                             data-test="pending-badge-dot"
                             aria-hidden="true"
-                            className="hidden size-1.5 shrink-0 rounded-full bg-warning-solid @max-3xs:block"
+                            className={cn(
+                                'hidden size-1.5 shrink-0 rounded-full bg-warning-solid',
+                                narrowAt.dot,
+                            )}
                         />
-                        <span className="truncate @max-3xs:sr-only">
+                        <span className={cn('truncate', narrowAt.text)}>
                             {CALENDAR_TEXT.pendingBadge}
                         </span>
                     </Badge>

@@ -78,7 +78,8 @@ describe('PendingAppointmentCard — prioritas lebar nama (V5 B11)', () => {
 // tetap terbaca; saat kotak sempit (container query < 16rem) teks menjadi sr-only dengan penanda visual + title.
 describe('PendingAppointmentCard — badge dan label saat sempit (V5b N1)', () => {
     it('kotak adalah container query; teks badge terpotong dengan elipsis, sr-only saat sempit, dengan title', () => {
-        renderCard();
+        // Kotak menunggu biasa (ambang 16rem); kotak "Pindah jadwal" diuji di blok V5c N8.
+        renderCard(false);
 
         const root = document.querySelector('[data-test^="calendar-pending-"]');
         const badgeText = screen.getByText('Belum disetujui');
@@ -105,7 +106,40 @@ describe('PendingAppointmentCard — badge dan label saat sempit (V5b N1)', () =
         expect(label.getAttribute('title')).toBe('Pindah jadwal');
         expect(text.textContent).toBe('Pindah jadwal');
         expect(text.className).toContain('truncate');
-        expect(text.className).toContain('@max-3xs:sr-only');
+        // Ambang 24rem untuk kotak dengan dua label (V5c N8).
+        expect(text.className).toContain('@max-sm:sr-only');
         expect(label.querySelector('svg')).not.toBeNull();
+    });
+});
+
+// V5c N8: kotak "Pindah jadwal" punya dua label, jadi ambang sempitnya lebih besar (24rem): di bawahnya teks label dan
+// badge menjadi sr-only, tampak ikon kalender 16px dan titik warning (+ title). Kotak menunggu biasa tetap 16rem.
+describe('PendingAppointmentCard — ambang sempit "Pindah jadwal" (V5c N8)', () => {
+    it('permintaan pindah jadwal: label dan badge sr-only di bawah 24rem; ikon 16px', () => {
+        renderCard(true);
+
+        const label = document.querySelector(
+            '[data-test="pending-reschedule"]',
+        ) as HTMLElement;
+        const badgeText = screen.getByText('Belum disetujui');
+        const dot = document.querySelector('[data-test="pending-badge-dot"]');
+
+        expect(label.querySelector('span')?.className).toContain(
+            '@max-sm:sr-only',
+        );
+        expect(badgeText.className).toContain('@max-sm:sr-only');
+        expect(dot?.className).toContain('@max-sm:block');
+        expect(label.querySelector('svg')?.getAttribute('class')).toContain(
+            'size-4',
+        );
+    });
+
+    it('kotak menunggu biasa tetap memakai ambang 16rem', () => {
+        renderCard(false);
+
+        const badgeText = screen.getByText('Belum disetujui');
+
+        expect(badgeText.className).toContain('@max-3xs:sr-only');
+        expect(badgeText.className).not.toContain('@max-sm:sr-only');
     });
 });

@@ -48,7 +48,7 @@ export function CalendarDateTitle({
                     type="button"
                     variant="ghost"
                     data-test="calendar-date-title"
-                    aria-label={dateTriggerLabel(fullTitle)}
+                    aria-label={dateTriggerLabel(fullTitle, title)}
                     className={cn(
                         'h-11 w-full min-w-0 justify-start gap-1 font-semibold text-foreground md:h-10',
                         compact ? 'px-1 text-base' : 'px-2 text-xl',
