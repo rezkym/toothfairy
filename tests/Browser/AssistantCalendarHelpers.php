@@ -236,9 +236,10 @@ const CAL_RGBA = '((color) => { const context = document.createElement("canvas")
  * R2c S1). `@radix-ui/react-dismissable-layer` 1.2.1 memasang pendengar Esc lapisan baru baru setelah render paksa
  * (`CONTEXT_UPDATE`) sesudah fokus awal mendarat di `h2`; sebelum render itu, Esc ditelan lapisan di bawahnya. Render yang
  * sama mengubah `style.pointerEvents` lapisan: teratas "auto", lapisan di bawahnya "none". Jadi tanda siap = panel ini
- * "auto", semua panel kalender lain "none", dan fokus ada di dalam panel ini. Bukti: BR2-LAPORAN "Putaran 3".
+ * "auto" dan semua panel kalender lain "none". Fokus tidak termasuk (diperiksa terpisah di test yang mengaturnya; setelah
+ * dialog buang isian ditutup fokus jatuh ke BODY, temuan BR2 putaran 3). Bukti: BR2-LAPORAN "Putaran 3".
  */
 function calPanelReady(string $panel): string
 {
-    return '() => { const target = document.querySelector('.json_encode($panel).'); if (target === null || target.style.pointerEvents !== "auto" || ! target.contains(document.activeElement)) return false; return [...document.querySelectorAll(\'[data-test^="calendar-panel-"]\')].every((panel) => panel === target || panel.style.pointerEvents === "none"); }';
+    return '() => { const target = document.querySelector('.json_encode($panel).'); if (target === null || target.style.pointerEvents !== "auto") return false; return [...document.querySelectorAll(\'[data-test^="calendar-panel-"]\')].every((panel) => panel === target || panel.style.pointerEvents === "none"); }';
 }
