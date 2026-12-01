@@ -33,6 +33,12 @@ export const PANEL_TEXT = {
         railFiles: 'Lampiran',
         railProfile: 'Profil pasien',
         statusMenu: (statusLabel: string) => `Status: ${statusLabel}`,
+        // v2 (design/07 §2d "Teks v2", D-315, D-316, D-323).
+        approve: 'Setujui',
+        reject: 'Tolak',
+        move: 'Pindahkan…',
+        rescheduleRequest: 'Pindah jadwal',
+        rescheduleFromTitle: 'Jadwal lama',
     },
     statusActions: {
         check_in: 'Check-in',

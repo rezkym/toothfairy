@@ -13,7 +13,8 @@ import type {
 export type PanelSpies = Pick<
     CalendarPanelsProps,
     'onClose' | 'onStateChange' | 'onChanged' | 'onSavingChange'
->;
+> &
+    Partial<Pick<CalendarPanelsProps, 'onMoveRequest' | 'calendar'>>;
 
 /** Halaman tiruan pemilik tumpukan: meneruskan perubahan ke state seperti `staff/assistant-dashboard`. */
 function Harness({
@@ -55,6 +56,8 @@ function Harness({
             }}
             onChanged={spies.onChanged}
             onSavingChange={spies.onSavingChange}
+            onMoveRequest={spies.onMoveRequest}
+            calendar={spies.calendar}
         />
     );
 }

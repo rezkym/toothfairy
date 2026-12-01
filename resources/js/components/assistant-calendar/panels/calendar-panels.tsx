@@ -71,6 +71,7 @@ export function CalendarPanels({
     onClose,
     onChanged,
     onSavingChange,
+    onMoveRequest,
 }: CalendarPanelsProps) {
     const { stack } = state;
     const { layers, removeExited } = usePanelLayers(stack);
@@ -194,6 +195,7 @@ export function CalendarPanels({
                         }
                         onChanged={() => onChanged()}
                         onAccessLost={closeWithError}
+                        onMoveRequest={onMoveRequest}
                     />
                 );
             case 'wizard':
