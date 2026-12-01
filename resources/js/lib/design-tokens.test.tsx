@@ -263,6 +263,13 @@ describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
         );
         expect(tokens.get('--motion-stepper-fill')).not.toMatch(colorLiteral);
     });
+
+    it('gerak drag (D-316, putaran 2): --motion-drop-duration = alias --motion-stepper-duration (200ms)', () => {
+        expect(tokens.get('--motion-drop-duration')).toBe(
+            'var(--motion-stepper-duration)',
+        );
+        expect(tokens.get('--motion-stepper-duration')).toBe('200ms');
+    });
 });
 
 // Angka kontras di design/02 §3, §4, §8 dan design/04 §14.4–§14.5 (rumus WCAG 2.1, 2 desimal) untuk pasangan yang

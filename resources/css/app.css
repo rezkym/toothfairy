@@ -246,6 +246,7 @@
     --motion-step-duration: 150ms;
     --motion-stepper-duration: 200ms;
     --motion-stepper-fill: var(--motion-panel-duration);
+    --motion-drop-duration: var(--motion-stepper-duration);
     --motion-panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
