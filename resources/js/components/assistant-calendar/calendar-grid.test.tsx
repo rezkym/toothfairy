@@ -1079,7 +1079,8 @@ describe('CalendarGrid — Week view (design/04 §14.8)', () => {
         ],
     });
 
-    it('header = hari + tanggal dan "N pasien"; kolom hari min-w-40', () => {
+    // BR2 F3 (keputusan orchestrator, tafsiran untuk D2): 7 × 144px + sumbu 56px = 1064px muat di bingkai 1440 (±1102px).
+    it('header = hari + tanggal dan "N pasien"; kolom hari min-w-36 (144px)', () => {
         renderGrid(week, { view: 'week' });
 
         const first = byTest('calendar-column-header-day-2026-11-30');
@@ -1088,7 +1089,10 @@ describe('CalendarGrid — Week view (design/04 §14.8)', () => {
         expect(within(first).getByText('2 pasien')).toBeTruthy();
         expect(
             byTest('calendar-column-day-2026-11-30').parentElement?.className,
-        ).toContain('min-w-40');
+        ).toContain('min-w-36');
+        expect(
+            byTest('calendar-column-day-2026-11-30').parentElement?.className,
+        ).not.toContain('min-w-40');
     });
 
     it('hari ini ditandai isian brand-pink-soft bertuliskan foreground, bukan hari lain', () => {
