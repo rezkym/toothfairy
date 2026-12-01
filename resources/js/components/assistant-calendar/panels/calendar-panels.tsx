@@ -79,6 +79,14 @@ function isOnLowerPanel(event: Event): boolean {
  * Tumpukan dimiliki halaman (`state`); Esc dan `>` menutup panel teratas, "×" dan overlay menutup seluruhnya; wizard
  * berisi perubahan meminta konfirmasi buang. Detail JSON dimuat sekali untuk detail dan wizard; 404 menutup tumpukan.
  */
+/**
+ * Prop tambahan lokal (K2 putaran perbaikan 2, saran R2b S4; bukan kontrak bersama): token yang dinaikkan halaman setelah
+ * urut ulang berhasil agar detail dimuat ulang tanpa memasang ulang seluruh panel (B8).
+ */
+export type CalendarPanelsExtraProps = {
+    detailReloadToken?: number;
+};
+
 export function CalendarPanels({
     state,
     familyRelationships,
@@ -89,7 +97,8 @@ export function CalendarPanels({
     onSavingChange,
     calendar,
     onMoveRequest,
-}: CalendarPanelsProps) {
+    detailReloadToken = 0,
+}: CalendarPanelsProps & CalendarPanelsExtraProps) {
     const { stack } = state;
     const { layers, removeExited } = usePanelLayers(stack);
     const triggerRef = useRef<HTMLElement | null>(state.trigger);
@@ -105,6 +114,14 @@ export function CalendarPanels({
         appointmentId === null ? null : show.url(appointmentId),
         () => closeWithError(PANEL_TEXT.detail.notFound),
     );
+
+    // Token muat ulang naik (urut ulang berhasil, B8): ambil ulang detail; nilai awal tidak memicu pengambilan ganda.
+    const [seenReloadToken, setSeenReloadToken] = useState(detailReloadToken);
+
+    if (seenReloadToken !== detailReloadToken) {
+        setSeenReloadToken(detailReloadToken);
+        detail.reload();
+    }
 
     useEffect(() => {
         stackRef.current = stack;

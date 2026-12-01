@@ -23,7 +23,11 @@ import {
     sessionHeightPx,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
-import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
+import {
+    CALENDAR_TEXT,
+    hiddenResultText,
+} from '@/components/assistant-calendar/calendar-text';
+import { formatSessionTime } from '@/components/sessions/session-options';
 import { DragGhost } from '@/components/assistant-calendar/drag-ghost';
 import { HourAxis } from '@/components/assistant-calendar/hour-axis';
 import { SessionBlock } from '@/components/assistant-calendar/session-block';
@@ -102,6 +106,41 @@ function visibleBoxIds(session: CalendarSession, phone: boolean): number[] {
     return boxes.slice(0, fit.visibleCount).map((box) => box.id);
 }
 
+type HiddenBox = {
+    key: string;
+    session: CalendarSession;
+    patientName: string;
+    hiddenCount: number;
+};
+
+/** Kotak yang ada di sesi tetapi tersembunyi di chip "+N" (OQ-73); null bila tidak ditemukan atau tampak. */
+function findHiddenBox(
+    columns: CalendarColumn[],
+    appointmentId: number,
+    phone: boolean,
+): HiddenBox | null {
+    for (const column of columns) {
+        for (const session of column.sessions) {
+            const boxes = sessionBoxes(session);
+            const box = boxes.find(
+                (candidate) => candidate.id === appointmentId,
+            );
+            const visible = visibleBoxIds(session, phone);
+
+            if (box !== undefined && !visible.includes(box.id)) {
+                return {
+                    key: `${column.key}:${session.id}`,
+                    session,
+                    patientName: box.patient_name,
+                    hiddenCount: boxes.length - visible.length,
+                };
+            }
+        }
+    }
+
+    return null;
+}
+
 /** Kunci kotak unik per kolom: sesi lintas tengah malam di Week memuat pendaftaran yang sama di dua kolom. */
 function cardKeys(column: CalendarColumn, phone: boolean): string[] {
     return sortedSessions(column).flatMap((session) =>
@@ -177,6 +216,9 @@ export function CalendarGrid({
     const now = useNowTime(calendar.timezone);
     const cardRefs = useRef(new Map<string, HTMLButtonElement>());
     const sessionRefs = useRef(new Map<string, HTMLDivElement>());
+    const chipRefs = useRef(new Map<string, HTMLButtonElement>());
+    // OQ-73: pengumuman saat kotak hasil tersembunyi di "+N" (fokus dipindah ke chip).
+    const [hiddenResult, setHiddenResult] = useState('');
     const keysByColumn = columns.map((column) => cardKeys(column, phone));
     const allKeys = keysByColumn.flat();
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
@@ -213,12 +255,29 @@ export function CalendarGrid({
 
         for (const [key, card] of cardRefs.current) {
             if (key.endsWith(`:${pendingFocusId}`)) {
+                setHiddenResult('');
                 onPendingFocus(card);
 
                 return;
             }
         }
-    }, [pendingFocusId, calendar, onPendingFocus]);
+
+        // OQ-73: kotak hasil tersembunyi di "+N" → fokus ke chip pitanya + pengumuman.
+        const hidden = findHiddenBox(columns, pendingFocusId, phone);
+        const chip =
+            hidden === null ? undefined : chipRefs.current.get(hidden.key);
+
+        if (hidden !== null && chip !== undefined) {
+            setHiddenResult(
+                hiddenResultText(
+                    hidden.patientName,
+                    hidden.hiddenCount,
+                    formatSessionTime(hidden.session),
+                ),
+            );
+            onPendingFocus(chip);
+        }
+    }, [pendingFocusId, calendar, onPendingFocus, columns, phone]);
 
     function registerCard(key: string) {
         return (element: HTMLButtonElement | null) => {
@@ -226,6 +285,16 @@ export function CalendarGrid({
                 cardRefs.current.delete(key);
             } else {
                 cardRefs.current.set(key, element);
+            }
+        };
+    }
+
+    function registerChip(key: string) {
+        return (element: HTMLButtonElement | null) => {
+            if (element === null) {
+                chipRefs.current.delete(key);
+            } else {
+                chipRefs.current.set(key, element);
             }
         };
     }
@@ -425,6 +494,7 @@ export function CalendarGrid({
                                                 registerSession={
                                                     registerSession
                                                 }
+                                                registerChip={registerChip}
                                                 onOpenAppointment={
                                                     onOpenAppointment
                                                 }
@@ -455,6 +525,13 @@ export function CalendarGrid({
                     ))}
                 </div>
             </Card>
+            <p
+                data-test="calendar-hidden-result-live"
+                aria-live="polite"
+                className="sr-only"
+            >
+                {hiddenResult}
+            </p>
             <DragOverlay dropAnimation={drag.dropAnimation}>
                 {drag.state !== null && <DragGhost state={drag.state} />}
             </DragOverlay>

@@ -72,7 +72,8 @@ export function PendingAppointmentCard({
         <div
             data-test={`calendar-pending-${pending.id}`}
             className={cn(
-                'group/pending relative flex w-full shrink-0 items-center rounded-sm border-2 border-dashed border-input bg-card',
+                // `@container`: badge/label menyesuaikan lebar kotak sendiri (kotak menyempit oleh chip sebaris, V5b N1).
+                'group/pending @container relative flex w-full shrink-0 items-center rounded-sm border-2 border-dashed border-input bg-card',
                 phone ? 'min-h-11' : 'h-8',
                 isOpen && 'ring-2 ring-primary',
             )}
@@ -109,6 +110,7 @@ export function PendingAppointmentCard({
                 {isReschedule && (
                     <span
                         data-test="pending-reschedule"
+                        title={CALENDAR_TEXT.rescheduleRequest}
                         className="flex min-w-0 shrink-4 items-center gap-1 text-xs font-medium text-muted-foreground"
                     >
                         <CalendarClock
@@ -117,7 +119,7 @@ export function PendingAppointmentCard({
                         />
                         <span
                             className={cn(
-                                'truncate',
+                                'truncate @max-3xs:sr-only',
                                 variant !== 'full' && 'sr-only',
                             )}
                         >
@@ -133,8 +135,17 @@ export function PendingAppointmentCard({
                             showActions &&
                                 'group-focus-within/pending:opacity-0 group-hover/pending:opacity-0',
                         )}
+                        title={CALENDAR_TEXT.pendingBadge}
                     >
-                        {CALENDAR_TEXT.pendingBadge}
+                        {/* Kotak sempit (< 16rem): teks sr-only, tampak titik warning; lebih lebar: teks elipsis (V5b N1). */}
+                        <span
+                            data-test="pending-badge-dot"
+                            aria-hidden="true"
+                            className="hidden size-1.5 shrink-0 rounded-full bg-warning-solid @max-3xs:block"
+                        />
+                        <span className="truncate @max-3xs:sr-only">
+                            {CALENDAR_TEXT.pendingBadge}
+                        </span>
                     </Badge>
                 )}
             </button>
