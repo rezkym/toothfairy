@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — istilah Data Table, bar atas, paginasi, dan pemilih tanggal [D-285..D-295]; 30 Nov 2026 — istilah kalender sesi asisten, blok sesi, panel bertumpuk, wizard pemeriksaan [D-306..D-311] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — istilah Data Table, bar atas, paginasi, dan pemilih tanggal [D-285..D-295]; 30 Nov 2026 — istilah kalender sesi asisten, blok sesi, panel bertumpuk, wizard pemeriksaan [D-306..D-311]; 1 Des 2026 — istilah kalender asisten v2: pita sesi, kotak janji temu, kotak menunggu, chip "+N pasien", panel daftar pasien sesi, Pindahkan [D-313..D-318] |
 | Sumber utama | `01-prd.md` v1.5 [D-276, D-280], `10-decision-log.md` |
 | Aturan | **Satu-satunya sumber nama** untuk enum, role, permission, dan label UI. Bila kode/dokumen lain berbeda, dokumen ini yang benar; perubahan nama wajib lewat decision log. |
 
@@ -96,8 +96,14 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Lingkup praktik | `App\Support\Audit\AuditLogViewerScope`, tabel `activity_log_practices` | Batas riwayat perubahan dokter dan asisten: pasangan (dokter, cabang) praktiknya; asisten hanya dokter yang ia bantu dengan assignment Active saat halaman dibuka; ditentukan role, bukan izin langsung; tanpa klausul = nol baris (gagal-tertutup) [D-250, MT-T11.8-01] |
 | Riwayat perubahan praktik | halaman `admin/audit-log` untuk dokter/asisten | Audit log yang dibatasi lingkup praktik: dokter melihat catatan operasional praktiknya dan `medical-*` kunjungan yang ia tangani tanpa isi klinis (D-218), asisten hanya operasional dan tidak pernah `medical-*`; akun ganda = gabungan [D-250 butir 1–3] |
 | Kalender sesi (asisten) | halaman `staff/assistant-dashboard`, `components/assistant-calendar/*`, `App\Support\AssistantCalendarData`, `User::usesAssistantCalendar()` | Dashboard khusus peran asisten: kolom per dokter, sumbu jam, sesi sebagai blok [D-306, D-307]. Dokter, admin, superadmin, dan akun ganda tetap `staff/dashboard` (`User::usesAssistantCalendar()`: `app/Models/User.php:116`; himpunan status baris kalender = `StaffQueueData::ROW_STATUSES`, kini `public const`, `app/Support/StaffQueueData.php:25`). Bukan "jadwal" (`practice_schedules`) dan bukan "sesi" di halaman `staff/sessions` |
-| Blok sesi | `CalendarSession` (`resources/js/types/assistant-calendar.ts`), `--slot-top`/`--slot-height` | Satu `appointment_sessions` yang digambar setinggi `starts_at`–`ends_at` di sumbu jam; berisi kartu pasien menurut `queue_number` [D-306] |
-| Kartu pasien (kalender) | `CalendarAppointment` | Satu pendaftaran berstatus baris antrean di dalam blok sesi; ikon dan warna menurut status, badge teks, chip sumber [D-310 butir 1]. Bukan "kartu sesi" booking (`session-card`) |
+| Blok sesi | `CalendarSession` (`resources/js/types/assistant-calendar.ts`), `--slot-top`/`--slot-height` | Satu `appointment_sessions` yang digambar setinggi `starts_at`–`ends_at` di sumbu jam; berisi kartu pasien menurut `queue_number` [D-306] **[Tampilan v2: "pita sesi", D-318]** |
+| Kartu pasien (kalender) | `CalendarAppointment` | Satu pendaftaran berstatus baris antrean di dalam blok sesi; ikon dan warna menurut status, badge teks, chip sumber [D-310 butir 1]. Bukan "kartu sesi" booking (`session-card`) **[v2: "kotak janji temu" satu baris tanpa chip sumber dan No. RM, D-313, D-318]** |
+| Pita sesi | `CalendarSession`, komponen pita di `components/assistant-calendar/` | Tampilan v2 blok sesi: latar `--muted` tipis setinggi jam sesi, tanpa header, satu label kecil "09.30–10.00 · 5/5"; berisi kotak janji temu tanpa gulir [D-313, D-318]. Bukan "kartu sesi" booking |
+| Kotak janji temu | `CalendarAppointment` (`is_pending: false`) | Satu pendaftaran berantrean sebagai kotak satu baris di pita sesi: ikon status, nomor antrean, nama, titik + teks status; urut `sort_order` [D-313, D-317, D-318]. Menggantikan istilah "kartu pasien (kalender)" |
+| Kotak menunggu | `CalendarPendingAppointment` (`is_pending: true`), `CalendarSession.pending_appointments` | Pendaftaran `pending_approval` di pita sesi: kotak putih berbingkai putus-putus, badge "Belum disetujui", tanpa nomor antrean, aksi Setujui/Tolak; tidak bisa di-drag [D-315]. Kode memakai `pending`, UI "menunggu persetujuan" |
+| Chip "+N pasien" | chip di dasar pita sesi | Ringkasan kotak yang tidak muat di pita ("+3 pasien"; pita terlalu pendek: "5 pasien"); membuka panel daftar pasien sesi [D-313] |
+| Panel daftar pasien sesi | `SessionListPanel` (`panels/session-list-panel.tsx`), entri tumpukan `session-list` (`CalendarSessionListEntry`) | Panel bertumpuk berisi semua kotak satu sesi, walk-in, dan mode "Atur urutan" (drag + naik/turun + alasan) [D-313, D-317 (iv)] |
+| Pindahkan (kalender) | `MoveAppointmentDialog` (`panels/move-appointment-dialog.tsx`), `MoveIntent` (`reorder` / `reschedule`) | Memindah kotak: dalam sesi = urut ulang antrean (`queue.reorder`), ke sesi lain = pindah jadwal (`appointments.reschedule`, membuat pendaftaran pengganti); lewat drag atau tombol "Pindahkan…", selalu dengan dialog konfirmasi + alasan [D-316]. Kode: `move`; UI: "Pindahkan" |
 | Sumbu jam / zona sumbu | `calendar.timezone`, `calendar.axis` | Garis waktu vertikal kalender dalam satu zona (zona cabang pertama dalam scope); jam di kartu tetap zona cabangnya [D-311] |
 | Tidak tersedia / Cuti | `bg-unavailable` (`--unavailable-pattern`), `CalendarException` | Ruang di luar sesi (bergaris) dan hari dengan `schedule_exceptions` (beserta alasan) [D-310 butir 3]; "istirahat" tidak ada (OQ-66) |
 | Garis waktu sekarang | `--now-line` | Garis dan bubble jam di kalender untuk hari ini [D-310 butir 3] |
@@ -185,7 +191,7 @@ Sembilan status, **sama persis** dengan daftar label UI PRD §11.5.
 | `online` | Online | Dibuat pemilik akun lewat portal pasien → status awal `pending_approval` |
 | `offline` | Langsung (petugas) | Dibuat petugas → langsung `registered` [PRD Q61] |
 
-**Label pendek [D-312 U3 (4)]:** `AppointmentSource::shortLabel()` (method baru, di samping `label()`, `app/Enums/AppointmentSource.php:19`): `online` → "Online", `offline` → "Langsung". Dipakai hanya chip kartu pasien di kalender asisten (`source_short_label`); label lengkap tetap di panel detail dan layar lain.
+**Label pendek [D-312 U3 (4)]:** `AppointmentSource::shortLabel()` (method baru, di samping `label()`, `app/Enums/AppointmentSource.php:19`): `online` → "Online", `offline` → "Langsung". Dipakai hanya chip kartu pasien di kalender asisten (`source_short_label`); label lengkap tetap di panel detail dan layar lain. **[Sejak D-318 label pendek tidak tampil di kotak kalender; tetap dikirim untuk `aria-label` dan panel daftar sesi.]**
 
 ### 5.3 `SessionState` — `appointment_sessions.state` [DL-11]
 
