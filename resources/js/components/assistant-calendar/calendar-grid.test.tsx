@@ -649,6 +649,14 @@ describe('CalendarGrid — header blok deterministik (T1 Minggu, N1)', () => {
     });
 });
 
+describe('CalendarGrid — bingkai di bawah top bar (N3)', () => {
+    it('bingkai membuat konteks susun sendiri (isolate): z-index sumbu/bubble tidak keluar menimpa top bar', () => {
+        renderGrid(makeCalendar());
+
+        expect(byTest('calendar-frame').className).toContain('isolate');
+    });
+});
+
 describe('CalendarGrid — kartu ringkas di lajur sempit Day (sesi beririsan, V4 T3)', () => {
     it('sesi beririsan (lajur ½ lebar): kartu ringkas (sesi tunggal di Day tetap biasa, diuji di atas)', () => {
         const appointments = [makeAppointment({ id: 1 })];

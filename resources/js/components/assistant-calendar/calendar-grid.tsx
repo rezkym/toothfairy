@@ -187,7 +187,8 @@ export function CalendarGrid({
                     setFocusedKey(key);
                 }
             }}
-            className="gap-0 overflow-x-auto p-0 md:p-0"
+            // `isolate`: z-index sumbu/bubble tidak keluar dari bingkai dan tidak menimpa top bar (z-20) saat halaman digulir (N3).
+            className="isolate gap-0 overflow-x-auto p-0 md:p-0"
         >
             <div className="flex w-max min-w-full">
                 <HourAxis
