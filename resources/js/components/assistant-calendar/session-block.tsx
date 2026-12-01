@@ -195,7 +195,8 @@ export function SessionBlock({
                 <div
                     data-test="calendar-box-list"
                     className={cn(
-                        'flex shrink-0 flex-col gap-2',
+                        // Di atas garis waktu sekarang (V5b N2): teks kotak sesi berjalan tidak tercoret.
+                        'relative z-20 flex shrink-0 flex-col gap-2',
                         fit.singleControl && 'h-full',
                     )}
                 >

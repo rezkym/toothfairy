@@ -1005,6 +1005,9 @@ describe('CalendarGrid — lapisan garis waktu (V5 C2)', () => {
         // Atribut uji chip per sesi dipakai test Browser BR2 (`@calendar-session-chip-{id}`).
         expect(byTest('calendar-session-chip-10').className).toContain('z-20');
         expect(byTest('calendar-axis').className).toContain('z-30');
+        // V5b N2: teks kotak (sesi berjalan) juga di atas garis waktu; garis tetap tampak di sela kotak.
+        expect(byTest('calendar-box-list').className).toContain('z-20');
+        expect(byTest('calendar-box-list').className).toContain('relative');
     });
 });
 
