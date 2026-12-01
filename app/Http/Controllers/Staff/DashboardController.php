@@ -68,6 +68,7 @@ class DashboardController extends Controller
     /** Query dibaca dan divalidasi hanya di varian ini (`AssistantCalendarRequest`, D-311); data dari `AssistantCalendarData`. */
     private function assistantCalendar(Request $request): Response
     {
+        // Diresolve di sini (bukan diinjeksi di signature `index`) agar varian lama tidak memvalidasi query kalender.
         $calendarData = app(AssistantCalendarData::class)->build($request->user(), app(AssistantCalendarRequest::class));
 
         return Inertia::render('staff/assistant-dashboard', (new AssistantCalendarResource($calendarData))->resolve($request));

@@ -51,6 +51,8 @@ function renderGrid(
             newAppointmentIds={new Set()}
             onOpenAppointment={onOpenAppointment}
             onOpenWalkIn={onOpenWalkIn}
+            pendingFocusId={null}
+            onPendingFocus={vi.fn()}
             {...props}
         />,
     );
@@ -158,10 +160,10 @@ describe('CalendarGrid — blok sesi (design/04 §14.4)', () => {
         const block = byTest('calendar-session-10');
 
         expect(slot(block, '--slot-top')).toBe(
-            'calc(60 * var(--calendar-hour-height) / 60)',
+            'calc(60 * var(--slot-hour-height) / 60)',
         );
         expect(slot(block, '--slot-height')).toBe(
-            'calc(180 * var(--calendar-hour-height) / 60)',
+            'calc(180 * var(--slot-hour-height) / 60)',
         );
         expect(block.className).toContain('top-(--slot-top)');
         expect(block.className).toContain('h-(--slot-height)');
@@ -319,6 +321,104 @@ describe('CalendarGrid — blok sesi (design/04 §14.4)', () => {
     });
 });
 
+describe('CalendarGrid — tinggi jam menyesuaikan sesi terpendek (T1, D-312 U6)', () => {
+    const hourHeight = (): string =>
+        byTest('calendar-frame').style.getPropertyValue('--slot-hour-height');
+
+    it('sesi 30 menit: skala jam dibesarkan di bingkai; semua blok, garis jam, dan sumbu memakai variabel yang sama', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({ start_minute: 540, end_minute: 570 }),
+                        ],
+                    }),
+                ],
+            }),
+        );
+
+        expect(hourHeight()).toContain('* 60 / 30');
+        expect(
+            byTest('calendar-session-10').style.getPropertyValue(
+                '--slot-height',
+            ),
+        ).toBe('calc(30 * var(--slot-hour-height) / 60)');
+        expect(byTest('calendar-axis').innerHTML).toContain(
+            'h-(--slot-hour-height)',
+        );
+        expect(byTest('calendar-axis').innerHTML).not.toContain(
+            '--calendar-hour-height',
+        );
+    });
+
+    it('Minggu (kartu dan header ringkas): skala lebih besar dari Hari untuk sesi 30 menit (53,5 satuan vs 33,5)', () => {
+        const session = makeSession({ start_minute: 540, end_minute: 570 });
+
+        renderGrid(
+            makeCalendar({ columns: [makeColumn({ sessions: [session] })] }),
+        );
+        expect(hourHeight()).toContain('* 33.5 * 60 / 30');
+
+        cleanup();
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        key: 'day-2026-11-30',
+                        sessions: [session],
+                    }),
+                ],
+            }),
+            { view: 'week' },
+        );
+        expect(hourHeight()).toContain('* 53.5 * 60 / 30');
+    });
+
+    it('sesi beririsan di Hari (kartu ringkas di lajur sempit): skala ringkas juga', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                id: 1,
+                                start_minute: 540,
+                                end_minute: 570,
+                            }),
+                            makeSession({
+                                id: 2,
+                                start_minute: 540,
+                                end_minute: 570,
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        );
+
+        expect(hourHeight()).toContain('* 53.5 * 60 / 30');
+    });
+
+    it('tanpa sesi pendek: skala tetap --calendar-hour-height (96px)', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [makeColumn({ sessions: [makeSession()] })],
+            }),
+        );
+
+        expect(hourHeight()).toBe(
+            'max(var(--calendar-hour-height), calc(var(--spacing) * 33.5 * 60 / 180))',
+        );
+    });
+
+    it('tanpa sesi sama sekali: token polos', () => {
+        renderGrid(makeCalendar());
+
+        expect(hourHeight()).toBe('var(--calendar-hour-height)');
+    });
+});
+
 describe('CalendarGrid — ruang kosong untuk walk-in (D-309)', () => {
     it('tersedia: tombol "Daftarkan pasien (sisa 2)" memanggil openWalkIn(session, pemicu)', () => {
         const session = makeSession();
@@ -384,7 +484,7 @@ describe('CalendarGrid — Tidak tersedia dan Cuti (design/04 §14.6, W3)', () =
         expect(gaps[0].className).toContain('bg-unavailable');
         expect(gaps[0].getAttribute('aria-hidden')).toBeNull();
         expect(slot(gaps[0], '--slot-top')).toBe(
-            'calc(0 * var(--calendar-hour-height) / 60)',
+            'calc(0 * var(--slot-hour-height) / 60)',
         );
         expect(within(gaps[0]).getByText('Tidak tersedia').className).toContain(
             'bg-muted',
@@ -429,6 +529,186 @@ describe('CalendarGrid — Tidak tersedia dan Cuti (design/04 §14.6, W3)', () =
         );
         expect(within(leave[1]).queryByText('Cuti · Cabang Barat')).toBeNull();
         expect(screen.queryByText('Tidak tersedia')).toBeNull();
+    });
+});
+
+describe('CalendarGrid — kartu ringkas di Week (V4 T3)', () => {
+    const session = makeSession({
+        appointments: [makeAppointment({ status_label: 'Terdaftar' })],
+    });
+    const column = (key: string, date: string) =>
+        makeColumn({ key, date, sessions: [session] });
+
+    it('Week: badge status di baris sendiri; Day: satu baris dengan nama', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [column('day-2026-11-30', '2026-11-30')],
+            }),
+            { view: 'week' },
+        );
+
+        expect(allByTest('card-row-status')).toHaveLength(1);
+
+        cleanup();
+        renderGrid(
+            makeCalendar({ columns: [column('doctor-7', '2026-11-30')] }),
+        );
+
+        expect(allByTest('card-row-status')).toHaveLength(0);
+    });
+});
+
+describe('CalendarGrid — header blok deterministik (T1 Minggu, N1)', () => {
+    const running = makeSession({
+        is_running: true,
+        remaining_capacity: 0,
+        filled_capacity: 5,
+        start_minute: 540,
+        end_minute: 570,
+    });
+    const header = () => byTest('calendar-session-header-10');
+
+    it('Hari: tinggi header tetap h-15 (60px), badge satu baris tanpa membungkus (berjalan + penuh tidak menambah tinggi)', () => {
+        renderGrid(
+            makeCalendar({ columns: [makeColumn({ sessions: [running] })] }),
+        );
+
+        expect(header().className).toContain('h-15');
+        expect(header().className).toContain('shrink-0');
+        const badges = header().querySelector('[data-test="session-badges"]');
+
+        expect(badges?.className).toContain('flex-nowrap');
+        expect(within(header()).getByText('Sedang berjalan')).toBeTruthy();
+        expect(within(header()).getByText('Penuh')).toBeTruthy();
+        expect(within(header()).getByText('Dibuka')).toBeTruthy();
+        expect(within(header()).getByText('Cabang Pusat')).toBeTruthy();
+    });
+
+    it('Minggu (ringkas): header tetap h-22 (88px); baris 1 jam + Terisi n/m, baris badge boleh membungkus ke baris kedua yang dicadangkan; teks badge utuh', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        key: 'day-2026-11-30',
+                        sessions: [running],
+                    }),
+                ],
+            }),
+            { view: 'week' },
+        );
+
+        expect(header().className).toContain('h-22');
+
+        const badges = header().querySelector('[data-test="session-badges"]');
+
+        expect(badges?.className).toContain('flex-wrap');
+
+        for (const text of ['Dibuka', 'Sedang berjalan', 'Penuh']) {
+            const badge = within(header()).getByText(text);
+
+            expect(badge.className).not.toContain('truncate');
+        }
+
+        const first = header().querySelector(
+            '[data-test="session-header-main"]',
+        );
+
+        // Jam header dari starts_at/ends_at cabang (fixture 09.00–12.00); posisi blok dari menit.
+        expect(first?.textContent).toContain('09.00–12.00');
+        expect(first?.textContent).toContain('Terisi 5/5');
+        // Cabang tidak tampil di header ringkas (lebar), tetapi ada di title dan aria-label blok.
+        expect(within(header()).queryByText('Cabang Pusat')).toBeNull();
+        expect(header().getAttribute('title')).toContain('Cabang Pusat');
+    });
+
+    it('urutan badge: Sedang berjalan, status sesi, Penuh (badge terpanjang dulu agar tiga badge muat dua baris di kolom 160px)', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        key: 'day-2026-11-30',
+                        sessions: [running],
+                    }),
+                ],
+            }),
+            { view: 'week' },
+        );
+
+        const badges = header().querySelector('[data-test="session-badges"]');
+
+        expect(
+            [...(badges?.querySelectorAll('[data-slot="badge"]') ?? [])].map(
+                (badge) => badge.textContent,
+            ),
+        ).toEqual(['Sedang berjalan', 'Dibuka', 'Penuh']);
+    });
+
+    it('jam di header tanpa singkatan zona bila zona cabang = zona sumbu; dengan singkatan bila berbeda (D-311 (1))', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [makeColumn({ sessions: [makeSession()] })],
+            }),
+        );
+
+        expect(within(header()).getByText('09.00–12.00')).toBeTruthy();
+
+        cleanup();
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                branch_timezone: 'Asia/Makassar',
+                                starts_at: '2026-11-30T01:00:00.000000Z',
+                                ends_at: '2026-11-30T04:00:00.000000Z',
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        );
+
+        expect(within(header()).getByText('09.00–12.00 WITA')).toBeTruthy();
+    });
+});
+
+describe('CalendarGrid — bingkai di bawah top bar (N3)', () => {
+    it('bingkai membuat konteks susun sendiri (isolate): z-index sumbu/bubble tidak keluar menimpa top bar', () => {
+        renderGrid(makeCalendar());
+
+        expect(byTest('calendar-frame').className).toContain('isolate');
+    });
+});
+
+describe('CalendarGrid — kartu ringkas di lajur sempit Day (sesi beririsan, V4 T3)', () => {
+    it('sesi beririsan (lajur ½ lebar): kartu ringkas (sesi tunggal di Day tetap biasa, diuji di atas)', () => {
+        const appointments = [makeAppointment({ id: 1 })];
+
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                id: 1,
+                                start_minute: 540,
+                                end_minute: 720,
+                                appointments,
+                            }),
+                            makeSession({
+                                id: 2,
+                                start_minute: 600,
+                                end_minute: 780,
+                                appointments: [makeAppointment({ id: 2 })],
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        );
+
+        expect(allByTest('card-row-status')).toHaveLength(2);
     });
 });
 
@@ -483,7 +763,7 @@ describe('CalendarGrid — garis waktu sekarang (design/04 §14.7)', () => {
         const bubble = byTest('calendar-now-bubble');
 
         expect(slot(line, '--slot-top')).toBe(
-            'calc(392 * var(--calendar-hour-height) / 60)',
+            'calc(392 * var(--slot-hour-height) / 60)',
         );
         expect(line.className).toContain('bg-now-line');
         expect(line.className).toContain('pointer-events-none');

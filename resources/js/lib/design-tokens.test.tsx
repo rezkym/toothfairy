@@ -86,6 +86,8 @@ const externalVariables = [
     /^--radix-/,
     /^--tw-/,
     /^--condition-color$/,
+    // Variabel hasil hitung kalender asisten, dipasang lewat `style` (06-code-style §C2, D-310 butir 10; D-312 U6).
+    /^--slot-/,
 ];
 
 const definedVariables = (css: string): string[] =>

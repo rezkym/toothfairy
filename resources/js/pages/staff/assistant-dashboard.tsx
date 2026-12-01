@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
 import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
@@ -31,6 +32,8 @@ export default function AssistantDashboard({
     const panels = useCalendarPanels();
     const reload = useCalendarReload({ paused: panels.saving });
     const highlighted = useHighlightedAppointments();
+    // Kartu hasil walk-in yang menunggu muncul setelah reload (N2).
+    const [pendingFocusId, setPendingFocusId] = useState<number | null>(null);
     const hasSessions = calendar.columns.some(
         (column) => column.sessions.length > 0,
     );
@@ -99,6 +102,19 @@ export default function AssistantDashboard({
                             newAppointmentIds={highlighted.ids}
                             onOpenAppointment={panels.openers.openAppointment}
                             onOpenWalkIn={panels.openers.openWalkIn}
+                            pendingFocusId={pendingFocusId}
+                            onPendingFocus={(card) => {
+                                setPendingFocusId(null);
+                                card.scrollIntoView({ block: 'nearest' });
+
+                                // Pengecualian design/04 §16.3 khusus walk-in sukses: fokus ke kartu baru, bukan ke tombol
+                                // walk-in. Panel masih terbuka: kartu menjadi pemicu fokus-kembali; sudah tertutup: langsung.
+                                if (panels.state.stack.length === 0) {
+                                    card.focus();
+                                } else {
+                                    panels.setTrigger(card);
+                                }
+                            }}
                         />
                     </>
                 )}
@@ -106,7 +122,6 @@ export default function AssistantDashboard({
 
             <CalendarPanels
                 state={panels.state}
-                timezone={calendar.timezone}
                 familyRelationships={familyRelationships}
                 cancellationCutoffMinutes={
                     bookingRules.self_cancellation_cutoff_minutes
@@ -118,6 +133,7 @@ export default function AssistantDashboard({
 
                     if (highlightAppointmentId !== undefined) {
                         highlighted.highlight(highlightAppointmentId);
+                        setPendingFocusId(highlightAppointmentId);
                     }
                 }}
                 onSavingChange={panels.setSaving}

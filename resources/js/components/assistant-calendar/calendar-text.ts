@@ -27,10 +27,6 @@ export const CALENDAR_TEXT = {
     calendarLabel: 'Kalender sesi',
 } as const;
 
-export function appointmentCountText(count: number): string {
-    return `${count} ${CALENDAR_TEXT.appointmentsUnit}`;
-}
-
 export function previousLabel(view: CalendarView): string {
     return view === 'week' ? 'Pekan sebelumnya' : 'Hari sebelumnya';
 }

@@ -23,7 +23,7 @@ function hourLabel(hour: number): string {
 
 /**
  * Sumbu jam (design/04 §14.3): kolom `w-14` yang menempel di kiri bingkai; sudut atas berisi singkatan zona sumbu,
- * lalu label jam penuh tiap `--calendar-hour-height`. Penanda jam sekarang (titik + bubble) bila `now` ada.
+ * lalu label jam penuh tiap `--slot-hour-height` (skala tampilan). Penanda jam sekarang (titik + bubble) bila `now` ada.
  */
 export function HourAxis({ axis, timezone, now }: HourAxisProps) {
     const hours = Array.from(
@@ -50,7 +50,7 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                 {hours.map((hour) => (
                     <div
                         key={hour}
-                        className="h-(--calendar-hour-height) border-t border-table-border first:border-t-0"
+                        className="h-(--slot-hour-height) border-t border-table-border first:border-t-0"
                     >
                         <span
                             data-test="calendar-hour-label"

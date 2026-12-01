@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import { ColumnGaps } from '@/components/assistant-calendar/column-gaps';
 import { ColumnHeader } from '@/components/assistant-calendar/column-header';
@@ -6,6 +6,8 @@ import {
     assignLanes,
     axisStyle,
     columnGaps,
+    hourHeightStyle,
+    shortestSessionMinutes,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
 import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
@@ -32,6 +34,10 @@ type CalendarGridProps = {
     newAppointmentIds: ReadonlySet<number>;
     onOpenAppointment: CalendarPanelsOpeners['openAppointment'];
     onOpenWalkIn: CalendarPanelsOpeners['openWalkIn'];
+    /** Pendaftaran yang kartunya harus difokus begitu muncul (hasil walk-in, N2); null = tidak ada. */
+    pendingFocusId: number | null;
+    /** Kartu `pendingFocusId` sudah ada di DOM: pemanggil memfokuskan atau menjadikannya pemicu. */
+    onPendingFocus: (card: HTMLElement) => void;
 };
 
 /** Kunci kartu unik per kolom: sesi lintas tengah malam di Week memuat pendaftaran yang sama di dua kolom. */
@@ -46,7 +52,7 @@ function cardKeys(column: CalendarColumn): string[] {
 }
 
 const HOUR_LINES =
-    'h-(--calendar-hour-height) border-t border-table-border first:border-t-0';
+    'h-(--slot-hour-height) border-t border-table-border first:border-t-0';
 
 /**
  * Bingkai kalender (design/04 §14.3–§14.8): satu-satunya kontainer gulir mendatar, sumbu jam menempel di kiri. Kolom =
@@ -60,6 +66,8 @@ export function CalendarGrid({
     newAppointmentIds,
     onOpenAppointment,
     onOpenWalkIn,
+    pendingFocusId,
+    onPendingFocus,
 }: CalendarGridProps) {
     const { axis, columns } = calendar;
     const now = useNowTime(calendar.timezone);
@@ -76,6 +84,26 @@ export function CalendarGrid({
         now.minute >= axis.start_hour * 60 &&
         now.minute <= axis.end_hour * 60;
     const columnWidth = view === 'week' ? 'min-w-40' : 'min-w-64';
+    // Kartu/header ringkas dipakai di Minggu dan di lajur sempit (sesi beririsan); skala jam memakai kasus terburuk itu.
+    const anyCompact =
+        view === 'week' ||
+        columns.some((column) =>
+            assignLanes(column.sessions).some(({ lanes }) => lanes > 1),
+        );
+
+    useEffect(() => {
+        if (pendingFocusId === null) {
+            return;
+        }
+
+        for (const [key, card] of cardRefs.current) {
+            if (key.endsWith(`:${pendingFocusId}`)) {
+                onPendingFocus(card);
+
+                return;
+            }
+        }
+    }, [pendingFocusId, calendar, onPendingFocus]);
 
     function registerCard(key: string): Ref<HTMLButtonElement> {
         return (element) => {
@@ -168,6 +196,7 @@ export function CalendarGrid({
     return (
         <Card
             data-test="calendar-frame"
+            style={hourHeightStyle(shortestSessionMinutes(columns), anyCompact)}
             role="region"
             aria-label={CALENDAR_TEXT.calendarLabel}
             onKeyDown={onKeyDown}
@@ -178,7 +207,8 @@ export function CalendarGrid({
                     setFocusedKey(key);
                 }
             }}
-            className="gap-0 overflow-x-auto p-0 md:p-0"
+            // `isolate`: z-index sumbu/bubble tidak keluar dari bingkai dan tidak menimpa top bar (z-20) saat halaman digulir (N3).
+            className="isolate gap-0 overflow-x-auto p-0 md:p-0"
         >
             <div className="flex w-max min-w-full">
                 <HourAxis
@@ -225,7 +255,9 @@ export function CalendarGrid({
                                             lane={lane}
                                             lanes={lanes}
                                             axisStartHour={axis.start_hour}
+                                            compact={view === 'week'}
                                             columnKey={column.key}
+                                            axisTimezone={calendar.timezone}
                                             openAppointmentId={
                                                 openAppointmentId
                                             }

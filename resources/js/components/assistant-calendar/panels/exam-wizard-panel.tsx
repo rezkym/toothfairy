@@ -37,7 +37,7 @@ type ExamWizardPanelProps = {
     isFirst: boolean;
     onClose: () => void;
     onDirtyChange: (isDirty: boolean) => void;
-    onOpenHistory: () => void;
+    onOpenHistory: (opener: HTMLElement) => void;
     onSavingChange: (saving: boolean) => void;
     onReloadDetail: () => void;
     onChanged: () => void;
