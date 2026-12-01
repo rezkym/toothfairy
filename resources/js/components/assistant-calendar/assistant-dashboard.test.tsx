@@ -560,10 +560,22 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         act(() => panelProps.current?.onMoveRequest?.(2, card(2)));
 
-        const dialog = document.querySelector('[data-test="move-dialog"]');
+        // design/04 §14.13: dari tombol sebelum memilih, judul "Pindahkan {nama}"; "Kembali" fokus awal.
+        const dialog = screen.getByRole('dialog', { name: 'Pindahkan Citra' });
 
-        expect(dialog?.getAttribute('data-source')).toBe('button');
-        expect(dialog?.textContent).toContain('Citra');
+        expect(dialog.getAttribute('data-test')).toBe(
+            'move-appointment-dialog',
+        );
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Kembali' }),
+        );
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'Pindahkan',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
 
         act(() => {
             vi.advanceTimersByTime(30_000);
@@ -573,7 +585,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
 
-        expect(document.querySelector('[data-test="move-dialog"]')).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
 
         act(() => {
             vi.advanceTimersByTime(10_000);
@@ -583,7 +595,11 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
     });
 
     it('dialog dari tombol: targetSessions = sesi tampilan lain unik per id; otherDateHref ke ubah jadwal lama', () => {
-        const other = makeSession({ id: 11, doctor_id: 8 });
+        const other = makeSession({
+            id: 11,
+            doctor_id: 8,
+            doctor_name: 'drg. Sari',
+        });
 
         render(
             <AssistantDashboard
@@ -605,12 +621,22 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         act(() => panelProps.current?.onMoveRequest?.(1, card(1)));
 
-        const dialog = document.querySelector('[data-test="move-dialog"]');
+        // Sesi 11 tampil di dua kolom, tetapi hanya satu baris tujuan (unik per id); sesi asal tidak ditawarkan.
+        const rows = screen
+            .getAllByRole('radio')
+            .map((radio) => radio.closest('label')?.textContent ?? '');
 
-        expect(dialog?.getAttribute('data-targets')).toBe('11');
-        expect(dialog?.getAttribute('data-other-date')).toBe(
-            '/staff/walk-in/create?reschedule_appointment_id=1',
+        expect(rows.filter((text) => text.includes('drg. Sari'))).toHaveLength(
+            1,
         );
+        expect(rows.filter((text) => text.includes('drg. Rina'))).toHaveLength(
+            0,
+        );
+        expect(
+            screen
+                .getByRole('link', { name: 'Pilih tanggal lain' })
+                .getAttribute('href'),
+        ).toBe('/staff/walk-in/create?reschedule_appointment_id=1');
     });
 
     it('lepas drag keyboard di posisi baru membuka dialog source drag dengan intent urut ulang', async () => {
@@ -628,12 +654,25 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
             fireEvent.keyDown(card(1), { key: 'Enter', code: 'Enter' });
         });
 
-        const dialog = document.querySelector('[data-test="move-dialog"]');
-
-        expect(dialog?.getAttribute('data-source')).toBe('drag');
-        expect(dialog?.getAttribute('data-intent')).toBe('reorder:2,1');
+        // Lepas drag mengisi niat: judul urut ulang, kalimat akibat, dan posisi baru "Setelah nomor 2 · Citra".
+        expect(
+            screen.getByRole('dialog', { name: 'Ubah urutan Ani?' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByText(
+                'Urutan antrean sesi ini berubah. Nomor antrean tidak berubah.',
+            ),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('combobox', { name: 'Posisi di antrean' })
+                .textContent,
+        ).toBe('Setelah nomor 2 · Citra');
         // Kotak asal tetap bayangan selama dialog terbuka.
         expect(card(1).className).toContain('border-dashed');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+        expect(card(1).className).not.toContain('border-dashed');
     });
 
     it('Tolak cepat membuka RejectDialog (dipakai ulang) dengan nama pasien', () => {

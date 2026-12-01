@@ -4,8 +4,7 @@ import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
 import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
 import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
-// STUB SEMENTARA F1: diganti `MoveAppointmentDialog` milik P2 (`panels/move-appointment-dialog.tsx`) saat integrasi.
-import { MoveAppointmentDialog } from '@/components/assistant-calendar/move-appointment-dialog-stub';
+import { MoveAppointmentDialog } from '@/components/assistant-calendar/panels/move-appointment-dialog';
 import { useCalendarPanels } from '@/components/assistant-calendar/use-calendar-panels';
 import { useCalendarReload } from '@/components/assistant-calendar/use-calendar-reload';
 import { useHighlightedAppointments } from '@/components/assistant-calendar/use-highlighted-appointments';
@@ -124,13 +123,7 @@ export default function AssistantDashboard({
                             newAppointmentIds={highlighted.ids}
                             onOpenAppointment={panels.openers.openAppointment}
                             onOpenWalkIn={panels.openers.openWalkIn}
-                            onOpenSessionList={(session, columnKey, trigger) =>
-                                panels.openers.openSessionList?.(
-                                    session,
-                                    columnKey,
-                                    trigger,
-                                )
-                            }
+                            onOpenSessionList={panels.openers.openSessionList}
                             onReject={(target, trigger) => {
                                 rejectTrigger.current = trigger;
                                 setReject(target);
