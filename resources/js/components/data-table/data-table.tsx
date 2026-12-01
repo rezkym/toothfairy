@@ -1,5 +1,6 @@
 import { FlexRender } from '@tanstack/react-table';
 import type { Row, RowData } from '@tanstack/react-table';
+import { lazy, Suspense } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { DataTableHeadCell } from '@/components/data-table/data-table-column-header';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -20,6 +21,11 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+
+/** Dimuat terpisah agar `lottie-web` hanya diunduh bila ada tabel kosong (D-305). */
+const DataTableEmptyAnimation = lazy(
+    () => import('@/components/data-table/data-table-empty-animation'),
+);
 
 /** Baris dengan kolom pilih: satu kolom `auto` tambahan di kanan pada grid ponsel (kolom 1 dan 2 milik halaman tetap). */
 const SELECTABLE_ROW_CLASS = 'grid-cols-[minmax(0,1fr)_auto_auto]';
@@ -218,7 +224,16 @@ export function DataTable<TData extends RowData>({
                                 (select ? 1 : 0)
                             }
                         >
-                            {emptyState}
+                            <div className="flex flex-col items-center gap-3">
+                                <Suspense
+                                    fallback={
+                                        <div className="size-28 md:size-36" />
+                                    }
+                                >
+                                    <DataTableEmptyAnimation />
+                                </Suspense>
+                                {emptyState}
+                            </div>
                         </TableEmpty>
                     )}
                     {rows.map((row) => (
