@@ -26,6 +26,7 @@ import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type {
     AssistantDashboardProps,
     CalendarPanelsProps,
+    MoveAppointmentDialogProps,
 } from '@/types/assistant-calendar';
 
 const { get, reload, post } = vi.hoisted(() => ({
@@ -54,6 +55,29 @@ vi.mock('@inertiajs/react', () => ({
     router: { get, reload, post },
     usePage: () => ({ url: '/staff/dashboard' }),
 }));
+
+// Dialog Pindahkan asli (P2) tetap dirender; props terakhirnya dicatat agar test bisa memanggil `onMoved` (sukses dari server).
+const moveDialogProps = vi.hoisted(() => ({
+    current: null as MoveAppointmentDialogProps | null,
+}));
+
+vi.mock(
+    '@/components/assistant-calendar/panels/move-appointment-dialog',
+    async (importOriginal) => {
+        const actual =
+            await importOriginal<
+                typeof import('@/components/assistant-calendar/panels/move-appointment-dialog')
+            >();
+
+        return {
+            MoveAppointmentDialog: (props: MoveAppointmentDialogProps) => {
+                moveDialogProps.current = props;
+
+                return <actual.MoveAppointmentDialog {...props} />;
+            },
+        };
+    },
+);
 
 // Panel asli (milik worker P, tes sendiri di `panels/`): di sini diganti pengganti yang menampilkan state dan
 // memperlihatkan callback `CalendarPanelsProps` agar kontraknya bisa dites.
@@ -766,5 +790,89 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         expect(
             document.querySelector('[data-test="calendar-column-doctor-8"]'),
         ).toBeNull();
+    });
+
+    // R2/V5 B1: setelah kotak dilepas di tujuan sah, polling harus berjalan lagi begitu dialog ditutup atau berhasil.
+    async function dropWithKeyboard(): Promise<void> {
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'Enter', code: 'Enter' });
+        });
+    }
+
+    it('B1: polling berjalan lagi setelah drag dilepas lalu dialog ditutup', async () => {
+        vi.useFakeTimers();
+        render(<AssistantDashboard {...props()} />);
+
+        await dropWithKeyboard();
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+
+        act(() => {
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(reload).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('B1: polling berjalan lagi setelah drag dilepas lalu pindah berhasil (onMoved)', async () => {
+        vi.useFakeTimers();
+        // Reload Inertia tiruan selesai seketika (seperti server menjawab), agar putaran berikutnya tidak menunggu.
+        reload.mockImplementation(
+            (options: { onSuccess?: () => void; onFinish?: () => void }) => {
+                options.onSuccess?.();
+                options.onFinish?.();
+            },
+        );
+        render(<AssistantDashboard {...props()} />);
+
+        await dropWithKeyboard();
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+
+        act(() => {
+            moveDialogProps.current?.onMoved();
+        });
+        // `onMoved` memuat ulang sekali; polling periodik lalu berjalan lagi.
+        expect(reload).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(2);
+    });
+
+    it('B1: polling berjalan lagi setelah drag dibatalkan dengan Esc', async () => {
+        vi.useFakeTimers();
+        render(<AssistantDashboard {...props()} />);
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'Escape', code: 'Escape' });
+        });
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(1);
     });
 });

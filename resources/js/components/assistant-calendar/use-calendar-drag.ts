@@ -296,13 +296,14 @@ export function useCalendarDrag({
         const current = finish();
         const intent = current === null ? null : dropIntent(current);
 
-        if (current === null || intent === null) {
-            onDraggingChange(false);
+        // Drag selesai: selalu kembalikan `dragging` (R2/V5 B1). Selama dialog Pindahkan terbuka, halaman tetap menjeda
+        // polling lewat keadaan dialognya sendiri.
+        onDraggingChange(false);
 
+        if (current === null || intent === null) {
             return;
         }
 
-        // Polling tetap dijeda: dialog Pindahkan terbuka (halaman mengatur jeda selama dialog).
         onMoveRequest({
             appointment: current.appointment,
             session: current.source.session,
