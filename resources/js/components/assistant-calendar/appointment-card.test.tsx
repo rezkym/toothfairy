@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
+import { CARD_UNITS } from '@/components/assistant-calendar/calendar-geometry';
 import { AppointmentCard } from '@/components/assistant-calendar/appointment-card';
 import { makeAppointment } from '@/components/assistant-calendar/calendar-fixtures';
 import type { CalendarAppointmentStatus } from '@/types/assistant-calendar';
@@ -74,6 +75,8 @@ describe('AppointmentCard — isi dan aksesibilitas', () => {
 
         // Isi dua baris utuh = 54px; `min-h-11` + `shrink` membuat kartu 44px sehingga baris chip/No. RM terpotong.
         expect(card.className).toContain('min-h-14');
+        // Konstanta skala tinggi jam (T1) mengacu tinggi kartu ini: satu sumber angka.
+        expect(card.className).toContain(`min-h-${CARD_UNITS}`);
         expect(card.className).not.toContain('min-h-11');
         expect(card.className).toContain('shrink-0');
     });
