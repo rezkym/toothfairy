@@ -22,9 +22,22 @@ import {
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 
-/** Dimuat terpisah agar `lottie-web` hanya diunduh bila ada tabel kosong (D-305). */
-const DataTableEmptyAnimation = lazy(
-    () => import('@/components/data-table/data-table-empty-animation'),
+/** Kotak kosong seukuran animasi: fallback `Suspense` (tinggi baris tidak melompat) dan pengganti bila potongan animasi gagal dimuat (D-305). */
+function EmptyAnimationPlaceholder() {
+    return (
+        <div
+            aria-hidden
+            data-slot="table-empty-animation-placeholder"
+            className="size-28 md:size-36"
+        />
+    );
+}
+
+/** Dimuat terpisah agar `lottie-web` hanya diunduh bila ada tabel kosong; gagal dimuat (hash berubah, jaringan putus) hanya mengosongkan hiasan (D-305). */
+const DataTableEmptyAnimation = lazy(() =>
+    import('@/components/data-table/data-table-empty-animation').catch(() => ({
+        default: EmptyAnimationPlaceholder,
+    })),
 );
 
 /** Baris dengan kolom pilih: satu kolom `auto` tambahan di kanan pada grid ponsel (kolom 1 dan 2 milik halaman tetap). */
@@ -226,9 +239,7 @@ export function DataTable<TData extends RowData>({
                         >
                             <div className="flex flex-col items-center gap-3">
                                 <Suspense
-                                    fallback={
-                                        <div className="size-28 md:size-36" />
-                                    }
+                                    fallback={<EmptyAnimationPlaceholder />}
                                 >
                                     <DataTableEmptyAnimation />
                                 </Suspense>

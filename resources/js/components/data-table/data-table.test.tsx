@@ -39,7 +39,7 @@ vi.mock('@inertiajs/react', () => ({
 
 // jsdom tidak punya canvas; animasi Lottie (D-305) diganti kotak kosong.
 vi.mock('lottie-react', () => ({
-    Lottie: () => <svg data-test="lottie-stub" />,
+    LottieLight: () => <svg data-test="lottie-stub" />,
 }));
 
 type Person = { id: number; name: string; status: string };
