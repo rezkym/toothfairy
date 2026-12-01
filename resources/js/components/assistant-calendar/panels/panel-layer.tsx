@@ -7,7 +7,12 @@ import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export type PanelKind = 'detail' | 'wizard' | 'history' | 'walk-in';
+export type PanelKind =
+    | 'detail'
+    | 'wizard'
+    | 'history'
+    | 'walk-in'
+    | 'session-list';
 
 /** Lapisan dalam tumpukan: `index` 0 = paling bawah; `depth` = jumlah panel terbuka di atasnya. */
 export type PanelLayerProps = {

@@ -166,6 +166,42 @@ export const PANEL_TEXT = {
         moved: (name: string, session: string, queueNumber: number) =>
             `${name} dipindah ke sesi ${session}, nomor antrean ${queueNumber}.`,
     },
+    /** Panel daftar pasien sesi (design/07 §2d "Panel daftar pasien sesi", D-313, D-317 (iv)). */
+    sessionList: {
+        title: (time: string) => `Pasien sesi ${time}`,
+        meta: (doctor: string, branch: string, date: string) =>
+            `${doctor} · ${branch} · ${date}`,
+        running: 'Sedang berjalan',
+        full: 'Penuh',
+        filled: (filled: number, capacity: number) =>
+            `Terisi ${filled}/${capacity}`,
+        register: 'Daftarkan pasien',
+        reorder: 'Atur urutan',
+        fixed: 'Tidak bisa dipindah',
+        moveUp: (name: string) => `Naikkan ${name}`,
+        moveDown: (name: string) => `Turunkan ${name}`,
+        reason: 'Alasan perubahan urutan',
+        save: 'Simpan urutan',
+        reload: 'Muat ulang',
+        moveRow: (name: string) => `Pindahkan ${name}`,
+        notApproved: 'Belum disetujui',
+        approve: (name: string) => `Setujui ${name}`,
+        reject: (name: string) => `Tolak ${name}`,
+        pendingLabel: (name: string, time: string, isReschedule: boolean) =>
+            `${name}, menunggu persetujuan, sesi ${time}${isReschedule ? ', permintaan pindah jadwal' : ''}`,
+        // Pengumuman urutan sama antrean §7.3 (`queue-reorder-panel.tsx`).
+        moved: (name: string, position: number, count: number) =>
+            `${name} dipindah ke posisi ${position} dari ${count}.`,
+        // Teks baru P2 (belum di 07 §2d; dicatat di laporan): pegangan drag dan pengumuman @dnd-kit/sortable.
+        dragHandle: (name: string) => `Seret ${name}`,
+        dragInstructions:
+            'Tekan Spasi untuk mengambil. Panah atas dan bawah mengubah urutan. Tekan Spasi atau Enter untuk melepas, atau Esc untuk membatalkan.',
+        dragStart: (name: string, position: number) =>
+            `Diambil. ${name}, urutan ke-${position}.`,
+        dragOver: (position: number) => `Urutan ke-${position}.`,
+        dragCancel: (name: string) =>
+            `Batal. ${name} kembali ke urutan semula.`,
+    },
     walkIn: {
         title: 'Daftarkan pasien',
         submit: 'Daftarkan pasien',
