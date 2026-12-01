@@ -56,7 +56,7 @@ export function PendingAppointmentCard({
     const approving = approval.approvingId === pending.id;
     const boxRef = useRef<HTMLButtonElement | null>(null);
     const showActions = !phone && (pending.can_approve || pending.can_reject);
-    const isReschedule = pending.is_reschedule_request === true;
+    const isReschedule = pending.is_reschedule_request;
 
     function registerBox(element: HTMLButtonElement | null): void {
         boxRef.current = element;

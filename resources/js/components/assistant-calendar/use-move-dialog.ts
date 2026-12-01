@@ -44,7 +44,7 @@ function targetSessions(
     calendar: AssistantCalendar,
     found: Found,
 ): CalendarSession[] {
-    if (found.appointment.can_reschedule !== true) {
+    if (!found.appointment.can_reschedule) {
         return [];
     }
 
@@ -124,15 +124,13 @@ export function useMoveDialog(calendar: AssistantCalendar) {
                   source: open.source,
                   initialIntent: open.intent,
                   targetSessions: targetSessions(calendar, found),
-                  otherDateHref:
-                      found.appointment.can_reschedule === true
-                          ? walkInCreate.url({
-                                query: {
-                                    reschedule_appointment_id:
-                                        found.appointment.id,
-                                },
-                            })
-                          : null,
+                  otherDateHref: found.appointment.can_reschedule
+                      ? walkInCreate.url({
+                            query: {
+                                reschedule_appointment_id: found.appointment.id,
+                            },
+                        })
+                      : null,
               };
 
     return {

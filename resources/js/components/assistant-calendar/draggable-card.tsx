@@ -28,7 +28,7 @@ export function DraggableCard({
     ref,
     ...props
 }: DraggableCardProps) {
-    const canDrag = props.appointment.can_drag === true;
+    const canDrag = props.appointment.can_drag;
     const { setNodeRef, setActivatorNodeRef, listeners, attributes } =
         useDraggable({ id: dragId, data: dragData, disabled: !canDrag });
 

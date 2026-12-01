@@ -61,7 +61,7 @@ export function AppointmentCard({
     const getInitials = useInitials();
     const style = statusStyle(appointment.status);
     const Icon = style.icon;
-    const canDrag = appointment.can_drag === true;
+    const canDrag = appointment.can_drag;
 
     function onKeyUp(event: KeyboardEvent<HTMLButtonElement>): void {
         // Spasi pada kotak yang bisa diambil = ambil (sensor keyboard); tombol bawaan tidak boleh ikut membuka panel.

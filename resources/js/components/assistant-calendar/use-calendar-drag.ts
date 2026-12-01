@@ -87,7 +87,7 @@ function overText(state: DragState): string | null {
     }
 
     if (!isValidTarget(state, over)) {
-        const reason = over.session.move_target?.reason;
+        const reason = over.session.move_target.reason;
 
         return reason ? dragForbiddenText(rangeOf(over.session), reason) : null;
     }
