@@ -251,7 +251,12 @@ export function CalendarToolbar({
             </ToggleGroup>
             <div
                 data-toolbar-item="doctor"
-                className={cn('min-w-0 shrink', phone && 'flex-1')}
+                className={cn(
+                    // Nilai Select komponen bersama memakai `flex` sehingga tidak berelipsis; dipaksa blok + truncate dari
+                    // luar tanpa mengubah komponen data-table (V5c N9).
+                    'min-w-0 shrink **:data-[slot=select-value]:block! **:data-[slot=select-value]:truncate',
+                    phone && 'flex-1',
+                )}
             >
                 {phone && firstDoctorId !== null ? (
                     <PhoneDoctorSelect

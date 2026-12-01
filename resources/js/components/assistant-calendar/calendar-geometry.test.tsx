@@ -463,3 +463,21 @@ describe('fitSessionBoxes — aturan muat pita (design/04 §14.4 + keputusan orc
         }
     });
 });
+
+// V5c N10: sisa tinggi pita di bawah unsur yang tampil (dasar keputusan menampilkan teks alasan walk-in).
+describe('fitSessionBoxes — sisa ruang (V5c N10)', () => {
+    it('1 jam, 1 pasien tanpa walk-in: label + 1 kotak = 56 dari 72 → sisa 16', () => {
+        expect(
+            fitSessionBoxes(sessionHeightPx(60), 1, false, false).spareHeight,
+        ).toBe(16);
+    });
+
+    it('1 jam tanpa pendaftaran: label 16 dari 72 → sisa 56; 3 jam 1 pasien → 232 − 56 = 176', () => {
+        expect(
+            fitSessionBoxes(sessionHeightPx(60), 0, false, false).spareHeight,
+        ).toBe(56);
+        expect(
+            fitSessionBoxes(sessionHeightPx(180), 1, false, false).spareHeight,
+        ).toBe(176);
+    });
+});

@@ -42,7 +42,10 @@ export function PhoneDoctorSelect({
                 id="calendar-doctor"
                 data-test="calendar-filter-doctor"
                 aria-label={label}
-                className={cn(SELECT_TRIGGER, 'w-full min-w-0')}
+                className={cn(
+                    SELECT_TRIGGER,
+                    'w-full min-w-0 *:data-[slot=select-value]:block! *:data-[slot=select-value]:truncate',
+                )}
             >
                 {/* Ponsel: hanya nama dokter agar terbaca di 390px; nama aksesibel tetap `label` (aria-label). */}
                 <SelectValue>{current?.display_name}</SelectValue>

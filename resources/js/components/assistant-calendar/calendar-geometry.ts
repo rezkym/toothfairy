@@ -50,6 +50,8 @@ export type SessionFit = {
     chipInline: boolean;
     /** Ponsel, pita < 52px: satu baris kontrol setinggi pita tanpa padding atas-bawah. */
     singleControl: boolean;
+    /** Sisa tinggi (px) di bawah unsur yang tampil; dasar menampilkan teks alasan walk-in (V5c N10). */
+    spareHeight: number;
 };
 
 const EMPTY_FIT: SessionFit = {
@@ -59,6 +61,7 @@ const EMPTY_FIT: SessionFit = {
     chip: null,
     chipInline: false,
     singleControl: false,
+    spareHeight: 0,
 };
 
 /** Tinggi tumpukan unsur dengan jarak `gap-2` di antaranya (tanpa padding). */
@@ -84,6 +87,38 @@ function inlineChip(count: number, visible: number): SessionChip {
  * Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (area "Daftarkan" atau chip).
  */
 export function fitSessionBoxes(
+    height: number,
+    count: number,
+    walkIn: boolean,
+    phone: boolean,
+): SessionFit {
+    const fit = fitUnits(height, count, walkIn, phone);
+
+    return { ...fit, spareHeight: spareOf(fit, height, phone) };
+}
+
+const CHIP_PX = { desktop: 24, phone: 44 } as const;
+
+/** Sisa tinggi pita di bawah label, kotak, area "Daftarkan", dan chip sendiri (chip sebaris tidak menambah tinggi). */
+function spareOf(fit: SessionFit, height: number, phone: boolean): number {
+    if (fit.singleControl) {
+        return 0;
+    }
+
+    const box = phone ? BOX_PX.phone : BOX_PX.desktop;
+    const units = [
+        ...(fit.showLabel ? [LABEL_PX] : []),
+        ...Array<number>(fit.visibleCount).fill(box),
+        ...(fit.showRegister ? [REGISTER_PX] : []),
+        ...(fit.chip !== null && !fit.chipInline
+            ? [phone ? CHIP_PX.phone : CHIP_PX.desktop]
+            : []),
+    ];
+
+    return Math.max(height - PADDING_PX - stacked(units), 0);
+}
+
+function fitUnits(
     height: number,
     count: number,
     walkIn: boolean,
