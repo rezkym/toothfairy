@@ -114,7 +114,7 @@ export function CalendarToolbar({
             data-toolbar-item="today"
             type="button"
             variant="outline"
-            className="h-11 md:h-10"
+            className="h-11 shrink-0 md:h-10"
             disabled={filters.date === calendar.today}
             onClick={() => visit({ date: calendar.today })}
         >
@@ -123,7 +123,10 @@ export function CalendarToolbar({
     );
 
     const arrows = (
-        <div data-toolbar-item="arrows" className="flex items-center gap-1">
+        <div
+            data-toolbar-item="arrows"
+            className="flex shrink-0 items-center gap-1"
+        >
             <Button
                 type="button"
                 variant="outline"
@@ -152,7 +155,10 @@ export function CalendarToolbar({
     );
 
     const date = (
-        <div data-toolbar-item="date" className="min-w-0">
+        <div
+            data-toolbar-item="date"
+            className="min-w-0 flex-1 xl:flex-initial"
+        >
             <CalendarDateTitle
                 title={dateTitle(calendar, filters)}
                 value={filters.date}
@@ -163,7 +169,14 @@ export function CalendarToolbar({
     );
 
     const controls = (
-        <div className="flex flex-wrap items-center gap-3 xl:ml-auto xl:flex-nowrap">
+        <div
+            className={cn(
+                'flex items-center',
+                // Ponsel: baris 2 tanpa bungkus, dokter mengisi sisa lebar (D-319 (7), V5 B5).
+                phone ? 'flex-nowrap gap-2' : 'flex-wrap gap-3',
+                'xl:ml-auto xl:shrink-0 xl:flex-nowrap',
+            )}
+        >
             <ToggleGroup
                 type="single"
                 data-toolbar-item="view"
@@ -175,16 +188,25 @@ export function CalendarToolbar({
                         visit({ view: view as CalendarView });
                     }
                 }}
-                className="gap-1 rounded-full bg-muted"
+                className="shrink-0 gap-1 rounded-full bg-muted"
             >
-                <ToggleGroupItem value="day" className={SEGMENT}>
+                <ToggleGroupItem
+                    value="day"
+                    className={cn(SEGMENT, phone && 'px-2')}
+                >
                     {CALENDAR_TEXT.viewDay}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="week" className={SEGMENT}>
+                <ToggleGroupItem
+                    value="week"
+                    className={cn(SEGMENT, phone && 'px-2')}
+                >
                     {CALENDAR_TEXT.viewWeek}
                 </ToggleGroupItem>
             </ToggleGroup>
-            <div data-toolbar-item="doctor" className="min-w-0">
+            <div
+                data-toolbar-item="doctor"
+                className={cn('min-w-0', phone && 'flex-1')}
+            >
                 {phone && firstDoctorId !== null ? (
                     <PhoneDoctorSelect
                         label={CALENDAR_TEXT.doctorLabel}
@@ -227,7 +249,7 @@ export function CalendarToolbar({
                     variant="outline"
                     size="sm"
                     data-toolbar-item="pending"
-                    className="h-11 md:h-8"
+                    className="h-11 shrink-0 md:h-8"
                 >
                     <Link
                         href={approvals.url()}
@@ -270,7 +292,7 @@ export function CalendarToolbar({
                         {today}
                     </div>
                 ) : (
-                    <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-3 xl:flex-1 xl:flex-nowrap">
                         <div
                             data-toolbar-item="count"
                             className="flex items-center gap-3"
