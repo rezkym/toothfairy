@@ -278,7 +278,7 @@ it('D-316 (f), design/04 §14.11, design/07 §2d, §5a [08 §3d]: keyboard — p
         ->assertSeeIn(CAL_MOVE_DIALOG, 'Nomor antrean akan berubah');
 });
 
-it('D-316 (6), D-317 (iv), design/04 §14.11–§14.13, §17 [08 §3d]: "Pindahkan…" di panel detail membuka dialog yang sama tanpa drag (urut ulang lewat pilihan posisi)', function () {
+it('D-316 (6), D-317 (iv), design/04 §14.11–§14.13, §16.3, §17 [08 §3d, R2b S3]: "Pindahkan…" di panel detail membuka dialog yang sama tanpa drag; Esc hanya menutup dialog (panel tetap, fokus kembali); urut ulang lewat pilihan posisi', function () {
     [$assistant, , $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Registered]);
     calSecondDoctor($assistant, $branch, $session);
     ['Budi Santoso' => $budi, 'Dewi Lestari' => $dewi] = $appointments;
@@ -292,7 +292,17 @@ it('D-316 (6), D-317 (iv), design/04 §14.11–§14.13, §17 [08 §3d]: "Pindahk
         ->assertSeeIn(CAL_MOVE_DIALOG, 'drg. Budi Hartono')
         ->assertAttributeContains(CAL_MOVE_DIALOG.' a:has-text("Pilih tanggal lain")', 'href', "reschedule_appointment_id={$budi->id}");
 
-    $page->click(CAL_MOVE_DIALOG.' label:has-text("Tetap di sesi ini, ubah urutan")')
+    // R2b S3 (1): Esc pada dialog yang dibuka dari panel hanya menutup dialog (lapisan teratas); panel detail tetap terbuka
+    // dan fokus kembali ke pemicu "Pindahkan…" (design/04 §14.13 "Esc / Kembali", §16.3).
+    // Esc dikirim dari "Kembali" yang sedang terfokus setelah dialog diam (lapisan Radix siap), bukan ke wadah dialog.
+    $page->assertScript(CAL_DIALOG_SETTLED, true)
+        ->keys(CAL_MOVE_DIALOG.' button:has-text("Kembali")', ['Escape'])->assertMissing(CAL_MOVE_DIALOG)
+        ->assertPresent(CAL_DETAIL)
+        ->assertScript(calHas(CAL_DETAIL, 'Budi Santoso'), true)
+        ->assertScript('() => document.activeElement?.textContent?.trim()', 'Pindahkan…');
+
+    $page->click(CAL_DETAIL.' button:has-text("Pindahkan…")')->assertPresent(CAL_MOVE_DIALOG)
+        ->click(CAL_MOVE_DIALOG.' label:has-text("Tetap di sesi ini, ubah urutan")')
         ->assertSeeIn(CAL_MOVE_DIALOG.' h2', 'Ubah urutan Budi Santoso?')
         ->click('#move-position')
         ->click('[role="option"]:has-text("Setelah nomor 2 · Dewi Lestari")')
@@ -302,6 +312,38 @@ it('D-316 (6), D-317 (iv), design/04 §14.11–§14.13, §17 [08 §3d]: "Pindahk
         ->assertMissing(CAL_MOVE_DIALOG)
         ->assertScript(calBoxOrder($session->id), [$dewi->id, $budi->id]);
     expect(Appointment::query()->whereKey([$budi->id, $dewi->id])->orderBy('sort_order')->pluck('id')->all())->toBe([$dewi->id, $budi->id]);
+});
+
+it('D-316 (6), design/04 §14.13, §17 [08 §3d, R2b S3, keputusan B8]: pindah sesi dari "Pindahkan…" di panel detail — panel detail menampilkan pendaftaran pengganti (nomor referensi, dokter, sesi, nomor antrean baru), bukan data lama', function () {
+    [$assistant, , $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Registered]);
+    $target = calSessionOf(calSecondDoctor($assistant, $branch, $session));
+    calAppointment($target, 'Andi Wijaya', AppointmentStatus::Registered, 1);
+    $budi = $appointments['Budi Santoso'];
+    $range = cal2Range($target);
+
+    $page = calPage()->click(calCard($budi))->assertPresent(CAL_DETAIL)
+        ->assertSeeIn(CAL_DETAIL, $budi->reference_number)
+        ->click(CAL_DETAIL.' button:has-text("Pindahkan…")')->assertPresent(CAL_MOVE_DIALOG)
+        ->click(CAL_MOVE_DIALOG.' label:has-text("drg. Budi Hartono")')
+        ->assertSeeIn(CAL_MOVE_DIALOG.' h2', 'Pindahkan Budi Santoso ke sesi')
+        ->assertScript(CAL_DIALOG_SETTLED, true)
+        ->type('#reason', 'Dokter berhalangan')
+        ->click(CAL_MOVE_DIALOG.' button[type="submit"]')
+        ->assertMissing(CAL_MOVE_DIALOG)
+        ->assertScript(calToast("Budi Santoso dipindah ke sesi {$range} WIB, nomor antrean 2."), true);
+
+    $replacement = Appointment::query()->where('appointment_session_id', $target->id)->where('patient_id', $budi->patient_id)->sole();
+    expect($replacement->queue_number)->toBe(2)->and($budi->fresh()->status)->toBe(AppointmentStatus::Cancelled);
+
+    // Panel detail tetap terbuka dan memuat ulang pendaftaran pengganti (B8): nomor referensi baru, dokter kedua, No. 2.
+    $page->assertPresent(CAL_DETAIL)
+        ->assertSeeIn(CAL_DETAIL, $replacement->reference_number)
+        ->assertDontSeeIn(CAL_DETAIL, $budi->reference_number)
+        ->assertScript(calHas(CAL_DETAIL, 'drg. Budi Hartono'), true)
+        ->assertScript(calHas(CAL_DETAIL, 'No. 2'), true)
+        ->assertScript(calHas(CAL_DETAIL, $range), true)
+        ->assertPresent('[data-test="calendar-session-'.$target->id.'"] [data-test="calendar-card-'.$replacement->id.'"]')
+        ->assertAttribute(calCard($replacement), 'aria-expanded', 'true');
 });
 
 it('D-313, D-317 (iv), design/04 §14.12 [08 §3d]: panel daftar pasien sesi — "Pindahkan {nama}" per baris membuka dialog; "Atur urutan" dengan Turunkan + alasan wajib menyimpan urutan', function () {

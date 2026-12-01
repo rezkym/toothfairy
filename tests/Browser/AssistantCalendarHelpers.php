@@ -206,11 +206,12 @@ function calBandScroll(int $sessionId): string
 }
 
 /**
- * Ekspresi JS: dialog Pindahkan sudah diam (animasi buka selesai, hantu drag sudah dilepas). Isian yang dikirim selama
- * dialog masih beranimasi setelah drag pointer kadang hilang (BR2-LAPORAN §5), jadi test menunggu kondisi ini sebelum
- * mengetik, bukan jeda tetap.
+ * Ekspresi JS: dialog Pindahkan sudah diam (animasi buka milik dialog dan subtreenya selesai, hantu drag sudah dilepas).
+ * Isian yang dikirim selama dialog masih beranimasi setelah drag pointer kadang hilang (BR2-LAPORAN §3), jadi test menunggu
+ * kondisi ini sebelum mengetik, bukan jeda tetap. Hanya animasi dialog yang diperiksa (R2b S2): animasi lain di halaman
+ * (skeleton `animate-pulse`, indikator) tidak boleh membuat kondisi ini tak pernah benar.
  */
-const CAL_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="move-appointment-dialog"]\'); return dialog !== null && document.querySelector(\'[data-test="calendar-drag-ghost"]\') === null && document.getAnimations().every((animation) => animation.playState !== "running"); }';
+const CAL_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="move-appointment-dialog"]\'); return dialog !== null && document.querySelector(\'[data-test="calendar-drag-ghost"]\') === null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
 /**
  * Ekspresi JS: wilayah `aria-live` `@dnd-kit` memuat teks yang cocok dengan `$pattern` (regex JS). Dipakai karena teks

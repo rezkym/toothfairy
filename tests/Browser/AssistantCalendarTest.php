@@ -80,8 +80,12 @@ it('NFR-01, design/04 §14.2, §14.3, §14.5, §14.9 [v2 D-314, D-319 (4) (7), D
     // Satu baris toolbar = rentang vertikal tanggal-judul, Hari/Minggu, dan Dokter saling beririsan.
     $oneRow = '() => { const rects = ["calendar-date-title", "calendar-view", "calendar-filter-doctor"].map((id) => document.querySelector(`[data-test="${id}"]`).getBoundingClientRect()); return Math.max(...rects.map((r) => r.top)) < Math.min(...rects.map((r) => r.bottom)); }';
 
+    // Pola K1 (08 §3 butir 2): halaman dibuka sekali, tiap lebar `resize` + `refresh`. Sebelumnya `calPage()` per lebar
+    // (kunjungan + refresh = 6 navigasi) sempat habis waktu 5 dtk saat F2 paralel berbeban tinggi (T2-LAPORAN).
+    $page = visit('/dashboard');
     foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
-        $page = calPage($width, $height)->assertPresent(CAL_FRAME);
+        $page->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertPresent(CAL_FRAME)
+            ->assertScript('() => window.innerWidth', $width);
 
         expect($page->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue("lebar {$width}: halaman tanpa scroll horizontal")
             ->and($page->script('() => document.body.scrollWidth <= window.innerWidth'))->toBeTrue("lebar {$width}: body tanpa scroll horizontal");
