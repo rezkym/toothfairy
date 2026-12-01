@@ -133,7 +133,7 @@ export function CalendarToolbar({
             data-toolbar-item="today"
             type="button"
             variant="outline"
-            className="h-11 shrink-0 md:h-10"
+            className={cn('h-11 shrink-0 md:h-10', phone && 'px-3')}
             disabled={filters.date === calendar.today}
             onClick={() => visit({ date: calendar.today })}
         >

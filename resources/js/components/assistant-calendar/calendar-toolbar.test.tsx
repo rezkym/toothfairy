@@ -456,6 +456,10 @@ describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
         expect(
             document.querySelector('[data-toolbar-item="today"]')?.className,
         ).toContain('shrink-0');
+        // Cek ulang 390 putaran 2: "Hari ini" rapat agar tanggal pendek "Sel, 1 Des 2026" muat utuh.
+        expect(
+            document.querySelector('[data-toolbar-item="today"]')?.className,
+        ).toMatch(/(^|\s)px-3(\s|$)/);
     });
 
     it('B5 ponsel: baris 2 = tampilan + dokter + menunggu dalam satu baris (tanpa bungkus); dokter mengisi sisa lebar', () => {
