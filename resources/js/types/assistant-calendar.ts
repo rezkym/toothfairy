@@ -1,5 +1,5 @@
 /**
- * Kontrak tipe kalender dashboard asisten (D-306..D-311, F0b).
+ * Kontrak tipe kalender dashboard asisten (D-306..D-311, F0b; v2 D-313..D-322, G0 1 Des 2026).
  *
  * Satu-satunya sumber nama props halaman `staff/assistant-dashboard` dan respons JSON panel. Bentuk persisnya ada di
  * `project_doc/03-system-design.md` §2.2 "Kontrak kalender dashboard asisten"; tampilannya di `design/04` §14–§19.
@@ -7,6 +7,10 @@
  * objek, camelCase pada props tingkat atas seperti dashboard lama). Mengubah nama di sini wajib mengubah dokumen itu.
  *
  * Tidak diekspor lewat `types/index.ts` (tipe domain halaman): impor langsung dari `@/types/assistant-calendar`.
+ *
+ * **Field v2 yang ditandai `?` (opsional) bersifat sementara:** B2 (server) wajib selalu mengirimnya; tanda opsional
+ * hanya agar kode dan fixture v1 tetap lolos `types:check` selama F1. Setelah B2/K2/P2 digabung, orchestrator
+ * menjadikannya wajib (hapus `?`) bersama perbaikan fixture.
  */
 import type { WalkInPatient } from '@/components/booking/walk-in-patient-field';
 import type {
@@ -73,18 +77,75 @@ export type CalendarFilters = {
 /** Dokter di filter "Dokter" (sama bentuk `handledDoctors` dashboard lama). */
 export type CalendarDoctor = SessionDoctor;
 
-/** Pendaftaran di dalam blok sesi; whitelist tanpa NIK, HP, akun, alasan, atau data klinis. */
+/** Pendaftaran berantrean di pita sesi (satu kotak, D-313); whitelist tanpa NIK, HP, akun, alasan, atau data klinis. */
 export type CalendarAppointment = {
     id: number;
+    /** Penanda jenis kotak (D-315): selalu `false` untuk pendaftaran berantrean. */
+    is_pending?: false;
+    /** Nomor yang tampil; tidak pernah berubah (urut ulang hanya mengubah `sort_order`). */
     queue_number: number;
+    /** Posisi antrean (D-317 (i)); kalender mengurutkan menurut ini lalu `id`, sama layar Antrean. */
+    sort_order?: number;
     patient_name: string;
     medical_record_number: string;
     status: CalendarAppointmentStatus;
     status_label: string;
     source: AppointmentSourceValue;
     source_label: string;
-    /** Label pendek untuk chip kartu: "Online" / "Langsung" (`AppointmentSource::shortLabel()`, D-312 U3 (4)). */
+    /**
+     * Label pendek "Online" / "Langsung" (`AppointmentSource::shortLabel()`, D-312 U3 (4)). Sejak D-318 tidak tampil di
+     * kotak; tetap dipakai `aria-label` dan panel daftar sesi.
+     */
     source_short_label: string;
+    /** Boleh diurutkan ulang di sesinya (D-316 (3)): status Terdaftar/Menunggu/Terlambat **dan** `can('reorder', sesi)`. */
+    can_reorder?: boolean;
+    /**
+     * Boleh dipindah ke sesi lain (D-316 (3)): status Terdaftar/Terlambat **dan** `can('rescheduleForStaff')` **dan** tanpa
+     * pengganti `pending_approval` (`RescheduleAppointment.php:34-36`).
+     */
+    can_reschedule?: boolean;
+    /** `can_reorder || can_reschedule`; kotak tanpa ini tidak bisa diambil (kursor biasa, tanpa sensor drag). */
+    can_drag?: boolean;
+};
+
+/**
+ * Pendaftaran menunggu persetujuan di pita sesi (kotak putus-putus, D-315). Tanpa nomor antrean (BOOK-14) dan tidak
+ * bisa di-drag. Dikirim terpisah (`CalendarSession.pending_appointments`) dan selalu tampil **setelah** kotak berantrean.
+ */
+export type CalendarPendingAppointment = {
+    id: number;
+    is_pending: true;
+    queue_number: null;
+    patient_name: string;
+    medical_record_number: string;
+    status: Extract<AppointmentStatusValue, 'pending_approval'>;
+    status_label: string;
+    source: AppointmentSourceValue;
+    source_label: string;
+    source_short_label: string;
+    /** ISO-8601 UTC waktu daftar (`created_at`); dasar urutan pending (lalu `id`). */
+    submitted_at: string;
+    /** `can('approve')` **dan** sesi `open` dan belum selesai (aturan `ApproveAppointment.php:41-43`). */
+    can_approve: boolean;
+    /** `can('reject')` (`AppointmentPolicy.php:102`). */
+    can_reject: boolean;
+    can_drag: false;
+};
+
+/** Satu kotak di pita sesi: berantrean atau menunggu persetujuan; dibedakan `is_pending`. */
+export type CalendarSessionBox =
+    | CalendarAppointment
+    | CalendarPendingAppointment;
+
+/**
+ * Apakah sesi ini bisa menerima pindahan jadwal (tujuan drag dan pilihan di dialog "Pindahkan…", D-316). Server:
+ * pengguna boleh `rescheduleForStaff` (sekali per respons) **dan** `state = open` **dan** belum lewat `ends_at` **dan**
+ * `remaining_capacity > 0`. `reason` null bila tersedia, selain itu satu kalimat server (urutan alasan sama walk-in:
+ * forbidden → closed → finished → full). Sesi asal dan duplikat pasien diperiksa klien/422 server, bukan di sini.
+ */
+export type CalendarMoveTarget = {
+    available: boolean;
+    reason: string | null;
 };
 
 /** Apakah ruang kosong di blok sesi bisa diklik untuk walk-in (D-309); `reason` null bila tersedia. */
@@ -120,8 +181,14 @@ export type CalendarSession = {
     filled_capacity: number;
     remaining_capacity: number;
     walk_in: CalendarWalkInAvailability;
-    /** Urut `queue_number`, lalu `id`. */
+    /** Tujuan pindah jadwal (D-316). */
+    move_target?: CalendarMoveTarget;
+    /** `can('reorder', sesi)` (`AppointmentSessionPolicy::reorder`, sekali per respons); dasar urut ulang di pita dan panel. */
+    can_reorder?: boolean;
+    /** Pendaftaran berantrean, urut `sort_order` lalu `id` (D-317 (i)); semua dikirim (tidak dipotong "+N"). */
     appointments: CalendarAppointment[];
+    /** Pendaftaran `pending_approval` sesi ini, urut `submitted_at` lalu `id` (D-315); tampil setelah `appointments`. */
+    pending_appointments?: CalendarPendingAppointment[];
 };
 
 /**
@@ -145,7 +212,7 @@ export type CalendarColumn = {
     /** Tanggal kolom (`Y-m-d`). */
     date: string;
     doctor: { id: number; display_name: string };
-    /** Jumlah kartu pasien di kolom ("Pasien hari ini: N"). */
+    /** Jumlah kotak berantrean di kolom ("Pasien hari ini: N"); pending tidak dihitung (D-315). */
     patient_count: number;
     sessions: CalendarSession[];
     exceptions: CalendarException[];
@@ -163,14 +230,14 @@ export type AssistantCalendar = {
     /** Hari ini (`Y-m-d`) di zona sumbu. */
     today: string;
     axis: CalendarAxis;
-    /** Pendaftaran berstatus baris antrean pada sesi yang tampil ("N janji temu"). */
+    /** Pendaftaran berstatus baris antrean pada sesi yang tampil ("N janji temu"); pending tidak dihitung (D-315). */
     appointment_count: number;
     columns: CalendarColumn[];
 };
 
 /** Props Inertia `staff/assistant-dashboard` (03-system-design §2.2). */
 export type AssistantDashboardProps = {
-    /** BOOK-17; definisi D-123 tidak berubah. */
+    /** BOOK-17; definisi D-123 tidak berubah. Sejak D-315 tampil sebagai tombol "N menunggu" di toolbar (bukan banner). */
     pendingApprovalsReminderCount: number;
     calendarFilters: CalendarFilters;
     calendarDoctors: CalendarDoctor[];
@@ -195,6 +262,14 @@ export type CalendarAppointmentActions = {
     mark_no_show: boolean;
     restore: boolean;
     cancel: boolean;
+    /** Pending: `can('approve')` dan sesi `open` belum selesai (D-315); kaki panel "Setujui". */
+    approve?: boolean;
+    /** Pending: `can('reject')` (D-315); kaki panel "Tolak" → dialog alasan. */
+    reject?: boolean;
+    /** Sama `CalendarAppointment.can_reorder` (D-316); bersama `reschedule` menentukan tombol "Pindahkan…". */
+    reorder?: boolean;
+    /** Sama `CalendarAppointment.can_reschedule` (D-316). */
+    reschedule?: boolean;
 };
 
 /**
@@ -349,6 +424,33 @@ export type CalendarWalkInError = {
 export type CalendarWalkInPatient = WalkInPatient;
 
 // ---------------------------------------------------------------------------
+// Route lama yang dipakai ulang kalender v2 (D-315, D-316); tanpa route baru
+// ---------------------------------------------------------------------------
+
+/**
+ * Body `POST staff/appointments/{appointment}/reschedule` lewat `postJson` (Accept JSON). `reason` wajib di dialog
+ * kalender; server menerimanya `nullable|string|max:255` (D-316 (a), dikerjakan B2). Sukses 201 `{booking}` =
+ * pendaftaran **pengganti** (id baru); penuh 422 + `alternativeSessions` (bentuk sama walk-in).
+ */
+export type CalendarRescheduleRequest = {
+    appointment_session_id: number;
+    reason: string;
+};
+export type CalendarRescheduleStored = CalendarWalkInStored;
+export type CalendarRescheduleError = CalendarWalkInError;
+
+/** Body `POST staff/queue/{session}/reorder` lewat `router` Inertia: **seluruh** id Terdaftar/Menunggu/Terlambat sesi. */
+export type CalendarReorderRequest = {
+    ordered_appointment_ids: number[];
+    reason: string;
+};
+
+/** Body `POST staff/appointments/{appointment}/reject` lewat `router` Inertia; `approve` tanpa body. */
+export type CalendarRejectRequest = {
+    rejection_reason: string;
+};
+
+// ---------------------------------------------------------------------------
 // Antarmuka komponen `CalendarPanels` (panel bertumpuk, milik worker panel)
 // ---------------------------------------------------------------------------
 
@@ -368,6 +470,18 @@ export type CalendarPanelEntry =
     | { type: 'history'; appointment_id: number }
     | { type: 'walk-in'; session: CalendarWalkInSession };
 
+/**
+ * Panel daftar pasien sesi (D-313, D-317 (iv)); dibuka dari chip "+N pasien"/"N pasien". Entri hanya membawa kunci;
+ * isi sesi dibaca ulang dari `CalendarPanelsProps.calendar` tiap render agar ikut polling. **P2 menambahkan tipe ini ke
+ * union `CalendarPanelEntry`** bersama penanganannya di `calendar-panels.tsx` (dipisah di G0 agar kode v1 tetap lolos
+ * `types:check`: `calendar-panels.tsx:27` membaca `appointment_id` dan `:267` memetakan `PanelKind`).
+ */
+export type CalendarSessionListEntry = {
+    type: 'session-list';
+    session_id: number;
+    column_key: string;
+};
+
 /** Tumpukan panel terbuka, panel teratas di elemen terakhir; kosong = semua tertutup. Dimiliki halaman. */
 export type CalendarPanelsState = {
     stack: CalendarPanelEntry[];
@@ -380,6 +494,12 @@ export type CalendarPanelsOpeners = {
     openAppointment: (id: number, trigger?: HTMLElement | null) => void;
     openWalkIn: (
         session: CalendarSession,
+        trigger?: HTMLElement | null,
+    ) => void;
+    /** Chip "+N pasien" (D-313); membuka entri `session-list`. */
+    openSessionList?: (
+        session: CalendarSession,
+        columnKey: string,
         trigger?: HTMLElement | null,
     ) => void;
 };
@@ -403,4 +523,90 @@ export type CalendarPanelsProps = {
      * (03-system-design §2.2 "Penyimpanan wizard").
      */
     onSavingChange: (saving: boolean) => void;
+    /** Props kalender terbaru (D-313): sumber isi panel daftar pasien sesi dan sesi tujuan dialog "Pindahkan…". */
+    calendar?: AssistantCalendar;
+    /**
+     * Tombol "Pindahkan…" di panel detail atau panel daftar sesi (D-316 (6)): halaman membuka `MoveAppointmentDialog`
+     * (satu instans milik halaman, dipakai bersama drag) dengan `source = 'button'`.
+     */
+    onMoveRequest?: (
+        appointmentId: number,
+        trigger?: HTMLElement | null,
+    ) => void;
+};
+
+// ---------------------------------------------------------------------------
+// Antarmuka komponen bersama v2 (D-316, D-317): K2 memanggil, P2 membuat (`components/assistant-calendar/panels/`)
+// ---------------------------------------------------------------------------
+
+/** Asal dialog pindah: lepas drag (pointer atau keyboard `@dnd-kit`) atau tombol "Pindahkan…". */
+export type MoveDialogSource = 'drag' | 'button';
+
+/**
+ * Niat pindah: urut ulang di sesi yang sama, atau pindah ke sesi lain (pendaftaran masuk akhir antrean sesi tujuan).
+ * `ordered_appointment_ids` = urutan baru **lengkap** id `can_reorder` sesi itu (body `CalendarReorderRequest`).
+ */
+export type MoveIntent =
+    | {
+          kind: 'reorder';
+          session_id: number;
+          ordered_appointment_ids: number[];
+      }
+    | { kind: 'reschedule'; target_session_id: number };
+
+/**
+ * `MoveAppointmentDialog` (`panels/move-appointment-dialog.tsx`, milik P2; dirender **halaman**, satu instans): dialog
+ * konfirmasi + alasan wajib untuk drag dan "Pindahkan…" (`design/04` §14.13). Drag mengisi `initialIntent`; tombol
+ * memberi `null` dan pengguna memilih posisi (sesi sama) atau sesi tujuan dari `targetSessions`. Selama `open`, halaman
+ * menjeda reload kalender (D-316 (7)).
+ */
+export type MoveAppointmentDialogProps = {
+    open: boolean;
+    /** Kotak yang dipindah (hanya `can_drag`). */
+    appointment: CalendarAppointment;
+    /** Sesi asal (data terbaru dari props). */
+    session: CalendarSession;
+    source: MoveDialogSource;
+    /** Tujuan/posisi dari lepas drag; null = dipilih di dialog. */
+    initialIntent: MoveIntent | null;
+    /**
+     * Sesi tujuan yang bisa dipilih: sesi pada **tampilan yang sedang terbuka** (semua kolom), tanpa sesi asal; yang
+     * `move_target.available` false tampil nonaktif dengan alasannya. Kosong bila `appointment.can_reschedule` false.
+     */
+    targetSessions: CalendarSession[];
+    /**
+     * URL halaman ubah jadwal lama `staff/walk-in/create?reschedule_appointment_id=` (tautan "Pilih tanggal lain",
+     * D-316 (e)); null bila `can_reschedule` false.
+     */
+    otherDateHref: string | null;
+    /** Batal/Esc/Kembali: tanpa request; kotak hasil drag kembali ke asal. */
+    onClose: () => void;
+    /**
+     * Sukses: halaman memuat ulang kalender lalu menutup dialog. Pindah sesi mengirim id **pendaftaran pengganti**
+     * (`booking.appointment.id`) agar kotaknya disorot; urut ulang tanpa argumen.
+     */
+    onMoved: (highlightAppointmentId?: number) => void;
+};
+
+/**
+ * `SessionListPanel` (`panels/session-list-panel.tsx`, milik P2): daftar **penuh** kotak satu sesi (berantrean urut
+ * `sort_order`, lalu pending) di tumpukan panel (`design/04` §14.12). Mode "Atur urutan": drag `@dnd-kit/sortable` dan
+ * tombol naik/turun, alasan wajib, `POST staff/queue/{session}/reorder` (D-317 (iv)).
+ */
+export type SessionListPanelProps = {
+    /** Data sesi terbaru dari props; null = sesi tidak lagi tampil (panel menutup diri). */
+    session: CalendarSession | null;
+    /** Klik/Enter pada kotak: membuka panel detail di atas panel ini. */
+    onOpenAppointment: (id: number, trigger?: HTMLElement | null) => void;
+    /** "Pindahkan…" per baris (sama `CalendarPanelsProps.onMoveRequest`). */
+    onMoveRequest: (
+        appointmentId: number,
+        trigger?: HTMLElement | null,
+    ) => void;
+    /** Setelah urut ulang/setujui/tolak sukses. */
+    onChanged: () => void;
+    /** `true` selama mode "Atur urutan" atau simpan berjalan: halaman menjeda reload kalender. */
+    onSavingChange: (saving: boolean) => void;
+    /** Tombol `>` (panel bertumpuk) atau "×" (panel pertama). */
+    onClose: () => void;
 };
