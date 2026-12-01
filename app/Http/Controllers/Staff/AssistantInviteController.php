@@ -76,9 +76,9 @@ class AssistantInviteController extends Controller
         $revokeAssistantInvite->handle($invite, $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('assistants.revoked')]);
 
-        // Dokter pemilik kembali ke daftar asistennya; Admin/Superadmin kembali ke halaman asal [D-249].
+        // Dokter pemilik kembali ke daftar asistennya, pada segmen/halaman/cari/urutan yang sama [D-330]; Admin/Superadmin kembali ke halaman asal [D-249].
         return $request->user()->doctor()->whereKey($invite->doctor_id)->exists()
-            ? to_route('staff.assistants.index')
+            ? to_route('staff.assistants.index', AssistantInviteIndexRequest::listQuery($request->query()))
             : back(fallback: route('admin.doctors.index'));
     }
 }
