@@ -54,12 +54,14 @@ beforeEach(function () {
 it('D-311: whitelist datar tanpa NIK, HP, e-mail, alamat, tanggal lahir, atau akun', function () {
     $json = ($this->detail)();
     expect(array_keys($json))->toBe(['id', 'reference_number', 'source', 'source_label', 'status', 'status_label', 'queue_number', 'rejection_reason', 'cancellation_reason',
-        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'visit_id', 'visit_url', 'patient_url', 'actions', 'wizard'])
+        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'visit_id', 'visit_url', 'patient_url', 'actions', 'wizard',
+        // D-323 (v2): ringkasan jadwal lama, null untuk pendaftaran yang bukan permintaan ubah jadwal menunggu.
+        'reschedule_from'])
         ->and($json)->toMatchArray([
             'id' => $this->appointment->id, 'reference_number' => $this->appointment->reference_number, 'source' => 'offline', 'source_label' => 'Langsung (petugas)',
             'status' => 'registered', 'status_label' => 'Terdaftar', 'queue_number' => 1, 'patient_name' => 'Pasien A', 'medical_record_number' => $this->patient->medical_record_number,
             'session_id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
-            'starts_at' => '2036-11-10T00:50:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z', 'visit_id' => null, 'visit_url' => null,
+            'starts_at' => '2036-11-10T00:50:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z', 'visit_id' => null, 'visit_url' => null, 'reschedule_from' => null,
         ]);
     $text = json_encode($json);
     expect($text)->not->toContain($this->patient->phone)->not->toContain('3201010101010001')->not->toContain('Jl. Rahasia')->not->toContain('1990-01-01')
@@ -96,16 +98,18 @@ it('D-311: detail di luar scope atau praktik nonaktif 404, tanpa appointments.ma
 it('03 §2.2: actions per status mengikuti aturan status dan Policy; complete_reason dari server', function (AppointmentStatus $status, array $flags, ?string $reason) {
     $appointment = ($this->make)($status, null, 2);
     $actions = ($this->detail)($appointment)['actions'];
-    $expected = ['check_in' => false, 'call' => false, 'complete' => false, 'complete_reason' => $reason, 'mark_no_show' => false, 'restore' => false, 'cancel' => false, ...$flags];
+    // D-315/D-316 (v2): approve/reject (pending) dan reorder/reschedule (sama flag kotak) ditambahkan; harapan lama tetap.
+    $expected = ['check_in' => false, 'call' => false, 'complete' => false, 'complete_reason' => $reason, 'mark_no_show' => false, 'restore' => false, 'cancel' => false,
+        'approve' => false, 'reject' => false, 'reorder' => false, 'reschedule' => false, ...$flags];
     expect($actions)->toBe($expected);
 })->with([
-    'registered' => [AppointmentStatus::Registered, ['check_in' => true, 'mark_no_show' => true, 'cancel' => true], 'Pasien belum check-in.'],
-    'late' => [AppointmentStatus::Late, ['check_in' => true, 'mark_no_show' => true, 'restore' => true, 'cancel' => true], 'Pasien belum check-in.'],
-    'waiting' => [AppointmentStatus::Waiting, ['call' => true, 'mark_no_show' => true, 'cancel' => true], 'Pasien belum dipanggil.'],
+    'registered' => [AppointmentStatus::Registered, ['check_in' => true, 'mark_no_show' => true, 'cancel' => true, 'reorder' => true, 'reschedule' => true], 'Pasien belum check-in.'],
+    'late' => [AppointmentStatus::Late, ['check_in' => true, 'mark_no_show' => true, 'restore' => true, 'cancel' => true, 'reorder' => true, 'reschedule' => true], 'Pasien belum check-in.'],
+    'waiting' => [AppointmentStatus::Waiting, ['call' => true, 'mark_no_show' => true, 'cancel' => true, 'reorder' => true], 'Pasien belum dipanggil.'],
     'in_service' => [AppointmentStatus::InService, ['complete' => true], null],
     'completed' => [AppointmentStatus::Completed, [], 'Pemeriksaan sudah selesai.'],
     'no_show' => [AppointmentStatus::NoShow, ['restore' => true], 'Pasien ditandai tidak hadir.'],
-    'pending_approval' => [AppointmentStatus::PendingApproval, ['cancel' => true], 'Pendaftaran belum disetujui.'],
+    'pending_approval' => [AppointmentStatus::PendingApproval, ['cancel' => true, 'approve' => true, 'reject' => true], 'Pendaftaran belum disetujui.'],
     'rejected' => [AppointmentStatus::Rejected, [], 'Pendaftaran ditolak.'],
     'cancelled' => [AppointmentStatus::Cancelled, [], 'Pendaftaran dibatalkan.'],
 ]);

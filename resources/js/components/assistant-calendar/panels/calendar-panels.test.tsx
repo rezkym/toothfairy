@@ -191,8 +191,11 @@ describe('CalendarPanels: tumpukan (design/04 §16)', () => {
             expect(lower).toContain(className);
         }
 
-        // Panel teratas bergeser ke kiri selebar intip; panel lama terdorong ke kanan hingga sisa w-28 (112px).
-        expect(top).toContain('md:-translate-x-28');
+        // D-321 (10), design/04 §16.2: panel lama terdorong ke kanan hingga sisa intip w-28 (112px, tetap); panel teratas
+        // bergeser ke kiri selebar intip + celah 12px (`--spacing(3)`): 28 + 3 = 31 satuan skala (124px), sehingga tepi
+        // kanan panel teratas berjarak 12px dari tepi kiri intip (v1 -translate-x-28 membuat keduanya bersentuhan).
+        expect(top).toContain('md:-translate-x-31');
+        expect(top).not.toContain('md:-translate-x-28');
         expect(lower).toContain('md:translate-x-107');
         // Panel kedua masuk dari kiri sambil memudar dan keluar ke kiri; panel pertama dari kanan.
         expect(top).toContain('md:data-[state=open]:slide-in-from-left-full');

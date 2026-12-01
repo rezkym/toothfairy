@@ -7,7 +7,12 @@ import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export type PanelKind = 'detail' | 'wizard' | 'history' | 'walk-in';
+export type PanelKind =
+    | 'detail'
+    | 'wizard'
+    | 'history'
+    | 'walk-in'
+    | 'session-list';
 
 /** Lapisan dalam tumpukan: `index` 0 = paling bawah; `depth` = jumlah panel terbuka di atasnya. */
 export type PanelLayerProps = {
@@ -35,10 +40,11 @@ const FIRST_ENTER =
     'data-[state=open]:slide-in-from-right-full data-[state=closed]:slide-out-to-right-full';
 const STACKED_ENTER =
     'data-[state=open]:slide-in-from-right-full data-[state=closed]:slide-out-to-right-full md:data-[state=open]:slide-in-from-left-full md:data-[state=closed]:slide-out-to-left-full';
-// Posisi ≥768px: teratas bergeser ke kiri selebar intip (`w-28` = 112px); panel tepat di bawahnya terdorong ke kanan
-// 428px (540 + 16 − 128) sehingga hanya tepi kiri 112px terlihat; panel lebih dalam keluar layar (540 + 16 = 556px).
+// Posisi ≥768px: panel tepat di bawah teratas terdorong ke kanan 428px (540 + 16 − 128) sehingga hanya tepi kiri
+// 112px (`w-28`) terlihat; panel lebih dalam keluar layar (540 + 16 = 556px). Teratas bergeser ke kiri selebar intip +
+// celah 12px (`--spacing(3)`, D-321 (10), design/04 §16.2): 28 + 3 = 31 satuan (124px), jadi tepinya tidak bersentuhan.
 const POSITION_BY_DEPTH = [
-    'md:-translate-x-28',
+    'md:-translate-x-31',
     'md:translate-x-107',
     'md:translate-x-139',
 ];

@@ -1,24 +1,34 @@
-import { Clock, Hash, Stethoscope } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { CalendarClock, Clock, Hash, Stethoscope } from 'lucide-react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 
 import { AppointmentStatusMenu } from '@/components/assistant-calendar/panels/appointment-status-menu';
 import { DetailFooter } from '@/components/assistant-calendar/panels/detail-footer';
 import { DetailRail } from '@/components/assistant-calendar/panels/detail-rail';
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import {
+    panelVisitOptions,
+    STATUS_ACTION_ACCESS_LOST,
+} from '@/components/assistant-calendar/panels/panel-visit';
 import { StatusConfirmDialog } from '@/components/assistant-calendar/panels/status-confirm-dialog';
 import type { PanelJson } from '@/components/assistant-calendar/panels/use-panel-json';
 import { useStatusActions } from '@/components/assistant-calendar/panels/use-status-actions';
+import { RejectDialog } from '@/components/appointments/reject-dialog';
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInitials } from '@/hooks/use-initials';
-import { formatLongDate } from '@/lib/format-date';
+import { formatLongDate, formatShortDateInZone } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
+import { approve } from '@/routes/staff/appointments';
 import type {
     CalendarAppointmentDetail,
+    CalendarRescheduleFrom,
     WizardStep,
 } from '@/types/assistant-calendar';
 
@@ -33,6 +43,8 @@ type AppointmentDetailPanelProps = {
     onOpenHistory: (opener: HTMLElement) => void;
     onChanged: () => void;
     onAccessLost: (message: string) => void;
+    /** "Pindahkan…" (D-316 (6)); tidak ada = tombol tidak dirender. */
+    onMoveRequest?: (appointmentId: number, opener: HTMLElement) => void;
 };
 
 /**
@@ -49,6 +61,7 @@ export function AppointmentDetailPanel({
     onOpenHistory,
     onChanged,
     onAccessLost,
+    onMoveRequest,
 }: AppointmentDetailPanelProps) {
     return (
         <>
@@ -69,6 +82,15 @@ export function AppointmentDetailPanel({
                         <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
                             {detail.data.source_label}
                         </span>
+                        {detail.data.reschedule_from != null && (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                <CalendarClock
+                                    aria-hidden
+                                    className="size-3.5"
+                                />
+                                {PANEL_TEXT.detail.rescheduleRequest}
+                            </span>
+                        )}
                     </p>
                 )}
             </PanelHeader>
@@ -99,7 +121,9 @@ export function AppointmentDetailPanel({
                         detail.reload();
                         onChanged();
                     }}
+                    onChanged={onChanged}
                     onAccessLost={onAccessLost}
+                    onMoveRequest={onMoveRequest}
                 />
             )}
         </>
@@ -112,20 +136,52 @@ function DetailContent({
     onOpenWizard,
     onOpenHistory,
     onDone,
+    onChanged,
     onAccessLost,
+    onMoveRequest,
 }: {
     detail: CalendarAppointmentDetail;
     saveSummary: string | null;
     onOpenWizard: (step: WizardStep | undefined, opener: HTMLElement) => void;
     onOpenHistory: (opener: HTMLElement) => void;
     onDone: () => void;
+    onChanged: () => void;
     onAccessLost: (message: string) => void;
+    onMoveRequest?: (appointmentId: number, opener: HTMLElement) => void;
 }) {
     const actions = useStatusActions({
         appointmentId: detail.id,
         onDone,
         onAccessLost,
     });
+    const [approving, setApproving] = useState(false);
+    const [rejectOpener, setRejectOpener] = useState<HTMLElement | null>(null);
+    // Dibaca saat dialog sudah tertutup (state `rejectOpener` sudah null).
+    const rejectOpenerRef = useRef<HTMLElement | null>(null);
+
+    // Setujui langsung (bukan aksi merusak; design/04 §14.5a): galat 422 (sesi ditutup/berakhir) = toast error pesan
+    // server + kalender dimuat ulang; 403/404 menutup tumpukan (03 §2.2).
+    function approveNow(): void {
+        router.post(
+            approve.url(detail.id),
+            {},
+            {
+                ...panelVisitOptions(onAccessLost, STATUS_ACTION_ACCESS_LOST),
+                onStart: () => setApproving(true),
+                onSuccess: onDone,
+                onError: (received: Record<string, string>) => {
+                    const message = Object.values(received)[0];
+
+                    if (message !== undefined) {
+                        toast.error(message, { duration: Infinity });
+                    }
+
+                    onChanged();
+                },
+                onFinish: () => setApproving(false),
+            },
+        );
+    }
     const panelError =
         actions.confirmKind === null ? Object.values(actions.errors)[0] : null;
 
@@ -159,6 +215,9 @@ function DetailContent({
                         </Alert>
                     )}
                     <InfoRows detail={detail} />
+                    {detail.reschedule_from != null && (
+                        <RescheduleFrom origin={detail.reschedule_from} />
+                    )}
                     <Reasons detail={detail} />
                     {saveSummary !== null && saveSummary !== '' && (
                         <Alert variant="info" data-test="save-summary">
@@ -169,11 +228,43 @@ function DetailContent({
                 </div>
                 <DetailFooter
                     detail={detail}
-                    processing={actions.processing}
+                    processing={actions.processing || approving}
                     onOpenWizard={(opener) => onOpenWizard(undefined, opener)}
                     onComplete={() => actions.select('complete')}
+                    onApprove={approveNow}
+                    onReject={(opener) => {
+                        rejectOpenerRef.current = opener;
+                        setRejectOpener(opener);
+                    }}
+                    onMoveRequest={
+                        onMoveRequest === undefined
+                            ? undefined
+                            : (opener) => onMoveRequest(detail.id, opener)
+                    }
                 />
             </div>
+            <RejectDialog
+                target={{ id: detail.id, patientName: detail.patient_name }}
+                open={rejectOpener !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRejectOpener(null);
+                    }
+                }}
+                onRejected={onDone}
+                onCloseAutoFocus={(event) => {
+                    // Fokus kembali ke "Tolak"; bila tombol itu hilang (sudah ditolak), ke judul panel.
+                    event.preventDefault();
+                    const opener = rejectOpenerRef.current;
+                    const target =
+                        opener?.isConnected === true
+                            ? opener
+                            : document.querySelector<HTMLElement>(
+                                  '[data-test="calendar-panel-detail"] h2',
+                              );
+                    target?.focus();
+                }}
+            />
             <StatusConfirmDialog
                 kind={actions.confirmKind}
                 patientName={detail.patient_name}
@@ -248,6 +339,41 @@ function InfoRows({ detail }: { detail: CalendarAppointmentDetail }) {
                 {`${detail.doctor_name} · ${detail.branch_name}`}
             </InfoBox>
         </dl>
+    );
+}
+
+/**
+ * Jadwal lama permintaan pindah jadwal pasien (D-323, design/04 §17): sumur `--muted` dengan kotak ikon `CalendarClock`;
+ * `note` server ditampilkan apa adanya dan tidak dirender bila null.
+ */
+function RescheduleFrom({ origin }: { origin: CalendarRescheduleFrom }) {
+    const zone = origin.branch_timezone;
+
+    return (
+        <section
+            data-test="reschedule-from"
+            aria-labelledby="detail-reschedule-from"
+            className="flex items-start gap-3 rounded-lg bg-muted p-4"
+        >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card text-foreground">
+                <CalendarClock aria-hidden className="size-5" />
+            </span>
+            <div className="min-w-0 space-y-1 text-sm">
+                <h3 id="detail-reschedule-from" className="font-semibold">
+                    {PANEL_TEXT.detail.rescheduleFromTitle}
+                </h3>
+                <p className="tabular-nums">
+                    {`${formatSessionTime(origin)} · ${formatShortDateInZone(origin.starts_at, zone)}`}
+                </p>
+                <p>{`${origin.doctor_name} · ${origin.branch_name}`}</p>
+                <p className="tabular-nums">
+                    {`${origin.reference_number} · ${origin.status_label}`}
+                </p>
+                {origin.note !== null && (
+                    <p className="text-muted-foreground">{origin.note}</p>
+                )}
+            </div>
+        </section>
     );
 }
 

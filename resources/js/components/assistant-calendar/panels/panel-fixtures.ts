@@ -1,5 +1,7 @@
 import type {
+    CalendarAppointment,
     CalendarAppointmentDetail,
+    CalendarPendingAppointment,
     CalendarSession,
     CalendarVisitHistory,
     CalendarWizard,
@@ -184,4 +186,126 @@ export function jsonResponse(body: unknown, status = 200): Response {
         status,
         headers: { 'Content-Type': 'application/json' },
     });
+}
+
+/** Kotak berantrean sesi (kontrak v2 lengkap: `sort_order`, `can_*`). */
+export function boxFixture(
+    overrides: Partial<CalendarAppointment> = {},
+): CalendarAppointment {
+    return {
+        id: 1,
+        is_pending: false,
+        queue_number: 1,
+        sort_order: 1,
+        patient_name: 'Budi Santoso',
+        medical_record_number: 'RM-0001',
+        status: 'registered',
+        status_label: 'Terdaftar',
+        source: 'online',
+        source_label: 'Online',
+        source_short_label: 'Online',
+        can_reorder: true,
+        can_reschedule: true,
+        can_drag: true,
+        ...overrides,
+    };
+}
+
+/** Kotak menunggu persetujuan (D-315). */
+export function pendingBoxFixture(
+    overrides: Partial<CalendarPendingAppointment> = {},
+): CalendarPendingAppointment {
+    return {
+        id: 50,
+        is_pending: true,
+        queue_number: null,
+        patient_name: 'Wati Lestari',
+        medical_record_number: 'RM-0050',
+        status: 'pending_approval',
+        status_label: 'Menunggu Persetujuan',
+        source: 'online',
+        source_label: 'Online',
+        source_short_label: 'Online',
+        submitted_at: '2026-11-29T03:00:00.000000Z',
+        can_approve: true,
+        can_reject: true,
+        can_drag: false,
+        is_reschedule_request: false,
+        ...overrides,
+    };
+}
+
+/**
+ * Sesi asal 09.00–12.00 WIB (id 10) berisi Budi (1, Terdaftar), Sari (2, Menunggu), Joko (3, Sedang Diperiksa, tidak
+ * bisa diurutkan) dan Dewi (4, Terlambat), urut `sort_order`.
+ */
+export function moveSessionFixture(
+    overrides: Partial<CalendarSession> = {},
+): CalendarSession {
+    return sessionFixture({
+        id: 10,
+        starts_at: '2026-11-30T02:00:00.000000Z',
+        ends_at: '2026-11-30T05:00:00.000000Z',
+        capacity: 6,
+        filled_capacity: 4,
+        remaining_capacity: 2,
+        can_reorder: true,
+        move_target: { available: true, reason: null },
+        appointments: [
+            boxFixture(),
+            boxFixture({
+                id: 2,
+                queue_number: 2,
+                sort_order: 2,
+                patient_name: 'Sari Dewi',
+                status: 'waiting',
+                status_label: 'Menunggu',
+                can_reschedule: false,
+            }),
+            boxFixture({
+                id: 3,
+                queue_number: 3,
+                sort_order: 3,
+                patient_name: 'Joko Susilo',
+                status: 'in_service',
+                status_label: 'Sedang Diperiksa',
+                can_reorder: false,
+                can_reschedule: false,
+                can_drag: false,
+            }),
+            boxFixture({
+                id: 4,
+                queue_number: 4,
+                sort_order: 4,
+                patient_name: 'Dewi Anggraini',
+                status: 'late',
+                status_label: 'Terlambat',
+            }),
+        ],
+        pending_appointments: [],
+        ...overrides,
+    });
+}
+
+/** Sesi tujuan: 13.00–15.00 WIB hari sama (id 11, sisa 3) dan 1 Des (id 12, penuh, tidak tersedia). */
+export function targetSessionsFixture(): CalendarSession[] {
+    return [
+        sessionFixture({
+            id: 11,
+            doctor_name: 'drg. Sari',
+            branch_name: 'Cabang Barat',
+            starts_at: '2026-11-30T06:00:00.000000Z',
+            ends_at: '2026-11-30T08:00:00.000000Z',
+            remaining_capacity: 3,
+            move_target: { available: true, reason: null },
+        }),
+        sessionFixture({
+            id: 12,
+            local_date: '2026-12-01',
+            starts_at: '2026-12-01T02:00:00.000000Z',
+            ends_at: '2026-12-01T05:00:00.000000Z',
+            remaining_capacity: 0,
+            move_target: { available: false, reason: 'Kuota penuh.' },
+        }),
+    ];
 }

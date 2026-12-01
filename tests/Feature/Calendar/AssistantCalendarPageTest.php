@@ -96,7 +96,10 @@ it('03 §2.2: props bawaan, filter dokter, opsi hubungan keluarga tanpa self, da
             'start_minute' => 540, 'end_minute' => 600, 'continues_before' => false, 'continues_after' => false,
             'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => false, 'is_finished' => false,
             'capacity' => 5, 'filled_capacity' => 0, 'remaining_capacity' => 5,
-            'walk_in' => ['available' => true, 'reason' => null], 'appointments' => [],
+            'walk_in' => ['available' => true, 'reason' => null],
+            // D-315/D-316 (v2): tujuan pindah, izin urut ulang sesi, dan daftar pending ikut dikirim.
+            'move_target' => ['available' => true, 'reason' => null], 'can_reorder' => true,
+            'appointments' => [], 'pending_appointments' => [],
         ]]);
 });
 
@@ -134,33 +137,40 @@ it('03 §2.2: sumbu mengikuti floor sesi paling awal dan ceil sesi paling akhir 
     expect(($this->calendar)()['calendar']['axis'])->toBe(['start_hour' => 10, 'end_hour' => 15]);
 });
 
-it('03 §2.2: kartu urut queue_number lalu id, hanya status baris antrean, label sumber pendek, tanpa data pribadi', function () {
+it('D-317 (i), D-315: kotak urut sort_order lalu id, hanya status baris antrean, pending terpisah, label sumber pendek, tanpa data pribadi', function () {
     $session = ($this->makeSession)(['starts_at' => '2036-11-10 02:00:00', 'ends_at' => '2036-11-10 03:00:00']);
-    $make = fn (AppointmentStatus $status, ?int $queue, string $name): Appointment => Appointment::factory()->registered()->for($session, 'session')->create([
-        'status' => $status, 'queue_number' => $queue,
+    $make = fn (AppointmentStatus $status, ?int $queue, string $name, ?int $sort = null): Appointment => Appointment::factory()->registered()->for($session, 'session')->create([
+        'status' => $status, 'queue_number' => $queue, 'sort_order' => $sort,
         'patient_id' => Patient::factory()->create(['name' => $name, 'nik' => '3201010101010001', 'address' => 'Jl. Rahasia 1', 'birth_date' => '1990-01-01'])->id,
     ]);
-    $third = $make(AppointmentStatus::Waiting, 3, 'Pasien C');
-    $first = $make(AppointmentStatus::Completed, 1, 'Pasien A');
-    $second = $make(AppointmentStatus::Late, 2, 'Pasien B');
-    $fourth = $make(AppointmentStatus::NoShow, 4, 'Pasien D');
-    $inService = $make(AppointmentStatus::InService, 5, 'Pasien F');
-    foreach ([AppointmentStatus::PendingApproval, AppointmentStatus::Rejected, AppointmentStatus::Cancelled] as $hidden) {
+    // D-317 (i): sort_order berbeda dari queue_number agar urutan terbukti mengikuti sort_order; nomor yang tampil tetap queue_number.
+    $third = $make(AppointmentStatus::Waiting, 3, 'Pasien C', 1);
+    $first = $make(AppointmentStatus::Completed, 1, 'Pasien A', 2);
+    $second = $make(AppointmentStatus::Late, 2, 'Pasien B', 3);
+    $fourth = $make(AppointmentStatus::NoShow, 4, 'Pasien D', 4);
+    $inService = $make(AppointmentStatus::InService, 5, 'Pasien F', 5);
+    $pending = $make(AppointmentStatus::PendingApproval, null, 'Menunggu');
+    foreach ([AppointmentStatus::Rejected, AppointmentStatus::Cancelled] as $hidden) {
         $make($hidden, null, 'Disembunyikan '.$hidden->value);
     }
     $props = ($this->calendar)();
     $cards = $props['calendar']['columns'][0]['sessions'][0]['appointments'];
-    expect(array_column($cards, 'id'))->toBe([$first->id, $second->id, $third->id, $fourth->id, $inService->id])
-        ->and(array_column($cards, 'status'))->toBe(['completed', 'late', 'waiting', 'no_show', 'in_service'])
-        ->and($cards[0])->toBe([
-            'id' => $first->id, 'queue_number' => 1, 'patient_name' => 'Pasien A', 'medical_record_number' => $first->patient->medical_record_number,
+    expect(array_column($cards, 'id'))->toBe([$third->id, $first->id, $second->id, $fourth->id, $inService->id])
+        ->and(array_column($cards, 'status'))->toBe(['waiting', 'completed', 'late', 'no_show', 'in_service'])
+        ->and(array_column($cards, 'queue_number'))->toBe([3, 1, 2, 4, 5])
+        ->and($cards[1])->toBe([
+            'id' => $first->id, 'is_pending' => false, 'queue_number' => 1, 'sort_order' => 2,
+            'patient_name' => 'Pasien A', 'medical_record_number' => $first->patient->medical_record_number,
             'status' => 'completed', 'status_label' => 'Selesai', 'source' => 'offline', 'source_label' => 'Langsung (petugas)', 'source_short_label' => 'Langsung',
+            'can_reorder' => false, 'can_reschedule' => false, 'can_drag' => false,
         ])
+        // D-315: pending_approval kini dikirim, tetapi hanya di pending_appointments; rejected/cancelled tetap tidak dikirim.
+        ->and(array_column($props['calendar']['columns'][0]['sessions'][0]['pending_appointments'], 'id'))->toBe([$pending->id])
         ->and($props['calendar']['appointment_count'])->toBe(5)->and($props['calendar']['columns'][0]['patient_count'])->toBe(5)
         // filled_capacity memakai scope consumingCapacity: pending_approval ikut, rejected/cancelled tidak (§2.2).
         ->and($props['calendar']['columns'][0]['sessions'][0]['filled_capacity'])->toBe(6)
         ->and($props['calendar']['columns'][0]['sessions'][0]['remaining_capacity'])->toBe(-1);
-    $online = Appointment::factory()->pendingApproval()->for($session, 'session')->create(['status' => AppointmentStatus::Registered, 'queue_number' => 6]);
+    $online = Appointment::factory()->pendingApproval()->for($session, 'session')->create(['status' => AppointmentStatus::Registered, 'queue_number' => 6, 'sort_order' => 6]);
     $card = collect(($this->calendar)()['calendar']['columns'][0]['sessions'][0]['appointments'])->firstWhere('id', $online->id);
     expect($card['source'])->toBe('online')->and($card['source_label'])->toBe('Online')->and($card['source_short_label'])->toBe('Online');
 });
@@ -380,13 +390,16 @@ it('NFR-08, D-311: jumlah query konstan terhadap jumlah dokter, sesi, dan pendaf
         ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $this->branch->id, 'date' => '2036-11-10']);
         foreach (range(1, 3) as $slot) {
             $extra = ($this->makeSession)(['starts_at' => CarbonImmutable::parse('2036-11-10 02:00:00', 'UTC')->addHours($slot), 'ends_at' => CarbonImmutable::parse('2036-11-10 03:00:00', 'UTC')->addHours($slot)], $doctor);
-            Appointment::factory()->count(3)->registered()->sequence(fn ($sequence) => ['queue_number' => $sequence->index + 1])->for($extra, 'session')->create();
+            $queued = Appointment::factory()->count(3)->registered()->sequence(fn ($sequence) => ['queue_number' => $sequence->index + 1, 'sort_order' => 3 - $sequence->index])->for($extra, 'session')->create();
             Appointment::factory()->pendingApproval()->for($extra, 'session')->create();
+            // v2 (D-315, D-316, D-323): pending permintaan ubah jadwal dan pengganti tertunda tidak boleh menambah query per kotak.
+            Appointment::factory()->pendingApproval()->for($session, 'session')->create(['patient_id' => $queued[0]->patient_id, 'rescheduled_from_appointment_id' => $queued[0]->id]);
         }
     }
     [$large, $largePage, $largeData] = $measure();
     expect(count($small['calendar']['columns']))->toBe(1)->and(count($large['calendar']['columns']))->toBe(5)
         ->and($large['calendar']['appointment_count'])->toBe(37)
+        ->and(collect($large['calendar']['columns'])->flatMap(fn (array $column): array => $column['sessions'])->sum(fn (array $session): int => count($session['pending_appointments'])))->toBe(24)
         ->and($largePage)->toBe($smallPage)->and($largeData)->toBe($smallData)
         ->and($largeData)->toBeLessThanOrEqual(12)->and($largePage)->toBeLessThanOrEqual(14);
 });
