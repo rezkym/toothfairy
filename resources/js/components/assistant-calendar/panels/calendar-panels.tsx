@@ -212,6 +212,7 @@ export function CalendarPanels({
                         }
                         onChanged={() => onChanged()}
                         onAccessLost={closeWithError}
+                        onSavingChange={onSavingChange}
                         onMoveRequest={onMoveRequest}
                     />
                 );

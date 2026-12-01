@@ -68,8 +68,12 @@ const STATUS_LOOK: Record<
     },
 };
 
+// Baris boleh pecah dua (V5 B6): di ponsel tombol buka selebar baris (`basis-full`) dan aksi turun ke baris kedua
+// rata kanan; mulai 768px satu baris.
+const ROW_LAYOUT = 'flex flex-wrap items-center gap-1 rounded-sm';
+const ROW_ACTIONS = 'ml-auto flex shrink-0 items-center gap-1';
 const ROW_BUTTON =
-    'flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
+    'flex min-h-11 basis-full md:basis-0 min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
 
 /** `aria-label` kotak (design/07 §2d "Kotak"). */
 export function boxLabel(box: CalendarAppointment): string {
@@ -92,12 +96,13 @@ export function QueuedRow({
     return (
         <li
             data-appointment-id={box.id}
-            className={cn('flex items-center gap-1 rounded-sm', look.surface)}
+            className={cn(ROW_LAYOUT, look.surface)}
         >
             <button
                 type="button"
                 aria-label={boxLabel(box)}
                 title={box.patient_name}
+                data-test="session-row-open"
                 className={ROW_BUTTON}
                 onClick={(event) => onOpen(event.currentTarget)}
             >
@@ -124,19 +129,21 @@ export function QueuedRow({
                     {box.status_label}
                 </span>
             </button>
-            {box.can_drag === true && (
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0 md:size-8"
-                    aria-label={PANEL_TEXT.sessionList.moveRow(
-                        box.patient_name,
-                    )}
-                    onClick={(event) => onMove(event.currentTarget)}
-                >
-                    <MoveRight aria-hidden />
-                </Button>
+            {box.can_drag && (
+                <div data-test="session-row-actions" className={ROW_ACTIONS}>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 shrink-0 md:size-8"
+                        aria-label={PANEL_TEXT.sessionList.moveRow(
+                            box.patient_name,
+                        )}
+                        onClick={(event) => onMove(event.currentTarget)}
+                    >
+                        <MoveRight aria-hidden />
+                    </Button>
+                </div>
             )}
         </li>
     );
@@ -164,18 +171,23 @@ export function PendingRow({
     const label = PANEL_TEXT.sessionList.pendingLabel(
         box.patient_name,
         sessionTime,
-        box.is_reschedule_request === true,
+        box.is_reschedule_request,
     );
 
     return (
         <li
             data-appointment-id={box.id}
-            className="flex items-center gap-1 rounded-sm border border-dashed border-input bg-card"
+            // Putus-putus 2px, sama kotak menunggu di kalender (R2-REVIEW R10).
+            className={cn(
+                ROW_LAYOUT,
+                'border-2 border-dashed border-input bg-card',
+            )}
         >
             <button
                 type="button"
                 aria-label={label}
                 title={box.patient_name}
+                data-test="session-row-open"
                 className={ROW_BUTTON}
                 onClick={(event) => onOpen(event.currentTarget)}
             >
@@ -186,7 +198,7 @@ export function PendingRow({
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                     {box.patient_name}
                 </span>
-                {box.is_reschedule_request === true && (
+                {box.is_reschedule_request && (
                     <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
                         <CalendarClock aria-hidden className="size-3.5" />
                         {PANEL_TEXT.detail.rescheduleRequest}
@@ -196,33 +208,39 @@ export function PendingRow({
                     {PANEL_TEXT.sessionList.notApproved}
                 </Badge>
             </button>
-            {box.can_approve && (
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-11 shrink-0 md:size-8"
-                    aria-label={PANEL_TEXT.sessionList.approve(
-                        box.patient_name,
+            {(box.can_approve || box.can_reject) && (
+                <div data-test="session-row-actions" className={ROW_ACTIONS}>
+                    {box.can_approve && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="size-11 shrink-0 md:size-8"
+                            aria-label={PANEL_TEXT.sessionList.approve(
+                                box.patient_name,
+                            )}
+                            disabled={approving}
+                            onClick={onApprove}
+                        >
+                            {approving ? <Spinner /> : <Check aria-hidden />}
+                        </Button>
                     )}
-                    disabled={approving}
-                    onClick={onApprove}
-                >
-                    {approving ? <Spinner /> : <Check aria-hidden />}
-                </Button>
-            )}
-            {box.can_reject && (
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0 md:size-8"
-                    aria-label={PANEL_TEXT.sessionList.reject(box.patient_name)}
-                    disabled={approving}
-                    onClick={(event) => onReject(event.currentTarget)}
-                >
-                    <X aria-hidden />
-                </Button>
+                    {box.can_reject && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 shrink-0 md:size-8"
+                            aria-label={PANEL_TEXT.sessionList.reject(
+                                box.patient_name,
+                            )}
+                            disabled={approving}
+                            onClick={(event) => onReject(event.currentTarget)}
+                        >
+                            <X aria-hidden />
+                        </Button>
+                    )}
+                </div>
             )}
         </li>
     );

@@ -28,12 +28,12 @@ export function DraggableCard({
     ref,
     ...props
 }: DraggableCardProps) {
-    const canDrag = props.appointment.can_drag === true;
+    const canDrag = props.appointment.can_drag;
     const { setNodeRef, setActivatorNodeRef, listeners, attributes } =
         useDraggable({ id: dragId, data: dragData, disabled: !canDrag });
 
     return (
-        <div className={cn(fillHeight && 'h-full')}>
+        <div className={cn('min-w-0 flex-1', fillHeight && 'h-full')}>
             <AppointmentCard
                 {...props}
                 fill={fillHeight}

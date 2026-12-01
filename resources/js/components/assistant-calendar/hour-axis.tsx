@@ -48,7 +48,7 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
     return (
         <div
             data-test="calendar-axis"
-            className="sticky left-0 z-20 w-14 shrink-0 border-r bg-card"
+            className="sticky left-0 z-30 w-14 shrink-0 border-r bg-card"
         >
             <div
                 className={`${HEADER_HEIGHT} flex items-end justify-end border-b px-2 pb-2`}

@@ -377,7 +377,8 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
 
         const combobox = screen.getByRole('combobox', { name: 'Dokter' });
 
-        expect(combobox.textContent).toBe('Dokter: drg. Rina');
+        // Ponsel: pemicu hanya nama dokter agar terbaca di 390px (V5 B5 cek ulang); nama aksesibel tetap "Dokter".
+        expect(combobox.textContent).toBe('drg. Rina');
 
         fireEvent.click(combobox);
 
@@ -417,5 +418,73 @@ describe('CalendarToolbar — filter dan kesegaran', () => {
 
         expect(retry.onRetry).toHaveBeenCalledTimes(1);
         expect(onRetry).not.toHaveBeenCalled();
+    });
+});
+
+// R2/V5 putaran perbaikan: B2 (390: judul tanggal tertimpa navigasi), B5 (toolbar ponsel 2 baris, D-319 (7)), B4 (Minggu
+// 1 baris ≥1280). jsdom tidak mengukur, jadi yang diuji adalah aturan flex yang menjamin susunan itu.
+describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
+    it('B2 ponsel: judul tanggal mengisi sisa lebar dan terpotong elipsis; panah dan "Hari ini" tidak menyusut', () => {
+        phone = true;
+        renderToolbar();
+
+        const date = document.querySelector('[data-toolbar-item="date"]');
+        const title = screen.getByRole('button', { name: /^Tanggal:/ });
+
+        expect(date?.className).toContain('min-w-0');
+        expect(date?.className).toContain('flex-1');
+        expect(title.className).toContain('w-full');
+        expect(title.className).toContain('min-w-0');
+        expect(title.className).toContain('justify-start');
+        expect(title.querySelector('span')?.className).toContain('truncate');
+        expect(
+            document.querySelector('[data-toolbar-item="arrows"]')?.className,
+        ).toContain('shrink-0');
+        expect(
+            document.querySelector('[data-toolbar-item="today"]')?.className,
+        ).toContain('shrink-0');
+    });
+
+    it('B5 ponsel: baris 2 = tampilan + dokter + menunggu dalam satu baris (tanpa bungkus); dokter mengisi sisa lebar', () => {
+        phone = true;
+        renderToolbar(DAY, { pendingCount: 6 });
+
+        const doctor = document.querySelector('[data-toolbar-item="doctor"]');
+        const row = doctor?.parentElement;
+
+        expect(row?.className).toContain('flex-nowrap');
+        expect(row?.className).not.toMatch(/(^|\s)flex-wrap/);
+        expect(doctor?.className).toContain('min-w-0');
+        expect(doctor?.className).toContain('flex-1');
+        expect(
+            document.querySelector('[data-toolbar-item="view"]')?.className,
+        ).toContain('shrink-0');
+        expect(
+            document.querySelector('[data-toolbar-item="pending"]')?.className,
+        ).toContain('shrink-0');
+        expect(
+            screen.getByRole('combobox', { name: 'Dokter' }).className,
+        ).toContain('w-full');
+        // Segmen Hari/Minggu lebih rapat di ponsel agar pemilih dokter mendapat lebar.
+        expect(screen.getByRole('radio', { name: 'Hari' }).className).toContain(
+            'px-2',
+        );
+    });
+
+    it('B4 ≥1280: kelompok kiri tidak membungkus dan menyusut (judul terpotong), kontrol kanan tidak menyusut', () => {
+        renderToolbar({ date: '2026-12-02', view: 'week', doctor_id: 5 });
+
+        const date = document.querySelector('[data-toolbar-item="date"]');
+        const left = date?.parentElement;
+        const controls = document.querySelector(
+            '[data-toolbar-item="doctor"]',
+        )?.parentElement;
+
+        expect(left?.className).toContain('xl:flex-nowrap');
+        expect(left?.className).toContain('xl:flex-1');
+        expect(left?.className).toContain('min-w-0');
+        expect(date?.className).toContain('min-w-0');
+        expect(controls?.className).toContain('xl:flex-nowrap');
+        expect(controls?.className).toContain('xl:shrink-0');
     });
 });

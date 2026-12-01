@@ -73,11 +73,12 @@ type CalendarGridProps = {
     onPendingFocus: (card: HTMLElement) => void;
 };
 
-const MIN_COLUMN_PX = { day: 256, week: 160 } as const;
+// Lebar minimum kolom: Hari `min-w-64`, Minggu `min-w-36` (BR2 F3: 7 kolom + sumbu muat di bingkai 1440).
+const MIN_COLUMN_PX = { day: 256, week: 144 } as const;
 const TINY_BOX_PX = 120;
 
 /**
- * Varian kotak menurut lebar lajur (design/04 §14.5 "Sempit"): lebar minimum kolom (`min-w-64` Hari, `min-w-40` Week) ÷
+ * Varian kotak menurut lebar lajur (design/04 §14.5 "Sempit"): lebar minimum kolom (`min-w-64` Hari, `min-w-36` Week) ÷
  * banyak lajur; < 120px = nomor + inisial. Tafsiran deterministik (tanpa container query), disetujui orchestrator.
  */
 function boxVariant(view: CalendarView, lanes: number): BoxVariant {
@@ -334,7 +335,13 @@ export function CalendarGrid({
                 // `isolate`: z-index sumbu/bubble tidak keluar dari bingkai dan tidak menimpa top bar (z-20) saat halaman digulir (N3).
                 className="isolate gap-0 overflow-x-auto p-0 md:p-0"
             >
-                <div className="flex w-max min-w-full">
+                <div
+                    className={cn(
+                        'flex',
+                        // Ponsel Hari: sumbu + kolom selebar bingkai, bingkai tidak bergulir (D-319 (7), V5 B5).
+                        phone && view === 'day' ? 'w-full' : 'w-max min-w-full',
+                    )}
+                >
                     <HourAxis
                         axis={axis}
                         timezone={calendar.timezone}
@@ -458,7 +465,7 @@ export function CalendarGrid({
 /** Lebar minimum kolom (design/02 §7.4); ponsel Hari = satu dokter selebar bingkai (design/04 §14.9, D-319 (7)). */
 function columnWidthClass(view: CalendarView, phone: boolean): string {
     if (view === 'week') {
-        return 'min-w-40';
+        return 'min-w-36';
     }
 
     return phone ? 'min-w-0' : 'min-w-64';

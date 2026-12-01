@@ -112,12 +112,12 @@ const card = (id: number) =>
         `[data-test="calendar-card-${id}"]`,
     ) as HTMLElement;
 
-/** Sensor keyboard `@dnd-kit` memasang pendengar dokumen setelah `setTimeout(0)`. */
+/** Sensor keyboard `@dnd-kit` memasang pendengar dokumen setelah `setTimeout(0)`; penyangga tombol awal lepas sesudahnya. */
 async function pickUp(id: number): Promise<void> {
     card(id).focus();
     fireEvent.keyDown(card(id), { key: ' ', code: 'Space' });
     await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise((resolve) => setTimeout(resolve, 10));
     });
 }
 
@@ -258,6 +258,50 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
         await pickUp(1);
         press('Enter');
 
+        expect(onMoveRequest).not.toHaveBeenCalled();
+    });
+
+    // BR2 F4: tombol yang dikirim tepat setelah Spasi (sebelum sensor `@dnd-kit` memasang pendengar dokumen lewat
+    // setTimeout(0)) tidak boleh hilang.
+    it('F4: panah bawah yang ditekan seketika setelah Spasi tetap mengubah urutan', async () => {
+        const { onMoveRequest } = renderGrid();
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+
+        expect(screen.getByText('Urutan ke-2')).toBeTruthy();
+
+        press('Enter');
+
+        expect(onMoveRequest).toHaveBeenCalledWith(
+            expect.objectContaining({
+                intent: {
+                    kind: 'reorder',
+                    session_id: 10,
+                    ordered_appointment_ids: [2, 1],
+                },
+            }),
+        );
+    });
+
+    it('F4: Tab yang ditekan seketika setelah Spasi tetap membatalkan', async () => {
+        const { onMoveRequest, onDraggingChange } = renderGrid();
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        fireEvent.keyDown(card(1), { key: 'Tab', code: 'Tab' });
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+
+        expect(
+            document.querySelector('[data-test="calendar-drag-ghost"]'),
+        ).toBeNull();
+        expect(onDraggingChange).toHaveBeenLastCalledWith(false);
         expect(onMoveRequest).not.toHaveBeenCalled();
     });
 });

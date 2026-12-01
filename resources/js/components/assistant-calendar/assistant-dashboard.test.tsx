@@ -26,7 +26,22 @@ import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type {
     AssistantDashboardProps,
     CalendarPanelsProps,
+    CalendarWalkInBooking,
+    MoveAppointmentDialogProps,
+    MoveResult,
 } from '@/types/assistant-calendar';
+
+/** Hasil pindah sesi dari dialog (respons 201 `{booking}`); hanya id pengganti yang dibaca halaman. */
+function rescheduled(id: number): MoveResult {
+    return {
+        kind: 'reschedule',
+        booking: {
+            appointment: { id },
+            queue: [],
+            temporary_account_message: null,
+        } as unknown as CalendarWalkInBooking,
+    };
+}
 
 const { get, reload, post } = vi.hoisted(() => ({
     get: vi.fn(),
@@ -35,6 +50,7 @@ const { get, reload, post } = vi.hoisted(() => ({
 }));
 const panelProps = vi.hoisted(() => ({
     current: null as CalendarPanelsProps | null,
+    mounts: 0,
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -55,19 +71,50 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: '/staff/dashboard' }),
 }));
 
+// Dialog Pindahkan asli (P2) tetap dirender; props terakhirnya dicatat agar test bisa memanggil `onMoved` (sukses dari server).
+const moveDialogProps = vi.hoisted(() => ({
+    current: null as MoveAppointmentDialogProps | null,
+}));
+
+vi.mock(
+    '@/components/assistant-calendar/panels/move-appointment-dialog',
+    async (importOriginal) => {
+        const actual =
+            await importOriginal<
+                typeof import('@/components/assistant-calendar/panels/move-appointment-dialog')
+            >();
+
+        return {
+            MoveAppointmentDialog: (props: MoveAppointmentDialogProps) => {
+                moveDialogProps.current = props;
+
+                return <actual.MoveAppointmentDialog {...props} />;
+            },
+        };
+    },
+);
+
 // Panel asli (milik worker P, tes sendiri di `panels/`): di sini diganti pengganti yang menampilkan state dan
 // memperlihatkan callback `CalendarPanelsProps` agar kontraknya bisa dites.
-vi.mock('@/components/assistant-calendar/panels/calendar-panels', () => ({
-    CalendarPanels: (props: CalendarPanelsProps): ReactNode => {
-        panelProps.current = props;
+vi.mock('@/components/assistant-calendar/panels/calendar-panels', async () => {
+    const { useEffect } = await import('react');
 
-        return props.state.stack.length === 0 ? null : (
-            <div data-test="fake-panels">
-                {props.state.stack.map((entry) => entry.type).join(',')}
-            </div>
-        );
-    },
-}));
+    return {
+        CalendarPanels: (props: CalendarPanelsProps): ReactNode => {
+            panelProps.current = props;
+            // Hitung pemasangan: memuat ulang detail = panel dipasang ulang (B8).
+            useEffect(() => {
+                panelProps.mounts++;
+            }, []);
+
+            return props.state.stack.length === 0 ? null : (
+                <div data-test="fake-panels">
+                    {props.state.stack.map((entry) => entry.type).join(',')}
+                </div>
+            );
+        },
+    };
+});
 
 // Harapan: design/04 §14.1 v2 (h1 sr-only, tanpa banner BOOK-17, toolbar, kesegaran, bingkai; D-315, D-319), §14.10
 // (keadaan kosong), §14.9 (ponsel satu dokter), §14.12/§14.13 (chip → panel daftar sesi; dialog Pindahkan dirender halaman),
@@ -89,6 +136,7 @@ beforeEach(() => {
     get.mockReset();
     reload.mockReset();
     panelProps.current = null;
+    panelProps.mounts = 0;
 });
 
 afterEach(() => {
@@ -560,10 +608,22 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         act(() => panelProps.current?.onMoveRequest?.(2, card(2)));
 
-        const dialog = document.querySelector('[data-test="move-dialog"]');
+        // design/04 §14.13: dari tombol sebelum memilih, judul "Pindahkan {nama}"; "Kembali" fokus awal.
+        const dialog = screen.getByRole('dialog', { name: 'Pindahkan Citra' });
 
-        expect(dialog?.getAttribute('data-source')).toBe('button');
-        expect(dialog?.textContent).toContain('Citra');
+        expect(dialog.getAttribute('data-test')).toBe(
+            'move-appointment-dialog',
+        );
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Kembali' }),
+        );
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'Pindahkan',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
 
         act(() => {
             vi.advanceTimersByTime(30_000);
@@ -573,7 +633,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
 
-        expect(document.querySelector('[data-test="move-dialog"]')).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
 
         act(() => {
             vi.advanceTimersByTime(10_000);
@@ -583,7 +643,11 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
     });
 
     it('dialog dari tombol: targetSessions = sesi tampilan lain unik per id; otherDateHref ke ubah jadwal lama', () => {
-        const other = makeSession({ id: 11, doctor_id: 8 });
+        const other = makeSession({
+            id: 11,
+            doctor_id: 8,
+            doctor_name: 'drg. Sari',
+        });
 
         render(
             <AssistantDashboard
@@ -605,12 +669,22 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         act(() => panelProps.current?.onMoveRequest?.(1, card(1)));
 
-        const dialog = document.querySelector('[data-test="move-dialog"]');
+        // Sesi 11 tampil di dua kolom, tetapi hanya satu baris tujuan (unik per id); sesi asal tidak ditawarkan.
+        const rows = screen
+            .getAllByRole('radio')
+            .map((radio) => radio.closest('label')?.textContent ?? '');
 
-        expect(dialog?.getAttribute('data-targets')).toBe('11');
-        expect(dialog?.getAttribute('data-other-date')).toBe(
-            '/staff/walk-in/create?reschedule_appointment_id=1',
+        expect(rows.filter((text) => text.includes('drg. Sari'))).toHaveLength(
+            1,
         );
+        expect(rows.filter((text) => text.includes('drg. Rina'))).toHaveLength(
+            0,
+        );
+        expect(
+            screen
+                .getByRole('link', { name: 'Pilih tanggal lain' })
+                .getAttribute('href'),
+        ).toBe('/staff/walk-in/create?reschedule_appointment_id=1');
     });
 
     it('lepas drag keyboard di posisi baru membuka dialog source drag dengan intent urut ulang', async () => {
@@ -619,7 +693,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         card(1).focus();
         fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
         await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 0));
+            await new Promise((resolve) => setTimeout(resolve, 10));
         });
         act(() => {
             fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });
@@ -628,12 +702,25 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
             fireEvent.keyDown(card(1), { key: 'Enter', code: 'Enter' });
         });
 
-        const dialog = document.querySelector('[data-test="move-dialog"]');
-
-        expect(dialog?.getAttribute('data-source')).toBe('drag');
-        expect(dialog?.getAttribute('data-intent')).toBe('reorder:2,1');
+        // Lepas drag mengisi niat: judul urut ulang, kalimat akibat, dan posisi baru "Setelah nomor 2 · Citra".
+        expect(
+            screen.getByRole('dialog', { name: 'Ubah urutan Ani?' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByText(
+                'Urutan antrean sesi ini berubah. Nomor antrean tidak berubah.',
+            ),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('combobox', { name: 'Posisi di antrean' })
+                .textContent,
+        ).toBe('Setelah nomor 2 · Citra');
         // Kotak asal tetap bayangan selama dialog terbuka.
         expect(card(1).className).toContain('border-dashed');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+        expect(card(1).className).not.toContain('border-dashed');
     });
 
     it('Tolak cepat membuka RejectDialog (dipakai ulang) dengan nama pasien', () => {
@@ -727,5 +814,189 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         expect(
             document.querySelector('[data-test="calendar-column-doctor-8"]'),
         ).toBeNull();
+    });
+
+    // R2/V5 B1: setelah kotak dilepas di tujuan sah, polling harus berjalan lagi begitu dialog ditutup atau berhasil.
+    async function dropWithKeyboard(): Promise<void> {
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'Enter', code: 'Enter' });
+        });
+    }
+
+    it('B1: polling berjalan lagi setelah drag dilepas lalu dialog ditutup', async () => {
+        vi.useFakeTimers();
+        render(<AssistantDashboard {...props()} />);
+
+        await dropWithKeyboard();
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+
+        act(() => {
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(reload).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('B1: polling berjalan lagi setelah drag dilepas lalu pindah berhasil (onMoved)', async () => {
+        vi.useFakeTimers();
+        // Reload Inertia tiruan selesai seketika (seperti server menjawab), agar putaran berikutnya tidak menunggu.
+        reload.mockImplementation(
+            (options: { onSuccess?: () => void; onFinish?: () => void }) => {
+                options.onSuccess?.();
+                options.onFinish?.();
+            },
+        );
+        render(<AssistantDashboard {...props()} />);
+
+        await dropWithKeyboard();
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+
+        act(() => {
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' });
+        });
+        // `onMoved` memuat ulang sekali; polling periodik lalu berjalan lagi.
+        expect(reload).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(2);
+    });
+
+    it('B1: polling berjalan lagi setelah drag dibatalkan dengan Esc', async () => {
+        vi.useFakeTimers();
+        render(<AssistantDashboard {...props()} />);
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'Escape', code: 'Escape' });
+        });
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    // R2/V5 B8 (keputusan orchestrator): panel detail tidak boleh menampilkan data basi setelah "Pindahkan" berhasil.
+    it('B8: pindah sesi berhasil mengganti entri detail di tumpukan dengan id pendaftaran pengganti (detail dimuat ulang)', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        fireEvent.click(card(1));
+        act(() =>
+            panelProps.current?.onStateChange({
+                stack: [
+                    { type: 'detail', appointment_id: 1 },
+                    { type: 'history', appointment_id: 1 },
+                ],
+                trigger: card(1),
+            }),
+        );
+        act(() => panelProps.current?.onMoveRequest(1, card(1)));
+        act(() => moveDialogProps.current?.onMoved(77, rescheduled(77)));
+
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'detail', appointment_id: 77 },
+            { type: 'history', appointment_id: 77 },
+        ]);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('B8: pindah sesi dari panel daftar sesi: entri session-list tetap, detail diganti', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        act(() =>
+            panelProps.current?.onStateChange({
+                stack: [
+                    {
+                        type: 'session-list',
+                        session_id: 10,
+                        column_key: 'doctor-7',
+                    },
+                    { type: 'detail', appointment_id: 2 },
+                ],
+                trigger: card(2),
+            }),
+        );
+        act(() => panelProps.current?.onMoveRequest(2, card(2)));
+        act(() => moveDialogProps.current?.onMoved(88, rescheduled(88)));
+
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'session-list', session_id: 10, column_key: 'doctor-7' },
+            { type: 'detail', appointment_id: 88 },
+        ]);
+    });
+
+    it('B8: urut ulang berhasil memuat ulang panel detail (panel dipasang ulang, tumpukan tetap)', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        fireEvent.click(card(1));
+
+        const mountsBefore = panelProps.mounts;
+
+        act(() => panelProps.current?.onMoveRequest(1, card(1)));
+        act(() =>
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' }),
+        );
+
+        expect(panelProps.mounts).toBe(mountsBefore + 1);
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'detail', appointment_id: 1 },
+        ]);
+    });
+
+    it('B8: tanpa panel terbuka (dari drag) tidak ada panel yang dipasang ulang', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        const mountsBefore = panelProps.mounts;
+
+        act(() => panelProps.current?.onMoveRequest(1, card(1)));
+        act(() =>
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' }),
+        );
+
+        expect(panelProps.mounts).toBe(mountsBefore);
+        expect(panelProps.current?.state.stack).toEqual([]);
+    });
+
+    // BR2 F1 (design/04 §14.11 "Sukses", 07 §5a "Fokus 2.4.3"): setelah urut ulang berhasil, kotak yang dipindah disorot
+    // "Baru" dan menerima fokus.
+    it('F1: urut ulang berhasil dari drag menyorot kotak "Baru" dan memfokuskannya', async () => {
+        vi.useFakeTimers();
+        render(<AssistantDashboard {...props()} />);
+
+        await dropWithKeyboard();
+        act(() =>
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' }),
+        );
+        await act(async () => {
+            vi.advanceTimersByTime(1);
+        });
+
+        expect(card(1).textContent).toContain('Baru');
+        expect(document.activeElement).toBe(card(1));
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 });

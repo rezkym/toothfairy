@@ -18,6 +18,11 @@ type CalendarPanels = {
     /** Mengganti pemicu fokus-kembali tanpa mengubah tumpukan (mis. ke kartu baru setelah walk-in, N2). */
     setTrigger: (trigger: HTMLElement) => void;
     setSaving: (saving: boolean) => void;
+    /**
+     * Pindah sesi berhasil (R2/V5 B8, keputusan orchestrator): entri tumpukan yang membawa pendaftaran lama diganti id
+     * pendaftaran pengganti, sehingga panel memuat detail baru (bukan data basi).
+     */
+    replaceAppointment: (oldId: number, newId: number) => void;
     /** Menutup seluruh tumpukan dan mengembalikan fokus ke pemicu panel pertama (design/04 §16.3). */
     close: () => void;
 };
@@ -77,6 +82,15 @@ export function useCalendarPanels(): CalendarPanels {
         setTrigger: (trigger) =>
             setState((current) => ({ ...current, trigger })),
         setSaving,
+        replaceAppointment: (oldId, newId) =>
+            setState((current) => ({
+                ...current,
+                stack: current.stack.map((entry) =>
+                    'appointment_id' in entry && entry.appointment_id === oldId
+                        ? { ...entry, appointment_id: newId }
+                        : entry,
+                ),
+            })),
         close,
     };
 }
