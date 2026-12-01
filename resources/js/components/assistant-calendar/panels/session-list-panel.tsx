@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { toast } from 'sonner';
 
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
@@ -14,6 +13,7 @@ import {
     isReorderable,
     SessionReorderList,
 } from '@/components/assistant-calendar/panels/session-reorder-list';
+import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { errorProps } from '@/components/form-sheet';
@@ -27,7 +27,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatLongDate } from '@/lib/format-date';
-import { approve } from '@/routes/staff/appointments';
 import { reorder } from '@/routes/staff/queue';
 import type {
     CalendarSession,
@@ -147,7 +146,6 @@ function SessionListBody({
     const [announcement, setAnnouncement] = useState('');
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
-    const [approvingId, setApprovingId] = useState<number | null>(null);
     const [rejecting, setRejecting] = useState<{
         target: RejectTarget;
         opener: HTMLElement;
@@ -155,9 +153,10 @@ function SessionListBody({
     // Tombol "Tolak" yang membuka dialog; dibaca saat dialog sudah tertutup (state `rejecting` sudah null).
     const rejectOpenerRef = useRef<HTMLElement | null>(null);
     const boxes = session.appointments;
-    const pending = session.pending_appointments ?? [];
+    const pending = session.pending_appointments;
     const reorderable = boxes.filter(isReorderable);
-    const canReorder = session.can_reorder === true && reorderable.length >= 2;
+    const canReorder = session.can_reorder && reorderable.length >= 2;
+    const approval = useApproveAppointment({ onDone: onChanged });
     const label = PANEL_TEXT.sessionList.title(time);
 
     function setMode(next: number[] | null): void {
@@ -196,33 +195,22 @@ function SessionListBody({
         );
     }
 
-    function approveBox(id: number): void {
-        router.post(
-            approve.url(id),
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setApprovingId(id),
-                onSuccess: () => onChanged(),
-                // 422 (sesi ditutup/berakhir): toast error pesan server + kalender dimuat ulang (§14.5a).
-                onError: (received: Record<string, string>) => {
-                    const message = Object.values(received)[0];
+    /** Dialog Tolak dibuka/ditutup: polling kalender dijeda selama terbuka (03 §2.2 D-316 (7); R2-REVIEW R4). */
+    function setRejectTarget(
+        next: { target: RejectTarget; opener: HTMLElement } | null,
+    ): void {
+        if (next !== null) {
+            rejectOpenerRef.current = next.opener;
+        }
 
-                    if (message !== undefined) {
-                        toast.error(message, { duration: Infinity });
-                    }
-
-                    onChanged();
-                },
-                onFinish: () => setApprovingId(null),
-            },
-        );
+        setRejecting(next);
+        onSavingChange(next !== null);
     }
 
     const listError = Object.entries(errors).find(([key]) => key !== REASON);
 
     return (
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
+        <div className="flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-4 md:p-6">
             {order === null ? (
                 <ol aria-label={label} className="grid gap-2">
                     {boxes.map((box) => (
@@ -240,21 +228,20 @@ function SessionListBody({
                             key={box.id}
                             box={box}
                             sessionTime={time}
-                            approving={approvingId === box.id}
+                            approving={approval.approvingId === box.id}
                             onOpen={(trigger) =>
                                 onOpenAppointment(box.id, trigger)
                             }
-                            onApprove={() => approveBox(box.id)}
-                            onReject={(opener) => {
-                                rejectOpenerRef.current = opener;
-                                setRejecting({
+                            onApprove={() => approval.approve(box.id)}
+                            onReject={(opener) =>
+                                setRejectTarget({
                                     target: {
                                         id: box.id,
                                         patientName: box.patient_name,
                                     },
                                     opener,
-                                });
-                            }}
+                                })
+                            }
                         />
                     ))}
                 </ol>
@@ -368,7 +355,7 @@ function SessionListBody({
                 open={rejecting !== null}
                 onOpenChange={(open) => {
                     if (!open) {
-                        setRejecting(null);
+                        setRejectTarget(null);
                     }
                 }}
                 onRejected={onChanged}
@@ -376,7 +363,7 @@ function SessionListBody({
                     event.preventDefault();
                     const opener = rejectOpenerRef.current;
                     const target =
-                        opener?.isConnected === true
+                        opener !== null && opener.isConnected
                             ? opener
                             : document.querySelector<HTMLElement>(
                                   '[data-test="calendar-panel-session-list"] h2',

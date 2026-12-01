@@ -9,6 +9,7 @@ import {
     firstErrors,
     postJson,
     sessionExpired,
+    SUCCESS_TOAST_MS,
     xsrfToken,
 } from '@/lib/json-post';
 import { reschedule } from '@/routes/staff/appointments';
@@ -46,10 +47,13 @@ const ACCESS_LOST = {
  * = `onAccessLost` (dialog ditutup + toast error, 04 §14.13); 419 = muat ulang halaman; galat lain = toast error.
  */
 export function useMoveSubmit({
+    patientName,
     onAccessLost,
     onReordered,
     onRescheduled,
 }: {
+    patientName: string;
+    /** Dialog ditutup (403/404, atau sesudah 201 yang tidak terbaca). */
     onAccessLost: () => void;
     onReordered: () => void;
     onRescheduled: (booking: CalendarWalkInBooking) => void;
@@ -120,29 +124,60 @@ export function useMoveSubmit({
         setProcessing(true);
         reset();
 
+        // `try` hanya membungkus permintaan: galat di sini = jaringan (R2-REVIEW R6).
+        let response: Response;
+
         try {
-            const response = await postJson(
+            response = await postJson(
                 reschedule.url(appointmentId),
                 { appointment_session_id: sessionId, reason },
                 token,
             );
-            await handleReschedule(response);
         } catch {
+            toast.error(PANEL_TEXT.move.failed, { duration: Infinity });
+            setProcessing(false);
+
+            return;
+        }
+
+        if (response.status === HTTP_CREATED) {
+            await finishRescheduled(response);
+
+            return;
+        }
+
+        try {
+            await handleReschedule(response);
+        } catch (error) {
+            // Respons server tak terduga (mis. 500 atau 422 yang tidak terbaca): jadwal tidak berubah.
+            console.error(error);
             toast.error(PANEL_TEXT.move.failed, { duration: Infinity });
         } finally {
             setProcessing(false);
         }
     }
 
-    async function handleReschedule(response: Response): Promise<void> {
-        if (response.status === HTTP_CREATED) {
-            onRescheduled(
-                ((await response.json()) as CalendarRescheduleStored).booking,
-            );
-
-            return;
+    /**
+     * 201: server SUDAH memindah. Galat klien sesudahnya (respons tak terbaca, bug di pemanggil) tidak boleh tampil
+     * sebagai "gagal": dicatat ke konsol, pengguna diberi tahu pemindahan berhasil, dialog ditutup, halaman dimuat ulang.
+     */
+    async function finishRescheduled(response: Response): Promise<void> {
+        try {
+            const stored = (await response.json()) as CalendarRescheduleStored;
+            onRescheduled(stored.booking);
+        } catch (error) {
+            console.error(error);
+            toast.success(PANEL_TEXT.move.movedReload(patientName), {
+                duration: SUCCESS_TOAST_MS,
+            });
+            onAccessLost();
+            router.reload();
+        } finally {
+            setProcessing(false);
         }
+    }
 
+    async function handleReschedule(response: Response): Promise<void> {
         if (
             response.status === HTTP_FORBIDDEN ||
             response.status === HTTP_NOT_FOUND

@@ -163,6 +163,9 @@ export const PANEL_TEXT = {
         reload: 'Muat ulang',
         accessLost: 'Anda tidak lagi punya akses ke pendaftaran ini.',
         failed: 'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        // Putaran perbaikan R6 (teks baru, belum di 07 §2d): 201 diterima tetapi respons tidak terbaca di klien.
+        movedReload: (name: string) =>
+            `${name} sudah dipindah. Kalender dimuat ulang.`,
         moved: (name: string, session: string, queueNumber: number) =>
             `${name} dipindah ke sesi ${session}, nomor antrean ${queueNumber}.`,
     },
