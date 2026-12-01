@@ -1002,7 +1002,8 @@ describe('CalendarGrid — lapisan garis waktu (V5 C2)', () => {
         expect(byTest('calendar-session-label-10').className).toContain(
             'bg-muted',
         );
-        expect(byTest('calendar-session-chip').className).toContain('z-20');
+        // Atribut uji chip per sesi dipakai test Browser BR2 (`@calendar-session-chip-{id}`).
+        expect(byTest('calendar-session-chip-10').className).toContain('z-20');
         expect(byTest('calendar-axis').className).toContain('z-30');
     });
 });

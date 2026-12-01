@@ -269,6 +269,7 @@ export function SessionBlock({
                                 )}
                                 {withChip && fit.chip !== null && (
                                     <SessionChipButton
+                                        sessionId={session.id}
                                         chip={fit.chip}
                                         fit={fit}
                                         phone={phone}
@@ -289,6 +290,7 @@ export function SessionBlock({
             )}
             {!fit.chipInline && fit.chip !== null && (
                 <SessionChipButton
+                    sessionId={session.id}
                     chip={fit.chip}
                     fit={fit}
                     phone={phone}
@@ -327,12 +329,14 @@ export function SessionBlock({
  * terakhir atau sendiri (pita lebih pendek dari kotak). Di atas garis waktu sekarang (V5 C2).
  */
 function SessionChipButton({
+    sessionId,
     chip,
     fit,
     phone,
     range,
     onOpen,
 }: {
+    sessionId: number;
     chip: SessionChip;
     fit: SessionFit;
     phone: boolean;
@@ -342,7 +346,7 @@ function SessionChipButton({
     return (
         <button
             type="button"
-            data-test="calendar-session-chip"
+            data-test={`calendar-session-chip-${sessionId}`}
             aria-label={chipLabel(chip, range)}
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
