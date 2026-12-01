@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\SessionState;
 use App\Http\Requests\Staff\AssistantCalendarRequest;
 use App\Models\Appointment;
@@ -18,12 +19,13 @@ use Illuminate\Support\Collection as SupportCollection;
 
 /**
  * @phpstan-type Day array{date: string, start: CarbonImmutable, end: CarbonImmutable}
- * @phpstan-type SessionEntry array{session: AppointmentSession, start_minute: int, end_minute: int, continues_before: bool, continues_after: bool, appointments: Collection<int, Appointment>}
+ * @phpstan-type SessionEntry array{session: AppointmentSession, start_minute: int, end_minute: int, continues_before: bool, continues_after: bool, appointments: Collection<int, Appointment>, pending_appointments: Collection<int, Appointment>}
  * @phpstan-type ExceptionEntry array{date: string, doctor_id: int, branch_id: int, branch_name: string, reason: string|null, start_minute: int, end_minute: int}
  * @phpstan-type Column array{key: string, date: string, doctor: Doctor, patient_count: int, sessions: list<SessionEntry>, exceptions: list<ExceptionEntry>}
  *
- * Penyusun data kalender dashboard asisten (D-306..D-311, 03-system-design §2.2). Baca-saja dan jumlah query tetap
- * (praktik+dokter+cabang, sesi, pendaftaran+pasien, pengecualian, pengingat BOOK-17); tidak membaca `visits` atau data klinis.
+ * Penyusun data kalender dashboard asisten (D-306..D-311, v2 D-313..D-317, 03-system-design §2.2). Baca-saja dan jumlah query
+ * tetap (praktik+dokter+cabang, sesi, pendaftaran+pending+pasien dengan penanda pengganti tertunda, pengecualian, pengingat BOOK-17); tidak
+ * membaca `visits` atau data klinis.
  * Hanya menyusun model dan angka; bentuk JSON milik `AssistantCalendarResource`.
  */
 class AssistantCalendarData
@@ -56,13 +58,17 @@ class AssistantCalendarData
 
         $days = $this->days($date, $view, $timezone);
         $sessions = $this->sessions($user, $shown, $practices, $days);
-        $appointments = $this->appointments($sessions);
+        $boxes = $this->appointments($sessions);
+        $appointments = $boxes->map(fn (Collection $rows): Collection => $rows->where('status', '!=', AppointmentStatus::PendingApproval)->values());
+        // D-317: pending menyusul menurut waktu daftar, lalu id (D-315).
+        $pending = $boxes->map(fn (Collection $rows): Collection => $rows->where('status', AppointmentStatus::PendingApproval)
+            ->sortBy([fn (Appointment $a, Appointment $b): int => $a->created_at <=> $b->created_at, fn (Appointment $a, Appointment $b): int => $a->id <=> $b->id])->values());
         $exceptions = $this->exceptions($shown, $practices, $days);
 
         $columns = [];
         foreach ($view === 'week' ? $days : [$days[0]] as $day) {
             foreach ($view === 'week' ? $shown->take(1) : $shown as $doctor) {
-                $columns[] = $this->column($view, $day, $doctor, $sessions, $appointments, $exceptions);
+                $columns[] = $this->column($view, $day, $doctor, $sessions, $appointments, $pending, $exceptions);
             }
         }
 
@@ -125,8 +131,12 @@ class AssistantCalendarData
     }
 
     /**
+     * Satu query untuk kotak berantrean dan pending (D-315): urut `sort_order` lalu `id`, sama layar Antrean (D-317 (i)).
+     * `has_pending_replacement` = punya pengganti `pending_approval` (tidak bisa dipindah, `RescheduleAppointment.php:34-36`;
+     * D-316 (3)), dihitung di SQL yang sama (keputusan orchestrator: tanpa query tambahan agar batas halaman ≤ 14 tetap).
+     *
      * @param  Collection<int, AppointmentSession>  $sessions
-     * @return SupportCollection<int, Collection<int, Appointment>> pendaftaran baris antrean per id sesi, urut queue_number lalu id
+     * @return SupportCollection<int, Collection<int, Appointment>> pendaftaran baris antrean + pending_approval per id sesi
      */
     private function appointments(Collection $sessions): SupportCollection
     {
@@ -135,8 +145,10 @@ class AssistantCalendarData
         }
 
         return Appointment::query()->with('patient:id,name,medical_record_number')
-            ->whereIn('appointment_session_id', $sessions->modelKeys())->whereIn('status', StaffQueueData::ROW_STATUSES)
-            ->orderBy('queue_number')->orderBy('id')->get()->groupBy('appointment_session_id');
+            ->whereIn('appointment_session_id', $sessions->modelKeys())
+            ->whereIn('status', [...StaffQueueData::ROW_STATUSES, AppointmentStatus::PendingApproval])
+            ->withExists(['rescheduledAppointment as has_pending_replacement' => $this->filterPending(...)])
+            ->orderBy('sort_order')->orderBy('id')->get()->groupBy('appointment_session_id');
     }
 
     /**
@@ -167,10 +179,11 @@ class AssistantCalendarData
      * @param  Day  $day
      * @param  Collection<int, AppointmentSession>  $sessions
      * @param  SupportCollection<int, Collection<int, Appointment>>  $appointments
+     * @param  SupportCollection<int, Collection<int, Appointment>>  $pending
      * @param  Collection<int, ScheduleException>  $exceptions
      * @return Column
      */
-    private function column(string $view, array $day, Doctor $doctor, Collection $sessions, SupportCollection $appointments, Collection $exceptions): array
+    private function column(string $view, array $day, Doctor $doctor, Collection $sessions, SupportCollection $appointments, SupportCollection $pending, Collection $exceptions): array
     {
         $entries = array_values($sessions->filter(fn (AppointmentSession $session): bool => $session->doctor_id === $doctor->id
             && $session->starts_at < $day['end'] && $session->ends_at > $day['start'])
@@ -181,6 +194,7 @@ class AssistantCalendarData
                 'continues_before' => $session->starts_at < $day['start'],
                 'continues_after' => $session->ends_at > $day['end'],
                 'appointments' => $appointments->get($session->id, new Collection),
+                'pending_appointments' => $pending->get($session->id, new Collection),
             ])->all());
 
         return [
@@ -240,5 +254,11 @@ class AssistantCalendarData
     private function filterConsumingCapacity(Builder $query): void
     {
         $query->consumingCapacity();
+    }
+
+    /** @param Builder<Appointment> $query */
+    private function filterPending(Builder $query): void
+    {
+        $query->where('status', AppointmentStatus::PendingApproval);
     }
 }
