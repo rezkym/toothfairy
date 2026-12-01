@@ -380,6 +380,8 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
         expect(title.textContent).toContain('Rab, 2 Des 2026');
         expect(title.className).toContain('text-base');
         expect(title.className).not.toContain('text-xl');
+        // Cek ulang 390: padding rapat agar tanggal pendek muat utuh di samping panah dan "Hari ini".
+        expect(title.className).toContain('px-1');
     });
 
     it('ponsel Hari: pemilih dokter tanpa "Semua dokter", bawaan dokter pertama (tafsiran orchestrator)', () => {

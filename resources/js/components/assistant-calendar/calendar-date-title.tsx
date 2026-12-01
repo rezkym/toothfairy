@@ -50,8 +50,8 @@ export function CalendarDateTitle({
                     data-test="calendar-date-title"
                     aria-label={dateTriggerLabel(fullTitle)}
                     className={cn(
-                        'h-11 w-full min-w-0 justify-start gap-1 px-2 font-semibold text-foreground md:h-10',
-                        compact ? 'text-base' : 'text-xl',
+                        'h-11 w-full min-w-0 justify-start gap-1 font-semibold text-foreground md:h-10',
+                        compact ? 'px-1 text-base' : 'px-2 text-xl',
                     )}
                 >
                     <span className="truncate">{title}</span>
