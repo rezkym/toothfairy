@@ -6,7 +6,7 @@
 | Sumber | PRD §14 (TC-01..TC-54), §13 (NFR), §19 (DoD); D-04 (Pest), D-07 (Pest Browser Testing) |
 | Database test | MySQL `toothfairy_poli_gigi_testing` di container `toothfairy-mysql` [DL-08] |
 | Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
-| Penyelarasan | 1 Des 2026 — kalender asisten: tiga test lama diselaraskan ke D-307 (§3c) |
+| Penyelarasan | 1 Des 2026 — kalender asisten: tiga test lama diselaraskan ke D-307 (§3c); Browser test kalender (§3d) |
 | Penyelarasan | 30 Nov 2026 — integrasi Data Table: harapan paginasi, cari, jumlah daftar, pemilih tanggal, dan ukuran baris mengikuti D-285..D-299 (§3b; rincian per test di `microtask/jalur/integrasi-dt-catatan.md`) |
 
 ## 0. Alur TDD (wajib) [D-36]
@@ -249,6 +249,25 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | `tests/Feature/Appointments/DashboardPendingApprovalsTest.php:109` (TC-36, scope pasangan tepat) | `component('staff/dashboard')`, pengingat 2 lalu 1 | `component('staff/assistant-dashboard')`, pengingat 2 lalu 1 (prop sama di kalender); **akun ganda ditambahkan**: `staff/dashboard` lama, pengingat 2 lalu 1 | D-307, BOOK-17 |
 
 **Sepuluh test merah sementara** pada cabang backend (`RescheduleAppointmentTest` BOOK-10 dataset `registered` dan `late`, `AssignmentOnboardingTest` TC-13, `MedicalEditDelegationRequestTest` ACCESS-10, `MedicalEditDelegationTest` TC-28, `RequestMedicalRecordChangeTest` TC-25, `DoctorLateToleranceTest` TC-14, ditambah tiga test yang diselaraskan di atas: `DashboardPendingApprovalsTest` 1 dan `StaffDashboardTest` 2) **hanya karena** `staff/assistant-dashboard.tsx` belum ada saat itu (manifest Vite). Harapannya **tidak berubah**; B membuktikan dengan salinan sementara 8 berkas yang diberi `withoutVite()`: 305/305 hijau, salinan dihapus. Diverifikasi ulang setelah integrasi dan `npm run build` (F2).
+
+### 3d. Browser test kalender asisten (1 Des 2026) [D-306..D-312]
+
+`tests/Browser/AssistantCalendarTest.php` (F2-BR): **11 test** (10 `it()`, satu dengan dataset `['doctor', 'admin']` = 2 kasus). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar` dan komponen oleh Vitest; di sini hanya yang butuh browser nyata. Sesi dibuat berjalan di hari lokal cabang WIB (browser tidak memakai `travelTo`; pola `QueuePollingTest`). Selector memakai `data-test` (`calendar-frame`, `calendar-panel-{detail|wizard|history|walk-in}`, `calendar-count`).
+
+| Kasus | Dasar |
+|---|---|
+| Asisten murni membuka `/dashboard` dan melihat kalender (toolbar, kolom dokter, blok sesi, kartu) | D-307, `design/04` §14 |
+| Dokter dan admin tetap melihat dashboard lama, bukan kalender (dataset 2 kasus) | D-307 |
+| 390/768/1440 tanpa scroll horizontal halaman; di 390 kalender bergeser di bingkainya; kartu ≥44px di ponsel | NFR-01, `design/04` §14.3, §14.5 |
+| Keyboard: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu | `design/07` §5, `design/04` §14.5, §16 |
+| Klik kartu → detail → wizard langkah 1 → Lanjut → langkah 2 → riwayat bertumpuk → `>` → Batal/Esc + dialog buang isian | `design/04` §15–§17, D-312 U2/U3 |
+| Simpan wizard `direct` sebagian → PATCH lalu permintaan perubahan; DB berubah; tombol menjadi "Edit catatan pemeriksaan" | `03` §2.2 "Penyimpanan wizard", D-308, D-312 U2 |
+| Aksi status dari dropdown (check-in) mengubah status kartu tanpa pindah halaman | `design/04` §17, `03` §2.2 |
+| Ruang kosong → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kartu baru tersorot "Baru" | `design/04` §14.4, §19, D-309, D-312 U5 |
+| Ruang kosong saat kuota penuh menampilkan alasan server dan tidak membuka walk-in | D-309, `03` §2.2 |
+| Reload berkala tidak memutus panel yang terbuka dan kartu di belakangnya diperbarui | `03` §2.2 "Polling", P-LAPORAN §4 |
+
+**`wait(11)` beralasan (§3 butir 6):** satu-satunya jeda tetap di berkas ini ada di test polling (`AssistantCalendarTest.php:415-417`). Interval polling kalender 10 detik (`POLLING_INTERVAL_SLOW_MS`) lebih lama dari batas assertion Pest Browser 5 detik, sehingga assertion yang diulang otomatis menyerah sebelum siklus polling terjadi; `wait(11)` menunggu satu siklus penuh, lalu assertion biasa. Alasannya ditulis di komentar test. Test ini juga **tidak boleh dipercepat** dengan mengubah interval di kode produksi.
 
 ## 4. Pemetaan TC PRD → test
 
