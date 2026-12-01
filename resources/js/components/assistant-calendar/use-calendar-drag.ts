@@ -113,6 +113,42 @@ function clientY(event: Event | null): number | null {
     return null;
 }
 
+/**
+ * Sensor keyboard `@dnd-kit` baru memasang pendengar dokumennya lewat `setTimeout(0)` setelah drag dimulai. Tombol yang
+ * ditekan dalam jeda itu (panah, Tab, Enter tepat setelah Spasi) akan hilang atau dijalankan bawaan peramban (BR2 F4).
+ * Penyangga ini menahan tombol tersebut di fase tangkap lalu mengirim ulang ke dokumen setelah sensor siap.
+ */
+function bufferEarlyKeys(): void {
+    const queued: KeyboardEvent[] = [];
+
+    function hold(event: KeyboardEvent): void {
+        event.preventDefault();
+        event.stopPropagation();
+        queued.push(event);
+    }
+
+    document.addEventListener('keydown', hold, true);
+
+    // Dua putaran: setTimeout sensor dijadwalkan sesudah onDragStart, jadi pengiriman ulang harus menunggu sesudahnya.
+    setTimeout(() =>
+        setTimeout(() => {
+            document.removeEventListener('keydown', hold, true);
+
+            for (const event of queued) {
+                (document.activeElement ?? document.body).dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: event.key,
+                        code: event.code,
+                        shiftKey: event.shiftKey,
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                );
+            }
+        }),
+    );
+}
+
 function focusNextTabbable(from: HTMLElement, backwards: boolean): void {
     const all = [...document.querySelectorAll<HTMLElement>(TABBABLE)];
     const index = all.indexOf(from);
@@ -239,6 +275,11 @@ export function useCalendarDrag({
 
         announcedRef.current = null;
         lastKeyRef.current = null;
+
+        if (activatorEvent instanceof KeyboardEvent) {
+            bufferEarlyKeys();
+        }
+
         update({
             appointment,
             source,

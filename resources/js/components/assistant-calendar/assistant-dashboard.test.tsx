@@ -693,7 +693,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         card(1).focus();
         fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
         await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 0));
+            await new Promise((resolve) => setTimeout(resolve, 10));
         });
         act(() => {
             fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });
@@ -979,5 +979,24 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         expect(panelProps.mounts).toBe(mountsBefore);
         expect(panelProps.current?.state.stack).toEqual([]);
+    });
+
+    // BR2 F1 (design/04 §14.11 "Sukses", 07 §5a "Fokus 2.4.3"): setelah urut ulang berhasil, kotak yang dipindah disorot
+    // "Baru" dan menerima fokus.
+    it('F1: urut ulang berhasil dari drag menyorot kotak "Baru" dan memfokuskannya', async () => {
+        vi.useFakeTimers();
+        render(<AssistantDashboard {...props()} />);
+
+        await dropWithKeyboard();
+        act(() =>
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' }),
+        );
+        await act(async () => {
+            vi.advanceTimersByTime(1);
+        });
+
+        expect(card(1).textContent).toContain('Baru');
+        expect(document.activeElement).toBe(card(1));
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 });

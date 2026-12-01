@@ -175,7 +175,13 @@ export default function AssistantDashboard({
                         const movedId = move.props?.appointment.id;
 
                         move.close(false);
-                        changed(highlightAppointmentId);
+                        // Sukses (design/04 §14.11, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
+                        // pindah sesi, kotak yang sama pada urut ulang.
+                        changed(
+                            result.kind === 'reschedule'
+                                ? result.booking.appointment.id
+                                : (highlightAppointmentId ?? movedId),
+                        );
 
                         // B8 (keputusan orchestrator): pindah sesi = entri detail diganti pendaftaran pengganti dari
                         // respons 201; urut ulang = detail dimuat ulang. Tanpa panel terbuka tidak ada yang dimuat ulang.
