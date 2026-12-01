@@ -331,4 +331,55 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
         expect(onDraggingChange).toHaveBeenLastCalledWith(false);
         expect(onMoveRequest).not.toHaveBeenCalled();
     });
+
+    // R2b S1: pengerasan penyangga tombol awal.
+    it('S1: tombol dengan pengubah (Ctrl+Panah) tidak ditahan lalu dikirim ulang sebagai panah biasa', () => {
+        renderGrid();
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        fireEvent.keyDown(card(1), {
+            key: 'ArrowDown',
+            code: 'ArrowDown',
+            ctrlKey: true,
+        });
+        settleTimers();
+
+        expect(screen.queryByText('Urutan ke-2')).toBeNull();
+        expect(screen.getByText('Urutan ke-1')).toBeTruthy();
+    });
+
+    it('S1: tombol yang tertahan dibuang bila drag sudah batal sebelum dikirim ulang (tanpa drag baru)', () => {
+        const { onDraggingChange } = renderGrid();
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        // Sensor `@dnd-kit` membatalkan drag saat jendela berubah ukuran (pendengar dipasang seketika).
+        act(() => {
+            window.dispatchEvent(new Event('resize'));
+        });
+        settleTimers();
+
+        expect(onDraggingChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('S1: tombol di luar tombol drag (mis. huruf) tidak ditahan', () => {
+        renderGrid();
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+
+        const letter = new KeyboardEvent('keydown', {
+            key: 'a',
+            code: 'KeyA',
+            bubbles: true,
+            cancelable: true,
+        });
+
+        card(1).dispatchEvent(letter);
+
+        expect(letter.defaultPrevented).toBe(false);
+        settleTimers();
+    });
 });
