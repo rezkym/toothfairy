@@ -39,8 +39,8 @@ export function DetailRail({
 }: {
     patientUrl: string | null;
     filesDisabledReason: string | null;
-    onOpenHistory: () => void;
-    onOpenFiles: () => void;
+    onOpenHistory: (opener: HTMLElement) => void;
+    onOpenFiles: (opener: HTMLElement) => void;
 }) {
     const filesLabel = PANEL_TEXT.detail.railFiles;
 
@@ -53,7 +53,7 @@ export function DetailRail({
                     size="icon"
                     className={RAIL_BUTTON}
                     aria-label={PANEL_TEXT.detail.railHistory}
-                    onClick={onOpenHistory}
+                    onClick={(event) => onOpenHistory(event.currentTarget)}
                 >
                     <History aria-hidden />
                 </Button>
@@ -77,7 +77,7 @@ export function DetailRail({
                         className={RAIL_BUTTON}
                         aria-label={filesLabel}
                         disabled={filesDisabledReason !== null}
-                        onClick={onOpenFiles}
+                        onClick={(event) => onOpenFiles(event.currentTarget)}
                     >
                         <Paperclip aria-hidden />
                     </Button>
