@@ -127,10 +127,12 @@ const BUFFERED_CODES = new Set([
 /**
  * Sensor keyboard `@dnd-kit` baru memasang pendengar dokumennya lewat `setTimeout(0)` setelah drag dimulai. Tombol yang
  * ditekan dalam jeda itu (panah, Tab, Enter tepat setelah Spasi) akan hilang atau dijalankan bawaan peramban (BR2 F4).
- * Penyangga ini menahan tombol drag di fase tangkap lalu mengirim ulang ke **dokumen** (tempat sensor mendengar) setelah
- * sensor siap. Pengerasan R2b S1: tombol dengan pengubah (Ctrl/Meta/Alt) dan tombol lain tidak ditahan; antrean dibuang
- * bila drag sudah tidak aktif saat dikirim ulang (mis. dibatalkan `resize`), dan pengiriman ke dokumen tidak melewati
- * aktivator kotak sehingga tidak memulai drag baru.
+ * Penyangga ini menahan tombol drag di fase tangkap lalu mengirim ulang ke elemen aktif (merambat ke dokumen, tempat
+ * sensor mendengar) setelah sensor siap. Pengerasan R2b S1: tombol dengan pengubah (Ctrl/Meta/Alt) dan tombol lain tidak
+ * ditahan; antrean dibuang bila drag sudah tidak aktif saat dikirim ulang (mis. dibatalkan `resize`), sehingga Spasi yang
+ * dikirim ulang tidak bisa memulai drag baru (selama drag aktif aktivator `@dnd-kit` menolak aktivasi baru). Catatan:
+ * pengiriman langsung ke `document` (saran R2b (a)) dicoba dan menggagalkan Browser test v1 saat berkas V2 berjalan lebih
+ * dulu dalam satu proses (bisect K2 putaran perbaikan 2), jadi tidak dipakai.
  */
 function bufferEarlyKeys(isActive: () => boolean): void {
     const queued: KeyboardEvent[] = [];
@@ -162,7 +164,7 @@ function bufferEarlyKeys(isActive: () => boolean): void {
             }
 
             for (const event of queued) {
-                document.dispatchEvent(
+                (document.activeElement ?? document.body).dispatchEvent(
                     new KeyboardEvent('keydown', {
                         key: event.key,
                         code: event.code,
