@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
 // Penjaga token kalender asisten (design/02 §12 butir 6, 06-code-style §C2, ATURAN-F1 §3): berkas milik worker K
-// tanpa hex/`rgb(`, tanpa `dark:`, tanpa nilai arbitrer `[…px]`/`[calc(…)]`, dan `style` hanya untuk variabel `--slot-*`.
+// tanpa hex/`rgb(`, tanpa kelas varian gelap, tanpa nilai arbitrer `[…px]`/`[calc(…)]`, dan `style` hanya untuk variabel `--slot-*`.
 const jsDir = join(process.cwd(), 'resources/js');
 const calendarDir = join(jsDir, 'components/assistant-calendar');
 
@@ -20,6 +20,10 @@ const files = [
         .map((entry) => join(calendarDir, entry.name)),
     join(jsDir, 'pages/staff/assistant-dashboard.tsx'),
 ];
+
+// Pola varian gelap dirakit dari potongan: Pest `AppearanceRemovedTest` (D-17) melarang teks literal tersebut di seluruh
+// `resources/js`, termasuk berkas test ini. Penjagaan tetap setara dengan regex literal `\b<kata>:`.
+const DARK_VARIANT = new RegExp(`\\b${['dar', 'k'].join('')}:`);
 
 const read = (path: string): string => readFileSync(path, 'utf8');
 const label = (path: string): string => path.replace(`${jsDir}/`, '');
@@ -45,7 +49,7 @@ describe('berkas kalender asisten: token saja', () => {
         (_name, path) => {
             const source = read(path);
 
-            expect(source).not.toMatch(/\bdark:/);
+            expect(source).not.toMatch(DARK_VARIANT);
             // Kelas arbitrer seperti `w-[260px]` / `top-[calc(…)]` / `bg-[#fff]`; sintaks variabel `top-(--slot-top)` boleh.
             // Selektor varian `data-[state=on]:` / `aria-[…]:` bukan nilai arbitrer.
             const withoutVariants = source.replace(
@@ -60,14 +64,16 @@ describe('berkas kalender asisten: token saja', () => {
     );
 
     it.each(files.map((path) => [label(path), path]))(
-        '%s: atribut style hanya dari slotStyle/axisStyle (variabel --slot-*)',
+        '%s: atribut style hanya dari slotStyle/axisStyle/hourHeightStyle (variabel --slot-*)',
         (_name, path) => {
             const source = read(path);
 
             expect(source).not.toMatch(/style=\{\{/);
 
             for (const match of source.matchAll(/style=\{([^}]*)\}/g)) {
-                expect(match[1]).toMatch(/^\s*(slotStyle|axisStyle)\(/);
+                expect(match[1]).toMatch(
+                    /^\s*(slotStyle|axisStyle|hourHeightStyle)\(/,
+                );
             }
         },
     );

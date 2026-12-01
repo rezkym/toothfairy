@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { toast } from 'sonner';
 
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import {
+    NEW_PATIENT_FIELDS,
+    useWalkInSubmit,
+} from '@/components/assistant-calendar/panels/use-walk-in-submit';
 import { WalkInAlternatives } from '@/components/assistant-calendar/panels/walk-in-alternatives';
 import { WalkInSuccess } from '@/components/assistant-calendar/panels/walk-in-success';
 import { BookingChecklist } from '@/components/booking/booking-checklist';
@@ -14,30 +17,16 @@ import type {
     WalkInPatientMode,
 } from '@/components/booking/walk-in-patient-field';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
-import type { Errors } from '@/components/form-sheet';
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import {
-    firstErrors,
-    postJson,
-    sessionExpired,
-    xsrfToken,
-} from '@/lib/json-post';
 import { formatLongDate } from '@/lib/format-date';
-import { store } from '@/routes/staff/walk-in';
 import type {
     CalendarWalkInAlternative,
     CalendarWalkInBooking,
-    CalendarWalkInError,
     CalendarWalkInSession,
-    CalendarWalkInStored,
 } from '@/types/assistant-calendar';
-
-const HTTP_CREATED = 201;
-const HTTP_UNPROCESSABLE = 422;
-const HTTP_SESSION_EXPIRED = 419;
 
 const EMPTY_NEW_PATIENT: WalkInNewPatient = {
     name: '',
@@ -45,51 +34,6 @@ const EMPTY_NEW_PATIENT: WalkInNewPatient = {
     account_user_id: null,
     relationship_to_account: 'other',
 };
-
-/** Field 422 yang tampil di bawah isian pasien baru; galat lain = alert (pola `staff/walk-in/create`, D-129 butir 2h). */
-const NEW_PATIENT_FIELDS = [
-    'name',
-    'phone',
-    'account_user_id',
-    'relationship_to_account',
-];
-
-type Problem = {
-    message: string;
-    alternatives: CalendarWalkInAlternative[] | null;
-};
-
-/** Body POST sesuai mode (D-128; sama `staff/walk-in/create`): field mode lain dilarang server, jadi tidak dikirim. */
-function walkInPayload(
-    sessionId: number,
-    mode: WalkInPatientMode,
-    patient: WalkInPatient | null,
-    newPatient: WalkInNewPatient,
-) {
-    const shared = {
-        appointment_session_id: sessionId,
-        patient_mode: mode,
-        identity_verified: true,
-    };
-
-    switch (mode) {
-        case 'existing':
-            return { ...shared, patient_id: patient?.id ?? null };
-        case 'family_member':
-            return {
-                ...shared,
-                name: newPatient.name,
-                account_user_id: newPatient.account_user_id,
-                relationship_to_account: newPatient.relationship_to_account,
-            };
-        default:
-            return {
-                ...shared,
-                name: newPatient.name,
-                phone: newPatient.phone,
-            };
-    }
-}
 
 type WalkInPanelProps = {
     session: CalendarWalkInSession;
@@ -146,16 +90,8 @@ function WalkInForm({
     const [patient, setPatient] = useState<WalkInPatient | null>(null);
     const [newPatient, setNewPatient] = useState(EMPTY_NEW_PATIENT);
     const [isIdentityVerified, setIdentityVerified] = useState(false);
-    const [errors, setErrors] = useState<Errors>({});
-    const [problem, setProblem] = useState<Problem | null>(null);
-    const [processing, setProcessing] = useState(false);
-    const [previousSession, setPreviousSession] = useState(session);
-
-    if (previousSession !== session) {
-        setPreviousSession(session);
-        setErrors({});
-        setProblem(null);
-    }
+    const submission = useWalkInSubmit({ session, onBooked });
+    const { errors, problem, processing, resetFeedback } = submission;
 
     const patientName =
         mode === 'existing'
@@ -178,75 +114,6 @@ function WalkInForm({
         }
 
         return isIdentityVerified ? null : PANEL_TEXT.walkIn.checkIdentity;
-    }
-
-    function resetFeedback(): void {
-        setErrors({});
-        setProblem(null);
-    }
-
-    async function submit(): Promise<void> {
-        const token = xsrfToken();
-
-        if (token === null) {
-            sessionExpired();
-
-            return;
-        }
-
-        setProcessing(true);
-        resetFeedback();
-
-        try {
-            const response = await postJson(
-                store.url(),
-                walkInPayload(session.id, mode, patient, newPatient),
-                token,
-            );
-            await handleResponse(response);
-        } catch {
-            toast.error(PANEL_TEXT.walkIn.submitFailed, { duration: Infinity });
-        } finally {
-            setProcessing(false);
-        }
-    }
-
-    async function handleResponse(response: Response): Promise<void> {
-        if (response.status === HTTP_SESSION_EXPIRED) {
-            sessionExpired();
-
-            return;
-        }
-
-        if (response.status === HTTP_CREATED) {
-            onBooked(((await response.json()) as CalendarWalkInStored).booking);
-
-            return;
-        }
-
-        if (response.status !== HTTP_UNPROCESSABLE) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        const payload = (await response.json()) as CalendarWalkInError;
-        const fieldErrors = firstErrors(
-            payload as { errors?: Record<string, string[]> },
-        );
-        setErrors(fieldErrors);
-
-        const isFieldOnly = Object.keys(fieldErrors).every((key) =>
-            NEW_PATIENT_FIELDS.includes(key),
-        );
-
-        if (!isFieldOnly || payload.alternativeSessions !== undefined) {
-            setProblem({
-                message:
-                    Object.entries(fieldErrors).find(
-                        ([key]) => !NEW_PATIENT_FIELDS.includes(key),
-                    )?.[1] ?? payload.message,
-                alternatives: payload.alternativeSessions ?? null,
-            });
-        }
     }
 
     return (
@@ -307,7 +174,7 @@ function WalkInForm({
                     }}
                     onNewPatientChange={(data) => {
                         setNewPatient((current) => ({ ...current, ...data }));
-                        setErrors({});
+                        submission.clearErrors();
                     }}
                 />
 
@@ -339,7 +206,7 @@ function WalkInForm({
                     aria-describedby={
                         disabledReason === null ? undefined : 'walk-in-reason'
                     }
-                    onClick={submit}
+                    onClick={() => submission.submit(mode, patient, newPatient)}
                 >
                     {processing && <Spinner />}
                     {PANEL_TEXT.walkIn.submit}

@@ -106,7 +106,6 @@ export default function AssistantDashboard({
 
             <CalendarPanels
                 state={panels.state}
-                timezone={calendar.timezone}
                 familyRelationships={familyRelationships}
                 cancellationCutoffMinutes={
                     bookingRules.self_cancellation_cutoff_minutes

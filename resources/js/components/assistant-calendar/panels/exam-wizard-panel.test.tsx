@@ -16,6 +16,7 @@ import {
 
 import {
     detailFixture,
+    historyFixture,
     jsonResponse,
     wizardFixture,
 } from '@/components/assistant-calendar/panels/panel-fixtures';
@@ -92,6 +93,8 @@ async function openWizard(startStep?: 1 | 2 | 3 | 4) {
         spies,
     );
     await screen.findByRole('dialog', { name: 'Catatan Pemeriksaan' });
+    // Isi wizard tampil sesudah detail JSON termuat; tunggu judul langkah agar footer sudah ada.
+    await screen.findByRole('heading', { level: 3 });
 
     return panelElement('wizard') as HTMLElement;
 }
@@ -615,6 +618,69 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         expect(router.post).not.toHaveBeenCalled();
     });
 
+    it('R1 #2: langkah 1 dari 2 berakhir tanpa onSuccess/onError (500): rantai berhenti, processing false, onSavingChange(false), alert galat', async () => {
+        useWizard({
+            direct_fields: ['complaint'],
+            request_fields: ['diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+
+        await act(async () => {
+            lastCall(router.patch)[2].onHttpException?.({ status: 500 });
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(button('Simpan').hasAttribute('disabled')).toBe(false);
+        expect(router.post).not.toHaveBeenCalled();
+        expect(within(wizardPanel()).getByRole('alert').textContent).toContain(
+            'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        );
+        expect(spies.onClose).not.toHaveBeenCalled();
+        expect(panelElement('wizard')).not.toBeNull();
+    });
+
+    it('R1 #2: langkah 2 berakhir tanpa onSuccess/onError sesudah PATCH sukses: alert gagal sebagian, detail dimuat ulang', async () => {
+        useWizard({
+            direct_fields: ['complaint'],
+            request_fields: ['diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onFinish?.();
+        });
+        const fetchCount = fetchMock.mock.calls.length;
+
+        await act(async () => {
+            lastCall(router.post)[2].onHttpException?.({ status: 419 });
+            lastCall(router.post)[2].onFinish?.();
+        });
+
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(button('Simpan').hasAttribute('disabled')).toBe(false);
+        expect(within(wizardPanel()).getByRole('alert').textContent).toContain(
+            'Perubahan langsung sudah tersimpan, tetapi permintaan perubahan belum terkirim. Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        );
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.length).toBeGreaterThan(fetchCount),
+        );
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+    });
+
     it('403 di tengah rantai: tumpukan ditutup, toast error izin, polling dilanjutkan', async () => {
         await openWizard();
         type('Keluhan', 'Ngilu');
@@ -737,3 +803,63 @@ async function goToStepFrom(from: number, to: number) {
         });
     }
 }
+
+// V4 T6 (design/04 §16.3): fokus kembali ke tombol pemicu, juga bila klik tidak memberi fokus ke tombol (Safari, klik
+// lewat alat bantu; `fireEvent.click` di jsdom juga tidak memfokuskan).
+describe('ExamWizardPanel: fokus kembali ke pemicu (V4 T6, design/04 §16.3)', () => {
+    async function openWizardFromDetail() {
+        renderPanels([{ type: 'detail', appointment_id: 12 }], spies);
+        const fill = await screen.findByRole('button', {
+            name: 'Isi catatan pemeriksaan',
+        });
+        fireEvent.click(fill);
+        await screen.findByRole('dialog', { name: 'Catatan Pemeriksaan' });
+
+        return fill;
+    }
+
+    it('Esc menutup wizard: fokus ke tombol "Isi catatan pemeriksaan"', async () => {
+        const fill = await openWizardFromDetail();
+
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(fill));
+    });
+
+    it('Simpan sukses menutup wizard: fokus ke tombol catatan pemeriksaan', async () => {
+        const fill = await openWizardFromDetail();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(fill));
+    });
+
+    it('menutup riwayat (dibuka dari langkah 2): fokus ke tombol "Lihat riwayat kunjungan"', async () => {
+        fetchMock.mockImplementation(async (url: string) =>
+            url.includes('visit-history')
+                ? jsonResponse(historyFixture())
+                : jsonResponse(detail),
+        );
+        await openWizardFromDetail();
+        await goToStep(2);
+        const history = button('Lihat riwayat kunjungan');
+        fireEvent.click(history);
+        await screen.findByRole('dialog', { name: /Riwayat Kunjungan/ });
+
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+
+        await waitFor(() => expect(panelElement('history')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(history));
+    });
+});

@@ -45,13 +45,25 @@ class StaffDashboardData
         $approvedStatuses = array_values(array_diff(AppointmentStatus::capacityConsumingValues(), [AppointmentStatus::PendingApproval->value]));
         $placeholders = implode(', ', array_fill(0, count($approvedStatuses), '?'));
 
-        return DB::query()->fromSub($byStatus, 'status_counts')
+        $counts = DB::query()->fromSub($byStatus, 'status_counts')
             ->selectRaw('COALESCE(SUM(CASE WHEN status = ? THEN total_count ELSE 0 END), 0) AS pending_approval', [AppointmentStatus::PendingApproval->value])
             ->selectRaw('COALESCE(SUM(CASE WHEN status IN ('.$placeholders.') THEN today_count ELSE 0 END), 0) AS registered_today', $approvedStatuses)
             ->selectRaw('COALESCE(SUM(CASE WHEN status = ? THEN today_count ELSE 0 END), 0) AS waiting', [AppointmentStatus::Waiting->value])
             ->selectRaw('COALESCE(SUM(CASE WHEN status = ? THEN today_count ELSE 0 END), 0) AS completed_today', [AppointmentStatus::Completed->value])
-            ->selectRaw('COALESCE(SUM(CASE WHEN status = ? THEN today_count ELSE 0 END), 0) AS reminder_count', [AppointmentStatus::PendingApproval->value])
             ->sole();
+        // Pengingat BOOK-17 (D-123) satu sumber: `reminderCount` juga dipakai kalender asisten.
+        $counts->reminder_count = $this->reminderCount($user);
+
+        return $counts;
+    }
+
+    /**
+     * Pengingat BOOK-17 (D-123): pendaftaran menunggu persetujuan pada sesi hari ini atau berjalan (`prioritySessions`) dalam
+     * scope praktik `user`. Satu definisi untuk dashboard lama dan kalender asisten.
+     */
+    public function reminderCount(User $user): int
+    {
+        return Appointment::query()->operableBy($user)->prioritySessions()->where('status', AppointmentStatus::PendingApproval)->count();
     }
 
     /** @param Builder<Appointment> $query */

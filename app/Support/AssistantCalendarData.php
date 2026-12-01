@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Enums\AppointmentStatus;
 use App\Enums\SessionState;
 use App\Http\Requests\Staff\AssistantCalendarRequest;
 use App\Models\Appointment;
@@ -30,6 +29,8 @@ use Illuminate\Support\Collection as SupportCollection;
 class AssistantCalendarData
 {
     private const DEFAULT_AXIS = [8, 17];
+
+    public function __construct(private readonly StaffDashboardData $dashboardData) {}
 
     /**
      * @return array{
@@ -66,7 +67,7 @@ class AssistantCalendarData
         }
 
         return [
-            'reminder_count' => Appointment::query()->operableBy($user)->prioritySessions()->where('status', AppointmentStatus::PendingApproval)->count(),
+            'reminder_count' => $this->dashboardData->reminderCount($user),
             'filters' => ['date' => $date, 'view' => $view, 'doctor_id' => $doctorId],
             'practices' => $practices,
             'timezone' => $timezone, 'today' => $today,

@@ -74,6 +74,9 @@ export function CalendarPanels({
     const { layers, removeExited } = usePanelLayers(stack);
     const triggerRef = useRef<HTMLElement | null>(state.trigger);
     const stackRef = useRef(stack);
+    // Tombol yang membuka tiap panel bertumpuk (kunci = kunci lapisan). Dicatat dari klik, bukan dari fokus: klik di
+    // Safari atau lewat alat bantu tidak memfokuskan tombol (V4 T6).
+    const openersRef = useRef(new Map<string, HTMLElement>());
     const [isWizardDirty, setWizardDirty] = useState(false);
     const [pendingClose, setPendingClose] = useState<CloseScope | null>(null);
     const [saveSummary, setSaveSummary] = useState<string | null>(null);
@@ -120,7 +123,8 @@ export function CalendarPanels({
         performClose(scope);
     }
 
-    function push(entry: CalendarPanelEntry): void {
+    function push(entry: CalendarPanelEntry, opener: HTMLElement): void {
+        openersRef.current.set(`${stack.length}-${entry.type}`, opener);
         onStateChange({ ...state, stack: [...stack, entry] });
     }
 
@@ -164,18 +168,27 @@ export function CalendarPanels({
                         isFirst={isFirst}
                         saveSummary={saveSummary}
                         onClose={() => requestClose(isFirst ? 'all' : 'top')}
-                        onOpenWizard={(step?: WizardStep) =>
-                            push({
-                                type: 'wizard',
-                                appointment_id: entry.appointment_id,
-                                start_step: step,
-                            })
+                        onOpenWizard={(
+                            step: WizardStep | undefined,
+                            opener: HTMLElement,
+                        ) =>
+                            push(
+                                {
+                                    type: 'wizard',
+                                    appointment_id: entry.appointment_id,
+                                    start_step: step,
+                                },
+                                opener,
+                            )
                         }
-                        onOpenHistory={() =>
-                            push({
-                                type: 'history',
-                                appointment_id: entry.appointment_id,
-                            })
+                        onOpenHistory={(opener: HTMLElement) =>
+                            push(
+                                {
+                                    type: 'history',
+                                    appointment_id: entry.appointment_id,
+                                },
+                                opener,
+                            )
                         }
                         onChanged={() => onChanged()}
                         onAccessLost={closeWithError}
@@ -189,11 +202,14 @@ export function CalendarPanels({
                         isFirst={isFirst}
                         onClose={() => requestClose(isFirst ? 'all' : 'top')}
                         onDirtyChange={setWizardDirty}
-                        onOpenHistory={() =>
-                            push({
-                                type: 'history',
-                                appointment_id: entry.appointment_id,
-                            })
+                        onOpenHistory={(opener: HTMLElement) =>
+                            push(
+                                {
+                                    type: 'history',
+                                    appointment_id: entry.appointment_id,
+                                },
+                                opener,
+                            )
                         }
                         onSavingChange={onSavingChange}
                         onReloadDetail={detail.reload}
@@ -258,7 +274,11 @@ export function CalendarPanels({
                             requestClose('all');
                         }
                     }}
-                    onCloseAutoFocus={(opener) => returnFocus(opener)}
+                    onCloseAutoFocus={(focusedOnOpen) =>
+                        returnFocus(
+                            openersRef.current.get(layer.key) ?? focusedOnOpen,
+                        )
+                    }
                     onExited={() => removeExited(layer.key)}
                 >
                     {renderPanel(layer)}

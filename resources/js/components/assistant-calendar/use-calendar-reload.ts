@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { POLLING_INTERVAL_SLOW_MS } from '@/hooks/use-polling';
 
 /** Props yang dimuat ulang tiap putaran (03-system-design §2.2 "Polling"). */
@@ -37,7 +37,8 @@ export function useCalendarReload({
 
     pausedRef.current = paused;
 
-    const load = useCallback(() => {
+    // Tanpa useCallback: React Compiler memoisasi fungsi ini (06-code-style §C1).
+    function load(): void {
         let succeeded = false;
 
         runningRef.current = true;
@@ -58,7 +59,7 @@ export function useCalendarReload({
                 }
             },
         });
-    }, []);
+    }
 
     useEffect(() => {
         const timer = setInterval(() => {
