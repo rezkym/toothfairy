@@ -21,7 +21,7 @@ class AppointmentRescheduleController extends Controller
     public function reschedule(RescheduleAppointmentRequest $request, Appointment $appointment, RescheduleAppointment $rescheduleAppointment): RedirectResponse|JsonResponse
     {
         try {
-            $replacement = $rescheduleAppointment->handle($appointment, $request->user(), $request->appointmentSession(), byStaff: true);
+            $replacement = $rescheduleAppointment->handle($appointment, $request->user(), $request->appointmentSession(), byStaff: true, reason: $request->validated('reason'));
         } catch (AppointmentCapacityExceeded $exception) {
             return $this->capacityExceeded($request, $exception);
         }
