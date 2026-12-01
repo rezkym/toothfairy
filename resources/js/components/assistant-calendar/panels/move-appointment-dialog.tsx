@@ -198,8 +198,7 @@ function MoveDialogBody({
         choice?.kind === 'reschedule'
             ? alternative?.id === choice.sessionId
                 ? alternative
-                : (targets.find((item) => item.id === choice.sessionId) ??
-                  null)
+                : (targets.find((item) => item.id === choice.sessionId) ?? null)
             : null;
     const submit = useMoveSubmit({
         onAccessLost: onClose,

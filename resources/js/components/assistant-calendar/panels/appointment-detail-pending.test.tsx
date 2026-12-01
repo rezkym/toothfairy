@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+    act,
+    fireEvent,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import {
     afterEach,
     beforeEach,
@@ -227,8 +233,12 @@ describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)'
         });
         const panel = await openDetail();
 
-        expect(within(panel).queryByRole('button', { name: 'Setujui' })).toBeNull();
-        expect(within(panel).queryByRole('button', { name: 'Tolak' })).toBeNull();
+        expect(
+            within(panel).queryByRole('button', { name: 'Setujui' }),
+        ).toBeNull();
+        expect(
+            within(panel).queryByRole('button', { name: 'Tolak' }),
+        ).toBeNull();
         expect(
             within(panel).getByText('Pendaftaran belum disetujui.'),
         ).not.toBeNull();

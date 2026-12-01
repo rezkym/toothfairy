@@ -1,9 +1,4 @@
-import {
-    ClipboardCheck,
-    ClipboardList,
-    Pill,
-    Stethoscope,
-} from 'lucide-react';
+import { ClipboardCheck, ClipboardList, Pill, Stethoscope } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
@@ -95,7 +90,10 @@ const COLOR_DELAY: Partial<Record<string, string>> = {
     'running>done': 'delay-400',
 };
 
-function stepState({ step: current, allDone }: Snapshot, step: WizardStep): StepState {
+function stepState(
+    { step: current, allDone }: Snapshot,
+    step: WizardStep,
+): StepState {
     if (allDone || step < current) {
         return 'done';
     }
@@ -103,7 +101,10 @@ function stepState({ step: current, allDone }: Snapshot, step: WizardStep): Step
     return step === current ? 'active' : 'pending';
 }
 
-function connectorState(snapshot: Snapshot, leftStep: WizardStep): ConnectorState {
+function connectorState(
+    snapshot: Snapshot,
+    leftStep: WizardStep,
+): ConnectorState {
     const left = stepState(snapshot, leftStep);
     const right = stepState(snapshot, (leftStep + 1) as WizardStep);
 

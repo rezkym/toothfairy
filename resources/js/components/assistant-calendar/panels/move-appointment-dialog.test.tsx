@@ -178,10 +178,14 @@ describe('MoveAppointmentDialog: urut ulang dari drag (design/04 §14.13)', () =
                 ordered_appointment_ids: 'Daftar antrean sudah berubah.',
             }),
         );
-        expect(within(dialog()).getByText('Alasan wajib diisi.')).not.toBeNull();
+        expect(
+            within(dialog()).getByText('Alasan wajib diisi.'),
+        ).not.toBeNull();
         const alert = within(dialog()).getByRole('alert');
         expect(alert.textContent).toContain('Daftar antrean sudah berubah.');
-        fireEvent.click(within(alert).getByRole('button', { name: 'Muat ulang' }));
+        fireEvent.click(
+            within(alert).getByRole('button', { name: 'Muat ulang' }),
+        );
         expect(router.reload).toHaveBeenCalledTimes(1);
         expect(onMoved).not.toHaveBeenCalled();
     });
@@ -310,7 +314,9 @@ describe('MoveAppointmentDialog: pindah sesi dari drag (D-316 (b))', () => {
         expect(alert.textContent).toContain('Sesi lain yang masih ada kuota');
         expect(onMoved).not.toHaveBeenCalled();
 
-        fireEvent.click(within(alert).getByRole('button', { name: /13\.00–15\.00 WIB/ }));
+        fireEvent.click(
+            within(alert).getByRole('button', { name: /13\.00–15\.00 WIB/ }),
+        );
         expect(
             screen.getByRole('heading', {
                 name: 'Pindahkan Budi Santoso ke sesi 13.00–15.00 WIB, 2 Des 2026?',
@@ -321,7 +327,10 @@ describe('MoveAppointmentDialog: pindah sesi dari drag (D-316 (b))', () => {
         fireEvent.click(submitButton('Pindahkan'));
         await waitFor(() => expect(onMoved).toHaveBeenCalledWith(100));
         expect(
-            JSON.parse((fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string),
+            JSON.parse(
+                (fetchMock.mock.calls[1] as [string, RequestInit])[1]
+                    .body as string,
+            ),
         ).toEqual({ appointment_session_id: 21, reason: 'Dokter berhalangan' });
     });
 
@@ -488,7 +497,9 @@ describe('MoveAppointmentDialog: dari tombol "Pindahkan…" (source = button)', 
         });
         expect(within(dialog()).getAllByRole('radio')).toHaveLength(1);
         expect(
-            within(dialog()).queryByRole('link', { name: 'Pilih tanggal lain' }),
+            within(dialog()).queryByRole('link', {
+                name: 'Pilih tanggal lain',
+            }),
         ).toBeNull();
     });
 
@@ -496,7 +507,9 @@ describe('MoveAppointmentDialog: dari tombol "Pindahkan…" (source = button)', 
         renderDialog();
         fireEvent.keyDown(dialog(), { key: 'Escape' });
         expect(onClose).toHaveBeenCalledTimes(1);
-        fireEvent.click(within(dialog()).getByRole('button', { name: 'Kembali' }));
+        fireEvent.click(
+            within(dialog()).getByRole('button', { name: 'Kembali' }),
+        );
         expect(onClose).toHaveBeenCalledTimes(2);
         expect(router.post).not.toHaveBeenCalled();
         expect(fetchMock).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { CalendarClock, Clock, Hash, Stethoscope } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 
@@ -156,6 +156,8 @@ function DetailContent({
     });
     const [approving, setApproving] = useState(false);
     const [rejectOpener, setRejectOpener] = useState<HTMLElement | null>(null);
+    // Dibaca saat dialog sudah tertutup (state `rejectOpener` sudah null).
+    const rejectOpenerRef = useRef<HTMLElement | null>(null);
 
     // Setujui langsung (bukan aksi merusak; design/04 §14.5a): galat 422 (sesi ditutup/berakhir) = toast error pesan
     // server + kalender dimuat ulang; 403/404 menutup tumpukan (03 §2.2).
@@ -230,7 +232,10 @@ function DetailContent({
                     onOpenWizard={(opener) => onOpenWizard(undefined, opener)}
                     onComplete={() => actions.select('complete')}
                     onApprove={approveNow}
-                    onReject={setRejectOpener}
+                    onReject={(opener) => {
+                        rejectOpenerRef.current = opener;
+                        setRejectOpener(opener);
+                    }}
                     onMoveRequest={
                         onMoveRequest === undefined
                             ? undefined
@@ -250,9 +255,10 @@ function DetailContent({
                 onCloseAutoFocus={(event) => {
                     // Fokus kembali ke "Tolak"; bila tombol itu hilang (sudah ditolak), ke judul panel.
                     event.preventDefault();
+                    const opener = rejectOpenerRef.current;
                     const target =
-                        rejectOpener?.isConnected === true
-                            ? rejectOpener
+                        opener?.isConnected === true
+                            ? opener
                             : document.querySelector<HTMLElement>(
                                   '[data-test="calendar-panel-detail"] h2',
                               );
