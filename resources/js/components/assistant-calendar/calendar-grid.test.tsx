@@ -51,6 +51,8 @@ function renderGrid(
             newAppointmentIds={new Set()}
             onOpenAppointment={onOpenAppointment}
             onOpenWalkIn={onOpenWalkIn}
+            pendingFocusId={null}
+            onPendingFocus={vi.fn()}
             {...props}
         />,
     );

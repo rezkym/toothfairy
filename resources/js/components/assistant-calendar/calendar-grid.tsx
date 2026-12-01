@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import { ColumnGaps } from '@/components/assistant-calendar/column-gaps';
 import { ColumnHeader } from '@/components/assistant-calendar/column-header';
@@ -34,6 +34,10 @@ type CalendarGridProps = {
     newAppointmentIds: ReadonlySet<number>;
     onOpenAppointment: CalendarPanelsOpeners['openAppointment'];
     onOpenWalkIn: CalendarPanelsOpeners['openWalkIn'];
+    /** Pendaftaran yang kartunya harus difokus begitu muncul (hasil walk-in, N2); null = tidak ada. */
+    pendingFocusId: number | null;
+    /** Kartu `pendingFocusId` sudah ada di DOM: pemanggil memfokuskan atau menjadikannya pemicu. */
+    onPendingFocus: (card: HTMLElement) => void;
 };
 
 /** Kunci kartu unik per kolom: sesi lintas tengah malam di Week memuat pendaftaran yang sama di dua kolom. */
@@ -62,6 +66,8 @@ export function CalendarGrid({
     newAppointmentIds,
     onOpenAppointment,
     onOpenWalkIn,
+    pendingFocusId,
+    onPendingFocus,
 }: CalendarGridProps) {
     const { axis, columns } = calendar;
     const now = useNowTime(calendar.timezone);
@@ -84,6 +90,20 @@ export function CalendarGrid({
         columns.some((column) =>
             assignLanes(column.sessions).some(({ lanes }) => lanes > 1),
         );
+
+    useEffect(() => {
+        if (pendingFocusId === null) {
+            return;
+        }
+
+        for (const [key, card] of cardRefs.current) {
+            if (key.endsWith(`:${pendingFocusId}`)) {
+                onPendingFocus(card);
+
+                return;
+            }
+        }
+    }, [pendingFocusId, calendar, onPendingFocus]);
 
     function registerCard(key: string): Ref<HTMLButtonElement> {
         return (element) => {
