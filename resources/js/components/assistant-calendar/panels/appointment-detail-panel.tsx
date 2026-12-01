@@ -1,20 +1,15 @@
-import { router } from '@inertiajs/react';
 import { CalendarClock, Clock, Hash, Stethoscope } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 
 import { AppointmentStatusMenu } from '@/components/assistant-calendar/panels/appointment-status-menu';
 import { DetailFooter } from '@/components/assistant-calendar/panels/detail-footer';
 import { DetailRail } from '@/components/assistant-calendar/panels/detail-rail';
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
-import {
-    panelVisitOptions,
-    STATUS_ACTION_ACCESS_LOST,
-} from '@/components/assistant-calendar/panels/panel-visit';
 import { StatusConfirmDialog } from '@/components/assistant-calendar/panels/status-confirm-dialog';
 import type { PanelJson } from '@/components/assistant-calendar/panels/use-panel-json';
+import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import { useStatusActions } from '@/components/assistant-calendar/panels/use-status-actions';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
 import { formatSessionTime } from '@/components/sessions/session-options';
@@ -25,7 +20,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useInitials } from '@/hooks/use-initials';
 import { formatLongDate, formatShortDateInZone } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
-import { approve } from '@/routes/staff/appointments';
 import type {
     CalendarAppointmentDetail,
     CalendarRescheduleFrom,
@@ -43,6 +37,8 @@ type AppointmentDetailPanelProps = {
     onOpenHistory: (opener: HTMLElement) => void;
     onChanged: () => void;
     onAccessLost: (message: string) => void;
+    /** Polling kalender dijeda selama dialog Tolak terbuka (R2-REVIEW R4). */
+    onSavingChange: (saving: boolean) => void;
     /** "Pindahkan…" (D-316 (6)); tidak ada = tombol tidak dirender. */
     onMoveRequest?: (appointmentId: number, opener: HTMLElement) => void;
 };
@@ -61,6 +57,7 @@ export function AppointmentDetailPanel({
     onOpenHistory,
     onChanged,
     onAccessLost,
+    onSavingChange,
     onMoveRequest,
 }: AppointmentDetailPanelProps) {
     return (
@@ -121,7 +118,7 @@ export function AppointmentDetailPanel({
                         detail.reload();
                         onChanged();
                     }}
-                    onChanged={onChanged}
+                    onSavingChange={onSavingChange}
                     onAccessLost={onAccessLost}
                     onMoveRequest={onMoveRequest}
                 />
@@ -136,7 +133,7 @@ function DetailContent({
     onOpenWizard,
     onOpenHistory,
     onDone,
-    onChanged,
+    onSavingChange,
     onAccessLost,
     onMoveRequest,
 }: {
@@ -145,7 +142,7 @@ function DetailContent({
     onOpenWizard: (step: WizardStep | undefined, opener: HTMLElement) => void;
     onOpenHistory: (opener: HTMLElement) => void;
     onDone: () => void;
-    onChanged: () => void;
+    onSavingChange: (saving: boolean) => void;
     onAccessLost: (message: string) => void;
     onMoveRequest?: (appointmentId: number, opener: HTMLElement) => void;
 }) {
@@ -154,34 +151,22 @@ function DetailContent({
         onDone,
         onAccessLost,
     });
-    const [approving, setApproving] = useState(false);
+    // Setujui bersama kotak kalender dan panel daftar sesi (R2-REVIEW R5); 403/404 menutup tumpukan.
+    const approval = useApproveAppointment({ onDone, onAccessLost });
     const [rejectOpener, setRejectOpener] = useState<HTMLElement | null>(null);
     // Dibaca saat dialog sudah tertutup (state `rejectOpener` sudah null).
     const rejectOpenerRef = useRef<HTMLElement | null>(null);
 
-    // Setujui langsung (bukan aksi merusak; design/04 §14.5a): galat 422 (sesi ditutup/berakhir) = toast error pesan
-    // server + kalender dimuat ulang; 403/404 menutup tumpukan (03 §2.2).
-    function approveNow(): void {
-        router.post(
-            approve.url(detail.id),
-            {},
-            {
-                ...panelVisitOptions(onAccessLost, STATUS_ACTION_ACCESS_LOST),
-                onStart: () => setApproving(true),
-                onSuccess: onDone,
-                onError: (received: Record<string, string>) => {
-                    const message = Object.values(received)[0];
+    /** Dialog Tolak dibuka/ditutup: polling kalender dijeda selama terbuka (03 §2.2 D-316 (7); R2-REVIEW R4). */
+    function setRejecting(opener: HTMLElement | null): void {
+        if (opener !== null) {
+            rejectOpenerRef.current = opener;
+        }
 
-                    if (message !== undefined) {
-                        toast.error(message, { duration: Infinity });
-                    }
-
-                    onChanged();
-                },
-                onFinish: () => setApproving(false),
-            },
-        );
+        setRejectOpener(opener);
+        onSavingChange(opener !== null);
     }
+
     const panelError =
         actions.confirmKind === null ? Object.values(actions.errors)[0] : null;
 
@@ -228,14 +213,13 @@ function DetailContent({
                 </div>
                 <DetailFooter
                     detail={detail}
-                    processing={actions.processing || approving}
+                    processing={
+                        actions.processing || approval.approvingId !== null
+                    }
                     onOpenWizard={(opener) => onOpenWizard(undefined, opener)}
                     onComplete={() => actions.select('complete')}
-                    onApprove={approveNow}
-                    onReject={(opener) => {
-                        rejectOpenerRef.current = opener;
-                        setRejectOpener(opener);
-                    }}
+                    onApprove={() => approval.approve(detail.id)}
+                    onReject={setRejecting}
                     onMoveRequest={
                         onMoveRequest === undefined
                             ? undefined
@@ -248,7 +232,7 @@ function DetailContent({
                 open={rejectOpener !== null}
                 onOpenChange={(open) => {
                     if (!open) {
-                        setRejectOpener(null);
+                        setRejecting(null);
                     }
                 }}
                 onRejected={onDone}
@@ -257,7 +241,7 @@ function DetailContent({
                     event.preventDefault();
                     const opener = rejectOpenerRef.current;
                     const target =
-                        opener?.isConnected === true
+                        opener !== null && opener.isConnected
                             ? opener
                             : document.querySelector<HTMLElement>(
                                   '[data-test="calendar-panel-detail"] h2',
@@ -287,13 +271,17 @@ function PatientCard({
     const getInitials = useInitials();
 
     return (
-        <div className="flex items-center gap-3 rounded-2xl border border-border p-4">
+        // Saat sempit (< sm, V5 B7) badge status turun ke baris sendiri agar nama dan No. RM tidak pecah per huruf.
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border p-4">
             <Avatar className="size-10">
                 <AvatarFallback className="bg-muted font-semibold">
                     {getInitials(detail.patient_name)}
                 </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 flex-1">
+            <div
+                data-test="patient-card-identity"
+                className="min-w-0 flex-1 basis-40"
+            >
                 <p className="text-xs text-muted-foreground">
                     {PANEL_TEXT.detail.patientNameLabel}
                 </p>
@@ -304,7 +292,12 @@ function PatientCard({
                     {detail.medical_record_number}
                 </p>
             </div>
-            {menu}
+            <div
+                data-test="patient-card-status"
+                className="basis-full sm:basis-auto"
+            >
+                {menu}
+            </div>
         </div>
     );
 }

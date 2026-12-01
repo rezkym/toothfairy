@@ -52,7 +52,9 @@ vi.mock('sonner', () => ({ toast }));
 // Harapan dari design/04 §14.13 dan §14.11 (D-316), 03 §2.2 "Route lama yang dipakai ulang" (urut ulang = `router.post`
 // seluruh id yang bisa diurutkan + `reason`; pindah = `postJson` 201 `{booking}` / 422 + `alternativeSessions`), design/07
 // §2d "Dialog Pindahkan" dan §5a (fokus), kontrak `MoveAppointmentDialogProps`. Toast sukses pindah sesi dari klien
-// (jawaban orchestrator msg_654afe766f3e Q1); 403/404 = tutup + toast error (Q3).
+// (jawaban orchestrator msg_654afe766f3e Q1); 403/404 = tutup + toast error (Q3). Putaran perbaikan (R2 + V5): `onMoved`
+// membawa hasil `MoveResult` (B8), isi dialog bergulir dengan judul/akibat/kaki tetap (B10), kotak Menunggu hanya urut
+// ulang (C5, D-316 (3)), galat klien setelah 201 tidak ditelan (R6).
 const onClose = vi.fn();
 const onMoved = vi.fn();
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -164,7 +166,7 @@ describe('MoveAppointmentDialog: urut ulang dari drag (design/04 §14.13)', () =
         expect(fetchMock).not.toHaveBeenCalled();
 
         await act(async () => options.onSuccess?.());
-        expect(onMoved).toHaveBeenCalledWith();
+        expect(onMoved).toHaveBeenCalledWith(undefined, { kind: 'reorder' });
     });
 
     it('422: galat alasan di bawah field; daftar berubah = Alert danger + "Muat ulang"', async () => {
@@ -266,7 +268,14 @@ describe('MoveAppointmentDialog: pindah sesi dari drag (D-316 (b))', () => {
         typeReason('Alasan pindah jadwal', 'Dokter berhalangan');
         fireEvent.click(submitButton('Pindahkan'));
 
-        await waitFor(() => expect(onMoved).toHaveBeenCalledWith(99));
+        await waitFor(() =>
+            expect(onMoved).toHaveBeenCalledWith(99, {
+                kind: 'reschedule',
+                booking: expect.objectContaining({
+                    appointment: expect.objectContaining({ id: 99 }),
+                }),
+            }),
+        );
         const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
         expect(url).toBe('/staff/appointments/1/reschedule');
         expect(init.method).toBe('POST');
@@ -325,7 +334,14 @@ describe('MoveAppointmentDialog: pindah sesi dari drag (D-316 (b))', () => {
 
         fetchMock.mockResolvedValueOnce(booked(100, 1));
         fireEvent.click(submitButton('Pindahkan'));
-        await waitFor(() => expect(onMoved).toHaveBeenCalledWith(100));
+        await waitFor(() =>
+            expect(onMoved).toHaveBeenCalledWith(100, {
+                kind: 'reschedule',
+                booking: expect.objectContaining({
+                    appointment: expect.objectContaining({ id: 100 }),
+                }),
+            }),
+        );
         expect(
             JSON.parse(
                 (fetchMock.mock.calls[1] as [string, RequestInit])[1]
@@ -437,7 +453,14 @@ describe('MoveAppointmentDialog: dari tombol "Pindahkan…" (source = button)', 
         ).not.toBeNull();
         typeReason('Alasan pindah jadwal', 'Permintaan pasien');
         fireEvent.click(submitButton('Pindahkan'));
-        await waitFor(() => expect(onMoved).toHaveBeenCalledWith(77));
+        await waitFor(() =>
+            expect(onMoved).toHaveBeenCalledWith(77, {
+                kind: 'reschedule',
+                booking: expect.objectContaining({
+                    appointment: expect.objectContaining({ id: 77 }),
+                }),
+            }),
+        );
     });
 
     it('"Tetap di sesi ini": pemilih "Posisi di antrean" ("Paling depan", "Setelah nomor {n} · {nama}" untuk kotak yang bisa diurutkan); kirim seluruh id', async () => {
@@ -495,7 +518,8 @@ describe('MoveAppointmentDialog: dari tombol "Pindahkan…" (source = button)', 
             targetSessions: [],
             otherDateHref: null,
         });
-        expect(within(dialog()).getAllByRole('radio')).toHaveLength(1);
+        // C5 (D-316 (3)): hanya urut ulang yang tersedia = langsung posisi, tanpa grup Tujuan.
+        expect(within(dialog()).queryAllByRole('radio')).toHaveLength(0);
         expect(
             within(dialog()).queryByRole('link', {
                 name: 'Pilih tanggal lain',
@@ -513,5 +537,105 @@ describe('MoveAppointmentDialog: dari tombol "Pindahkan…" (source = button)', 
         expect(onClose).toHaveBeenCalledTimes(2);
         expect(router.post).not.toHaveBeenCalled();
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('MoveAppointmentDialog: putaran perbaikan (R2 + V5)', () => {
+    it('B10: tinggi maksimum; hanya isi tengah yang bergulir, judul + akibat + kaki di luar area gulir', () => {
+        renderDialog({
+            source: 'drag',
+            initialIntent: { kind: 'reschedule', target_session_id: 11 },
+        });
+
+        const content = dialog();
+        expect(content.className).toContain('max-h-11/12');
+        expect(content.className).toContain('overflow-hidden');
+        expect(content.className).not.toContain('overflow-y-auto');
+        const body = content.querySelector(
+            '[data-test="move-dialog-body"]',
+        ) as HTMLElement;
+        expect(body.className).toContain('overflow-y-auto');
+        expect(body.className).toContain('min-h-0');
+        const title = within(content).getByRole('heading');
+        const effect = within(content).getByText(/Nomor antrean akan berubah/);
+        const back = within(content).getByRole('button', { name: 'Kembali' });
+        for (const fixed of [title, effect, back]) {
+            expect(body.contains(fixed)).toBe(false);
+        }
+        expect(
+            body.contains(
+                within(content).getByLabelText('Alasan pindah jadwal'),
+            ),
+        ).toBe(true);
+    });
+
+    it('C5: kotak Menunggu (can_reschedule false) dari tombol = langsung urut ulang, tanpa grup Tujuan, sesi lain, atau tautan tanggal lain', () => {
+        const session = moveSessionFixture();
+        renderDialog({
+            session,
+            appointment: session.appointments[1],
+            targetSessions: targetSessionsFixture(),
+            otherDateHref: '/staff/walk-in/create?reschedule_appointment_id=2',
+        });
+
+        expect(
+            screen.getByRole('heading', { name: 'Ubah urutan Sari Dewi?' }),
+        ).not.toBeNull();
+        expect(within(dialog()).queryByRole('radiogroup')).toBeNull();
+        expect(within(dialog()).queryAllByRole('radio')).toHaveLength(0);
+        expect(
+            within(dialog()).queryByRole('link', {
+                name: 'Pilih tanggal lain',
+            }),
+        ).toBeNull();
+        expect(
+            within(dialog()).getByRole('combobox', {
+                name: 'Posisi di antrean',
+            }),
+        ).not.toBeNull();
+    });
+
+    it('R6: 201 tetapi respons tidak terbaca = galat dicatat, pengguna diberi tahu pemindahan berhasil, kalender dimuat ulang', async () => {
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => undefined);
+        fetchMock.mockResolvedValueOnce(
+            new Response('bukan json', { status: 201 }),
+        );
+        renderDialog({
+            source: 'drag',
+            initialIntent: { kind: 'reschedule', target_session_id: 11 },
+        });
+        typeReason('Alasan pindah jadwal', 'x');
+        fireEvent.click(submitButton('Pindahkan'));
+
+        await waitFor(() => expect(router.reload).toHaveBeenCalledTimes(1));
+        expect(consoleError).toHaveBeenCalled();
+        expect(toast.success).toHaveBeenCalledWith(
+            'Budi Santoso sudah dipindah. Kalender dimuat ulang.',
+            expect.objectContaining({ duration: 4000 }),
+        );
+        expect(toast.error).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledTimes(1);
+        consoleError.mockRestore();
+    });
+
+    it('R6: galat jaringan (fetch gagal) = toast error "Gagal menyimpan…", dialog tetap terbuka', async () => {
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        renderDialog({
+            source: 'drag',
+            initialIntent: { kind: 'reschedule', target_session_id: 11 },
+        });
+        typeReason('Alasan pindah jadwal', 'x');
+        fireEvent.click(submitButton('Pindahkan'));
+
+        await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith(
+                'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+                expect.anything(),
+            ),
+        );
+        expect(onClose).not.toHaveBeenCalled();
+        expect(onMoved).not.toHaveBeenCalled();
     });
 });

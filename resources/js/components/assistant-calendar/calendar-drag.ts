@@ -30,7 +30,7 @@ export function sortedAppointments(
     appointments: CalendarAppointment[],
 ): CalendarAppointment[] {
     return [...appointments].sort(
-        (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id,
+        (a, b) => a.sort_order - b.sort_order || a.id - b.id,
     );
 }
 
@@ -47,7 +47,7 @@ export function sortedPending(
 export function sessionBoxes(session: CalendarSession): CalendarSessionBox[] {
     return [
         ...sortedAppointments(session.appointments),
-        ...sortedPending(session.pending_appointments ?? []),
+        ...sortedPending(session.pending_appointments),
     ];
 }
 
@@ -69,15 +69,11 @@ export function isSameSession(state: DragState, target: DragTarget): boolean {
  */
 export function isValidTarget(state: DragState, target: DragTarget): boolean {
     if (isSameSession(state, target)) {
-        return (
-            state.appointment.can_reorder === true &&
-            target.session.can_reorder === true
-        );
+        return state.appointment.can_reorder && target.session.can_reorder;
     }
 
     return (
-        state.appointment.can_reschedule === true &&
-        target.session.move_target?.available === true
+        state.appointment.can_reschedule && target.session.move_target.available
     );
 }
 
@@ -131,7 +127,7 @@ export function dropIntent(state: DragState): MoveIntent | null {
         kind: 'reorder',
         session_id: state.source.session.id,
         ordered_appointment_ids: ordered
-            .filter((appointment) => appointment.can_reorder === true)
+            .filter((appointment) => appointment.can_reorder)
             .map((appointment) => appointment.id),
     };
 }

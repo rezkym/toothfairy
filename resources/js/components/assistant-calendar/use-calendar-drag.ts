@@ -87,7 +87,7 @@ function overText(state: DragState): string | null {
     }
 
     if (!isValidTarget(state, over)) {
-        const reason = over.session.move_target?.reason;
+        const reason = over.session.move_target.reason;
 
         return reason ? dragForbiddenText(rangeOf(over.session), reason) : null;
     }
@@ -111,6 +111,42 @@ function clientY(event: Event | null): number | null {
     }
 
     return null;
+}
+
+/**
+ * Sensor keyboard `@dnd-kit` baru memasang pendengar dokumennya lewat `setTimeout(0)` setelah drag dimulai. Tombol yang
+ * ditekan dalam jeda itu (panah, Tab, Enter tepat setelah Spasi) akan hilang atau dijalankan bawaan peramban (BR2 F4).
+ * Penyangga ini menahan tombol tersebut di fase tangkap lalu mengirim ulang ke dokumen setelah sensor siap.
+ */
+function bufferEarlyKeys(): void {
+    const queued: KeyboardEvent[] = [];
+
+    function hold(event: KeyboardEvent): void {
+        event.preventDefault();
+        event.stopPropagation();
+        queued.push(event);
+    }
+
+    document.addEventListener('keydown', hold, true);
+
+    // Dua putaran: setTimeout sensor dijadwalkan sesudah onDragStart, jadi pengiriman ulang harus menunggu sesudahnya.
+    setTimeout(() =>
+        setTimeout(() => {
+            document.removeEventListener('keydown', hold, true);
+
+            for (const event of queued) {
+                (document.activeElement ?? document.body).dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: event.key,
+                        code: event.code,
+                        shiftKey: event.shiftKey,
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                );
+            }
+        }),
+    );
 }
 
 function focusNextTabbable(from: HTMLElement, backwards: boolean): void {
@@ -239,6 +275,11 @@ export function useCalendarDrag({
 
         announcedRef.current = null;
         lastKeyRef.current = null;
+
+        if (activatorEvent instanceof KeyboardEvent) {
+            bufferEarlyKeys();
+        }
+
         update({
             appointment,
             source,
@@ -296,13 +337,14 @@ export function useCalendarDrag({
         const current = finish();
         const intent = current === null ? null : dropIntent(current);
 
-        if (current === null || intent === null) {
-            onDraggingChange(false);
+        // Drag selesai: selalu kembalikan `dragging` (R2/V5 B1). Selama dialog Pindahkan terbuka, halaman tetap menjeda
+        // polling lewat keadaan dialognya sendiri.
+        onDraggingChange(false);
 
+        if (current === null || intent === null) {
             return;
         }
 
-        // Polling tetap dijeda: dialog Pindahkan terbuka (halaman mengatur jeda selama dialog).
         onMoveRequest({
             appointment: current.appointment,
             session: current.source.session,

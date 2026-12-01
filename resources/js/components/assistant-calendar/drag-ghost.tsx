@@ -20,7 +20,7 @@ function helperText(state: DragState): string | null {
     }
 
     if (!isValidTarget(state, over)) {
-        return over.session.move_target?.reason ?? null;
+        return over.session.move_target.reason;
     }
 
     return isSameSession(state, over)

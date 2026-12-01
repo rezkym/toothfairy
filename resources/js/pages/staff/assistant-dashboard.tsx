@@ -65,6 +65,8 @@ export default function AssistantDashboard({
         paused: panels.saving || dragging || move.isOpen || reject !== null,
     });
     const highlighted = useHighlightedAppointments();
+    // Kunci pemasangan panel: dinaikkan setelah urut ulang berhasil agar panel detail memuat ulang datanya (B8).
+    const [panelsVersion, setPanelsVersion] = useState(0);
     // Kotak hasil walk-in/pindah sesi yang menunggu muncul setelah reload (N2).
     const [pendingFocusId, setPendingFocusId] = useState<number | null>(null);
     const shown = visibleCalendar(
@@ -151,6 +153,7 @@ export default function AssistantDashboard({
             </div>
 
             <CalendarPanels
+                key={panelsVersion}
                 state={panels.state}
                 familyRelationships={familyRelationships}
                 cancellationCutoffMinutes={
@@ -168,9 +171,30 @@ export default function AssistantDashboard({
                 <MoveAppointmentDialog
                     {...move.props}
                     onClose={() => move.close(true)}
-                    onMoved={(highlightAppointmentId) => {
+                    onMoved={(highlightAppointmentId, result) => {
+                        const movedId = move.props?.appointment.id;
+
                         move.close(false);
-                        changed(highlightAppointmentId);
+                        // Sukses (design/04 §14.11, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
+                        // pindah sesi, kotak yang sama pada urut ulang.
+                        changed(
+                            result.kind === 'reschedule'
+                                ? result.booking.appointment.id
+                                : (highlightAppointmentId ?? movedId),
+                        );
+
+                        // B8 (keputusan orchestrator): pindah sesi = entri detail diganti pendaftaran pengganti dari
+                        // respons 201; urut ulang = detail dimuat ulang. Tanpa panel terbuka tidak ada yang dimuat ulang.
+                        if (result.kind === 'reschedule') {
+                            if (movedId !== undefined) {
+                                panels.replaceAppointment(
+                                    movedId,
+                                    result.booking.appointment.id,
+                                );
+                            }
+                        } else if (panels.state.stack.length > 0) {
+                            setPanelsVersion((version) => version + 1);
+                        }
                     }}
                 />
             )}

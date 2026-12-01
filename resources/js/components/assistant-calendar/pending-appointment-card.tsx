@@ -1,8 +1,6 @@
-import { router } from '@inertiajs/react';
 import { CalendarClock, Check, Hourglass, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { Ref } from 'react';
-import { toast } from 'sonner';
 import type { BoxVariant } from '@/components/assistant-calendar/appointment-card';
 import {
     approveLabel,
@@ -10,13 +8,13 @@ import {
     pendingLabel,
     rejectLabel,
 } from '@/components/assistant-calendar/calendar-text';
+import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
-import { approve } from '@/routes/staff/appointments';
 import type { CalendarPendingAppointment } from '@/types/assistant-calendar';
 
 type PendingAppointmentCardProps = {
@@ -53,10 +51,12 @@ export function PendingAppointmentCard({
     ref,
 }: PendingAppointmentCardProps) {
     const getInitials = useInitials();
-    const [approving, setApproving] = useState(false);
+    // Setujui bersama panel (R2-REVIEW R5, P2): toast galat, 403/404, dan muat ulang seragam.
+    const approval = useApproveAppointment({ onDone: onChanged });
+    const approving = approval.approvingId === pending.id;
     const boxRef = useRef<HTMLButtonElement | null>(null);
     const showActions = !phone && (pending.can_approve || pending.can_reject);
-    const isReschedule = pending.is_reschedule_request === true;
+    const isReschedule = pending.is_reschedule_request;
 
     function registerBox(element: HTMLButtonElement | null): void {
         boxRef.current = element;
@@ -66,29 +66,6 @@ export function PendingAppointmentCard({
         } else if (ref) {
             ref.current = element;
         }
-    }
-
-    function approvePending(): void {
-        router.post(
-            approve.url(pending.id),
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setApproving(true),
-                onSuccess: () => onChanged(),
-                // 422 (sesi ditutup/berakhir): toast galat dengan pesan server, kalender dimuat ulang (design/04 §14.5a).
-                onError: (errors) => {
-                    const message = Object.values(errors)[0];
-
-                    if (message) {
-                        toast.error(message);
-                    }
-
-                    onChanged();
-                },
-                onFinish: () => setApproving(false),
-            },
-        );
     }
 
     return (
@@ -122,7 +99,8 @@ export function PendingAppointmentCard({
                 />
                 <span
                     data-test="card-name"
-                    className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+                    // Nama mendapat prioritas lebar (V5 B11): basis lebar isi, label dan badge menyusut lebih dulu.
+                    className="min-w-0 flex-auto truncate text-sm font-medium text-foreground"
                 >
                     {variant === 'tiny'
                         ? getInitials(pending.patient_name)
@@ -131,13 +109,18 @@ export function PendingAppointmentCard({
                 {isReschedule && (
                     <span
                         data-test="pending-reschedule"
-                        className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground"
+                        className="flex min-w-0 shrink-4 items-center gap-1 text-xs font-medium text-muted-foreground"
                     >
                         <CalendarClock
                             aria-hidden="true"
-                            className="size-3.5"
+                            className="size-3.5 shrink-0"
                         />
-                        <span className={cn(variant !== 'full' && 'sr-only')}>
+                        <span
+                            className={cn(
+                                'truncate',
+                                variant !== 'full' && 'sr-only',
+                            )}
+                        >
                             {CALENDAR_TEXT.rescheduleRequest}
                         </span>
                     </span>
@@ -146,7 +129,7 @@ export function PendingAppointmentCard({
                     <Badge
                         tone="warning"
                         className={cn(
-                            'shrink-0',
+                            'min-w-0 shrink-4 justify-start',
                             showActions &&
                                 'group-focus-within/pending:opacity-0 group-hover/pending:opacity-0',
                         )}
@@ -166,10 +149,11 @@ export function PendingAppointmentCard({
                             variant="outline"
                             size="icon"
                             tabIndex={tabIndex}
-                            className="size-7 bg-card"
+                            // 28px juga di ≥768px: `md:size-7` mengalahkan `md:size-10` varian icon (V5 B9).
+                            className="size-7 bg-card md:size-7"
                             aria-label={approveLabel(pending.patient_name)}
                             disabled={approving}
-                            onClick={approvePending}
+                            onClick={() => approval.approve(pending.id)}
                         >
                             {approving ? (
                                 <Spinner />
@@ -184,7 +168,8 @@ export function PendingAppointmentCard({
                             variant="ghost"
                             size="icon"
                             tabIndex={tabIndex}
-                            className="size-7 bg-card"
+                            // 28px juga di ≥768px: `md:size-7` mengalahkan `md:size-10` varian icon (V5 B9).
+                            className="size-7 bg-card md:size-7"
                             aria-label={rejectLabel(pending.patient_name)}
                             onClick={(event) =>
                                 onReject(
