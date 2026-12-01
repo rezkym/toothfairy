@@ -273,7 +273,9 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | Ruang kosong saat kuota penuh menampilkan alasan server dan tidak membuka walk-in **[diganti D-318 (keputusan user, mengganti sebagian D-309): alasan tampak hanya saat hover/fokus pita dan selalu ada di `title`/`aria-label` pita; tetap tidak membuka walk-in]** | D-309, D-318, `03` §2.2 |
 | Reload berkala tidak memutus panel yang terbuka dan kartu di belakangnya diperbarui | `03` §2.2 "Polling", P-LAPORAN §4 |
 
-**`wait(11)` beralasan (§3 butir 6):** satu-satunya jeda tetap di berkas ini ada di test polling (`AssistantCalendarTest.php:415-417`). Interval polling kalender 10 detik (`POLLING_INTERVAL_SLOW_MS`) lebih lama dari batas assertion Pest Browser 5 detik, sehingga assertion yang diulang otomatis menyerah sebelum siklus polling terjadi; `wait(11)` menunggu satu siklus penuh, lalu assertion biasa. Alasannya ditulis di komentar test. Test ini juga **tidak boleh dipercepat** dengan mengubah interval di kode produksi.
+**`wait(11)` beralasan (§3 butir 6):** di `AssistantCalendarTest.php` satu-satunya jeda tetap ada di test polling (kini `:356-358`); **`AssistantCalendarV2Test.php` menambah 4 `wait(11)`** di dua test polling v2 (`:414`, `:421`, `:427`, `:442`) dengan alasan tertulis yang sama (R2b-REVIEW C1 (e)). Interval polling kalender 10 detik (`POLLING_INTERVAL_SLOW_MS`) lebih lama dari batas assertion Pest Browser 5 detik, sehingga assertion yang diulang otomatis menyerah sebelum siklus polling terjadi; `wait(11)` menunggu satu siklus penuh, lalu assertion biasa. Alasannya ditulis di komentar test. Test ini juga **tidak boleh dipercepat** dengan mengubah interval di kode produksi.
+
+**Catatan BR2 (R2b-REVIEW, 1 Des 2026):** test v2 ada di `tests/Browser/AssistantCalendarV2Test.php` (15 test; lulus 3× serial di lane K2) dengan helper `tests/Browser/AssistantCalendarHelpers.php` (`require_once`). (C2) Test v1 sesi 30 menit tidak lagi memeriksa sorot "Baru" dan fokus kotak walk-in baru karena kotak itu kini tersembunyi di "+N" (D-313); diganti pemeriksaan daftar panel + chip. Sorot/fokus untuk kotak hasil yang tersembunyi belum diatur dokumen (OQ-73). (C3) Helper sengaja memakai detail internal pustaka (properti privat Pest Browser `$this->page`/`$this->guid` lewat closure, awalan id `DndLiveRegion` `@dnd-kit`) karena Pest tidak membuka API mouse; **cek ulang saat memperbarui `pest-plugin-browser` atau `@dnd-kit`**. Temuan test lain (W1 Vitest drag labil, S2 `getAnimations()` seluruh halaman, S3 Esc dialog dari panel + B8 di Browser) sedang dikerjakan K2/BR2 putaran 2, belum disusulkan.
 
 **Harapan Browser test v2 (BR2) [D-313..D-323; rencana F2 butir 2; diambil dari dokumen, bukan dari kode].** Baris v1 bertanda "[diganti …]" atau "[v2 …]" di atas diubah menurut tabel berikut; selebihnya tetap. Viewport mengikuti `design/02` §11 (390 / 768 / 1440).
 
@@ -292,7 +294,8 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | Ponsel 390: tampilan Hari satu dokter per layar, kolom selebar bingkai, halaman tanpa scroll horizontal; toolbar 2 baris | D-319 (7), `design/04` §14.9 |
 | Toolbar ≥ 1280 satu baris; `h1` "Dashboard" hanya untuk pembaca layar; kesegaran sebaris di bawah toolbar (basi tanpa kotak `Alert`) | D-319, `design/04` §14.1, §14.2 |
 | Dokter dan admin tetap memakai dashboard lama (tetap) | D-307 |
-| Week 7 kolom muat di bingkai 1440 (`[VERIFIKASI]` A1 #24; dicek BR2/V5) | `design/04` §14.8 |
+| Week 7 kolom muat di bingkai 1440 (A1 #24; terjawab F3: kolom `min-w-36`, 1064px ≤ ±1102px; di bawah 1440 bingkai boleh bergulir mendatar) | `design/04` §14.8, D-325 |
+| Setelah "Pindahkan…" dari panel detail: pindah sesi menampilkan pendaftaran pengganti di panel; Esc pada dialog yang dibuka dari panel hanya menutup dialog dan fokus kembali ke "Pindahkan…" (R2b S3, belum dikunci Browser test) | `design/04` §14.13, §16, D-325 |
 
 ## 4. Pemetaan TC PRD → test
 
