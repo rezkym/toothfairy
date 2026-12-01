@@ -65,6 +65,8 @@ export default function AssistantDashboard({
         paused: panels.saving || dragging || move.isOpen || reject !== null,
     });
     const highlighted = useHighlightedAppointments();
+    // Token muat ulang detail panel: dinaikkan setelah urut ulang berhasil (B8, R2b S4: tanpa memasang ulang panel).
+    const [detailReloadToken, setDetailReloadToken] = useState(0);
     // Kotak hasil walk-in/pindah sesi yang menunggu muncul setelah reload (N2).
     const [pendingFocusId, setPendingFocusId] = useState<number | null>(null);
     const shown = visibleCalendar(
@@ -162,15 +164,37 @@ export default function AssistantDashboard({
                 onSavingChange={panels.setSaving}
                 calendar={calendar}
                 onMoveRequest={move.fromButton}
+                detailReloadToken={detailReloadToken}
             />
 
             {move.props !== null && (
                 <MoveAppointmentDialog
                     {...move.props}
                     onClose={() => move.close(true)}
-                    onMoved={(highlightAppointmentId) => {
+                    onMoved={(highlightAppointmentId, result) => {
+                        const movedId = move.props?.appointment.id;
+
                         move.close(false);
-                        changed(highlightAppointmentId);
+                        // Sukses (design/04 §14.11, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
+                        // pindah sesi, kotak yang sama pada urut ulang.
+                        changed(
+                            result.kind === 'reschedule'
+                                ? result.booking.appointment.id
+                                : (highlightAppointmentId ?? movedId),
+                        );
+
+                        // B8 (keputusan orchestrator): pindah sesi = entri detail diganti pendaftaran pengganti dari
+                        // respons 201; urut ulang = detail dimuat ulang. Tanpa panel terbuka tidak ada yang dimuat ulang.
+                        if (result.kind === 'reschedule') {
+                            if (movedId !== undefined) {
+                                panels.replaceAppointment(
+                                    movedId,
+                                    result.booking.appointment.id,
+                                );
+                            }
+                        } else if (panels.state.stack.length > 0) {
+                            setDetailReloadToken((token) => token + 1);
+                        }
                     }}
                 />
             )}

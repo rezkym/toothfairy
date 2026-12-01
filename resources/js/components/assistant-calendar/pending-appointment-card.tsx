@@ -56,7 +56,12 @@ export function PendingAppointmentCard({
     const approving = approval.approvingId === pending.id;
     const boxRef = useRef<HTMLButtonElement | null>(null);
     const showActions = !phone && (pending.can_approve || pending.can_reject);
-    const isReschedule = pending.is_reschedule_request === true;
+    const isReschedule = pending.is_reschedule_request;
+    // Ambang sempit (container query): kotak "Pindah jadwal" punya dua label, jadi teks disembunyikan lebih awal (24rem,
+    // V5c N8); kotak menunggu biasa 16rem (V5b N1). Kelas ditulis utuh agar terdeteksi Tailwind.
+    const narrowAt = isReschedule
+        ? { text: '@max-sm:sr-only', dot: '@max-sm:block' }
+        : { text: '@max-3xs:sr-only', dot: '@max-3xs:block' };
 
     function registerBox(element: HTMLButtonElement | null): void {
         boxRef.current = element;
@@ -72,7 +77,8 @@ export function PendingAppointmentCard({
         <div
             data-test={`calendar-pending-${pending.id}`}
             className={cn(
-                'group/pending relative flex w-full shrink-0 items-center rounded-sm border-2 border-dashed border-input bg-card',
+                // `@container`: badge/label menyesuaikan lebar kotak sendiri (kotak menyempit oleh chip sebaris, V5b N1).
+                'group/pending @container relative flex w-full shrink-0 items-center rounded-sm border-2 border-dashed border-input bg-card',
                 phone ? 'min-h-11' : 'h-8',
                 isOpen && 'ring-2 ring-primary',
             )}
@@ -99,7 +105,8 @@ export function PendingAppointmentCard({
                 />
                 <span
                     data-test="card-name"
-                    className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+                    // Nama mendapat prioritas lebar (V5 B11): basis lebar isi, label dan badge menyusut lebih dulu.
+                    className="min-w-0 flex-auto truncate text-sm font-medium text-foreground"
                 >
                     {variant === 'tiny'
                         ? getInitials(pending.patient_name)
@@ -108,13 +115,19 @@ export function PendingAppointmentCard({
                 {isReschedule && (
                     <span
                         data-test="pending-reschedule"
-                        className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground"
+                        title={CALENDAR_TEXT.rescheduleRequest}
+                        className="flex min-w-0 shrink-4 items-center gap-1 text-xs font-medium text-muted-foreground"
                     >
                         <CalendarClock
                             aria-hidden="true"
-                            className="size-3.5"
+                            className="size-4 shrink-0"
                         />
-                        <span className={cn(variant !== 'full' && 'sr-only')}>
+                        <span
+                            className={cn(
+                                'truncate @max-sm:sr-only',
+                                variant !== 'full' && 'sr-only',
+                            )}
+                        >
                             {CALENDAR_TEXT.rescheduleRequest}
                         </span>
                     </span>
@@ -123,12 +136,24 @@ export function PendingAppointmentCard({
                     <Badge
                         tone="warning"
                         className={cn(
-                            'shrink-0',
+                            'min-w-0 shrink-4 justify-start',
                             showActions &&
                                 'group-focus-within/pending:opacity-0 group-hover/pending:opacity-0',
                         )}
+                        title={CALENDAR_TEXT.pendingBadge}
                     >
-                        {CALENDAR_TEXT.pendingBadge}
+                        {/* Kotak sempit (< 16rem): teks sr-only, tampak titik warning; lebih lebar: teks elipsis (V5b N1). */}
+                        <span
+                            data-test="pending-badge-dot"
+                            aria-hidden="true"
+                            className={cn(
+                                'hidden size-1.5 shrink-0 rounded-full bg-warning-solid',
+                                narrowAt.dot,
+                            )}
+                        />
+                        <span className={cn('truncate', narrowAt.text)}>
+                            {CALENDAR_TEXT.pendingBadge}
+                        </span>
                     </Badge>
                 )}
             </button>
@@ -143,7 +168,8 @@ export function PendingAppointmentCard({
                             variant="outline"
                             size="icon"
                             tabIndex={tabIndex}
-                            className="size-7 bg-card"
+                            // 28px juga di ≥768px: `md:size-7` mengalahkan `md:size-10` varian icon (V5 B9).
+                            className="size-7 bg-card md:size-7"
                             aria-label={approveLabel(pending.patient_name)}
                             disabled={approving}
                             onClick={() => approval.approve(pending.id)}
@@ -161,7 +187,8 @@ export function PendingAppointmentCard({
                             variant="ghost"
                             size="icon"
                             tabIndex={tabIndex}
-                            className="size-7 bg-card"
+                            // 28px juga di ≥768px: `md:size-7` mengalahkan `md:size-10` varian icon (V5 B9).
+                            className="size-7 bg-card md:size-7"
                             aria-label={rejectLabel(pending.patient_name)}
                             onClick={(event) =>
                                 onReject(

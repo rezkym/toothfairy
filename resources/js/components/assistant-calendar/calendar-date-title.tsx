@@ -10,10 +10,15 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { calendarDateToLocal, localToCalendarDate } from '@/lib/format-date';
+import { cn } from '@/lib/utils';
 
 type CalendarDateTitleProps = {
-    /** Teks judul: tanggal lengkap (Hari) atau rentang (Week). */
+    /** Teks judul yang tampak: tanggal lengkap (Hari) atau rentang (Week); ponsel memakai bentuk pendek. */
     title: string;
+    /** Tanggal lengkap untuk `aria-label` (selalu lengkap). */
+    fullTitle: string;
+    /** Ponsel: teks 16px (V5b N3). */
+    compact?: boolean;
     /** Tanggal terpilih `Y-m-d`. */
     value: string;
     /** `calendar.today` (penanda hari ini di kalender). */
@@ -28,6 +33,8 @@ type CalendarDateTitleProps = {
  */
 export function CalendarDateTitle({
     title,
+    fullTitle,
+    compact = false,
     value,
     today,
     onChange,
@@ -41,8 +48,11 @@ export function CalendarDateTitle({
                     type="button"
                     variant="ghost"
                     data-test="calendar-date-title"
-                    aria-label={dateTriggerLabel(title)}
-                    className="h-11 min-w-0 gap-1 px-2 text-xl font-semibold text-foreground md:h-10"
+                    aria-label={dateTriggerLabel(fullTitle, title)}
+                    className={cn(
+                        'h-11 w-full min-w-0 justify-start gap-1 font-semibold text-foreground md:h-10',
+                        compact ? 'px-1 text-base' : 'px-2 text-xl',
+                    )}
                 >
                     <span className="truncate">{title}</span>
                     <ChevronDown aria-hidden="true" className="size-4" />

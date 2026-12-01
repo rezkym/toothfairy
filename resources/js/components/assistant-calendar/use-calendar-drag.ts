@@ -87,7 +87,7 @@ function overText(state: DragState): string | null {
     }
 
     if (!isValidTarget(state, over)) {
-        const reason = over.session.move_target?.reason;
+        const reason = over.session.move_target.reason;
 
         return reason ? dragForbiddenText(rangeOf(over.session), reason) : null;
     }
@@ -111,6 +111,71 @@ function clientY(event: Event | null): number | null {
     }
 
     return null;
+}
+
+/** Tombol yang ditahan penyangga: tombol drag eksplisit dan panah (atas/bawah = urutan, kiri/kanan = sesi). */
+const BUFFERED_CODES = new Set([
+    ...KEYBOARD_CODES.start,
+    ...KEYBOARD_CODES.end,
+    ...KEYBOARD_CODES.cancel,
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+]);
+
+/**
+ * Sensor keyboard `@dnd-kit` baru memasang pendengar dokumennya lewat `setTimeout(0)` setelah drag dimulai. Tombol yang
+ * ditekan dalam jeda itu (panah, Tab, Enter tepat setelah Spasi) akan hilang atau dijalankan bawaan peramban (BR2 F4).
+ * Penyangga ini menahan tombol drag di fase tangkap lalu mengirim ulang ke elemen aktif (merambat ke dokumen, tempat
+ * sensor mendengar) setelah sensor siap. Pengerasan R2b S1: tombol dengan pengubah (Ctrl/Meta/Alt) dan tombol lain tidak
+ * ditahan; antrean dibuang bila drag sudah tidak aktif saat dikirim ulang (mis. dibatalkan `resize`), sehingga Spasi yang
+ * dikirim ulang tidak bisa memulai drag baru (selama drag aktif aktivator `@dnd-kit` menolak aktivasi baru). Catatan:
+ * pengiriman langsung ke `document` (saran R2b (a)) dicoba dan menggagalkan Browser test v1 saat berkas V2 berjalan lebih
+ * dulu dalam satu proses (bisect K2 putaran perbaikan 2), jadi tidak dipakai.
+ */
+function bufferEarlyKeys(isActive: () => boolean): void {
+    const queued: KeyboardEvent[] = [];
+
+    function hold(event: KeyboardEvent): void {
+        if (
+            !BUFFERED_CODES.has(event.code) ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        queued.push(event);
+    }
+
+    document.addEventListener('keydown', hold, true);
+
+    // Dua putaran: setTimeout sensor dijadwalkan sesudah onDragStart, jadi pengiriman ulang harus menunggu sesudahnya.
+    setTimeout(() =>
+        setTimeout(() => {
+            document.removeEventListener('keydown', hold, true);
+
+            if (!isActive()) {
+                return;
+            }
+
+            for (const event of queued) {
+                (document.activeElement ?? document.body).dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: event.key,
+                        code: event.code,
+                        shiftKey: event.shiftKey,
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                );
+            }
+        }),
+    );
 }
 
 function focusNextTabbable(from: HTMLElement, backwards: boolean): void {
@@ -239,6 +304,11 @@ export function useCalendarDrag({
 
         announcedRef.current = null;
         lastKeyRef.current = null;
+
+        if (activatorEvent instanceof KeyboardEvent) {
+            bufferEarlyKeys(() => stateRef.current !== null);
+        }
+
         update({
             appointment,
             source,
@@ -296,13 +366,14 @@ export function useCalendarDrag({
         const current = finish();
         const intent = current === null ? null : dropIntent(current);
 
-        if (current === null || intent === null) {
-            onDraggingChange(false);
+        // Drag selesai: selalu kembalikan `dragging` (R2/V5 B1). Selama dialog Pindahkan terbuka, halaman tetap menjeda
+        // polling lewat keadaan dialognya sendiri.
+        onDraggingChange(false);
 
+        if (current === null || intent === null) {
             return;
         }
 
-        // Polling tetap dijeda: dialog Pindahkan terbuka (halaman mengatur jeda selama dialog).
         onMoveRequest({
             appointment: current.appointment,
             session: current.source.session,
