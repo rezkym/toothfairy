@@ -1,7 +1,17 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
-import { makeCalendar } from '@/components/assistant-calendar/calendar-fixtures';
+import {
+    makeCalendar,
+    makeColumn,
+} from '@/components/assistant-calendar/calendar-fixtures';
 import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
 import type {
     CalendarDoctor,
@@ -13,14 +23,39 @@ const get = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({
     router: { get },
     usePage: () => ({ url: '/staff/dashboard' }),
+    Link: ({
+        href,
+        children,
+        ...props
+    }: {
+        href: string;
+        children: React.ReactNode;
+    }) => (
+        <a href={href} {...props}>
+            {children}
+        </a>
+    ),
 }));
 
-// Harapan: design/04 §14.2 (toolbar: "N janji temu" live region W2, "Hari ini" nonaktif bila date == calendar.today (S4),
-// panah, tanggal, Hari/Minggu, Dokter, FreshnessIndicator), design/07 §2d (teks dan aria-label), D-286 (1)/D-301
-// (nilai bawaan tidak ditulis ke URL), design/02 §9 (kotak ikon `--primary-soft` D-312 U4 (d)).
+let phone = false;
+
+beforeEach(() => {
+    phone = false;
+    vi.stubGlobal('matchMedia', () => ({
+        matches: phone,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
+});
+
+// Harapan: design/04 §14.2 v2 (toolbar: "N janji temu" live region W2, "Hari ini" nonaktif bila date == calendar.today (S4),
+// panah, tanggal sebagai judul + pemicu pemilih tanggal, Hari/Minggu, Dokter, "N menunggu" (D-315), kesegaran sebaris di
+// bawah toolbar varian inline (D-319 (4))), §14.9 (ponsel), design/07 §2d (teks dan aria-label), D-286 (1)/D-301 (nilai
+// bawaan tidak ditulis ke URL), design/02 §9 (kotak ikon `--primary-soft` D-312 U4 (d)).
 afterEach(() => {
     cleanup();
     get.mockReset();
+    vi.unstubAllGlobals();
 });
 
 const DOCTORS: CalendarDoctor[] = [
@@ -47,6 +82,7 @@ function renderToolbar(
             lastUpdatedAt="2026-11-30T07:32:05.000000Z"
             isStale={false}
             onRetry={onRetry}
+            pendingCount={0}
             {...props}
         />,
     );
@@ -185,11 +221,174 @@ describe('CalendarToolbar — navigasi tanggal lewat Inertia (D-286, D-301)', ()
     });
 });
 
-describe('CalendarToolbar — filter dan kesegaran', () => {
-    it('pemilih tanggal berlabel "Tanggal" dan filter "Dokter: Semua" (Hari)', () => {
+describe('CalendarToolbar — tanggal sebagai judul (D-319 (4))', () => {
+    it('Hari: teks 20px/600 "Rabu, 2 Desember 2026" sebagai tombol ghost pemicu pemilih tanggal; aria-label lengkap', () => {
         renderToolbar();
 
-        expect(screen.getByRole('button', { name: /^Tanggal:/ })).toBeTruthy();
+        const trigger = screen.getByRole('button', {
+            name: 'Tanggal: Rabu, 2 Desember 2026, ubah tanggal',
+        });
+
+        expect(trigger.textContent).toContain('Rabu, 2 Desember 2026');
+        expect(trigger.className).toContain('text-xl');
+        expect(trigger.className).toContain('font-semibold');
+        expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+        expect(trigger.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+            'true',
+        );
+    });
+
+    it('Minggu: rentang tanggal kolom "30 Nov – 6 Des 2026"', () => {
+        render(
+            <CalendarToolbar
+                calendar={makeCalendar({
+                    columns: [
+                        makeColumn({
+                            key: 'day-2026-11-30',
+                            date: '2026-11-30',
+                        }),
+                        makeColumn({
+                            key: 'day-2026-12-06',
+                            date: '2026-12-06',
+                        }),
+                    ],
+                })}
+                filters={{ date: '2026-12-02', view: 'week', doctor_id: 5 }}
+                doctors={DOCTORS}
+                lastUpdatedAt={null}
+                isStale={false}
+                onRetry={vi.fn()}
+                pendingCount={0}
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Tanggal: 30 Nov – 6 Des 2026, ubah tanggal',
+            }),
+        ).toBeTruthy();
+    });
+
+    it('memilih tanggal di popover = kunjungan Inertia date', () => {
+        renderToolbar();
+
+        fireEvent.click(screen.getByRole('button', { name: /^Tanggal: Rabu/ }));
+        fireEvent.click(
+            screen.getAllByRole('button', {
+                name: /(^|, )10 Desember 2026(,|$)/,
+            })[0],
+        );
+
+        expect(
+            new URL(visited().url, 'http://x').searchParams.get('date'),
+        ).toBe('2026-12-10');
+    });
+});
+
+describe('CalendarToolbar — "N menunggu" (D-315)', () => {
+    it('disembunyikan bila 0', () => {
+        renderToolbar();
+
+        expect(screen.queryByText(/menunggu$/)).toBeNull();
+    });
+
+    it('tautan ke Persetujuan: titik warning, teks "6 menunggu", aria-label lengkap', () => {
+        renderToolbar(DAY, { pendingCount: 6 });
+
+        const link = screen.getByRole('link', {
+            name: '6 pendaftaran menunggu persetujuan, buka Persetujuan',
+        });
+
+        expect(link.getAttribute('href')).toBe('/staff/approvals');
+        expect(link.textContent).toBe('6 menunggu');
+        expect(link.querySelector('[aria-hidden="true"]')?.className).toContain(
+            'bg-warning-solid',
+        );
+        expect(link.className).toContain('h-11');
+        expect(link.className).toContain('md:h-8');
+    });
+});
+
+describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
+    it('satu baris di ≥1280px (xl:flex-row), dua baris di bawahnya; kesegaran di bawah toolbar rata kanan', () => {
+        renderToolbar();
+
+        const bar = document.querySelector('[data-test="calendar-toolbar"]');
+        const freshness = document.querySelector(
+            '[data-test="calendar-freshness"]',
+        );
+
+        expect(bar?.className).toContain('xl:flex-row');
+        expect(bar?.className).toContain('flex-col');
+        expect(freshness?.className).toContain('justify-end');
+        expect(bar?.contains(freshness as Node)).toBe(false);
+    });
+
+    it('urutan DOM desktop: hitungan, Hari ini, panah, tanggal, tampilan, dokter', () => {
+        renderToolbar(DAY, { pendingCount: 2 });
+
+        const order = [
+            ...document.querySelectorAll(
+                '[data-test="calendar-toolbar"] [data-toolbar-item]',
+            ),
+        ].map((element) => element.getAttribute('data-toolbar-item'));
+
+        expect(order).toEqual([
+            'count',
+            'today',
+            'arrows',
+            'date',
+            'view',
+            'doctor',
+            'pending',
+        ]);
+    });
+
+    it('ponsel: baris 1 tanggal + panah + Hari ini; baris 2 tampilan + dokter + menunggu; hitungan di baris kecil bersama kesegaran', () => {
+        phone = true;
+        renderToolbar(DAY, { pendingCount: 2 });
+
+        const order = [
+            ...document.querySelectorAll(
+                '[data-test="calendar-toolbar"] [data-toolbar-item]',
+            ),
+        ].map((element) => element.getAttribute('data-toolbar-item'));
+
+        expect(order).toEqual([
+            'date',
+            'arrows',
+            'today',
+            'view',
+            'doctor',
+            'pending',
+        ]);
+
+        const small = document.querySelector(
+            '[data-test="calendar-freshness"]',
+        );
+
+        expect(small?.textContent).toContain('5 janji temu');
+        expect(small?.querySelector('[aria-live]')).not.toBeNull();
+    });
+
+    it('ponsel Hari: pemilih dokter tanpa "Semua dokter", bawaan dokter pertama (tafsiran orchestrator)', () => {
+        phone = true;
+        renderToolbar();
+
+        const combobox = screen.getByRole('combobox', { name: 'Dokter' });
+
+        expect(combobox.textContent).toBe('Dokter: drg. Rina');
+
+        fireEvent.click(combobox);
+
+        expect(screen.queryByText('Semua dokter')).toBeNull();
+    });
+});
+
+describe('CalendarToolbar — filter dan kesegaran', () => {
+    it('filter "Dokter: Semua" (Hari, desktop)', () => {
+        renderToolbar();
+
         expect(
             screen.getByRole('combobox', { name: 'Dokter' }).textContent,
         ).toBe('Dokter: Semua');
@@ -203,13 +402,16 @@ describe('CalendarToolbar — filter dan kesegaran', () => {
         ).toBe('Dokter: drg. Budi');
     });
 
-    it('FreshnessIndicator: segar menampilkan jam zona sumbu; basi menampilkan "Muat ulang" yang memanggil onRetry', () => {
+    it('kesegaran sebaris (varian inline): segar menampilkan jam zona sumbu; basi tanpa Alert + "Muat ulang" memanggil onRetry', () => {
         const { onRetry } = renderToolbar();
 
         expect(screen.getByText('Diperbarui 14.32.05')).toBeTruthy();
 
         cleanup();
         const retry = renderToolbar(DAY, { isStale: true });
+
+        expect(screen.getByText('Belum diperbarui sejak 14.32')).toBeTruthy();
+        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
 
         fireEvent.click(screen.getByRole('button', { name: 'Muat ulang' }));
 

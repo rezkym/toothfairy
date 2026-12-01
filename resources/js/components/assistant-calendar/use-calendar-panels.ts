@@ -41,6 +41,18 @@ export function useCalendarPanels(): CalendarPanels {
             }),
         openWalkIn: (session, trigger = null) =>
             setState({ stack: [{ type: 'walk-in', session }], trigger }),
+        // Chip "+N pasien" (D-313): panel daftar pasien sesi selalu paling bawah tumpukan (design/04 §16).
+        openSessionList: (session, columnKey, trigger = null) =>
+            setState({
+                stack: [
+                    {
+                        type: 'session-list',
+                        session_id: session.id,
+                        column_key: columnKey,
+                    },
+                ],
+                trigger,
+            }),
     };
 
     function close(): void {

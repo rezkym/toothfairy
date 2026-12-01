@@ -250,24 +250,49 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 
 **Sepuluh test merah sementara** pada cabang backend (`RescheduleAppointmentTest` BOOK-10 dataset `registered` dan `late`, `AssignmentOnboardingTest` TC-13, `MedicalEditDelegationRequestTest` ACCESS-10, `MedicalEditDelegationTest` TC-28, `RequestMedicalRecordChangeTest` TC-25, `DoctorLateToleranceTest` TC-14, ditambah tiga test yang diselaraskan di atas: `DashboardPendingApprovalsTest` 1 dan `StaffDashboardTest` 2) **hanya karena** `staff/assistant-dashboard.tsx` belum ada saat itu (manifest Vite). Harapannya **tidak berubah**; B membuktikan dengan salinan sementara 8 berkas yang diberi `withoutVite()`: 305/305 hijau, salinan dihapus. Diverifikasi ulang setelah integrasi dan `npm run build` (F2).
 
+**Test v1 yang diubah di F1 kalender asisten v2 (1 Des 2026) [D-313..D-323]:** diubah hanya bila bertentangan dengan keputusan v2, dengan pengganti setara atau lebih ketat; tidak ada test yang dihapus tanpa pengganti, di-skip, atau diberi `sleep` (ATURAN-V2 §3). Rincian per berkas di laporan worker:
+
+- **Feature (B2-LAPORAN §4):** `AssistantCalendarPageTest` bentuk sesi (+ `move_target`, `can_reorder`, `pending_appointments`; D-315, D-316), urutan kotak (`queue_number` → `sort_order`, pending hanya di `pending_appointments`; D-317 (i), D-315), batas query NFR-08 (batas ≤ 12/≤ 14 **tidak berubah**, data uji ditambah pending; D-315, D-323); `CalendarAppointmentDetailTest` whitelist (+ `reschedule_from`; D-323) dan dataset `actions` (+ `approve`/`reject`/`reorder`/`reschedule`; D-315, D-316). `RescheduleAppointmentTest` **tidak diubah**.
+- **Vitest kalender (K2-LAPORAN §3):** `calendar-geometry` (skala dinamis → skala tetap + tabel aturan muat `design/04` §14.4; D-314), `calendar-grid` (blok → pita, tanpa gulir/region, urut `sort_order`, "Daftarkan" dan alasan walk-in saat hover/fokus; D-313, D-314, D-317, D-318), `appointment-card` (anatomi kotak §14.5; D-313, D-318), `assistant-dashboard` (banner BOOK-17 → tanpa banner + "N menunggu"; D-315), `calendar-toolbar` (tanggal-judul, kesegaran sebaris; D-319), `calendar-source` (lebih ketat; D-314).
+- **Vitest panel (P2-LAPORAN §3):** `calendar-panels` celah (`md:-translate-x-28` → `md:-translate-x-31`; D-321), `exam-stepper` (warna D-312 U4 (e) → D-320, + tiga test gerak), `visit-history-panel` (judul test saja + test kartu; D-321).
+
 ### 3d. Browser test kalender asisten (1 Des 2026) [D-306..D-312]
 
 `tests/Browser/AssistantCalendarTest.php` (F2-BR): **11 test** (10 `it()`, satu dengan dataset `['doctor', 'admin']` = 2 kasus). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar` dan komponen oleh Vitest; di sini hanya yang butuh browser nyata. Sesi dibuat berjalan di hari lokal cabang WIB (browser tidak memakai `travelTo`; pola `QueuePollingTest`). Selector memakai `data-test` (`calendar-frame`, `calendar-panel-{detail|wizard|history|walk-in}`, `calendar-count`).
 
 | Kasus | Dasar |
 |---|---|
-| Asisten murni membuka `/dashboard` dan melihat kalender (toolbar, kolom dokter, blok sesi, kartu) | D-307, `design/04` §14 |
+| Asisten murni membuka `/dashboard` dan melihat kalender (toolbar, kolom dokter, blok sesi, kartu) **[v2: pita sesi dan kotak, lihat tabel v2]** | D-307, `design/04` §14 |
 | Dokter dan admin tetap melihat dashboard lama, bukan kalender (dataset 2 kasus) | D-307 |
-| 390/768/1440 tanpa scroll horizontal halaman; di 390 kalender bergeser di bingkainya; kartu ≥44px di ponsel | NFR-01, `design/04` §14.3, §14.5 |
-| Keyboard: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu | `design/07` §5, `design/04` §14.5, §16 |
+| 390/768/1440 tanpa scroll horizontal halaman; di 390 kalender bergeser di bingkainya; kartu ≥44px di ponsel **[diganti D-319 (7), D-314: di 390 tampilan Hari satu dokter selebar bingkai (tanpa geser mendatar); kotak 32px desktop, ≥44px ponsel; lihat tabel v2]** | NFR-01, `design/04` §14.3, §14.5 |
+| Keyboard: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu **[v2 D-316 (f): Enter tetap membuka detail; Spasi kini mengambil kotak `can_drag`, bukan membuka panel]** | `design/07` §5, `design/04` §14.5, §16 |
 | Klik kartu → detail → wizard langkah 1 → Lanjut → langkah 2 → riwayat bertumpuk → `>` → Batal/Esc + dialog buang isian | `design/04` §15–§17, D-312 U2/U3 |
 | Simpan wizard `direct` sebagian → PATCH lalu permintaan perubahan; DB berubah; tombol menjadi "Edit catatan pemeriksaan" | `03` §2.2 "Penyimpanan wizard", D-308, D-312 U2 |
 | Aksi status dari dropdown (check-in) mengubah status kartu tanpa pindah halaman | `design/04` §17, `03` §2.2 |
-| Ruang kosong → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kartu baru tersorot "Baru" | `design/04` §14.4, §19, D-309, D-312 U5 |
-| Ruang kosong saat kuota penuh menampilkan alasan server dan tidak membuka walk-in | D-309, `03` §2.2 |
+| Ruang kosong → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kartu baru tersorot "Baru" **[v2 D-318 (6): "Daftarkan" tampak saat hover/fokus pita, atau lewat chip bila area tidak muat]** | `design/04` §14.4, §19, D-309, D-312 U5 |
+| Ruang kosong saat kuota penuh menampilkan alasan server dan tidak membuka walk-in **[diganti D-318 (keputusan user, mengganti sebagian D-309): alasan tampak hanya saat hover/fokus pita dan selalu ada di `title`/`aria-label` pita; tetap tidak membuka walk-in]** | D-309, D-318, `03` §2.2 |
 | Reload berkala tidak memutus panel yang terbuka dan kartu di belakangnya diperbarui | `03` §2.2 "Polling", P-LAPORAN §4 |
 
 **`wait(11)` beralasan (§3 butir 6):** satu-satunya jeda tetap di berkas ini ada di test polling (`AssistantCalendarTest.php:415-417`). Interval polling kalender 10 detik (`POLLING_INTERVAL_SLOW_MS`) lebih lama dari batas assertion Pest Browser 5 detik, sehingga assertion yang diulang otomatis menyerah sebelum siklus polling terjadi; `wait(11)` menunggu satu siklus penuh, lalu assertion biasa. Alasannya ditulis di komentar test. Test ini juga **tidak boleh dipercepat** dengan mengubah interval di kode produksi.
+
+**Harapan Browser test v2 (BR2) [D-313..D-323; rencana F2 butir 2; diambil dari dokumen, bukan dari kode].** Baris v1 bertanda "[diganti …]" atau "[v2 …]" di atas diubah menurut tabel berikut; selebihnya tetap. Viewport mengikuti `design/02` §11 (390 / 768 / 1440).
+
+| Kasus v2 | Dasar |
+|---|---|
+| Di **1440×900** sumbu jam memperlihatkan **±8 jam** tanpa gulir halaman: skala tetap 80px per jam (`--calendar-hour-height`) | D-314, `design/02` §7.4, `design/04` §14.3 |
+| **Tidak ada region gulir di dalam pita sesi** (tanpa `tabindex=0`/`overflow` bergulir di pita); satu pasien = satu kotak satu baris; kotak yang tidak muat diringkas ke chip "+N pasien" / "N pasien" yang membuka panel daftar pasien sesi | D-313, `design/04` §14.4, §14.12 |
+| Ukuran kotak: 32px (`h-8`) desktop, ≥ 44px ponsel; pita 30 menit di ponsel bisa diketuk di batas dua pita berurutan (area sentuh 44px) | D-314, `design/04` §14.5, §14.9 (R2a T16) |
+| **Celah 12px** antara tepi kanan panel teratas dan tepi kiri intip panel di bawahnya; intip tetap ±112px | D-321, `design/04` §16.2, `design/02` §7.4 |
+| **Drag urut ulang** di pita yang sama dan **drag pindah sesi** ke pita sah → dialog Pindahkan dengan alasan wajib → sukses: toast, kotak (atau kotak pengganti) tersorot "Baru" dan menerima fokus; tujuan terlarang tidak menyala dan tidak membuka dialog | D-316, D-317, `design/04` §14.11, §14.13 |
+| **Keyboard drag:** Spasi pada kotak mengambil (tidak membuka panel); panah atas/bawah = urutan, kiri/kanan = sesi; Enter melepas (dialog); Esc dan Tab membatalkan; Enter pada kotak diam membuka panel tanpa drag; fase diumumkan `aria-live` | D-316 (f), `design/04` §14.11, `07` §5a |
+| **"Pindahkan…"** di panel detail (dan per baris panel daftar sesi) membuka dialog yang sama tanpa drag (WCAG 2.5.7) | D-316 (6), `design/04` §14.11–§14.13 |
+| **Pending:** kotak menunggu tampil setelah kotak berantrean, tanpa nomor, badge "Belum disetujui"; **Setujui** (hover/fokus kotak atau kaki panel detail) mengubahnya menjadi kotak berantrean; **Tolak** membuka dialog alasan `RejectDialog` lalu kotak hilang; tanpa banner BOOK-17, tombol "N menunggu" menuju Persetujuan | D-315, `design/04` §14.1, §14.2, §14.5a, §17 |
+| **Permintaan pindah jadwal pasien:** kotak menunggu berlabel **"Pindah jadwal"**; panel detail menampilkan kotak "Jadwal lama" beserta catatan server | D-323, `design/04` §14.5a, §17, `07` §2d |
+| Panel daftar pasien sesi: "Atur urutan" dengan pegangan drag **dan** tombol Naikkan/Turunkan, alasan wajib, simpan → urutan kalender dan layar Antrean sama (`sort_order`) | D-317 (i), (iv), `design/04` §14.12 |
+| Ponsel 390: tampilan Hari satu dokter per layar, kolom selebar bingkai, halaman tanpa scroll horizontal; toolbar 2 baris | D-319 (7), `design/04` §14.9 |
+| Toolbar ≥ 1280 satu baris; `h1` "Dashboard" hanya untuk pembaca layar; kesegaran sebaris di bawah toolbar (basi tanpa kotak `Alert`) | D-319, `design/04` §14.1, §14.2 |
+| Dokter dan admin tetap memakai dashboard lama (tetap) | D-307 |
+| Week 7 kolom muat di bingkai 1440 (`[VERIFIKASI]` A1 #24; dicek BR2/V5) | `design/04` §14.8 |
 
 ## 4. Pemetaan TC PRD → test
 

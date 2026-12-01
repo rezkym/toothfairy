@@ -1,27 +1,32 @@
+import { useDroppable } from '@dnd-kit/core';
 import { Plus } from 'lucide-react';
 import type { Ref } from 'react';
-import { AppointmentCard } from '@/components/assistant-calendar/appointment-card';
-import { slotStyle } from '@/components/assistant-calendar/calendar-geometry';
+import type { BoxVariant } from '@/components/assistant-calendar/appointment-card';
+import { DraggableCard } from '@/components/assistant-calendar/draggable-card';
+import { sessionBoxes } from '@/components/assistant-calendar/calendar-drag';
+import {
+    fitSessionBoxes,
+    sessionHeightPx,
+    slotStyle,
+} from '@/components/assistant-calendar/calendar-geometry';
+import type { SessionFit } from '@/components/assistant-calendar/calendar-geometry';
 import {
     CALENDAR_TEXT,
-    capacityText,
+    chipLabel,
+    chipText,
     sessionLabel,
-    sessionPatientsLabel,
+    sessionShortLabel,
     walkInButtonLabel,
-    walkInButtonText,
 } from '@/components/assistant-calendar/calendar-text';
+import { PendingAppointmentCard } from '@/components/assistant-calendar/pending-appointment-card';
+import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import {
     formatSessionTime,
-    SESSION_STATE_TONE,
     sessionLocalTime,
 } from '@/components/sessions/session-options';
 import { formatPlainTimeRange } from '@/lib/format-date';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import type {
-    CalendarAppointment,
-    CalendarSession,
-} from '@/types/assistant-calendar';
+import type { CalendarSession } from '@/types/assistant-calendar';
 
 const MAX_LANES = 4;
 
@@ -34,214 +39,304 @@ const LANE_LEFT = [
     ['left-0', 'left-1/4', 'left-1/2', 'left-3/4'],
 ] as const;
 
+const FOCUS_RING =
+    'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
+/** Kontrol tunggal pita 40px di ponsel: area sentuh diperluas 2px atas-bawah menjadi 44px (design/04 §14.9). */
+const SINGLE_CONTROL =
+    'relative h-full after:absolute after:inset-x-0 after:-inset-y-0.5';
+
+/** Garis sisip drag (design/04 §14.11): sebelum atau sesudah kotak tertentu di pita asal. */
+export type InsertMark = { id: number; edge: 'before' | 'after' };
+
 type SessionBlockProps = {
     session: CalendarSession;
     lane: number;
     lanes: number;
     axisStartHour: number;
-    /** Kolom sempit (Week): kartu pasien memakai varian ringkas; juga bila sesi berbagi lajur (beririsan). */
-    compact: boolean;
+    variant: BoxVariant;
+    phone: boolean;
+    columnKey: string;
+    /** Zona sumbu: jam label tanpa singkatan zona bila zona cabang sama (D-311 (1)). */
+    axisTimezone: string;
     openAppointmentId: number | null;
     newAppointmentIds: ReadonlySet<number>;
-    /** Kartu yang boleh di urutan Tab (roving): kunci `kolom:id` atau null. */
+    /** Kotak yang boleh di urutan Tab (roving): kunci `kolom:id` atau null. */
     activeCardKey: string | null;
-    columnKey: string;
-    /** Zona sumbu kalender: jam di header tanpa singkatan zona bila zona cabang sama (D-311 (1)). */
-    axisTimezone: string;
+    /** Kotak yang sedang diambil atau menunggu dialog pindah (bayangan). */
+    dragSourceId: number | null;
+    /** Pita tujuan sah dari sesi lain sedang di bawah drag (cincin + `--primary-soft`). */
+    isDropTarget: boolean;
+    insertMark: InsertMark | null;
     registerCard: (key: string) => Ref<HTMLButtonElement>;
+    registerSession: (key: string) => Ref<HTMLDivElement>;
     onOpenAppointment: (id: number, trigger: HTMLElement) => void;
     onOpenWalkIn: (session: CalendarSession, trigger: HTMLElement) => void;
+    onOpenSessionList: (
+        session: CalendarSession,
+        columnKey: string,
+        trigger: HTMLElement,
+    ) => void;
+    onReject: (target: RejectTarget, trigger: HTMLElement) => void;
+    onChanged: () => void;
 };
 
-export function sortedAppointments(
-    appointments: CalendarAppointment[],
-): CalendarAppointment[] {
-    return [...appointments].sort(
-        (a, b) => a.queue_number - b.queue_number || a.id - b.id,
-    );
-}
-
 /**
- * Blok sesi (design/04 §14.4, D-312 U4 (c)): latar `--primary-soft`, header selalu terlihat (jam berwarna
- * `--primary-active`, cabang, kuota, badge), isi bergulir di dalam blok sehingga tinggi blok tetap jujur terhadap sumbu.
+ * Pita sesi (design/04 §14.4 v2, D-313, D-318): latar `--muted` netral tanpa header/badge, label kecil "09.30–10.00 · 5/5",
+ * kotak satu per pendaftaran menurut aturan muat deterministik (tanpa gulir), chip "+N pasien" ke panel daftar sesi, dan
+ * area "Daftarkan" yang tampak saat hover/fokus.
  */
 export function SessionBlock({
     session,
     lane,
     lanes,
     axisStartHour,
-    compact,
+    variant,
+    phone,
+    columnKey,
+    axisTimezone,
     openAppointmentId,
     newAppointmentIds,
     activeCardKey,
-    columnKey,
-    axisTimezone,
+    dragSourceId,
+    isDropTarget,
+    insertMark,
     registerCard,
+    registerSession,
     onOpenAppointment,
     onOpenWalkIn,
+    onOpenSessionList,
+    onReject,
+    onChanged,
 }: SessionBlockProps) {
+    const sessionKey = `${columnKey}:${session.id}`;
+    const { setNodeRef } = useDroppable({
+        id: `session:${sessionKey}`,
+        data: { columnKey, session },
+    });
     const range = formatSessionTime(session);
     // Zona cabang sama dengan zona sumbu: jam tanpa singkatan (sumbu sudah menyebut zona); beda: pakai singkatan (D-311 (1)).
-    const headerRange =
+    const shortRange =
         session.branch_timezone === axisTimezone
             ? formatPlainTimeRange(
                   sessionLocalTime(session.starts_at, session.branch_timezone),
                   sessionLocalTime(session.ends_at, session.branch_timezone),
               )
             : range;
-    const capacity = capacityText(session.filled_capacity, session.capacity);
     const laneCount = Math.min(lanes, MAX_LANES);
     const laneIndex = Math.min(lane, laneCount - 1);
-    const isFull = session.remaining_capacity === 0;
+    const boxes = sessionBoxes(session);
+    const fit = fitSessionBoxes(
+        sessionHeightPx(session.end_minute - session.start_minute),
+        boxes.length,
+        session.walk_in.available,
+        phone,
+    );
+    const label = sessionLabel({
+        range,
+        doctorName: session.doctor_name,
+        branchName: session.branch_name,
+        stateLabel: session.state_label,
+        filled: session.filled_capacity,
+        capacity: session.capacity,
+        isRunning: session.is_running,
+        isFull: session.remaining_capacity === 0,
+        continuesBefore: session.continues_before,
+        continuesAfter: session.continues_after,
+        walkInReason: session.walk_in.available ? null : session.walk_in.reason,
+    });
+    const registerBand = registerSession(sessionKey);
 
     return (
         <div
+            ref={(element) => {
+                setNodeRef(element);
+
+                if (typeof registerBand === 'function') {
+                    registerBand(element);
+                }
+            }}
             role="group"
             data-test={`calendar-session-${session.id}`}
-            aria-label={sessionLabel(
-                range,
-                session.doctor_name,
-                session.branch_name,
-                session.filled_capacity,
-                session.capacity,
-            )}
+            aria-label={label}
+            title={label}
             style={slotStyle(
                 session.start_minute,
                 session.end_minute,
                 axisStartHour,
             )}
             className={cn(
-                'absolute top-(--slot-top) flex h-(--slot-height) flex-col overflow-hidden rounded-lg border border-border bg-primary-soft',
+                'group absolute top-(--slot-top) flex h-(--slot-height) flex-col gap-2 rounded-lg border-l-2 border-border',
+                fit.singleControl ? 'px-1 py-0' : 'overflow-hidden p-1',
+                isDropTarget
+                    ? 'bg-primary-soft ring-2 ring-primary'
+                    : 'bg-muted',
                 LANE_WIDTH[laneCount - 1],
                 LANE_LEFT[laneCount - 1][laneIndex],
             )}
         >
-            <div
-                data-test={`calendar-session-header-${session.id}`}
-                title={`${range}, ${session.branch_name}, ${capacity}`}
-                className={cn(
-                    // Tinggi header TETAP per tampilan (`HEADER_UNITS` di `calendar-geometry.ts`, dijaga test): Hari 60px, ringkas 88px.
-                    'flex shrink-0 flex-col gap-0.5 overflow-hidden px-2 py-1.5',
-                    compact ? 'h-22' : 'h-15',
-                )}
-            >
-                <div
-                    data-test="session-header-main"
-                    className="flex h-5 items-center gap-2"
+            {fit.showLabel && (
+                <p
+                    data-test={`calendar-session-label-${session.id}`}
+                    className="h-4 shrink-0 truncate text-xs leading-4 font-medium text-muted-foreground tabular-nums"
                 >
-                    <span className="min-w-0 truncate text-sm font-semibold text-primary-active tabular-nums">
-                        {headerRange}
-                    </span>
-                    {!compact && (
-                        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                            {session.branch_name}
-                        </span>
+                    {sessionShortLabel(
+                        shortRange,
+                        session.filled_capacity,
+                        session.capacity,
                     )}
-                    <span className="ml-auto shrink-0 text-xs text-foreground tabular-nums">
-                        {capacity}
-                    </span>
-                </div>
+                </p>
+            )}
+            {fit.visibleCount > 0 && (
                 <div
-                    data-test="session-badges"
+                    data-test="calendar-box-list"
                     className={cn(
-                        'flex gap-1',
-                        compact ? 'flex-wrap' : 'flex-nowrap overflow-hidden',
+                        'flex shrink-0 flex-col gap-2',
+                        fit.singleControl && 'h-full',
                     )}
                 >
-                    {/* Urutan: badge terpanjang dulu, supaya tiga badge muat dua baris di kolom ringkas (160px). */}
-                    {session.is_running && (
-                        <Badge tone="brand">{CALENDAR_TEXT.running}</Badge>
-                    )}
-                    <Badge tone={SESSION_STATE_TONE[session.state]}>
-                        {session.state_label}
-                    </Badge>
-                    {isFull && (
-                        <Badge tone="neutral">{CALENDAR_TEXT.full}</Badge>
-                    )}
-                    {session.continues_before && (
-                        <span className="min-w-0 truncate text-xs text-muted-foreground">
-                            {CALENDAR_TEXT.continuesBefore}
-                        </span>
-                    )}
-                    {session.continues_after && (
-                        <span className="min-w-0 truncate text-xs text-muted-foreground">
-                            {CALENDAR_TEXT.continuesAfter}
-                        </span>
-                    )}
-                </div>
-            </div>
-            <div
-                tabIndex={0}
-                aria-label={sessionPatientsLabel(range)}
-                className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-1 outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
-            >
-                {sortedAppointments(session.appointments).map((appointment) => {
-                    const key = `${columnKey}:${appointment.id}`;
+                    {boxes.slice(0, fit.visibleCount).map((box) => {
+                        const key = `${columnKey}:${box.id}`;
+                        const tabIndex = activeCardKey === key ? 0 : -1;
 
-                    return (
-                        <AppointmentCard
-                            key={key}
-                            ref={registerCard(key)}
-                            appointment={appointment}
-                            compact={compact || lanes > 1}
-                            isOpen={openAppointmentId === appointment.id}
-                            isNew={newAppointmentIds.has(appointment.id)}
-                            tabIndex={activeCardKey === key ? 0 : -1}
-                            onOpen={(trigger) =>
-                                onOpenAppointment(appointment.id, trigger)
-                            }
-                        />
-                    );
-                })}
-                <FreeSpace
+                        return (
+                            <div key={key} className="relative shrink-0">
+                                {insertMark?.id === box.id && (
+                                    <span
+                                        data-test="calendar-insert-line"
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'pointer-events-none absolute inset-x-0 h-0.5 rounded-full bg-primary',
+                                            insertMark.edge === 'before'
+                                                ? '-top-1.5'
+                                                : '-bottom-1.5',
+                                        )}
+                                    />
+                                )}
+                                {box.is_pending ? (
+                                    <PendingAppointmentCard
+                                        ref={registerCard(key)}
+                                        pending={box}
+                                        range={range}
+                                        isOpen={openAppointmentId === box.id}
+                                        tabIndex={tabIndex}
+                                        variant={variant}
+                                        phone={phone}
+                                        onOpen={(trigger) =>
+                                            onOpenAppointment(box.id, trigger)
+                                        }
+                                        onReject={onReject}
+                                        onChanged={onChanged}
+                                    />
+                                ) : (
+                                    <DraggableCard
+                                        ref={registerCard(key)}
+                                        dragId={`box:${key}`}
+                                        dragData={{ columnKey, session }}
+                                        appointment={box}
+                                        isOpen={openAppointmentId === box.id}
+                                        isNew={newAppointmentIds.has(box.id)}
+                                        isDragSource={dragSourceId === box.id}
+                                        tabIndex={tabIndex}
+                                        variant={variant}
+                                        phone={phone}
+                                        fillHeight={fit.singleControl}
+                                        onOpen={(trigger) =>
+                                            onOpenAppointment(box.id, trigger)
+                                        }
+                                    />
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+            {fit.chip !== null && (
+                <button
+                    type="button"
+                    data-test={`calendar-session-chip-${session.id}`}
+                    aria-label={chipLabel(fit.chip, range)}
+                    onClick={(event) =>
+                        onOpenSessionList(
+                            session,
+                            columnKey,
+                            event.currentTarget,
+                        )
+                    }
+                    className={cn(
+                        'shrink-0 self-start rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground tabular-nums hover:bg-accent',
+                        FOCUS_RING,
+                        chipHeight(fit, phone),
+                    )}
+                >
+                    {chipText(fit.chip)}
+                </button>
+            )}
+            {fit.showRegister && (
+                <RegisterButton
                     session={session}
                     range={range}
+                    phone={phone}
+                    single={fit.singleControl}
                     onOpenWalkIn={onOpenWalkIn}
                 />
-            </div>
+            )}
+            {!session.walk_in.available &&
+                session.walk_in.reason !== null &&
+                !fit.singleControl && (
+                    <p
+                        data-test="calendar-free-space"
+                        aria-disabled="true"
+                        className="min-h-0 shrink truncate px-1 text-xs text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                    >
+                        {session.walk_in.reason}
+                    </p>
+                )}
         </div>
     );
 }
 
-/** Ruang kosong di bawah kartu terakhir (design/04 §14.4, D-309): tombol walk-in, atau alasan dari server. */
-function FreeSpace({
+function chipHeight(fit: SessionFit, phone: boolean): string {
+    if (fit.singleControl) {
+        return cn(SINGLE_CONTROL, 'w-full');
+    }
+
+    return phone ? 'min-h-11' : 'h-6';
+}
+
+/**
+ * Area "Daftarkan" (design/04 §14.4 "Ruang kosong", D-318 (6)): desktop tampak hanya saat hover pita atau fokus, ponsel ikon
+ * `Plus` 24px yang selalu tampak dengan area 44px. Selalu fokusabel dengan nama lengkap.
+ */
+function RegisterButton({
     session,
     range,
+    phone,
+    single,
     onOpenWalkIn,
 }: {
     session: CalendarSession;
     range: string;
+    phone: boolean;
+    single: boolean;
     onOpenWalkIn: (session: CalendarSession, trigger: HTMLElement) => void;
 }) {
-    if (session.walk_in.available) {
-        return (
-            <button
-                type="button"
-                data-test="calendar-free-space"
-                aria-label={walkInButtonLabel(
-                    range,
-                    session.remaining_capacity,
-                )}
-                onClick={(event) => onOpenWalkIn(session, event.currentTarget)}
-                className="flex min-h-11 w-full flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-input text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-            >
-                <Plus aria-hidden="true" className="size-4" />
-                {walkInButtonText(session.remaining_capacity)}
-            </button>
-        );
-    }
-
-    if (session.walk_in.reason === null) {
-        return null;
-    }
-
     return (
-        <p
+        <button
+            type="button"
             data-test="calendar-free-space"
-            aria-disabled="true"
-            className="px-1 py-2 text-xs text-muted-foreground"
+            aria-label={walkInButtonLabel(range, session.remaining_capacity)}
+            onClick={(event) => onOpenWalkIn(session, event.currentTarget)}
+            className={cn(
+                'flex w-full shrink-0 items-center rounded-sm text-xs font-medium text-muted-foreground hover:bg-accent',
+                FOCUS_RING,
+                phone
+                    ? 'justify-end px-1'
+                    : 'h-8 gap-1 px-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+                phone && (single ? SINGLE_CONTROL : 'min-h-11'),
+            )}
         >
-            {session.walk_in.reason}
-        </p>
+            <Plus aria-hidden="true" className={phone ? 'size-6' : 'size-4'} />
+            {!phone && CALENDAR_TEXT.registerShort}
+        </button>
     );
 }

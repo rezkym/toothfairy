@@ -3,16 +3,25 @@ import type {
     CalendarAppointment,
     CalendarColumn,
     CalendarException,
+    CalendarPendingAppointment,
     CalendarSession,
 } from '@/types/assistant-calendar';
 
-/** Data uji kalender asisten (hanya dipakai test; bentuk mengikuti `types/assistant-calendar.ts`). */
+/**
+ * Data uji kalender asisten (hanya dipakai test; bentuk mengikuti `types/assistant-calendar.ts`). Field v2 (D-313..D-317)
+ * ditulis sesuai kontrak `03` §2.2 karena server B2 belum ada: bawaan kotak Terdaftar = boleh diurutkan dan dipindah.
+ */
 export function makeAppointment(
     overrides: Partial<CalendarAppointment> = {},
 ): CalendarAppointment {
     return {
         id: 1,
+        is_pending: false,
         queue_number: 1,
+        sort_order: overrides.sort_order ?? overrides.queue_number ?? 1,
+        can_reorder: true,
+        can_reschedule: true,
+        can_drag: true,
         patient_name: 'Budi Santoso',
         medical_record_number: 'RM-0001',
         status: 'registered',
@@ -49,7 +58,33 @@ export function makeSession(
         filled_capacity: 3,
         remaining_capacity: 2,
         walk_in: { available: true, reason: null },
+        move_target: { available: true, reason: null },
+        can_reorder: true,
         appointments: [],
+        pending_appointments: [],
+        ...overrides,
+    };
+}
+
+export function makePendingAppointment(
+    overrides: Partial<CalendarPendingAppointment> = {},
+): CalendarPendingAppointment {
+    return {
+        id: 50,
+        is_pending: true,
+        queue_number: null,
+        patient_name: 'Siti Aminah',
+        medical_record_number: 'RM-0050',
+        status: 'pending_approval',
+        status_label: 'Menunggu Persetujuan',
+        source: 'online',
+        source_label: 'Online',
+        source_short_label: 'Online',
+        submitted_at: '2026-11-29T03:00:00.000000Z',
+        can_approve: true,
+        can_reject: true,
+        can_drag: false,
+        is_reschedule_request: false,
         ...overrides,
     };
 }

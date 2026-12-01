@@ -8,9 +8,8 @@
  *
  * Tidak diekspor lewat `types/index.ts` (tipe domain halaman): impor langsung dari `@/types/assistant-calendar`.
  *
- * **Field v2 yang ditandai `?` (opsional) bersifat sementara:** B2 (server) wajib selalu mengirimnya; tanda opsional
- * hanya agar kode dan fixture v1 tetap lolos `types:check` selama F1. Setelah B2/K2/P2 digabung, orchestrator
- * menjadikannya wajib (hapus `?`) bersama perbaikan fixture.
+ * Field v2 (D-313..D-323) wajib: server B2 selalu mengirimnya; tanda opsional sementara F1 dihapus pada putaran
+ * integrasi (G0-LAPORAN §7 no. 7).
  */
 import type { WalkInPatient } from '@/components/booking/walk-in-patient-field';
 import type {
@@ -81,11 +80,11 @@ export type CalendarDoctor = SessionDoctor;
 export type CalendarAppointment = {
     id: number;
     /** Penanda jenis kotak (D-315): selalu `false` untuk pendaftaran berantrean. */
-    is_pending?: false;
+    is_pending: false;
     /** Nomor yang tampil; tidak pernah berubah (urut ulang hanya mengubah `sort_order`). */
     queue_number: number;
     /** Posisi antrean (D-317 (i)); kalender mengurutkan menurut ini lalu `id`, sama layar Antrean. */
-    sort_order?: number;
+    sort_order: number;
     patient_name: string;
     medical_record_number: string;
     status: CalendarAppointmentStatus;
@@ -98,14 +97,14 @@ export type CalendarAppointment = {
      */
     source_short_label: string;
     /** Boleh diurutkan ulang di sesinya (D-316 (3)): status Terdaftar/Menunggu/Terlambat **dan** `can('reorder', sesi)`. */
-    can_reorder?: boolean;
+    can_reorder: boolean;
     /**
      * Boleh dipindah ke sesi lain (D-316 (3)): status Terdaftar/Terlambat **dan** `can('rescheduleForStaff')` **dan** tanpa
      * pengganti `pending_approval` (`RescheduleAppointment.php:34-36`).
      */
-    can_reschedule?: boolean;
+    can_reschedule: boolean;
     /** `can_reorder || can_reschedule`; kotak tanpa ini tidak bisa diambil (kursor biasa, tanpa sensor drag). */
-    can_drag?: boolean;
+    can_drag: boolean;
 };
 
 /**
@@ -131,7 +130,7 @@ export type CalendarPendingAppointment = {
     can_reject: boolean;
     can_drag: false;
     /** Permintaan ubah jadwal pasien (`rescheduled_from_appointment_id` tidak null): label "Pindah jadwal" (D-323). */
-    is_reschedule_request?: boolean;
+    is_reschedule_request: boolean;
 };
 
 /** Satu kotak di pita sesi: berantrean atau menunggu persetujuan; dibedakan `is_pending`. */
@@ -184,13 +183,13 @@ export type CalendarSession = {
     remaining_capacity: number;
     walk_in: CalendarWalkInAvailability;
     /** Tujuan pindah jadwal (D-316). */
-    move_target?: CalendarMoveTarget;
+    move_target: CalendarMoveTarget;
     /** `can('reorder', sesi)` (`AppointmentSessionPolicy::reorder`, sekali per respons); dasar urut ulang di pita dan panel. */
-    can_reorder?: boolean;
+    can_reorder: boolean;
     /** Pendaftaran berantrean, urut `sort_order` lalu `id` (D-317 (i)); semua dikirim (tidak dipotong "+N"). */
     appointments: CalendarAppointment[];
     /** Pendaftaran `pending_approval` sesi ini, urut `submitted_at` lalu `id` (D-315); tampil setelah `appointments`. */
-    pending_appointments?: CalendarPendingAppointment[];
+    pending_appointments: CalendarPendingAppointment[];
 };
 
 /**
@@ -265,13 +264,13 @@ export type CalendarAppointmentActions = {
     restore: boolean;
     cancel: boolean;
     /** Pending: `can('approve')` dan sesi `open` belum selesai (D-315); kaki panel "Setujui". */
-    approve?: boolean;
+    approve: boolean;
     /** Pending: `can('reject')` (D-315); kaki panel "Tolak" → dialog alasan. */
-    reject?: boolean;
+    reject: boolean;
     /** Sama `CalendarAppointment.can_reorder` (D-316); bersama `reschedule` menentukan tombol "Pindahkan…". */
-    reorder?: boolean;
+    reorder: boolean;
     /** Sama `CalendarAppointment.can_reschedule` (D-316). */
-    reschedule?: boolean;
+    reschedule: boolean;
 };
 
 /**
@@ -372,7 +371,7 @@ export type CalendarAppointmentDetail = {
     actions: CalendarAppointmentActions;
     wizard: CalendarWizard;
     /** Hanya untuk `pending_approval` hasil permintaan ubah jadwal pasien; selain itu null (D-323). */
-    reschedule_from?: CalendarRescheduleFrom | null;
+    reschedule_from: CalendarRescheduleFrom | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -524,7 +523,7 @@ export type CalendarPanelsOpeners = {
         trigger?: HTMLElement | null,
     ) => void;
     /** Chip "+N pasien" (D-313); membuka entri `session-list`. */
-    openSessionList?: (
+    openSessionList: (
         session: CalendarSession,
         columnKey: string,
         trigger?: HTMLElement | null,
@@ -551,12 +550,12 @@ export type CalendarPanelsProps = {
      */
     onSavingChange: (saving: boolean) => void;
     /** Props kalender terbaru (D-313): sumber isi panel daftar pasien sesi dan sesi tujuan dialog "Pindahkan…". */
-    calendar?: AssistantCalendar;
+    calendar: AssistantCalendar;
     /**
      * Tombol "Pindahkan…" di panel detail atau panel daftar sesi (D-316 (6)): halaman membuka `MoveAppointmentDialog`
      * (satu instans milik halaman, dipakai bersama drag) dengan `source = 'button'`.
      */
-    onMoveRequest?: (
+    onMoveRequest: (
         appointmentId: number,
         trigger?: HTMLElement | null,
     ) => void;

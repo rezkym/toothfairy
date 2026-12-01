@@ -110,8 +110,13 @@ export function detailFixture(
             mark_no_show: false,
             restore: false,
             cancel: false,
+            approve: false,
+            reject: false,
+            reorder: false,
+            reschedule: false,
         },
         wizard: wizardFixture(),
+        reschedule_from: null,
         ...overrides,
     };
 }
@@ -175,7 +180,10 @@ export function sessionFixture(
         filled_capacity: 4,
         remaining_capacity: 6,
         walk_in: { available: true, reason: null },
+        move_target: { available: true, reason: null },
+        can_reorder: true,
         appointments: [],
+        pending_appointments: [],
         ...overrides,
     };
 }

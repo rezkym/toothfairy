@@ -19,6 +19,7 @@ import {
     makeAppointment,
     makeCalendar,
     makeColumn,
+    makePendingAppointment,
     makeSession,
 } from '@/components/assistant-calendar/calendar-fixtures';
 import AssistantDashboard from '@/pages/staff/assistant-dashboard';
@@ -27,7 +28,11 @@ import type {
     CalendarPanelsProps,
 } from '@/types/assistant-calendar';
 
-const { get, reload } = vi.hoisted(() => ({ get: vi.fn(), reload: vi.fn() }));
+const { get, reload, post } = vi.hoisted(() => ({
+    get: vi.fn(),
+    reload: vi.fn(),
+    post: vi.fn(),
+}));
 const panelProps = vi.hoisted(() => ({
     current: null as CalendarPanelsProps | null,
 }));
@@ -46,7 +51,7 @@ vi.mock('@inertiajs/react', () => ({
             {children}
         </a>
     ),
-    router: { get, reload },
+    router: { get, reload, post },
     usePage: () => ({ url: '/staff/dashboard' }),
 }));
 
@@ -64,12 +69,21 @@ vi.mock('@/components/assistant-calendar/panels/calendar-panels', () => ({
     },
 }));
 
-// Harapan: design/04 §14.1 (susunan halaman: h1 ≥1024px, alert BOOK-17 bila >0, toolbar, bingkai), §14.10 (keadaan kosong),
-// §16.3 (fokus kembali ke pemicu), 03 §2.2 (props halaman; polling dijeda saat menyimpan, `onChanged` memuat ulang),
-// D-312 U5 (kartu baru disorot), D-307 (tanpa kartu angka/daftar sesi lama).
+// Harapan: design/04 §14.1 v2 (h1 sr-only, tanpa banner BOOK-17, toolbar, kesegaran, bingkai; D-315, D-319), §14.10
+// (keadaan kosong), §14.9 (ponsel satu dokter), §14.12/§14.13 (chip → panel daftar sesi; dialog Pindahkan dirender halaman),
+// §16.3 (fokus kembali ke pemicu), 03 §2.2 (props halaman; polling dijeda saat menyimpan, drag, dialog Pindahkan, dialog
+// tolak; `onChanged` memuat ulang), D-312 U5 (kartu baru disorot), D-307 (tanpa kartu angka/daftar sesi lama).
 const scrollIntoView = vi.fn();
+let phone = false;
 
 beforeEach(() => {
+    phone = false;
+    vi.stubGlobal('matchMedia', () => ({
+        matches: phone,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
+    post.mockReset();
     scrollIntoView.mockReset();
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
     get.mockReset();
@@ -80,6 +94,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
 });
 
 const APPOINTMENTS = [
@@ -119,13 +134,13 @@ const card = (id: number): HTMLElement =>
     ) as HTMLElement;
 
 describe('assistant-dashboard — susunan halaman (design/04 §14.1)', () => {
-    it('h1 "Dashboard" hanya ≥1024px, toolbar dan bingkai kalender; tanpa kartu angka lama (D-307)', () => {
+    it('h1 "Dashboard" sr-only di semua lebar (D-319 (5)), toolbar dan bingkai kalender; tanpa kartu angka lama (D-307)', () => {
         render(<AssistantDashboard {...props()} />);
 
         const h1 = screen.getByRole('heading', { level: 1, name: 'Dashboard' });
 
-        expect(h1.className).toContain('hidden');
-        expect(h1.className).toContain('lg:block');
+        expect(h1.className).toContain('sr-only');
+        expect(h1.className).not.toContain('lg:block');
         expect(screen.getByText('janji temu')).toBeTruthy();
         expect(
             document.querySelector('[data-test="calendar-frame"]'),
@@ -135,11 +150,11 @@ describe('assistant-dashboard — susunan halaman (design/04 §14.1)', () => {
         ).toBeNull();
     });
 
-    it('alert BOOK-17 "N pendaftaran menunggu untuk sesi hari ini" + "Tinjau" hanya bila N > 0', () => {
+    it('tanpa banner BOOK-17 (D-315): pengingat menjadi tombol "N menunggu" di toolbar, hanya bila N > 0', () => {
         const { rerender } = render(<AssistantDashboard {...props()} />);
 
         expect(
-            screen.queryByText(/pendaftaran menunggu untuk sesi hari ini/),
+            screen.queryByRole('link', { name: /menunggu persetujuan/ }),
         ).toBeNull();
 
         rerender(
@@ -149,10 +164,19 @@ describe('assistant-dashboard — susunan halaman (design/04 §14.1)', () => {
         );
 
         expect(
-            screen.getByText('3 pendaftaran menunggu untuk sesi hari ini'),
-        ).toBeTruthy();
+            document.querySelector('[data-test="dashboard-pending-alert"]'),
+        ).toBeNull();
+        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
         expect(
-            screen.getByRole('link', { name: 'Tinjau' }).getAttribute('href'),
+            screen.queryByText(/pendaftaran menunggu untuk sesi hari ini/),
+        ).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Tinjau' })).toBeNull();
+        expect(
+            screen
+                .getByRole('link', {
+                    name: '3 pendaftaran menunggu persetujuan, buka Persetujuan',
+                })
+                .getAttribute('href'),
         ).toBe('/staff/approvals');
     });
 
@@ -488,5 +512,259 @@ describe('assistant-dashboard — walk-in sukses: fokus ke kartu baru (N2, penge
         rerender(<AssistantDashboard {...props()} />);
 
         expect(panelProps.current?.state.trigger).toBe(free);
+    });
+});
+
+describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, ponsel (D-313, D-315, D-316, D-319)', () => {
+    const many = (): AssistantDashboardProps =>
+        props({
+            calendar: makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                start_minute: 540,
+                                end_minute: 600,
+                                appointments: [1, 2, 3].map((id) =>
+                                    makeAppointment({ id, queue_number: id }),
+                                ),
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        });
+
+    it('chip "+N pasien" membuka entri session-list di tumpukan panel dengan chip sebagai pemicu', () => {
+        render(<AssistantDashboard {...many()} />);
+
+        const chip = screen.getByRole('button', {
+            name: /^Lihat 2 pasien lain/,
+        });
+
+        fireEvent.click(chip);
+
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'session-list', session_id: 10, column_key: 'doctor-7' },
+        ]);
+        expect(panelProps.current?.state.trigger).toBe(chip);
+    });
+
+    it('panel menerima props kalender terbaru dan onMoveRequest; "Pindahkan…" membuka dialog (source button) dan menjeda polling', () => {
+        vi.useFakeTimers();
+        const page = props();
+
+        render(<AssistantDashboard {...page} />);
+
+        expect(panelProps.current?.calendar).toBe(page.calendar);
+
+        act(() => panelProps.current?.onMoveRequest?.(2, card(2)));
+
+        // design/04 §14.13: dari tombol sebelum memilih, judul "Pindahkan {nama}"; "Kembali" fokus awal.
+        const dialog = screen.getByRole('dialog', { name: 'Pindahkan Citra' });
+
+        expect(dialog.getAttribute('data-test')).toBe(
+            'move-appointment-dialog',
+        );
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Kembali' }),
+        );
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'Pindahkan',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+
+        act(() => {
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(reload).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('dialog dari tombol: targetSessions = sesi tampilan lain unik per id; otherDateHref ke ubah jadwal lama', () => {
+        const other = makeSession({
+            id: 11,
+            doctor_id: 8,
+            doctor_name: 'drg. Sari',
+        });
+
+        render(
+            <AssistantDashboard
+                {...props({
+                    calendar: makeCalendar({
+                        columns: [
+                            makeColumn({
+                                sessions: [
+                                    makeSession({ appointments: APPOINTMENTS }),
+                                ],
+                            }),
+                            makeColumn({ key: 'doctor-8', sessions: [other] }),
+                            makeColumn({ key: 'doctor-9', sessions: [other] }),
+                        ],
+                    }),
+                })}
+            />,
+        );
+
+        act(() => panelProps.current?.onMoveRequest?.(1, card(1)));
+
+        // Sesi 11 tampil di dua kolom, tetapi hanya satu baris tujuan (unik per id); sesi asal tidak ditawarkan.
+        const rows = screen
+            .getAllByRole('radio')
+            .map((radio) => radio.closest('label')?.textContent ?? '');
+
+        expect(rows.filter((text) => text.includes('drg. Sari'))).toHaveLength(
+            1,
+        );
+        expect(rows.filter((text) => text.includes('drg. Rina'))).toHaveLength(
+            0,
+        );
+        expect(
+            screen
+                .getByRole('link', { name: 'Pilih tanggal lain' })
+                .getAttribute('href'),
+        ).toBe('/staff/walk-in/create?reschedule_appointment_id=1');
+    });
+
+    it('lepas drag keyboard di posisi baru membuka dialog source drag dengan intent urut ulang', async () => {
+        render(<AssistantDashboard {...props()} />);
+
+        card(1).focus();
+        fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });
+        });
+        act(() => {
+            fireEvent.keyDown(card(1), { key: 'Enter', code: 'Enter' });
+        });
+
+        // Lepas drag mengisi niat: judul urut ulang, kalimat akibat, dan posisi baru "Setelah nomor 2 · Citra".
+        expect(
+            screen.getByRole('dialog', { name: 'Ubah urutan Ani?' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByText(
+                'Urutan antrean sesi ini berubah. Nomor antrean tidak berubah.',
+            ),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('combobox', { name: 'Posisi di antrean' })
+                .textContent,
+        ).toBe('Setelah nomor 2 · Citra');
+        // Kotak asal tetap bayangan selama dialog terbuka.
+        expect(card(1).className).toContain('border-dashed');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+        expect(card(1).className).not.toContain('border-dashed');
+    });
+
+    it('Tolak cepat membuka RejectDialog (dipakai ulang) dengan nama pasien', () => {
+        render(
+            <AssistantDashboard
+                {...props({
+                    calendar: makeCalendar({
+                        columns: [
+                            makeColumn({
+                                sessions: [
+                                    makeSession({
+                                        pending_appointments: [
+                                            makePendingAppointment({
+                                                patient_name: 'Siti',
+                                            }),
+                                        ],
+                                    }),
+                                ],
+                            }),
+                        ],
+                    }),
+                })}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tolak Siti' }));
+
+        expect(
+            document.querySelector('[data-test="reject-dialog"]')?.textContent,
+        ).toContain('Tolak pendaftaran Siti?');
+    });
+
+    it('Setujui cepat: POST approve tanpa body, preserveScroll', () => {
+        render(
+            <AssistantDashboard
+                {...props({
+                    calendar: makeCalendar({
+                        columns: [
+                            makeColumn({
+                                sessions: [
+                                    makeSession({
+                                        pending_appointments: [
+                                            makePendingAppointment({
+                                                id: 50,
+                                                patient_name: 'Siti',
+                                            }),
+                                        ],
+                                    }),
+                                ],
+                            }),
+                        ],
+                    }),
+                })}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Setujui Siti' }));
+
+        expect(post).toHaveBeenCalledWith(
+            '/staff/appointments/50/approve',
+            {},
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('ponsel Hari tanpa dokter terpilih: hanya kolom dokter pertama yang tampil', () => {
+        phone = true;
+        render(
+            <AssistantDashboard
+                {...props({
+                    calendarDoctors: [
+                        { id: 7, display_name: 'drg. Rina', branches: [] },
+                        { id: 8, display_name: 'drg. Sari', branches: [] },
+                    ],
+                    calendar: makeCalendar({
+                        columns: [
+                            makeColumn(),
+                            makeColumn({
+                                key: 'doctor-8',
+                                doctor: { id: 8, display_name: 'drg. Sari' },
+                            }),
+                        ],
+                    }),
+                })}
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-test="calendar-column-doctor-7"]'),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="calendar-column-doctor-8"]'),
+        ).toBeNull();
     });
 });

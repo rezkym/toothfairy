@@ -10,27 +10,42 @@ import type { LucideIcon } from 'lucide-react';
 import { appointmentStatusTone } from '@/components/sessions/session-options';
 import type { CalendarAppointmentStatus } from '@/types/assistant-calendar';
 
-/** Warna kartu pasien per tone (design/04 §14.5): latar `-soft`, kotak ikon `-solid`; kelas ditulis utuh agar terdeteksi Tailwind. */
-type ToneClasses = { card: string; box: string };
+/**
+ * Warna kotak janji temu per tone (design/04 §14.5 v2, D-318 (2)): latar `-soft` tanpa border, ikon berwarna teks tone, titik
+ * status `-solid`. Kelas ditulis utuh agar terdeteksi Tailwind.
+ */
+type ToneClasses = { card: string; iconColor: string; dot: string };
 
 const TONE_CLASSES: Record<string, ToneClasses> = {
     info: {
-        card: 'border-info-border bg-info-soft',
-        box: 'bg-info-solid',
+        card: 'bg-info-soft',
+        iconColor: 'text-info-foreground',
+        dot: 'bg-info-solid',
     },
-    brand: { card: 'border-border bg-primary-soft', box: 'bg-primary' },
-    'brand-solid': { card: 'border-border bg-primary-soft', box: 'bg-primary' },
+    brand: {
+        card: 'bg-primary-soft',
+        iconColor: 'text-primary-active',
+        dot: 'bg-primary',
+    },
+    'brand-solid': {
+        card: 'bg-primary-soft',
+        iconColor: 'text-primary-active',
+        dot: 'bg-primary',
+    },
     warning: {
-        card: 'border-warning-border bg-warning-soft',
-        box: 'bg-warning-solid',
+        card: 'bg-warning-soft',
+        iconColor: 'text-warning-foreground',
+        dot: 'bg-warning-solid',
     },
     success: {
-        card: 'border-success-border bg-success-soft',
-        box: 'bg-success-solid',
+        card: 'bg-success-soft',
+        iconColor: 'text-success-foreground',
+        dot: 'bg-success-solid',
     },
     danger: {
-        card: 'border-danger-border bg-danger-soft',
-        box: 'bg-danger-solid',
+        card: 'bg-danger-soft',
+        iconColor: 'text-danger-foreground',
+        dot: 'bg-danger-solid',
     },
 };
 
