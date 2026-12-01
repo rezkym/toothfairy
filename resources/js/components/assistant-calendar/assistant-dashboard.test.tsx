@@ -31,6 +31,11 @@ import type {
     MoveResult,
 } from '@/types/assistant-calendar';
 
+/** Prop tambahan lokal `CalendarPanels` (token muat ulang detail, R2b S4). */
+function panelExtra(): { detailReloadToken?: number } {
+    return (panelProps.current ?? {}) as { detailReloadToken?: number };
+}
+
 /** Hasil pindah sesi dari dialog (respons 201 `{booking}`); hanya id pengganti yang dibaca halaman. */
 function rescheduled(id: number): MoveResult {
     return {
@@ -951,19 +956,21 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         ]);
     });
 
-    it('B8: urut ulang berhasil memuat ulang panel detail (panel dipasang ulang, tumpukan tetap)', () => {
+    it('B8: urut ulang berhasil memuat ulang detail lewat token, tanpa memasang ulang panel (R2b S4)', () => {
         render(<AssistantDashboard {...props()} />);
 
         fireEvent.click(card(1));
 
         const mountsBefore = panelProps.mounts;
+        const tokenBefore = panelExtra().detailReloadToken;
 
         act(() => panelProps.current?.onMoveRequest(1, card(1)));
         act(() =>
             moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' }),
         );
 
-        expect(panelProps.mounts).toBe(mountsBefore + 1);
+        expect(panelExtra().detailReloadToken).toBe((tokenBefore ?? 0) + 1);
+        expect(panelProps.mounts).toBe(mountsBefore);
         expect(panelProps.current?.state.stack).toEqual([
             { type: 'detail', appointment_id: 1 },
         ]);
@@ -973,6 +980,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         render(<AssistantDashboard {...props()} />);
 
         const mountsBefore = panelProps.mounts;
+        const tokenBefore = panelExtra().detailReloadToken;
 
         act(() => panelProps.current?.onMoveRequest(1, card(1)));
         act(() =>
@@ -980,6 +988,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         );
 
         expect(panelProps.mounts).toBe(mountsBefore);
+        expect(panelExtra().detailReloadToken).toBe(tokenBefore);
         expect(panelProps.current?.state.stack).toEqual([]);
     });
 

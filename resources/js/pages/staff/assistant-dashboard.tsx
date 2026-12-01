@@ -65,8 +65,8 @@ export default function AssistantDashboard({
         paused: panels.saving || dragging || move.isOpen || reject !== null,
     });
     const highlighted = useHighlightedAppointments();
-    // Kunci pemasangan panel: dinaikkan setelah urut ulang berhasil agar panel detail memuat ulang datanya (B8).
-    const [panelsVersion, setPanelsVersion] = useState(0);
+    // Token muat ulang detail panel: dinaikkan setelah urut ulang berhasil (B8, R2b S4: tanpa memasang ulang panel).
+    const [detailReloadToken, setDetailReloadToken] = useState(0);
     // Kotak hasil walk-in/pindah sesi yang menunggu muncul setelah reload (N2).
     const [pendingFocusId, setPendingFocusId] = useState<number | null>(null);
     const shown = visibleCalendar(
@@ -153,7 +153,6 @@ export default function AssistantDashboard({
             </div>
 
             <CalendarPanels
-                key={panelsVersion}
                 state={panels.state}
                 familyRelationships={familyRelationships}
                 cancellationCutoffMinutes={
@@ -165,6 +164,7 @@ export default function AssistantDashboard({
                 onSavingChange={panels.setSaving}
                 calendar={calendar}
                 onMoveRequest={move.fromButton}
+                detailReloadToken={detailReloadToken}
             />
 
             {move.props !== null && (
@@ -193,7 +193,7 @@ export default function AssistantDashboard({
                                 );
                             }
                         } else if (panels.state.stack.length > 0) {
-                            setPanelsVersion((version) => version + 1);
+                            setDetailReloadToken((token) => token + 1);
                         }
                     }}
                 />
