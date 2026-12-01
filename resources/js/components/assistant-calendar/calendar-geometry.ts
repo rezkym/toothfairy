@@ -8,9 +8,44 @@ import type {
 
 const MINUTES_PER_HOUR = 60;
 
-/** Menit sejak 00.00 → nilai CSS `--slot-*`: menit × tinggi jam (`--calendar-hour-height`) ÷ 60 (design/02 §7.4). */
+/** Menit sejak 00.00 → nilai CSS `--slot-*`: menit × tinggi jam (`--slot-hour-height`) ÷ 60 (design/02 §7.4, D-312 U6). */
 function minutesToLength(minutes: number): string {
-    return `calc(${minutes} * var(--calendar-hour-height) / ${MINUTES_PER_HOUR})`;
+    return `calc(${minutes} * var(--slot-hour-height) / ${MINUTES_PER_HOUR})`;
+}
+
+// Tinggi minimum isi sesi terpendek dalam satuan skala spasi (1 = `--spacing` = 4px): header blok (dua baris, ±52px),
+// satu kartu pasien (`min-h-14` di `appointment-card.tsx`, satu sumber lewat test), dan padding isi blok (`p-1` × 2).
+const SESSION_HEADER_UNITS = 14;
+export const CARD_UNITS = 14;
+const BLOCK_PADDING_UNITS = 2;
+const SHORTEST_BLOCK_UNITS =
+    SESSION_HEADER_UNITS + CARD_UNITS + BLOCK_PADDING_UNITS;
+
+/** Sesi terpendek (menit yang tampil) di semua kolom; null bila tidak ada sesi. */
+export function shortestSessionMinutes(
+    columns: Pick<CalendarColumn, 'sessions'>[],
+): number | null {
+    const lengths = columns.flatMap((column) =>
+        column.sessions.map(
+            (session) => session.end_minute - session.start_minute,
+        ),
+    );
+
+    return lengths.length === 0 ? null : Math.min(...lengths);
+}
+
+/**
+ * Skala tinggi per jam tampilan (keputusan USER T1, D-312 U6): `--slot-hour-height` = token `--calendar-hour-height` (96px),
+ * diperbesar bila perlu agar sesi TERPENDEK tetap memuat header + satu kartu utuh (30 menit → 240px/jam). Satu skala untuk
+ * semua blok, sumbu, dan garis waktu; tanpa tinggi minimum per blok sehingga jam tetap jujur.
+ */
+export function hourHeightStyle(shortestMinutes: number | null): CSSProperties {
+    return {
+        '--slot-hour-height':
+            shortestMinutes === null
+                ? 'var(--calendar-hour-height)'
+                : `max(var(--calendar-hour-height), calc(var(--spacing) * ${SHORTEST_BLOCK_UNITS} * ${MINUTES_PER_HOUR} / ${shortestMinutes}))`,
+    } as CSSProperties;
 }
 
 /**

@@ -6,6 +6,8 @@ import {
     assignLanes,
     axisStyle,
     columnGaps,
+    hourHeightStyle,
+    shortestSessionMinutes,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
 import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
@@ -46,7 +48,7 @@ function cardKeys(column: CalendarColumn): string[] {
 }
 
 const HOUR_LINES =
-    'h-(--calendar-hour-height) border-t border-table-border first:border-t-0';
+    'h-(--slot-hour-height) border-t border-table-border first:border-t-0';
 
 /**
  * Bingkai kalender (design/04 §14.3–§14.8): satu-satunya kontainer gulir mendatar, sumbu jam menempel di kiri. Kolom =
@@ -168,6 +170,7 @@ export function CalendarGrid({
     return (
         <Card
             data-test="calendar-frame"
+            style={hourHeightStyle(shortestSessionMinutes(columns))}
             role="region"
             aria-label={CALENDAR_TEXT.calendarLabel}
             onKeyDown={onKeyDown}
@@ -225,6 +228,7 @@ export function CalendarGrid({
                                             lane={lane}
                                             lanes={lanes}
                                             axisStartHour={axis.start_hour}
+                                            compact={view === 'week'}
                                             columnKey={column.key}
                                             openAppointmentId={
                                                 openAppointmentId
