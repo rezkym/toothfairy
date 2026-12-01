@@ -35,7 +35,7 @@ const CAL_WALK_IN = '[data-test="calendar-panel-walk-in"]';
  * @param  array<string, AppointmentStatus>  $patients
  * @return array{0: User, 1: Doctor, 2: Branch, 3: AppointmentSession, 4: array<string, Appointment>}
  */
-function calFixture(array $patients = [], int $capacity = 5): array
+function calFixture(array $patients = [], int $capacity = 5, int $minutes = 240): array
 {
     $doctorUser = User::factory()->doctor()->withCurrentConsent()->create();
     $doctor = $doctorUser->doctor;
@@ -45,10 +45,11 @@ function calFixture(array $patients = [], int $capacity = 5): array
     $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create(['name' => 'Rina Wijaya']);
 
     $startOfDay = CarbonImmutable::now('Asia/Jakarta')->startOfDay()->utc();
-    $startsAt = CarbonImmutable::now('UTC')->subMinutes(30)->startOfMinute()->max($startOfDay);
+    // Sesi pendek mulai 10 menit lalu agar belum selesai (walk-in masih tersedia).
+    $startsAt = CarbonImmutable::now('UTC')->subMinutes($minutes < 60 ? 10 : 30)->startOfMinute()->max($startOfDay);
     $session = AppointmentSession::factory()->create([
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => $capacity,
-        'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(4),
+        'starts_at' => $startsAt, 'ends_at' => $startsAt->addMinutes($minutes),
     ]);
 
     $appointments = [];
@@ -352,7 +353,7 @@ it('design/04 §17, 03 §2.2: aksi status dari dropdown (check-in) mengubah stat
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Waiting);
 });
 
-it('design/04 §14.4, §19, D-309, D-312 U5: ruang kosong → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kartu baru tersorot "Baru"', function () {
+it('N2, design/04 §14.4, §16.3, §19, D-309, D-312 U5: ruang kosong → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kartu baru tersorot "Baru"', function () {
     [, , , $session] = calFixture(['Budi Santoso' => AppointmentStatus::Registered]);
     $patient = Patient::factory()->create(['name' => 'Siti Aminah', 'phone' => '6281234567890']);
 
@@ -388,6 +389,8 @@ it('design/04 §14.4, §19, D-309, D-312 U5: ruang kosong → panel walk-in → 
         ->assertPresent(calCard($appointment))
         ->assertSeeIn(calCard($appointment), 'Baru')
         ->assertSeeIn("@calendar-session-{$session->id}", 'Terisi 2/5');
+    // N2 (pengecualian §16.3): fokus ada di KARTU BARU, bukan di tombol walk-in.
+    $page->assertScript(CAL_ACTIVE, "calendar-card-{$appointment->id}");
     expect($page->script('() => [...document.querySelectorAll(\'[data-test^="calendar-card-"]\')].filter((card) => card.textContent.includes("Baru")).length'))->toBe(1);
 });
 
@@ -425,4 +428,42 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
         ->assertScript('() => window.__pollingMark ?? null', 'tetap')
         ->assertScript('() => location.pathname', '/staff/dashboard');
     expect($page->script('() => document.querySelector(\'[data-test="calendar-panel-detail"]\').inert'))->toBeFalse();
+});
+
+it('N2, design/04 §16.3, D-312 U6: sesi 30 menit — setelah walk-in sukses dan "Selesai", fokus di kartu baru "Baru" dan kartu itu terlihat di area tampak blok', function () {
+    [, , , $session, $appointments] = calFixture([
+        'Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Waiting, 'Rahmat Hidayat' => AppointmentStatus::Registered,
+    ], 6, 30);
+    $patient = Patient::factory()->create(['name' => 'Siti Aminah', 'phone' => '6281234567890']);
+
+    $page = calPage()->assertPresent('@calendar-free-space')->click('@calendar-free-space')->assertPresent(CAL_WALK_IN);
+    $page->type('#walk-in-search', 'Siti')->click('@walk-in-search-submit')
+        ->click("@walk-in-result-{$patient->id}")->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
+        ->click('#booking-identity-verified')
+        ->click(CAL_WALK_IN.' footer button:has-text("Daftarkan pasien")')
+        ->assertPresent('@walk-in-success');
+    $appointment = Appointment::query()->where('patient_id', $patient->id)->sole();
+
+    $page->click('[data-test="walk-in-success"] ~ footer button:has-text("Selesai")')->assertMissing(CAL_WALK_IN)
+        ->assertPresent(calCard($appointment))
+        ->assertSeeIn(calCard($appointment), 'Baru')
+        ->assertScript(CAL_ACTIVE, "calendar-card-{$appointment->id}");
+
+    // Terlihat penuh di area isi blok (wadah gulir kartu), setelah gulir "nearest" selesai.
+    $page->assertScript(<<<'JS'
+        () => {
+            const card = document.activeElement;
+            const body = card?.closest('[aria-label^="Pasien sesi"]');
+            if (! card || ! body) {
+                return false;
+            }
+            const c = card.getBoundingClientRect();
+            const b = body.getBoundingClientRect();
+
+            return c.height > 0 && c.top >= b.top - 0.5 && c.bottom <= b.bottom + 0.5;
+        }
+        JS, true);
+    expect($page->script('() => document.querySelectorAll(\'[data-test^="calendar-card-"]\').length'))->toBe(4)
+        ->and(count($appointments))->toBe(3)
+        ->and($session->fresh()->capacity)->toBe(6);
 });
