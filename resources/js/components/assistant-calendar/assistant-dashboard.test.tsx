@@ -688,12 +688,14 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
     });
 
     it('lepas drag keyboard di posisi baru membuka dialog source drag dengan intent urut ulang', async () => {
+        // Timer palsu dimajukan pasti (R2b W1): sensor dan penyangga tombol awal memakai setTimeout(0).
+        vi.useFakeTimers();
         render(<AssistantDashboard {...props()} />);
 
         card(1).focus();
         fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
-        await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
+        act(() => {
+            vi.advanceTimersByTime(1);
         });
         act(() => {
             fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });

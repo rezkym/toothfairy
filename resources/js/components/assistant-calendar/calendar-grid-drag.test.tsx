@@ -4,6 +4,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -27,7 +28,10 @@ import type { AssistantCalendar } from '@/types/assistant-calendar';
 // Harapan: design/04 §14.11 (drag: Spasi ambil, panah atas/bawah urutan, kiri/kanan sesi, Enter lepas → dialog, Esc/Tab batal,
 // Enter pada kotak diam = buka panel; hanya `can_drag`), design/07 §5a (wajib test: Spasi tidak membuka panel, Enter tidak
 // memulai drag, Tab membatalkan) dan §2d (teks pengumuman), 03 §2.2 (polling dijeda selama drag).
+// Timer palsu (R2b W1): penyangga tombol awal (F4) dan pendengar sensor `@dnd-kit` memakai `setTimeout(0)`; test memajukan
+// timer secara pasti alih-alih menunggu jeda nyata.
 beforeEach(() => {
+    vi.useFakeTimers();
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener: () => {},
@@ -36,9 +40,27 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    // Lepas tombol yang masih tertahan dan pendengar dokumen sensor sebelum test berikutnya.
+    if (vi.isFakeTimers()) {
+        act(() => {
+            vi.runOnlyPendingTimers();
+        });
+    }
+
     cleanup();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
 });
+
+/** Lebih panjang dari animasi kembali hantu (`--motion-drop-duration` 200ms, `02` §7.5). */
+const DROP_ANIMATION_MS = 250;
+
+/** Jalankan semua timer 0ms yang tertunda (sensor siap, penyangga tombol awal dikirim ulang). */
+function settleTimers(): void {
+    act(() => {
+        vi.advanceTimersByTime(1);
+    });
+}
 
 const calendar: AssistantCalendar = makeCalendar({
     columns: [
@@ -113,12 +135,10 @@ const card = (id: number) =>
     ) as HTMLElement;
 
 /** Sensor keyboard `@dnd-kit` memasang pendengar dokumen setelah `setTimeout(0)`; penyangga tombol awal lepas sesudahnya. */
-async function pickUp(id: number): Promise<void> {
+function pickUp(id: number): void {
     card(id).focus();
     fireEvent.keyDown(card(id), { key: ' ', code: 'Space' });
-    await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-    });
+    settleTimers();
 }
 
 function press(code: string, key = code): void {
@@ -134,6 +154,8 @@ const liveText = () =>
 
 describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
     it('Spasi pada kotak (user-event) tidak membuka panel; Spasi mengambil dan menjeda polling', async () => {
+        // user-event memakai timer nyata; penantian berikut berbasis kondisi (R2b W1), bukan jeda tetap.
+        vi.useRealTimers();
         const { onOpenAppointment, onDraggingChange } = renderGrid();
         const user = userEvent.setup();
 
@@ -150,11 +172,15 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
             'Tekan Spasi untuk mengambil.',
         );
 
-        // Lepas pendengar dokumen sensor sebelum test berikutnya.
+        // Lepas pendengar dokumen sensor sebelum test berikutnya: Esc lalu tunggu drag benar-benar batal.
         press('Escape');
+        await waitFor(() =>
+            expect(onDraggingChange).toHaveBeenLastCalledWith(false),
+        );
     });
 
     it('Enter pada kotak diam membuka panel dan tidak memulai drag', async () => {
+        vi.useRealTimers();
         const { onOpenAppointment, onDraggingChange } = renderGrid();
         const user = userEvent.setup();
 
@@ -168,7 +194,7 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
     it('kotak tanpa can_drag (Selesai) tidak punya sensor: Spasi tidak memulai drag', async () => {
         const { onDraggingChange } = renderGrid();
 
-        await pickUp(3);
+        pickUp(3);
 
         expect(onDraggingChange).not.toHaveBeenCalled();
         expect(card(3).getAttribute('aria-describedby')).toBeNull();
@@ -177,7 +203,7 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
     it('Spasi → panah bawah → Enter: dialog urut ulang dengan urutan baru lengkap (tanpa kotak Selesai)', async () => {
         const { onMoveRequest } = renderGrid();
 
-        await pickUp(1);
+        pickUp(1);
         press('ArrowDown');
 
         expect(screen.getByText('Urutan ke-2')).toBeTruthy();
@@ -204,7 +230,7 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
     it('Spasi → panah kanan → Spasi: pindah ke sesi dokter lain (akhir antrean); pita tujuan menyala', async () => {
         const { onMoveRequest } = renderGrid();
 
-        await pickUp(2);
+        pickUp(2);
         press('ArrowRight');
 
         const target = document.querySelector<HTMLElement>(
@@ -229,7 +255,7 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
     it('Esc membatalkan: tanpa dialog, polling dilanjutkan, pengumuman batal, fokus tetap di kotak', async () => {
         const { onMoveRequest, onDraggingChange } = renderGrid();
 
-        await pickUp(1);
+        pickUp(1);
         press('ArrowDown');
         press('Escape');
 
@@ -244,7 +270,7 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
     it('Tab saat mengambil membatalkan lalu fokus berpindah ke elemen berikutnya', async () => {
         const { onMoveRequest, onDraggingChange } = renderGrid();
 
-        await pickUp(1);
+        pickUp(1);
         press('Tab');
 
         expect(onMoveRequest).not.toHaveBeenCalled();
@@ -255,7 +281,7 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
     it('lepas tanpa mengubah posisi: tanpa dialog', async () => {
         const { onMoveRequest } = renderGrid();
 
-        await pickUp(1);
+        pickUp(1);
         press('Enter');
 
         expect(onMoveRequest).not.toHaveBeenCalled();
@@ -269,9 +295,7 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
         card(1).focus();
         fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
         fireEvent.keyDown(card(1), { key: 'ArrowDown', code: 'ArrowDown' });
-        await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
-        });
+        settleTimers();
 
         expect(screen.getByText('Urutan ke-2')).toBeTruthy();
 
@@ -294,8 +318,11 @@ describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
         card(1).focus();
         fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
         fireEvent.keyDown(card(1), { key: 'Tab', code: 'Tab' });
+        settleTimers();
+        // Hantu kembali ke asal dengan animasi `--motion-drop-duration` (cadangan 200ms di jsdom): majukan melewatinya.
+        // Selesainya animasi `DragOverlay` lewat promise: `act` asinkron mengosongkan microtask.
         await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
+            await vi.advanceTimersByTimeAsync(DROP_ANIMATION_MS);
         });
 
         expect(
