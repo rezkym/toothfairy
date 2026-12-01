@@ -612,8 +612,20 @@ export type MoveAppointmentDialogProps = {
      * Sukses: halaman memuat ulang kalender lalu menutup dialog. Pindah sesi mengirim id **pendaftaran pengganti**
      * (`booking.appointment.id`) agar kotaknya disorot; urut ulang tanpa argumen.
      */
-    onMoved: (highlightAppointmentId?: number) => void;
+    onMoved: (
+        highlightAppointmentId: number | undefined,
+        result: MoveResult,
+    ) => void;
 };
+
+/**
+ * Hasil dialog Pindahkan (putaran perbaikan V5 B8, izin orchestrator): `reschedule` membawa respons 201 (`booking`,
+ * id pendaftaran **pengganti** di `booking.appointment.id`) agar halaman bisa mengganti entri panel detail yang
+ * menunjuk pendaftaran lama; `reorder` tanpa data (id tidak berubah).
+ */
+export type MoveResult =
+    | { kind: 'reorder' }
+    | { kind: 'reschedule'; booking: CalendarWalkInBooking };
 
 /**
  * `SessionListPanel` (`panels/session-list-panel.tsx`, milik P2): daftar **penuh** kotak satu sesi (berantrean urut

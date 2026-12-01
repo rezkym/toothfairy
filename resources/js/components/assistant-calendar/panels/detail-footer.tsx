@@ -56,8 +56,7 @@ export function DetailFooter({
     }
 
     const canMove =
-        onMoveRequest !== undefined &&
-        (actions.reorder === true || actions.reschedule === true);
+        onMoveRequest !== undefined && (actions.reorder || actions.reschedule);
 
     return (
         <footer className="grid grid-cols-1 gap-3 border-t border-border px-4 py-3 md:px-6 md:py-4">
@@ -159,8 +158,8 @@ function PendingFooter({
     onReject: (opener: HTMLElement) => void;
 }) {
     const { actions } = detail;
-    const canApprove = actions.approve === true;
-    const canReject = actions.reject === true;
+    const canApprove = actions.approve;
+    const canReject = actions.reject;
 
     return (
         <footer className="grid grid-cols-1 gap-3 border-t border-border px-4 py-3 md:px-6 md:py-4">

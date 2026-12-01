@@ -48,9 +48,6 @@ import type {
     MoveIntent,
 } from '@/types/assistant-calendar';
 
-/** Status yang bisa diurutkan ulang bila flag `can_reorder` belum dikirim (`ReorderQueue::REORDERABLE_STATUSES`). */
-const REORDERABLE_STATUSES = ['registered', 'waiting', 'late'];
-
 /** Sesi tujuan yang ditampilkan: sesi kalender atau sesi alternatif DL-42 dari 422. */
 type TargetSummary = CalendarSession | CalendarWalkInAlternative;
 
@@ -60,26 +57,38 @@ type Choice =
     | { kind: 'reschedule'; sessionId: number }
     | null;
 
-function canReorderBox(box: CalendarAppointment): boolean {
-    return box.can_reorder ?? REORDERABLE_STATUSES.includes(box.status);
-}
-
 /** Kotak lain di sesi asal yang ikut diurutkan (urut `sort_order` dari props), tanpa kotak yang dipindah. */
 function reorderSiblings(
     session: CalendarSession,
     appointmentId: number,
 ): CalendarAppointment[] {
     return session.appointments.filter(
-        (box) => box.id !== appointmentId && canReorderBox(box),
+        (box) => box.id !== appointmentId && box.can_reorder,
     );
 }
 
+/** Posisi kotak saat ini di antara kotak yang bisa diurutkan (urut `sort_order` dari props). */
+function currentPosition(session: CalendarSession, appointmentId: number) {
+    return Math.max(
+        0,
+        session.appointments
+            .filter((box) => box.can_reorder)
+            .findIndex((box) => box.id === appointmentId),
+    );
+}
+
+/**
+ * Pilihan awal: dari niat drag; dari tombol = kosong, kecuali bila hanya urut ulang yang tersedia (kotak Menunggu,
+ * D-316 (3); V5 C5) sehingga dialog langsung berisi posisi.
+ */
 function initialChoice(
     intent: MoveIntent | null,
     appointmentId: number,
+    onlyReorder: boolean,
+    position: number,
 ): Choice {
     if (intent === null) {
-        return null;
+        return onlyReorder ? { kind: 'reorder', position } : null;
     }
 
     if (intent.kind === 'reschedule') {
@@ -113,17 +122,59 @@ function uniqueTargets(
     });
 }
 
+function isSameDay(target: TargetSummary, origin: CalendarSession): boolean {
+    return (
+        sessionLocalDate(target.starts_at, target.branch_timezone) ===
+        sessionLocalDate(origin.starts_at, origin.branch_timezone)
+    );
+}
+
+/** Sesi alternatif yang dipilih dari 422, atau sesi tujuan dari tampilan. */
+function resolveTarget(
+    choice: Choice,
+    alternative: CalendarWalkInAlternative | null,
+    targets: CalendarSession[],
+): TargetSummary | null {
+    if (choice?.kind !== 'reschedule') {
+        return null;
+    }
+
+    if (alternative?.id === choice.sessionId) {
+        return alternative;
+    }
+
+    return targets.find((item) => item.id === choice.sessionId) ?? null;
+}
+
+function dialogTitle(
+    choice: Choice,
+    name: string,
+    target: TargetSummary | null,
+    origin: CalendarSession,
+): string {
+    if (choice === null) {
+        return PANEL_TEXT.move.titleButton(name);
+    }
+
+    if (choice.kind === 'reorder') {
+        return PANEL_TEXT.move.titleReorder(name);
+    }
+
+    return PANEL_TEXT.move.titleReschedule(
+        name,
+        target === null ? '' : sessionLabel(target, origin),
+    );
+}
+
 /** "{jam}–{jam} WIB" + ", {tanggal pendek}" bila tanggalnya beda dengan sesi asal. */
 function sessionLabel(target: TargetSummary, origin: CalendarSession): string {
-    const zone = target.branch_timezone;
-    const sameDay =
-        sessionLocalDate(target.starts_at, zone) ===
-        sessionLocalDate(origin.starts_at, origin.branch_timezone);
     const time = formatSessionTime(target);
 
-    return sameDay
-        ? time
-        : `${time}, ${formatShortDateInZone(target.starts_at, zone)}`;
+    if (isSameDay(target, origin)) {
+        return time;
+    }
+
+    return `${time}, ${formatShortDateInZone(target.starts_at, target.branch_timezone)}`;
 }
 
 /**
@@ -148,7 +199,8 @@ export function MoveAppointmentDialog(props: MoveAppointmentDialogProps) {
         >
             <DialogContent
                 data-test="move-appointment-dialog"
-                className="max-h-svh overflow-y-auto"
+                // Tinggi maksimum; hanya isi tengah yang bergulir, judul + akibat + kaki tetap terlihat (V5 B10).
+                className="flex max-h-11/12 flex-col overflow-hidden"
                 onOpenAutoFocus={(event) => {
                     // Pindah sesi membatalkan jadwal lama: fokus awal di "Kembali" (design/04 §8.1, §14.13).
                     event.preventDefault();
@@ -178,31 +230,31 @@ function MoveDialogBody({
 }: MoveAppointmentDialogProps & {
     backRef: RefObject<HTMLButtonElement | null>;
 }) {
+    const siblings = reorderSiblings(session, appointment.id);
+    const canReorder =
+        session.can_reorder && appointment.can_reorder && siblings.length > 0;
+    const canReschedule = appointment.can_reschedule;
+    const onlyReorder = canReorder && !canReschedule;
     const [choice, setChoice] = useState<Choice>(() =>
-        initialChoice(initialIntent, appointment.id),
+        initialChoice(
+            initialIntent,
+            appointment.id,
+            onlyReorder,
+            currentPosition(session, appointment.id),
+        ),
     );
     const [alternative, setAlternative] =
         useState<CalendarWalkInAlternative | null>(null);
     const [reason, setReason] = useState('');
     const reasonRef = useRef<HTMLTextAreaElement>(null);
-    const siblings = reorderSiblings(session, appointment.id);
-    const canReorder =
-        session.can_reorder === true &&
-        appointment.can_reorder === true &&
-        siblings.length > 0;
-    const canReschedule = appointment.can_reschedule === true;
     const targets = canReschedule
         ? uniqueTargets(targetSessions, session.id)
         : [];
-    const target: TargetSummary | null =
-        choice?.kind === 'reschedule'
-            ? alternative?.id === choice.sessionId
-                ? alternative
-                : (targets.find((item) => item.id === choice.sessionId) ?? null)
-            : null;
+    const target = resolveTarget(choice, alternative, targets);
     const submit = useMoveSubmit({
+        patientName: appointment.patient_name,
         onAccessLost: onClose,
-        onReordered: () => onMoved(),
+        onReordered: () => onMoved(undefined, { kind: 'reorder' }),
         onRescheduled: (booking) => {
             toast.success(
                 PANEL_TEXT.move.moved(
@@ -212,20 +264,12 @@ function MoveDialogBody({
                 ),
                 { duration: SUCCESS_TOAST_MS },
             );
-            onMoved(booking.appointment.id);
+            onMoved(booking.appointment.id, { kind: 'reschedule', booking });
         },
     });
     const isReorder = choice?.kind === 'reorder';
     const name = appointment.patient_name;
-    const title =
-        choice === null
-            ? PANEL_TEXT.move.titleButton(name)
-            : isReorder
-              ? PANEL_TEXT.move.titleReorder(name)
-              : PANEL_TEXT.move.titleReschedule(
-                    name,
-                    target === null ? '' : sessionLabel(target, session),
-                );
+    const title = dialogTitle(choice, name, target, session);
     const reasonLabel = isReorder
         ? PANEL_TEXT.move.reasonReorder
         : PANEL_TEXT.move.reasonReschedule;
@@ -258,11 +302,13 @@ function MoveDialogBody({
         void submit.submitReschedule(appointment.id, choice.sessionId, reason);
     }
 
-    const showOptions =
-        initialIntent === null || canReorder || targets.length > 0;
+    const showOptions = !onlyReorder && (canReorder || targets.length > 0);
 
     return (
-        <form onSubmit={onSubmit} className="grid gap-4">
+        <form
+            onSubmit={onSubmit}
+            className="flex min-h-0 flex-1 flex-col gap-4"
+        >
             <DialogHeader>
                 <DialogTitle className="break-words">{title}</DialogTitle>
                 {choice !== null && (
@@ -274,181 +320,185 @@ function MoveDialogBody({
                 )}
             </DialogHeader>
 
-            {showOptions && (
-                <div className="grid gap-2">
-                    <p id="move-destination" className="text-sm font-medium">
-                        {PANEL_TEXT.move.destination}
-                    </p>
-                    <div
-                        role="radiogroup"
-                        aria-labelledby="move-destination"
-                        className="grid gap-2"
-                    >
-                        {canReorder && (
-                            <ChoiceRow
-                                label={PANEL_TEXT.move.stayInSession}
-                                checked={isReorder}
-                                onChange={() =>
-                                    choose({
-                                        kind: 'reorder',
-                                        position: Math.max(
-                                            0,
-                                            session.appointments
-                                                .filter(canReorderBox)
-                                                .findIndex(
-                                                    (box) =>
-                                                        box.id ===
-                                                        appointment.id,
-                                                ),
-                                        ),
-                                    })
-                                }
-                            />
-                        )}
-                        {targets.map((item) => {
-                            const available =
-                                item.move_target?.available ?? false;
-
-                            return (
+            <div
+                data-test="move-dialog-body"
+                // `-m-1 p-1`: cincin fokus isi tidak terpotong tepi area gulir.
+                className="-m-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1"
+            >
+                {showOptions && (
+                    <div className="grid gap-2">
+                        <p
+                            id="move-destination"
+                            className="text-sm font-medium"
+                        >
+                            {PANEL_TEXT.move.destination}
+                        </p>
+                        <div
+                            role="radiogroup"
+                            aria-labelledby="move-destination"
+                            className="grid gap-2"
+                        >
+                            {canReorder && (
                                 <ChoiceRow
-                                    key={item.id}
-                                    label={PANEL_TEXT.move.sessionRow(
-                                        formatSessionTime(item),
-                                        item.doctor_name,
-                                        item.branch_name,
-                                        item.remaining_capacity,
-                                    )}
-                                    detail={
-                                        sessionLabel(item, session) ===
-                                        formatSessionTime(item)
-                                            ? null
-                                            : formatShortDateInZone(
-                                                  item.starts_at,
-                                                  item.branch_timezone,
-                                              )
-                                    }
-                                    disabledReason={
-                                        available
-                                            ? null
-                                            : (item.move_target?.reason ?? '')
-                                    }
-                                    checked={
-                                        choice?.kind === 'reschedule' &&
-                                        choice.sessionId === item.id
-                                    }
+                                    label={PANEL_TEXT.move.stayInSession}
+                                    checked={isReorder}
                                     onChange={() =>
                                         choose({
-                                            kind: 'reschedule',
-                                            sessionId: item.id,
+                                            kind: 'reorder',
+                                            position: currentPosition(
+                                                session,
+                                                appointment.id,
+                                            ),
                                         })
                                     }
                                 />
-                            );
-                        })}
-                    </div>
-                    {otherDateHref !== null && canReschedule && (
-                        <Button
-                            asChild
-                            variant="link"
-                            className="h-auto justify-start px-0"
-                        >
-                            <a href={otherDateHref}>
-                                {PANEL_TEXT.move.otherDate}
-                            </a>
-                        </Button>
-                    )}
-                </div>
-            )}
+                            )}
+                            {targets.map((item) => {
+                                const { available, reason: unavailable } =
+                                    item.move_target;
 
-            {isReorder && choice.kind === 'reorder' && (
-                <div className="grid gap-2">
-                    <Label htmlFor="move-position">
-                        {PANEL_TEXT.move.position}
-                    </Label>
-                    <Select
-                        value={String(choice.position)}
-                        onValueChange={(value) =>
-                            choose({ kind: 'reorder', position: Number(value) })
-                        }
-                    >
-                        <SelectTrigger
-                            id="move-position"
-                            className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none md:min-h-10 md:py-1.5 md:data-[size=default]:h-auto`}
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {[null, ...siblings].map((box, index) => (
-                                <SelectItem
-                                    key={box?.id ?? 'first'}
-                                    value={String(index)}
-                                    className={SELECT_ITEM}
-                                >
-                                    {box === null
-                                        ? PANEL_TEXT.move.positionFirst
-                                        : PANEL_TEXT.move.positionAfter(
-                                              box.queue_number,
-                                              box.patient_name,
-                                          )}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            )}
-
-            {submit.problem !== null && (
-                <Alert variant="danger" data-test="move-error">
-                    <AlertDescription className="flex flex-col gap-2">
-                        <p>{submit.problem.message}</p>
-                        {submit.problem.reload && (
+                                return (
+                                    <ChoiceRow
+                                        key={item.id}
+                                        label={PANEL_TEXT.move.sessionRow(
+                                            formatSessionTime(item),
+                                            item.doctor_name,
+                                            item.branch_name,
+                                            item.remaining_capacity,
+                                        )}
+                                        detail={
+                                            isSameDay(item, session)
+                                                ? null
+                                                : formatShortDateInZone(
+                                                      item.starts_at,
+                                                      item.branch_timezone,
+                                                  )
+                                        }
+                                        disabled={!available}
+                                        reason={unavailable}
+                                        checked={
+                                            choice?.kind === 'reschedule' &&
+                                            choice.sessionId === item.id
+                                        }
+                                        onChange={() =>
+                                            choose({
+                                                kind: 'reschedule',
+                                                sessionId: item.id,
+                                            })
+                                        }
+                                    />
+                                );
+                            })}
+                        </div>
+                        {otherDateHref !== null && canReschedule && (
                             <Button
-                                type="button"
-                                variant="outline"
-                                className="self-start bg-card"
-                                onClick={() => router.reload()}
+                                asChild
+                                variant="link"
+                                className="h-auto justify-start px-0"
                             >
-                                {PANEL_TEXT.move.reload}
+                                <a href={otherDateHref}>
+                                    {PANEL_TEXT.move.otherDate}
+                                </a>
                             </Button>
                         )}
-                        {submit.problem.alternatives !== null &&
-                            submit.problem.alternatives.length > 0 && (
-                                <Alternatives
-                                    alternatives={submit.problem.alternatives}
-                                    origin={session}
-                                    onSelect={(picked) => {
-                                        setAlternative(picked);
-                                        choose({
-                                            kind: 'reschedule',
-                                            sessionId: picked.id,
-                                        });
-                                    }}
-                                />
-                            )}
-                    </AlertDescription>
-                </Alert>
-            )}
+                    </div>
+                )}
 
-            {choice !== null && (
-                <div className="grid gap-2">
-                    <Label htmlFor={REASON_FIELD}>{reasonLabel}</Label>
-                    <Textarea
-                        ref={reasonRef}
-                        id={REASON_FIELD}
-                        name={REASON_FIELD}
-                        maxLength={255}
-                        required
-                        value={reason}
-                        onChange={(event) => setReason(event.target.value)}
-                        className="bg-card"
-                        {...errorProps(submit.errors, REASON_FIELD)}
-                    />
-                    <InputError
-                        id={`${REASON_FIELD}-error`}
-                        message={submit.errors[REASON_FIELD]}
-                    />
-                </div>
-            )}
+                {isReorder && choice.kind === 'reorder' && (
+                    <div className="grid gap-2">
+                        <Label htmlFor="move-position">
+                            {PANEL_TEXT.move.position}
+                        </Label>
+                        <Select
+                            value={String(choice.position)}
+                            onValueChange={(value) =>
+                                choose({
+                                    kind: 'reorder',
+                                    position: Number(value),
+                                })
+                            }
+                        >
+                            <SelectTrigger
+                                id="move-position"
+                                className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none md:min-h-10 md:py-1.5 md:data-[size=default]:h-auto`}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {[null, ...siblings].map((box, index) => (
+                                    <SelectItem
+                                        key={box?.id ?? 'first'}
+                                        value={String(index)}
+                                        className={SELECT_ITEM}
+                                    >
+                                        {box === null
+                                            ? PANEL_TEXT.move.positionFirst
+                                            : PANEL_TEXT.move.positionAfter(
+                                                  box.queue_number,
+                                                  box.patient_name,
+                                              )}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
+
+                {submit.problem !== null && (
+                    <Alert variant="danger" data-test="move-error">
+                        <AlertDescription className="flex flex-col gap-2">
+                            <p>{submit.problem.message}</p>
+                            {submit.problem.reload && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="self-start bg-card"
+                                    onClick={() => router.reload()}
+                                >
+                                    {PANEL_TEXT.move.reload}
+                                </Button>
+                            )}
+                            {submit.problem.alternatives !== null &&
+                                submit.problem.alternatives.length > 0 && (
+                                    <Alternatives
+                                        alternatives={
+                                            submit.problem.alternatives
+                                        }
+                                        origin={session}
+                                        onSelect={(picked) => {
+                                            setAlternative(picked);
+                                            choose({
+                                                kind: 'reschedule',
+                                                sessionId: picked.id,
+                                            });
+                                        }}
+                                    />
+                                )}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {choice !== null && (
+                    <div className="grid gap-2">
+                        <Label htmlFor={REASON_FIELD}>{reasonLabel}</Label>
+                        <Textarea
+                            ref={reasonRef}
+                            id={REASON_FIELD}
+                            name={REASON_FIELD}
+                            maxLength={255}
+                            required
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            className="bg-card"
+                            {...errorProps(submit.errors, REASON_FIELD)}
+                        />
+                        <InputError
+                            id={`${REASON_FIELD}-error`}
+                            message={submit.errors[REASON_FIELD]}
+                        />
+                    </div>
+                )}
+            </div>
 
             <DialogFooter>
                 <Button
@@ -474,18 +524,19 @@ function MoveDialogBody({
 function ChoiceRow({
     label,
     detail = null,
-    disabledReason = null,
+    disabled = false,
+    reason = null,
     checked,
     onChange,
 }: {
     label: string;
     detail?: string | null;
-    disabledReason?: string | null;
+    disabled?: boolean;
+    /** Alasan server `move_target.reason` bila sesi tidak tersedia. */
+    reason?: string | null;
     checked: boolean;
     onChange: () => void;
 }) {
-    const disabled = disabledReason !== null;
-
     return (
         <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border bg-card px-3 py-2.5 has-checked:border-primary has-checked:bg-primary-soft has-disabled:cursor-not-allowed has-disabled:bg-muted md:min-h-10">
             <input
@@ -503,9 +554,9 @@ function ChoiceRow({
                         {detail}
                     </span>
                 )}
-                {disabled && disabledReason !== '' && (
+                {disabled && reason !== null && (
                     <span className="block text-muted-foreground">
-                        {disabledReason}
+                        {reason}
                     </span>
                 )}
             </span>

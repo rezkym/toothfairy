@@ -27,7 +27,7 @@ type Direction = 'up' | 'down';
 
 /** Kotak yang ikut urut ulang (`can_reorder`); kotak lain tetap di posisinya (design/04 §14.12). */
 export function isReorderable(box: CalendarAppointment): boolean {
-    return box.can_reorder === true;
+    return box.can_reorder;
 }
 
 /**
