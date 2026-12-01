@@ -234,16 +234,18 @@
         #f9f4f1 100%
     );
 
-    /* Kalender sesi asisten [D-306, D-310 butir 3, 9, 10; design/02 §4, §7.4, §7.5, §8] */
+    /* Kalender sesi asisten [D-306, D-310 butir 3, 9, 10; v2 D-314, D-318, D-320; design/02 §4, §7.4, §7.5, §8] */
     --now-line: var(--tab-active);
     --unavailable-pattern: repeating-linear-gradient(
         135deg,
-        var(--table-border) 0 1px,
-        var(--muted) 1px 8px
+        var(--border) 0 1px,
+        var(--muted) 1px 12px
     );
-    --calendar-hour-height: --spacing(24);
+    --calendar-hour-height: --spacing(20);
     --motion-panel-duration: 300ms;
     --motion-step-duration: 150ms;
+    --motion-stepper-duration: 200ms;
+    --motion-stepper-fill: var(--motion-panel-duration);
     --motion-panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
