@@ -7,8 +7,13 @@ import { usePanelJson } from '@/components/assistant-calendar/panels/use-panel-j
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatLongDate, formatTimeWithZone } from '@/lib/format-date';
-import { cn } from '@/lib/utils';
+import { sessionLocalDate } from '@/components/sessions/session-options';
+import {
+    formatDayOfMonth,
+    formatLongDate,
+    formatMonthShort,
+    formatTimeWithZone,
+} from '@/lib/format-date';
 import { visitHistory } from '@/routes/staff/calendar/appointments';
 import type {
     CalendarMedicalRecord,
@@ -29,7 +34,7 @@ const RECORD_ORDER: MedicalRecordTextField[] = [
 
 /**
  * Panel riwayat kunjungan (design/04 §18; D-308, D-311 butir 3): dimuat saat dibuka dari `GET …/visit-history`
- * (skeleton tiga entri), timeline vertikal terbaru dulu (maks 10 dari server, "{n} dari {total}"), bagian catatan yang
+ * (skeleton tiga entri), kartu per kunjungan di atas latar `--muted` terbaru dulu (D-321 (9)) (maks 10 dari server, "{n} dari {total}"), bagian catatan yang
  * berisi saja (tanpa `internal_note`), tautan "Buka kunjungan" bila `visit_url` ada.
  */
 export function VisitHistoryPanel({
@@ -57,7 +62,7 @@ export function VisitHistoryPanel({
     return (
         <>
             <PanelHeader title={title} isFirst={isFirst} onClose={onClose} />
-            <div className="flex-1 overflow-y-auto p-4 md:p-6">
+            <div className="flex-1 overflow-y-auto bg-muted p-4 md:p-6">
                 {history.status === 'loading' && <HistorySkeleton />}
                 {history.status === 'error' && (
                     <Alert variant="danger">
@@ -95,56 +100,58 @@ function HistoryTimeline({ history }: { history: CalendarVisitHistory }) {
             <p className="text-sm text-muted-foreground tabular-nums">
                 {PANEL_TEXT.history.count(history.visits.length, history.total)}
             </p>
-            <ol className="relative space-y-6 border-l-2 border-table-border pl-5">
-                {history.visits.map((visit, index) => (
-                    <HistoryEntry
-                        key={visit.id}
-                        visit={visit}
-                        isLatest={index === 0}
-                    />
+            <ol className="space-y-3">
+                {history.visits.map((visit) => (
+                    <HistoryEntry key={visit.id} visit={visit} />
                 ))}
             </ol>
         </div>
     );
 }
 
-function HistoryEntry({
-    visit,
-    isLatest,
-}: {
-    visit: CalendarVisitHistoryItem;
-    isLatest: boolean;
-}) {
+/**
+ * Satu kunjungan = satu kartu putih (D-321 (9), A1 #25): tanggal dua baris di kiri (dekoratif; tanggal lengkap
+ * dengan tahun tetap ada sebagai teks di kanan), isi lama di kanan.
+ */
+function HistoryEntry({ visit }: { visit: CalendarVisitHistoryItem }) {
     const zone = visit.branch_timezone;
+    const localDate = sessionLocalDate(visit.started_at, zone);
 
     return (
-        <li className="relative space-y-2">
-            <span
-                aria-hidden
-                className={cn(
-                    'absolute top-1.5 -left-6 size-2 rounded-full',
-                    isLatest ? 'bg-primary' : 'bg-foreground',
-                )}
-            />
-            <div>
-                <p className="font-semibold tabular-nums">
-                    {formatLongDate(visit.started_at, zone)}{' '}
-                    <span className="font-normal text-muted-foreground">
-                        {formatTimeWithZone(visit.started_at, zone)}
-                    </span>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                    {`${visit.doctor_name} · ${visit.branch_name}`}
-                </p>
+        <li className="flex gap-4 rounded-2xl border border-border bg-card p-4">
+            <div
+                data-test="visit-date"
+                aria-hidden="true"
+                className="flex w-10 shrink-0 flex-col items-center"
+            >
+                <span className="text-xs text-muted-foreground">
+                    {formatMonthShort(localDate)}
+                </span>
+                <span className="text-xl font-semibold text-foreground tabular-nums">
+                    {formatDayOfMonth(localDate)}
+                </span>
             </div>
-            <RecordSections record={visit.record} />
-            {visit.visit_url !== null && (
-                <Button asChild variant="link" className="h-auto px-0">
-                    <Link href={visit.visit_url}>
-                        {PANEL_TEXT.history.openVisit}
-                    </Link>
-                </Button>
-            )}
+            <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                    <p className="font-semibold tabular-nums">
+                        {formatLongDate(visit.started_at, zone)}{' '}
+                        <span className="font-normal text-muted-foreground">
+                            {formatTimeWithZone(visit.started_at, zone)}
+                        </span>
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                        {`${visit.doctor_name} · ${visit.branch_name}`}
+                    </p>
+                </div>
+                <RecordSections record={visit.record} />
+                {visit.visit_url !== null && (
+                    <Button asChild variant="link" className="h-auto px-0">
+                        <Link href={visit.visit_url}>
+                            {PANEL_TEXT.history.openVisit}
+                        </Link>
+                    </Button>
+                )}
+            </div>
         </li>
     );
 }
@@ -183,12 +190,18 @@ function HistorySkeleton() {
         <div
             data-test="visit-history-loading"
             aria-busy="true"
-            className="space-y-4"
+            className="space-y-3"
         >
             <span className="sr-only">{PANEL_TEXT.history.loading}</span>
-            <Skeleton className="h-24 bg-muted" />
-            <Skeleton className="h-24 bg-muted" />
-            <Skeleton className="h-24 bg-muted" />
+            {/* Skeleton `bg-muted` (§10) di dalam bingkai kartu putih agar terlihat di atas latar `--muted`. */}
+            {[0, 1, 2].map((index) => (
+                <div
+                    key={index}
+                    className="rounded-2xl border border-border bg-card p-4"
+                >
+                    <Skeleton className="h-16 bg-muted" />
+                </div>
+            ))}
         </div>
     );
 }

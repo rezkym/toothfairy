@@ -93,7 +93,7 @@ describe('VisitHistoryPanel (design/04 §18)', () => {
         expect(await screen.findByText('Gusi bengkak')).not.toBeNull();
     });
 
-    it('timeline terbaru dulu: tanggal panjang, dokter · cabang, bagian catatan berisi saja, tautan Buka kunjungan, "{n} dari {total}"', async () => {
+    it('terbaru dulu: tanggal panjang, dokter · cabang, bagian catatan berisi saja, tautan Buka kunjungan, "{n} dari {total}"', async () => {
         openHistory();
         await screen.findByText('Gusi bengkak');
         const panel = panelElement('history') as HTMLElement;
@@ -117,6 +117,50 @@ describe('VisitHistoryPanel (design/04 §18)', () => {
             within(items[1]).queryByRole('link', { name: 'Buka kunjungan' }),
         ).toBeNull();
         expect(within(panel).getByText('2 dari 14')).not.toBeNull();
+    });
+
+    it('kartu per kunjungan (D-321 (9)): isi panel --muted, Card putih border/16px/p-4 tanpa bayangan, jarak 12px, tanggal dua baris di kiri', async () => {
+        openHistory();
+        await screen.findByText('Gusi bengkak');
+        const panel = panelElement('history') as HTMLElement;
+        const list = within(panel).getByRole('list');
+        const items = within(list).getAllByRole('listitem');
+
+        // Latar isi panel --muted; tanpa garis timeline v1 (border-l-2 --table-border) dan tanpa titik.
+        expect(list.closest('.bg-muted')).not.toBeNull();
+        expect(list.className).not.toContain('border-l-2');
+        expect(list.className).toContain('space-y-3');
+        expect(panel.querySelector('.border-table-border')).toBeNull();
+
+        for (const item of items) {
+            for (const className of [
+                'bg-card',
+                'border',
+                'border-border',
+                'rounded-2xl',
+                'p-4',
+            ]) {
+                expect(item.className.split(' ')).toContain(className);
+            }
+            expect(item.className).not.toMatch(/shadow-(?!none)/);
+        }
+
+        // Tanggal dua baris di kiri: bulan singkat 12px --muted-foreground, tanggal 20px/600 tabular-nums; tanggal
+        // lengkap (dengan tahun) tetap ada sebagai teks.
+        const date = items[0].querySelector('[data-test="visit-date"]');
+        expect(date?.getAttribute('aria-hidden')).toBe('true');
+        const [month, day] = Array.from(date?.children ?? []);
+        expect(month.textContent).toBe('Nov');
+        expect(month.className).toContain('text-xs');
+        expect(month.className).toContain('text-muted-foreground');
+        expect(day.textContent).toBe('10');
+        expect(day.className).toContain('text-xl');
+        expect(day.className).toContain('font-semibold');
+        expect(day.className).toContain('tabular-nums');
+        expect(items[0].textContent).toContain('Selasa, 10 November 2026');
+        expect(
+            items[1].querySelector('[data-test="visit-date"]')?.textContent,
+        ).toBe('Okt1');
     });
 
     it('judul memuat nama pasien dan tombol ">" Tutup panel', async () => {

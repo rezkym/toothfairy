@@ -1,0 +1,421 @@
+import {
+    act,
+    fireEvent,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import {
+    detailFixture,
+    jsonResponse,
+    moveSessionFixture,
+    pendingBoxFixture,
+} from '@/components/assistant-calendar/panels/panel-fixtures';
+import {
+    cleanupPanels,
+    panelElement,
+    renderPanels,
+} from '@/components/assistant-calendar/panels/panel-harness';
+import type { PanelSpies } from '@/components/assistant-calendar/panels/panel-harness';
+import type {
+    AssistantCalendar,
+    CalendarPanelEntry,
+    CalendarSession,
+} from '@/types/assistant-calendar';
+
+type VisitOptions = {
+    onSuccess?: () => void;
+    onError?: (errors: Record<string, string>) => void;
+    onFinish?: () => void;
+    preserveScroll?: boolean;
+};
+
+const router = vi.hoisted(() => ({
+    post: vi.fn(),
+    patch: vi.fn(),
+    put: vi.fn(),
+    reload: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+
+vi.mock('@inertiajs/react', () => ({
+    router,
+    Link: ({ href, children, ...rest }: { href: string; children: never }) => (
+        <a href={href} {...rest}>
+            {children}
+        </a>
+    ),
+}));
+vi.mock('sonner', () => ({ toast }));
+
+// Harapan dari design/04 §14.12 (D-313, D-317 (iv)), §14.5/§14.5a (anatomi kotak, Setujui/Tolak), §16 (tumpukan:
+// session-list paling bawah, detail/walk-in di atasnya), 03 §2.2 "Panel daftar pasien sesi" (isi dari props kalender,
+// sesi hilang = panel menutup diri; reorder `router.post` seluruh id + alasan), design/07 §2d "Panel daftar pasien sesi",
+// §5a (naik/turun, pengumuman), kontrak `SessionListPanelProps`.
+const ENTRY: CalendarPanelEntry = {
+    type: 'session-list',
+    session_id: 10,
+    column_key: 'doctor-2',
+};
+const onMoveRequest =
+    vi.fn<(appointmentId: number, trigger?: HTMLElement | null) => void>();
+let spies: PanelSpies;
+
+function calendarWith(session: CalendarSession | null): AssistantCalendar {
+    return {
+        timezone: 'Asia/Jakarta',
+        today: '2026-11-30',
+        axis: { start_hour: 8, end_hour: 17 },
+        appointment_count: 4,
+        columns: [
+            {
+                key: 'doctor-2',
+                date: '2026-11-30',
+                doctor: { id: 2, display_name: 'drg. Rina' },
+                patient_count: 4,
+                sessions: session === null ? [] : [session],
+                exceptions: [],
+            },
+        ],
+    };
+}
+
+function sessionWithPending(
+    overrides: Partial<CalendarSession> = {},
+): CalendarSession {
+    return moveSessionFixture({
+        pending_appointments: [
+            pendingBoxFixture({ is_reschedule_request: true }),
+        ],
+        ...overrides,
+    });
+}
+
+beforeEach(() => {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => jsonResponse(detailFixture())),
+    );
+    spies = {
+        onClose: vi.fn(),
+        onStateChange: vi.fn(),
+        onChanged: vi.fn(),
+        onSavingChange: vi.fn(),
+        onMoveRequest,
+        calendar: calendarWith(sessionWithPending()),
+    };
+});
+
+afterEach(() => {
+    cleanupPanels();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+});
+
+async function openList(
+    session: CalendarSession | null = sessionWithPending(),
+) {
+    renderPanels([ENTRY], { ...spies, calendar: calendarWith(session) });
+
+    return (await screen.findByRole('dialog', {
+        name: 'Pasien sesi 09.00–12.00 WIB',
+    })) as HTMLElement;
+}
+
+function list(panel: HTMLElement): HTMLElement {
+    return within(panel).getByRole('list', {
+        name: 'Pasien sesi 09.00–12.00 WIB',
+    });
+}
+
+function lastPost(): [string, Record<string, unknown>, VisitOptions] {
+    return router.post.mock.calls.at(-1) as [
+        string,
+        Record<string, unknown>,
+        VisitOptions,
+    ];
+}
+
+describe('SessionListPanel: isi (design/04 §14.12)', () => {
+    it('panel pertama bertanda calendar-panel-session-list: judul h2, meta dokter · cabang · tanggal, badge sesi, "Terisi n/m", tombol "×"', async () => {
+        const panel = await openList();
+
+        expect(panel.getAttribute('data-test')).toBe(
+            'calendar-panel-session-list',
+        );
+        const title = within(panel).getByRole('heading', { level: 2 });
+        expect(title.getAttribute('tabindex')).toBe('-1');
+        expect(panel.textContent).toContain(
+            'drg. Rina · Cabang Utama · Senin, 30 November 2026',
+        );
+        expect(within(panel).getByText('Dibuka')).not.toBeNull();
+        expect(within(panel).getByText('Sedang berjalan')).not.toBeNull();
+        expect(within(panel).getByText('Terisi 4/6')).not.toBeNull();
+
+        fireEvent.click(within(panel).getByRole('button', { name: 'Tutup' }));
+        expect(spies.onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('daftar ol penuh: kotak berantrean urut sort_order lalu pending (badge "Belum disetujui", label "Pindah jadwal"); baris 44px', async () => {
+        const panel = await openList();
+        const rows = within(list(panel)).getAllByRole('listitem');
+
+        expect(list(panel).tagName).toBe('OL');
+        expect(rows).toHaveLength(5);
+        expect(
+            rows.map((row) => row.getAttribute('data-appointment-id')),
+        ).toEqual(['1', '2', '3', '4', '50']);
+        expect(rows[0].textContent).toContain('1');
+        expect(rows[0].textContent).toContain('Budi Santoso');
+        expect(rows[0].textContent).toContain('Terdaftar');
+        expect(rows[0].textContent).toContain('Online · RM-0001');
+        expect(within(rows[4]).getByText('Belum disetujui')).not.toBeNull();
+        expect(within(rows[4]).getByText('Pindah jadwal')).not.toBeNull();
+        const open = within(rows[0]).getByRole('button', {
+            name: 'No. 1, Budi Santoso, Terdaftar, Online',
+        });
+        expect(open.className).toContain('min-h-11');
+    });
+
+    it('klik baris membuka panel detail di atas panel ini (tumpukan session-list → detail)', async () => {
+        const panel = await openList();
+        fireEvent.click(
+            within(panel).getByRole('button', {
+                name: 'No. 2, Sari Dewi, Menunggu, Online',
+            }),
+        );
+
+        expect(spies.onStateChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                stack: [ENTRY, { type: 'detail', appointment_id: 2 }],
+            }),
+        );
+        expect(
+            await screen.findByRole('dialog', { name: 'Detail Pendaftaran' }),
+        ).not.toBeNull();
+        expect(panelElement('session-list')?.hasAttribute('inert')).toBe(true);
+    });
+
+    it('"Pindahkan {nama}" per baris hanya untuk kotak can_drag → onMoveRequest(id, tombol)', async () => {
+        const panel = await openList();
+
+        expect(
+            within(panel).queryByRole('button', {
+                name: 'Pindahkan Joko Susilo',
+            }),
+        ).toBeNull();
+        expect(
+            within(panel).queryByRole('button', {
+                name: 'Pindahkan Wati Lestari',
+            }),
+        ).toBeNull();
+        const move = within(panel).getByRole('button', {
+            name: 'Pindahkan Budi Santoso',
+        });
+        fireEvent.click(move);
+        expect(onMoveRequest).toHaveBeenCalledWith(1, move);
+    });
+
+    it('pending: Setujui dan Tolak selalu tampak; Setujui = POST approve lalu onChanged(); Tolak membuka RejectDialog', async () => {
+        const panel = await openList();
+        const pendingRow = within(list(panel)).getAllByRole('listitem')[4];
+
+        fireEvent.click(
+            within(pendingRow).getByRole('button', {
+                name: 'Setujui Wati Lestari',
+            }),
+        );
+        const [url, body, options] = lastPost();
+        expect(url).toBe('/staff/appointments/50/approve');
+        expect(body).toEqual({});
+        await act(async () => options.onSuccess?.());
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(
+            within(pendingRow).getByRole('button', {
+                name: 'Tolak Wati Lestari',
+            }),
+        );
+        expect(
+            await screen.findByRole('dialog', {
+                name: 'Tolak pendaftaran Wati Lestari?',
+            }),
+        ).not.toBeNull();
+    });
+
+    it('"Daftarkan pasien" (outline) membuka panel walk-in di atasnya; walk-in tidak tersedia = alasan server', async () => {
+        const panel = await openList();
+        fireEvent.click(
+            within(panel).getByRole('button', { name: 'Daftarkan pasien' }),
+        );
+        expect(spies.onStateChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                stack: [
+                    ENTRY,
+                    expect.objectContaining({
+                        type: 'walk-in',
+                        session: expect.objectContaining({ id: 10 }),
+                    }),
+                ],
+            }),
+        );
+        cleanupPanels();
+
+        const closed = await openList(
+            sessionWithPending({
+                walk_in: { available: false, reason: 'Kuota penuh.' },
+            }),
+        );
+        expect(
+            within(closed).queryByRole('button', { name: 'Daftarkan pasien' }),
+        ).toBeNull();
+        expect(within(closed).getByText('Kuota penuh.')).not.toBeNull();
+    });
+
+    it('sesi hilang dari props kalender: panel menutup diri', async () => {
+        renderPanels([ENTRY], { ...spies, calendar: calendarWith(null) });
+
+        await waitFor(() => expect(spies.onClose).toHaveBeenCalled());
+    });
+});
+
+describe('SessionListPanel: mode "Atur urutan" (D-317 (iv))', () => {
+    async function enterMode() {
+        const panel = await openList();
+        fireEvent.click(
+            within(panel).getByRole('button', { name: 'Atur urutan' }),
+        );
+
+        return panel;
+    }
+
+    it('tombol hanya bila sesi can_reorder dan ≥2 kotak can_reorder', async () => {
+        const panel = await openList(
+            sessionWithPending({ can_reorder: false }),
+        );
+        expect(
+            within(panel).queryByRole('button', { name: 'Atur urutan' }),
+        ).toBeNull();
+    });
+
+    it('masuk mode: onSavingChange(true); kotak lain "Tidak bisa dipindah"; tiap kotak bisa diurutkan punya pegangan drag + Naikkan/Turunkan', async () => {
+        const panel = await enterMode();
+
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+        expect(within(panel).getByText('Tidak bisa dipindah')).not.toBeNull();
+        for (const name of ['Budi Santoso', 'Sari Dewi', 'Dewi Anggraini']) {
+            expect(
+                within(panel).getByRole('button', { name: `Naikkan ${name}` }),
+            ).not.toBeNull();
+            expect(
+                within(panel).getByRole('button', { name: `Turunkan ${name}` }),
+            ).not.toBeNull();
+            expect(
+                within(panel).getByRole('button', { name: `Seret ${name}` }),
+            ).not.toBeNull();
+        }
+        expect(
+            within(panel).queryByRole('button', {
+                name: 'Naikkan Joko Susilo',
+            }),
+        ).toBeNull();
+    });
+
+    it('Turunkan: urutan berubah melompati kotak tetap, fokus mengikuti, pengumuman aria-live; simpan = router.post seluruh id + alasan', async () => {
+        const panel = await enterMode();
+        fireEvent.click(
+            within(panel).getByRole('button', {
+                name: 'Turunkan Budi Santoso',
+            }),
+        );
+
+        const ids = within(list(panel))
+            .getAllByRole('listitem')
+            .map((row) => row.getAttribute('data-appointment-id'));
+        // Joko (Sedang Diperiksa) tetap di posisi ke-3.
+        expect(ids).toEqual(['2', '1', '3', '4']);
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                within(panel).getByRole('button', {
+                    name: 'Turunkan Budi Santoso',
+                }),
+            ),
+        );
+        const live = panel.querySelector('[aria-live="polite"]');
+        expect(live?.textContent).toBe(
+            'Budi Santoso dipindah ke posisi 2 dari 3.',
+        );
+
+        const save = within(panel).getByRole('button', {
+            name: 'Simpan urutan',
+        });
+        fireEvent.change(
+            within(panel).getByLabelText('Alasan perubahan urutan'),
+            { target: { value: 'Pasien lansia' } },
+        );
+        fireEvent.click(save);
+        const [url, body, options] = lastPost();
+        expect(url).toBe('/staff/queue/10/reorder');
+        expect(body).toEqual({
+            ordered_appointment_ids: [2, 1, 4],
+            reason: 'Pasien lansia',
+        });
+
+        await act(async () => {
+            options.onSuccess?.();
+            options.onFinish?.();
+        });
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(
+            within(panel).queryByRole('button', { name: 'Simpan urutan' }),
+        ).toBeNull();
+    });
+
+    it('alasan wajib: Simpan urutan nonaktif bila kosong; "Kembali" keluar mode tanpa simpan', async () => {
+        const panel = await enterMode();
+
+        expect(
+            within(panel).getByRole('button', { name: 'Simpan urutan' }),
+        ).toHaveProperty('disabled', true);
+        fireEvent.click(within(panel).getByRole('button', { name: 'Kembali' }));
+        expect(router.post).not.toHaveBeenCalled();
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(
+            within(panel).getByRole('button', { name: 'Atur urutan' }),
+        ).not.toBeNull();
+    });
+
+    it('422 daftar berubah: Alert danger pesan server + "Muat ulang" (keluar mode, kalender dimuat ulang)', async () => {
+        const panel = await enterMode();
+        fireEvent.change(
+            within(panel).getByLabelText('Alasan perubahan urutan'),
+            { target: { value: 'x' } },
+        );
+        fireEvent.click(
+            within(panel).getByRole('button', { name: 'Simpan urutan' }),
+        );
+        await act(async () =>
+            lastPost()[2].onError?.({
+                ordered_appointment_ids: 'Daftar antrean sudah berubah.',
+            }),
+        );
+
+        const alert = within(panel).getByRole('alert');
+        expect(alert.textContent).toContain('Daftar antrean sudah berubah.');
+        fireEvent.click(
+            within(alert).getByRole('button', { name: 'Muat ulang' }),
+        );
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+    });
+});

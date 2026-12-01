@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Check, ExternalLink, Info, NotebookPen } from 'lucide-react';
+import {
+    Check,
+    ExternalLink,
+    Info,
+    MoveRight,
+    NotebookPen,
+} from 'lucide-react';
 
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { Button } from '@/components/ui/button';
@@ -14,21 +20,44 @@ const DASHED =
 /**
  * Kaki panel detail (design/04 §17, D-312 U3 (2)(3)): dua tombol putus-putus berdampingan (catatan pemeriksaan →
  * wizard; "Buka halaman kunjungan" → `visit_url`), lalu "Selesai" penuh lebar (tombol utama panel, aktif hanya bila
- * `actions.complete`) dengan keterangan `complete_reason` server apa adanya saat nonaktif.
+ * `actions.complete`) dengan keterangan `complete_reason` server apa adanya saat nonaktif. "Pindahkan…" (D-316 (6)) di baris
+ * sendiri di atas "Selesai" bila `actions.reorder` atau `actions.reschedule`; pending memakai `PendingFooter`.
  */
 export function DetailFooter({
     detail,
     processing,
     onOpenWizard,
     onComplete,
+    onApprove,
+    onReject,
+    onMoveRequest,
 }: {
     detail: CalendarAppointmentDetail;
     processing: boolean;
     onOpenWizard: (opener: HTMLElement) => void;
     onComplete: () => void;
+    onApprove: () => void;
+    onReject: (opener: HTMLElement) => void;
+    /** Tidak ada = halaman tidak menyediakan dialog Pindahkan (tombol tidak dirender). */
+    onMoveRequest?: (opener: HTMLElement) => void;
 }) {
     const { wizard, actions, visit_url: visitUrl } = detail;
     const hasContent = wizard.has_content;
+
+    if (detail.status === 'pending_approval') {
+        return (
+            <PendingFooter
+                detail={detail}
+                processing={processing}
+                onApprove={onApprove}
+                onReject={onReject}
+            />
+        );
+    }
+
+    const canMove =
+        onMoveRequest !== undefined &&
+        (actions.reorder === true || actions.reschedule === true);
 
     return (
         <footer className="grid grid-cols-1 gap-3 border-t border-border px-4 py-3 md:px-6 md:py-4">
@@ -81,6 +110,17 @@ export function DetailFooter({
                     {wizard.reason}
                 </p>
             )}
+            {canMove && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full min-w-0 md:h-11"
+                    onClick={(event) => onMoveRequest(event.currentTarget)}
+                >
+                    <MoveRight aria-hidden />
+                    {PANEL_TEXT.detail.move}
+                </Button>
+            )}
             <Button
                 type="button"
                 className="h-11 w-full min-w-0"
@@ -96,6 +136,60 @@ export function DetailFooter({
                     <span data-test="complete-reason">
                         {actions.complete_reason}
                     </span>
+                </p>
+            )}
+        </footer>
+    );
+}
+
+/**
+ * Kaki panel untuk pendaftaran menunggu persetujuan (design/04 §17, D-315): "Setujui" (tombol utama, penuh lebar 44px,
+ * bila `actions.approve`) dan "Tolak" (`outline` bertuliskan merah → dialog alasan, bila `actions.reject`) menggantikan
+ * tombol catatan pemeriksaan dan "Selesai". Tanpa flag: keterangan alasan server (`complete_reason`) bila ada.
+ */
+function PendingFooter({
+    detail,
+    processing,
+    onApprove,
+    onReject,
+}: {
+    detail: CalendarAppointmentDetail;
+    processing: boolean;
+    onApprove: () => void;
+    onReject: (opener: HTMLElement) => void;
+}) {
+    const { actions } = detail;
+    const canApprove = actions.approve === true;
+    const canReject = actions.reject === true;
+
+    return (
+        <footer className="grid grid-cols-1 gap-3 border-t border-border px-4 py-3 md:px-6 md:py-4">
+            {canApprove && (
+                <Button
+                    type="button"
+                    className="h-11 w-full min-w-0 md:h-11"
+                    disabled={processing}
+                    onClick={onApprove}
+                >
+                    {processing && <Spinner />}
+                    {PANEL_TEXT.detail.approve}
+                </Button>
+            )}
+            {canReject && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full min-w-0 text-danger-foreground hover:text-danger-foreground md:h-11"
+                    disabled={processing}
+                    onClick={(event) => onReject(event.currentTarget)}
+                >
+                    {PANEL_TEXT.detail.reject}
+                </Button>
+            )}
+            {!canApprove && !canReject && actions.complete_reason !== null && (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Info aria-hidden className="size-4 shrink-0" />
+                    <span>{actions.complete_reason}</span>
                 </p>
             )}
         </footer>

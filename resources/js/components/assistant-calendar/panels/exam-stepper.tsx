@@ -1,11 +1,6 @@
-import {
-    Check,
-    ClipboardCheck,
-    ClipboardList,
-    Pill,
-    Stethoscope,
-} from 'lucide-react';
+import { ClipboardCheck, ClipboardList, Pill, Stethoscope } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { cn } from '@/lib/utils';
@@ -45,18 +40,85 @@ export const EXAM_STEPS: {
 ];
 
 type StepState = 'pending' | 'active' | 'done';
+type ConnectorState = 'pending' | 'running' | 'done';
+type Snapshot = { step: WizardStep; allDone: boolean };
 
+// Warna D-320 (design/04 §15.2 "Stepper lembut v2", A1 §5): satu sumber per keadaan; border Selesai dan cincin Aktif 1px
+// (kelas skala; 1.5px dokumen tidak ada di skala, jawaban orchestrator msg_cfac8d13ef19).
 const CIRCLE: Record<StepState, string> = {
     pending: 'border border-input bg-card text-muted-foreground',
-    // Solid, bukan gradien; cincin putus-putus dekoratif bentuk D-114 (design/04 §15.2).
-    active: 'bg-primary text-primary-foreground outline-2 outline-offset-2 outline-ring outline-dashed',
-    done: 'bg-success-solid text-primary-foreground',
+    active: 'border-2 border-primary bg-primary-soft text-primary outline-1 outline-offset-2 outline-primary outline-dashed',
+    done: 'border border-success-border bg-success-soft text-success-solid',
+};
+// Gerak: hanya warna/transform/stroke-dashoffset dengan token `--motion-stepper-*` + `--motion-panel-ease`; reduced
+// motion = langsung (02 §7.5, §10).
+const CIRCLE_MOTION =
+    'transition-colors duration-(--motion-stepper-duration) ease-(--motion-panel-ease) motion-reduce:animate-none motion-reduce:transition-none';
+const FILL_MOTION =
+    'transition-transform duration-(--motion-stepper-fill) ease-(--motion-panel-ease) motion-reduce:transition-none';
+const COLOR_MOTION =
+    'transition-colors duration-(--motion-stepper-duration) ease-(--motion-panel-ease) motion-reduce:transition-none';
+const ICON_MOTION =
+    'transition-opacity duration-(--motion-stepper-duration) ease-(--motion-panel-ease) motion-reduce:transition-none';
+// Tafsiran A (jawaban orchestrator msg_b31c959ead58): garis kanan langkah aktif setengah `--primary`; selesai penuh.
+const FILL_SCALE: Record<ConnectorState, string> = {
+    pending: 'scale-x-0',
+    running: 'scale-x-50',
+    done: 'scale-x-100',
+};
+const FILL_COLOR: Record<ConnectorState, string> = {
+    pending: 'bg-primary',
+    running: 'bg-primary',
+    done: 'bg-success-border',
 };
 
 /**
- * Stepper wizard pemeriksaan (design/04 §15.2, D-312 U1/U4 (e), V3 §2.4): empat kolom sama lebar, tiap kolom lingkaran →
- * "LANGKAH n" → judul. Garis ±60% jarak antar-lingkaran: selesai `--success-solid`, kanan langkah aktif sebagian
- * `--primary` (dua `div`, bukan gradien), lainnya `--table-border`. `allDone` = sesaat sesudah Simpan.
+ * Jeda per perubahan keadaan (urutan design/04 §15.2, total ±450ms). Lanjut: lingkaran lama 0ms, garis lama mengisi
+ * 100ms lalu berwarna selesai 400ms, lingkaran baru (+ `scale` 0,92→1) dan garis berikutnya 250ms. Sebelumnya: kebalikan
+ * (lingkaran/garis yang mundur 0ms, garis lama berwarna kembali 0ms lalu menyusut 100ms, lingkaran tujuan 250ms).
+ */
+const CIRCLE_DELAY: Partial<Record<string, string>> = {
+    'pending>active': 'delay-250',
+    'done>active': 'delay-250',
+};
+const FILL_DELAY: Partial<Record<string, string>> = {
+    'running>done': 'delay-100',
+    'pending>running': 'delay-250',
+    'done>running': 'delay-100',
+};
+const COLOR_DELAY: Partial<Record<string, string>> = {
+    'running>done': 'delay-400',
+};
+
+function stepState(
+    { step: current, allDone }: Snapshot,
+    step: WizardStep,
+): StepState {
+    if (allDone || step < current) {
+        return 'done';
+    }
+
+    return step === current ? 'active' : 'pending';
+}
+
+function connectorState(
+    snapshot: Snapshot,
+    leftStep: WizardStep,
+): ConnectorState {
+    const left = stepState(snapshot, leftStep);
+    const right = stepState(snapshot, (leftStep + 1) as WizardStep);
+
+    if (left === 'done' && right !== 'pending') {
+        return 'done';
+    }
+
+    return left === 'active' ? 'running' : 'pending';
+}
+
+/**
+ * Stepper wizard pemeriksaan (design/04 §15.2; D-312 U1, warna dan gerak D-320): empat kolom sama lebar, tiap kolom
+ * lingkaran → "LANGKAH n" → judul. Keadaan sebelumnya diingat agar transisi maju/mundur memakai urutan dokumen; panel
+ * yang baru dibuka tampil tanpa jeda. `allDone` = sesaat sesudah Simpan.
  */
 export function ExamStepper({
     currentStep,
@@ -65,13 +127,19 @@ export function ExamStepper({
     currentStep: WizardStep;
     allDone?: boolean;
 }) {
-    function stateOf(step: WizardStep): StepState {
-        if (allDone || step < currentStep) {
-            return 'done';
-        }
+    const [shown, setShown] = useState<Snapshot>({
+        step: currentStep,
+        allDone,
+    });
+    const [from, setFrom] = useState<Snapshot | null>(null);
 
-        return step === currentStep ? 'active' : 'pending';
+    if (shown.step !== currentStep || shown.allDone !== allDone) {
+        setFrom(shown);
+        setShown({ step: currentStep, allDone });
     }
+
+    const now: Snapshot = { step: currentStep, allDone };
+    const before = from ?? now;
 
     return (
         <ol
@@ -79,7 +147,9 @@ export function ExamStepper({
             className="grid grid-cols-4"
         >
             {EXAM_STEPS.map(({ step, title, icon: Icon }) => {
-                const state = stateOf(step);
+                const state = stepState(now, step);
+                const change = `${stepState(before, step)}>${state}`;
+                const isDone = state === 'done';
 
                 return (
                     <li
@@ -91,19 +161,47 @@ export function ExamStepper({
                             data-test="step-circle"
                             data-state={state}
                             className={cn(
-                                'flex size-8 items-center justify-center rounded-full',
+                                'relative flex size-8 items-center justify-center rounded-full',
                                 CIRCLE[state],
+                                CIRCLE_MOTION,
+                                CIRCLE_DELAY[change],
+                                change === 'pending>active' &&
+                                    'animate-in fill-mode-backwards zoom-in-92',
                             )}
                         >
-                            {state === 'done' ? (
-                                <>
-                                    <Check aria-hidden className="size-4" />
-                                    <span className="sr-only">
-                                        {PANEL_TEXT.wizard.stepDone}
-                                    </span>
-                                </>
-                            ) : (
-                                <Icon aria-hidden className="size-4" />
+                            <Icon
+                                aria-hidden
+                                className={cn(
+                                    'size-4',
+                                    ICON_MOTION,
+                                    isDone ? 'opacity-0' : 'opacity-100',
+                                )}
+                            />
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="absolute size-4"
+                            >
+                                <path
+                                    data-test="step-check"
+                                    data-drawn={isDone ? 'true' : 'false'}
+                                    d="M20 6 9 17l-5-5"
+                                    pathLength={1}
+                                    className={cn(
+                                        'stroke-draw motion-reduce:transition-none',
+                                        CIRCLE_DELAY[change],
+                                    )}
+                                />
+                            </svg>
+                            {isDone && (
+                                <span className="sr-only">
+                                    {PANEL_TEXT.wizard.stepDone}
+                                </span>
                             )}
                         </span>
                         <span className="mt-1 text-xs font-medium text-muted-foreground uppercase">
@@ -114,10 +212,8 @@ export function ExamStepper({
                         </span>
                         {step < 4 && (
                             <StepConnector
-                                state={connectorState(
-                                    state,
-                                    stateOf((step + 1) as WizardStep),
-                                )}
+                                state={connectorState(now, step)}
+                                previous={connectorState(before, step)}
                             />
                         )}
                     </li>
@@ -127,18 +223,19 @@ export function ExamStepper({
     );
 }
 
-type ConnectorState = 'pending' | 'partial' | 'done';
+/**
+ * Garis dari 70% kolom kiri sepanjang 60% lebar kolom: dasar `--table-border`, lapisan isi yang mengisi dari kiri
+ * (`scaleX`, `origin-left`; tanpa animasi `width`) dan warnanya berganti terpisah (crossfade).
+ */
+function StepConnector({
+    state,
+    previous,
+}: {
+    state: ConnectorState;
+    previous: ConnectorState;
+}) {
+    const change = `${previous}>${state}`;
 
-function connectorState(left: StepState, right: StepState): ConnectorState {
-    if (left === 'done' && right !== 'pending') {
-        return 'done';
-    }
-
-    return left === 'active' ? 'partial' : 'pending';
-}
-
-/** Garis dari 70% kolom kiri sepanjang 60% lebar kolom (jarak di kedua ujung lingkaran). */
-function StepConnector({ state }: { state: ConnectorState }) {
     return (
         <span
             aria-hidden="true"
@@ -146,12 +243,25 @@ function StepConnector({ state }: { state: ConnectorState }) {
             data-state={state}
             className="absolute top-4 left-7/10 h-0.5 w-3/5 overflow-hidden rounded-full bg-table-border"
         >
-            {state === 'done' && (
-                <span className="block h-full w-full bg-success-solid" />
-            )}
-            {state === 'partial' && (
-                <span className="block h-full w-1/2 bg-primary" />
-            )}
+            <span
+                data-test="step-connector-fill"
+                className={cn(
+                    'block h-full w-full origin-left',
+                    FILL_SCALE[state],
+                    FILL_MOTION,
+                    FILL_DELAY[change],
+                )}
+            >
+                <span
+                    data-test="step-connector-color"
+                    className={cn(
+                        'block h-full w-full',
+                        FILL_COLOR[state],
+                        COLOR_MOTION,
+                        COLOR_DELAY[change],
+                    )}
+                />
+            </span>
         </span>
     );
 }

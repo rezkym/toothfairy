@@ -5,8 +5,8 @@ import { AppointmentDetailPanel } from '@/components/assistant-calendar/panels/a
 import { DiscardChangesDialog } from '@/components/assistant-calendar/panels/discard-changes-dialog';
 import { ExamWizardPanel } from '@/components/assistant-calendar/panels/exam-wizard-panel';
 import { PanelLayer } from '@/components/assistant-calendar/panels/panel-layer';
-import type { PanelKind } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import { SessionListPanel } from '@/components/assistant-calendar/panels/session-list-panel';
 import { usePanelJson } from '@/components/assistant-calendar/panels/use-panel-json';
 import { usePanelLayers } from '@/components/assistant-calendar/panels/use-panel-layers';
 import type { PanelLayerEntry } from '@/components/assistant-calendar/panels/use-panel-layers';
@@ -14,9 +14,12 @@ import { VisitHistoryPanel } from '@/components/assistant-calendar/panels/visit-
 import { WalkInPanel } from '@/components/assistant-calendar/panels/walk-in-panel';
 import { show } from '@/routes/staff/calendar/appointments';
 import type {
+    AssistantCalendar,
     CalendarAppointmentDetail,
     CalendarPanelEntry,
     CalendarPanelsProps,
+    CalendarSession,
+    CalendarSessionListEntry,
     WizardStep,
 } from '@/types/assistant-calendar';
 
@@ -31,6 +34,19 @@ function appointmentIdOf(stack: CalendarPanelEntry[]): number | null {
     }
 
     return null;
+}
+
+/** Sesi entri `session-list` dari props kalender terbaru (03 §2.2); null bila tidak lagi tampil. */
+function sessionOf(
+    calendar: AssistantCalendar | undefined,
+    entry: CalendarSessionListEntry,
+): CalendarSession | null {
+    return (
+        calendar?.columns
+            .find((column) => column.key === entry.column_key)
+            ?.sessions.find((session) => session.id === entry.session_id) ??
+        null
+    );
 }
 
 /** Klik di atas intip panel lama tidak menutup apa pun (design/04 §16.2: intip tidak interaktif). */
@@ -71,6 +87,8 @@ export function CalendarPanels({
     onClose,
     onChanged,
     onSavingChange,
+    calendar,
+    onMoveRequest,
 }: CalendarPanelsProps) {
     const { stack } = state;
     const { layers, removeExited } = usePanelLayers(stack);
@@ -194,6 +212,7 @@ export function CalendarPanels({
                         }
                         onChanged={() => onChanged()}
                         onAccessLost={closeWithError}
+                        onMoveRequest={onMoveRequest}
                     />
                 );
             case 'wizard':
@@ -235,6 +254,30 @@ export function CalendarPanels({
                         onAccessLost={closeWithError}
                     />
                 );
+            case 'session-list':
+                return (
+                    <SessionListPanel
+                        session={sessionOf(calendar, entry)}
+                        isFirst={isFirst}
+                        onOpenAppointment={(id, trigger) =>
+                            push(
+                                { type: 'detail', appointment_id: id },
+                                trigger ?? document.body,
+                            )
+                        }
+                        // Jalur walk-in sama dengan ruang kosong: entri `{type: 'walk-in', session}` (R0 W5) tepat di
+                        // atas daftar sesi; fokus kembali ke tombol "Daftarkan pasien" (§16.3).
+                        onOpenWalkIn={(session, trigger) =>
+                            push({ type: 'walk-in', session }, trigger)
+                        }
+                        onMoveRequest={(id, trigger) =>
+                            onMoveRequest?.(id, trigger)
+                        }
+                        onChanged={() => onChanged()}
+                        onSavingChange={onSavingChange}
+                        onClose={() => requestClose(isFirst ? 'all' : 'top')}
+                    />
+                );
             case 'walk-in':
                 return (
                     <WalkInPanel
@@ -266,9 +309,7 @@ export function CalendarPanels({
             {layers.map((layer) => (
                 <PanelLayer
                     key={layer.key}
-                    // Sementara (G0 putaran 2, R2a T5): P2 menambah 'session-list' ke `PanelKind` di panel-layer.tsx
-                    // bersama panelnya, lalu cast ini dihapus.
-                    kind={layer.entry.type as PanelKind}
+                    kind={layer.entry.type}
                     index={layer.index}
                     depth={layer.open ? openCount - 1 - layer.index : 0}
                     open={layer.open}
