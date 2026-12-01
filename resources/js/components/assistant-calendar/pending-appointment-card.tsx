@@ -99,7 +99,8 @@ export function PendingAppointmentCard({
                 />
                 <span
                     data-test="card-name"
-                    className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+                    // Nama mendapat prioritas lebar (V5 B11): basis lebar isi, label dan badge menyusut lebih dulu.
+                    className="min-w-0 flex-auto truncate text-sm font-medium text-foreground"
                 >
                     {variant === 'tiny'
                         ? getInitials(pending.patient_name)
@@ -108,13 +109,18 @@ export function PendingAppointmentCard({
                 {isReschedule && (
                     <span
                         data-test="pending-reschedule"
-                        className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground"
+                        className="flex min-w-0 shrink-4 items-center gap-1 text-xs font-medium text-muted-foreground"
                     >
                         <CalendarClock
                             aria-hidden="true"
-                            className="size-3.5"
+                            className="size-3.5 shrink-0"
                         />
-                        <span className={cn(variant !== 'full' && 'sr-only')}>
+                        <span
+                            className={cn(
+                                'truncate',
+                                variant !== 'full' && 'sr-only',
+                            )}
+                        >
                             {CALENDAR_TEXT.rescheduleRequest}
                         </span>
                     </span>
@@ -123,7 +129,7 @@ export function PendingAppointmentCard({
                     <Badge
                         tone="warning"
                         className={cn(
-                            'shrink-0',
+                            'min-w-0 shrink-4',
                             showActions &&
                                 'group-focus-within/pending:opacity-0 group-hover/pending:opacity-0',
                         )}
@@ -143,7 +149,8 @@ export function PendingAppointmentCard({
                             variant="outline"
                             size="icon"
                             tabIndex={tabIndex}
-                            className="size-7 bg-card"
+                            // 28px juga di ≥768px: `md:size-7` mengalahkan `md:size-10` varian icon (V5 B9).
+                            className="size-7 bg-card md:size-7"
                             aria-label={approveLabel(pending.patient_name)}
                             disabled={approving}
                             onClick={() => approval.approve(pending.id)}
@@ -161,7 +168,8 @@ export function PendingAppointmentCard({
                             variant="ghost"
                             size="icon"
                             tabIndex={tabIndex}
-                            className="size-7 bg-card"
+                            // 28px juga di ≥768px: `md:size-7` mengalahkan `md:size-10` varian icon (V5 B9).
+                            className="size-7 bg-card md:size-7"
                             aria-label={rejectLabel(pending.patient_name)}
                             onClick={(event) =>
                                 onReject(
