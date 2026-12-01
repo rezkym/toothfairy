@@ -65,5 +65,8 @@ describe('PendingAppointmentCard — prioritas lebar nama (V5 B11)', () => {
         expect(badge.className).toContain('shrink-4');
         expect(badge.className).toContain('min-w-0');
         expect(badge.className).not.toContain('shrink-0');
+        // Teks badge yang menyusut terpotong dari kanan, bukan di tengah (cek ulang 390px).
+        expect(badge.className).toContain('justify-start');
+        expect(badge.className).not.toContain('justify-center');
     });
 });

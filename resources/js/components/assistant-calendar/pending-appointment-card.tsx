@@ -129,7 +129,7 @@ export function PendingAppointmentCard({
                     <Badge
                         tone="warning"
                         className={cn(
-                            'min-w-0 shrink-4',
+                            'min-w-0 shrink-4 justify-start',
                             showActions &&
                                 'group-focus-within/pending:opacity-0 group-hover/pending:opacity-0',
                         )}

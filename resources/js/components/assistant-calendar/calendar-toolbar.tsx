@@ -190,10 +190,16 @@ export function CalendarToolbar({
                 }}
                 className="shrink-0 gap-1 rounded-full bg-muted"
             >
-                <ToggleGroupItem value="day" className={SEGMENT}>
+                <ToggleGroupItem
+                    value="day"
+                    className={cn(SEGMENT, phone && 'px-2')}
+                >
                     {CALENDAR_TEXT.viewDay}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="week" className={SEGMENT}>
+                <ToggleGroupItem
+                    value="week"
+                    className={cn(SEGMENT, phone && 'px-2')}
+                >
                     {CALENDAR_TEXT.viewWeek}
                 </ToggleGroupItem>
             </ToggleGroup>

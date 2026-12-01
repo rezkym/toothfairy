@@ -377,7 +377,8 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
 
         const combobox = screen.getByRole('combobox', { name: 'Dokter' });
 
-        expect(combobox.textContent).toBe('Dokter: drg. Rina');
+        // Ponsel: pemicu hanya nama dokter agar terbaca di 390px (V5 B5 cek ulang); nama aksesibel tetap "Dokter".
+        expect(combobox.textContent).toBe('drg. Rina');
 
         fireEvent.click(combobox);
 
@@ -464,6 +465,10 @@ describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
         expect(
             screen.getByRole('combobox', { name: 'Dokter' }).className,
         ).toContain('w-full');
+        // Segmen Hari/Minggu lebih rapat di ponsel agar pemilih dokter mendapat lebar.
+        expect(screen.getByRole('radio', { name: 'Hari' }).className).toContain(
+            'px-2',
+        );
     });
 
     it('B4 ≥1280: kelompok kiri tidak membungkus dan menyusut (judul terpotong), kontrol kanan tidak menyusut', () => {
