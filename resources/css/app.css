@@ -292,3 +292,20 @@
         overscroll-behavior-y: none;
     }
 }
+
+/*
+ * Centang tergambar stepper wizard (design/04 §15.2, D-320; izin orchestrator P2 msg_cfac8d13ef19): path SVG
+ * `pathLength="1"`; `data-drawn="true"` = tergambar penuh. Durasi/kurva dari token gerak stepper; jeda lewat kelas
+ * `delay-*`; reduced motion lewat kelas `motion-reduce:transition-none` di komponen (02 §7.5). Tanpa nilai warna.
+ */
+@utility stroke-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition-property: stroke-dashoffset;
+    transition-duration: var(--motion-stepper-duration);
+    transition-timing-function: var(--motion-panel-ease);
+
+    &[data-drawn='true'] {
+        stroke-dashoffset: 0;
+    }
+}
