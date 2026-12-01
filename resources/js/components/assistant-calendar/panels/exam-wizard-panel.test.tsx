@@ -762,6 +762,63 @@ describe('ExamWizardPanel: buang isian (design/04 §15.5, §16.3)', () => {
         expect(panelElement('detail')).not.toBeNull();
     });
 
+    it('BR2 putaran 3 (design/04 §8.1): "Kembali" pada dialog buang isian mengembalikan fokus ke tombol Batal pemicunya, bukan BODY', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        const cancel = button('Batal');
+        cancel.focus();
+        fireEvent.click(cancel);
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Buang isian yang belum disimpan?',
+        });
+
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Kembali' }),
+        );
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('dialog', {
+                    name: 'Buang isian yang belum disimpan?',
+                }),
+            ).toBeNull(),
+        );
+        await waitFor(() => expect(document.activeElement).toBe(cancel));
+    });
+
+    it('BR2 putaran 3: Esc menutup dialog buang isian dan fokus kembali ke pemicu; pemicu tidak terfokus = judul panel wizard, tidak pernah BODY', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        const field = within(wizardPanel()).getByLabelText('Keluhan');
+        field.focus();
+        fireEvent.keyDown(field, { key: 'Escape' });
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Buang isian yang belum disimpan?',
+        });
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('dialog', {
+                    name: 'Buang isian yang belum disimpan?',
+                }),
+            ).toBeNull(),
+        );
+        await waitFor(() => expect(document.activeElement).toBe(field));
+
+        // Klik di Safari/alat otomatis tidak memfokuskan tombol (V4 T6): pemicu tidak diketahui.
+        (document.activeElement as HTMLElement).blur();
+        fireEvent.click(button('Batal'));
+        const again = await screen.findByRole('dialog', {
+            name: 'Buang isian yang belum disimpan?',
+        });
+        fireEvent.click(within(again).getByRole('button', { name: 'Kembali' }));
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                within(wizardPanel()).getByRole('heading', { level: 2 }),
+            ),
+        );
+        expect(document.activeElement).not.toBe(document.body);
+    });
+
     it('dengan perubahan: Esc dan klik overlay juga meminta konfirmasi', async () => {
         await openWizard();
         type('Keluhan', 'Ngilu');
