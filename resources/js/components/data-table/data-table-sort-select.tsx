@@ -21,7 +21,7 @@ import {
 
 const DEFAULT_VALUE = 'default';
 
-/** Hanya di bawah ambang (layar 768px, atau lebar kolom 29rem pada layout container, D-330). */
+/** Hanya di bawah ambang (layar 768px, atau lebar kolom 35rem pada layout container, D-330). */
 const SORT_SELECT_CLASS = {
     viewport: 'md:hidden',
     container: '@table:hidden',

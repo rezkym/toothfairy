@@ -238,6 +238,32 @@ it('D-330, design/07 §5: keyboard — Tab dari kolom cari ke segmen (item aktif
     $page->assertNoConsoleLogs();
 });
 
+it('D-330, R3: ≥768px judul seksi (h2) berjarak ≥12px dari isi kolomnya (space-y-3 tidak dikalahkan margin sr-only), di bentuk ringkas (768) dan tabel (1600); di ponsel tetap sr-only', function () {
+    assistantsLayoutDoctor();
+
+    foreach ([768, 1600] as $width) {
+        $page = assistantsLayoutPage($width);
+        $gaps = $page->script(<<<'JS'
+() => ['assistants-heading', 'invites-heading'].map((id) => {
+    const heading = document.querySelector(`[data-test="${id}"]`);
+    const next = heading.nextElementSibling;
+
+    return { id, position: getComputedStyle(heading).position, gap: next.getBoundingClientRect().top - heading.getBoundingClientRect().bottom };
+})
+JS);
+
+        foreach ($gaps as $item) {
+            expect($item['position'])->not->toBe('absolute', "lebar {$width}: {$item['id']} terlihat")
+                ->and($item['gap'])->toBeGreaterThanOrEqual(12, "lebar {$width}: jarak {$item['id']} ke isi kolom");
+        }
+    }
+
+    $phone = assistantsLayoutPage(390);
+    foreach (['assistants-heading', 'invites-heading'] as $id) {
+        expect($phone->script("() => getComputedStyle(document.querySelector('[data-test=\"{$id}\"]')).position"))->toBe('absolute', "390: {$id} sr-only");
+    }
+});
+
 it('D-330: kunci tab tidak ditolak backend dan tidak mengubah tata letak ≥768px — ?tab=undangan di 1600px tetap menampilkan kedua daftar', function () {
     assistantsLayoutDoctor();
 
@@ -258,4 +284,52 @@ it('D-330, D-87/D-249: dialog Batalkan dapat dibuka dan ditutup di 1440px dan di
         $page->click("@revoke-invite-{$id}")->assertPresent('[role="dialog"]')->click('@cancel-revoke-invite-button');
         $page->assertScript('document.activeElement.dataset.test', "revoke-invite-{$id}");
     }
+});
+
+it('D-330, R3: 390px — segmen Undangan bertahan saat mengurutkan lewat "Urutkan menurut" dan mengganti "Baris per halaman"; URL tetap memuat tab=undangan', function () {
+    assistantsLayoutDoctor();
+
+    $page = assistantsLayoutPage(390, '?tab=undangan');
+    $page->click('[aria-labelledby="invites-h"] [data-slot="data-table-top"] [role="combobox"]')
+        ->click('[role="option"]:has-text("Kedaluwarsa, menaik")')
+        ->assertQueryStringHas('invites_sort', 'expires')->assertQueryStringHas('invites_direction', 'asc')->assertQueryStringHas('tab', 'undangan')
+        ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true');
+    expect($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['invites']['visible'])->toBeTrue()
+        ->and($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['assistants']['visible'])->toBeFalse();
+
+    $page->click('[data-test="invite-table-pagination"] [role="combobox"]')
+        ->click('[role="option"]:has-text("20")')
+        ->assertQueryStringHas('invites_per_page', '20')->assertQueryStringHas('invites_sort', 'expires')->assertQueryStringHas('tab', 'undangan')
+        ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true')
+        ->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', '1–'.ASSISTANTS_LAYOUT_TOTAL.' dari '.ASSISTANTS_LAYOUT_TOTAL);
+    expect($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['invites']['visible'])->toBeTrue();
+    $page->assertNoConsoleLogs();
+});
+
+it('D-330, D-87/D-249: 390px — batal undangan sukses memindah fokus ke judul seksi Undangan (sr-only); cabut asisten sukses ke judul seksi Asisten (pemicu hilang)', function () {
+    assistantsLayoutDoctor();
+
+    $page = assistantsLayoutPage(390, '?tab=undangan');
+    $trigger = $page->script('() => document.querySelector(\'[data-test^="revoke-invite-"]\').dataset.test');
+    $page->click("@{$trigger}")->assertPresent('[role="dialog"]')
+        ->press('@confirm-revoke-invite-button')
+        ->assertSee('Undangan asisten berhasil dicabut.')
+        ->assertMissing('[role="dialog"]')
+        ->assertMissing("@{$trigger}")
+        ->assertScript('document.activeElement.dataset.test', 'invites-heading')
+        ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true')
+        ->assertQueryStringHas('tab', 'undangan');
+    expect($page->script('() => getComputedStyle(document.activeElement).position'))->toBe('absolute');
+
+    $page = assistantsLayoutPage(390);
+    $trigger = $page->script('() => document.querySelector(\'[data-test^="revoke-assignment-"]\').dataset.test');
+    $page->click("@{$trigger}")->assertPresent('[role="dialog"]')
+        ->press('@confirm-revoke-button')
+        ->assertSee('Penugasan asisten berhasil dicabut.')
+        ->assertMissing('[role="dialog"]')
+        ->assertMissing("@{$trigger}")
+        ->assertScript('document.activeElement.dataset.test', 'assistants-heading')
+        ->assertAttribute('@assistants-view-asisten', 'aria-checked', 'true');
+    expect($page->script('() => getComputedStyle(document.activeElement).position'))->toBe('absolute');
+    $page->assertNoConsoleLogs();
 });

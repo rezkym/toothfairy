@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 // Satu varian responsif (design/03 §6, D-255): ponsel = daftar baris dua baris
 // (grid), mulai 768px = tabel. Opt-in D-330: layout "container" mengganti
-// patokan "mulai 768px" (lebar layar) menjadi "mulai lebar kolom 29rem" (varian
+// patokan "mulai 768px" (lebar layar) menjadi "mulai lebar kolom 35rem" (varian
 // container `@table:`, token `--container-table`; `ui/table-layout`); kelas
 // viewport tidak berubah. Bergaris (D-273): bingkai bersudut membulat,
 // judul berlatar halus, garis antar baris, tanpa garis tegak. Bingkai menjadi

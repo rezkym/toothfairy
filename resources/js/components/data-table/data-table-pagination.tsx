@@ -42,8 +42,8 @@ const ICON_BUTTON_CLASS = 'md:size-8';
 const EDGE_BUTTON_CLASS = `hidden md:inline-flex ${ICON_BUTTON_CLASS}`;
 
 /**
- * Pola lebar baris bawah menurut layout (D-330): `viewport` = satu baris mulai 768px (D-304); `container` = selalu dua baris
- * (kolom berdampingan 336–544px tidak memuat satu baris ±640px), tombol « » tetap mulai layar 768px.
+ * Pola lebar baris bawah menurut layout (D-330): `viewport` = satu baris mulai 768px (D-304); `container` = selalu dua baris,
+ * tombol « » tetap mulai layar 768px.
  */
 const BAR_GROUP_CLASS = {
     viewport: 'contents md:flex md:items-center md:gap-x-6',

@@ -1,6 +1,6 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     ASSISTANT_KEYS,
     INVITE_KEYS,
@@ -13,6 +13,7 @@ import { AssistantTable } from '@/components/assistants/assistant-table';
 import {
     AssistantsViewSwitch,
     readView,
+    viewQuery,
 } from '@/components/assistants/assistants-view-switch';
 import { InviteDialog } from '@/components/assistants/invite-dialog';
 import type {
@@ -68,6 +69,45 @@ export default function Assistants({
     const revokeInviteTarget =
         invites.data.find((item) => item.id === revokeInviteId) ?? null;
     const hasBranch = branches.length > 0;
+    // Pemulihan segmen setelah batal undangan (lihat `keepView`); fokus dialog menunggunya.
+    const viewRestored = useRef<Promise<void> | null>(null);
+
+    /**
+     * Server mengarahkan ulang ke `staff.assistants.index` tanpa query setelah batal undangan, sehingga `?tab=undangan` hilang dan
+     * di ponsel tampilan loncat ke daftar Asisten (judul Undangan jadi `display:none`, fokus jatuh ke body). Kunci `tab` dipulihkan
+     * dengan satu kunjungan `replace`; kunci lain (halaman, cari, urut) sengaja tidak dipulihkan seperti sebelumnya (D-330).
+     */
+    function keepView(): void {
+        const query = parseQuery(
+            window.location.pathname + window.location.search,
+        );
+
+        if (readView(query) === view) {
+            return;
+        }
+
+        viewRestored.current = new Promise((resolve) => {
+            router.get(index().url, viewQuery(query, view), {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onFinish: () => resolve(),
+            });
+        });
+    }
+
+    /** Fokus setelah dialog menutup, menunggu pemulihan segmen bila ada (D-87, D-249). */
+    function focusAfterClose(...selectors: string[]): void {
+        void (viewRestored.current ?? Promise.resolve()).then(() => {
+            viewRestored.current = null;
+            selectors
+                .map((selector) =>
+                    document.querySelector<HTMLElement>(selector),
+                )
+                .find((element) => element !== null)
+                ?.focus();
+        });
+    }
 
     return (
         <>
@@ -130,7 +170,7 @@ export default function Assistants({
                             id="assistants-h"
                             tabIndex={-1}
                             data-test="assistants-heading"
-                            className="sr-only text-lg font-semibold outline-none md:not-sr-only"
+                            className="text-lg font-semibold outline-none max-md:sr-only"
                         >
                             Asisten
                         </h2>
@@ -155,7 +195,7 @@ export default function Assistants({
                             id="invites-h"
                             tabIndex={-1}
                             data-test="invites-heading"
-                            className="sr-only text-lg font-semibold outline-none md:not-sr-only"
+                            className="text-lg font-semibold outline-none max-md:sr-only"
                         >
                             Undangan
                         </h2>
@@ -188,14 +228,10 @@ export default function Assistants({
                 onCloseAutoFocus={(event) => {
                     // Pemicu hilang bila baris berubah ke Dicabut: fokus ke judul seksi agar tidak jatuh ke body (D-87).
                     event.preventDefault();
-                    (
-                        document.querySelector<HTMLElement>(
-                            `[data-test="revoke-assignment-${revokeId}"]`,
-                        ) ??
-                        document.querySelector<HTMLElement>(
-                            '[data-test="assistants-heading"]',
-                        )
-                    )?.focus();
+                    focusAfterClose(
+                        `[data-test="revoke-assignment-${revokeId}"]`,
+                        '[data-test="assistants-heading"]',
+                    );
                 }}
             />
 
@@ -203,17 +239,14 @@ export default function Assistants({
                 target={revokeInviteTarget}
                 open={isRevokeInviteOpen}
                 onOpenChange={setRevokeInviteOpen}
+                onSuccess={keepView}
                 onCloseAutoFocus={(event) => {
                     // Pemicu hilang bila undangan menjadi Dicabut: fokus ke judul seksi Undangan agar tidak jatuh ke body (D-87).
                     event.preventDefault();
-                    (
-                        document.querySelector<HTMLElement>(
-                            `[data-test="revoke-invite-${revokeInviteId}"]`,
-                        ) ??
-                        document.querySelector<HTMLElement>(
-                            '[data-test="invites-heading"]',
-                        )
-                    )?.focus();
+                    focusAfterClose(
+                        `[data-test="revoke-invite-${revokeInviteId}"]`,
+                        '[data-test="invites-heading"]',
+                    );
                 }}
             />
         </>

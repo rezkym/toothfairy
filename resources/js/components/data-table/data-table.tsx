@@ -62,7 +62,7 @@ type DataTableProps<TData extends RowData> = {
     showSortSelect?: boolean;
     /**
      * Bawaan `viewport`: bentuk tabel mulai layar 768px. `container` (D-330): bentuk tabel mulai lebar kolom DataTable
-     * (`--container-table`, 29rem) dan baris bawah paginasi selalu dua baris; untuk tabel yang berdampingan dalam kolom
+     * (`--container-table`, 35rem) dan baris bawah paginasi selalu dua baris; untuk tabel yang berdampingan dalam kolom
      * (`staff/assistants`). Akar DataTable menjadi `@container`.
      */
     layout?: TableLayout;

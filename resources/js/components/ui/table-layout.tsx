@@ -6,7 +6,7 @@ const TableLayoutContext = React.createContext<TableLayout>("viewport")
 
 // Patokan lebar bentuk tabel (D-330). Bawaan "viewport": daftar dua baris di
 // bawah layar 768px, tabel mulai 768px. "container": tabel mulai lebar kolom
-// pembungkus `@container` 29rem (token `--container-table`, varian `@table:`);
+// pembungkus `@container` 35rem (token `--container-table`, varian `@table:`);
 // pembungkusnya dipasang pemanggil (`DataTable layout="container"`). Context
 // dibaca `ui/table` dan bagian Data Table yang ikut menyesuaikan diri (judul
 // kolom, "Urutkan menurut", baris atas, baris bawah paginasi).

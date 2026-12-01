@@ -353,8 +353,10 @@ describe('staff/assistants — dua kolom dan segmen ponsel (D-330)', () => {
                 `[data-test="${id}"]`,
             ) as HTMLElement;
 
-            expect(heading.className).toContain('sr-only');
-            expect(heading.className).toContain('md:not-sr-only');
+            // `max-md:sr-only` (bukan `sr-only md:not-sr-only`): `not-sr-only` memasang `margin: 0` yang mengalahkan `space-y-3` seksi
+            // sehingga jarak judul ke isi kolom hilang mulai 768px.
+            expect(heading.classList.contains('max-md:sr-only')).toBe(true);
+            expect(heading.className).not.toContain('not-sr-only');
             expect(heading.getAttribute('tabindex')).toBe('-1');
         }
     });
