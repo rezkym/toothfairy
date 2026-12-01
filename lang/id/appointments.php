@@ -44,5 +44,16 @@ return [
             'finished' => 'Sesi sudah selesai.',
             'forbidden' => 'Anda tidak punya izin mendaftarkan pasien langsung.',
         ],
+        // D-316, design/07 §2d: alasan sesi tidak bisa menjadi tujuan pindah jadwal (`move_target.reason`).
+        'move' => [
+            'forbidden' => 'Anda tidak punya izin memindah jadwal.',
+            'closed' => 'Sesi sudah ditutup.',
+            'finished' => 'Sesi sudah selesai.',
+            'full' => 'Kuota penuh.',
+        ],
+        // D-323, design/07 §2d: akibat persetujuan bagi jadwal lama yang masih Terdaftar/Terlambat (`reschedule_from.note`).
+        'reschedule_from' => [
+            'replaced' => 'Jadwal lama dibatalkan bila permintaan ini disetujui.',
+        ],
     ],
 ];

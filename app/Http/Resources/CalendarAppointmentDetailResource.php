@@ -2,8 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Queue\ReorderQueue;
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionState;
 use App\Models\Appointment;
+use App\Support\ClinicClock;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Lang;
@@ -45,6 +48,7 @@ class CalendarAppointmentDetailResource extends JsonResource
             'patient_url' => $user?->can('viewForStaff', $this->patient) ? route('staff.patients.show', $this->patient, absolute: false) : null,
             'actions' => $this->actions($request),
             'wizard' => (new CalendarWizardResource($visit, $canViewVisit))->resolve($request),
+            'reschedule_from' => $this->rescheduleFrom(),
         ];
     }
 
@@ -58,7 +62,17 @@ class CalendarAppointmentDetailResource extends JsonResource
     {
         $user = $request->user();
         $status = $this->status;
-        $allowedBy = fn (bool $rule, string $ability): bool => $rule && $user->can($ability, $this->resource);
+        // Policy berbasis scope praktik dihitung paling banyak sekali per kelompok (keputusan orchestrator, batas query detail):
+        // checkIn/startService/complete/markNoShow/restore (AppointmentPolicy) dan reorder (AppointmentSessionPolicy) semuanya
+        // `operateQueue` pada sesi yang sama; cancelForStaff/approve/reject = `approve`; rescheduleForStaff = `approve` kecuali
+        // dokter murni (D-266). Hasilnya sama dengan memanggil tiap Policy, tanpa query scope berulang.
+        $memo = [];
+        $policy = function (string $group) use (&$memo, $user): bool {
+            return $memo[$group] ??= $group === 'queue' ? $user->can('reorder', $this->session) : $user->can('approve', $this->resource);
+        };
+        $groups = ['checkIn' => 'queue', 'startService' => 'queue', 'complete' => 'queue', 'markNoShow' => 'queue', 'restore' => 'queue',
+            'reorder' => 'queue', 'cancelForStaff' => 'approve', 'approve' => 'approve', 'reject' => 'approve'];
+        $allowedBy = fn (bool $rule, string $ability): bool => $rule && $policy($groups[$ability]);
         $complete = $allowedBy($status === AppointmentStatus::InService, 'complete');
         // Satu pemeriksaan "ada pasien in_service di sesi ini", hanya bila status waiting.
         $someoneInService = $status === AppointmentStatus::Waiting && Appointment::query()
@@ -72,6 +86,42 @@ class CalendarAppointmentDetailResource extends JsonResource
             'mark_no_show' => $allowedBy(in_array(AppointmentStatus::NoShow, $status->allowedTransitions(), true), 'markNoShow'),
             'restore' => $allowedBy(in_array($status, [AppointmentStatus::Late, AppointmentStatus::NoShow], true), 'restore'),
             'cancel' => $allowedBy(in_array(AppointmentStatus::Cancelled, $status->allowedTransitions(), true), 'cancelForStaff'),
+            // D-315: sama `can_approve`/`can_reject` kotak menunggu (aturan sesi `ApproveAppointment.php:41-43`).
+            'approve' => $allowedBy($status === AppointmentStatus::PendingApproval && $this->session->state === SessionState::Open
+                && ! ClinicClock::isSessionFinished($this->session->ends_at), 'approve'),
+            'reject' => $allowedBy($status === AppointmentStatus::PendingApproval, 'reject'),
+            // D-316: sama `can_reorder`/`can_reschedule` kotak; pengganti pending_approval menghalangi pindah (RescheduleAppointment.php:34-36).
+            'reorder' => $allowedBy(in_array($status, ReorderQueue::REORDERABLE_STATUSES, true), 'reorder'),
+            'reschedule' => $allowedBy(in_array($status, [AppointmentStatus::Registered, AppointmentStatus::Late], true), 'approve') && ! $user->isClinicalOnlyDoctor()
+                && ! $this->rescheduledAppointment()->where('status', AppointmentStatus::PendingApproval)->exists(),
+        ];
+    }
+
+    /**
+     * D-323: ringkasan jadwal lama permintaan ubah jadwal pasien yang menunggu persetujuan; tanpa id asal, identitas, catatan, atau
+     * alasan pembatalan. Asal boleh di luar scope pengguna (keputusan user D-323). Relasi dimuat controller.
+     *
+     * @return array<string, string|null>|null
+     */
+    private function rescheduleFrom(): ?array
+    {
+        $origin = $this->status === AppointmentStatus::PendingApproval ? $this->rescheduledFromAppointment : null;
+        if ($origin === null) {
+            return null;
+        }
+        $session = $origin->session;
+
+        return [
+            'reference_number' => $origin->reference_number, 'status' => $origin->status->value, 'status_label' => $origin->status->label(),
+            'doctor_name' => $session->doctor->display_name, 'branch_name' => $session->branch->name, 'branch_timezone' => $session->branch->timezone,
+            'starts_at' => $session->starts_at->toISOString(), 'ends_at' => $session->ends_at->toISOString(),
+            // Aturan `ApproveAppointment::originalToReplace` (D-131); teks asal berakhir sama halaman Persetujuan (D-246).
+            'note' => match ($origin->status) {
+                AppointmentStatus::Registered, AppointmentStatus::Late => Lang::string('appointments.calendar.reschedule_from.replaced'),
+                AppointmentStatus::Cancelled, AppointmentStatus::NoShow => Lang::string("appointments.approval_origin_{$origin->status->value}"),
+                AppointmentStatus::Waiting, AppointmentStatus::InService, AppointmentStatus::Completed => Lang::string('appointments.reschedule_original_in_progress', ['reference_number' => $origin->reference_number]),
+                default => null,
+            },
         ];
     }
 
