@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     assignLanes,
     CARD_UNITS,
+    HEADER_UNITS,
     columnGaps,
     hourHeightStyle,
     shortestSessionMinutes,
@@ -198,9 +199,9 @@ const SPACING_PX = 4;
 const TOKEN_HOUR_HEIGHT_PX = 96;
 
 /** Hasil `--slot-hour-height` dalam px: `max(token, spacing × unit × 60 ÷ menit)` atau token polos. */
-function hourHeightPx(minutes: number | null): number {
+function hourHeightPx(minutes: number | null, compact = false): number {
     const value = String(
-        (hourHeightStyle(minutes) as Record<string, unknown>)[
+        (hourHeightStyle(minutes, compact) as Record<string, unknown>)[
             '--slot-hour-height'
         ],
     );
@@ -210,7 +211,7 @@ function hourHeightPx(minutes: number | null): number {
     }
 
     const match =
-        /^max\(var\(--calendar-hour-height\), calc\(var\(--spacing\) \* (\d+) \* 60 \/ (\d+)\)\)$/.exec(
+        /^max\(var\(--calendar-hour-height\), calc\(var\(--spacing\) \* (\d+(?:\.\d+)?) \* 60 \/ (\d+)\)\)$/.exec(
             value,
         );
 
@@ -221,6 +222,12 @@ function hourHeightPx(minutes: number | null): number {
         (SPACING_PX * Number(match?.[1]) * 60) / Number(match?.[2]),
     );
 }
+
+// Tinggi header dan kartu DETERMINISTIK per tampilan (keputusan orchestrator K putaran 6, D-312 U6): header tinggi tetap
+// (Hari 60px: baris 1 jam + cabang + Terisi, baris 2 badge satu baris; ringkas 88px: badge boleh turun ke baris kedua
+// yang dicadangkan), kartu Hari 64px (dua baris utuh), kartu ringkas 116px (empat baris: ikon+No., nama, status, chip+RM).
+const BLOCK_PADDING_PX = 8; // `p-1` atas + bawah isi blok
+const BLOCK_BORDER_PX = 2; // `border` blok sesi
 
 describe('shortestSessionMinutes', () => {
     it('sesi terpendek dari semua kolom, menurut panjang yang tampil (menit terpotong)', () => {
@@ -246,31 +253,54 @@ describe('shortestSessionMinutes', () => {
     });
 });
 
-describe('hourHeightStyle — tinggi jam menyesuaikan sesi terpendek (T1)', () => {
-    it('tanpa sesi: tetap token 96px', () => {
+describe('konstanta tinggi header dan kartu (satuan skala spasi 4px)', () => {
+    it('header: Hari 15 satuan (60px), ringkas 22 satuan (88px); kartu: Hari 16 (64px), ringkas 29 (116px)', () => {
+        expect(HEADER_UNITS).toEqual({ day: 15, compact: 22 });
+        expect(CARD_UNITS).toEqual({ day: 16, compact: 29 });
+    });
+});
+
+describe('hourHeightStyle — tinggi jam menyesuaikan sesi terpendek per tampilan (T1, N1)', () => {
+    it('tanpa sesi: tetap token 96px, Hari maupun ringkas', () => {
         expect(hourHeightPx(null)).toBe(96);
+        expect(hourHeightPx(null, true)).toBe(96);
     });
 
-    it('sesi 30 menit: ±240px per jam; blok 30 menit memuat header + satu kartu (≥ 8 + 14 + 14 satuan = 120px)', () => {
-        const height = hourHeightPx(30);
+    it.each([
+        ['Hari', false, 60, 64],
+        ['Minggu/ringkas', true, 88, 116],
+    ])(
+        '%s, sesi 30 menit: blok memuat header tetap + SATU kartu utuh + padding + border',
+        (_view, compact, header, card) => {
+            const height = hourHeightPx(30, compact);
+            const needed = header + card + BLOCK_PADDING_PX + BLOCK_BORDER_PX;
 
-        expect(height).toBe(240);
-        expect((height * 30) / 60).toBeGreaterThanOrEqual(
-            SPACING_PX * (CARD_UNITS + 14 + 2),
-        );
+            expect((height * 30) / 60).toBeGreaterThanOrEqual(needed);
+            // Tidak berlebihan: paling banyak satu satuan skala (4px) di atas kebutuhan per 30 menit.
+            expect((height * 30) / 60).toBeLessThanOrEqual(needed + 4);
+        },
+    );
+
+    it('header terburuk (badge berjalan + penuh) tidak menambah tinggi: tinggi header tetap, jadi rumus sama', () => {
+        expect(hourHeightPx(30, false)).toBe(268);
+        expect(hourHeightPx(30, true)).toBe(428);
     });
 
     it('sesi panjang (3 jam): tidak membesar, tetap 96px', () => {
         expect(hourHeightPx(180)).toBe(96);
+        expect(hourHeightPx(180, true)).toBe(96);
     });
 
-    it('tidak pernah di bawah token 96px dan monoton: sesi makin pendek, jam makin tinggi', () => {
-        const heights = [180, 120, 90, 60, 45, 30, 15].map(hourHeightPx);
+    it('tidak pernah di bawah 96px, monoton, dan ringkas ≥ Hari', () => {
+        const heights = [180, 120, 90, 60, 45, 30, 15].map((m) =>
+            hourHeightPx(m),
+        );
 
         for (const height of heights) {
             expect(height).toBeGreaterThanOrEqual(96);
         }
 
         expect([...heights].sort((a, b) => a - b)).toEqual(heights);
+        expect(hourHeightPx(30, true)).toBeGreaterThan(hourHeightPx(30, false));
     });
 });
