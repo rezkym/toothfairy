@@ -73,6 +73,8 @@ type SessionBlockProps = {
     insertMark: InsertMark | null;
     registerCard: (key: string) => Ref<HTMLButtonElement>;
     registerSession: (key: string) => Ref<HTMLDivElement>;
+    /** Chip pita (kunci `kolom:sesi`): tujuan fokus bila kotak hasil tersembunyi di "+N" (OQ-73). */
+    registerChip: (key: string) => (element: HTMLButtonElement | null) => void;
     onOpenAppointment: (id: number, trigger: HTMLElement) => void;
     onOpenWalkIn: (session: CalendarSession, trigger: HTMLElement) => void;
     onOpenSessionList: (
@@ -106,6 +108,7 @@ export function SessionBlock({
     insertMark,
     registerCard,
     registerSession,
+    registerChip,
     onOpenAppointment,
     onOpenWalkIn,
     onOpenSessionList,
@@ -149,6 +152,10 @@ export function SessionBlock({
         walkInReason: session.walk_in.available ? null : session.walk_in.reason,
     });
     const registerBand = registerSession(sessionKey);
+    // OQ-73: chip disorot "Baru" bila kotak hasil (walk-in/pindah/urut ulang) tersembunyi di "+N".
+    const chipIsNew = boxes
+        .slice(fit.visibleCount)
+        .some((box) => newAppointmentIds.has(box.id));
 
     return (
         <div
@@ -271,6 +278,8 @@ export function SessionBlock({
                                 {withChip && fit.chip !== null && (
                                     <SessionChipButton
                                         sessionId={session.id}
+                                        chipRef={registerChip(sessionKey)}
+                                        isNew={chipIsNew}
                                         chip={fit.chip}
                                         fit={fit}
                                         phone={phone}
@@ -292,6 +301,8 @@ export function SessionBlock({
             {!fit.chipInline && fit.chip !== null && (
                 <SessionChipButton
                     sessionId={session.id}
+                    chipRef={registerChip(sessionKey)}
+                    isNew={chipIsNew}
                     chip={fit.chip}
                     fit={fit}
                     phone={phone}
@@ -331,6 +342,8 @@ export function SessionBlock({
  */
 function SessionChipButton({
     sessionId,
+    chipRef,
+    isNew,
     chip,
     fit,
     phone,
@@ -338,6 +351,8 @@ function SessionChipButton({
     onOpen,
 }: {
     sessionId: number;
+    chipRef: (element: HTMLButtonElement | null) => void;
+    isNew: boolean;
     chip: SessionChip;
     fit: SessionFit;
     phone: boolean;
@@ -346,17 +361,22 @@ function SessionChipButton({
 }) {
     return (
         <button
+            ref={chipRef}
             type="button"
             data-test={`calendar-session-chip-${sessionId}`}
             aria-label={chipLabel(chip, range)}
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
-                'z-20 shrink-0 self-start rounded-full border border-border bg-card px-3 text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums hover:bg-accent',
+                'z-20 shrink-0 self-start rounded-full border border-border px-3 text-xs font-medium whitespace-nowrap tabular-nums hover:bg-accent',
+                isNew
+                    ? 'bg-brand-pink-soft text-foreground'
+                    : 'bg-card text-muted-foreground',
                 FOCUS_RING,
                 chipHeight(fit, phone),
             )}
         >
             {chipText(chip)}
+            {isNew && ` · ${CALENDAR_TEXT.newBadge}`}
         </button>
     );
 }
