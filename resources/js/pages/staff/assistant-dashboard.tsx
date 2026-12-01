@@ -65,6 +65,8 @@ export default function AssistantDashboard({
         paused: panels.saving || dragging || move.isOpen || reject !== null,
     });
     const highlighted = useHighlightedAppointments();
+    // Kunci pemasangan panel: dinaikkan setelah urut ulang berhasil agar panel detail memuat ulang datanya (B8).
+    const [panelsVersion, setPanelsVersion] = useState(0);
     // Kotak hasil walk-in/pindah sesi yang menunggu muncul setelah reload (N2).
     const [pendingFocusId, setPendingFocusId] = useState<number | null>(null);
     const shown = visibleCalendar(
@@ -151,6 +153,7 @@ export default function AssistantDashboard({
             </div>
 
             <CalendarPanels
+                key={panelsVersion}
                 state={panels.state}
                 familyRelationships={familyRelationships}
                 cancellationCutoffMinutes={
@@ -169,8 +172,24 @@ export default function AssistantDashboard({
                     {...move.props}
                     onClose={() => move.close(true)}
                     onMoved={(highlightAppointmentId) => {
+                        const movedId = move.props?.appointment.id;
+
                         move.close(false);
                         changed(highlightAppointmentId);
+
+                        // B8 (keputusan orchestrator): pindah sesi = detail diganti pendaftaran pengganti; urut ulang =
+                        // detail dimuat ulang. Tanpa panel terbuka (lepas drag) tidak ada yang dimuat ulang.
+                        if (
+                            highlightAppointmentId !== undefined &&
+                            movedId !== undefined
+                        ) {
+                            panels.replaceAppointment(
+                                movedId,
+                                highlightAppointmentId,
+                            );
+                        } else if (panels.state.stack.length > 0) {
+                            setPanelsVersion((version) => version + 1);
+                        }
                     }}
                 />
             )}

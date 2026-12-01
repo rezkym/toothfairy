@@ -36,6 +36,7 @@ const { get, reload, post } = vi.hoisted(() => ({
 }));
 const panelProps = vi.hoisted(() => ({
     current: null as CalendarPanelsProps | null,
+    mounts: 0,
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -81,17 +82,25 @@ vi.mock(
 
 // Panel asli (milik worker P, tes sendiri di `panels/`): di sini diganti pengganti yang menampilkan state dan
 // memperlihatkan callback `CalendarPanelsProps` agar kontraknya bisa dites.
-vi.mock('@/components/assistant-calendar/panels/calendar-panels', () => ({
-    CalendarPanels: (props: CalendarPanelsProps): ReactNode => {
-        panelProps.current = props;
+vi.mock('@/components/assistant-calendar/panels/calendar-panels', async () => {
+    const { useEffect } = await import('react');
 
-        return props.state.stack.length === 0 ? null : (
-            <div data-test="fake-panels">
-                {props.state.stack.map((entry) => entry.type).join(',')}
-            </div>
-        );
-    },
-}));
+    return {
+        CalendarPanels: (props: CalendarPanelsProps): ReactNode => {
+            panelProps.current = props;
+            // Hitung pemasangan: memuat ulang detail = panel dipasang ulang (B8).
+            useEffect(() => {
+                panelProps.mounts++;
+            }, []);
+
+            return props.state.stack.length === 0 ? null : (
+                <div data-test="fake-panels">
+                    {props.state.stack.map((entry) => entry.type).join(',')}
+                </div>
+            );
+        },
+    };
+});
 
 // Harapan: design/04 §14.1 v2 (h1 sr-only, tanpa banner BOOK-17, toolbar, kesegaran, bingkai; D-315, D-319), §14.10
 // (keadaan kosong), §14.9 (ponsel satu dokter), §14.12/§14.13 (chip → panel daftar sesi; dialog Pindahkan dirender halaman),
@@ -113,6 +122,7 @@ beforeEach(() => {
     get.mockReset();
     reload.mockReset();
     panelProps.current = null;
+    panelProps.mounts = 0;
 });
 
 afterEach(() => {
@@ -874,5 +884,82 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         });
 
         expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    // R2/V5 B8 (keputusan orchestrator): panel detail tidak boleh menampilkan data basi setelah "Pindahkan" berhasil.
+    it('B8: pindah sesi berhasil mengganti entri detail di tumpukan dengan id pendaftaran pengganti (detail dimuat ulang)', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        fireEvent.click(card(1));
+        act(() =>
+            panelProps.current?.onStateChange({
+                stack: [
+                    { type: 'detail', appointment_id: 1 },
+                    { type: 'history', appointment_id: 1 },
+                ],
+                trigger: card(1),
+            }),
+        );
+        act(() => panelProps.current?.onMoveRequest(1, card(1)));
+        act(() => moveDialogProps.current?.onMoved(77));
+
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'detail', appointment_id: 77 },
+            { type: 'history', appointment_id: 77 },
+        ]);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('B8: pindah sesi dari panel daftar sesi: entri session-list tetap, detail diganti', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        act(() =>
+            panelProps.current?.onStateChange({
+                stack: [
+                    {
+                        type: 'session-list',
+                        session_id: 10,
+                        column_key: 'doctor-7',
+                    },
+                    { type: 'detail', appointment_id: 2 },
+                ],
+                trigger: card(2),
+            }),
+        );
+        act(() => panelProps.current?.onMoveRequest(2, card(2)));
+        act(() => moveDialogProps.current?.onMoved(88));
+
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'session-list', session_id: 10, column_key: 'doctor-7' },
+            { type: 'detail', appointment_id: 88 },
+        ]);
+    });
+
+    it('B8: urut ulang berhasil memuat ulang panel detail (panel dipasang ulang, tumpukan tetap)', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        fireEvent.click(card(1));
+
+        const mountsBefore = panelProps.mounts;
+
+        act(() => panelProps.current?.onMoveRequest(1, card(1)));
+        act(() => moveDialogProps.current?.onMoved());
+
+        expect(panelProps.mounts).toBe(mountsBefore + 1);
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'detail', appointment_id: 1 },
+        ]);
+    });
+
+    it('B8: tanpa panel terbuka (dari drag) tidak ada panel yang dipasang ulang', () => {
+        render(<AssistantDashboard {...props()} />);
+
+        const mountsBefore = panelProps.mounts;
+
+        act(() => panelProps.current?.onMoveRequest(1, card(1)));
+        act(() => moveDialogProps.current?.onMoved());
+
+        expect(panelProps.mounts).toBe(mountsBefore);
+        expect(panelProps.current?.state.stack).toEqual([]);
     });
 });
