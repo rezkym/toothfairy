@@ -148,12 +148,13 @@ export function SessionBlock({
                         compact ? 'flex-wrap' : 'flex-nowrap overflow-hidden',
                     )}
                 >
-                    <Badge tone={SESSION_STATE_TONE[session.state]}>
-                        {session.state_label}
-                    </Badge>
+                    {/* Urutan: badge terpanjang dulu, supaya tiga badge muat dua baris di kolom ringkas (160px). */}
                     {session.is_running && (
                         <Badge tone="brand">{CALENDAR_TEXT.running}</Badge>
                     )}
+                    <Badge tone={SESSION_STATE_TONE[session.state]}>
+                        {session.state_label}
+                    </Badge>
                     {isFull && (
                         <Badge tone="neutral">{CALENDAR_TEXT.full}</Badge>
                     )}

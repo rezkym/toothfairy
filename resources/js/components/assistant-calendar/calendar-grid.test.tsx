@@ -621,6 +621,28 @@ describe('CalendarGrid — header blok deterministik (T1 Minggu, N1)', () => {
         expect(header().getAttribute('title')).toContain('Cabang Pusat');
     });
 
+    it('urutan badge: Sedang berjalan, status sesi, Penuh (badge terpanjang dulu agar tiga badge muat dua baris di kolom 160px)', () => {
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        key: 'day-2026-11-30',
+                        sessions: [running],
+                    }),
+                ],
+            }),
+            { view: 'week' },
+        );
+
+        const badges = header().querySelector('[data-test="session-badges"]');
+
+        expect(
+            [...(badges?.querySelectorAll('[data-slot="badge"]') ?? [])].map(
+                (badge) => badge.textContent,
+            ),
+        ).toEqual(['Sedang berjalan', 'Dibuka', 'Penuh']);
+    });
+
     it('jam di header tanpa singkatan zona bila zona cabang = zona sumbu; dengan singkatan bila berbeda (D-311 (1))', () => {
         renderGrid(
             makeCalendar({
