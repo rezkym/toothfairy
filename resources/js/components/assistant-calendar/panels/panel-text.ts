@@ -132,6 +132,40 @@ export const PANEL_TEXT = {
         openVisit: 'Buka kunjungan',
         count: (shown: number, total: number) => `${shown} dari ${total}`,
     },
+    /** Dialog Pindahkan (design/07 §2d "Dialog Pindahkan", D-316; toast sukses: jawaban orchestrator Q1 P2). */
+    move: {
+        titleButton: (name: string) => `Pindahkan ${name}`,
+        titleReorder: (name: string) => `Ubah urutan ${name}?`,
+        titleReschedule: (name: string, session: string) =>
+            `Pindahkan ${name} ke sesi ${session}?`,
+        destination: 'Tujuan',
+        stayInSession: 'Tetap di sesi ini, ubah urutan',
+        position: 'Posisi di antrean',
+        positionFirst: 'Paling depan',
+        positionAfter: (queueNumber: number, name: string) =>
+            `Setelah nomor ${queueNumber} · ${name}`,
+        sessionRow: (
+            time: string,
+            doctor: string,
+            branch: string,
+            remaining: number,
+        ) => `${time} · ${doctor} · ${branch} · sisa ${remaining}`,
+        otherDate: 'Pilih tanggal lain',
+        effectReorder:
+            'Urutan antrean sesi ini berubah. Nomor antrean tidak berubah.',
+        effectReschedule:
+            'Nomor antrean akan berubah: pasien masuk akhir antrean sesi tujuan dengan nomor baru, jadwal lama dibatalkan, dan pasien diberi tahu lewat notifikasi.',
+        reasonReorder: 'Alasan perubahan urutan',
+        reasonReschedule: 'Alasan pindah jadwal',
+        submitReorder: 'Simpan urutan',
+        submitReschedule: 'Pindahkan',
+        alternatives: 'Sesi lain yang masih ada kuota',
+        reload: 'Muat ulang',
+        accessLost: 'Anda tidak lagi punya akses ke pendaftaran ini.',
+        failed: 'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        moved: (name: string, session: string, queueNumber: number) =>
+            `${name} dipindah ke sesi ${session}, nomor antrean ${queueNumber}.`,
+    },
     walkIn: {
         title: 'Daftarkan pasien',
         submit: 'Daftarkan pasien',
