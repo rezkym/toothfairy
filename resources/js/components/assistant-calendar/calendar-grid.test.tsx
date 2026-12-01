@@ -978,6 +978,70 @@ describe('CalendarGrid — label jam sumbu dekat bubble (A1 #15, design/04 §14.
     });
 });
 
+// OQ-73 (keputusan orchestrator, dicatat D2): kotak hasil pindah/urut ulang/walk-in yang tersembunyi di "+N" → chip pita itu
+// disorot "Baru" dan menerima fokus; aria-live mengumumkan "{nama} ada di daftar +N sesi {jam}".
+describe('CalendarGrid — kotak hasil tersembunyi di "+N" (OQ-73)', () => {
+    const calendarWithHidden = makeCalendar({
+        columns: [
+            makeColumn({
+                sessions: [
+                    makeSession({
+                        start_minute: 540,
+                        end_minute: 600,
+                        walk_in: { available: false, reason: null },
+                        appointments: [1, 2, 3, 4, 5].map((id) =>
+                            makeAppointment({
+                                id,
+                                queue_number: id,
+                                sort_order: id,
+                                patient_name: `Pasien ${id}`,
+                            }),
+                        ),
+                    }),
+                ],
+            }),
+        ],
+    });
+
+    it('fokus ke chip "+N" pitanya, chip disorot "Baru", dan pengumuman aria-live', () => {
+        const onPendingFocus = vi.fn();
+
+        renderGrid(calendarWithHidden, {
+            pendingFocusId: 3,
+            newAppointmentIds: new Set([3]),
+            onPendingFocus,
+        });
+
+        const chip = byTest('calendar-session-chip-10');
+
+        expect(onPendingFocus).toHaveBeenCalledWith(chip);
+        expect(chip.textContent).toContain('Baru');
+        expect(chip.className).toContain('bg-brand-pink-soft');
+        expect(
+            byTest('calendar-hidden-result-live').getAttribute('aria-live'),
+        ).toBe('polite');
+        expect(byTest('calendar-hidden-result-live').textContent).toBe(
+            'Pasien 3 ada di daftar +4 sesi 09.00–12.00 WIB',
+        );
+    });
+
+    it('kotak yang tampak tetap difokus langsung (tanpa sorot chip, tanpa pengumuman)', () => {
+        const onPendingFocus = vi.fn();
+
+        renderGrid(calendarWithHidden, {
+            pendingFocusId: 1,
+            newAppointmentIds: new Set([1]),
+            onPendingFocus,
+        });
+
+        expect(onPendingFocus).toHaveBeenCalledWith(cards()[0]);
+        expect(byTest('calendar-session-chip-10').textContent).not.toContain(
+            'Baru',
+        );
+        expect(byTest('calendar-hidden-result-live').textContent).toBe('');
+    });
+});
+
 describe('CalendarGrid — lapisan garis waktu (V5 C2)', () => {
     it('label pita dan chip di atas garis waktu sekarang (z-20 > z-10); sumbu menempel tetap paling atas (z-30)', () => {
         renderGrid(
@@ -1005,6 +1069,9 @@ describe('CalendarGrid — lapisan garis waktu (V5 C2)', () => {
         // Atribut uji chip per sesi dipakai test Browser BR2 (`@calendar-session-chip-{id}`).
         expect(byTest('calendar-session-chip-10').className).toContain('z-20');
         expect(byTest('calendar-axis').className).toContain('z-30');
+        // V5b N2: teks kotak (sesi berjalan) juga di atas garis waktu; garis tetap tampak di sela kotak.
+        expect(byTest('calendar-box-list').className).toContain('z-20');
+        expect(byTest('calendar-box-list').className).toContain('relative');
     });
 });
 
