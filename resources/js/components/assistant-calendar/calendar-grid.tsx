@@ -78,6 +78,12 @@ export function CalendarGrid({
         now.minute >= axis.start_hour * 60 &&
         now.minute <= axis.end_hour * 60;
     const columnWidth = view === 'week' ? 'min-w-40' : 'min-w-64';
+    // Kartu/header ringkas dipakai di Minggu dan di lajur sempit (sesi beririsan); skala jam memakai kasus terburuk itu.
+    const anyCompact =
+        view === 'week' ||
+        columns.some((column) =>
+            assignLanes(column.sessions).some(({ lanes }) => lanes > 1),
+        );
 
     function registerCard(key: string): Ref<HTMLButtonElement> {
         return (element) => {
@@ -170,7 +176,7 @@ export function CalendarGrid({
     return (
         <Card
             data-test="calendar-frame"
-            style={hourHeightStyle(shortestSessionMinutes(columns))}
+            style={hourHeightStyle(shortestSessionMinutes(columns), anyCompact)}
             role="region"
             aria-label={CALENDAR_TEXT.calendarLabel}
             onKeyDown={onKeyDown}
@@ -230,6 +236,7 @@ export function CalendarGrid({
                                             axisStartHour={axis.start_hour}
                                             compact={view === 'week'}
                                             columnKey={column.key}
+                                            axisTimezone={calendar.timezone}
                                             openAppointmentId={
                                                 openAppointmentId
                                             }

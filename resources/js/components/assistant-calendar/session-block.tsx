@@ -13,7 +13,9 @@ import {
 import {
     formatSessionTime,
     SESSION_STATE_TONE,
+    sessionLocalTime,
 } from '@/components/sessions/session-options';
+import { formatPlainTimeRange } from '@/lib/format-date';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type {
@@ -44,6 +46,8 @@ type SessionBlockProps = {
     /** Kartu yang boleh di urutan Tab (roving): kunci `kolom:id` atau null. */
     activeCardKey: string | null;
     columnKey: string;
+    /** Zona sumbu kalender: jam di header tanpa singkatan zona bila zona cabang sama (D-311 (1)). */
+    axisTimezone: string;
     registerCard: (key: string) => Ref<HTMLButtonElement>;
     onOpenAppointment: (id: number, trigger: HTMLElement) => void;
     onOpenWalkIn: (session: CalendarSession, trigger: HTMLElement) => void;
@@ -71,11 +75,21 @@ export function SessionBlock({
     newAppointmentIds,
     activeCardKey,
     columnKey,
+    axisTimezone,
     registerCard,
     onOpenAppointment,
     onOpenWalkIn,
 }: SessionBlockProps) {
     const range = formatSessionTime(session);
+    // Zona cabang sama dengan zona sumbu: jam tanpa singkatan (sumbu sudah menyebut zona); beda: pakai singkatan (D-311 (1)).
+    const headerRange =
+        session.branch_timezone === axisTimezone
+            ? formatPlainTimeRange(
+                  sessionLocalTime(session.starts_at, session.branch_timezone),
+                  sessionLocalTime(session.ends_at, session.branch_timezone),
+              )
+            : range;
+    const capacity = capacityText(session.filled_capacity, session.capacity);
     const laneCount = Math.min(lanes, MAX_LANES);
     const laneIndex = Math.min(lane, laneCount - 1);
     const isFull = session.remaining_capacity === 0;
@@ -104,12 +118,36 @@ export function SessionBlock({
         >
             <div
                 data-test={`calendar-session-header-${session.id}`}
-                className="flex shrink-0 flex-col gap-0.5 px-2 pt-1.5 pb-1"
+                title={`${range}, ${session.branch_name}, ${capacity}`}
+                className={cn(
+                    // Tinggi header TETAP per tampilan (`HEADER_UNITS` di `calendar-geometry.ts`, dijaga test): Hari 60px, ringkas 88px.
+                    'flex shrink-0 flex-col gap-0.5 overflow-hidden px-2 py-1.5',
+                    compact ? 'h-22' : 'h-15',
+                )}
             >
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-semibold text-primary-active tabular-nums">
-                        {range}
+                <div
+                    data-test="session-header-main"
+                    className="flex h-5 items-center gap-2"
+                >
+                    <span className="min-w-0 truncate text-sm font-semibold text-primary-active tabular-nums">
+                        {headerRange}
                     </span>
+                    {!compact && (
+                        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                            {session.branch_name}
+                        </span>
+                    )}
+                    <span className="ml-auto shrink-0 text-xs text-foreground tabular-nums">
+                        {capacity}
+                    </span>
+                </div>
+                <div
+                    data-test="session-badges"
+                    className={cn(
+                        'flex gap-1',
+                        compact ? 'flex-wrap' : 'flex-nowrap overflow-hidden',
+                    )}
+                >
                     <Badge tone={SESSION_STATE_TONE[session.state]}>
                         {session.state_label}
                     </Badge>
@@ -119,26 +157,17 @@ export function SessionBlock({
                     {isFull && (
                         <Badge tone="neutral">{CALENDAR_TEXT.full}</Badge>
                     )}
+                    {session.continues_before && (
+                        <span className="min-w-0 truncate text-xs text-muted-foreground">
+                            {CALENDAR_TEXT.continuesBefore}
+                        </span>
+                    )}
+                    {session.continues_after && (
+                        <span className="min-w-0 truncate text-xs text-muted-foreground">
+                            {CALENDAR_TEXT.continuesAfter}
+                        </span>
+                    )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                    <span>{session.branch_name}</span>
-                    <span className="text-foreground tabular-nums">
-                        {capacityText(
-                            session.filled_capacity,
-                            session.capacity,
-                        )}
-                    </span>
-                </div>
-                {session.continues_before && (
-                    <span className="text-xs text-muted-foreground">
-                        {CALENDAR_TEXT.continuesBefore}
-                    </span>
-                )}
-                {session.continues_after && (
-                    <span className="text-xs text-muted-foreground">
-                        {CALENDAR_TEXT.continuesAfter}
-                    </span>
-                )}
             </div>
             <div
                 tabIndex={0}

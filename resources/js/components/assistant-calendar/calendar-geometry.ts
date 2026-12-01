@@ -13,13 +13,14 @@ function minutesToLength(minutes: number): string {
     return `calc(${minutes} * var(--slot-hour-height) / ${MINUTES_PER_HOUR})`;
 }
 
-// Tinggi minimum isi sesi terpendek dalam satuan skala spasi (1 = `--spacing` = 4px): header blok (dua baris, ±52px),
-// satu kartu pasien (`min-h-14` di `appointment-card.tsx`, satu sumber lewat test), dan padding isi blok (`p-1` × 2).
-const SESSION_HEADER_UNITS = 14;
-export const CARD_UNITS = 14;
-const BLOCK_PADDING_UNITS = 2;
-const SHORTEST_BLOCK_UNITS =
-    SESSION_HEADER_UNITS + CARD_UNITS + BLOCK_PADDING_UNITS;
+// Tinggi header blok sesi dan kartu pasien DETERMINISTIK per tampilan, dalam satuan skala spasi (1 = `--spacing` = 4px).
+// Header: Hari = 15 (60px: baris 1 jam + cabang + Terisi, baris 2 badge satu baris); ringkas (Minggu / lajur sempit) = 22
+// (88px: badge boleh turun ke baris kedua yang dicadangkan). Kartu: Hari = 16 (64px, dua baris utuh); ringkas = 29 (116px,
+// empat baris: ikon + No., nama, status, chip + RM). Kelas `h-*`/`min-h-*` di `session-block.tsx` dan `appointment-card.tsx`
+// memakai angka yang sama (dijaga test), jadi rumus di bawah tidak bergantung pada isi header (berjalan + penuh).
+export const HEADER_UNITS = { day: 15, compact: 22 } as const;
+export const CARD_UNITS = { day: 16, compact: 29 } as const;
+const BLOCK_EXTRA_UNITS = 2.5; // padding isi blok (`p-1` × 2 = 2) + border blok (0,5)
 
 /** Sesi terpendek (menit yang tampil) di semua kolom; null bila tidak ada sesi. */
 export function shortestSessionMinutes(
@@ -36,15 +37,23 @@ export function shortestSessionMinutes(
 
 /**
  * Skala tinggi per jam tampilan (keputusan USER T1, D-312 U6): `--slot-hour-height` = token `--calendar-hour-height` (96px),
- * diperbesar bila perlu agar sesi TERPENDEK tetap memuat header + satu kartu utuh (30 menit → 240px/jam). Satu skala untuk
+ * diperbesar bila perlu agar sesi TERPENDEK tetap memuat header tetap + satu kartu utuh untuk tampilan itu (Hari 30 menit →
+ * 268px/jam; ringkas 428px/jam). Satu skala untuk
  * semua blok, sumbu, dan garis waktu; tanpa tinggi minimum per blok sehingga jam tetap jujur.
  */
-export function hourHeightStyle(shortestMinutes: number | null): CSSProperties {
+export function hourHeightStyle(
+    shortestMinutes: number | null,
+    compact = false,
+): CSSProperties {
+    const variant = compact ? 'compact' : 'day';
+    const units =
+        HEADER_UNITS[variant] + CARD_UNITS[variant] + BLOCK_EXTRA_UNITS;
+
     return {
         '--slot-hour-height':
             shortestMinutes === null
                 ? 'var(--calendar-hour-height)'
-                : `max(var(--calendar-hour-height), calc(var(--spacing) * ${SHORTEST_BLOCK_UNITS} * ${MINUTES_PER_HOUR} / ${shortestMinutes}))`,
+                : `max(var(--calendar-hour-height), calc(var(--spacing) * ${units} * ${MINUTES_PER_HOUR} / ${shortestMinutes}))`,
     } as CSSProperties;
 }
 
