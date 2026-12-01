@@ -105,7 +105,7 @@ Label sumber: `[PRD §x]` = dari PRD; `[D-xx]` = keputusan user; `[DL-xx]` = usu
 | Panel detail | `AppointmentDetailPanel`, `GET staff/calendar/appointments/{appointment}` | Ringkasan pendaftaran, aksi status (dropdown), tombol catatan pemeriksaan (hijau "Edit catatan pemeriksaan ✓" bila sudah ada isi), tombol besar "Selesai" dengan keterangan server `actions.complete_reason`, dan pintu ke kunjungan [D-310 butir 2, 5, 6; D-312 U3] |
 | Wizard pemeriksaan | `ExamWizard`, `ExamStepper`, `wizard.mode`, `wizard.direct_fields`, `wizard.request_fields` | Pengisian catatan pemeriksaan 4 langkah di panel; mode `direct` (delegasi: field tercakup disimpan langsung, field lain dikirim sebagai permintaan perubahan sesudahnya [D-312 U2]), `request_change` (tanpa delegasi, catatan ada), `unavailable` (tanpa delegasi dan catatan belum ada) [D-308] |
 | Panel riwayat kunjungan | `VisitHistoryPanel`, `GET staff/calendar/appointments/{appointment}/visit-history` | Timeline hingga 10 kunjungan sebelumnya pasien (tanpa `internal_note`) [D-311 (3)] |
-| Panel walk-in | `WalkInPanel` | Pendaftaran walk-in dari ruang kosong blok sesi, memakai form walk-in yang ada [D-309] |
+| Panel walk-in | `WalkInPanel`; hook pengirim `useWalkInSubmit` (`panels/use-walk-in-submit.ts`) | Pendaftaran walk-in dari ruang kosong blok sesi, memakai form walk-in yang ada [D-309]. Hook menangani `POST staff/walk-in` lewat `postJson`: 201 → `onBooked(booking)`, 422 → galat per field atau `problem` (+ sesi alternatif), 419 → `sessionExpired()`, galat lain → toast `error` tetap; galat dan `problem` direset saat `session` entri berganti |
 | Service WhatsApp | folder `whatsapp-service/` | Node.js + Baileys, hanya kirim OTP [D-05] |
 
 ## 3. Role (Spatie) [PRD §4.1]

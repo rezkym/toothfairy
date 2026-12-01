@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInitials } from '@/hooks/use-initials';
 import { formatLongDate } from '@/lib/format-date';
+import { cn } from '@/lib/utils';
 import type {
     CalendarAppointmentDetail,
     WizardStep,
@@ -28,8 +29,8 @@ type AppointmentDetailPanelProps = {
     isFirst: boolean;
     saveSummary: string | null;
     onClose: () => void;
-    onOpenWizard: (step?: WizardStep) => void;
-    onOpenHistory: () => void;
+    onOpenWizard: (step: WizardStep | undefined, opener: HTMLElement) => void;
+    onOpenHistory: (opener: HTMLElement) => void;
     onChanged: () => void;
     onAccessLost: (message: string) => void;
 };
@@ -115,8 +116,8 @@ function DetailContent({
 }: {
     detail: CalendarAppointmentDetail;
     saveSummary: string | null;
-    onOpenWizard: (step?: WizardStep) => void;
-    onOpenHistory: () => void;
+    onOpenWizard: (step: WizardStep | undefined, opener: HTMLElement) => void;
+    onOpenHistory: (opener: HTMLElement) => void;
     onDone: () => void;
     onAccessLost: (message: string) => void;
 }) {
@@ -136,7 +137,7 @@ function DetailContent({
                     detail.wizard.active ? null : detail.wizard.reason
                 }
                 onOpenHistory={onOpenHistory}
-                onOpenFiles={() => onOpenWizard(FILES_STEP)}
+                onOpenFiles={(opener) => onOpenWizard(FILES_STEP, opener)}
             />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
@@ -169,7 +170,7 @@ function DetailContent({
                 <DetailFooter
                     detail={detail}
                     processing={actions.processing}
-                    onOpenWizard={() => onOpenWizard()}
+                    onOpenWizard={(opener) => onOpenWizard(undefined, opener)}
                     onComplete={() => actions.select('complete')}
                 />
             </div>
@@ -221,7 +222,7 @@ function InfoRows({ detail }: { detail: CalendarAppointmentDetail }) {
     const zone = detail.branch_timezone;
 
     return (
-        <dl className="grid gap-3 md:grid-cols-3">
+        <dl className="grid gap-3 sm:grid-cols-2">
             <InfoBox
                 icon={<Clock aria-hidden className="size-5" />}
                 label={PANEL_TEXT.detail.sessionLabel}
@@ -242,6 +243,7 @@ function InfoRows({ detail }: { detail: CalendarAppointmentDetail }) {
             <InfoBox
                 icon={<Stethoscope aria-hidden className="size-5" />}
                 label={PANEL_TEXT.detail.doctorBranchLabel}
+                className="sm:col-span-2"
             >
                 {`${detail.doctor_name} · ${detail.branch_name}`}
             </InfoBox>
@@ -252,14 +254,16 @@ function InfoRows({ detail }: { detail: CalendarAppointmentDetail }) {
 function InfoBox({
     icon,
     label,
+    className,
     children,
 }: {
     icon: ReactNode;
     label: string;
+    className?: string;
     children: ReactNode;
 }) {
     return (
-        <div className="flex items-start gap-3">
+        <div className={cn('flex min-w-0 items-start gap-3', className)}>
             <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
                 {icon}
             </span>
@@ -333,10 +337,10 @@ function DetailSkeleton() {
         >
             <span className="sr-only">{PANEL_TEXT.detail.loading}</span>
             <Skeleton className="h-20 rounded-2xl bg-muted" />
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
                 <Skeleton className="h-10 bg-muted" />
                 <Skeleton className="h-10 bg-muted" />
-                <Skeleton className="h-10 bg-muted" />
+                <Skeleton className="h-10 bg-muted sm:col-span-2" />
             </div>
             <Skeleton className="h-32 bg-muted" />
         </div>

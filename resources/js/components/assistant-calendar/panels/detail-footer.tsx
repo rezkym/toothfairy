@@ -7,7 +7,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import type { CalendarAppointmentDetail } from '@/types/assistant-calendar';
 
-const DASHED = 'h-11 flex-1 border-dashed';
+// Muat di lebar panel (V4 T4): kolom `minmax(0,1fr)`, teks boleh terbungkus, tinggi minimal 44px.
+const DASHED =
+    'h-auto min-h-11 min-w-0 border-dashed py-2 text-center whitespace-normal md:h-auto';
 
 /**
  * Kaki panel detail (design/04 §17, D-312 U3 (2)(3)): dua tombol putus-putus berdampingan (catatan pemeriksaan →
@@ -22,15 +24,15 @@ export function DetailFooter({
 }: {
     detail: CalendarAppointmentDetail;
     processing: boolean;
-    onOpenWizard: () => void;
+    onOpenWizard: (opener: HTMLElement) => void;
     onComplete: () => void;
 }) {
     const { wizard, actions, visit_url: visitUrl } = detail;
     const hasContent = wizard.has_content;
 
     return (
-        <footer className="grid gap-3 border-t border-border px-4 py-3 md:px-6 md:py-4">
-            <div className="flex gap-3">
+        <footer className="grid grid-cols-1 gap-3 border-t border-border px-4 py-3 md:px-6 md:py-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Button
                     type="button"
                     variant="outline"
@@ -44,7 +46,7 @@ export function DetailFooter({
                             ? 'border-solid border-success-solid bg-success-solid text-primary-foreground hover:bg-success-solid hover:text-primary-foreground hover:brightness-95 active:brightness-90'
                             : 'border-primary text-primary hover:text-primary',
                     )}
-                    onClick={onOpenWizard}
+                    onClick={(event) => onOpenWizard(event.currentTarget)}
                 >
                     {!hasContent && <NotebookPen aria-hidden />}
                     {hasContent
@@ -81,7 +83,7 @@ export function DetailFooter({
             )}
             <Button
                 type="button"
-                className="h-11 w-full"
+                className="h-11 w-full min-w-0"
                 disabled={!actions.complete || processing}
                 onClick={onComplete}
             >

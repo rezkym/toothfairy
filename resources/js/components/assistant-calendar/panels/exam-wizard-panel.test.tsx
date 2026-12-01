@@ -16,6 +16,7 @@ import {
 
 import {
     detailFixture,
+    historyFixture,
     jsonResponse,
     wizardFixture,
 } from '@/components/assistant-calendar/panels/panel-fixtures';
@@ -92,6 +93,8 @@ async function openWizard(startStep?: 1 | 2 | 3 | 4) {
         spies,
     );
     await screen.findByRole('dialog', { name: 'Catatan Pemeriksaan' });
+    // Isi wizard tampil sesudah detail JSON termuat; tunggu judul langkah agar footer sudah ada.
+    await screen.findByRole('heading', { level: 3 });
 
     return panelElement('wizard') as HTMLElement;
 }
@@ -800,3 +803,63 @@ async function goToStepFrom(from: number, to: number) {
         });
     }
 }
+
+// V4 T6 (design/04 §16.3): fokus kembali ke tombol pemicu, juga bila klik tidak memberi fokus ke tombol (Safari, klik
+// lewat alat bantu; `fireEvent.click` di jsdom juga tidak memfokuskan).
+describe('ExamWizardPanel: fokus kembali ke pemicu (V4 T6, design/04 §16.3)', () => {
+    async function openWizardFromDetail() {
+        renderPanels([{ type: 'detail', appointment_id: 12 }], spies);
+        const fill = await screen.findByRole('button', {
+            name: 'Isi catatan pemeriksaan',
+        });
+        fireEvent.click(fill);
+        await screen.findByRole('dialog', { name: 'Catatan Pemeriksaan' });
+
+        return fill;
+    }
+
+    it('Esc menutup wizard: fokus ke tombol "Isi catatan pemeriksaan"', async () => {
+        const fill = await openWizardFromDetail();
+
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(fill));
+    });
+
+    it('Simpan sukses menutup wizard: fokus ke tombol catatan pemeriksaan', async () => {
+        const fill = await openWizardFromDetail();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(fill));
+    });
+
+    it('menutup riwayat (dibuka dari langkah 2): fokus ke tombol "Lihat riwayat kunjungan"', async () => {
+        fetchMock.mockImplementation(async (url: string) =>
+            url.includes('visit-history')
+                ? jsonResponse(historyFixture())
+                : jsonResponse(detail),
+        );
+        await openWizardFromDetail();
+        await goToStep(2);
+        const history = button('Lihat riwayat kunjungan');
+        fireEvent.click(history);
+        await screen.findByRole('dialog', { name: /Riwayat Kunjungan/ });
+
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+
+        await waitFor(() => expect(panelElement('history')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(history));
+    });
+});
