@@ -67,7 +67,11 @@ vi.mock('@/components/assistant-calendar/panels/calendar-panels', () => ({
 // Harapan: design/04 §14.1 (susunan halaman: h1 ≥1024px, alert BOOK-17 bila >0, toolbar, bingkai), §14.10 (keadaan kosong),
 // §16.3 (fokus kembali ke pemicu), 03 §2.2 (props halaman; polling dijeda saat menyimpan, `onChanged` memuat ulang),
 // D-312 U5 (kartu baru disorot), D-307 (tanpa kartu angka/daftar sesi lama).
+const scrollIntoView = vi.fn();
+
 beforeEach(() => {
+    scrollIntoView.mockReset();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
     get.mockReset();
     reload.mockReset();
     panelProps.current = null;
@@ -398,5 +402,91 @@ describe('assistant-dashboard — sorot "Baru" hanya dari panel (keputusan orche
         });
 
         expect(screen.queryByText('Baru')).toBeNull();
+    });
+});
+
+describe('assistant-dashboard — walk-in sukses: fokus ke kartu baru (N2, pengecualian 04 §16.3)', () => {
+    const withThird = (): AssistantDashboardProps =>
+        props({
+            calendar: makeCalendar({
+                appointment_count: 3,
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                appointments: [
+                                    ...APPOINTMENTS,
+                                    makeAppointment({
+                                        id: 3,
+                                        queue_number: 3,
+                                        patient_name: 'Dewi',
+                                    }),
+                                ],
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        });
+    const freeSpace = () =>
+        screen.getByRole('button', { name: /Daftarkan pasien walk-in/ });
+
+    it('onChanged(id) saat panel terbuka: pemicu diganti ke kartu baru begitu muncul; menutup panel memfokuskan kartu itu dan menggulirnya ke area tampak blok', async () => {
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+
+        fireEvent.click(freeSpace());
+        act(() => panelProps.current?.onChanged(3));
+
+        // Kartu belum ada: pemicu tetap ruang kosong.
+        expect(panelProps.current?.state.trigger).toBe(freeSpace());
+
+        rerender(<AssistantDashboard {...withThird()} />);
+
+        expect(panelProps.current?.state.trigger).toBe(card(3));
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+
+        act(() => panelProps.current?.onClose());
+        await act(async () => {});
+
+        expect(document.activeElement).toBe(card(3));
+        expect(document.activeElement).not.toBe(freeSpace());
+    });
+
+    it('panel sudah tertutup saat kartu baru muncul: kartu langsung difokus dan digulir', async () => {
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+
+        fireEvent.click(freeSpace());
+        act(() => panelProps.current?.onChanged(3));
+        act(() => panelProps.current?.onClose());
+        await act(async () => {});
+        rerender(<AssistantDashboard {...withThird()} />);
+
+        expect(document.activeElement).toBe(card(3));
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    });
+
+    it('onChanged() tanpa id (aksi status, simpan catatan): fokus tetap kembali ke pemicu semula, tanpa gulir', async () => {
+        render(<AssistantDashboard {...props()} />);
+
+        const free = freeSpace();
+
+        fireEvent.click(free);
+        act(() => panelProps.current?.onChanged());
+        act(() => panelProps.current?.onClose());
+        await act(async () => {});
+
+        expect(document.activeElement).toBe(free);
+        expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('id yang tidak pernah muncul: tidak ada galat dan pemicu tidak berubah', async () => {
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+        const free = freeSpace();
+
+        fireEvent.click(free);
+        act(() => panelProps.current?.onChanged(99));
+        rerender(<AssistantDashboard {...props()} />);
+
+        expect(panelProps.current?.state.trigger).toBe(free);
     });
 });

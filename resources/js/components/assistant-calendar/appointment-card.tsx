@@ -53,8 +53,10 @@ export function AppointmentCard({
             aria-expanded={isOpen}
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
-                // Isi dua baris utuh 54px: `shrink-0` mencegah kartu menyusut ke min-h di bingkai gulir flex; min-h-14 (56px) ≥ target sentuh 44px.
-                'flex min-h-14 w-full shrink-0 flex-col gap-1 rounded-lg border p-2 text-left outline-none',
+                // Tinggi isi deterministik (kartu Hari 64px = min-h-16, ringkas 116px = min-h-29; `CARD_UNITS` di `calendar-geometry.ts`,
+                // dijaga test) dan `shrink-0` agar kartu tidak menyusut di bingkai gulir flex. Keduanya ≥ target sentuh 44px.
+                'flex w-full shrink-0 flex-col gap-1 rounded-lg border p-2 text-left outline-none',
+                compact ? 'min-h-29' : 'min-h-16',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
                 'hover:bg-accent',
                 style.card,
@@ -74,20 +76,37 @@ export function AppointmentCard({
                 <span className="shrink-0 text-sm font-bold tabular-nums">
                     No. {appointment.queue_number}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                    {appointment.patient_name}
-                </span>
+                {!compact && (
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                        {appointment.patient_name}
+                    </span>
+                )}
                 {isNew && <NewBadge />}
                 {!compact && (
                     <Badge tone={style.tone}>{appointment.status_label}</Badge>
                 )}
             </span>
             {compact && (
-                <span data-test="card-row-status" className="flex">
-                    <Badge tone={style.tone}>{appointment.status_label}</Badge>
-                </span>
+                <>
+                    <span
+                        data-test="card-row-name"
+                        className="flex w-full min-w-0"
+                    >
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                            {appointment.patient_name}
+                        </span>
+                    </span>
+                    <span data-test="card-row-status" className="flex">
+                        <Badge tone={style.tone}>
+                            {appointment.status_label}
+                        </Badge>
+                    </span>
+                </>
             )}
-            <span className="flex items-center gap-2 text-xs">
+            <span
+                data-test="card-row-source"
+                className="flex items-center gap-2 text-xs"
+            >
                 <span className="shrink-0 rounded-full border border-border bg-card px-2 text-foreground">
                     {appointment.source_short_label}
                 </span>
