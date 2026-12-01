@@ -1,0 +1,263 @@
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import {
+    makeAppointment,
+    makeCalendar,
+    makeColumn,
+    makeSession,
+} from '@/components/assistant-calendar/calendar-fixtures';
+import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
+import type { AssistantCalendar } from '@/types/assistant-calendar';
+
+// Harapan: design/04 §14.11 (drag: Spasi ambil, panah atas/bawah urutan, kiri/kanan sesi, Enter lepas → dialog, Esc/Tab batal,
+// Enter pada kotak diam = buka panel; hanya `can_drag`), design/07 §5a (wajib test: Spasi tidak membuka panel, Enter tidak
+// memulai drag, Tab membatalkan) dan §2d (teks pengumuman), 03 §2.2 (polling dijeda selama drag).
+beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+const calendar: AssistantCalendar = makeCalendar({
+    columns: [
+        makeColumn({
+            sessions: [
+                makeSession({
+                    appointments: [
+                        makeAppointment({
+                            id: 1,
+                            queue_number: 1,
+                            patient_name: 'Ani',
+                        }),
+                        makeAppointment({
+                            id: 2,
+                            queue_number: 2,
+                            patient_name: 'Budi',
+                        }),
+                        makeAppointment({
+                            id: 3,
+                            queue_number: 3,
+                            patient_name: 'Citra',
+                            status: 'completed',
+                            status_label: 'Selesai',
+                            can_drag: false,
+                            can_reorder: false,
+                            can_reschedule: false,
+                        }),
+                    ],
+                }),
+            ],
+        }),
+        makeColumn({
+            key: 'doctor-8',
+            doctor: { id: 8, display_name: 'drg. Sari' },
+            sessions: [
+                makeSession({ id: 11, doctor_id: 8, doctor_name: 'drg. Sari' }),
+            ],
+        }),
+    ],
+});
+
+function renderGrid() {
+    const handlers = {
+        onOpenAppointment: vi.fn(),
+        onMoveRequest: vi.fn(),
+        onDraggingChange: vi.fn(),
+    };
+
+    render(
+        <CalendarGrid
+            calendar={calendar}
+            view="day"
+            openAppointmentId={null}
+            newAppointmentIds={new Set()}
+            onOpenWalkIn={vi.fn()}
+            onOpenSessionList={vi.fn()}
+            onReject={vi.fn()}
+            onChanged={vi.fn()}
+            movingAppointmentId={null}
+            pendingFocusId={null}
+            onPendingFocus={vi.fn()}
+            {...handlers}
+        />,
+    );
+
+    return handlers;
+}
+
+const card = (id: number) =>
+    document.querySelector<HTMLElement>(
+        `[data-test="calendar-card-${id}"]`,
+    ) as HTMLElement;
+
+/** Sensor keyboard `@dnd-kit` memasang pendengar dokumen setelah `setTimeout(0)`. */
+async function pickUp(id: number): Promise<void> {
+    card(id).focus();
+    fireEvent.keyDown(card(id), { key: ' ', code: 'Space' });
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+function press(code: string, key = code): void {
+    act(() => {
+        fireEvent.keyDown(document.activeElement ?? document, { code, key });
+    });
+}
+
+const liveText = () =>
+    [...document.querySelectorAll('[aria-live]')]
+        .map((region) => region.textContent)
+        .join(' ');
+
+describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
+    it('Spasi pada kotak (user-event) tidak membuka panel; Spasi mengambil dan menjeda polling', async () => {
+        const { onOpenAppointment, onDraggingChange } = renderGrid();
+        const user = userEvent.setup();
+
+        card(1).focus();
+        await user.keyboard(' ');
+
+        expect(onOpenAppointment).not.toHaveBeenCalled();
+        expect(onDraggingChange).toHaveBeenCalledWith(true);
+        expect(liveText()).toContain(
+            'Diambil. Ani, sesi 09.00–12.00 WIB, urutan ke-1.',
+        );
+        expect(card(1).getAttribute('aria-describedby')).toBeTruthy();
+        expect(document.body.textContent).toContain(
+            'Tekan Spasi untuk mengambil.',
+        );
+
+        // Lepas pendengar dokumen sensor sebelum test berikutnya.
+        press('Escape');
+    });
+
+    it('Enter pada kotak diam membuka panel dan tidak memulai drag', async () => {
+        const { onOpenAppointment, onDraggingChange } = renderGrid();
+        const user = userEvent.setup();
+
+        card(1).focus();
+        await user.keyboard('{Enter}');
+
+        expect(onOpenAppointment).toHaveBeenCalledWith(1, card(1));
+        expect(onDraggingChange).not.toHaveBeenCalled();
+    });
+
+    it('kotak tanpa can_drag (Selesai) tidak punya sensor: Spasi tidak memulai drag', async () => {
+        const { onDraggingChange } = renderGrid();
+
+        await pickUp(3);
+
+        expect(onDraggingChange).not.toHaveBeenCalled();
+        expect(card(3).getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('Spasi → panah bawah → Enter: dialog urut ulang dengan urutan baru lengkap (tanpa kotak Selesai)', async () => {
+        const { onMoveRequest } = renderGrid();
+
+        await pickUp(1);
+        press('ArrowDown');
+
+        expect(screen.getByText('Urutan ke-2')).toBeTruthy();
+        expect(
+            document.querySelector('[data-test="calendar-insert-line"]'),
+        ).not.toBeNull();
+
+        press('Enter');
+
+        expect(onMoveRequest).toHaveBeenCalledWith(
+            expect.objectContaining({
+                appointment: expect.objectContaining({ id: 1 }),
+                session: expect.objectContaining({ id: 10 }),
+                intent: {
+                    kind: 'reorder',
+                    session_id: 10,
+                    ordered_appointment_ids: [2, 1],
+                },
+                trigger: card(1),
+            }),
+        );
+    });
+
+    it('Spasi → panah kanan → Spasi: pindah ke sesi dokter lain (akhir antrean); pita tujuan menyala', async () => {
+        const { onMoveRequest } = renderGrid();
+
+        await pickUp(2);
+        press('ArrowRight');
+
+        const target = document.querySelector<HTMLElement>(
+            '[data-test="calendar-session-11"]',
+        );
+
+        expect(target?.className).toContain('ring-primary');
+        expect(target?.className).toContain('bg-primary-soft');
+        expect(
+            screen.getByText('Pindah ke 09.00–12.00 WIB (sisa 2)'),
+        ).toBeTruthy();
+
+        press('Space', ' ');
+
+        expect(onMoveRequest).toHaveBeenCalledWith(
+            expect.objectContaining({
+                intent: { kind: 'reschedule', target_session_id: 11 },
+            }),
+        );
+    });
+
+    it('Esc membatalkan: tanpa dialog, polling dilanjutkan, pengumuman batal, fokus tetap di kotak', async () => {
+        const { onMoveRequest, onDraggingChange } = renderGrid();
+
+        await pickUp(1);
+        press('ArrowDown');
+        press('Escape');
+
+        expect(onMoveRequest).not.toHaveBeenCalled();
+        expect(onDraggingChange).toHaveBeenLastCalledWith(false);
+        expect(liveText()).toContain(
+            'Batal. Ani kembali ke sesi 09.00–12.00 WIB.',
+        );
+        expect(document.activeElement).toBe(card(1));
+    });
+
+    it('Tab saat mengambil membatalkan lalu fokus berpindah ke elemen berikutnya', async () => {
+        const { onMoveRequest, onDraggingChange } = renderGrid();
+
+        await pickUp(1);
+        press('Tab');
+
+        expect(onMoveRequest).not.toHaveBeenCalled();
+        expect(onDraggingChange).toHaveBeenLastCalledWith(false);
+        expect(document.activeElement).not.toBe(card(1));
+    });
+
+    it('lepas tanpa mengubah posisi: tanpa dialog', async () => {
+        const { onMoveRequest } = renderGrid();
+
+        await pickUp(1);
+        press('Enter');
+
+        expect(onMoveRequest).not.toHaveBeenCalled();
+    });
+});

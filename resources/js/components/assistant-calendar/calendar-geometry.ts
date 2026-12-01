@@ -8,53 +8,143 @@ import type {
 
 const MINUTES_PER_HOUR = 60;
 
-/** Menit sejak 00.00 → nilai CSS `--slot-*`: menit × tinggi jam (`--slot-hour-height`) ÷ 60 (design/02 §7.4, D-312 U6). */
+/**
+ * Tinggi satu jam dalam px = token `--calendar-hour-height` (`--spacing(20)`, design/02 §7.4, D-314). Hanya untuk aturan muat
+ * pita di JS; posisi CSS tetap membaca token lewat `var(…)`. Kesamaan dengan `app.css` dijaga test.
+ */
+export const CALENDAR_HOUR_PX = 80;
+
+/** Menit → nilai CSS `--slot-*`: menit × `--calendar-hour-height` ÷ 60 (skala tetap, D-314). */
 function minutesToLength(minutes: number): string {
-    return `calc(${minutes} * var(--slot-hour-height) / ${MINUTES_PER_HOUR})`;
+    return `calc(${minutes} * var(--calendar-hour-height) / ${MINUTES_PER_HOUR})`;
 }
 
-// Tinggi header blok sesi dan kartu pasien DETERMINISTIK per tampilan, dalam satuan skala spasi (1 = `--spacing` = 4px).
-// Header: Hari = 15 (60px: baris 1 jam + cabang + Terisi, baris 2 badge satu baris); ringkas (Minggu / lajur sempit) = 22
-// (88px: badge boleh turun ke baris kedua yang dicadangkan). Kartu: Hari = 16 (64px, dua baris utuh); ringkas = 29 (116px,
-// empat baris: ikon + No., nama, status, chip + RM). Kelas `h-*`/`min-h-*` di `session-block.tsx` dan `appointment-card.tsx`
-// memakai angka yang sama (dijaga test), jadi rumus di bawah tidak bergantung pada isi header (berjalan + penuh).
-export const HEADER_UNITS = { day: 15, compact: 22 } as const;
-export const CARD_UNITS = { day: 16, compact: 29 } as const;
-const BLOCK_EXTRA_UNITS = 2.5; // padding isi blok (`p-1` × 2 = 2) + border blok (0,5)
+/** Tinggi pita dalam px dari panjang sesi (menit) pada skala tetap. */
+export function sessionHeightPx(minutes: number): number {
+    return (minutes * CALENDAR_HOUR_PX) / MINUTES_PER_HOUR;
+}
 
-/** Sesi terpendek (menit yang tampil) di semua kolom; null bila tidak ada sesi. */
-export function shortestSessionMinutes(
-    columns: Pick<CalendarColumn, 'sessions'>[],
-): number | null {
-    const lengths = columns.flatMap((column) =>
-        column.sessions.map(
-            (session) => session.end_minute - session.start_minute,
-        ),
+// Ukuran unsur pita dalam px (design/02 §7.4, design/04 §14.4): label `h-4`, padding `p-1` atas+bawah, jarak `gap-2`,
+// kotak `h-8` (ponsel `min-h-11`), chip `h-6` (ponsel 44px).
+const LABEL_PX = 16;
+const PADDING_PX = 8;
+const GAP_PX = 8;
+const BOX_PX = { desktop: 32, phone: 44 } as const;
+const CHIP_PX = { desktop: 24, phone: 44 } as const;
+
+export type SessionChip =
+    | { kind: 'more'; hidden: number }
+    | { kind: 'all'; total: number }
+    | { kind: 'register' };
+
+/** Hasil aturan muat satu pita (design/04 §14.4). */
+export type SessionFit = {
+    showLabel: boolean;
+    /** Banyak kotak pertama (berantrean lalu menunggu) yang tampil. */
+    visibleCount: number;
+    /** Area "Daftarkan" di pita (hanya bila walk-in tersedia dan muat). */
+    showRegister: boolean;
+    chip: SessionChip | null;
+    /** Ponsel, pita < 52px: satu kontrol setinggi pita tanpa padding atas-bawah. */
+    singleControl: boolean;
+};
+
+function stackHeight(units: number[]): number {
+    return (
+        PADDING_PX +
+        units.reduce((sum, unit) => sum + unit, 0) +
+        GAP_PX * Math.max(units.length - 1, 0)
     );
-
-    return lengths.length === 0 ? null : Math.min(...lengths);
 }
 
 /**
- * Skala tinggi per jam tampilan (keputusan USER T1, D-312 U6): `--slot-hour-height` = token `--calendar-hour-height` (96px),
- * diperbesar bila perlu agar sesi TERPENDEK tetap memuat header tetap + satu kartu utuh untuk tampilan itu (Hari 30 menit →
- * 268px/jam; ringkas 428px/jam). Satu skala untuk
- * semua blok, sumbu, dan garis waktu; tanpa tinggi minimum per blok sehingga jam tetap jujur.
+ * Aturan muat deterministik pita sesi (design/04 §14.4, D-313 (ii)/(iii)): dari tinggi pita `height` (px), banyak
+ * pendaftaran `count`, ketersediaan walk-in, dan ukuran ponsel. Chip selalu menggantikan area "Daftarkan" bila area itu
+ * tidak muat, sehingga pita yang menerima walk-in punya tepat satu jalur fokus menuju walk-in.
  */
-export function hourHeightStyle(
-    shortestMinutes: number | null,
-    compact = false,
-): CSSProperties {
-    const variant = compact ? 'compact' : 'day';
-    const units =
-        HEADER_UNITS[variant] + CARD_UNITS[variant] + BLOCK_EXTRA_UNITS;
+export function fitSessionBoxes(
+    height: number,
+    count: number,
+    walkIn: boolean,
+    phone: boolean,
+): SessionFit {
+    const box = phone ? BOX_PX.phone : BOX_PX.desktop;
+    const chip = phone ? CHIP_PX.phone : CHIP_PX.desktop;
+    const boxes = (k: number) => Array<number>(k).fill(box);
+    const register = walkIn ? [box] : [];
+    const result = (
+        showLabel: boolean,
+        visibleCount: number,
+        withChip: boolean,
+    ): SessionFit => ({
+        showLabel,
+        visibleCount,
+        showRegister: walkIn && !withChip,
+        chip: withChip ? chipFor(count, visibleCount) : null,
+        singleControl: false,
+    });
 
-    return {
-        '--slot-hour-height':
-            shortestMinutes === null
-                ? 'var(--calendar-hour-height)'
-                : `max(var(--calendar-hour-height), calc(var(--spacing) * ${units} * ${MINUTES_PER_HOUR} / ${shortestMinutes}))`,
-    } as CSSProperties;
+    if (phone && height < PADDING_PX + box) {
+        return singleControlFit(count, walkIn);
+    }
+
+    if (count === 0 && !walkIn) {
+        return result(stackHeight([LABEL_PX]) <= height, 0, false);
+    }
+
+    if (stackHeight([LABEL_PX, ...boxes(count), ...register]) <= height) {
+        return result(true, count, false);
+    }
+
+    if (stackHeight([...boxes(count), ...register]) <= height) {
+        return result(false, count, false);
+    }
+
+    for (const withLabel of [true, false]) {
+        const head = withLabel ? [LABEL_PX] : [];
+
+        for (let k = count; k >= 1; k--) {
+            if (stackHeight([...head, ...boxes(k), chip]) <= height) {
+                return result(withLabel, k, true);
+            }
+        }
+    }
+
+    return result(false, 0, true);
+}
+
+function chipFor(count: number, visible: number): SessionChip {
+    if (count - visible === 0) {
+        return { kind: 'register' };
+    }
+
+    return visible === 0
+        ? { kind: 'all', total: count }
+        : { kind: 'more', hidden: count - visible };
+}
+
+function singleControlFit(count: number, walkIn: boolean): SessionFit {
+    const base = {
+        showLabel: false,
+        visibleCount: 0,
+        showRegister: false,
+        chip: null,
+        singleControl: true,
+    };
+
+    if (count === 0 && walkIn) {
+        return { ...base, showRegister: true };
+    }
+
+    if (count === 0) {
+        return { ...base, showLabel: true, singleControl: false };
+    }
+
+    if (count === 1 && !walkIn) {
+        return { ...base, visibleCount: 1 };
+    }
+
+    return { ...base, chip: { kind: 'all', total: count } };
 }
 
 /**

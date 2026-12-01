@@ -1,63 +1,159 @@
+import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, Ref } from 'react';
+import type { KeyboardEvent } from 'react';
+import type { BoxVariant } from '@/components/assistant-calendar/appointment-card';
 import { ColumnGaps } from '@/components/assistant-calendar/column-gaps';
 import { ColumnHeader } from '@/components/assistant-calendar/column-header';
+import {
+    isSameSession,
+    isValidTarget,
+    othersInSource,
+    sessionBoxes,
+    sortedSessions,
+} from '@/components/assistant-calendar/calendar-drag';
+import type {
+    DragState,
+    DragTarget,
+} from '@/components/assistant-calendar/calendar-drag';
 import {
     assignLanes,
     axisStyle,
     columnGaps,
-    hourHeightStyle,
-    shortestSessionMinutes,
+    fitSessionBoxes,
+    sessionHeightPx,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
 import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
+import { DragGhost } from '@/components/assistant-calendar/drag-ghost';
 import { HourAxis } from '@/components/assistant-calendar/hour-axis';
-import {
-    SessionBlock,
-    sortedAppointments,
-} from '@/components/assistant-calendar/session-block';
+import { SessionBlock } from '@/components/assistant-calendar/session-block';
+import type { InsertMark } from '@/components/assistant-calendar/session-block';
+import { useCalendarDrag } from '@/components/assistant-calendar/use-calendar-drag';
+import type { MoveDropRequest } from '@/components/assistant-calendar/use-calendar-drag';
 import { useNowTime } from '@/components/assistant-calendar/use-now-time';
+import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Card } from '@/components/ui/card';
+import { useIsPhone } from '@/hooks/use-is-phone';
 import { cn } from '@/lib/utils';
 import type {
     AssistantCalendar,
     CalendarColumn,
     CalendarPanelsOpeners,
+    CalendarSession,
     CalendarView,
 } from '@/types/assistant-calendar';
 
 type CalendarGridProps = {
     calendar: AssistantCalendar;
     view: CalendarView;
-    /** Panel detail pendaftaran yang sedang terbuka (kartu ber-`aria-expanded`). */
+    /** Panel detail pendaftaran yang sedang terbuka (kotak ber-`aria-expanded`). */
     openAppointmentId: number | null;
     newAppointmentIds: ReadonlySet<number>;
     onOpenAppointment: CalendarPanelsOpeners['openAppointment'];
     onOpenWalkIn: CalendarPanelsOpeners['openWalkIn'];
-    /** Pendaftaran yang kartunya harus difokus begitu muncul (hasil walk-in, N2); null = tidak ada. */
+    /** Chip "+N pasien" (D-313): membuka panel daftar pasien sesi. */
+    onOpenSessionList: (
+        session: CalendarSession,
+        columnKey: string,
+        trigger: HTMLElement,
+    ) => void;
+    /** Tolak cepat kotak menunggu: halaman membuka dialog alasan (D-315). */
+    onReject: (target: RejectTarget, trigger: HTMLElement) => void;
+    /** Setujui cepat selesai: kalender dimuat ulang. */
+    onChanged: () => void;
+    /** Kotak dilepas di tujuan sah: halaman membuka dialog Pindahkan (D-316 (5)). */
+    onMoveRequest: (request: MoveDropRequest) => void;
+    /** Drag aktif: halaman menjeda reload (D-316 (7)). */
+    onDraggingChange: (dragging: boolean) => void;
+    /** Kotak yang menunggu dialog Pindahkan (tetap bayangan sampai dialog ditutup). */
+    movingAppointmentId: number | null;
+    /** Pendaftaran yang kotaknya harus difokus begitu muncul (hasil walk-in/pindah, N2); null = tidak ada. */
     pendingFocusId: number | null;
-    /** Kartu `pendingFocusId` sudah ada di DOM: pemanggil memfokuskan atau menjadikannya pemicu. */
+    /** Kotak `pendingFocusId` sudah ada di DOM: pemanggil memfokuskan atau menjadikannya pemicu. */
     onPendingFocus: (card: HTMLElement) => void;
 };
 
-/** Kunci kartu unik per kolom: sesi lintas tengah malam di Week memuat pendaftaran yang sama di dua kolom. */
-function cardKeys(column: CalendarColumn): string[] {
-    return [...column.sessions]
-        .sort((a, b) => a.start_minute - b.start_minute || a.id - b.id)
-        .flatMap((session) =>
-            sortedAppointments(session.appointments).map(
-                (appointment) => `${column.key}:${appointment.id}`,
-            ),
-        );
+const MIN_COLUMN_PX = { day: 256, week: 160 } as const;
+const TINY_BOX_PX = 120;
+
+/**
+ * Varian kotak menurut lebar lajur (design/04 §14.5 "Sempit"): lebar minimum kolom (`min-w-64` Hari, `min-w-40` Week) ÷
+ * banyak lajur; < 120px = nomor + inisial. Tafsiran deterministik (tanpa container query), disetujui orchestrator.
+ */
+function boxVariant(view: CalendarView, lanes: number): BoxVariant {
+    if (MIN_COLUMN_PX[view] / lanes < TINY_BOX_PX) {
+        return 'tiny';
+    }
+
+    return view === 'week' || lanes > 1 ? 'narrow' : 'full';
+}
+
+/** Kotak yang tampil di pita menurut aturan muat (urutan tampil), dipakai roving tabindex dan drag. */
+function visibleBoxIds(session: CalendarSession, phone: boolean): number[] {
+    const boxes = sessionBoxes(session);
+    const fit = fitSessionBoxes(
+        sessionHeightPx(session.end_minute - session.start_minute),
+        boxes.length,
+        session.walk_in.available,
+        phone,
+    );
+
+    return boxes.slice(0, fit.visibleCount).map((box) => box.id);
+}
+
+/** Kunci kotak unik per kolom: sesi lintas tengah malam di Week memuat pendaftaran yang sama di dua kolom. */
+function cardKeys(column: CalendarColumn, phone: boolean): string[] {
+    return sortedSessions(column).flatMap((session) =>
+        visibleBoxIds(session, phone).map((id) => `${column.key}:${id}`),
+    );
 }
 
 const HOUR_LINES =
-    'h-(--slot-hour-height) border-t border-table-border first:border-t-0';
+    'h-(--calendar-hour-height) border-t border-table-border first:border-t-0';
+
+/** Garis sisip di pita asal: sebelum kotak pada posisi baru, atau sesudah kotak tampil terakhir. */
+function insertMarkFor(
+    drag: DragState | null,
+    visible: number[],
+): InsertMark | null {
+    if (
+        drag === null ||
+        drag.over === null ||
+        !isSameSession(drag, drag.over) ||
+        !isValidTarget(drag, drag.over)
+    ) {
+        return null;
+    }
+
+    const others = othersInSource(drag)
+        .map((appointment) => appointment.id)
+        .filter((id) => visible.includes(id));
+    const before = others[drag.position];
+
+    if (before !== undefined) {
+        return { id: before, edge: 'before' };
+    }
+
+    const last = others[others.length - 1];
+
+    return last === undefined ? null : { id: last, edge: 'after' };
+}
+
+function isDropTarget(drag: DragState | null, target: DragTarget): boolean {
+    return (
+        drag !== null &&
+        drag.over !== null &&
+        drag.over.columnKey === target.columnKey &&
+        drag.over.session.id === target.session.id &&
+        !isSameSession(drag, target) &&
+        isValidTarget(drag, target)
+    );
+}
 
 /**
- * Bingkai kalender (design/04 §14.3–§14.8): satu-satunya kontainer gulir mendatar, sumbu jam menempel di kiri. Kolom =
- * dokter (Day) atau hari (Week). Satu kartu dalam urutan Tab (roving tabindex, design/07 §5): panah atas/bawah dalam
- * kolom, kiri/kanan ke kolom tetangga (kartu dengan indeks sama, dibatasi panjang kolom), Home/End ke ujung kolom.
+ * Bingkai kalender (design/04 §14.3–§14.8, §14.11): satu-satunya kontainer gulir mendatar, sumbu jam menempel di kiri, skala
+ * tetap 80px/jam. Kolom = dokter (Day) atau hari (Week). Satu kotak dalam urutan Tab (roving tabindex, design/07 §5): panah
+ * atas/bawah dalam kolom, kiri/kanan ke kolom tetangga, Home/End ke ujung kolom; selama drag panah milik sensor drag.
  */
 export function CalendarGrid({
     calendar,
@@ -66,13 +162,21 @@ export function CalendarGrid({
     newAppointmentIds,
     onOpenAppointment,
     onOpenWalkIn,
+    onOpenSessionList,
+    onReject,
+    onChanged,
+    onMoveRequest,
+    onDraggingChange,
+    movingAppointmentId,
     pendingFocusId,
     onPendingFocus,
 }: CalendarGridProps) {
     const { axis, columns } = calendar;
+    const phone = useIsPhone();
     const now = useNowTime(calendar.timezone);
     const cardRefs = useRef(new Map<string, HTMLButtonElement>());
-    const keysByColumn = columns.map(cardKeys);
+    const sessionRefs = useRef(new Map<string, HTMLDivElement>());
+    const keysByColumn = columns.map((column) => cardKeys(column, phone));
     const allKeys = keysByColumn.flat();
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
     const activeKey =
@@ -83,13 +187,23 @@ export function CalendarGrid({
         columns.some((column) => column.date === calendar.today) &&
         now.minute >= axis.start_hour * 60 &&
         now.minute <= axis.end_hour * 60;
-    const columnWidth = view === 'week' ? 'min-w-40' : 'min-w-64';
-    // Kartu/header ringkas dipakai di Minggu dan di lajur sempit (sesi beririsan); skala jam memakai kasus terburuk itu.
-    const anyCompact =
-        view === 'week' ||
-        columns.some((column) =>
-            assignLanes(column.sessions).some(({ lanes }) => lanes > 1),
-        );
+    const drag = useCalendarDrag({
+        columns,
+        visibleQueuedIds: ({ session }) => {
+            const queued = new Set(
+                session.appointments.map((appointment) => appointment.id),
+            );
+
+            return visibleBoxIds(session, phone).filter((id) => queued.has(id));
+        },
+        cardElement: (key) => cardRefs.current.get(key),
+        sessionElement: (key) => sessionRefs.current.get(key),
+        onMoveRequest,
+        onDraggingChange,
+    });
+    const dragSourceId =
+        drag.state?.appointment.id ?? movingAppointmentId ?? null;
+    const columnWidth = columnWidthClass(view, phone);
 
     useEffect(() => {
         if (pendingFocusId === null) {
@@ -105,12 +219,22 @@ export function CalendarGrid({
         }
     }, [pendingFocusId, calendar, onPendingFocus]);
 
-    function registerCard(key: string): Ref<HTMLButtonElement> {
-        return (element) => {
+    function registerCard(key: string) {
+        return (element: HTMLButtonElement | null) => {
             if (element === null) {
                 cardRefs.current.delete(key);
             } else {
                 cardRefs.current.set(key, element);
+            }
+        };
+    }
+
+    function registerSession(key: string) {
+        return (element: HTMLDivElement | null) => {
+            if (element === null) {
+                sessionRefs.current.delete(key);
+            } else {
+                sessionRefs.current.set(key, element);
             }
         };
     }
@@ -151,7 +275,7 @@ export function CalendarGrid({
                 const step = pressed === 'ArrowRight' ? 1 : -1;
                 let position = columnIndex + step;
 
-                // Kolom tanpa kartu dilewati; kartu terdekat = indeks sama, dibatasi panjang kolom tujuan.
+                // Kolom tanpa kotak dilewati; kotak terdekat = indeks sama, dibatasi panjang kolom tujuan.
                 while (
                     position >= 0 &&
                     position < keysByColumn.length &&
@@ -174,7 +298,7 @@ export function CalendarGrid({
     function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
         const key = keyOf(event.target);
 
-        if (key === null) {
+        if (key === null || drag.state !== null) {
             return;
         }
 
@@ -194,102 +318,148 @@ export function CalendarGrid({
     }
 
     return (
-        <Card
-            data-test="calendar-frame"
-            style={hourHeightStyle(shortestSessionMinutes(columns), anyCompact)}
-            role="region"
-            aria-label={CALENDAR_TEXT.calendarLabel}
-            onKeyDown={onKeyDown}
-            onFocus={(event) => {
-                const key = keyOf(event.target);
+        <DndContext {...drag.contextProps}>
+            <Card
+                data-test="calendar-frame"
+                role="region"
+                aria-label={CALENDAR_TEXT.calendarLabel}
+                onKeyDown={onKeyDown}
+                onFocus={(event) => {
+                    const key = keyOf(event.target);
 
-                if (key !== null) {
-                    setFocusedKey(key);
-                }
-            }}
-            // `isolate`: z-index sumbu/bubble tidak keluar dari bingkai dan tidak menimpa top bar (z-20) saat halaman digulir (N3).
-            className="isolate gap-0 overflow-x-auto p-0 md:p-0"
-        >
-            <div className="flex w-max min-w-full">
-                <HourAxis
-                    axis={axis}
-                    timezone={calendar.timezone}
-                    now={showNow ? now : null}
-                />
-                {columns.map((column) => (
-                    <div
-                        key={column.key}
-                        className={cn(
-                            'flex-1 border-l first:border-l-0',
-                            columnWidth,
-                        )}
-                    >
-                        <ColumnHeader
-                            column={column}
-                            view={view}
-                            today={calendar.today}
-                        />
+                    if (key !== null) {
+                        setFocusedKey(key);
+                    }
+                }}
+                // `isolate`: z-index sumbu/bubble tidak keluar dari bingkai dan tidak menimpa top bar (z-20) saat halaman digulir (N3).
+                className="isolate gap-0 overflow-x-auto p-0 md:p-0"
+            >
+                <div className="flex w-max min-w-full">
+                    <HourAxis
+                        axis={axis}
+                        timezone={calendar.timezone}
+                        now={showNow ? now : null}
+                    />
+                    {columns.map((column) => (
                         <div
-                            data-test={`calendar-column-${column.key}`}
-                            style={axisStyle(axis)}
-                            className="relative h-(--slot-height)"
-                        >
-                            {Array.from(
-                                { length: axis.end_hour - axis.start_hour },
-                                (_, hour) => (
-                                    <div key={hour} className={HOUR_LINES}>
-                                        <div className="relative top-1/2 border-t border-dashed border-rule" />
-                                    </div>
-                                ),
+                            key={column.key}
+                            className={cn(
+                                'flex-1 border-l first:border-l-0',
+                                columnWidth,
                             )}
-                            <ColumnGaps
-                                gaps={columnGaps(column, axis)}
-                                axisStartHour={axis.start_hour}
+                        >
+                            <ColumnHeader
+                                column={column}
+                                view={view}
+                                today={calendar.today}
                             />
-                            <div className="absolute inset-x-1 inset-y-0">
-                                {assignLanes(column.sessions).map(
-                                    ({ session, lane, lanes }) => (
-                                        <SessionBlock
-                                            key={session.id}
-                                            session={session}
-                                            lane={lane}
-                                            lanes={lanes}
-                                            axisStartHour={axis.start_hour}
-                                            compact={view === 'week'}
-                                            columnKey={column.key}
-                                            axisTimezone={calendar.timezone}
-                                            openAppointmentId={
-                                                openAppointmentId
-                                            }
-                                            newAppointmentIds={
-                                                newAppointmentIds
-                                            }
-                                            activeCardKey={activeKey}
-                                            registerCard={registerCard}
-                                            onOpenAppointment={
-                                                onOpenAppointment
-                                            }
-                                            onOpenWalkIn={onOpenWalkIn}
-                                        />
+                            <div
+                                data-test={`calendar-column-${column.key}`}
+                                style={axisStyle(axis)}
+                                className="relative h-(--slot-height)"
+                            >
+                                {Array.from(
+                                    { length: axis.end_hour - axis.start_hour },
+                                    (_, hour) => (
+                                        <div key={hour} className={HOUR_LINES}>
+                                            <div className="relative top-1/2 border-t border-dashed border-rule" />
+                                        </div>
                                     ),
                                 )}
-                            </div>
-                            {showNow && (
-                                <div
-                                    data-test="calendar-now-line"
-                                    aria-hidden="true"
-                                    style={slotStyle(
-                                        now.minute,
-                                        now.minute,
-                                        axis.start_hour,
-                                    )}
-                                    className="pointer-events-none absolute inset-x-0 top-(--slot-top) z-10 h-0.5 -translate-y-1/2 bg-now-line"
+                                <ColumnGaps
+                                    gaps={columnGaps(column, axis)}
+                                    axisStartHour={axis.start_hour}
                                 />
-                            )}
+                                <div className="absolute inset-x-1 inset-y-0">
+                                    {assignLanes(column.sessions).map(
+                                        ({ session, lane, lanes }) => (
+                                            <SessionBlock
+                                                key={session.id}
+                                                session={session}
+                                                lane={lane}
+                                                lanes={lanes}
+                                                axisStartHour={axis.start_hour}
+                                                variant={boxVariant(
+                                                    view,
+                                                    lanes,
+                                                )}
+                                                phone={phone}
+                                                columnKey={column.key}
+                                                axisTimezone={calendar.timezone}
+                                                openAppointmentId={
+                                                    openAppointmentId
+                                                }
+                                                newAppointmentIds={
+                                                    newAppointmentIds
+                                                }
+                                                activeCardKey={activeKey}
+                                                dragSourceId={dragSourceId}
+                                                isDropTarget={isDropTarget(
+                                                    drag.state,
+                                                    {
+                                                        columnKey: column.key,
+                                                        session,
+                                                    },
+                                                )}
+                                                insertMark={
+                                                    drag.state?.source
+                                                        .columnKey ===
+                                                    column.key
+                                                        ? insertMarkFor(
+                                                              drag.state,
+                                                              visibleBoxIds(
+                                                                  session,
+                                                                  phone,
+                                                              ),
+                                                          )
+                                                        : null
+                                                }
+                                                registerCard={registerCard}
+                                                registerSession={
+                                                    registerSession
+                                                }
+                                                onOpenAppointment={
+                                                    onOpenAppointment
+                                                }
+                                                onOpenWalkIn={onOpenWalkIn}
+                                                onOpenSessionList={
+                                                    onOpenSessionList
+                                                }
+                                                onReject={onReject}
+                                                onChanged={onChanged}
+                                            />
+                                        ),
+                                    )}
+                                </div>
+                                {showNow && (
+                                    <div
+                                        data-test="calendar-now-line"
+                                        aria-hidden="true"
+                                        style={slotStyle(
+                                            now.minute,
+                                            now.minute,
+                                            axis.start_hour,
+                                        )}
+                                        className="pointer-events-none absolute inset-x-0 top-(--slot-top) z-10 h-0.5 -translate-y-1/2 bg-now-line"
+                                    />
+                                )}
+                            </div>
                         </div>
-                    </div>
-                ))}
-            </div>
-        </Card>
+                    ))}
+                </div>
+            </Card>
+            <DragOverlay dropAnimation={drag.dropAnimation}>
+                {drag.state !== null && <DragGhost state={drag.state} />}
+            </DragOverlay>
+        </DndContext>
     );
+}
+
+/** Lebar minimum kolom (design/02 §7.4); ponsel Hari = satu dokter selebar bingkai (design/04 §14.9, D-319 (7)). */
+function columnWidthClass(view: CalendarView, phone: boolean): string {
+    if (view === 'week') {
+        return 'min-w-40';
+    }
+
+    return phone ? 'min-w-0' : 'min-w-64';
 }

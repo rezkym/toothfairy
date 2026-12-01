@@ -1,28 +1,29 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import { readFileSync } from 'node:fs';
 import {
     assignLanes,
-    CARD_UNITS,
-    HEADER_UNITS,
+    CALENDAR_HOUR_PX,
     columnGaps,
-    hourHeightStyle,
-    shortestSessionMinutes,
+    fitSessionBoxes,
+    sessionHeightPx,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
+import type { SessionFit } from '@/components/assistant-calendar/calendar-geometry';
 import {
     makeColumn,
     makeException,
     makeSession,
 } from '@/components/assistant-calendar/calendar-fixtures';
 
-// Harapan: design/02 §7.4 (`--slot-top`/`--slot-height` = menit × `--slot-hour-height` ÷ 60 (D-312 U6: tinggi jam menyesuaikan sesi terpendek), relatif awal sumbu),
+// Harapan: design/02 §7.4 (`--slot-top`/`--slot-height` = menit × `--calendar-hour-height` ÷ 60, skala TETAP 80px, D-314; relatif awal sumbu),
 // design/04 §14.4 (sesi beririsan), §14.6 (celah, Tidak tersedia, Cuti, Tidak ada sesi), 03 §2.2 (menit di zona sumbu).
 const AXIS = { start_hour: 8, end_hour: 17 };
 
-/** Bilangan menit di dalam `calc(<menit> * var(--slot-hour-height) / 60)`. */
+/** Bilangan menit di dalam `calc(<menit> * var(--calendar-hour-height) / 60)` (D-314: tanpa skala dinamis). */
 function minutesOf(value: unknown): number {
     const match =
-        /^calc\(\s*(-?\d+(?:\.\d+)?)\s*\*\s*var\(--slot-hour-height\)\s*\/\s*60\s*\)$/.exec(
+        /^calc\(\s*(-?\d+(?:\.\d+)?)\s*\*\s*var\(--calendar-hour-height\)\s*\/\s*60\s*\)$/.exec(
             String(value),
         );
 
@@ -191,116 +192,180 @@ describe('columnGaps (design/04 §14.6)', () => {
         expect(gaps[0].showChip).toBe(true);
     });
 });
+describe('skala tetap (D-314): tanpa skala dinamis sesi terpendek', () => {
+    it('token CSS --calendar-hour-height = --spacing(20) dan konstanta TS 80px berpasangan', () => {
+        const css = readFileSync('resources/css/app.css', 'utf8');
 
-// Keputusan USER T1 (1 Des 2026, D-312 U6): tinggi per jam menyesuaikan sesi terpendek pada tampilan, supaya blok terpendek
-// memuat judul blok + satu kartu utuh; bila tidak ada sesi pendek tetap `--calendar-hour-height` (96px). Satu skala untuk
-// semua blok (tanpa tinggi minimum per blok). Angka dasar dalam satuan skala spasi (1 = 4px) dari konstanta kode.
-const SPACING_PX = 4;
-const TOKEN_HOUR_HEIGHT_PX = 96;
+        expect(css).toMatch(/--calendar-hour-height:\s*--spacing\(20\);/);
+        expect(CALENDAR_HOUR_PX).toBe(20 * 4);
+        expect(css).not.toMatch(/--slot-hour-height/);
+    });
 
-/** Hasil `--slot-hour-height` dalam px: `max(token, spacing × unit × 60 ÷ menit)` atau token polos. */
-function hourHeightPx(minutes: number | null, compact = false): number {
-    const value = String(
-        (hourHeightStyle(minutes, compact) as Record<string, unknown>)[
-            '--slot-hour-height'
-        ],
-    );
+    it('tinggi pita dalam px = menit × 80 ÷ 60', () => {
+        expect(sessionHeightPx(30)).toBe(40);
+        expect(sessionHeightPx(60)).toBe(80);
+        expect(sessionHeightPx(180)).toBe(240);
+    });
+});
 
-    if (value === 'var(--calendar-hour-height)') {
-        return TOKEN_HOUR_HEIGHT_PX;
+/** Ringkasan hasil aturan muat agar tabel contoh terbaca. */
+function summary(fit: SessionFit): string {
+    const parts: string[] = [];
+
+    if (fit.showLabel) {
+        parts.push('label');
     }
 
-    const match =
-        /^max\(var\(--calendar-hour-height\), calc\(var\(--spacing\) \* (\d+(?:\.\d+)?) \* 60 \/ (\d+)\)\)$/.exec(
-            value,
-        );
+    if (fit.visibleCount > 0) {
+        parts.push(`${fit.visibleCount} kotak`);
+    }
 
-    expect(match, value).not.toBeNull();
+    if (fit.showRegister) {
+        parts.push('Daftarkan');
+    }
 
-    return Math.max(
-        TOKEN_HOUR_HEIGHT_PX,
-        (SPACING_PX * Number(match?.[1]) * 60) / Number(match?.[2]),
-    );
+    if (fit.chip?.kind === 'more') {
+        parts.push(`chip +${fit.chip.hidden}`);
+    }
+
+    if (fit.chip?.kind === 'all') {
+        parts.push(`chip ${fit.chip.total}`);
+    }
+
+    if (fit.chip?.kind === 'register') {
+        parts.push('chip Daftarkan');
+    }
+
+    return parts.join(' + ') || 'kosong';
 }
 
-// Tinggi header dan kartu DETERMINISTIK per tampilan (keputusan orchestrator K putaran 6, D-312 U6): header tinggi tetap
-// (Hari 60px: baris 1 jam + cabang + Terisi, baris 2 badge satu baris; ringkas 88px: badge boleh turun ke baris kedua
-// yang dicadangkan), kartu Hari 64px (dua baris utuh), kartu ringkas 116px (empat baris: ikon+No., nama, status, chip+RM).
-const BLOCK_PADDING_PX = 8; // `p-1` atas + bawah isi blok
-const BLOCK_BORDER_PX = 2; // `border` blok sesi
-
-describe('shortestSessionMinutes', () => {
-    it('sesi terpendek dari semua kolom, menurut panjang yang tampil (menit terpotong)', () => {
-        expect(
-            shortestSessionMinutes([
-                makeColumn({
-                    sessions: [
-                        makeSession({ start_minute: 540, end_minute: 720 }),
-                        makeSession({ start_minute: 780, end_minute: 810 }),
-                    ],
-                }),
-                makeColumn({
-                    sessions: [
-                        makeSession({ start_minute: 480, end_minute: 600 }),
-                    ],
-                }),
-            ]),
-        ).toBe(30);
-    });
-
-    it('tanpa sesi: null', () => {
-        expect(shortestSessionMinutes([makeColumn()])).toBeNull();
-    });
-});
-
-describe('konstanta tinggi header dan kartu (satuan skala spasi 4px)', () => {
-    it('header: Hari 15 satuan (60px), ringkas 22 satuan (88px); kartu: Hari 16 (64px), ringkas 29 (116px)', () => {
-        expect(HEADER_UNITS).toEqual({ day: 15, compact: 22 });
-        expect(CARD_UNITS).toEqual({ day: 16, compact: 29 });
-    });
-});
-
-describe('hourHeightStyle — tinggi jam menyesuaikan sesi terpendek per tampilan (T1, N1)', () => {
-    it('tanpa sesi: tetap token 96px, Hari maupun ringkas', () => {
-        expect(hourHeightPx(null)).toBe(96);
-        expect(hourHeightPx(null, true)).toBe(96);
-    });
-
+// Harapan: tabel "Contoh terhitung" design/04 §14.4 (desktop B 32, C 24; ponsel B = C = 44; label 16; padding 8; gap 8).
+describe('fitSessionBoxes — aturan muat pita (design/04 §14.4, D-313 (ii)/(iii))', () => {
     it.each([
-        ['Hari', false, 60, 64],
-        ['Minggu/ringkas', true, 88, 116],
+        // [menit, pendaftaran, walk-in, desktop, ponsel]
+        [30, 0, true, 'Daftarkan', 'Daftarkan'],
+        [30, 0, false, 'label', 'label'],
+        [30, 1, false, '1 kotak', '1 kotak'],
+        [30, 1, true, 'chip 1', 'chip 1'],
+        [30, 2, true, 'chip 2', 'chip 2'],
+        [30, 4, false, 'chip 4', 'chip 4'],
+        [60, 0, true, 'label + Daftarkan', 'label + Daftarkan'],
+        [60, 1, false, 'label + 1 kotak', 'label + 1 kotak'],
+        [60, 1, true, '1 kotak + Daftarkan', 'chip 1'],
+        [60, 2, false, '2 kotak', 'chip 2'],
+        [60, 2, true, '1 kotak + chip +1', 'chip 2'],
+        [60, 5, true, '1 kotak + chip +4', 'chip 5'],
+        [60, 5, false, '1 kotak + chip +4', 'chip 5'],
+        [
+            180,
+            3,
+            true,
+            'label + 3 kotak + Daftarkan',
+            'label + 3 kotak + Daftarkan',
+        ],
+        [
+            180,
+            4,
+            true,
+            'label + 4 kotak + Daftarkan',
+            'label + 3 kotak + chip +1',
+        ],
+        [180, 5, true, '5 kotak + Daftarkan', 'label + 3 kotak + chip +2'],
+        [
+            180,
+            7,
+            true,
+            'label + 4 kotak + chip +3',
+            'label + 3 kotak + chip +4',
+        ],
+        [180, 4, false, 'label + 4 kotak', 'label + 4 kotak'],
+        [180, 5, false, 'label + 5 kotak', 'label + 3 kotak + chip +2'],
+        [180, 6, false, '6 kotak', 'label + 3 kotak + chip +3'],
+        [
+            180,
+            8,
+            false,
+            'label + 4 kotak + chip +4',
+            'label + 3 kotak + chip +5',
+        ],
     ])(
-        '%s, sesi 30 menit: blok memuat header tetap + SATU kartu utuh + padding + border',
-        (_view, compact, header, card) => {
-            const height = hourHeightPx(30, compact);
-            const needed = header + card + BLOCK_PADDING_PX + BLOCK_BORDER_PX;
+        '%i menit, %i pendaftaran, walk-in %s: desktop "%s", ponsel "%s"',
+        (minutes, count, walkIn, desktop, phone) => {
+            const height = sessionHeightPx(minutes);
 
-            expect((height * 30) / 60).toBeGreaterThanOrEqual(needed);
-            // Tidak berlebihan: paling banyak satu satuan skala (4px) di atas kebutuhan per 30 menit.
-            expect((height * 30) / 60).toBeLessThanOrEqual(needed + 4);
+            expect(summary(fitSessionBoxes(height, count, walkIn, false))).toBe(
+                desktop,
+            );
+            expect(summary(fitSessionBoxes(height, count, walkIn, true))).toBe(
+                phone,
+            );
         },
     );
 
-    it('header terburuk (badge berjalan + penuh) tidak menambah tinggi: tinggi header tetap, jadi rumus sama', () => {
-        expect(hourHeightPx(30, false)).toBe(268);
-        expect(hourHeightPx(30, true)).toBe(428);
+    it('chip "Daftarkan" hanya di desktop: 55 menit + 1 pendaftaran + walk-in, dan 25 menit tanpa pendaftaran', () => {
+        expect(
+            summary(fitSessionBoxes(sessionHeightPx(55), 1, true, false)),
+        ).toBe('1 kotak + chip Daftarkan');
+        expect(
+            summary(fitSessionBoxes(sessionHeightPx(25), 0, true, false)),
+        ).toBe('chip Daftarkan');
     });
 
-    it('sesi panjang (3 jam): tidak membesar, tetap 96px', () => {
-        expect(hourHeightPx(180)).toBe(96);
-        expect(hourHeightPx(180, true)).toBe(96);
-    });
+    it('ponsel, pita < 52px: tepat satu kontrol setinggi pita tanpa padding atas-bawah', () => {
+        const height = sessionHeightPx(30);
 
-    it('tidak pernah di bawah 96px, monoton, dan ringkas ≥ Hari', () => {
-        const heights = [180, 120, 90, 60, 45, 30, 15].map((m) =>
-            hourHeightPx(m),
+        expect(fitSessionBoxes(height, 0, true, true).singleControl).toBe(true);
+        expect(fitSessionBoxes(height, 1, false, true).singleControl).toBe(
+            true,
         );
+        expect(fitSessionBoxes(height, 3, true, true).singleControl).toBe(true);
+        expect(fitSessionBoxes(height, 0, false, true).singleControl).toBe(
+            false,
+        );
+        expect(fitSessionBoxes(height, 1, false, false).singleControl).toBe(
+            false,
+        );
+        expect(
+            fitSessionBoxes(sessionHeightPx(60), 0, true, true).singleControl,
+        ).toBe(false);
+    });
 
-        for (const height of heights) {
-            expect(height).toBeGreaterThanOrEqual(96);
+    it('setiap pita yang menerima walk-in punya tepat satu jalur fokus ke walk-in (area Daftarkan XOR chip)', () => {
+        for (const minutes of [15, 25, 30, 45, 55, 60, 90, 120, 180, 240]) {
+            for (let count = 0; count <= 8; count++) {
+                for (const phone of [false, true]) {
+                    const fit = fitSessionBoxes(
+                        sessionHeightPx(minutes),
+                        count,
+                        true,
+                        phone,
+                    );
+
+                    expect(fit.showRegister !== (fit.chip !== null)).toBe(true);
+                }
+            }
         }
+    });
 
-        expect([...heights].sort((a, b) => a - b)).toEqual(heights);
-        expect(hourHeightPx(30, true)).toBeGreaterThan(hourHeightPx(30, false));
+    it('tanpa walk-in tidak pernah ada area Daftarkan; pendaftaran tersembunyi selalu terhitung di chip', () => {
+        for (const minutes of [15, 30, 60, 180]) {
+            for (let count = 0; count <= 8; count++) {
+                const fit = fitSessionBoxes(
+                    sessionHeightPx(minutes),
+                    count,
+                    false,
+                    false,
+                );
+                const hidden =
+                    fit.chip?.kind === 'more'
+                        ? fit.chip.hidden
+                        : fit.chip?.kind === 'all'
+                          ? fit.chip.total
+                          : 0;
+
+                expect(fit.showRegister).toBe(false);
+                expect(fit.visibleCount + hidden).toBe(count);
+            }
+        }
     });
 });
