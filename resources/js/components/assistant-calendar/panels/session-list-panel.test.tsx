@@ -288,6 +288,98 @@ describe('SessionListPanel: isi (design/04 §14.12)', () => {
     });
 });
 
+describe('SessionListPanel: putaran perbaikan (R2 + V5)', () => {
+    it('B6 (390): baris boleh pecah dua; aksi turun ke baris kedua di ponsel (basis-full < md), nama terpotong elipsis', async () => {
+        const panel = await openList();
+        const rows = within(list(panel)).getAllByRole('listitem');
+
+        for (const row of [rows[0], rows[4]]) {
+            expect(row.className).toContain('flex-wrap');
+            const main = row.querySelector(
+                '[data-test="session-row-open"]',
+            ) as HTMLElement;
+            expect(main.className).toContain('basis-full');
+            expect(main.className).toContain('md:basis-0');
+            expect(main.className).toContain('min-w-0');
+            const actions = row.querySelector(
+                '[data-test="session-row-actions"]',
+            ) as HTMLElement;
+            expect(actions.className).toContain('ml-auto');
+            expect(main.contains(actions)).toBe(false);
+        }
+        expect(within(rows[0]).getByText('Budi Santoso').className).toContain(
+            'truncate',
+        );
+        expect(within(rows[4]).getByText('Wati Lestari').className).toContain(
+            'truncate',
+        );
+        // Isi panel tidak bergulir mendatar.
+        expect((list(panel).parentElement as HTMLElement).className).toContain(
+            'overflow-x-hidden',
+        );
+    });
+
+    it('R10: baris menunggu berbingkai putus-putus 2px (sama kotak kalender)', async () => {
+        const panel = await openList();
+        const pendingRow = within(list(panel)).getAllByRole('listitem')[4];
+
+        expect(pendingRow.className.split(' ')).toContain('border-2');
+        expect(pendingRow.className).toContain('border-dashed');
+    });
+
+    it('R4: polling dijeda selama dialog Tolak dari panel terbuka', async () => {
+        const panel = await openList();
+        const pendingRow = within(list(panel)).getAllByRole('listitem')[4];
+        fireEvent.click(
+            within(pendingRow).getByRole('button', {
+                name: 'Tolak Wati Lestari',
+            }),
+        );
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Tolak pendaftaran Wati Lestari?',
+        });
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Kembali' }),
+        );
+        await waitFor(() =>
+            expect(spies.onSavingChange).toHaveBeenLastCalledWith(false),
+        );
+    });
+
+    it('R5: Setujui gagal 422 = toast error tetap tampil + muat ulang; 403/404 = toast akses hilang + muat ulang', async () => {
+        const panel = await openList();
+        const approveButton = () =>
+            within(within(list(panel)).getAllByRole('listitem')[4]).getByRole(
+                'button',
+                { name: 'Setujui Wati Lestari' },
+            );
+
+        fireEvent.click(approveButton());
+        await act(async () =>
+            lastPost()[2].onError?.({ session: 'Sesi sudah ditutup.' }),
+        );
+        expect(toast.error).toHaveBeenLastCalledWith('Sesi sudah ditutup.', {
+            duration: Infinity,
+        });
+        expect(spies.onChanged).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(approveButton());
+        const options = lastPost()[2] as VisitOptions & {
+            onHttpException?: (response: { status: number }) => boolean;
+        };
+        await act(async () => {
+            expect(options.onHttpException?.({ status: 403 })).toBe(false);
+        });
+        expect(toast.error).toHaveBeenLastCalledWith(
+            'Anda tidak lagi punya akses ke pendaftaran ini.',
+            { duration: Infinity },
+        );
+        expect(spies.onChanged).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe('SessionListPanel: mode "Atur urutan" (D-317 (iv))', () => {
     async function enterMode() {
         const panel = await openList();
