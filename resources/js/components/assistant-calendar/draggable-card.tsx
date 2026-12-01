@@ -33,7 +33,7 @@ export function DraggableCard({
         useDraggable({ id: dragId, data: dragData, disabled: !canDrag });
 
     return (
-        <div className={cn(fillHeight && 'h-full')}>
+        <div className={cn('min-w-0 flex-1', fillHeight && 'h-full')}>
             <AppointmentCard
                 {...props}
                 fill={fillHeight}

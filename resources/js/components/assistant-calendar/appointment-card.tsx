@@ -9,6 +9,13 @@ import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import type { CalendarAppointment } from '@/types/assistant-calendar';
 
+/**
+ * Kontrol tunggal setinggi pita 40px di ponsel: area sentuh diperluas 2px atas-bawah menjadi 44px (design/04 §14.9). Satu
+ * konstanta untuk kotak, chip, dan area "Daftarkan" (R2 R12).
+ */
+export const SINGLE_CONTROL =
+    'relative h-full after:absolute after:inset-x-0 after:-inset-y-0.5';
+
 /** `full` = biasa; `narrow` = Week/lajur beririsan (teks status sr-only); `tiny` = lebar < 120px (nomor + inisial). */
 export type BoxVariant = 'full' | 'narrow' | 'tiny';
 
@@ -141,9 +148,8 @@ export function AppointmentCard({
 }
 
 function boxHeight(phone: boolean, fill: boolean): string {
-    // Area sentuh diperluas 2px atas-bawah menjadi 44px pada pita 40px (design/04 §14.9).
     if (fill) {
-        return 'relative h-full after:absolute after:inset-x-0 after:-inset-y-0.5';
+        return SINGLE_CONTROL;
     }
 
     return phone ? 'min-h-11' : 'h-8';
