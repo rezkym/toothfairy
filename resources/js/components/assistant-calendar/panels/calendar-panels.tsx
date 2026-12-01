@@ -5,6 +5,7 @@ import { AppointmentDetailPanel } from '@/components/assistant-calendar/panels/a
 import { DiscardChangesDialog } from '@/components/assistant-calendar/panels/discard-changes-dialog';
 import { ExamWizardPanel } from '@/components/assistant-calendar/panels/exam-wizard-panel';
 import { PanelLayer } from '@/components/assistant-calendar/panels/panel-layer';
+import type { PanelKind } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { usePanelJson } from '@/components/assistant-calendar/panels/use-panel-json';
 import { usePanelLayers } from '@/components/assistant-calendar/panels/use-panel-layers';
@@ -23,7 +24,8 @@ type CloseScope = 'top' | 'all';
 
 function appointmentIdOf(stack: CalendarPanelEntry[]): number | null {
     for (const entry of stack) {
-        if (entry.type !== 'walk-in') {
+        // `walk-in` dan `session-list` tidak membawa pendaftaran (session-list paling bawah, detail di atasnya; D-313).
+        if ('appointment_id' in entry) {
             return entry.appointment_id;
         }
     }
@@ -264,7 +266,9 @@ export function CalendarPanels({
             {layers.map((layer) => (
                 <PanelLayer
                     key={layer.key}
-                    kind={layer.entry.type}
+                    // Sementara (G0 putaran 2, R2a T5): P2 menambah 'session-list' ke `PanelKind` di panel-layer.tsx
+                    // bersama panelnya, lalu cast ini dihapus.
+                    kind={layer.entry.type as PanelKind}
                     index={layer.index}
                     depth={layer.open ? openCount - 1 - layer.index : 0}
                     open={layer.open}

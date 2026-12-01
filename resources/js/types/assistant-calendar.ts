@@ -130,6 +130,8 @@ export type CalendarPendingAppointment = {
     /** `can('reject')` (`AppointmentPolicy.php:102`). */
     can_reject: boolean;
     can_drag: false;
+    /** Permintaan ubah jadwal pasien (`rescheduled_from_appointment_id` tidak null): label "Pindah jadwal" (D-323). */
+    is_reschedule_request?: boolean;
 };
 
 /** Satu kotak di pita sesi: berantrean atau menunggu persetujuan; dibedakan `is_pending`. */
@@ -326,6 +328,24 @@ export type CalendarWizard = {
 };
 
 /** Respons detail (datar, tanpa pembungkus `data`); whitelist D-132: tanpa NIK/HP/alamat/tanggal lahir. */
+/**
+ * Jadwal lama sebuah permintaan ubah jadwal pasien yang menunggu persetujuan (D-323); tanpa id asal, identitas, atau
+ * data klinis. `note` = akibat persetujuan dari server (`ApproveAppointment::originalToReplace`), ditampilkan apa adanya.
+ */
+export type CalendarRescheduleFrom = {
+    reference_number: string;
+    status: AppointmentStatusValue;
+    status_label: string;
+    doctor_name: string;
+    branch_name: string;
+    branch_timezone: string;
+    /** ISO-8601 UTC. */
+    starts_at: string;
+    ends_at: string;
+    /** Null bila status asal tidak punya catatan (praktis tidak terjadi). */
+    note: string | null;
+};
+
 export type CalendarAppointmentDetail = {
     id: number;
     reference_number: string;
@@ -351,6 +371,8 @@ export type CalendarAppointmentDetail = {
     patient_url: string | null;
     actions: CalendarAppointmentActions;
     wizard: CalendarWizard;
+    /** Hanya untuk `pending_approval` hasil permintaan ubah jadwal pasien; selain itu null (D-323). */
+    reschedule_from?: CalendarRescheduleFrom | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -463,18 +485,23 @@ export type WizardStep = 1 | 2 | 3 | 4;
  */
 export type CalendarWalkInSession = CalendarSession | CalendarWalkInAlternative;
 
-/** Satu panel di tumpukan. `detail` selalu paling bawah bila ada; `walk-in` berdiri sendiri. */
+/**
+ * Satu panel di tumpukan (urutan bawah → atas, design/04 §16; v2 D-313): `session-list` selalu paling bawah bila ada;
+ * `detail` di atasnya (atau paling bawah bila dibuka dari kotak), lalu `wizard`/`history`; `walk-in` berdiri sendiri
+ * atau tepat di atas `session-list` (tombol "Daftarkan pasien" panel daftar sesi).
+ */
 export type CalendarPanelEntry =
     | { type: 'detail'; appointment_id: number }
     | { type: 'wizard'; appointment_id: number; start_step?: WizardStep }
     | { type: 'history'; appointment_id: number }
-    | { type: 'walk-in'; session: CalendarWalkInSession };
+    | { type: 'walk-in'; session: CalendarWalkInSession }
+    | CalendarSessionListEntry;
 
 /**
  * Panel daftar pasien sesi (D-313, D-317 (iv)); dibuka dari chip "+N pasien"/"N pasien". Entri hanya membawa kunci;
- * isi sesi dibaca ulang dari `CalendarPanelsProps.calendar` tiap render agar ikut polling. **P2 menambahkan tipe ini ke
- * union `CalendarPanelEntry`** bersama penanganannya di `calendar-panels.tsx` (dipisah di G0 agar kode v1 tetap lolos
- * `types:check`: `calendar-panels.tsx:27` membaca `appointment_id` dan `:267` memetakan `PanelKind`).
+ * isi sesi dibaca ulang dari `CalendarPanelsProps.calendar` tiap render agar ikut polling. Sudah masuk union
+ * `CalendarPanelEntry` (G0 putaran 2, keputusan orchestrator atas R2a T5). `openSessionList` diimplementasikan K2 di
+ * `use-calendar-panels.ts`; panel dan `PanelKind` `'session-list'` dibuat P2.
  */
 export type CalendarSessionListEntry = {
     type: 'session-list';
@@ -570,7 +597,8 @@ export type MoveAppointmentDialogProps = {
     /** Tujuan/posisi dari lepas drag; null = dipilih di dialog. */
     initialIntent: MoveIntent | null;
     /**
-     * Sesi tujuan yang bisa dipilih: sesi pada **tampilan yang sedang terbuka** (semua kolom), tanpa sesi asal; yang
+     * Sesi tujuan yang bisa dipilih: sesi pada **tampilan yang sedang terbuka** (semua kolom), **unik per `id`** (sesi
+     * lintas tengah malam muncul di dua kolom Week dengan `id` sama), tanpa sesi asal; yang
      * `move_target.available` false tampil nonaktif dengan alasannya. Kosong bila `appointment.can_reschedule` false.
      */
     targetSessions: CalendarSession[];
