@@ -151,13 +151,15 @@ it('design/07 §5, design/04 §14.5, §16.4: Tab ke kartu, panah antar-kartu, En
 
     // Tumpukan dua panel: Esc menutup hanya panel teratas (wizard), detail tetap terbuka.
     $page->click('button:has-text("Edit catatan pemeriksaan")')->assertPresent(CAL_WIZARD)->assertSeeIn(CAL_WIZARD, 'Catatan Pemeriksaan');
-    // Esc baru dikirim setelah fokus awal mendarat di judul wizard (tanda lapisan Radix sudah siap), bukan sekadar DOM ada.
-    $page->assertScript('() => document.activeElement?.closest(\'[data-test="calendar-panel-wizard"]\') !== null && document.activeElement?.tagName === "H2"', true);
+    // Esc baru dikirim setelah wizard menjadi lapisan Radix teratas (pendengar Esc terpasang), bukan sekadar fokus di judulnya:
+    // fokus `h2` mendahului pemasangan pendengar satu render (BR2 putaran 3, R2c S1). Fokus awal tetap di judul wizard.
+    $page->assertScript('() => document.activeElement?.closest(\'[data-test="calendar-panel-wizard"]\') !== null && document.activeElement?.tagName === "H2"', true)
+        ->assertScript(calPanelReady(CAL_WIZARD), true);
     $page->keys(CAL_WIZARD.' h2', ['Escape'])->assertMissing(CAL_WIZARD)->assertPresent(CAL_DETAIL);
     $page->assertScript('() => document.activeElement?.textContent?.includes("Edit catatan pemeriksaan") ?? false', true);
 
     // Esc lagi menutup detail; fokus kembali ke kartu pemicu.
-    $page->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL)
+    $page->assertScript(calPanelReady(CAL_DETAIL), true)->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL)
         ->assertScript(CAL_ACTIVE, "calendar-card-{$first->id}")
         ->assertAttribute(calCard($first), 'aria-expanded', 'false');
 });
@@ -214,7 +216,7 @@ it('design/04 §15–§17, D-312 U2/U3: klik kartu → detail (skeleton lalu isi
     // "Kembali" menutup dialog saja; wizard dan isiannya utuh. Esc pada wizard berisi menampilkan dialog lagi; "Buang" menutup wizard.
     $page->click('[data-test="discard-changes-dialog"] button:has-text("Kembali")')->assertMissing('@discard-changes-dialog')->assertPresent(CAL_WIZARD);
     expect($page->script('() => document.getElementById("wizard-complaint").value'))->toContain('kambuh');
-    $page->keys('#wizard-complaint', ['Escape'])->assertPresent('@discard-changes-dialog');
+    $page->assertScript(calPanelReady(CAL_WIZARD), true)->keys('#wizard-complaint', ['Escape'])->assertPresent('@discard-changes-dialog');
     $page->click('[data-test="discard-changes-dialog"] button:has-text("Buang")')->assertMissing(CAL_WIZARD)->assertMissing('@discard-changes-dialog')->assertPresent(CAL_DETAIL);
     expect(MedicalRecord::query()->where('visit_id', $visit->id)->value('complaint'))->toBe('Sakit gigi');
 });

@@ -230,3 +230,16 @@ function calRangePattern(string $range): string
 
 /** Fungsi JS: warna CSS apa pun (oklch/oklab/rgb) → "r,g,b,a" lewat kanvas, untuk membandingkan warna terhitung dengan token. */
 const CAL_RGBA = '((color) => { const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); context.fillStyle = "#000"; context.fillStyle = color; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data].join(","); })';
+
+/**
+ * Ekspresi JS: panel `$panel` (mis. CAL_WIZARD) sudah menjadi lapisan teratas Radix dan siap menerima Esc (BR2 putaran 3,
+ * R2c S1). `@radix-ui/react-dismissable-layer` 1.2.1 memasang pendengar Esc lapisan baru baru setelah render paksa
+ * (`CONTEXT_UPDATE`) sesudah fokus awal mendarat di `h2`; sebelum render itu, Esc ditelan lapisan di bawahnya. Render yang
+ * sama mengubah `style.pointerEvents` lapisan: teratas "auto", lapisan di bawahnya "none". Jadi tanda siap = panel ini
+ * "auto" dan semua panel kalender lain "none". Fokus tidak termasuk (diperiksa terpisah di test yang mengaturnya; setelah
+ * dialog buang isian ditutup fokus jatuh ke BODY, temuan BR2 putaran 3). Bukti: BR2-LAPORAN "Putaran 3".
+ */
+function calPanelReady(string $panel): string
+{
+    return '() => { const target = document.querySelector('.json_encode($panel).'); if (target === null || target.style.pointerEvents !== "auto") return false; return [...document.querySelectorAll(\'[data-test^="calendar-panel-"]\')].every((panel) => panel === target || panel.style.pointerEvents === "none"); }';
+}

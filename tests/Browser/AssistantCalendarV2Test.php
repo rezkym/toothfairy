@@ -96,7 +96,7 @@ it('D-315, D-323, design/04 §14.2, §14.5a, §17 [08 §3d]: kotak menunggu sete
         ->assertPresent(CAL_DETAIL.' button:has-text("Tolak")')
         ->assertMissing(CAL_DETAIL.' button:has-text("Selesai")')
         ->assertMissing(CAL_DETAIL.' button:has-text("catatan pemeriksaan")');
-    $page->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL);
+    $page->assertScript(calPanelReady(CAL_DETAIL), true)->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL);
 
     // Setujui dari aksi cepat (hover): kotak menjadi kotak berantrean bernomor [D-315 (2), design/04 §14.5a].
     $actions = '() => getComputedStyle(document.querySelector(\'[data-test="calendar-pending-'.$dewi->id.'"] [data-test="pending-actions"]\')).opacity';
@@ -459,7 +459,7 @@ it('D-316 (7), 03 §2.2 "Polling" [08 §3d]: reload berkala dijeda selama dialog
 
     // Dialog dan panel ditutup → polling berjalan lagi dalam satu siklus.
     $page->click(CAL_MOVE_DIALOG.' button:has-text("Kembali")')->assertMissing(CAL_MOVE_DIALOG)
-        ->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL);
+        ->assertScript(calPanelReady(CAL_DETAIL), true)->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL);
     $page->wait(11);
     $page->assertSeeIn('@calendar-count', '3 janji temu')->assertPresent(calCard($eka));
 
