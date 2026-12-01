@@ -73,7 +73,10 @@ export function ColumnHeader({ column, view, today }: ColumnHeaderProps) {
                         </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">
+                        <p
+                            title={column.doctor.display_name}
+                            className="truncate text-sm font-semibold"
+                        >
                             {column.doctor.display_name}
                         </p>
                         <p className="text-xs text-muted-foreground tabular-nums">

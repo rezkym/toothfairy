@@ -42,7 +42,7 @@ export function CalendarDateTitle({
                     variant="ghost"
                     data-test="calendar-date-title"
                     aria-label={dateTriggerLabel(title)}
-                    className="h-11 min-w-0 gap-1 px-2 text-xl font-semibold text-foreground md:h-10"
+                    className="h-11 w-full min-w-0 justify-start gap-1 px-2 text-xl font-semibold text-foreground md:h-10"
                 >
                     <span className="truncate">{title}</span>
                     <ChevronDown aria-hidden="true" className="size-4" />

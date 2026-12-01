@@ -10,6 +10,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import type { CalendarDoctor } from '@/types/assistant-calendar';
 
 type PhoneDoctorSelectProps = {
@@ -42,7 +43,7 @@ export function PhoneDoctorSelect({
                 id="calendar-doctor"
                 data-test="calendar-filter-doctor"
                 aria-label={label}
-                className={`${SELECT_TRIGGER} min-w-0`}
+                className={cn(SELECT_TRIGGER, 'w-full min-w-0')}
             >
                 <SelectValue>
                     {filterTriggerLabel(label, current?.display_name ?? '')}

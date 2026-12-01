@@ -167,6 +167,21 @@ describe('CalendarGrid — header kolom dan sumbu (design/04 §14.3)', () => {
 
         expect(column?.className).not.toContain('min-w-64');
         expect(column?.className).toContain('min-w-0');
+        // V5 B5: sumbu + kolom ≤ bingkai — pembungkus selebar bingkai (bukan `w-max`), jadi bingkai tidak bergulir.
+        expect(column?.parentElement?.className).toContain('w-full');
+        expect(column?.parentElement?.className).not.toContain('w-max');
+    });
+
+    it('nama dokter di header terpotong elipsis dengan nama lengkap di title (V5 B5)', () => {
+        renderGrid(makeCalendar());
+
+        const name = within(
+            byTest('calendar-column-header-doctor-7'),
+        ).getByText('drg. Rina');
+
+        expect(name.className).toContain('truncate');
+        expect(name.getAttribute('title')).toBe('drg. Rina');
+        expect(name.parentElement?.className).toContain('min-w-0');
     });
 
     it('kolom bergulir mendatar di dalam bingkai (min-w-64), sumbu jam menempel', () => {
