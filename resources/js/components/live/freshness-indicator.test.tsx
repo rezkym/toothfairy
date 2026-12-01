@@ -167,15 +167,18 @@ describe('FreshnessIndicator — varian bawaan tidak berubah (D-319 (4))', () =>
         ['basi', { isStale: true }],
         ['basi tanpa data', { isStale: true, lastUpdatedAt: null }],
         ['memuat', { isStale: false, lastUpdatedAt: null }],
-    ])('%s: variant="default" sama persis dengan tanpa variant', (_name, props) => {
-        renderIndicator(props);
-        const withoutVariant = document.body.innerHTML;
+    ])(
+        '%s: variant="default" sama persis dengan tanpa variant',
+        (_name, props) => {
+            renderIndicator(props);
+            const withoutVariant = document.body.innerHTML;
 
-        cleanup();
-        renderIndicator({ ...props, variant: 'default' });
+            cleanup();
+            renderIndicator({ ...props, variant: 'default' });
 
-        expect(document.body.innerHTML).toBe(withoutVariant);
-    });
+            expect(document.body.innerHTML).toBe(withoutVariant);
+        },
+    );
 
     it('basi bawaan tetap Alert (bukan baris inline)', () => {
         renderIndicator({ isStale: true, lastUpdatedAt: STALE_SINCE });
@@ -215,7 +218,9 @@ describe('FreshnessIndicator — varian inline (kalender asisten, D-319 (4))', (
         const icon = root?.querySelector('svg');
 
         expect(icon?.getAttribute('aria-hidden')).toBe('true');
-        expect(icon?.getAttribute('class')).toContain('text-warning-foreground');
+        expect(icon?.getAttribute('class')).toContain(
+            'text-warning-foreground',
+        );
         expect(icon?.getAttribute('class')).toContain('size-4');
 
         const retry = screen.getByRole('button', { name: 'Muat ulang' });
