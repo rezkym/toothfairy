@@ -7,7 +7,13 @@ import { usePanelJson } from '@/components/assistant-calendar/panels/use-panel-j
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatLongDate, formatTimeWithZone } from '@/lib/format-date';
+import { sessionLocalDate } from '@/components/sessions/session-options';
+import {
+    formatDayOfMonth,
+    formatLongDate,
+    formatMonthShort,
+    formatTimeWithZone,
+} from '@/lib/format-date';
 import { visitHistory } from '@/routes/staff/calendar/appointments';
 import type {
     CalendarMedicalRecord,
@@ -103,20 +109,13 @@ function HistoryTimeline({ history }: { history: CalendarVisitHistory }) {
     );
 }
 
-/** Bulan singkat ("Nov") dan tanggal ("10") di zona cabang, untuk kolom tanggal kartu (design/04 §18, D-321 (9)). */
-function datePart(iso: string, timeZone: string, part: 'month' | 'day') {
-    return new Intl.DateTimeFormat('id-ID', {
-        [part]: part === 'month' ? 'short' : 'numeric',
-        timeZone,
-    }).format(new Date(iso));
-}
-
 /**
  * Satu kunjungan = satu kartu putih (D-321 (9), A1 #25): tanggal dua baris di kiri (dekoratif; tanggal lengkap
  * dengan tahun tetap ada sebagai teks di kanan), isi lama di kanan.
  */
 function HistoryEntry({ visit }: { visit: CalendarVisitHistoryItem }) {
     const zone = visit.branch_timezone;
+    const localDate = sessionLocalDate(visit.started_at, zone);
 
     return (
         <li className="flex gap-4 rounded-2xl border border-border bg-card p-4">
@@ -126,10 +125,10 @@ function HistoryEntry({ visit }: { visit: CalendarVisitHistoryItem }) {
                 className="flex w-10 shrink-0 flex-col items-center"
             >
                 <span className="text-xs text-muted-foreground">
-                    {datePart(visit.started_at, zone, 'month')}
+                    {formatMonthShort(localDate)}
                 </span>
                 <span className="text-xl font-semibold text-foreground tabular-nums">
-                    {datePart(visit.started_at, zone, 'day')}
+                    {formatDayOfMonth(localDate)}
                 </span>
             </div>
             <div className="min-w-0 flex-1 space-y-2">
