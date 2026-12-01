@@ -223,8 +223,8 @@ describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
         );
     });
 
-    it('geometri: tinggi satu jam 96px (spacing 24) dan gerak panel 300ms dengan kurva keluar-lembut', () => {
-        expect(tokens.get('--calendar-hour-height')).toBe('--spacing(24)');
+    it('geometri: tinggi satu jam 80px tetap (spacing 20, D-314) dan gerak panel 300ms dengan kurva keluar-lembut', () => {
+        expect(tokens.get('--calendar-hour-height')).toBe('--spacing(20)');
         expect(tokens.get('--motion-panel-duration')).toBe('300ms');
         expect(tokens.get('--motion-panel-ease')).toBe(
             'cubic-bezier(0.22, 1, 0.36, 1)',
@@ -240,15 +240,35 @@ describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
         );
     });
 
-    it('--unavailable-pattern hanya memakai variabel token yang ada (garis 1px tiap 8px) dan kelas bg-unavailable ada', () => {
+    it('--unavailable-pattern hanya memakai variabel token yang ada (garis --border 1px tiap 12px, D-318) dan kelas bg-unavailable ada', () => {
         const pattern = tokens.get('--unavailable-pattern') ?? '';
 
         expect(pattern).toContain('repeating-linear-gradient(');
         expect(pattern).toContain('135deg');
-        expect(pattern).toContain('var(--table-border) 0 1px');
-        expect(pattern).toContain('var(--muted) 1px 8px');
+        expect(pattern).toContain('var(--border) 0 1px');
+        expect(pattern).toContain('var(--muted) 1px 12px');
+        expect(pattern).not.toContain('--table-border');
         expect(pattern).not.toMatch(colorLiteral);
         expect(appCss).toContain('@utility bg-unavailable');
+    });
+
+    it('gerak stepper v2 (D-320): crossfade 200ms dan pengisian garis 300ms (alias --motion-panel-duration, satu nama per nilai), tanpa literal warna', () => {
+        expect(tokens.get('--motion-stepper-duration')).toBe('200ms');
+        expect(tokens.get('--motion-stepper-fill')).toBe(
+            'var(--motion-panel-duration)',
+        );
+        expect(tokens.get('--motion-panel-duration')).toBe('300ms');
+        expect(tokens.get('--motion-stepper-duration')).not.toMatch(
+            colorLiteral,
+        );
+        expect(tokens.get('--motion-stepper-fill')).not.toMatch(colorLiteral);
+    });
+
+    it('gerak drag (D-316, putaran 2): --motion-drop-duration = alias --motion-stepper-duration (200ms)', () => {
+        expect(tokens.get('--motion-drop-duration')).toBe(
+            'var(--motion-stepper-duration)',
+        );
+        expect(tokens.get('--motion-stepper-duration')).toBe('200ms');
     });
 });
 
