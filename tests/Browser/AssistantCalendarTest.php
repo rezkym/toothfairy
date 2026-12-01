@@ -368,7 +368,7 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
     expect($page->script('() => document.querySelector(\'[data-test="calendar-panel-detail"]\').inert'))->toBeFalse();
 });
 
-it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314]: sesi 30 menit — pita tanpa region gulir, chip "N pasien" membuka panel daftar sesi; walk-in dari panel itu menambah pasien dan chip menjadi "N+1 pasien"', function () {
+it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314, msg_1cfa6db3f688]: sesi 30 menit — pita tanpa region gulir, 1 kotak + chip "+N pasien" membuka panel daftar sesi; walk-in dari panel itu menambah pasien dan chip menjadi "+N+1 pasien"', function () {
     [, , , $session, $appointments] = calFixture([
         'Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Waiting, 'Rahmat Hidayat' => AppointmentStatus::Registered,
     ], 6, 30);
@@ -376,12 +376,13 @@ it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314]: sesi 30 menit �
     $range = $session->starts_at->setTimezone('Asia/Jakarta')->format('H.i').'–'.$session->ends_at->setTimezone('Asia/Jakarta')->format('H.i');
     $chip = "@calendar-session-chip-{$session->id}";
 
-    // v1 "kartu terlihat di area tampak blok yang bergulir" diganti: tidak ada gulir di dalam pita [D-313]; sesi 30 menit
-    // (H = 40px) dengan ≥2 pendaftaran = chip "{n} pasien" saja (design/04 §14.4 tabel contoh, desktop).
-    $page = calPage()->assertSeeIn($chip, '3 pasien')
-        ->assertAttribute($chip, 'aria-label', "Lihat 3 pasien di sesi {$range} WIB");
+    // v1 "kartu terlihat di area tampak blok yang bergulir" diganti: tidak ada gulir di dalam pita [D-313]. Aturan muat terbaru
+    // (keputusan orchestrator `msg_1cfa6db3f688`, perbaikan K2 setelah V5/R2): chip "+N" boleh sebaris di kanan kotak terakhir,
+    // jadi pita 30 menit menampilkan 1 kotak pertama (urut sort_order) + "+N"; label tidak muat (label + 1 kotak > 40px).
+    $page = calPage()->assertSeeIn($chip, '+2 pasien')
+        ->assertAttribute($chip, 'aria-label', "Lihat 2 pasien lain di sesi {$range} WIB");
     expect($page->script(calBandScroll($session->id)))->toBe([])
-        ->and($page->script('() => document.querySelectorAll(\'[data-test="calendar-session-'.$session->id.'"] [data-test^="calendar-card-"]\').length'))->toBe(0);
+        ->and($page->script(calBoxOrder($session->id)))->toBe([$appointments['Budi Santoso']->id]);
 
     // Chip → panel daftar pasien sesi (urut sort_order), lalu "Daftarkan pasien" → walk-in di atasnya.
     $page->click($chip)->assertPresent(CAL_SESSION_LIST)
@@ -399,7 +400,7 @@ it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314]: sesi 30 menit �
     $page->click('[data-test="walk-in-success"] ~ footer button:has-text("Selesai")')->assertMissing(CAL_WALK_IN)
         ->assertPresent(CAL_SESSION_LIST)
         ->assertSeeIn(CAL_SESSION_LIST.' ol', 'Siti Aminah')
-        ->assertSeeIn($chip, '4 pasien');
+        ->assertSeeIn($chip, '+3 pasien');
     expect($page->script(calBandScroll($session->id)))->toBe([])
         ->and($appointment->queue_number)->toBe(4)
         ->and(count($appointments))->toBe(3)
