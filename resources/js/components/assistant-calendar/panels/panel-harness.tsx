@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type {
+    AssistantCalendar,
     CalendarPanelEntry,
     CalendarPanelsProps,
     CalendarPanelsState,
@@ -15,6 +16,15 @@ export type PanelSpies = Pick<
     'onClose' | 'onStateChange' | 'onChanged' | 'onSavingChange'
 > &
     Partial<Pick<CalendarPanelsProps, 'onMoveRequest' | 'calendar'>>;
+
+/** Kalender tanpa kolom bila test tidak membutuhkan props kalender (field wajib sejak putaran integrasi). */
+const EMPTY_CALENDAR: AssistantCalendar = {
+    timezone: 'Asia/Jakarta',
+    today: '2026-11-30',
+    axis: { start_hour: 8, end_hour: 17 },
+    appointment_count: 0,
+    columns: [],
+};
 
 /** Halaman tiruan pemilik tumpukan: meneruskan perubahan ke state seperti `staff/assistant-dashboard`. */
 function Harness({
@@ -56,8 +66,13 @@ function Harness({
             }}
             onChanged={spies.onChanged}
             onSavingChange={spies.onSavingChange}
-            onMoveRequest={spies.onMoveRequest}
-            calendar={spies.calendar}
+            // Kunci yang diberikan eksplisit `undefined` diteruskan apa adanya (test "halaman tidak memberi onMoveRequest").
+            onMoveRequest={
+                ('onMoveRequest' in spies
+                    ? spies.onMoveRequest
+                    : () => {}) as CalendarPanelsProps['onMoveRequest']
+            }
+            calendar={spies.calendar ?? EMPTY_CALENDAR}
         />
     );
 }
