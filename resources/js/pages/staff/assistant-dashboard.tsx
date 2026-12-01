@@ -171,22 +171,21 @@ export default function AssistantDashboard({
                 <MoveAppointmentDialog
                     {...move.props}
                     onClose={() => move.close(true)}
-                    onMoved={(highlightAppointmentId) => {
+                    onMoved={(highlightAppointmentId, result) => {
                         const movedId = move.props?.appointment.id;
 
                         move.close(false);
                         changed(highlightAppointmentId);
 
-                        // B8 (keputusan orchestrator): pindah sesi = detail diganti pendaftaran pengganti; urut ulang =
-                        // detail dimuat ulang. Tanpa panel terbuka (lepas drag) tidak ada yang dimuat ulang.
-                        if (
-                            highlightAppointmentId !== undefined &&
-                            movedId !== undefined
-                        ) {
-                            panels.replaceAppointment(
-                                movedId,
-                                highlightAppointmentId,
-                            );
+                        // B8 (keputusan orchestrator): pindah sesi = entri detail diganti pendaftaran pengganti dari
+                        // respons 201; urut ulang = detail dimuat ulang. Tanpa panel terbuka tidak ada yang dimuat ulang.
+                        if (result.kind === 'reschedule') {
+                            if (movedId !== undefined) {
+                                panels.replaceAppointment(
+                                    movedId,
+                                    result.booking.appointment.id,
+                                );
+                            }
                         } else if (panels.state.stack.length > 0) {
                             setPanelsVersion((version) => version + 1);
                         }

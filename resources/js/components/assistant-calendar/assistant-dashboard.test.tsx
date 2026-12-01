@@ -26,8 +26,22 @@ import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type {
     AssistantDashboardProps,
     CalendarPanelsProps,
+    CalendarWalkInBooking,
     MoveAppointmentDialogProps,
+    MoveResult,
 } from '@/types/assistant-calendar';
+
+/** Hasil pindah sesi dari dialog (respons 201 `{booking}`); hanya id pengganti yang dibaca halaman. */
+function rescheduled(id: number): MoveResult {
+    return {
+        kind: 'reschedule',
+        booking: {
+            appointment: { id },
+            queue: [],
+            temporary_account_message: null,
+        } as unknown as CalendarWalkInBooking,
+    };
+}
 
 const { get, reload, post } = vi.hoisted(() => ({
     get: vi.fn(),
@@ -855,7 +869,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         expect(screen.getByRole('dialog')).toBeTruthy();
 
         act(() => {
-            moveDialogProps.current?.onMoved();
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' });
         });
         // `onMoved` memuat ulang sekali; polling periodik lalu berjalan lagi.
         expect(reload).toHaveBeenCalledTimes(1);
@@ -901,7 +915,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
             }),
         );
         act(() => panelProps.current?.onMoveRequest(1, card(1)));
-        act(() => moveDialogProps.current?.onMoved(77));
+        act(() => moveDialogProps.current?.onMoved(77, rescheduled(77)));
 
         expect(panelProps.current?.state.stack).toEqual([
             { type: 'detail', appointment_id: 77 },
@@ -927,7 +941,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
             }),
         );
         act(() => panelProps.current?.onMoveRequest(2, card(2)));
-        act(() => moveDialogProps.current?.onMoved(88));
+        act(() => moveDialogProps.current?.onMoved(88, rescheduled(88)));
 
         expect(panelProps.current?.state.stack).toEqual([
             { type: 'session-list', session_id: 10, column_key: 'doctor-7' },
@@ -943,7 +957,9 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         const mountsBefore = panelProps.mounts;
 
         act(() => panelProps.current?.onMoveRequest(1, card(1)));
-        act(() => moveDialogProps.current?.onMoved());
+        act(() =>
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' }),
+        );
 
         expect(panelProps.mounts).toBe(mountsBefore + 1);
         expect(panelProps.current?.state.stack).toEqual([
@@ -957,7 +973,9 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         const mountsBefore = panelProps.mounts;
 
         act(() => panelProps.current?.onMoveRequest(1, card(1)));
-        act(() => moveDialogProps.current?.onMoved());
+        act(() =>
+            moveDialogProps.current?.onMoved(undefined, { kind: 'reorder' }),
+        );
 
         expect(panelProps.mounts).toBe(mountsBefore);
         expect(panelProps.current?.state.stack).toEqual([]);
