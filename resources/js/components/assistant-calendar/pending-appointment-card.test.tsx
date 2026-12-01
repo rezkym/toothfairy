@@ -54,7 +54,10 @@ describe('PendingAppointmentCard — prioritas lebar nama (V5 B11)', () => {
         const label = document.querySelector(
             '[data-test="pending-reschedule"]',
         );
-        const badge = screen.getByText('Belum disetujui');
+        // Teks badge di span dalam badge (V5b N1); kelas penyusutan ada di badge.
+        const badge = screen
+            .getByText('Belum disetujui')
+            .closest('[data-slot="badge"]') as HTMLElement;
 
         expect(name?.className).toContain('flex-auto');
         expect(name?.className).toContain('truncate');
@@ -68,5 +71,41 @@ describe('PendingAppointmentCard — prioritas lebar nama (V5 B11)', () => {
         // Teks badge yang menyusut terpotong dari kanan, bukan di tengah (cek ulang 390px).
         expect(badge.className).toContain('justify-start');
         expect(badge.className).not.toContain('justify-center');
+    });
+});
+
+// V5b N1 (Wajib): badge "Belum disetujui" dan label "Pindah jadwal" tidak boleh terpotong tanpa elipsis ("B" di 768). Nama
+// tetap terbaca; saat kotak sempit (container query < 16rem) teks menjadi sr-only dengan penanda visual + title.
+describe('PendingAppointmentCard — badge dan label saat sempit (V5b N1)', () => {
+    it('kotak adalah container query; teks badge terpotong dengan elipsis, sr-only saat sempit, dengan title', () => {
+        renderCard();
+
+        const root = document.querySelector('[data-test^="calendar-pending-"]');
+        const badgeText = screen.getByText('Belum disetujui');
+        const badge = badgeText.closest('[data-slot="badge"]') as HTMLElement;
+
+        expect(root?.className).toContain('@container');
+        expect(badgeText.tagName).toBe('SPAN');
+        expect(badgeText.className).toContain('truncate');
+        expect(badgeText.className).toContain('@max-3xs:sr-only');
+        expect(badge.getAttribute('title')).toBe('Belum disetujui');
+        expect(
+            badge.querySelector('[data-test="pending-badge-dot"]')?.className,
+        ).toContain('@max-3xs:block');
+    });
+
+    it('label "Pindah jadwal": ikon selalu tampak, teks elipsis lalu sr-only saat sempit, dengan title', () => {
+        renderCard();
+
+        const label = document.querySelector(
+            '[data-test="pending-reschedule"]',
+        ) as HTMLElement;
+        const text = label.querySelector('span') as HTMLElement;
+
+        expect(label.getAttribute('title')).toBe('Pindah jadwal');
+        expect(text.textContent).toBe('Pindah jadwal');
+        expect(text.className).toContain('truncate');
+        expect(text.className).toContain('@max-3xs:sr-only');
+        expect(label.querySelector('svg')).not.toBeNull();
     });
 });

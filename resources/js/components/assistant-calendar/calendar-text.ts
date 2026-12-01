@@ -182,6 +182,15 @@ export function dragCancelText(patientName: string, range: string): string {
     return `Batal. ${patientName} kembali ke sesi ${range}.`;
 }
 
+/** OQ-73: kotak hasil tersembunyi di chip "+N" (pengumuman aria-live). */
+export function hiddenResultText(
+    patientName: string,
+    hidden: number,
+    range: string,
+): string {
+    return `${patientName} ada di daftar +${hidden} sesi ${range}`;
+}
+
 export function ghostPositionText(position: number): string {
     return `Urutan ke-${position}`;
 }

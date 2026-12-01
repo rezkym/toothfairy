@@ -113,15 +113,40 @@ function clientY(event: Event | null): number | null {
     return null;
 }
 
+/** Tombol yang ditahan penyangga: tombol drag eksplisit dan panah (atas/bawah = urutan, kiri/kanan = sesi). */
+const BUFFERED_CODES = new Set([
+    ...KEYBOARD_CODES.start,
+    ...KEYBOARD_CODES.end,
+    ...KEYBOARD_CODES.cancel,
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+]);
+
 /**
  * Sensor keyboard `@dnd-kit` baru memasang pendengar dokumennya lewat `setTimeout(0)` setelah drag dimulai. Tombol yang
  * ditekan dalam jeda itu (panah, Tab, Enter tepat setelah Spasi) akan hilang atau dijalankan bawaan peramban (BR2 F4).
- * Penyangga ini menahan tombol tersebut di fase tangkap lalu mengirim ulang ke dokumen setelah sensor siap.
+ * Penyangga ini menahan tombol drag di fase tangkap lalu mengirim ulang ke elemen aktif (merambat ke dokumen, tempat
+ * sensor mendengar) setelah sensor siap. Pengerasan R2b S1: tombol dengan pengubah (Ctrl/Meta/Alt) dan tombol lain tidak
+ * ditahan; antrean dibuang bila drag sudah tidak aktif saat dikirim ulang (mis. dibatalkan `resize`), sehingga Spasi yang
+ * dikirim ulang tidak bisa memulai drag baru (selama drag aktif aktivator `@dnd-kit` menolak aktivasi baru). Catatan:
+ * pengiriman langsung ke `document` (saran R2b (a)) dicoba dan menggagalkan Browser test v1 saat berkas V2 berjalan lebih
+ * dulu dalam satu proses (bisect K2 putaran perbaikan 2), jadi tidak dipakai.
  */
-function bufferEarlyKeys(): void {
+function bufferEarlyKeys(isActive: () => boolean): void {
     const queued: KeyboardEvent[] = [];
 
     function hold(event: KeyboardEvent): void {
+        if (
+            !BUFFERED_CODES.has(event.code) ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey
+        ) {
+            return;
+        }
+
         event.preventDefault();
         event.stopPropagation();
         queued.push(event);
@@ -133,6 +158,10 @@ function bufferEarlyKeys(): void {
     setTimeout(() =>
         setTimeout(() => {
             document.removeEventListener('keydown', hold, true);
+
+            if (!isActive()) {
+                return;
+            }
 
             for (const event of queued) {
                 (document.activeElement ?? document.body).dispatchEvent(
@@ -277,7 +306,7 @@ export function useCalendarDrag({
         lastKeyRef.current = null;
 
         if (activatorEvent instanceof KeyboardEvent) {
-            bufferEarlyKeys();
+            bufferEarlyKeys(() => stateRef.current !== null);
         }
 
         update({
