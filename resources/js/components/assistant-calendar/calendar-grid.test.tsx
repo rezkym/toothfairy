@@ -1017,6 +1017,10 @@ describe('CalendarGrid — kotak hasil tersembunyi di "+N" (OQ-73)', () => {
         expect(onPendingFocus).toHaveBeenCalledWith(chip);
         expect(chip.textContent).toContain('Baru');
         expect(chip.className).toContain('bg-brand-pink-soft');
+        // R2c S2 (WCAG 2.5.3): teks tampak "Baru" juga di nama aksesibel chip.
+        expect(chip.getAttribute('aria-label')).toBe(
+            'Lihat 4 pasien lain di sesi 09.00–12.00 WIB, Baru',
+        );
         expect(
             byTest('calendar-hidden-result-live').getAttribute('aria-live'),
         ).toBe('polite');
@@ -1039,6 +1043,55 @@ describe('CalendarGrid — kotak hasil tersembunyi di "+N" (OQ-73)', () => {
             'Baru',
         );
         expect(byTest('calendar-hidden-result-live').textContent).toBe('');
+    });
+});
+
+// V5c N10: alasan walk-in ("Kuota penuh.") tidak boleh terjepit; hanya dirender bila sisa ruang ≥ jarak 8 + teks 16px,
+// selain itu cukup di title/aria-label pita (tafsiran K2 putaran 3).
+describe('CalendarGrid — alasan walk-in tidak terjepit (V5c N10)', () => {
+    const fullSession = (minutes: number, count: number) =>
+        makeCalendar({
+            columns: [
+                makeColumn({
+                    sessions: [
+                        makeSession({
+                            start_minute: 540,
+                            end_minute: 540 + minutes,
+                            walk_in: {
+                                available: false,
+                                reason: 'Kuota penuh.',
+                            },
+                            appointments: Array.from(
+                                { length: count },
+                                (_, i) =>
+                                    makeAppointment({
+                                        id: i + 1,
+                                        queue_number: i + 1,
+                                    }),
+                            ),
+                        }),
+                    ],
+                }),
+            ],
+        });
+
+    it('sesi 1 jam berisi label + 1 kotak (sisa 16px): alasan tidak dirender, tetap di aria-label pita', () => {
+        renderGrid(fullSession(60, 1));
+
+        expect(screen.queryByText('Kuota penuh.')).toBeNull();
+        expect(
+            byTest('calendar-session-10').getAttribute('aria-label'),
+        ).toContain('Kuota penuh.');
+    });
+
+    it('ruang cukup: alasan dirender setinggi 16px dan tidak menyusut', () => {
+        renderGrid(fullSession(180, 1));
+
+        const reason = screen.getByText('Kuota penuh.');
+
+        expect(reason.className).toContain('h-4');
+        expect(reason.className).toContain('shrink-0');
+        expect(reason.className).not.toContain('min-h-0');
     });
 });
 

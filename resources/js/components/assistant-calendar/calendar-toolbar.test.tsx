@@ -373,8 +373,9 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
         phone = true;
         renderToolbar();
 
+        // R2c S2 (WCAG 2.5.3): nama memuat teks tampak pendek, lalu tanggal lengkap.
         const title = screen.getByRole('button', {
-            name: 'Tanggal: Rabu, 2 Desember 2026, ubah tanggal',
+            name: 'Tanggal: Rab, 2 Des 2026 (Rabu, 2 Desember 2026), ubah tanggal',
         });
 
         expect(title.textContent).toContain('Rab, 2 Des 2026');
@@ -523,5 +524,35 @@ describe('CalendarToolbar — Minggu ≥1280 (V5b N4)', () => {
         expect(doctor?.className).toContain('shrink');
         expect(doctor?.parentElement?.className).not.toContain('xl:shrink-0');
         expect(doctor?.parentElement?.className).toContain('min-w-0');
+    });
+});
+
+// V5c N9: nilai pemilih dokter terpotong dengan elipsis (bukan `clip`), desktop dan ponsel.
+describe('CalendarToolbar — elipsis pemilih dokter (V5c N9)', () => {
+    it('desktop: pembungkus memaksa nilai Select menjadi blok + truncate (komponen data-table tidak diubah)', () => {
+        renderToolbar({ date: '2026-12-02', view: 'week', doctor_id: 5 });
+
+        const doctor = document.querySelector('[data-toolbar-item="doctor"]');
+
+        expect(doctor?.className).toContain(
+            '**:data-[slot=select-value]:block!',
+        );
+        expect(doctor?.className).toContain(
+            '**:data-[slot=select-value]:truncate',
+        );
+    });
+
+    it('ponsel: pemicu memaksa nilai Select menjadi blok + truncate', () => {
+        phone = true;
+        renderToolbar();
+
+        const trigger = screen.getByRole('combobox', { name: 'Dokter' });
+
+        expect(trigger.className).toContain(
+            '*:data-[slot=select-value]:block!',
+        );
+        expect(trigger.className).toContain(
+            '*:data-[slot=select-value]:truncate',
+        );
     });
 });

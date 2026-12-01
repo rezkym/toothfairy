@@ -33,6 +33,8 @@ import { cn } from '@/lib/utils';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
 const MAX_LANES = 4;
+/** Ruang minimal untuk teks alasan walk-in: jarak `gap-2` 8px + satu baris `h-4` 16px (V5c N10). */
+const REASON_ROOM_PX = 24;
 
 /** Lebar dan posisi kiri per jumlah lajur (sesi beririsan berdampingan); kelas utuh agar terdeteksi Tailwind. */
 const LANE_WIDTH = ['w-full', 'w-1/2', 'w-1/3', 'w-1/4'] as const;
@@ -321,13 +323,14 @@ export function SessionBlock({
                     onOpenWalkIn={onOpenWalkIn}
                 />
             )}
+            {/* Alasan walk-in hanya bila sisa ruang ≥ jarak + satu baris teks (V5c N10); selain itu di title/aria-label pita. */}
             {!session.walk_in.available &&
                 session.walk_in.reason !== null &&
-                !fit.singleControl && (
+                fit.spareHeight >= REASON_ROOM_PX && (
                     <p
                         data-test="calendar-free-space"
                         aria-disabled="true"
-                        className="min-h-0 shrink truncate px-1 text-xs text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                        className="h-4 shrink-0 truncate px-1 text-xs leading-4 text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
                     >
                         {session.walk_in.reason}
                     </p>
@@ -364,7 +367,12 @@ function SessionChipButton({
             ref={chipRef}
             type="button"
             data-test={`calendar-session-chip-${sessionId}`}
-            aria-label={chipLabel(chip, range)}
+            // Teks tampak "Baru" ikut di nama aksesibel (R2c S2, WCAG 2.5.3).
+            aria-label={
+                isNew
+                    ? `${chipLabel(chip, range)}, ${CALENDAR_TEXT.newBadge}`
+                    : chipLabel(chip, range)
+            }
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
                 'z-20 shrink-0 self-start rounded-full border border-border px-3 text-xs font-medium whitespace-nowrap tabular-nums hover:bg-accent',
