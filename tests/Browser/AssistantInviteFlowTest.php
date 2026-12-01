@@ -57,7 +57,9 @@ it('ACCESS-03, D-84: h1, judul halaman, tombol utama, dan header kolom dua tabel
     DoctorAssistantAssignment::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
     DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
 
-    invitePage()
+    // D-330 [lama: 1440px — hanya lebar layar yang diubah, harapan sama]: tabel biasa (judul kolom dan tombol urut) mulai lebar kolom
+    // 35rem ≈ layar 1472px; di 1440px kedua daftar berbentuk daftar ringkas.
+    invitePage(1600)
         ->assertTitleContains('Asisten')
         ->assertScript('document.querySelector("main h1").textContent', 'Asisten')
         ->assertSeeIn('@create-invite-button', 'Buat undangan')
@@ -231,10 +233,10 @@ it('NFR-01, design/03 §6, design/04 §1/§8.1: tombol Batalkan dan dialognya ta
     $owner = inviteDoctor([$branch]);
     $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => FAR_FUTURE]);
 
-    $page = visit('/staff/assistants');
-
     foreach ([390, 768, 1440] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        // D-330 [lama: satu visit('/staff/assistants') untuk tiga lebar — diubah atas izin user D-330]: di bawah 768px hanya satu daftar
+        // tampil (segmen), jadi daftar Undangan dibuka lewat `?tab=undangan`; mulai 768px kedua daftar berdampingan.
+        $page = visit('/staff/assistants'.($width < 768 ? '?tab=undangan' : ''))->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         $trigger = "[data-test=\"revoke-invite-{$invite->id}\"]";
         $minTrigger = $width < 768 ? 44 : 32;
         $minDialog = $width < 768 ? 44 : 40;

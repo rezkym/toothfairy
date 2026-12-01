@@ -94,14 +94,23 @@ it('D-265, D-286, D-287, D-291, D-294: asisten dan undangan — dua tabel, dua k
     foreach (TABLE_E_WIDTHS as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="assistant-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertMissing('@assistant-table-selection')
+        $page->assertSeeIn('[data-test="assistant-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE);
+        // D-330 [lama: rentang Undangan diperiksa di 390/768/1440 — diubah atas izin user D-330]: di 390 daftar Undangan hanya terlihat
+        // lewat segmen Undangan (dicek setelah loop); mulai 768px kedua daftar tampil.
+        if ($width >= 768) {
+            $page->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE);
+        }
+        $page->assertMissing('@assistant-table-selection')
             ->assertMissing('@invite-table-selection')
             ->screenshot(filename: "m13e-assistants-{$width}");
     }
 
-    $page->resize(1440, 900)->refresh()
+    visit('/staff/assistants?tab=undangan')->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        ->assertMissing('@invite-table-selection');
+
+    // D-330 [lama: 1440px — hanya lebar layar yang diubah, harapan sama]: tombol urut di judul kolom ada di bentuk tabel (kolom ≥35rem ≈ layar 1472px).
+    $page->resize(1600, 900)->refresh()
         ->click('[data-test="assistant-table"] [aria-label="Urutkan Nama"]')
         ->assertQueryStringHas('assistants_direction', 'asc')
         ->click('[data-test="assistant-table"] [aria-label="Urutkan Nama"]')
@@ -121,7 +130,7 @@ it('D-265, D-286, D-287, D-291, D-294: asisten dan undangan — dua tabel, dua k
         ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('assistants_page')->assertQueryStringMissing('invites_page')
         ->assertQueryStringHas('assistants_sort', 'name')->assertQueryStringHas('invites_sort', 'expires');
 
-    $page = visit('/staff/assistants')->resize(1440, 900);
+    $page = visit('/staff/assistants')->resize(1600, 900);
     foreach ([
         '[data-test="assistant-table"] [aria-label="Urutkan Nama"]',
         '[data-test^="revoke-assignment-"]',

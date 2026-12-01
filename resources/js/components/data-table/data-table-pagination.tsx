@@ -26,6 +26,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useTableLayout } from '@/components/ui/table-layout';
 
 /**
  * Pilihan "Baris per halaman" bawaan shadcn (dipakai `DataTablePagination`). Cermin backend `ListPagination::PER_PAGE_OPTIONS`
@@ -39,6 +40,20 @@ const ICON_BUTTON_CLASS = 'md:size-8';
 
 /** Tombol « dan » hanya mulai 768px (D-304). */
 const EDGE_BUTTON_CLASS = `hidden md:inline-flex ${ICON_BUTTON_CLASS}`;
+
+/**
+ * Pola lebar baris bawah menurut layout (D-330): `viewport` = satu baris mulai 768px (D-304); `container` = selalu dua baris
+ * (kolom berdampingan 336–544px tidak memuat satu baris ±640px), tombol « » tetap mulai layar 768px.
+ */
+const BAR_GROUP_CLASS = {
+    viewport: 'contents md:flex md:items-center md:gap-x-6',
+    container: 'contents',
+} as const;
+const NAV_CLASS = {
+    viewport:
+        'mx-0 w-full items-center justify-between gap-x-6 md:w-auto md:justify-end',
+    container: 'mx-0 w-full items-center justify-between gap-x-6',
+} as const;
 
 type DataTablePaginationProps<TData extends RowData> = {
     /** Model `useDataTable` yang membawa paginator; tombol memakai fitur paginasi TanStack (`setPageIndex`, dst.). */
@@ -61,6 +76,7 @@ export function DataTablePagination<TData extends RowData>({
     'data-test': testId,
 }: DataTablePaginationProps<TData>) {
     const pageSizeId = useId();
+    const layout = useTableLayout();
     const { instance, paginator } = table;
 
     if (!paginator) {
@@ -87,7 +103,7 @@ export function DataTablePagination<TData extends RowData>({
             >
                 {rangeLabel(from, to, total)}
             </p>
-            <div className="contents md:flex md:items-center md:gap-x-6">
+            <div className={BAR_GROUP_CLASS[layout]}>
                 <div className="flex items-center gap-2">
                     <Label htmlFor={pageSizeId} className="font-medium">
                         {PAGE_SIZE_LABEL}
@@ -117,10 +133,7 @@ export function DataTablePagination<TData extends RowData>({
                         </SelectContent>
                     </Select>
                 </div>
-                <Pagination
-                    aria-label={label}
-                    className="mx-0 w-full items-center justify-between gap-x-6 md:w-auto md:justify-end"
-                >
+                <Pagination aria-label={label} className={NAV_CLASS[layout]}>
                     <p
                         data-slot="pagination-page"
                         className="text-sm font-medium tabular-nums"

@@ -17,7 +17,7 @@ export const assistantColumns = columnHelper.columns([
         header: 'Nama',
         enableSorting: true,
         meta: {
-            cell: 'col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium',
+            cell: 'col-start-1 row-start-1 min-w-0 text-base font-semibold break-words @table:text-sm @table:font-medium',
         },
     }),
     columnHelper.accessor('branch_name', {
@@ -26,7 +26,7 @@ export const assistantColumns = columnHelper.columns([
         enableSorting: true,
         meta: {
             testId: 'branch',
-            cell: 'col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground',
+            cell: 'col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground @table:text-foreground',
         },
     }),
     columnHelper.accessor('status', {
@@ -38,7 +38,7 @@ export const assistantColumns = columnHelper.columns([
         ),
         meta: {
             testId: 'status',
-            cell: 'col-start-2 row-start-1 text-right md:text-left',
+            cell: 'col-start-2 row-start-1 text-right @table:text-left',
         },
     }),
     columnHelper.accessor('created_at', {
@@ -47,7 +47,7 @@ export const assistantColumns = columnHelper.columns([
         enableSorting: true,
         cell: ({ row }) => (
             <>
-                <span className="md:hidden">Sejak: </span>
+                <span className="@table:hidden">Sejak: </span>
                 {row.original.created_at === null
                     ? '—'
                     : formatDateTime(

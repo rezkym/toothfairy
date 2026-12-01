@@ -236,6 +236,8 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
 
 Tiga lebar uji wajib: **390px, 768px, 1440px** (`08-testing.md`).
 
+- **Breakpoint container `table` [D-330]:** `--container-table: 35rem` (560px) di `@theme` `resources/css/app.css` menghasilkan varian `@table:` (lebar kolom ≥560px) dan `@max-table:`; dipakai hanya `ui/table` dan bagian Data Table yang mengikuti opsi `layout="container"` (`design/04` §7.1a). Alasan nilai: tabel Asisten dan Undangan butuh 507–546px; kolom `staff/assistants` = 336px di layar 768 dan 1024px, 464px di 1280px, 544px di 1440px, 560px di ±1472px, 624px di 1600px. Tailwind v4 juga membuat utilitas `max-w-table` dari token ini; **tidak boleh dipakai untuk hal lain**.
+
 ## 12. Pemetaan ke CSS tema (M0; nilai tema diganti T12.1 [D-252])
 
 `resources/css/app.css` kit memakai variabel shadcn + `@theme` Tailwind v4 [KIT]. Pekerjaan M0 (struktur tetap; **nilai** pada langkah 1 dan hasil verifikasi di bawah sudah diganti tema D-252, lihat §2–§5, §8; riwayat M0 dipertahankan hanya untuk pemetaan nama):

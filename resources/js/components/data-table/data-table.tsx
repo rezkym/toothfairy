@@ -19,7 +19,22 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    TableLayoutProvider,
+    useTableLayout,
+} from '@/components/ui/table-layout';
+import type { TableLayout } from '@/components/ui/table-layout';
 import { cn } from '@/lib/utils';
+
+/** Baris atas menurut patokan lebar (D-330): literal utuh per layout agar Tailwind memindainya. */
+const TOP_ROW_CLASS = {
+    viewport: 'md:flex-row md:items-center',
+    container: '@table:flex-row @table:items-center',
+} as const;
+const TOP_ROW_NO_SUMMARY_CLASS = {
+    viewport: 'md:hidden',
+    container: '@table:hidden',
+} as const;
 
 /** Baris dengan kolom pilih: satu kolom `auto` tambahan di kanan pada grid ponsel (kolom 1 dan 2 milik halaman tetap). */
 const SELECTABLE_ROW_CLASS = 'grid-cols-[minmax(0,1fr)_auto_auto]';
@@ -45,6 +60,12 @@ type DataTableProps<TData extends RowData> = {
     pagination?: { label: string; testId?: string };
     /** Bawaan true; matikan pada tabel kedua bila satu halaman memasang dua tabel dengan urutan bersama. */
     showSortSelect?: boolean;
+    /**
+     * Bawaan `viewport`: bentuk tabel mulai layar 768px. `container` (D-330): bentuk tabel mulai lebar kolom DataTable
+     * (`--container-table`, 29rem) dan baris bawah paginasi selalu dua baris; untuk tabel yang berdampingan dalam kolom
+     * (`staff/assistants`). Akar DataTable menjadi `@container`.
+     */
+    layout?: TableLayout;
     rowProps?: (row: TData) => DataTableRowProps;
 };
 
@@ -126,6 +147,8 @@ export function DataTableTopRow<TData extends RowData>({
     summary?: ReactNode;
     showSortSelect?: boolean;
 }) {
+    const layout = useTableLayout();
+
     if (!showSortSelect && !summary) {
         return null;
     }
@@ -134,8 +157,9 @@ export function DataTableTopRow<TData extends RowData>({
         <div
             data-slot="data-table-top"
             className={cn(
-                'flex flex-col gap-3 empty:hidden md:flex-row md:items-center',
-                !summary && 'md:hidden',
+                'flex flex-col gap-3 empty:hidden',
+                TOP_ROW_CLASS[layout],
+                !summary && TOP_ROW_NO_SUMMARY_CLASS[layout],
             )}
         >
             {showSortSelect && <DataTableSortSelect table={table} />}
@@ -144,16 +168,13 @@ export function DataTableTopRow<TData extends RowData>({
     );
 }
 
-/**
- * Data Table (D-265): urut kolom, pilih baris, dan paginasi server di atas `ui/table` (daftar dua baris di ponsel).
- * Data, urutan, dan halaman berasal dari server; lihat `useDataTable`.
- */
-export function DataTable<TData extends RowData>({
+function DataTableContent<TData extends RowData>({
     table,
     'data-test': testId,
     emptyState,
     pagination,
     showSortSelect = true,
+    layout,
     rowProps,
 }: DataTableProps<TData>) {
     const { instance, select, paginator } = table;
@@ -171,7 +192,9 @@ export function DataTable<TData extends RowData>({
     );
 
     return (
-        <div className="space-y-3">
+        <div
+            className={cn('space-y-3', layout === 'container' && '@container')}
+        >
             {withPagination ? (
                 <DataTableTopRow
                     table={table}
@@ -240,5 +263,18 @@ export function DataTable<TData extends RowData>({
             )}
             {!paginator && selectionText}
         </div>
+    );
+}
+
+/**
+ * Data Table (D-265): urut kolom, pilih baris, dan paginasi server di atas `ui/table` (daftar dua baris di ponsel).
+ * Data, urutan, dan halaman berasal dari server; lihat `useDataTable`. `layout` (D-330) menentukan patokan lebar bentuk
+ * tabel untuk seluruh bagian yang ikut menyesuaikan diri.
+ */
+export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
+    return (
+        <TableLayoutProvider value={props.layout ?? 'viewport'}>
+            <DataTableContent {...props} />
+        </TableLayoutProvider>
     );
 }

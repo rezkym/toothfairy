@@ -9,6 +9,8 @@ import {
     sortOptionLabel,
 } from '@/components/data-table/data-table-text';
 import { Label } from '@/components/ui/label';
+import { useTableLayout } from '@/components/ui/table-layout';
+import { cn } from '@/lib/utils';
 import {
     Select,
     SelectContent,
@@ -18,6 +20,12 @@ import {
 } from '@/components/ui/select';
 
 const DEFAULT_VALUE = 'default';
+
+/** Hanya di bawah ambang (layar 768px, atau lebar kolom 29rem pada layout container, D-330). */
+const SORT_SELECT_CLASS = {
+    viewport: 'md:hidden',
+    container: '@table:hidden',
+} as const;
 
 type SortOption = { value: string; label: string; sort: ActiveSort | null };
 
@@ -33,6 +41,7 @@ export function DataTableSortSelect<Row extends RowData>({
     table: DataTableModel<Row>;
 }) {
     const triggerId = useId();
+    const layout = useTableLayout();
     const options: SortOption[] = [
         { value: DEFAULT_VALUE, label: DEFAULT_ORDER_LABEL, sort: null },
         ...table.instance
@@ -56,7 +65,7 @@ export function DataTableSortSelect<Row extends RowData>({
         : DEFAULT_VALUE;
 
     return (
-        <div className="grid gap-2 md:hidden">
+        <div className={cn('grid gap-2', SORT_SELECT_CLASS[layout])}>
             <Label htmlFor={triggerId}>{SORT_BY_LABEL}</Label>
             <Select
                 value={current}

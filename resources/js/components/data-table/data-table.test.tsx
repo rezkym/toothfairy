@@ -86,6 +86,7 @@ type HarnessProps = {
     testId?: string;
     pagination?: { label: string; testId?: string };
     showSortSelect?: boolean;
+    layout?: 'viewport' | 'container';
     rowClick?: (person: Person) => void;
 };
 
@@ -97,6 +98,7 @@ function Harness({
     testId = 'people-table',
     pagination,
     showSortSelect,
+    layout,
     rowClick,
 }: HarnessProps) {
     const table = useDataTable({
@@ -117,6 +119,7 @@ function Harness({
             data-test={testId}
             pagination={pagination}
             showSortSelect={showSortSelect}
+            layout={layout}
             emptyState={<p data-test="people-empty">Belum ada pasien.</p>}
             rowProps={(person) => ({
                 'data-test': `person-${person.id}`,
@@ -1111,5 +1114,149 @@ describe('dua tabel pada satu halaman', () => {
             },
             expect.anything(),
         );
+    });
+});
+
+// Harapan: D-330 (opsi `layout="container"`: bentuk ringkas mengikuti lebar kolom DataTable, bukan lebar layar; tanpa opsi
+// semua kelas tetap seperti D-255/D-265/D-304).
+describe('layout container (D-330)', () => {
+    const paginator = {
+        meta: {
+            current_page: 2,
+            per_page: 10,
+            last_page: 3,
+            from: 11,
+            to: 20,
+            total: 25,
+        },
+        links: { prev: null, next: null },
+    };
+    const pagination = { label: 'Halaman daftar pasien' };
+
+    function root(): HTMLElement {
+        return byTest('people-table').closest('.space-y-3') as HTMLElement;
+    }
+
+    function tokensOf(element: Element): string[] {
+        return [element, ...Array.from(element.querySelectorAll('*'))].flatMap(
+            (node) => Array.from(node.classList),
+        );
+    }
+
+    it('tanpa opsi: akar bukan container dan tidak ada kelas container di seluruh DataTable', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+        });
+
+        expect(root().classList.contains('@container')).toBe(false);
+        expect(
+            tokensOf(root()).filter((token) => token.startsWith('@')),
+        ).toEqual([]);
+        expect(byTest('people-table').classList.contains('md:table')).toBe(
+            true,
+        );
+    });
+
+    it('layout "container": akar menjadi container query dan tabel, judul, dan sel memakai `@table:` tanpa `md:`', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+            layout: 'container',
+        });
+
+        expect(root().classList.contains('@container')).toBe(true);
+        const table = byTest('people-table');
+        // Tombol "Lihat ..." (Button kit) dan Select kit boleh membawa kelas `md:` miliknya sendiri; yang diuji hanya bagian tabel.
+        for (const element of Array.from(
+            table.querySelectorAll(
+                '[data-slot="table"], thead, tbody, tr, th, td',
+            ),
+        ).concat(table)) {
+            expect(
+                Array.from(element.classList).filter((token) =>
+                    /^(md|lg|max-md):/.test(token),
+                ),
+            ).toEqual([]);
+        }
+        expect(table.classList.contains('@table:table')).toBe(true);
+        expect(byTest('person-1').classList.contains('@table:table-row')).toBe(
+            true,
+        );
+    });
+
+    it('layout "container": tombol urut di judul tersembunyi di bawah ambang, judul teks tampil di bawah ambang, "Urutkan menurut" hanya di bawah ambang', () => {
+        renderAt('/staff/people', { layout: 'container' });
+
+        const button = screen.getByRole('button', { name: 'Urutkan Pasien' });
+        expect(button.classList.contains('@max-table:hidden')).toBe(true);
+        expect(button.classList.contains('max-md:hidden')).toBe(false);
+        expect(
+            screen
+                .getByRole('columnheader', { name: /Pasien/ })
+                .querySelector('.\\@table\\:hidden')?.textContent,
+        ).toBe('Pasien');
+        const select = screen.getByRole('combobox', {
+            name: 'Urutkan menurut',
+        });
+        expect(select.closest('.\\@table\\:hidden')).not.toBeNull();
+        expect(select.closest('.md\\:hidden')).toBeNull();
+    });
+
+    it('layout "container": baris atas memakai `@table:` (disembunyikan di atas ambang bila tanpa ringkasan)', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+            layout: 'container',
+        });
+
+        const top = document.querySelector<HTMLElement>(
+            '[data-slot="data-table-top"]',
+        ) as HTMLElement;
+        expect(top.classList.contains('@table:flex-row')).toBe(true);
+        expect(top.classList.contains('@table:hidden')).toBe(true);
+        expect(top.classList.contains('md:flex-row')).toBe(false);
+        expect(top.classList.contains('md:hidden')).toBe(false);
+    });
+
+    it('layout "container": baris bawah paginasi selalu dua baris (tanpa pola satu baris `md:`), « » tetap mulai 768px', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+            layout: 'container',
+        });
+
+        const bar = byTest('people-table-pagination');
+        const group = bar.children[1] as HTMLElement;
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar pasien',
+        });
+
+        expect(group.classList.contains('contents')).toBe(true);
+        expect(group.classList.contains('md:flex')).toBe(false);
+        expect(nav.classList.contains('md:w-auto')).toBe(false);
+        expect(nav.classList.contains('w-full')).toBe(true);
+        expect(
+            screen
+                .getByRole('button', { name: 'Ke halaman pertama' })
+                .classList.contains('md:inline-flex'),
+        ).toBe(true);
+    });
+
+    it('tanpa opsi: baris bawah paginasi tetap pola D-304 (satu baris mulai 768px)', () => {
+        renderAt('/staff/people?page=2', { paginator, pagination });
+
+        const group = byTest('people-table-pagination')
+            .children[1] as HTMLElement;
+        expect(group.classList.contains('md:flex')).toBe(true);
+        expect(
+            screen
+                .getByRole('navigation', { name: 'Halaman daftar pasien' })
+                .classList.contains('md:w-auto'),
+        ).toBe(true);
     });
 });

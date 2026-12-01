@@ -10,6 +10,10 @@ import type {
     Invite,
 } from '@/components/assistants/assistant-options';
 import { AssistantTable } from '@/components/assistants/assistant-table';
+import {
+    AssistantsViewSwitch,
+    readView,
+} from '@/components/assistants/assistants-view-switch';
 import { InviteDialog } from '@/components/assistants/invite-dialog';
 import type {
     BranchOption,
@@ -18,10 +22,12 @@ import type {
 import { InviteTable } from '@/components/assistants/invite-table';
 import { RevokeDialog } from '@/components/assistants/revoke-dialog';
 import { RevokeInviteDialog } from '@/components/assistants/revoke-invite-dialog';
+import { parseQuery } from '@/components/data-table/data-table-query';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/assistants';
 
 type Props = {
@@ -34,8 +40,9 @@ type Props = {
 
 /**
  * `staff/assistants/index` (design/06 §4, ACCESS-03; teks D-84): tabel asisten (nama, cabang, badge
- * `AssignmentStatus`, sejak) dan seksi "Undangan" (kode tersamar, cabang, badge `InviteStatus`, kedaluwarsa);
- * di ponsel tabel menjadi daftar (design/03 §6). Tombol "Buat undangan" membuka dialog yang menampilkan kode
+ * `AssignmentStatus`, sejak) dan seksi "Undangan" (kode tersamar, cabang, badge `InviteStatus`, kedaluwarsa).
+ * Mulai 768px keduanya berdampingan di bawah satu bar cari, tiap kolom dengan judul, tabel, dan paginasinya sendiri; bentuk
+ * tabel mengikuti lebar kolom (layout container, D-330). Di ponsel satu daftar sekali waktu lewat segmen (`?tab=undangan`). Tombol "Buat undangan" membuka dialog yang menampilkan kode
  * sekali (DL-37, D-23). Tombol "Cabut" per baris Aktif/Perlu Konfigurasi membuka dialog konfirmasi yang
  * menyebut nama asisten (D-86, D-87). Tombol "Batalkan" per undangan `can_revoke` (aturan dari server) membuka dialog
  * konfirmasi tanpa kode undangan (D-237 butir 4, D-249).
@@ -47,7 +54,9 @@ export default function Assistants({
     branches,
     inviteSettings,
 }: Props) {
-    const { errors } = usePage().props;
+    const { url, props } = usePage();
+    const { errors } = props;
+    const view = readView(parseQuery(url));
     const [isInviteOpen, setInviteOpen] = useState(false);
     const [isRevokeOpen, setRevokeOpen] = useState(false);
     // Disimpan sebagai ID: nama/cabang diambil dari props terbaru, sehingga tetap benar setelah props disegarkan.
@@ -104,43 +113,62 @@ export default function Assistants({
                     }}
                 />
 
-                <section className="space-y-3" aria-labelledby="assistants-h">
-                    <h2
-                        id="assistants-h"
-                        tabIndex={-1}
-                        data-test="assistants-heading"
-                        className="text-lg font-semibold outline-none"
-                    >
-                        Asisten
-                    </h2>
-                    <AssistantTable
-                        assistants={assistants}
-                        isFiltered={filters.q !== null}
-                        onRevoke={(id) => {
-                            setRevokeId(id);
-                            setRevokeOpen(true);
-                        }}
-                    />
-                </section>
+                <AssistantsViewSwitch
+                    assistantsTotal={assistants.meta.total}
+                    invitesTotal={invites.meta.total}
+                />
 
-                <section className="space-y-3" aria-labelledby="invites-h">
-                    <h2
-                        id="invites-h"
-                        tabIndex={-1}
-                        data-test="invites-heading"
-                        className="text-lg font-semibold outline-none"
+                <div className="grid gap-y-8 md:grid-cols-2 md:items-start md:gap-x-4">
+                    <section
+                        className={cn(
+                            'min-w-0 space-y-3',
+                            view !== 'asisten' && 'hidden md:block',
+                        )}
+                        aria-labelledby="assistants-h"
                     >
-                        Undangan
-                    </h2>
-                    <InviteTable
-                        invites={invites}
-                        isFiltered={filters.q !== null}
-                        onRevoke={(id) => {
-                            setRevokeInviteId(id);
-                            setRevokeInviteOpen(true);
-                        }}
-                    />
-                </section>
+                        <h2
+                            id="assistants-h"
+                            tabIndex={-1}
+                            data-test="assistants-heading"
+                            className="sr-only text-lg font-semibold outline-none md:not-sr-only"
+                        >
+                            Asisten
+                        </h2>
+                        <AssistantTable
+                            assistants={assistants}
+                            isFiltered={filters.q !== null}
+                            onRevoke={(id) => {
+                                setRevokeId(id);
+                                setRevokeOpen(true);
+                            }}
+                        />
+                    </section>
+
+                    <section
+                        className={cn(
+                            'min-w-0 space-y-3',
+                            view !== 'undangan' && 'hidden md:block',
+                        )}
+                        aria-labelledby="invites-h"
+                    >
+                        <h2
+                            id="invites-h"
+                            tabIndex={-1}
+                            data-test="invites-heading"
+                            className="sr-only text-lg font-semibold outline-none md:not-sr-only"
+                        >
+                            Undangan
+                        </h2>
+                        <InviteTable
+                            invites={invites}
+                            isFiltered={filters.q !== null}
+                            onRevoke={(id) => {
+                                setRevokeInviteId(id);
+                                setRevokeInviteOpen(true);
+                            }}
+                        />
+                    </section>
+                </div>
             </div>
 
             <InviteDialog

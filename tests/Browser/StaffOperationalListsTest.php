@@ -120,9 +120,12 @@ it('D-255, D-286, D-287, D-291: asisten — asisten dan undangan dipaginasi send
     }
     DoctorAssistantInvite::factory()->count(LIST_TOTAL)->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
 
-    $page = assertListResponsive('/staff/assistants', 'assistants', [
-        'assistant-table-pagination' => LIST_FIRST_RANGE, 'invite-table-pagination' => LIST_FIRST_RANGE,
-    ]);
+    // D-330 [lama: rentang `invite-table-pagination` diperiksa di 390/768/1440 — diubah atas izin user D-330]: di 390 daftar Undangan
+    // tersembunyi kecuali segmen Undangan dipilih; di 768 dan 1440 kedua daftar tampil berdampingan.
+    $page = assertListResponsive('/staff/assistants', 'assistants', ['assistant-table-pagination' => LIST_FIRST_RANGE]);
+    $page->assertSeeIn(listRange('invite-table-pagination'), LIST_FIRST_RANGE);
+    visit('/staff/assistants?tab=undangan')->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertSeeIn(listRange('invite-table-pagination'), LIST_FIRST_RANGE);
     $last = sprintf('Asisten %02d', LIST_TOTAL);
     $page->assertSee('Asisten 01')->assertDontSee($last)
         ->type('#assistant-search', $last)->assertQueryStringHas('q', $last)->assertSee($last)->assertDontSee('Asisten 01');

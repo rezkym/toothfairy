@@ -51,3 +51,10 @@ export const INVITE_KEYS = {
     direction: 'invites_direction',
     perPage: 'invites_per_page',
 };
+
+/**
+ * Daftar yang tampil di ponsel (<768px, D-330): satu daftar sekali waktu lewat segmen. Disimpan di URL sebagai `?tab=undangan`;
+ * Asisten (bawaan) tanpa kunci, nilai tak dikenal dibaca Asisten. Mulai 768px kedua daftar tampil berdampingan.
+ */
+export const VIEW_KEY = 'tab';
+export type AssistantsView = 'asisten' | 'undangan';

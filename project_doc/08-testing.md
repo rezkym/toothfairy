@@ -255,6 +255,21 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 | `ControlSizeCleanupTest` | Tombol paginasi `pagination-link` 44/40px | Tombol di `[data-slot="pagination"]` 44px ponsel / 32px mulai 768px, dikecualikan dari harapan 40px seperti tombol aksi baris (D-297); pemilih "Baris per halaman" tetap 44/40 |
 | `DataTableBottomBarTest` (baru, Pest Browser) | — | 1440px: rentang kiri, nav kanan, keduanya di bawah bingkai; 390px: dua baris, tanpa scroll horizontal, tombol 44px, « » tidak tampil; 768px: 32px satu baris; urutan Tab; tanpa `[data-test$="-info"]` (D-304) |
 
+### 3d. `staff/assistants` berdampingan dan segmen ponsel (1 Des 2026) [D-330]
+
+**Dasar:** D-330. Izin user hanya untuk harapan yang mengunci tata letak bertumpuk atau keterlihatan kedua daftar di ponsel.
+
+**Test lama → baru:**
+
+| Berkas | Lama | Baru + dasar |
+|---|---|---|
+| `StaffSessionAssistantDelegationTableTest` ("asisten dan undangan — dua tabel…") | Rentang `invite-table-pagination` diperiksa di 390/768/1440 | Di 390 hanya daftar Asisten terlihat; Undangan dicek lewat `?tab=undangan` (setelah loop); ≥768 kedua rentang (D-330) |
+| `StaffOperationalListsTest` ("asisten — asisten dan undangan dipaginasi sendiri…") | Rentang Undangan lewat `assertListResponsive` di 390/768/1440 | `assertListResponsive` hanya rentang Asisten; Undangan dicek di 1440 (berdampingan) dan 390 lewat `?tab=undangan` (D-330) |
+| `AssistantInviteFlowTest` ("tombol Batalkan dan dialognya … 390/768/1440") | Satu `visit('/staff/assistants')` untuk tiga lebar | Di 390 `visit` membuka `?tab=undangan` (tombol Batalkan ada di daftar Undangan); 768/1440 tetap (D-330) |
+| `AssistantInviteFlowTest` ("h1, judul halaman, tombol utama, dan header kolom dua tabel") dan `StaffSessionAssistantDelegationTableTest` ("asisten dan undangan — dua tabel…", bagian urut + fokus) | Dijalankan di 1440px | **Hanya lebar layar** menjadi 1600px (di 1440px kini daftar ringkas, kolom 544px <560px); harapan isi tidak berubah. Penyesuaian di luar izin tertulis, dilaporkan ke orchestrator |
+
+**Test baru:** `tests/Browser/StaffAssistantsLayoutTest.php` (1600px berdampingan + tabel biasa + sama lebar ±1px; 768/1024/1280/1440px berdampingan + daftar ringkas, tanpa gulir halaman maupun bingkai; bentuk = lebar kolom pada 1024…1920px dengan ambang 560px; 390px segmen, satu daftar, ketuk Undangan, `tab` di URL, bertahan saat paginasi/cari/Reset; Tab + cincin fokus, panah + Enter; `?tab=undangan` di 1600px tidak mengubah tata letak dan tidak ditolak backend; dialog Batalkan di 1440 dan 390; tanpa galat konsol); Vitest `pages/staff/assistants/index.test.tsx` (segmen, `aria-checked`, `router.get` dengan kunci `tab`, nilai tak dikenal, item aktif ditekan lagi, grid, h2 `sr-only md:not-sr-only`, `layout container`), `ui/table.test.tsx` dan `data-table.test.tsx` ("tanpa opsi tetap `md:`, tanpa satu pun kelas container; `layout="container"` tanpa `md:`/`lg:`/`max-md:`").
+
 ## 4. Pemetaan TC PRD → test
 
 > **Catatan penyelarasan 24 Nov 2026 [D-276]:** jumlah kasus per berkas pada bagian per tiket di bawah adalah angka saat tiket selesai, kecuali yang diberi penanda "sekarang N" (dihitung ulang dari berkas di `d37ed82`). Tiket berikutnya menambah kasus pada berkas yang sama (mis. `QueuePollingTest` 8, `PatientAppointmentShowTest` Browser 16, `StaffPatientIndexTest` Browser 6, `notification-bell.test.tsx` 17, `patient-top-bar.test.tsx` 4 `it` per 24 Nov 2026), jadi angka lama bukan jumlah terkini. Jumlah terkini per suite ada di bagian Jalur M12 di bawah (angka F2 jalur L).
