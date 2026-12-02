@@ -383,6 +383,8 @@ describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
         expect(title.className).not.toContain('text-xl');
         // Cek ulang 390: padding rapat agar tanggal pendek muat utuh di samping panah dan "Hari ini".
         expect(title.className).toContain('px-1');
+        // D-329 (R3 no. 8): padding bawaan tombol ber-ikon (`px-3`) menimpa `px-1`; `px-1!` memaksa padding rapat.
+        expect(title.className.split(' ')).toContain('px-1!');
     });
 
     it('ponsel Hari: pemilih dokter tanpa "Semua dokter", bawaan dokter pertama (tafsiran orchestrator)', () => {
@@ -457,10 +459,12 @@ describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
         expect(
             document.querySelector('[data-toolbar-item="today"]')?.className,
         ).toContain('shrink-0');
-        // Cek ulang 390 putaran 2: "Hari ini" rapat agar tanggal pendek "Sel, 1 Des 2026" muat utuh.
+        // D-329 (R3 no. 8): judul pendek terpanjang ("Kam, 20 Agu 2026", ±141px di 16px/600) muat utuh di 390: "Hari ini"
+        // `px-2` dan jarak baris 1 `gap-1` (sebelumnya `px-3` + `gap-2`, cek ulang 390 putaran 2).
         expect(
             document.querySelector('[data-toolbar-item="today"]')?.className,
-        ).toMatch(/(^|\s)px-3(\s|$)/);
+        ).toMatch(/(^|\s)px-2(\s|$)/);
+        expect(date?.parentElement?.className).toMatch(/(^|\s)gap-1(\s|$)/);
     });
 
     it('B5 ponsel: baris 2 = tampilan + dokter + menunggu dalam satu baris (tanpa bungkus); dokter mengisi sisa lebar', () => {

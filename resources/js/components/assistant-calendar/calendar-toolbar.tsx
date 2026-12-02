@@ -133,7 +133,7 @@ export function CalendarToolbar({
             data-toolbar-item="today"
             type="button"
             variant="outline"
-            className={cn('h-11 shrink-0 md:h-10', phone && 'px-3')}
+            className={cn('h-11 shrink-0 md:h-10', phone && 'px-2')}
             disabled={filters.date === calendar.today}
             onClick={() => visit({ date: calendar.today })}
         >
@@ -315,7 +315,8 @@ export function CalendarToolbar({
                 className="flex flex-col gap-3 xl:flex-row xl:items-center"
             >
                 {phone ? (
-                    <div className="flex min-w-0 items-center gap-2">
+                    // D-329: `gap-1` + "Hari ini" `px-2` agar judul pendek terpanjang ("Kam, 20 Agu 2026") muat utuh di 390.
+                    <div className="flex min-w-0 items-center gap-1">
                         {date}
                         {arrows}
                         {today}

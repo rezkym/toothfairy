@@ -51,7 +51,8 @@ export function CalendarDateTitle({
                     aria-label={dateTriggerLabel(fullTitle, title)}
                     className={cn(
                         'h-11 w-full min-w-0 justify-start gap-1 font-semibold text-foreground md:h-10',
-                        compact ? 'px-1 text-base' : 'px-2 text-xl',
+                        // Ponsel: `px-1!` mengalahkan padding bawaan tombol ber-ikon (`px-3`) agar judul muat utuh di 390 (D-329).
+                        compact ? 'px-1! text-base' : 'px-2 text-xl',
                     )}
                 >
                     <span className="truncate">{title}</span>
