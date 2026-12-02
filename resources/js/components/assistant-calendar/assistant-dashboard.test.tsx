@@ -730,6 +730,91 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         expect(card(1).className).not.toContain('border-dashed');
     });
 
+    // D-328: sesi kosong tidak tampil; saat drag tujuan sah muncul samar, lepas → dialog pindah sesi yang sama; dialog
+    // "Pindahkan…" tetap menawarkan sesi kosong (data server tetap memuat semua sesi).
+    describe('D-328 — sesi kosong', () => {
+        const withEmpty = (): AssistantDashboardProps =>
+            props({
+                calendar: makeCalendar({
+                    columns: [
+                        makeColumn({
+                            sessions: [
+                                makeSession({ appointments: APPOINTMENTS }),
+                            ],
+                        }),
+                        makeColumn({
+                            key: 'doctor-8',
+                            doctor: { id: 8, display_name: 'drg. Sari' },
+                            sessions: [
+                                makeSession({
+                                    id: 11,
+                                    doctor_id: 8,
+                                    doctor_name: 'drg. Sari',
+                                    filled_capacity: 0,
+                                    remaining_capacity: 5,
+                                }),
+                            ],
+                        }),
+                    ],
+                }),
+            });
+        const emptyBand = () =>
+            document.querySelector('[data-test="calendar-session-11"]');
+
+        it('lepas drag keyboard di sesi kosong membuka dialog pindah sesi; pita tujuan samar selama dialog, hilang setelah Kembali', () => {
+            vi.useFakeTimers();
+            render(<AssistantDashboard {...withEmpty()} />);
+
+            expect(emptyBand()).toBeNull();
+
+            card(1).focus();
+            fireEvent.keyDown(card(1), { key: ' ', code: 'Space' });
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
+
+            expect(emptyBand()).not.toBeNull();
+
+            act(() => {
+                fireEvent.keyDown(card(1), {
+                    key: 'ArrowRight',
+                    code: 'ArrowRight',
+                });
+            });
+            act(() => {
+                fireEvent.keyDown(card(1), { key: 'Enter', code: 'Enter' });
+            });
+
+            expect(
+                screen.getByRole('dialog', {
+                    name: /^Pindahkan Ani ke sesi 09\.00–12\.00/,
+                }),
+            ).toBeTruthy();
+            expect(emptyBand()?.className).toContain('border-dashed');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(emptyBand()).toBeNull();
+        });
+
+        it('dialog dari tombol "Pindahkan…" tetap menawarkan sesi kosong walau pitanya tidak tampil', () => {
+            render(<AssistantDashboard {...withEmpty()} />);
+
+            expect(emptyBand()).toBeNull();
+
+            act(() => panelProps.current?.onMoveRequest?.(1, card(1)));
+
+            const rows = screen
+                .getAllByRole('radio')
+                .map((radio) => radio.closest('label')?.textContent ?? '');
+
+            expect(
+                rows.filter((text) => text.includes('drg. Sari')),
+            ).toHaveLength(1);
+        });
+    });
+
     it('Tolak cepat membuka RejectDialog (dipakai ulang) dengan nama pasien', () => {
         render(
             <AssistantDashboard

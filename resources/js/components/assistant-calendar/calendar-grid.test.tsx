@@ -261,6 +261,7 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
                     makeColumn({
                         sessions: [
                             makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
                                 branch_timezone: 'Asia/Makassar',
                                 starts_at: '2026-11-30T01:00:00.000000Z',
                                 ends_at: '2026-11-30T04:00:00.000000Z',
@@ -304,6 +305,7 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
                     makeColumn({
                         sessions: [
                             makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
                                 is_running: true,
                                 remaining_capacity: 0,
                                 filled_capacity: 5,
@@ -358,6 +360,7 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
                     makeColumn({
                         sessions: [
                             makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
                                 start_minute: 1320,
                                 end_minute: 1440,
                                 continues_after: true,
@@ -382,6 +385,7 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
                     makeColumn({
                         sessions: [
                             makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
                                 start_minute: 0,
                                 end_minute: 120,
                                 continues_before: true,
@@ -404,11 +408,13 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
                     makeColumn({
                         sessions: [
                             makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
                                 id: 1,
                                 start_minute: 540,
                                 end_minute: 720,
                             }),
                             makeSession({
+                                appointments: [makeAppointment({ id: 102 })],
                                 id: 2,
                                 start_minute: 600,
                                 end_minute: 780,
@@ -431,7 +437,11 @@ describe('CalendarGrid — skala jam tetap 80px (D-314)', () => {
                 columns: [
                     makeColumn({
                         sessions: [
-                            makeSession({ start_minute: 540, end_minute: 570 }),
+                            makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
+                                start_minute: 540,
+                                end_minute: 570,
+                            }),
                         ],
                     }),
                 ],
@@ -462,7 +472,11 @@ describe('CalendarGrid — skala jam tetap 80px (D-314)', () => {
                     makeColumn({
                         key: 'day-2026-11-30',
                         sessions: [
-                            makeSession({ start_minute: 540, end_minute: 570 }),
+                            makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
+                                start_minute: 540,
+                                end_minute: 570,
+                            }),
                         ],
                     }),
                 ],
@@ -646,14 +660,20 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
         expect(cards()[0].className).toContain('min-h-11');
     });
 
-    it('ponsel, pita 30 menit tanpa pendaftaran: satu kontrol Daftarkan setinggi pita, area sentuh diperluas', () => {
+    // D-328: pita kosong tidak lagi tampil, jadi kontrol tunggal diuji di pita 30 menit berisi 1 pasien + walk-in: kotak dan
+    // chip "Daftarkan" sebaris sama-sama setinggi pita dengan area sentuh diperluas (design/04 §14.4 tabel "30 menit, 1, ya").
+    it('ponsel, pita 30 menit 1 pasien + walk-in: satu baris kontrol (kotak + chip "Daftarkan") setinggi pita, area sentuh diperluas', () => {
         phone = true;
-        renderGrid(
+        const { onOpenSessionList } = renderGrid(
             makeCalendar({
                 columns: [
                     makeColumn({
                         sessions: [
-                            makeSession({ start_minute: 540, end_minute: 570 }),
+                            makeSession({
+                                start_minute: 540,
+                                end_minute: 570,
+                                appointments: [makeAppointment()],
+                            }),
                         ],
                     }),
                 ],
@@ -661,19 +681,32 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
         );
 
         const band = byTest('calendar-session-10');
-        const button = screen.getByRole('button', {
-            name: /Daftarkan pasien walk-in/,
+        const chip = screen.getByRole('button', {
+            name: /untuk mendaftarkan pasien$/,
         });
 
         expect(band.className).toContain('py-0');
-        expect(button.className).toContain('h-full');
-        expect(button.className).toContain('after:-inset-y-0.5');
+        expect(cards()).toHaveLength(1);
+
+        for (const control of [cards()[0], chip]) {
+            expect(control.className).toContain('h-full');
+            expect(control.className).toContain('after:-inset-y-0.5');
+        }
+
+        expect(
+            screen.queryByRole('button', { name: /Daftarkan pasien walk-in/ }),
+        ).toBeNull();
+
+        fireEvent.click(chip);
+
+        expect(onOpenSessionList).toHaveBeenCalled();
     });
 });
 
 describe('CalendarGrid — ruang kosong untuk walk-in (D-309, D-318 (6))', () => {
     it('tersedia: tombol "Daftarkan" tampak hanya saat hover/fokus, nama lengkap, memanggil openWalkIn', () => {
-        const session = makeSession();
+        // D-328: sesi kosong tidak tampil, jadi "Daftarkan" diuji di pita berisi satu pasien (sisa ruang muat area).
+        const session = makeSession({ appointments: [makeAppointment()] });
         const { onOpenWalkIn } = renderGrid(
             makeCalendar({ columns: [makeColumn({ sessions: [session] })] }),
         );
@@ -699,7 +732,13 @@ describe('CalendarGrid — ruang kosong untuk walk-in (D-309, D-318 (6))', () =>
         phone = true;
         renderGrid(
             makeCalendar({
-                columns: [makeColumn({ sessions: [makeSession()] })],
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({ appointments: [makeAppointment()] }),
+                        ],
+                    }),
+                ],
             }),
         );
 
@@ -723,6 +762,7 @@ describe('CalendarGrid — ruang kosong untuk walk-in (D-309, D-318 (6))', () =>
                     makeColumn({
                         sessions: [
                             makeSession({
+                                appointments: [makeAppointment({ id: 101 })],
                                 walk_in: {
                                     available: false,
                                     reason: 'Kuota penuh.',
