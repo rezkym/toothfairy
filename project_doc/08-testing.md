@@ -312,6 +312,19 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | **Keyboard:** Spasi mengambil (sesi kosong muncul), panah kanan sampai ke sesi kosong (menyala, diumumkan "Sesi {jam}–{jam}, {dokter}, sisa {n}."), Enter lepas → dialog pindah sesi | D-328, D-316 (f), `07` §5a |
 | Ponsel 390 pita 30 menit berurutan **[diganti D-328: tiap pita berisi 1 pasien + walk-in, satu baris = kotak + chip "Daftarkan" setinggi 40px dengan area sentuh 44px; batas dua pita mengenai kontrol; chip → daftar sesi → walk-in]** (dulu pita kosong berisi kontrol "Daftarkan") | D-314, D-328, `design/04` §14.4, §14.9 |
 
+
+**Harapan Browser test tanpa wadah (K4) [D-360..D-371; keputusan user D-360, 2 Des 2026; diambil dari `design/04` §14.3–§14.11, bukan dari kode].** Test v1/v2 yang mengunci anatomi lama (latar `--muted` pita, chip pil "+N pasien", latar `--card` pita samar, inset 4px) diubah menurut D-360 dengan harapan setara atau lebih ketat (ATURAN-V2 §3); baris tabel v2 di atas yang menyebut "pita" dibaca "rentang sesi tanpa permukaan" dan "chip" dibaca "tombol teks".
+
+| Kasus K4 | Dasar |
+|---|---|
+| **Sesi tanpa permukaan:** latar transparan, garis 0px, radius 0px, tanpa bayangan; label dan daftar kotak tanpa latar dan `z-index` `auto` (tanpa tambalan) | D-360, D-362, D-369, `design/04` §14.4 |
+| **Latar kotak = token `-soft` status:** Terdaftar `--info-soft`, Menunggu `--warning-soft`, Selesai `--success-soft`; tanpa garis kiri | D-363, `design/04` §14.5 |
+| **Slot "Daftarkan":** `opacity` 0 saat diam, 1 saat hover sesi dan saat fokus di dalam sesi; garis putus-putus `--input` | D-367, `design/04` §14.4 |
+| **"+N lainnya":** tombol teks tanpa latar/garis membuka panel daftar pasien sesi (juga v1 sesi 30 menit: "+2 lainnya" → "+3 lainnya") | D-366, `design/04` §14.4, §14.12 |
+| **Tanpa geser mendatar** halaman di 390, 768, 1440 (Hari) | D-360, `design/04` §14.9 |
+| Diubah: tujuan terlarang tetap transparan (dulu `--muted`); sesi kosong saat drag tanpa latar (dulu `--card`), garis putus-putus 1px tetap; lebar sesi diam = kolom − 2 × 2px (dulu − 2 × 4px) | D-368, D-361 |
+| Tetap: ±8 jam di 1440×900 (test pertama v2), kotak 32px, ponsel 30 menit kontrol tunggal 44px | D-314, D-371 |
+
 ## 4. Pemetaan TC PRD → test
 
 > **Catatan penyelarasan 24 Nov 2026 [D-276]:** jumlah kasus per berkas pada bagian per tiket di bawah adalah angka saat tiket selesai, kecuali yang diberi penanda "sekarang N" (dihitung ulang dari berkas di `d37ed82`). Tiket berikutnya menambah kasus pada berkas yang sama (mis. `QueuePollingTest` 8, `PatientAppointmentShowTest` Browser 16, `StaffPatientIndexTest` Browser 6, `notification-bell.test.tsx` 17, `patient-top-bar.test.tsx` 4 `it` per 24 Nov 2026), jadi angka lama bukan jumlah terkini. Jumlah terkini per suite ada di bagian Jalur M12 di bawah (angka F2 jalur L).
