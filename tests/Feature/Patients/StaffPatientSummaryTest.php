@@ -88,11 +88,13 @@ it('D-341 Q12, D-242, D-244: Admin cabang dan Superadmin menerima recent_visits 
         'superadmin' => User::factory()->withCurrentConsent()->create()->assignRole('superadmin'),
     };
 
-    $page = ($this->open)($user);
+    foreach ([[], ['tab' => 'visits']] as $query) {
+        $page = ($this->open)($user, $query);
 
-    expect($page->inertiaProps('summary'))->toBeArray()
-        ->and($page->inertiaProps('summary.recent_visits'))->toBeNull()
-        ->and($page->inertiaProps('can_view_clinical'))->toBeFalse();
+        expect($page->inertiaProps('summary'))->toBeArray()->toHaveKeys(['upcoming_appointments', 'recent_visits'])
+            ->and($page->inertiaProps('summary.recent_visits'))->toBeNull()
+            ->and($page->inertiaProps('can_view_clinical'))->toBeFalse();
+    }
 })->with(['admin', 'superadmin']);
 
 it('D-341 Q10: hanya status belum final yang mendatang (pending_approval, registered, waiting, in_service, late)', function (AppointmentStatus $status, bool $listed) {

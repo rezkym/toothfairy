@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -98,15 +99,20 @@ it('D-255: kata cari kurang dari 2 huruf atau lebih dari 150 ditolak, tab tak di
 
 it('D-255, D-244 butir 4: tanpa hak baca klinis tab klinis tidak dimuat walau diminta lewat URL', function () {
     $visit = ($this->makeVisit)();
+    $visit->appointment->update(['status' => AppointmentStatus::Completed]);
+    MedicalRecord::factory()->create([
+        'visit_id' => $visit->id,
+        'complaint' => 'Keluhan klinis unik fixture',
+        'diagnosis' => 'Diagnosis klinis unik fixture',
+    ]);
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
 
     foreach (['visits', 'files', 'follow-ups'] as $tab) {
         $page = $this->actingAs($superadmin)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => $tab]))->assertOk();
-        // D-341: nama dokter kini boleh tampil lewat kartu "Pendaftaran mendatang" (data operasional), jadi penanda kebocoran data klinis
-        // adalah kunjungan itu sendiri (tautan ke `staff/visits/show`, termasuk bentuk berlolos slash di JSON Inertia) dan `recent_visits`.
         expect($page->inertiaProps('visits'))->toBeNull()->and($page->inertiaProps('files'))->toBeNull()->and($page->inertiaProps('follow_ups'))->toBeNull()
             ->and($page->inertiaProps('summary.recent_visits'))->toBeNull()
-            ->and($page->getContent())->not->toContain("/staff/visits/{$visit->id}")->not->toContain("\\/staff\\/visits\\/{$visit->id}");
+            ->and($page->getContent())->not->toContain('drg. Rina Pertama')
+            ->and($page->getContent())->not->toContain('Keluhan klinis unik fixture')->not->toContain('Diagnosis klinis unik fixture');
     }
 });
 
