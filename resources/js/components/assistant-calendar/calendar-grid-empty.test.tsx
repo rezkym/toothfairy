@@ -26,8 +26,11 @@ import type {
 // saat drag, sesi kosong yang tujuan sah (`isValidTarget`) muncul samar sebagai pita tujuan lalu hilang lagi saat batal; sesi
 // berisi pending saja atau pasien berstatus akhir tetap tampil; pita yang sudah tampil tidak bergeser/berubah lebar; celah
 // "Tidak tersedia" tidak menganggap sesi kosong sebagai celah (sesi tetap sesi, hanya tidak digambar); kolom yang semua
-// sesinya kosong tetap tampil. Rancangan pelaksanaan disetujui orchestrator (`msg_4276bed5aeee`): lajur dihitung dari semua
-// sesi; pita tujuan tetap samar selama dialog Pindahkan terbuka. design/04 §14.4, §14.11; design/07 §5a.
+// sesinya kosong tetap tampil. Rancangan pelaksanaan disetujui orchestrator (`msg_4276bed5aeee`): pita tujuan tetap samar
+// selama dialog Pindahkan terbuka. D-329 (keputusan orchestrator turunan D-328, R3-REVIEW): garis pita samar putus-putus
+// `--input` 1px di semua sisi; lajur saat diam hanya dari sesi yang tampil (pita berisi lebar penuh), saat drag dari semua
+// pita yang dirender; pada pindah sesi sukses pita tujuan tetap ditahan sampai kalender baru tiba (tanpa kedip), batal =
+// lepas seketika. design/04 §14.4, §14.11; design/07 §5a.
 let phone = false;
 
 beforeEach(() => {
@@ -453,7 +456,7 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
             ],
         });
 
-    it('Spasi mengambil: sesi kosong sah muncul samar (putus-putus --border, latar --card, label jam · 0/5, tanpa "Daftarkan"); yang tidak sah tetap tersembunyi', () => {
+    it('Spasi mengambil: sesi kosong sah muncul samar (putus-putus --input 1px semua sisi, latar --card, label jam · 0/5, tanpa "Daftarkan"); yang tidak sah tetap tersembunyi', () => {
         renderGrid(twoDoctors());
 
         expect(band(11)).toBeNull();
@@ -464,7 +467,11 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
 
         expect(target).not.toBeNull();
         expect(target.className).toContain('border-dashed');
-        expect(target.className).toContain('border-border');
+        // D-329: garis `--input` 1px di semua sisi (tanpa garis kiri 2px pita biasa, tanpa `--border`).
+        expect(target.className.split(' ')).toContain('border');
+        expect(target.className).toContain('border-input');
+        expect(target.className).not.toContain('border-l-2');
+        expect(target.className).not.toContain('border-border');
         expect(target.className).toContain('bg-card');
         expect(target.className).not.toContain('bg-primary-soft');
         expect(target.className).not.toContain('opacity');
@@ -537,6 +544,97 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
         expect(band(11)).toBeNull();
     });
 
+    it('pindah sesi sukses: pita tujuan tetap ditahan setelah dialog tertutup sampai kalender baru tiba (tanpa kedip) [D-329]', () => {
+        const calendar = twoDoctors();
+        const { props, rerender } = renderGrid(calendar);
+
+        pickUp(1);
+        press('ArrowRight');
+        press('Enter');
+
+        rerender(<CalendarGrid {...props} movingAppointmentId={1} />);
+
+        // Sukses (halaman): dialog ditutup dan kotak pengganti 99 menunggu reload (`pendingFocusId`) pada render yang sama.
+        rerender(
+            <CalendarGrid
+                {...props}
+                movingAppointmentId={null}
+                pendingFocusId={99}
+            />,
+        );
+
+        expect(band(11)).not.toBeNull();
+        expect(band(11)?.className).toContain('border-dashed');
+
+        // Kalender baru tiba: sesi 11 berisi pengganti → pita biasa (bukan samar), tanpa pernah hilang.
+        const reloaded = makeCalendar({
+            columns: [
+                calendar.columns[0],
+                {
+                    ...calendar.columns[1],
+                    sessions: calendar.columns[1].sessions.map((session) =>
+                        session.id === 11
+                            ? {
+                                  ...session,
+                                  filled_capacity: 1,
+                                  remaining_capacity: 4,
+                                  appointments: [
+                                      makeAppointment({
+                                          id: 99,
+                                          patient_name: 'Ani',
+                                      }),
+                                  ],
+                              }
+                            : session,
+                    ),
+                },
+            ],
+        });
+
+        rerender(
+            <CalendarGrid
+                {...props}
+                calendar={reloaded}
+                movingAppointmentId={null}
+                pendingFocusId={99}
+            />,
+        );
+
+        expect(band(11)).not.toBeNull();
+        expect(band(11)?.className).not.toContain('border-dashed');
+        expect(card(99)).not.toBeNull();
+        expect(band(12)).toBeNull();
+    });
+
+    it('pindah sesi sukses lalu sesi tujuan tetap kosong setelah kalender baru (fokus selesai): pita tidak lagi ditahan [D-329]', () => {
+        const calendar = twoDoctors();
+        const { props, rerender } = renderGrid(calendar);
+
+        pickUp(1);
+        press('ArrowRight');
+        press('Enter');
+        rerender(<CalendarGrid {...props} movingAppointmentId={1} />);
+        rerender(
+            <CalendarGrid
+                {...props}
+                movingAppointmentId={null}
+                pendingFocusId={99}
+            />,
+        );
+
+        expect(band(11)).not.toBeNull();
+
+        rerender(
+            <CalendarGrid
+                {...props}
+                movingAppointmentId={null}
+                pendingFocusId={null}
+            />,
+        );
+
+        expect(band(11)).toBeNull();
+    });
+
     it('kotak tanpa can_reschedule (Menunggu): sesi kosong lain tidak sah, tetap tersembunyi', () => {
         renderGrid(
             makeCalendar({
@@ -570,7 +668,7 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
         expect(band(11)).toBeNull();
     });
 
-    it('pita dan kotak yang tampil tidak bergeser atau berubah lebar saat sesi kosong beririsan muncul dan hilang', () => {
+    it('lajur [D-329]: diam = pita berisi lebar penuh walau ada sesi kosong beririsan; drag = berbagi lajur dengan pita samar; batal = lebar penuh lagi', () => {
         const calendar = makeCalendar({
             columns: [
                 makeColumn({
@@ -585,30 +683,33 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
             band: band(10)?.className,
             top: slot(band(10) as HTMLElement, '--slot-top'),
             height: slot(band(10) as HTMLElement, '--slot-height'),
-            cards: [card(1).className, card(2).className],
         });
 
         renderGrid(calendar);
 
         const atRest = layout();
 
-        // Lajur dihitung dari semua sesi (termasuk yang kosong): sesi tampil sudah setengah lebar saat diam.
-        expect(atRest.band).toContain('w-1/2');
+        // Lajur saat diam hanya dari sesi yang tampil: sesi kosong tersembunyi tidak menyita separuh kolom.
+        expect(atRest.band).toContain('w-full');
         expect(atRest.band).toContain('left-0');
+        expect(atRest.band).not.toContain('w-1/2');
         expect(band(13)).toBeNull();
 
         pickUp(1);
 
+        // Saat drag lajur dari semua pita yang dirender (termasuk pita samar): keduanya berbagi kolom.
+        expect(band(10)?.className).toContain('w-1/2');
+        expect(band(10)?.className).toContain('left-0');
         expect(band(13)?.className).toContain('w-1/2');
         expect(band(13)?.className).toContain('left-1/2');
-        expect(layout()).toEqual({
-            ...atRest,
-            cards: [expect.any(String), atRest.cards[1]],
-        });
+        expect(slot(band(10) as HTMLElement, '--slot-top')).toBe(atRest.top);
+        expect(slot(band(10) as HTMLElement, '--slot-height')).toBe(
+            atRest.height,
+        );
 
         press('Escape');
 
         expect(band(13)).toBeNull();
-        expect(layout().band).toBe(atRest.band);
+        expect(layout()).toEqual(atRest);
     });
 });

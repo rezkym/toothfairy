@@ -562,6 +562,9 @@ it('D-328, D-316, design/04 §14.11, §14.13 [08 §3d]: drag pointer ke sesi kos
         ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).borderTopStyle", 'dashed')
         ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--card'), true)
         ->assertSeeIn("@calendar-session-label-{$target->id}", "{$range} · 0/5");
+    // D-329: garis putus-putus `--input` 1px di keempat sisi (tanpa garis kiri 2px pita biasa).
+    expect($page->script("() => { const s = getComputedStyle(document.querySelector('{$band}')); return [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth, s.borderLeftStyle, s.borderTopColor === ".cal2TokenColor('--input', 'borderTopColor').', s.borderLeftColor === '.cal2TokenColor('--input', 'borderTopColor').']; }'))
+        ->toBe(['1px', '1px', '1px', '1px', 'dashed', true, true], 'pita samar: putus-putus --input 1px di semua sisi');
     $ownDuring = $page->script(cal2BandLook($session->id));
     expect([$ownDuring['left'], $ownDuring['width']])->toBe([$ownBefore['left'], $ownBefore['width']], 'pita asal tidak bergeser atau berubah lebar');
 
@@ -579,14 +582,17 @@ it('D-328, D-316, design/04 §14.11, §14.13 [08 §3d]: drag pointer ke sesi kos
         ->assertPresent($band)
         ->assertScript('() => document.querySelector(\'[data-test="move-appointment-dialog"] button[type="submit"]\').disabled', true)
         ->assertScript(CAL_DIALOG_SETTLED, true)
-        ->type('#reason', 'Dokter berhalangan')
-        ->click(CAL_MOVE_DIALOG.' button[type="submit"]')
+        ->type('#reason', 'Dokter berhalangan');
+    // D-329 (tanpa kedip): catat bila pita tujuan pernah hilang dari DOM antara kirim dan kalender baru tiba.
+    $page->script("() => { window.__bandGone = false; new MutationObserver(() => { if (document.querySelector('{$band}') === null) window.__bandGone = true; }).observe(document.body, { childList: true, subtree: true }); }");
+    $page->click(CAL_MOVE_DIALOG.' button[type="submit"]')
         ->assertMissing(CAL_MOVE_DIALOG)
         ->assertScript(calToast("Budi Santoso dipindah ke sesi {$range} WIB, nomor antrean 1."), true);
 
     $replacement = Appointment::query()->where('appointment_session_id', $target->id)->where('patient_id', $budi->patient_id)->sole();
     // Sesi tujuan kini tidak kosong: pita biasa (latar --muted) berisi kotak pengganti tersorot "Baru" dan terfokus.
     $page->assertPresent($band.' [data-test="calendar-card-'.$replacement->id.'"]')
+        ->assertScript('() => window.__bandGone', false)
         ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--muted'), true)
         ->assertSeeIn(calCard($replacement), 'Baru')
         ->assertScript(CAL_ACTIVE, "calendar-card-{$replacement->id}");
@@ -639,4 +645,58 @@ it('D-328, D-316 (f), design/04 §14.11, design/07 §2d, §5a [08 §3d]: keyboar
         ->assertScript(calLive('Dilepas\\. Konfirmasi di dialog\\.'), true)
         ->assertSeeIn(CAL_MOVE_DIALOG, 'Pindahkan Budi Santoso ke sesi')
         ->assertSeeIn(CAL_MOVE_DIALOG, 'Alasan pindah jadwal');
+});
+
+it('D-329, D-328, design/04 §14.4, §14.11 [08 §3d, R3-REVIEW no. 3]: sesi kosong beririsan — diam: pita berisi lebar penuh; drag: berbagi lajur dengan pita samar; lepas tepat di sesi kosong setelah pergeseran → dialog sesi itu → pengganti tampil', function () {
+    [, $doctor, $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Registered]);
+    // Sesi kosong dokter yang sama, beririsan di tengah sesi berisi (pola data demo 13.00–16.00 berisi + 13.30–14.00 kosong).
+    $empty = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
+        'starts_at' => $session->starts_at->addMinutes(60), 'ends_at' => $session->starts_at->addMinutes(120),
+    ]);
+    $budi = $appointments['Budi Santoso'];
+    $range = cal2Range($empty);
+    $band = '[data-test="calendar-session-'.$empty->id.'"]';
+    $column = '[data-test="calendar-column-doctor-'.$doctor->id.'"]';
+
+    $page = calPage()->assertMissing($band);
+    $columnWidth = $page->script("() => document.querySelector('{$column}').getBoundingClientRect().width");
+    $atRest = $page->script(cal2BandLook($session->id));
+    // Diam: lajur hanya dari sesi tampil — pita berisi selebar kolom (dikurangi inset 2 × 4px).
+    expect(abs($atRest['width'] - ($columnWidth - 8)))->toBeLessThanOrEqual(1, 'diam: pita berisi lebar penuh');
+
+    cal2PointerDragToHidden($page, '[data-test="calendar-card-'.$budi->id.'"]', $band, 30);
+    $during = $page->script(cal2BandLook($session->id));
+    $shown = $page->script(cal2BandLook($empty->id));
+    // Drag: pita berisi dan pita samar berbagi kolom (setengah-setengah), pita samar di kanan.
+    expect(abs($during['width'] - $atRest['width'] / 2))->toBeLessThanOrEqual(2, 'drag: pita berisi setengah lebar')
+        ->and(abs($shown['width'] - $atRest['width'] / 2))->toBeLessThanOrEqual(2, 'drag: pita samar setengah lebar')
+        ->and($shown['left'])->toBeGreaterThan($during['left'] + $during['width'] - 2)
+        ->and($shown['border'])->toBe('dashed');
+    // Pointer sudah di pita samar yang baru diukur: menyala (dnd-kit mengukur ulang setelah pergeseran).
+    $page->assertSeeIn('@calendar-drag-ghost-helper', "Pindah ke {$range} WIB (sisa 5)")
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--primary-soft'), true);
+    calPointerUp($page);
+
+    $page->assertPresent(CAL_MOVE_DIALOG)
+        ->assertSeeIn(CAL_MOVE_DIALOG, "Pindahkan Budi Santoso ke sesi {$range}")
+        ->assertScript(CAL_DIALOG_SETTLED, true)
+        ->type('#reason', 'Dokter berhalangan')
+        ->click(CAL_MOVE_DIALOG.' button[type="submit"]')
+        ->assertMissing(CAL_MOVE_DIALOG);
+
+    $replacement = Appointment::query()->where('appointment_session_id', $empty->id)->where('patient_id', $budi->patient_id)->sole();
+    $page->assertPresent($band.' [data-test="calendar-card-'.$replacement->id.'"]')
+        ->assertScript(CAL_ACTIVE, "calendar-card-{$replacement->id}");
+});
+
+it('D-329, design/04 §14.9 [08 §3d, R3-REVIEW no. 8]: ponsel 390 — judul tanggal pendek utuh untuk nama hari dan bulan terlebar', function () {
+    calFixture();
+
+    // "Kam, 20 Agu 2026" dan "Jum, 28 Agu 2026" = judul pendek terlebar 2026–2027 (16px/600); "Min" dan "Sen" sebagai pembanding.
+    foreach (['2026-08-20' => 'Kam, 20 Agu 2026', '2026-08-28' => 'Jum, 28 Agu 2026', '2026-08-30' => 'Min, 30 Agu 2026', '2026-11-30' => 'Sen, 30 Nov 2026'] as $date => $title) {
+        $page = calPage(390, 844, "/staff/dashboard?date={$date}")->assertSeeIn('@calendar-date-title', $title);
+        $fit = $page->script('() => { const s = document.querySelector(\'[data-test="calendar-date-title"] span\'); return { fits: s.scrollWidth <= s.clientWidth, page: document.documentElement.scrollWidth <= window.innerWidth }; }');
+        expect($fit)->toBe(['fits' => true, 'page' => true], "390: judul \"{$title}\" utuh tanpa elipsis, halaman tanpa gulir mendatar");
+    }
 });
