@@ -101,24 +101,24 @@ export default function AuditLog({
                             perPage={query[DEFAULT_QUERY_KEYS.perPage] ?? null}
                         />
                     }
-                />
-
-                <section className="space-y-3">
-                    <AuditLogTable
-                        logs={logs}
-                        onOpen={(log) => {
-                            setSelected(log);
-                            setOpen(true);
-                        }}
-                        emptyState={
-                            <p data-test="audit-log-empty">
-                                {auditLogHasFilters(filters)
-                                    ? 'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.'
-                                    : 'Belum ada catatan audit.'}
-                            </p>
-                        }
-                    />
-                </section>
+                >
+                    <section className="space-y-3">
+                        <AuditLogTable
+                            logs={logs}
+                            onOpen={(log) => {
+                                setSelected(log);
+                                setOpen(true);
+                            }}
+                            emptyState={
+                                <p data-test="audit-log-empty">
+                                    {auditLogHasFilters(filters)
+                                        ? 'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.'
+                                        : 'Belum ada catatan audit.'}
+                                </p>
+                            }
+                        />
+                    </section>
+                </DataTableToolbar>
             </div>
 
             <AuditLogSheet

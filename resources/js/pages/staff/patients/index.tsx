@@ -68,16 +68,16 @@ export default function PatientsIndex({
                         minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
                         error: errors.q,
                     }}
-                />
-
-                <section className="space-y-3">
-                    <PatientList
-                        patients={patients}
-                        searched={filters.q !== null}
-                        canWalkIn={canWalkIn}
-                        showLastVisit={can_view_clinical}
-                    />
-                </section>
+                >
+                    <section className="space-y-3">
+                        <PatientList
+                            patients={patients}
+                            searched={filters.q !== null}
+                            canWalkIn={canWalkIn}
+                            showLastVisit={can_view_clinical}
+                        />
+                    </section>
+                </DataTableToolbar>
             </div>
         </>
     );

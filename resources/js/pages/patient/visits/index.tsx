@@ -59,16 +59,16 @@ export default function VisitIndex({ visits, members, filters }: Props) {
                         minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
                         error: errors.q,
                     }}
-                />
-
-                <PatientVisitTable
-                    visits={visits}
-                    emptyState={
-                        filters.q === null
-                            ? 'Belum ada riwayat kunjungan.'
-                            : 'Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
+                >
+                    <PatientVisitTable
+                        visits={visits}
+                        emptyState={
+                            filters.q === null
+                                ? 'Belum ada riwayat kunjungan.'
+                                : 'Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
+                        }
+                    />
+                </DataTableToolbar>
             </div>
         </>
     );

@@ -65,7 +65,12 @@ export function DataTableSortSelect<Row extends RowData>({
         : DEFAULT_VALUE;
 
     return (
-        <div className={cn('grid gap-2', SORT_SELECT_CLASS[layout])}>
+        <div
+            className={cn(
+                'grid min-w-0 flex-1 gap-2',
+                SORT_SELECT_CLASS[layout],
+            )}
+        >
             <Label htmlFor={triggerId}>{SORT_BY_LABEL}</Label>
             <Select
                 value={current}

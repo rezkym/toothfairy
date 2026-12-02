@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { StaffPatientFollowUp } from '@/components/follow-ups/follow-up';
 import { StaffPatientFollowUpTable } from '@/components/follow-ups/staff-patient-follow-up-table';
@@ -37,11 +38,14 @@ function TabSearch({
     tab,
     label,
     placeholder,
+    children,
 }: {
     patient: StaffPatient;
     tab: PatientTab;
     label: string;
     placeholder: string;
+    /** Tabel berpaginasi tab ini: kolom cari tampil di baris atasnya (D-331). */
+    children: ReactNode;
 }) {
     const { errors } = usePage().props;
 
@@ -56,7 +60,9 @@ function TabSearch({
                 minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
                 error: errors.q,
             }}
-        />
+        >
+            {children}
+        </DataTableToolbar>
     );
 }
 
@@ -90,13 +96,12 @@ export function PatientTabContent({
 }: Props) {
     if (tab === 'visits' && visits !== null) {
         return (
-            <div className="space-y-4">
-                <TabSearch
-                    patient={patient}
-                    tab={tab}
-                    label="Cari kunjungan"
-                    placeholder="Dokter atau cabang"
-                />
+            <TabSearch
+                patient={patient}
+                tab={tab}
+                label="Cari kunjungan"
+                placeholder="Dokter atau cabang"
+            >
                 <StaffVisitHistoryTable
                     patientId={patient.id}
                     visits={visits}
@@ -106,19 +111,18 @@ export function PatientTabContent({
                             : 'Kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
                     }
                 />
-            </div>
+            </TabSearch>
         );
     }
 
     if (tab === 'files') {
         return files !== null && canManageFiles ? (
-            <div className="space-y-4">
-                <TabSearch
-                    patient={patient}
-                    tab={tab}
-                    label="Cari lampiran"
-                    placeholder="Nama berkas atau dokter"
-                />
+            <TabSearch
+                patient={patient}
+                tab={tab}
+                label="Cari lampiran"
+                placeholder="Nama berkas atau dokter"
+            >
                 <PatientMedicalFileTable
                     patientId={patient.id}
                     files={files}
@@ -128,7 +132,7 @@ export function PatientTabContent({
                             : 'Lampiran tidak ditemukan. Periksa ejaan kata kunci.'
                     }
                 />
-            </div>
+            </TabSearch>
         ) : (
             <NoFilePermissionAlert />
         );
@@ -136,13 +140,12 @@ export function PatientTabContent({
 
     if (tab === 'follow-ups' && followUps !== null) {
         return (
-            <div className="space-y-4">
-                <TabSearch
-                    patient={patient}
-                    tab={tab}
-                    label="Cari jadwal kontrol"
-                    placeholder="Nama dokter"
-                />
+            <TabSearch
+                patient={patient}
+                tab={tab}
+                label="Cari jadwal kontrol"
+                placeholder="Nama dokter"
+            >
                 <StaffPatientFollowUpTable
                     patientId={patient.id}
                     followUps={followUps}
@@ -152,7 +155,7 @@ export function PatientTabContent({
                             : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
                     }
                 />
-            </div>
+            </TabSearch>
         );
     }
 

@@ -85,38 +85,38 @@ export default function Users({
 
                 <UserScopeNote scoped={!canManageAll} />
 
-                <UserFilters role={filters.role} roleOptions={roleOptions} />
-
-                <section className="space-y-3">
-                    <UserTable
-                        users={users}
-                        emptyState={
-                            <p data-test="user-empty">
-                                {!canManageAll &&
-                                filters.q === null &&
-                                filters.role === null
-                                    ? 'Belum ada dokter atau asisten di cabang Anda.'
-                                    : 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.'}
-                            </p>
-                        }
-                        onEditAccess={(user) => {
-                            setAccessUser(user);
-                            setAccessOpen(true);
-                        }}
-                        onResetPassword={(user) => {
-                            setResetUser(user);
-                            setResetOpen(true);
-                        }}
-                        onToggleStatus={(user) => {
-                            setStatusUser(user);
-                            setStatusOpen(true);
-                        }}
-                        onChangePhone={(user) => {
-                            setPhoneUser(user);
-                            setPhoneOpen(true);
-                        }}
-                    />
-                </section>
+                <UserFilters role={filters.role} roleOptions={roleOptions}>
+                    <section className="space-y-3">
+                        <UserTable
+                            users={users}
+                            emptyState={
+                                <p data-test="user-empty">
+                                    {!canManageAll &&
+                                    filters.q === null &&
+                                    filters.role === null
+                                        ? 'Belum ada dokter atau asisten di cabang Anda.'
+                                        : 'Tidak ada pengguna yang cocok. Periksa kata kunci atau pilih Semua role.'}
+                                </p>
+                            }
+                            onEditAccess={(user) => {
+                                setAccessUser(user);
+                                setAccessOpen(true);
+                            }}
+                            onResetPassword={(user) => {
+                                setResetUser(user);
+                                setResetOpen(true);
+                            }}
+                            onToggleStatus={(user) => {
+                                setStatusUser(user);
+                                setStatusOpen(true);
+                            }}
+                            onChangePhone={(user) => {
+                                setPhoneUser(user);
+                                setPhoneOpen(true);
+                            }}
+                        />
+                    </section>
+                </UserFilters>
             </div>
 
             {canManageAll && (

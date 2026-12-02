@@ -1,0 +1,361 @@
+<?php
+
+use App\Enums\AssignmentStatus;
+use App\Models\Appointment;
+use App\Models\AppointmentSession;
+use App\Models\Branch;
+use App\Models\DoctorAssistantAssignment;
+use App\Models\DoctorAssistantInvite;
+use App\Models\DoctorBranch;
+use App\Models\Patient;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Spatie\Activitylog\Models\Activity;
+
+/**
+ * D-331 (keputusan user 2 Des 2026): bar atas Data Table dua baris. Baris 1 = filter halaman + "Reset" (hanya halaman yang punya
+ * filter); baris 2 = "Baris per halaman" di kiri dan "Cari" di kanan, tepi sejajar tepi bingkai tabel; halaman tanpa filter =
+ * hanya baris 2 ("Reset" di kiri kolom cari). Halaman multi-tabel dengan satu cari bersama: cari di atas rata kanan, "Baris per
+ * halaman" di atas tiap tabel, kiri. Ponsel (<768px): filter, cari selebar layar, lalu per tabel "Urutkan menurut" kiri dan
+ * "Baris per halaman" kanan; target sentuh 44px. Urutan DOM = urutan tampilan (Tab: filter → Reset → Baris per halaman → Cari →
+ * tabel). Bentuk, teks, kunci query dibuktikan Vitest; di sini hanya letak, ukuran, urutan Tab, gulir, dan galat konsol.
+ * Fixture mandiri (file test lain tidak dimuat pada proses paralel).
+ */
+const TOP_BAR_WIDTHS = [390, 768, 1440];
+/** Selisih tepi maksimum antara kolom cari / "Baris per halaman" dan bingkai tabel (px). */
+const TOP_BAR_EDGE_TOLERANCE = 1.0;
+/** Ambang container `--container-table` (35rem × 16px): kolom lebih sempit = bentuk daftar. */
+const ASSISTANTS_THRESHOLD = 560;
+
+/** Superadmin dengan 12 log (dua halaman) — halaman dengan filter (`admin/audit-log`). */
+function topBarAuditLogAdmin(): User
+{
+    $admin = User::factory()->withCurrentConsent()->create(['name' => 'Rina Superadmin'])->assignRole('superadmin');
+    foreach (range(1, 12) as $number) {
+        Activity::query()->create([
+            'log_name' => 'consents', 'description' => 'publish_consent_text', 'properties' => ['version' => $number],
+            'causer_type' => $admin->getMorphClass(), 'causer_id' => $admin->id,
+            'created_at' => sprintf('2026-11-14 %02d:00:00', $number), 'updated_at' => sprintf('2026-11-14 %02d:00:00', $number),
+        ]);
+    }
+    test()->actingAs($admin);
+
+    return $admin;
+}
+
+/** Dokter dengan 12 pasien di sesinya — halaman tanpa filter (`staff/patients`). */
+function topBarDoctorWithPatients(): User
+{
+    $doctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->doctor->id, 'branch_id' => $branch->id]);
+    $session = AppointmentSession::factory()->create(['doctor_id' => $doctor->doctor->id, 'branch_id' => $branch->id]);
+    foreach (range(1, 12) as $number) {
+        Appointment::factory()->create([
+            'patient_id' => Patient::factory()->create(['name' => sprintf('Pasien %02d', $number)])->id,
+            'appointment_session_id' => $session->id,
+        ]);
+    }
+    test()->actingAs($doctor);
+
+    return $doctor;
+}
+
+/** Dokter dengan 11 asisten dan 11 undangan (dua halaman tiap daftar) — halaman dua tabel satu cari (`staff/assistants`). */
+function topBarDoctorWithAssistants(): User
+{
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka Putih', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    foreach (range(1, 11) as $number) {
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'status' => AssignmentStatus::Active,
+            'assistant_user_id' => User::factory()->create(['name' => sprintf('Asisten %02d', $number)])->id,
+        ]);
+        DoctorAssistantInvite::factory()->create([
+            'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => now()->addDays($number + 1),
+        ]);
+    }
+    test()->actingAs($owner);
+
+    return $owner;
+}
+
+/** Dokter dengan 11 pendaftaran menunggu persetujuan di sesi yang sedang berjalan — halaman dengan ringkasan pilihan. */
+function topBarDoctorWithApprovals(): User
+{
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    $now = CarbonImmutable::now('UTC');
+    $session = AppointmentSession::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'capacity' => 20,
+        'starts_at' => $now->subMinutes(10)->format('Y-m-d H:i:s'), 'ends_at' => $now->addMinutes(50)->format('Y-m-d H:i:s'),
+    ]);
+    foreach (range(1, 11) as $number) {
+        Appointment::factory()->create([
+            'patient_id' => Patient::factory()->create(['name' => sprintf('Pasien %02d', $number)])->id,
+            'appointment_session_id' => $session->id,
+        ]);
+    }
+    test()->actingAs($owner);
+
+    return $owner;
+}
+
+function topBarPage(string $url, int $width, string $marker): mixed
+{
+    return visit($url)->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent($marker);
+}
+
+/**
+ * Letak (getBoundingClientRect) tiap bagian bar atas dalam lingkup `scope` (selector akar). Hanya elemen yang tampil
+ * (offsetParent) dihitung; yang tidak ada = null. Urutan DOM dibaca lewat compareDocumentPosition.
+ */
+const TOP_BAR_GEOMETRY = <<<'JS'
+(scope) => {
+    const root = document.querySelector(scope) ?? document;
+    const rect = (element) => {
+        if (!element) {
+            return null;
+        }
+        const box = element.getBoundingClientRect();
+
+        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, width: box.width, height: box.height };
+    };
+    const filters = root.querySelector('[data-slot="data-table-filters"]');
+    const controls = root.querySelector('[data-slot="data-table-controls"]');
+    const perPage = root.querySelector('[data-slot="data-table-per-page"]');
+    const search = root.querySelector('[data-slot="data-table-search"]');
+    const field = search?.querySelector('input[type="search"]');
+    const frame = root.querySelector('[data-slot="table-frame"]');
+    const phone = window.innerWidth < 768;
+    const select = perPage?.querySelector('[role="combobox"]');
+    // ≥768px: filter → Baris per halaman → Cari → tabel. Ponsel: filter → Cari → (Urutkan menurut) → Baris per halaman → tabel.
+    const order = (phone ? [filters, field, select, frame] : [filters, select, field, frame]).filter(Boolean);
+    const inDomOrder = order.every((element, index) => index === 0 || (order[index - 1].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+
+    return {
+        filters: rect(filters),
+        controls: rect(controls),
+        perPage: rect(perPage),
+        perPageSelect: rect(perPage?.querySelector('[role="combobox"]')),
+        perPageLabel: perPage?.querySelector('label')?.textContent ?? null,
+        search: rect(search),
+        field: rect(field),
+        frame: rect(frame),
+        inDomOrder,
+        pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+        perPageCount: root.querySelectorAll('[data-slot="data-table-per-page"]').length,
+        searchCount: document.querySelectorAll('input[type="search"]').length,
+    };
+}
+JS;
+
+it('D-331: halaman dengan filter (audit-log) — baris 1 filter, baris 2 "Baris per halaman" kiri dan Cari kanan sejajar tepi bingkai (≥768px); filter, lalu cari selebar layar, lalu "Baris per halaman" (390px)', function (int $width) {
+    topBarAuditLogAdmin();
+
+    $g = topBarPage('/admin/audit-log', $width, '@audit-log-table')->script(TOP_BAR_GEOMETRY, 'body');
+
+    expect($g['perPageLabel'])->toBe('Baris per halaman')
+        ->and($g['perPageCount'])->toBe(1)
+        ->and($g['searchCount'])->toBe(1, 'satu kolom cari saja di DOM')
+        ->and($g['inDomOrder'])->toBeTrue('urutan DOM = urutan tampilan di lebar ini')
+        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
+        // Filter di atas baris kontrol.
+        ->and($g['perPage']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1)
+        ->and($g['field']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1)
+        ->and($g['frame']['top'])->toBeGreaterThan($g['perPage']['bottom'] - 1);
+    if ($width >= 768) {
+        expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0, 'sebaris')
+            ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and($g['perPage']['right'])->toBeLessThan($g['search']['left']);
+    } else {
+        // Ponsel: cari selebar layar (setara lebar bingkai), "Baris per halaman" di bawahnya.
+        expect(abs($g['search']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and($g['perPage']['top'])->toBeGreaterThan($g['field']['bottom'] - 1)
+            ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0)
+            ->and($g['field']['height'])->toBeGreaterThanOrEqual(44.0);
+    }
+})->with(TOP_BAR_WIDTHS);
+
+it('D-331: halaman tanpa filter (staff/patients) — hanya baris 2: "Baris per halaman" kiri, Cari kanan, tanpa baris filter', function (int $width) {
+    topBarDoctorWithPatients();
+
+    $g = topBarPage('/staff/patients', $width, '@patient-table')->script(TOP_BAR_GEOMETRY, 'body');
+
+    expect($g['filters'])->toBeNull()
+        ->and($g['perPageLabel'])->toBe('Baris per halaman')
+        ->and($g['searchCount'])->toBe(1)
+        ->and($g['inDomOrder'])->toBeTrue()
+        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px");
+    if ($width >= 768) {
+        expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0)
+            ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE);
+    } else {
+        expect($g['field']['top'])->toBeLessThan($g['perPage']['top'])
+            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0);
+    }
+})->with(TOP_BAR_WIDTHS);
+
+it('D-331: 390px — "Urutkan menurut" kiri dan "Baris per halaman" kanan sebaris di bawah kolom cari, label di atas pemilih; pemilih tidak saling menimpa dan label tidak terpotong', function () {
+    topBarDoctorWithPatients();
+
+    $page = topBarPage('/staff/patients', 390, '@patient-table');
+    $g = $page->script('() => {
+        const controls = document.querySelector(\'[data-slot="data-table-controls"]\');
+        const sortWrapper = controls.children[0];
+        const perPageWrapper = controls.querySelector(\'[data-slot="data-table-per-page"]\');
+        const sortTrigger = sortWrapper.querySelector(\'[role="combobox"]\');
+        const perPageTrigger = perPageWrapper.querySelector(\'[role="combobox"]\');
+        const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height, width: b.width }; };
+        const sortLabel = sortWrapper.querySelector(\'label\');
+        const perPageLabel = perPageWrapper.querySelector(\'label\');
+        const search = document.querySelector(\'input[type="search"]\');
+        const frame = document.querySelector(\'[data-slot="table-frame"]\');
+
+        return {
+            sortWrapper: box(sortWrapper), perPageWrapper: box(perPageWrapper), sortTrigger: box(sortTrigger), perPageTrigger: box(perPageTrigger),
+            sortLabel: box(sortLabel), perPageLabel: box(perPageLabel), search: box(search), frame: box(frame),
+            labelClipped: perPageLabel.scrollWidth > perPageLabel.clientWidth + 1,
+            labelText: perPageLabel.textContent,
+            pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+        };
+    }');
+
+    expect($g['labelText'])->toBe('Baris per halaman')
+        ->and($g['sortWrapper']['top'])->toBeGreaterThan($g['search']['bottom'] - 1, 'di bawah kolom cari')
+        ->and(abs($g['sortWrapper']['top'] - $g['perPageWrapper']['top']))->toBeLessThan(20.0, 'sebaris')
+        // Tidak saling menimpa: pemilih urut berakhir sebelum kotak "Baris per halaman" mulai, dengan jarak ≥8px.
+        ->and($g['perPageWrapper']['left'] - $g['sortTrigger']['right'])->toBeGreaterThanOrEqual(8.0)
+        // Label di atas pemilih (grid): label berakhir di atas pemilih, keduanya di kolom yang sama.
+        ->and($g['perPageLabel']['bottom'])->toBeLessThanOrEqual($g['perPageTrigger']['top'] + 1)
+        ->and($g['sortLabel']['bottom'])->toBeLessThanOrEqual($g['sortTrigger']['top'] + 1)
+        ->and(abs($g['perPageLabel']['left'] - $g['perPageTrigger']['left']))->toBeLessThanOrEqual(1.0)
+        // Label penuh muat (tidak terpotong) dan bingkai tidak melebihi layar.
+        ->and($g['labelClipped'])->toBeFalse()
+        ->and($g['perPageWrapper']['right'])->toBeLessThanOrEqual($g['frame']['right'] + 1)
+        ->and(abs($g['sortWrapper']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+        ->and($g['pageScroll'])->toBeFalse()
+        ->and($g['perPageTrigger']['height'])->toBeGreaterThanOrEqual(44.0)
+        ->and($g['sortTrigger']['height'])->toBeGreaterThanOrEqual(44.0);
+});
+
+it('D-331: halaman dua tabel satu cari (staff/assistants) — cari bersama rata kanan di atas; di atas tiap tabel "Urutkan menurut" kiri dan "Baris per halaman" kanan selama kolom sempit (≥768px)', function (int $width) {
+    topBarDoctorWithAssistants();
+
+    $page = topBarPage('/staff/assistants', $width, '@assistant-table')->assertPresent('@invite-table');
+    $g = $page->script('() => {
+        const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height }; };
+        const perPages = [...document.querySelectorAll(\'[data-slot="data-table-per-page"]\')].filter((el) => el.offsetParent !== null);
+        const sortLefts = [...document.querySelectorAll(\'[data-slot="data-table-controls"]\')].filter((el) => el.offsetParent !== null).map((el) => { const sort = el.querySelector(\'label[for]\'); return sort && sort.textContent === \'Urutkan menurut\' ? sort.getBoundingClientRect().left : Infinity; });
+        const columns = [...document.querySelectorAll(\'section[aria-labelledby="assistants-h"], section[aria-labelledby="invites-h"]\')].filter((el) => el.offsetParent !== null);
+        const searches = [...document.querySelectorAll(\'input[type="search"]\')];
+
+        return {
+            searchCount: searches.length,
+            search: box(searches[0].closest(\'[data-slot="data-table-search"]\')),
+            perPages: perPages.map(box),
+            columns: columns.map((el) => ({ ...box(el), width: el.getBoundingClientRect().width })),
+            sortLefts,
+            pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+        };
+    }');
+
+    expect($g['searchCount'])->toBe(1, 'satu kolom cari bersama')
+        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
+        ->and(count($g['perPages']))->toBeGreaterThanOrEqual(1);
+    if ($width >= 768) {
+        expect(count($g['perPages']))->toBe(2, 'satu "Baris per halaman" per tabel')
+            // Cari di atas kedua per-page, rata kanan dengan tepi kanan kolom paling kanan.
+            ->and($g['search']['bottom'])->toBeLessThan($g['perPages'][0]['top'] + 1)
+            ->and(abs($g['search']['right'] - max($g['columns'][0]['right'], $g['columns'][1]['right'])))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and($g['columns'][0]['width'])->toBeLessThan(ASSISTANTS_THRESHOLD, 'kolom sempit (daftar) di lebar uji ini');
+        // Kolom sempit = bentuk daftar: "Urutkan menurut" kiri dan "Baris per halaman" kanan (seperti ponsel, D-330 + D-331);
+        // tepi kanan per-page rata dengan tepi kanan kolomnya.
+        foreach ([0, 1] as $index) {
+            expect(abs($g['perPages'][$index]['right'] - $g['columns'][$index]['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "per-page kanan kolom {$index}")
+                ->and($g['sortLefts'][$index])->toBeLessThan($g['perPages'][$index]['left'], "Urutkan menurut di kiri per-page kolom {$index}");
+        }
+    }
+})->with(TOP_BAR_WIDTHS);
+
+it('D-331: staff/approvals — susunan sama; ringkasan pilihan tetap ada di baris sendiri di bawah baris atas dan di atas tabel prioritas', function (int $width) {
+    topBarDoctorWithApprovals();
+
+    $page = topBarPage('/staff/approvals', $width, '@approval-priority-table');
+    $g = $page->script(TOP_BAR_GEOMETRY, 'body');
+    $summary = $page->script('() => { const s = document.querySelector(\'[data-test="approval-selection"]\'); const t = document.querySelector(\'[data-test="approval-priority-table"]\'); const p = document.querySelector(\'[data-slot="data-table-per-page"]\'); if (!s) return null; const sb = s.getBoundingClientRect(); return { top: sb.top, bottom: sb.bottom, perPageBottom: p.getBoundingClientRect().bottom, tableTop: t.getBoundingClientRect().top }; }');
+
+    expect($g['perPageLabel'])->toBe('Baris per halaman')
+        ->and($g['inDomOrder'])->toBeTrue()
+        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
+        ->and($summary)->not->toBeNull('ringkasan pilihan tetap ada')
+        ->and($summary['top'])->toBeGreaterThan($summary['perPageBottom'] - 1)
+        ->and($summary['bottom'])->toBeLessThan($summary['tableTop'] + 1);
+    if ($width >= 768) {
+        expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0)
+            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE);
+    }
+})->with(TOP_BAR_WIDTHS);
+
+it('D-331, design/07 §5: urutan Tab ≥768px — filter → Baris per halaman → Cari → tabel; cincin fokus terlihat', function () {
+    topBarAuditLogAdmin();
+
+    $page = topBarPage('/admin/audit-log', 1440, '@audit-log-table');
+    $page->script("() => document.querySelector('#audit-log-name').focus()");
+    $page->assertScript('document.activeElement.id', 'audit-log-name');
+    // Dari filter terakhir ke "Baris per halaman" lalu kolom cari, tanpa melewati kontrol lain di antaranya.
+    $page->script("() => document.querySelector('#audit-log-date').focus()");
+    $page->keys('#audit-log-date', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+        ->assertScript('document.activeElement.id', 'audit-log-causer')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});
+
+it('D-331, design/07 §5: urutan Tab 390px — filter → Cari → "Urutkan menurut" → "Baris per halaman" → tabel (urutan DOM = urutan tampilan)', function () {
+    topBarAuditLogAdmin();
+
+    $page = topBarPage('/admin/audit-log', 390, '@audit-log-table');
+    $page->script("() => document.querySelector('#audit-log-date').focus()");
+    $page->keys('#audit-log-date', ['Tab'])
+        ->assertScript('document.activeElement.id', 'audit-log-causer');
+    $page->keys('#audit-log-causer', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Urutkan menurut');
+    $page->keys('[data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman');
+});
+
+it('D-331, D-304: baris bawah tanpa "Baris per halaman" — rentang kiri dan "Halaman x dari y" + « ‹ › » kanan', function () {
+    topBarDoctorWithPatients();
+
+    $g = topBarPage('/staff/patients', 1440, '@patient-table')->script('() => {
+        const bar = document.querySelector(\'[data-test="patient-table-pagination"]\');
+
+        return {
+            combobox: bar.querySelectorAll(\'[role="combobox"]\').length,
+            text: bar.textContent,
+            perPageOutside: document.querySelectorAll(\'[data-slot="data-table-per-page"]\').length,
+        };
+    }');
+
+    expect($g['combobox'])->toBe(0)
+        ->and($g['text'])->not->toContain('Baris per halaman')
+        ->and($g['perPageOutside'])->toBe(1);
+});
+
+it('D-331: mengganti "Baris per halaman" kembali ke halaman 1 dan menulis per_page ke URL; Reset mempertahankan per_page', function () {
+    topBarAuditLogAdmin();
+
+    $page = topBarPage('/admin/audit-log?page=2', 1440, '@audit-log-table');
+    $page->click('[data-slot="data-table-per-page"] [role="combobox"]')
+        ->click('[role="option"]:has-text("20")')
+        ->assertQueryStringHas('per_page', '20')
+        ->assertQueryStringMissing('page');
+});

@@ -110,26 +110,26 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                         placeholder: 'Cari nama pasien, No. RM, atau pengaju',
                         error: errors.q,
                     }}
-                />
-
-                <section
-                    data-test="change-request-list"
-                    tabIndex={-1}
-                    aria-label="Daftar permintaan perubahan"
-                    className="space-y-3 outline-hidden"
                 >
-                    <ChangeRequestTable
-                        changeRequests={changeRequests}
-                        onOpen={openSheet}
-                        emptyState={
-                            <p data-test="change-request-empty">
-                                {filters.q === null
-                                    ? EMPTY_TEXT[filters.status]
-                                    : 'Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.'}
-                            </p>
-                        }
-                    />
-                </section>
+                    <section
+                        data-test="change-request-list"
+                        tabIndex={-1}
+                        aria-label="Daftar permintaan perubahan"
+                        className="space-y-3 outline-hidden"
+                    >
+                        <ChangeRequestTable
+                            changeRequests={changeRequests}
+                            onOpen={openSheet}
+                            emptyState={
+                                <p data-test="change-request-empty">
+                                    {filters.q === null
+                                        ? EMPTY_TEXT[filters.status]
+                                        : 'Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.'}
+                                </p>
+                            }
+                        />
+                    </section>
+                </DataTableToolbar>
             </div>
 
             <ChangeRequestSheet

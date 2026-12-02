@@ -290,14 +290,14 @@ it('D-330, R3: 390px — segmen Undangan bertahan saat mengurutkan lewat "Urutka
     assistantsLayoutDoctor();
 
     $page = assistantsLayoutPage(390, '?tab=undangan');
-    $page->click('[aria-labelledby="invites-h"] [data-slot="data-table-top"] [role="combobox"]')
+    $page->click('[aria-labelledby="invites-h"] [data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]')
         ->click('[role="option"]:has-text("Kedaluwarsa, menaik")')
         ->assertQueryStringHas('invites_sort', 'expires')->assertQueryStringHas('invites_direction', 'asc')->assertQueryStringHas('tab', 'undangan')
         ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true');
     expect($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['invites']['visible'])->toBeTrue()
         ->and($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['assistants']['visible'])->toBeFalse();
 
-    $page->click('[data-test="invite-table-pagination"] [role="combobox"]')
+    $page->click('[aria-labelledby="invites-h"] [data-slot="data-table-per-page"] [role="combobox"]')
         ->click('[role="option"]:has-text("20")')
         ->assertQueryStringHas('invites_per_page', '20')->assertQueryStringHas('invites_sort', 'expires')->assertQueryStringHas('tab', 'undangan')
         ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true')

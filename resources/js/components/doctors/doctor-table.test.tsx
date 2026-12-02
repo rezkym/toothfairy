@@ -5,7 +5,7 @@ import {
     screen,
     within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
 import { DoctorTable } from '@/components/doctors/doctor-table';
 import type { Doctor } from '@/components/doctors/doctor-table';
@@ -20,6 +20,20 @@ vi.mock('@inertiajs/react', () => ({
         props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
     }),
 }));
+
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    window.matchMedia ??= ((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+        onchange: null,
+    })) as unknown as typeof window.matchMedia;
+});
 
 afterEach(cleanup);
 

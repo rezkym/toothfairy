@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
 import { ConsentTextTable } from '@/components/admin/consent-text-table';
 import type { ConsentTextRow } from '@/components/admin/consent-text-table';
@@ -27,6 +27,20 @@ vi.mock('@inertiajs/react', () => ({
         </a>
     ),
 }));
+
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    window.matchMedia ??= ((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+        onchange: null,
+    })) as unknown as typeof window.matchMedia;
+});
 
 // Harapan: design/06 §5 baris `admin/consent-texts` (daftar versi: versi, tanggal, badge "Aktif"/neutral), kontrak D-216
 // (a) (props `consentTexts` urut versi terbesar dulu; `GET /admin/consent-texts/{id}`), keputusan D-217 (a) (kolom Versi,

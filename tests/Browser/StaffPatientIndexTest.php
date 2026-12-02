@@ -125,7 +125,7 @@ it('AUTH-18, D-132 [D-133 butir 5–7], D-287, D-288: hasil cari seluruh klinik 
     $page->click("@view-patient-{$own->id}")->assertPathIs("/staff/patients/{$own->id}");
 });
 
-it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab lewat Reset ke tautan nama, "Lihat", lalu "Baris per halaman" di baris bawah; Enter membuka detail', function () {
+it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
     [, $own] = patientIndexFixture();
 
     $page = patientIndexPage();
@@ -136,14 +136,19 @@ it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — 
         ->assertQueryStringHas('q', 'Siti')
         ->assertSeeIn(PATIENT_INDEX_RANGE, '1–2 dari 2');
 
-    // Urutan Tab mengikuti urutan tampilan (D-304): kolom cari → "Reset" (tampil karena ada kata cari; tanpa tombol "Cari",
-    // D-287) → tombol urut "Pasien" → nama → "Lihat" → "Baris per halaman" di baris bawah (satu per satu).
-    $page->script("() => document.getElementById('patient-search').focus()");
-    $page->keys('#patient-search', ['Tab'])->assertScript('document.activeElement.dataset.test', 'patient-toolbar-reset')
+    // Urutan Tab mengikuti urutan tampilan (D-331, halaman tanpa filter): "Baris per halaman" (kiri) → "Reset" (tampil karena ada
+    // kata cari; di kiri kolom cari) → kolom cari (kanan) → tombol urut "Pasien" → nama → "Lihat". Harapan letak lama
+    // (kolom cari → Reset → …, dan "Baris per halaman" sesudah "Lihat") diubah atas izin user, D-331.
+    $page->script("() => document.querySelector('[data-slot=\"data-table-per-page\"] [role=\"combobox\"]').focus()");
+    $page->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])->assertScript('document.activeElement.dataset.test', 'patient-toolbar-reset')
         ->assertScript('document.activeElement.textContent.trim()', 'Reset')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@patient-toolbar-reset', ['Tab'])->assertScript('document.activeElement.id', 'patient-search')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     // D-265, D-271 (4): Data Table menambah satu perhentian Tab sebelum tautan nama (tombol urut "Pasien"); tanpa kotak pilih.
-    $page->keys('@patient-toolbar-reset', ['Tab'])
+    $page->keys('#patient-search', ['Tab'])
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Urutkan Pasien')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('button[aria-label="Urutkan Pasien"]', ['Tab'])
@@ -151,9 +156,6 @@ it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — 
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("@patient-name-link-{$own->id}", ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "view-patient-{$own->id}")
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys("@view-patient-{$own->id}", ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->script("() => document.querySelector('[data-test=\"view-patient-{$own->id}\"]').focus()");
     $page->keys("@view-patient-{$own->id}", ['Enter'])->assertPathIs("/staff/patients/{$own->id}");

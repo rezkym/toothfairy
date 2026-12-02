@@ -9,7 +9,8 @@ use App\Models\User;
 
 /**
  * D-304 (keputusan user 30 Nov 2026): paginasi Data Table di BAWAH tabel dengan pola bawaan Data Table shadcn — kiri rentang
- * "1–10 dari N"; kanan "Baris per halaman", "Halaman x dari y", empat tombol ikon `« ‹ › »`; tanpa bar info di atas tabel.
+ * "1–10 dari N"; kanan "Halaman x dari y", empat tombol ikon `« ‹ › »`; tanpa bar info di atas tabel. D-331 (2 Des 2026):
+ * "Baris per halaman" pindah ke baris atas tabel (dibuktikan `DataTableTopBarTest`); baris bawah tidak memuatnya lagi.
  * Ponsel (<768px): dua baris, « dan » hanya mulai 768px. Tombol 44px di ponsel dan 32px mulai 768px (D-297). Bentuk, teks, dan
  * kelas dibuktikan di Vitest (`data-table-pagination.test.tsx`); di sini hanya yang butuh peramban sungguhan (letak dan ukuran).
  */
@@ -38,7 +39,7 @@ function bottomBarPage(int $width): mixed
     return visit('/staff/patients')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@patient-table')->assertPresent(BOTTOM_BAR);
 }
 
-/** Letak (getBoundingClientRect) bingkai tabel, rentang, pemilih "Baris per halaman", teks halaman, nav, dan tombol paginasi. */
+/** Letak (getBoundingClientRect) bingkai tabel, rentang, teks halaman, nav, dan tombol paginasi (tanpa "Baris per halaman", D-331). */
 const BOTTOM_BAR_GEOMETRY = <<<'JS'
 () => {
     const rect = (element) => {
@@ -53,7 +54,7 @@ const BOTTOM_BAR_GEOMETRY = <<<'JS'
         frame: rect(document.querySelector('[data-slot="table-frame"]')),
         bar: rect(bar),
         range: rect(bar.querySelector('[data-slot="pagination-range"]')),
-        rowsPerPage: rect(bar.querySelector('[role="combobox"]')),
+        combobox: bar.querySelectorAll('[role="combobox"]').length,
         page: rect(bar.querySelector('[data-slot="pagination-page"]')),
         nav: rect(bar.querySelector('nav')),
         buttons: [...bar.querySelectorAll('nav button')].map((button) => ({ label: button.getAttribute('aria-label'), visible: visible(button), ...rect(button) })),
@@ -65,7 +66,7 @@ const BOTTOM_BAR_GEOMETRY = <<<'JS'
 }
 JS;
 
-it('D-304: 1440px — rentang di kiri, "Baris per halaman", "Halaman 1 dari 2", dan nav di kanan; semuanya satu baris di bawah bingkai tabel; tanpa bar info', function () {
+it('D-304, D-331: 1440px — rentang di kiri, "Halaman 1 dari 2" dan nav di kanan (tanpa "Baris per halaman"); semuanya satu baris di bawah bingkai tabel; tanpa bar info', function () {
     bottomBarDoctorWithPatients();
 
     $page = bottomBarPage(1440);
@@ -74,18 +75,17 @@ it('D-304: 1440px — rentang di kiri, "Baris per halaman", "Halaman 1 dari 2", 
     expect($geometry['rangeText'])->toBe('1–10 dari 12')
         ->and($geometry['pageText'])->toBe('Halaman 1 dari 2')
         ->and($geometry['info'])->toBe(0, 'tidak ada [data-test$="-info"] lagi')
+        ->and($geometry['combobox'])->toBe(0, '"Baris per halaman" tidak ada di baris bawah (D-331)')
         // Di bawah bingkai tabel.
         ->and($geometry['range']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1)
         ->and($geometry['nav']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1)
         // Rentang di kiri (rata dengan tepi kiri bingkai), nav di kanan (rata dengan tepi kanan bingkai).
         ->and(abs($geometry['range']['left'] - $geometry['frame']['left']))->toBeLessThan(2.0)
         ->and(abs($geometry['nav']['right'] - $geometry['frame']['right']))->toBeLessThan(2.0)
-        ->and($geometry['range']['right'])->toBeLessThan($geometry['rowsPerPage']['left'])
-        // Urutan kanan: "Baris per halaman" → "Halaman x dari y" → tombol, semuanya sebaris dengan rentang.
-        ->and($geometry['rowsPerPage']['right'])->toBeLessThan($geometry['page']['left'])
+        ->and($geometry['range']['right'])->toBeLessThan($geometry['page']['left'])
+        // Urutan kanan: "Halaman x dari y" → tombol, sebaris dengan rentang.
         ->and($geometry['page']['right'])->toBeLessThan($geometry['buttons'][1]['left'])
         ->and(abs($geometry['range']['top'] - $geometry['nav']['top']))->toBeLessThan(20.0)
-        ->and(abs($geometry['rowsPerPage']['top'] - $geometry['nav']['top']))->toBeLessThan(20.0)
         ->and($geometry['pageScroll'])->toBeFalse();
 });
 
@@ -104,7 +104,7 @@ it('D-304, D-297: 1440px dan 768px — empat tombol 32px berurutan « ‹ › »
         ->and($geometry['pageScroll'])->toBeFalse("lebar {$width}");
 })->with([768, 1440]);
 
-it('D-304: 390px — dua baris ("1–10 dari 12 … Baris per halaman" lalu "Halaman 1 dari 2 … ‹ ›"), tombol 44px, « dan » tidak tampil, tanpa scroll horizontal', function () {
+it('D-304, D-331: 390px — dua baris ("1–10 dari 12" lalu "Halaman 1 dari 2 … ‹ ›"), tombol 44px, « dan » tidak tampil, tanpa scroll horizontal', function () {
     bottomBarDoctorWithPatients();
 
     $geometry = bottomBarPage(390)->script(BOTTOM_BAR_GEOMETRY);
@@ -112,10 +112,8 @@ it('D-304: 390px — dua baris ("1–10 dari 12 … Baris per halaman" lalu "Hal
 
     expect($geometry['pageScroll'])->toBeFalse()
         ->and(array_column($visibleButtons, 'label'))->toBe(['Ke halaman sebelumnya', 'Ke halaman berikutnya'])
-        // Baris 1: rentang kiri dan "Baris per halaman" kanan; baris 2: halaman kiri dan tombol kanan, di bawah baris 1.
-        ->and(abs($geometry['range']['top'] - $geometry['rowsPerPage']['top']))->toBeLessThan(40.0)
-        ->and($geometry['range']['right'])->toBeLessThan($geometry['rowsPerPage']['left'])
-        ->and($geometry['nav']['top'])->toBeGreaterThan($geometry['rowsPerPage']['bottom'] - 1)
+        // Baris 1: rentang; baris 2: halaman kiri dan tombol kanan, di bawah baris 1 (D-331: tanpa "Baris per halaman").
+        ->and($geometry['combobox'])->toBe(0)
         ->and($geometry['nav']['top'])->toBeGreaterThan($geometry['range']['bottom'] - 1)
         ->and($geometry['page']['right'])->toBeLessThan($visibleButtons[0]['left'])
         ->and($geometry['range']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1)
@@ -126,15 +124,12 @@ it('D-304: 390px — dua baris ("1–10 dari 12 … Baris per halaman" lalu "Hal
     }
 });
 
-it('D-304, design/07 §5: keyboard — dari "Baris per halaman" Tab ke "Ke halaman berikutnya" lalu "Ke halaman terakhir" (tombol nonaktif dilewati), cincin fokus terlihat', function () {
+it('D-304, D-331, design/07 §5: keyboard — dari kontrol terakhir tabel Tab langsung ke "Ke halaman berikutnya" lalu "Ke halaman terakhir" (tombol nonaktif dilewati), cincin fokus terlihat', function () {
     bottomBarDoctorWithPatients();
 
     $page = bottomBarPage(1440);
-    $page->script("() => document.querySelector('".BOTTOM_BAR." [role=\"combobox\"]').focus()");
-    $page->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys(BOTTOM_BAR.' [role="combobox"]', ['Tab'])
-        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Ke halaman berikutnya')
+    $page->script("() => document.querySelector('".BOTTOM_BAR." button[aria-label=\"Ke halaman berikutnya\"]').focus()");
+    $page->assertScript('document.activeElement.getAttribute("aria-label")', 'Ke halaman berikutnya')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys(BOTTOM_BAR.' button[aria-label="Ke halaman berikutnya"]', ['Tab'])
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Ke halaman terakhir')

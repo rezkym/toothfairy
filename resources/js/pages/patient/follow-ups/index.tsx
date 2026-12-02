@@ -67,16 +67,16 @@ export default function FollowUpIndex({ followUps, filters }: Props) {
                         minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
                         error: errors.q,
                     }}
-                />
-
-                <PatientFollowUpTable
-                    followUps={followUps}
-                    emptyState={
-                        filters.q === null
-                            ? 'Belum ada jadwal kontrol.'
-                            : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
+                >
+                    <PatientFollowUpTable
+                        followUps={followUps}
+                        emptyState={
+                            filters.q === null
+                                ? 'Belum ada jadwal kontrol.'
+                                : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
+                        }
+                    />
+                </DataTableToolbar>
             </div>
         </>
     );

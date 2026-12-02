@@ -146,32 +146,30 @@ function nav(): HTMLElement {
 }
 
 // Harapan: D-304 (1) dan design/04 §7.4 (pola bawaan Data Table shadcn): wadah di bawah tabel ber-`data-test`; kiri rentang
-// "1–10 dari 46"; kanan "Baris per halaman [10]", "Halaman 2 dari 5", dan empat tombol ikon. Tanpa nomor halaman, tanpa
-// elipsis, tanpa tulisan "Sebelumnya"/"Berikutnya".
-describe('DataTablePagination bentuk bawaan shadcn (D-304)', () => {
-    it('wadah ber-data-test memuat rentang di kiri, "Baris per halaman", lalu nav paginasi (urutan DOM = urutan Tab)', () => {
+// "1–10 dari 46"; kanan "Halaman 2 dari 5" dan empat tombol ikon. Tanpa nomor halaman, tanpa elipsis, tanpa tulisan
+// "Sebelumnya"/"Berikutnya". D-331 (keputusan user 2 Des 2026): "Baris per halaman" TIDAK ada lagi di baris bawah (pindah ke
+// baris atas tabel, `DataTablePerPage`); baris bawah hanya rentang di kiri dan navigasi di kanan.
+describe('DataTablePagination bentuk bawaan shadcn (D-304, D-331)', () => {
+    it('wadah ber-data-test memuat rentang di kiri lalu nav paginasi, tanpa "Baris per halaman" (D-331)', () => {
         renderAt('/staff/people', PAGE_ONE);
 
         const container = document.querySelector<HTMLElement>(
             '[data-test="people-pagination"]',
         )!;
-        const rowsPerPage = screen.getByLabelText('Baris per halaman');
 
         expect(container.tagName).toBe('DIV');
         expect(container.contains(range())).toBe(true);
-        expect(container.contains(rowsPerPage)).toBe(true);
         expect(container.contains(nav())).toBe(true);
         expect(
-            range().compareDocumentPosition(rowsPerPage) &
-                Node.DOCUMENT_POSITION_FOLLOWING,
-        ).toBeTruthy();
-        expect(
-            rowsPerPage.compareDocumentPosition(nav()) &
+            range().compareDocumentPosition(nav()) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
         // Rentang di luar nav: nav hanya berisi "Halaman x dari y" dan tombol.
         expect(nav().contains(range())).toBe(false);
-        expect(nav().contains(rowsPerPage)).toBe(false);
+        // D-331: pemilih jumlah baris tidak ada di baris bawah.
+        expect(screen.queryByLabelText('Baris per halaman')).toBeNull();
+        expect(container.textContent).not.toContain('Baris per halaman');
+        expect(container.querySelector('[role="combobox"]')).toBeNull();
     });
 
     it('rentang "1–10 dari 46" tanpa kata benda di kiri (14px, muted, tabular-nums)', () => {
@@ -257,11 +255,8 @@ describe('DataTablePagination bentuk bawaan shadcn (D-304)', () => {
         ).toBeNull();
     });
 
-    it('modul tidak lagi mengekspor pageItems; PAGE_SIZE_OPTIONS tetap 10/20/25/30/40/50', () => {
+    it('modul tidak lagi mengekspor pageItems', () => {
         expect(paginationModule).not.toHaveProperty('pageItems');
-        expect([...paginationModule.PAGE_SIZE_OPTIONS]).toEqual([
-            10, 20, 25, 30, 40, 50,
-        ]);
     });
 
     it('« dan » hanya mulai 768px (hidden md:inline-flex); ‹ dan › selalu tampil', () => {
@@ -297,96 +292,7 @@ describe('DataTablePagination bentuk bawaan shadcn (D-304)', () => {
     });
 });
 
-// Harapan: D-286 (2) dan design/04 §7.4 (dipindah dari bar info, D-304): label "Baris per halaman" terhubung ke pilihan;
-// 10, 20, 25, 30, 40, 50; mengganti jumlah baris kembali ke halaman 1 dan `per_page` bawaan tidak ditulis ke URL.
-describe('DataTablePagination "Baris per halaman" (D-286, D-304)', () => {
-    it('label terhubung ke pilihan yang menampilkan jumlah baris yang berlaku', () => {
-        renderAt('/staff/people?per_page=25', {
-            ...PAGE_ONE,
-            per_page: 25,
-            to: 25,
-        });
-
-        const select = screen.getByLabelText('Baris per halaman');
-
-        expect(select.getAttribute('role')).toBe('combobox');
-        expect(select.textContent).toBe('25');
-    });
-
-    it('daftar pilihan persis 10, 20, 25, 30, 40, 50', () => {
-        renderAt('/staff/people', PAGE_ONE);
-
-        fireEvent.keyDown(screen.getByLabelText('Baris per halaman'), {
-            key: 'Enter',
-        });
-
-        expect(
-            screen.getAllByRole('option').map((option) => option.textContent),
-        ).toEqual(['10', '20', '25', '30', '40', '50']);
-    });
-
-    it('memilih jumlah baris mengirim per_page dan kembali ke halaman 1 (kunci lain terbawa)', () => {
-        renderAt('/staff/people?q=siti&page=3', {
-            ...PAGE_ONE,
-            current_page: 3,
-        });
-
-        fireEvent.keyDown(screen.getByLabelText('Baris per halaman'), {
-            key: 'Enter',
-        });
-        fireEvent.keyDown(screen.getByRole('option', { name: '25' }), {
-            key: 'Enter',
-        });
-
-        expect(get).toHaveBeenCalledWith(
-            '/staff/people',
-            { q: 'siti', per_page: '25' },
-            { preserveState: true, preserveScroll: true },
-        );
-    });
-
-    it('memilih jumlah baris bawaan (10) tidak menulis per_page ke URL', () => {
-        renderAt('/staff/people?per_page=20&page=2', {
-            ...PAGE_ONE,
-            per_page: 20,
-            current_page: 2,
-        });
-
-        fireEvent.keyDown(screen.getByLabelText('Baris per halaman'), {
-            key: 'Enter',
-        });
-        fireEvent.keyDown(screen.getByRole('option', { name: '10' }), {
-            key: 'Enter',
-        });
-
-        expect(get).toHaveBeenCalledWith(
-            '/staff/people',
-            {},
-            expect.anything(),
-        );
-    });
-
-    it('halaman multi-daftar: memakai kunci jumlah baris dan halaman daftar itu sendiri', () => {
-        renderAt(
-            '/staff/people?people_page=2&other_per_page=40',
-            { ...PAGE_ONE, current_page: 2 },
-            KEYS,
-        );
-
-        fireEvent.keyDown(screen.getByLabelText('Baris per halaman'), {
-            key: 'Enter',
-        });
-        fireEvent.keyDown(screen.getByRole('option', { name: '50' }), {
-            key: 'Enter',
-        });
-
-        expect(get).toHaveBeenCalledWith(
-            '/staff/people',
-            { other_per_page: '40', people_per_page: '50' },
-            expect.anything(),
-        );
-    });
-
+describe('DataTablePagination tanpa paginator (D-331)', () => {
     it('tanpa paginator tidak dirender sama sekali', () => {
         pageState.url = '/staff/people';
         render(<NoPaginatorHarness />);
@@ -502,7 +408,8 @@ describe('DataTablePagination selalu tampil (D-290)', () => {
         expect(nav()).toBeTruthy();
         expect(range().textContent).toBe('0 dari 0');
         expect(screen.getByText('Halaman 1 dari 1')).toBeTruthy();
-        expect(screen.getByLabelText('Baris per halaman')).toBeTruthy();
+        // D-331: pemilih jumlah baris bukan bagian baris bawah (baris atas tabel).
+        expect(screen.queryByLabelText('Baris per halaman')).toBeNull();
         for (const item of within(nav()).getAllByRole('button')) {
             expect((item as HTMLButtonElement).disabled).toBe(true);
         }

@@ -4,6 +4,8 @@ import type { MouseEvent, ReactNode } from 'react';
 import { DataTableHeadCell } from '@/components/data-table/data-table-column-header';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
+import { DataTablePerPage } from '@/components/data-table/data-table-per-page';
+import { useSearchSlot } from '@/components/data-table/data-table-search-slot';
 import { DataTableSortSelect } from '@/components/data-table/data-table-sort-select';
 import { selectionSummary } from '@/components/data-table/data-table-text';
 import {
@@ -26,14 +28,13 @@ import {
 import type { TableLayout } from '@/components/ui/table-layout';
 import { cn } from '@/lib/utils';
 
-/** Baris atas menurut patokan lebar (D-330): literal utuh per layout agar Tailwind memindainya. */
-const TOP_ROW_CLASS = {
-    viewport: 'md:flex-row md:items-center',
-    container: '@table:flex-row @table:items-center',
-} as const;
-const TOP_ROW_NO_SUMMARY_CLASS = {
-    viewport: 'md:hidden',
-    container: '@table:hidden',
+/**
+ * Baris kontrol di baris atas menurut patokan lebar (D-330, D-331): sejajar bawah di ponsel (label "Urutkan menurut" di atas
+ * pilihannya), sejajar tengah di atas ambang. Literal utuh per layout agar Tailwind memindainya.
+ */
+const CONTROLS_CLASS = {
+    viewport: 'md:items-center',
+    container: '@table:items-center',
 } as const;
 
 /** Baris dengan kolom pilih: satu kolom `auto` tambahan di kanan pada grid ponsel (kolom 1 dan 2 milik halaman tetap). */
@@ -52,10 +53,11 @@ type DataTableProps<TData extends RowData> = {
     /** Isi satu baris kosong di dalam tabel (judul kolom dan paginasi tetap tampil, D-273) bila tidak ada baris; teksnya milik halaman. */
     emptyState: ReactNode;
     /**
-     * Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada baris bawah. Dengan ini: `DataTablePagination` di bawah
-     * tabel (rentang, "Baris per halaman", "Halaman x dari y", `« ‹ › »`; `data-test` = `testId`, bawaan `{data-test}-pagination`)
-     * dan ringkasan pilihan ikut di baris atas (D-304). Halaman dengan dua tabel berbagi satu paginator tidak memberi prop ini
-     * dan memasang `DataTableTopRow` dan `DataTablePagination` sendiri sekali.
+     * Tanpa ini (atau tanpa paginator pada `useDataTable`) tidak ada baris atas berpaginasi maupun baris bawah. Dengan ini:
+     * baris atas `DataTableTopRow` ("Urutkan menurut" ponsel, "Baris per halaman", kolom cari dari `DataTableToolbar` yang
+     * membungkus tabel, ringkasan pilihan; D-331) dan `DataTablePagination` di bawah tabel (rentang, "Halaman x dari y",
+     * `« ‹ › »`; `data-test` = `testId`, bawaan `{data-test}-pagination`, D-304). Halaman dengan dua tabel berbagi satu
+     * paginator tidak memberi prop ini dan memasang `DataTableTopRow` dan `DataTablePagination` sendiri sekali.
      */
     pagination?: { label: string; testId?: string };
     /** Bawaan true; matikan pada tabel kedua bila satu halaman memasang dua tabel dengan urutan bersama. */
@@ -134,8 +136,10 @@ export function DataTableSelectionSummary({
 }
 
 /**
- * Baris atas tabel (D-304): "Urutkan menurut" (hanya ponsel; komponennya sendiri `md:hidden`) dan ringkasan pilihan.
- * Tidak dirender bila tidak ada isi; tanpa ringkasan baris ini disembunyikan mulai md agar tidak memakan jarak kosong.
+ * Baris atas tabel (D-304, D-331): satu baris kontrol, urutan DOM = urutan tampilan: "Urutkan menurut" (hanya ponsel; komponennya
+ * sendiri `md:hidden`), "Baris per halaman" di kiri, lalu kolom cari di kanan bila `DataTableToolbar` yang membungkus tabel
+ * meminjamkannya (≥768px; di ponsel kolom cari di baris sendiri di atas baris ini). Di bawahnya, ringkasan "n dari m baris
+ * dipilih" bila ada. Tidak dirender bila tabel tanpa paginator dan tanpa ringkasan maupun "Urutkan menurut".
  */
 export function DataTableTopRow<TData extends RowData>({
     table,
@@ -148,21 +152,25 @@ export function DataTableTopRow<TData extends RowData>({
     showSortSelect?: boolean;
 }) {
     const layout = useTableLayout();
+    const search = useSearchSlot();
 
-    if (!showSortSelect && !summary) {
+    if (!table.paginator && !showSortSelect && !summary) {
         return null;
     }
 
     return (
-        <div
-            data-slot="data-table-top"
-            className={cn(
-                'flex flex-col gap-3 empty:hidden',
-                TOP_ROW_CLASS[layout],
-                !summary && TOP_ROW_NO_SUMMARY_CLASS[layout],
-            )}
-        >
-            {showSortSelect && <DataTableSortSelect table={table} />}
+        <div data-slot="data-table-top" className="flex flex-col gap-3">
+            <div
+                data-slot="data-table-controls"
+                className={cn(
+                    'flex items-end justify-between gap-3 empty:hidden',
+                    CONTROLS_CLASS[layout],
+                )}
+            >
+                {showSortSelect && <DataTableSortSelect table={table} />}
+                <DataTablePerPage table={table} />
+                {search}
+            </div>
             {summary}
         </div>
     );

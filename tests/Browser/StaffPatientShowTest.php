@@ -720,21 +720,19 @@ it('08-testing §5A, design/07 §5, D-114 [D-187], D-287, D-291: alur keyboard t
     // Titik awal = tab terakhir (diubah atas izin D-190: tab "Kontrol" kini sesudah "Lampiran"); harapan tetap.
     $page->script("() => document.querySelector('[data-test=\"patient-tabs\"] li:last-child a').focus()");
     // Langkah kolom cari ditambah atas izin D-255 (kolom cari + "Cari" disisipkan antara tab dan daftar); harapan lain tetap.
+    // D-331: "Baris per halaman" (kiri baris atas tabel) mendahului kolom cari (kanan) — harapan letak lama diubah atas izin user.
     $page->keys('[data-test="patient-tabs"] li:last-child a', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
         ->assertScript('document.activeElement.id', 'patient-files-search')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    // D-287: tombol "Cari" dihapus; D-304: "Baris per halaman" kini di baris bawah (sesudah tabel), jadi setelah kolom cari
-    // perhentian berikutnya = "Unduh" baris pertama (harapan letak lama diubah atas izin user, D-304).
+    // D-287: tombol "Cari" dihapus; setelah kolom cari perhentian berikutnya = "Unduh" baris pertama.
     $page->keys('#patient-files-search', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "medical-file-download-{$first->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("@medical-file-download-{$first->id}", ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "medical-file-visit-{$first->id}")
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    // D-304: dari kontrol terakhir tabel lampiran, Tab berikutnya = "Baris per halaman" di baris bawah (langkah lama dari D-291
-    // dikembalikan, kini sesudah tabel).
-    $page->keys('[data-test="medical-file-table"] tbody tr:last-child [data-test^="medical-file-visit-"]', ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 

@@ -21,7 +21,7 @@ const ROW_NAME_LINK_SELECTOR = '[data-test^="patient-name-link-"], [data-test^="
 
 /**
  * Input, pilihan "Urutkan menurut", area sentuh kotak pilih (label induk), dan tombol bawaan. Termasuk kontrol bar atas yang
- * ditambah D-291/D-292 (filter berlabel di pemicu dan pemilih "Baris per halaman" di baris bawah = `select-trigger`, tombol
+ * ditambah D-291/D-292 (filter berlabel di pemicu dan pemilih "Baris per halaman" di baris atas tabel (D-331; sebelumnya baris bawah) = `select-trigger`, tombol
  * pemilih tanggal = `button`). Tombol paginasi `« ‹ › »` (D-304) dikecualikan dari harapan 40px seperti tombol aksi baris (D-297):
  * 44px di ponsel dan 32px mulai 768px (`size-11 md:size-8`), diukur terpisah di `pageButtons`.
  */

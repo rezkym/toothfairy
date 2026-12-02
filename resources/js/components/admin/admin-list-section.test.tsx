@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -61,6 +62,20 @@ const BRANCHES: Branch[] = [
     { id: 1, name: 'Cabang Melati' },
     { id: 2, name: 'Cabang Mawar' },
 ];
+
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    window.matchMedia ??= ((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+        onchange: null,
+    })) as unknown as typeof window.matchMedia;
+});
 
 beforeEach(() => {
     pageState.url = '/admin/branches';

@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -19,6 +20,20 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
         props: { clinicTimezone: 'Asia/Jakarta', errors: {} },
     }),
 }));
+
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    window.matchMedia ??= ((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+        onchange: null,
+    })) as unknown as typeof window.matchMedia;
+});
 
 // Harapan: D-216 (a) + D-217 (a) "Buat versi baru" menuju versi aktif (bila tidak ada, versi terbesar); D-255 daftar berpaginasi
 // server, jadi tujuan dihitung server (`new_version_target_id`) dan tidak bergantung pada baris di halaman ini. D-288: tanpa

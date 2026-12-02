@@ -155,7 +155,7 @@ Sumber gutter dan padding lembar: `layouts/app/app-sidebar-layout.tsx` (`px-2 md
 | Baris tabel satu baris [D-298] | 48px mulai 768px (`ui/table`, sel `md:h-12`) | di bawah 768px menjadi daftar dua baris, tinggi **minimal 64px** (`min-h-16`); **diukur pada baris (`tr`)**, bukan pada tautan atau tombol di dalamnya (lihat 04 §7.1) |
 | Tombol aksi di baris tabel [D-297] | 32px mulai 768px (`h-11 md:h-8`) | 44px |
 | Sel kalender pemilih tanggal [D-299 i3] | 36px (`--cell-size` = `--spacing(9)`, `components/ui/calendar.tsx:32`), di bawah tinggi kontrol 40px tetapi ≥24px (WCAG 2.2 AA 2.5.8) | 44px (`--spacing(11)`) |
-| Tombol paginasi dan pemilih "Baris per halaman" (`ui/pagination`, `data-table-info-bar`) [D-294] | 40px (`size-10`, `min-w-10`) | 44px (`size-11`, `min-w-11`) |
+| Tombol paginasi dan pemilih "Baris per halaman" (`ui/pagination`, `data-table-per-page` [D-331]; ~~`data-table-info-bar`~~) [D-294] | 40px (`size-10`, `min-w-10`) | 44px (`size-11`, `min-w-11`) |
 | Baris daftar dua baris (ikon + judul + deskripsi, seperti PNG) | 64–72px | 64–72px |
 | Item sidebar | 40px | — (diganti bottom nav / sheet) |
 | Item bottom nav pasien | 56px tinggi bar | — |
