@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { parseQuery } from '@/components/data-table/data-table-query';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
@@ -51,15 +51,16 @@ const TABS = [
 ] as const;
 
 /**
- * Pil perhatian di sudut kanan atas label tab (D-333): merah (`destructive`), `aria-hidden` (angkanya ada di nama tab), absolut
- * agar label tidak bergeser saat pil muncul atau hilang. Pembungkusnya (`relative`) milik label tab.
+ * Pil perhatian di dalam pemicu tab (D-333, R6): merah (`destructive`), `aria-hidden` (angkanya ada di nama tab), statis di
+ * kanan label dan naik ke sudut kanan atas (`self-start`). Di dalam pemicu, jadi area klik dan cincin fokus ikut mencakup pil;
+ * label boleh bergeser saat pil muncul atau hilang (angka hanya berubah sesudah kunjungan server).
  */
 function TabCountPill({ testId, count }: { testId: string; count: number }) {
     return (
         <span
             aria-hidden
             data-test={testId}
-            className="pointer-events-none absolute -top-1.5 left-full ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-medium text-primary-foreground tabular-nums"
+            className="inline-flex h-5 min-w-5 items-center justify-center self-start rounded-full bg-destructive px-1.5 text-xs font-medium text-primary-foreground tabular-nums"
         >
             {count}
         </span>
@@ -88,27 +89,32 @@ export function DelegationsLayout({
     const view = readListView(query, VIEW_CONFIG);
     const specs = { delegasi: delegations, permintaan: requests };
 
-    // Tab tujuan yang kunjungannya masih berjalan: mouseDown dan fokus Radix sama-sama memilih tab (nilai baru baru terbaca
-    // setelah URL berubah), jadi tanpa penjaga ini satu klik mengirim dua kunjungan.
-    const requested = useRef<string | null>(null);
+    // Tab tujuan yang kunjungannya masih berjalan (state optimistis, R6): tab terpilih berpindah seketika dan dilepas saat
+    // kunjungan itu selesai (hanya bila belum diganti pilihan yang lebih baru, sebab kunjungan yang dibatalkan juga memanggil
+    // `onFinish`). `chosen` mencerminkan `pending` secara sinkron: Radix memanggil `onValueChange` dua kali dalam satu event
+    // (mouseDown memanggil `focus()`, lalu `onFocus` memilih lagi sebelum render ulang), dan state saja belum terbaca saat itu.
+    const [pending, setPending] = useState<DelegationsView | null>(null);
+    const chosen = useRef<DelegationsView | null>(null);
 
-    function select(next: string): void {
-        if (next === view || next === requested.current) {
+    function select(value: string): void {
+        const next = value as DelegationsView;
+
+        if (next === (chosen.current ?? view)) {
             return;
         }
 
-        requested.current = next;
-        router.get(
-            index().url,
-            listViewQuery(query, VIEW_CONFIG, next as DelegationsView),
-            {
-                preserveState: true,
-                preserveScroll: true,
-                onFinish: () => {
-                    requested.current = null;
-                },
+        chosen.current = next;
+        setPending(next);
+        router.get(index().url, listViewQuery(query, VIEW_CONFIG, next), {
+            preserveState: true,
+            preserveScroll: true,
+            onFinish: () => {
+                if (chosen.current === next) {
+                    chosen.current = null;
+                    setPending(null);
+                }
             },
-        );
+        });
     }
 
     return (
@@ -123,7 +129,7 @@ export function DelegationsLayout({
                 </div>
             </header>
 
-            <Tabs value={view} onValueChange={select}>
+            <Tabs value={pending ?? view} onValueChange={select}>
                 <TabsList aria-label="Daftar delegasi">
                     {TABS.map((tab) => {
                         const { attention } = specs[tab.value];
@@ -140,15 +146,13 @@ export function DelegationsLayout({
                                         : undefined
                                 }
                             >
-                                <span className="relative">
-                                    {tab.label}
-                                    {attention > 0 && (
-                                        <TabCountPill
-                                            testId={`${testId}-pill`}
-                                            count={attention}
-                                        />
-                                    )}
-                                </span>
+                                <span>{tab.label}</span>
+                                {attention > 0 && (
+                                    <TabCountPill
+                                        testId={`${testId}-pill`}
+                                        count={attention}
+                                    />
+                                )}
                             </TabsTrigger>
                         );
                     })}

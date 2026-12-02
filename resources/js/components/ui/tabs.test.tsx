@@ -56,19 +56,29 @@ describe('ui/tabs (D-333)', () => {
         expect(list).not.toMatch(/(^|\s)bg-/);
         expect(trigger).toContain('text-muted-foreground');
         expect(trigger).toContain('data-[state=active]:text-foreground');
-        expect(trigger).toContain('after:h-0.5');
+        expect(trigger).toContain('after:h-0.75');
+        expect(trigger).toContain('text-base');
+        expect(trigger).toContain('font-medium');
+        expect(trigger).toContain('gap-1.5');
+        expect(list).toContain('gap-8');
         expect(trigger).toContain('data-[state=active]:after:bg-foreground');
         expect(trigger).not.toMatch(/(^|\s)(data-\[state=active\]:)?bg-/);
     });
 
-    it('target 44px di ponsel dan 32px mulai 768px; cincin fokus kit', () => {
+    it('target 44px di ponsel dan 40px mulai 768px; cincin fokus kit', () => {
         renderTabs();
         const trigger = screen.getByRole('tab', { name: 'Satu' }).className;
 
         expect(trigger).toContain('h-11');
-        expect(trigger).toContain('md:h-8');
+        expect(trigger).toContain('md:h-10');
         expect(trigger).toContain('focus-visible:outline-2');
         expect(trigger).toContain('focus-visible:outline-ring');
+    });
+
+    it('panel aktif tidak ikut urutan Tab (tabIndex -1): panel selalu diawali kolom cari, jadi Tab: tab aktif → isi panel (R6)', () => {
+        renderTabs();
+
+        expect(screen.getByRole('tabpanel', { name: 'Satu' }).getAttribute('tabindex')).toBe('-1');
     });
 
     it('tanpa nilai mentah: kelas list dan tab tanpa hex atau ukuran piksel arbitrer (atribut style Radix bukan milik kita)', () => {

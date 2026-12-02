@@ -576,4 +576,12 @@ it('D-331, D-333, design/07 §5: staff/delegations 390px — urutan Tab cari →
         ->assertScript('(document.querySelector(\'[data-slot="tabs-content"][data-state="active"] [data-slot="data-table-per-page"] [role="combobox"]\').compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0', true)
         ->assertScript('document.activeElement.closest(\'[data-slot="data-table-controls"]\') === null', true)
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    // Dokter: perhentian jatuh di dalam tabel tab itu (tombol Cabut atau pembuka sheet di baris pertama). Asisten: baris ponsel
+    // tanpa tombol, jadi perhentian jatuh ke paginasi di bawah tabel (bukan kembali ke bar atas).
+    $table = $role === 'dokter' ? ($tab === 'permintaan' ? 'delegation-request-table' : 'delegation-table') : null;
+    if ($table !== null) {
+        $page->assertScript("document.activeElement.closest('[data-test=\"{$table}\"]') !== null", true);
+    } else {
+        $page->assertScript('document.activeElement.closest(\'[data-test$="-table-pagination"]\') !== null', true);
+    }
 })->with(['dokter', 'asisten'])->with(['delegasi', 'permintaan']);

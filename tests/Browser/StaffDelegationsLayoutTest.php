@@ -106,13 +106,15 @@ const DELEGATIONS_TABS_GEOMETRY = <<<'JS'
         return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width, height: rect.height };
     };
     const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => {
-        const label = tab.querySelector('span.relative');
+        const label = [...tab.querySelectorAll('span')].find((span) => !span.dataset.test);
         const pill = tab.querySelector('[data-test$="-pill"]');
+        const next = tab.nextElementSibling;
         const underline = getComputedStyle(tab, '::after');
 
         return {
             name: tab.dataset.test, selected: tab.getAttribute('aria-selected') === 'true', ariaLabel: tab.getAttribute('aria-label'),
-            text: tab.textContent, tab: box(tab), label: box(label), pill: pill ? box(pill) : null,
+            text: tab.textContent, tab: box(tab), label: box(label), pill: pill ? box(pill) : null, next: next ? box(next) : null,
+            fontWeight: getComputedStyle(tab).fontWeight, fontSize: parseFloat(getComputedStyle(tab).fontSize),
             pillBackground: pill ? getComputedStyle(pill).backgroundColor : null, pillText: pill ? pill.textContent : null,
             pillFont: pill ? parseFloat(getComputedStyle(pill).fontSize) : null,
             color: getComputedStyle(tab).color, background: getComputedStyle(tab).backgroundColor,
@@ -149,7 +151,9 @@ it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis b
         ->and($g['listBorder'])->toBe('1px')
         ->and($g['listBackground'])->toBe('rgba(0, 0, 0, 0)')
         ->and($delegasi['background'])->toBe('rgba(0, 0, 0, 0)')
-        ->and($delegasi['underlineHeight'])->toBe('2px')
+        ->and($delegasi['underlineHeight'])->toBe('3px')
+        ->and($delegasi['fontSize'])->toEqual(16)
+        ->and($delegasi['fontWeight'])->toBe($permintaan['fontWeight'], 'berat huruf sama di kedua keadaan')
         ->and($delegasi['underlineColor'])->not->toBe('rgba(0, 0, 0, 0)')
         ->and($permintaan['underlineColor'])->toBe('rgba(0, 0, 0, 0)')
         ->and($delegasi['color'])->not->toBe($permintaan['color'], 'aktif hitam, tidak aktif abu-abu')
@@ -158,8 +162,8 @@ it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis b
         ->and($g['panelCount'])->toBe(1)
         ->and($g['pageScrolls'])->toBeFalse("tanpa gulir samping di {$width}px")
         ->and($g['frameScrolls'])->toBeFalse();
-    // Target sentuh 44px di ponsel, 32px mulai 768px.
-    expect(round($delegasi['tab']['height']))->toBe($width < 768 ? 44.0 : 32.0);
+    // Target sentuh 44px di ponsel, 40px mulai 768px (R6).
+    expect(round($delegasi['tab']['height']))->toBe($width < 768 ? 44.0 : 40.0);
     $page->assertNoConsoleLogs();
 })->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
 
@@ -197,7 +201,7 @@ it('D-333: ?tab=permintaan membuka Permintaan langsung (tautan notifikasi); klik
         ->assertNoConsoleLogs();
 })->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
 
-it('D-333: pil merah di sudut kanan atas tiap tab (Delegasi 2 segera berakhir, Permintaan 11 menunggu), tidak terpotong, label tidak bergeser, nama tab memuat angkanya', function (string $audience, int $width) {
+it('D-333 (R6): pil merah di DALAM pemicu tab, di kanan label dan naik ke sudut kanan atas (Delegasi 2 segera berakhir, Permintaan 11 menunggu); jarak ≥8px ke tab sebelahnya; tidak terpotong; nama tab memuat angkanya', function (string $audience, int $width) {
     delegationsTabsFixture($audience, 2);
 
     $page = delegationsTabsPage($width);
@@ -208,26 +212,28 @@ it('D-333: pil merah di sudut kanan atas tiap tab (Delegasi 2 segera berakhir, P
 
         expect($tab['pillText'])->toBe($count)
             ->and($tab['ariaLabel'])->toBe($name)
-            // Merah (token destructive), sudut kanan atas label: kiri pil ≥ kanan label − 1, tengah pil di atas tengah label.
+            // Merah (token destructive).
             ->and($tab['pillBackground'])->not->toBe('rgba(0, 0, 0, 0)')
+            // Di dalam kotak pemicu (area klik dan cincin fokus mencakup pil), di kanan label, di sudut kanan atas label.
+            ->and($tab['pill']['left'])->toBeGreaterThanOrEqual($tab['tab']['left'] - 0.5)
+            ->and($tab['pill']['right'])->toBeLessThanOrEqual($tab['tab']['right'] + 0.5)
+            ->and($tab['pill']['top'])->toBeGreaterThanOrEqual($tab['tab']['top'] - 0.5)
+            ->and($tab['pill']['bottom'])->toBeLessThanOrEqual($tab['tab']['bottom'] + 0.5)
             ->and($tab['pill']['left'])->toBeGreaterThanOrEqual($tab['label']['right'] - 1)
             ->and($tab['pill']['top'] + $tab['pill']['height'] / 2)->toBeLessThan($tab['label']['top'] + $tab['label']['height'] / 2)
             // Tidak terpotong: seluruh pil di dalam layar dan di dalam tinggi daftar tab.
             ->and($tab['pill']['right'])->toBeLessThanOrEqual($g['innerWidth'])
             ->and($tab['pill']['top'])->toBeGreaterThanOrEqual($g['list']['top'] - 1)
             ->and($tab['pillFont'])->toEqual(12);
+        if ($tab['next'] !== null) {
+            expect($tab['pill']['right'])->toBeLessThanOrEqual($tab['next']['left'] - 8, 'jarak pil ke tab sebelahnya');
+        }
     }
     expect($g['pageScrolls'])->toBeFalse("pil tidak memicu gulir samping di {$width}px");
-    // Label tidak bergeser: melepas pil tidak mengubah letak label tab mana pun (pil absolut).
-    $moved = $page->script('() => {
-        const read = () => [...document.querySelectorAll(\'[role="tab"] span.relative\')].map((label) => { const box = label.getBoundingClientRect(); return [box.left, box.top, box.width, box.height]; });
-        const before = JSON.stringify(read());
-        document.querySelectorAll(\'[data-test$="-pill"]\').forEach((pill) => pill.remove());
-
-        return before !== JSON.stringify(read());
-    }');
-    expect($moved)->toBeFalse('label tab tidak bergeser saat pil hilang');
-    $page->assertNoConsoleLogs();
+    // Klik pada pil = klik pada tab (pil di dalam pemicu): pindah ke tab Permintaan.
+    $page->click('@delegations-tab-permintaan-pill')->assertQueryStringHas('tab', 'permintaan')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+        ->assertNoConsoleLogs();
 })->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
 
 it('D-333: pil hilang bila tidak ada yang perlu perhatian (tanpa delegasi segera berakhir dan tanpa permintaan Menunggu); nama tab tanpa keterangan', function (string $audience) {
@@ -402,20 +408,45 @@ it('D-333, D-87/D-174: Tolak dari sheet pada tab Permintaan: toast, tab tetap Pe
         ->assertNoConsoleLogs();
 });
 
-it('D-333: Cabut dari tab Delegasi: toast, tab tetap Delegasi tanpa kunci tab, fokus ke pemicu tab Delegasi; pil Delegasi berkurang satu', function () {
-    delegationsTabsDoctor();
+it('D-333: Cabut dari tab Delegasi: toast, tab tetap Delegasi tanpa kunci tab, fokus ke pemicu tab Delegasi; pil Delegasi dan nama tabnya berkurang satu (delegasi yang segera berakhir dicabut)', function () {
+    delegationsTabsDoctor(2);
+    // Delegasi yang segera berakhir dengan id terbesar (ada di halaman 1; urut id turun).
+    $ending = MedicalEditDelegation::query()->where('valid_until', '<', now()->addDay())->orderByDesc('id')->firstOrFail();
 
     $page = delegationsTabsPage(390);
-    $id = (int) $page->script('() => document.querySelector(\'[data-test^="revoke-delegation-"]\').dataset.test.replace("revoke-delegation-", "")');
-    $page->click("@revoke-delegation-{$id}")->assertPresent('[role="dialog"]')
+    $page->assertSeeIn('@delegations-tab-delegasi-pill', '2')
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-label', 'Delegasi, 2 segera berakhir');
+    $page->click("@revoke-delegation-{$ending->id}")->assertPresent('[role="dialog"]')
         ->press('@confirm-revoke-delegation-button')
         ->assertSee('berhasil dicabut.')
         ->assertMissing('[role="dialog"]')
         ->assertQueryStringMissing('tab')
         ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+        ->assertSeeIn('@delegations-tab-delegasi-pill', '1')
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-label', 'Delegasi, 1 segera berakhir')
         ->assertScript('document.activeElement.dataset.test', 'delegations-tab-delegasi')
         ->assertNoConsoleLogs();
 });
+
+it('D-333 (R6): satu klik tab = satu kunjungan Inertia; klik Permintaan lalu langsung Delegasi sebelum server menjawab → akhirnya Delegasi aktif dan URL tanpa tab (state optimistis)', function (string $audience) {
+    delegationsTabsFixture($audience);
+
+    $page = delegationsTabsPage(1440);
+    $page->script("() => { window.__visits = 0; document.addEventListener('inertia:start', () => { window.__visits += 1; }); }");
+    $page->click('@delegations-tab-permintaan')->assertQueryStringHas('tab', 'permintaan')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+        ->assertPresent('@'.delegationsTabsRequestTable($audience))
+        ->assertScript('window.__visits', 1);
+
+    // Dua mouseDown beruntun dalam satu giliran skrip: tab kedua dipilih sebelum jawaban server untuk yang pertama.
+    $page->script("() => { window.__visits = 0; for (const name of ['delegasi', 'permintaan', 'delegasi']) { document.querySelector('[data-test=\"delegations-tab-' + name + '\"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })); } }");
+    $page->assertQueryStringMissing('tab')
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'false')
+        ->assertPresent('@delegation-table')
+        ->assertMissing('@'.delegationsTabsRequestTable($audience))
+        ->assertNoConsoleLogs();
+})->with(['dokter', 'asisten']);
 
 it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Permintaan (390px) dan setelah Ajukan permintaan asisten', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
@@ -456,15 +487,32 @@ it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Per
         ->assertNoConsoleLogs();
 });
 
-it('D-333, design/07 §5: keyboard — Tab dari tab aktif menuju kolom cari panelnya; cincin fokus 2px pada tab', function (string $audience) {
+it('D-333, design/07 §5: keyboard — Tab dari tab aktif menuju kolom cari panelnya (panel tanpa tabindex; id kolom cari tepat); cincin fokus 2px pada tab', function (string $audience) {
     delegationsTabsFixture($audience);
 
     $page = delegationsTabsPage(1440);
     $page->script("() => document.querySelector('[data-test=\"delegations-tab-delegasi\"]').focus()");
     $page->assertScript('(() => { const style = getComputedStyle(document.activeElement); return style.outlineStyle === "solid" ? style.outlineWidth : "none"; })()', '2px');
-    // Tab menuju isi panel: kontrol pertama di dalam panel (panel itu sendiri fokusable lewat tabindex bawaan Radix atau kontrol cari).
+    // R6: panel tidak ikut urutan Tab (tabIndex -1): perhentian sesudah tab aktif adalah kontrol pertama di dalam panel, bukan panel.
+    // ≥768px (D-331): "Baris per halaman" lalu kolom cari.
     $page->keys('@delegations-tab-delegasi', ['Tab'])
-        ->assertScript('document.activeElement.closest(\'[role="tabpanel"]\') !== null', true);
+        ->assertScript('document.activeElement.getAttribute("role") === "tabpanel"', false)
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman');
+    $page->keys('[data-slot="tabs-content"][data-state="active"] [data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+        ->assertScript('document.activeElement.id', 'delegation-search');
+    $page->keys('@delegations-tab-delegasi', ['ArrowRight'])
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+        ->assertScript('document.activeElement.dataset.test', 'delegations-tab-permintaan');
+    $page->keys('@delegations-tab-permintaan', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman');
+    $page->keys('[data-slot="tabs-content"][data-state="active"] [data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+        ->assertScript('document.activeElement.id', 'delegation-request-search');
+
+    // Ponsel (390px): kolom cari lebih dulu; id tepat, dua tab.
+    $phone = delegationsTabsPage(390);
+    $phone->keys('@delegations-tab-delegasi', ['Tab'])->assertScript('document.activeElement.id', 'delegation-search');
+    $phone = delegationsTabsPage(390, '?tab=permintaan', '@delegations-tab-permintaan');
+    $phone->keys('@delegations-tab-permintaan', ['Tab'])->assertScript('document.activeElement.id', 'delegation-request-search');
 })->with(['dokter', 'asisten']);
 
 it('D-333 (R5 temuan 4, dipertahankan): 1600px ?delegations_sort=branch — urutan baris mengikuti Cabang, kolom Cabang tampil, tanpa galat konsol', function () {

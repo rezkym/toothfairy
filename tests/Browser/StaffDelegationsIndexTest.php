@@ -181,7 +181,7 @@ it('D-36, D-38, D-169, design/04 §2.1: galat 422 tampil di bawah field, fokus k
     expect(MedicalEditDelegation::query()->count())->toBe(0);
 });
 
-it('ACCESS-10, D-169, D-171, design/04 §8.1: Cabut → dialog bernama asisten, fokus awal Kembali; konfirmasi → toast, badge Dicabut, tombol hilang, fokus ke judul seksi', function () {
+it('ACCESS-10, D-169, D-171, design/04 §8.1: Cabut → dialog bernama asisten, fokus awal Kembali; konfirmasi → toast, badge Dicabut, tombol hilang, fokus ke tab Delegasi', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $delegation = delegationFor($owner, $branch, $assistant);
 
@@ -351,7 +351,7 @@ it('ACCESS-10, design/06 §4, design/03 §2.1, D-173, D-174, D-333: tab Perminta
     expect($page->script('() => { const r = document.querySelector(\'[data-test="delegations-tab-permintaan"]\'); const d = document.querySelector(\'[data-test="delegations-tab-delegasi"]\'); return Boolean(d.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
 });
 
-it('ACCESS-10, PRD §4.4, D-32, D-172, D-174, D-333: detail di sheet → Setujui apa adanya → toast, baris hilang (seksi tetap dengan kalimat kosong), delegasi baru Aktif di tabel, fokus ke judul seksi Permintaan', function () {
+it('ACCESS-10, PRD §4.4, D-32, D-172, D-174, D-333: detail di sheet → Setujui apa adanya → toast, baris hilang (tab tetap dengan kalimat kosong), delegasi baru Aktif di tabel, fokus ke tab Permintaan', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
 
@@ -395,7 +395,7 @@ it('D-172, design/04 §9.4: 422 saat Setujui (sudah diputuskan di tempat lain) t
     expect(MedicalEditDelegation::query()->count())->toBe(0);
 });
 
-it('PRD §4.4 butir 7, D-172, D-174, D-333, design/04 §8.1: Tolak → dialog bernama asisten, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang (seksi tetap dengan kalimat kosong), fokus ke judul seksi Permintaan', function () {
+it('PRD §4.4 butir 7, D-172, D-174, D-333, design/04 §8.1: Tolak → dialog bernama asisten, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang (tab tetap dengan kalimat kosong), fokus ke tab Permintaan', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
 

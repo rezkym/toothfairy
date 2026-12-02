@@ -354,6 +354,20 @@ Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap **wajib diperta
 
 **Test baru:** Feature `Assistants/DelegationAttentionTest` (angka `attention` dokter dan asisten, 24 jam inklusif, tidak ikut cari, cari per daftar, `q` lama diabaikan, validasi 100 karakter, tautan paginasi); Vitest `ui/tabs.test.tsx`; Browser `StaffDelegationsLayoutTest` (ditulis ulang: tab bergaris, satu aktif `aria-selected`, panah kiri/kanan, `?tab=permintaan`, klik tab memperbarui URL, pil benar dan hilang saat 0, nama aksesibel, cari per tab, per-page/paginasi per tab kembali ke halaman 1 dan mempertahankan `tab`, kolom Field/Cabang/Alasan tampil dan tanpa Detail, tanpa gulir 390/768/1024/1440/1600/1920, Lottie saat kosong dan saat cari tanpa hasil, tanpa galat konsol, fokus sesudah Setujui/Tolak/Cabut; dokter dan asisten).
 
+**Perbaikan peninjau R6 atas D-333 (2 Des 2026):** semua yang diubah adalah **test baru D-333 sendiri** (bukan test lama), atas keputusan orchestrator (D-333 butir (1)–(2)):
+
+| Berkas | Sebelum | Sesudah + dasar |
+|---|---|---|
+| `StaffDelegationsLayoutTest.php` (test "tab bergaris tampil", ±139–164) | garis aktif `2px`, tinggi tab 44px / 32px | `3px`, 44px / **40px**, `text-base` (16px), berat huruf sama di dua keadaan (tab dibesarkan) |
+| `StaffDelegationsLayoutTest.php` (test pil, ±200–232) | pil absolut di luar label, "label tidak bergeser saat pil hilang", `pill.left ≥ label.right − 1` | pil **di dalam kotak pemicu**, di kanan label dan di atas tengah label, `pill.right ≤ nextTrigger.left − 8`, klik pada pil memilih tab; asersi "label tidak bergeser" dihapus (label boleh bergeser, keputusan R6) |
+| `StaffDelegationsLayoutTest.php` (test Cabut, ±405–418) | fixture tanpa delegasi segera berakhir yang dicabut | delegasi segera berakhir dicabut; pil Delegasi dan `aria-label` berkurang 2 → 1 |
+| `StaffDelegationsLayoutTest.php` (test keyboard, ±459–468) | `activeElement.closest('[role=tabpanel]') !== null` | panel bukan perhentian (`tabIndex=-1`); 390px: `activeElement.id === 'delegation-search'` / `'delegation-request-search'`; ≥768px (1440): perhentian pertama "Baris per halaman" lalu `id` kolom cari tab itu (urutan D-331: per-page kiri, cari kanan, jadi spec "tab → cari" berlaku langsung hanya di ponsel); dokter dan asisten |
+| `StaffDelegationsLayoutTest.php` (baru) | — | satu klik = satu kunjungan (hitung `inertia:start`); klik Permintaan lalu langsung Delegasi sebelum server menjawab → Delegasi aktif, URL tanpa `tab` |
+| `ui/tabs.test.tsx` | `after:h-0.5`, `md:h-8` | `after:h-0.75`, `md:h-10`, `text-base`, `gap-1.5`, list `gap-8`; baru: panel `tabindex="-1"` |
+| `pages/staff/delegations/index.test.tsx` | pil `absolute` dalam pembungkus `relative` | pil `self-start` di dalam `role=tab`, tanpa `absolute`/`left-full`; baru: tab terpilih optimistis sebelum server menjawab, satu klik (mouseDown + fokus) = satu kunjungan, klik Permintaan lalu Delegasi = dua kunjungan dengan yang terakhir tanpa kunci `tab` |
+| `DataTableTopBarTest.php` (urutan Tab 390, delegasi) | asersi perhentian sesudah per-page di dalam `delegation-table` (dokter) dihapus saat D-333 | dikembalikan menurut tab: dokter di dalam `delegation-table` / `delegation-request-table`, asisten (baris ponsel tanpa tombol) di paginasi tabel |
+| `StaffDelegationsIndexTest.php` (judul test Setujui/Tolak/Cabut) | "fokus ke judul seksi …" | "fokus ke tab …" (nit; hanya judul) |
+
 ## 4. Pemetaan TC PRD → test
 
 > **Catatan penyelarasan 24 Nov 2026 [D-276]:** jumlah kasus per berkas pada bagian per tiket di bawah adalah angka saat tiket selesai, kecuali yang diberi penanda "sekarang N" (dihitung ulang dari berkas di `d37ed82`). Tiket berikutnya menambah kasus pada berkas yang sama (mis. `QueuePollingTest` 8, `PatientAppointmentShowTest` Browser 16, `StaffPatientIndexTest` Browser 6, `notification-bell.test.tsx` 17, `patient-top-bar.test.tsx` 4 `it` per 24 Nov 2026), jadi angka lama bukan jumlah terkini. Jumlah terkini per suite ada di bagian Jalur M12 di bawah (angka F2 jalur L).

@@ -1,4 +1,5 @@
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -287,7 +288,7 @@ describe.each([['doctor'], ['assistant']] as const)(
             }
         });
 
-        it('pil bergaya merah (destructive), bulat, absolut di kanan atas label, angka tabular tanpa "99+"', () => {
+        it('pil bergaya merah (destructive), bulat, statis di DALAM pemicu tab di kanan label (self-start ke sudut kanan atas), angka tabular tanpa "99+" (R6)', () => {
             pageWith({ attention: { delegations: 120, requests: 3 } });
             const pill = document.querySelector(
                 '[data-test="delegations-tab-delegasi-pill"]',
@@ -295,7 +296,7 @@ describe.each([['doctor'], ['assistant']] as const)(
 
             expect(pill.textContent).toBe('120');
             for (const token of [
-                'absolute',
+                'self-start',
                 'rounded-full',
                 'bg-destructive',
                 'text-primary-foreground',
@@ -304,9 +305,10 @@ describe.each([['doctor'], ['assistant']] as const)(
             ]) {
                 expect(pill.classList.contains(token), token).toBe(true);
             }
-            expect(pill.parentElement?.classList.contains('relative')).toBe(
-                true,
-            );
+            // Dalam pemicu (area klik dan cincin fokus ikut mencakup pil); tanpa kelas posisi absolut yang tak terpakai.
+            expect(pill.parentElement?.getAttribute('role')).toBe('tab');
+            expect(pill.classList.contains('absolute')).toBe(false);
+            expect(pill.classList.contains('left-full')).toBe(false);
             expect(pill.outerHTML).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\[\d+px\]/);
         });
 
@@ -392,6 +394,58 @@ describe.each([['doctor'], ['assistant']] as const)(
                 { requests_q: 'a', requests_page: '2' },
                 expect.objectContaining({ preserveState: true }),
             );
+        });
+
+        it('optimistis (R6): tab terpilih langsung berpindah saat dipilih, sebelum server menjawab; kunjungan selesai mengembalikan ke URL', () => {
+            pageWith();
+
+            fireEvent.mouseDown(tab('Permintaan, 3 menunggu'));
+
+            expect(
+                tab('Permintaan, 3 menunggu').getAttribute('aria-selected'),
+            ).toBe('true');
+            expect(
+                tab('Delegasi, 2 segera berakhir').getAttribute(
+                    'aria-selected',
+                ),
+            ).toBe('false');
+            // Server menjawab (URL tetap di sini): state sementara dilepas dan kembali mengikuti URL.
+            act(() => {
+                routerGet.mock.calls[0][2].onFinish();
+            });
+            expect(
+                tab('Delegasi, 2 segera berakhir').getAttribute(
+                    'aria-selected',
+                ),
+            ).toBe('true');
+        });
+
+        it('satu klik (mouseDown lalu fokus Radix) = satu kunjungan', () => {
+            pageWith();
+            const target = tab('Permintaan, 3 menunggu');
+
+            fireEvent.mouseDown(target);
+            fireEvent.focus(target);
+
+            expect(routerGet).toHaveBeenCalledTimes(1);
+        });
+
+        it('klik Permintaan lalu langsung Delegasi sebelum server menjawab: kunjungan kedua tanpa kunci tab; selesainya kunjungan pertama tidak membalik pilihan', () => {
+            pageWith();
+
+            fireEvent.mouseDown(tab('Permintaan, 3 menunggu'));
+            fireEvent.mouseDown(tab('Delegasi, 2 segera berakhir'));
+
+            expect(routerGet).toHaveBeenCalledTimes(2);
+            expect(routerGet.mock.calls[1][1]).not.toHaveProperty('tab');
+            act(() => {
+                routerGet.mock.calls[0][2].onFinish();
+            });
+            expect(
+                tab('Delegasi, 2 segera berakhir').getAttribute(
+                    'aria-selected',
+                ),
+            ).toBe('true');
         });
 
         it('menekan tab yang sudah aktif tidak memuat ulang', () => {

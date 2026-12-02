@@ -26,7 +26,7 @@ function TabsList({
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn("flex items-end gap-6 border-b border-border", className)}
+      className={cn("flex items-end gap-8 border-b border-border", className)}
       {...props}
     />
   )
@@ -40,9 +40,9 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex h-11 items-center justify-center rounded-sm px-1 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors md:h-8",
+        "relative inline-flex h-11 items-center justify-center gap-1.5 rounded-sm px-1 text-base font-medium whitespace-nowrap text-muted-foreground transition-colors md:h-10",
         "hover:text-foreground data-[state=active]:text-foreground",
-        "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-transparent data-[state=active]:after:bg-foreground",
+        "after:absolute after:inset-x-0 after:-bottom-px after:h-0.75 after:bg-transparent data-[state=active]:after:bg-foreground",
         "outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         "disabled:pointer-events-none disabled:opacity-50",
         className
@@ -59,6 +59,8 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
+      // Panel selalu diawali kolom cari/kontrol: tidak ikut urutan Tab (tab aktif → isi panel, R6).
+      tabIndex={-1}
       className={cn(
         "outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className
