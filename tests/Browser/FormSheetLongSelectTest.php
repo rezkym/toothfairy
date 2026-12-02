@@ -47,8 +47,6 @@ const LONG_SELECT_LIST_PROBE = <<<'JS'
     const content = document.querySelector('[data-slot="select-content"]');
     const rect = content.getBoundingClientRect();
     const items = [...content.querySelectorAll('[role="option"]')].map((item) => {
-        const text = item.querySelector('[data-slot="select-item-text"], span:last-child') ?? item;
-
         return { height: item.getBoundingClientRect().height, scroll: item.scrollWidth, client: item.clientWidth, text: item.textContent };
     });
 
@@ -59,25 +57,25 @@ const LONG_SELECT_LIST_PROBE = <<<'JS'
 }
 JS;
 
-/** @return array<string, array{0: string, 1: string, 2: string, 3: list<string>, 4: Closure}> */
+/** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, string>, 4: Closure}> */
 function longSelectCases(): array
 {
     return [
-        'Minta izin edit (asisten)' => ['/staff/delegations', 'request-delegation-button', 'doctor_option', ['#doctor_option'], function (): void {
+        'Minta izin edit (asisten)' => ['/staff/delegations', 'request-delegation-button', 'doctor_option', ['#doctor_option' => LONG_DOCTOR], function (): void {
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $owner->doctor->update(['display_name' => LONG_DOCTOR]);
             $branch = Branch::factory()->create(['name' => LONG_BRANCH, 'timezone' => 'Asia/Makassar']);
             DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
             test()->actingAs(User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']));
         }],
-        'Beri delegasi (dokter)' => ['/staff/delegations', 'grant-delegation-button', 'assistant_option', ['#assistant_option'], function (): void {
+        'Beri delegasi (dokter)' => ['/staff/delegations', 'grant-delegation-button', 'assistant_option', ['#assistant_option' => LONG_ASSISTANT], function (): void {
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $branch = Branch::factory()->create(['name' => LONG_BRANCH, 'timezone' => 'Asia/Makassar']);
             DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
             User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => LONG_ASSISTANT]);
             test()->actingAs($owner);
         }],
-        'Tambah jadwal (dokter, cabang)' => ['/staff/schedules', 'add-schedule-button', 'doctor_id', ['#doctor_id', '#branch_id'], function (): void {
+        'Tambah jadwal (dokter, cabang)' => ['/staff/schedules', 'add-schedule-button', 'doctor_id', ['#doctor_id' => LONG_DOCTOR, '#branch_id' => LONG_BRANCH], function (): void {
             SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $owner->doctor->update(['display_name' => LONG_DOCTOR]);
@@ -85,7 +83,7 @@ function longSelectCases(): array
             DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
             test()->actingAs($owner);
         }],
-        'Buat sesi manual (dokter, cabang)' => ['/staff/sessions', 'add-session-button', 'doctor_id', ['#doctor_id', '#branch_id'], function (): void {
+        'Buat sesi manual (dokter, cabang)' => ['/staff/sessions', 'add-session-button', 'doctor_id', ['#doctor_id' => LONG_DOCTOR, '#branch_id' => LONG_BRANCH], function (): void {
             SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $owner->doctor->update(['display_name' => LONG_DOCTOR]);
@@ -103,7 +101,7 @@ it('D-334: nilai Select panjang di sheet dipotong "…", wadah gulir sheet tidak
     $page = visit($url)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
     $page->click("@{$button}")->wait(0.4)->assertPresent('[role="dialog"]');
 
-    foreach ($triggers as $selector) {
+    foreach ($triggers as $selector => $fullName) {
         // Pilih opsi pertama (bila belum terisi) supaya nilai panjang tampil di trigger.
         $page->click($selector)->assertPresent('[data-slot="select-content"]');
         $list = $page->script('('.LONG_SELECT_LIST_PROBE.')()');
@@ -128,8 +126,9 @@ it('D-334: nilai Select panjang di sheet dipotong "…", wadah gulir sheet tidak
             // Nilai dipotong dengan "…" (bukan meluap) dan teks lengkap tetap ada di DOM/nama aksesibel.
             ->and($g['valueOverflow'])->toBe('ellipsis')
             ->and($g['valueScroll'])->toBeGreaterThan($g['valueClient'], "{$case}: nilai terpotong (teks lebih lebar dari kotaknya)")
-            ->and(strlen($g['ariaText']))->toBeGreaterThan(40)
+            // Nama aksesibel trigger memuat teks lengkap (dipotong hanya secara visual).
+            ->and($g['ariaText'])->toContain($fullName)
             ->and($g['documentScrolls'])->toBeFalse();
     }
     $page->assertNoConsoleLogs();
-})->with(array_keys(longSelectCases()))->with([390, 1440]);
+})->with(array_keys(longSelectCases()))->with([390, 768, 1440]);

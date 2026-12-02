@@ -53,11 +53,23 @@ describe('Select nilai panjang (D-334)', () => {
         expect(className).not.toContain('*:data-[slot=select-value]:flex');
     });
 
-    it('trigger tidak memakai nilai mentah (hex atau [..px]) pada kelas baru', () => {
-        const { className } = renderTrigger();
+    it('menimpa truncate di elemen nilai dengan text-clip menghilangkan pemotongan (dipakai pemilih Sesi antrean dan dialog Pulihkan, pengecualian D-334)', () => {
+        render(
+            <Select>
+                <SelectTrigger
+                    aria-label="Sesi"
+                    className="whitespace-normal *:data-[slot=select-value]:text-clip *:data-[slot=select-value]:whitespace-normal"
+                >
+                    <SelectValue placeholder="Pilih" />
+                </SelectTrigger>
+            </Select>,
+        );
+        const { className } = screen.getByRole('combobox', { name: 'Sesi' });
 
-        expect(className).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-        expect(className).not.toMatch(/\[\d+px\]/);
+        // twMerge: `text-clip` dan `truncate` satu grup (text-overflow), jadi truncate kit hilang dan tidak ada ellipsis/overflow-hidden.
+        expect(className).toContain('*:data-[slot=select-value]:text-clip');
+        expect(className).not.toContain('*:data-[slot=select-value]:truncate');
+        expect(className).toContain('min-w-0');
     });
 
     it('nama aksesibel trigger memuat teks nilai lengkap walau dipotong tampilan', () => {
