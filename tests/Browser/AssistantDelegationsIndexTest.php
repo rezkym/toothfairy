@@ -95,9 +95,11 @@ it('ACCESS-10, D-173, D-174, design/04 §5.2: tabel delegasi milik asisten (dokt
     $approved = $request(['status' => DelegationRequestStatus::Approved]);
     $pending = $request(['requested_fields' => [], 'can_manage_visibility' => true]);
 
+    // D-332: judul kolom dan tombol urut terlihat di bentuk tabel (kolom ≥560px, layar ≈1472px ke atas).
+    assistantDelegationPage(1600)->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Dokter"]', 'Dokter');
+
     $page = assistantDelegationPage();
-    $page->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Dokter"]', 'Dokter')
-        ->assertSeeIn("@delegation-{$mine->id}", 'drg. Rina')
+    $page->assertSeeIn("@delegation-{$mine->id}", 'drg. Rina')
         ->assertSeeIn("@delegation-{$mine->id}-fields", 'Keluhan')
         ->assertSeeIn("@delegation-{$mine->id}-branch", 'Cabang Makassar')
         ->assertSeeIn("@delegation-{$mine->id}-valid-until", '20 Nov 2036, 17.00 WITA')

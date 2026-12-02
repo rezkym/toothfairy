@@ -1,6 +1,11 @@
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import type { OpenRequestTrigger } from '@/components/delegations/delegation-actions-context';
+import {
+    DelegationDetailDialog,
+    delegationDetail,
+} from '@/components/delegations/delegation-detail-dialog';
 import {
     DELEGATION_KEYS,
     REQUEST_KEYS,
@@ -17,12 +22,11 @@ import { DelegationTable } from '@/components/delegations/delegation-table';
 import { GrantDelegationSheet } from '@/components/delegations/grant-delegation-sheet';
 import { RejectDelegationRequestDialog } from '@/components/delegations/reject-delegation-request-dialog';
 import { RevokeDelegationDialog } from '@/components/delegations/revoke-delegation-dialog';
-import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import { DelegationsLayout } from '@/components/delegations/delegations-layout';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
 import { approve } from '@/routes/staff/delegation-requests';
-import { index } from '@/routes/staff/delegations';
 
 /**
  * Fokus ke elemen `data-test` pertama yang masih ada (pola D-87/D-122): pemicu bisa hilang setelah baris berubah atau
@@ -37,9 +41,11 @@ function focusFirst(event: Event, testIds: string[]): void {
 }
 
 /**
- * Tampilan dokter `staff/delegations/index` (design/06 §4): seksi "Permintaan" (hanya bila ada yang menunggu, D-173) di atas
- * tabel delegasi; detail permintaan di sheet → "Setujui" apa adanya / "Tolak" → dialog catatan (D-172, D-174); "Beri
- * delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
+ * Tampilan dokter `staff/delegations/index` (design/06 §4, D-332): Delegasi (kiri) dan Permintaan (kanan, selalu tampil)
+ * berdampingan lewat `DelegationsLayout`.
+ * - Detail delegasi: dialog, dibuka dari tombol "Detail" di bentuk tabel.
+ * - Detail permintaan: sheet; "Setujui" apa adanya atau "Tolak" → dialog catatan (D-172, D-174).
+ * - "Beri delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
  */
 export function DoctorDelegations({
     delegations,
@@ -54,7 +60,6 @@ export function DoctorDelegations({
     requests: Paginated<DelegationRequest>;
     query: string | null;
 }) {
-    const { errors } = usePage().props;
     const [isGrantOpen, setGrantOpen] = useState(false);
     const [isRevokeOpen, setRevokeOpen] = useState(false);
     // Disimpan sebagai ID: isi dialog/sheet diambil dari props terbaru (pola D-87).
@@ -65,20 +70,36 @@ export function DoctorDelegations({
         open: boolean;
         request: DelegationRequest | null;
     }>({ open: false, request: null });
+    // Dialog detail delegasi (D-332): ID saja, isi dari props terbaru (pola D-87).
+    const [detailId, setDetailId] = useState<number | null>(null);
+    const [isDetailOpen, setDetailOpen] = useState(false);
+    // Pemicu yang membuka sheet permintaan (nama/baris atau tombol "Detail"): fokus kembali ke pemicu itu (D-87, D-332).
+    const [sheetTrigger, setSheetTrigger] = useState<OpenRequestTrigger | null>(
+        null,
+    );
     const [rejectOpen, setRejectOpen] = useState(false);
     const [approveError, setApproveError] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
     const revokeTarget =
         delegations.data.find((item) => item.id === revokeId) ?? null;
+    const detailTarget =
+        delegations.data.find((item) => item.id === detailId) ?? null;
     const selected = sheet.request;
     const hasAssistant = assistants.length > 0;
-    // Setelah diputuskan baris hilang: fokus ke judul seksi yang tersisa.
-    const fallbackFocus = [
-        'delegation-requests-heading',
-        'delegations-heading',
-    ];
+    // Setelah diputuskan baris hilang: fokus ke judul seksi Permintaan. Seksi itu selalu dirender untuk dokter (D-332),
+    // jadi judulnya selalu ada dan tidak perlu cadangan lain.
+    const requestsHeading = 'delegation-requests-heading';
 
-    function openRequest(id: number) {
+    // Pemicu yang membuka sheet didahulukan, lalu pemicu lainnya, lalu judul seksi (baris hilang setelah diputuskan).
+    const nameTrigger = `view-delegation-request-${selected?.id}`;
+    const detailTrigger = `view-delegation-request-detail-${selected?.id}`;
+    const requestTriggers =
+        sheetTrigger === 'detail'
+            ? [detailTrigger, nameTrigger]
+            : [nameTrigger, detailTrigger];
+
+    function openRequest(id: number, trigger?: OpenRequestTrigger) {
+        setSheetTrigger(trigger ?? null);
         const request = requests.data.find((item) => item.id === id) ?? null;
         setApproveError((current) =>
             sheet.request?.id === id ? current : null,
@@ -109,13 +130,9 @@ export function DoctorDelegations({
 
     return (
         <>
-            <div className="space-y-8">
-                <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                    <h1 className="hidden text-2xl font-semibold lg:block">
-                        Delegasi
-                    </h1>
-                    <div className="flex flex-col gap-2 md:ml-auto md:items-end">
+            <DelegationsLayout
+                action={
+                    <>
                         <Button
                             type="button"
                             data-test="grant-delegation-button"
@@ -135,49 +152,13 @@ export function DoctorDelegations({
                                 halaman Asisten.
                             </p>
                         )}
-                    </div>
-                </header>
-
-                <DataTableToolbar
-                    url={index().url}
-                    pageKeys={[DELEGATION_KEYS.page, REQUEST_KEYS.page]}
-                    search={{
-                        id: 'delegation-search',
-                        label: 'Cari',
-                        placeholder: 'Cari nama asisten atau cabang',
-                        error: errors.q,
-                    }}
-                />
-
-                {(requests.meta.total > 0 || query !== null) && (
-                    <section
-                        className="space-y-3"
-                        aria-labelledby="delegation-requests-h"
-                    >
-                        <h2
-                            id="delegation-requests-h"
-                            tabIndex={-1}
-                            data-test="delegation-requests-heading"
-                            className="text-lg font-semibold outline-none"
-                        >
-                            Permintaan
-                        </h2>
-                        <DelegationRequestTable
-                            requests={requests}
-                            onOpen={openRequest}
-                        />
-                    </section>
-                )}
-
-                <section className="space-y-3" aria-labelledby="delegations-h">
-                    <h2
-                        id="delegations-h"
-                        tabIndex={-1}
-                        data-test="delegations-heading"
-                        className="text-lg font-semibold outline-none"
-                    >
-                        Delegasi
-                    </h2>
+                    </>
+                }
+                searchPlaceholder="Cari nama asisten atau cabang"
+                pageKeys={[DELEGATION_KEYS.page, REQUEST_KEYS.page]}
+                delegationsTotal={delegations.meta.total}
+                requestsTotal={requests.meta.total}
+                delegations={
                     <DelegationTable
                         delegations={delegations}
                         isFiltered={query !== null}
@@ -185,9 +166,32 @@ export function DoctorDelegations({
                             setRevokeId(id);
                             setRevokeOpen(true);
                         }}
+                        onDetail={(id) => {
+                            setDetailId(id);
+                            setDetailOpen(true);
+                        }}
                     />
-                </section>
-            </div>
+                }
+                requests={
+                    <DelegationRequestTable
+                        requests={requests}
+                        isFiltered={query !== null}
+                        onOpen={openRequest}
+                    />
+                }
+            />
+
+            <DelegationDetailDialog
+                detail={detailTarget ? delegationDetail(detailTarget) : null}
+                open={isDetailOpen}
+                onOpenChange={setDetailOpen}
+                onCloseAutoFocus={(event) =>
+                    focusFirst(event, [
+                        `view-delegation-detail-${detailId}`,
+                        'delegations-heading',
+                    ])
+                }
+            />
 
             <GrantDelegationSheet
                 assistants={assistants}
@@ -221,10 +225,7 @@ export function DoctorDelegations({
                     setSheet((state) => ({ ...state, open }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusFirst(event, [
-                        `view-delegation-request-${selected?.id}`,
-                        ...fallbackFocus,
-                    ])
+                    focusFirst(event, [...requestTriggers, requestsHeading])
                 }
                 onApprove={() => selected && approveRequest(selected)}
                 onReject={() => setRejectOpen(true)}
@@ -240,8 +241,8 @@ export function DoctorDelegations({
                 onCloseAutoFocus={(event) =>
                     focusFirst(event, [
                         'reject-delegation-request-button',
-                        `view-delegation-request-${selected?.id}`,
-                        ...fallbackFocus,
+                        ...requestTriggers,
+                        requestsHeading,
                     ])
                 }
             />

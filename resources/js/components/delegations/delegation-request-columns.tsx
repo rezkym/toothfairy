@@ -1,12 +1,15 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import {
     DelegationChipsCell,
+    MyRequestDetailButton,
     MyRequestDoctorCell,
+    RequestDetailButton,
     RequestOpenCell,
     ValidUntilCell,
 } from '@/components/delegations/delegation-cells';
 import {
     BRANCH_META,
+    DETAIL_ONLY_META,
     FIELDS_META,
     OPEN_NAME_META,
     REASON_META,
@@ -24,11 +27,14 @@ const columnHelper = createDataTableColumnHelper<DelegationRequest>();
 
 /**
  * Kolom permintaan delegasi dokter dan asisten (design/06 §4, D-174, D-265): sama kecuali kolom nama dan "Alasan" (hanya
- * dokter). `id` kolom yang dapat diurutkan = kunci whitelist `DelegationIndexRequest`.
+ * dokter).
+ * - Di bentuk tabel Field, Cabang, dan Alasan disembunyikan dan pindah ke "Detail" (D-332).
+ * - `id` kolom yang dapat diurutkan = kunci whitelist `DelegationIndexRequest`.
  */
 function requestColumns(
     name: ColumnDef<DataTableFeatures, DelegationRequest, string>,
     reason: ColumnDef<DataTableFeatures, DelegationRequest, string>[] = [],
+    detail: ColumnDef<DataTableFeatures, DelegationRequest>,
 ) {
     return columnHelper.columns([
         name,
@@ -73,6 +79,7 @@ function requestColumns(
             ),
             meta: STATUS_META,
         }),
+        detail,
     ]);
 }
 
@@ -93,6 +100,12 @@ export const doctorRequestColumns = requestColumns(
             meta: REASON_META,
         }),
     ],
+    columnHelper.display({
+        id: 'actions',
+        header: 'Aksi',
+        cell: ({ row }) => <RequestDetailButton request={row.original} />,
+        meta: DETAIL_ONLY_META,
+    }),
 );
 
 export const myRequestColumns = requestColumns(
@@ -102,5 +115,12 @@ export const myRequestColumns = requestColumns(
         enableSorting: true,
         cell: ({ row }) => <MyRequestDoctorCell request={row.original} />,
         meta: OPEN_NAME_META,
+    }),
+    [],
+    columnHelper.display({
+        id: 'actions',
+        header: 'Aksi',
+        cell: ({ row }) => <MyRequestDetailButton request={row.original} />,
+        meta: DETAIL_ONLY_META,
     }),
 );

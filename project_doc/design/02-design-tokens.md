@@ -236,7 +236,7 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
 
 Tiga lebar uji wajib: **390px, 768px, 1440px** (`08-testing.md`).
 
-- **Breakpoint container `table` [D-330]:** `--container-table: 35rem` (560px) di `@theme` `resources/css/app.css` menghasilkan varian `@table:` (lebar kolom ≥560px) dan `@max-table:`; dipakai hanya `ui/table` dan bagian Data Table yang mengikuti opsi `layout="container"` (`design/04` §7.1a). Alasan nilai: tabel Asisten dan Undangan butuh 507–546px; kolom `staff/assistants` = 336px di layar 768 dan 1024px, 464px di 1280px, 544px di 1440px, 560px di ±1472px, 624px di 1600px. Tailwind v4 juga membuat utilitas `max-w-table` dari token ini; **tidak boleh dipakai untuk hal lain**.
+- **Breakpoint container `table` [D-330]:** `--container-table: 35rem` (560px) di `@theme` `resources/css/app.css` menghasilkan varian `@table:` (lebar kolom ≥560px) dan `@max-table:`; dipakai hanya `ui/table` dan bagian Data Table yang mengikuti opsi `layout="container"` (`design/04` §7.1a). Alasan nilai: tabel Asisten dan Undangan butuh 507–546px; kolom `staff/assistants` = 336px di layar 768 dan 1024px, 464px di 1280px, 544px di 1440px, 560px di ±1472px, 624px di 1600px. Tailwind v4 juga membuat utilitas `max-w-table` dari token ini; **tidak boleh dipakai untuk hal lain**. **[D-332]** Token tidak berubah: `staff/delegations` memakai ambang yang sama untuk empat tabelnya; tabel yang tidak muat di kolom 560px (Delegasi dokter 437px, Permintaan dokter 391px, Delegasi asisten 354px, Permintaan saya 389px setelah Field/Cabang/Alasan disembunyikan; sisa di kolom 560px 123/169/206/171px, koreksi R5 atas angka W5) tidak memerlukan token kedua.
 
 ## 12. Pemetaan ke CSS tema (M0; nilai tema diganti T12.1 [D-252])
 

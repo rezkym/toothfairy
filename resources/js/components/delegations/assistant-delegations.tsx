@@ -1,4 +1,3 @@
-import { usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type {
@@ -15,15 +14,20 @@ import {
 import { AssistantDelegationTable } from '@/components/delegations/assistant-delegation-table';
 import { MyDelegationRequestList } from '@/components/delegations/my-delegation-request-list';
 import { RequestDelegationSheet } from '@/components/delegations/request-delegation-sheet';
-import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import {
+    DelegationDetailDialog,
+    delegationDetail,
+    requestDetail,
+} from '@/components/delegations/delegation-detail-dialog';
+import { DelegationsLayout } from '@/components/delegations/delegations-layout';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
-import { index } from '@/routes/staff/delegations';
 
 /**
- * Tampilan asisten `staff/delegations/index` (design/06 §4, teks D-174): tombol utama "Minta izin edit" (form di sheet),
- * seksi "Delegasi" (tabel delegasi miliknya, tanpa Cabut) lalu seksi "Permintaan" (status + catatan penolakan). Prefill
+ * Tampilan asisten `staff/delegations/index` (design/06 §4, teks D-174, D-332): tombol utama "Minta izin edit" (form di sheet),
+ * Delegasi (tabel delegasi miliknya, tanpa Cabut) dan Permintaan (status + catatan penolakan) berdampingan lewat
+ * `DelegationsLayout`; "Detail" di bentuk tabel membuka dialog detail. Prefill
  * dari tab Visibilitas (D-173) membuka sheet saat halaman dimuat; `router.post` mempertahankan state sehingga sheet tidak
  * terbuka lagi setelah kirim/tutup.
  */
@@ -42,19 +46,37 @@ export function AssistantDelegations({
     prefill: DelegationRequestPrefill | null;
     query: string | null;
 }) {
-    const { errors } = usePage().props;
     const [isRequestOpen, setRequestOpen] = useState(prefill !== null);
+    // Dialog detail (D-332): jenis + ID saja, isi dari props terbaru (pola D-87).
+    const [target, setTarget] = useState<{
+        kind: 'delegation' | 'request';
+        id: number;
+    } | null>(null);
+    const [detailOpen, setDetailOpen] = useState(false);
+    const delegationTarget =
+        target?.kind === 'delegation'
+            ? (myDelegations.data.find((item) => item.id === target.id) ?? null)
+            : null;
+    const requestTarget =
+        target?.kind === 'request'
+            ? (myRequests.data.find((item) => item.id === target.id) ?? null)
+            : null;
+    const detail = delegationTarget
+        ? delegationDetail(delegationTarget)
+        : requestTarget
+          ? requestDetail(requestTarget, 'assistant')
+          : null;
+    function openDetail(kind: 'delegation' | 'request', id: number) {
+        setTarget({ kind, id });
+        setDetailOpen(true);
+    }
     const hasDoctorOption = doctorOptions.length > 0;
 
     return (
         <>
-            <div className="space-y-8">
-                <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                    <h1 className="hidden text-2xl font-semibold lg:block">
-                        Delegasi
-                    </h1>
-                    <div className="flex flex-col gap-2 md:ml-auto md:items-end">
+            <DelegationsLayout
+                action={
+                    <>
                         <Button
                             type="button"
                             data-test="request-delegation-button"
@@ -73,51 +95,49 @@ export function AssistantDelegations({
                                 Belum ada penugasan aktif dengan dokter.
                             </p>
                         )}
-                    </div>
-                </header>
-
-                <DataTableToolbar
-                    url={index().url}
-                    pageKeys={[MY_DELEGATION_KEYS.page, MY_REQUEST_KEYS.page]}
-                    search={{
-                        id: 'delegation-search',
-                        label: 'Cari',
-                        placeholder: 'Cari nama dokter atau cabang',
-                        error: errors.q,
-                    }}
-                />
-
-                <section className="space-y-3" aria-labelledby="delegations-h">
-                    <h2
-                        id="delegations-h"
-                        data-test="delegations-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Delegasi
-                    </h2>
+                    </>
+                }
+                searchPlaceholder="Cari nama dokter atau cabang"
+                pageKeys={[MY_DELEGATION_KEYS.page, MY_REQUEST_KEYS.page]}
+                delegationsTotal={myDelegations.meta.total}
+                requestsTotal={myRequests.meta.total}
+                delegations={
                     <AssistantDelegationTable
                         delegations={myDelegations}
                         isFiltered={query !== null}
+                        onDetail={(id) => openDetail('delegation', id)}
                     />
-                </section>
-
-                <section
-                    className="space-y-3"
-                    aria-labelledby="delegation-requests-h"
-                >
-                    <h2
-                        id="delegation-requests-h"
-                        data-test="delegation-requests-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Permintaan
-                    </h2>
+                }
+                requests={
                     <MyDelegationRequestList
                         requests={myRequests}
                         isFiltered={query !== null}
+                        onDetail={(id) => openDetail('request', id)}
                     />
-                </section>
-            </div>
+                }
+            />
+
+            <DelegationDetailDialog
+                detail={detail}
+                open={detailOpen}
+                onOpenChange={setDetailOpen}
+                onCloseAutoFocus={(event) => {
+                    // Pemicu hilang bila baris berubah: jatuh ke judul seksi (pola D-87).
+                    event.preventDefault();
+                    const prefix =
+                        target?.kind === 'request'
+                            ? 'view-my-delegation-request-detail'
+                            : 'view-delegation-detail';
+                    (
+                        document.querySelector<HTMLElement>(
+                            `[data-test="${prefix}-${target?.id}"]`,
+                        ) ??
+                        document.querySelector<HTMLElement>(
+                            `[data-test="${target?.kind === 'request' ? 'delegation-requests-heading' : 'delegations-heading'}"]`,
+                        )
+                    )?.focus();
+                }}
+            />
 
             <RequestDelegationSheet
                 doctorOptions={doctorOptions}

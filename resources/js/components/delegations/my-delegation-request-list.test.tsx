@@ -89,7 +89,12 @@ const REQUESTS: DelegationRequest[] = [
 
 describe('MyDelegationRequestList (D-173, D-174)', () => {
     it('header kolom Dokter, Field, Cabang, Berlaku sampai, Status; hanya Dokter, Cabang, Berlaku sampai yang dapat diurutkan (D-265)', () => {
-        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
+        render(
+            <MyDelegationRequestList
+                onDetail={vi.fn()}
+                requests={singlePage(REQUESTS)}
+            />,
+        );
 
         expect(
             [
@@ -98,9 +103,14 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
                 ),
             ].flatMap((th) => (th.textContent === '' ? [] : [th.textContent])),
         ).toEqual(
-            ['Dokter', 'Field', 'Cabang', 'Berlaku sampai', 'Status'].map(
-                (title) => expect.stringMatching(`^${title}`),
-            ),
+            [
+                'Dokter',
+                'Field',
+                'Cabang',
+                'Berlaku sampai',
+                'Status',
+                'Aksi',
+            ].map((title) => expect.stringMatching(`^${title}`)),
         );
         for (const title of ['Dokter', 'Cabang', 'Berlaku sampai']) {
             expect(
@@ -115,7 +125,12 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     });
 
     it('baris: dokter, chip field, cabang, berlaku sampai zona cabang, badge tone sesuai status', () => {
-        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
+        render(
+            <MyDelegationRequestList
+                onDetail={vi.fn()}
+                requests={singlePage(REQUESTS)}
+            />,
+        );
 
         expect(byTest('my-delegation-request-3-doctor').textContent).toBe(
             'drg. Rina',
@@ -145,7 +160,12 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     });
 
     it('catatan penolakan hanya untuk Ditolak', () => {
-        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
+        render(
+            <MyDelegationRequestList
+                onDetail={vi.fn()}
+                requests={singlePage(REQUESTS)}
+            />,
+        );
 
         expect(byTest('my-delegation-request-1-review-note').textContent).toBe(
             'Catatan penolakan: Belum perlu.',
@@ -158,7 +178,12 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     });
 
     it('tanpa permintaan menampilkan teks kosong', () => {
-        render(<MyDelegationRequestList requests={singlePage([])} />);
+        render(
+            <MyDelegationRequestList
+                onDetail={vi.fn()}
+                requests={singlePage([])}
+            />,
+        );
 
         expect(byTest('my-delegation-request-empty').textContent).toBe(
             'Belum ada permintaan delegasi.',
@@ -168,7 +193,12 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     it('klik judul: kunci my_requests_*; q dan kunci delegasi saya terbawa, my_requests_page dibuang', () => {
         pageState.url =
             '/staff/delegations?q=Rina&my_requests_page=2&my_delegations_page=3&my_delegations_sort=doctor&my_delegations_direction=desc';
-        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
+        render(
+            <MyDelegationRequestList
+                onDetail={vi.fn()}
+                requests={singlePage(REQUESTS)}
+            />,
+        );
 
         fireEvent.click(
             screen.getByRole('button', { name: 'Urutkan Berlaku sampai' }),
@@ -192,7 +222,12 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     });
 
     it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan', () => {
-        render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
+        render(
+            <MyDelegationRequestList
+                onDetail={vi.fn()}
+                requests={singlePage(REQUESTS)}
+            />,
+        );
 
         expect(screen.queryByRole('checkbox')).toBeNull();
         expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
@@ -201,6 +236,7 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
     it('paginasi berlabel "Halaman daftar permintaan saya"', () => {
         render(
             <MyDelegationRequestList
+                onDetail={vi.fn()}
                 requests={{
                     ...singlePage(REQUESTS),
                     meta: { total: 21, last_page: 2, from: 1, to: 20 },

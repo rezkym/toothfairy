@@ -126,3 +126,7 @@ export const MY_REQUEST_KEYS = {
     direction: 'my_requests_direction',
     perPage: 'my_requests_per_page',
 };
+
+/** Kunci query segmen ponsel `staff/delegations` (D-332): Delegasi = bawaan tanpa kunci, Permintaan = `?tab=permintaan`. */
+export const DELEGATION_VIEW_KEY = 'tab';
+export type DelegationsView = 'delegasi' | 'permintaan';

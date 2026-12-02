@@ -94,6 +94,6 @@ class NotificationResource extends JsonResource
             $request->attributes->set($key, $canView);
         }
 
-        return $canView ? route('staff.delegations.index', absolute: false) : null;
+        return $canView ? route('staff.delegations.index', ['tab' => 'permintaan'], absolute: false) : null;
     }
 }

@@ -81,7 +81,7 @@ it('ACCESS-10, D-32/D-172: asisten mengajukan pending ke dokter assignment aktif
     $httpRequest->setUserResolver(fn () => $this->owner);
     expect((new NotificationResource($notification))->resolve($httpRequest))->toBe([
         'id' => $notification->id, 'patient_name' => null, 'message' => $notification->data['message'],
-        'created_at' => $notification->created_at->toISOString(), 'read_at' => null, 'url' => '/staff/delegations',
+        'created_at' => $notification->created_at->toISOString(), 'read_at' => null, 'url' => '/staff/delegations?tab=permintaan',
     ]);
     $this->assertDatabaseCount('notifications', 1);
     $this->assertDatabaseCount('medical_edit_delegations', 0);

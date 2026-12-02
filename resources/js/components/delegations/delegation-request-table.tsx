@@ -1,4 +1,5 @@
 import { OpenRequestProvider } from '@/components/delegations/delegation-actions-context';
+import type { OpenRequestTrigger } from '@/components/delegations/delegation-actions-context';
 import { REQUEST_KEYS } from '@/components/delegations/delegation-options';
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
 import { doctorRequestColumns } from '@/components/delegations/delegation-request-columns';
@@ -10,14 +11,18 @@ import { index } from '@/routes/staff/delegations';
 /**
  * Seksi "Permintaan" dokter (design/06 §4, design/04 §7.1, teks D-174; D-265): Data Table dengan urut kolom (asisten, cabang,
  * berlaku sampai), paginasi `requests_page`. Nama asisten = tombol pembuka sheet detail; klik baris juga
- * membukanya (pola approval-table D-122). Tanpa Setujui per baris: keputusan diambil di sheet setelah alasan dibaca.
+ * membukanya (pola approval-table D-122); di bentuk tabel (D-332) Field, Cabang, dan Alasan disembunyikan dan tombol "Detail"
+ * membuka sheet yang sama. Tanpa Setujui per baris: keputusan diambil di sheet setelah alasan dibaca. Kosong tanpa cari =
+ * "Belum ada permintaan delegasi." (seksi selalu tampil, mengganti D-174 (a)).
  */
 export function DelegationRequestTable({
     requests,
     onOpen,
+    isFiltered,
 }: {
     requests: Paginated<DelegationRequest>;
-    onOpen: (id: number) => void;
+    onOpen: (id: number, trigger?: OpenRequestTrigger) => void;
+    isFiltered: boolean;
 }) {
     const table = useDataTable({
         columns: doctorRequestColumns,
@@ -33,10 +38,13 @@ export function DelegationRequestTable({
         <OpenRequestProvider value={onOpen}>
             <DataTable
                 table={table}
+                layout="container"
                 data-test="delegation-request-table"
                 emptyState={
                     <p data-test="delegation-request-empty">
-                        Tidak ada permintaan yang cocok. Periksa kata kunci.
+                        {isFiltered
+                            ? 'Tidak ada permintaan yang cocok. Periksa kata kunci.'
+                            : 'Belum ada permintaan delegasi.'}
                     </p>
                 }
                 pagination={{ label: 'Halaman daftar permintaan delegasi' }}

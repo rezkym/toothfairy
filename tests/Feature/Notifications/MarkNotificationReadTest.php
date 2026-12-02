@@ -230,7 +230,7 @@ it('D-159, D-172, D-173: URL delegasi dihitung server untuk kedua class hanya bi
             ->assertDontSee('example.invalid');
         foreach ($response->json('props.notifications') as $item) {
             expect(array_keys($item))->toBe(['id', 'patient_name', 'message', 'created_at', 'read_at', 'url'])
-                ->and($item['patient_name'])->toBeNull()->and($item['url'])->toBe($recipient === $this->user ? null : '/staff/delegations');
+                ->and($item['patient_name'])->toBeNull()->and($item['url'])->toBe($recipient === $this->user ? null : '/staff/delegations?tab=permintaan');
         }
     }
     Role::findByName('doctor')->revokePermissionTo('assistants.manage');
