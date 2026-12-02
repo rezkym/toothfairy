@@ -74,6 +74,20 @@ class Appointment extends Model
         $query->whereIn('status', AppointmentStatus::capacityConsumingValues());
     }
 
+    /**
+     * D-341 (Q10): pendaftaran mendatang di Ringkasan pasien = status belum final dan sesi mulai hari ini atau sesudahnya
+     * (zona cabang sesi), urut tanggal lalu jam sesi naik, lalu id.
+     *
+     * @param  Builder<Appointment>  $query
+     */
+    public function scopeUpcoming(Builder $query): void
+    {
+        $query->whereIn('status', AppointmentStatus::upcomingValues())
+            ->whereHas('session', fn (Builder $session) => $session->startingFromToday())
+            ->orderBy(AppointmentSession::query()->select('starts_at')->whereColumn('appointment_sessions.id', 'appointments.appointment_session_id'))
+            ->orderBy('id');
+    }
+
     /** @param Builder<Appointment> $query */
     public function scopePrioritySessions(Builder $query): void
     {

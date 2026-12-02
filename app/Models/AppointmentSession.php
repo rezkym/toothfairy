@@ -75,6 +75,26 @@ class AppointmentSession extends Model
             ->orderBy('starts_at')->orderBy('id');
     }
 
+    /**
+     * D-341 (Q10): sesi yang mulai hari ini atau sesudahnya, "hari ini" menurut zona cabang sesi itu (bukan zona klinik atau UTC).
+     * Sesi hari ini yang jamnya sudah lewat tetap ikut sampai hari berganti di zona cabangnya.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    public function scopeStartingFromToday(Builder $query): void
+    {
+        $now = now('UTC')->toImmutable();
+
+        $query->where(function (Builder $sessions) use ($now): void {
+            foreach (Branch::query()->distinct()->pluck('timezone') as $timezone) {
+                $startOfToday = ClinicClock::toBranchTimezone($now, $timezone)->startOfDay();
+                $sessions->orWhere(fn (Builder $local) => $local
+                    ->whereHas('branch', fn (Builder $branch) => $branch->where('timezone', $timezone))
+                    ->where('starts_at', '>=', ClinicClock::toUtc($startOfToday)));
+            }
+        });
+    }
+
     /** @param Builder<Appointment> $query */
     private function filterConsumingCapacity(Builder $query): void
     {

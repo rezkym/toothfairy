@@ -49,6 +49,19 @@ enum AppointmentStatus: string
     }
 
     /**
+     * D-341 (Q10): status "belum final" yang masuk kartu "Pendaftaran mendatang" di Ringkasan pasien (staf). Ditolak, Selesai,
+     * Tidak Hadir, dan Dibatalkan tidak ikut; Tidak Hadir mengikuti daftar Q10 walau PRD tidak menyebutnya terminal.
+     *
+     * @return list<string>
+     */
+    public static function upcomingValues(): array
+    {
+        return [
+            self::PendingApproval->value, self::Registered->value, self::Waiting->value, self::InService->value, self::Late->value,
+        ];
+    }
+
+    /**
      * OQ-36, D-239: pendaftaran asal yang sudah Dibatalkan/Tidak Hadir tidak lagi menahan ubah jadwal, jadi alert
      * "permintaan ubah jadwal menunggu persetujuan" tidak ditampilkan (hanya flag alert; `can_reschedule` tidak terpengaruh).
      * Dipakai juga oleh catatan "pendaftaran asal sudah berakhir" di daftar persetujuan (OQ-38, D-246).

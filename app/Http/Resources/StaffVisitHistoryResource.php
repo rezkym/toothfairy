@@ -44,6 +44,21 @@ class StaffVisitHistoryResource extends JsonResource
         return self::collection($page);
     }
 
+    /** Jumlah kunjungan di kartu "Kunjungan terakhir" Ringkasan pasien [D-341]. */
+    public const RECENT_LIMIT = 3;
+
+    /**
+     * Kunjungan terbaru di `$visits` (sudah dibatasi scope baca klinis pemanggil) untuk kartu Ringkasan [D-341]: `RECENT_LIMIT`
+     * baris, terbaru dulu (`started_at`, lalu id), satu query kunjungan + eager load dokter dan cabang.
+     *
+     * @param  Builder<Visit>  $visits
+     * @return list<array<string, mixed>>
+     */
+    public static function recentFor(Builder $visits, Request $request): array
+    {
+        return array_values(self::ordered($visits)->limit(self::RECENT_LIMIT)->get()->map(fn (Visit $visit): array => (new self($visit))->resolve($request))->all());
+    }
+
     /**
      * @param  Builder<Visit>  $visits
      * @return Builder<Visit>
