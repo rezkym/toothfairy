@@ -3,6 +3,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react';
 import {
@@ -122,22 +123,25 @@ function paginated<T>(data: T[], total: number): Paginated<T> {
 }
 
 /** Halaman dengan total tiap daftar yang dapat diatur (jumlah di segmen mengikuti `meta.total`, bukan panjang `data`). */
-function pageWith({
+function pageElement({
     delegations = 7,
     requests = 3,
     q = null,
+    shown = [1],
 }: {
     delegations?: number;
     requests?: number;
     q?: string | null;
+    /** Id delegasi yang ada di `data` (default satu baris, id 1). */
+    shown?: number[];
 } = {}) {
     const isDoctor = pageState.audience === 'doctor';
     const mine: AssistantDelegation[] = [];
 
-    return render(
+    return (
         <Delegations
             delegations={paginated(
-                isDoctor ? [delegation(1)] : [],
+                isDoctor ? shown.map(delegation) : [],
                 isDoctor ? delegations : 0,
             )}
             assistants={[
@@ -170,8 +174,12 @@ function pageWith({
                 },
             ]}
             prefill={null}
-        />,
+        />
     );
+}
+
+function pageWith(options: Parameters<typeof pageElement>[0] = {}) {
+    return render(pageElement(options));
 }
 
 function section(heading: string): HTMLElement {
@@ -433,5 +441,31 @@ describe('staff/delegations — dokter tanpa permintaan (D-332 mengganti D-174 a
             document.querySelector('[data-test="delegation-request-empty"]')
                 ?.textContent,
         ).toBe('Tidak ada permintaan yang cocok. Periksa kata kunci.');
+    });
+});
+
+// Harapan: D-87 + R5 (temuan 7, D-332) — dialog Detail yang barisnya hilang dari props (mis. dicabut dari tab lain lalu
+// daftar dimuat ulang) tidak boleh lenyap tanpa mengembalikan fokus: fokus pindah ke judul seksi Delegasi bila pemicunya hilang.
+describe('staff/delegations — dialog Detail saat baris hilang (D-87, R5 temuan 7)', () => {
+    it('dokter: baris hilang dari props saat dialog terbuka → dialog tertutup dan fokus ke judul seksi Delegasi', async () => {
+        const { rerender } = pageWith({ shown: [1, 2] });
+
+        fireEvent.click(
+            document.querySelector(
+                '[data-test="view-delegation-detail-1"]',
+            ) as HTMLElement,
+        );
+        expect(
+            screen.getByRole('dialog', { name: 'Asisten 1' }),
+        ).not.toBeNull();
+
+        rerender(pageElement({ shown: [2] }));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                document.querySelector('[data-test="delegations-heading"]'),
+            ),
+        );
     });
 });

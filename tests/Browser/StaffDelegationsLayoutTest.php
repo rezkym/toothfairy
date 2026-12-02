@@ -80,6 +80,18 @@ const DELEGATIONS_LAYOUT_GEOMETRY = <<<'JS'
 () => {
     const visible = (element) => element !== null && element.offsetParent !== null && element.getBoundingClientRect().width > 0;
     const requestTestId = document.querySelector('[data-test="my-delegation-request-table"]') !== null ? 'my-delegation-request' : 'delegation-request';
+    // Lebar minimum tabel = min-content (tabel biasa w-full selalu selebar kolom, jadi lebar terukur tidak menunjukkan sisa).
+    const minContentWidth = (table) => {
+        if (table === null) {
+            throw new Error('elemen <table> tidak ditemukan untuk ukuran minimum');
+        }
+        const before = table.style.width;
+        table.style.width = 'min-content';
+        const width = table.getBoundingClientRect().width;
+        table.style.width = before;
+
+        return width;
+    };
     const read = (name) => {
         const table = document.querySelector(`[data-test="${name}-table"]`);
         const section = table.closest('section');
@@ -104,7 +116,7 @@ const DELEGATIONS_LAYOUT_GEOMETRY = <<<'JS'
             heads,
             detailShown: detail !== null && visible(detail),
             detailHeight: detail !== null && visible(detail) ? detail.getBoundingClientRect().height : 0,
-            tableWidth: table.querySelector('table') !== null ? table.querySelector('table').getBoundingClientRect().width : 0,
+            minWidth: minContentWidth(table.matches('table') ? table : table.querySelector('table')),
             slack: last ? Math.round(rowBox.right - last.getBoundingClientRect().right) : 0,
         };
     };
@@ -152,8 +164,8 @@ it('D-332: 1600px dokter — Delegasi kiri dan Permintaan kanan, sejajar, sama l
         ->and($page->script('() => document.querySelector("#delegation-search").getBoundingClientRect().bottom <= document.querySelector("[data-test=\"delegation-table\"]").getBoundingClientRect().top'))->toBeTrue();
 });
 
-it('D-332: 1472px, 1600px, dan 1920px — dokter dan asisten: kolom bentuk tabel tanpa gulir, sisa lebar tabel ≥100px (tabel muat tanpa Field/Cabang/Alasan)', function () {
-    delegationsLayoutDoctor();
+it('D-332 (R5): 1472px, 1600px, dan 1920px — dokter dan asisten: kolom bentuk tabel tanpa gulir, sisa lebar tabel (kolom − lebar minimum) ≥100px', function (string $audience) {
+    $audience === 'dokter' ? delegationsLayoutDoctor() : delegationsLayoutAssistant();
 
     $page = visit('/staff/delegations');
     foreach ([1472, 1600, 1920] as $width) {
@@ -161,14 +173,15 @@ it('D-332: 1472px, 1600px, dan 1920px — dokter dan asisten: kolom bentuk tabel
         $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
 
         foreach (['delegations', 'requests'] as $list) {
-            expect($geometry[$list]['headerShown'])->toBeTrue("layar {$width}, {$list}")
-                ->and($geometry[$list]['frameScrolls'])->toBeFalse("layar {$width}, {$list}")
-                ->and($geometry[$list]['container'] - $geometry[$list]['tableWidth'])->toBeGreaterThanOrEqual(0, "layar {$width}, {$list}")
-                ->and($geometry[$list]['slack'])->toBeGreaterThanOrEqual(0, "layar {$width}, {$list}");
+            $slack = $geometry[$list]['container'] - $geometry[$list]['minWidth'];
+            expect($geometry[$list]['headerShown'])->toBeTrue("{$audience}, layar {$width}, {$list}")
+                ->and($geometry[$list]['frameScrolls'])->toBeFalse("{$audience}, layar {$width}, {$list}")
+                ->and($slack)->toBeGreaterThanOrEqual(100, "{$audience}, layar {$width}, {$list}: kolom {$geometry[$list]['container']}px − minimum {$geometry[$list]['minWidth']}px")
+                ->and($geometry[$list]['slack'])->toBeGreaterThanOrEqual(0, "{$audience}, layar {$width}, {$list}");
         }
-        expect($geometry['pageScrolls'])->toBeFalse("layar {$width}");
+        expect($geometry['pageScrolls'])->toBeFalse("{$audience}, layar {$width}");
     }
-});
+})->with(['dokter', 'asisten']);
 
 it('D-332: 1600px asisten — tabel Delegasi dan Permintaan saya berdampingan sebagai tabel biasa, tanpa gulir, kolom Aksi dan tombol Detail terlihat', function () {
     delegationsLayoutAssistant();
@@ -219,8 +232,8 @@ it('D-332: 768px, 1024px, 1280px, dan 1440px — dokter dan asisten tetap berdam
     }
 });
 
-it('D-332: bentuk mengikuti LEBAR KOLOM — tabel biasa tepat bila lebar kolom ≥ 560px (layar ≈1472px dengan sidebar 248px), daftar ringkas di bawahnya', function () {
-    delegationsLayoutDoctor();
+it('D-332: bentuk mengikuti LEBAR KOLOM — tabel biasa tepat bila lebar kolom ≥ 560px (layar ≈1472px dengan sidebar 248px), daftar ringkas di bawahnya (dokter dan asisten)', function (string $audience) {
+    $audience === 'dokter' ? delegationsLayoutDoctor() : delegationsLayoutAssistant();
 
     $page = visit('/staff/delegations');
     foreach ([1024, 1280, 1440, 1472, 1536, 1600, 1920] as $width) {
@@ -228,12 +241,12 @@ it('D-332: bentuk mengikuti LEBAR KOLOM — tabel biasa tepat bila lebar kolom �
         $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
 
         foreach (['delegations', 'requests'] as $list) {
-            expect($geometry[$list]['headerShown'])->toBe($geometry[$list]['container'] >= DELEGATIONS_LAYOUT_THRESHOLD, "layar {$width}, {$list}: bentuk = lebar kolom {$geometry[$list]['container']}px")
-                ->and($geometry[$list]['frameScrolls'])->toBeFalse("layar {$width}, {$list}");
+            expect($geometry[$list]['headerShown'])->toBe($geometry[$list]['container'] >= DELEGATIONS_LAYOUT_THRESHOLD, "{$audience}, layar {$width}, {$list}: bentuk = lebar kolom {$geometry[$list]['container']}px")
+                ->and($geometry[$list]['frameScrolls'])->toBeFalse("{$audience}, layar {$width}, {$list}");
         }
-        expect($geometry['pageScrolls'])->toBeFalse("layar {$width}");
+        expect($geometry['pageScrolls'])->toBeFalse("{$audience}, layar {$width}");
     }
-});
+})->with(['dokter', 'asisten']);
 
 it('D-332: 390px — segmen "Delegasi (n) | Permintaan (n)" di bawah bar cari, satu daftar terlihat; ketuk Permintaan → URL tab=permintaan, tanpa gulir', function () {
     delegationsLayoutDoctor();
@@ -359,7 +372,8 @@ it('D-332: Detail di bentuk tabel — dialog delegasi memuat Field, Cabang, Stat
     $page->script("() => document.querySelector('[data-test=\"view-delegation-detail-{$id}\"]').focus()");
     $page->keys("@view-delegation-detail-{$id}", ['Enter'])
         ->assertPresent('[role="dialog"]')
-        ->assertSeeIn('[role="dialog"]', 'Delegasi edit · Cabang Cempaka Putih')
+        ->assertSeeIn('[data-slot="dialog-description"]', 'Delegasi edit')
+        ->assertDontSeeIn('[data-slot="dialog-description"]', 'Cabang')
         ->assertSeeIn('[role="dialog"] dt:has-text("Status")', 'Status')
         ->assertSeeIn('[role="dialog"] dt:has-text("Berlaku sampai")', 'Berlaku sampai')
         ->assertSeeIn('[role="dialog"] dt:has-text("Field")', 'Field')
@@ -404,13 +418,15 @@ it('D-332: asisten — Detail pada delegasi dan permintaan sendiri membuka dialo
 
     $page->click("@view-delegation-detail-{$delegation}")
         ->assertSeeIn('[role="dialog"]', 'drg. Rina')
-        ->assertSeeIn('[role="dialog"]', 'Delegasi edit ·')
+        ->assertSeeIn('[data-slot="dialog-description"]', 'Delegasi edit')
+        ->assertDontSeeIn('[data-slot="dialog-description"]', 'Cabang')
         ->press('@close-delegation-detail-button')
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', "view-delegation-detail-{$delegation}");
 
     $page->click("@view-my-delegation-request-detail-{$request}")
-        ->assertSeeIn('[role="dialog"]', 'Permintaan delegasi edit ·')
+        ->assertSeeIn('[data-slot="dialog-description"]', 'Permintaan delegasi edit')
+        ->assertDontSeeIn('[data-slot="dialog-description"]', 'Cabang')
         ->assertSeeIn('[role="dialog"]', 'Alasan')
         ->assertSeeIn('[role="dialog"]', 'Membantu melengkapi catatan kunjungan.')
         ->press('@close-delegation-detail-button')
@@ -418,7 +434,7 @@ it('D-332: asisten — Detail pada delegasi dan permintaan sendiri membuka dialo
         ->assertNoConsoleLogs();
 });
 
-it('D-332, D-87/D-174: 390px — Setujui dari sheet pada segmen Permintaan: toast, URL dan segmen tetap Permintaan, fokus ke judul seksi Permintaan (sr-only) atau Delegasi bila seksi kosong', function () {
+it('D-332, D-87/D-174: 390px — Setujui dari sheet pada segmen Permintaan: toast, URL dan segmen tetap Permintaan, fokus ke judul seksi Permintaan (sr-only; seksi tetap ada karena masih ada permintaan lain)', function () {
     delegationsLayoutDoctor();
 
     $page = delegationsLayoutPage(390, '?tab=permintaan');
@@ -432,11 +448,11 @@ it('D-332, D-87/D-174: 390px — Setujui dari sheet pada segmen Permintaan: toas
         ->assertQueryStringHas('tab', 'permintaan')
         ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
     expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue()
-        ->and($page->script('() => document.querySelector(\'[data-test="delegation-requests-heading"], [data-test="delegations-heading"]\').contains(document.activeElement) || ["delegation-requests-heading", "delegations-heading"].includes(document.activeElement.dataset.test)'))->toBeTrue();
+        ->and($page->script('() => document.activeElement.dataset.test'))->toBe('delegation-requests-heading');
     $page->assertNoConsoleLogs();
 });
 
-it('D-332, D-87/D-174: 390px — Tolak dari sheet pada segmen Permintaan: toast, segmen tetap Permintaan', function () {
+it('D-332, D-87/D-174: 390px — Tolak dari sheet pada segmen Permintaan: toast, segmen tetap Permintaan, fokus ke judul seksi Permintaan', function () {
     delegationsLayoutDoctor();
 
     $page = delegationsLayoutPage(390, '?tab=permintaan');
@@ -450,7 +466,8 @@ it('D-332, D-87/D-174: 390px — Tolak dari sheet pada segmen Permintaan: toast,
         ->assertMissing('[role="dialog"]')
         ->assertQueryStringHas('tab', 'permintaan')
         ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue();
+    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue()
+        ->and($page->script('() => document.activeElement.dataset.test'))->toBe('delegation-requests-heading');
     $page->assertNoConsoleLogs();
 });
 
@@ -544,4 +561,29 @@ it('D-332: dokter tanpa permintaan — kolom Permintaan tetap tampil dengan "Bel
         ->assertSeeIn('@delegations-view-permintaan', 'Permintaan (0)')
         ->assertSee('Belum ada permintaan delegasi.')
         ->assertNoConsoleLogs();
+});
+
+it('D-332 (R5 temuan 4): 1600px ?delegations_sort=branch — urutan baris mengikuti Cabang walau judul Cabang tersembunyi, tanpa galat konsol', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $assistant = null;
+    // Urutan pembuatan berbeda dari urutan nama agar urut menurut cabang terbukti, bukan kebetulan urutan id.
+    foreach (['Cabang C', 'Cabang A', 'Cabang B'] as $name) {
+        $branch = Branch::factory()->create(['name' => $name, 'timezone' => 'Asia/Jakarta']);
+        DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+        $assistant ??= User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
+        MedicalEditDelegation::factory()->create([
+            'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
+            'allowed_fields' => ['complaint'], 'valid_until' => '2036-11-20 09:00:00',
+        ]);
+    }
+    test()->actingAs($owner);
+
+    $page = visit('/staff/delegations?delegations_sort=branch')->resize(1600, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@delegation-table');
+    $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
+
+    expect($geometry['delegations']['headerShown'])->toBeTrue('bentuk tabel')
+        ->and(collect($geometry['delegations']['heads'])->where('shown', true)->pluck('text')->all())->not->toContain('Cabang')
+        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="delegation-table"] tbody [data-test$="-branch"]\')].map((cell) => cell.textContent.trim())'))
+        ->toBe(['Cabang A', 'Cabang B', 'Cabang C']);
+    $page->assertNoConsoleLogs();
 });

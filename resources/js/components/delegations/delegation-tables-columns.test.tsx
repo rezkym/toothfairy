@@ -166,6 +166,9 @@ describe('DelegationTable — kolom bentuk tabel (D-332)', () => {
         );
         expect(detail.classList.contains('hidden')).toBe(true);
         expect(detail.classList.contains('@table:inline-flex')).toBe(true);
+        // P2 (R5): tombol outline netral (bukan ghost) agar terbaca sebagai tombol; ukuran sama dengan "Cabut".
+        expect(detail.className).toContain('border-input');
+        expect(detail.className).toContain('bg-card');
         expect(detail.className).toContain('h-11');
         expect(detail.className).toContain('md:h-8');
         expect(
@@ -303,5 +306,60 @@ describe('MyDelegationRequestList — kolom bentuk tabel (D-332)', () => {
 
         fireEvent.click(detail);
         expect(onDetail).toHaveBeenCalledWith(8);
+    });
+});
+
+// P3 (R5, keputusan orchestrator: pilihan A + pemotongan terkendali): `@table:whitespace-nowrap` pada sel dibuang karena
+// membuat sisa lebar tabel <100px di 1472px; baris hanya boleh terpotong di antara tanggal dan jam, tidak di antara jam dan zona.
+describe('sel "Berlaku sampai" — pemotongan baris terkendali (D-332 P3)', () => {
+    it('keempat tabel: tanggal dan "jam + zona" tiap satu span @table:whitespace-nowrap; sel tidak nowrap; teks identik', () => {
+        render(
+            <>
+                <DelegationTable
+                    delegations={singlePage([DELEGATION])}
+                    onRevoke={vi.fn()}
+                    onDetail={vi.fn()}
+                    isFiltered={false}
+                />
+                <AssistantDelegationTable
+                    delegations={singlePage([MINE])}
+                    onDetail={vi.fn()}
+                    isFiltered={false}
+                />
+                <DelegationRequestTable
+                    requests={singlePage([REQUEST])}
+                    onOpen={vi.fn()}
+                    isFiltered={false}
+                />
+                <MyDelegationRequestList
+                    requests={singlePage([{ ...REQUEST, id: 9 }])}
+                    onDetail={vi.fn()}
+                />
+            </>,
+        );
+
+        for (const id of [
+            'delegation-5-valid-until',
+            'delegation-6-valid-until',
+            'delegation-request-8-valid-until',
+            'my-delegation-request-9-valid-until',
+        ]) {
+            const cell = byTest(id);
+            const spans = [
+                ...cell.querySelectorAll('span.\\@table\\:whitespace-nowrap'),
+            ];
+
+            expect(
+                cell.classList.contains('@table:whitespace-nowrap'),
+                id,
+            ).toBe(false);
+            expect(
+                spans.map((span) => span.textContent),
+                id,
+            ).toEqual(['20 Nov 2036,', '17.00 WITA']);
+            expect(cell.textContent, id).toBe(
+                'Berlaku sampai: 20 Nov 2036, 17.00 WITA',
+            );
+        }
     });
 });

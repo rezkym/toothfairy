@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { DelegationDetailDialog } from '@/components/delegations/delegation-detail-dialog';
@@ -89,17 +95,26 @@ function term(label: string): HTMLElement {
     return found as HTMLElement;
 }
 
+function description(): string {
+    return (
+        document.querySelector('[data-slot="dialog-description"]')
+            ?.textContent ?? ''
+    );
+}
+
 function valueOf(label: string): string {
     return (term(label).nextElementSibling as HTMLElement).textContent ?? '';
 }
 
 describe('DelegationDetailDialog (D-332)', () => {
-    it('delegasi dokter: judul nama asisten, deskripsi "Delegasi edit · {cabang}", keterangan lengkap, satu tombol Tutup', () => {
+    it('delegasi dokter: judul nama asisten, deskripsi "Delegasi edit" tanpa cabang, keterangan lengkap, satu tombol Tutup', () => {
         renderDialog(delegationDetail(DELEGATION));
 
-        const dialog = screen.getByRole('dialog', { name: 'Sari Asisten' });
-
-        expect(dialog.textContent).toContain('Delegasi edit · Cabang Makassar');
+        expect(
+            screen.getByRole('dialog', { name: 'Sari Asisten' }),
+        ).not.toBeNull();
+        // P1 (R5): deskripsi tidak mengulang cabang; cabang ada di baris "Cabang".
+        expect(description()).toBe('Delegasi edit');
         expect(valueOf('Status')).toBe('Aktif');
         expect(valueOf('Berlaku sampai')).toBe('20 Nov 2036, 17.00 WITA');
         expect(valueOf('Cabang')).toBe('Cabang Makassar');
@@ -130,14 +145,13 @@ describe('DelegationDetailDialog (D-332)', () => {
         ).toEqual(['Status', 'Berlaku sampai', 'Cabang', 'Field']);
     });
 
-    it('permintaan Ditolak milik asisten: judul nama dokter, deskripsi "Permintaan delegasi edit · {cabang}", Alasan dan Catatan penolakan', () => {
+    it('permintaan Ditolak milik asisten: judul nama dokter, deskripsi "Permintaan delegasi edit" tanpa cabang, Alasan dan Catatan penolakan', () => {
         renderDialog(requestDetail(REJECTED, 'assistant'));
 
         const dialog = screen.getByRole('dialog', { name: 'drg. Edrizal' });
 
-        expect(dialog.textContent).toContain(
-            'Permintaan delegasi edit · Cabang Makassar',
-        );
+        expect(dialog.textContent).not.toContain('·');
+        expect(description()).toBe('Permintaan delegasi edit');
         expect(valueOf('Status')).toBe('Ditolak');
         expect(valueOf('Field')).toBe('Keluhan');
         expect(valueOf('Alasan')).toBe(
@@ -178,6 +192,41 @@ describe('DelegationDetailDialog (D-332)', () => {
         onOpenChange.mockClear();
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('bila baris hilang dari props saat terbuka, dialog menutup dan fokus kembali lewat onCloseAutoFocus (D-87)', async () => {
+        const onCloseAutoFocus = vi.fn();
+        const { rerender } = renderDialog(delegationDetail(DELEGATION), {
+            onCloseAutoFocus,
+        });
+
+        expect(screen.getByRole('dialog')).not.toBeNull();
+
+        rerender(
+            <DelegationDetailDialog
+                detail={null}
+                open
+                onOpenChange={vi.fn()}
+                onCloseAutoFocus={onCloseAutoFocus}
+            />,
+        );
+
+        await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalled());
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('chip Field memakai sel chip yang sama dengan tabel (ul > li > badge)', () => {
+        renderDialog(delegationDetail(DELEGATION));
+
+        const chips = (
+            term('Field').nextElementSibling as HTMLElement
+        ).querySelectorAll('ul > li');
+
+        expect([...chips].map((chip) => chip.textContent)).toEqual([
+            'Keluhan',
+            'Diagnosis',
+            'Boleh mengatur apa yang dilihat pasien',
+        ]);
     });
 
     it('tertutup tidak menampilkan apa pun; detail null tidak membuat galat', () => {

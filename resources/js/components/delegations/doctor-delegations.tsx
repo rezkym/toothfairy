@@ -42,8 +42,10 @@ function focusFirst(event: Event, testIds: string[]): void {
 
 /**
  * Tampilan dokter `staff/delegations/index` (design/06 §4, D-332): Delegasi (kiri) dan Permintaan (kanan, selalu tampil)
- * berdampingan lewat `DelegationsLayout`; detail delegasi di dialog (tombol "Detail" bentuk tabel); detail permintaan di sheet → "Setujui" apa adanya / "Tolak" → dialog catatan (D-172, D-174); "Beri
- * delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
+ * berdampingan lewat `DelegationsLayout`.
+ * - Detail delegasi: dialog, dibuka dari tombol "Detail" di bentuk tabel.
+ * - Detail permintaan: sheet; "Setujui" apa adanya atau "Tolak" → dialog catatan (D-172, D-174).
+ * - "Beri delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
  */
 export function DoctorDelegations({
     delegations,
@@ -84,11 +86,9 @@ export function DoctorDelegations({
         delegations.data.find((item) => item.id === detailId) ?? null;
     const selected = sheet.request;
     const hasAssistant = assistants.length > 0;
-    // Setelah diputuskan baris hilang: fokus ke judul seksi yang tersisa.
-    const fallbackFocus = [
-        'delegation-requests-heading',
-        'delegations-heading',
-    ];
+    // Setelah diputuskan baris hilang: fokus ke judul seksi Permintaan. Seksi itu selalu dirender untuk dokter (D-332),
+    // jadi judulnya selalu ada dan tidak perlu cadangan lain.
+    const requestsHeading = 'delegation-requests-heading';
 
     // Pemicu yang membuka sheet didahulukan, lalu pemicu lainnya, lalu judul seksi (baris hilang setelah diputuskan).
     const nameTrigger = `view-delegation-request-${selected?.id}`;
@@ -225,7 +225,7 @@ export function DoctorDelegations({
                     setSheet((state) => ({ ...state, open }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusFirst(event, [...requestTriggers, ...fallbackFocus])
+                    focusFirst(event, [...requestTriggers, requestsHeading])
                 }
                 onApprove={() => selected && approveRequest(selected)}
                 onReject={() => setRejectOpen(true)}
@@ -242,7 +242,7 @@ export function DoctorDelegations({
                     focusFirst(event, [
                         'reject-delegation-request-button',
                         ...requestTriggers,
-                        ...fallbackFocus,
+                        requestsHeading,
                     ])
                 }
             />

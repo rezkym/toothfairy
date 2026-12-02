@@ -10,6 +10,7 @@ import type {
     DelegationFieldOption,
     DelegationRequest,
 } from '@/components/delegations/delegation-options';
+import { DelegationChipsCell } from '@/components/delegations/delegation-cells';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,7 +48,7 @@ export function delegationDetail(
 ): DelegationDetail {
     return {
         title: 'doctor_name' in item ? item.doctor_name : item.assistant_name,
-        description: `Delegasi edit · ${item.branch_name}`,
+        description: 'Delegasi edit',
         statusLabel: item.status_label,
         statusTone: DELEGATION_STATUS_TONE[item.status],
         validUntil: item.valid_until,
@@ -70,7 +71,7 @@ export function requestDetail(
             audience === 'assistant'
                 ? request.doctor_name
                 : request.assistant_name,
-        description: `Permintaan delegasi edit · ${request.branch_name}`,
+        description: 'Permintaan delegasi edit',
         statusLabel: request.status_label,
         statusTone: DELEGATION_REQUEST_STATUS_TONE[request.status],
         validUntil: request.requested_valid_until,
@@ -94,7 +95,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function DelegationDetailBody({ detail }: { detail: DelegationDetail }) {
-    const chips = delegationChips(detail.fields, detail.canManageVisibility);
+    const hasChips =
+        delegationChips(detail.fields, detail.canManageVisibility).length > 0;
 
     return (
         <>
@@ -121,21 +123,13 @@ function DelegationDetailBody({ detail }: { detail: DelegationDetail }) {
                 </Row>
                 <Row label="Cabang">{detail.branchName}</Row>
                 <Row label="Field">
-                    {chips.length === 0 ? (
-                        <span className="text-muted-foreground">—</span>
+                    {hasChips ? (
+                        <DelegationChipsCell
+                            fields={detail.fields}
+                            canManageVisibility={detail.canManageVisibility}
+                        />
                     ) : (
-                        <ul className="flex flex-wrap gap-1.5">
-                            {chips.map((label) => (
-                                <li key={label} className="max-w-full min-w-0">
-                                    <Badge
-                                        tone="neutral"
-                                        className="h-auto min-h-6 max-w-full rounded-lg py-0.5 whitespace-normal"
-                                    >
-                                        {label}
-                                    </Badge>
-                                </li>
-                            ))}
-                        </ul>
+                        <span className="text-muted-foreground">—</span>
                     )}
                 </Row>
                 {detail.reason !== null && (
@@ -161,6 +155,8 @@ function DelegationDetailBody({ detail }: { detail: DelegationDetail }) {
  * Dialog detail delegasi/permintaan (D-332, keputusan user 2 Des 2026): memuat keterangan yang disembunyikan tabel bentuk
  * tabel. Hanya baca: satu tombol "Tutup", tanpa Cabut/Setujui (aksi tetap di baris/sheet). Halaman menyimpan ID dan
  * memberikan `detail` dari props terbaru (pola D-87); fokus kembali ke tombol "Detail" pemicu lewat `onCloseAutoFocus`.
+ * Bila barisnya hilang dari props saat dialog terbuka (`detail` jadi null), dialog TIDAK dilepas dari pohon: `open` dipaksa
+ * false agar Radix menutupnya dan memanggil `onCloseAutoFocus` (halaman lalu memindahkan fokus ke judul seksi).
  */
 export function DelegationDetailDialog({
     detail,
@@ -173,17 +169,13 @@ export function DelegationDetailDialog({
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
 }) {
-    if (detail === null) {
-        return null;
-    }
-
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open && detail !== null} onOpenChange={onOpenChange}>
             <DialogContent
                 data-test="delegation-detail-dialog"
                 onCloseAutoFocus={onCloseAutoFocus}
             >
-                <DelegationDetailBody detail={detail} />
+                {detail !== null && <DelegationDetailBody detail={detail} />}
                 <DialogFooter>
                     <Button
                         type="button"

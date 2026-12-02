@@ -27,7 +27,9 @@ const columnHelper = createDataTableColumnHelper<DelegationRequest>();
 
 /**
  * Kolom permintaan delegasi dokter dan asisten (design/06 §4, D-174, D-265): sama kecuali kolom nama dan "Alasan" (hanya
- * dokter). Di bentuk tabel Field, Cabang, dan Alasan disembunyikan dan pindah ke "Detail" (D-332). `id` kolom yang dapat diurutkan = kunci whitelist `DelegationIndexRequest`.
+ * dokter).
+ * - Di bentuk tabel Field, Cabang, dan Alasan disembunyikan dan pindah ke "Detail" (D-332).
+ * - `id` kolom yang dapat diurutkan = kunci whitelist `DelegationIndexRequest`.
  */
 function requestColumns(
     name: ColumnDef<DataTableFeatures, DelegationRequest, string>,

@@ -40,7 +40,11 @@ export function DelegationChipsCell({
     );
 }
 
-/** Tanggal + jam + singkatan zona cabang; di ponsel diberi awalan "Berlaku sampai:" (design/07 §3). */
+/**
+ * Tanggal + jam + singkatan zona cabang; di ponsel diberi awalan "Berlaku sampai:" (design/07 §3). Di bentuk tabel baris boleh
+ * terpotong di antara tanggal dan jam ("20 Nov 2036," / "17.00 WITA"), tidak di antara jam dan zona (R5 P3): masing-masing
+ * dibungkus `@table:whitespace-nowrap`. Teks sel identik dengan `formatDateTimeWithZone` (helper tidak diubah).
+ */
 export function ValidUntilCell({
     value,
     timezone,
@@ -48,10 +52,21 @@ export function ValidUntilCell({
     value: string;
     timezone: string;
 }) {
+    const text = formatDateTimeWithZone(value, timezone);
+    const split = text.indexOf(', ');
+    const nowrap = '@table:whitespace-nowrap';
+
     return (
         <>
             <span className="@table:hidden">Berlaku sampai: </span>
-            {formatDateTimeWithZone(value, timezone)}
+            {split === -1 ? (
+                text
+            ) : (
+                <>
+                    <span className={nowrap}>{text.slice(0, split + 1)}</span>{' '}
+                    <span className={nowrap}>{text.slice(split + 2)}</span>
+                </>
+            )}
         </>
     );
 }
@@ -72,8 +87,7 @@ function DetailButton({
     return (
         <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="outline"
             aria-label={label}
             data-test={testId}
             className="hidden h-11 md:h-8 @table:inline-flex"
