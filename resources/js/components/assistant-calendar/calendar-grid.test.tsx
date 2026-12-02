@@ -1862,6 +1862,30 @@ describe('CalendarGrid — lebar minimum nama (D-375)', () => {
         );
     });
 
+    // K4 putaran 5: lebar kolom diukur SEKETIKA saat kolom terpasang (fase commit, sebelum paint), bukan hanya lewat callback
+    // ResizeObserver yang datang belakangan; tanpa ini bingkai pertama tampil tanpa lipatan lebar (nama 44px di 768, test
+    // Browser sesekali merah).
+    it('lebar kolom dipakai sejak render pertama walau ResizeObserver belum memanggil balik', () => {
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+
+                disconnect(): void {}
+
+                unobserve(): void {}
+            },
+        );
+        const rect = vi
+            .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+            .mockReturnValue(DOMRect.fromRect({ width: 273, height: 800 }));
+
+        renderGrid(fiveInThirtyMinutes());
+
+        expect(byTest('calendar-session-chip-10').textContent).toBe('+4');
+        rect.mockRestore();
+    });
+
     it('kolom 344px: label kiri + 1 kotak + "+4 lainnya" tetap', () => {
         stubColumnWidth(344);
         renderGrid(fiveInThirtyMinutes());

@@ -12,12 +12,15 @@ use App\Models\Visit;
 
 require_once __DIR__.'/AssistantCalendarHelpers.php';
 
+// Jam test dibekukan ke tengah hari tetap (P3-5, lihat `calFreezeClock`): sesi tidak pernah melewati tengah malam.
+beforeEach(fn () => calFreezeClock());
+
 /**
  * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; 03-system-design §2.2, design/04 §14–§19,
  * design/07 §5). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar`
  * dan komponen oleh Vitest: di sini hanya yang butuh browser nyata (tampilan terhitung, keyboard/fokus, tumpukan panel,
- * perilaku Inertia di P-LAPORAN §4). Waktu nyata (browser tidak memakai travelTo): sesi dibuat berjalan di hari lokal
- * cabang WIB (mulai ≤ 30 menit lalu tetapi tidak sebelum 00.00 lokal, pola QueuePollingTest).
+ * perilaku Inertia di P-LAPORAN §4). Jam test dibekukan ke 12.00 WIB hari ini untuk test dan server browser (`calFreezeClock`,
+ * P3-5; dulu waktu nyata dan gagal sekitar 23.20–23.50): sesi dibuat berjalan di hari lokal cabang WIB (mulai ≤ 30 menit lalu).
  *
  * F2-BR2 (v2, D-313..D-324): test v1 yang bertentangan dengan keputusan v2 diganti di sini dengan harapan setara atau lebih
  * ketat (08-testing §3d); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.

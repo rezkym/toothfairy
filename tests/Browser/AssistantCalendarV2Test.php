@@ -8,6 +8,9 @@ use App\Models\Visit;
 
 require_once __DIR__.'/AssistantCalendarHelpers.php';
 
+// Jam test dibekukan ke tengah hari tetap (P3-5, lihat `calFreezeClock`): sesi tidak pernah melewati tengah malam.
+beforeEach(fn () => calFreezeClock());
+
 /**
  * F2-BR2: Browser test kalender asisten v2 (D-313..D-324; harapan `08-testing` §3d tabel "Harapan Browser test v2",
  * `design/04` §14–§19, `design/07` §2d, §5a). Harapan diambil dari dokumen, bukan dari kode; kegagalan karena kode dilaporkan

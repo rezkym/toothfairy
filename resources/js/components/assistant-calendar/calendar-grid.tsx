@@ -743,8 +743,8 @@ export function CalendarGrid({
 }
 
 /**
- * Mengamati lebar elemen (ResizeObserver, dibulatkan ke px) dan mengembalikan pembersih ref React 19. Tanpa ResizeObserver
- * (jsdom) lebar tetap `null`: hanya aturan tinggi yang berlaku.
+ * Mengukur lebar elemen seketika saat terpasang lalu mengamatinya (ResizeObserver, dibulatkan ke px) dan mengembalikan
+ * pembersih ref React 19. Tanpa ResizeObserver (jsdom) lebar tetap `null`: hanya aturan tinggi yang berlaku.
  */
 function observeWidth(
     element: HTMLDivElement | null,
@@ -752,6 +752,14 @@ function observeWidth(
 ): (() => void) | undefined {
     if (element === null || typeof ResizeObserver === 'undefined') {
         return undefined;
+    }
+
+    // Ukur seketika saat terpasang (ref dipanggil di fase commit; pembaruan state di sana diproses sebelum paint), agar bingkai
+    // pertama sudah memakai aturan lebar (K4 putaran 5; callback ResizeObserver bisa datang sesudah bingkai pertama).
+    const initial = Math.round(element.getBoundingClientRect().width);
+
+    if (initial > 0) {
+        onWidth(initial);
     }
 
     const observer = new ResizeObserver((entries) => {
