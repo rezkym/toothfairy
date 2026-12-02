@@ -41,8 +41,9 @@ type AppointmentCardProps = {
 };
 
 /**
- * Kotak janji temu satu baris (design/04 §14.5 v2, D-313, D-318): ikon status kecil tanpa kotak, nomor antrean, nama, titik +
- * teks status. No. RM dan sumber hanya di `aria-label`/panel. Kotak `can_drag` bisa diambil dengan pointer atau Spasi
+ * Kotak janji temu satu baris (design/04 §14.5, D-313, D-360, D-363): satu-satunya permukaan di grid kalender. Latar lembut per
+ * status, ikon status kecil tanpa kotak, nomor antrean, nama, titik + teks status senada. No. RM dan sumber hanya di
+ * `aria-label`/panel. Kotak `can_drag` bisa diambil dengan pointer atau Spasi
  * (design/07 §5a); Spasi tidak membuka panel, Enter membuka panel.
  */
 export function AppointmentCard({
@@ -62,6 +63,7 @@ export function AppointmentCard({
     const style = statusStyle(appointment.status);
     const Icon = style.icon;
     const canDrag = appointment.can_drag;
+    const inService = appointment.status === 'in_service';
 
     function onKeyUp(event: KeyboardEvent<HTMLButtonElement>): void {
         // Spasi pada kotak yang bisa diambil = ambil (sensor keyboard); tombol bawaan tidak boleh ikut membuka panel.
@@ -92,15 +94,13 @@ export function AppointmentCard({
                 'flex w-full shrink-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none',
                 boxHeight(phone, fill),
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
-                'hover:bg-accent',
+                // Hover tidak menghapus warna status (D-364): cincin 1px --input.
+                'hover:ring-1 hover:ring-input',
                 canDrag ? 'cursor-grab' : 'cursor-pointer',
                 isDragSource
                     ? 'border border-dashed border-input bg-muted'
                     : style.card,
-                appointment.status === 'in_service' &&
-                    !isDragSource &&
-                    'border-l-3 border-primary',
-                isOpen && 'ring-2 ring-primary',
+                isOpen && 'ring-2 ring-primary hover:ring-2 hover:ring-primary',
             )}
         >
             <Icon
@@ -116,7 +116,11 @@ export function AppointmentCard({
             </span>
             <span
                 data-test="card-name"
-                className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
+                // Sedang Diperiksa: nama tebal di atas tint --primary-soft, tanpa lapis tambahan (D-364).
+                className={cn(
+                    'min-w-0 flex-1 truncate text-sm text-foreground',
+                    inService ? 'font-semibold' : 'font-medium',
+                )}
             >
                 {variant === 'tiny'
                     ? getInitials(appointment.patient_name)
@@ -136,7 +140,8 @@ export function AppointmentCard({
                 <span
                     data-test="card-status-text"
                     className={cn(
-                        'text-xs font-medium text-foreground',
+                        'text-xs font-medium',
+                        style.iconColor,
                         variant !== 'full' && 'sr-only',
                     )}
                 >

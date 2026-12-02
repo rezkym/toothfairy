@@ -24,30 +24,39 @@ export function sessionHeightPx(minutes: number): number {
     return (minutes * CALENDAR_HOUR_PX) / MINUTES_PER_HOUR;
 }
 
-// Ukuran unsur pita dalam px (design/02 §7.4, design/04 §14.4): label `h-4`, padding `p-1` atas+bawah, jarak `gap-2`,
-// kotak `h-8` (ponsel `min-h-11`), chip `h-6` (ponsel 44px), area "Daftarkan" minimal 24px (`h-6`; ponsel diperluas ke
-// 44px lewat pseudo-elemen).
-const LABEL_PX = 16;
+// Ukuran unsur sesi dalam px (D-360, D-371; design/02 §7.4, design/04 §14.4): kepala `h-4`, padding atas+bawah `py-1`, semua
+// jarak `gap-1`, kotak `h-8` (ponsel `min-h-11`), tombol teks "+N lainnya" `h-4` (ponsel `h-11`), slot "Daftarkan" minimal
+// `h-6` (ponsel `min-h-11`).
+const HEAD_PX = 16;
 const PADDING_PX = 8;
-const GAP_PX = 8;
-const REGISTER_PX = 24;
+const GAP_PX = 4;
 const BOX_PX = { desktop: 32, phone: 44 } as const;
+/** Ponsel: tombol teks di bawah dan slot setinggi target sentuh 44px (`h-11`/`min-h-11`), tidak diperluas menimpa kotak. */
+const MORE_PX = { desktop: 16, phone: 44 } as const;
+const SLOT_PX = { desktop: 24, phone: 44 } as const;
 
 export type SessionChip =
     | { kind: 'more'; hidden: number }
     | { kind: 'all'; total: number }
     | { kind: 'register' };
 
-/** Hasil aturan muat satu pita (design/04 §14.4; keputusan orchestrator putaran perbaikan B3/C1). */
+/**
+ * Letak tombol teks sesi (D-371): `below` = baris sendiri di bawah kotak terakhir, `head` = kanan baris kepala, `inline` =
+ * sebaris di kanan kotak (sesi tanpa kepala), `alone` = satu-satunya unsur (pita tidak muat satu kotak).
+ */
+export type ChipPlace = 'below' | 'head' | 'inline' | 'alone';
+
+/** Hasil aturan muat satu sesi (design/04 §14.4, D-371). */
 export type SessionFit = {
+    /** Baris kepala "16.00–17.00 · 2/5". */
     showLabel: boolean;
     /** Banyak kotak pertama (berantrean lalu menunggu) yang tampil. */
     visibleCount: number;
-    /** Area "Daftarkan" di sisa ruang di bawah kotak (hanya bila walk-in tersedia dan muat). */
+    /** Slot "Daftarkan" di sisa ruang di bawah kotak (hanya bila walk-in tersedia dan muat). */
     showRegister: boolean;
+    /** Tombol teks: "+N lainnya", "N pasien", atau "Daftarkan" (jalur walk-in saat slot tidak muat). */
     chip: SessionChip | null;
-    /** Chip sebaris di kanan kotak terakhir (kotak `flex-1`, chip di kanan). */
-    chipInline: boolean;
+    chipPlace: ChipPlace;
     /** Ponsel, pita < 52px: satu baris kontrol setinggi pita tanpa padding atas-bawah. */
     singleControl: boolean;
     /** Sisa tinggi (px) di bawah unsur yang tampil; dasar menampilkan teks alasan walk-in (V5c N10). */
@@ -59,12 +68,12 @@ const EMPTY_FIT: SessionFit = {
     visibleCount: 0,
     showRegister: false,
     chip: null,
-    chipInline: false,
+    chipPlace: 'alone',
     singleControl: false,
     spareHeight: 0,
 };
 
-/** Tinggi tumpukan unsur dengan jarak `gap-2` di antaranya (tanpa padding). */
+/** Tinggi tumpukan unsur dengan jarak `gap-1` di antaranya. */
 function stacked(units: number[]): number {
     return (
         units.reduce((sum, unit) => sum + unit, 0) +
@@ -72,19 +81,12 @@ function stacked(units: number[]): number {
     );
 }
 
-/** Chip sebaris kotak terakhir: "+N" bila ada yang tersembunyi, selain itu "Daftarkan" (jalur walk-in). */
-function inlineChip(count: number, visible: number): SessionChip {
-    return count > visible
-        ? { kind: 'more', hidden: count - visible }
-        : { kind: 'register' };
-}
-
 /**
- * Aturan muat deterministik pita sesi (design/04 §14.4, D-313 (ii)/(iii); diubah keputusan orchestrator putaran perbaikan
- * R2/V5 B3 + C1): label tampil bila label + 1 kotak muat; kotak sebanyak yang muat; kelebihan menjadi chip "+N" **sebaris**
- * di kanan kotak terakhir; area "Daftarkan" hanya memakai sisa ruang di bawah kotak (≥24px) dan tidak menggusur label atau
- * kotak, selain itu jalur walk-in lewat chip (teks "Daftarkan"). Chip saja hanya bila pita lebih pendek dari padding + kotak.
- * Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (area "Daftarkan" atau chip).
+ * Aturan muat deterministik sesi tanpa wadah (design/04 §14.4, D-360, D-371): kepala tampil bila kepala + 1 kotak muat;
+ * kotak sebanyak yang muat; kotak tersembunyi menjadi "+N lainnya" di bawah kotak terakhir bila barisnya muat, bila tidak di
+ * kanan kepala, bila tanpa kepala (atau di ponsel) sebaris di kanan kotak. Walk-in tanpa kotak tersembunyi: slot "Daftarkan"
+ * di sisa ruang bila ≥ jarak + slot (24px, ponsel 44px), bila tidak tombol teks "Daftarkan" di kepala (ponsel: sebaris). Pita yang tidak muat satu kotak = satu
+ * tombol teks. Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (slot atau tombol teks).
  */
 export function fitSessionBoxes(
     height: number,
@@ -92,39 +94,10 @@ export function fitSessionBoxes(
     walkIn: boolean,
     phone: boolean,
 ): SessionFit {
-    const fit = fitUnits(height, count, walkIn, phone);
-
-    return { ...fit, spareHeight: spareOf(fit, height, phone) };
-}
-
-const CHIP_PX = { desktop: 24, phone: 44 } as const;
-
-/** Sisa tinggi pita di bawah label, kotak, area "Daftarkan", dan chip sendiri (chip sebaris tidak menambah tinggi). */
-function spareOf(fit: SessionFit, height: number, phone: boolean): number {
-    if (fit.singleControl) {
-        return 0;
-    }
-
-    const box = phone ? BOX_PX.phone : BOX_PX.desktop;
-    const units = [
-        ...(fit.showLabel ? [LABEL_PX] : []),
-        ...Array<number>(fit.visibleCount).fill(box),
-        ...(fit.showRegister ? [REGISTER_PX] : []),
-        ...(fit.chip !== null && !fit.chipInline
-            ? [phone ? CHIP_PX.phone : CHIP_PX.desktop]
-            : []),
-    ];
-
-    return Math.max(height - PADDING_PX - stacked(units), 0);
-}
-
-function fitUnits(
-    height: number,
-    count: number,
-    walkIn: boolean,
-    phone: boolean,
-): SessionFit {
-    const box = phone ? BOX_PX.phone : BOX_PX.desktop;
+    const device = phone ? 'phone' : 'desktop';
+    const box = BOX_PX[device];
+    const more = MORE_PX[device];
+    const slotPx = SLOT_PX[device];
     const available = height - PADDING_PX;
 
     if (phone && available < box) {
@@ -132,15 +105,15 @@ function fitUnits(
     }
 
     if (count === 0) {
-        return emptyFit(available, walkIn);
+        return emptyFit(available, walkIn, slotPx);
     }
 
     if (available < box) {
         return { ...EMPTY_FIT, chip: { kind: 'all', total: count } };
     }
 
-    const showLabel = stacked([LABEL_PX, box]) <= available;
-    const head = showLabel ? [LABEL_PX] : [];
+    const showLabel = stacked([HEAD_PX, box]) <= available;
+    const head = showLabel ? [HEAD_PX] : [];
     let visible = 1;
 
     while (
@@ -151,33 +124,57 @@ function fitUnits(
     }
 
     const used = [...head, ...Array<number>(visible).fill(box)];
-    const register =
-        walkIn &&
-        visible === count &&
-        stacked([...used, REGISTER_PX]) <= available;
-    const needsChip = visible < count || (walkIn && !register);
+    const spare = available - stacked(used);
+    // Ponsel tidak memakai kepala untuk tombol teks (baris 16px tidak bisa 44px): sebaris di kanan kotak setinggi kotak.
+    const sideways: ChipPlace = showLabel && !phone ? 'head' : 'inline';
+
+    if (visible < count) {
+        const below = stacked([...used, more]) <= available;
+
+        return {
+            ...EMPTY_FIT,
+            showLabel,
+            visibleCount: visible,
+            chip: { kind: 'more', hidden: count - visible },
+            chipPlace: below ? 'below' : sideways,
+            spareHeight: below ? spare - GAP_PX - more : spare,
+        };
+    }
+
+    const slot = walkIn && spare >= GAP_PX + slotPx;
 
     return {
         ...EMPTY_FIT,
         showLabel,
         visibleCount: visible,
-        showRegister: register,
-        chip: needsChip ? inlineChip(count, visible) : null,
-        chipInline: needsChip,
+        showRegister: slot,
+        chip: walkIn && !slot ? { kind: 'register' } : null,
+        chipPlace: sideways,
+        spareHeight: slot ? 0 : spare,
     };
 }
 
-/** Pita tanpa pendaftaran: label bila muat; area "Daftarkan" di bawahnya bila muat (bila tidak, area tanpa label). */
-function emptyFit(available: number, walkIn: boolean): SessionFit {
+/** Sesi tanpa pendaftaran: kepala bila muat; slot "Daftarkan" di bawahnya bila muat (bila tidak, slot tanpa kepala). */
+function emptyFit(
+    available: number,
+    walkIn: boolean,
+    slotPx: number,
+): SessionFit {
     if (!walkIn) {
-        return { ...EMPTY_FIT, showLabel: LABEL_PX <= available };
+        const showLabel = HEAD_PX <= available;
+
+        return {
+            ...EMPTY_FIT,
+            showLabel,
+            spareHeight: Math.max(available - (showLabel ? HEAD_PX : 0), 0),
+        };
     }
 
-    if (stacked([LABEL_PX, REGISTER_PX]) <= available) {
+    if (stacked([HEAD_PX, slotPx]) <= available) {
         return { ...EMPTY_FIT, showLabel: true, showRegister: true };
     }
 
-    return REGISTER_PX <= available
+    return slotPx <= available
         ? { ...EMPTY_FIT, showRegister: true }
         : { ...EMPTY_FIT, chip: { kind: 'register' } };
 }
@@ -186,17 +183,21 @@ function emptyFit(available: number, walkIn: boolean): SessionFit {
 function singleControlFit(count: number, walkIn: boolean): SessionFit {
     if (count === 0) {
         return walkIn
-            ? { ...EMPTY_FIT, showRegister: true, singleControl: true }
+            ? { ...EMPTY_FIT, chip: { kind: 'register' }, singleControl: true }
             : { ...EMPTY_FIT, showLabel: true };
     }
 
-    const needsChip = count > 1 || walkIn;
+    let chip: SessionChip | null = walkIn ? { kind: 'register' } : null;
+
+    if (count > 1) {
+        chip = { kind: 'more', hidden: count - 1 };
+    }
 
     return {
         ...EMPTY_FIT,
         visibleCount: 1,
-        chip: needsChip ? inlineChip(count, 1) : null,
-        chipInline: needsChip,
+        chip,
+        chipPlace: 'inline',
         singleControl: true,
     };
 }

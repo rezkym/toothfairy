@@ -65,7 +65,7 @@ export function weekHeaderPatients(count: number): string {
     return `${count} pasien`;
 }
 
-/** Label kecil pita "09.30–10.00 · 5/5" (design/04 §14.4, D-318 (1)). */
+/** Label kepala sesi "09.30–10.00 · 5/5" (design/04 §14.4, D-318 (1), D-362). */
 export function sessionShortLabel(
     range: string,
     filled: number,
@@ -135,11 +135,12 @@ export function rejectLabel(patientName: string): string {
     return `Tolak ${patientName}`;
 }
 
-/** Teks chip pita: "+N pasien", "N pasien", atau "Daftarkan" (design/04 §14.4). */
-export function chipText(chip: SessionChip): string {
+/** Teks tombol teks sesi: "+N lainnya", "N pasien", atau "Daftarkan" (design/04 §14.4, design/07 §2d, D-366). */
+export function chipText(chip: SessionChip, compact = false): string {
     switch (chip.kind) {
         case 'more':
-            return `+${chip.hidden} pasien`;
+            // Kolom sempit (Week/lajur beririsan): "+N" saja agar kotak tetap memuat nama (D-366); nama aksesibel tetap lengkap.
+            return compact ? `+${chip.hidden}` : `+${chip.hidden} lainnya`;
         case 'all':
             return `${chip.total} pasien`;
         case 'register':

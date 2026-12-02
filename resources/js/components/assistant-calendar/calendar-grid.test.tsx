@@ -223,7 +223,8 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
         columns: [makeColumn({ sessions: [session], patient_count: 3 })],
     });
 
-    it('posisi dan tinggi dari menit sesi lewat --slot-top/--slot-height skala tetap; latar netral --muted + garis kiri', () => {
+    // D-360/D-362 (keputusan user): sesi tanpa wadah — tidak ada latar, garis, atau radius pada rentang sesi.
+    it('posisi dan tinggi dari menit sesi lewat --slot-top/--slot-height skala tetap; tanpa permukaan pita (D-360)', () => {
         renderGrid(calendar);
 
         const band = byTest('calendar-session-10');
@@ -236,11 +237,13 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
         );
         expect(band.className).toContain('top-(--slot-top)');
         expect(band.className).toContain('h-(--slot-height)');
-        expect(band.className).toContain('bg-muted');
-        expect(band.className).toContain('border-l-2');
-        expect(band.className).toContain('border-border');
-        expect(band.className).toContain('rounded-lg');
-        expect(band.className).not.toContain('bg-primary-soft');
+        expect(band.className).not.toMatch(/(?:^|\s)bg-/);
+        expect(band.className).not.toMatch(/(?:^|\s)border(?:-|\s|$)/);
+        expect(band.className).not.toMatch(/(?:^|\s)rounded/);
+        expect(band.className).not.toContain('ring-');
+        expect(band.className).toContain('gap-1');
+        expect(band.className).toContain('px-0.5');
+        expect(band.className).toContain('py-1');
     });
 
     it('aria-label dan title pita: jam + zona, dokter, cabang, status sesi, kuota (design/07 §2d v2)', () => {
@@ -349,7 +352,7 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
         expect(screen.queryByLabelText(/^Pasien sesi/)).toBeNull();
         expect(
             band.querySelector('[data-test="calendar-box-list"]')?.className,
-        ).toContain('gap-2');
+        ).toContain('gap-1');
     });
 
     it('sesi lintas tengah malam: "berlanjut" hanya di aria-label pita', () => {
@@ -493,7 +496,7 @@ describe('CalendarGrid — skala jam tetap 80px (D-314)', () => {
     });
 });
 
-describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)', () => {
+describe('CalendarGrid — aturan muat dan tombol teks "+N lainnya" (design/04 §14.4, D-366, D-371)', () => {
     const fiveIn = (minutes: number, walkIn: boolean) =>
         makeCalendar({
             columns: [
@@ -519,9 +522,9 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
             ],
         });
 
-    // Aturan muat diubah keputusan orchestrator putaran perbaikan (B3/C1): chip "+N" sebaris di kanan kotak terakhir, label
-    // tampil bila label + 1 kotak muat, area "Daftarkan" hanya di sisa ruang.
-    it('sesi 1 jam, 5 pasien: label + 1 kotak + chip "+4 pasien" sebaris di kanan kotak', () => {
+    // D-360 (keputusan user) + D-366/D-371 (jawaban orchestrator msg_07aff2480eb2): "+N lainnya" = tombol teks ghost tanpa
+    // border/latar/pil; di bawah kotak terakhir bila baris 16px muat, bila tidak di kanan kepala, bila tanpa kepala sebaris.
+    it('sesi 1 jam, 5 pasien: label + 1 kotak + "+4 lainnya" di bawah kotak terakhir, tombol teks tanpa pil', () => {
         const { onOpenSessionList } = renderGrid(fiveIn(60, false));
 
         expect(cards()).toHaveLength(1);
@@ -531,19 +534,23 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
             name: 'Lihat 4 pasien lain di sesi 09.00–12.00 WIB',
         });
 
-        expect(chip.textContent).toBe('+4 pasien');
-        expect(chip.className).toContain('rounded-full');
-        expect(chip.className).toContain('h-6');
-        expect(chip.className).toContain('bg-card');
-        expect(chip.className).toContain('shrink-0');
+        expect(chip.textContent).toBe('+4 lainnya');
+        expect(chip.getAttribute('data-slot')).toBe('button');
+        expect(chip.className).toContain('h-4');
+        expect(chip.className).toContain('text-xs');
+        expect(chip.className).toContain('text-muted-foreground');
+        expect(chip.className).toContain('hover:bg-accent');
+        expect(chip.className).not.toContain('rounded-full');
+        expect(chip.className).not.toMatch(/(?:^|\s)border(?:-|\s|$)/);
+        expect(chip.className).not.toContain('bg-card');
 
-        // Sebaris: chip dan kotak terakhir berada di satu baris flex; kotak mengisi sisa lebar.
-        const row = chip.parentElement as HTMLElement;
+        // Di bawah: anak langsung sesi, sesudah daftar kotak (bukan sebaris, bukan di kepala).
+        const band = byTest('calendar-session-10');
 
-        expect(row.className).toContain('flex');
-        expect(row.className).toContain('items-center');
-        expect(row.contains(cards()[0])).toBe(true);
-        expect(cards()[0].parentElement?.className).toContain('flex-1');
+        expect(chip.parentElement).toBe(band);
+        expect(chip.previousElementSibling?.getAttribute('data-test')).toBe(
+            'calendar-box-list',
+        );
 
         fireEvent.click(chip);
 
@@ -554,32 +561,37 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
         );
     });
 
-    it('sesi 30 menit (40px), 5 pasien: 1 kotak + chip "+4 pasien" sebaris, bukan chip "5 pasien" saja (V5 C1)', () => {
+    it('sesi 30 menit (40px), 5 pasien: 1 kotak + "+4 lainnya" sebaris di kanan kotak, bukan "5 pasien" saja (V5 C1)', () => {
         renderGrid(fiveIn(30, true));
 
+        const chip = screen.getByRole('button', {
+            name: 'Lihat 4 pasien lain di sesi 09.00–12.00 WIB',
+        });
+
         expect(cards()).toHaveLength(1);
-        expect(
-            screen.getByRole('button', {
-                name: 'Lihat 4 pasien lain di sesi 09.00–12.00 WIB',
-            }).textContent,
-        ).toBe('+4 pasien');
+        expect(chip.textContent).toBe('+4 lainnya');
+        // Sebaris: tombol teks dan kotak terakhir di satu baris flex; kotak mengisi sisa lebar.
+        expect(chip.parentElement?.contains(cards()[0])).toBe(true);
+        expect(chip.parentElement?.className).toContain('items-center');
+        expect(cards()[0].parentElement?.className).toContain('flex-1');
         expect(screen.queryByText('5 pasien')).toBeNull();
         expect(
             screen.queryByRole('button', { name: /Daftarkan pasien walk-in/ }),
         ).toBeNull();
     });
 
-    it('sesi 3 jam, 5 pasien dengan walk-in: label + 5 kotak, jalur walk-in lewat chip "Daftarkan" sebaris (area tidak muat)', () => {
+    it('sesi 3 jam, 5 pasien dengan walk-in: label + 5 kotak + slot "Daftarkan" di sisa ruang (196 + 4 + 24 ≤ 232, D-371)', () => {
         renderGrid(fiveIn(180, true));
 
         expect(cards()).toHaveLength(5);
         expect(queryByTest('calendar-session-label-10')).not.toBeNull();
         expect(
-            screen.getByRole('button', { name: /untuk mendaftarkan pasien$/ })
-                .parentElement,
-        ).toBe(cards()[4].parentElement?.parentElement);
+            screen.getByRole('button', { name: /Daftarkan pasien walk-in/ }),
+        ).toBeTruthy();
         expect(
-            screen.queryByRole('button', { name: /Daftarkan pasien walk-in/ }),
+            screen.queryByRole('button', {
+                name: /untuk mendaftarkan pasien$/,
+            }),
         ).toBeNull();
     });
 
@@ -605,7 +617,7 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
         expect(cards()).toHaveLength(1);
     });
 
-    it('chip "Daftarkan" bila semua kotak muat bersama chip tetapi tidak bersama area Daftarkan (55 menit, 1 pasien)', () => {
+    it('tombol teks "Daftarkan" di kanan kepala bila sisa ruang < 4 + 24px (55 menit, 1 pasien); tampak saat hover/fokus', () => {
         const { onOpenSessionList } = renderGrid(
             makeCalendar({
                 columns: [
@@ -627,13 +639,19 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
 
         expect(chip.textContent).toBe('Daftarkan');
         expect(cards()).toHaveLength(1);
+        expect(
+            chip.parentElement?.contains(byTest('calendar-session-label-10')),
+        ).toBe(true);
+        expect(chip.className).toContain('opacity-0');
+        expect(chip.className).toContain('group-hover:opacity-100');
+        expect(chip.className).toContain('focus-visible:opacity-100');
 
         fireEvent.click(chip);
 
         expect(onOpenSessionList).toHaveBeenCalled();
     });
 
-    it('ponsel: kotak dan chip 44px; sesi 1 jam 1 pasien + walk-in = label + 1 kotak + chip "Daftarkan" sebaris', () => {
+    it('ponsel: kotak 44px; sesi 1 jam 1 pasien + walk-in = label + 1 kotak + "Daftarkan" sebaris setinggi kotak (44px, D-371)', () => {
         phone = true;
         renderGrid(
             makeCalendar({
@@ -655,7 +673,11 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
             name: /untuk mendaftarkan pasien$/,
         });
 
-        expect(chip.className).toContain('min-h-11');
+        // Target nyata 44px: sebaris di kanan kotak `min-h-11` dan meregang setinggi baris (D-366/D-371); ponsel selalu tampak.
+        expect(chip.className).toContain('self-stretch');
+        expect(chip.className).not.toContain('after:');
+        expect(chip.className).not.toContain('opacity-0');
+        expect(chip.parentElement?.contains(cards()[0])).toBe(true);
         expect(cards()).toHaveLength(1);
         expect(cards()[0].className).toContain('min-h-11');
     });
@@ -704,7 +726,8 @@ describe('CalendarGrid — aturan muat dan chip "+N pasien" (design/04 §14.4)',
 });
 
 describe('CalendarGrid — ruang kosong untuk walk-in (D-309, D-318 (6))', () => {
-    it('tersedia: tombol "Daftarkan" tampak hanya saat hover/fokus, nama lengkap, memanggil openWalkIn', () => {
+    // D-360/D-367: slot "Daftarkan" = `Button` ghost bergaris putus-putus 1px `--input` mengisi sisa ruang, hanya saat hover/fokus.
+    it('tersedia: slot "Daftarkan" putus-putus tampak hanya saat hover/fokus, nama lengkap, memanggil openWalkIn', () => {
         // D-328: sesi kosong tidak tampil, jadi "Daftarkan" diuji di pita berisi satu pasien (sisa ruang muat area).
         const session = makeSession({ appointments: [makeAppointment()] });
         const { onOpenWalkIn } = renderGrid(
@@ -715,12 +738,16 @@ describe('CalendarGrid — ruang kosong untuk walk-in (D-309, D-318 (6))', () =>
         });
 
         expect(button.textContent).toBe('Daftarkan');
+        expect(button.getAttribute('data-slot')).toBe('button');
         expect(button.className).toContain('opacity-0');
         expect(button.className).toContain('group-hover:opacity-100');
         expect(button.className).toContain('focus-visible:opacity-100');
-        // Area "Daftarkan" memakai sisa ruang ≥24px (keputusan orchestrator B3/C1).
+        // Slot tipis 24px di sisa ruang (D-367/D-371), tidak meregang mengisi seluruh sisa.
         expect(button.className).toContain('h-6');
-        expect(button.className).not.toContain('border-dashed');
+        expect(button.className).not.toContain('flex-1');
+        expect(button.className).toContain('border-dashed');
+        expect(button.className).toContain('border-input');
+        expect(button.querySelector('svg')).not.toBeNull();
         expect(byTest('calendar-session-10').className).toContain('group');
 
         fireEvent.click(button);
@@ -728,7 +755,7 @@ describe('CalendarGrid — ruang kosong untuk walk-in (D-309, D-318 (6))', () =>
         expect(onOpenWalkIn).toHaveBeenCalledWith(session, button);
     });
 
-    it('ponsel: ikon Plus selalu tampak (tanpa hover), area sentuh 44px', () => {
+    it('ponsel: "+ Daftarkan" selalu tampak (tanpa hover), tanpa garis putus-putus, minimal 44px (D-367)', () => {
         phone = true;
         renderGrid(
             makeCalendar({
@@ -746,13 +773,11 @@ describe('CalendarGrid — ruang kosong untuk walk-in (D-309, D-318 (6))', () =>
             name: /Daftarkan pasien walk-in/,
         });
 
-        // Tinggi tampak 24px, area sentuh 44px lewat pseudo-elemen (keputusan orchestrator B3/C1).
-        expect(button.className).toContain('h-6');
-        expect(button.className).toContain('after:-inset-y-2.5');
+        expect(button.textContent).toBe('Daftarkan');
+        expect(button.className).toContain('h-11');
+        expect(button.className).not.toContain('border-dashed');
         expect(button.className).not.toContain('opacity-0');
-        expect(button.querySelector('svg')?.getAttribute('class')).toContain(
-            'size-6',
-        );
+        expect(button.querySelector('svg')).not.toBeNull();
     });
 
     it('tidak tersedia: alasan server tampak saat hover/fokus pita, bukan kontrol, aria-disabled; ada di aria-label pita', () => {
@@ -838,7 +863,7 @@ describe('CalendarGrid — kotak menunggu persetujuan (D-315, D-323)', () => {
         ]);
     });
 
-    it('pending ikut dihitung chip "+N" (sesi 1 jam: 1 kotak + "+2 pasien")', () => {
+    it('pending ikut dihitung tombol "+N" (sesi 1 jam: 1 kotak + "+2 lainnya")', () => {
         renderGrid(
             makeCalendar({
                 columns: [
@@ -861,7 +886,7 @@ describe('CalendarGrid — kotak menunggu persetujuan (D-315, D-323)', () => {
         );
 
         expect(cards()).toHaveLength(1);
-        expect(screen.getByText('+2 pasien')).toBeTruthy();
+        expect(screen.getByText('+2 lainnya')).toBeTruthy();
     });
 
     it('klik kotak menunggu membuka panel detail; Tolak diteruskan ke halaman (dialog alasan)', () => {
@@ -893,7 +918,8 @@ describe('CalendarGrid — kotak menunggu persetujuan (D-315, D-323)', () => {
     });
 });
 describe('CalendarGrid — Tidak tersedia dan Cuti (design/04 §14.6, W3)', () => {
-    it('celah di luar sesi: chip "Tidak tersedia" berpola bg-unavailable, aria-hidden pada pola', () => {
+    // D-370: blok selebar kolom tanpa radius, label teks kecil di tengah atas tanpa chip berlatar.
+    it('celah di luar sesi: blok bg-unavailable selebar kolom tanpa radius, label teks "Tidak tersedia" di atas tanpa chip', () => {
         renderGrid(
             makeCalendar({
                 columns: [makeColumn({ sessions: [makeSession()] })],
@@ -908,9 +934,17 @@ describe('CalendarGrid — Tidak tersedia dan Cuti (design/04 §14.6, W3)', () =
         expect(slot(gaps[0], '--slot-top')).toBe(
             'calc(0 * var(--calendar-hour-height) / 60)',
         );
-        expect(within(gaps[0]).getByText('Tidak tersedia').className).toContain(
-            'bg-muted',
-        );
+        expect(gaps[0].className).toContain('inset-x-0');
+        expect(gaps[0].className).not.toContain('rounded');
+        expect(gaps[0].className).not.toContain('items-center');
+
+        const text = within(gaps[0]).getByText('Tidak tersedia');
+
+        expect(text.className).toContain('text-xs');
+        expect(text.className).toContain('text-muted-foreground');
+        expect(text.className).not.toMatch(/(?:^|\s)bg-/);
+        expect(text.className).not.toContain('rounded-full');
+        expect(text.parentElement?.className).toContain('pt-2');
     });
 
     it('kolom tanpa sesi dan tanpa Cuti: "Tidak ada sesi"', () => {
@@ -978,6 +1012,48 @@ describe('CalendarGrid — kotak sempit di Week (design/04 §14.5 "Sempit")', ()
         );
 
         expect(byTest('card-status-text').className).not.toContain('sr-only');
+    });
+});
+
+// D-366: di kolom sempit (Week/lajur beririsan) tombol teks "+N lainnya" dipendekkan menjadi "+N" agar kotak tetap memuat
+// nama; nama aksesibel tetap lengkap.
+describe('CalendarGrid — "+N" ringkas di kolom sempit (D-366)', () => {
+    it('Week: teks tampak "+4", nama aksesibel "Lihat 4 pasien lain …"; Day: "+4 lainnya"', () => {
+        const calendar = (key: string) =>
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        key,
+                        sessions: [
+                            makeSession({
+                                start_minute: 540,
+                                end_minute: 570,
+                                walk_in: { available: false, reason: null },
+                                appointments: [1, 2, 3, 4, 5].map((id) =>
+                                    makeAppointment({ id, queue_number: id }),
+                                ),
+                            }),
+                        ],
+                    }),
+                ],
+            });
+
+        renderGrid(calendar('day-2026-11-30'), { view: 'week' });
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Lihat 4 pasien lain di sesi 09.00–12.00 WIB',
+            }).textContent,
+        ).toBe('+4');
+
+        cleanup();
+        renderGrid(calendar('doctor-7'));
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Lihat 4 pasien lain di sesi 09.00–12.00 WIB',
+            }).textContent,
+        ).toBe('+4 lainnya');
     });
 });
 
@@ -1086,7 +1162,7 @@ describe('CalendarGrid — kotak hasil tersembunyi di "+N" (OQ-73)', () => {
     });
 });
 
-// V5c N10: alasan walk-in ("Kuota penuh.") tidak boleh terjepit; hanya dirender bila sisa ruang ≥ jarak 8 + teks 16px,
+// V5c N10: alasan walk-in ("Kuota penuh.") tidak boleh terjepit; hanya dirender bila sisa ruang ≥ jarak 4 + teks 16px (D-371),
 // selain itu cukup di title/aria-label pita (tafsiran K2 putaran 3).
 describe('CalendarGrid — alasan walk-in tidak terjepit (V5c N10)', () => {
     const fullSession = (minutes: number, count: number) =>
@@ -1115,13 +1191,20 @@ describe('CalendarGrid — alasan walk-in tidak terjepit (V5c N10)', () => {
             ],
         });
 
-    it('sesi 1 jam berisi label + 1 kotak (sisa 16px): alasan tidak dirender, tetap di aria-label pita', () => {
-        renderGrid(fullSession(60, 1));
+    // Ukuran D-371: jarak 4 + teks 16 = 20px. 55 menit (73px, isi 65): kepala + 1 kotak = 52 → sisa 13 < 20.
+    it('sesi 55 menit berisi label + 1 kotak (sisa 13px): alasan tidak dirender, tetap di aria-label sesi', () => {
+        renderGrid(fullSession(55, 1));
 
         expect(screen.queryByText('Kuota penuh.')).toBeNull();
         expect(
             byTest('calendar-session-10').getAttribute('aria-label'),
         ).toContain('Kuota penuh.');
+    });
+
+    it('sesi 1 jam berisi label + 1 kotak (sisa tepat 20px): alasan muat dan dirender', () => {
+        renderGrid(fullSession(60, 1));
+
+        expect(screen.getByText('Kuota penuh.')).toBeTruthy();
     });
 
     it('ruang cukup: alasan dirender setinggi 16px dan tidak menyusut', () => {
@@ -1135,8 +1218,12 @@ describe('CalendarGrid — alasan walk-in tidak terjepit (V5c N10)', () => {
     });
 });
 
-describe('CalendarGrid — lapisan garis waktu (V5 C2)', () => {
-    it('label pita dan chip di atas garis waktu sekarang (z-20 > z-10); sumbu menempel tetap paling atas (z-30)', () => {
+// D-360/D-369 (menggantikan V5 C2/V5b N2): garis sekarang 1px melintas bersih DI ATAS kotak; tidak ada tambalan z-20 + latar
+// pada label, daftar kotak, atau tombol teks. Sumbu menempel tetap paling atas (z-30).
+describe('CalendarGrid — lapisan garis waktu (D-369)', () => {
+    it('garis sekarang 1px di atas sesi (z-20); label, daftar kotak, dan tombol teks tanpa tambalan z/latar; sumbu z-30', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-11-30T02:30:00Z')); // 09.30 WIB, di dalam sesi 09.00–10.00
         renderGrid(
             makeCalendar({
                 columns: [
@@ -1155,16 +1242,26 @@ describe('CalendarGrid — lapisan garis waktu (V5 C2)', () => {
             }),
         );
 
-        expect(byTest('calendar-session-label-10').className).toContain('z-20');
-        expect(byTest('calendar-session-label-10').className).toContain(
-            'bg-muted',
+        // Atribut uji tombol teks per sesi dipakai test Browser BR2 (`@calendar-session-chip-{id}`).
+        for (const id of [
+            'calendar-session-label-10',
+            'calendar-session-chip-10',
+            'calendar-box-list',
+        ]) {
+            expect(byTest(id).className).not.toMatch(/(?:^|\s)z-/);
+            expect(byTest(id).className).not.toMatch(/(?:^|\s)bg-/);
+        }
+
+        expect(byTest('calendar-session-10').className).not.toMatch(
+            /(?:^|\s)z-/,
         );
-        // Atribut uji chip per sesi dipakai test Browser BR2 (`@calendar-session-chip-{id}`).
-        expect(byTest('calendar-session-chip-10').className).toContain('z-20');
         expect(byTest('calendar-axis').className).toContain('z-30');
-        // V5b N2: teks kotak (sesi berjalan) juga di atas garis waktu; garis tetap tampak di sela kotak.
-        expect(byTest('calendar-box-list').className).toContain('z-20');
-        expect(byTest('calendar-box-list').className).toContain('relative');
+
+        const nowLine = byTest('calendar-now-line');
+
+        expect(nowLine.className).toContain('z-20');
+        expect(nowLine.className).toContain('h-px');
+        expect(nowLine.className).toContain('bg-now-line');
     });
 });
 

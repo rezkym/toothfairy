@@ -149,8 +149,9 @@ function cardKeys(column: CalendarColumn, phone: boolean): string[] {
     );
 }
 
+/** Garis jam halus 1px `--border`; garis setengah jam dibuang (D-361). */
 const HOUR_LINES =
-    'h-(--calendar-hour-height) border-t border-table-border first:border-t-0';
+    'h-(--calendar-hour-height) border-t border-border first:border-t-0';
 
 /** Garis sisip di pita asal: sebelum kotak pada posisi baru, atau sesudah kotak tampil terakhir. */
 function insertMarkFor(
@@ -485,7 +486,7 @@ export function CalendarGrid({
                         <div
                             key={column.key}
                             className={cn(
-                                'flex-1 border-l first:border-l-0',
+                                'flex-1 border-l border-border first:border-l-0',
                                 columnWidth,
                             )}
                         >
@@ -502,16 +503,18 @@ export function CalendarGrid({
                                 {Array.from(
                                     { length: axis.end_hour - axis.start_hour },
                                     (_, hour) => (
-                                        <div key={hour} className={HOUR_LINES}>
-                                            <div className="relative top-1/2 border-t border-dashed border-rule" />
-                                        </div>
+                                        <div
+                                            key={hour}
+                                            className={HOUR_LINES}
+                                        />
                                     ),
                                 )}
                                 <ColumnGaps
                                     gaps={columnGaps(column, axis)}
                                     axisStartHour={axis.start_hour}
                                 />
-                                <div className="absolute inset-x-1 inset-y-0">
+                                {/* Sesi 2px dari pembatas kolom + lajur `px-0.5` = kotak 4px dari pembatas dan antar-lajur (D-361). */}
+                                <div className="absolute inset-x-0.5 inset-y-0">
                                     {/* Lajur hanya dari pita yang dirender (D-329): saat diam sesi kosong tersembunyi tidak menyita lajur;
                                         saat drag pita samar ikut berbagi lajur. */}
                                     {assignLanes(
@@ -601,7 +604,8 @@ export function CalendarGrid({
                                             now.minute,
                                             axis.start_hour,
                                         )}
-                                        className="pointer-events-none absolute inset-x-0 top-(--slot-top) z-10 h-0.5 -translate-y-1/2 bg-now-line"
+                                        // Garis sekarang 1px di atas kotak (D-369): melintas bersih tanpa tambalan latar.
+                                        className="pointer-events-none absolute inset-x-0 top-(--slot-top) z-20 h-px -translate-y-1/2 bg-now-line"
                                     />
                                 )}
                             </div>
