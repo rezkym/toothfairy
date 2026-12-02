@@ -190,8 +190,8 @@ export function SessionBlock({
                 fit={fit}
                 overlay={overlay}
                 phone={phone}
-                // Ponsel ikut ringkas "+N" agar nama pasien mendapat ruang (R4 no. 12, D-373).
-                compact={variant !== 'full' || phone}
+                // Ponsel ikut ringkas "+N" agar nama pasien mendapat ruang (R4 no. 12, D-373); langkah lipat (a) D-377.
+                compact={variant !== 'full' || phone || fit.compactChip}
                 range={range}
                 detail={detail}
                 onOpen={(trigger) =>
@@ -305,6 +305,7 @@ export function SessionBlock({
                                             ref={registerCard(key)}
                                             pending={box}
                                             range={range}
+                                            cardPx={fit.cardPx[index] ?? null}
                                             isOpen={
                                                 openAppointmentId === box.id
                                             }
@@ -334,6 +335,7 @@ export function SessionBlock({
                                         variant={variant}
                                         phone={phone}
                                         fillHeight={fit.singleControl}
+                                        cardPx={fit.cardPx[index] ?? null}
                                         onOpen={(trigger) =>
                                             onOpenAppointment(box.id, trigger)
                                         }
@@ -551,7 +553,7 @@ function SessionTextButton({
                 textButtonPlace(place, fit, overlay, phone),
             )}
         >
-            {chipText(chip, compact, detail.pending)}
+            {chipText(chip, compact, fit.summaryPending)}
             {isNew && ` · ${CALENDAR_TEXT.newBadge}`}
         </Button>
     );

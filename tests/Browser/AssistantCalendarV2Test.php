@@ -927,3 +927,59 @@ it('R4 putaran 2 P2-2, D-375, design/04 §14.4, §14.5 [08 §3d]: nama setiap ko
         }
     }
 });
+
+/*
+ * K4 putaran 4 — D-377 (keputusan orchestrator): urutan lipat lebar (a) "+N" ringkas, (c) teks status per kotak, (d) lipat
+ * kotak, (e) ringkasan; perkiraan dari angka terukur. Diukur di browser nyata.
+ */
+it('D-377, design/04 §14.4, §14.5 [08 §3d]: Hari 768 — sesi 30 menit 5 pasien BERKOTAK (label kiri + kotak + "+4"); sesi panjang menampilkan teks status dengan nama ≥ 48px', function () {
+    [$assistant, $doctor, $branch, $session] = calFixture([
+        'Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Registered,
+        'Dewi Lestari' => AppointmentStatus::Registered, 'Rahmat Hidayat' => AppointmentStatus::Registered,
+        'Uji Fiktif Bakiadi' => AppointmentStatus::Registered,
+    ], 5, 30);
+    $long = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
+        'starts_at' => $session->ends_at, 'ends_at' => $session->ends_at->addMinutes(240),
+    ]);
+    calAppointment($long, 'Uji Fiktif Dongoran', AppointmentStatus::InService, 1);
+    calAppointment($long, 'Uji Fiktif Nasution', AppointmentStatus::Waiting, 2);
+    // Tiga dokter seperti data yang dinilai (K4r3-768-hari): kolom selebar minimum (±256–273px), kasus yang dulu terlipat.
+    calSecondDoctor($assistant, $branch, $session);
+    calSecondDoctor($assistant, $branch, $session);
+
+    $page = calPage(768, 1024, '/staff/dashboard');
+    expect($page->script('() => Math.round(document.querySelector(\'[data-test="calendar-session-'.$session->id.'"]\').getBoundingClientRect().width)'))
+        ->toBeLessThanOrEqual(280, '768: kolom selebar minimum (tiga dokter)');
+    $short = '[data-test="calendar-session-'.$session->id.'"]';
+
+    expect($page->script('() => document.querySelectorAll(\''.$short.' [data-test^="calendar-card-"]\').length'))
+        ->toBe(1, '768: sesi 30 menit tetap berkotak');
+    $page->assertSeeIn("@calendar-session-chip-{$session->id}", '+4')
+        ->assertSeeIn("@calendar-session-label-{$session->id}", '5/5');
+
+    $statuses = $page->script('() => [...document.querySelectorAll(\'[data-test="calendar-session-'.$long->id.'"] [data-test^="calendar-card-"]\')].map((card) => { const text = card.querySelector(\'[data-test="card-status-text"]\'); return [text.textContent, text.getBoundingClientRect().width, card.querySelector(\'[data-test="card-name"]\').getBoundingClientRect().width]; })');
+
+    expect($statuses)->toHaveCount(2);
+    foreach ($statuses as [$status, $statusWidth, $nameWidth]) {
+        expect($statusWidth)->toBeGreaterThan(20, "768: teks status \"{$status}\" tampak di sesi panjang")
+            ->and($nameWidth)->toBeGreaterThanOrEqual(48, "768: nama tetap ≥ 48px dengan status \"{$status}\"");
+    }
+});
+
+it('D-377, design/04 §14.4 [08 §3d]: bentuk ringkasan selalu menyebut jumlah "N pasien", juga bila sesi berisi pending', function () {
+    [, $doctor, $branch, $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered], 5, 60);
+    $short = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
+        'starts_at' => $session->ends_at, 'ends_at' => $session->ends_at->addMinutes(30),
+    ]);
+    calAppointment($short, 'Dewi Lestari', AppointmentStatus::Registered, 1);
+    calPending($short, 'Rahmat Hidayat');
+
+    foreach (CAL2_VIEWS as [$width, $height]) {
+        $page = calPage($width, $height, '/staff/dashboard?view=week');
+
+        $page->assertSeeIn("@calendar-session-chip-{$short->id}", '2 pasien')
+            ->assertAttributeContains("@calendar-session-chip-{$short->id}", 'aria-label', '1 belum disetujui');
+    }
+});

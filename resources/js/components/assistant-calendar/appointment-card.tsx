@@ -3,6 +3,10 @@ import {
     appointmentLabel,
     CALENDAR_TEXT,
 } from '@/components/assistant-calendar/calendar-text';
+import {
+    appointmentNeeds,
+    statusFits,
+} from '@/components/assistant-calendar/calendar-geometry';
 import { statusStyle } from '@/components/assistant-calendar/calendar-status';
 import { Badge } from '@/components/ui/badge';
 import { useInitials } from '@/hooks/use-initials';
@@ -31,6 +35,11 @@ type AppointmentCardProps = {
     variant: BoxVariant;
     /** Ponsel (<768px): tinggi 44px. */
     phone: boolean;
+    /**
+     * Lebar kotak perkiraan dari aturan muat (D-377); teks status tampak hanya bila nama tetap ≥ 48px. `null`/tanpa nilai =
+     * lebar belum diketahui (tampak).
+     */
+    cardPx?: number | null;
     /** Kontrol tunggal setinggi pita (ponsel, pita < 52px; design/04 §14.4): tinggi mengikuti pita. */
     fill?: boolean;
     /** Kotak sedang diambil (drag) atau menunggu dialog pindah: tampil sebagai bayangan di tempatnya. */
@@ -55,6 +64,7 @@ export function AppointmentCard({
     variant,
     phone,
     fill = false,
+    cardPx = null,
     isDragSource = false,
     dragProps,
     ref,
@@ -64,6 +74,13 @@ export function AppointmentCard({
     const Icon = style.icon;
     const canDrag = appointment.can_drag;
     const inService = appointment.status === 'in_service';
+    // Teks status tampak per kotak (D-377): varian penuh dan nama tetap ≥ 48px dengan status tampil.
+    const showStatus =
+        variant === 'full' &&
+        statusFits(
+            cardPx,
+            appointmentNeeds(appointment.queue_number, appointment.status),
+        );
 
     function onKeyUp(event: KeyboardEvent<HTMLButtonElement>): void {
         // Spasi pada kotak yang bisa diambil = ambil (sensor keyboard); tombol bawaan tidak boleh ikut membuka panel.
@@ -85,16 +102,15 @@ export function AppointmentCard({
                 appointment.status_label,
                 appointment.source_label,
             )}
-            // Teks status bisa tidak tampak (varian sempit, atau kotak < 16rem, D-375), jadi `title` menyebutnya (R4 no. 4):
-            // "Nama · Status".
+            // Teks status bisa tidak tampak (varian sempit, atau nama tidak muat dengan status, D-377), jadi `title`
+            // menyebutnya (R4 no. 4): "Nama · Status".
             title={`${appointment.patient_name} · ${appointment.status_label}`}
             aria-haspopup="dialog"
             aria-expanded={isOpen}
             onClick={(event) => onOpen(event.currentTarget)}
             onKeyUp={onKeyUp}
             className={cn(
-                // `@container`: teks status menyesuaikan lebar kotak sendiri (D-375: nama ≥ 48px, tepi kotak ≤ 80px).
-                '@container flex w-full shrink-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none',
+                'flex w-full shrink-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none',
                 boxHeight(phone, fill),
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
                 // Hover tidak menghapus warna status (D-364): cincin 1px --input.
@@ -143,9 +159,9 @@ export function AppointmentCard({
                 <span
                     data-test="card-status-text"
                     className={cn(
-                        'text-xs font-medium @max-3xs:sr-only',
+                        'text-xs font-medium',
                         style.iconColor,
-                        variant !== 'full' && 'sr-only',
+                        !showStatus && 'sr-only',
                     )}
                 >
                     {appointment.status_label}

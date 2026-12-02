@@ -1175,7 +1175,9 @@ describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
         );
     });
 
-    it('Week, sesi 30 menit berisi pending: teks "Belum disetujui" tetap tampak; nama aksesibel menyebut jumlah pending', () => {
+    // D-377: ringkasan SELALU menyebut jumlah ("N pasien"); "Belum disetujui" tidak lagi menggantikan jumlah. Tanpa lebar
+    // terukur (jsdom) teks pending tidak ditambahkan; tetap di nama aksesibel.
+    it('Week, sesi 30 menit berisi pending: teks "2 pasien" (jumlah tidak digantikan); nama aksesibel menyebut jumlah pending', () => {
         renderGrid(
             calendarOf('day-2026-11-30', [
                 sessionOf(30, 1, false, {
@@ -1189,7 +1191,7 @@ describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
             name: 'Lihat 2 pasien di sesi 09.00–12.00 WIB, terisi 3 dari 5, 1 belum disetujui',
         });
 
-        expect(chip.textContent).toBe('Belum disetujui');
+        expect(chip.textContent).toBe('2 pasien');
         expect(cards()).toHaveLength(0);
     });
 
@@ -1743,8 +1745,9 @@ describe('CalendarGrid — keyboard (design/07 §5)', () => {
     });
 });
 
-// D-375: lebar lajur terukur masuk aturan muat. Hari 768 (kolom ±273px): sesi 30 menit 5 pasien dengan label kiri + kotak +
-// "+4 lainnya" menyisakan nama 7px → lipat ke ringkasan "label + 5 pasien". Kolom 344px (1440): kotak tetap tampil.
+// D-375 + D-377: lebar lajur terukur masuk aturan muat. Hari 768 (kolom ±273px): sesi 30 menit 5 pasien tetap BERKOTAK
+// (label kiri + kotak + "+4" ringkas, status kotak itu sr-only); kolom 344px (1440): "+4 lainnya" dan status tampak. Sesi
+// panjang di 273px: teks status tampak (nama ≥ 48). Ringkasan berisi pending di lajur lebar: "N pasien · Belum disetujui".
 describe('CalendarGrid — lebar minimum nama (D-375)', () => {
     function stubColumnWidth(width: number): void {
         vi.stubGlobal(
@@ -1789,12 +1792,74 @@ describe('CalendarGrid — lebar minimum nama (D-375)', () => {
         });
     }
 
-    it('kolom 273px: sesi 30 menit 5 pasien dilipat ke ringkasan tanpa kotak', () => {
+    it('kolom 273px: sesi 30 menit 5 pasien berkotak — label kiri + 1 kotak + "+4" ringkas, status kotak sr-only', () => {
         stubColumnWidth(273);
         renderGrid(fiveInThirtyMinutes());
 
-        expect(cards()).toHaveLength(0);
-        expect(byTest('calendar-session-chip-10').textContent).toBe('5 pasien');
+        expect(cards()).toHaveLength(1);
+        expect(byTest('calendar-session-chip-10').textContent).toBe('+4');
+        expect(byTest('card-status-text').className).toMatch(
+            /(?:^|\s)sr-only(?:\s|$)/,
+        );
+    });
+
+    it('kolom 273px: sesi 4 jam — teks status tampak di kotak selebar lajur', () => {
+        stubColumnWidth(273);
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                appointments: [
+                                    makeAppointment({
+                                        status: 'in_service',
+                                        status_label: 'Sedang Diperiksa',
+                                    }),
+                                ],
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        );
+
+        expect(byTest('card-status-text').className).not.toMatch(
+            /(?:^|\s)sr-only(?:\s|$)/,
+        );
+    });
+
+    it('kolom 273px, Hari dengan lajur beririsan: ringkasan "2 pasien · Belum disetujui" bila muat', () => {
+        stubColumnWidth(546);
+        renderGrid(
+            makeCalendar({
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                id: 10,
+                                start_minute: 540,
+                                end_minute: 570,
+                                appointments: [makeAppointment({ id: 1 })],
+                                pending_appointments: [
+                                    makePendingAppointment({ id: 2 }),
+                                ],
+                            }),
+                            makeSession({
+                                id: 11,
+                                start_minute: 540,
+                                end_minute: 600,
+                                appointments: [makeAppointment({ id: 3 })],
+                            }),
+                        ],
+                    }),
+                ],
+            }),
+        );
+
+        expect(byTest('calendar-session-chip-10').textContent).toBe(
+            '2 pasien · Belum disetujui',
+        );
     });
 
     it('kolom 344px: label kiri + 1 kotak + "+4 lainnya" tetap', () => {

@@ -19,6 +19,7 @@ import type {
 import {
     assignLanes,
     axisStyle,
+    boxNeeds,
     columnGaps,
     fitSessionBoxes,
     sessionHeightPx,
@@ -143,6 +144,9 @@ function sessionFitLayout(
                       compact:
                           boxVariant(context.view, lanes) !== 'full' ||
                           context.phone,
+                      showStatus: boxVariant(context.view, lanes) === 'full',
+                      boxes: sessionBoxes(session).map(boxNeeds),
+                      pending: session.pending_appointments.length,
                   },
     };
 }

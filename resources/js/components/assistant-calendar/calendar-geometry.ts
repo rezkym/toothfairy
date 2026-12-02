@@ -1,9 +1,12 @@
 import type { CSSProperties } from 'react';
+import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
 import type {
+    CalendarAppointmentStatus,
     CalendarAxis,
     CalendarColumn,
     CalendarException,
     CalendarSession,
+    CalendarSessionBox,
 } from '@/types/assistant-calendar';
 
 const MINUTES_PER_HOUR = 60;
@@ -37,36 +40,107 @@ const SLOT_PX = { desktop: 24, phone: 44 } as const;
 /** Ringkasan kolom sempit (D-372): padding 2 + label 16 + jarak 4 + tombol teks 16 + padding 2 = 40 (sesi 30 menit). */
 const SUMMARY_PX = 40;
 
-// Lebar (D-375, design/02 §7.4, design/04 §14.4): nama kotak tidak pernah di bawah NAME_MIN_PX di lebar mana pun. Perkiraan
-// deterministik dari lebar lajur terukur, tanpa mengukur teks: huruf `text-xs` ±5,5px dibulatkan ke 6px.
+// Lebar (D-375, D-377, design/02 §7.4, design/04 §14.4): nama kotak tidak pernah di bawah NAME_MIN_PX di lebar mana pun.
+// Perkiraan deterministik dari lebar lajur terukur dan angka TERUKUR di browser (K4r4, font Lexend 12px/500), tanpa
+// mengukur teks saat jalan.
 /** Lebar minimum nama pasien di kotak (semua lebar layar, D-375). */
 export const NAME_MIN_PX = 48;
-/**
- * Tepi kotak selain nama saat kotak < 16rem (teks status tersembunyi lewat container query): padding 16 + ikon 16 + jarak 8 +
- * nomor ≤ 24 + jarak 8 + titik status 6, dibulatkan ke 80. Kotak ≥ 16rem (256px) memuat teks status terpanjang (±100px) dan
- * tetap menyisakan ≥ 48px nama.
- */
-export const BOX_CHROME_PX = 80;
-const TEXT_XS_CHAR_PX = 6;
+/** Huruf `text-xs` 500 (terukur 5,45–5,87px per huruf) dan margin kecil per teks (D-377). */
+const TEXT_XS_CHAR_PX = 5.6;
+const TEXT_MARGIN_PX = 4;
 /** Padding kiri-kanan pita (`px-0.5`). */
 const BAND_PADDING_PX = 4;
 /** Tombol teks sebaris: padding `px-1` 8, lebar minimal 24. */
 const CHIP_PADDING_PX = 8;
 const CHIP_MIN_PX = 24;
+/**
+ * Tepi kotak janji temu selain nama dan teks status (terukur 70,4 untuk nomor 1 angka): padding 16 + ikon 16 + tiga jarak
+ * `gap-2` 24 + titik status 6 = 62, ditambah 9px per angka nomor (terukur 8,4).
+ */
+const CARD_CHROME_PX = 62;
+const DIGIT_PX = 9;
+/** Teks status: jarak `gap-1.5` 6 + lebar terukur per status (dibulatkan ke atas). */
+const STATUS_GAP_PX = 6;
+const STATUS_TEXT_PX: Record<CalendarAppointmentStatus, number> = {
+    registered: 53,
+    waiting: 62,
+    in_service: 101,
+    late: 58,
+    completed: 42,
+    no_show: 64,
+};
+/**
+ * Kotak menunggu (terukur): border 4 + padding 16 + ikon jam pasir 16 + jarak 8 = 44; + jarak 8 + titik 6 = 58 (biasa) atau
+ * + jarak 8 + ikon kalender 16 = 68 (pindah jadwal). Badge "Belum disetujui" 106 (terukur 105,2) menggantikan titik (+100)
+ * atau ditambahkan dengan jarak 8 (+114). Teks "Pindah jadwal": jarak 4 + 79 (terukur 78,6).
+ */
+const PENDING_BASE_PX = 58;
+const PENDING_RESCHEDULE_BASE_PX = 68;
+const PENDING_BADGE_PX = 100;
+const PENDING_RESCHEDULE_BADGE_PX = 114;
+export const RESCHEDULE_TEXT_PX = 83;
 
-/** Perkiraan lebar teks `text-xs` (px) dari banyak huruf (D-375). */
+/** Perkiraan lebar teks `text-xs` (px, D-377): huruf × 5,6 + margin 4. */
 export function estimateTextPx(text: string): number {
-    return text.length * TEXT_XS_CHAR_PX;
+    return text.length * TEXT_XS_CHAR_PX + TEXT_MARGIN_PX;
+}
+
+/** Kebutuhan lebar satu kotak selain nama (D-377): dasar (selalu tampak) dan teks status/badge (boleh disembunyikan). */
+export type BoxNeeds = { basePx: number; statusPx: number };
+
+export function appointmentNeeds(
+    queueNumber: number,
+    status: CalendarAppointmentStatus,
+): BoxNeeds {
+    return {
+        basePx: CARD_CHROME_PX + DIGIT_PX * String(queueNumber).length,
+        statusPx: STATUS_GAP_PX + STATUS_TEXT_PX[status],
+    };
+}
+
+export function pendingNeeds(isReschedule: boolean): BoxNeeds {
+    return isReschedule
+        ? {
+              basePx: PENDING_RESCHEDULE_BASE_PX,
+              statusPx: PENDING_RESCHEDULE_BADGE_PX,
+          }
+        : { basePx: PENDING_BASE_PX, statusPx: PENDING_BADGE_PX };
+}
+
+/** Kebutuhan lebar kotak dari datanya (urutan `sessionBoxes`). */
+export function boxNeeds(box: CalendarSessionBox): BoxNeeds {
+    return box.is_pending
+        ? pendingNeeds(box.is_reschedule_request)
+        : appointmentNeeds(box.queue_number, box.status);
 }
 
 /**
- * Masukan lebar aturan muat (D-375): lebar lajur terukur (kolom ÷ lajur saat diam), teks label kiri, dan apakah "+N" ringkas.
- * `null` = lebar belum diketahui (render pertama/test tanpa tata letak): hanya aturan tinggi yang berlaku.
+ * Teks status/badge kotak tampak bila nama tetap ≥ NAME_MIN_PX dengan status tampil (D-377, keputusan per lebar kotak).
+ * Lebar belum diketahui (`null`) = tampak.
+ */
+export function statusFits(
+    cardPx: number | null,
+    needs: BoxNeeds,
+    extraPx = 0,
+): boolean {
+    return (
+        cardPx === null ||
+        cardPx - needs.basePx - needs.statusPx - extraPx >= NAME_MIN_PX
+    );
+}
+
+/**
+ * Masukan lebar aturan muat (D-375, D-377): lebar lajur terukur (kolom ÷ lajur saat diam), teks label kiri, "+N" sudah ringkas
+ * sejak awal (Week/lajur/ponsel), teks status kotak dipakai (varian penuh), kebutuhan lebar tiap kotak (urutan tampil), dan
+ * banyak pending (teks ringkasan). `null` = lebar belum diketahui (render pertama/test tanpa tata letak): hanya aturan tinggi.
  */
 export type SessionWidth = {
     lanePx: number;
     sideLabel: string;
     compact: boolean;
+    showStatus: boolean;
+    boxes: BoxNeeds[];
+    pending: number;
 };
 
 export type SessionChip =
@@ -105,6 +179,12 @@ export type SessionFit = {
     singleControl: boolean;
     /** Sisa tinggi (px) di bawah unsur yang tampil; dasar menampilkan teks alasan walk-in (V5c N10). */
     spareHeight: number;
+    /** Langkah (a) D-377: "+N lainnya" sebaris diringkas menjadi "+N" agar nama muat. */
+    compactChip: boolean;
+    /** Lebar perkiraan tiap kotak tampil (px, D-377); kosong bila lebar belum diketahui. Dasar keputusan teks status. */
+    cardPx: number[];
+    /** Ringkasan menambahkan " · Belum disetujui" (D-377: hanya bila muat; jumlah tidak pernah digantikan). */
+    summaryPending: boolean;
 };
 
 const EMPTY_FIT: SessionFit = {
@@ -117,6 +197,9 @@ const EMPTY_FIT: SessionFit = {
     chipPlace: 'alone',
     singleControl: false,
     spareHeight: 0,
+    compactChip: false,
+    cardPx: [],
+    summaryPending: false,
 };
 
 /** Tinggi tumpukan unsur dengan jarak `gap-1` di antaranya. */
@@ -145,15 +228,47 @@ export function fitSessionBoxes(
     narrow = false,
     width: SessionWidth | null = null,
 ): SessionFit {
+    const fit = foldToWidth(height, count, walkIn, phone, narrow, width);
+
+    if (!fit.summaryOnly || width === null || width.pending === 0) {
+        return fit;
+    }
+
+    // D-377: ringkasan selalu "N pasien"; " · Belum disetujui" hanya bila muat di lebar lajur (tombol tanpa padding kiri).
+    const text = `${count} pasien · ${CALENDAR_TEXT.pendingBadge}`;
+
+    return {
+        ...fit,
+        summaryPending: estimateTextPx(text) <= width.lanePx - BAND_PADDING_PX,
+    };
+}
+
+/**
+ * Lipatan lebar deterministik (D-375, D-377). Untuk setiap banyak kotak (dari terbanyak yang muat tinggi): (a) "+N lainnya"
+ * → "+N", (b) label kiri sudah jam mulai + kuota, (c) teks status kotak yang tidak muat → sr-only; bila nama tetap < 48 →
+ * (d) kotak terakhir dilipat ke "+N"; kotak tinggal 0 → (e) bentuk ringkasan D-372.
+ */
+function foldToWidth(
+    height: number,
+    count: number,
+    walkIn: boolean,
+    phone: boolean,
+    narrow: boolean,
+    width: SessionWidth | null,
+): SessionFit {
     let cap = count;
 
-    // Lipatan deterministik (D-375): kotak terakhir menjadi "+N" sampai setiap nama ≥ NAME_MIN_PX; bila kotak tinggal 0,
-    // bentuk ringkasan D-372 (label + "N pasien" tanpa kotak, area sentuh seluruh sesi di ponsel).
     for (;;) {
         const fit = fitByHeight(height, count, walkIn, phone, narrow, cap);
 
-        if (fit.visibleCount === 0 || namesFit(fit, phone, width)) {
+        if (fit.visibleCount === 0) {
             return fit;
+        }
+
+        const accepted = acceptWidth(fit, phone, width);
+
+        if (accepted !== null) {
+            return accepted;
         }
 
         if (fit.visibleCount === 1) {
@@ -174,13 +289,13 @@ function summaryFit(count: number): SessionFit {
     };
 }
 
-/** Lebar tombol teks sebaris (perkiraan, D-375); "Daftarkan" desktop bertumpuk di label sehingga tidak dihitung. */
+/** Lebar tombol teks sebaris + jarak (perkiraan); "Daftarkan" desktop bertumpuk di label sehingga tidak dihitung. */
 function inlineChipPx(fit: SessionFit, compact: boolean): number {
     if (fit.chip === null || fit.chipPlace !== 'inline') {
         return 0;
     }
 
-    let text = 'Daftarkan';
+    let text: string = CALENDAR_TEXT.registerShort;
 
     if (fit.chip.kind === 'more') {
         text = compact ? `+${fit.chip.hidden}` : `+${fit.chip.hidden} lainnya`;
@@ -191,29 +306,76 @@ function inlineChipPx(fit: SessionFit, compact: boolean): number {
     );
 }
 
-/**
- * Setiap kotak yang tampil menyisakan ≥ NAME_MIN_PX untuk nama (D-375). Ponsel: "Daftarkan" tidak pernah sebaris kotak
- * (memotong nama, R4 putaran 2 P2-2); jalur walk-in sesi itu lewat panel daftar sesi ("+N"/"N pasien").
- */
+/** Lebar perkiraan tiap kotak tampil: label kiri sebaris kotak pertama, tombol teks sebaris kotak terakhir. */
+function cardWidths(
+    fit: SessionFit,
+    width: SessionWidth,
+    compact: boolean,
+): number[] {
+    const row = width.lanePx - BAND_PADDING_PX;
+    const side = fit.sideLabel ? estimateTextPx(width.sideLabel) + GAP_PX : 0;
+    const chip = inlineChipPx(fit, compact);
+
+    return Array.from({ length: fit.visibleCount }, (_, index) => {
+        const first = index === 0 ? side : 0;
+        const last = index === fit.visibleCount - 1 ? chip : 0;
+
+        return row - first - last;
+    });
+}
+
+/** Setiap kotak menyisakan ≥ NAME_MIN_PX untuk nama, dengan atau tanpa teks status. */
 function namesFit(
+    cards: number[],
+    boxes: BoxNeeds[],
+    withStatus: boolean,
+): boolean {
+    return cards.every((cardPx, index) => {
+        const needs = boxes[index];
+        const status = withStatus ? needs.statusPx : 0;
+
+        return cardPx - needs.basePx - status >= NAME_MIN_PX;
+    });
+}
+
+/**
+ * Langkah (a)–(c) D-377 untuk banyak kotak tertentu; `null` = tidak cukup, lipat satu kotak. Ponsel: "Daftarkan" tidak
+ * pernah sebaris kotak (D-375).
+ */
+function acceptWidth(
     fit: SessionFit,
     phone: boolean,
     width: SessionWidth | null,
-): boolean {
+): SessionFit | null {
     if (phone && fit.chip?.kind === 'register' && fit.chipPlace === 'inline') {
-        return false;
+        return null;
     }
 
     if (width === null) {
-        return true;
+        return fit;
     }
 
-    const row = width.lanePx - BAND_PADDING_PX;
-    const side = fit.sideLabel ? estimateTextPx(width.sideLabel) + GAP_PX : 0;
-    const chip = inlineChipPx(fit, width.compact);
-    const first = row - side - (fit.visibleCount === 1 ? chip : 0);
+    const boxes = width.boxes.slice(0, fit.visibleCount);
+    const inlineMore = fit.chip?.kind === 'more' && fit.chipPlace === 'inline';
+    const tries =
+        width.compact || !inlineMore ? [width.compact] : [false, true];
 
-    return Math.min(first, row - chip) >= NAME_MIN_PX + BOX_CHROME_PX;
+    // (a): status tampak, "+N lainnya" dulu lalu "+N".
+    for (const compact of tries) {
+        const cards = cardWidths(fit, width, compact);
+
+        if (namesFit(cards, boxes, width.showStatus)) {
+            return { ...fit, compactChip: compact, cardPx: cards };
+        }
+    }
+
+    // (c): "+N" ringkas, teks status kotak yang tidak muat → sr-only (diputuskan per kotak oleh `statusFits`).
+    const compact = width.compact || inlineMore;
+    const cards = cardWidths(fit, width, compact);
+
+    return namesFit(cards, boxes, false)
+        ? { ...fit, compactChip: compact, cardPx: cards }
+        : null;
 }
 
 function fitByHeight(

@@ -284,17 +284,35 @@ describe('AppointmentCard — varian sempit (Week 160px, lajur beririsan)', () =
         },
     );
 
-    // D-375: lebar minimum nama 48px berhitung dengan tepi kotak 80px; teks status penuh tidak tampak saat kotak < 16rem
-    // (container query), jadi `title` selalu "Nama · Status".
-    it('full: kotak adalah container; teks status sr-only di bawah 16rem; title "Nama · Status"', () => {
+    // D-377: teks status disembunyikan PER KOTAK hanya bila nama kotak itu tidak mencapai 48px dengan status tampil
+    // (lebar kotak perkiraan `cardPx` dari aturan muat; tanpa ambang tetap 16rem). `title` selalu "Nama · Status".
+    it.each([
+        [269, false],
+        [171, true],
+    ])(
+        'full, Sedang Diperiksa, kotak %ipx: teks status sr-only = %s',
+        (cardPx, hidden) => {
+            const { card } = renderCard({
+                appointment,
+                variant: 'full',
+                cardPx,
+            });
+            const status = byTest(card, 'card-status-text')?.className ?? '';
+
+            expect(/(?:^|\s)sr-only(?:\s|$)/.test(status)).toBe(hidden);
+            expect(status).not.toContain('@max-');
+            expect(card.className).not.toContain('@container');
+            expect(card.getAttribute('title')).toBe(
+                'Vivi Namaga · Sedang Diperiksa',
+            );
+        },
+    );
+
+    it('full tanpa lebar diketahui: teks status tampak', () => {
         const { card } = renderCard({ appointment, variant: 'full' });
 
-        expect(card.className).toContain('@container');
-        expect(byTest(card, 'card-status-text')?.className).toContain(
-            '@max-3xs:sr-only',
-        );
-        expect(card.getAttribute('title')).toBe(
-            'Vivi Namaga · Sedang Diperiksa',
+        expect(byTest(card, 'card-status-text')?.className).not.toMatch(
+            /(?:^|\s)sr-only(?:\s|$)/,
         );
     });
 

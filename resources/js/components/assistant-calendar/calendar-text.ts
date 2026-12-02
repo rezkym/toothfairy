@@ -155,22 +155,23 @@ export type SessionChipDetail = {
 };
 
 /**
- * Teks tombol teks sesi: "+N lainnya", "N pasien", atau "Daftarkan" (design/04 §14.4, design/07 §2d, D-366). Tombol "N pasien"
- * pada sesi berisi pending menampilkan "Belum disetujui" (teks 07 §2d yang ada) agar penanda pending tetap berupa teks (D-372).
+ * Teks tombol teks sesi: "+N lainnya", "N pasien", atau "Daftarkan" (design/04 §14.4, design/07 §2d, D-366). Ringkasan "N pasien"
+ * SELALU menyebut jumlah (D-377; dulu "Belum disetujui" menggantikannya, D-372); bila ada pending dan muat (`showPending`,
+ * aturan muat) ditambah " · Belum disetujui" (teks 07 §2d yang ada); bila tidak muat, pending hanya di nama aksesibel.
  */
 export function chipText(
     chip: SessionChip,
     compact = false,
-    pending = 0,
+    showPending = false,
 ): string {
     switch (chip.kind) {
         case 'more':
-            // Kolom sempit (Week/lajur beririsan) dan ponsel: "+N" saja agar kotak tetap memuat nama (D-366, D-373); nama
-            // aksesibel tetap lengkap.
+            // Kolom sempit (Week/lajur beririsan), ponsel, dan langkah lipat (a) D-377: "+N" saja agar kotak tetap memuat
+            // nama (D-366, D-373); nama aksesibel tetap lengkap.
             return compact ? `+${chip.hidden}` : `+${chip.hidden} lainnya`;
         case 'all':
-            return pending > 0
-                ? CALENDAR_TEXT.pendingBadge
+            return showPending
+                ? `${chip.total} pasien · ${CALENDAR_TEXT.pendingBadge}`
                 : `${chip.total} pasien`;
         case 'register':
             return CALENDAR_TEXT.registerShort;
