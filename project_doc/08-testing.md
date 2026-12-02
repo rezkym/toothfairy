@@ -324,6 +324,8 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | **Tanpa geser mendatar** halaman di 390, 768, 1440 (Hari) | D-360, `design/04` §14.9 |
 | Diubah: tujuan terlarang tetap transparan (dulu `--muted`); sesi kosong saat drag tanpa latar (dulu `--card`), garis putus-putus 1px tetap; lebar sesi diam = kolom − 2 × 2px (dulu − 2 × 4px) | D-368, D-361 |
 | Tetap: ±8 jam di 1440×900 (test pertama v2), kotak 32px, ponsel 30 menit kontrol tunggal 44px | D-314, D-371 |
+| **K4 putaran 2 — label sesi beririsan utuh:** dua dokter, dua sesi 1 jam beririsan + walk-in; di 768 dan 1440 setiap label sesi `scrollWidth ≤ clientWidth`; "Daftarkan" `opacity` 0 saat diam, 1 saat hover, latar = `--card`; hover tidak menggeser label/kotak (diverifikasi merah di kode `e91de10`) | R4 no. 1, D-372 |
+| **K4 putaran 2 — Minggu memuat nama:** setiap nama kotak Minggu lebar ≥ 48px; sesi 30 menit tampil label jam + kuota dan "1 pasien" tanpa kotak (diverifikasi merah di `e91de10`) | R4 no. 1, D-372 |
 
 ## 4. Pemetaan TC PRD → test
 
