@@ -159,16 +159,18 @@ describe('PatientSummary (D-341, D-342)', () => {
     it('kunjungan terakhir: 3 baris sesuai urutan server, tanggal ringkas zona cabang, dokter, cabang, tautan ke staff/visits/{id}', () => {
         render(<PatientSummary patientId={7} summary={FULL} />);
 
-        const rows = [3, 2, 1].map((id) => byTest(`patient-recent-visit-${id}`));
+        const rows = [3, 2, 1].map((id) =>
+            byTest(`patient-recent-visit-${id}`),
+        );
 
         expect(rows[0].textContent).toContain('10 Feb 2036');
         expect(rows[0].textContent).toContain('drg. Dokter 3');
         expect(rows[0].textContent).toContain('Cabang 3');
         expect(rows[1].textContent).toContain('10 Jan 2036');
         expect(rows[2].textContent).toContain('10 Des 2035');
-        expect(
-            within(rows[0]).getByRole('link').getAttribute('href'),
-        ).toBe('/staff/visits/3');
+        expect(within(rows[0]).getByRole('link').getAttribute('href')).toBe(
+            '/staff/visits/3',
+        );
         expect(
             rows[0].compareDocumentPosition(rows[2]) &
                 Node.DOCUMENT_POSITION_FOLLOWING,

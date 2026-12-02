@@ -95,7 +95,9 @@ describe('PatientProfilePanel (D-340)', () => {
 
         expect(panel.getAttribute('data-slot')).toBe('card');
         expect(panel.querySelectorAll('[data-slot="card"]')).toHaveLength(0);
-        expect(panel.querySelector('[data-test="patient-tabs"]')).not.toBeNull();
+        expect(
+            panel.querySelector('[data-test="patient-tabs"]'),
+        ).not.toBeNull();
         expect(
             panel.querySelector('[data-test="patient-info-identity"]'),
         ).not.toBeNull();
@@ -145,9 +147,7 @@ describe('PatientProfilePanel (D-340)', () => {
                 }}
             />,
         );
-        expect(
-            document.querySelector('[data-test="patient-meta"]'),
-        ).toBeNull();
+        expect(document.querySelector('[data-test="patient-meta"]')).toBeNull();
     });
 
     it('menu "Lainnya" berurutan Ubah identitas, Pindahkan ke akun lain, Reset password dan memanggil onAction', () => {
@@ -158,9 +158,15 @@ describe('PatientProfilePanel (D-340)', () => {
 
         expect(
             screen.getAllByRole('menuitem').map((item) => item.textContent),
-        ).toEqual(['Ubah identitas', 'Pindahkan ke akun lain', 'Reset password']);
+        ).toEqual([
+            'Ubah identitas',
+            'Pindahkan ke akun lain',
+            'Reset password',
+        ]);
 
-        fireEvent.click(screen.getByRole('menuitem', { name: 'Ubah identitas' }));
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: 'Ubah identitas' }),
+        );
         expect(onAction).toHaveBeenCalledWith('identity');
     });
 
@@ -201,8 +207,7 @@ describe('PatientProfilePanel (D-340)', () => {
 
         const follows = (a: HTMLElement, b: HTMLElement) =>
             Boolean(
-                a.compareDocumentPosition(b) &
-                    Node.DOCUMENT_POSITION_FOLLOWING,
+                a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
             );
 
         expect(
@@ -214,9 +219,9 @@ describe('PatientProfilePanel (D-340)', () => {
         expect(
             follows(byTest('patient-tabs'), byTest('patient-info-identity')),
         ).toBe(true);
-        expect(follows(byTest('patient-rm-badge'), byTest('patient-menu'))).toBe(
-            true,
-        );
+        expect(
+            follows(byTest('patient-rm-badge'), byTest('patient-menu')),
+        ).toBe(true);
         expect(panelHasOrderClass()).toBe(false);
     });
 
@@ -240,8 +245,6 @@ describe('PatientProfilePanel (D-340)', () => {
 function panelHasOrderClass(): boolean {
     return [...byTest('patient-profile-panel').querySelectorAll('*')].some(
         (element) =>
-            [...element.classList].some((name) =>
-                /(^|:)order-/.test(name),
-            ),
+            [...element.classList].some((name) => /(^|:)order-/.test(name)),
     );
 }

@@ -122,15 +122,17 @@ describe('PatientTabs (menu tegak, D-340)', () => {
         render(<PatientTabs patientId={5} active="summary" canViewClinical />);
 
         expect(
-            screen.getByRole('link', { name: 'Ringkasan' }).getAttribute('href'),
+            screen
+                .getByRole('link', { name: 'Ringkasan' })
+                .getAttribute('href'),
         ).toBe('/staff/patients/5');
         expect(
-            screen.getByRole('link', { name: 'Kunjungan' }).getAttribute('href'),
+            screen
+                .getByRole('link', { name: 'Kunjungan' })
+                .getAttribute('href'),
         ).toBe('/staff/patients/5?tab=visits');
         expect(
-            screen
-                .getByRole('link', { name: 'Kontrol' })
-                .getAttribute('href'),
+            screen.getByRole('link', { name: 'Kontrol' }).getAttribute('href'),
         ).toBe('/staff/patients/5?tab=follow-ups');
     });
 });

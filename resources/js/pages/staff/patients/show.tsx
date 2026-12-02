@@ -1,5 +1,4 @@
-import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
-import { EllipsisVertical, UserRound } from 'lucide-react';
+import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
 import type { StaffPatientFollowUp } from '@/components/follow-ups/follow-up';
@@ -9,25 +8,18 @@ import type { Paginated } from '@/components/paginated';
 import { ManualResetDialog } from '@/components/password-reset/manual-reset-dialog';
 import { LinkAccountDialog } from '@/components/patients/link-account-dialog';
 import { MoveAccountDialog } from '@/components/patients/move-account-dialog';
-import { PatientTabs, patientTab } from '@/components/patients/patient-tabs';
 import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
-import { PatientTabContent } from '@/components/patients/patient-tab-content';
-import { accountText } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
+import { PatientProfilePanel } from '@/components/patients/patient-profile-panel';
+import type { PatientProfileAction } from '@/components/patients/patient-profile-panel';
+import { PatientSummary } from '@/components/patients/patient-summary';
+import type { PatientSummaryData } from '@/components/patients/patient-summary';
+import { PatientTabContent } from '@/components/patients/patient-tab-content';
+import { patientTab } from '@/components/patients/patient-tabs';
 import { TemporaryAccountNotice } from '@/components/patients/temporary-account-notice';
-import { Badge } from '@/components/ui/badge';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { formatPatientAge } from '@/lib/patient-age';
 import { index, show } from '@/routes/staff/patients';
 import { store as passwordReset } from '@/routes/staff/patients/password-reset';
-import { create as walkIn } from '@/routes/staff/walk-in';
 
 /** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186, D-189, D-191 e). */
 type Props = {
@@ -45,13 +37,15 @@ type Props = {
     can_reset_password: boolean;
     follow_ups: Paginated<StaffPatientFollowUp> | null;
     visits: Paginated<StaffVisitHistoryItem> | null;
+    /** D-341: isi tab Ringkasan (pendaftaran mendatang, kunjungan terakhir); hanya dimuat di tab Ringkasan, tab lain `null`. */
+    summary: PatientSummaryData | null;
 };
 
 /**
- * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133): header objek pasien (nama, badge No. RM,
- * meta umur · jenis kelamin · akun), tab Ringkasan (kartu info identitas), menu "Lainnya" → "Ubah identitas" (sheet),
- * "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke sesi" (→ walk-in dengan
- * `patient_id`). Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca
+ * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133, tata letak dua kolom D-340): panel kiri
+ * (`PatientProfilePanel`: profil, menu tegak bagian, Identitas, Kontak & akun) dan kolom kanan isi bagian. Menu "Lainnya" →
+ * "Ubah identitas" (sheet), "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke
+ * sesi" (→ walk-in dengan `patient_id`). Tab Ringkasan (D-341): kartu "Pendaftaran mendatang" + "Kunjungan terakhir". Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca
  * (pengaturan lewat "Lihat kunjungan"). Tab Kontrol (`?tab=follow-ups`, D-189, D-190): jadwal kontrol lintas kunjungan dalam
  * scope, hanya-baca (ubah lewat "Lihat kunjungan" ke tab Kontrol kunjungan). Tab Kunjungan (`?tab=visits`, D-191 e, D-192 e):
  * kunjungan pasien dalam scope petugas → `staff/visits/show`. Item "Reset password" (paling bawah, hanya bila
@@ -68,6 +62,7 @@ export default function PatientShow({
     can_reset_password,
     follow_ups,
     visits,
+    summary,
 }: Props) {
     const page = usePage();
     const { auth, clinicTimezone } = page.props;
@@ -93,17 +88,16 @@ export default function PatientShow({
         ],
     });
 
-    const meta = [
-        patient.birth_date === null
-            ? null
-            : formatPatientAge(patient.birth_date, clinicTimezone),
-        patient.gender_label,
-        patient.account_name === null
-            ? accountText(patient)
-            : `Akun ${accountText(patient)}`,
-    ]
-        .filter((part): part is string => part !== null)
-        .join(' · ');
+    const openAction = (action: PatientProfileAction) => {
+        const setters = {
+            identity: setIdentityOpen,
+            move: setMoveOpen,
+            link: setLinkOpen,
+            reset: setResetOpen,
+        };
+
+        setters[action](true);
+    };
 
     return (
         <>
@@ -113,120 +107,41 @@ export default function PatientShow({
                 {/* Pesan wajib setelah pindah ke akun baru (flash `temporaryAccountMessage`, D-145 AUTH19-B): paling atas. */}
                 <TemporaryAccountNotice />
 
-                <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                    <div className="flex min-w-0 items-start gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                            <UserRound aria-hidden className="size-5" />
-                        </div>
-                        <div className="min-w-0 space-y-1">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                                <h1 className="hidden text-2xl font-semibold break-words lg:block">
-                                    {patient.name}
-                                </h1>
-                                <Badge
-                                    tone="neutral"
-                                    data-test="patient-rm-badge"
-                                    className="tabular-nums"
-                                >
-                                    {patient.medical_record_number}
-                                </Badge>
-                            </div>
-                            <p
-                                data-test="patient-meta"
-                                className="text-sm break-words text-muted-foreground"
-                            >
-                                {meta}
-                            </p>
-                        </div>
-                    </div>
+                {/* ≥1024px dua kolom: panel kiri (kolom samping) + isi kanan; <1024px satu kolom, panel di atas (D-340). */}
+                <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+                    <PatientProfilePanel
+                        patient={patient}
+                        clinicTimezone={clinicTimezone}
+                        active={tab}
+                        canViewClinical={can_view_clinical}
+                        canWalkIn={canWalkIn}
+                        canMoveAccount={canMoveAccount}
+                        canLinkAccount={canLinkAccount}
+                        canResetPassword={can_reset_password}
+                        onAction={openAction}
+                    />
 
-                    {/* Urutan DOM = urutan visual (design/07 §5): menu "Lainnya" di kiri tombol utama (design/03 §5 butir 4).
-                        Ponsel: di bawah judul, tombol utama melebar penuh (butir 5). */}
-                    <div className="flex gap-2 md:items-center">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    aria-label="Lainnya"
-                                    data-test="patient-menu"
-                                    className="size-11 shrink-0 md:size-10"
-                                >
-                                    <EllipsisVertical
-                                        aria-hidden
-                                        className="size-5"
-                                    />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                    className="min-h-11 text-base md:min-h-10"
-                                    onSelect={() => setIdentityOpen(true)}
-                                >
-                                    Ubah identitas
-                                </DropdownMenuItem>
-                                {canMoveAccount && (
-                                    <DropdownMenuItem
-                                        className="min-h-11 text-base md:min-h-10"
-                                        onSelect={() => setMoveOpen(true)}
-                                    >
-                                        Pindahkan ke akun lain
-                                    </DropdownMenuItem>
-                                )}
-                                {canLinkAccount && (
-                                    <DropdownMenuItem
-                                        className="min-h-11 text-base md:min-h-10"
-                                        onSelect={() => setLinkOpen(true)}
-                                    >
-                                        Tautkan ke akun
-                                    </DropdownMenuItem>
-                                )}
-                                {/* Paling bawah (D-205); hanya bila server mengizinkan (pasien berakun + Policy D-204). */}
-                                {can_reset_password && (
-                                    <DropdownMenuItem
-                                        className="min-h-11 text-base md:min-h-10"
-                                        onSelect={() => setResetOpen(true)}
-                                    >
-                                        Reset password
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        {canWalkIn && (
-                            <Button
-                                asChild
-                                className="h-11 flex-1 md:h-10 md:flex-none"
-                            >
-                                <Link
-                                    href={walkIn({
-                                        query: { patient_id: patient.id },
-                                    })}
-                                    data-test="register-session-button"
-                                >
-                                    Daftarkan ke sesi
-                                </Link>
-                            </Button>
+                    <div data-test="patient-content" className="min-w-0">
+                        {tab === 'summary' ? (
+                            summary !== null && (
+                                <PatientSummary
+                                    patientId={patient.id}
+                                    summary={summary}
+                                />
+                            )
+                        ) : (
+                            <PatientTabContent
+                                tab={tab}
+                                patient={patient}
+                                q={filters.q}
+                                visits={visits}
+                                files={files}
+                                followUps={follow_ups}
+                                canManageFiles={can_manage_files}
+                            />
                         )}
                     </div>
-                </header>
-
-                <PatientTabs
-                    patientId={patient.id}
-                    active={tab}
-                    canViewClinical={can_view_clinical}
-                />
-
-                <PatientTabContent
-                    tab={tab}
-                    patient={patient}
-                    q={filters.q}
-                    visits={visits}
-                    files={files}
-                    followUps={follow_ups}
-                    canManageFiles={can_manage_files}
-                />
+                </div>
             </div>
 
             <PatientIdentitySheet

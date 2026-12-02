@@ -48,8 +48,9 @@ export function patientTab(url: string, canViewClinical: boolean): PatientTab {
 }
 
 /**
- * Navigasi tab pill `staff/patients/show` (design/03 §7): di ponsel bergulir di barisnya sendiri. Tanpa hak klinis hanya
- * "Ringkasan" yang tersisa, sehingga navigasi tab tidak dirender sama sekali (Admin, Superadmin) [D-242 butir 2].
+ * Menu bagian `staff/patients/show` (design/03 §7, D-340, menggantikan tab pill): daftar tegak di panel kiri mulai 1024px; di
+ * bawahnya satu baris yang bisa digeser. Tanpa hak klinis hanya "Ringkasan" yang tersisa, sehingga menu tidak dirender sama
+ * sekali (Admin, Superadmin) [D-242 butir 2].
  */
 export function PatientTabs({
     patientId,
@@ -70,15 +71,15 @@ export function PatientTabs({
         <nav
             aria-label="Bagian pasien"
             data-test="patient-tabs"
-            className="-mx-1 overflow-x-auto"
+            className="-mx-1 overflow-x-auto lg:mx-0 lg:overflow-visible"
         >
-            <ul className="flex w-max gap-1 p-1">
+            <ul className="flex w-max gap-1 p-1 lg:w-full lg:flex-col lg:p-0">
                 {tabs.map((item) => {
                     const isActive = item.value === active;
                     const Icon = item.icon;
 
                     return (
-                        <li key={item.value}>
+                        <li key={item.value} className="lg:w-full">
                             <Link
                                 href={
                                     item.value === 'summary'
@@ -90,11 +91,11 @@ export function PatientTabs({
                                 preserveScroll
                                 aria-current={isActive ? 'page' : undefined}
                                 className={cn(
-                                    'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap',
+                                    'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap lg:min-h-10 lg:w-full',
                                     FOCUS_RING,
                                     isActive
-                                        ? 'bg-tab-active text-primary-foreground'
-                                        : 'text-muted-foreground hover:bg-accent',
+                                        ? 'bg-accent font-semibold text-foreground'
+                                        : 'font-medium text-muted-foreground hover:bg-accent',
                                 )}
                             >
                                 <Icon aria-hidden className="size-4" />
