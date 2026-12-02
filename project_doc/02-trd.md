@@ -57,6 +57,7 @@ TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikk
 | `lottie-react` (npm) | Animasi Lottie dekoratif untuk keadaan kosong semua Data Table [D-305, persetujuan user 1 Des 2026]; membawa `lottie-web` 5.13.0; berkas animasi lokal `resources/js/assets/lottie/empty-table.json`, komponen dimuat lazy (`design/04` §7.1a). API 3.x: dipakai ekspor bernama `LottieLight` (renderer svg `lottie_light`; animasi tanpa expressions/aset gambar; keputusan orchestrator, user dapat mengubah), prop `src`; chunk lazy 227,89 kB (gzip 58,49); build masih menampilkan peringatan `[EVAL]` dari `lottie.js`/`lottie_svg.js` (barrel `lottie-react`), tetapi chunk akhir tanpa `eval`/`new Function` (diperiksa grep pada hasil build) | `^3.1.2` (terpasang 3.1.2) |
 | `react-day-picker` (npm) | Kalender `ui/calendar` untuk pemilih tanggal filter daftar (`DateRangeFilter`, `DatePickerFilter`) [D-292, D-293; disetujui user 25 Nov 2026, dikonfirmasi 30 Nov 2026 tetap v10]; turunan yang ikut terpasang `date-fns` dan `@date-fns/tz` (bukan paket yang disetujui terpisah) | `^10.0.2` (terpasang 10.0.2) |
 | `@radix-ui/react-popover` (npm) | Popover `ui/popover` pembungkus kalender pemilih tanggal [D-292, D-293; disetujui user 25 Nov 2026]; paket Radix pendukungnya sudah ada di lock | `^1.3.1` (terpasang 1.3.1) |
+| `@radix-ui/react-tabs` (npm) | Tab bergaris `ui/tabs` untuk `staff/delegations` (Delegasi \| Permintaan) [D-333; disetujui user 2 Des 2026, satu-satunya paket baru W6]; paket Radix pendukungnya sudah ada di lock | `^1.2.1` (terpasang 1.2.1) |
 
 Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa constraint manual), jalankan test setelah tiap paket. Bila Composer menolak karena tidak kompatibel dengan Laravel 13/PHP 8.5, **berhenti dan laporkan**; jangan memaksa (`--ignore-platform-reqs`) [PRD §8.1 catatan kompatibilitas]. Versi final dikunci oleh `composer.lock` dan dicatat ulang di §2.4.
 
@@ -128,6 +129,7 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | lottie-react (npm) [D-305] | 3.1.2 (menarik lottie-web 5.13.0) |
 | react-day-picker (npm) [D-293] | 10.0.2 (menarik date-fns 4.4.0 dan @date-fns/tz 1.5.0) |
 | @radix-ui/react-popover (npm) [D-293] | 1.3.1 |
+| @radix-ui/react-tabs (npm) [D-333] | 1.2.1 |
 
 Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
 
