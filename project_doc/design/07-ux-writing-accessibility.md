@@ -42,7 +42,7 @@ Istilah "booking" dipakai **di kode dan dokumen teknis**; teks UI memakai **"pen
 | Jumlah baris per halaman dan rentang [D-286, D-291] | Baris per halaman · "1–10 dari 46" | Tampilkan N entri, Page size |
 | Filter pilihan di bar atas [D-291] | "{label}: {nilai}" di pemicu, mis. Dokter: Semua | Label terpisah di atas pemicu |
 | Pemilih tanggal [D-292] | Tanggal: {nilai} · Pilihan cepat · Hari ini · Besok · N hari terakhir · Kustom · Hapus tanggal · Semua tanggal | Reset tanggal, Pilih tanggal |
-| Ringkasan pasien `staff/patients/show` [D-340, D-342] | Judul blok panel: Identitas · Kontak & akun. Judul kartu: Pendaftaran mendatang · Kunjungan terakhir. Tautan: Lihat semua kunjungan. Kosong: Belum ada pendaftaran mendatang. · Belum ada kunjungan. `aria-label` menu bagian: Bagian pasien | Detail pasien, Riwayat terakhir, Lihat semua (tanpa objek), Tidak ada data |
+| Ringkasan pasien `staff/patients/show` [D-340, D-342] | Judul blok panel: Identitas · Kontak & akun. Judul kartu: Pendaftaran mendatang · Kunjungan terakhir. Tautan: Lihat semua kunjungan. `aria-label` menu bagian: Bagian pasien | Detail pasien, Riwayat terakhir, Lihat semua (tanpa objek), Tidak ada data |
 | Teks panjang di sel | Tampilkan selengkapnya · Tampilkan lebih sedikit | Selengkapnya, Lihat semua |
 | Odontogram (layar detail gigi) | Grafik (kembali ke grafik) · Kosongkan · Batal · Terapkan (mengubah draf, belum menyimpan) · Sembunyikan/Tampilkan (legenda) | Simpan di layar detail (Simpan hanya pada tombol tab, `04` §12.5) |
 | Ekspor | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV | Download |
@@ -183,6 +183,8 @@ Teks di `components/appointments/selected-appointments-text.ts`, `approval-selec
 - Fungsi format dikumpulkan di `resources/js/lib/format-date.ts` (sudah direncanakan di `03-system-design.md` §2.3). Tidak ada format tanggal manual di komponen.
 
 ## 4. Pola pesan
+
+**TEKS BARU — keadaan kosong Ringkasan pasien [D-342]:** kartu "Pendaftaran mendatang" menampilkan "Belum ada pendaftaran mendatang." Kartu "Kunjungan terakhir" menampilkan "Belum ada kunjungan untuk {nama pasien}."
 
 | Jenis | Pola | Contoh |
 |---|---|---|

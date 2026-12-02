@@ -381,7 +381,7 @@ Nama di kode ada di `resources/js/components/patients/`; aturan tampilan: `desig
 |---|---|---|
 | Panel profil | `PatientProfilePanel` (`data-test="patient-profile-panel"`) | Kolom kiri `staff/patients/show`: satu `Card` berisi profil, aksi, menu bagian, dan blok identitas |
 | Menu bagian | `PatientTabs` (`data-test="patient-tabs"`, `aria-label` "Bagian pasien") | Daftar tegak Ringkasan · Kunjungan · Lampiran · Kontrol di panel profil (baris geser di <1024px); dulu tab pill |
-| Daftar label–nilai | `PatientInfoList` (`patient-info-identity`, `patient-info-contact`) | Blok "Identitas" dan "Kontak & akun" di panel; tidak bisa dilipat; menggantikan kartu info identitas |
+| Daftar label–nilai | `PatientInfoList` (`patient-info-identity`, `patient-info-contact`) | Blok "Identitas" (NIK, Tanggal lahir, Jenis kelamin) dan "Kontak & akun" (Nomor HP, Alamat, Akun keluarga) di panel; tidak bisa dilipat; menggantikan kartu info identitas |
 | Ringkasan | `PatientSummary` (`patient-upcoming`, `patient-recent-visits`) | Isi tab Ringkasan: kartu "Pendaftaran mendatang" dan "Kunjungan terakhir" |
 | Pendaftaran mendatang | `Appointment::scopeUpcoming`, `AppointmentStatus::upcomingValues()` | Pendaftaran berstatus belum final (Menunggu Persetujuan, Terdaftar, Menunggu, Sedang Diperiksa, Terlambat) dengan sesi hari ini atau sesudahnya menurut zona cabang |
 
