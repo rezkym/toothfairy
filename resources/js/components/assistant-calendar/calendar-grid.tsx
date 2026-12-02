@@ -94,14 +94,39 @@ function boxVariant(view: CalendarView, lanes: number): BoxVariant {
     return view === 'week' || lanes > 1 ? 'narrow' : 'full';
 }
 
+/**
+ * Sesi di kolom sempit SAAT DIAM (D-372): Week, atau Hari dengan sesi tampil lain yang beririsan (lajur dari sesi yang tampil
+ * saat diam, D-329). Dihitung dari keadaan diam agar kotak tidak hilang/muncul saat drag menambah pita samar.
+ */
+function isNarrowAtRest(
+    view: CalendarView,
+    column: CalendarColumn,
+    session: CalendarSession,
+): boolean {
+    if (view === 'week') {
+        return true;
+    }
+
+    const entry = assignLanes(
+        column.sessions.filter((candidate) => !isEmptySession(candidate)),
+    ).find((candidate) => candidate.session.id === session.id);
+
+    return (entry?.lanes ?? 1) > 1;
+}
+
 /** Kotak yang tampil di pita menurut aturan muat (urutan tampil), dipakai roving tabindex dan drag. */
-function visibleBoxIds(session: CalendarSession, phone: boolean): number[] {
+function visibleBoxIds(
+    session: CalendarSession,
+    phone: boolean,
+    narrow: boolean,
+): number[] {
     const boxes = sessionBoxes(session);
     const fit = fitSessionBoxes(
         sessionHeightPx(session.end_minute - session.start_minute),
         boxes.length,
         session.walk_in.available,
         phone,
+        narrow,
     );
 
     return boxes.slice(0, fit.visibleCount).map((box) => box.id);
@@ -119,6 +144,7 @@ function findHiddenBox(
     columns: CalendarColumn[],
     appointmentId: number,
     phone: boolean,
+    view: CalendarView,
 ): HiddenBox | null {
     for (const column of columns) {
         for (const session of column.sessions) {
@@ -126,7 +152,11 @@ function findHiddenBox(
             const box = boxes.find(
                 (candidate) => candidate.id === appointmentId,
             );
-            const visible = visibleBoxIds(session, phone);
+            const visible = visibleBoxIds(
+                session,
+                phone,
+                isNarrowAtRest(view, column, session),
+            );
 
             if (box !== undefined && !visible.includes(box.id)) {
                 return {
@@ -143,9 +173,17 @@ function findHiddenBox(
 }
 
 /** Kunci kotak unik per kolom: sesi lintas tengah malam di Week memuat pendaftaran yang sama di dua kolom. */
-function cardKeys(column: CalendarColumn, phone: boolean): string[] {
+function cardKeys(
+    column: CalendarColumn,
+    phone: boolean,
+    view: CalendarView,
+): string[] {
     return sortedSessions(column).flatMap((session) =>
-        visibleBoxIds(session, phone).map((id) => `${column.key}:${id}`),
+        visibleBoxIds(
+            session,
+            phone,
+            isNarrowAtRest(view, column, session),
+        ).map((id) => `${column.key}:${id}`),
     );
 }
 
@@ -252,7 +290,7 @@ export function CalendarGrid({
     const chipRefs = useRef(new Map<string, HTMLButtonElement>());
     // OQ-73: pengumuman saat kotak hasil tersembunyi di "+N" (fokus dipindah ke chip).
     const [hiddenResult, setHiddenResult] = useState('');
-    const keysByColumn = columns.map((column) => cardKeys(column, phone));
+    const keysByColumn = columns.map((column) => cardKeys(column, phone, view));
     const allKeys = keysByColumn.flat();
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
     const [held, setHeld] = useState<HeldTarget | null>(null);
@@ -287,12 +325,19 @@ export function CalendarGrid({
         now.minute <= axis.end_hour * 60;
     const drag = useCalendarDrag({
         columns,
-        visibleQueuedIds: ({ session }) => {
+        visibleQueuedIds: ({ columnKey, session }) => {
             const queued = new Set(
                 session.appointments.map((appointment) => appointment.id),
             );
+            const column = columns.find(
+                (candidate) => candidate.key === columnKey,
+            );
+            const narrow =
+                column !== undefined && isNarrowAtRest(view, column, session);
 
-            return visibleBoxIds(session, phone).filter((id) => queued.has(id));
+            return visibleBoxIds(session, phone, narrow).filter((id) =>
+                queued.has(id),
+            );
         },
         cardElement: (key) => cardRefs.current.get(key),
         sessionElement: (key) => sessionRefs.current.get(key),
@@ -329,7 +374,7 @@ export function CalendarGrid({
         }
 
         // OQ-73: kotak hasil tersembunyi di "+N" → fokus ke chip pitanya + pengumuman.
-        const hidden = findHiddenBox(columns, pendingFocusId, phone);
+        const hidden = findHiddenBox(columns, pendingFocusId, phone, view);
         const chip =
             hidden === null ? undefined : chipRefs.current.get(hidden.key);
 
@@ -343,7 +388,7 @@ export function CalendarGrid({
             );
             onPendingFocus(chip);
         }
-    }, [pendingFocusId, calendar, onPendingFocus, columns, phone]);
+    }, [pendingFocusId, calendar, onPendingFocus, columns, phone, view]);
 
     function registerCard(key: string) {
         return (element: HTMLButtonElement | null) => {
@@ -560,6 +605,11 @@ export function CalendarGrid({
                                                     view,
                                                     lanes,
                                                 )}
+                                                narrow={isNarrowAtRest(
+                                                    view,
+                                                    column,
+                                                    session,
+                                                )}
                                                 phone={phone}
                                                 columnKey={column.key}
                                                 axisTimezone={calendar.timezone}
@@ -587,6 +637,11 @@ export function CalendarGrid({
                                                               visibleBoxIds(
                                                                   session,
                                                                   phone,
+                                                                  isNarrowAtRest(
+                                                                      view,
+                                                                      column,
+                                                                      session,
+                                                                  ),
                                                               ),
                                                           )
                                                         : null

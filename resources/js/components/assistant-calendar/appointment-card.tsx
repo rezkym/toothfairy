@@ -85,7 +85,12 @@ export function AppointmentCard({
                 appointment.status_label,
                 appointment.source_label,
             )}
-            title={appointment.patient_name}
+            // Varian sempit menyembunyikan teks status, jadi `title` menyebutnya (R4 no. 4, K4r2): "Nama · Status".
+            title={
+                variant === 'full'
+                    ? appointment.patient_name
+                    : `${appointment.patient_name} · ${appointment.status_label}`
+            }
             aria-haspopup="dialog"
             aria-expanded={isOpen}
             onClick={(event) => onOpen(event.currentTarget)}

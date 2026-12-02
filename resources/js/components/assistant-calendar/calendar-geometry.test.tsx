@@ -230,6 +230,10 @@ function summary(fit: SessionFit): string {
         parts.push('label');
     }
 
+    if (fit.sideLabel) {
+        parts.push('label kiri');
+    }
+
     if (fit.visibleCount > 0) {
         parts.push(`${fit.visibleCount} kotak`);
     }
@@ -261,18 +265,44 @@ function summary(fit: SessionFit): string {
 describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () => {
     it.each([
         // [menit, pendaftaran, walk-in, desktop, ponsel]
-        [30, 0, true, 'slot', 'Daftarkan'],
+        // D-372: sesi yang kepalanya tidak muat (30 menit) tetap menampilkan jam + kuota sebagai label kiri sebaris.
+        [
+            30,
+            0,
+            true,
+            'label kiri + Daftarkan di kepala',
+            'label kiri + Daftarkan sebaris',
+        ],
         [30, 0, false, 'label', 'label'],
-        [30, 1, false, '1 kotak', '1 kotak'],
+        [30, 1, false, 'label kiri + 1 kotak', 'label kiri + 1 kotak'],
         [
             30,
             1,
             true,
-            '1 kotak + Daftarkan sebaris',
-            '1 kotak + Daftarkan sebaris',
+            'label kiri + 1 kotak + Daftarkan di kepala',
+            'label kiri + 1 kotak + Daftarkan sebaris',
         ],
-        [30, 2, true, '1 kotak + +1 sebaris', '1 kotak + +1 sebaris'],
-        [30, 5, false, '1 kotak + +4 sebaris', '1 kotak + +4 sebaris'],
+        [
+            30,
+            2,
+            true,
+            'label kiri + 1 kotak + +1 sebaris',
+            'label kiri + 1 kotak + +1 sebaris',
+        ],
+        [
+            30,
+            5,
+            false,
+            'label kiri + 1 kotak + +4 sebaris',
+            'label kiri + 1 kotak + +4 sebaris',
+        ],
+        [
+            45,
+            2,
+            false,
+            'label + 1 kotak + +1 di kepala',
+            'label kiri + 1 kotak + +1 sebaris',
+        ],
         [60, 0, true, 'label + slot', 'label + slot'],
         [60, 0, false, 'label', 'label'],
         [60, 1, false, 'label + 1 kotak', 'label + 1 kotak'],
@@ -366,10 +396,10 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
         const height = sessionHeightPx(20);
 
         expect(summary(fitSessionBoxes(height, 3, false, false))).toBe(
-            '3 pasien',
+            'label kiri + 3 pasien',
         );
         expect(summary(fitSessionBoxes(height, 0, true, false))).toBe(
-            'Daftarkan',
+            'label kiri + Daftarkan di kepala',
         );
         expect(fitSessionBoxes(height, 3, false, false).chipPlace).toBe(
             'alone',
@@ -543,6 +573,134 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
                             false,
                         ).visibleCount,
                     ).toBeGreaterThanOrEqual(1);
+                }
+            }
+        }
+    });
+});
+
+// Harapan D-372 (keputusan orchestrator msg_50bdb47600b9 atas usulan K4r2, temuan R4 no. 2 + no. 1): SETIAP sesi yang tampil
+// menampilkan jam + kuota. Kepala di atas bila kepala + 1 kotak muat (D-371, sesi ≥ 60px desktop); bila tidak, label kiri
+// "16.00 · 5/5" sebaris dengan kotak pertama. Kolom sempit (Week / lajur beririsan, `narrow`): sesi yang kepalanya tidak muat
+// tampil label di atas + tombol teks "N pasien" di bawahnya TANPA kotak (kotak ±55px tidak memuat nama, R4 "1 •"), padding
+// atas-bawah 2px (2 + 16 + 4 + 16 + 2 = 40). Lebar dihitung lewat `narrow`, bukan hanya tinggi (R4 no. 1).
+describe('fitSessionBoxes — label jam + kuota di setiap sesi (D-372)', () => {
+    it.each([
+        // [menit, pendaftaran, walk-in, desktop sempit, ponsel sempit]
+        [
+            30,
+            1,
+            false,
+            'label + 1 pasien di bawah',
+            'label + 1 pasien di bawah',
+        ],
+        [30, 3, true, 'label + 3 pasien di bawah', 'label + 3 pasien di bawah'],
+        [
+            30,
+            0,
+            true,
+            'label kiri + Daftarkan di kepala',
+            'label kiri + Daftarkan sebaris',
+        ],
+        [30, 0, false, 'label', 'label'],
+        [
+            45,
+            3,
+            false,
+            'label + 1 kotak + +2 di kepala',
+            'label + 3 pasien di bawah',
+        ],
+        [
+            60,
+            2,
+            false,
+            'label + 1 kotak + +1 di bawah',
+            'label + 1 kotak + +1 sebaris',
+        ],
+    ])(
+        'kolom sempit: %i menit, %i pendaftaran, walk-in %s: desktop "%s", ponsel "%s"',
+        (minutes, count, walkIn, desktop, phone) => {
+            const height = sessionHeightPx(minutes);
+
+            expect(
+                summary(fitSessionBoxes(height, count, walkIn, false, true)),
+            ).toBe(desktop);
+            expect(
+                summary(fitSessionBoxes(height, count, walkIn, true, true)),
+            ).toBe(phone);
+        },
+    );
+
+    it('setiap sesi yang tampil menampilkan label (di atas XOR kiri), lebar penuh maupun sempit', () => {
+        for (const minutes of [20, 30, 45, 60, 90, 120, 180, 240]) {
+            for (let count = 0; count <= 8; count++) {
+                for (const walkIn of [false, true]) {
+                    for (const phone of [false, true]) {
+                        for (const narrow of [false, true]) {
+                            const fit = fitSessionBoxes(
+                                sessionHeightPx(minutes),
+                                count,
+                                walkIn,
+                                phone,
+                                narrow,
+                            );
+
+                            expect(fit.showLabel !== fit.sideLabel).toBe(true);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    it('ringkasan tanpa kotak hanya di kolom sempit dan hanya bila kepala + 1 kotak tidak muat; muat dalam pita', () => {
+        for (const minutes of [30, 45, 60, 90, 180]) {
+            for (let count = 1; count <= 8; count++) {
+                for (const phone of [false, true]) {
+                    const height = sessionHeightPx(minutes);
+                    const wide = fitSessionBoxes(height, count, true, phone);
+                    const narrow = fitSessionBoxes(
+                        height,
+                        count,
+                        true,
+                        phone,
+                        true,
+                    );
+
+                    expect(wide.summaryOnly).toBe(false);
+                    expect(narrow.summaryOnly).toBe(!wide.showLabel);
+
+                    if (narrow.summaryOnly) {
+                        expect(narrow.visibleCount).toBe(0);
+                        expect(narrow.chip).toEqual({
+                            kind: 'all',
+                            total: count,
+                        });
+                        expect(narrow.chipPlace).toBe('below');
+                        expect(2 + 16 + 4 + 16 + 2).toBeLessThanOrEqual(height);
+                    } else {
+                        expect(narrow).toEqual(wide);
+                    }
+                }
+            }
+        }
+    });
+
+    it('label kiri hanya bila kepala di atas tidak muat; tombol "Daftarkan" di label hanya desktop', () => {
+        for (const minutes of [20, 30, 45, 60, 90, 180]) {
+            for (let count = 0; count <= 6; count++) {
+                for (const phone of [false, true]) {
+                    const fit = fitSessionBoxes(
+                        sessionHeightPx(minutes),
+                        count,
+                        true,
+                        phone,
+                    );
+
+                    if (fit.sideLabel && fit.chipPlace === 'head') {
+                        expect(phone).toBe(false);
+                        expect(fit.chip?.kind).toBe('register');
+                    }
                 }
             }
         }

@@ -272,6 +272,18 @@ describe('AppointmentCard — varian sempit (Week 160px, lajur beririsan)', () =
         expect(byTest(card, 'card-status-dot')).not.toBeNull();
     });
 
+    // R4 no. 4 (orchestrator K4r2): di varian sempit teks status tidak tampak, jadi `title` menyebut "Nama · Status".
+    it.each(['narrow', 'tiny'] as const)(
+        '%s: title "Nama · Status"; varian penuh tetap nama saja',
+        (variant) => {
+            const { card } = renderCard({ appointment, variant });
+
+            expect(card.getAttribute('title')).toBe(
+                'Vivi Namaga · Sedang Diperiksa',
+            );
+        },
+    );
+
     it('tiny (< 120px): hanya nomor + inisial nama; aria-label tetap lengkap', () => {
         const { card } = renderCard({ appointment, variant: 'tiny' });
 

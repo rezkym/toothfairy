@@ -768,3 +768,59 @@ it('D-360, design/04 §14.9 [08 §3d]: tanpa geser mendatar halaman di 390, 768,
             ->toBeTrue("lebar {$width}: tanpa scroll horizontal");
     }
 });
+
+/*
+ * K4 putaran 2 — R4-REVIEW no. 1 (tombol "Daftarkan" tersembunyi memakan lebar) dan D-372 (label jam + kuota di setiap sesi;
+ * keputusan orchestrator msg_50bdb47600b9). Lebar diukur di browser nyata.
+ */
+it('R4 no. 1, D-372, design/04 §14.4 [08 §3d]: label sesi beririsan tidak terpotong; "Daftarkan" bertumpuk di label tanpa menggeser isi saat hover, latar = permukaan grid', function () {
+    [$assistant, $doctor, $branch, $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered], 5, 60);
+    $overlap = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
+        'starts_at' => $session->starts_at->addMinutes(30), 'ends_at' => $session->ends_at->addMinutes(30),
+    ]);
+    calAppointment($overlap, 'Budi Santoso', AppointmentStatus::Registered, 1);
+    calSecondDoctor($assistant, $branch, $session);
+    $band = '[data-test="calendar-session-'.$session->id.'"]';
+    $chip = '[data-test="calendar-session-chip-'.$session->id.'"]';
+    $labels = '() => [...document.querySelectorAll(\'[data-test^="calendar-session-label-"]\')].map((el) => [el.textContent, el.scrollWidth <= el.clientWidth])';
+
+    foreach ([[768, 1024], [1440, 900]] as [$width, $height]) {
+        $page = calPage($width, $height);
+        $cut = array_values(array_filter($page->script($labels), fn (array $label): bool => ! $label[1]));
+
+        expect($cut)->toBe([], "{$width}: label sesi beririsan utuh (scrollWidth ≤ clientWidth)");
+    }
+
+    $page->assertScript("() => getComputedStyle(document.querySelector('{$chip}')).opacity", '0');
+    $before = $page->script("() => [...document.querySelectorAll('{$band} p, {$band} [data-test^=\"calendar-card-\"]')].map((el) => JSON.stringify(el.getBoundingClientRect()))");
+    $page->hover($chip)
+        ->assertScript("() => getComputedStyle(document.querySelector('{$chip}')).opacity", '1')
+        ->assertScript("() => getComputedStyle(document.querySelector('{$chip}')).backgroundColor === ".cal2TokenColor('--card'), true);
+    $after = $page->script("() => [...document.querySelectorAll('{$band} p, {$band} [data-test^=\"calendar-card-\"]')].map((el) => JSON.stringify(el.getBoundingClientRect()))");
+
+    expect($after)->toBe($before, 'hover tidak menggeser label atau kotak');
+});
+
+it('R4 no. 1, D-372, design/04 §14.4, §14.8 [08 §3d]: Minggu — setiap kotak memuat nama pasien; sesi 30 menit tampil label jam + kuota dan "N pasien" tanpa kotak', function () {
+    [, $doctor, $branch, $session, $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Registered], 5, 60);
+    $short = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
+        'starts_at' => $session->ends_at, 'ends_at' => $session->ends_at->addMinutes(30),
+    ]);
+    calAppointment($short, 'Dewi Lestari', AppointmentStatus::Registered, 1);
+
+    $page = calPage(1440, 900, '/staff/dashboard?view=week');
+    $names = $page->script('() => [...document.querySelectorAll(\'[data-test^="calendar-card-"] [data-test="card-name"]\')].map((el) => [el.textContent, el.getBoundingClientRect().width])');
+
+    expect($names)->not->toBeEmpty();
+
+    foreach ($names as [$name, $width]) {
+        expect($width)->toBeGreaterThanOrEqual(48, "kotak Minggu memuat nama \"{$name}\" (bukan hanya nomor + titik)");
+    }
+
+    $page->assertPresent('[data-test="calendar-card-'.$appointments['Siti Aminah']->id.'"]')
+        ->assertSeeIn('[data-test="calendar-session-label-'.$short->id.'"]', '/5')
+        ->assertSeeIn('[data-test="calendar-session-chip-'.$short->id.'"]', '1 pasien')
+        ->assertScript('() => document.querySelector(\'[data-test="calendar-session-'.$short->id.'"] [data-test^="calendar-card-"]\') === null', true);
+});

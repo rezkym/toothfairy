@@ -34,6 +34,8 @@ const BOX_PX = { desktop: 32, phone: 44 } as const;
 /** Ponsel: tombol teks di bawah dan slot setinggi target sentuh 44px (`h-11`/`min-h-11`), tidak diperluas menimpa kotak. */
 const MORE_PX = { desktop: 16, phone: 44 } as const;
 const SLOT_PX = { desktop: 24, phone: 44 } as const;
+/** Ringkasan kolom sempit (D-372): padding 2 + label 16 + jarak 4 + tombol teks 16 + padding 2 = 40 (sesi 30 menit). */
+const SUMMARY_PX = 40;
 
 export type SessionChip =
     | { kind: 'more'; hidden: number }
@@ -48,8 +50,18 @@ export type ChipPlace = 'below' | 'head' | 'inline' | 'alone';
 
 /** Hasil aturan muat satu sesi (design/04 §14.4, D-371). */
 export type SessionFit = {
-    /** Baris kepala "16.00–17.00 · 2/5". */
+    /** Baris kepala "16.00–17.00 · 2/5" di atas kotak pertama. */
     showLabel: boolean;
+    /**
+     * Label kiri "16.00 · 2/5" sebaris dengan kotak pertama (atau sendiri bila tanpa kotak) saat kepala di atas tidak muat
+     * (D-372). Tepat salah satu dari `showLabel`/`sideLabel` benar: setiap sesi yang tampil menyebut jam + kuota.
+     */
+    sideLabel: boolean;
+    /**
+     * Kolom sempit, kepala + 1 kotak tidak muat (D-372): label di atas + tombol teks "N pasien" di bawahnya tanpa kotak,
+     * padding atas-bawah 2px; ponsel: area sentuh tombol diperluas ke seluruh sesi + 2px (44px).
+     */
+    summaryOnly: boolean;
     /** Banyak kotak pertama (berantrean lalu menunggu) yang tampil. */
     visibleCount: number;
     /** Slot "Daftarkan" di sisa ruang di bawah kotak (hanya bila walk-in tersedia dan muat). */
@@ -65,6 +77,8 @@ export type SessionFit = {
 
 const EMPTY_FIT: SessionFit = {
     showLabel: false,
+    sideLabel: false,
+    summaryOnly: false,
     visibleCount: 0,
     showRegister: false,
     chip: null,
@@ -82,37 +96,58 @@ function stacked(units: number[]): number {
 }
 
 /**
- * Aturan muat deterministik sesi tanpa wadah (design/04 §14.4, D-360, D-371): kepala tampil bila kepala + 1 kotak muat;
- * kotak sebanyak yang muat; kotak tersembunyi menjadi "+N lainnya" di bawah kotak terakhir bila barisnya muat, bila tidak di
- * kanan kepala, bila tanpa kepala (atau di ponsel) sebaris di kanan kotak. Walk-in tanpa kotak tersembunyi: slot "Daftarkan"
- * di sisa ruang bila ≥ jarak + slot (24px, ponsel 44px), bila tidak tombol teks "Daftarkan" di kepala (ponsel: sebaris). Pita yang tidak muat satu kotak = satu
- * tombol teks. Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (slot atau tombol teks).
+ * Aturan muat deterministik sesi tanpa wadah (design/04 §14.4, D-360, D-371, D-372): kepala di atas bila kepala + 1 kotak
+ * muat, bila tidak label kiri "16.00 · 5/5" (setiap sesi menyebut jam + kuota, D-372); kotak sebanyak yang muat; kotak
+ * tersembunyi menjadi "+N lainnya" di bawah kotak terakhir bila barisnya muat, bila tidak di kanan kepala, bila tanpa kepala
+ * (atau di ponsel) sebaris di kanan kotak. Walk-in tanpa kotak tersembunyi: slot "Daftarkan" di sisa ruang bila ≥ jarak +
+ * slot (24px, ponsel 44px), bila tidak tombol teks "Daftarkan" di label (desktop; menimpa label saat hover/fokus tanpa
+ * memakan lebar, D-372) atau sebaris (ponsel). Pita yang tidak muat satu kotak = label kiri + satu tombol teks. Kolom sempit
+ * (`narrow`: Week, lajur beririsan) yang kepala + 1 kotaknya tidak muat = label + "N pasien" tanpa kotak (`summaryOnly`).
+ * Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (slot atau tombol teks).
  */
 export function fitSessionBoxes(
     height: number,
     count: number,
     walkIn: boolean,
     phone: boolean,
+    narrow = false,
 ): SessionFit {
     const device = phone ? 'phone' : 'desktop';
     const box = BOX_PX[device];
     const more = MORE_PX[device];
     const slotPx = SLOT_PX[device];
     const available = height - PADDING_PX;
+    const headFits = stacked([HEAD_PX, box]) <= available;
+    // Tombol teks "Daftarkan" di label (kepala atau label kiri) hanya desktop; ponsel sebaris setinggi 44px.
+    const registerPlace: ChipPlace = phone ? 'inline' : 'head';
+
+    if (count > 0 && !headFits && narrow && SUMMARY_PX <= height) {
+        return {
+            ...EMPTY_FIT,
+            showLabel: true,
+            summaryOnly: true,
+            chip: { kind: 'all', total: count },
+            chipPlace: 'below',
+        };
+    }
 
     if (phone && available < box) {
         return singleControlFit(count, walkIn);
     }
 
     if (count === 0) {
-        return emptyFit(available, walkIn, slotPx);
+        return emptyFit(available, walkIn, slotPx, registerPlace);
     }
 
     if (available < box) {
-        return { ...EMPTY_FIT, chip: { kind: 'all', total: count } };
+        return {
+            ...EMPTY_FIT,
+            sideLabel: true,
+            chip: { kind: 'all', total: count },
+        };
     }
 
-    const showLabel = stacked([HEAD_PX, box]) <= available;
+    const showLabel = headFits;
     const head = showLabel ? [HEAD_PX] : [];
     let visible = 1;
 
@@ -125,15 +160,16 @@ export function fitSessionBoxes(
 
     const used = [...head, ...Array<number>(visible).fill(box)];
     const spare = available - stacked(used);
-    // Ponsel tidak memakai kepala untuk tombol teks (baris 16px tidak bisa 44px): sebaris di kanan kotak setinggi kotak.
-    const sideways: ChipPlace = showLabel && !phone ? 'head' : 'inline';
 
     if (visible < count) {
         const below = stacked([...used, more]) <= available;
+        // Ponsel tidak memakai kepala untuk "+N" (baris 16px tidak bisa 44px): sebaris di kanan kotak setinggi kotak.
+        const sideways: ChipPlace = showLabel && !phone ? 'head' : 'inline';
 
         return {
             ...EMPTY_FIT,
             showLabel,
+            sideLabel: !showLabel,
             visibleCount: visible,
             chip: { kind: 'more', hidden: count - visible },
             chipPlace: below ? 'below' : sideways,
@@ -146,19 +182,24 @@ export function fitSessionBoxes(
     return {
         ...EMPTY_FIT,
         showLabel,
+        sideLabel: !showLabel,
         visibleCount: visible,
         showRegister: slot,
         chip: walkIn && !slot ? { kind: 'register' } : null,
-        chipPlace: sideways,
+        chipPlace: registerPlace,
         spareHeight: slot ? 0 : spare,
     };
 }
 
-/** Sesi tanpa pendaftaran: kepala bila muat; slot "Daftarkan" di bawahnya bila muat (bila tidak, slot tanpa kepala). */
+/**
+ * Sesi tanpa pendaftaran: kepala bila muat; slot "Daftarkan" di bawahnya bila muat; bila tidak label kiri + tombol teks
+ * "Daftarkan" (D-372: label jam + kuota tetap tampil).
+ */
 function emptyFit(
     available: number,
     walkIn: boolean,
     slotPx: number,
+    registerPlace: ChipPlace,
 ): SessionFit {
     if (!walkIn) {
         const showLabel = HEAD_PX <= available;
@@ -166,6 +207,7 @@ function emptyFit(
         return {
             ...EMPTY_FIT,
             showLabel,
+            sideLabel: !showLabel,
             spareHeight: Math.max(available - (showLabel ? HEAD_PX : 0), 0),
         };
     }
@@ -174,16 +216,25 @@ function emptyFit(
         return { ...EMPTY_FIT, showLabel: true, showRegister: true };
     }
 
-    return slotPx <= available
-        ? { ...EMPTY_FIT, showRegister: true }
-        : { ...EMPTY_FIT, chip: { kind: 'register' } };
+    return {
+        ...EMPTY_FIT,
+        sideLabel: true,
+        chip: { kind: 'register' },
+        chipPlace: registerPlace,
+    };
 }
 
 /** Ponsel, pita < 52px (30 menit = 40px): satu baris setinggi pita (area sentuh diperluas ke 44px). */
 function singleControlFit(count: number, walkIn: boolean): SessionFit {
     if (count === 0) {
         return walkIn
-            ? { ...EMPTY_FIT, chip: { kind: 'register' }, singleControl: true }
+            ? {
+                  ...EMPTY_FIT,
+                  sideLabel: true,
+                  chip: { kind: 'register' },
+                  chipPlace: 'inline',
+                  singleControl: true,
+              }
             : { ...EMPTY_FIT, showLabel: true };
     }
 
@@ -195,6 +246,7 @@ function singleControlFit(count: number, walkIn: boolean): SessionFit {
 
     return {
         ...EMPTY_FIT,
+        sideLabel: true,
         visibleCount: 1,
         chip,
         chipPlace: 'inline',

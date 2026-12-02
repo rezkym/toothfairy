@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { Plus } from 'lucide-react';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { SINGLE_CONTROL } from '@/components/assistant-calendar/appointment-card';
 import type { BoxVariant } from '@/components/assistant-calendar/appointment-card';
 import { DraggableCard } from '@/components/assistant-calendar/draggable-card';
@@ -13,6 +13,7 @@ import {
 import type {
     ChipPlace,
     SessionChip,
+    SessionFit,
 } from '@/components/assistant-calendar/calendar-geometry';
 import {
     CALENDAR_TEXT,
@@ -20,8 +21,10 @@ import {
     chipText,
     sessionLabel,
     sessionShortLabel,
+    sessionStartLabel,
     walkInButtonLabel,
 } from '@/components/assistant-calendar/calendar-text';
+import type { SessionChipDetail } from '@/components/assistant-calendar/calendar-text';
 import { PendingAppointmentCard } from '@/components/assistant-calendar/pending-appointment-card';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Button } from '@/components/ui/button';
@@ -29,7 +32,7 @@ import {
     formatSessionTime,
     sessionLocalTime,
 } from '@/components/sessions/session-options';
-import { formatPlainTimeRange } from '@/lib/format-date';
+import { formatPlainTimeRange, zoneAbbreviation } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
@@ -57,6 +60,11 @@ type SessionBlockProps = {
     /** Sesi kosong yang digambar hanya sebagai tujuan drag (D-328, D-368): slot putus-putus tanpa "Daftarkan" atau alasan. */
     emptyTarget: boolean;
     variant: BoxVariant;
+    /**
+     * Kolom sempit saat diam (Week atau lajur beririsan dihitung dari sesi yang tampil, D-372): sesi yang kepalanya tidak muat
+     * menjadi label + "N pasien" tanpa kotak. Dihitung dari keadaan diam agar kotak tidak hilang saat drag dimulai.
+     */
+    narrow: boolean;
     phone: boolean;
     columnKey: string;
     /** Zona sumbu: jam label tanpa singkatan zona bila zona cabang sama (D-311 (1)). */
@@ -97,6 +105,7 @@ export function SessionBlock({
     axisStartHour,
     emptyTarget,
     variant,
+    narrow,
     phone,
     columnKey,
     axisTimezone,
@@ -122,13 +131,17 @@ export function SessionBlock({
     });
     const range = formatSessionTime(session);
     // Zona cabang sama dengan zona sumbu: jam tanpa singkatan (sumbu sudah menyebut zona); beda: pakai singkatan (D-311 (1)).
-    const shortRange =
-        session.branch_timezone === axisTimezone
-            ? formatPlainTimeRange(
-                  sessionLocalTime(session.starts_at, session.branch_timezone),
-                  sessionLocalTime(session.ends_at, session.branch_timezone),
-              )
-            : range;
+    const sameZone = session.branch_timezone === axisTimezone;
+    const shortRange = sameZone
+        ? formatPlainTimeRange(
+              sessionLocalTime(session.starts_at, session.branch_timezone),
+              sessionLocalTime(session.ends_at, session.branch_timezone),
+          )
+        : range;
+    const startTime = sessionLocalTime(
+        session.starts_at,
+        session.branch_timezone,
+    ).replace(':', '.');
     const laneCount = Math.min(lanes, MAX_LANES);
     const laneIndex = Math.min(lane, laneCount - 1);
     const boxes = sessionBoxes(session);
@@ -139,6 +152,7 @@ export function SessionBlock({
         boxes.length,
         walkIn,
         phone,
+        narrow,
     );
     const label = sessionLabel({
         range,
@@ -158,6 +172,13 @@ export function SessionBlock({
     const chipIsNew = boxes
         .slice(fit.visibleCount)
         .some((box) => newAppointmentIds.has(box.id));
+    const detail: SessionChipDetail = {
+        filled: session.filled_capacity,
+        capacity: session.capacity,
+        pending: boxes.filter((box) => box.is_pending).length,
+    };
+    // "Daftarkan" di label (desktop) tersembunyi saat diam dan BERTUMPUK di sel label: tidak memakan lebar (R4 no. 1, D-372).
+    const overlay = fit.chip?.kind === 'register' && !phone;
     const chipButton = (place: ChipPlace) =>
         fit.chip !== null && fit.chipPlace === place ? (
             <SessionTextButton
@@ -166,16 +187,33 @@ export function SessionBlock({
                 isNew={chipIsNew}
                 chip={fit.chip}
                 place={place}
-                single={fit.singleControl}
+                fit={fit}
+                overlay={overlay}
                 phone={phone}
-                compact={variant !== 'full'}
+                // Ponsel ikut ringkas "+N" agar nama pasien mendapat ruang (R4 no. 12, D-373).
+                compact={variant !== 'full' || phone}
                 range={range}
+                detail={detail}
                 onOpen={(trigger) =>
                     onOpenSessionList(session, columnKey, trigger)
                 }
             />
         ) : null;
-    const headChip = chipButton('head');
+    const labelChip = chipButton('head');
+    const sideLabel = fit.sideLabel && (
+        <LabelCell
+            sessionId={session.id}
+            side
+            text={sessionStartLabel(
+                sameZone
+                    ? startTime
+                    : `${startTime} ${zoneAbbreviation(session.branch_timezone) ?? ''}`.trim(),
+                session.filled_capacity,
+                session.capacity,
+            )}
+            overlay={overlay ? labelChip : null}
+        />
+    );
 
     return (
         <div
@@ -197,8 +235,10 @@ export function SessionBlock({
             )}
             className={cn(
                 // Sesi tanpa wadah (D-360, D-362): tidak ada latar, garis, atau radius; satu-satunya permukaan = kotak pasien.
+                // Tanpa overflow-hidden: aturan muat menjamin isi tidak melebihi sesi, dan cincin fokus kotak (2px + jarak 2px)
+                // tidak terpotong (R4 no. 6).
                 'group absolute top-(--slot-top) flex h-(--slot-height) flex-col gap-1 px-0.5',
-                fit.singleControl ? 'py-0' : 'overflow-hidden py-1',
+                bandPadding(fit),
                 dragSurface(isDropTarget, emptyTarget),
                 LANE_WIDTH[laneCount - 1],
                 LANE_LEFT[laneCount - 1][laneIndex],
@@ -206,17 +246,29 @@ export function SessionBlock({
         >
             {fit.showLabel && (
                 <div className="flex h-4 shrink-0 items-center justify-between gap-1">
-                    <p
-                        data-test={`calendar-session-label-${session.id}`}
-                        className="min-w-0 truncate text-xs leading-4 font-medium text-muted-foreground tabular-nums"
-                    >
-                        {sessionShortLabel(
+                    <LabelCell
+                        sessionId={session.id}
+                        side={false}
+                        text={sessionShortLabel(
                             shortRange,
                             session.filled_capacity,
                             session.capacity,
                         )}
-                    </p>
-                    {headChip}
+                        overlay={overlay ? labelChip : null}
+                    />
+                    {!overlay && labelChip}
+                </div>
+            )}
+            {fit.sideLabel && fit.visibleCount === 0 && (
+                <div
+                    className={cn(
+                        'flex min-h-8 shrink-0 items-center gap-1',
+                        fit.singleControl && 'h-full',
+                    )}
+                >
+                    {sideLabel}
+                    {chipButton('inline')}
+                    {chipButton('alone')}
                 </div>
             )}
             {fit.visibleCount > 0 && (
@@ -252,6 +304,7 @@ export function SessionBlock({
                                         )}
                                     />
                                 )}
+                                {index === 0 && sideLabel}
                                 {box.is_pending ? (
                                     <div className="min-w-0 flex-1">
                                         <PendingAppointmentCard
@@ -299,7 +352,7 @@ export function SessionBlock({
                 </div>
             )}
             {chipButton('below')}
-            {chipButton('alone')}
+            {!fit.sideLabel && chipButton('alone')}
             {fit.showRegister && (
                 <RegisterSlot
                     session={session}
@@ -340,28 +393,92 @@ function dragSurface(isDropTarget: boolean, emptyTarget: boolean): string {
     );
 }
 
+/** Padding atas-bawah sesi: kontrol tunggal ponsel 0, ringkasan kolom sempit 2px (2 + 16 + 4 + 16 + 2 = 40, D-372), lain 4px. */
+function bandPadding(fit: SessionFit): string {
+    if (fit.singleControl) {
+        return 'py-0';
+    }
+
+    return fit.summaryOnly ? 'py-0.5' : 'py-1';
+}
+
+/**
+ * Sel label sesi (D-362, D-372): label kecil "09.30–10.00 · 5/5" (kepala, mengisi baris) atau "09.30 · 5/5" (label kiri,
+ * selebar isinya, sebaris dengan kotak pertama). Tombol "Daftarkan" desktop bertumpuk di sel yang sama (`grid`, kolom/baris
+ * 1): saat diam tidak memakan lebar; saat hover/fokus menutup label selebar sel dengan latar `--card` (permukaan grid), jadi
+ * tidak ada huruf terpotong setengah dan tidak ada pergeseran tata letak (R4 no. 1).
+ */
+function LabelCell({
+    sessionId,
+    side,
+    text,
+    overlay,
+}: {
+    sessionId: number;
+    side: boolean;
+    text: string;
+    overlay: ReactNode;
+}) {
+    return (
+        <div
+            className={cn(
+                'grid min-w-0 items-center',
+                side ? 'shrink-0 self-stretch' : 'flex-1',
+            )}
+        >
+            <p
+                data-test={`calendar-session-label-${sessionId}`}
+                className="col-start-1 row-start-1 min-w-0 truncate text-xs leading-4 font-medium text-muted-foreground tabular-nums"
+            >
+                {text}
+            </p>
+            {overlay}
+        </div>
+    );
+}
+
 /**
  * Tinggi/letak tombol teks per tempat (D-366, D-371). Ponsel: target nyata 44px (sebaris = setinggi kotak `min-h-11`, di bawah
  * = `h-11`), tidak diperluas lewat `after:` agar tidak menimpa kotak di dekatnya; aturan muat tidak menaruhnya di kepala.
  */
 function textButtonPlace(
     place: ChipPlace,
-    single: boolean,
+    fit: SessionFit,
+    overlay: boolean,
     phone: boolean,
 ): string {
-    if (single) {
-        return SINGLE_CONTROL;
+    if (overlay) {
+        // Bertumpuk di sel label (D-372): menutup label selebar sel; latar sama dengan permukaan grid, tanpa z-index.
+        return cn(
+            // Sudut lurus: sudut membulat pada tombol 16px membiarkan ujung huruf label mengintip di sudut.
+            'col-start-1 row-start-1 w-full justify-start rounded-none bg-card px-1 hover:bg-card hover:text-foreground',
+            place === 'head' && fit.showLabel ? 'h-4' : 'h-full',
+        );
+    }
+
+    if (fit.summaryOnly) {
+        // Ringkasan kolom sempit (D-372): ponsel memperluas area sentuh ke seluruh sesi + 2px (44px); `::after` relatif ke
+        // wadah sesi (`absolute`), karena tombol sendiri tidak `relative`.
+        return cn(
+            'h-4 self-start px-0',
+            phone && 'after:absolute after:inset-x-0 after:-inset-y-0.5',
+        );
+    }
+
+    if (fit.singleControl) {
+        return cn(SINGLE_CONTROL, 'px-1');
     }
 
     switch (place) {
         case 'head':
-            return 'h-4';
+            return 'h-4 px-1';
         case 'inline':
-            return 'h-auto self-stretch';
+            return 'h-auto self-stretch px-1';
         case 'below':
-            return phone ? 'h-11 self-start' : 'h-4 self-start';
+            // Tepi kiri teks rata dengan label dan kotak (R4 no. 13).
+            return phone ? 'h-11 self-start px-0' : 'h-4 self-start px-0';
         case 'alone':
-            return 'h-full self-start';
+            return 'h-full self-start px-1';
     }
 }
 
@@ -375,10 +492,12 @@ function SessionTextButton({
     isNew,
     chip,
     place,
-    single,
+    fit,
+    overlay,
     phone,
     compact,
     range,
+    detail,
     onOpen,
 }: {
     sessionId: number;
@@ -386,14 +505,14 @@ function SessionTextButton({
     isNew: boolean;
     chip: SessionChip;
     place: ChipPlace;
-    single: boolean;
+    fit: SessionFit;
+    overlay: boolean;
     phone: boolean;
     compact: boolean;
     range: string;
+    detail: SessionChipDetail;
     onOpen: (trigger: HTMLElement) => void;
 }) {
-    const reveal = chip.kind === 'register' && !phone && !isNew;
-
     return (
         <Button
             ref={chipRef}
@@ -404,21 +523,23 @@ function SessionTextButton({
             // Teks tampak "Baru" ikut di nama aksesibel (R2c S2, WCAG 2.5.3).
             aria-label={
                 isNew
-                    ? `${chipLabel(chip, range)}, ${CALENDAR_TEXT.newBadge}`
-                    : chipLabel(chip, range)
+                    ? `${chipLabel(chip, range, detail)}, ${CALENDAR_TEXT.newBadge}`
+                    : chipLabel(chip, range, detail)
             }
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
-                'shrink-0 rounded-sm px-1 text-xs font-medium tabular-nums',
-                isNew
-                    ? 'bg-brand-pink-soft text-foreground'
+                'shrink-0 rounded-sm text-xs font-medium tabular-nums',
+                isNew && 'bg-brand-pink-soft',
+                // Ringkasan kolom sempit: teks `--foreground` agar tombol terbedakan dari label sesi di atasnya (D-372).
+                isNew || fit.summaryOnly
+                    ? 'text-foreground'
                     : 'text-muted-foreground',
-                reveal &&
+                overlay &&
                     'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100',
-                textButtonPlace(place, single, phone),
+                textButtonPlace(place, fit, overlay, phone),
             )}
         >
-            {chipText(chip, compact)}
+            {chipText(chip, compact, detail.pending)}
             {isNew && ` · ${CALENDAR_TEXT.newBadge}`}
         </Button>
     );

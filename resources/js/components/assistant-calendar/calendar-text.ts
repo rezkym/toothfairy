@@ -74,6 +74,18 @@ export function sessionShortLabel(
     return `${range} · ${filled}/${capacity}`;
 }
 
+/**
+ * Label kiri sesi yang kepalanya tidak muat "16.00 · 5/5" (D-372): jam mulai + kuota; jam selesai tetap di `title`/`aria-label`
+ * sesi. `start` sudah berformat "HH.MM" (+ singkatan zona bila zona cabang beda dari sumbu).
+ */
+export function sessionStartLabel(
+    start: string,
+    filled: number,
+    capacity: number,
+): string {
+    return `${start} · ${filled}/${capacity}`;
+}
+
 type SessionLabelParts = {
     range: string;
     doctorName: string;
@@ -135,25 +147,56 @@ export function rejectLabel(patientName: string): string {
     return `Tolak ${patientName}`;
 }
 
-/** Teks tombol teks sesi: "+N lainnya", "N pasien", atau "Daftarkan" (design/04 §14.4, design/07 §2d, D-366). */
-export function chipText(chip: SessionChip, compact = false): string {
+/** Isi sesi untuk tombol "N pasien" (D-372): kuota dan banyak pendaftaran menunggu persetujuan. */
+export type SessionChipDetail = {
+    filled: number;
+    capacity: number;
+    pending: number;
+};
+
+/**
+ * Teks tombol teks sesi: "+N lainnya", "N pasien", atau "Daftarkan" (design/04 §14.4, design/07 §2d, D-366). Tombol "N pasien"
+ * pada sesi berisi pending menampilkan "Belum disetujui" (teks 07 §2d yang ada) agar penanda pending tetap berupa teks (D-372).
+ */
+export function chipText(
+    chip: SessionChip,
+    compact = false,
+    pending = 0,
+): string {
     switch (chip.kind) {
         case 'more':
-            // Kolom sempit (Week/lajur beririsan): "+N" saja agar kotak tetap memuat nama (D-366); nama aksesibel tetap lengkap.
+            // Kolom sempit (Week/lajur beririsan) dan ponsel: "+N" saja agar kotak tetap memuat nama (D-366, D-373); nama
+            // aksesibel tetap lengkap.
             return compact ? `+${chip.hidden}` : `+${chip.hidden} lainnya`;
         case 'all':
-            return `${chip.total} pasien`;
+            return pending > 0
+                ? CALENDAR_TEXT.pendingBadge
+                : `${chip.total} pasien`;
         case 'register':
             return CALENDAR_TEXT.registerShort;
     }
 }
 
-export function chipLabel(chip: SessionChip, range: string): string {
+/** Nama aksesibel tombol teks; "N pasien" menyebut kuota dan pending bila `detail` diberikan (D-372). */
+export function chipLabel(
+    chip: SessionChip,
+    range: string,
+    detail: SessionChipDetail | null = null,
+): string {
     switch (chip.kind) {
         case 'more':
             return `Lihat ${chip.hidden} pasien lain di sesi ${range}`;
         case 'all':
-            return `Lihat ${chip.total} pasien di sesi ${range}`;
+            return [
+                `Lihat ${chip.total} pasien di sesi ${range}`,
+                detail !== null &&
+                    `terisi ${detail.filled} dari ${detail.capacity}`,
+                detail !== null &&
+                    detail.pending > 0 &&
+                    `${detail.pending} belum disetujui`,
+            ]
+                .filter(Boolean)
+                .join(', ');
         case 'register':
             return `Buka daftar pasien sesi ${range} untuk mendaftarkan pasien`;
     }
