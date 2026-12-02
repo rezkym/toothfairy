@@ -45,6 +45,7 @@ Aturan fokus berlaku untuk semua komponen:
 - **Isian:**
   - latar putih, border `--input`, radius kontrol, tinggi 40px (ponsel 44px) — `ui/input` dan trigger `ui/select` ukuran default memakai `h-11 md:h-10` (bawaan kit 36px diperbaiki, MT-T11.6-01, D-238 butir 3; `Select` ukuran `sm` tetap `h-8`);
   - teks 16px (wajib 16px di ponsel [DL-52]), placeholder `--placeholder`. Kolom cari daftar (`SearchField`) 16px di semua lebar, juga mulai 768px [D-300].
+  - **Select dengan nilai panjang [D-334]:** trigger `min-w-0` dan elemen nilai `truncate` (satu baris, dipotong "…"), sehingga nilai seperti "drg. Nama Panjang M.Kom. · Cabang Utama" tidak melebarkan trigger melewati sheet/dialog (dulu `line-clamp-1` + `flex` saling membatalkan, wadah gulir sheet bisa digeser ke samping); teks lengkap tetap di DOM dan nama aksesibel trigger. **Daftar pilihan:** `SelectItem` membungkus teks panjang ke baris berikut (tidak terpotong), `SelectContent` dibatasi `max-w-(--radix-select-content-available-width)` (var Radix) sehingga tidak melewati layar di 390px. Tanpa nilai piksel mentah.
 - **Teks bantuan** (opsional) di bawah field: 14px `--muted-foreground`.
 - **Error:**
   - border `--danger-solid`;
