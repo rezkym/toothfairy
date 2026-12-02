@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { ConsentTextTable } from '@/components/admin/consent-text-table';
 import type { ConsentTextRow } from '@/components/admin/consent-text-table';
 import { singlePage } from '@/components/paginated';
@@ -30,16 +31,7 @@ vi.mock('@inertiajs/react', () => ({
 
 // D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
 beforeAll(() => {
-    window.matchMedia ??= ((query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-        onchange: null,
-    })) as unknown as typeof window.matchMedia;
+    stubMatchMedia();
 });
 
 // Harapan: design/06 §5 baris `admin/consent-texts` (daftar versi: versi, tanggal, badge "Aktif"/neutral), kontrak D-216

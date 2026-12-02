@@ -72,8 +72,8 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
     const selected =
         approvals.data.find((approval) => approval.id === sheet.id) ?? null;
     const { priority, others } = splitByPriority(approvals.data);
-    // Satu paginator untuk kedua tabel: baris atas (ringkasan pilihan + "Urutkan menurut") dan `DataTablePagination` (bawah)
-    // dipasang sekali memakai model `othersTable`.
+    // Satu paginator untuk kedua tabel: baris atas `DataTableTopRow` ("Urutkan menurut" ponsel, "Baris per halaman", kolom cari
+    // dari toolbar, ringkasan pilihan; D-331) dan `DataTablePagination` (bawah) dipasang sekali memakai model `othersTable`.
     const priorityTable = useApprovalTable(priority, approvals);
     const othersTable = useApprovalTable(others, approvals);
     // Aksi massal (D-271): pilihan kedua tabel digabung; prioritas dulu, urutan baris.
@@ -171,14 +171,6 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                         aria-label="Daftar persetujuan"
                         className="space-y-3 outline-hidden"
                     >
-                        <ApprovalSelectedActions
-                            ids={selectedIds}
-                            onDone={() => {
-                                priorityTable.select?.clear();
-                                othersTable.select?.clear();
-                            }}
-                        />
-
                         <DataTableTopRow
                             table={othersTable}
                             showSortSelect={approvals.data.length > 0}
@@ -191,6 +183,15 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                                     />
                                 ) : undefined
                             }
+                        />
+
+                        {/* D-331: kartu aksi massal SESUDAH baris atas (bar atas dua baris tetap utuh saat baris dicentang). */}
+                        <ApprovalSelectedActions
+                            ids={selectedIds}
+                            onDone={() => {
+                                priorityTable.select?.clear();
+                                othersTable.select?.clear();
+                            }}
                         />
 
                         {approvals.data.length === 0 &&

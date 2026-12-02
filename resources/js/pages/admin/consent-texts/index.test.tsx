@@ -9,6 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import ConsentTextsIndex from '@/pages/admin/consent-texts/index';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
@@ -23,16 +24,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
 
 // D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
 beforeAll(() => {
-    window.matchMedia ??= ((query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-        onchange: null,
-    })) as unknown as typeof window.matchMedia;
+    stubMatchMedia();
 });
 
 // Harapan: D-216 (a) + D-217 (a) "Buat versi baru" menuju versi aktif (bila tidak ada, versi terbesar); D-255 daftar berpaginasi

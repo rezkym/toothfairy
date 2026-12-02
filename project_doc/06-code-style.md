@@ -517,7 +517,7 @@ npm --prefix whatsapp-service test            # bila menyentuh service
 - [ ] Query tanpa N+1; agregasi di SQL.
 - [ ] Transaksi + kunci untuk operasi kuota/antrean/penomoran.
 - [ ] Test untuk jalur sukses, gagal, dan otorisasi.
-- [ ] UI: hanya token (tanpa hex/ukuran mentah), komponen kit dipakai (`Card`, `Label`, `Button`, `ui/table`; tabel daftar = `components/data-table` dengan baris bawah paginasi `DataTablePagination`, `ui/pagination` hanya primitifnya [D-285, D-294, D-304]; §C2), satu tombol utama per layar, status berupa teks, state memuat/kosong/galat ada (`design/04` §10).
+- [ ] UI: hanya token (tanpa hex/ukuran mentah), komponen kit dipakai (`Card`, `Label`, `Button`, `ui/table`; tabel daftar = `components/data-table` dengan "Baris per halaman" `DataTablePerPage` di baris atas (`DataTableTopRow`) dan baris bawah paginasi `DataTablePagination`, `ui/pagination` hanya primitifnya [D-285, D-294, D-304, D-331]; §C2), satu tombol utama per layar, status berupa teks, state memuat/kosong/galat ada (`design/04` §10).
 - [ ] Daftar berpaginasi/cari memakai `ListPagination`, `ListSearch`, dan keluarga `SearchListRequest` (§B7a); jumlah query tidak tumbuh seiring jumlah baris.
 - [ ] UI: dicek di lebar 390/768/1440px tanpa scroll horizontal; fokus keyboard terlihat; label & error terhubung (`design/07` §5).
 - [ ] Dokumen proyek diperbarui bila kontrak berubah.

@@ -10,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { singlePage } from '@/components/paginated';
 import { patientVisitListItem } from '@/components/visits-history/patient-visit-fixture';
 import VisitIndex from '@/pages/patient/visits/index';
@@ -40,16 +41,7 @@ vi.mock('@inertiajs/react', () => ({
 
 // D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
 beforeAll(() => {
-    window.matchMedia ??= ((query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-        onchange: null,
-    })) as unknown as typeof window.matchMedia;
+    stubMatchMedia();
 });
 
 beforeEach(() => {

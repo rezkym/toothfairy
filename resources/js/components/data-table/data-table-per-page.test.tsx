@@ -228,4 +228,21 @@ describe('DataTablePerPage (D-331, D-286, D-304)', () => {
         expect(wrapper?.className).toContain('@table:flex');
         expect(wrapper?.className).not.toContain('md:flex');
     });
+
+    it('D-331 (R4): pemilih selebar kotak labelnya di bawah ambang (rata kanan bingkai), w-20 setelah ambang; container memakai @table:w-20', () => {
+        renderAt('/staff/people', PAGE_ONE);
+        const viewportSelect = screen.getByLabelText('Baris per halaman');
+
+        expect(viewportSelect.className).toContain('w-full');
+        expect(viewportSelect.className).toContain('md:w-20');
+        cleanup();
+
+        pageState.url = '/staff/people';
+        render(<Harness paginationMeta={PAGE_ONE} layout="container" />);
+        const containerSelect = screen.getByLabelText('Baris per halaman');
+
+        expect(containerSelect.className).toContain('w-full');
+        expect(containerSelect.className).toContain('@table:w-20');
+        expect(containerSelect.className).not.toContain('md:w-20');
+    });
 });

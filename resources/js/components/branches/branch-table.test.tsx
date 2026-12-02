@@ -15,6 +15,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { BranchTable } from '@/components/branches/branch-table';
 import type { Branch } from '@/components/branches/branch-sheet';
 import { singlePage } from '@/components/paginated';
@@ -31,16 +32,7 @@ vi.mock('@inertiajs/react', () => ({
 
 // D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
 beforeAll(() => {
-    window.matchMedia ??= ((query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-        onchange: null,
-    })) as unknown as typeof window.matchMedia;
+    stubMatchMedia();
 });
 
 // Harapan: design/06 §5 baris `admin/branches` (tabel nama, alamat, zona waktu, status; satu tombol ghost "Ubah" per baris;

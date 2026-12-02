@@ -17,6 +17,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { AdminListSection } from '@/components/admin/admin-list-section';
 import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
 import { LIST_SEARCH_DEBOUNCE_MS } from '@/components/list-search';
@@ -65,16 +66,7 @@ const BRANCHES: Branch[] = [
 
 // D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
 beforeAll(() => {
-    window.matchMedia ??= ((query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-        onchange: null,
-    })) as unknown as typeof window.matchMedia;
+    stubMatchMedia();
 });
 
 beforeEach(() => {

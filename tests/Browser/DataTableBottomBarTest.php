@@ -124,12 +124,15 @@ it('D-304, D-331: 390px — dua baris ("1–10 dari 12" lalu "Halaman 1 dari 2 �
     }
 });
 
-it('D-304, D-331, design/07 §5: keyboard — dari kontrol terakhir tabel Tab langsung ke "Ke halaman berikutnya" lalu "Ke halaman terakhir" (tombol nonaktif dilewati), cincin fokus terlihat', function () {
+it('D-304, D-331, design/07 §5: keyboard — dari kontrol terakhir tabel Tab mendarat di "Ke halaman berikutnya" (« ‹ nonaktif terlewati), lalu "Ke halaman terakhir"; cincin fokus terlihat', function () {
     bottomBarDoctorWithPatients();
 
     $page = bottomBarPage(1440);
-    $page->script("() => document.querySelector('".BOTTOM_BAR." button[aria-label=\"Ke halaman berikutnya\"]').focus()");
-    $page->assertScript('document.activeElement.getAttribute("aria-label")', 'Ke halaman berikutnya')
+    // Kontrol terakhir di tabel = tombol "Lihat" baris terakhir (fokus lewat JS hanya untuk titik awal, bukan tujuan).
+    $page->script("() => { const links = document.querySelectorAll('[data-test=\"patient-table\"] [data-test^=\"view-patient-\"]'); links[links.length - 1].focus(); }");
+    $page->assertScript('document.activeElement.dataset.test.startsWith("view-patient-")', true);
+    $page->keys('[data-test="patient-table"] tbody tr:last-child [data-test^="view-patient-"]', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Ke halaman berikutnya')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys(BOTTOM_BAR.' button[aria-label="Ke halaman berikutnya"]', ['Tab'])
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Ke halaman terakhir')

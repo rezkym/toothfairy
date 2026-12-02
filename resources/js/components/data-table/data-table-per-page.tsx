@@ -14,6 +14,15 @@ import { useTableLayout } from '@/components/ui/table-layout';
 import { cn } from '@/lib/utils';
 
 /**
+ * Pemilih selebar kotak label di atas ambang (rata kanan dengan bingkai, D-331 R4: tepi kanan pemilih = tepi kanan kolom) lalu
+ * `w-20` setelah ambang (label sebaris). Literal utuh per layout.
+ */
+const TRIGGER_CLASS = {
+    viewport: 'w-full md:w-20',
+    container: 'w-full @table:w-20',
+} as const;
+
+/**
  * Label di atas pemilih (seperti "Urutkan menurut") selama di bawah ambang layar 768px, atau lebar kolom 35rem pada layout
  * container (D-330); label sebaris di kiri pemilih mulai ambang itu (D-331). Literal utuh per layout agar Tailwind memindainya.
  */
@@ -67,7 +76,10 @@ export function DataTablePerPage<TData extends RowData>({
             >
                 <SelectTrigger
                     id={pageSizeId}
-                    className="w-20 bg-card text-base tabular-nums md:text-sm"
+                    className={cn(
+                        TRIGGER_CLASS[layout],
+                        'bg-card text-base tabular-nums md:text-sm',
+                    )}
                 >
                     <SelectValue placeholder={pageSize} />
                 </SelectTrigger>
