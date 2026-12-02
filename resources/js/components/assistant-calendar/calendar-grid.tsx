@@ -513,6 +513,20 @@ export function CalendarGrid({
                                     gaps={columnGaps(column, axis)}
                                     axisStartHour={axis.start_hour}
                                 />
+                                {showNow && (
+                                    <div
+                                        data-test="calendar-now-line"
+                                        aria-hidden="true"
+                                        style={slotStyle(
+                                            now.minute,
+                                            now.minute,
+                                            axis.start_hour,
+                                        )}
+                                        // Garis sekarang 1px (D-369) digambar SEBELUM sesi: kotak opak menutupnya tanpa z-index,
+                                        // jadi teks status tidak tampak tercoret; garis tetap melintas di sela kotak dan ruang kosong.
+                                        className="pointer-events-none absolute inset-x-0 top-(--slot-top) h-px -translate-y-1/2 bg-now-line"
+                                    />
+                                )}
                                 {/* Sesi 2px dari pembatas kolom + lajur `px-0.5` = kotak 4px dari pembatas dan antar-lajur (D-361). */}
                                 <div className="absolute inset-x-0.5 inset-y-0">
                                     {/* Lajur hanya dari pita yang dirender (D-329): saat diam sesi kosong tersembunyi tidak menyita lajur;
@@ -595,19 +609,6 @@ export function CalendarGrid({
                                         );
                                     })}
                                 </div>
-                                {showNow && (
-                                    <div
-                                        data-test="calendar-now-line"
-                                        aria-hidden="true"
-                                        style={slotStyle(
-                                            now.minute,
-                                            now.minute,
-                                            axis.start_hour,
-                                        )}
-                                        // Garis sekarang 1px di atas kotak (D-369): melintas bersih tanpa tambalan latar.
-                                        className="pointer-events-none absolute inset-x-0 top-(--slot-top) z-20 h-px -translate-y-1/2 bg-now-line"
-                                    />
-                                )}
                             </div>
                         </div>
                     ))}

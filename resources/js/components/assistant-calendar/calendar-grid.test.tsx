@@ -1218,10 +1218,11 @@ describe('CalendarGrid — alasan walk-in tidak terjepit (V5c N10)', () => {
     });
 });
 
-// D-360/D-369 (menggantikan V5 C2/V5b N2): garis sekarang 1px melintas bersih DI ATAS kotak; tidak ada tambalan z-20 + latar
-// pada label, daftar kotak, atau tombol teks. Sumbu menempel tetap paling atas (z-30).
+// D-360/D-369 (menggantikan V5 C2/V5b N2): garis sekarang 1px melintas bersih DI BELAKANG kotak (kotak opak menutupnya, jadi
+// teks status tidak tampak tercoret seperti dibatalkan) dan tetap tampak di sela kotak dan ruang kosong; tanpa tambalan z +
+// latar pada label, daftar kotak, atau tombol teks. Sumbu menempel tetap paling atas (z-30).
 describe('CalendarGrid — lapisan garis waktu (D-369)', () => {
-    it('garis sekarang 1px di atas sesi (z-20); label, daftar kotak, dan tombol teks tanpa tambalan z/latar; sumbu z-30', () => {
+    it('garis sekarang 1px di belakang sesi (sebelum wadah sesi di DOM, tanpa z); label, daftar kotak, dan tombol teks tanpa tambalan z/latar; sumbu z-30', () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-11-30T02:30:00Z')); // 09.30 WIB, di dalam sesi 09.00–10.00
         renderGrid(
@@ -1259,8 +1260,13 @@ describe('CalendarGrid — lapisan garis waktu (D-369)', () => {
 
         const nowLine = byTest('calendar-now-line');
 
-        expect(nowLine.className).toContain('z-20');
+        expect(nowLine.className).not.toMatch(/(?:^|\s)z-/);
         expect(nowLine.className).toContain('h-px');
+        // Digambar sebelum sesi: sesi (absolut, kemudian di DOM) menutup garis tanpa z-index.
+        expect(
+            nowLine.compareDocumentPosition(byTest('calendar-session-10')) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
         expect(nowLine.className).toContain('bg-now-line');
     });
 });
