@@ -417,27 +417,33 @@ it('D-320, design/04 §15.2 [08 §3d]: stepper — keadaan akhir setelah Lanjut 
     expect($moving)->toBe([], 'reduced motion: tanpa durasi gerak di stepper');
 });
 
-it('D-314, design/04 §14.4, §14.9, design/07 §5a [08 §3d, R2a T16]: ponsel 390 — pita 30 menit berurutan berisi satu kontrol 40px dengan area sentuh 44px, dan batas dua pita bisa diketuk', function () {
-    [, $doctor, $branch, $session] = calFixture([], 5, 30);
+it('D-314, D-328, design/04 §14.4, §14.9, design/07 §5a [08 §3d, R2a T16]: ponsel 390 — pita 30 menit berurutan (1 pasien + walk-in) berisi satu baris kontrol 40px dengan area sentuh 44px, dan batas dua pita bisa diketuk', function () {
+    // D-328: pita kosong tidak lagi tampil (dulu kontrol tunggal "Daftarkan"), jadi tiap pita berisi 1 pasien: satu baris =
+    // kotak + chip "Daftarkan" sebaris, keduanya setinggi pita dengan area sentuh 44px (design/04 §14.4 tabel "30 menit, 1, ya").
+    [, $doctor, $branch, $session] = calFixture(['Budi Santoso' => AppointmentStatus::Registered], 5, 30);
     $next = AppointmentSession::factory()->create([
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
         'starts_at' => $session->ends_at, 'ends_at' => $session->ends_at->addMinutes(30),
     ]);
+    calAppointment($next, 'Dewi Lestari', AppointmentStatus::Registered, 1);
 
     $page = calPage(390, 844);
-    $controls = $page->script('() => ['.$session->id.', '.$next->id.'].map((id) => { const control = document.querySelector(`[data-test="calendar-session-${id}"] [data-test="calendar-free-space"]`); const r = control.getBoundingClientRect(); const after = getComputedStyle(control, "::after"); return { tag: control.tagName, height: Math.round(r.height), hit: Math.round(r.height - parseFloat(after.top) - parseFloat(after.bottom)), top: r.top, bottom: r.bottom, x: r.left + r.width / 2 }; })');
+    $controls = $page->script('() => ['.$session->id.', '.$next->id.'].flatMap((id) => [...document.querySelectorAll(`[data-test="calendar-session-${id}"] [data-test^="calendar-card-"], [data-test="calendar-session-chip-${id}"]`)].map((control) => { const r = control.getBoundingClientRect(); const after = getComputedStyle(control, "::after"); return { session: id, tag: control.tagName, height: Math.round(r.height), hit: Math.round(r.height - parseFloat(after.top) - parseFloat(after.bottom)), top: r.top, bottom: r.bottom, x: r.left + r.width / 2 }; }))');
 
+    expect($controls)->toHaveCount(4, 'lebar 390: tiap pita = 1 kotak + chip "Daftarkan"');
     foreach ($controls as $control) {
         expect($control['tag'])->toBe('BUTTON')
-            ->and($control['height'])->toBe(40, 'lebar 390: kontrol tunggal setinggi pita 30 menit')
+            ->and($control['height'])->toBe(40, 'lebar 390: kontrol setinggi pita 30 menit')
             ->and($control['hit'])->toBe(44, 'lebar 390: area sentuh diperluas ke 44px');
     }
-    // Batas dua pita: titik tepat di atas dan di bawah garis batas sama-sama mengenai kontrol "Daftarkan".
-    $boundary = ($controls[0]['bottom'] + $controls[1]['top']) / 2;
+    // Batas dua pita: titik tepat di atas dan di bawah garis batas sama-sama mengenai kontrol (kotak atau chip).
+    $boundary = ($controls[0]['bottom'] + $controls[2]['top']) / 2;
     foreach ([-1, 1] as $offset) {
-        expect($page->script('() => document.elementFromPoint('.$controls[0]['x'].', '.($boundary + $offset).')?.closest(\'[data-test="calendar-free-space"]\') !== null'))->toBeTrue("lebar 390: ketukan {$offset}px dari batas pita mengenai kontrol");
+        expect($page->script('() => document.elementFromPoint('.$controls[0]['x'].', '.($boundary + $offset).')?.closest(\'button[data-test^="calendar-card-"], button[data-test^="calendar-session-chip-"]\') !== null'))->toBeTrue("lebar 390: ketukan {$offset}px dari batas pita mengenai kontrol");
     }
-    $page->click("[data-test=\"calendar-session-{$next->id}\"] [data-test=\"calendar-free-space\"]")->assertPresent(CAL_WALK_IN);
+    // Jalur walk-in pita: chip "Daftarkan" → panel daftar sesi → "Daftarkan pasien" → panel walk-in.
+    $page->click("@calendar-session-chip-{$next->id}")->assertPresent(CAL_SESSION_LIST)
+        ->click(CAL_SESSION_LIST.' button:has-text("Daftarkan pasien")')->assertPresent(CAL_WALK_IN);
 });
 
 it('D-316 (7), 03 §2.2 "Polling" [08 §3d]: reload berkala dijeda selama dialog Pindahkan (isian utuh) dan selama drag (hantu utuh), lalu berjalan lagi', function () {
@@ -483,4 +489,151 @@ it('D-316 (7), design/04 §14.11, §14.13 [08 §3d]: setelah drag membuka dialog
     // Satu siklus polling penuh (alasan di test di atas).
     $page->wait(11);
     $page->assertSeeIn('@calendar-count', '3 janji temu')->assertPresent(calCard($eka));
+});
+
+/**
+ * Mulai drag pointer pada `$from` (tekan + gerak kecil melewati ambang 4px), lalu ke `$dy` px dari atas pita `$band`. Pita
+ * sesi kosong baru dirender setelah drag dimulai (D-328), jadi posisinya diukur sesudah langkah pertama.
+ */
+function cal2PointerDragToHidden(mixed $page, string $from, string $band, float $dy): void
+{
+    $start = calPoint($page, $from);
+    calPlaywright($page, 'mouseMove', ['x' => $start['x'], 'y' => $start['y'], 'steps' => 1]);
+    calPlaywright($page, 'mouseDown', ['button' => 'left', 'clickCount' => 1]);
+    calPlaywright($page, 'mouseMove', ['x' => $start['x'], 'y' => $start['y'] + 8, 'steps' => 2]);
+    $page->assertPresent($band);
+    $to = calPoint($page, $band, $dy);
+    calPlaywright($page, 'mouseMove', ['x' => $to['x'], 'y' => $to['y'], 'steps' => 12]);
+}
+
+/** Ekspresi JS: gaya pita sesi `$sessionId` (null bila tidak dirender) untuk membandingkan keadaan diam/drag (D-328). */
+function cal2BandLook(int $sessionId): string
+{
+    return '() => { const band = document.querySelector(\'[data-test="calendar-session-'.$sessionId.'"]\'); if (band === null) return null; const s = getComputedStyle(band); return { border: s.borderTopStyle, background: s.backgroundColor, left: Math.round(band.getBoundingClientRect().left), width: Math.round(band.getBoundingClientRect().width) }; }';
+}
+
+it('D-328, design/04 §14.4 [08 §3d]: sesi kosong tidak terlihat di 1440 dan 390; kolom dokter tanpa pasien tetap tampil dan area sesi kosong berlatar biasa, bukan "Tidak tersedia"', function () {
+    [$assistant, $doctor, $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered]);
+    $otherDoctor = calSecondDoctor($assistant, $branch, $session);
+    $otherEmpty = calSessionOf($otherDoctor);
+    // Sesi kosong dokter pertama sesudah sesinya (dipakai di 390, satu dokter per layar).
+    $ownEmpty = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
+        'starts_at' => $session->ends_at, 'ends_at' => $session->ends_at->addMinutes(60),
+    ]);
+
+    $page = calPage()
+        ->assertPresent("@calendar-session-{$session->id}")
+        ->assertPresent(calCard($appointments['Budi Santoso']))
+        ->assertMissing("@calendar-session-{$otherEmpty->id}")
+        ->assertMissing("@calendar-session-{$ownEmpty->id}")
+        ->assertPresent("@calendar-column-header-doctor-{$otherDoctor->id}");
+    // Jalur walk-in hanya di pita yang tampil (tanpa titik masuk baru).
+    expect($page->script('() => [...document.querySelectorAll(\'[data-test="calendar-free-space"], [data-test^="calendar-session-chip-"]\')].every((el) => el.closest(\'[data-test="calendar-session-'.$session->id.'"]\') !== null)'))->toBeTrue('1440: "Daftarkan" hanya di pita yang tampil');
+
+    // Titik di tengah tempat sesi kosong dokter kedua (jam sama dengan sesi dokter pertama): latar kolom biasa, bukan pola
+    // "Tidak tersedia" dan bukan pita.
+    $probe = $page->script('() => { const own = document.querySelector(\'[data-test="calendar-session-'.$session->id.'"]\').getBoundingClientRect(); const column = document.querySelector(\'[data-test="calendar-column-doctor-'.$otherDoctor->id.'"]\').getBoundingClientRect(); const el = document.elementFromPoint(column.left + column.width / 2, own.top + Math.min(own.height / 2, 60)); return { gap: el?.closest(\'[data-test^="calendar-gap-"]\') !== null, band: el?.closest(\'[data-test^="calendar-session-"]\') !== null, column: el?.closest(\'[data-test="calendar-column-doctor-'.$otherDoctor->id.'"]\') !== null }; }');
+    expect($probe)->toBe(['gap' => false, 'band' => false, 'column' => true], '1440: area sesi kosong berlatar biasa');
+
+    $page->resize(390, 844)->refresh()->assertNoJavaScriptErrors()
+        ->assertPresent("@calendar-session-{$session->id}")
+        ->assertMissing("@calendar-session-{$ownEmpty->id}")
+        ->assertMissing("@calendar-session-{$otherEmpty->id}");
+});
+
+it('D-328, D-316, design/04 §14.11, §14.13 [08 §3d]: drag pointer ke sesi kosong — pita muncul samar saat drag dimulai, menyala saat di bawah pointer, lepas → dialog → alasan → pengganti tampil di sesi itu; pita lain tidak bergeser', function () {
+    [$assistant, , $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Registered]);
+    $target = calSessionOf(calSecondDoctor($assistant, $branch, $session));
+    $budi = $appointments['Budi Santoso'];
+    $range = cal2Range($target);
+    $band = '[data-test="calendar-session-'.$target->id.'"]';
+
+    $page = calPage()->assertMissing($band);
+    $ownBefore = $page->script(cal2BandLook($session->id));
+
+    // Tekan + gerak kecil melewati ambang 4px: drag dimulai, pita kosong sah muncul samar (putus-putus, latar --card).
+    $start = calPoint($page, '[data-test="calendar-card-'.$budi->id.'"]');
+    calPlaywright($page, 'mouseMove', ['x' => $start['x'], 'y' => $start['y'], 'steps' => 1]);
+    calPlaywright($page, 'mouseDown', ['button' => 'left', 'clickCount' => 1]);
+    calPlaywright($page, 'mouseMove', ['x' => $start['x'], 'y' => $start['y'] + 8, 'steps' => 2]);
+    $page->assertPresent(CAL_GHOST)->assertPresent($band)
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).borderTopStyle", 'dashed')
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--card'), true)
+        ->assertSeeIn("@calendar-session-label-{$target->id}", "{$range} · 0/5");
+    $ownDuring = $page->script(cal2BandLook($session->id));
+    expect([$ownDuring['left'], $ownDuring['width']])->toBe([$ownBefore['left'], $ownBefore['width']], 'pita asal tidak bergeser atau berubah lebar');
+
+    // Ke pita kosong: menyala seperti tujuan sah lain (cincin + --primary-soft), teks hantu.
+    $to = calPoint($page, $band, 60);
+    calPlaywright($page, 'mouseMove', ['x' => $to['x'], 'y' => $to['y'], 'steps' => 12]);
+    $page->assertSeeIn('@calendar-drag-ghost-helper', "Pindah ke {$range} WIB (sisa 5)")
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--primary-soft'), true)
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).boxShadow.includes(".cal2TokenColor('--primary').')', true);
+    calPointerUp($page);
+
+    // Dialog pindah sesi yang sama (alasan wajib); pita tujuan tetap tampil selama dialog terbuka.
+    $page->assertPresent(CAL_MOVE_DIALOG)
+        ->assertSeeIn(CAL_MOVE_DIALOG, 'Pindahkan Budi Santoso ke sesi')
+        ->assertPresent($band)
+        ->assertScript('() => document.querySelector(\'[data-test="move-appointment-dialog"] button[type="submit"]\').disabled', true)
+        ->assertScript(CAL_DIALOG_SETTLED, true)
+        ->type('#reason', 'Dokter berhalangan')
+        ->click(CAL_MOVE_DIALOG.' button[type="submit"]')
+        ->assertMissing(CAL_MOVE_DIALOG)
+        ->assertScript(calToast("Budi Santoso dipindah ke sesi {$range} WIB, nomor antrean 1."), true);
+
+    $replacement = Appointment::query()->where('appointment_session_id', $target->id)->where('patient_id', $budi->patient_id)->sole();
+    // Sesi tujuan kini tidak kosong: pita biasa (latar --muted) berisi kotak pengganti tersorot "Baru" dan terfokus.
+    $page->assertPresent($band.' [data-test="calendar-card-'.$replacement->id.'"]')
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--muted'), true)
+        ->assertSeeIn(calCard($replacement), 'Baru')
+        ->assertScript(CAL_ACTIVE, "calendar-card-{$replacement->id}");
+});
+
+it('D-328, design/04 §14.11 [08 §3d]: drag dibatalkan (lepas di luar pita, Esc, atau "Kembali" di dialog) → sesi kosong hilang lagi', function () {
+    [$assistant, , $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Registered]);
+    $target = calSessionOf(calSecondDoctor($assistant, $branch, $session));
+    $box = '[data-test="calendar-card-'.$appointments['Budi Santoso']->id.'"]';
+    $band = '[data-test="calendar-session-'.$target->id.'"]';
+
+    $page = calPage()->assertMissing($band);
+
+    // Lepas di luar pita (di toolbar): tanpa dialog, pita kosong hilang.
+    calPointerDragTo($page, $box, calPoint($page, '[data-test="calendar-date-title"]'));
+    $page->assertPresent(CAL_GHOST)->assertPresent($band);
+    calPointerUp($page);
+    $page->assertMissing(CAL_GHOST)->assertMissing(CAL_MOVE_DIALOG)->assertMissing($band);
+
+    // Esc saat mengambil dengan keyboard.
+    $page->keys($box, ['Space'])->assertPresent(CAL_GHOST)->assertPresent($band);
+    $page->keys($box, ['Escape'])->assertMissing(CAL_GHOST)->assertMissing($band);
+
+    // Lepas di sesi kosong lalu "Kembali" di dialog: tanpa request, pita kosong hilang.
+    cal2PointerDragToHidden($page, $box, $band, 60);
+    calPointerUp($page);
+    $page->assertPresent(CAL_MOVE_DIALOG)->assertPresent($band)
+        ->click(CAL_MOVE_DIALOG.' button:has-text("Kembali")')
+        ->assertMissing(CAL_MOVE_DIALOG)->assertMissing($band);
+    expect(Appointment::query()->where('appointment_session_id', $target->id)->count())->toBe(0);
+});
+
+it('D-328, D-316 (f), design/04 §14.11, design/07 §2d, §5a [08 §3d]: keyboard — Spasi mengambil, panah kanan sampai ke sesi kosong (menyala, diumumkan), Enter lepas → dialog pindah sesi', function () {
+    [$assistant, , $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Registered]);
+    $target = calSessionOf(calSecondDoctor($assistant, $branch, $session));
+    $targetRange = cal2Range($target);
+    $box = calCard($appointments['Budi Santoso']);
+    $band = '[data-test="calendar-session-'.$target->id.'"]';
+
+    $page = calPage()->assertMissing($band);
+    $page->keys($box, ['Space'])->assertPresent(CAL_GHOST)->assertPresent($band)
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).borderTopStyle", 'dashed');
+    $page->keys($box, ['ArrowRight'])
+        ->assertSeeIn('@calendar-drag-ghost-helper', "Pindah ke {$targetRange} WIB (sisa 5)")
+        ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--primary-soft'), true)
+        ->assertScript(calLive('Sesi '.calRangePattern($targetRange).', drg\\. Budi Hartono, sisa 5\\.'), true);
+    $page->keys($box, ['Enter'])->assertPresent(CAL_MOVE_DIALOG)
+        ->assertScript(calLive('Dilepas\\. Konfirmasi di dialog\\.'), true)
+        ->assertSeeIn(CAL_MOVE_DIALOG, 'Pindahkan Budi Santoso ke sesi')
+        ->assertSeeIn(CAL_MOVE_DIALOG, 'Alasan pindah jadwal');
 });
