@@ -109,7 +109,7 @@ it('D-266: dokter tidak melihat tombol "Daftarkan ke sesi"; menu "Lainnya" tetap
         ->assertPresent('@patient-menu')->assertMissing('@register-session-button');
 });
 
-it('design/04 §3.1 [D-340, menggantikan "varian kartu data" D-144]: nilai daftar identitas berwarna teks utama (--foreground) 14px; label 14px abu (dt), bukan lagi judul kartu 16px/600', function () {
+it('design/04 §3.1 [D-340, menggantikan "varian kartu data" D-144]: label dan nilai sejajar dalam satu baris dengan nilai rata kanan [D-342]', function () {
     [, $patient] = patientShowFixture();
 
     $style = patientShowPage($patient)->script(<<<'JS'
@@ -121,15 +121,17 @@ it('design/04 §3.1 [D-340, menggantikan "varian kartu data" D-144]: nilai dafta
             probe.remove();
 
             return ['phone', 'nik', 'birth_date', 'gender', 'address', 'account'].map((key) => {
-                const value = getComputedStyle(document.querySelector(`[data-test="patient-info-value-${key}"]`));
-                const label = getComputedStyle(document.querySelector(`[data-test="patient-info-value-${key}"]`).previousElementSibling);
+                const valueElement = document.querySelector(`[data-test="patient-info-value-${key}"]`);
+                const value = getComputedStyle(valueElement);
+                const label = getComputedStyle(valueElement.previousElementSibling);
+                const row = getComputedStyle(valueElement.parentElement);
 
-                return [value.color === foreground, value.fontSize, label.fontSize, label.fontWeight];
+                return [value.color === foreground, value.fontSize, label.fontSize, label.fontWeight, row.display, value.textAlign];
             });
         }
         JS);
 
-    expect($style)->toBe(array_fill(0, 6, [true, '14px', '14px', '400']));
+    expect($style)->toBe(array_fill(0, 6, [true, '14px', '14px', '400', 'flex', 'right']));
 });
 
 it('design/06 §4, design/04 §7.1 [D-133 butir 8/10]: identitas opsional kosong tampil "—", pasien tanpa akun "Tanpa akun" di blok Kontak & akun, baris meta tidak dirender bila umur dan jenis kelamin kosong [D-340]', function () {
@@ -208,27 +210,41 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114: alur keyboard saja �
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §5/§6/§7a [D-340]: panel profil, daftar identitas satu kolom di semua lebar, tombol utama penuh lebar di ponsel, tanpa scroll horizontal [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('NFR-01, design/03 §5/§6/§7a [D-340]: panel profil, dua blok informasi sejajar hanya pada 768–1023px, tombol utama penuh lebar di ponsel, tanpa scroll horizontal [aktor dokter → asisten, D-266/D-267 a]', function () {
     [, $patient] = patientShowFixture(asAssistant: true);
 
     $page = visit("/staff/patients/{$patient->id}");
 
-    foreach ([390, 768, 1440] as $width) {
+    foreach ([390, 768, 1024, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@patient-info-value-nik');
 
-        $left = fn (string $key) => $page->script("() => Math.round(document.querySelector('[data-test=\"patient-info-value-{$key}\"]').getBoundingClientRect().left)");
-        $widthOf = fn (string $selector) => $page->script("() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().width)");
+        $edge = fn (string $block, string $side) => $page->script("() => Math.round(document.querySelector('[data-test=\"patient-info-{$block}\"]').getBoundingClientRect().{$side})");
 
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"register-session-button\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
 
-        // D-340: daftar label–nilai satu kolom di semua lebar ("Nomor HP" dan "NIK" bertumpuk, kiri sama).
-        expect($left('nik'))->toBe($left('phone'), "lebar {$width}");
+        if ($width === 768) {
+            expect($edge('contact', 'left'))->toBeGreaterThanOrEqual($edge('identity', 'right'), "lebar {$width}")
+                ->and($edge('contact', 'top'))->toBe($edge('identity', 'top'), "lebar {$width}");
+        } else {
+            expect($edge('contact', 'left'))->toBe($edge('identity', 'left'), "lebar {$width}")
+                ->and($edge('contact', 'top'))->toBeGreaterThanOrEqual($edge('identity', 'bottom'), "lebar {$width}");
+        }
         if ($width < 768) {
-            // design/03 §5 butir 5: tombol utama melebar penuh di ponsel.
-            expect($widthOf('[data-test="register-session-button"]'))->toBeGreaterThan($width - 120, "lebar {$width}");
+            $remainingActionWidth = $page->script(<<<'JS'
+                () => {
+                    const button = document.querySelector('[data-test="register-session-button"]');
+                    const row = button.parentElement.getBoundingClientRect();
+                    const action = button.getBoundingClientRect();
+
+                    return {buttonRight: Math.round(action.right), rowRight: Math.round(row.right)};
+                }
+                JS);
+
+            // design/03 §5 butir 5: tombol utama mengisi sisa baris setelah "Lainnya".
+            expect($remainingActionWidth['buttonRight'])->toBe($remainingActionWidth['rowRight'], "lebar {$width}");
         }
 
         $page->click('@patient-menu')->click('Ubah identitas')->assertPresent('[role="dialog"]');

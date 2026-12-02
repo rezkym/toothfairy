@@ -18,7 +18,7 @@ function byTest(id: string): HTMLElement {
 }
 
 // D-340 (menggantikan harapan kartu D-133 butir 10 / D-144): informasi pasien di panel kiri berupa dua blok label–nilai
-// yang tidak bisa dilipat — "Identitas" (NIK, Tanggal lahir, Jenis kelamin, Alamat) dan "Kontak & akun" (Nomor HP, Akun
+// yang tidak bisa dilipat — "Identitas" (NIK, Tanggal lahir, Jenis kelamin) dan "Kontak & akun" (Nomor HP, Alamat, Akun
 // keluarga). Format nilai tidak berubah dari kartu lama: HP berkelompok, tanggal lahir d MMM yyyy, kosong "—", pasien
 // tanpa akun "Tanpa akun" (design/07 §3).
 const SITI: StaffPatient = {
@@ -78,17 +78,17 @@ describe('PatientInfoList (D-340)', () => {
         ).toBeTruthy();
     });
 
-    it('urutan label: Identitas = NIK, Tanggal lahir, Jenis kelamin, Alamat; Kontak & akun = Nomor HP, Akun keluarga', () => {
+    it('urutan label: Identitas = NIK, Tanggal lahir, Jenis kelamin; Kontak & akun = Nomor HP, Alamat, Akun keluarga', () => {
         render(<PatientInfoList patient={SITI} />);
 
         expect(labelsIn(byTest('patient-info-identity'))).toEqual([
             'NIK',
             'Tanggal lahir',
             'Jenis kelamin',
-            'Alamat',
         ]);
         expect(labelsIn(byTest('patient-info-contact'))).toEqual([
             'Nomor HP',
+            'Alamat',
             'Akun keluarga',
         ]);
     });
@@ -133,6 +133,34 @@ describe('PatientInfoList (D-340)', () => {
         render(<PatientInfoList patient={SITI} />);
 
         const nik = byTest('patient-info-value-nik');
+
+        for (const key of [
+            'nik',
+            'birth_date',
+            'gender',
+            'phone',
+            'address',
+            'account',
+        ]) {
+            const value = byTest(`patient-info-value-${key}`);
+            expect(value.parentElement?.classList.contains('flex')).toBe(true);
+            expect(
+                value.previousElementSibling?.classList.contains('shrink-0'),
+            ).toBe(true);
+            expect(value.classList.contains('text-right')).toBe(true);
+            expect(value.classList.contains('min-w-0')).toBe(true);
+        }
+        expect(nik.classList.contains('tabular-nums')).toBe(true);
+        expect(
+            byTest('patient-info-value-birth_date').classList.contains(
+                'tabular-nums',
+            ),
+        ).toBe(true);
+        expect(
+            byTest('patient-info-value-phone').classList.contains(
+                'whitespace-nowrap',
+            ),
+        ).toBe(true);
 
         expect(nik.tagName).toBe('DD');
         expect(nik.className).toContain('text-sm');
