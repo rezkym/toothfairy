@@ -328,6 +328,8 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | **K4 putaran 2 — Minggu memuat nama:** setiap nama kotak Minggu lebar ≥ 48px; sesi 30 menit tampil label jam + kuota dan "1 pasien" tanpa kotak (diverifikasi merah di `e91de10`) | R4 no. 1, D-372 |
 | **K4 putaran 3 — penanda kotak menunggu utuh:** kotak menunggu biasa + pindah jadwal, di 390/768/1440 Hari dan Minggu: ≥ 1 penanda tampak, tidak ada penanda terpotong (`scrollWidth ≤ clientWidth`), tanpa pil kosong (pil tampak harus menggambar teks "Belum disetujui" utuh), ikon ≥ 16px, penanda tidak menabrak nama, `title` menyebut "Belum disetujui" (diverifikasi merah di `4e64847`) | R4 putaran 2 P2-1, D-375 |
 | **K4 putaran 3 — nama ≥ `NAME_MIN_PX`:** sesi 30 menit 5 pasien, 1 jam 1 pasien + walk-in, 30 menit 2 pasien + walk-in, dua dokter; di 390/768/1440 Hari dan Minggu setiap nama kotak ≥ 48px dan kotak tampil + angka "+N"/"N pasien" = 8 pendaftaran (diverifikasi merah di `4e64847`: Hari 768 nama 36px) | R4 putaran 2 P2-2, D-375 |
+| **K4 putaran 4 — Hari 768 berkotak:** tiga dokter (kolom selebar minimum), sesi 30 menit 5 pasien = 1 kotak + "+4" + label "5/5"; sesi 4 jam: teks status tampak (> 20px) dengan nama ≥ 48px (diverifikasi merah di `d9591bc`: 0 kotak) | D-377 |
+| **K4 putaran 4 — ringkasan menyebut jumlah:** Minggu 390/768/1440, sesi 30 menit 1 pasien + 1 pending = "2 pasien", nama aksesibel memuat "1 belum disetujui" (diverifikasi merah di `d9591bc`: teks "Belum disetujui") | D-377 |
 
 ## 4. Pemetaan TC PRD → test
 
