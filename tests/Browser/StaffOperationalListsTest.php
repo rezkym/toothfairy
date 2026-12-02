@@ -98,9 +98,10 @@ it('D-255, D-286, D-287, D-291, D-294: delegasi — delegasi dan permintaan dipa
         ]);
     }
 
-    $page = assertListResponsive('/staff/delegations', 'delegations', [
-        'delegation-table-pagination' => LIST_FIRST_RANGE, 'delegation-request-table-pagination' => LIST_FIRST_RANGE,
-    ]);
+    // D-332: di ponsel (<768px) Permintaan = segmen kedua; di sini rentang Delegasi di tiap lebar, Permintaan di 1440px (berdampingan) dan 390px (?tab=permintaan).
+    $page = assertListResponsive('/staff/delegations', 'delegations', ['delegation-table-pagination' => LIST_FIRST_RANGE]);
+    $page->assertSeeIn(listRange('delegation-request-table-pagination'), LIST_FIRST_RANGE);
+    visit('/staff/delegations?tab=permintaan')->resize(390, 900)->assertSeeIn(listRange('delegation-request-table-pagination'), LIST_FIRST_RANGE);
     $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->click('[aria-label="Halaman daftar delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('delegations_page', '2')

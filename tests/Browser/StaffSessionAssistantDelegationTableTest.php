@@ -160,16 +160,21 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi dokter — dua tabel, dua kumpul
 
     $page = visit('/staff/delegations');
     foreach (TABLE_E_WIDTHS as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->navigate('/staff/delegations')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE);
+        // D-332: di ponsel (<768px) daftar Permintaan ada di segmen kedua; mulai 768px keduanya berdampingan.
+        if ($width < 768) {
+            $page->click('@delegations-view-permintaan');
+        }
+        $page->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
             ->assertMissing('@delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-doctor-{$width}");
     }
 
-    $page->resize(1440, 900)->refresh()
+    // D-332: tombol urut judul kolom hanya di bentuk tabel (kolom ≥560px, layar ≈1472px ke atas): dibaca di 1600px.
+    $page->navigate('/staff/delegations')->resize(1600, 900)->refresh()
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Asisten"]')
         ->assertQueryStringHas('delegations_direction', 'asc')
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Asisten"]')
@@ -188,7 +193,7 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi dokter — dua tabel, dua kumpul
         ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('delegations_page')->assertQueryStringMissing('requests_page')
         ->assertQueryStringHas('delegations_sort', 'assistant')->assertQueryStringHas('requests_sort', 'valid_until');
 
-    $page = visit('/staff/delegations')->resize(1440, 900);
+    $page = visit('/staff/delegations')->resize(1600, 900);
     foreach ([
         '[data-test="delegation-table"] [aria-label="Urutkan Asisten"]',
         '[data-test^="revoke-delegation-"]',
@@ -218,16 +223,21 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi asisten — delegasi dan permint
 
     $page = visit('/staff/delegations');
     foreach (TABLE_E_WIDTHS as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->navigate('/staff/delegations')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertSeeIn('[data-test="my-delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE);
+        // D-332: di ponsel (<768px) daftar Permintaan ada di segmen kedua; mulai 768px keduanya berdampingan.
+        if ($width < 768) {
+            $page->click('@delegations-view-permintaan');
+        }
+        $page->assertSeeIn('[data-test="my-delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
             ->assertMissing('@my-delegation-request-table-selection')
             ->screenshot(filename: "m13e-delegations-assistant-{$width}");
     }
 
-    $page->resize(1440, 900)->refresh()
+    // D-332: tombol urut judul kolom hanya di bentuk tabel (kolom ≥560px, layar ≈1472px ke atas): dibaca di 1600px.
+    $page->navigate('/staff/delegations')->resize(1600, 900)->refresh()
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Berlaku sampai"]')
         ->assertQueryStringHas('my_delegations_direction', 'asc')
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Berlaku sampai"]')
@@ -242,7 +252,7 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi asisten — delegasi dan permint
         ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('my_requests_page')->assertQueryStringMissing('my_delegations_page')
         ->assertQueryStringHas('my_delegations_sort', 'valid_until')->assertQueryStringHas('my_requests_sort', 'doctor');
 
-    $page = visit('/staff/delegations')->resize(1440, 900);
+    $page = visit('/staff/delegations')->resize(1600, 900);
     foreach ([
         '[data-test="delegation-table"] [aria-label="Urutkan Dokter"]',
         '[data-test="my-delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]',

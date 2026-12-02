@@ -50,21 +50,32 @@ function delegationHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('ACCESS-10, D-171: h1, judul halaman, tombol utama Beri delegasi, h2 seksi, dan header kolom', function () {
+it('ACCESS-10, D-171, D-332: h1, judul halaman, tombol utama Beri delegasi, h2 seksi, dan header kolom (bentuk tabel di 1600px tanpa Field dan Cabang; keduanya di dialog Detail; bentuk ringkas di 1440px tetap mengurutkan menurut Cabang)', function () {
     // D-265: tabel kosong digantikan kalimat kosong, jadi header diperiksa dengan satu delegasi.
     [$owner, $branch, $assistant] = delegationDoctor();
-    delegationFor($owner, $branch, $assistant);
+    $delegation = delegationFor($owner, $branch, $assistant);
 
-    delegationPage()
-        ->assertTitleContains('Delegasi')
+    $page = delegationPage(1600);
+    $page->assertTitleContains('Delegasi')
         ->assertScript('document.querySelector("main h1").textContent', 'Delegasi')
         ->assertSeeIn('@grant-delegation-button', 'Beri delegasi')
         ->assertSeeIn('@delegations-heading', 'Delegasi')
         ->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Asisten"]', 'Asisten')
-        ->assertSeeIn('[data-test="delegation-table"] thead', 'Field')
-        ->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Cabang"]', 'Cabang')
         ->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Berlaku sampai"]', 'Berlaku sampai')
-        ->assertSeeIn('[data-test="delegation-table"] thead', 'Status');
+        ->assertSeeIn('[data-test="delegation-table"] thead', 'Status')
+        ->assertSeeIn('[data-test="delegation-table"] thead', 'Aksi')
+        ->assertMissing('[data-test="delegation-table"] thead [aria-label="Urutkan Cabang"]')
+        ->assertMissing('[data-test="delegation-table"] thead th:has-text("Field")');
+    // Field dan Cabang pindah ke dialog Detail.
+    $page->click("@view-delegation-detail-{$delegation->id}")
+        ->assertSeeIn('[role="dialog"] dt:has-text("Field")', 'Field')
+        ->assertSeeIn('[role="dialog"] dt:has-text("Cabang")', 'Cabang')
+        ->assertSeeIn('[data-test="delegation-detail-list"]', 'Keluhan')
+        ->assertSeeIn('[data-test="delegation-detail-list"] dd:has-text("Cabang Makassar")', 'Cabang Makassar');
+    // Bentuk ringkas (1440px): urut Cabang tetap tersedia lewat "Urutkan menurut".
+    $page->resize(1440, 900)->refresh()
+        ->click('[aria-labelledby="delegations-h"] [data-slot="data-table-top"] [role="combobox"]')
+        ->assertPresent('[role="option"]:has-text("Cabang")');
 });
 
 it('ACCESS-10, design/04 §10, D-171: state kosong; tanpa asisten aktif tombol Beri delegasi nonaktif dengan alasan', function () {
@@ -306,17 +317,18 @@ function delegationRequestFor(User $owner, Branch $branch, User $assistant, arra
     ]);
 }
 
-it('ACCESS-10, design/06 §4, D-173: tanpa permintaan menunggu seksi Permintaan tidak tampil', function () {
+it('ACCESS-10, design/06 §4, D-173, D-332: tanpa permintaan menunggu seksi Permintaan tetap tampil dengan "Belum ada permintaan delegasi."', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     delegationRequestFor($owner, $branch, $assistant, ['status' => DelegationRequestStatus::Rejected, 'review_note' => 'Tidak perlu.']);
 
     delegationPage()
-        ->assertMissing('@delegation-requests-heading')
-        ->assertMissing('@delegation-request-table')
+        ->assertSeeIn('@delegation-requests-heading', 'Permintaan')
+        ->assertPresent('@delegation-request-table')
+        ->assertSeeIn('@delegation-request-empty', 'Belum ada permintaan delegasi.')
         ->assertMissing('[data-test="nav-doctor-delegations-badge"]');
 });
 
-it('ACCESS-10, design/06 §4, design/03 §2.1, D-173, D-174: seksi Permintaan di atas tabel delegasi berisi baris pending; hitungan Delegasi N badge neutral di sidebar', function () {
+it('ACCESS-10, design/06 §4, design/03 §2.1, D-173, D-174, D-332: seksi Permintaan di kanan Delegasi (urutan DOM sesudahnya) berisi baris pending; hitungan Delegasi N badge neutral di sidebar', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
     delegationRequestFor($owner, $branch, $assistant, ['requested_fields' => ['diagnosis'], 'can_manage_visibility' => false]);
@@ -335,10 +347,10 @@ it('ACCESS-10, design/06 §4, design/03 §2.1, D-173, D-174: seksi Permintaan di
         ->assertCount('[data-test="delegation-request-table"] tbody tr', 2)
         ->assertSeeIn('[data-test="nav-doctor-delegations-badge"]', '2')
         ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-doctor-delegations"]', 'aria-label', 'Delegasi, 2 menunggu');
-    expect($page->script('() => { const r = document.querySelector(\'[data-test="delegation-requests-heading"]\'); const d = document.querySelector(\'[data-test="delegations-heading"]\'); return Boolean(r.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
+    expect($page->script('() => { const r = document.querySelector(\'[data-test="delegation-requests-heading"]\'); const d = document.querySelector(\'[data-test="delegations-heading"]\'); return Boolean(d.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
 });
 
-it('ACCESS-10, PRD §4.4, D-32, D-172, D-174: detail di sheet → Setujui apa adanya → toast, seksi hilang, delegasi baru Aktif di tabel, fokus ke judul seksi Delegasi', function () {
+it('ACCESS-10, PRD §4.4, D-32, D-172, D-174, D-332: detail di sheet → Setujui apa adanya → toast, baris hilang (seksi tetap dengan kalimat kosong), delegasi baru Aktif di tabel, fokus ke judul seksi Permintaan', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
 
@@ -352,9 +364,9 @@ it('ACCESS-10, PRD §4.4, D-32, D-172, D-174: detail di sheet → Setujui apa ad
         ->press('@approve-delegation-request-button')
         ->assertSee('Permintaan delegasi edit untuk Sari Asisten berhasil disetujui.')
         ->assertMissing(DELEGATION_REQUEST_SHEET)
-        ->assertMissing('@delegation-requests-heading')
+        ->assertSeeIn('@delegation-request-empty', 'Belum ada permintaan delegasi.')
         ->assertMissing('[data-test="nav-doctor-delegations-badge"]')
-        ->assertScript('document.activeElement.dataset.test', 'delegations-heading')
+        ->assertScript('document.activeElement.dataset.test', 'delegation-requests-heading')
         ->assertNoJavaScriptErrors();
 
     $delegation = MedicalEditDelegation::query()->sole();
@@ -381,7 +393,7 @@ it('D-172, design/04 §9.4: 422 saat Setujui (sudah diputuskan di tempat lain) t
     expect(MedicalEditDelegation::query()->count())->toBe(0);
 });
 
-it('PRD §4.4 butir 7, D-172, D-174, design/04 §8.1: Tolak → dialog bernama asisten, fokus awal Kembali, catatan wajib (galat + fokus) → toast, seksi hilang', function () {
+it('PRD §4.4 butir 7, D-172, D-174, D-332, design/04 §8.1: Tolak → dialog bernama asisten, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang (seksi tetap dengan kalimat kosong), fokus ke judul seksi Permintaan', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
 
@@ -399,8 +411,8 @@ it('PRD §4.4 butir 7, D-172, D-174, design/04 §8.1: Tolak → dialog bernama a
         ->press('@confirm-reject-delegation-request-button')
         ->assertSee('Permintaan delegasi edit untuk Sari Asisten berhasil ditolak.')
         ->assertMissing('[role="dialog"]')
-        ->assertMissing('@delegation-requests-heading')
-        ->assertScript('document.activeElement.dataset.test', 'delegations-heading')
+        ->assertSeeIn('@delegation-request-empty', 'Belum ada permintaan delegasi.')
+        ->assertScript('document.activeElement.dataset.test', 'delegation-requests-heading')
         ->assertNoJavaScriptErrors();
 
     expect($request->refresh()->status)->toBe(DelegationRequestStatus::Rejected)
@@ -453,7 +465,8 @@ it('NFR-01, design/03 §6, design/04 §1/§8.2, K1: seksi Permintaan dan sheet d
     ]);
     $trigger = "[data-test=\"view-delegation-request-{$request->id}\"]";
 
-    $page = visit('/staff/delegations');
+    // D-332: di ponsel Permintaan = segmen kedua; tanpa kunci hanya Delegasi yang terlihat.
+    $page = visit('/staff/delegations?tab=permintaan');
 
     foreach ([390, 768, 1440] as $width) {
         // refresh() menutup sheet dari lebar sebelumnya; sheet dibuka ulang di tiap lebar.

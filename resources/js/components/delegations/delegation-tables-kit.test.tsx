@@ -96,6 +96,7 @@ describe('Tabel delegasi memakai ui/table (D-255)', () => {
     it('DelegationTable dokter dan asisten memakai tabel kit', () => {
         render(
             <DelegationTable
+                onDetail={vi.fn()}
                 delegations={singlePage([DELEGATION])}
                 onRevoke={vi.fn()}
                 isFiltered={false}
@@ -109,6 +110,7 @@ describe('Tabel delegasi memakai ui/table (D-255)', () => {
 
         render(
             <AssistantDelegationTable
+                onDetail={vi.fn()}
                 delegations={singlePage([DELEGATION])}
                 isFiltered={false}
             />,
@@ -122,6 +124,7 @@ describe('Tabel delegasi memakai ui/table (D-255)', () => {
     it('DelegationRequestTable: tabel kit dan nama permintaan adalah Button kit', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([REQUEST])}
                 onOpen={vi.fn()}
             />,
@@ -138,7 +141,12 @@ describe('Tabel delegasi memakai ui/table (D-255)', () => {
     });
 
     it('MyDelegationRequestList: tabel kit', () => {
-        render(<MyDelegationRequestList requests={singlePage([REQUEST])} />);
+        render(
+            <MyDelegationRequestList
+                onDetail={vi.fn()}
+                requests={singlePage([REQUEST])}
+            />,
+        );
 
         expect(screen.getByRole('table').getAttribute('data-slot')).toBe(
             'table',
@@ -151,6 +159,7 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
         truncateText();
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([REQUEST])}
                 onOpen={vi.fn()}
             />,
@@ -167,6 +176,7 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
         truncateText();
         render(
             <MyDelegationRequestList
+                onDetail={vi.fn()}
                 requests={singlePage([
                     {
                         ...REQUEST,
@@ -186,6 +196,7 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
     it('teks pendek tidak menampilkan tombol', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([{ ...REQUEST, reason: 'Singkat.' }])}
                 onOpen={vi.fn()}
             />,

@@ -8,22 +8,26 @@ import type { DataTableColumnMeta } from '@/components/data-table/data-table-fea
 const SORT_HEAD =
     '[&_button]:h-auto [&_button]:py-1 [&_button]:text-left [&_button]:whitespace-normal';
 
+/** D-332: di bentuk tabel (kolom ≥ 35rem) kolom ini disembunyikan dan isinya pindah ke dialog/sheet "Detail". */
+const HIDDEN_IN_TABLE = '@table:hidden';
+
 export const NAME_META: DataTableColumnMeta = {
     head: SORT_HEAD,
-    cell: 'col-start-1 row-start-1 min-w-0 text-base font-semibold break-words md:text-sm md:font-medium',
+    cell: 'col-start-1 row-start-1 min-w-0 text-base font-semibold break-words @table:text-sm @table:font-medium',
 };
 export const OPEN_NAME_META: DataTableColumnMeta = {
     head: SORT_HEAD,
     cell: 'col-start-1 row-start-1 min-w-0',
 };
 export const FIELDS_META: DataTableColumnMeta = {
+    head: HIDDEN_IN_TABLE,
     testId: 'fields',
-    cell: 'col-span-2 col-start-1 row-start-3 min-w-0',
+    cell: '@table:hidden col-span-2 col-start-1 row-start-3 min-w-0',
 };
 export const BRANCH_META: DataTableColumnMeta = {
-    head: SORT_HEAD,
+    head: `${SORT_HEAD} ${HIDDEN_IN_TABLE}`,
     testId: 'branch',
-    cell: 'col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground md:text-foreground',
+    cell: '@table:hidden col-start-1 row-start-2 min-w-0 text-sm break-words text-muted-foreground @table:text-foreground',
 };
 export const VALID_UNTIL_META: DataTableColumnMeta = {
     head: SORT_HEAD,
@@ -31,14 +35,21 @@ export const VALID_UNTIL_META: DataTableColumnMeta = {
     cell: 'col-span-2 col-start-1 row-start-4 text-sm text-muted-foreground tabular-nums',
 };
 export const REASON_META: DataTableColumnMeta = {
+    head: HIDDEN_IN_TABLE,
     testId: 'reason',
-    cell: 'col-span-2 col-start-1 row-start-5 min-w-0 text-sm text-muted-foreground md:[&_button]:h-auto md:[&_button]:py-2 md:[&_button]:whitespace-normal',
+    cell: '@table:hidden col-span-2 col-start-1 row-start-5 min-w-0 text-sm text-muted-foreground @table:[&_button]:h-auto @table:[&_button]:py-2 @table:[&_button]:whitespace-normal',
 };
 export const STATUS_META: DataTableColumnMeta = {
     testId: 'status',
-    cell: 'col-start-2 row-start-1 text-right md:text-left',
+    cell: 'col-start-2 row-start-1 text-right @table:text-left',
 };
 export const ACTIONS_META: DataTableColumnMeta = {
     hideHeader: true,
     cell: 'col-start-2 row-start-2 self-center text-right',
+};
+/** Kolom "Aksi" yang hanya berisi tombol "Detail" (bentuk tabel): sel kosong di bentuk ringkas, jadi disembunyikan (D-332, A2). */
+export const DETAIL_ONLY_META: DataTableColumnMeta = {
+    hideHeader: true,
+    head: 'hidden @table:table-cell',
+    cell: 'hidden text-right @table:table-cell',
 };

@@ -1,9 +1,11 @@
 import {
+    useDelegationDetail,
     useOpenRequest,
     useRevokeDelegation,
 } from '@/components/delegations/delegation-actions-context';
 import { delegationChips } from '@/components/delegations/delegation-options';
 import type {
+    AssistantDelegation,
     Delegation,
     DelegationFieldOption,
     DelegationRequest,
@@ -48,9 +50,106 @@ export function ValidUntilCell({
 }) {
     return (
         <>
-            <span className="md:hidden">Berlaku sampai: </span>
+            <span className="@table:hidden">Berlaku sampai: </span>
             {formatDateTimeWithZone(value, timezone)}
         </>
+    );
+}
+
+/**
+ * Tombol teks "Detail" (D-332, A3): hanya di bentuk tabel (kolom ≥ 35rem), tempat Field/Cabang/Alasan disembunyikan; dialog atau
+ * sheetnya diurus halaman. Di bentuk ringkas semua data sudah tampil, jadi tombol ini tersembunyi.
+ */
+function DetailButton({
+    label,
+    testId,
+    onClick,
+}: {
+    label: string;
+    testId: string;
+    onClick: () => void;
+}) {
+    return (
+        <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            data-test={testId}
+            className="hidden h-11 md:h-8 @table:inline-flex"
+            onClick={onClick}
+        >
+            Detail
+        </Button>
+    );
+}
+
+/** Detail delegasi (dokter: nama asisten; asisten: nama dokter) → dialog detail (D-332). */
+export function DelegationDetailButton({
+    delegation,
+}: {
+    delegation: Delegation | AssistantDelegation;
+}) {
+    const onDetail = useDelegationDetail();
+    const name =
+        'doctor_name' in delegation
+            ? delegation.doctor_name
+            : delegation.assistant_name;
+
+    return (
+        <DetailButton
+            label={`Lihat detail delegasi ${name}`}
+            testId={`view-delegation-detail-${delegation.id}`}
+            onClick={() => onDetail(delegation.id)}
+        />
+    );
+}
+
+/** Detail permintaan dokter → sheet D-174 yang sama dengan nama (D-332, A5 a); fokus kembali ke tombol ini. */
+export function RequestDetailButton({
+    request,
+}: {
+    request: DelegationRequest;
+}) {
+    const onOpen = useOpenRequest();
+
+    return (
+        <DetailButton
+            label={`Lihat detail permintaan ${request.assistant_name}`}
+            testId={`view-delegation-request-detail-${request.id}`}
+            onClick={() => onOpen(request.id, 'detail')}
+        />
+    );
+}
+
+/** Detail permintaan milik asisten → dialog detail (D-332). */
+export function MyRequestDetailButton({
+    request,
+}: {
+    request: DelegationRequest;
+}) {
+    const onDetail = useDelegationDetail();
+
+    return (
+        <DetailButton
+            label={`Lihat detail permintaan ${request.doctor_name}`}
+            testId={`view-my-delegation-request-detail-${request.id}`}
+            onClick={() => onDetail(request.id)}
+        />
+    );
+}
+
+/** Aksi baris delegasi dokter: "Detail" (di kiri, hanya bentuk tabel) lalu "Cabut" (D-332, A3). */
+export function DelegationActionsCell({
+    delegation,
+}: {
+    delegation: Delegation;
+}) {
+    return (
+        <div className="flex items-center justify-end gap-1">
+            <DelegationDetailButton delegation={delegation} />
+            <DelegationRevokeCell delegation={delegation} />
+        </div>
     );
 }
 
@@ -105,7 +204,7 @@ export function MyRequestDoctorCell({
         <>
             <p
                 data-test={`${prefix}-doctor`}
-                className="text-base font-semibold break-words md:text-sm md:font-medium"
+                className="text-base font-semibold break-words @table:text-sm @table:font-medium"
             >
                 {request.doctor_name}
             </p>
