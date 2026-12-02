@@ -162,41 +162,56 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi dokter — dua tabel, dua kumpul
     foreach (TABLE_E_WIDTHS as $width) {
         $page->navigate('/staff/delegations')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE);
-        // D-332: di ponsel (<768px) daftar Permintaan ada di segmen kedua; mulai 768px keduanya berdampingan.
-        if ($width < 768) {
-            $page->click('@delegations-view-permintaan');
-        }
-        $page->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
+            ->assertMissing('@delegation-request-table');
+        // D-333: dua tab di semua lebar; panel tab tidak aktif tidak berisi tabel.
+        $page->click('@delegations-tab-permintaan')->assertQueryStringHas('tab', 'permintaan')
+            ->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-request-table-selection')
+            ->assertMissing('@delegation-table')
             ->screenshot(filename: "m13e-delegations-doctor-{$width}");
+        expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width} (Permintaan)");
     }
 
-    // D-332: tombol urut judul kolom hanya di bentuk tabel (kolom ≥560px, layar ≈1472px ke atas): dibaca di 1600px.
+    // D-333: tombol urut judul kolom ada di bentuk tabel (layar ≥768px): dibaca di 1600px.
     $page->navigate('/staff/delegations')->resize(1600, 900)->refresh()
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Asisten"]')
         ->assertQueryStringHas('delegations_direction', 'asc')
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Asisten"]')
         ->assertQueryStringHas('delegations_sort', 'assistant')->assertQueryStringHas('delegations_direction', 'desc')
-        ->assertAttribute('[data-test="delegation-table"] th:has([aria-label="Urutkan Asisten"])', 'aria-sort', 'descending')
-        ->assertAttribute('[data-test="delegation-request-table"] th:has([aria-label="Urutkan Asisten"])', 'aria-sort', 'none');
+        ->assertAttribute('[data-test="delegation-table"] th:has([aria-label="Urutkan Asisten"])', 'aria-sort', 'descending');
     expect($page->script('() => document.querySelector(\'[data-test="delegation-table"] tbody tr\').textContent'))->toContain(sprintf('Asisten %02d', TABLE_E_TOTAL)); // D-286: nama terakhir = PER_PAGE + 1
 
-    $page->click('[data-test="delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]')
+    // Pindah tab membawa kunci tab Delegasi; tiap tab punya cari, halaman, dan urutan sendiri.
+    $page->click('@delegations-tab-permintaan')->assertQueryStringHas('tab', 'permintaan')->assertQueryStringHas('delegations_sort', 'assistant')
+        ->click('[data-test="delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]')
         ->assertQueryStringHas('requests_sort', 'valid_until')->assertQueryStringHas('delegations_sort', 'assistant')
-        ->click('[aria-label="Halaman daftar delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('delegations_page', '2')
-        ->assertQueryStringHas('requests_sort', 'valid_until')
+        ->assertAttribute('[data-test="delegation-request-table"] th:has([aria-label="Urutkan Berlaku sampai"])', 'aria-sort', 'ascending')
         ->click('[aria-label="Halaman daftar permintaan delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('requests_page', '2')
-        ->assertQueryStringHas('delegations_page', '2')
+        ->assertQueryStringHas('requests_sort', 'valid_until')
+        ->type('#delegation-request-search', 'Cabang')
+        ->assertQueryStringHas('requests_q', 'Cabang')->assertQueryStringMissing('requests_page')->assertQueryStringMissing('q')
+        ->assertQueryStringHas('requests_sort', 'valid_until')->assertQueryStringHas('delegations_sort', 'assistant');
+
+    $page->click('@delegations-tab-delegasi')->assertQueryStringMissing('tab')
+        ->assertQueryStringHas('requests_q', 'Cabang')
+        ->click('[aria-label="Halaman daftar delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('delegations_page', '2')
+        ->assertQueryStringHas('delegations_sort', 'assistant')
         ->type('#delegation-search', 'Cabang')
-        ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('delegations_page')->assertQueryStringMissing('requests_page')
-        ->assertQueryStringHas('delegations_sort', 'assistant')->assertQueryStringHas('requests_sort', 'valid_until');
+        ->assertQueryStringHas('delegations_q', 'Cabang')->assertQueryStringMissing('delegations_page')
+        ->assertQueryStringHas('requests_q', 'Cabang')->assertQueryStringHas('delegations_sort', 'assistant');
 
     $page = visit('/staff/delegations')->resize(1600, 900);
     foreach ([
         '[data-test="delegation-table"] [aria-label="Urutkan Asisten"]',
         '[data-test^="revoke-delegation-"]',
+    ] as $focusable) {
+        $page->script("() => document.querySelector('{$focusable}').focus()");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
+    $page = visit('/staff/delegations?tab=permintaan')->resize(1600, 900);
+    foreach ([
         '[data-test="delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]',
         '[data-test^="view-delegation-request-"]',
     ] as $focusable) {
@@ -205,8 +220,7 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi dokter — dua tabel, dua kumpul
     }
 
     $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut');
-    $page->assertMissing('[role="checkbox"]')->assertMissing('@delegation-table-selection')
-        ->assertMissing('@delegation-request-table-selection')->assertNoJavaScriptErrors();
+    $page->assertMissing('[role="checkbox"]')->assertMissing('@delegation-request-table-selection')->assertNoJavaScriptErrors();
 });
 
 it('D-265, D-286, D-287, D-291, D-294: delegasi asisten — delegasi dan permintaan saya, dua kumpulan kunci, responsif', function () {
@@ -225,43 +239,47 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi asisten — delegasi dan permint
     foreach (TABLE_E_WIDTHS as $width) {
         $page->navigate('/staff/delegations')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
-        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE);
-        // D-332: di ponsel (<768px) daftar Permintaan ada di segmen kedua; mulai 768px keduanya berdampingan.
-        if ($width < 768) {
-            $page->click('@delegations-view-permintaan');
-        }
-        $page->assertSeeIn('[data-test="my-delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
+        $page->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-table-selection')
+            ->assertMissing('@my-delegation-request-table');
+        // D-333: dua tab di semua lebar; panel tab tidak aktif tidak berisi tabel.
+        $page->click('@delegations-tab-permintaan')->assertQueryStringHas('tab', 'permintaan')
+            ->assertSeeIn('[data-test="my-delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@my-delegation-request-table-selection')
+            ->assertMissing('@delegation-table')
             ->screenshot(filename: "m13e-delegations-assistant-{$width}");
+        expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width} (Permintaan)");
     }
 
-    // D-332: tombol urut judul kolom hanya di bentuk tabel (kolom ≥560px, layar ≈1472px ke atas): dibaca di 1600px.
+    // D-333: tombol urut judul kolom ada di bentuk tabel (layar ≥768px): dibaca di 1600px.
     $page->navigate('/staff/delegations')->resize(1600, 900)->refresh()
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Berlaku sampai"]')
         ->assertQueryStringHas('my_delegations_direction', 'asc')
         ->click('[data-test="delegation-table"] [aria-label="Urutkan Berlaku sampai"]')
         ->assertQueryStringHas('my_delegations_sort', 'valid_until')->assertQueryStringHas('my_delegations_direction', 'desc')
-        ->assertAttribute('[data-test="delegation-table"] th:has([aria-label="Urutkan Berlaku sampai"])', 'aria-sort', 'descending')
-        ->assertAttribute('[data-test="my-delegation-request-table"] th:has([aria-label="Urutkan Berlaku sampai"])', 'aria-sort', 'none')
+        ->assertAttribute('[data-test="delegation-table"] th:has([aria-label="Urutkan Berlaku sampai"])', 'aria-sort', 'descending');
+
+    $page->click('@delegations-tab-permintaan')->assertQueryStringHas('tab', 'permintaan')->assertQueryStringHas('my_delegations_sort', 'valid_until')
         ->click('[data-test="my-delegation-request-table"] [aria-label="Urutkan Dokter"]')
         ->assertQueryStringHas('my_requests_sort', 'doctor')->assertQueryStringHas('my_delegations_sort', 'valid_until')
         ->click('[aria-label="Halaman daftar permintaan saya"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('my_requests_page', '2')
         ->assertQueryStringHas('my_requests_sort', 'doctor')
-        ->type('#delegation-search', 'Cabang')
-        ->assertQueryStringHas('q', 'Cabang')->assertQueryStringMissing('my_requests_page')->assertQueryStringMissing('my_delegations_page')
+        ->type('#delegation-request-search', 'Cabang')
+        ->assertQueryStringHas('my_requests_q', 'Cabang')->assertQueryStringMissing('my_requests_page')->assertQueryStringMissing('q')
         ->assertQueryStringHas('my_delegations_sort', 'valid_until')->assertQueryStringHas('my_requests_sort', 'doctor');
 
+    $page->click('@delegations-tab-delegasi')->assertQueryStringMissing('tab')
+        ->type('#delegation-search', 'Cabang')
+        ->assertQueryStringHas('my_delegations_q', 'Cabang')->assertQueryStringMissing('my_delegations_page')
+        ->assertQueryStringHas('my_requests_q', 'Cabang')->assertQueryStringHas('my_delegations_sort', 'valid_until');
+
     $page = visit('/staff/delegations')->resize(1600, 900);
-    foreach ([
-        '[data-test="delegation-table"] [aria-label="Urutkan Dokter"]',
-        '[data-test="my-delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]',
-    ] as $focusable) {
-        $page->script("() => document.querySelector('{$focusable}').focus()");
-        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    }
+    $page->script('() => document.querySelector(\'[data-test="delegation-table"] [aria-label="Urutkan Dokter"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page = visit('/staff/delegations?tab=permintaan')->resize(1600, 900);
+    $page->script('() => document.querySelector(\'[data-test="my-delegation-request-table"] [aria-label="Urutkan Berlaku sampai"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     $page->resize(390, 900)->refresh()->assertSee('Urutkan menurut')
-        ->assertMissing('[role="checkbox"]')->assertMissing('@delegation-table-selection')
-        ->assertMissing('@my-delegation-request-table-selection')->assertNoJavaScriptErrors();
+        ->assertMissing('[role="checkbox"]')->assertMissing('@my-delegation-request-table-selection')->assertNoJavaScriptErrors();
 });

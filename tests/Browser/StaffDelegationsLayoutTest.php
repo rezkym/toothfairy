@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DelegationRequestStatus;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
@@ -8,30 +9,34 @@ use App\Models\User;
 use App\Support\ListPagination;
 
 /**
- * D-332 (keputusan user 2 Des 2026), mengikuti pola D-330: `staff/delegations` — Delegasi (kiri) dan Permintaan (kanan) berdampingan
- * mulai 768px di bawah satu bar cari; bentuk ringkas selama KOLOM sempit (<35rem = 560px) dan tabel biasa mulai kolom 35rem
- * (layar ≈1472px); di bentuk tabel kolom yang tidak muat (Field, Cabang, Alasan) disembunyikan dan pindah ke dialog/sheet lewat
- * tombol "Detail"; di ponsel (<768px) satu daftar sekali waktu lewat segmen "Delegasi (n) | Permintaan (n)" yang tersimpan di URL
- * (`?tab=permintaan`). Kelas dibuktikan Vitest; di sini hanya yang butuh peramban sungguhan (letak, ukuran, keterlihatan, fokus,
- * kunci `tab` bertahan setelah aksi). Fixture mandiri (file test lain tidak dimuat pada proses paralel).
+ * D-333 (keputusan user 2 Des 2026, mengganti D-332 butir 1–4): `staff/delegations` berupa dua tab bergaris (Delegasi, Permintaan)
+ * di semua lebar layar untuk dokter dan asisten; pil merah berisi angka perhatian di sudut kanan atas tiap tab (hilang bila 0);
+ * kata cari, urut, "Baris per halaman", dan paginasi per tab; tabel kembali ke layout bawaan dengan semua kolom, tanpa Detail;
+ * tabel kosong memakai animasi Lottie (D-305). Kelas dan atribut dibuktikan Vitest (`ui/tabs.test.tsx`,
+ * `pages/staff/delegations/index.test.tsx`); di sini hanya yang butuh peramban sungguhan (letak, ukuran, keterlihatan, fokus, URL,
+ * keyboard). Fixture mandiri (file test lain tidak dimuat pada proses paralel).
  */
-const DELEGATIONS_LAYOUT_TOTAL = ListPagination::PER_PAGE + 1;
+const DELEGATIONS_TABS_TOTAL = ListPagination::PER_PAGE + 1;
 
-/** Ambang container `--container-table` (35rem × 16px) yang dikunci `resources/css/app.css`. */
-const DELEGATIONS_LAYOUT_THRESHOLD = 560;
+/** Lebar uji utama tab (ponsel, tablet, desktop, lebar). */
+const DELEGATIONS_TABS_WIDTHS = [390, 768, 1440, 1600];
 
-/** Dokter dengan 11 asisten; tiap asisten punya satu delegasi dan satu permintaan Menunggu (dua halaman tiap daftar). */
-function delegationsLayoutDoctor(): User
+/**
+ * Dokter dengan 11 asisten; tiap asisten punya satu delegasi (2036) dan satu permintaan Menunggu (dua halaman tiap daftar).
+ * `$endingSoon` delegasi pertama berakhir 2 jam lagi (masuk pil Delegasi); pil Permintaan = 11 (semua Menunggu).
+ */
+function delegationsTabsDoctor(int $endingSoon = 2): User
 {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka Putih', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
-    foreach (range(1, DELEGATIONS_LAYOUT_TOTAL) as $number) {
+    foreach (range(1, DELEGATIONS_TABS_TOTAL) as $number) {
         $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()
             ->create(['name' => sprintf('Asisten %02d Dengan Nama Panjang', $number)]);
         MedicalEditDelegation::factory()->create([
             'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
-            'allowed_fields' => ['complaint', 'diagnosis', 'odontogram'], 'valid_until' => '2036-11-20 09:00:00',
+            'allowed_fields' => ['complaint', 'diagnosis', 'odontogram'],
+            'valid_until' => $number <= $endingSoon ? now()->addHours(2) : '2036-11-20 09:00:00',
         ]);
         MedicalEditDelegationRequest::factory()->create([
             'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
@@ -44,19 +49,19 @@ function delegationsLayoutDoctor(): User
     return $owner;
 }
 
-/** Asisten dengan 11 delegasi dan 11 permintaan (satu cabang berbeda untuk tiap pasangan; satu dokter). */
-function delegationsLayoutAssistant(): User
+/** Asisten dengan 11 delegasi dan 11 permintaan Menunggu (satu cabang berbeda tiap pasangan; satu dokter); `$endingSoon` seperti dokter. */
+function delegationsTabsAssistant(int $endingSoon = 2): User
 {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Rina']);
     $assistant = null;
-    foreach (range(1, DELEGATIONS_LAYOUT_TOTAL) as $number) {
+    foreach (range(1, DELEGATIONS_TABS_TOTAL) as $number) {
         $branch = Branch::factory()->create(['name' => sprintf('Cabang %02d Dengan Nama Panjang', $number), 'timezone' => 'Asia/Makassar']);
         DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
         $assistant ??= User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
         MedicalEditDelegation::factory()->create([
             'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
-            'allowed_fields' => ['complaint', 'diagnosis'], 'valid_until' => '2036-11-20 09:00:00',
+            'allowed_fields' => ['complaint', 'diagnosis'], 'valid_until' => $number <= $endingSoon ? now()->addHours(2) : '2036-11-20 09:00:00',
         ]);
         MedicalEditDelegationRequest::factory()->create([
             'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
@@ -69,375 +74,301 @@ function delegationsLayoutAssistant(): User
     return $assistant;
 }
 
-function delegationsLayoutPage(int $width, string $query = '', string $request = 'delegation-request'): mixed
+function delegationsTabsFixture(string $audience, int $endingSoon = 2): User
 {
-    return visit('/staff/delegations'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertPresent('@delegation-table')->assertPresent("@{$request}-table");
+    return $audience === 'dokter' ? delegationsTabsDoctor($endingSoon) : delegationsTabsAssistant($endingSoon);
 }
 
-/** Letak dan bentuk dua tabel: posisi seksi, lebar kolom (container), bentuk (tabel/daftar), gulir bingkai dan halaman, kolom tersembunyi. */
-const DELEGATIONS_LAYOUT_GEOMETRY = <<<'JS'
+/** `data-test` tabel Permintaan menurut audiens. */
+function delegationsTabsRequestTable(string $audience): string
+{
+    return $audience === 'dokter' ? 'delegation-request-table' : 'my-delegation-request-table';
+}
+
+function delegationsTabsPage(int $width, string $query = '', string $marker = '@delegations-tab-delegasi'): mixed
+{
+    return visit('/staff/delegations'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent($marker);
+}
+
+/** Judul kolom memuat teks sr-only dan tombol urut (teks ganda), jadi dicocokkan dari awalnya. */
+function delegationsTabsHasHead(array $heads, string $title): bool
+{
+    return collect($heads)->contains(fn (string $head): bool => str_starts_with($head, $title));
+}
+
+/** Tab, pil, garis bawah, dan tabel yang terlihat (hanya panel aktif dirender). */
+const DELEGATIONS_TABS_GEOMETRY = <<<'JS'
 () => {
     const visible = (element) => element !== null && element.offsetParent !== null && element.getBoundingClientRect().width > 0;
-    const requestTestId = document.querySelector('[data-test="my-delegation-request-table"]') !== null ? 'my-delegation-request' : 'delegation-request';
-    // Lebar minimum tabel = min-content (tabel biasa w-full selalu selebar kolom, jadi lebar terukur tidak menunjukkan sisa).
-    const minContentWidth = (table) => {
-        if (table === null) {
-            throw new Error('elemen <table> tidak ditemukan untuk ukuran minimum');
-        }
-        const before = table.style.width;
-        table.style.width = 'min-content';
-        const width = table.getBoundingClientRect().width;
-        table.style.width = before;
+    const box = (element) => {
+        const rect = element.getBoundingClientRect();
 
-        return width;
+        return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width, height: rect.height };
     };
-    const read = (name) => {
-        const table = document.querySelector(`[data-test="${name}-table"]`);
-        const section = table.closest('section');
-        const root = table.closest('.\\@container');
-        const frame = table.closest('[data-slot="table-frame"]');
-        const box = section.getBoundingClientRect();
-        const head = table.querySelector('thead');
-        const row = table.querySelector('tbody tr');
-        const heads = [...table.querySelectorAll('thead th')].map((th) => ({ text: th.textContent.trim(), shown: visible(th) && getComputedStyle(th).display !== 'none' }));
-        const detail = table.querySelector('[data-test^="view-"][data-test*="-detail-"]');
-        const rowBox = row.getBoundingClientRect();
-        const last = [...row.children].filter(visible).pop();
+    const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => {
+        const label = tab.querySelector('span.relative');
+        const pill = tab.querySelector('[data-test$="-pill"]');
+        const underline = getComputedStyle(tab, '::after');
 
         return {
-            visible: visible(section),
-            top: box.top, left: box.left, width: box.width,
-            container: root.getBoundingClientRect().width,
-            headerShown: head !== null && getComputedStyle(head).position !== 'absolute',
-            rowDisplay: getComputedStyle(row).display,
-            frameScrolls: frame.scrollWidth > frame.clientWidth,
-            sortSelectShown: [...section.querySelectorAll('label')].some((label) => label.textContent === 'Urutkan menurut' && visible(label)),
-            heads,
-            detailShown: detail !== null && visible(detail),
-            detailHeight: detail !== null && visible(detail) ? detail.getBoundingClientRect().height : 0,
-            minWidth: minContentWidth(table.matches('table') ? table : table.querySelector('table')),
-            slack: last ? Math.round(rowBox.right - last.getBoundingClientRect().right) : 0,
+            name: tab.dataset.test, selected: tab.getAttribute('aria-selected') === 'true', ariaLabel: tab.getAttribute('aria-label'),
+            text: tab.textContent, tab: box(tab), label: box(label), pill: pill ? box(pill) : null,
+            pillBackground: pill ? getComputedStyle(pill).backgroundColor : null, pillText: pill ? pill.textContent : null,
+            pillFont: pill ? parseFloat(getComputedStyle(pill).fontSize) : null,
+            color: getComputedStyle(tab).color, background: getComputedStyle(tab).backgroundColor,
+            underlineHeight: underline.height, underlineColor: underline.backgroundColor,
         };
-    };
+    });
+    const list = document.querySelector('[role="tablist"]');
+    const table = document.querySelector('[data-test="delegation-table"], [data-test="delegation-request-table"], [data-test="my-delegation-request-table"]');
+    const frame = document.querySelector('[data-slot="table-frame"]');
 
     return {
-        delegations: read('delegation'),
-        requests: read(requestTestId),
+        tabs, list: box(list), listBorder: getComputedStyle(list).borderBottomWidth, listBackground: getComputedStyle(list).backgroundColor,
+        radiogroup: document.querySelector('[role="radiogroup"]') !== null,
+        panelCount: document.querySelectorAll('[role="tabpanel"]:not([hidden])').length, headings2: document.querySelectorAll('main h2').length,
         pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
-        segment: visible(document.querySelector('[data-test="delegations-view-switch"]')),
+        frameScrolls: frame !== null && frame.scrollWidth > frame.clientWidth,
+        tableShown: visible(table), innerWidth: window.innerWidth,
+        heads: table ? [...table.querySelectorAll('thead th')].filter((th) => visible(th) && getComputedStyle(th).display !== 'none').map((th) => th.textContent.trim()) : [],
+        detail: document.querySelector('[data-test^="view-"][data-test*="-detail-"]') !== null,
     };
 }
 JS;
 
-it('D-332: 1600px dokter — Delegasi kiri dan Permintaan kanan, sejajar, sama lebar, tabel biasa tanpa Field/Cabang/Alasan, tombol Detail, tanpa gulir', function () {
-    delegationsLayoutDoctor();
+it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis bawah tebal di tab aktif; tanpa segmen dan judul h2 (dokter dan asisten)', function (string $audience, int $width) {
+    delegationsTabsFixture($audience);
 
-    $page = delegationsLayoutPage(1600);
-    $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
-    $delegations = $geometry['delegations'];
-    $requests = $geometry['requests'];
-    $shown = fn (array $list): array => collect($list['heads'])->where('shown', true)->pluck('text')->all();
+    $page = delegationsTabsPage($width);
+    $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
+    [$delegasi, $permintaan] = $g['tabs'];
 
-    expect($delegations['visible'] && $requests['visible'])->toBeTrue()
-        ->and(abs($delegations['top'] - $requests['top']))->toBeLessThanOrEqual(1)
-        ->and($delegations['left'])->toBeLessThan($requests['left'])
-        ->and(abs($delegations['width'] - $requests['width']))->toBeLessThanOrEqual(1)
-        ->and($delegations['container'])->toBeGreaterThanOrEqual(DELEGATIONS_LAYOUT_THRESHOLD)
-        ->and($delegations['headerShown'] && $requests['headerShown'])->toBeTrue('judul kolom terlihat = bentuk tabel')
-        ->and($delegations['rowDisplay'])->toBe('table-row')
-        ->and($requests['rowDisplay'])->toBe('table-row')
-        ->and($delegations['frameScrolls'] || $requests['frameScrolls'])->toBeFalse('bingkai tabel tidak bergulir ke samping')
-        ->and($geometry['pageScrolls'])->toBeFalse()
-        ->and($geometry['segment'])->toBeFalse('segmen hanya di ponsel')
-        ->and($shown($delegations))->not->toContain('Field')->not->toContain('Cabang')
-        ->and($shown($requests))->not->toContain('Field')->not->toContain('Cabang')->not->toContain('Alasan')
-        ->and($delegations['detailShown'] && $requests['detailShown'])->toBeTrue('tombol Detail terlihat di bentuk tabel')
-        ->and($delegations['detailHeight'])->toBeGreaterThanOrEqual(32)
-        ->and($requests['detailHeight'])->toBeGreaterThanOrEqual(32);
-    $page->assertSeeIn('main h2:has-text("Delegasi")', 'Delegasi')->assertSeeIn('main h2:has-text("Permintaan")', 'Permintaan')
-        ->assertSeeIn('[data-test="delegation-table-pagination"] [data-slot="pagination-range"]', '1–10 dari '.DELEGATIONS_LAYOUT_TOTAL)
-        ->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', '1–10 dari '.DELEGATIONS_LAYOUT_TOTAL)
-        ->assertNoConsoleLogs();
-    // Satu bar cari untuk dua daftar, di atas keduanya.
-    expect($page->script('() => document.querySelectorAll(\'input[type="search"]\').length'))->toBe(1)
-        ->and($page->script('() => document.querySelector("#delegation-search").getBoundingClientRect().bottom <= document.querySelector("[data-test=\"delegation-table\"]").getBoundingClientRect().top'))->toBeTrue();
-});
-
-it('D-332 (R5): 1472px, 1600px, dan 1920px — dokter dan asisten: kolom bentuk tabel tanpa gulir, sisa lebar tabel (kolom − lebar minimum) ≥100px', function (string $audience) {
-    $audience === 'dokter' ? delegationsLayoutDoctor() : delegationsLayoutAssistant();
-
-    $page = visit('/staff/delegations');
-    foreach ([1472, 1600, 1920] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@delegation-table');
-        $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
-
-        foreach (['delegations', 'requests'] as $list) {
-            $slack = $geometry[$list]['container'] - $geometry[$list]['minWidth'];
-            expect($geometry[$list]['headerShown'])->toBeTrue("{$audience}, layar {$width}, {$list}")
-                ->and($geometry[$list]['frameScrolls'])->toBeFalse("{$audience}, layar {$width}, {$list}")
-                ->and($slack)->toBeGreaterThanOrEqual(100, "{$audience}, layar {$width}, {$list}: kolom {$geometry[$list]['container']}px − minimum {$geometry[$list]['minWidth']}px")
-                ->and($geometry[$list]['slack'])->toBeGreaterThanOrEqual(0, "{$audience}, layar {$width}, {$list}");
-        }
-        expect($geometry['pageScrolls'])->toBeFalse("{$audience}, layar {$width}");
-    }
-})->with(['dokter', 'asisten']);
-
-it('D-332: 1600px asisten — tabel Delegasi dan Permintaan saya berdampingan sebagai tabel biasa, tanpa gulir, kolom Aksi dan tombol Detail terlihat', function () {
-    delegationsLayoutAssistant();
-
-    $page = delegationsLayoutPage(1600, '', 'my-delegation-request');
-    $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
-    $shown = fn (array $list): array => collect($list['heads'])->where('shown', true)->pluck('text')->all();
-
-    expect($geometry['delegations']['visible'] && $geometry['requests']['visible'])->toBeTrue()
-        ->and(abs($geometry['delegations']['top'] - $geometry['requests']['top']))->toBeLessThanOrEqual(1)
-        ->and($geometry['delegations']['left'])->toBeLessThan($geometry['requests']['left'])
-        ->and($geometry['delegations']['rowDisplay'])->toBe('table-row')
-        ->and($geometry['requests']['rowDisplay'])->toBe('table-row')
-        ->and($geometry['delegations']['frameScrolls'] || $geometry['requests']['frameScrolls'])->toBeFalse()
-        ->and($geometry['pageScrolls'])->toBeFalse()
-        ->and($shown($geometry['delegations']))->not->toContain('Field')->not->toContain('Cabang')->toContain('Aksi')
-        ->and($shown($geometry['requests']))->not->toContain('Field')->not->toContain('Cabang')->toContain('Aksi')
-        ->and($geometry['delegations']['detailShown'] && $geometry['requests']['detailShown'])->toBeTrue();
+    expect(count($g['tabs']))->toBe(2)
+        ->and($delegasi['selected'])->toBeTrue()
+        ->and($permintaan['selected'])->toBeFalse()
+        ->and($g['listBorder'])->toBe('1px')
+        ->and($g['listBackground'])->toBe('rgba(0, 0, 0, 0)')
+        ->and($delegasi['background'])->toBe('rgba(0, 0, 0, 0)')
+        ->and($delegasi['underlineHeight'])->toBe('2px')
+        ->and($delegasi['underlineColor'])->not->toBe('rgba(0, 0, 0, 0)')
+        ->and($permintaan['underlineColor'])->toBe('rgba(0, 0, 0, 0)')
+        ->and($delegasi['color'])->not->toBe($permintaan['color'], 'aktif hitam, tidak aktif abu-abu')
+        ->and($g['radiogroup'])->toBeFalse()
+        ->and($g['headings2'])->toBe(0)
+        ->and($g['panelCount'])->toBe(1)
+        ->and($g['pageScrolls'])->toBeFalse("tanpa gulir samping di {$width}px")
+        ->and($g['frameScrolls'])->toBeFalse();
+    // Target sentuh 44px di ponsel, 32px mulai 768px.
+    expect(round($delegasi['tab']['height']))->toBe($width < 768 ? 44.0 : 32.0);
     $page->assertNoConsoleLogs();
-});
+})->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
 
-it('D-332: 768px, 1024px, 1280px, dan 1440px — dokter dan asisten tetap berdampingan, bentuk daftar ringkas (semua data, tanpa Detail), tanpa gulir halaman maupun bingkai', function () {
-    delegationsLayoutDoctor();
+it('D-333: panah kanan/kiri berpindah tab (URL tab=permintaan lalu tanpa kunci), Tab menuju isi panel (dokter dan asisten)', function (string $audience) {
+    delegationsTabsFixture($audience);
 
-    foreach ([768, 1024, 1280, 1440] as $width) {
-        $page = delegationsLayoutPage($width);
-        $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
-        $delegations = $geometry['delegations'];
-        $requests = $geometry['requests'];
-
-        expect($delegations['visible'] && $requests['visible'])->toBeTrue("lebar {$width}")
-            ->and(abs($delegations['top'] - $requests['top']))->toBeLessThanOrEqual(1, "lebar {$width}")
-            ->and($delegations['left'])->toBeLessThan($requests['left'])
-            ->and(abs($delegations['width'] - $requests['width']))->toBeLessThanOrEqual(1, "lebar {$width}")
-            ->and($delegations['container'])->toBeLessThan(DELEGATIONS_LAYOUT_THRESHOLD, "lebar {$width}")
-            ->and($delegations['headerShown'] || $requests['headerShown'])->toBeFalse("lebar {$width}: judul kolom sr-only")
-            ->and($delegations['rowDisplay'])->toBe('grid', "lebar {$width}")
-            ->and($requests['rowDisplay'])->toBe('grid', "lebar {$width}")
-            ->and($delegations['sortSelectShown'] && $requests['sortSelectShown'])->toBeTrue("lebar {$width}: pengganti tombol urut")
-            ->and($delegations['detailShown'] || $requests['detailShown'])->toBeFalse("lebar {$width}: Detail hanya di bentuk tabel")
-            ->and($delegations['frameScrolls'] || $requests['frameScrolls'])->toBeFalse("lebar {$width}: bingkai")
-            ->and($geometry['pageScrolls'])->toBeFalse("lebar {$width}: halaman")
-            ->and($geometry['segment'])->toBeFalse("lebar {$width}: segmen hanya di ponsel");
-        // Field, Cabang, dan Alasan tetap terlihat di bentuk ringkas.
-        expect($page->script('() => [...document.querySelectorAll(\'[data-test$="-fields"], [data-test$="-branch"], [data-test$="-reason"]\')].filter((el) => el.closest("tbody")).every((el) => el.offsetParent !== null)'))->toBeTrue("lebar {$width}: semua data tampil");
-        expect($page->script('() => [...document.querySelectorAll(\'[data-test$="-table-pagination"]\')].every((bar) => bar.scrollWidth <= bar.clientWidth + 1)'))->toBeTrue("lebar {$width}");
-        $page->assertNoConsoleLogs()->screenshot(filename: "d332-delegations-{$width}");
-    }
-});
-
-it('D-332: bentuk mengikuti LEBAR KOLOM — tabel biasa tepat bila lebar kolom ≥ 560px (layar ≈1472px dengan sidebar 248px), daftar ringkas di bawahnya (dokter dan asisten)', function (string $audience) {
-    $audience === 'dokter' ? delegationsLayoutDoctor() : delegationsLayoutAssistant();
-
-    $page = visit('/staff/delegations');
-    foreach ([1024, 1280, 1440, 1472, 1536, 1600, 1920] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@delegation-table');
-        $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
-
-        foreach (['delegations', 'requests'] as $list) {
-            expect($geometry[$list]['headerShown'])->toBe($geometry[$list]['container'] >= DELEGATIONS_LAYOUT_THRESHOLD, "{$audience}, layar {$width}, {$list}: bentuk = lebar kolom {$geometry[$list]['container']}px")
-                ->and($geometry[$list]['frameScrolls'])->toBeFalse("{$audience}, layar {$width}, {$list}");
-        }
-        expect($geometry['pageScrolls'])->toBeFalse("{$audience}, layar {$width}");
-    }
-})->with(['dokter', 'asisten']);
-
-it('D-332: 390px — segmen "Delegasi (n) | Permintaan (n)" di bawah bar cari, satu daftar terlihat; ketuk Permintaan → URL tab=permintaan, tanpa gulir', function () {
-    delegationsLayoutDoctor();
-
-    $page = delegationsLayoutPage(390);
-    $page->assertSeeIn('@delegations-view-delegasi', 'Delegasi ('.DELEGATIONS_LAYOUT_TOTAL.')')
-        ->assertSeeIn('@delegations-view-permintaan', 'Permintaan ('.DELEGATIONS_LAYOUT_TOTAL.')')
-        ->assertAttribute('[data-test="delegations-view-switch"]', 'aria-label', 'Tampilkan daftar')
-        ->assertAttribute('@delegations-view-delegasi', 'aria-checked', 'true')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'false')
-        ->assertQueryStringMissing('tab');
-    $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
-
-    expect($geometry['segment'])->toBeTrue()
-        ->and($geometry['delegations']['visible'])->toBeTrue()
-        ->and($geometry['requests']['visible'])->toBeFalse('daftar Permintaan tidak terlihat (display:none)')
-        ->and($geometry['delegations']['rowDisplay'])->toBe('grid')
-        ->and($geometry['pageScrolls'])->toBeFalse()
-        ->and($page->script('() => { const s = document.querySelector("#delegation-search").getBoundingClientRect(); const g = document.querySelector(\'[data-test="delegations-view-switch"]\').getBoundingClientRect(); const t = document.querySelector(\'[data-test="delegation-table"]\').getBoundingClientRect(); return s.bottom <= g.top && g.bottom <= t.top; }'))->toBeTrue()
-        ->and($page->script('() => Math.round(document.querySelector(\'[data-test="delegations-view-permintaan"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(44)
-        ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="delegations-heading"]\')).position'))->toBe('absolute');
-
-    $page->click('@delegations-view-permintaan')->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true')
-        ->assertAttribute('@delegations-view-delegasi', 'aria-checked', 'false');
-    $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
-
-    expect($geometry['requests']['visible'])->toBeTrue()
-        ->and($geometry['delegations']['visible'])->toBeFalse()
-        ->and($geometry['requests']['rowDisplay'])->toBe('grid')
-        ->and($geometry['pageScrolls'])->toBeFalse()
-        ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="delegation-requests-heading"]\')).position'))->toBe('absolute');
-
-    $page->click('@delegations-view-delegasi')->assertQueryStringMissing('tab')->assertAttribute('@delegations-view-delegasi', 'aria-checked', 'true');
-    $page->assertNoConsoleLogs();
-});
-
-it('D-332: 390px — segmen Permintaan bertahan saat pindah halaman, cari, dan Reset; jumlah pada segmen mengikuti hasil cari', function () {
-    delegationsLayoutDoctor();
-
-    $page = delegationsLayoutPage(390, '?tab=permintaan');
-    $page->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue();
-
-    $page->click('[data-test="delegation-request-table-pagination"] button[aria-label="Ke halaman berikutnya"]')
-        ->assertQueryStringHas('requests_page', '2')->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true')
-        ->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', '11–'.DELEGATIONS_LAYOUT_TOTAL.' dari '.DELEGATIONS_LAYOUT_TOTAL);
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue();
-
-    $page->type('#delegation-search', 'Asisten 01')->assertQueryStringHas('q', 'Asisten 01')->assertQueryStringHas('tab', 'permintaan')
-        ->assertQueryStringMissing('requests_page')
-        ->assertSeeIn('@delegations-view-delegasi', 'Delegasi (1)')
-        ->assertSeeIn('@delegations-view-permintaan', 'Permintaan (1)');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue();
-
-    $page->click('@data-table-toolbar-reset')->assertQueryStringMissing('q')->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue();
-    $page->assertNoConsoleLogs();
-});
-
-it('D-332, design/07 §5: keyboard — Tab dari kolom cari ke segmen (item aktif), cincin fokus 2px; panah memindah fokus dan Enter memilih', function () {
-    delegationsLayoutDoctor();
-
-    $page = delegationsLayoutPage(390);
-    $page->keys('#delegation-search', ['Tab'])
-        ->assertScript('document.activeElement.dataset.test', 'delegations-view-delegasi')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('@delegations-view-delegasi', ['ArrowRight'])
-        ->assertScript('document.activeElement.dataset.test', 'delegations-view-permintaan')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
-        ->assertQueryStringMissing('tab');
-    $page->keys('@delegations-view-permintaan', ['Enter'])
+    $page = delegationsTabsPage(1440);
+    $page->keys('@delegations-tab-delegasi', ['ArrowRight'])
         ->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+        ->assertScript('document.activeElement.dataset.test', 'delegations-tab-permintaan')
+        ->assertPresent('@'.delegationsTabsRequestTable($audience));
+    $page->keys('@delegations-tab-permintaan', ['ArrowLeft'])
+        ->assertQueryStringMissing('tab')
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+        ->assertScript('document.activeElement.dataset.test', 'delegations-tab-delegasi')
+        ->assertPresent('@delegation-table')
+        ->assertNoConsoleLogs();
+})->with(['dokter', 'asisten']);
+
+it('D-333: ?tab=permintaan membuka Permintaan langsung (tautan notifikasi); klik tab memperbarui URL dan memuat daftarnya', function (string $audience, int $width) {
+    delegationsTabsFixture($audience);
+
+    $page = delegationsTabsPage($width, '?tab=permintaan', '@delegations-tab-permintaan');
+    $page->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+        ->assertPresent('@'.delegationsTabsRequestTable($audience))
+        ->assertMissing('@delegation-table');
+    $page->click('@delegations-tab-delegasi')
+        ->assertQueryStringMissing('tab')
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+        ->assertPresent('@delegation-table');
+    $page->click('@delegations-tab-permintaan')
+        ->assertQueryStringHas('tab', 'permintaan')
+        ->assertPresent('@'.delegationsTabsRequestTable($audience))
+        ->assertNoConsoleLogs();
+})->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
+
+it('D-333: pil merah di sudut kanan atas tiap tab (Delegasi 2 segera berakhir, Permintaan 11 menunggu), tidak terpotong, label tidak bergeser, nama tab memuat angkanya', function (string $audience, int $width) {
+    delegationsTabsFixture($audience, 2);
+
+    $page = delegationsTabsPage($width);
+    $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
+
+    foreach ([[0, '2', 'Delegasi, 2 segera berakhir'], [1, '11', 'Permintaan, 11 menunggu']] as [$index, $count, $name]) {
+        $tab = $g['tabs'][$index];
+
+        expect($tab['pillText'])->toBe($count)
+            ->and($tab['ariaLabel'])->toBe($name)
+            // Merah (token destructive), sudut kanan atas label: kiri pil ≥ kanan label − 1, tengah pil di atas tengah label.
+            ->and($tab['pillBackground'])->not->toBe('rgba(0, 0, 0, 0)')
+            ->and($tab['pill']['left'])->toBeGreaterThanOrEqual($tab['label']['right'] - 1)
+            ->and($tab['pill']['top'] + $tab['pill']['height'] / 2)->toBeLessThan($tab['label']['top'] + $tab['label']['height'] / 2)
+            // Tidak terpotong: seluruh pil di dalam layar dan di dalam tinggi daftar tab.
+            ->and($tab['pill']['right'])->toBeLessThanOrEqual($g['innerWidth'])
+            ->and($tab['pill']['top'])->toBeGreaterThanOrEqual($g['list']['top'] - 1)
+            ->and($tab['pillFont'])->toEqual(12);
+    }
+    expect($g['pageScrolls'])->toBeFalse("pil tidak memicu gulir samping di {$width}px");
+    // Label tidak bergeser: melepas pil tidak mengubah letak label tab mana pun (pil absolut).
+    $moved = $page->script('() => {
+        const read = () => [...document.querySelectorAll(\'[role="tab"] span.relative\')].map((label) => { const box = label.getBoundingClientRect(); return [box.left, box.top, box.width, box.height]; });
+        const before = JSON.stringify(read());
+        document.querySelectorAll(\'[data-test$="-pill"]\').forEach((pill) => pill.remove());
+
+        return before !== JSON.stringify(read());
+    }');
+    expect($moved)->toBeFalse('label tab tidak bergeser saat pil hilang');
     $page->assertNoConsoleLogs();
-});
+})->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
 
-it('D-332: ≥768px judul seksi (h2) berjarak ≥12px dari isi kolomnya di bentuk ringkas (768) dan tabel (1600); di ponsel tetap sr-only', function () {
-    delegationsLayoutDoctor();
+it('D-333: pil hilang bila tidak ada yang perlu perhatian (tanpa delegasi segera berakhir dan tanpa permintaan Menunggu); nama tab tanpa keterangan', function (string $audience) {
+    $user = delegationsTabsFixture($audience, 0);
+    MedicalEditDelegationRequest::query()->update(['status' => DelegationRequestStatus::Approved]);
 
-    foreach ([768, 1600] as $width) {
-        $page = delegationsLayoutPage($width);
-        $gaps = $page->script(<<<'JS'
-() => ['delegations-heading', 'delegation-requests-heading'].map((id) => {
-    const heading = document.querySelector(`[data-test="${id}"]`);
-    const next = heading.nextElementSibling;
+    $page = delegationsTabsPage(1440);
+    $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
 
-    return { id, position: getComputedStyle(heading).position, gap: next.getBoundingClientRect().top - heading.getBoundingClientRect().bottom };
-})
-JS);
+    expect($g['tabs'][0]['pill'])->toBeNull()
+        ->and($g['tabs'][1]['pill'])->toBeNull()
+        ->and($g['tabs'][0]['ariaLabel'])->toBeNull()
+        ->and($g['tabs'][1]['ariaLabel'])->toBeNull()
+        ->and(trim($g['tabs'][0]['text']))->toBe('Delegasi')
+        ->and(trim($g['tabs'][1]['text']))->toBe('Permintaan');
+    expect($user)->not->toBeNull();
+    $page->assertNoConsoleLogs();
+})->with(['dokter', 'asisten']);
 
-        foreach ($gaps as $item) {
-            expect($item['position'])->not->toBe('absolute', "lebar {$width}: {$item['id']} terlihat")
-                ->and($item['gap'])->toBeGreaterThanOrEqual(12, "lebar {$width}: jarak {$item['id']} ke isi kolom");
-        }
+it('D-333: pil tidak ikut hasil cari (sama dengan angka menu); cari di Delegasi tidak mengubah Permintaan dan sebaliknya; pindah tab mempertahankan cari tab lain', function (string $audience) {
+    delegationsTabsFixture($audience);
+    $term = $audience === 'dokter' ? 'Asisten 03' : 'Cabang 03';
+    $keys = $audience === 'dokter' ? ['delegations_q', 'requests_q'] : ['my_delegations_q', 'my_requests_q'];
+    $table = delegationsTabsRequestTable($audience);
+
+    $page = delegationsTabsPage(1440);
+    $page->type('#delegation-search', $term)
+        ->assertQueryStringHas($keys[0], $term)
+        ->assertQueryStringMissing($keys[1])
+        ->assertQueryStringMissing('q')
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-label', 'Delegasi, 2 segera berakhir')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-label', 'Permintaan, 11 menunggu');
+    expect($page->script('() => document.querySelectorAll(\'[data-test="delegation-table"] tbody tr[data-test^="delegation-"]\').length'))->toBe(1);
+
+    // Permintaan tidak tersaring oleh cari Delegasi dan kolom carinya kosong; pil tetap.
+    $page->click('@delegations-tab-permintaan')
+        ->assertQueryStringHas('tab', 'permintaan')
+        ->assertQueryStringHas($keys[0], $term)
+        ->assertPresent('@'.$table)
+        ->assertScript('document.querySelector("#delegation-request-search").value', '')
+        ->assertScript('document.querySelector("#delegation-search")', null)
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-label', 'Permintaan, 11 menunggu');
+    expect($page->script("() => document.querySelectorAll('[data-test=\"{$table}\"] tbody tr').length"))->toBe(ListPagination::PER_PAGE);
+
+    // Cari di Permintaan menambah kunci daftarnya; kunci Delegasi tetap dan kembali ke Delegasi masih tersaring.
+    $page->type('#delegation-request-search', $term)
+        ->assertQueryStringHas($keys[1], $term)
+        ->assertQueryStringHas($keys[0], $term)
+        ->assertQueryStringHas('tab', 'permintaan');
+    expect($page->script("() => document.querySelectorAll('[data-test=\"{$table}\"] tbody tr').length"))->toBe(1);
+    $page->click('@delegations-tab-delegasi')
+        ->assertQueryStringHas($keys[1], $term)
+        ->assertScript('document.querySelector("#delegation-search").value', $term);
+    expect($page->script('() => document.querySelectorAll(\'[data-test="delegation-table"] tbody tr[data-test^="delegation-"]\').length'))->toBe(1);
+    $page->assertNoConsoleLogs();
+})->with(['dokter', 'asisten']);
+
+it('D-333: "Baris per halaman" dan paginasi per tab — kembali ke halaman 1, tab terpertahankan, halaman dan cari tab lain tidak berubah', function (string $audience, int $width) {
+    delegationsTabsFixture($audience);
+    $keys = $audience === 'dokter'
+        ? ['delegations_page', 'requests_page', 'delegations_per_page', 'requests_per_page']
+        : ['my_delegations_page', 'my_requests_page', 'my_delegations_per_page', 'my_requests_per_page'];
+
+    // Permintaan di halaman 2, Delegasi di halaman 2: mengganti per-page Permintaan membuang hanya halaman Permintaan.
+    $page = delegationsTabsPage($width, "?tab=permintaan&{$keys[1]}=2&{$keys[0]}=2", '@delegations-tab-permintaan');
+    $page->click('[data-slot="data-table-per-page"] [role="combobox"]')
+        ->click('[role="option"]:has-text("20")')
+        ->assertQueryStringHas($keys[3], '20')
+        ->assertQueryStringHas('tab', 'permintaan')
+        ->assertQueryStringHas($keys[0], '2')
+        ->assertQueryStringMissing($keys[1])
+        ->assertQueryStringMissing($keys[2]);
+
+    // Halaman berikutnya di Delegasi membawa kunci tab Permintaan-nya (halaman 1 = tanpa kunci) dan per-page Permintaan.
+    $page->click('@delegations-tab-delegasi')->assertQueryStringHas($keys[3], '20')->assertQueryStringHas($keys[0], '2');
+    $page->click('[aria-label="Ke halaman sebelumnya"]')
+        ->assertQueryStringMissing($keys[0])
+        ->assertQueryStringHas($keys[3], '20')
+        ->assertQueryStringMissing('tab')
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+        ->assertNoConsoleLogs();
+})->with(['dokter', 'asisten'])->with([390, 1440]);
+
+it('D-333: mulai 768px kolom Field dan Cabang (dan Alasan di permintaan dokter) tampil; tidak ada tombol Detail; tanpa gulir di 768/1024/1440/1600/1920', function (string $audience, int $width) {
+    delegationsTabsFixture($audience);
+
+    $page = delegationsTabsPage($width);
+    $delegasi = $page->script(DELEGATIONS_TABS_GEOMETRY);
+    $page->click('@delegations-tab-permintaan')->assertPresent('@'.delegationsTabsRequestTable($audience));
+    $permintaan = $page->script(DELEGATIONS_TABS_GEOMETRY);
+
+    foreach ([$delegasi, $permintaan] as $g) {
+        expect($g['pageScrolls'])->toBeFalse("tanpa gulir halaman di {$width}px")
+            ->and($g['frameScrolls'])->toBeFalse("tanpa gulir bingkai di {$width}px")
+            ->and($g['detail'])->toBeFalse('tanpa tombol Detail')
+            ->and($g['tableShown'])->toBeTrue();
+        expect(delegationsTabsHasHead($g['heads'], 'Field'))->toBeTrue('kolom Field tampil')
+            ->and(delegationsTabsHasHead($g['heads'], 'Cabang'))->toBeTrue('kolom Cabang tampil');
     }
-
-    $phone = delegationsLayoutPage(390);
-    foreach (['delegations-heading', 'delegation-requests-heading'] as $id) {
-        expect($phone->script("() => getComputedStyle(document.querySelector('[data-test=\"{$id}\"]')).position"))->toBe('absolute', "390: {$id} sr-only");
+    foreach ([$audience === 'dokter' ? 'Asisten' : 'Dokter', 'Berlaku sampai', 'Status'] as $title) {
+        expect(delegationsTabsHasHead($delegasi['heads'], $title))->toBeTrue("kolom {$title} tampil");
     }
-});
+    if ($audience === 'dokter') {
+        expect(delegationsTabsHasHead($permintaan['heads'], 'Alasan'))->toBeTrue('kolom Alasan tampil')
+            ->and(delegationsTabsHasHead($delegasi['heads'], 'Aksi'))->toBeTrue('kolom Aksi tampil');
+    }
+    $page->assertNoConsoleLogs();
+})->with(['dokter', 'asisten'])->with([768, 1024, 1440, 1600, 1920]);
 
-it('D-332: kunci tab tidak mengubah tata letak ≥768px — ?tab=permintaan di 1600px tetap menampilkan kedua daftar', function () {
-    delegationsLayoutDoctor();
+it('D-333, D-305: tabel kosong menampilkan Lottie; cari tanpa hasil di kedua tab juga (kalimat kosong lama tidak berubah)', function (string $audience) {
+    // Tanpa baris sama sekali; dokter tetap punya asisten aktif.
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka Putih', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
+    test()->actingAs($audience === 'dokter' ? $owner : $assistant);
 
-    $geometry = delegationsLayoutPage(1600, '?tab=permintaan')->script(DELEGATIONS_LAYOUT_GEOMETRY);
-
-    expect($geometry['delegations']['visible'] && $geometry['requests']['visible'])->toBeTrue()
-        ->and($geometry['delegations']['rowDisplay'])->toBe('table-row')
-        ->and($geometry['segment'])->toBeFalse();
-});
-
-it('D-332: Detail di bentuk tabel — dialog delegasi memuat Field, Cabang, Status, Berlaku sampai; Tutup mengembalikan fokus ke tombol Detail yang membuka', function () {
-    delegationsLayoutDoctor();
-
-    $page = delegationsLayoutPage(1600);
-    $id = (int) $page->script('() => document.querySelector(\'[data-test^="view-delegation-detail-"]\').dataset.test.replace("view-delegation-detail-", "")');
-
-    // Dibuka dengan keyboard (Enter pada tombol Detail) agar cincin fokus (focus-visible) berlaku pada fokus awal dan fokus kembali.
-    $page->script("() => document.querySelector('[data-test=\"view-delegation-detail-{$id}\"]').focus()");
-    $page->keys("@view-delegation-detail-{$id}", ['Enter'])
-        ->assertPresent('[role="dialog"]')
-        ->assertSeeIn('[data-slot="dialog-description"]', 'Delegasi edit')
-        ->assertDontSeeIn('[data-slot="dialog-description"]', 'Cabang')
-        ->assertSeeIn('[role="dialog"] dt:has-text("Status")', 'Status')
-        ->assertSeeIn('[role="dialog"] dt:has-text("Berlaku sampai")', 'Berlaku sampai')
-        ->assertSeeIn('[role="dialog"] dt:has-text("Field")', 'Field')
-        ->assertSeeIn('[role="dialog"]', 'Keluhan')
-        ->assertSeeIn('[role="dialog"] dt:has-text("Cabang")', 'Cabang')
-        ->assertSeeIn('@close-delegation-detail-button', 'Tutup')
-        ->assertScript('document.activeElement.dataset.test', 'close-delegation-detail-button')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
-        ->keys('@close-delegation-detail-button', ['Enter'])
-        ->assertMissing('[role="dialog"]')
-        ->assertScript('document.activeElement.dataset.test', "view-delegation-detail-{$id}")
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+    $page = visit('/staff/delegations')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertPresent('[data-slot="table-empty-animation"] svg')
+        ->assertAttribute('[data-slot="table-empty-animation"]', 'aria-hidden', 'true')
+        ->assertSeeIn('@delegation-empty', $audience === 'dokter'
+            ? 'Belum ada delegasi. Beri delegasi agar asisten dapat mengubah catatan medis tertentu.'
+            : 'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.');
+    $page->click('@delegations-tab-permintaan')
+        ->assertPresent('[data-slot="table-empty-animation"] svg')
+        ->assertSeeIn($audience === 'dokter' ? '@delegation-request-empty' : '@my-delegation-request-empty', 'Belum ada permintaan delegasi.');
+    $page->type('#delegation-request-search', 'tidak-ada-yang-cocok')
+        ->assertPresent('[data-slot="table-empty-animation"] svg')
+        ->assertSee('Tidak ada permintaan yang cocok. Periksa kata kunci.');
+    $page->click('@delegations-tab-delegasi')
+        ->assertPresent('[data-slot="table-empty-animation"] svg')
+        ->assertSeeIn('@delegation-empty', 'Belum ada delegasi.')
         ->assertNoConsoleLogs();
-});
+    // Tanpa perhatian: tidak ada pil.
+    $page->assertMissing('[data-test$="-pill"]');
+})->with(['dokter', 'asisten']);
 
-it('D-332, D-174 (a): Detail pada Permintaan dokter membuka sheet D-174 yang sama dengan nama; fokus kembali ke pemicu yang membuka', function () {
-    delegationsLayoutDoctor();
+it('D-333, D-87/D-174: Setujui dari sheet pada tab Permintaan: toast, tab tetap Permintaan, fokus ke pemicu tab Permintaan; pil berkurang satu', function (int $width) {
+    delegationsTabsDoctor();
 
-    $page = delegationsLayoutPage(1600);
-    $id = (int) $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-detail-"]\').dataset.test.replace("view-delegation-request-detail-", "")');
-
-    $page->click("@view-delegation-request-detail-{$id}")
-        ->assertPresent('[data-test="delegation-request-sheet"]')
-        ->assertPresent('@approve-delegation-request-button')
-        ->keys('[data-test="delegation-request-sheet"]', ['Escape'])
-        ->assertMissing('[data-test="delegation-request-sheet"]')
-        ->assertScript('document.activeElement.dataset.test', "view-delegation-request-detail-{$id}");
-
-    $page->click("@view-delegation-request-{$id}")
-        ->assertPresent('[data-test="delegation-request-sheet"]')
-        ->keys('[data-test="delegation-request-sheet"]', ['Escape'])
-        ->assertScript('document.activeElement.dataset.test', "view-delegation-request-{$id}")
-        ->assertNoConsoleLogs();
-});
-
-it('D-332: asisten — Detail pada delegasi dan permintaan sendiri membuka dialog (Alasan tampil di permintaan); fokus kembali ke Detail', function () {
-    delegationsLayoutAssistant();
-
-    $page = delegationsLayoutPage(1600, '', 'my-delegation-request');
-    $delegation = (int) $page->script('() => document.querySelector(\'[data-test^="view-delegation-detail-"]\').dataset.test.replace("view-delegation-detail-", "")');
-    $request = (int) $page->script('() => document.querySelector(\'[data-test^="view-my-delegation-request-detail-"]\').dataset.test.replace("view-my-delegation-request-detail-", "")');
-
-    $page->click("@view-delegation-detail-{$delegation}")
-        ->assertSeeIn('[role="dialog"]', 'drg. Rina')
-        ->assertSeeIn('[data-slot="dialog-description"]', 'Delegasi edit')
-        ->assertDontSeeIn('[data-slot="dialog-description"]', 'Cabang')
-        ->press('@close-delegation-detail-button')
-        ->assertMissing('[role="dialog"]')
-        ->assertScript('document.activeElement.dataset.test', "view-delegation-detail-{$delegation}");
-
-    $page->click("@view-my-delegation-request-detail-{$request}")
-        ->assertSeeIn('[data-slot="dialog-description"]', 'Permintaan delegasi edit')
-        ->assertDontSeeIn('[data-slot="dialog-description"]', 'Cabang')
-        ->assertSeeIn('[role="dialog"]', 'Alasan')
-        ->assertSeeIn('[role="dialog"]', 'Membantu melengkapi catatan kunjungan.')
-        ->press('@close-delegation-detail-button')
-        ->assertScript('document.activeElement.dataset.test', "view-my-delegation-request-detail-{$request}")
-        ->assertNoConsoleLogs();
-});
-
-it('D-332, D-87/D-174: 390px — Setujui dari sheet pada segmen Permintaan: toast, URL dan segmen tetap Permintaan, fokus ke judul seksi Permintaan (sr-only; seksi tetap ada karena masih ada permintaan lain)', function () {
-    delegationsLayoutDoctor();
-
-    $page = delegationsLayoutPage(390, '?tab=permintaan');
+    $page = delegationsTabsPage($width, '?tab=permintaan', '@delegations-tab-permintaan');
     $id = (int) $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').dataset.test.replace("view-delegation-request-", "")');
 
     $page->click("@view-delegation-request-{$id}")
@@ -446,16 +377,16 @@ it('D-332, D-87/D-174: 390px — Setujui dari sheet pada segmen Permintaan: toas
         ->assertSee('berhasil disetujui.')
         ->assertMissing('[data-test="delegation-request-sheet"]')
         ->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue()
-        ->and($page->script('() => document.activeElement.dataset.test'))->toBe('delegation-requests-heading');
-    $page->assertNoConsoleLogs();
-});
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-label', 'Permintaan, 10 menunggu')
+        ->assertScript('document.activeElement.dataset.test', 'delegations-tab-permintaan')
+        ->assertNoConsoleLogs();
+})->with([390, 1440]);
 
-it('D-332, D-87/D-174: 390px — Tolak dari sheet pada segmen Permintaan: toast, segmen tetap Permintaan, fokus ke judul seksi Permintaan', function () {
-    delegationsLayoutDoctor();
+it('D-333, D-87/D-174: Tolak dari sheet pada tab Permintaan: toast, tab tetap Permintaan, fokus ke pemicu tab Permintaan', function () {
+    delegationsTabsDoctor();
 
-    $page = delegationsLayoutPage(390, '?tab=permintaan');
+    $page = delegationsTabsPage(390, '?tab=permintaan', '@delegations-tab-permintaan');
     $id = (int) $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').dataset.test.replace("view-delegation-request-", "")');
 
     $page->click("@view-delegation-request-{$id}")
@@ -465,39 +396,28 @@ it('D-332, D-87/D-174: 390px — Tolak dari sheet pada segmen Permintaan: toast,
         ->assertSee('berhasil ditolak.')
         ->assertMissing('[role="dialog"]')
         ->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue()
-        ->and($page->script('() => document.activeElement.dataset.test'))->toBe('delegation-requests-heading');
-    $page->assertNoConsoleLogs();
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-label', 'Permintaan, 10 menunggu')
+        ->assertScript('document.activeElement.dataset.test', 'delegations-tab-permintaan')
+        ->assertNoConsoleLogs();
 });
 
-it('D-332: 390px — Cabut dari segmen Delegasi: toast, segmen tetap Delegasi tanpa kunci tab', function () {
-    delegationsLayoutDoctor();
+it('D-333: Cabut dari tab Delegasi: toast, tab tetap Delegasi tanpa kunci tab, fokus ke pemicu tab Delegasi; pil Delegasi berkurang satu', function () {
+    delegationsTabsDoctor();
 
-    $page = delegationsLayoutPage(390);
+    $page = delegationsTabsPage(390);
     $id = (int) $page->script('() => document.querySelector(\'[data-test^="revoke-delegation-"]\').dataset.test.replace("revoke-delegation-", "")');
     $page->click("@revoke-delegation-{$id}")->assertPresent('[role="dialog"]')
         ->press('@confirm-revoke-delegation-button')
         ->assertSee('berhasil dicabut.')
         ->assertMissing('[role="dialog"]')
         ->assertQueryStringMissing('tab')
-        ->assertAttribute('@delegations-view-delegasi', 'aria-checked', 'true');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['delegations']['visible'])->toBeTrue();
-    $page->assertNoConsoleLogs();
+        ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+        ->assertScript('document.activeElement.dataset.test', 'delegations-tab-delegasi')
+        ->assertNoConsoleLogs();
 });
 
-it('D-332 (B3): kunci tab=permintaan bertahan setelah Cabut (1440px, kedua daftar terlihat) dan setelah Beri delegasi (390px)', function () {
-    delegationsLayoutDoctor();
-
-    $page = delegationsLayoutPage(1440, '?tab=permintaan');
-    $id = (int) $page->script('() => document.querySelector(\'[data-test^="revoke-delegation-"]\').dataset.test.replace("revoke-delegation-", "")');
-    $page->click("@revoke-delegation-{$id}")->assertPresent('[role="dialog"]')
-        ->press('@confirm-revoke-delegation-button')
-        ->assertSee('berhasil dicabut.')
-        ->assertMissing('[role="dialog"]')
-        ->assertQueryStringHas('tab', 'permintaan');
-
-    // Beri delegasi: dokter dengan satu asisten tanpa delegasi, dibuka dari segmen Permintaan di ponsel.
+it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Permintaan (390px) dan setelah Ajukan permintaan asisten', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka Putih', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
@@ -508,7 +428,7 @@ it('D-332 (B3): kunci tab=permintaan bertahan setelah Cabut (1440px, kedua dafta
     ]);
     test()->actingAs($owner);
 
-    $page = delegationsLayoutPage(390, '?tab=permintaan');
+    $page = delegationsTabsPage(390, '?tab=permintaan', '@delegations-tab-permintaan');
     // Jeda 0,3 dtk agar animasi buka sheet selesai sebelum Select dibuka (pola StaffDelegationsIndexTest).
     $page->click('@grant-delegation-button')->wait(0.3)
         ->click('#assistant_option')->click('[role="option"]:has-text("Budi Asisten")')
@@ -518,16 +438,12 @@ it('D-332 (B3): kunci tab=permintaan bertahan setelah Cabut (1440px, kedua dafta
         ->assertSee('Delegasi edit untuk Budi Asisten berhasil diberikan.')
         ->assertMissing('[role="dialog"]')
         ->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
         ->assertNoConsoleLogs();
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue();
-});
 
-it('D-332 (§1.6): asisten 390px — Ajukan permintaan dari segmen Permintaan mempertahankan tab=permintaan', function () {
-    delegationsLayoutAssistant();
-
-    $page = delegationsLayoutPage(390, '?tab=permintaan', 'my-delegation-request');
-    $page->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true')
+    delegationsTabsAssistant();
+    $page = delegationsTabsPage(390, '?tab=permintaan', '@delegations-tab-permintaan');
+    $page->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
         ->click('@request-delegation-button')->assertPresent('[role="dialog"]')
         ->click('@field-option-diagnosis')
         ->fill('#requested_valid_until', '2036-11-20T17:00')
@@ -536,34 +452,22 @@ it('D-332 (§1.6): asisten 390px — Ajukan permintaan dari segmen Permintaan me
         ->assertSee('Permintaan delegasi edit berhasil diajukan.')
         ->assertMissing('[role="dialog"]')
         ->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
-    expect($page->script(DELEGATIONS_LAYOUT_GEOMETRY)['requests']['visible'])->toBeTrue();
-    $page->assertNoConsoleLogs();
-});
-
-it('D-332: dokter tanpa permintaan — kolom Permintaan tetap tampil dengan "Belum ada permintaan delegasi." (berdampingan di 1600px, segmen Permintaan (0) di 390px)', function () {
-    $owner = User::factory()->doctor()->withCurrentConsent()->create();
-    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka Putih', 'timezone' => 'Asia/Jakarta']);
-    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
-    $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
-    MedicalEditDelegation::factory()->create([
-        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
-        'allowed_fields' => ['complaint'], 'valid_until' => '2036-11-20 09:00:00',
-    ]);
-    test()->actingAs($owner);
-
-    visit('/staff/delegations')->resize(1600, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('main h2:has-text("Permintaan")', 'Permintaan')
-        ->assertSee('Belum ada permintaan delegasi.')
-        ->assertNoConsoleLogs();
-
-    visit('/staff/delegations?tab=permintaan')->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('@delegations-view-permintaan', 'Permintaan (0)')
-        ->assertSee('Belum ada permintaan delegasi.')
+        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
         ->assertNoConsoleLogs();
 });
 
-it('D-332 (R5 temuan 4): 1600px ?delegations_sort=branch — urutan baris mengikuti Cabang walau judul Cabang tersembunyi, tanpa galat konsol', function () {
+it('D-333, design/07 §5: keyboard — Tab dari tab aktif menuju kolom cari panelnya; cincin fokus 2px pada tab', function (string $audience) {
+    delegationsTabsFixture($audience);
+
+    $page = delegationsTabsPage(1440);
+    $page->script("() => document.querySelector('[data-test=\"delegations-tab-delegasi\"]').focus()");
+    $page->assertScript('(() => { const style = getComputedStyle(document.activeElement); return style.outlineStyle === "solid" ? style.outlineWidth : "none"; })()', '2px');
+    // Tab menuju isi panel: kontrol pertama di dalam panel (panel itu sendiri fokusable lewat tabindex bawaan Radix atau kontrol cari).
+    $page->keys('@delegations-tab-delegasi', ['Tab'])
+        ->assertScript('document.activeElement.closest(\'[role="tabpanel"]\') !== null', true);
+})->with(['dokter', 'asisten']);
+
+it('D-333 (R5 temuan 4, dipertahankan): 1600px ?delegations_sort=branch — urutan baris mengikuti Cabang, kolom Cabang tampil, tanpa galat konsol', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $assistant = null;
     // Urutan pembuatan berbeda dari urutan nama agar urut menurut cabang terbukti, bukan kebetulan urutan id.
@@ -579,10 +483,9 @@ it('D-332 (R5 temuan 4): 1600px ?delegations_sort=branch — urutan baris mengik
     test()->actingAs($owner);
 
     $page = visit('/staff/delegations?delegations_sort=branch')->resize(1600, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@delegation-table');
-    $geometry = $page->script(DELEGATIONS_LAYOUT_GEOMETRY);
+    $geometry = $page->script(DELEGATIONS_TABS_GEOMETRY);
 
-    expect($geometry['delegations']['headerShown'])->toBeTrue('bentuk tabel')
-        ->and(collect($geometry['delegations']['heads'])->where('shown', true)->pluck('text')->all())->not->toContain('Cabang')
+    expect(delegationsTabsHasHead($geometry['heads'], 'Cabang'))->toBeTrue()
         ->and($page->script('() => [...document.querySelectorAll(\'[data-test="delegation-table"] tbody [data-test$="-branch"]\')].map((cell) => cell.textContent.trim())'))
         ->toBe(['Cabang A', 'Cabang B', 'Cabang C']);
     $page->assertNoConsoleLogs();

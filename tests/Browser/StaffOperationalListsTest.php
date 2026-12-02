@@ -87,7 +87,7 @@ it('D-255, D-286, D-287, D-291: sesi — PER_PAGE + 1 sesi dipaginasi, cari q ot
         ->assertQueryStringHas('q', 'zzz')->assertQueryStringHas('date', '2036-11-10');
 });
 
-it('D-255, D-286, D-287, D-291, D-294: delegasi — delegasi dan permintaan dipaginasi sendiri, cari q otomatis, responsif, fokus keyboard', function () {
+it('D-255, D-286, D-287, D-291, D-294: delegasi — delegasi dan permintaan dipaginasi sendiri di dua tab, cari per tab otomatis (D-333), responsif, fokus keyboard', function () {
     [$owner, $branch] = listDoctor();
     $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
     MedicalEditDelegation::factory()->count(LIST_TOTAL)->create(['doctor_id' => $owner->doctor->id, 'assistant_user_id' => $assistant->id, 'branch_id' => $branch->id]);
@@ -98,16 +98,25 @@ it('D-255, D-286, D-287, D-291, D-294: delegasi — delegasi dan permintaan dipa
         ]);
     }
 
-    // D-332: di ponsel (<768px) Permintaan = segmen kedua; di sini rentang Delegasi di tiap lebar, Permintaan di 1440px (berdampingan) dan 390px (?tab=permintaan).
+    // D-333: dua tab di semua lebar; rentang Delegasi diperiksa di tiap lebar, Permintaan di tab keduanya (?tab=permintaan) di 390 dan 1440px.
     $page = assertListResponsive('/staff/delegations', 'delegations', ['delegation-table-pagination' => LIST_FIRST_RANGE]);
-    $page->assertSeeIn(listRange('delegation-request-table-pagination'), LIST_FIRST_RANGE);
-    visit('/staff/delegations?tab=permintaan')->resize(390, 900)->assertSeeIn(listRange('delegation-request-table-pagination'), LIST_FIRST_RANGE);
-    $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').focus()');
+    $page->assertMissing('@delegation-request-table');
+    $page->script('() => document.querySelector(\'[data-test^="revoke-delegation-"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->click('[aria-label="Halaman daftar delegasi"] button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('delegations_page', '2')
-        ->assertSeeIn(listRange('delegation-table-pagination'), LIST_TOTAL.'–'.LIST_TOTAL.' dari '.LIST_TOTAL)
-        ->assertSeeIn(listRange('delegation-request-table-pagination'), LIST_FIRST_RANGE);
-    $page->type('#delegation-search', 'tidak-ada')->assertQueryStringHas('q', 'tidak-ada')->assertSee('Tidak ada delegasi yang cocok. Periksa kata kunci.')
+        ->assertSeeIn(listRange('delegation-table-pagination'), LIST_TOTAL.'–'.LIST_TOTAL.' dari '.LIST_TOTAL);
+    $page->type('#delegation-search', 'tidak-ada')->assertQueryStringHas('delegations_q', 'tidak-ada')->assertQueryStringMissing('q')
+        ->assertQueryStringMissing('delegations_page')->assertSee('Tidak ada delegasi yang cocok. Periksa kata kunci.');
+
+    $page = visit('/staff/delegations?tab=permintaan');
+    foreach ([390, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        expect($page->script(listHasHorizontalScroll()))->toBeFalse("lebar {$width} (Permintaan)");
+        $page->assertSeeIn(listRange('delegation-request-table-pagination'), LIST_FIRST_RANGE);
+    }
+    $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').focus()');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->type('#delegation-request-search', 'tidak-ada')->assertQueryStringHas('requests_q', 'tidak-ada')->assertQueryStringMissing('q')
         ->assertSee('Tidak ada permintaan yang cocok. Periksa kata kunci.');
 });
 

@@ -59,7 +59,7 @@ function TabCountPill({ testId, count }: { testId: string; count: number }) {
         <span
             aria-hidden
             data-test={testId}
-            className="pointer-events-none absolute -top-2 left-full ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-medium text-primary-foreground tabular-nums"
+            className="pointer-events-none absolute -top-1.5 left-full ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-medium text-primary-foreground tabular-nums"
         >
             {count}
         </span>
