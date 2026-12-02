@@ -66,3 +66,71 @@ describe('PatientTabs (can_view_clinical)', () => {
         expect(patientTab('/staff/patients/5', true)).toBe('summary');
     });
 });
+
+// D-340 (design/03 §7): menu bagian = daftar tegak di panel kiri ≥1024px (menggantikan tab pill); di <1024px tetap satu
+// baris yang bisa digeser. Tautan, nama, dan `aria-current` tidak berubah; target sentuh ≥44px di ponsel (design/07 §5).
+describe('PatientTabs (menu tegak, D-340)', () => {
+    it('daftar tegak mulai 1024px dan baris geser di bawahnya (tanpa urutan visual yang diacak)', () => {
+        render(<PatientTabs patientId={5} active="summary" canViewClinical />);
+
+        const nav = screen.getByRole('navigation', { name: 'Bagian pasien' });
+        const list = nav.querySelector('ul');
+
+        expect(nav.className).toContain('overflow-x-auto');
+        expect(nav.className).toContain('lg:overflow-visible');
+        expect(list?.className).toContain('lg:flex-col');
+        expect(list?.className).toContain('lg:w-full');
+        expect(list?.className).not.toMatch(/(^|\s)(lg:)?order-/);
+    });
+
+    it('tautan: bukan pill (tanpa rounded-full), target ≥44px di ponsel, aria-current pada bagian aktif saja', () => {
+        render(<PatientTabs patientId={5} active="visits" canViewClinical />);
+
+        for (const name of ['Ringkasan', 'Kunjungan', 'Lampiran', 'Kontrol']) {
+            const link = screen.getByRole('link', { name });
+
+            expect(link.className).not.toContain('rounded-full');
+            expect(link.className).toContain('min-h-11');
+            expect(link.className).toContain('lg:min-h-10');
+        }
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Kunjungan' })
+                .getAttribute('aria-current'),
+        ).toBe('page');
+        expect(
+            screen
+                .getByRole('link', { name: 'Ringkasan' })
+                .getAttribute('aria-current'),
+        ).toBeNull();
+    });
+
+    it('bagian aktif ditandai warna dan teks tebal dari token, tidak hanya warna latar', () => {
+        render(<PatientTabs patientId={5} active="files" canViewClinical />);
+
+        const active = screen.getByRole('link', { name: 'Lampiran' });
+        const idle = screen.getByRole('link', { name: 'Kontrol' });
+
+        expect(active.className).toContain('bg-accent');
+        expect(active.className).toContain('font-semibold');
+        expect(idle.className).not.toContain('font-semibold');
+        expect(active.className).not.toMatch(/#|\[/);
+    });
+
+    it('href: Ringkasan tanpa query, bagian lain membawa ?tab= saja', () => {
+        render(<PatientTabs patientId={5} active="summary" canViewClinical />);
+
+        expect(
+            screen.getByRole('link', { name: 'Ringkasan' }).getAttribute('href'),
+        ).toBe('/staff/patients/5');
+        expect(
+            screen.getByRole('link', { name: 'Kunjungan' }).getAttribute('href'),
+        ).toBe('/staff/patients/5?tab=visits');
+        expect(
+            screen
+                .getByRole('link', { name: 'Kontrol' })
+                .getAttribute('href'),
+        ).toBe('/staff/patients/5?tab=follow-ups');
+    });
+});
