@@ -1,6 +1,11 @@
 import { Link } from '@inertiajs/react';
+import { useId } from 'react';
 import type { ReactNode } from 'react';
-import { appointmentStatusTone } from '@/components/sessions/session-options';
+import { FOCUS_RING } from '@/components/patients/patient-link-styles';
+import {
+    APPOINTMENT_TONE_BORDER,
+    appointmentStatusTone,
+} from '@/components/sessions/session-options';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
 import TextLink from '@/components/text-link';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +16,7 @@ import {
     formatTime,
     formatTimeWithZone,
 } from '@/lib/format-date';
+import { cn } from '@/lib/utils';
 import { show as showAppointment } from '@/routes/staff/appointments';
 import { show as showPatient } from '@/routes/staff/patients';
 import { show as showVisit } from '@/routes/staff/visits';
@@ -35,8 +41,10 @@ export type PatientSummaryData = {
     recent_visits: StaffVisitHistoryItem[] | null;
 };
 
-const ROW_LINK =
-    '-mx-2 block rounded-lg px-2 py-3 outline-hidden hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const ROW_LINK = cn(
+    '-mx-2 block rounded-lg px-2 py-3 hover:bg-accent',
+    FOCUS_RING,
+);
 
 function Row({ href, children }: { href: string | null; children: ReactNode }) {
     return href === null ? (
@@ -53,64 +61,79 @@ function UpcomingCard({
 }: {
     appointments: UpcomingAppointment[];
 }) {
+    const headingId = useId();
+
     return (
-        <Card data-test="patient-upcoming" className="gap-3">
-            <h2 className="text-base font-semibold">Pendaftaran mendatang</h2>
+        <Card
+            data-test="patient-upcoming"
+            className="gap-3"
+            role="region"
+            aria-labelledby={headingId}
+        >
+            <h2 id={headingId} className="text-base font-semibold">
+                Pendaftaran mendatang
+            </h2>
 
             {appointments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                     Belum ada pendaftaran mendatang.
                 </p>
             ) : (
-                <ul className="flex flex-col divide-y">
-                    {appointments.map((appointment) => (
-                        <li
-                            key={appointment.id}
-                            data-test={`patient-upcoming-${appointment.id}`}
-                        >
-                            <Row
-                                href={
-                                    appointment.can_view
-                                        ? showAppointment(appointment.id).url
-                                        : null
-                                }
+                <ul className="flex flex-col gap-2">
+                    {appointments.map((appointment) => {
+                        const tone = appointmentStatusTone(appointment.status);
+
+                        return (
+                            <li
+                                key={appointment.id}
+                                data-test={`patient-upcoming-${appointment.id}`}
+                                className={cn(
+                                    'rounded-lg border-l-4 bg-muted px-3',
+                                    APPOINTMENT_TONE_BORDER[tone] ??
+                                        'border-l-input',
+                                )}
                             >
-                                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                                    <div className="min-w-0 space-y-0.5">
-                                        <p className="text-sm font-semibold break-words tabular-nums">
-                                            {formatLongDate(
-                                                appointment.starts_at,
-                                                appointment.branch_timezone,
-                                            )}{' '}
-                                            ·{' '}
-                                            <span className="whitespace-nowrap">
-                                                {formatTime(
+                                <Row
+                                    href={
+                                        appointment.can_view
+                                            ? showAppointment(appointment.id)
+                                                  .url
+                                            : null
+                                    }
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                                        <div className="min-w-0 space-y-0.5">
+                                            <p className="text-sm font-semibold break-words tabular-nums">
+                                                {formatLongDate(
                                                     appointment.starts_at,
                                                     appointment.branch_timezone,
-                                                )}
-                                                –
-                                                {formatTimeWithZone(
-                                                    appointment.ends_at,
-                                                    appointment.branch_timezone,
-                                                )}
-                                            </span>
-                                        </p>
-                                        <p className="text-sm break-words text-muted-foreground">
-                                            {appointment.doctor_name} ·{' '}
-                                            {appointment.branch_name}
-                                        </p>
+                                                )}{' '}
+                                                ·{' '}
+                                                <span className="whitespace-nowrap">
+                                                    {formatTime(
+                                                        appointment.starts_at,
+                                                        appointment.branch_timezone,
+                                                    )}
+                                                    –
+                                                    {formatTimeWithZone(
+                                                        appointment.ends_at,
+                                                        appointment.branch_timezone,
+                                                    )}
+                                                </span>
+                                            </p>
+                                            <p className="text-sm break-words text-muted-foreground">
+                                                {appointment.doctor_name} ·{' '}
+                                                {appointment.branch_name}
+                                            </p>
+                                        </div>
+                                        <Badge tone={tone}>
+                                            {appointment.status_label}
+                                        </Badge>
                                     </div>
-                                    <Badge
-                                        tone={appointmentStatusTone(
-                                            appointment.status,
-                                        )}
-                                    >
-                                        {appointment.status_label}
-                                    </Badge>
-                                </div>
-                            </Row>
-                        </li>
-                    ))}
+                                </Row>
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
         </Card>
@@ -119,18 +142,29 @@ function UpcomingCard({
 
 function RecentVisitsCard({
     patientId,
+    patientName,
     visits,
 }: {
     patientId: number;
+    patientName: string;
     visits: StaffVisitHistoryItem[];
 }) {
+    const headingId = useId();
+
     return (
-        <Card data-test="patient-recent-visits" className="gap-3">
-            <h2 className="text-base font-semibold">Kunjungan terakhir</h2>
+        <Card
+            data-test="patient-recent-visits"
+            className="gap-3"
+            role="region"
+            aria-labelledby={headingId}
+        >
+            <h2 id={headingId} className="text-base font-semibold">
+                Kunjungan terakhir
+            </h2>
 
             {visits.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                    Belum ada kunjungan.
+                    Belum ada kunjungan untuk {patientName}.
                 </p>
             ) : (
                 <>
@@ -160,7 +194,7 @@ function RecentVisitsCard({
                         href={showPatient(patientId, {
                             query: { tab: 'visits' },
                         })}
-                        className="inline-flex min-h-11 items-center self-start text-sm font-medium lg:min-h-8"
+                        className="inline-flex min-h-11 items-center self-start text-sm font-medium lg:min-h-10"
                     >
                         Lihat semua kunjungan
                     </TextLink>
@@ -177,9 +211,11 @@ function RecentVisitsCard({
  */
 export function PatientSummary({
     patientId,
+    patientName,
     summary,
 }: {
     patientId: number;
+    patientName: string;
     summary: PatientSummaryData;
 }) {
     return (
@@ -188,6 +224,7 @@ export function PatientSummary({
             {summary.recent_visits !== null && (
                 <RecentVisitsCard
                     patientId={patientId}
+                    patientName={patientName}
                     visits={summary.recent_visits}
                 />
             )}

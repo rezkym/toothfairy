@@ -64,12 +64,15 @@ export function PatientProfilePanel({
         .join(' · ');
 
     return (
-        <Card data-test="patient-profile-panel" className="gap-5">
+        <Card
+            data-test="patient-profile-panel"
+            className="min-w-0 gap-5 lg:w-72 lg:shrink-0 xl:w-80"
+        >
             <div className="flex items-start gap-3">
                 <Avatar
                     data-test="patient-avatar"
                     aria-hidden
-                    className="size-12"
+                    className="size-14"
                 >
                     <AvatarFallback className="bg-muted text-base font-semibold text-foreground">
                         {getInitials(patient.name)}

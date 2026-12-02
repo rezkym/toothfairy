@@ -90,7 +90,7 @@ it('D-340, design/03 §7: ≥1024px (1440 dan 1024) panel kiri dan isi kanan ber
 
         expect($panel['right'])->toBeLessThanOrEqual($content['left'], "lebar {$width}: panel di kiri isi")
             ->and(abs($panel['top'] - $content['top']))->toBeLessThanOrEqual(2, "lebar {$width}: atas sejajar")
-            ->and($panel['width'])->toBeGreaterThanOrEqual(256, "lebar {$width}")
+            ->and($panel['width'])->toBe($width >= 1280 ? 320 : 288, "lebar {$width}")
             ->and($panel['width'])->toBeLessThanOrEqual((int) ($width * 0.4), "lebar {$width}")
             ->and($content['width'])->toBeGreaterThan($panel['width'], "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
@@ -118,7 +118,11 @@ it('D-340, design/03 §7, design/07 §5: menu bagian tegak di ≥1024px (kiri sa
         () => [...document.querySelectorAll('[data-test="patient-tabs"] a')].map((a) => {
             const r = a.getBoundingClientRect();
 
-            return {left: Math.round(r.left), top: Math.round(r.top), height: Math.round(r.height)};
+            return {
+                left: Math.round(r.left), top: Math.round(r.top), height: Math.round(r.height),
+                chevron: getComputedStyle(a.querySelector('svg:last-child')).display,
+                shadow: getComputedStyle(a).boxShadow,
+            };
         })
         JS;
 
@@ -130,13 +134,22 @@ it('D-340, design/03 §7, design/07 §5: menu bagian tegak di ≥1024px (kiri sa
             ->and($page->script('() => [...document.querySelectorAll(\'[data-test="patient-tabs"] a\')].map((a) => a.textContent.trim()).join("|")'))
             ->toBe('Ringkasan|Kunjungan|Lampiran|Kontrol', "lebar {$width}");
 
+        if ($width < 1024) {
+            expect($boxes[0]['shadow'])->not->toBe($boxes[1]['shadow']);
+        } else {
+            $shadowless = $page->script('() => getComputedStyle(document.querySelector(\'[data-test="patient-profile-panel"]\')).boxShadow');
+            expect($boxes[0]['shadow'])->toBe($shadowless);
+        }
+
         foreach ($boxes as $index => $box) {
             expect($box['height'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width} tautan {$index}");
 
             if ($width >= 1024) {
+                expect($box['chevron'])->toBe('block');
                 expect($box['left'])->toBe($boxes[0]['left'], "lebar {$width} tautan {$index}: tegak lurus")
                     ->and($box['top'])->toBeGreaterThanOrEqual($index === 0 ? 0 : $boxes[$index - 1]['top'] + 40, "lebar {$width} tautan {$index}");
             } else {
+                expect($box['chevron'])->toBe('none');
                 expect($box['top'])->toBe($boxes[0]['top'], "lebar {$width} tautan {$index}: satu baris");
             }
         }

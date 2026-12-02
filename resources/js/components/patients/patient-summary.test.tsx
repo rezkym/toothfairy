@@ -79,10 +79,26 @@ const FULL: PatientSummaryData = {
 // dirender (`recent_visits` null). Status = teks + warna (design/04 §5.1).
 describe('PatientSummary (D-341, D-342)', () => {
     it('dua kartu berurutan, masing-masing berjudul h2: "Pendaftaran mendatang" lalu "Kunjungan terakhir"', () => {
-        render(<PatientSummary patientId={7} summary={FULL} />);
+        render(
+            <PatientSummary
+                patientId={7}
+                patientName="Siti Aminah"
+                summary={FULL}
+            />,
+        );
 
-        const upcoming = byTest('patient-upcoming');
-        const recent = byTest('patient-recent-visits');
+        const upcoming = screen.getByRole('region', {
+            name: 'Pendaftaran mendatang',
+        });
+        const recent = screen.getByRole('region', {
+            name: 'Kunjungan terakhir',
+        });
+
+        for (const card of [upcoming, recent]) {
+            expect(card.getAttribute('aria-labelledby')).toBe(
+                within(card).getByRole('heading', { level: 2 }).id,
+            );
+        }
 
         expect(upcoming.getAttribute('data-slot')).toBe('card');
         expect(recent.getAttribute('data-slot')).toBe('card');
@@ -99,7 +115,13 @@ describe('PatientSummary (D-341, D-342)', () => {
     });
 
     it('baris pendaftaran: tanggal + jam di zona cabang, dokter, cabang, dan badge status_label bertone dari status', () => {
-        render(<PatientSummary patientId={7} summary={FULL} />);
+        render(
+            <PatientSummary
+                patientId={7}
+                patientName="Siti Aminah"
+                summary={FULL}
+            />,
+        );
 
         const row = byTest('patient-upcoming-41');
 
@@ -113,10 +135,48 @@ describe('PatientSummary (D-341, D-342)', () => {
         );
     });
 
+    it.each([
+        ['pending_approval', 'Menunggu Persetujuan', 'border-l-warning-solid'],
+        ['registered', 'Terdaftar', 'border-l-info-solid'],
+        ['waiting', 'Menunggu', 'border-l-primary'],
+        ['in_service', 'Sedang Diperiksa', 'border-l-primary'],
+        ['unrecognized', 'Status lain', 'border-l-input'],
+    ])(
+        'garis pendaftaran %s sesuai tone dan disertai badge berteks',
+        (status, label, border) => {
+            render(
+                <PatientSummary
+                    patientId={7}
+                    patientName="Siti Aminah"
+                    summary={{
+                        ...FULL,
+                        upcoming_appointments: [
+                            appointment({
+                                status,
+                                status_label: label,
+                                can_view: false,
+                            }),
+                        ],
+                    }}
+                />,
+            );
+
+            const row = byTest('patient-upcoming-41');
+
+            expect([...row.classList]).toEqual(
+                expect.arrayContaining(['border-l-4', border, 'bg-muted']),
+            );
+            expect(within(row).getByText(label).getAttribute('data-slot')).toBe(
+                'badge',
+            );
+        },
+    );
+
     it('pendaftaran can_view true = satu tautan ke staff/appointments/{id}; false = teks tanpa tautan', () => {
         render(
             <PatientSummary
                 patientId={7}
+                patientName="Siti Aminah"
                 summary={{
                     ...FULL,
                     upcoming_appointments: [
@@ -144,6 +204,7 @@ describe('PatientSummary (D-341, D-342)', () => {
         render(
             <PatientSummary
                 patientId={7}
+                patientName="Siti Aminah"
                 summary={{ ...FULL, upcoming_appointments: [] }}
             />,
         );
@@ -157,7 +218,13 @@ describe('PatientSummary (D-341, D-342)', () => {
     });
 
     it('kunjungan terakhir: 3 baris sesuai urutan server, tanggal ringkas zona cabang, dokter, cabang, tautan ke staff/visits/{id}', () => {
-        render(<PatientSummary patientId={7} summary={FULL} />);
+        render(
+            <PatientSummary
+                patientId={7}
+                patientName="Siti Aminah"
+                summary={FULL}
+            />,
+        );
 
         const rows = [3, 2, 1].map((id) =>
             byTest(`patient-recent-visit-${id}`),
@@ -178,7 +245,13 @@ describe('PatientSummary (D-341, D-342)', () => {
     });
 
     it('garis kiri kunjungan memakai token border-l-input (kontras ≥3:1 di --muted) dan tanpa nilai warna sendiri', () => {
-        render(<PatientSummary patientId={7} summary={FULL} />);
+        render(
+            <PatientSummary
+                patientId={7}
+                patientName="Siti Aminah"
+                summary={FULL}
+            />,
+        );
 
         const row = byTest('patient-recent-visit-3');
 
@@ -188,12 +261,21 @@ describe('PatientSummary (D-341, D-342)', () => {
     });
 
     it('"Lihat semua kunjungan" → ?tab=visits pasien ini (tautan, bukan tombol utama)', () => {
-        render(<PatientSummary patientId={7} summary={FULL} />);
+        render(
+            <PatientSummary
+                patientId={7}
+                patientName="Siti Aminah"
+                summary={FULL}
+            />,
+        );
 
         const link = screen.getByRole('link', {
             name: 'Lihat semua kunjungan',
         });
 
+        expect([...link.classList]).toEqual(
+            expect.arrayContaining(['min-h-11', 'lg:min-h-10']),
+        );
         expect(link.getAttribute('href')).toBe('/staff/patients/7?tab=visits');
         expect(byTest('patient-recent-visits').contains(link)).toBe(true);
     });
@@ -202,12 +284,13 @@ describe('PatientSummary (D-341, D-342)', () => {
         render(
             <PatientSummary
                 patientId={7}
+                patientName="Siti Aminah"
                 summary={{ ...FULL, recent_visits: [] }}
             />,
         );
 
         expect(byTest('patient-recent-visits').textContent).toContain(
-            'Belum ada kunjungan.',
+            'Belum ada kunjungan untuk Siti Aminah.',
         );
         expect(
             screen.queryByRole('link', { name: 'Lihat semua kunjungan' }),
@@ -218,6 +301,7 @@ describe('PatientSummary (D-341, D-342)', () => {
         render(
             <PatientSummary
                 patientId={7}
+                patientName="Siti Aminah"
                 summary={{ ...FULL, recent_visits: null }}
             />,
         );

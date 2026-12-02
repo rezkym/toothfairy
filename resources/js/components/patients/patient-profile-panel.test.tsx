@@ -112,6 +112,7 @@ describe('PatientProfilePanel (D-340)', () => {
         const avatar = byTest('patient-avatar');
         const heading = screen.getByRole('heading', { level: 1 });
 
+        expect(avatar.classList.contains('size-14')).toBe(true);
         expect(avatar.textContent).toBe('SA');
         expect(avatar.closest('[aria-hidden="true"]')).not.toBeNull();
         expect(heading.textContent).toBe('Siti Aminah');

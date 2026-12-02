@@ -108,7 +108,7 @@ export default function PatientShow({
                 <TemporaryAccountNotice />
 
                 {/* ≥1024px dua kolom: panel kiri (kolom samping) + isi kanan; <1024px satu kolom, panel di atas (D-340). */}
-                <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+                <div className="flex flex-col gap-3 md:gap-4 lg:flex-row lg:items-start">
                     <PatientProfilePanel
                         patient={patient}
                         clinicTimezone={clinicTimezone}
@@ -121,11 +121,12 @@ export default function PatientShow({
                         onAction={openAction}
                     />
 
-                    <div data-test="patient-content" className="min-w-0">
+                    <div data-test="patient-content" className="min-w-0 flex-1">
                         {tab === 'summary' ? (
                             summary !== null && (
                                 <PatientSummary
                                     patientId={patient.id}
+                                    patientName={patient.name}
                                     summary={summary}
                                 />
                             )

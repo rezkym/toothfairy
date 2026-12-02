@@ -77,6 +77,16 @@ export const APPOINTMENT_STATUS_TONE: Record<
     cancelled: 'neutral',
 };
 
+/** Garis kiri baris Ringkasan pasien [D-342], dengan `border-l-input` untuk tone lain. */
+export const APPOINTMENT_TONE_BORDER: Partial<
+    Record<(typeof APPOINTMENT_STATUS_TONE)[string], string>
+> = {
+    warning: 'border-l-warning-solid',
+    info: 'border-l-info-solid',
+    brand: 'border-l-primary',
+    'brand-solid': 'border-l-primary',
+};
+
 export function appointmentStatusTone(
     status: string,
 ): (typeof APPOINTMENT_STATUS_TONE)[string] {
