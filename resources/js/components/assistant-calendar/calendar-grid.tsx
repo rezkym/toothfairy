@@ -24,6 +24,7 @@ import {
     sessionHeightPx,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
+import type { SessionWidth } from '@/components/assistant-calendar/calendar-geometry';
 import {
     CALENDAR_TEXT,
     hiddenResultText,
@@ -31,7 +32,11 @@ import {
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { DragGhost } from '@/components/assistant-calendar/drag-ghost';
 import { HourAxis } from '@/components/assistant-calendar/hour-axis';
-import { SessionBlock } from '@/components/assistant-calendar/session-block';
+import {
+    MAX_LANES,
+    SessionBlock,
+    sideLabelText,
+} from '@/components/assistant-calendar/session-block';
 import type { InsertMark } from '@/components/assistant-calendar/session-block';
 import { useCalendarDrag } from '@/components/assistant-calendar/use-calendar-drag';
 import type { MoveDropRequest } from '@/components/assistant-calendar/use-calendar-drag';
@@ -95,38 +100,68 @@ function boxVariant(view: CalendarView, lanes: number): BoxVariant {
 }
 
 /**
- * Sesi di kolom sempit SAAT DIAM (D-372): Week, atau Hari dengan sesi tampil lain yang beririsan (lajur dari sesi yang tampil
- * saat diam, D-329). Dihitung dari keadaan diam agar kotak tidak hilang/muncul saat drag menambah pita samar.
+ * Konteks aturan muat yang sama untuk grid (roving tabindex, drag, "+N") dan `SessionBlock` (D-375): perangkat, tampilan,
+ * lebar kolom terukur (null sebelum diukur), dan zona sumbu (teks label kiri).
  */
-function isNarrowAtRest(
-    view: CalendarView,
-    column: CalendarColumn,
-    session: CalendarSession,
-): boolean {
-    if (view === 'week') {
-        return true;
-    }
+type FitContext = {
+    phone: boolean;
+    view: CalendarView;
+    columnPx: number | null;
+    axisTimezone: string;
+};
 
+/** Banyak lajur sesi SAAT DIAM: dari sesi yang tampil saat diam (D-329), bukan pita samar drag. */
+function restLanes(column: CalendarColumn, session: CalendarSession): number {
     const entry = assignLanes(
         column.sessions.filter((candidate) => !isEmptySession(candidate)),
     ).find((candidate) => candidate.session.id === session.id);
 
-    return (entry?.lanes ?? 1) > 1;
+    return Math.min(entry?.lanes ?? 1, MAX_LANES);
+}
+
+/**
+ * Masukan aturan muat satu sesi SAAT DIAM (D-372, D-375): kolom sempit (Week, atau Hari dengan sesi tampil lain yang
+ * beririsan) dan lebar lajur (kolom ÷ lajur). Dihitung dari keadaan diam agar kotak tidak hilang/muncul saat drag menambah
+ * pita samar.
+ */
+function sessionFitLayout(
+    context: FitContext,
+    column: CalendarColumn,
+    session: CalendarSession,
+): { narrow: boolean; width: SessionWidth | null } {
+    const lanes = restLanes(column, session);
+
+    return {
+        narrow: context.view === 'week' || lanes > 1,
+        width:
+            context.columnPx === null
+                ? null
+                : {
+                      lanePx: context.columnPx / lanes,
+                      sideLabel: sideLabelText(session, context.axisTimezone),
+                      // Sama dengan `compact` tombol teks di `SessionBlock` (R4 no. 12, D-373).
+                      compact:
+                          boxVariant(context.view, lanes) !== 'full' ||
+                          context.phone,
+                  },
+    };
 }
 
 /** Kotak yang tampil di pita menurut aturan muat (urutan tampil), dipakai roving tabindex dan drag. */
 function visibleBoxIds(
     session: CalendarSession,
-    phone: boolean,
-    narrow: boolean,
+    context: FitContext,
+    column: CalendarColumn,
 ): number[] {
     const boxes = sessionBoxes(session);
+    const layout = sessionFitLayout(context, column, session);
     const fit = fitSessionBoxes(
         sessionHeightPx(session.end_minute - session.start_minute),
         boxes.length,
         session.walk_in.available,
-        phone,
-        narrow,
+        context.phone,
+        layout.narrow,
+        layout.width,
     );
 
     return boxes.slice(0, fit.visibleCount).map((box) => box.id);
@@ -143,8 +178,7 @@ type HiddenBox = {
 function findHiddenBox(
     columns: CalendarColumn[],
     appointmentId: number,
-    phone: boolean,
-    view: CalendarView,
+    context: FitContext,
 ): HiddenBox | null {
     for (const column of columns) {
         for (const session of column.sessions) {
@@ -152,11 +186,7 @@ function findHiddenBox(
             const box = boxes.find(
                 (candidate) => candidate.id === appointmentId,
             );
-            const visible = visibleBoxIds(
-                session,
-                phone,
-                isNarrowAtRest(view, column, session),
-            );
+            const visible = visibleBoxIds(session, context, column);
 
             if (box !== undefined && !visible.includes(box.id)) {
                 return {
@@ -173,17 +203,11 @@ function findHiddenBox(
 }
 
 /** Kunci kotak unik per kolom: sesi lintas tengah malam di Week memuat pendaftaran yang sama di dua kolom. */
-function cardKeys(
-    column: CalendarColumn,
-    phone: boolean,
-    view: CalendarView,
-): string[] {
+function cardKeys(column: CalendarColumn, context: FitContext): string[] {
     return sortedSessions(column).flatMap((session) =>
-        visibleBoxIds(
-            session,
-            phone,
-            isNarrowAtRest(view, column, session),
-        ).map((id) => `${column.key}:${id}`),
+        visibleBoxIds(session, context, column).map(
+            (id) => `${column.key}:${id}`,
+        ),
     );
 }
 
@@ -290,7 +314,15 @@ export function CalendarGrid({
     const chipRefs = useRef(new Map<string, HTMLButtonElement>());
     // OQ-73: pengumuman saat kotak hasil tersembunyi di "+N" (fokus dipindah ke chip).
     const [hiddenResult, setHiddenResult] = useState('');
-    const keysByColumn = columns.map((column) => cardKeys(column, phone, view));
+    // Lebar kolom terukur (D-375): masuk aturan muat agar nama kotak ≥ NAME_MIN_PX di lebar mana pun.
+    const [columnPx, setColumnPx] = useState<number | null>(null);
+    const fitContext: FitContext = {
+        phone,
+        view,
+        columnPx,
+        axisTimezone: calendar.timezone,
+    };
+    const keysByColumn = columns.map((column) => cardKeys(column, fitContext));
     const allKeys = keysByColumn.flat();
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
     const [held, setHeld] = useState<HeldTarget | null>(null);
@@ -332,10 +364,12 @@ export function CalendarGrid({
             const column = columns.find(
                 (candidate) => candidate.key === columnKey,
             );
-            const narrow =
-                column !== undefined && isNarrowAtRest(view, column, session);
 
-            return visibleBoxIds(session, phone, narrow).filter((id) =>
+            if (column === undefined) {
+                return [];
+            }
+
+            return visibleBoxIds(session, fitContext, column).filter((id) =>
                 queued.has(id),
             );
         },
@@ -374,7 +408,12 @@ export function CalendarGrid({
         }
 
         // OQ-73: kotak hasil tersembunyi di "+N" → fokus ke chip pitanya + pengumuman.
-        const hidden = findHiddenBox(columns, pendingFocusId, phone, view);
+        const hidden = findHiddenBox(columns, pendingFocusId, {
+            phone,
+            view,
+            columnPx,
+            axisTimezone: calendar.timezone,
+        });
         const chip =
             hidden === null ? undefined : chipRefs.current.get(hidden.key);
 
@@ -388,7 +427,15 @@ export function CalendarGrid({
             );
             onPendingFocus(chip);
         }
-    }, [pendingFocusId, calendar, onPendingFocus, columns, phone, view]);
+    }, [
+        pendingFocusId,
+        calendar,
+        onPendingFocus,
+        columns,
+        phone,
+        view,
+        columnPx,
+    ]);
 
     function registerCard(key: string) {
         return (element: HTMLButtonElement | null) => {
@@ -527,7 +574,7 @@ export function CalendarGrid({
                         timezone={calendar.timezone}
                         now={showNow ? now : null}
                     />
-                    {columns.map((column) => (
+                    {columns.map((column, columnIndex) => (
                         <div
                             key={column.key}
                             className={cn(
@@ -573,7 +620,19 @@ export function CalendarGrid({
                                     />
                                 )}
                                 {/* Sesi 2px dari pembatas kolom + lajur `px-0.5` = kotak 4px dari pembatas dan antar-lajur (D-361). */}
-                                <div className="absolute inset-x-0.5 inset-y-0">
+                                <div
+                                    // Kolom pertama diukur (semua kolom selebar sama): lebar lajur untuk aturan muat (D-375).
+                                    ref={
+                                        columnIndex === 0
+                                            ? (element) =>
+                                                  observeWidth(
+                                                      element,
+                                                      setColumnPx,
+                                                  )
+                                            : undefined
+                                    }
+                                    className="absolute inset-x-0.5 inset-y-0"
+                                >
                                     {/* Lajur hanya dari pita yang dirender (D-329): saat diam sesi kosong tersembunyi tidak menyita lajur;
                                         saat drag pita samar ikut berbagi lajur. */}
                                     {assignLanes(
@@ -605,8 +664,8 @@ export function CalendarGrid({
                                                     view,
                                                     lanes,
                                                 )}
-                                                narrow={isNarrowAtRest(
-                                                    view,
+                                                layout={sessionFitLayout(
+                                                    fitContext,
                                                     column,
                                                     session,
                                                 )}
@@ -636,12 +695,8 @@ export function CalendarGrid({
                                                               drag.state,
                                                               visibleBoxIds(
                                                                   session,
-                                                                  phone,
-                                                                  isNarrowAtRest(
-                                                                      view,
-                                                                      column,
-                                                                      session,
-                                                                  ),
+                                                                  fitContext,
+                                                                  column,
                                                               ),
                                                           )
                                                         : null
@@ -681,6 +736,31 @@ export function CalendarGrid({
             </DragOverlay>
         </DndContext>
     );
+}
+
+/**
+ * Mengamati lebar elemen (ResizeObserver, dibulatkan ke px) dan mengembalikan pembersih ref React 19. Tanpa ResizeObserver
+ * (jsdom) lebar tetap `null`: hanya aturan tinggi yang berlaku.
+ */
+function observeWidth(
+    element: HTMLDivElement | null,
+    onWidth: (width: number) => void,
+): (() => void) | undefined {
+    if (element === null || typeof ResizeObserver === 'undefined') {
+        return undefined;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+        const width = Math.round(entries[0]?.contentRect.width ?? 0);
+
+        if (width > 0) {
+            onWidth(width);
+        }
+    });
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
 }
 
 /** Lebar minimum kolom (design/02 §7.4); ponsel Hari = satu dokter selebar bingkai (design/04 §14.9, D-319 (7)). */

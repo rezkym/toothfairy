@@ -85,18 +85,16 @@ export function AppointmentCard({
                 appointment.status_label,
                 appointment.source_label,
             )}
-            // Varian sempit menyembunyikan teks status, jadi `title` menyebutnya (R4 no. 4, K4r2): "Nama · Status".
-            title={
-                variant === 'full'
-                    ? appointment.patient_name
-                    : `${appointment.patient_name} · ${appointment.status_label}`
-            }
+            // Teks status bisa tidak tampak (varian sempit, atau kotak < 16rem, D-375), jadi `title` menyebutnya (R4 no. 4):
+            // "Nama · Status".
+            title={`${appointment.patient_name} · ${appointment.status_label}`}
             aria-haspopup="dialog"
             aria-expanded={isOpen}
             onClick={(event) => onOpen(event.currentTarget)}
             onKeyUp={onKeyUp}
             className={cn(
-                'flex w-full shrink-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none',
+                // `@container`: teks status menyesuaikan lebar kotak sendiri (D-375: nama ≥ 48px, tepi kotak ≤ 80px).
+                '@container flex w-full shrink-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none',
                 boxHeight(phone, fill),
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
                 // Hover tidak menghapus warna status (D-364): cincin 1px --input.
@@ -145,7 +143,7 @@ export function AppointmentCard({
                 <span
                     data-test="card-status-text"
                     className={cn(
-                        'text-xs font-medium',
+                        'text-xs font-medium @max-3xs:sr-only',
                         style.iconColor,
                         variant !== 'full' && 'sr-only',
                     )}

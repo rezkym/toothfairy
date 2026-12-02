@@ -37,6 +37,38 @@ const SLOT_PX = { desktop: 24, phone: 44 } as const;
 /** Ringkasan kolom sempit (D-372): padding 2 + label 16 + jarak 4 + tombol teks 16 + padding 2 = 40 (sesi 30 menit). */
 const SUMMARY_PX = 40;
 
+// Lebar (D-375, design/02 §7.4, design/04 §14.4): nama kotak tidak pernah di bawah NAME_MIN_PX di lebar mana pun. Perkiraan
+// deterministik dari lebar lajur terukur, tanpa mengukur teks: huruf `text-xs` ±5,5px dibulatkan ke 6px.
+/** Lebar minimum nama pasien di kotak (semua lebar layar, D-375). */
+export const NAME_MIN_PX = 48;
+/**
+ * Tepi kotak selain nama saat kotak < 16rem (teks status tersembunyi lewat container query): padding 16 + ikon 16 + jarak 8 +
+ * nomor ≤ 24 + jarak 8 + titik status 6, dibulatkan ke 80. Kotak ≥ 16rem (256px) memuat teks status terpanjang (±100px) dan
+ * tetap menyisakan ≥ 48px nama.
+ */
+export const BOX_CHROME_PX = 80;
+const TEXT_XS_CHAR_PX = 6;
+/** Padding kiri-kanan pita (`px-0.5`). */
+const BAND_PADDING_PX = 4;
+/** Tombol teks sebaris: padding `px-1` 8, lebar minimal 24. */
+const CHIP_PADDING_PX = 8;
+const CHIP_MIN_PX = 24;
+
+/** Perkiraan lebar teks `text-xs` (px) dari banyak huruf (D-375). */
+export function estimateTextPx(text: string): number {
+    return text.length * TEXT_XS_CHAR_PX;
+}
+
+/**
+ * Masukan lebar aturan muat (D-375): lebar lajur terukur (kolom ÷ lajur saat diam), teks label kiri, dan apakah "+N" ringkas.
+ * `null` = lebar belum diketahui (render pertama/test tanpa tata letak): hanya aturan tinggi yang berlaku.
+ */
+export type SessionWidth = {
+    lanePx: number;
+    sideLabel: string;
+    compact: boolean;
+};
+
 export type SessionChip =
     | { kind: 'more'; hidden: number }
     | { kind: 'all'; total: number }
@@ -111,6 +143,86 @@ export function fitSessionBoxes(
     walkIn: boolean,
     phone: boolean,
     narrow = false,
+    width: SessionWidth | null = null,
+): SessionFit {
+    let cap = count;
+
+    // Lipatan deterministik (D-375): kotak terakhir menjadi "+N" sampai setiap nama ≥ NAME_MIN_PX; bila kotak tinggal 0,
+    // bentuk ringkasan D-372 (label + "N pasien" tanpa kotak, area sentuh seluruh sesi di ponsel).
+    for (;;) {
+        const fit = fitByHeight(height, count, walkIn, phone, narrow, cap);
+
+        if (fit.visibleCount === 0 || namesFit(fit, phone, width)) {
+            return fit;
+        }
+
+        if (fit.visibleCount === 1) {
+            return summaryFit(count);
+        }
+
+        cap = fit.visibleCount - 1;
+    }
+}
+
+function summaryFit(count: number): SessionFit {
+    return {
+        ...EMPTY_FIT,
+        showLabel: true,
+        summaryOnly: true,
+        chip: { kind: 'all', total: count },
+        chipPlace: 'below',
+    };
+}
+
+/** Lebar tombol teks sebaris (perkiraan, D-375); "Daftarkan" desktop bertumpuk di label sehingga tidak dihitung. */
+function inlineChipPx(fit: SessionFit, compact: boolean): number {
+    if (fit.chip === null || fit.chipPlace !== 'inline') {
+        return 0;
+    }
+
+    let text = 'Daftarkan';
+
+    if (fit.chip.kind === 'more') {
+        text = compact ? `+${fit.chip.hidden}` : `+${fit.chip.hidden} lainnya`;
+    }
+
+    return (
+        Math.max(estimateTextPx(text) + CHIP_PADDING_PX, CHIP_MIN_PX) + GAP_PX
+    );
+}
+
+/**
+ * Setiap kotak yang tampil menyisakan ≥ NAME_MIN_PX untuk nama (D-375). Ponsel: "Daftarkan" tidak pernah sebaris kotak
+ * (memotong nama, R4 putaran 2 P2-2); jalur walk-in sesi itu lewat panel daftar sesi ("+N"/"N pasien").
+ */
+function namesFit(
+    fit: SessionFit,
+    phone: boolean,
+    width: SessionWidth | null,
+): boolean {
+    if (phone && fit.chip?.kind === 'register' && fit.chipPlace === 'inline') {
+        return false;
+    }
+
+    if (width === null) {
+        return true;
+    }
+
+    const row = width.lanePx - BAND_PADDING_PX;
+    const side = fit.sideLabel ? estimateTextPx(width.sideLabel) + GAP_PX : 0;
+    const chip = inlineChipPx(fit, width.compact);
+    const first = row - side - (fit.visibleCount === 1 ? chip : 0);
+
+    return Math.min(first, row - chip) >= NAME_MIN_PX + BOX_CHROME_PX;
+}
+
+function fitByHeight(
+    height: number,
+    count: number,
+    walkIn: boolean,
+    phone: boolean,
+    narrow: boolean,
+    cap: number,
 ): SessionFit {
     const device = phone ? 'phone' : 'desktop';
     const box = BOX_PX[device];
@@ -122,13 +234,7 @@ export function fitSessionBoxes(
     const registerPlace: ChipPlace = phone ? 'inline' : 'head';
 
     if (count > 0 && !headFits && narrow && SUMMARY_PX <= height) {
-        return {
-            ...EMPTY_FIT,
-            showLabel: true,
-            summaryOnly: true,
-            chip: { kind: 'all', total: count },
-            chipPlace: 'below',
-        };
+        return summaryFit(count);
     }
 
     if (phone && available < box) {
@@ -152,7 +258,7 @@ export function fitSessionBoxes(
     let visible = 1;
 
     while (
-        visible < count &&
+        visible < Math.min(count, cap) &&
         stacked([...head, ...Array<number>(visible + 1).fill(box)]) <= available
     ) {
         visible++;

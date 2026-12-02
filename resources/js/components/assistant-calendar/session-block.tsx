@@ -14,6 +14,7 @@ import type {
     ChipPlace,
     SessionChip,
     SessionFit,
+    SessionWidth,
 } from '@/components/assistant-calendar/calendar-geometry';
 import {
     CALENDAR_TEXT,
@@ -36,7 +37,7 @@ import { formatPlainTimeRange, zoneAbbreviation } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
-const MAX_LANES = 4;
+export const MAX_LANES = 4;
 /** Ruang minimal untuk teks alasan walk-in: jarak `gap-1` 4px + satu baris `h-4` 16px (V5c N10, D-371). */
 const REASON_ROOM_PX = 20;
 
@@ -61,10 +62,12 @@ type SessionBlockProps = {
     emptyTarget: boolean;
     variant: BoxVariant;
     /**
-     * Kolom sempit saat diam (Week atau lajur beririsan dihitung dari sesi yang tampil, D-372): sesi yang kepalanya tidak muat
-     * menjadi label + "N pasien" tanpa kotak. Dihitung dari keadaan diam agar kotak tidak hilang saat drag dimulai.
+     * Masukan aturan muat saat diam, dihitung grid (sama dengan roving tabindex/drag): `narrow` = Week atau lajur beririsan
+     * (D-372: sesi yang kepalanya tidak muat menjadi label + "N pasien" tanpa kotak); `width` = lebar lajur terukur + teks
+     * label kiri (D-375: nama kotak ≥ 48px, bila tidak kotak dilipat). Dihitung dari keadaan diam agar kotak tidak hilang saat
+     * drag dimulai.
      */
-    narrow: boolean;
+    layout: { narrow: boolean; width: SessionWidth | null };
     phone: boolean;
     columnKey: string;
     /** Zona sumbu: jam label tanpa singkatan zona bila zona cabang sama (D-311 (1)). */
@@ -105,7 +108,7 @@ export function SessionBlock({
     axisStartHour,
     emptyTarget,
     variant,
-    narrow,
+    layout,
     phone,
     columnKey,
     axisTimezone,
@@ -138,10 +141,6 @@ export function SessionBlock({
               sessionLocalTime(session.ends_at, session.branch_timezone),
           )
         : range;
-    const startTime = sessionLocalTime(
-        session.starts_at,
-        session.branch_timezone,
-    ).replace(':', '.');
     const laneCount = Math.min(lanes, MAX_LANES);
     const laneIndex = Math.min(lane, laneCount - 1);
     const boxes = sessionBoxes(session);
@@ -152,7 +151,8 @@ export function SessionBlock({
         boxes.length,
         walkIn,
         phone,
-        narrow,
+        layout.narrow,
+        layout.width,
     );
     const label = sessionLabel({
         range,
@@ -204,13 +204,7 @@ export function SessionBlock({
         <LabelCell
             sessionId={session.id}
             side
-            text={sessionStartLabel(
-                sameZone
-                    ? startTime
-                    : `${startTime} ${zoneAbbreviation(session.branch_timezone) ?? ''}`.trim(),
-                session.filled_capacity,
-                session.capacity,
-            )}
+            text={sideLabelText(session, axisTimezone)}
             overlay={overlay ? labelChip : null}
         />
     );
@@ -402,6 +396,23 @@ function bandPadding(fit: SessionFit): string {
     return fit.summaryOnly ? 'py-0.5' : 'py-1';
 }
 
+/** Teks label kiri "16.00 · 5/5" (zona cabang disebut bila berbeda dari sumbu, D-311 (1)); juga masukan lebar D-375. */
+export function sideLabelText(
+    session: CalendarSession,
+    axisTimezone: string,
+): string {
+    const startTime = sessionLocalTime(
+        session.starts_at,
+        session.branch_timezone,
+    ).replace(':', '.');
+    const start =
+        session.branch_timezone === axisTimezone
+            ? startTime
+            : `${startTime} ${zoneAbbreviation(session.branch_timezone) ?? ''}`.trim();
+
+    return sessionStartLabel(start, session.filled_capacity, session.capacity);
+}
+
 /**
  * Sel label sesi (D-362, D-372): label kecil "09.30–10.00 · 5/5" (kepala, mengisi baris) atau "09.30 · 5/5" (label kiri,
  * selebar isinya, sebaris dengan kotak pertama). Tombol "Daftarkan" desktop bertumpuk di sel yang sama (`grid`, kolom/baris
@@ -451,7 +462,8 @@ function textButtonPlace(
         // Bertumpuk di sel label (D-372): menutup label selebar sel; latar sama dengan permukaan grid, tanpa z-index.
         return cn(
             // Sudut lurus: sudut membulat pada tombol 16px membiarkan ujung huruf label mengintip di sudut.
-            'col-start-1 row-start-1 w-full justify-start rounded-none bg-card px-1 hover:bg-card hover:text-foreground',
+            // Tanpa padding kiri: teks rata dengan label yang ditutupnya (R4 putaran 2 P2-5).
+            'col-start-1 row-start-1 w-full justify-start rounded-none bg-card px-0 hover:bg-card hover:text-foreground',
             place === 'head' && fit.showLabel ? 'h-4' : 'h-full',
         );
     }

@@ -274,7 +274,7 @@ describe('AppointmentCard — varian sempit (Week 160px, lajur beririsan)', () =
 
     // R4 no. 4 (orchestrator K4r2): di varian sempit teks status tidak tampak, jadi `title` menyebut "Nama · Status".
     it.each(['narrow', 'tiny'] as const)(
-        '%s: title "Nama · Status"; varian penuh tetap nama saja',
+        '%s: title "Nama · Status"',
         (variant) => {
             const { card } = renderCard({ appointment, variant });
 
@@ -283,6 +283,20 @@ describe('AppointmentCard — varian sempit (Week 160px, lajur beririsan)', () =
             );
         },
     );
+
+    // D-375: lebar minimum nama 48px berhitung dengan tepi kotak 80px; teks status penuh tidak tampak saat kotak < 16rem
+    // (container query), jadi `title` selalu "Nama · Status".
+    it('full: kotak adalah container; teks status sr-only di bawah 16rem; title "Nama · Status"', () => {
+        const { card } = renderCard({ appointment, variant: 'full' });
+
+        expect(card.className).toContain('@container');
+        expect(byTest(card, 'card-status-text')?.className).toContain(
+            '@max-3xs:sr-only',
+        );
+        expect(card.getAttribute('title')).toBe(
+            'Vivi Namaga · Sedang Diperiksa',
+        );
+    });
 
     it('tiny (< 120px): hanya nomor + inisial nama; aria-label tetap lengkap', () => {
         const { card } = renderCard({ appointment, variant: 'tiny' });

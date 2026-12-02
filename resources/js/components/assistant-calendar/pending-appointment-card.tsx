@@ -57,11 +57,12 @@ export function PendingAppointmentCard({
     const boxRef = useRef<HTMLButtonElement | null>(null);
     const showActions = !phone && (pending.can_approve || pending.can_reject);
     const isReschedule = pending.is_reschedule_request;
-    // Ambang sempit (container query): kotak "Pindah jadwal" punya dua label, jadi teks disembunyikan lebih awal (24rem,
-    // V5c N8); kotak menunggu biasa 16rem (V5b N1). Kelas ditulis utuh agar terdeteksi Tailwind.
-    const narrowAt = isReschedule
-        ? { text: '@max-sm:sr-only', dot: '@max-sm:block' }
-        : { text: '@max-3xs:sr-only', dot: '@max-3xs:block' };
+    // Status tetap berteks untuk mouse saat badge/label tidak tampak (D-375, seperti D-374).
+    const boxTitle = [
+        pending.patient_name,
+        CALENDAR_TEXT.pendingBadge,
+        ...(isReschedule ? [CALENDAR_TEXT.rescheduleRequest] : []),
+    ].join(' · ');
 
     function registerBox(element: HTMLButtonElement | null): void {
         boxRef.current = element;
@@ -93,7 +94,7 @@ export function PendingAppointmentCard({
                     range,
                     isReschedule,
                 )}
-                title={pending.patient_name}
+                title={boxTitle}
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
                 onClick={(event) => onOpen(event.currentTarget)}
@@ -105,7 +106,7 @@ export function PendingAppointmentCard({
                 />
                 <span
                     data-test="card-name"
-                    // Nama mendapat prioritas lebar (V5 B11): basis lebar isi, label dan badge menyusut lebih dulu.
+                    // Nama satu-satunya yang menyusut (D-375): penanda di kanannya utuh atau tidak tampak.
                     className="min-w-0 flex-auto truncate text-sm font-medium text-foreground"
                 >
                     {variant === 'tiny'
@@ -116,7 +117,7 @@ export function PendingAppointmentCard({
                     <span
                         data-test="pending-reschedule"
                         title={CALENDAR_TEXT.rescheduleRequest}
-                        className="flex min-w-0 shrink-4 items-center gap-1 text-xs font-medium text-muted-foreground"
+                        className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground"
                     >
                         <CalendarClock
                             aria-hidden="true"
@@ -124,7 +125,7 @@ export function PendingAppointmentCard({
                         />
                         <span
                             className={cn(
-                                'truncate @max-sm:sr-only',
+                                'whitespace-nowrap @max-sm:sr-only',
                                 variant !== 'full' && 'sr-only',
                             )}
                         >
@@ -132,28 +133,29 @@ export function PendingAppointmentCard({
                         </span>
                     </span>
                 )}
+                {!isReschedule && (
+                    // Penanda tunggal saat badge hilang (< 16rem, D-375): titik warning tanpa pil. Kotak pindah jadwal
+                    // memakai ikon kalender sebagai penanda tunggalnya.
+                    <span
+                        data-test="pending-dot"
+                        aria-hidden="true"
+                        className={cn(
+                            'hidden size-1.5 shrink-0 rounded-full bg-warning-solid @max-3xs:block',
+                            variant === 'tiny' && 'block',
+                        )}
+                    />
+                )}
                 {variant !== 'tiny' && (
+                    // Pil utuh atau tidak tampak sama sekali (design/04 §5: tidak pernah terpotong; D-375).
                     <Badge
                         tone="warning"
                         className={cn(
-                            'min-w-0 shrink-4 justify-start',
+                            'shrink-0 @max-3xs:hidden',
                             showActions &&
                                 'group-focus-within/pending:opacity-0 group-hover/pending:opacity-0',
                         )}
-                        title={CALENDAR_TEXT.pendingBadge}
                     >
-                        {/* Kotak sempit (< 16rem): teks sr-only, tampak titik warning; lebih lebar: teks elipsis (V5b N1). */}
-                        <span
-                            data-test="pending-badge-dot"
-                            aria-hidden="true"
-                            className={cn(
-                                'hidden size-1.5 shrink-0 rounded-full bg-warning-solid',
-                                narrowAt.dot,
-                            )}
-                        />
-                        <span className={cn('truncate', narrowAt.text)}>
-                            {CALENDAR_TEXT.pendingBadge}
-                        </span>
+                        <span>{CALENDAR_TEXT.pendingBadge}</span>
                     </Badge>
                 )}
             </button>
