@@ -74,7 +74,7 @@ it('ACCESS-10, D-171, D-332: h1, judul halaman, tombol utama Beri delegasi, h2 s
         ->assertSeeIn('[data-test="delegation-detail-list"] dd:has-text("Cabang Makassar")', 'Cabang Makassar');
     // Bentuk ringkas (1440px): urut Cabang tetap tersedia lewat "Urutkan menurut".
     $page->resize(1440, 900)->refresh()
-        ->click('[aria-labelledby="delegations-h"] [data-slot="data-table-top"] [role="combobox"]')
+        ->click('[aria-labelledby="delegations-h"] [data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]')
         ->assertPresent('[role="option"]:has-text("Cabang")');
 });
 

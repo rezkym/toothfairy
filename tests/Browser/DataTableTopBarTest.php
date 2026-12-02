@@ -7,6 +7,8 @@ use App\Models\Branch;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
+use App\Models\MedicalEditDelegation;
+use App\Models\MedicalEditDelegationRequest;
 use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -464,3 +466,136 @@ it('D-331, R4: Persetujuan — mencentang satu baris memunculkan kartu "Setujui 
         $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])->assertScript('document.activeElement.dataset.test', 'approve-selected-button');
     }
 })->with([1440, 390]);
+
+/**
+ * `staff/delegations` (D-332 + D-331): dokter ATAU asisten dengan 11 delegasi dan 11 permintaan (dua halaman tiap daftar).
+ * Dokter: tiap baris milik asisten berbeda; asisten: semua baris miliknya (satu dokter, satu cabang).
+ *
+ * @return array{0: string, 1: string} kunci jumlah baris [delegasi, permintaan] untuk peran ini
+ */
+function topBarDelegations(string $role): array
+{
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    $mine = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
+    foreach (range(1, 11) as $number) {
+        $assistant = $role === 'asisten' ? $mine : User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => sprintf('Asisten %02d', $number)]);
+        MedicalEditDelegation::factory()->create([
+            'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
+            'allowed_fields' => ['complaint', 'diagnosis'], 'valid_until' => CarbonImmutable::parse('2036-11-20 09:00:00')->addDays($number),
+        ]);
+        MedicalEditDelegationRequest::factory()->create([
+            'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
+            'requested_fields' => ['complaint', 'odontogram'], 'requested_valid_until' => CarbonImmutable::parse('2036-11-20 09:00:00')->addDays($number),
+            'can_manage_visibility' => true, 'reason' => 'Membantu melengkapi catatan kunjungan.',
+        ]);
+    }
+    test()->actingAs($role === 'asisten' ? $mine : $owner);
+
+    return $role === 'asisten' ? ['my_delegations_per_page', 'my_requests_per_page'] : ['delegations_per_page', 'requests_per_page'];
+}
+
+it('D-331, D-332: staff/delegations — satu cari bersama rata kanan di atas (selebar penuh di ponsel); kolom sempit (768/1024/1440): "Urutkan menurut" kiri dan "Baris per halaman" kanan, pemilih rata kanan kolom; 1600 (tabel): "Baris per halaman" kiri; baris bawah tanpa per-page; tanpa gulir samping', function (string $role, int $width) {
+    topBarDelegations($role);
+
+    $page = topBarPage('/staff/delegations', $width, '@delegations-heading');
+    $g = $page->script('() => {
+        const visible = (el) => el.offsetParent !== null;
+        const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width }; };
+        const columns = [...document.querySelectorAll(\'section[aria-labelledby="delegations-h"], section[aria-labelledby="delegation-requests-h"]\')].filter(visible);
+        const searches = [...document.querySelectorAll(\'input[type="search"]\')];
+        const searchGroup = searches[0].closest(\'[data-slot="data-table-search"]\');
+        const cols = columns.map((column) => {
+            const perPage = column.querySelector(\'[data-slot="data-table-per-page"]\');
+            const controls = column.querySelector(\'[data-slot="data-table-controls"]\');
+            const sortLabel = [...controls.querySelectorAll(\'label\')].find((label) => label.textContent === "Urutkan menurut");
+            const range = column.querySelector(\'[data-slot="pagination-range"]\');
+
+            return {
+                column: box(column), perPage: box(perPage), select: box(perPage.querySelector(\'[role="combobox"]\')),
+                sortLeft: sortLabel && visible(sortLabel) ? sortLabel.getBoundingClientRect().left : null,
+                bottomCombobox: range ? range.parentElement.querySelectorAll(\'[role="combobox"]\').length : null,
+            };
+        });
+        const frame = document.querySelector(\'[data-slot="table-frame"]\');
+
+        return { searchCount: searches.length, search: box(searchGroup), searchField: box(searches[0]), cols, frame: box(frame), pageScroll: document.documentElement.scrollWidth > window.innerWidth };
+    }');
+
+    expect($g['searchCount'])->toBe(1, 'satu kolom cari bersama')
+        ->and($g['pageScroll'])->toBeFalse("tanpa gulir samping di {$width}px")
+        ->and(count($g['cols']))->toBe($width >= 768 ? 2 : 1);
+    foreach ($g['cols'] as $index => $col) {
+        expect($col['bottomCombobox'])->toBe(0, "baris bawah tanpa Baris per halaman (kolom {$index}, {$width}px)")
+            // Cari di atas tiap kolom.
+            ->and($g['search']['bottom'])->toBeLessThanOrEqual($col['perPage']['top'] + 1);
+    }
+    if ($width >= 768) {
+        $rightmost = max($g['cols'][0]['column']['right'], $g['cols'][1]['column']['right']);
+        expect(abs($g['search']['right'] - $rightmost))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, 'cari rata kanan di atas');
+        foreach ([0, 1] as $index) {
+            $col = $g['cols'][$index];
+            if ($col['column']['width'] < ASSISTANTS_THRESHOLD) {
+                // Kolom sempit (bentuk daftar): "Urutkan menurut" kiri, "Baris per halaman" kanan, pemilih rata kanan kolom (R4).
+                expect($col['sortLeft'])->not->toBeNull("Urutkan menurut tampil di kolom {$index} ({$width}px)")
+                    ->and($col['sortLeft'])->toBeLessThan($col['perPage']['left'])
+                    ->and(abs($col['select']['right'] - $col['column']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "pemilih rata kanan kolom {$index} di {$width}px");
+            } else {
+                // Bentuk tabel: "Baris per halaman" di kiri atas tabel.
+                expect(abs($col['perPage']['left'] - $col['column']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "per-page kiri kolom {$index} di {$width}px");
+            }
+        }
+        expect($width === 1600 ? $g['cols'][0]['column']['width'] : 0)->toBeGreaterThanOrEqual($width === 1600 ? ASSISTANTS_THRESHOLD : 0, '1600px = bentuk tabel')
+            ->and($width < 1600 ? $g['cols'][0]['column']['width'] : 0)->toBeLessThan(ASSISTANTS_THRESHOLD);
+    } else {
+        // Ponsel: cari selebar layar (setara lebar bingkai); pemilih per-page rata kanan bingkai.
+        expect(abs($g['searchField']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and(abs($g['searchField']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
+            ->and(abs($g['cols'][0]['select']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE);
+    }
+})->with(['dokter', 'asisten'])->with([390, 768, 1024, 1440, 1600, 1920]);
+
+it('D-331, D-332: staff/delegations — mengganti "Baris per halaman" kembali ke halaman 1 (1440) dan di 390 mempertahankan tab=permintaan', function (string $role) {
+    [$delegationsKey, $requestsKey] = topBarDelegations($role);
+
+    $page = topBarPage('/staff/delegations?'.($role === 'asisten' ? 'my_delegations_page' : 'delegations_page').'=2', 1440, '@delegations-heading');
+    $page->click('[aria-labelledby="delegations-h"] [data-slot="data-table-per-page"] [role="combobox"]')
+        ->click('[role="option"]:has-text("20")')
+        ->assertQueryStringHas($delegationsKey, '20')
+        ->assertQueryStringMissing($role === 'asisten' ? 'my_delegations_page' : 'delegations_page');
+
+    $phone = topBarPage('/staff/delegations?tab=permintaan&'.($role === 'asisten' ? 'my_requests_page' : 'requests_page').'=2', 390, '@delegation-requests-heading');
+    $phone->click('[aria-labelledby="delegation-requests-h"] [data-slot="data-table-per-page"] [role="combobox"]')
+        ->click('[role="option"]:has-text("20")')
+        ->assertQueryStringHas($requestsKey, '20')
+        ->assertQueryStringHas('tab', 'permintaan')
+        ->assertQueryStringMissing($role === 'asisten' ? 'my_requests_page' : 'requests_page')
+        ->assertAttribute('@delegations-view-permintaan', 'aria-checked', 'true');
+})->with(['dokter', 'asisten']);
+
+it('D-331, D-332, design/07 §5: staff/delegations 390px — urutan Tab cari → segmen → "Urutkan menurut" → "Baris per halaman" → tabel, cincin fokus di tiap perhentian', function (string $role) {
+    topBarDelegations($role);
+
+    $page = topBarPage('/staff/delegations', 390, '@delegations-heading');
+    $page->script("() => document.querySelector('#delegation-search').focus()");
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('#delegation-search', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("role")', 'radio')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-test="delegations-view-switch"] [role="radio"][aria-checked="true"]', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Urutkan menurut')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[aria-labelledby="delegations-h"] [data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]', ['Tab'])
+        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    // Perhentian berikutnya ada SESUDAH "Baris per halaman" menurut urutan DOM dan bukan kontrol bar atas lagi. Dokter: tombol
+    // dalam baris tabel; asisten: baris ponsel tanpa tombol (Detail hanya di bentuk tabel), jadi perhentian jatuh ke paginasi bawah.
+    $page->keys('[aria-labelledby="delegations-h"] [data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+        ->assertScript('(document.querySelector(\'[aria-labelledby="delegations-h"] [data-slot="data-table-per-page"] [role="combobox"]\').compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0', true)
+        ->assertScript('document.activeElement.closest(\'[data-slot="data-table-controls"]\') === null', true)
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    if ($role === 'dokter') {
+        $page->assertScript('document.activeElement.closest(\'[data-test="delegation-table"]\') !== null', true);
+    }
+})->with(['dokter', 'asisten']);
