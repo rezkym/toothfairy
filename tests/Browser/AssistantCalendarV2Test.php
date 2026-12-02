@@ -167,8 +167,9 @@ it('D-316 (2) (4) (5), design/04 §14.11, §14.13 [08 §3d]: drag pointer ke pit
     $range = cal2Range($target);
     $band = '[data-test="calendar-session-'.$target->id.'"]';
 
-    $page = calPage();
-    calPointerDragTo($page, '[data-test="calendar-card-'.$budi->id.'"]', calPoint($page, $band, 120));
+    // D-328: sesi tujuan kosong baru dirender setelah drag dimulai, jadi posisinya diukur sesudah langkah pertama.
+    $page = calPage()->assertMissing($band);
+    cal2PointerDragToHidden($page, '[data-test="calendar-card-'.$budi->id.'"]', $band, 120);
 
     // Tujuan sah: cincin 2px --primary + latar --primary-soft; teks bantu hantu "Pindah ke {jam}–{jam} (sisa n)".
     $page->assertPresent(CAL_GHOST)
@@ -612,7 +613,9 @@ it('D-328, design/04 §14.11 [08 §3d]: drag dibatalkan (lepas di luar pita, Esc
     // Lepas di sesi kosong lalu "Kembali" di dialog: tanpa request, pita kosong hilang.
     cal2PointerDragToHidden($page, $box, $band, 60);
     calPointerUp($page);
+    // Klik setelah dialog diam (CAL_DIALOG_SETTLED, BR2-LAPORAN §3: masukan saat animasi buka sesudah drag pointer bisa hilang).
     $page->assertPresent(CAL_MOVE_DIALOG)->assertPresent($band)
+        ->assertScript(CAL_DIALOG_SETTLED, true)
         ->click(CAL_MOVE_DIALOG.' button:has-text("Kembali")')
         ->assertMissing(CAL_MOVE_DIALOG)->assertMissing($band);
     expect(Appointment::query()->where('appointment_session_id', $target->id)->count())->toBe(0);
