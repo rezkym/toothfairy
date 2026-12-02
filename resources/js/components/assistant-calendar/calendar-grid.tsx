@@ -5,6 +5,7 @@ import type { BoxVariant } from '@/components/assistant-calendar/appointment-car
 import { ColumnGaps } from '@/components/assistant-calendar/column-gaps';
 import { ColumnHeader } from '@/components/assistant-calendar/column-header';
 import {
+    isEmptySession,
     isSameSession,
     isValidTarget,
     othersInSource,
@@ -179,6 +180,30 @@ function insertMarkFor(
     return last === undefined ? null : { id: last, edge: 'after' };
 }
 
+/** Pita tujuan yang dilepas di sesi kosong: tetap tampil samar selama dialog Pindahkan untuk pendaftaran itu terbuka. */
+type HeldTarget = { appointmentId: number; sessionId: number };
+
+/**
+ * Sesi kosong yang digambar (D-328): saat drag hanya tujuan sah (pita samar), dan tujuan yang baru dilepas selama dialog
+ * Pindahkan pendaftaran itu terbuka. Sesi kosong lain tidak digambar.
+ */
+function showsEmptySession(
+    drag: DragState | null,
+    target: DragTarget,
+    held: HeldTarget | null,
+    movingAppointmentId: number | null,
+): boolean {
+    if (drag !== null) {
+        return isValidTarget(drag, target);
+    }
+
+    return (
+        held !== null &&
+        held.appointmentId === movingAppointmentId &&
+        held.sessionId === target.session.id
+    );
+}
+
 function isDropTarget(drag: DragState | null, target: DragTarget): boolean {
     return (
         drag !== null &&
@@ -222,6 +247,18 @@ export function CalendarGrid({
     const keysByColumn = columns.map((column) => cardKeys(column, phone));
     const allKeys = keysByColumn.flat();
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
+    const [held, setHeld] = useState<HeldTarget | null>(null);
+    const [previousMoving, setPreviousMoving] = useState(movingAppointmentId);
+
+    // Dialog Pindahkan ditutup (batal atau sukses): pita tujuan samar tidak lagi ditahan.
+    if (previousMoving !== movingAppointmentId) {
+        setPreviousMoving(movingAppointmentId);
+
+        if (movingAppointmentId === null) {
+            setHeld(null);
+        }
+    }
+
     const activeKey =
         focusedKey !== null && allKeys.includes(focusedKey)
             ? focusedKey
@@ -241,7 +278,17 @@ export function CalendarGrid({
         },
         cardElement: (key) => cardRefs.current.get(key),
         sessionElement: (key) => sessionRefs.current.get(key),
-        onMoveRequest,
+        onMoveRequest: (request) => {
+            setHeld(
+                request.intent.kind === 'reschedule'
+                    ? {
+                          appointmentId: request.appointment.id,
+                          sessionId: request.intent.target_session_id,
+                      }
+                    : null,
+            );
+            onMoveRequest(request);
+        },
         onDraggingChange,
     });
     const dragSourceId =
@@ -447,65 +494,92 @@ export function CalendarGrid({
                                     axisStartHour={axis.start_hour}
                                 />
                                 <div className="absolute inset-x-1 inset-y-0">
+                                    {/* Lajur dari semua sesi (termasuk kosong): pita tampil tidak bergeser saat sesi kosong muncul (D-328). */}
                                     {assignLanes(column.sessions).map(
-                                        ({ session, lane, lanes }) => (
-                                            <SessionBlock
-                                                key={session.id}
-                                                session={session}
-                                                lane={lane}
-                                                lanes={lanes}
-                                                axisStartHour={axis.start_hour}
-                                                variant={boxVariant(
-                                                    view,
-                                                    lanes,
-                                                )}
-                                                phone={phone}
-                                                columnKey={column.key}
-                                                axisTimezone={calendar.timezone}
-                                                openAppointmentId={
-                                                    openAppointmentId
-                                                }
-                                                newAppointmentIds={
-                                                    newAppointmentIds
-                                                }
-                                                activeCardKey={activeKey}
-                                                dragSourceId={dragSourceId}
-                                                isDropTarget={isDropTarget(
+                                        ({ session, lane, lanes }) => {
+                                            const empty =
+                                                isEmptySession(session);
+
+                                            if (
+                                                empty &&
+                                                !showsEmptySession(
                                                     drag.state,
                                                     {
                                                         columnKey: column.key,
                                                         session,
                                                     },
-                                                )}
-                                                insertMark={
-                                                    drag.state?.source
-                                                        .columnKey ===
-                                                    column.key
-                                                        ? insertMarkFor(
-                                                              drag.state,
-                                                              visibleBoxIds(
-                                                                  session,
-                                                                  phone,
-                                                              ),
-                                                          )
-                                                        : null
-                                                }
-                                                registerCard={registerCard}
-                                                registerSession={
-                                                    registerSession
-                                                }
-                                                registerChip={registerChip}
-                                                onOpenAppointment={
-                                                    onOpenAppointment
-                                                }
-                                                onOpenWalkIn={onOpenWalkIn}
-                                                onOpenSessionList={
-                                                    onOpenSessionList
-                                                }
-                                                onReject={onReject}
-                                                onChanged={onChanged}
-                                            />
-                                        ),
+                                                    held,
+                                                    movingAppointmentId,
+                                                )
+                                            ) {
+                                                return null;
+                                            }
+
+                                            return (
+                                                <SessionBlock
+                                                    key={session.id}
+                                                    session={session}
+                                                    lane={lane}
+                                                    lanes={lanes}
+                                                    axisStartHour={
+                                                        axis.start_hour
+                                                    }
+                                                    emptyTarget={empty}
+                                                    variant={boxVariant(
+                                                        view,
+                                                        lanes,
+                                                    )}
+                                                    phone={phone}
+                                                    columnKey={column.key}
+                                                    axisTimezone={
+                                                        calendar.timezone
+                                                    }
+                                                    openAppointmentId={
+                                                        openAppointmentId
+                                                    }
+                                                    newAppointmentIds={
+                                                        newAppointmentIds
+                                                    }
+                                                    activeCardKey={activeKey}
+                                                    dragSourceId={dragSourceId}
+                                                    isDropTarget={isDropTarget(
+                                                        drag.state,
+                                                        {
+                                                            columnKey:
+                                                                column.key,
+                                                            session,
+                                                        },
+                                                    )}
+                                                    insertMark={
+                                                        drag.state?.source
+                                                            .columnKey ===
+                                                        column.key
+                                                            ? insertMarkFor(
+                                                                  drag.state,
+                                                                  visibleBoxIds(
+                                                                      session,
+                                                                      phone,
+                                                                  ),
+                                                              )
+                                                            : null
+                                                    }
+                                                    registerCard={registerCard}
+                                                    registerSession={
+                                                        registerSession
+                                                    }
+                                                    registerChip={registerChip}
+                                                    onOpenAppointment={
+                                                        onOpenAppointment
+                                                    }
+                                                    onOpenWalkIn={onOpenWalkIn}
+                                                    onOpenSessionList={
+                                                        onOpenSessionList
+                                                    }
+                                                    onReject={onReject}
+                                                    onChanged={onChanged}
+                                                />
+                                            );
+                                        },
                                     )}
                                 </div>
                                 {showNow && (

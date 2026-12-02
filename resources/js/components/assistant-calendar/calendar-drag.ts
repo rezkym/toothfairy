@@ -51,6 +51,14 @@ export function sessionBoxes(session: CalendarSession): CalendarSessionBox[] {
     ];
 }
 
+/**
+ * Sesi kosong (D-328): tanpa satu kotak pun (janji temu tampil + pending). Tidak digambar saat diam; saat drag muncul samar
+ * bila tujuan sah. Sesi yang hanya berisi pending atau pasien berstatus akhir bukan sesi kosong.
+ */
+export function isEmptySession(session: CalendarSession): boolean {
+    return sessionBoxes(session).length === 0;
+}
+
 /** Sesi kolom urut jam mulai lalu `id` (urutan tampil dan urutan berhenti keyboard). */
 export function sortedSessions(column: CalendarColumn): CalendarSession[] {
     return [...column.sessions].sort(

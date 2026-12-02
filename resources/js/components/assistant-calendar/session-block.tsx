@@ -59,6 +59,8 @@ type SessionBlockProps = {
     lane: number;
     lanes: number;
     axisStartHour: number;
+    /** Sesi kosong yang digambar hanya sebagai tujuan drag (D-328): pita samar tanpa "Daftarkan", chip, atau alasan. */
+    emptyTarget: boolean;
     variant: BoxVariant;
     phone: boolean;
     columnKey: string;
@@ -98,6 +100,7 @@ export function SessionBlock({
     lane,
     lanes,
     axisStartHour,
+    emptyTarget,
     variant,
     phone,
     columnKey,
@@ -134,10 +137,12 @@ export function SessionBlock({
     const laneCount = Math.min(lanes, MAX_LANES);
     const laneIndex = Math.min(lane, laneCount - 1);
     const boxes = sessionBoxes(session);
+    // Pita tujuan sesi kosong bukan jalur walk-in (D-328): walk-in ke sesi kosong lewat halaman Walk-in.
+    const walkIn = session.walk_in.available && !emptyTarget;
     const fit = fitSessionBoxes(
         sessionHeightPx(session.end_minute - session.start_minute),
         boxes.length,
-        session.walk_in.available,
+        walkIn,
         phone,
     );
     const label = sessionLabel({
@@ -180,9 +185,7 @@ export function SessionBlock({
             className={cn(
                 'group absolute top-(--slot-top) flex h-(--slot-height) flex-col gap-2 rounded-lg border-l-2 border-border',
                 fit.singleControl ? 'px-1 py-0' : 'overflow-hidden p-1',
-                isDropTarget
-                    ? 'bg-primary-soft ring-2 ring-primary'
-                    : 'bg-muted',
+                bandSurface(isDropTarget, emptyTarget),
                 LANE_WIDTH[laneCount - 1],
                 LANE_LEFT[laneCount - 1][laneIndex],
             )}
@@ -191,7 +194,10 @@ export function SessionBlock({
                 <p
                     data-test={`calendar-session-label-${session.id}`}
                     // Di atas garis waktu sekarang (V5 C2): lapisan z-20 + latar pita agar teks tidak tertembus garis.
-                    className="relative z-20 h-4 shrink-0 truncate bg-muted text-xs leading-4 font-medium text-muted-foreground tabular-nums"
+                    className={cn(
+                        'relative z-20 h-4 shrink-0 truncate text-xs leading-4 font-medium text-muted-foreground tabular-nums',
+                        emptyTarget && !isDropTarget ? 'bg-card' : 'bg-muted',
+                    )}
                 >
                     {sessionShortLabel(
                         shortRange,
@@ -324,7 +330,8 @@ export function SessionBlock({
                 />
             )}
             {/* Alasan walk-in hanya bila sisa ruang ≥ jarak + satu baris teks (V5c N10); selain itu di title/aria-label pita. */}
-            {!session.walk_in.available &&
+            {!emptyTarget &&
+                !session.walk_in.available &&
                 session.walk_in.reason !== null &&
                 fit.spareHeight >= REASON_ROOM_PX && (
                     <p
@@ -337,6 +344,18 @@ export function SessionBlock({
                 )}
         </div>
     );
+}
+
+/**
+ * Permukaan pita: tujuan sah di bawah drag = cincin + `--primary-soft`; sesi kosong yang muncul saat drag = samar (latar
+ * `--card`, garis putus-putus `--border`, D-328); selain itu `--muted` dengan garis kiri (D-318).
+ */
+function bandSurface(isDropTarget: boolean, emptyTarget: boolean): string {
+    if (isDropTarget) {
+        return 'bg-primary-soft ring-2 ring-primary';
+    }
+
+    return emptyTarget ? 'border border-dashed bg-card' : 'bg-muted';
 }
 
 /**
