@@ -78,20 +78,45 @@ describe('PatientTabs (menu tegak, D-340)', () => {
 
         expect(nav.className).toContain('overflow-x-auto');
         expect(nav.className).toContain('lg:overflow-visible');
+        expect([...list!.classList]).toEqual(
+            expect.arrayContaining([
+                'flex',
+                'w-max',
+                'gap-1',
+                'rounded-tab-strip',
+                'bg-tab-strip',
+                'p-1.5',
+            ]),
+        );
         expect(list?.className).toContain('lg:flex-col');
         expect(list?.className).toContain('lg:w-full');
         expect(list?.className).not.toMatch(/(^|\s)(lg:)?order-/);
     });
 
-    it('tautan: bukan pill (tanpa rounded-full), target ≥44px di ponsel, aria-current pada bagian aktif saja', () => {
+    it('tautan pil di ponsel dan menu tegak di desktop, aria-current pada bagian aktif saja', () => {
         render(<PatientTabs patientId={5} active="visits" canViewClinical />);
 
         for (const name of ['Ringkasan', 'Kunjungan', 'Lampiran', 'Kontrol']) {
             const link = screen.getByRole('link', { name });
 
-            expect(link.className).not.toContain('rounded-full');
-            expect(link.className).toContain('min-h-11');
-            expect(link.className).toContain('lg:min-h-10');
+            expect([...link.classList]).toEqual(
+                expect.arrayContaining([
+                    'rounded-full',
+                    'px-4',
+                    'h-11',
+                    'md:h-10',
+                    'lg:h-10',
+                    'lg:rounded-lg',
+                    'lg:px-3',
+                    'lg:gap-3',
+                ]),
+            );
+            expect(link.querySelectorAll('svg')).toHaveLength(2);
+            expect(
+                link
+                    .querySelector('svg:last-child')
+                    ?.classList.contains('lg:block'),
+            ).toBe(true);
         }
 
         expect(
@@ -112,9 +137,26 @@ describe('PatientTabs (menu tegak, D-340)', () => {
         const active = screen.getByRole('link', { name: 'Lampiran' });
         const idle = screen.getByRole('link', { name: 'Kontrol' });
 
-        expect(active.className).toContain('bg-accent');
-        expect(active.className).toContain('font-semibold');
-        expect(idle.className).not.toContain('font-semibold');
+        expect([...active.classList]).toEqual(
+            expect.arrayContaining([
+                'bg-tab-active',
+                'text-primary-foreground',
+                'shadow-tab',
+                'lg:bg-primary-soft',
+                'lg:font-semibold',
+                'lg:text-foreground',
+                'lg:shadow-none',
+            ]),
+        );
+        expect([...idle.classList]).toEqual(
+            expect.arrayContaining([
+                'text-muted-foreground',
+                'hover:bg-card',
+                'hover:text-foreground',
+                'lg:text-foreground',
+                'lg:hover:bg-accent',
+            ]),
+        );
         expect(active.className).not.toMatch(/#|\[/);
     });
 

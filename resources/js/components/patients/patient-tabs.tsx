@@ -1,10 +1,12 @@
 import { Link } from '@inertiajs/react';
 import {
     CalendarClock,
+    ChevronRight,
     ClipboardList,
     LayoutGrid,
     Paperclip,
 } from 'lucide-react';
+import { FOCUS_RING } from '@/components/patients/patient-link-styles';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/staff/patients';
 
@@ -28,10 +30,6 @@ const TABS = [
 
 export type PatientTab = (typeof TABS)[number]['value'];
 
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
-const FOCUS_RING =
-    'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-
 /** Tab yang boleh tampil: tab klinis hanya bila server menandai `can_view_clinical` (D-244 butir 4). */
 function availableTabs(canViewClinical: boolean) {
     return TABS.filter((item) => canViewClinical || !item.clinical);
@@ -48,8 +46,8 @@ export function patientTab(url: string, canViewClinical: boolean): PatientTab {
 }
 
 /**
- * Menu bagian `staff/patients/show` (design/03 §7, D-340, menggantikan tab pill): daftar tegak di panel kiri mulai 1024px; di
- * bawahnya satu baris yang bisa digeser. Tanpa hak klinis hanya "Ringkasan" yang tersisa, sehingga menu tidak dirender sama
+ * Menu bagian `staff/patients/show` (design/03 §7a, D-340, D-342): daftar tegak di panel kiri mulai 1024px; di
+ * bawahnya tab pil yang bisa digeser. Tanpa hak klinis hanya "Ringkasan" yang tersisa, sehingga menu tidak dirender sama
  * sekali (Admin, Superadmin) [D-242 butir 2].
  */
 export function PatientTabs({
@@ -71,9 +69,9 @@ export function PatientTabs({
         <nav
             aria-label="Bagian pasien"
             data-test="patient-tabs"
-            className="-mx-1 overflow-x-auto lg:mx-0 lg:overflow-visible"
+            className="overflow-x-auto lg:overflow-visible"
         >
-            <ul className="flex w-max gap-1 p-1 lg:w-full lg:flex-col lg:p-0">
+            <ul className="flex w-max gap-1 rounded-tab-strip bg-tab-strip p-1.5 lg:w-full lg:flex-col lg:rounded-none lg:bg-transparent lg:bg-none lg:p-0">
                 {tabs.map((item) => {
                     const isActive = item.value === active;
                     const Icon = item.icon;
@@ -91,15 +89,19 @@ export function PatientTabs({
                                 preserveScroll
                                 aria-current={isActive ? 'page' : undefined}
                                 className={cn(
-                                    'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap lg:min-h-10 lg:w-full',
+                                    'flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap md:h-10 lg:h-10 lg:gap-3 lg:rounded-lg lg:px-3',
                                     FOCUS_RING,
                                     isActive
-                                        ? 'bg-accent font-semibold text-foreground'
-                                        : 'font-medium text-muted-foreground hover:bg-accent',
+                                        ? 'bg-tab-active text-primary-foreground shadow-tab lg:bg-primary-soft lg:font-semibold lg:text-foreground lg:shadow-none'
+                                        : 'text-muted-foreground hover:bg-card hover:text-foreground lg:text-foreground lg:hover:bg-accent',
                                 )}
                             >
                                 <Icon aria-hidden className="size-4" />
                                 {item.label}
+                                <ChevronRight
+                                    aria-hidden
+                                    className="ml-auto hidden size-4 text-muted-foreground lg:block"
+                                />
                             </Link>
                         </li>
                     );
