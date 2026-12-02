@@ -54,6 +54,7 @@ TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikk
 | `barryvdh/laravel-dompdf` | Ekspor PDF | 3.1.2 |
 | `@fontsource-variable/plus-jakarta-sans` (npm) | Font aplikasi di-host sendiri [DL-46] | versi terbaru saat M0, dicatat di §2.4 |
 | `@tanstack/react-table` (npm, API v9) | Data Table headless untuk delapan daftar petugas/admin: urut kolom di server dan pilih baris [D-265, persetujuan user 23 Nov 2026]; hanya `rowSortingFeature` (`manualSorting`) dan `rowSelectionFeature` yang dipakai, paginasi tetap tautan server `ui/pagination` (`design/04` §7.1a) **[Diubah D-285/D-286 (keputusan user 25 Nov 2026, dicatat 30 Nov 2026): dipakai semua tabel daftar; `rowPaginationFeature` + `manualPagination` kini juga dipakai, paginasi `DataTablePagination` bernomor (D-294).]** | `^9.3.1` (terpasang 9.3.1) |
+| `lottie-react` (npm) | Animasi Lottie dekoratif untuk keadaan kosong semua Data Table [D-305, persetujuan user 1 Des 2026]; membawa `lottie-web` 5.13.0; berkas animasi lokal `resources/js/assets/lottie/empty-table.json`, komponen dimuat lazy (`design/04` §7.1a). API 3.x: dipakai ekspor bernama `LottieLight` (renderer svg `lottie_light`; animasi tanpa expressions/aset gambar; keputusan orchestrator, user dapat mengubah), prop `src`; chunk lazy 227,89 kB (gzip 58,49); build masih menampilkan peringatan `[EVAL]` dari `lottie.js`/`lottie_svg.js` (barrel `lottie-react`), tetapi chunk akhir tanpa `eval`/`new Function` (diperiksa grep pada hasil build) | `^3.1.2` (terpasang 3.1.2) |
 | `react-day-picker` (npm) | Kalender `ui/calendar` untuk pemilih tanggal filter daftar (`DateRangeFilter`, `DatePickerFilter`) [D-292, D-293; disetujui user 25 Nov 2026, dikonfirmasi 30 Nov 2026 tetap v10]; turunan yang ikut terpasang `date-fns` dan `@date-fns/tz` (bukan paket yang disetujui terpisah) | `^10.0.2` (terpasang 10.0.2) |
 | `@radix-ui/react-popover` (npm) | Popover `ui/popover` pembungkus kalender pemilih tanggal [D-292, D-293; disetujui user 25 Nov 2026]; paket Radix pendukungnya sudah ada di lock | `^1.3.1` (terpasang 1.3.1) |
 
@@ -124,6 +125,7 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | jsdom (dev) [D-37] | 31.0.0 |
 | @fontsource-variable/plus-jakarta-sans [DL-46] | 5.3.0 |
 | @tanstack/react-table (npm) [D-265] | 9.3.1 |
+| lottie-react (npm) [D-305] | 3.1.2 (menarik lottie-web 5.13.0) |
 | react-day-picker (npm) [D-293] | 10.0.2 (menarik date-fns 4.4.0 dan @date-fns/tz 1.5.0) |
 | @radix-ui/react-popover (npm) [D-293] | 1.3.1 |
 
@@ -132,6 +134,7 @@ Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Cata
 - Perbedaan dengan "versi terbaru" di §2.2: `spatie/laravel-permission` 8.5.0 (bukan 8.4.0), `spatie/laravel-activitylog` 5.1.4 (bukan 5.1.3), dan `maatwebsite/excel` **4.0.6 — major baru**, bukan 3.1.x. Semua dipasang dengan `composer require <paket>` tanpa constraint manual (aturan §2.2); versi di atas adalah pilihan Composer sendiri (constraint yang tertulis di `composer.json`: `^8.5`, `^5.1`, `^4.0`).
 - `@whiskeysockets/baileys`, `qrcode`, `typescript` dan `@types/node` di `whatsapp-service/` terpasang 12 Nov 2026 (MT-T7.1-01, D-195); nilainya dibaca dari `whatsapp-service/package-lock.json` (detail VERIFIKASI di §2.3). Tabel ini sebelumnya mencatat Baileys sebagai versi yang diputuskan [D-03], belum hasil lock file.
 - `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang 7 Nov 2026 (MT-T0.9-03), dibaca dari `package-lock.json`.
+- `lottie-react` 3.1.2: paket disetujui user 1 Des 2026 (D-305); versi dibaca dari `package-lock.json` pada 1 Des 2026 (`package.json`: `^3.1.2`).
 - `@tanstack/react-table` 9.3.1: paket disetujui user 23 Nov 2026 (D-265); versi dibaca dari `package-lock.json` pada 24 Nov 2026 (`package.json`: `^9.3.1`).
 - `react-day-picker` 10.0.2 dan `@radix-ui/react-popover` 1.3.1: paket disetujui user 25 Nov 2026 dan dikonfirmasi 30 Nov 2026 (D-293); versi dibaca dari `package-lock.json` pada 30 Nov 2026 (`package.json`: `^10.0.2`, `^1.3.1`). Turunan `date-fns` 4.4.0 dan `@date-fns/tz` 1.5.0 ikut terpasang sebagai dependensi `react-day-picker`; paket Radix pendukung popover sudah ada di lock dengan versi sama. Komponen `ui/calendar`, `ui/popover`, `ui/pagination` disalin manual dari registry shadcn (D-293).
 

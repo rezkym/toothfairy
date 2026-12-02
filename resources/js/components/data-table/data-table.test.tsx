@@ -3,6 +3,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react';
 import type { ComponentProps } from 'react';
@@ -34,6 +35,11 @@ vi.mock('@inertiajs/react', () => ({
             {children}
         </a>
     ),
+}));
+
+// jsdom tidak punya canvas; animasi Lottie (D-305) diganti kotak kosong.
+vi.mock('lottie-react', () => ({
+    LottieLight: () => <svg data-test="lottie-stub" />,
 }));
 
 type Person = { id: number; name: string; status: string };
@@ -1447,5 +1453,39 @@ describe('layout container (D-330)', () => {
         expect(bar.children[1]).toBe(nav);
         expect(nav.classList.contains('md:w-auto')).toBe(true);
         expect(nav.classList.contains('md:justify-end')).toBe(true);
+    });
+});
+
+// Harapan: D-305 (animasi Lottie dekoratif di atas kalimat kosong, semua Data Table termasuk tanpa paginator; tabel berisi
+// tidak memakainya) dan D-240 (1) (gerak berkurang tidak diterapkan).
+describe('animasi tabel kosong (D-305)', () => {
+    const ANIMATION = '[data-slot="table-empty-animation"]';
+
+    it('tabel kosong: animasi dekoratif aria-hidden tampil, kalimat kosong tetap ada', async () => {
+        renderAt('/staff/people', { rows: [], selectable: false });
+
+        await waitFor(() => byTest('lottie-stub'));
+        const animation = document.querySelector(ANIMATION);
+        expect(animation?.getAttribute('aria-hidden')).toBe('true');
+        expect(animation?.className).toContain('size-28');
+        expect(animation?.className).toContain('md:size-36');
+        expect(byTest('people-empty').textContent).toBe('Belum ada pasien.');
+    });
+
+    it('tabel berisi: tidak ada animasi', () => {
+        renderAt('/staff/people');
+
+        expect(document.querySelector(ANIMATION)).toBeNull();
+    });
+
+    it('tabel kosong tanpa paginator (pola antrean): animasi tetap tampil', async () => {
+        renderAt('/staff/people', {
+            rows: [],
+            selectable: false,
+            paginator: undefined,
+        });
+
+        await waitFor(() => byTest('lottie-stub'));
+        expect(document.querySelector(ANIMATION)).not.toBeNull();
     });
 });
