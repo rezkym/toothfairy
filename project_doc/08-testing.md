@@ -275,7 +275,7 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 
 **`wait(11)` beralasan (§3 butir 6):** **5 `wait(11)`** di dua berkas, semuanya di test polling dengan alasan tertulis yang sama: 1 di `AssistantCalendarTest.php` (`:362`) dan **4 di `AssistantCalendarV2Test.php`** (`:456`, `:463`, `:469`, `:484`) (R2b-REVIEW C1 (e), BR2-LAPORAN "Putaran 2"). Tidak ada jeda tetap lain. Interval polling kalender 10 detik (`POLLING_INTERVAL_SLOW_MS`) lebih lama dari batas assertion Pest Browser 5 detik, sehingga assertion yang diulang otomatis menyerah sebelum siklus polling terjadi; `wait(11)` menunggu satu siklus penuh, lalu assertion biasa. Alasannya ditulis di komentar test. Test ini juga **tidak boleh dipercepat** dengan mengubah interval di kode produksi.
 
-**Catatan BR2 (R2b-REVIEW; BR2-LAPORAN "Putaran 2", 1 Des 2026):** test v2 ada di `tests/Browser/AssistantCalendarV2Test.php` (**16 test**; 3× serial 16/16, dan `AssistantCalendarTest.php` 12/12, setelah `npm run build`) dengan helper `tests/Browser/AssistantCalendarHelpers.php` (`require_once`).
+**Catatan BR2 (R2b-REVIEW; BR2-LAPORAN "Putaran 2", 1 Des 2026):** test v2 ada di `tests/Browser/AssistantCalendarV2Test.php` (**16 test**; **20 sejak D-328**, K3 3× serial 20/20 dan v1 12/12; 3× serial 16/16, dan `AssistantCalendarTest.php` 12/12, setelah `npm run build`) dengan helper `tests/Browser/AssistantCalendarHelpers.php` (`require_once`).
 - **Penantian dialog (R2b S2):** `CAL_DIALOG_SETTLED` memeriksa `dialog.getAnimations({ subtree: true })` milik dialog Pindahkan saja, ditambah hantu drag sudah hilang; animasi lain di halaman (skeleton `animate-pulse`, indikator) tidak memengaruhi.
 - **Esc dari panel (R2b S3 (1)):** setelah dialog Pindahkan yang dibuka dari panel detail diam, Esc ditekan pada "Kembali" yang terfokus → dialog tertutup, panel detail tetap terbuka, fokus kembali ke "Pindahkan…" (`design/04` §14.13, §16.3). Versi pertama yang mengirim Esc ke wadah dialog labil (1/3) dan diganti.
 - **B8 (R2b S3 (2)):** pindah sesi dari "Pindahkan…" di panel detail → toast "… nomor antrean 2.", DB pengganti No. 2 dan asal Dibatalkan, panel detail tetap terbuka dan menampilkan nomor referensi **pengganti**, kotak pengganti `aria-expanded="true"`.
@@ -304,6 +304,11 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | Dokter dan admin tetap memakai dashboard lama (tetap) | D-307 |
 | Week 7 kolom muat di bingkai 1440 (A1 #24; terjawab F3: kolom `min-w-36`, 1064px ≤ ±1102px; di bawah 1440 bingkai boleh bergulir mendatar) | `design/04` §14.8, D-325 |
 | Setelah "Pindahkan…" dari panel detail: pindah sesi menampilkan pendaftaran pengganti di panel; Esc pada dialog yang dibuka dari panel hanya menutup dialog dan fokus kembali ke "Pindahkan…" (R2b S3; dikunci BR2 putaran 2) | `design/04` §14.13, §16, D-325 |
+| **Sesi kosong [D-328]:** tidak terlihat di 1440 dan 390 (kolom dokter tanpa pasien tetap tampil; tempat sesi kosong berlatar biasa, bukan pola "Tidak tersedia"; "Daftarkan" hanya di pita tampil) | D-328, `design/04` §14.4 |
+| **Drag pointer ke sesi kosong:** pita muncul samar (putus-putus, latar `--card`, label "{jam} · 0/5") saat drag dimulai, pita asal tidak bergeser, menyala saat di bawah pointer → dialog → alasan → pengganti tampil di sesi itu (pita biasa, "Baru", fokus) | D-328, `design/04` §14.11, §14.13 |
+| **Batal:** lepas di luar pita, Esc, atau "Kembali" di dialog → sesi kosong hilang lagi, tanpa request | D-328, `design/04` §14.11 |
+| **Keyboard:** Spasi mengambil (sesi kosong muncul), panah kanan sampai ke sesi kosong (menyala, diumumkan "Sesi {jam}–{jam}, {dokter}, sisa {n}."), Enter lepas → dialog pindah sesi | D-328, D-316 (f), `07` §5a |
+| Ponsel 390 pita 30 menit berurutan **[diganti D-328: tiap pita berisi 1 pasien + walk-in, satu baris = kotak + chip "Daftarkan" setinggi 40px dengan area sentuh 44px; batas dua pita mengenai kontrol; chip → daftar sesi → walk-in]** (dulu pita kosong berisi kontrol "Daftarkan") | D-314, D-328, `design/04` §14.4, §14.9 |
 
 ## 4. Pemetaan TC PRD → test
 
