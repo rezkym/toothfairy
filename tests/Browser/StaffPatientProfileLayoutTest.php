@@ -20,7 +20,7 @@ use Carbon\CarbonImmutable;
  */
 
 /**
- * Dokter Cabang Utama (login sebagai dokter): pasien "Siti Aminah" punya satu pendaftaran mendatang (Terdaftar) dan empat
+ * Dokter Cabang Utama (login sebagai asistennya, D-266): pasien "Siti Aminah" punya satu pendaftaran mendatang (Terdaftar) dan empat
  * kunjungan lampau (tiga terbaru tampil di Ringkasan).
  *
  * @return array{0: User, 1: Patient, 2: array<int, Visit>}
@@ -57,7 +57,8 @@ function profileLayoutFixture(): array
         $visits[] = Visit::factory()->create(['appointment_id' => $appointment->id, 'started_at' => $startedAt]);
     }
 
-    test()->actingAs($staff);
+    // D-266: tombol "Daftarkan ke sesi" hanya untuk yang boleh walk-in; dokter tidak, jadi login sebagai asisten dokter itu.
+    test()->actingAs(User::factory()->assistantOf($staff->doctor, $branch)->withCurrentConsent()->create(['name' => 'Asisten Rina']));
 
     return [$staff, $patient, $visits];
 }
@@ -151,12 +152,12 @@ it('D-340, D-341: panel memuat nama (h1 ≥1024px), badge No. RM, meta "umur · 
         ->assertSeeIn('@patient-rm-badge', 'RM-2036-00001')
         ->assertSeeIn('@patient-meta', "{$age} th · Perempuan")
         ->assertDontSeeIn('@patient-meta', 'Akun')
-        ->assertSeeIn('@patient-info-identity h2', 'Identitas')
-        ->assertSeeIn('@patient-info-contact h2', 'Kontak & akun')
+        ->assertSeeIn('[data-test="patient-info-identity"] h2', 'Identitas')
+        ->assertSeeIn('[data-test="patient-info-contact"] h2', 'Kontak & akun')
         ->assertSeeIn('@patient-info-value-nik', '1234567890123456')
         ->assertSeeIn('@patient-info-value-phone', '0812 3456 7890')
         ->assertSeeIn('@patient-info-value-account', 'Budi Pemilik Akun')
-        ->assertMissing('@patient-profile-panel [aria-expanded]:not([data-test="patient-menu"])')
+        ->assertMissing('[data-test="patient-profile-panel"] details, [data-test="patient-info-identity"] [aria-expanded], [data-test="patient-info-contact"] [aria-expanded]')
         ->assertSeeIn('@register-session-button', 'Daftarkan ke sesi');
 
     expect($page->script('() => document.querySelectorAll(\'[data-test="patient-profile-panel"] [data-slot="card"]\').length'))->toBe(0)
@@ -167,11 +168,11 @@ it('D-341, D-342: Ringkasan = "Pendaftaran mendatang" lalu "Kunjungan terakhir" 
     [, $patient, $visits] = profileLayoutFixture();
 
     $page = profileLayoutPage($patient)
-        ->assertSeeIn('@patient-upcoming h2', 'Pendaftaran mendatang')
+        ->assertSeeIn('[data-test="patient-upcoming"] h2', 'Pendaftaran mendatang')
         ->assertSeeIn('@patient-upcoming', 'drg. Rina')
         ->assertSeeIn('@patient-upcoming', 'Cabang Utama')
         ->assertSeeIn('@patient-upcoming', 'Terdaftar')
-        ->assertSeeIn('@patient-recent-visits h2', 'Kunjungan terakhir');
+        ->assertSeeIn('[data-test="patient-recent-visits"] h2', 'Kunjungan terakhir');
 
     expect($page->script('() => [...document.querySelectorAll(\'[data-test^="patient-recent-visit-"]\')].map((row) => row.dataset.test)'))
         ->toBe(["patient-recent-visit-{$visits[3]->id}", "patient-recent-visit-{$visits[2]->id}", "patient-recent-visit-{$visits[1]->id}"])
