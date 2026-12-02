@@ -183,7 +183,7 @@ export function SessionBlock({
                 axisStartHour,
             )}
             className={cn(
-                'group absolute top-(--slot-top) flex h-(--slot-height) flex-col gap-2 rounded-lg border-l-2 border-border',
+                'group absolute top-(--slot-top) flex h-(--slot-height) flex-col gap-2 rounded-lg',
                 fit.singleControl ? 'px-1 py-0' : 'overflow-hidden p-1',
                 bandSurface(isDropTarget, emptyTarget),
                 LANE_WIDTH[laneCount - 1],
@@ -347,15 +347,20 @@ export function SessionBlock({
 }
 
 /**
- * Permukaan pita: tujuan sah di bawah drag = cincin + `--primary-soft`; sesi kosong yang muncul saat drag = samar (latar
- * `--card`, garis putus-putus `--border`, D-328); selain itu `--muted` dengan garis kiri (D-318).
+ * Permukaan pita: pita biasa = `--muted` dengan garis kiri 2px `--border` (D-318); sesi kosong yang muncul saat drag = samar
+ * (latar `--card`, garis putus-putus `--input` 1px di semua sisi, D-328/D-329). Tujuan sah di bawah drag = cincin +
+ * `--primary-soft` menggantikan latar.
  */
 function bandSurface(isDropTarget: boolean, emptyTarget: boolean): string {
+    const edge = emptyTarget
+        ? 'border border-dashed border-input'
+        : 'border-l-2 border-border';
+
     if (isDropTarget) {
-        return 'bg-primary-soft ring-2 ring-primary';
+        return cn(edge, 'bg-primary-soft ring-2 ring-primary');
     }
 
-    return emptyTarget ? 'border border-dashed bg-card' : 'bg-muted';
+    return cn(edge, emptyTarget ? 'bg-card' : 'bg-muted');
 }
 
 /**
