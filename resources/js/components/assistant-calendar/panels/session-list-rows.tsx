@@ -1,16 +1,7 @@
-import {
-    AlarmClock,
-    CalendarClock,
-    Check,
-    Clock,
-    Hourglass,
-    MoveRight,
-    Stethoscope,
-    UserX,
-    X,
-} from 'lucide-react';
+import { CalendarClock, Check, Hourglass, MoveRight, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
+import { statusStyle } from '@/components/assistant-calendar/calendar-status';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,49 +15,23 @@ import type {
 
 /**
  * Anatomi kotak §14.5 versi lebar panel daftar sesi (design/04 §14.12): latar `-soft` tone status, ikon tanpa kotak,
- * titik `-solid` + teks status. Kelas ditulis utuh agar terdeteksi Tailwind; tone sama `APPOINTMENT_STATUS_TONE`.
+ * titik `-solid` + teks status. Peta warna sama dengan kotak di grid (`statusStyle`, D-363/D-364).
  */
-const STATUS_LOOK: Record<
-    CalendarAppointmentStatus,
-    { icon: LucideIcon; surface: string; iconColor: string; dot: string }
-> = {
-    registered: {
-        icon: Clock,
-        surface: 'bg-info-soft',
-        iconColor: 'text-info-foreground',
-        dot: 'bg-info-solid',
-    },
-    waiting: {
-        icon: Hourglass,
-        surface: 'bg-primary-soft',
-        iconColor: 'text-primary-active',
-        dot: 'bg-primary',
-    },
-    in_service: {
-        icon: Stethoscope,
-        surface: 'bg-primary-soft border-l-3 border-primary',
-        iconColor: 'text-primary-active',
-        dot: 'bg-primary',
-    },
-    late: {
-        icon: AlarmClock,
-        surface: 'bg-warning-soft',
-        iconColor: 'text-warning-foreground',
-        dot: 'bg-warning-solid',
-    },
-    completed: {
-        icon: Check,
-        surface: 'bg-success-soft',
-        iconColor: 'text-success-foreground',
-        dot: 'bg-success-solid',
-    },
-    no_show: {
-        icon: UserX,
-        surface: 'bg-danger-soft',
-        iconColor: 'text-danger-foreground',
-        dot: 'bg-danger-solid',
-    },
-};
+function lookOf(status: CalendarAppointmentStatus): {
+    icon: LucideIcon;
+    surface: string;
+    iconColor: string;
+    dot: string;
+} {
+    const style = statusStyle(status);
+
+    return {
+        icon: style.icon,
+        surface: style.card,
+        iconColor: style.iconColor,
+        dot: style.dot,
+    };
+}
 
 // Baris boleh pecah dua (V5 B6): di ponsel tombol buka selebar baris (`basis-full`) dan aksi turun ke baris kedua
 // rata kanan; mulai 768px satu baris.
@@ -90,7 +55,7 @@ export function QueuedRow({
     onOpen: (trigger: HTMLElement) => void;
     onMove: (trigger: HTMLElement) => void;
 }) {
-    const look = STATUS_LOOK[box.status];
+    const look = lookOf(box.status);
     const Icon = look.icon;
 
     return (
