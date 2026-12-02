@@ -99,7 +99,6 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
                 'Berlaku sampai',
                 'Alasan',
                 'Status',
-                'Aksi',
             ].map((title) => expect.stringMatching(`^${title}`)),
         );
         for (const title of ['Asisten', 'Cabang', 'Berlaku sampai']) {
@@ -175,9 +174,9 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         expect(onOpen).toHaveBeenCalledWith(7);
     });
 
-    it('klik judul: kunci requests_*; q dan kunci daftar delegasi terbawa, requests_page dibuang', () => {
+    it('klik judul: kunci requests_*; kata cari requests_q dan kunci daftar delegasi terbawa, requests_page dibuang', () => {
         pageState.url =
-            '/staff/delegations?q=Sari&requests_page=2&delegations_page=3&delegations_sort=assistant&delegations_direction=desc';
+            '/staff/delegations?requests_q=Sari&requests_page=2&delegations_page=3&delegations_sort=assistant&delegations_direction=desc';
         render(
             <DelegationRequestTable
                 isFiltered={false}
@@ -191,7 +190,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         expect(get).toHaveBeenCalledWith(
             '/staff/delegations',
             {
-                q: 'Sari',
+                requests_q: 'Sari',
                 delegations_page: '3',
                 delegations_sort: 'assistant',
                 delegations_direction: 'desc',
@@ -228,7 +227,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         );
 
         expect(byTest('delegation-request-7-reason').className).toContain(
-            '@table:[&_button]:h-auto @table:[&_button]:py-2 @table:[&_button]:whitespace-normal',
+            'md:[&_button]:h-auto md:[&_button]:py-2 md:[&_button]:whitespace-normal',
         );
     });
 

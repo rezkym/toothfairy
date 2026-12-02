@@ -1,11 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import type { OpenRequestTrigger } from '@/components/delegations/delegation-actions-context';
-import {
-    DelegationDetailDialog,
-    delegationDetail,
-} from '@/components/delegations/delegation-detail-dialog';
 import {
     DELEGATION_KEYS,
     REQUEST_KEYS,
@@ -13,7 +8,9 @@ import {
 import type {
     Delegation,
     DelegationAssistantOption,
+    DelegationAttention,
     DelegationFieldOption,
+    DelegationFilters,
     DelegationRequest,
 } from '@/components/delegations/delegation-options';
 import { DelegationRequestSheet } from '@/components/delegations/delegation-request-sheet';
@@ -30,7 +27,7 @@ import { approve } from '@/routes/staff/delegation-requests';
 
 /**
  * Fokus ke elemen `data-test` pertama yang masih ada (pola D-87/D-122): pemicu bisa hilang setelah baris berubah atau
- * permintaan diputuskan, jadi jatuh ke judul seksi berikutnya.
+ * permintaan diputuskan, jadi jatuh ke pemicu tab berikutnya (tab menjadi judul seksi, D-333).
  */
 function focusFirst(event: Event, testIds: string[]): void {
     event.preventDefault();
@@ -41,10 +38,9 @@ function focusFirst(event: Event, testIds: string[]): void {
 }
 
 /**
- * Tampilan dokter `staff/delegations/index` (design/06 §4, D-332): Delegasi (kiri) dan Permintaan (kanan, selalu tampil)
- * berdampingan lewat `DelegationsLayout`.
- * - Detail delegasi: dialog, dibuka dari tombol "Detail" di bentuk tabel.
- * - Detail permintaan: sheet; "Setujui" apa adanya atau "Tolak" → dialog catatan (D-172, D-174).
+ * Tampilan dokter `staff/delegations/index` (design/06 §4, D-333): tab Delegasi dan Permintaan (selalu ada) lewat
+ * `DelegationsLayout`, masing-masing dengan kata cari dan paginasi sendiri.
+ * - Detail permintaan: sheet dari nama/baris; "Setujui" apa adanya atau "Tolak" → dialog catatan (D-172, D-174).
  * - "Beri delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
  */
 export function DoctorDelegations({
@@ -52,13 +48,15 @@ export function DoctorDelegations({
     assistants,
     fields,
     requests,
-    query,
+    filters,
+    attention,
 }: {
     delegations: Paginated<Delegation>;
     assistants: DelegationAssistantOption[];
     fields: DelegationFieldOption[];
     requests: Paginated<DelegationRequest>;
-    query: string | null;
+    filters: DelegationFilters;
+    attention: DelegationAttention;
 }) {
     const [isGrantOpen, setGrantOpen] = useState(false);
     const [isRevokeOpen, setRevokeOpen] = useState(false);
@@ -70,36 +68,18 @@ export function DoctorDelegations({
         open: boolean;
         request: DelegationRequest | null;
     }>({ open: false, request: null });
-    // Dialog detail delegasi (D-332): ID saja, isi dari props terbaru (pola D-87).
-    const [detailId, setDetailId] = useState<number | null>(null);
-    const [isDetailOpen, setDetailOpen] = useState(false);
-    // Pemicu yang membuka sheet permintaan (nama/baris atau tombol "Detail"): fokus kembali ke pemicu itu (D-87, D-332).
-    const [sheetTrigger, setSheetTrigger] = useState<OpenRequestTrigger | null>(
-        null,
-    );
     const [rejectOpen, setRejectOpen] = useState(false);
     const [approveError, setApproveError] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
     const revokeTarget =
         delegations.data.find((item) => item.id === revokeId) ?? null;
-    const detailTarget =
-        delegations.data.find((item) => item.id === detailId) ?? null;
     const selected = sheet.request;
     const hasAssistant = assistants.length > 0;
-    // Setelah diputuskan baris hilang: fokus ke judul seksi Permintaan. Seksi itu selalu dirender untuk dokter (D-332),
-    // jadi judulnya selalu ada dan tidak perlu cadangan lain.
-    const requestsHeading = 'delegation-requests-heading';
+    // Setelah diputuskan baris hilang: fokus ke pemicu tab Permintaan, yang selalu ada untuk dokter (D-333).
+    const requestsTab = 'delegations-tab-permintaan';
+    const requestTrigger = `view-delegation-request-${selected?.id}`;
 
-    // Pemicu yang membuka sheet didahulukan, lalu pemicu lainnya, lalu judul seksi (baris hilang setelah diputuskan).
-    const nameTrigger = `view-delegation-request-${selected?.id}`;
-    const detailTrigger = `view-delegation-request-detail-${selected?.id}`;
-    const requestTriggers =
-        sheetTrigger === 'detail'
-            ? [detailTrigger, nameTrigger]
-            : [nameTrigger, detailTrigger];
-
-    function openRequest(id: number, trigger?: OpenRequestTrigger) {
-        setSheetTrigger(trigger ?? null);
+    function openRequest(id: number) {
         const request = requests.data.find((item) => item.id === id) ?? null;
         setApproveError((current) =>
             sheet.request?.id === id ? current : null,
@@ -154,43 +134,35 @@ export function DoctorDelegations({
                         )}
                     </>
                 }
-                searchPlaceholder="Cari nama asisten atau cabang"
-                pageKeys={[DELEGATION_KEYS.page, REQUEST_KEYS.page]}
-                delegationsTotal={delegations.meta.total}
-                requestsTotal={requests.meta.total}
-                delegations={
-                    <DelegationTable
-                        delegations={delegations}
-                        isFiltered={query !== null}
-                        onRevoke={(id) => {
-                            setRevokeId(id);
-                            setRevokeOpen(true);
-                        }}
-                        onDetail={(id) => {
-                            setDetailId(id);
-                            setDetailOpen(true);
-                        }}
-                    />
-                }
-                requests={
-                    <DelegationRequestTable
-                        requests={requests}
-                        isFiltered={query !== null}
-                        onOpen={openRequest}
-                    />
-                }
-            />
-
-            <DelegationDetailDialog
-                detail={detailTarget ? delegationDetail(detailTarget) : null}
-                open={isDetailOpen}
-                onOpenChange={setDetailOpen}
-                onCloseAutoFocus={(event) =>
-                    focusFirst(event, [
-                        `view-delegation-detail-${detailId}`,
-                        'delegations-heading',
-                    ])
-                }
+                delegations={{
+                    pageKey: DELEGATION_KEYS.page,
+                    searchKey: DELEGATION_KEYS.search,
+                    searchPlaceholder: 'Cari nama asisten atau cabang',
+                    attention: attention.delegations,
+                    table: (
+                        <DelegationTable
+                            delegations={delegations}
+                            isFiltered={filters.delegations_q !== null}
+                            onRevoke={(id) => {
+                                setRevokeId(id);
+                                setRevokeOpen(true);
+                            }}
+                        />
+                    ),
+                }}
+                requests={{
+                    pageKey: REQUEST_KEYS.page,
+                    searchKey: REQUEST_KEYS.search,
+                    searchPlaceholder: 'Cari nama asisten atau cabang',
+                    attention: attention.requests,
+                    table: (
+                        <DelegationRequestTable
+                            requests={requests}
+                            isFiltered={filters.requests_q !== null}
+                            onOpen={openRequest}
+                        />
+                    ),
+                }}
             />
 
             <GrantDelegationSheet
@@ -208,10 +180,10 @@ export function DoctorDelegations({
                 open={isRevokeOpen}
                 onOpenChange={setRevokeOpen}
                 onCloseAutoFocus={(event) =>
-                    // Pemicu hilang bila baris berubah ke Dicabut: fokus ke judul seksi (pola D-87).
+                    // Pemicu hilang bila baris berubah ke Dicabut: fokus ke pemicu tab Delegasi (pola D-87).
                     focusFirst(event, [
                         `revoke-delegation-${revokeId}`,
-                        'delegations-heading',
+                        'delegations-tab-delegasi',
                     ])
                 }
             />
@@ -225,7 +197,7 @@ export function DoctorDelegations({
                     setSheet((state) => ({ ...state, open }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusFirst(event, [...requestTriggers, requestsHeading])
+                    focusFirst(event, [requestTrigger, requestsTab])
                 }
                 onApprove={() => selected && approveRequest(selected)}
                 onReject={() => setRejectOpen(true)}
@@ -241,8 +213,8 @@ export function DoctorDelegations({
                 onCloseAutoFocus={(event) =>
                     focusFirst(event, [
                         'reject-delegation-request-button',
-                        ...requestTriggers,
-                        requestsHeading,
+                        requestTrigger,
+                        requestsTab,
                     ])
                 }
             />

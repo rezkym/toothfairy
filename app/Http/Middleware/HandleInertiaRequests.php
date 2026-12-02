@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\ChangeRequestStatus;
-use App\Enums\DelegationRequestStatus;
 use App\Http\Resources\NotificationResource;
 use App\Http\Resources\PendingApprovalsCountResource;
 use App\Http\Resources\PendingDelegationRequestsCountResource;
@@ -64,7 +63,7 @@ class HandleInertiaRequests extends Middleware
             'pendingDelegationRequestsCount' => fn (): int => PendingDelegationRequestsCountResource::make(
                 $user && $user->can('create', MedicalEditDelegation::class)
                     ? MedicalEditDelegationRequest::query()->where('doctor_id', $user->doctor()->sole()->id)
-                        ->where('status', DelegationRequestStatus::Pending)->count() : 0
+                        ->pending()->count() : 0
             )->resolve($request)['pendingDelegationRequestsCount'],
             'pendingMedicalChangeRequestsCount' => fn (): int => PendingMedicalChangeRequestsCountResource::make(
                 $user && $user->can('reviewAny', MedicalChangeRequest::class)

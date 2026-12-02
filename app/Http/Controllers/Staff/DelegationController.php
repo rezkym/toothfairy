@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Staff;
 use App\Actions\Assistants\GrantMedicalEditDelegation;
 use App\Actions\Assistants\RevokeMedicalEditDelegation;
 use App\Enums\AssignmentStatus;
-use App\Enums\DelegationRequestStatus;
 use App\Enums\MedicalRecordField;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\DelegationIndexRequest;
@@ -43,7 +42,8 @@ class DelegationController extends Controller
             'myDelegations' => AssistantDelegationResource::collection($emptyPage()), 'myRequests' => StaffDelegationRequestResource::collection($emptyPage()),
             'doctorOptions' => [], 'prefill' => null,
             'fields' => EnumOptionResource::collection($fields)->resolve($request),
-            'filters' => ['q' => $request->term()],
+            'filters' => array_combine(DelegationIndexRequest::SEARCH_KEYS, array_map($request->termFor(...), DelegationIndexRequest::SEARCH_KEYS)),
+            'attention' => ['delegations' => 0, 'requests' => 0],
             ...($request->user()->can('create', MedicalEditDelegation::class) ? $this->doctorProps($request) : $this->assistantProps($request)),
         ]);
     }
@@ -54,16 +54,16 @@ class DelegationController extends Controller
         $doctor = $request->user()->doctor()->firstOrFail();
         $delegations = MedicalEditDelegation::query()->where('doctor_id', $doctor->id)
             ->with(['assistantUser', 'branch'])
-            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->termFor('delegations_q'), ['assistantUser' => 'name', 'branch' => 'name']))
             ->tap(fn (Builder $query) => $request->delegationListSort()->apply($query, $request->validated()))
             ->paginate($request->perPage('delegations_per_page'), pageName: 'delegations_page')->withQueryString();
         $activeBranchIds = $doctor->branches()->wherePivot('is_active', true)->where('branches.is_active', true)->pluck('branches.id');
         $assistants = DoctorAssistantAssignment::query()->where('doctor_id', $doctor->id)->where('status', AssignmentStatus::Active)
             ->whereIn('branch_id', $activeBranchIds)->with(['assistantUser', 'branch'])->get()
             ->sortBy([['assistantUser.name', 'asc'], ['branch_id', 'asc']])->values();
-        $requests = MedicalEditDelegationRequest::query()->where('doctor_id', $doctor->id)->where('status', DelegationRequestStatus::Pending)
+        $requests = MedicalEditDelegationRequest::query()->where('doctor_id', $doctor->id)->pending()
             ->with(['doctor', 'assistantUser', 'branch'])
-            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->term(), ['assistantUser' => 'name', 'branch' => 'name']))
+            ->tap(fn (Builder $query) => ListSearch::apply($query, $request->termFor('requests_q'), ['assistantUser' => 'name', 'branch' => 'name']))
             ->tap(fn (Builder $query) => $request->requestListSort()->apply($query, $request->validated()))
             ->paginate($request->perPage('requests_per_page'), pageName: 'requests_page')->withQueryString();
 
@@ -71,6 +71,11 @@ class DelegationController extends Controller
             'delegations' => StaffDelegationResource::collection($delegations),
             'assistants' => DelegationAssistantOptionResource::collection($assistants)->resolve($request),
             'requests' => StaffDelegationRequestResource::collection($requests),
+            // Pil perhatian tab (D-333): tidak ikut hasil cari; Permintaan = sumber yang sama dengan angka menu (D-122).
+            'attention' => [
+                'delegations' => MedicalEditDelegation::query()->where('doctor_id', $doctor->id)->endingWithin()->count(),
+                'requests' => MedicalEditDelegationRequest::query()->where('doctor_id', $doctor->id)->pending()->count(),
+            ],
         ];
     }
 
@@ -78,13 +83,13 @@ class DelegationController extends Controller
     private function assistantProps(DelegationIndexRequest $request): array
     {
         $assistantId = $request->user()->id;
-        $searchDoctorOrBranch = fn (Builder $query) => ListSearch::apply($query, $request->term(), ['doctor' => 'display_name', 'branch' => 'name']);
+        $searchDoctorOrBranch = fn (string $key) => fn (Builder $query) => ListSearch::apply($query, $request->termFor($key), ['doctor' => 'display_name', 'branch' => 'name']);
         $delegations = MedicalEditDelegation::query()->where('assistant_user_id', $assistantId)
-            ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch)
+            ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch('my_delegations_q'))
             ->tap(fn (Builder $query) => $request->myDelegationListSort()->apply($query, $request->validated()))
             ->paginate($request->perPage('my_delegations_per_page'), pageName: 'my_delegations_page')->withQueryString();
         $requests = MedicalEditDelegationRequest::query()->where('assistant_user_id', $assistantId)
-            ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch)
+            ->with(['doctor', 'assistantUser', 'branch'])->tap($searchDoctorOrBranch('my_requests_q'))
             ->tap(fn (Builder $query) => $request->myRequestListSort()->apply($query, $request->validated()))
             ->paginate($request->perPage('my_requests_per_page'), pageName: 'my_requests_page')->withQueryString();
         $assignments = DoctorAssistantAssignment::query()->where('assistant_user_id', $assistantId)->where('status', AssignmentStatus::Active)
@@ -98,6 +103,10 @@ class DelegationController extends Controller
             'myRequests' => StaffDelegationRequestResource::collection($requests),
             'doctorOptions' => $doctorOptions,
             'prefill' => DelegationRequestPrefillResource::make($doctorOptions)->resolve($request)['prefill'],
+            'attention' => [
+                'delegations' => MedicalEditDelegation::query()->where('assistant_user_id', $assistantId)->endingWithin()->count(),
+                'requests' => MedicalEditDelegationRequest::query()->where('assistant_user_id', $assistantId)->pending()->count(),
+            ],
         ];
     }
 

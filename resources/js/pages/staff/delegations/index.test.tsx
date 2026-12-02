@@ -4,7 +4,6 @@ import {
     render,
     screen,
     waitFor,
-    within,
 } from '@testing-library/react';
 import {
     afterEach,
@@ -122,16 +121,32 @@ function paginated<T>(data: T[], total: number): Paginated<T> {
     return { ...page, meta: { ...page.meta, total } };
 }
 
-/** Halaman dengan total tiap daftar yang dapat diatur (jumlah di segmen mengikuti `meta.total`, bukan panjang `data`). */
+type Filters = {
+    delegations_q: string | null;
+    requests_q: string | null;
+    my_delegations_q: string | null;
+    my_requests_q: string | null;
+};
+
+const NO_FILTERS: Filters = {
+    delegations_q: null,
+    requests_q: null,
+    my_delegations_q: null,
+    my_requests_q: null,
+};
+
+/** Halaman dengan total tiap daftar dan prop `attention` yang dapat diatur (pil mengikuti `attention`, bukan `meta.total`). */
 function pageElement({
     delegations = 7,
     requests = 3,
-    q = null,
+    attention = { delegations: 2, requests: 3 },
+    filters = NO_FILTERS,
     shown = [1],
 }: {
     delegations?: number;
     requests?: number;
-    q?: string | null;
+    attention?: { delegations: number; requests: number };
+    filters?: Filters;
     /** Id delegasi yang ada di `data` (default satu baris, id 1). */
     shown?: number[];
 } = {}) {
@@ -163,7 +178,8 @@ function pageElement({
                 !isDoctor && requests > 0 ? [request(2)] : [],
                 isDoctor ? 0 : requests,
             )}
-            filters={{ q }}
+            filters={filters}
+            attention={attention}
             doctorOptions={[
                 {
                     doctor_id: 1,
@@ -182,91 +198,175 @@ function pageWith(options: Parameters<typeof pageElement>[0] = {}) {
     return render(pageElement(options));
 }
 
-function section(heading: string): HTMLElement {
-    return document.querySelector(
-        `[aria-labelledby="${heading}"]`,
-    ) as HTMLElement;
+function tab(name: string): HTMLElement {
+    return screen.getByRole('tab', { name });
 }
 
-// Harapan: D-332 (user 2 Des 2026) — Delegasi kiri dan Permintaan kanan mulai 768px untuk dokter dan asisten, segmen
-// "Delegasi (n) | Permintaan (n)" di ponsel (`?tab=permintaan`), Permintaan dokter selalu tampil; pola D-330.
+// Harapan: D-333 (user 2 Des 2026) — staff/delegations berupa dua tab bergaris (Delegasi, Permintaan) di semua lebar layar
+// untuk dokter dan asisten, menggantikan dua kolom dan segmen ponsel D-332; pil merah berisi angka perhatian di sudut kanan
+// atas tiap tab (hilang bila 0); cari, urut, per-page, dan paginasi per tab.
 describe.each([['doctor'], ['assistant']] as const)(
-    'staff/delegations — dua kolom dan segmen ponsel (D-332), audiens %s',
+    'staff/delegations — dua tab dan pil perhatian (D-333), audiens %s',
     (audience) => {
         beforeEach(() => {
             pageState.audience = audience;
         });
 
-        it('segmen bernama "Tampilkan daftar" berisi dua item dengan jumlah dari meta.total masing-masing', () => {
-            pageWith({ delegations: 7, requests: 3 });
+        it('tablist bernama "Daftar delegasi" berisi tab Delegasi dan Permintaan, bawaan Delegasi terpilih; tanpa segmen radio dan tanpa judul seksi', () => {
+            pageWith({ attention: { delegations: 0, requests: 0 } });
 
-            const group = screen.getByRole('radiogroup', {
-                name: 'Tampilkan daftar',
+            const list = screen.getByRole('tablist', {
+                name: 'Daftar delegasi',
             });
-            const items = within(group).getAllByRole('radio');
-
-            expect(items.map((item) => item.textContent)).toEqual([
-                'Delegasi (7)',
-                'Permintaan (3)',
-            ]);
-            expect(group.className).toContain('md:hidden');
-        });
-
-        it('bawaan Delegasi: item aktif terbaca lewat aria-checked, daftar Permintaan tersembunyi di ponsel', () => {
-            pageWith();
 
             expect(
-                screen
-                    .getByRole('radio', { name: 'Delegasi (7)' })
-                    .getAttribute('aria-checked'),
+                [...list.querySelectorAll('[role="tab"]')].map(
+                    (item) => item.textContent,
+                ),
+            ).toEqual(['Delegasi', 'Permintaan']);
+            expect(tab('Delegasi').getAttribute('aria-selected')).toBe('true');
+            expect(tab('Permintaan').getAttribute('aria-selected')).toBe(
+                'false',
+            );
+            expect(screen.queryByRole('radiogroup')).toBeNull();
+            expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(
+                0,
+            );
+            expect(
+                document.querySelector(
+                    '[data-test="delegations-tab-delegasi"]',
+                ),
+            ).toBe(tab('Delegasi'));
+            expect(
+                document.querySelector(
+                    '[data-test="delegations-tab-permintaan"]',
+                ),
+            ).toBe(tab('Permintaan'));
+        });
+
+        it('hanya panel tab aktif yang dirender, bernama oleh tabnya; tabel memakai layout bawaan (bukan container) dan tanpa tombol Detail', () => {
+            pageWith();
+            const panel = screen.getByRole('tabpanel', { name: /^Delegasi/ });
+            const table = panel.querySelector(
+                '[data-test="delegation-table"]',
+            ) as HTMLElement;
+
+            expect(
+                document.querySelector(
+                    '[data-test="delegation-request-table"]',
+                ),
+            ).toBeNull();
+            expect(
+                document.querySelector(
+                    '[data-test="my-delegation-request-table"]',
+                ),
+            ).toBeNull();
+            expect(table.classList.contains('md:table')).toBe(true);
+            expect(table.classList.contains('@table:table')).toBe(false);
+            expect(table.closest('.\\@container')).toBeNull();
+            expect(
+                screen.queryByRole('button', { name: /detail/i }),
+            ).toBeNull();
+        });
+
+        it('pil: angka dari attention (bukan meta.total), nama tab "Delegasi, 2 segera berakhir" dan "Permintaan, 3 menunggu", pil aria-hidden', () => {
+            pageWith({ delegations: 7, requests: 9 });
+
+            expect(tab('Delegasi, 2 segera berakhir')).not.toBeNull();
+            expect(tab('Permintaan, 3 menunggu')).not.toBeNull();
+            for (const [id, value] of [
+                ['delegasi', '2'],
+                ['permintaan', '3'],
+            ]) {
+                const pill = document.querySelector(
+                    `[data-test="delegations-tab-${id}-pill"]`,
+                ) as HTMLElement;
+
+                expect(pill.textContent).toBe(value);
+                expect(pill.getAttribute('aria-hidden')).toBe('true');
+            }
+        });
+
+        it('pil bergaya merah (destructive), bulat, absolut di kanan atas label, angka tabular tanpa "99+"', () => {
+            pageWith({ attention: { delegations: 120, requests: 3 } });
+            const pill = document.querySelector(
+                '[data-test="delegations-tab-delegasi-pill"]',
+            ) as HTMLElement;
+
+            expect(pill.textContent).toBe('120');
+            for (const token of [
+                'absolute',
+                'rounded-full',
+                'bg-destructive',
+                'text-primary-foreground',
+                'text-xs',
+                'tabular-nums',
+            ]) {
+                expect(pill.classList.contains(token), token).toBe(true);
+            }
+            expect(pill.parentElement?.classList.contains('relative')).toBe(
+                true,
+            );
+            expect(pill.outerHTML).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\[\d+px\]/);
+        });
+
+        it('angka 0 → pil tidak dirender dan nama tab tanpa keterangan', () => {
+            pageWith({ attention: { delegations: 0, requests: 0 } });
+
+            expect(tab('Delegasi')).not.toBeNull();
+            expect(tab('Permintaan')).not.toBeNull();
+            expect(document.querySelector('[data-test$="-pill"]')).toBeNull();
+        });
+
+        it('hanya satu pil bila hanya satu daftar yang perlu perhatian', () => {
+            pageWith({ attention: { delegations: 0, requests: 4 } });
+
+            expect(tab('Delegasi')).not.toBeNull();
+            expect(tab('Permintaan, 4 menunggu')).not.toBeNull();
+            expect(
+                document.querySelectorAll('[data-test$="-pill"]'),
+            ).toHaveLength(1);
+        });
+
+        it('?tab=permintaan langsung membuka Permintaan (tautan notifikasi dan menu); nilai tab tidak dikenal = Delegasi', () => {
+            pageState.url = '/staff/delegations?tab=permintaan';
+            const { unmount } = pageWith();
+
+            expect(
+                tab('Permintaan, 3 menunggu').getAttribute('aria-selected'),
             ).toBe('true');
             expect(
-                screen
-                    .getByRole('radio', { name: 'Permintaan (3)' })
-                    .getAttribute('aria-checked'),
-            ).toBe('false');
-            expect(section('delegations-h').classList.contains('hidden')).toBe(
-                false,
-            );
-            expect(
-                section('delegation-requests-h').classList.contains('hidden'),
-            ).toBe(true);
-            expect(
-                section('delegation-requests-h').classList.contains('md:block'),
-            ).toBe(true);
-        });
+                screen.getByRole('tabpanel', { name: /^Permintaan/ }),
+            ).not.toBeNull();
+            unmount();
 
-        it('item aktif memakai pil --tab-active dan huruf tebal; item tinggi 44px di ponsel', () => {
+            pageState.url = '/staff/delegations?tab=lain';
             pageWith();
-            const active = screen.getByRole('radio', { name: 'Delegasi (7)' });
 
-            expect(active.className).toContain('data-[state=on]:bg-tab-active');
-            expect(active.className).toContain(
-                'data-[state=on]:text-primary-foreground',
-            );
-            expect(active.className).toContain('data-[state=on]:font-semibold');
-            expect(active.className).toContain('h-11');
+            expect(
+                tab('Delegasi, 2 segera berakhir').getAttribute(
+                    'aria-selected',
+                ),
+            ).toBe('true');
         });
 
-        it('memilih Permintaan: router.get ke halaman dengan kunci tab=permintaan, semua kunci query lain terbawa', () => {
+        it('memilih Permintaan: router.get dengan tab=permintaan dan semua kunci lain terbawa (cari, urut, halaman, per-page setiap tab)', () => {
             pageState.url =
-                '/staff/delegations?q=sari&delegations_sort=assistant&delegations_direction=desc&delegations_page=2&requests_per_page=20&request_doctor_id=1';
+                '/staff/delegations?delegations_q=sari&requests_q=budi&delegations_sort=assistant&delegations_direction=desc&delegations_page=2&requests_per_page=20';
             pageWith();
 
-            fireEvent.click(
-                screen.getByRole('radio', { name: 'Permintaan (3)' }),
-            );
+            fireEvent.mouseDown(tab('Permintaan, 3 menunggu'));
 
             expect(routerGet).toHaveBeenCalledTimes(1);
             expect(routerGet).toHaveBeenCalledWith(
                 '/staff/delegations',
                 {
-                    q: 'sari',
+                    delegations_q: 'sari',
+                    requests_q: 'budi',
                     delegations_sort: 'assistant',
                     delegations_direction: 'desc',
                     delegations_page: '2',
                     requests_per_page: '20',
-                    request_doctor_id: '1',
                     tab: 'permintaan',
                 },
                 expect.objectContaining({
@@ -280,147 +380,109 @@ describe.each([['doctor'], ['assistant']] as const)(
             );
         });
 
-        it('?tab=permintaan: Permintaan terpilih, daftar Delegasi tersembunyi di ponsel dan keduanya tetap tampil mulai 768px', () => {
-            pageState.url = '/staff/delegations?tab=permintaan';
-            pageWith();
-
-            expect(
-                screen
-                    .getByRole('radio', { name: 'Permintaan (3)' })
-                    .getAttribute('aria-checked'),
-            ).toBe('true');
-            expect(section('delegations-h').classList.contains('hidden')).toBe(
-                true,
-            );
-            expect(
-                section('delegations-h').classList.contains('md:block'),
-            ).toBe(true);
-            expect(
-                section('delegation-requests-h').classList.contains('hidden'),
-            ).toBe(false);
-        });
-
-        it('memilih Delegasi dari Permintaan membuang kunci tab (bawaan tanpa kunci) dan mempertahankan kunci lain', () => {
+        it('memilih Delegasi dari Permintaan membuang kunci tab dan mempertahankan kunci lain', () => {
             pageState.url =
-                '/staff/delegations?tab=permintaan&q=a&requests_page=2';
+                '/staff/delegations?tab=permintaan&requests_q=a&requests_page=2';
             pageWith();
 
-            fireEvent.click(
-                screen.getByRole('radio', { name: 'Delegasi (7)' }),
-            );
+            fireEvent.mouseDown(tab('Delegasi, 2 segera berakhir'));
 
             expect(routerGet).toHaveBeenCalledWith(
                 '/staff/delegations',
-                { q: 'a', requests_page: '2' },
+                { requests_q: 'a', requests_page: '2' },
                 expect.objectContaining({ preserveState: true }),
             );
         });
 
-        it('nilai tab yang tidak dikenal dibaca sebagai Delegasi', () => {
-            pageState.url = '/staff/delegations?tab=lain';
+        it('menekan tab yang sudah aktif tidak memuat ulang', () => {
             pageWith();
 
-            expect(
-                screen
-                    .getByRole('radio', { name: 'Delegasi (7)' })
-                    .getAttribute('aria-checked'),
-            ).toBe('true');
-            expect(
-                section('delegation-requests-h').classList.contains('hidden'),
-            ).toBe(true);
-        });
-
-        it('menekan item yang sudah aktif tidak mengosongkan pilihan dan tidak memuat ulang', () => {
-            pageWith();
-
-            fireEvent.click(
-                screen.getByRole('radio', { name: 'Delegasi (7)' }),
-            );
+            fireEvent.mouseDown(tab('Delegasi, 2 segera berakhir'));
 
             expect(routerGet).not.toHaveBeenCalled();
         });
 
-        it('dua seksi berdampingan mulai 768px, Delegasi dulu lalu Permintaan; judul seksi max-md:sr-only dan target fokus', () => {
+        it('satu kolom cari per tab, id unik: Delegasi = delegation-search, Permintaan = delegation-request-search, placeholder per tab', () => {
             pageWith();
-            const left = section('delegations-h');
-            const right = section('delegation-requests-h');
-            const grid = left.parentElement as HTMLElement;
-
-            expect(right.parentElement).toBe(grid);
-            for (const token of [
-                'grid',
-                'md:grid-cols-2',
-                'md:gap-x-4',
-                'md:items-start',
-            ]) {
-                expect(grid.classList.contains(token)).toBe(true);
-            }
-            expect(
-                left.compareDocumentPosition(right) &
-                    Node.DOCUMENT_POSITION_FOLLOWING,
-            ).toBeTruthy();
-            for (const id of [
-                'delegations-heading',
-                'delegation-requests-heading',
-            ]) {
-                const heading = document.querySelector(
-                    `[data-test="${id}"]`,
-                ) as HTMLElement;
-
-                expect(heading.classList.contains('max-md:sr-only')).toBe(true);
-                expect(heading.className).not.toContain('not-sr-only');
-                expect(heading.getAttribute('tabindex')).toBe('-1');
-            }
-        });
-
-        it('urutan DOM: bar cari, segmen, lalu dua seksi; bar cari satu untuk keduanya', () => {
-            pageWith();
-            const search = document.querySelector(
+            const delegasi = document.querySelector(
                 '#delegation-search',
-            ) as HTMLElement;
-            const group = screen.getByRole('radiogroup', {
-                name: 'Tampilkan daftar',
-            });
+            ) as HTMLInputElement;
 
             expect(
                 document.querySelectorAll('input[type="search"]'),
             ).toHaveLength(1);
-            expect(
-                search.compareDocumentPosition(group) &
-                    Node.DOCUMENT_POSITION_FOLLOWING,
-            ).toBeTruthy();
-            expect(
-                group.compareDocumentPosition(section('delegations-h')) &
-                    Node.DOCUMENT_POSITION_FOLLOWING,
-            ).toBeTruthy();
+            expect(delegasi.placeholder).toBe(
+                audience === 'doctor'
+                    ? 'Cari nama asisten atau cabang'
+                    : 'Cari nama dokter atau cabang',
+            );
         });
 
-        it('keempat tabel memakai bentuk ringkas mengikuti lebar kolom (layout container)', () => {
-            pageWith();
+        it('kolom cari Permintaan berdiri sendiri: id delegation-request-search dan nilai dari kunci daftarnya (bukan kunci Delegasi)', () => {
+            const delegationsKey =
+                audience === 'doctor' ? 'delegations_q' : 'my_delegations_q';
+            const requestsKey =
+                audience === 'doctor' ? 'requests_q' : 'my_requests_q';
+            pageState.url = `/staff/delegations?tab=permintaan&${delegationsKey}=Sari&${requestsKey}=Budi`;
+            pageWith({
+                filters: {
+                    ...NO_FILTERS,
+                    [delegationsKey]: 'Sari',
+                    [requestsKey]: 'Budi',
+                },
+            });
+            const search = document.querySelector(
+                '#delegation-request-search',
+            ) as HTMLInputElement;
 
-            const ids =
+            expect(document.querySelector('#delegation-search')).toBeNull();
+            expect(search.value).toBe('Budi');
+        });
+
+        it('mengetik di Delegasi memakai kunci daftarnya, membuang halaman Delegasi saja, dan membawa cari serta halaman Permintaan', () => {
+            const delegationsKey =
+                audience === 'doctor' ? 'delegations_q' : 'my_delegations_q';
+            const requestsKey =
+                audience === 'doctor' ? 'requests_q' : 'my_requests_q';
+            const delegationsPage =
                 audience === 'doctor'
-                    ? ['delegation-table', 'delegation-request-table']
-                    : ['delegation-table', 'my-delegation-request-table'];
+                    ? 'delegations_page'
+                    : 'my_delegations_page';
+            const requestsPage =
+                audience === 'doctor' ? 'requests_page' : 'my_requests_page';
+            pageState.url = `/staff/delegations?${requestsKey}=Budi&${delegationsPage}=3&${requestsPage}=2&tab=delegasi`;
+            pageWith({ filters: { ...NO_FILTERS, [requestsKey]: 'Budi' } });
+            const input = document.querySelector(
+                '#delegation-search',
+            ) as HTMLInputElement;
 
-            for (const id of ids) {
-                const table = document.querySelector(
-                    `[data-test="${id}"]`,
-                ) as HTMLElement;
+            fireEvent.change(input, { target: { value: 'Sari' } });
+            fireEvent.submit(input.closest('form') as HTMLFormElement);
 
-                expect(table.closest('.\\@container')).not.toBeNull();
-                expect(table.classList.contains('@table:table')).toBe(true);
-                expect(table.classList.contains('md:table')).toBe(false);
-            }
+            expect(routerGet).toHaveBeenCalledTimes(1);
+            const [, params] = routerGet.mock.calls[0];
+
+            expect(params).toMatchObject({
+                [delegationsKey]: 'Sari',
+                [requestsKey]: 'Budi',
+                tab: 'delegasi',
+            });
+            expect(params).not.toHaveProperty(delegationsPage);
+            expect(params).toHaveProperty(requestsPage, '2');
+            expect(params).not.toHaveProperty('q');
         });
     },
 );
 
-describe('staff/delegations — dokter tanpa permintaan (D-332 mengganti D-174 a)', () => {
-    it('kolom Permintaan tetap tampil dengan keadaan kosong "Belum ada permintaan delegasi."', () => {
-        pageWith({ delegations: 7, requests: 0 });
+describe('staff/delegations — dokter tanpa permintaan (D-332 mengganti D-174 a, dipertahankan D-333)', () => {
+    it('tab Permintaan tetap ada dengan keadaan kosong "Belum ada permintaan delegasi." dan tanpa pil', () => {
+        pageState.url = '/staff/delegations?tab=permintaan';
+        pageWith({
+            delegations: 7,
+            requests: 0,
+            attention: { delegations: 0, requests: 0 },
+        });
 
-        expect(section('delegation-requests-h')).not.toBeNull();
         expect(
             document.querySelector('[data-test="delegation-request-table"]'),
         ).not.toBeNull();
@@ -428,43 +490,93 @@ describe('staff/delegations — dokter tanpa permintaan (D-332 mengganti D-174 a
             document.querySelector('[data-test="delegation-request-empty"]')
                 ?.textContent,
         ).toBe('Belum ada permintaan delegasi.');
-        expect(
-            screen.getByRole('radio', { name: 'Permintaan (0)' }),
-        ).not.toBeNull();
+        expect(tab('Permintaan')).not.toBeNull();
     });
 
-    it('dengan kata kunci tanpa hasil memakai kalimat lama "Tidak ada permintaan yang cocok. Periksa kata kunci."', () => {
-        pageState.url = '/staff/delegations?q=zzz';
-        pageWith({ delegations: 0, requests: 0, q: 'zzz' });
+    it('dengan kata cari Permintaan tanpa hasil memakai kalimat "Tidak ada permintaan yang cocok. Periksa kata kunci."', () => {
+        pageState.url = '/staff/delegations?tab=permintaan&requests_q=zzz';
+        pageWith({
+            delegations: 0,
+            requests: 0,
+            attention: { delegations: 0, requests: 0 },
+            filters: { ...NO_FILTERS, requests_q: 'zzz' },
+        });
 
         expect(
             document.querySelector('[data-test="delegation-request-empty"]')
                 ?.textContent,
         ).toBe('Tidak ada permintaan yang cocok. Periksa kata kunci.');
     });
+
+    it('kata cari Delegasi tidak mengubah kalimat kosong Permintaan (cari per tab)', () => {
+        pageState.url = '/staff/delegations?tab=permintaan&delegations_q=zzz';
+        pageWith({
+            delegations: 0,
+            requests: 0,
+            attention: { delegations: 0, requests: 0 },
+            filters: { ...NO_FILTERS, delegations_q: 'zzz' },
+        });
+
+        expect(
+            document.querySelector('[data-test="delegation-request-empty"]')
+                ?.textContent,
+        ).toBe('Belum ada permintaan delegasi.');
+    });
 });
 
-// Harapan: D-87 + R5 (temuan 7, D-332) — dialog Detail yang barisnya hilang dari props (mis. dicabut dari tab lain lalu
-// daftar dimuat ulang) tidak boleh lenyap tanpa mengembalikan fokus: fokus pindah ke judul seksi Delegasi bila pemicunya hilang.
-describe('staff/delegations — dialog Detail saat baris hilang (D-87, R5 temuan 7)', () => {
-    it('dokter: baris hilang dari props saat dialog terbuka → dialog tertutup dan fokus ke judul seksi Delegasi', async () => {
+// Harapan: D-87 + D-333 — judul seksi dihapus (tab menjadi judul): pemicu yang hilang setelah baris berubah mengembalikan
+// fokus ke pemicu tab Permintaan (setelah Setujui/Tolak) atau tab Delegasi (setelah Cabut).
+describe('staff/delegations — fokus cadangan ke pemicu tab (D-87, D-333)', () => {
+    it('dokter: sheet permintaan ditutup saat barisnya sudah hilang dari props → fokus ke tab Permintaan', async () => {
+        pageState.url = '/staff/delegations?tab=permintaan';
+        const { rerender } = pageWith();
+
+        fireEvent.click(
+            document.querySelector(
+                '[data-test="view-delegation-request-1"]',
+            ) as HTMLElement,
+        );
+        expect(await screen.findByRole('dialog')).not.toBeNull();
+
+        rerender(
+            pageElement({
+                requests: 0,
+                attention: { delegations: 2, requests: 0 },
+            }),
+        );
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                document.querySelector(
+                    '[data-test="delegations-tab-permintaan"]',
+                ),
+            ),
+        );
+    });
+
+    it('dokter: dialog Cabut ditutup saat tombol Cabut sudah hilang → fokus ke tab Delegasi', async () => {
         const { rerender } = pageWith({ shown: [1, 2] });
 
         fireEvent.click(
             document.querySelector(
-                '[data-test="view-delegation-detail-1"]',
+                '[data-test="revoke-delegation-1"]',
             ) as HTMLElement,
         );
-        expect(
-            screen.getByRole('dialog', { name: 'Asisten 1' }),
-        ).not.toBeNull();
+        expect(await screen.findByRole('dialog')).not.toBeNull();
 
         rerender(pageElement({ shown: [2] }));
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
 
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         await waitFor(() =>
             expect(document.activeElement).toBe(
-                document.querySelector('[data-test="delegations-heading"]'),
+                document.querySelector(
+                    '[data-test="delegations-tab-delegasi"]',
+                ),
             ),
         );
     });

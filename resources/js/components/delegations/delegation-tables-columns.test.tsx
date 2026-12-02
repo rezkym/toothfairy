@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import {
     afterEach,
@@ -51,10 +51,9 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-// Harapan: D-332 (keputusan user 2 Des 2026: "tampilkan yang bisa ditampilkan, sisanya tombol action → dialog detail"):
-// di bentuk tabel (kolom ≥560px, varian `@table:`) keempat tabel hanya menampilkan nama lawan, Berlaku sampai, Status, dan
-// Aksi; Field, Cabang (dan Alasan) disembunyikan dengan `@table:hidden` pada <th> dan <td> dan pindah ke dialog/sheet lewat
-// tombol "Detail". Bentuk ringkas (ponsel, kolom sempit) tetap menampilkan semua data dan tanpa tombol Detail.
+// Harapan: D-333 (keputusan user 2 Des 2026: tabel kembali ke layout bawaan dengan semua kolom; tombol Detail dan dialognya
+// dihapus, mengganti D-332 butir 1–4): keempat tabel memakai patokan lebar layar (`md:`), bukan lebar kolom (`@table:`),
+// menampilkan Field, Cabang (dan Alasan di permintaan dokter) dan tidak punya tombol Detail.
 const DELEGATION: Delegation = {
     id: 5,
     assistant_name: 'Sari Asisten',
@@ -102,241 +101,96 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-/** Kelas <th> kolom menurut teks judulnya (sr-only atau tombol urut). */
-function head(table: string, title: string): HTMLElement {
-    const found = [...byTest(table).querySelectorAll('thead th')].find(
-        (element) => element.textContent?.startsWith(title) ?? false,
-    );
-
-    if (found === undefined) {
-        throw new Error(`kolom "${title}" tidak ditemukan`);
-    }
-
-    return found as HTMLElement;
-}
-
-function hiddenInTableForm(element: HTMLElement): boolean {
-    return element.classList.contains('@table:hidden');
-}
-
-describe('DelegationTable — kolom bentuk tabel (D-332)', () => {
-    beforeEach(() => {
-        render(
+function renderAll(): void {
+    render(
+        <>
             <DelegationTable
                 delegations={singlePage([DELEGATION])}
                 onRevoke={vi.fn()}
-                onDetail={onDetail}
                 isFiltered={false}
-            />,
-        );
-    });
-
-    const onDetail = vi.fn();
-
-    it('Field dan Cabang disembunyikan di bentuk tabel (judul dan sel); Asisten, Berlaku sampai, Status, Aksi tetap', () => {
-        expect(hiddenInTableForm(head('delegation-table', 'Field'))).toBe(true);
-        expect(hiddenInTableForm(head('delegation-table', 'Cabang'))).toBe(
-            true,
-        );
-        expect(hiddenInTableForm(byTest('delegation-5-fields'))).toBe(true);
-        expect(hiddenInTableForm(byTest('delegation-5-branch'))).toBe(true);
-        for (const title of ['Asisten', 'Berlaku sampai', 'Status', 'Aksi']) {
-            expect(hiddenInTableForm(head('delegation-table', title))).toBe(
-                false,
-            );
-        }
-        // Bentuk ringkas tetap memuat semua data di DOM.
-        expect(byTest('delegation-5-fields').textContent).toContain('Keluhan');
-        expect(byTest('delegation-5-branch').textContent).toBe(
-            'Cabang Makassar',
-        );
-    });
-
-    it('tombol Detail hanya di bentuk tabel, bernama "Lihat detail delegasi {nama}", di kiri tombol Cabut', () => {
-        const detail = screen.getByRole('button', {
-            name: 'Lihat detail delegasi Sari Asisten',
-        });
-        const revoke = screen.getByRole('button', {
-            name: 'Cabut delegasi Sari Asisten',
-        });
-
-        expect(detail.textContent).toBe('Detail');
-        expect(detail.getAttribute('data-test')).toBe(
-            'view-delegation-detail-5',
-        );
-        expect(detail.classList.contains('hidden')).toBe(true);
-        expect(detail.classList.contains('@table:inline-flex')).toBe(true);
-        // P2 (R5): tombol outline netral (bukan ghost) agar terbaca sebagai tombol; ukuran sama dengan "Cabut".
-        expect(detail.className).toContain('border-input');
-        expect(detail.className).toContain('bg-card');
-        expect(detail.className).toContain('h-11');
-        expect(detail.className).toContain('md:h-8');
-        expect(
-            detail.compareDocumentPosition(revoke) &
-                Node.DOCUMENT_POSITION_FOLLOWING,
-        ).toBeTruthy();
-    });
-
-    it('klik Detail memanggil onDetail(id)', () => {
-        fireEvent.click(byTest('view-delegation-detail-5'));
-
-        expect(onDetail).toHaveBeenCalledWith(5);
-    });
-});
-
-describe('AssistantDelegationTable — kolom bentuk tabel (D-332)', () => {
-    it('kolom Aksi baru hanya di bentuk tabel; Field dan Cabang disembunyikan; Detail bernama "Lihat detail delegasi {dokter}"', () => {
-        const onDetail = vi.fn();
-        render(
+            />
             <AssistantDelegationTable
                 delegations={singlePage([MINE])}
-                onDetail={onDetail}
                 isFiltered={false}
-            />,
-        );
-
-        expect(hiddenInTableForm(head('delegation-table', 'Field'))).toBe(true);
-        expect(hiddenInTableForm(head('delegation-table', 'Cabang'))).toBe(
-            true,
-        );
-        const aksi = head('delegation-table', 'Aksi');
-        expect(aksi.classList.contains('hidden')).toBe(true);
-        expect(aksi.classList.contains('@table:table-cell')).toBe(true);
-
-        const detail = byTest('view-delegation-detail-6');
-        expect(detail.getAttribute('aria-label')).toBe(
-            'Lihat detail delegasi drg. Edrizal',
-        );
-        expect(detail.closest('td')?.classList.contains('hidden')).toBe(true);
-        expect(
-            detail.closest('td')?.classList.contains('@table:table-cell'),
-        ).toBe(true);
-
-        fireEvent.click(detail);
-        expect(onDetail).toHaveBeenCalledWith(6);
-    });
-});
-
-describe('DelegationRequestTable — kolom bentuk tabel (D-332, A5 a)', () => {
-    it('Field, Cabang, Alasan disembunyikan di bentuk tabel; Detail membuka sheet yang sama dengan nama (onOpen(id, "detail"))', () => {
-        const onOpen = vi.fn();
-        render(
+            />
             <DelegationRequestTable
                 requests={singlePage([REQUEST])}
-                onOpen={onOpen}
-                isFiltered={false}
-            />,
-        );
-
-        for (const title of ['Field', 'Cabang', 'Alasan']) {
-            expect(
-                hiddenInTableForm(head('delegation-request-table', title)),
-            ).toBe(true);
-        }
-        for (const id of ['fields', 'branch', 'reason']) {
-            expect(
-                hiddenInTableForm(byTest(`delegation-request-8-${id}`)),
-            ).toBe(true);
-        }
-        expect(byTest('delegation-request-8-reason').textContent).toContain(
-            'Membantu melengkapi catatan kunjungan.',
-        );
-
-        const detail = byTest('view-delegation-request-detail-8');
-        expect(detail.getAttribute('aria-label')).toBe(
-            'Lihat detail permintaan Sari Asisten',
-        );
-        expect(detail.classList.contains('@table:inline-flex')).toBe(true);
-
-        fireEvent.click(detail);
-        expect(onOpen).toHaveBeenLastCalledWith(8, 'detail');
-
-        fireEvent.click(byTest('view-delegation-request-8'));
-        expect(onOpen).toHaveBeenLastCalledWith(8);
-    });
-
-    it('kosong tanpa kata kunci: "Belum ada permintaan delegasi."; dengan kata kunci: kalimat "cocok" lama', () => {
-        const { rerender } = render(
-            <DelegationRequestTable
-                requests={singlePage([])}
                 onOpen={vi.fn()}
                 isFiltered={false}
-            />,
-        );
-
-        expect(byTest('delegation-request-empty').textContent).toBe(
-            'Belum ada permintaan delegasi.',
-        );
-
-        rerender(
-            <DelegationRequestTable
-                requests={singlePage([])}
-                onOpen={vi.fn()}
-                isFiltered
-            />,
-        );
-
-        expect(byTest('delegation-request-empty').textContent).toBe(
-            'Tidak ada permintaan yang cocok. Periksa kata kunci.',
-        );
-    });
-});
-
-describe('MyDelegationRequestList — kolom bentuk tabel (D-332)', () => {
-    it('Field dan Cabang disembunyikan; Aksi baru dengan Detail "Lihat detail permintaan {dokter}"', () => {
-        const onDetail = vi.fn();
-        render(
+            />
             <MyDelegationRequestList
-                requests={singlePage([REQUEST])}
-                onDetail={onDetail}
-            />,
-        );
+                requests={singlePage([{ ...REQUEST, id: 9 }])}
+            />
+        </>,
+    );
+}
 
+function headTitles(table: string): string[] {
+    return [...byTest(table).querySelectorAll('thead th')].map(
+        (element) => element.textContent ?? '',
+    );
+}
+
+describe('keempat tabel delegasi — kolom lengkap, tanpa Detail (D-333)', () => {
+    it('Delegasi dokter/asisten dan Permintaan asisten memuat Field dan Cabang; permintaan dokter juga Alasan', () => {
+        renderAll();
+        const assistant = [
+            ...document.querySelectorAll('[data-test="delegation-table"]'),
+        ][1];
+
+        for (const titles of [
+            headTitles('delegation-table'),
+            [...assistant.querySelectorAll('thead th')].map(
+                (th) => th.textContent ?? '',
+            ),
+            headTitles('delegation-request-table'),
+            headTitles('my-delegation-request-table'),
+        ]) {
+            expect(titles.some((title) => title.startsWith('Field'))).toBe(
+                true,
+            );
+            expect(titles.some((title) => title.startsWith('Cabang'))).toBe(
+                true,
+            );
+        }
         expect(
-            hiddenInTableForm(head('my-delegation-request-table', 'Field')),
+            headTitles('delegation-request-table').some((title) =>
+                title.startsWith('Alasan'),
+            ),
         ).toBe(true);
+    });
+
+    it('tidak ada tombol Detail dan tidak ada kelas @table atau @container (bentuk tabel mengikuti lebar layar)', () => {
+        renderAll();
+
+        expect(screen.queryByRole('button', { name: /detail/i })).toBeNull();
         expect(
-            hiddenInTableForm(head('my-delegation-request-table', 'Cabang')),
-        ).toBe(true);
+            document.querySelector('[data-test^="view-delegation-detail"]'),
+        ).toBeNull();
+        expect(document.body.innerHTML).not.toContain('@table');
+        expect(document.querySelector('.\\@container')).toBeNull();
+    });
 
-        const detail = byTest('view-my-delegation-request-detail-8');
-        expect(detail.getAttribute('aria-label')).toBe(
-            'Lihat detail permintaan drg. Edrizal',
-        );
+    it('kolom Field, Cabang, dan Alasan tidak disembunyikan di bentuk tabel', () => {
+        renderAll();
 
-        fireEvent.click(detail);
-        expect(onDetail).toHaveBeenCalledWith(8);
+        for (const id of [
+            'delegation-5-fields',
+            'delegation-5-branch',
+            'delegation-request-8-fields',
+            'delegation-request-8-branch',
+            'delegation-request-8-reason',
+        ]) {
+            expect(byTest(id).className, id).not.toContain('hidden');
+        }
     });
 });
 
-// P3 (R5, keputusan orchestrator: pilihan A + pemotongan terkendali): `@table:whitespace-nowrap` pada sel dibuang karena
-// membuat sisa lebar tabel <100px di 1472px; baris hanya boleh terpotong di antara tanggal dan jam, tidak di antara jam dan zona.
-describe('sel "Berlaku sampai" — pemotongan baris terkendali (D-332 P3)', () => {
-    it('keempat tabel: tanggal dan "jam + zona" tiap satu span @table:whitespace-nowrap; sel tidak nowrap; teks identik', () => {
-        render(
-            <>
-                <DelegationTable
-                    delegations={singlePage([DELEGATION])}
-                    onRevoke={vi.fn()}
-                    onDetail={vi.fn()}
-                    isFiltered={false}
-                />
-                <AssistantDelegationTable
-                    delegations={singlePage([MINE])}
-                    onDetail={vi.fn()}
-                    isFiltered={false}
-                />
-                <DelegationRequestTable
-                    requests={singlePage([REQUEST])}
-                    onOpen={vi.fn()}
-                    isFiltered={false}
-                />
-                <MyDelegationRequestList
-                    requests={singlePage([{ ...REQUEST, id: 9 }])}
-                    onDetail={vi.fn()}
-                />
-            </>,
-        );
+// P3 (R5, D-332, dipertahankan D-333): baris hanya boleh terpotong di antara tanggal dan jam, tidak di antara jam dan zona;
+// sel tidak nowrap karena membuat sisa lebar tabel terlalu sempit. Patokan kini `md:` (768px), bukan `@table:`.
+describe('sel "Berlaku sampai" — pemotongan baris terkendali (D-332 P3, D-333)', () => {
+    it('keempat tabel: tanggal dan "jam + zona" tiap satu span md:whitespace-nowrap; sel tidak nowrap; teks identik', () => {
+        renderAll();
 
         for (const id of [
             'delegation-5-valid-until',
@@ -346,13 +200,12 @@ describe('sel "Berlaku sampai" — pemotongan baris terkendali (D-332 P3)', () =
         ]) {
             const cell = byTest(id);
             const spans = [
-                ...cell.querySelectorAll('span.\\@table\\:whitespace-nowrap'),
+                ...cell.querySelectorAll('span.md\\:whitespace-nowrap'),
             ];
 
-            expect(
-                cell.classList.contains('@table:whitespace-nowrap'),
-                id,
-            ).toBe(false);
+            expect(cell.classList.contains('md:whitespace-nowrap'), id).toBe(
+                false,
+            );
             expect(
                 spans.map((span) => span.textContent),
                 id,

@@ -104,7 +104,6 @@ function renderTable(
 ) {
     render(
         <DelegationTable
-            onDetail={vi.fn()}
             delegations={singlePage(delegations)}
             onRevoke={onRevoke}
             isFiltered={isFiltered}
@@ -232,9 +231,9 @@ describe('DelegationTable (D-170, D-171)', () => {
         );
     });
 
-    it('klik judul: kunci delegations_*; q dan kunci daftar permintaan terbawa, delegations_page dibuang', () => {
+    it('klik judul: kunci delegations_*; kata cari delegations_q dan kunci daftar permintaan terbawa, delegations_page dibuang', () => {
         pageState.url =
-            '/staff/delegations?q=Sari&delegations_page=2&requests_page=3&requests_sort=branch&requests_direction=desc';
+            '/staff/delegations?delegations_q=Sari&delegations_page=2&requests_page=3&requests_sort=branch&requests_direction=desc';
         renderTable([ACTIVE]);
 
         fireEvent.click(
@@ -244,7 +243,7 @@ describe('DelegationTable (D-170, D-171)', () => {
         expect(get).toHaveBeenCalledWith(
             '/staff/delegations',
             {
-                q: 'Sari',
+                delegations_q: 'Sari',
                 requests_page: '3',
                 requests_sort: 'branch',
                 requests_direction: 'desc',
@@ -286,7 +285,6 @@ describe('DelegationTable (D-170, D-171)', () => {
     it('paginasi berlabel "Halaman daftar delegasi" memakai kunci delegations_page', () => {
         render(
             <DelegationTable
-                onDetail={vi.fn()}
                 delegations={{
                     ...singlePage([ACTIVE]),
                     meta: { total: 21, last_page: 2, from: 1, to: 20 },
@@ -319,25 +317,19 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
     function renderMine(rows: AssistantDelegation[], isFiltered = false) {
         render(
             <AssistantDelegationTable
-                onDetail={vi.fn()}
                 delegations={singlePage(rows)}
                 isFiltered={isFiltered}
             />,
         );
     }
 
-    it('kolom Dokter menggantikan Asisten, baris menyebut nama dokter, tanpa tombol Cabut; kolom Aksi hanya berisi Detail (D-332)', () => {
+    it('kolom Dokter menggantikan Asisten, baris menyebut nama dokter, tanpa tombol Cabut dan tanpa kolom aksi', () => {
         renderMine([MINE]);
 
         expect(headerTitles('delegation-table')).toEqual(
-            [
-                'Dokter',
-                'Field',
-                'Cabang',
-                'Berlaku sampai',
-                'Status',
-                'Aksi',
-            ].map((title) => expect.stringMatching(`^${title}`)),
+            ['Dokter', 'Field', 'Cabang', 'Berlaku sampai', 'Status'].map(
+                (title) => expect.stringMatching(`^${title}`),
+            ),
         );
         for (const title of ['Dokter', 'Cabang', 'Berlaku sampai']) {
             expect(
@@ -354,7 +346,7 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
 
     it('klik judul: kunci my_delegations_*; kunci daftar permintaan saya terbawa', () => {
         pageState.url =
-            '/staff/delegations?q=Rina&my_delegations_page=2&my_requests_page=4&my_requests_sort=doctor&my_requests_direction=desc';
+            '/staff/delegations?my_delegations_q=Rina&my_delegations_page=2&my_requests_page=4&my_requests_sort=doctor&my_requests_direction=desc';
         renderMine([MINE]);
 
         fireEvent.click(screen.getByRole('button', { name: 'Urutkan Dokter' }));
@@ -362,7 +354,7 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
         expect(get).toHaveBeenCalledWith(
             '/staff/delegations',
             {
-                q: 'Rina',
+                my_delegations_q: 'Rina',
                 my_requests_page: '4',
                 my_requests_sort: 'doctor',
                 my_requests_direction: 'desc',

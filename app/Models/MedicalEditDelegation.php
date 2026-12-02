@@ -23,6 +23,9 @@ class MedicalEditDelegation extends Model
     /** @use HasFactory<MedicalEditDelegationFactory> */
     use HasFactory;
 
+    /** Jendela "segera berakhir" pil perhatian tab Delegasi `staff/delegations` [D-333]. */
+    public const int ENDING_SOON_HOURS = 24;
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -61,7 +64,26 @@ class MedicalEditDelegation extends Model
      */
     public function scopeEffectiveFor(Builder $query, int $assistantUserId, int $doctorId, int $branchId): void
     {
-        $query->where('assistant_user_id', $assistantUserId)->where('doctor_id', $doctorId)->where('branch_id', $branchId)
-            ->where('status', DelegationStatus::Active)->where('valid_until', '>=', now());
+        $query->where('assistant_user_id', $assistantUserId)->where('doctor_id', $doctorId)->where('branch_id', $branchId)->activeNow();
+    }
+
+    /**
+     * Status Aktif saat ini: belum dicabut dan belum lewat valid_until (satu aturan untuk scope di atas dan hitungan perhatian).
+     *
+     * @param  Builder<MedicalEditDelegation>  $query
+     */
+    public function scopeActiveNow(Builder $query): void
+    {
+        $query->where('status', DelegationStatus::Active)->where('valid_until', '>=', now());
+    }
+
+    /**
+     * Delegasi Aktif yang berakhir dalam `$hours` jam ke depan [D-333]; yang sudah lewat atau dicabut tidak termasuk.
+     *
+     * @param  Builder<MedicalEditDelegation>  $query
+     */
+    public function scopeEndingWithin(Builder $query, int $hours = self::ENDING_SOON_HOURS): void
+    {
+        $query->activeNow()->where('valid_until', '<=', now()->addHours($hours));
     }
 }

@@ -1,14 +1,12 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import {
-    DelegationActionsCell,
     DelegationChipsCell,
-    DelegationDetailButton,
+    DelegationRevokeCell,
     ValidUntilCell,
 } from '@/components/delegations/delegation-cells';
 import {
     ACTIONS_META,
     BRANCH_META,
-    DETAIL_ONLY_META,
     FIELDS_META,
     NAME_META,
     STATUS_META,
@@ -24,8 +22,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { Badge } from '@/components/ui/badge';
 
 /**
- * Kolom setelah nama pada tabel delegasi dokter dan asisten (design/06 §4, D-171, D-265). Di bentuk tabel Field dan Cabang
- * disembunyikan dan pindah ke dialog "Detail" (D-332). `id` kolom yang dapat diurutkan =
+ * Kolom setelah nama pada tabel delegasi dokter dan asisten (design/06 §4, D-171, D-265). `id` kolom yang dapat diurutkan =
  * kunci whitelist `DelegationIndexRequest`.
  */
 function delegationColumns<Row extends Delegation>(
@@ -93,7 +90,7 @@ export const doctorDelegationColumns = delegationColumns<Delegation>(
             id: 'actions',
             header: 'Aksi',
             cell: ({ row }) => (
-                <DelegationActionsCell delegation={row.original} />
+                <DelegationRevokeCell delegation={row.original} />
             ),
             meta: ACTIONS_META,
         }),
@@ -108,14 +105,4 @@ export const assistantDelegationColumns =
             enableSorting: true,
             meta: NAME_META,
         }),
-        [
-            assistantHelper.display({
-                id: 'actions',
-                header: 'Aksi',
-                cell: ({ row }) => (
-                    <DelegationDetailButton delegation={row.original} />
-                ),
-                meta: DETAIL_ONLY_META,
-            }),
-        ],
     );

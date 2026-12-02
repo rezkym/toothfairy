@@ -12,25 +12,38 @@ use App\Support\ListPagination;
 use App\Support\ListSort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 
 /**
- * Query halaman `staff/delegations`: satu kata cari `q` untuk empat daftar, dan urut kolom tiap daftar dengan kunci sendiri
- * (`delegations_*`, `requests_*`, `my_delegations_*`, `my_requests_*`) [D-265] dan jumlah baris per halaman sendiri
- * (`*_per_page`, D-286). Keempat kunci diterima tanpa memandang audiens;
- * server hanya mengisi daftar audiens yang berhak. Izin tetap diperiksa controller.
+ * Query halaman `staff/delegations`: tiap daftar punya kata cari (`*_q`, D-333), urut kolom (`*_sort`, `*_direction`, D-265),
+ * dan jumlah baris per halaman (`*_per_page`, D-286) dengan kunci sendiri; awalan `delegations`, `requests`, `my_delegations`,
+ * `my_requests`. Keempat kunci diterima tanpa memandang audiens; server hanya mengisi daftar audiens yang berhak. Kunci `q`
+ * bersama (D-255) tidak dipakai lagi dan tidak divalidasi. Izin tetap diperiksa controller.
  */
 class DelegationIndexRequest extends SearchListRequest
 {
+    /** Kunci kata cari empat daftar (D-333); aturannya sama dengan `q` induk (nullable, string, maksimal 100). */
+    public const array SEARCH_KEYS = ['delegations_q', 'requests_q', 'my_delegations_q', 'my_requests_q'];
+
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
+        $inherited = parent::rules();
+
         return [
-            ...parent::rules(),
+            ...Arr::except($inherited, 'q'),
+            ...array_fill_keys(self::SEARCH_KEYS, $inherited['q']),
             ...ListPagination::rules('delegations_per_page'), ...ListPagination::rules('requests_per_page'),
             ...ListPagination::rules('my_delegations_per_page'), ...ListPagination::rules('my_requests_per_page'),
             ...$this->delegationListSort()->rules(), ...$this->requestListSort()->rules(),
             ...$this->myDelegationListSort()->rules(), ...$this->myRequestListSort()->rules(),
         ];
+    }
+
+    /** Kata cari satu daftar (`$key` salah satu `SEARCH_KEYS`); `null` = tidak mencari. */
+    public function termFor(string $key): ?string
+    {
+        return $this->validated($key);
     }
 
     /** Delegasi dokter (id kolom di `delegation-columns.tsx`); bawaan: terbaru dulu. */
