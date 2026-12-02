@@ -20,17 +20,21 @@ function leaveSummary(gap: ColumnGap): {
     return { branches, reason };
 }
 
-function GapChip({ children }: { children: React.ReactNode }) {
-    return (
-        <span className="rounded-full bg-muted px-2 py-0.5 text-center text-xs font-medium text-muted-foreground">
-            {children}
-        </span>
-    );
+/** Teks kecil celah: "Cuti · {cabang}", "Tidak ada sesi", atau "Tidak tersedia". */
+function gapText(gap: ColumnGap, branches: string): string {
+    if (gap.kind === 'leave') {
+        return leaveChipText(branches);
+    }
+
+    return gap.kind === 'no-session'
+        ? CALENDAR_TEXT.noSession
+        : CALENDAR_TEXT.unavailable;
 }
 
 /**
- * Celah di luar blok sesi (design/04 §14.6): pola `bg-unavailable` dengan chip "Tidak tersedia" / "Tidak ada sesi" /
- * "Cuti · {cabang}" + alasan. Bukan kontrol; arti ada pada teks chip dan `aria-label`, pola dekoratif.
+ * Celah di luar sesi (design/04 §14.6, D-370): blok `bg-unavailable` selebar kolom tanpa radius, label teks kecil 12/500
+ * `--muted-foreground` di tengah atas tanpa chip berlatar, alasan Cuti di bawahnya. Bukan kontrol; arti ada pada teks dan
+ * `aria-label`, pola dekoratif.
  */
 export function ColumnGaps({
     gaps,
@@ -44,9 +48,7 @@ export function ColumnGaps({
         const isLeave = gap.kind === 'leave';
         const label = isLeave
             ? leaveLabel(branches, reason)
-            : gap.kind === 'no-session'
-              ? CALENDAR_TEXT.noSession
-              : CALENDAR_TEXT.unavailable;
+            : gapText(gap, branches);
 
         return (
             <div
@@ -60,17 +62,16 @@ export function ColumnGaps({
                     gap.end_minute,
                     axisStartHour,
                 )}
-                className="absolute inset-x-1 top-(--slot-top) flex h-(--slot-height) items-center justify-center overflow-hidden rounded-lg bg-unavailable"
+                className="absolute inset-x-0 top-(--slot-top) flex h-(--slot-height) justify-center overflow-hidden bg-unavailable"
             >
                 {gap.showChip && (
-                    <div className="flex max-w-full flex-col items-center gap-1 px-2">
-                        <GapChip>
-                            {isLeave
-                                ? leaveChipText(branches)
-                                : gap.kind === 'no-session'
-                                  ? CALENDAR_TEXT.noSession
-                                  : CALENDAR_TEXT.unavailable}
-                        </GapChip>
+                    <div className="flex max-w-full flex-col items-center gap-1 px-2 pt-2">
+                        <span
+                            data-test="calendar-gap-label"
+                            className="text-center text-xs font-medium text-muted-foreground"
+                        >
+                            {gapText(gap, branches)}
+                        </span>
                         {isLeave && reason !== null && (
                             <span className="line-clamp-2 text-center text-xs text-muted-foreground">
                                 {reason}

@@ -7,35 +7,37 @@ import {
     UserX,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { appointmentStatusTone } from '@/components/sessions/session-options';
 import type { CalendarAppointmentStatus } from '@/types/assistant-calendar';
 
 /**
- * Warna kotak janji temu per tone (design/04 §14.5 v2, D-318 (2)): latar `-soft` tanpa border, ikon berwarna teks tone, titik
- * status `-solid`. Kelas ditulis utuh agar terdeteksi Tailwind.
+ * Warna kotak janji temu (design/04 §14.5, D-360, D-363): latar `-soft` tanpa border, ikon dan teks status berwarna
+ * `-foreground` senada, titik status `-solid`. Kelas ditulis utuh agar terdeteksi Tailwind.
  */
 type ToneClasses = { card: string; iconColor: string; dot: string };
 
-const TONE_CLASSES: Record<string, ToneClasses> = {
+type CalendarTone =
+    | 'info'
+    | 'warning'
+    | 'brand'
+    | 'success'
+    | 'danger'
+    | 'neutral';
+
+const TONE_CLASSES: Record<CalendarTone, ToneClasses> = {
     info: {
         card: 'bg-info-soft',
         iconColor: 'text-info-foreground',
         dot: 'bg-info-solid',
     },
-    brand: {
-        card: 'bg-primary-soft',
-        iconColor: 'text-primary-active',
-        dot: 'bg-primary',
-    },
-    'brand-solid': {
-        card: 'bg-primary-soft',
-        iconColor: 'text-primary-active',
-        dot: 'bg-primary',
-    },
     warning: {
         card: 'bg-warning-soft',
         iconColor: 'text-warning-foreground',
         dot: 'bg-warning-solid',
+    },
+    brand: {
+        card: 'bg-primary-soft',
+        iconColor: 'text-primary-active',
+        dot: 'bg-primary',
     },
     success: {
         card: 'bg-success-soft',
@@ -47,6 +49,25 @@ const TONE_CLASSES: Record<string, ToneClasses> = {
         iconColor: 'text-danger-foreground',
         dot: 'bg-danger-solid',
     },
+    neutral: {
+        card: 'bg-muted',
+        iconColor: 'text-neutral-foreground',
+        dot: 'bg-muted-foreground',
+    },
+};
+
+/**
+ * Peta warna KHUSUS KALENDER (D-363, keputusan user D-360 "biru Terdaftar, hijau Selesai, kuning Menunggu"): menimpa tone
+ * bersama `APPOINTMENT_STATUS_TONE` untuk `waiting`, `late`, dan `no_show` agar oranye `--primary` hanya menandai satu status
+ * (Sedang Diperiksa). Badge di halaman lain tetap memakai peta bersama (design/04 §5.1). Arti tetap dari ikon + teks status.
+ */
+const CALENDAR_STATUS_TONE: Record<CalendarAppointmentStatus, CalendarTone> = {
+    registered: 'info',
+    waiting: 'warning',
+    in_service: 'brand',
+    late: 'danger',
+    completed: 'success',
+    no_show: 'neutral',
 };
 
 /** Ikon status (design/04 §14.5). Tidak ada `Ban`: pendaftaran `cancelled` tidak dikirim ke kalender. */
@@ -59,12 +80,11 @@ const STATUS_ICON: Record<CalendarAppointmentStatus, LucideIcon> = {
     no_show: UserX,
 };
 
-/** Warna dari `APPOINTMENT_STATUS_TONE` (satu sumber, tanpa peta warna kedua). */
 export function statusStyle(status: CalendarAppointmentStatus): {
     icon: LucideIcon;
-    tone: ReturnType<typeof appointmentStatusTone>;
+    tone: CalendarTone;
 } & ToneClasses {
-    const tone = appointmentStatusTone(status);
+    const tone = CALENDAR_STATUS_TONE[status];
 
     return { icon: STATUS_ICON[status], tone, ...TONE_CLASSES[tone] };
 }

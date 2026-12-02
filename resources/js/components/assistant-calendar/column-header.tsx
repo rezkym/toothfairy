@@ -46,7 +46,8 @@ export function ColumnHeader({ column, view, today }: ColumnHeaderProps) {
             data-test={`calendar-column-header-${column.key}`}
             className={cn(
                 HEADER_HEIGHT,
-                'flex items-center gap-2 border-b px-3',
+                // Ponsel `px-4`: teks 16px dari tepi layar (inspector edge-text, D-361).
+                'flex items-center gap-2 border-b px-4 md:px-3',
                 isToday && 'bg-brand-pink-soft text-foreground',
             )}
         >

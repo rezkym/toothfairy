@@ -31,6 +31,36 @@ const CAL_MOVE_DIALOG = '[data-test="move-appointment-dialog"]';
 const CAL_GHOST = '[data-test="calendar-drag-ghost"]';
 const CAL_TOAST = '[data-sonner-toast]';
 
+/**
+ * Jam test kalender dibekukan ke **pukul 12.00 WIB pada tanggal WIB hari ini** (R4 putaran 3 P3-5, K4 putaran 5). Data uji
+ * dibuat relatif terhadap `now()` (sesi berjalan, sesi berantai +30/60/240 menit). Dengan jam nyata, test yang dijalankan
+ * sekitar 23.20–23.50 WIB membuat sesi melewati tengah malam dan pindah hari, sehingga 21–22 test gagal. Tengah hari menyisakan
+ * 12 jam ke tengah malam, cukup untuk rangkaian sesi terpanjang di test (±10 jam). Harapan test tidak berubah; hanya sumber
+ * waktunya.
+ *
+ * - **Server:** pengujian Browser Pest melayani browser dari proses PHP yang sama (`LaravelHttpServer::handleRequest` memakai
+ *   `app()` test), jadi `travelTo` (= `Carbon::setTestNow`) berlaku untuk setiap permintaan browser (pola sama
+ *   `WhatsappConnectionFlowTest`).
+ * - **Browser:** plugin Pest tidak punya API jam untuk halaman, dan jam browser di kalender hanya dipakai garis/bubble jam
+ *   sekarang (`use-now-time.ts`; tidak diperiksa test ini, label jam tetap di DOM) serta waktu kesegaran dan polling yang
+ *   dibandingkan dengan jam browser itu sendiri, jadi jam browser tetap nyata. Tanggal dibekukan sama dengan tanggal WIB nyata
+ *   agar tanggal browser dan server sama.
+ * - **Cookie:** cookie `XSRF-TOKEN` dan sesi kedaluwarsa pada jam server + `session.lifetime` (bawaan 120 menit). Bila test
+ *   berjalan setelah 14.00 nyata, browser (jam nyata) membuang cookie itu dan `json-post.ts` menolak POST ("Sesi Anda
+ *   berakhir"). Karena itu masa sesi test diperpanjang ke 24 jam: cookie berlaku sampai 12.00 esok hari menurut jam server,
+ *   selalu setelah jam nyata browser pada hari yang sama.
+ */
+const CAL_FROZEN_TIME = '12:00:00';
+
+/** Bekukan jam test (dan server browser test) ke 12.00 WIB hari ini; dipanggil `beforeEach` di berkas test kalender. */
+function calFreezeClock(): void
+{
+    $today = CarbonImmutable::now('Asia/Jakarta')->toDateString();
+
+    config(['session.lifetime' => 24 * 60]);
+    test()->travelTo(CarbonImmutable::parse($today.' '.CAL_FROZEN_TIME, 'Asia/Jakarta'));
+}
+
 /** Fokus saat ini: `data-test` elemen aktif (atau tag). */
 const CAL_ACTIVE = '() => document.activeElement?.dataset?.test ?? document.activeElement?.tagName';
 

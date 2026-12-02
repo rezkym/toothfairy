@@ -456,7 +456,8 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
             ],
         });
 
-    it('Spasi mengambil: sesi kosong sah muncul samar (putus-putus --input 1px semua sisi, latar --card, label jam · 0/5, tanpa "Daftarkan"); yang tidak sah tetap tersembunyi', () => {
+    // D-360/D-368: sesi kosong saat drag = slot putus-putus 1px --input tanpa latar (sama gaya slot hover).
+    it('Spasi mengambil: sesi kosong sah muncul samar (putus-putus --input 1px semua sisi, tanpa latar, label jam · 0/5, tanpa "Daftarkan"); yang tidak sah tetap tersembunyi', () => {
         renderGrid(twoDoctors());
 
         expect(band(11)).toBeNull();
@@ -472,8 +473,8 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
         expect(target.className).toContain('border-input');
         expect(target.className).not.toContain('border-l-2');
         expect(target.className).not.toContain('border-border');
-        expect(target.className).toContain('bg-card');
-        expect(target.className).not.toContain('bg-primary-soft');
+        expect(target.className).not.toMatch(/(?:^|\s)bg-/);
+        expect(target.className).toContain('rounded-sm');
         expect(target.className).not.toContain('opacity');
         expect(
             document.querySelector('[data-test="calendar-session-label-11"]')

@@ -12,12 +12,15 @@ use App\Models\Visit;
 
 require_once __DIR__.'/AssistantCalendarHelpers.php';
 
+// Jam test dibekukan ke tengah hari tetap (P3-5, lihat `calFreezeClock`): sesi tidak pernah melewati tengah malam.
+beforeEach(fn () => calFreezeClock());
+
 /**
  * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; 03-system-design §2.2, design/04 §14–§19,
  * design/07 §5). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar`
  * dan komponen oleh Vitest: di sini hanya yang butuh browser nyata (tampilan terhitung, keyboard/fokus, tumpukan panel,
- * perilaku Inertia di P-LAPORAN §4). Waktu nyata (browser tidak memakai travelTo): sesi dibuat berjalan di hari lokal
- * cabang WIB (mulai ≤ 30 menit lalu tetapi tidak sebelum 00.00 lokal, pola QueuePollingTest).
+ * perilaku Inertia di P-LAPORAN §4). Jam test dibekukan ke 12.00 WIB hari ini untuk test dan server browser (`calFreezeClock`,
+ * P3-5; dulu waktu nyata dan gagal sekitar 23.20–23.50): sesi dibuat berjalan di hari lokal cabang WIB (mulai ≤ 30 menit lalu).
  *
  * F2-BR2 (v2, D-313..D-324): test v1 yang bertentangan dengan keputusan v2 diganti di sini dengan harapan setara atau lebih
  * ketat (08-testing §3d); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.
@@ -374,7 +377,7 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
     expect($page->script('() => document.querySelector(\'[data-test="calendar-panel-detail"]\').inert'))->toBeFalse();
 });
 
-it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314, msg_1cfa6db3f688]: sesi 30 menit — pita tanpa region gulir, 1 kotak + chip "+N pasien" membuka panel daftar sesi; walk-in dari panel itu menambah pasien dan chip menjadi "+N+1 pasien"', function () {
+it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314, msg_1cfa6db3f688]: sesi 30 menit — pita tanpa region gulir, 1 kotak + tombol teks "+N lainnya" [D-366] membuka panel daftar sesi; walk-in dari panel itu menambah pasien dan tombol menjadi "+N+1 lainnya"', function () {
     [, , , $session, $appointments] = calFixture([
         'Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Waiting, 'Rahmat Hidayat' => AppointmentStatus::Registered,
     ], 6, 30);
@@ -385,7 +388,7 @@ it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314, msg_1cfa6db3f688
     // v1 "kartu terlihat di area tampak blok yang bergulir" diganti: tidak ada gulir di dalam pita [D-313]. Aturan muat terbaru
     // (keputusan orchestrator `msg_1cfa6db3f688`, perbaikan K2 setelah V5/R2): chip "+N" boleh sebaris di kanan kotak terakhir,
     // jadi pita 30 menit menampilkan 1 kotak pertama (urut sort_order) + "+N"; label tidak muat (label + 1 kotak > 40px).
-    $page = calPage()->assertSeeIn($chip, '+2 pasien')
+    $page = calPage()->assertSeeIn($chip, '+2 lainnya')
         ->assertAttribute($chip, 'aria-label', "Lihat 2 pasien lain di sesi {$range} WIB");
     expect($page->script(calBandScroll($session->id)))->toBe([])
         ->and($page->script(calBoxOrder($session->id)))->toBe([$appointments['Budi Santoso']->id]);
@@ -406,7 +409,7 @@ it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314, msg_1cfa6db3f688
     $page->click('[data-test="walk-in-success"] ~ footer button:has-text("Selesai")')->assertMissing(CAL_WALK_IN)
         ->assertPresent(CAL_SESSION_LIST)
         ->assertSeeIn(CAL_SESSION_LIST.' ol', 'Siti Aminah')
-        ->assertSeeIn($chip, '+3 pasien');
+        ->assertSeeIn($chip, '+3 lainnya');
     expect($page->script(calBandScroll($session->id)))->toBe([])
         ->and($appointment->queue_number)->toBe(4)
         ->and(count($appointments))->toBe(3)

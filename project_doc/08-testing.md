@@ -258,7 +258,7 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 
 ### 3d. Browser test kalender asisten (1 Des 2026) [D-306..D-312]
 
-`tests/Browser/AssistantCalendarTest.php` (F2-BR): **11 test** (10 `it()`, satu dengan dataset `['doctor', 'admin']` = 2 kasus). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar` dan komponen oleh Vitest; di sini hanya yang butuh browser nyata. Sesi dibuat berjalan di hari lokal cabang WIB (browser tidak memakai `travelTo`; pola `QueuePollingTest`). Selector memakai `data-test` (`calendar-frame`, `calendar-panel-{detail|wizard|history|walk-in}`, `calendar-count`).
+`tests/Browser/AssistantCalendarTest.php` (F2-BR): **11 test** (10 `it()`, satu dengan dataset `['doctor', 'admin']` = 2 kasus). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar` dan komponen oleh Vitest; di sini hanya yang butuh browser nyata. Sesi dibuat berjalan di hari lokal cabang WIB. **Jam test dibekukan [R4 putaran 3 P3-5, K4 putaran 5; menggantikan "browser tidak memakai `travelTo`"]:** kedua berkas kalender (`AssistantCalendarTest.php`, `AssistantCalendarV2Test.php`) memanggil `calFreezeClock()` di `beforeEach` (`AssistantCalendarHelpers.php`): `travelTo` ke **12.00 WIB pada tanggal WIB hari ini**, sehingga sesi berantai (±10 jam) tidak pernah melewati tengah malam (dulu 21–22 test gagal bila dijalankan sekitar 23.20–23.50). Server browser test Pest berjalan di proses PHP yang sama, jadi jam beku berlaku untuk setiap permintaan browser. Jam browser tetap nyata (plugin Pest tidak punya API jam; di kalender hanya dipakai garis jam sekarang yang tidak diperiksa, serta kesegaran/polling yang relatif terhadap jam browser sendiri). Karena cookie `XSRF-TOKEN`/sesi kedaluwarsa menurut jam server, `session.lifetime` test diperpanjang ke 24 jam agar browser tidak membuang cookie saat test berjalan setelah 14.00 nyata. Harapan test tidak berubah. Selector memakai `data-test` (`calendar-frame`, `calendar-panel-{detail|wizard|history|walk-in}`, `calendar-count`).
 
 | Kasus | Dasar |
 |---|---|
@@ -311,6 +311,25 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | **Batal:** lepas di luar pita, Esc, atau "Kembali" di dialog → sesi kosong hilang lagi, tanpa request | D-328, `design/04` §14.11 |
 | **Keyboard:** Spasi mengambil (sesi kosong muncul), panah kanan sampai ke sesi kosong (menyala, diumumkan "Sesi {jam}–{jam}, {dokter}, sisa {n}."), Enter lepas → dialog pindah sesi | D-328, D-316 (f), `07` §5a |
 | Ponsel 390 pita 30 menit berurutan **[diganti D-328: tiap pita berisi 1 pasien + walk-in, satu baris = kotak + chip "Daftarkan" setinggi 40px dengan area sentuh 44px; batas dua pita mengenai kontrol; chip → daftar sesi → walk-in]** (dulu pita kosong berisi kontrol "Daftarkan") | D-314, D-328, `design/04` §14.4, §14.9 |
+
+
+**Harapan Browser test tanpa wadah (K4) [D-360..D-371; keputusan user D-360, 2 Des 2026; diambil dari `design/04` §14.3–§14.11, bukan dari kode].** Test v1/v2 yang mengunci anatomi lama (latar `--muted` pita, chip pil "+N pasien", latar `--card` pita samar, inset 4px) diubah menurut D-360 dengan harapan setara atau lebih ketat (ATURAN-V2 §3); baris tabel v2 di atas yang menyebut "pita" dibaca "rentang sesi tanpa permukaan" dan "chip" dibaca "tombol teks".
+
+| Kasus K4 | Dasar |
+|---|---|
+| **Sesi tanpa permukaan:** latar transparan, garis 0px, radius 0px, tanpa bayangan; label dan daftar kotak tanpa latar dan `z-index` `auto` (tanpa tambalan) | D-360, D-362, D-369, `design/04` §14.4 |
+| **Latar kotak = token `-soft` status:** Terdaftar `--info-soft`, Menunggu `--warning-soft`, Selesai `--success-soft`; tanpa garis kiri | D-363, `design/04` §14.5 |
+| **Slot "Daftarkan":** `opacity` 0 saat diam, 1 saat hover sesi dan saat fokus di dalam sesi; garis putus-putus `--input` | D-367, `design/04` §14.4 |
+| **"+N lainnya":** tombol teks tanpa latar/garis membuka panel daftar pasien sesi (juga v1 sesi 30 menit: "+2 lainnya" → "+3 lainnya") | D-366, `design/04` §14.4, §14.12 |
+| **Tanpa geser mendatar** halaman di 390, 768, 1440 (Hari) | D-360, `design/04` §14.9 |
+| Diubah: tujuan terlarang tetap transparan (dulu `--muted`); sesi kosong saat drag tanpa latar (dulu `--card`), garis putus-putus 1px tetap; lebar sesi diam = kolom − 2 × 2px (dulu − 2 × 4px) | D-368, D-361 |
+| Tetap: ±8 jam di 1440×900 (test pertama v2), kotak 32px, ponsel 30 menit kontrol tunggal 44px **[diubah D-375: ponsel pita 30 menit 1 pasien + walk-in = label + "1 pasien" tanpa kotak dan tanpa "Daftarkan" di grid; atas, tengah, bawah pita dan batas dua pita mengenai tombol pitanya; "1 pasien" → panel daftar sesi → "Daftarkan pasien" → panel walk-in]** | D-314, D-371, D-375 |
+| **K4 putaran 2 — label sesi beririsan utuh:** dua dokter, dua sesi 1 jam beririsan + walk-in; di 768 dan 1440 setiap label sesi `scrollWidth ≤ clientWidth`; "Daftarkan" `opacity` 0 saat diam, 1 saat hover, latar = `--card`; hover tidak menggeser label/kotak (diverifikasi merah di kode `e91de10`) | R4 no. 1, D-372 |
+| **K4 putaran 2 — Minggu memuat nama:** setiap nama kotak Minggu lebar ≥ 48px; sesi 30 menit tampil label jam + kuota dan "1 pasien" tanpa kotak (diverifikasi merah di `e91de10`) | R4 no. 1, D-372 |
+| **K4 putaran 3 — penanda kotak menunggu utuh:** kotak menunggu biasa + pindah jadwal, di 390/768/1440 Hari dan Minggu: ≥ 1 penanda tampak, tidak ada penanda terpotong (`scrollWidth ≤ clientWidth`), tanpa pil kosong (pil tampak harus menggambar teks "Belum disetujui" utuh), ikon ≥ 16px, penanda tidak menabrak nama, `title` menyebut "Belum disetujui" (diverifikasi merah di `4e64847`) | R4 putaran 2 P2-1, D-375 |
+| **K4 putaran 3 — nama ≥ `NAME_MIN_PX`:** sesi 30 menit 5 pasien, 1 jam 1 pasien + walk-in, 30 menit 2 pasien + walk-in, dua dokter; di 390/768/1440 Hari dan Minggu setiap nama kotak ≥ 48px dan kotak tampil + angka "+N"/"N pasien" = 8 pendaftaran (diverifikasi merah di `4e64847`: Hari 768 nama 36px) | R4 putaran 2 P2-2, D-375 |
+| **K4 putaran 4 — Hari 768 berkotak:** tiga dokter (kolom selebar minimum), sesi 30 menit 5 pasien = 1 kotak + "+4" + label "5/5"; sesi 4 jam: teks status tampak (> 20px) dengan nama ≥ 48px (diverifikasi merah di `d9591bc`: 0 kotak) | D-377 |
+| **K4 putaran 4 — ringkasan menyebut jumlah:** Minggu 390/768/1440, sesi 30 menit 1 pasien + 1 pending = "2 pasien", nama aksesibel memuat "1 belum disetujui" (diverifikasi merah di `d9591bc`: teks "Belum disetujui") | D-377 |
 
 ## 4. Pemetaan TC PRD → test
 

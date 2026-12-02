@@ -8,8 +8,8 @@ vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn() } }));
 
 afterEach(() => cleanup());
 
-// Harapan: design/04 §14.5a (aksi cepat 28px desktop, D-315; label "Pindah jadwal" D-323) dan temuan V5 B9 (tombol 40px
-// karena `md:size-10` varian icon) serta B11 (nama harus mendapat prioritas lebar; label/badge menyusut lebih dulu).
+// Harapan: design/04 §14.5a (aksi cepat 28px desktop, D-315; label "Pindah jadwal" D-323), temuan V5 B9 (tombol 40px
+// karena `md:size-10` varian icon), dan D-375/D-377 (penanda menunggu tidak pernah terpotong, diputuskan per lebar kotak).
 function renderCard(isRescheduleRequest = true) {
     render(
         <PendingAppointmentCard
@@ -46,100 +46,124 @@ describe('PendingAppointmentCard — ukuran aksi cepat (V5 B9)', () => {
     });
 });
 
-describe('PendingAppointmentCard — prioritas lebar nama (V5 B11)', () => {
-    it('nama berbasis lebar isi dan menyusut paling akhir; label "Pindah jadwal" dan badge menyusut lebih dulu', () => {
-        renderCard();
+// D-375 (R4 putaran 2, P2-1) + D-377: penanda tidak pernah menyusut di tengah huruf (design/04 §5). Nama satu-satunya yang
+// menyusut; badge dan teks "Pindah jadwal" utuh atau tidak tampak. Tampak/tidaknya diputuskan per lebar kotak perkiraan
+// (`cardPx`, angka terukur D-377: dasar 58 titik / 68 pindah jadwal, badge +100 / +114, teks "Pindah jadwal" +83) agar nama
+// ≥ 48px, bukan ambang tetap 16rem/24rem. Saat sempit tampak SATU penanda utuh: titik warning tanpa pil (menunggu biasa) atau
+// ikon kalender 16px (pindah jadwal). Status tetap berteks di `title` kotak.
+function renderSized(isRescheduleRequest: boolean, cardPx: number | null) {
+    render(
+        <PendingAppointmentCard
+            pending={makePendingAppointment({
+                patient_name: 'Uji Fiktif Bakiadi Dongoran',
+                is_reschedule_request: isRescheduleRequest,
+            })}
+            range="09.00–12.00 WIB"
+            isOpen={false}
+            tabIndex={0}
+            variant="full"
+            phone={false}
+            cardPx={cardPx}
+            onOpen={vi.fn()}
+            onReject={vi.fn()}
+            onChanged={vi.fn()}
+        />,
+    );
+}
+
+function badgeOf(): HTMLElement {
+    return screen
+        .getByText('Belum disetujui')
+        .closest('[data-slot="badge"]') as HTMLElement;
+}
+
+const hiddenClass = (element: Element | null) =>
+    /(?:^|\s)hidden(?:\s|$)/.test(element?.className ?? '');
+
+describe('PendingAppointmentCard — penanda utuh per lebar kotak (D-375, D-377)', () => {
+    it('nama berbasis lebar isi dan satu-satunya yang menyusut; badge tidak menyusut atau dipotong', () => {
+        renderSized(false, 300);
 
         const name = document.querySelector('[data-test="card-name"]');
-        const label = document.querySelector(
-            '[data-test="pending-reschedule"]',
-        );
-        // Teks badge di span dalam badge (V5b N1); kelas penyusutan ada di badge.
-        const badge = screen
-            .getByText('Belum disetujui')
-            .closest('[data-slot="badge"]') as HTMLElement;
 
         expect(name?.className).toContain('flex-auto');
+        expect(name?.className).toContain('min-w-0');
         expect(name?.className).toContain('truncate');
-        expect(name?.className).not.toContain('flex-1');
-        expect(label?.className).toContain('min-w-0');
-        expect(label?.className).toContain('shrink-4');
-        expect(label?.querySelector('span')?.className).toContain('truncate');
-        expect(badge.className).toContain('shrink-4');
-        expect(badge.className).toContain('min-w-0');
-        expect(badge.className).not.toContain('shrink-0');
-        // Teks badge yang menyusut terpotong dari kanan, bukan di tengah (cek ulang 390px).
-        expect(badge.className).toContain('justify-start');
-        expect(badge.className).not.toContain('justify-center');
-    });
-});
-
-// V5b N1 (Wajib): badge "Belum disetujui" dan label "Pindah jadwal" tidak boleh terpotong tanpa elipsis ("B" di 768). Nama
-// tetap terbaca; saat kotak sempit (container query < 16rem) teks menjadi sr-only dengan penanda visual + title.
-describe('PendingAppointmentCard — badge dan label saat sempit (V5b N1)', () => {
-    it('kotak adalah container query; teks badge terpotong dengan elipsis, sr-only saat sempit, dengan title', () => {
-        // Kotak menunggu biasa (ambang 16rem); kotak "Pindah jadwal" diuji di blok V5c N8.
-        renderCard(false);
-
-        const root = document.querySelector('[data-test^="calendar-pending-"]');
-        const badgeText = screen.getByText('Belum disetujui');
-        const badge = badgeText.closest('[data-slot="badge"]') as HTMLElement;
-
-        expect(root?.className).toContain('@container');
-        expect(badgeText.tagName).toBe('SPAN');
-        expect(badgeText.className).toContain('truncate');
-        expect(badgeText.className).toContain('@max-3xs:sr-only');
-        expect(badge.getAttribute('title')).toBe('Belum disetujui');
+        expect(badgeOf().className).toContain('shrink-0');
+        expect(badgeOf().className).not.toContain('min-w-0');
+        expect(screen.getByText('Belum disetujui').className).not.toContain(
+            'truncate',
+        );
         expect(
-            badge.querySelector('[data-test="pending-badge-dot"]')?.className,
-        ).toContain('@max-3xs:block');
+            badgeOf().querySelector('[data-test="pending-badge-dot"]'),
+        ).toBeNull();
     });
 
-    it('label "Pindah jadwal": ikon selalu tampak, teks elipsis lalu sr-only saat sempit, dengan title', () => {
-        renderCard();
+    it.each([
+        // [lebar, badge tampak] — menunggu biasa: 58 + 100 + 48 = 206
+        [206, true],
+        [205, false],
+        [null, true],
+    ])(
+        'menunggu biasa, kotak %spx: badge tampak = %s; titik tanpa pil sebaliknya',
+        (cardPx, shown) => {
+            renderSized(false, cardPx);
 
-        const label = document.querySelector(
-            '[data-test="pending-reschedule"]',
-        ) as HTMLElement;
-        const text = label.querySelector('span') as HTMLElement;
+            const dot = document.querySelector('[data-test="pending-dot"]');
 
-        expect(label.getAttribute('title')).toBe('Pindah jadwal');
-        expect(text.textContent).toBe('Pindah jadwal');
-        expect(text.className).toContain('truncate');
-        // Ambang 24rem untuk kotak dengan dua label (V5c N8).
-        expect(text.className).toContain('@max-sm:sr-only');
-        expect(label.querySelector('svg')).not.toBeNull();
-    });
-});
+            expect(hiddenClass(badgeOf())).toBe(!shown);
+            expect(hiddenClass(dot)).toBe(shown);
+            expect(dot?.closest('[data-slot="badge"]')).toBeNull();
+            expect(badgeOf().className).not.toContain('@max-');
+            expect(dot?.className).not.toContain('@max-');
+        },
+    );
 
-// V5c N8: kotak "Pindah jadwal" punya dua label, jadi ambang sempitnya lebih besar (24rem): di bawahnya teks label dan
-// badge menjadi sr-only, tampak ikon kalender 16px dan titik warning (+ title). Kotak menunggu biasa tetap 16rem.
-describe('PendingAppointmentCard — ambang sempit "Pindah jadwal" (V5c N8)', () => {
-    it('permintaan pindah jadwal: label dan badge sr-only di bawah 24rem; ikon 16px', () => {
-        renderCard(true);
+    it.each([
+        // [lebar, badge, teks "Pindah jadwal"] — 68 + 114 + 48 = 230; + 83 = 313
+        [313, true, true],
+        [312, true, false],
+        [229, false, false],
+    ])(
+        'pindah jadwal, kotak %ipx: badge %s, teks %s; ikon 16px selalu, tanpa titik',
+        (cardPx, badge, text) => {
+            renderSized(true, cardPx);
 
-        const label = document.querySelector(
-            '[data-test="pending-reschedule"]',
-        ) as HTMLElement;
-        const badgeText = screen.getByText('Belum disetujui');
-        const dot = document.querySelector('[data-test="pending-badge-dot"]');
+            const label = document.querySelector(
+                '[data-test="pending-reschedule"]',
+            ) as HTMLElement;
+            const labelText = label.querySelector('span') as HTMLElement;
 
-        expect(label.querySelector('span')?.className).toContain(
-            '@max-sm:sr-only',
-        );
-        expect(badgeText.className).toContain('@max-sm:sr-only');
-        expect(dot?.className).toContain('@max-sm:block');
-        expect(label.querySelector('svg')?.getAttribute('class')).toContain(
-            'size-4',
-        );
-    });
+            expect(hiddenClass(badgeOf())).toBe(!badge);
+            expect(/(?:^|\s)sr-only(?:\s|$)/.test(labelText.className)).toBe(
+                !text,
+            );
+            expect(labelText.className).toContain('whitespace-nowrap');
+            expect(labelText.className).not.toContain('truncate');
+            expect(label.className).toContain('shrink-0');
+            expect(label.querySelector('svg')?.getAttribute('class')).toContain(
+                'size-4',
+            );
+            expect(
+                document.querySelector('[data-test="pending-dot"]'),
+            ).toBeNull();
+        },
+    );
 
-    it('kotak menunggu biasa tetap memakai ambang 16rem', () => {
-        renderCard(false);
+    it('status tetap berteks di title kotak', () => {
+        renderSized(false, 150);
+        expect(
+            document
+                .querySelector('[data-test^="calendar-card-"]')
+                ?.getAttribute('title'),
+        ).toBe('Uji Fiktif Bakiadi Dongoran · Belum disetujui');
+        cleanup();
 
-        const badgeText = screen.getByText('Belum disetujui');
-
-        expect(badgeText.className).toContain('@max-3xs:sr-only');
-        expect(badgeText.className).not.toContain('@max-sm:sr-only');
+        renderSized(true, 150);
+        expect(
+            document
+                .querySelector('[data-test^="calendar-card-"]')
+                ?.getAttribute('title'),
+        ).toBe('Uji Fiktif Bakiadi Dongoran · Belum disetujui · Pindah jadwal');
     });
 });

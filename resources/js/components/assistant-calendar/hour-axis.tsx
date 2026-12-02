@@ -64,7 +64,7 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                 {hours.map((hour) => (
                     <div
                         key={hour}
-                        className="h-(--calendar-hour-height) border-t border-table-border first:border-t-0"
+                        className="h-(--calendar-hour-height) border-t border-border first:border-t-0"
                     >
                         <span
                             data-test="calendar-hour-label"

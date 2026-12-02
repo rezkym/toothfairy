@@ -15,6 +15,7 @@ import {
 } from 'vite-plus/test';
 
 import {
+    boxFixture,
     detailFixture,
     jsonResponse,
     moveSessionFixture,
@@ -325,6 +326,44 @@ describe('SessionListPanel: putaran perbaikan (R2 + V5)', () => {
 
         expect(pendingRow.className.split(' ')).toContain('border-2');
         expect(pendingRow.className).toContain('border-dashed');
+    });
+
+    // D-363/D-364 (keputusan user D-360): baris panel memakai peta warna kalender yang sama dengan kotak di grid
+    // (Menunggu kuning, Tidak hadir netral, Sedang Diperiksa tint oranye tanpa garis kiri).
+    it('D-363: latar baris = peta warna kalender (waiting warning, no_show muted, in_service primary-soft tanpa garis kiri)', async () => {
+        const panel = await openList(
+            moveSessionFixture({
+                appointments: [
+                    boxFixture({
+                        id: 1,
+                        status: 'waiting',
+                        status_label: 'Menunggu',
+                    }),
+                    boxFixture({
+                        id: 2,
+                        queue_number: 2,
+                        sort_order: 2,
+                        status: 'no_show',
+                        status_label: 'Tidak Hadir',
+                    }),
+                    boxFixture({
+                        id: 3,
+                        queue_number: 3,
+                        sort_order: 3,
+                        status: 'in_service',
+                        status_label: 'Sedang Diperiksa',
+                    }),
+                ],
+                pending_appointments: [],
+            }),
+        );
+        const rows = within(list(panel)).getAllByRole('listitem');
+
+        expect(rows[0].className).toContain('bg-warning-soft');
+        expect(rows[1].className).toContain('bg-muted');
+        expect(rows[1].className).not.toContain('bg-danger-soft');
+        expect(rows[2].className).toContain('bg-primary-soft');
+        expect(rows[2].className).not.toContain('border-l-3');
     });
 
     it('R4: polling dijeda selama dialog Tolak dari panel terbuka', async () => {
