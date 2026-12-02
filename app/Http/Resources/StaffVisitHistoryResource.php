@@ -17,6 +17,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffVisitHistoryResource extends JsonResource
 {
+    /** Jumlah kunjungan di kartu "Kunjungan terakhir" Ringkasan pasien [D-341]. */
+    public const RECENT_LIMIT = 3;
+
     /**
      * Kunjungan di `$visits` (sudah dibatasi scope pemanggil), terbaru dulu (`started_at`, lalu id), tanpa pagination; query tetap.
      *
@@ -43,9 +46,6 @@ class StaffVisitHistoryResource extends JsonResource
 
         return self::collection($page);
     }
-
-    /** Jumlah kunjungan di kartu "Kunjungan terakhir" Ringkasan pasien [D-341]. */
-    public const RECENT_LIMIT = 3;
 
     /**
      * Kunjungan terbaru di `$visits` (sudah dibatasi scope baca klinis pemanggil) untuk kartu Ringkasan [D-341]: `RECENT_LIMIT`
