@@ -323,9 +323,11 @@ Dengan D-307 akun yang **hanya** ber-role asisten memakai `staff/assistant-dashb
 | **"+N lainnya":** tombol teks tanpa latar/garis membuka panel daftar pasien sesi (juga v1 sesi 30 menit: "+2 lainnya" → "+3 lainnya") | D-366, `design/04` §14.4, §14.12 |
 | **Tanpa geser mendatar** halaman di 390, 768, 1440 (Hari) | D-360, `design/04` §14.9 |
 | Diubah: tujuan terlarang tetap transparan (dulu `--muted`); sesi kosong saat drag tanpa latar (dulu `--card`), garis putus-putus 1px tetap; lebar sesi diam = kolom − 2 × 2px (dulu − 2 × 4px) | D-368, D-361 |
-| Tetap: ±8 jam di 1440×900 (test pertama v2), kotak 32px, ponsel 30 menit kontrol tunggal 44px | D-314, D-371 |
+| Tetap: ±8 jam di 1440×900 (test pertama v2), kotak 32px, ponsel 30 menit kontrol tunggal 44px **[diubah D-375: ponsel pita 30 menit 1 pasien + walk-in = label + "1 pasien" tanpa kotak dan tanpa "Daftarkan" di grid; atas, tengah, bawah pita dan batas dua pita mengenai tombol pitanya; "1 pasien" → panel daftar sesi → "Daftarkan pasien" → panel walk-in]** | D-314, D-371, D-375 |
 | **K4 putaran 2 — label sesi beririsan utuh:** dua dokter, dua sesi 1 jam beririsan + walk-in; di 768 dan 1440 setiap label sesi `scrollWidth ≤ clientWidth`; "Daftarkan" `opacity` 0 saat diam, 1 saat hover, latar = `--card`; hover tidak menggeser label/kotak (diverifikasi merah di kode `e91de10`) | R4 no. 1, D-372 |
 | **K4 putaran 2 — Minggu memuat nama:** setiap nama kotak Minggu lebar ≥ 48px; sesi 30 menit tampil label jam + kuota dan "1 pasien" tanpa kotak (diverifikasi merah di `e91de10`) | R4 no. 1, D-372 |
+| **K4 putaran 3 — penanda kotak menunggu utuh:** kotak menunggu biasa + pindah jadwal, di 390/768/1440 Hari dan Minggu: ≥ 1 penanda tampak, tidak ada penanda terpotong (`scrollWidth ≤ clientWidth`), tanpa pil kosong (pil tampak harus menggambar teks "Belum disetujui" utuh), ikon ≥ 16px, penanda tidak menabrak nama, `title` menyebut "Belum disetujui" (diverifikasi merah di `4e64847`) | R4 putaran 2 P2-1, D-375 |
+| **K4 putaran 3 — nama ≥ `NAME_MIN_PX`:** sesi 30 menit 5 pasien, 1 jam 1 pasien + walk-in, 30 menit 2 pasien + walk-in, dua dokter; di 390/768/1440 Hari dan Minggu setiap nama kotak ≥ 48px dan kotak tampil + angka "+N"/"N pasien" = 8 pendaftaran (diverifikasi merah di `4e64847`: Hari 768 nama 36px) | R4 putaran 2 P2-2, D-375 |
 
 ## 4. Pemetaan TC PRD → test
 
