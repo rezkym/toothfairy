@@ -37,7 +37,7 @@ class StaffQueueData
             $session->refresh();
         }
 
-        $rows = $session === null ? new Collection : Appointment::query()->with(['patient', 'visit'])
+        $rows = $session === null ? new Collection : Appointment::query()->with(['patient', 'visit.doctor', 'visit.branch'])
             ->where('appointment_session_id', $session->id)->whereIn('status', self::ROW_STATUSES)
             ->orderBy('sort_order')->orderBy('id')->get();
         $serving = $rows->where('status', AppointmentStatus::InService)->sortBy('id')->first();

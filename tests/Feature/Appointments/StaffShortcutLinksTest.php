@@ -97,6 +97,22 @@ it('OQ-25: semua baris berkunjungan mendapat visit_url bagi dokter pemilik', fun
     });
 });
 
+// D-391 (temuan V1 W2): Laravel hanya menandai lazy loading terlarang bila hasil query memuat lebih dari satu model, jadi baris
+// berkunjungan harus lebih dari satu; dengan satu kunjungan, `VisitPolicy::view` untuk asisten tidak pernah memicu galat di test.
+it('D-391, OQ-25, D-167: antrean berisi beberapa kunjungan — asisten dan dokter pemilik sama-sama 200 dengan visit_url sesuai VisitPolicy::view', function (string $actor) {
+    $rows = collect(range(1, 3))->map(fn (int $number) => ($this->makeRow)(AppointmentStatus::Completed, $number, true));
+    $notStarted = ($this->makeRow)(AppointmentStatus::Registered, 4);
+    $user = $actor === 'asisten' ? User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create() : $this->staff;
+    $expectedUrls = $rows->map(fn (Appointment $row): string => route('staff.visits.show', $row->visit, absolute: false))->push(null)->all();
+
+    shortcutQueueRows($this, $user)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('appointments.3.id', $notStarted->id)
+        ->where('appointments', fn ($appointments) => $appointments->pluck('visit_url')->all() === $expectedUrls));
+    // Polling berbagi `StaffQueueData::buildProps` dengan halaman: jalur yang sama tidak boleh memicu lazy loading.
+    $this->getJson(route('polling.staff.sessions.queue', $this->session, false))->assertOk()
+        ->assertJsonPath('appointments.0.visit_url', $expectedUrls[0])->assertJsonPath('appointments.3.visit_url', null);
+})->with(['asisten', 'dokter']);
+
 it('OQ-25: jumlah query antrean sama untuk satu baris dan banyak baris berkunjungan', function () {
     ($this->makeRow)(AppointmentStatus::Completed, 1, true);
     shortcutQueueRows($this, $this->staff)->assertOk(); // pemanasan: cache izin/peran dimuat sekali
