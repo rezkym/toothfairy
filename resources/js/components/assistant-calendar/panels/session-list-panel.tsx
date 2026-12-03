@@ -1,7 +1,4 @@
-import { router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect } from 'react';
 
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
@@ -9,31 +6,20 @@ import {
     PendingRow,
     QueuedRow,
 } from '@/components/assistant-calendar/panels/session-list-rows';
-import {
-    isReorderable,
-    SessionReorderList,
-} from '@/components/assistant-calendar/panels/session-reorder-list';
+import { SessionListActions } from '@/components/assistant-calendar/panels/session-list-actions';
+import { SessionReorderForm } from '@/components/assistant-calendar/panels/session-reorder-form';
+import { isReorderable } from '@/components/assistant-calendar/panels/session-reorder-list';
 import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
+import { useSessionReject } from '@/components/assistant-calendar/panels/use-session-reject';
+import { useSessionReorder } from '@/components/assistant-calendar/panels/use-session-reorder';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
-import type { RejectTarget } from '@/components/appointments/reject-dialog';
-import { errorProps } from '@/components/form-sheet';
-import type { Errors } from '@/components/form-sheet';
-import InputError from '@/components/input-error';
 import { formatSessionTime } from '@/components/sessions/session-options';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { formatLongDate } from '@/lib/format-date';
-import { reorder } from '@/routes/staff/queue';
 import type {
     CalendarSession,
     SessionListPanelProps,
 } from '@/types/assistant-calendar';
-
-const REASON = 'reason';
 
 /**
  * Tambahan lokal di luar kontrak `SessionListPanelProps` (disetujui orchestrator msg_c1e26aa3134b; kontrak disusulkan
@@ -141,17 +127,13 @@ function SessionListBody({
         session: CalendarSession;
         time: string;
     }) {
-    const [order, setOrder] = useState<number[] | null>(null);
-    const [reason, setReason] = useState('');
-    const [announcement, setAnnouncement] = useState('');
-    const [errors, setErrors] = useState<Errors>({});
-    const [processing, setProcessing] = useState(false);
-    const [rejecting, setRejecting] = useState<{
-        target: RejectTarget;
-        opener: HTMLElement;
-    } | null>(null);
-    // Tombol "Tolak" yang membuka dialog; dibaca saat dialog sudah tertutup (state `rejecting` sudah null).
-    const rejectOpenerRef = useRef<HTMLElement | null>(null);
+    const reorder = useSessionReorder({
+        sessionId: session.id,
+        onChanged,
+        onSavingChange,
+    });
+    const { rejecting, setRejectTarget, returnFocus } =
+        useSessionReject(onSavingChange);
     const boxes = session.appointments;
     const pending = session.pending_appointments;
     const reorderable = boxes.filter(isReorderable);
@@ -159,59 +141,9 @@ function SessionListBody({
     const approval = useApproveAppointment({ onDone: onChanged });
     const label = PANEL_TEXT.sessionList.title(time);
 
-    function setMode(next: number[] | null): void {
-        setOrder(next);
-        setReason('');
-        setErrors({});
-        setAnnouncement('');
-        onSavingChange(next !== null);
-    }
-
-    function save(event: FormEvent): void {
-        event.preventDefault();
-
-        if (order === null) {
-            return;
-        }
-
-        router.post(
-            reorder.url(session.id),
-            { ordered_appointment_ids: order, reason },
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    setProcessing(true);
-                    setErrors({});
-                },
-                // Toast sukses dari flash server (queue.reordered).
-                onSuccess: () => {
-                    setMode(null);
-                    onChanged();
-                },
-                onError: (received: Record<string, string>) =>
-                    setErrors(received),
-                onFinish: () => setProcessing(false),
-            },
-        );
-    }
-
-    /** Dialog Tolak dibuka/ditutup: polling kalender dijeda selama terbuka (03 §2.2 D-316 (7); R2-REVIEW R4). */
-    function setRejectTarget(
-        next: { target: RejectTarget; opener: HTMLElement } | null,
-    ): void {
-        if (next !== null) {
-            rejectOpenerRef.current = next.opener;
-        }
-
-        setRejecting(next);
-        onSavingChange(next !== null);
-    }
-
-    const listError = Object.entries(errors).find(([key]) => key !== REASON);
-
     return (
         <div className="flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-4 md:p-6">
-            {order === null ? (
+            {reorder.order === null ? (
                 <ol aria-label={label} className="grid gap-2">
                     {boxes.map((box) => (
                         <QueuedRow
@@ -246,108 +178,38 @@ function SessionListBody({
                     ))}
                 </ol>
             ) : (
-                <form onSubmit={save} className="space-y-4">
-                    {listError !== undefined && (
-                        <Alert variant="danger">
-                            <AlertDescription className="flex flex-col gap-2">
-                                <p>{listError[1]}</p>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="self-start bg-card"
-                                    onClick={() => {
-                                        setMode(null);
-                                        onChanged();
-                                    }}
-                                >
-                                    {PANEL_TEXT.sessionList.reload}
-                                </Button>
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                    <SessionReorderList
-                        boxes={boxes}
-                        order={order}
-                        label={label}
-                        disabled={processing}
-                        onOrderChange={setOrder}
-                        onAnnounce={setAnnouncement}
-                    />
-                    <div className="grid gap-2">
-                        <Label htmlFor={REASON}>
-                            {PANEL_TEXT.sessionList.reason}
-                        </Label>
-                        <Input
-                            id={REASON}
-                            name={REASON}
-                            maxLength={255}
-                            required
-                            value={reason}
-                            onChange={(event) => setReason(event.target.value)}
-                            className="bg-card"
-                            {...errorProps(errors, REASON)}
-                        />
-                        <InputError
-                            id={`${REASON}-error`}
-                            message={errors[REASON]}
-                        />
-                    </div>
-                    <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={processing}
-                            onClick={() => setMode(null)}
-                        >
-                            {PANEL_TEXT.back}
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={processing || reason.trim() === ''}
-                        >
-                            {processing && <Spinner />}
-                            {PANEL_TEXT.sessionList.save}
-                        </Button>
-                    </div>
-                </form>
+                <SessionReorderForm
+                    boxes={boxes}
+                    order={reorder.order}
+                    label={label}
+                    reason={reorder.reason}
+                    errors={reorder.errors}
+                    processing={reorder.processing}
+                    onOrderChange={reorder.setOrder}
+                    onAnnounce={reorder.setAnnouncement}
+                    onReasonChange={reorder.setReason}
+                    onReload={() => {
+                        reorder.setMode(null);
+                        onChanged();
+                    }}
+                    onBack={() => reorder.setMode(null)}
+                    onSubmit={reorder.save}
+                />
             )}
 
             <p aria-live="polite" className="sr-only">
-                {announcement}
+                {reorder.announcement}
             </p>
 
-            {order === null && (
-                <div className="flex flex-wrap items-center gap-3">
-                    {session.walk_in.available ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={(event) =>
-                                onOpenWalkIn(session, event.currentTarget)
-                            }
-                        >
-                            <Plus aria-hidden />
-                            {PANEL_TEXT.sessionList.register}
-                        </Button>
-                    ) : (
-                        session.walk_in.reason !== null && (
-                            <p className="text-sm text-muted-foreground">
-                                {session.walk_in.reason}
-                            </p>
-                        )
-                    )}
-                    {canReorder && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() =>
-                                setMode(reorderable.map((box) => box.id))
-                            }
-                        >
-                            {PANEL_TEXT.sessionList.reorder}
-                        </Button>
-                    )}
-                </div>
+            {reorder.order === null && (
+                <SessionListActions
+                    session={session}
+                    canReorder={canReorder}
+                    onOpenWalkIn={onOpenWalkIn}
+                    onReorder={() =>
+                        reorder.setMode(reorderable.map((box) => box.id))
+                    }
+                />
             )}
 
             <RejectDialog
@@ -359,17 +221,7 @@ function SessionListBody({
                     }
                 }}
                 onRejected={onChanged}
-                onCloseAutoFocus={(event) => {
-                    event.preventDefault();
-                    const opener = rejectOpenerRef.current;
-                    const target =
-                        opener !== null && opener.isConnected
-                            ? opener
-                            : document.querySelector<HTMLElement>(
-                                  '[data-test="calendar-panel-session-list"] h2',
-                              );
-                    target?.focus();
-                }}
+                onCloseAutoFocus={returnFocus}
             />
         </div>
     );

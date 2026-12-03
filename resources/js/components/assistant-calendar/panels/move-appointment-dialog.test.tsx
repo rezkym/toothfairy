@@ -477,6 +477,13 @@ describe('MoveAppointmentDialog: dari tombol "Pindahkan…" (source = button)', 
         const trigger = within(dialog()).getByRole('combobox', {
             name: 'Posisi di antrean',
         });
+        // D-387 (pengecualian D-334 (5)): nilai panjang dibungkus tanpa "…" (`text-clip` menimpa `truncate` kit).
+        expect(trigger.className.split(' ')).toEqual(
+            expect.arrayContaining([
+                '*:data-[slot=select-value]:text-clip',
+                '*:data-[slot=select-value]:whitespace-normal',
+            ]),
+        );
         fireEvent.keyDown(trigger, { key: 'Enter' });
         const options = (await screen.findAllByRole('option')).map(
             (option) => option.textContent,

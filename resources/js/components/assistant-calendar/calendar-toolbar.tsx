@@ -1,41 +1,28 @@
-import { Link, router } from '@inertiajs/react';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { DataTableFilterSelect } from '@/components/data-table/data-table-filter-select';
+import { router } from '@inertiajs/react';
+import { CalendarDays } from 'lucide-react';
 import { CalendarDateTitle } from '@/components/assistant-calendar/calendar-date-title';
-import {
-    CALENDAR_TEXT,
-    nextLabel,
-    pendingButtonLabel,
-    pendingButtonText,
-    previousLabel,
-} from '@/components/assistant-calendar/calendar-text';
 import {
     calendarUrl,
     shiftDate,
 } from '@/components/assistant-calendar/calendar-url';
-import { PhoneDoctorSelect } from '@/components/assistant-calendar/phone-doctor-select';
-import { FreshnessIndicator } from '@/components/live/freshness-indicator';
-import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useIsPhone } from '@/hooks/use-is-phone';
+import { ToolbarArrows } from '@/components/assistant-calendar/toolbar-arrows';
+import { ToolbarCount } from '@/components/assistant-calendar/toolbar-count';
 import {
-    formatCalendarRange,
-    formatLongCalendarDate,
-    formatShortDate,
-    formatWeekdayShort,
-} from '@/lib/format-date';
+    dateTitle,
+    shortDateTitle,
+} from '@/components/assistant-calendar/toolbar-date-title';
+import { ToolbarDoctorFilter } from '@/components/assistant-calendar/toolbar-doctor-filter';
+import { ToolbarPendingButton } from '@/components/assistant-calendar/toolbar-pending-button';
+import { ToolbarTodayButton } from '@/components/assistant-calendar/toolbar-today-button';
+import { ToolbarViewToggle } from '@/components/assistant-calendar/toolbar-view-toggle';
+import { FreshnessIndicator } from '@/components/live/freshness-indicator';
+import { useIsPhone } from '@/hooks/use-is-phone';
 import { cn } from '@/lib/utils';
-import { index as approvals } from '@/routes/staff/approvals';
 import type {
     AssistantCalendar,
     CalendarDoctor,
     CalendarFilters,
-    CalendarView,
 } from '@/types/assistant-calendar';
-
-/** Segmen Hari/Minggu: item aktif `bg-tab-active` seperti filter periode laporan (design/04 §14.2, §1). */
-const SEGMENT =
-    'h-11 flex-1 rounded-full px-3 text-sm first:rounded-full last:rounded-full hover:bg-card hover:text-foreground data-[state=on]:bg-tab-active data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-tab-active data-[state=on]:hover:text-primary-foreground md:h-10';
 
 type CalendarToolbarProps = {
     calendar: AssistantCalendar;
@@ -47,33 +34,6 @@ type CalendarToolbarProps = {
     /** `pendingApprovalsReminderCount` (D-123): tombol "N menunggu", disembunyikan bila 0 (D-315). */
     pendingCount: number;
 };
-
-/** Judul tanggal ponsel (V5b N3, OQ-74): "Rab, 2 Des 2026" (Hari) atau rentang ringkas (Week); lengkap di aria-label. */
-function shortDateTitle(
-    calendar: AssistantCalendar,
-    filters: CalendarFilters,
-): string {
-    if (filters.view === 'week') {
-        return dateTitle(calendar, filters);
-    }
-
-    return `${formatWeekdayShort(filters.date)}, ${formatShortDate(filters.date)}`;
-}
-
-/** Judul tanggal: lengkap (Hari) atau rentang kolom (Week), design/04 §14.2. */
-function dateTitle(
-    calendar: AssistantCalendar,
-    filters: CalendarFilters,
-): string {
-    const first = calendar.columns[0]?.date;
-    const last = calendar.columns[calendar.columns.length - 1]?.date;
-
-    if (filters.view === 'week' && first !== undefined && last !== undefined) {
-        return formatCalendarRange(first, last);
-    }
-
-    return formatLongCalendarDate(filters.date);
-}
 
 /**
  * Toolbar kalender asisten (design/04 §14.2 v2, D-315, D-319): satu baris di ≥1280px (dua baris di bawahnya; ponsel urutan
@@ -92,7 +52,6 @@ export function CalendarToolbar({
 }: CalendarToolbarProps) {
     const phone = useIsPhone();
     const firstDoctorId = doctors[0]?.id ?? null;
-    const isWeek = filters.view === 'week';
 
     function visit(changes: Partial<CalendarFilters>): void {
         router.get(
@@ -106,73 +65,26 @@ export function CalendarToolbar({
     }
 
     const fullTitle = dateTitle(calendar, filters);
-
     const count = (
-        <p
-            aria-live="polite"
-            aria-atomic="true"
-            data-test="calendar-count"
-            className="flex items-baseline gap-1.5 whitespace-nowrap"
-        >
-            <span
-                className={cn(
-                    'tabular-nums',
-                    phone ? 'text-sm font-semibold' : 'text-2xl font-bold',
-                )}
-            >
-                {calendar.appointment_count}
-            </span>{' '}
-            <span className="text-sm text-muted-foreground">
-                {CALENDAR_TEXT.appointmentsUnit}
-            </span>
-        </p>
+        <ToolbarCount count={calendar.appointment_count} phone={phone} />
     );
-
     const today = (
-        <Button
-            data-toolbar-item="today"
-            type="button"
-            variant="outline"
-            className={cn('h-11 shrink-0 md:h-10', phone && 'px-2')}
+        <ToolbarTodayButton
+            phone={phone}
             disabled={filters.date === calendar.today}
             onClick={() => visit({ date: calendar.today })}
-        >
-            {CALENDAR_TEXT.todayButton}
-        </Button>
+        />
     );
-
     const arrows = (
-        <div
-            data-toolbar-item="arrows"
-            className="flex shrink-0 items-center gap-1"
-        >
-            <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-11 md:size-10"
-                aria-label={previousLabel(filters.view)}
-                onClick={() =>
-                    visit({ date: shiftDate(filters.date, filters.view, -1) })
-                }
-            >
-                <ChevronLeft aria-hidden="true" className="size-4" />
-            </Button>
-            <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-11 md:size-10"
-                aria-label={nextLabel(filters.view)}
-                onClick={() =>
-                    visit({ date: shiftDate(filters.date, filters.view, 1) })
-                }
-            >
-                <ChevronRight aria-hidden="true" className="size-4" />
-            </Button>
-        </div>
+        <ToolbarArrows
+            view={filters.view}
+            onShift={(direction) =>
+                visit({
+                    date: shiftDate(filters.date, filters.view, direction),
+                })
+            }
+        />
     );
-
     const date = (
         <div
             data-toolbar-item="date"
@@ -188,124 +100,8 @@ export function CalendarToolbar({
             />
         </div>
     );
-
     const pending = pendingCount > 0 && (
-        <Button
-            asChild
-            variant="outline"
-            size="sm"
-            data-toolbar-item="pending"
-            className="h-11 shrink-0 md:h-8"
-        >
-            <Link
-                href={approvals.url()}
-                data-test="calendar-pending-button"
-                aria-label={pendingButtonLabel(pendingCount)}
-            >
-                <span
-                    aria-hidden="true"
-                    className="size-2 shrink-0 rounded-full bg-warning-solid"
-                />
-                <span className="tabular-nums">
-                    {pendingButtonText(pendingCount)}
-                </span>
-            </Link>
-        </Button>
-    );
-
-    const controls = (
-        <div
-            className={cn(
-                'flex items-center',
-                // Ponsel: baris 2 tanpa bungkus, dokter mengisi sisa lebar (D-319 (7), V5 B5).
-                phone ? 'flex-nowrap gap-2' : 'flex-wrap gap-3',
-                // ≥1280: kontrol kanan boleh menyusut (pemilih dokter lebih dulu) agar judul tanggal utuh (V5b N4).
-                'min-w-0 xl:ml-auto xl:flex-nowrap',
-            )}
-        >
-            <ToggleGroup
-                type="single"
-                data-toolbar-item="view"
-                data-test="calendar-view"
-                aria-label={CALENDAR_TEXT.viewGroupLabel}
-                value={filters.view}
-                onValueChange={(view) => {
-                    if (view !== '') {
-                        visit({ view: view as CalendarView });
-                    }
-                }}
-                className="shrink-0 gap-1 rounded-full bg-muted"
-            >
-                <ToggleGroupItem
-                    value="day"
-                    className={cn(SEGMENT, phone && 'px-2')}
-                >
-                    {CALENDAR_TEXT.viewDay}
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                    value="week"
-                    className={cn(SEGMENT, phone && 'px-2')}
-                >
-                    {CALENDAR_TEXT.viewWeek}
-                </ToggleGroupItem>
-            </ToggleGroup>
-            <div
-                data-toolbar-item="doctor"
-                className={cn(
-                    // Nilai Select komponen bersama memakai `flex` sehingga tidak berelipsis; dipaksa blok + truncate dari
-                    // luar tanpa mengubah komponen data-table (V5c N9).
-                    'min-w-0 shrink **:data-[slot=select-value]:block! **:data-[slot=select-value]:truncate',
-                    phone && 'flex-1',
-                )}
-            >
-                {phone && firstDoctorId !== null ? (
-                    <PhoneDoctorSelect
-                        label={CALENDAR_TEXT.doctorLabel}
-                        doctors={doctors}
-                        value={filters.doctor_id ?? firstDoctorId}
-                        onChange={(doctorId) => visit({ doctor_id: doctorId })}
-                    />
-                ) : (
-                    <DataTableFilterSelect
-                        id="calendar-doctor"
-                        data-test="calendar-filter-doctor"
-                        label={CALENDAR_TEXT.doctorLabel}
-                        allLabel={CALENDAR_TEXT.allDoctors}
-                        value={
-                            filters.doctor_id === null
-                                ? null
-                                : String(filters.doctor_id)
-                        }
-                        options={doctors.map((doctor) => ({
-                            value: String(doctor.id),
-                            label: doctor.display_name,
-                        }))}
-                        // Minggu wajib satu dokter: "Semua dokter" kembali ke dokter bawaan server (dokter pertama).
-                        onChange={(value) =>
-                            visit({
-                                doctor_id:
-                                    value === null
-                                        ? isWeek
-                                            ? firstDoctorId
-                                            : null
-                                        : Number(value),
-                            })
-                        }
-                    />
-                )}
-            </div>
-            {!phone && pending}
-        </div>
-    );
-
-    const freshness = (
-        <FreshnessIndicator
-            variant="inline"
-            lastUpdatedAt={lastUpdatedAt}
-            isStale={isStale}
-            timeZone={calendar.timezone}
-            onRetry={onRetry}
-        />
+        <ToolbarPendingButton count={pendingCount} />
     );
 
     return (
@@ -343,7 +139,28 @@ export function CalendarToolbar({
                         {date}
                     </div>
                 )}
-                {controls}
+                <div
+                    className={cn(
+                        'flex items-center',
+                        // Ponsel: baris 2 tanpa bungkus, dokter mengisi sisa lebar (D-319 (7), V5 B5).
+                        phone ? 'flex-nowrap gap-2' : 'flex-wrap gap-3',
+                        // ≥1280: kontrol kanan boleh menyusut (pemilih dokter lebih dulu) agar judul tanggal utuh (V5b N4).
+                        'min-w-0 xl:ml-auto xl:flex-nowrap',
+                    )}
+                >
+                    <ToolbarViewToggle
+                        view={filters.view}
+                        phone={phone}
+                        onChange={(view) => visit({ view })}
+                    />
+                    <ToolbarDoctorFilter
+                        filters={filters}
+                        doctors={doctors}
+                        phone={phone}
+                        onChange={(doctorId) => visit({ doctor_id: doctorId })}
+                    />
+                    {!phone && pending}
+                </div>
             </div>
             <div
                 data-test="calendar-freshness"
@@ -357,7 +174,13 @@ export function CalendarToolbar({
                 {/* Ponsel (V5b N3, OQ-74): hitungan dan "N menunggu" di baris kecil agar toolbar 2 baris tetap lega. */}
                 {phone && count}
                 {phone && pending}
-                {freshness}
+                <FreshnessIndicator
+                    variant="inline"
+                    lastUpdatedAt={lastUpdatedAt}
+                    isStale={isStale}
+                    timeZone={calendar.timezone}
+                    onRetry={onRetry}
+                />
             </div>
         </div>
     );
