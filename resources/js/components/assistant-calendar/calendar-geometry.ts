@@ -85,7 +85,8 @@ const TEXT_MARGIN_PX = 4;
 const BAND_PADDING_PX = 4;
 /** Tombol teks sebaris: padding `px-1` 8, lebar minimal 24. */
 const CHIP_PADDING_PX = 8;
-const CHIP_MIN_PX = 24;
+/** Lebar minimal tombol teks sebaris; ponsel 44px = `min-w-11` di `session-text-button.tsx`, target sentuh ≥ 44×44 (D-390). */
+const CHIP_MIN_PX = { desktop: 24, phone: 44 } as const;
 /**
  * Tepi kotak janji temu selain nama dan teks status (terukur 70,4 untuk nomor 1 angka): padding 16 + ikon 16 + tiga jarak
  * `gap-2` 24 + titik status 6 = 62, ditambah 9px per angka nomor (terukur 8,4).
@@ -321,7 +322,7 @@ function foldToWidth(
             return fit;
         }
 
-        const accepted = acceptWidth(fit, width);
+        const accepted = acceptWidth(fit, width, phone);
 
         if (accepted !== null) {
             return accepted;
@@ -346,7 +347,11 @@ function summaryFit(count: number): SessionFit {
 }
 
 /** Lebar tombol teks sebaris + jarak (perkiraan); "Daftarkan" desktop bertumpuk di label sehingga tidak dihitung. */
-function inlineChipPx(fit: SessionFit, compact: boolean): number {
+function inlineChipPx(
+    fit: SessionFit,
+    compact: boolean,
+    phone: boolean,
+): number {
     if (fit.chip === null || fit.chipPlace !== 'inline') {
         return 0;
     }
@@ -358,7 +363,10 @@ function inlineChipPx(fit: SessionFit, compact: boolean): number {
     }
 
     return (
-        Math.max(estimateTextPx(text) + CHIP_PADDING_PX, CHIP_MIN_PX) + GAP_PX
+        Math.max(
+            estimateTextPx(text) + CHIP_PADDING_PX,
+            CHIP_MIN_PX[phone ? 'phone' : 'desktop'],
+        ) + GAP_PX
     );
 }
 
@@ -367,10 +375,11 @@ function cardWidths(
     fit: SessionFit,
     width: SessionWidth,
     compact: boolean,
+    phone: boolean,
 ): number[] {
     const row = width.lanePx - BAND_PADDING_PX;
     const side = fit.sideLabel ? estimateTextPx(width.sideLabel) + GAP_PX : 0;
-    const chip = inlineChipPx(fit, compact);
+    const chip = inlineChipPx(fit, compact, phone);
 
     return Array.from({ length: fit.visibleCount }, (_, index) => {
         const first = index === 0 ? side : 0;
@@ -398,6 +407,7 @@ function namesFit(
 function acceptWidth(
     fit: SessionFit,
     width: SessionWidth | null,
+    phone: boolean,
 ): SessionFit | null {
     if (width === null) {
         return fit;
@@ -410,7 +420,7 @@ function acceptWidth(
 
     // (a): status tampak, "+N lainnya" dulu lalu "+N".
     for (const compact of tries) {
-        const cards = cardWidths(fit, width, compact);
+        const cards = cardWidths(fit, width, compact, phone);
 
         if (namesFit(cards, boxes, width.showStatus)) {
             return { ...fit, compactChip: compact, cardPx: cards };
@@ -419,7 +429,7 @@ function acceptWidth(
 
     // (c): "+N" ringkas, teks status kotak yang tidak muat → sr-only (diputuskan per kotak oleh `statusFits`).
     const compact = width.compact || inlineMore;
-    const cards = cardWidths(fit, width, compact);
+    const cards = cardWidths(fit, width, compact, phone);
 
     return namesFit(cards, boxes, false)
         ? { ...fit, compactChip: compact, cardPx: cards }

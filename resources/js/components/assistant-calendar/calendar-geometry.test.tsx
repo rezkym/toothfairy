@@ -874,6 +874,54 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
         expect(statusFits(fit.cardPx[0], REGISTERED)).toBe(true);
     });
 
+    // D-390 (keputusan user 3 Des 2026, V1 W1): tombol "+N" sebaris di ponsel selebar minimal 44px (`min-w-11`), jadi aturan
+    // muat menghitungnya 44 + jarak 4 = 48px (dulu 24 + 4 = 28px, tidak sama dengan DOM). Desktop tetap 24. Label kiri
+    // "16.00 · 5/5" = 11 × 5,6 + 4 = 65,6 + jarak 4 = 69,6px; padding pita 4px; dasar kotak Terdaftar nomor 1 = 71px.
+    describe('tombol "+N" ponsel minimal 44px (D-390)', () => {
+        const SIDE_PX = estimateTextPx('16.00 · 5/5') + 4;
+        const BAND_PX = 4;
+        const registered5 = Array<BoxNeeds>(5).fill(REGISTERED);
+
+        function fit30(lanePx: number, phone: boolean): SessionFit {
+            return fitSessionBoxes(
+                sessionHeightPx(30),
+                5,
+                false,
+                phone,
+                false,
+                layout(lanePx, registered5),
+            );
+        }
+
+        it('ponsel, lajur 245px: 1 kotak + "+4"; lebar kotak = lajur − padding − label kiri − (44 + jarak 4); desktop memakai 24 + 4', () => {
+            const phoneFit = fit30(245, true);
+            const desktopFit = fit30(245, false);
+
+            expect(summary(phoneFit)).toBe('label kiri + 1 kotak + +4 sebaris');
+            expect(phoneFit.cardPx[0]).toBeCloseTo(
+                245 - BAND_PX - SIDE_PX - (44 + 4),
+            );
+            expect(desktopFit.cardPx[0]).toBeCloseTo(
+                245 - BAND_PX - SIDE_PX - (24 + 4),
+            );
+        });
+
+        it('ponsel, lajur 230px: kotak pertama tidak lagi menyisakan nama ≥ 48 dengan "+4" 44px → dilipat ke ringkasan "5 pasien"; desktop tetap 1 kotak + "+4"', () => {
+            const phoneFit = fit30(230, true);
+            const desktopFit = fit30(230, false);
+
+            expect(phoneFit.summaryOnly).toBe(true);
+            expect(phoneFit.visibleCount).toBe(0);
+            expect(phoneFit.chip).toEqual({ kind: 'all', total: 5 });
+            expect(summary(desktopFit)).toBe(
+                'label kiri + 1 kotak + +4 sebaris',
+            );
+            expect(
+                desktopFit.cardPx[0] - REGISTERED.basePx,
+            ).toBeGreaterThanOrEqual(NAME_MIN_PX);
+        });
+    });
+
     it('(a) sebelum (c): "Sedang Diperiksa" di 1440 cukup dengan "+4" ringkas, status tetap tampak', () => {
         const fit = fitSessionBoxes(
             sessionHeightPx(30),

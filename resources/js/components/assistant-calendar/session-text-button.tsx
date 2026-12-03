@@ -106,6 +106,8 @@ export function SessionTextButton({
             onClick={(event) => onOpen(event.currentTarget)}
             className={cn(
                 'shrink-0 rounded-sm text-xs font-medium tabular-nums',
+                // Ponsel: lebar minimal 44px, target "+N" ≥ 44×44 (D-390); geometri menghitung 44 yang sama.
+                phone && 'min-w-11',
                 isNew && 'bg-brand-pink-soft',
                 // Ringkasan kolom sempit: teks `--foreground` agar tombol terbedakan dari label sesi di atasnya (D-372).
                 isNew || fit.summaryOnly
