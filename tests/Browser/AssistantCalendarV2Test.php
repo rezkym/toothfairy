@@ -12,7 +12,7 @@ require_once __DIR__.'/AssistantCalendarHelpers.php';
 beforeEach(fn () => calFreezeClock());
 
 /**
- * F2-BR2: Browser test kalender asisten v2 (D-313..D-324; harapan `08-testing` §3d tabel "Harapan Browser test v2",
+ * F2-BR2: Browser test kalender asisten v2 (D-313..D-324; harapan `08-testing` §3j tabel "Harapan Browser test v2",
  * `design/04` §14–§19, `design/07` §2d, §5a). Harapan diambil dari dokumen, bukan dari kode; kegagalan karena kode dilaporkan
  * di `BR2-LAPORAN.md`, harapan tidak disesuaikan. Data, Policy, dan aturan muat murni sudah dibuktikan Feature
  * (`tests/Feature/Calendar`) dan Vitest; di sini hanya yang butuh browser nyata: ukuran terhitung, drag pointer/keyboard,
@@ -158,7 +158,7 @@ it('D-316 (2) (5), D-317 (i), design/04 §14.11, §14.13 [08 §3d]: drag pointer
     expect(Appointment::query()->whereKey([$budi->id, $dewi->id, $rahmat->id])->orderBy('sort_order')->pluck('id')->all())->toBe([$rahmat->id, $budi->id, $dewi->id])
         ->and($rahmat->fresh()->queue_number)->toBe(3);
 
-    // Sukses: kotak tersorot "Baru" dan menerima fokus (design/04 §14.11 "Sukses", 07 §5a "Fokus 2.4.3", 08 §3d).
+    // Sukses: kotak tersorot "Baru" dan menerima fokus (design/04 §14.11 "Sukses", 07 §5a "Fokus 2.4.3", 08 §3j).
     $page->assertSeeIn(calCard($rahmat), 'Baru')
         ->assertScript(CAL_ACTIVE, "calendar-card-{$rahmat->id}");
 });
@@ -565,7 +565,7 @@ it('D-316 (7), 03 §2.2 "Polling" [08 §3d]: reload berkala dijeda selama dialog
         ->assertScript(CAL_DIALOG_SETTLED, true)->type('#reason', 'Alasan sebagian');
     $eka = calAppointment($session, 'Eka Putri', AppointmentStatus::Registered, 3);
     // Interval polling 10 dtk (POLLING_INTERVAL_SLOW_MS) > batas assertion 5 dtk: `wait(11)` = satu siklus penuh (alasan
-    // sama dengan test polling v1, 08 §3d "wait(11) beralasan"); tanpa satu siklus penuh, jeda polling tidak terbukti.
+    // sama dengan test polling v1, 08 §3j "wait(11) beralasan"); tanpa satu siklus penuh, jeda polling tidak terbukti.
     $page->wait(11);
     $page->assertPresent(CAL_MOVE_DIALOG)->assertSeeIn('@calendar-count', '2 janji temu')->assertMissing(calCard($eka));
     expect($page->script('() => document.getElementById("reason").value'))->toBe('Alasan sebagian');
@@ -810,7 +810,7 @@ it('D-329, design/04 §14.9 [08 §3d, R3-REVIEW no. 8]: ponsel 390 — judul tan
 
 /*
  * K4 — rombak visual tanpa wadah pita (D-360 keputusan user 2 Des 2026; D-361..D-371). Harapan dari design/04 §14.4–§14.7
- * dan 08 §3d; ukuran terhitung di browser nyata.
+ * dan 08 §3j; ukuran terhitung di browser nyata.
  */
 it('D-360, D-362, D-369, design/04 §14.4 [08 §3d]: sesi tanpa permukaan — tanpa latar, garis, atau radius; label, daftar kotak, dan tombol teks tanpa tambalan latar/z-index', function () {
     [, , , $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
