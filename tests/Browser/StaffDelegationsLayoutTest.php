@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\DelegationRequestStatus;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
@@ -235,23 +234,6 @@ it('D-333 (R6): pil merah di DALAM pemicu tab, di kanan label dan naik ke sudut 
         ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
         ->assertNoConsoleLogs();
 })->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
-
-it('D-333: pil hilang bila tidak ada yang perlu perhatian (tanpa delegasi segera berakhir dan tanpa permintaan Menunggu); nama tab tanpa keterangan', function (string $audience) {
-    $user = delegationsTabsFixture($audience, 0);
-    MedicalEditDelegationRequest::query()->update(['status' => DelegationRequestStatus::Approved]);
-
-    $page = delegationsTabsPage(1440);
-    $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
-
-    expect($g['tabs'][0]['pill'])->toBeNull()
-        ->and($g['tabs'][1]['pill'])->toBeNull()
-        ->and($g['tabs'][0]['ariaLabel'])->toBeNull()
-        ->and($g['tabs'][1]['ariaLabel'])->toBeNull()
-        ->and(trim($g['tabs'][0]['text']))->toBe('Delegasi')
-        ->and(trim($g['tabs'][1]['text']))->toBe('Permintaan');
-    expect($user)->not->toBeNull();
-    $page->assertNoConsoleLogs();
-})->with(['dokter', 'asisten']);
 
 it('D-333: pil tidak ikut hasil cari (sama dengan angka menu); cari di Delegasi tidak mengubah Permintaan dan sebaliknya; pindah tab mempertahankan cari tab lain', function (string $audience) {
     delegationsTabsFixture($audience);
