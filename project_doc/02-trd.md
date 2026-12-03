@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381] |
 | Sumber | `01-prd.md` v1.5 §8, §13 [D-276, D-280]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
@@ -58,7 +58,7 @@ TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikk
 | `react-day-picker` (npm) | Kalender `ui/calendar` untuk pemilih tanggal filter daftar (`DateRangeFilter`, `DatePickerFilter`) [D-292, D-293; disetujui user 25 Nov 2026, dikonfirmasi 30 Nov 2026 tetap v10]; turunan yang ikut terpasang `date-fns` dan `@date-fns/tz` (bukan paket yang disetujui terpisah) | `^10.0.2` (terpasang 10.0.2) |
 | `@radix-ui/react-popover` (npm) | Popover `ui/popover` pembungkus kalender pemilih tanggal [D-292, D-293; disetujui user 25 Nov 2026]; paket Radix pendukungnya sudah ada di lock | `^1.3.1` (terpasang 1.3.1) |
 | `@radix-ui/react-tabs` (npm) | Tab bergaris `ui/tabs` untuk `staff/delegations` (Delegasi \| Permintaan) [D-333; disetujui user 2 Des 2026, satu-satunya paket baru W6]; paket Radix pendukungnya sudah ada di lock | `^1.2.1` (terpasang 1.2.1) |
-| `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (npm) | Drag-and-drop kotak janji temu di kalender asisten v2: `core` untuk `DndContext`, sensor pointer/keyboard, `DragOverlay`, dan pengumuman `aria-live` bawaan (drag di pita sesi, urut ulang dan pindah sesi); `sortable` untuk urut ulang di panel daftar pasien sesi; `utilities` untuk `CSS.Transform`/`CSS.Translate` [D-316; izin paket dari keputusan user 1 Des 2026, `sortable`/`utilities` tercakup izin "@dnd-kit" menurut keputusan orchestrator turunan]; turunan yang ikut terpasang `@dnd-kit/accessibility` (bukan paket yang disetujui terpisah). Nilai `transform`/`transition` dari paket ini adalah satu-satunya pengecualian `style` di luar `--slot-*` di kalender (`06-code-style.md` §C2) | `^6.3.1`, `^10.0.0`, `^3.2.2` (terpasang 6.3.1, 10.0.0, 3.2.2; 1 Des 2026) |
+| `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (npm) | Drag-and-drop kotak janji temu di kalender asisten v2: `core` untuk `DndContext`, sensor pointer/keyboard, `DragOverlay`, dan pengumuman `aria-live` bawaan (drag di pita sesi, urut ulang dan pindah sesi); `sortable` untuk urut ulang di panel daftar pasien sesi; `utilities` untuk `CSS.Transform`/`CSS.Translate` [D-316; izin paket dari keputusan user 1 Des 2026, `sortable`/`utilities` tercakup izin "@dnd-kit" menurut keputusan orchestrator turunan] **[diperbarui D-381 (keputusan user 3 Des 2026): disetujui user D-381 (sortable 10.0.0, utilities 3.2.2); D-316 hanya menyetujui `@dnd-kit/core` secara eksplisit, jadi dasar "tercakup izin" di atas digantikan persetujuan ini; ketiganya dipakai mode "Atur urutan" (`session-reorder-list.tsx`)]**; turunan yang ikut terpasang `@dnd-kit/accessibility` (bukan paket yang disetujui terpisah). Nilai `transform`/`transition` dari paket ini adalah satu-satunya pengecualian `style` di luar `--slot-*` di kalender (`06-code-style.md` §C2) | `^6.3.1`, `^10.0.0`, `^3.2.2` (terpasang 6.3.1, 10.0.0, 3.2.2; 1 Des 2026) |
 
 Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa constraint manual), jalankan test setelah tiap paket. Bila Composer menolak karena tidak kompatibel dengan Laravel 13/PHP 8.5, **berhenti dan laporkan**; jangan memaksa (`--ignore-platform-reqs`) [PRD §8.1 catatan kompatibilitas]. Versi final dikunci oleh `composer.lock` dan dicatat ulang di §2.4.
 
@@ -131,6 +131,9 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | react-day-picker (npm) [D-293] | 10.0.2 (menarik date-fns 4.4.0 dan @date-fns/tz 1.5.0) |
 | @radix-ui/react-popover (npm) [D-293] | 1.3.1 |
 | @radix-ui/react-tabs (npm) [D-333] | 1.2.1 |
+| @dnd-kit/core (npm) [D-316] | 6.3.1 (menarik @dnd-kit/accessibility 3.1.1) |
+| @dnd-kit/sortable (npm) [D-381] | 10.0.0 |
+| @dnd-kit/utilities (npm) [D-381] | 3.2.2 |
 
 Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
 
@@ -138,6 +141,7 @@ Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Cata
 - `@whiskeysockets/baileys`, `qrcode`, `typescript` dan `@types/node` di `whatsapp-service/` terpasang 12 Nov 2026 (MT-T7.1-01, D-195); nilainya dibaca dari `whatsapp-service/package-lock.json` (detail VERIFIKASI di §2.3). Tabel ini sebelumnya mencatat Baileys sebagai versi yang diputuskan [D-03], belum hasil lock file.
 - `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang 7 Nov 2026 (MT-T0.9-03), dibaca dari `package-lock.json`.
 - `lottie-react` 3.1.2: paket disetujui user 1 Des 2026 (D-305); versi dibaca dari `package-lock.json` pada 1 Des 2026 (`package.json`: `^3.1.2`).
+- `@dnd-kit/core` 6.3.1 (D-316), `@dnd-kit/sortable` 10.0.0 dan `@dnd-kit/utilities` 3.2.2 (disetujui user D-381, 3 Des 2026): versi dibaca dari `package-lock.json` di branch integrasi pada 3 Des 2026 (`package.json`: `^6.3.1`, `^10.0.0`, `^3.2.2`); `@dnd-kit/accessibility` 3.1.1 ikut terpasang sebagai turunan.
 - `@tanstack/react-table` 9.3.1: paket disetujui user 23 Nov 2026 (D-265); versi dibaca dari `package-lock.json` pada 24 Nov 2026 (`package.json`: `^9.3.1`).
 - `react-day-picker` 10.0.2 dan `@radix-ui/react-popover` 1.3.1: paket disetujui user 25 Nov 2026 dan dikonfirmasi 30 Nov 2026 (D-293); versi dibaca dari `package-lock.json` pada 30 Nov 2026 (`package.json`: `^10.0.2`, `^1.3.1`). Turunan `date-fns` 4.4.0 dan `@date-fns/tz` 1.5.0 ikut terpasang sebagai dependensi `react-day-picker`; paket Radix pendukung popover sudah ada di lock dengan versi sama. Komponen `ui/calendar`, `ui/popover`, `ui/pagination` disalin manual dari registry shadcn (D-293).
 
