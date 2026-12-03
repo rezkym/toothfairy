@@ -6,10 +6,18 @@ import {
     assignLanes,
     CALENDAR_HOUR_PX,
     columnGaps,
+    dayAxis,
     estimateTextPx,
     fitSessionBoxes,
+    HOUR_LABEL_HEIGHT_PX,
+    HOUR_LABEL_OFFSET_PX,
+    hourLabelTopPx,
     NAME_MIN_PX,
+    NOW_BUBBLE_HALF_PX,
+    NOW_LABEL_GAP_PX,
+    nowCoversHourLabel,
     pendingNeeds,
+    sessionShowsStatus,
     statusFits,
     sessionHeightPx,
     slotStyle,
@@ -21,8 +29,10 @@ import type {
     SessionWidth,
 } from '@/components/assistant-calendar/calendar-geometry';
 import {
+    makeAppointment,
     makeColumn,
     makeException,
+    makePendingAppointment,
     makeSession,
 } from '@/components/assistant-calendar/calendar-fixtures';
 
@@ -269,6 +279,33 @@ function summary(fit: SessionFit): string {
 // Kotak sebanyak yang muat. Kotak tersembunyi → "+N lainnya" DI BAWAH kotak terakhir bila baris 16 muat, bila tidak di KANAN
 // KEPALA, bila tanpa kepala SEBARIS di kanan kotak. Walk-in tanpa kotak tersembunyi → slot di sisa ruang bila ≥ 4 + 24, bila
 // tidak "Daftarkan" teks di kepala (atau sebaris bila tanpa kepala). Pita yang tidak muat satu kotak → satu tombol "N pasien".
+/**
+ * Jalur walk-in sesi yang menerima walk-in. Desktop: tepat satu (slot XOR tombol teks; semua tombol teks membuka panel daftar
+ * sesi yang memuat "Daftarkan pasien"). Ponsel (D-378 (a)): paling banyak satu; sesi berpasien tidak pernah punya tombol
+ * "Daftarkan" (kotak nama didahulukan); bila tanpa slot dan tanpa tombol teks, semua kotak tampil (walk-in lewat menu
+ * "Daftar walk-in"); sesi tanpa pasien tetap tepat satu jalur.
+ */
+function expectWalkInPath(
+    fit: SessionFit,
+    count: number,
+    phone: boolean,
+): void {
+    const paths = Number(fit.showRegister) + Number(fit.chip !== null);
+
+    if (!phone || count === 0) {
+        expect(paths).toBe(1);
+
+        return;
+    }
+
+    expect(paths).toBeLessThanOrEqual(1);
+    expect(fit.chip?.kind).not.toBe('register');
+
+    if (paths === 0) {
+        expect(fit.visibleCount).toBe(count);
+    }
+}
+
 describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () => {
     it.each([
         // [menit, pendaftaran, walk-in, desktop, ponsel]
@@ -287,8 +324,8 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
             1,
             true,
             'label kiri + 1 kotak + Daftarkan di kepala',
-            // D-375: ponsel tidak menaruh "Daftarkan" sebaris kotak; satu-satunya kotak dilipat → ringkasan.
-            'label + 1 pasien di bawah',
+            // D-378 (a): ponsel selalu menampilkan kotak nama; tanpa tombol "Daftarkan" (walk-in lewat menu "Daftar walk-in").
+            'label kiri + 1 kotak',
         ],
         [
             30,
@@ -319,7 +356,8 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
             1,
             true,
             'label + 1 kotak + Daftarkan di kepala',
-            'label + 1 pasien di bawah',
+            // D-378 (a): dulu "label + 1 pasien di bawah" (D-375).
+            'label + 1 kotak',
         ],
         [
             60,
@@ -340,15 +378,16 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
             2,
             true,
             'label + 2 kotak + Daftarkan di kepala',
-            // D-375: kotak terakhir dilipat menjadi "+1"; barisnya kini muat di bawah.
-            'label + 1 kotak + +1 di bawah',
+            // D-378 (a): kotak tidak lagi dilipat demi "Daftarkan" (dulu D-375 "label + 1 kotak + +1 di bawah").
+            'label + 2 kotak',
         ],
         [
             120,
             2,
             true,
             'label + 2 kotak + slot',
-            'label + 1 kotak + +1 di bawah',
+            // D-378 (a): sisa 40 < 48, slot ponsel tidak muat → tanpa jalur walk-in di kalender (dulu D-375 lipat "+1").
+            'label + 2 kotak',
         ],
         [
             120,
@@ -363,7 +402,8 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
             4,
             true,
             'label + 4 kotak + slot',
-            'label + 3 kotak + +1 di bawah',
+            // D-378 (a): dulu D-375 "label + 3 kotak + +1 di bawah".
+            'label + 4 kotak',
         ],
         [
             180,
@@ -449,14 +489,7 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
                         phone,
                     );
 
-                    // D-375: di ponsel walk-in boleh melipat kotak terakhir ("Daftarkan" tidak sebaris kotak).
-                    if (phone) {
-                        expect(withWalkIn.visibleCount).toBeLessThanOrEqual(
-                            without.visibleCount,
-                        );
-                        continue;
-                    }
-
+                    // D-378 (a): ponsel juga — walk-in tidak pernah mengurangi kotak (dulu D-375 boleh melipat).
                     expect(withWalkIn.showLabel).toBe(without.showLabel);
                     expect(withWalkIn.visibleCount).toBe(without.visibleCount);
                     expect(withWalkIn.showLabel).toBe(
@@ -538,18 +571,20 @@ describe('fitSessionBoxes — aturan muat sesi tanpa wadah (D-360, D-371)', () =
         }
     });
 
-    it('setiap pita yang menerima walk-in punya tepat satu jalur fokus ke walk-in (slot XOR tombol teks)', () => {
+    it('jalur walk-in: desktop tepat satu (slot XOR tombol teks); ponsel paling banyak satu, tanpa "Daftarkan" di sesi berpasien (D-378 (a))', () => {
         for (const minutes of [15, 20, 25, 30, 45, 55, 60, 90, 120, 180, 240]) {
             for (let count = 0; count <= 8; count++) {
                 for (const phone of [false, true]) {
-                    const fit = fitSessionBoxes(
-                        sessionHeightPx(minutes),
+                    expectWalkInPath(
+                        fitSessionBoxes(
+                            sessionHeightPx(minutes),
+                            count,
+                            true,
+                            phone,
+                        ),
                         count,
-                        true,
                         phone,
                     );
-
-                    expect(fit.showRegister !== (fit.chip !== null)).toBe(true);
                 }
             }
         }
@@ -790,7 +825,7 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
         expect(pendingNeeds(true)).toEqual({ basePx: 68, statusPx: 114 });
     });
 
-    it('ponsel: "Daftarkan" tidak pernah sebaris kotak', () => {
+    it('ponsel: "Daftarkan" tidak pernah sebaris kotak (D-378 (a): tidak ada sama sekali di sesi berpasien)', () => {
         for (const minutes of MINUTES) {
             for (let count = 1; count <= 8; count++) {
                 for (const narrow of [false, true]) {
@@ -802,9 +837,7 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
                         narrow,
                     );
 
-                    if (fit.visibleCount > 0 && fit.chip?.kind === 'register') {
-                        expect(fit.chipPlace).not.toBe('inline');
-                    }
+                    expect(fit.chip?.kind).not.toBe('register');
                 }
             }
         }
@@ -917,7 +950,7 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
         expect(week.summaryPending).toBe(false);
     });
 
-    it('di setiap lebar lajur setiap kotak tampil menyisakan ≥ 48px nama (status tersembunyi bila perlu); walk-in tepat satu jalur; lipatan hanya mengurangi', () => {
+    it('di setiap lebar lajur setiap kotak tampil menyisakan ≥ 48px nama (status tersembunyi bila perlu); jalur walk-in sesuai D-378 (a); lipatan hanya mengurangi', () => {
         const mixes = [
             Array<BoxNeeds>(8).fill(REGISTERED),
             [
@@ -966,10 +999,7 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
                                 );
 
                                 if (walkIn) {
-                                    expect(
-                                        fit.showRegister !==
-                                            (fit.chip !== null),
-                                    ).toBe(true);
+                                    expectWalkInPath(fit, count, phone);
                                 }
 
                                 expect(fit.showLabel !== fit.sideLabel).toBe(
@@ -989,5 +1019,329 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
         expect(fit.cardPx).toEqual([]);
         expect(fit.compactChip).toBe(false);
         expect(fit.summaryPending).toBe(false);
+    });
+});
+
+// Harapan D-378 (keputusan user 3 Des 2026): (a) "Ya, tampilkan kotak nama" — di ponsel kotak pasien selalu tampil dengan nama,
+// tombol "Daftarkan" sesi itu tidak ditaruh di kalender; (b) "Ya, seragam per sesi" — bila satu kotak tidak muat teks status, semua
+// kotak di sesi itu hanya ikon + titik; (c) dilaksanakan sebagai sumbu Hari dari kolom yang TAMPIL, floor(awal sesi pertama) ..
+// ceil(akhir sesi terakhir), tanpa jam tambahan (jawaban orchestrator msg_fdfefccf5cee).
+describe('D-378 (a): ponsel menampilkan kotak nama, bukan ringkasan demi "Daftarkan"', () => {
+    const REGISTERED = appointmentNeeds(1, 'registered');
+    // Lajur Hari 390 terukur K4 (P2.2): 279px.
+    const phoneLane = (count: number): SessionWidth => ({
+        lanePx: 279,
+        sideLabel: '16.00 · 1/5',
+        compact: true,
+        showStatus: true,
+        boxes: Array<BoxNeeds>(count).fill(REGISTERED),
+        pending: 0,
+    });
+
+    it.each([
+        [60, 1, 'label + 1 kotak'],
+        [30, 1, 'label kiri + 1 kotak'],
+        [90, 2, 'label + 2 kotak'],
+    ])(
+        'Hari 390, sesi %i menit %i pasien + walk-in: "%s", nama ≥ 48, tanpa tombol',
+        (minutes, count, expected) => {
+            const fit = fitSessionBoxes(
+                sessionHeightPx(minutes),
+                count,
+                true,
+                true,
+                false,
+                phoneLane(count),
+            );
+
+            expect(summary(fit)).toBe(expected);
+            expect(fit.summaryOnly).toBe(false);
+            expect(fit.chip).toBeNull();
+            fit.cardPx.forEach((cardPx) =>
+                expect(cardPx - REGISTERED.basePx).toBeGreaterThanOrEqual(
+                    NAME_MIN_PX,
+                ),
+            );
+        },
+    );
+
+    it('ringkasan tetap dipakai bila tidak ada kotak yang muat (kolom sempit D-372, lajur sempit D-375)', () => {
+        // Minggu 30 menit: kolom sempit, kepala + 1 kotak tidak muat.
+        expect(
+            summary(fitSessionBoxes(sessionHeightPx(30), 1, true, true, true)),
+        ).toBe('label + 1 pasien di bawah');
+
+        // Lajur 100px: nama < 48 walau status tersembunyi.
+        const fit = fitSessionBoxes(sessionHeightPx(60), 1, true, true, false, {
+            ...phoneLane(1),
+            lanePx: 100,
+        });
+
+        expect(summary(fit)).toBe('label + 1 pasien di bawah');
+    });
+
+    it('sesi berpasien dengan kotak tersembunyi tetap punya "+N" (panel daftar sesi berisi "Daftarkan pasien")', () => {
+        const fit = fitSessionBoxes(sessionHeightPx(60), 3, true, true);
+
+        expect(fit.chip).toEqual({ kind: 'more', hidden: 2 });
+    });
+
+    it('slot "+ Daftarkan" 44px tetap tampil bila muat di sisa ruang', () => {
+        expect(
+            summary(fitSessionBoxes(sessionHeightPx(180), 3, true, true)),
+        ).toBe('label + 3 kotak + slot');
+    });
+
+    it('desktop tidak berubah', () => {
+        expect(
+            summary(fitSessionBoxes(sessionHeightPx(60), 1, true, false)),
+        ).toBe('label + 1 kotak + Daftarkan di kepala');
+    });
+});
+
+describe('D-378 (b): teks status seragam per sesi (sessionShowsStatus)', () => {
+    const registered = makeAppointment({ id: 1, queue_number: 1 });
+    const inService = makeAppointment({
+        id: 2,
+        queue_number: 2,
+        status: 'in_service',
+        status_label: 'Sedang Diperiksa',
+    });
+    const pending = makePendingAppointment({ id: 3 });
+    const reg = appointmentNeeds(1, 'registered');
+    const svc = appointmentNeeds(2, 'in_service');
+
+    it('semua kotak muat → teks status tampak di semua kotak', () => {
+        const wide = reg.basePx + svc.statusPx + NAME_MIN_PX + 20;
+
+        expect(
+            sessionShowsStatus([registered, inService], [wide, wide], 'full'),
+        ).toBe(true);
+    });
+
+    it('satu kotak tidak muat (mis. kotak pertama sebelah label kiri) → tidak satu pun', () => {
+        // Kotak 2 ("Sedang Diperiksa") muat; kotak 1 tidak muat "Terdaftar".
+        const narrowFirst = reg.basePx + reg.statusPx + NAME_MIN_PX - 1;
+        const wide = svc.basePx + svc.statusPx + NAME_MIN_PX;
+
+        expect(statusFits(wide, svc)).toBe(true);
+        expect(
+            sessionShowsStatus(
+                [registered, inService],
+                [narrowFirst, wide],
+                'full',
+            ),
+        ).toBe(false);
+    });
+
+    it('kotak menunggu ikut diseragamkan: badge hanya bila semua kotak sesi menampilkan status', () => {
+        const badgeFits = pendingNeeds(false).basePx + 100 + NAME_MIN_PX;
+        const regTight = reg.basePx + reg.statusPx + NAME_MIN_PX - 1;
+
+        expect(sessionShowsStatus([pending], [badgeFits], 'narrow')).toBe(true);
+        expect(
+            sessionShowsStatus(
+                [registered, pending],
+                [regTight, badgeFits],
+                'full',
+            ),
+        ).toBe(false);
+        // Varian sempit: kotak biasa selalu tanpa teks status → kotak menunggu di sesi itu juga tanpa badge.
+        expect(
+            sessionShowsStatus([registered, pending], [500, 500], 'narrow'),
+        ).toBe(false);
+    });
+
+    it('lebar belum diketahui: tampak di varian penuh; varian tiny tidak pernah', () => {
+        expect(sessionShowsStatus([registered, pending], [], 'full')).toBe(
+            true,
+        );
+        expect(sessionShowsStatus([pending], [], 'tiny')).toBe(false);
+    });
+});
+
+describe('D-378 (c): sumbu Hari dari kolom yang tampil (dayAxis)', () => {
+    const SERVER = { start_hour: 8, end_hour: 17 };
+
+    it('floor(awal sesi pertama) .. ceil(akhir sesi terakhir), tanpa jam tambahan', () => {
+        const column = makeColumn({
+            sessions: [
+                makeSession({ id: 1, start_minute: 990, end_minute: 1050 }),
+                makeSession({ id: 2, start_minute: 1080, end_minute: 1110 }),
+            ],
+        });
+
+        // 16.30–17.30 dan 18.00–18.30 → 16.00–19.00.
+        expect(dayAxis([column], SERVER)).toEqual({
+            start_hour: 16,
+            end_hour: 19,
+        });
+    });
+
+    it('semua kolom yang tampil, termasuk sesi kosong (tersembunyi saat diam, D-328)', () => {
+        const columns = [
+            makeColumn({
+                key: 'a',
+                sessions: [
+                    makeSession({
+                        id: 1,
+                        start_minute: 540,
+                        end_minute: 600,
+                        appointments: [],
+                    }),
+                ],
+            }),
+            makeColumn({
+                key: 'b',
+                sessions: [
+                    makeSession({
+                        id: 2,
+                        start_minute: 780,
+                        end_minute: 1260,
+                        appointments: [makeAppointment()],
+                    }),
+                ],
+            }),
+        ];
+
+        expect(dayAxis(columns, SERVER)).toEqual({
+            start_hour: 9,
+            end_hour: 21,
+        });
+    });
+
+    it('ponsel satu dokter: sumbu mengikuti kolom yang tampil, bukan dokter lain dari server', () => {
+        const shown = makeColumn({
+            sessions: [makeSession({ start_minute: 780, end_minute: 840 })],
+        });
+
+        expect(dayAxis([shown], { start_hour: 7, end_hour: 22 })).toEqual({
+            start_hour: 13,
+            end_hour: 14,
+        });
+    });
+
+    it('tanpa sesi (semua dokter Cuti / tidak ada sesi): sumbu server tetap', () => {
+        const leave = makeColumn({ exceptions: [makeException()] });
+
+        expect(dayAxis([leave], SERVER)).toBe(SERVER);
+        expect(dayAxis([], SERVER)).toBe(SERVER);
+    });
+
+    it('sesi baru dari polling di luar rentang: sumbu melebar (dihitung ulang dari props)', () => {
+        const before = makeColumn({
+            sessions: [makeSession({ start_minute: 600, end_minute: 660 })],
+        });
+        const after = makeColumn({
+            sessions: [
+                ...before.sessions,
+                makeSession({ id: 99, start_minute: 1200, end_minute: 1290 }),
+            ],
+        });
+
+        expect(dayAxis([before], SERVER)).toEqual({
+            start_hour: 10,
+            end_hour: 11,
+        });
+        expect(dayAxis([after], SERVER)).toEqual({
+            start_hour: 10,
+            end_hour: 22,
+        });
+    });
+
+    it('dipotong 0–24 dan akhir > awal', () => {
+        const column = makeColumn({
+            sessions: [makeSession({ start_minute: 0, end_minute: 1440 })],
+        });
+
+        expect(dayAxis([column], SERVER)).toEqual({
+            start_hour: 0,
+            end_hour: 24,
+        });
+        expect(
+            dayAxis(
+                [
+                    makeColumn({
+                        sessions: [
+                            makeSession({ start_minute: 600, end_minute: 600 }),
+                        ],
+                    }),
+                ],
+                SERVER,
+            ),
+        ).toEqual({ start_hour: 10, end_hour: 11 });
+    });
+});
+
+// R5 temuan 2 (keputusan orchestrator, K5 putaran 2; D-379, merujuk D-369/A1 #15): gelembung jam sekarang tidak boleh menimpa
+// TEKS label jam. Jarak aman dihitung terhadap kotak teks label (label jam `pt-1` = 4px di bawah garisnya, tinggi `text-xs` 16px;
+// label penutup `pb-1` = 4px di atas garis akhir), bukan terhadap garis jam. Gelembung `text-xs` 16px dipusatkan pada menit sekarang.
+describe('jam sekarang vs teks label jam sumbu (R5 temuan 2, D-379)', () => {
+    const SUMBU = { start_hour: 10, end_hour: 17 };
+    /** px menit sekarang dari awal sumbu. */
+    const nowPx = (hour: number, minute: number) =>
+        sessionHeightPx((hour - SUMBU.start_hour) * 60 + minute);
+
+    it('ukuran mengikuti kelas hour-axis.tsx: pt-1/pb-1 = 4px, text-xs = 16px, gelembung 16px', () => {
+        const source = readFileSync(
+            'resources/js/components/assistant-calendar/hour-axis.tsx',
+            'utf8',
+        );
+
+        expect(HOUR_LABEL_OFFSET_PX).toBe(4);
+        expect(HOUR_LABEL_HEIGHT_PX).toBe(16);
+        expect(NOW_BUBBLE_HALF_PX).toBe(8);
+        expect(NOW_LABEL_GAP_PX).toBeGreaterThan(0);
+        expect(source).toContain('block px-2 pt-1 text-right text-xs');
+        expect(source).toContain('bottom-0 block px-2 pb-1 text-right text-xs');
+        expect(source).toContain('rounded-full bg-now-line px-2 text-xs');
+    });
+
+    it('kotak teks label: jam biasa 4px di bawah garisnya, label penutup 20px di atas garis akhir', () => {
+        expect(hourLabelTopPx(10, SUMBU)).toBe(4);
+        expect(hourLabelTopPx(11, SUMBU)).toBe(CALENDAR_HOUR_PX + 4);
+        expect(hourLabelTopPx(17, SUMBU)).toBe(7 * CALENDAR_HOUR_PX - 20);
+    });
+
+    it.each([0, 5, 12, 14, 16, 18, 21, 22])(
+        '%i menit lewat jam bulat: gelembung menimpa teks label → label disembunyikan',
+        (minute) => {
+            expect(
+                nowCoversHourLabel(
+                    hourLabelTopPx(11, SUMBU),
+                    nowPx(11, minute),
+                ),
+            ).toBe(true);
+        },
+    );
+
+    it.each([23, 30, 45])(
+        '%i menit lewat jam bulat: gelembung di bawah teks label → label tampak',
+        (minute) => {
+            expect(
+                nowCoversHourLabel(
+                    hourLabelTopPx(11, SUMBU),
+                    nowPx(11, minute),
+                ),
+            ).toBe(false);
+        },
+    );
+
+    it('5 menit SEBELUM jam bulat: gelembung di atas garis, teks label (di bawah garis) tetap tampak', () => {
+        expect(
+            nowCoversHourLabel(hourLabelTopPx(11, SUMBU), nowPx(10, 55)),
+        ).toBe(false);
+        expect(
+            nowCoversHourLabel(hourLabelTopPx(11, SUMBU), nowPx(10, 57)),
+        ).toBe(true);
+    });
+
+    it('label penutup (teks di atas garis akhir): ditimpa 0–22 menit SEBELUM jam akhir, tidak 23 menit sebelumnya', () => {
+        const closing = hourLabelTopPx(17, SUMBU);
+
+        expect(nowCoversHourLabel(closing, nowPx(16, 55))).toBe(true);
+        expect(nowCoversHourLabel(closing, nowPx(16, 40))).toBe(true);
+        expect(nowCoversHourLabel(closing, nowPx(16, 38))).toBe(true);
+        expect(nowCoversHourLabel(closing, nowPx(16, 37))).toBe(false);
     });
 });

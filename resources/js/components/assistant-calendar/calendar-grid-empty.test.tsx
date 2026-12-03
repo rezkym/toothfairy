@@ -296,10 +296,13 @@ describe('D-328 — sesi kosong tidak tampil saat diam', () => {
 
     it('area sesi kosong berlatar biasa: celah "Tidak tersedia" hanya di luar semua sesi, tanpa "Tidak ada sesi"', () => {
         // Sumbu 08–17; sesi kosong 09–12 → celah 08–09 dan 12–17 saja (sesi tetap sesi, hanya tidak digambar).
+        // D-378 (c): Hari kini menghitung sumbu dari sesi kolom (09–12 di fixture ini); sumbu server 08–17 dipakai Minggu, jadi
+        // celah/posisi relatif sumbu server diuji di Minggu (logika celah dan posisi sama di kedua tampilan).
         renderGrid(
             makeCalendar({
                 columns: [makeColumn({ sessions: [empty()] })],
             }),
+            { view: 'week' },
         );
 
         const gaps = [

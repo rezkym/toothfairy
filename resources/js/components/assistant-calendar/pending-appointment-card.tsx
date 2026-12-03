@@ -32,6 +32,8 @@ type PendingAppointmentCardProps = {
     phone: boolean;
     /** Lebar kotak perkiraan dari aturan muat (D-377): badge dan teks "Pindah jadwal" tampak hanya bila nama tetap ≥ 48px. */
     cardPx?: number | null;
+    /** Keputusan teks status SESI (D-378 (b)): `false` = badge disembunyikan, satu penanda utuh (titik/ikon kalender). */
+    showStatus?: boolean;
     onOpen: (trigger: HTMLElement) => void;
     /** Tolak: halaman membuka `RejectDialog` (dipakai ulang tanpa diubah); pemicu = kotak, untuk fokus kembali. */
     onReject: (target: RejectTarget, trigger: HTMLElement) => void;
@@ -53,6 +55,7 @@ export function PendingAppointmentCard({
     variant,
     phone,
     cardPx = null,
+    showStatus = true,
     onOpen,
     onReject,
     onChanged,
@@ -68,9 +71,13 @@ export function PendingAppointmentCard({
     // Penanda diputuskan per lebar kotak (D-377; dulu container query 16rem/24rem, D-375): badge utuh atau tidak tampak,
     // teks "Pindah jadwal" hanya bila badge dan teks sama-sama muat dengan nama ≥ 48px.
     const needs = pendingNeeds(isReschedule);
-    const showBadge = variant !== 'tiny' && statusFits(cardPx, needs);
+    // D-378 (b): badge ikut keputusan seragam sesi; teks "Pindah jadwal" tetap per kotak (hanya bila badge tampak).
+    const showBadge =
+        showStatus && variant !== 'tiny' && statusFits(cardPx, needs);
     const showRescheduleText =
-        variant === 'full' && statusFits(cardPx, needs, RESCHEDULE_TEXT_PX);
+        showBadge &&
+        variant === 'full' &&
+        statusFits(cardPx, needs, RESCHEDULE_TEXT_PX);
     // Status tetap berteks untuk mouse saat badge/label tidak tampak (D-375, seperti D-374).
     const boxTitle = [
         pending.patient_name,

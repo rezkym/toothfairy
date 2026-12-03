@@ -9,6 +9,9 @@ import type {
     CalendarSessionBox,
 } from '@/types/assistant-calendar';
 
+/** Varian lebar kotak (design/04 §14.5): penuh, sempit (Week/lajur), sangat sempit (< 120px). */
+type CardVariant = 'full' | 'narrow' | 'tiny';
+
 const MINUTES_PER_HOUR = 60;
 
 /**
@@ -25,6 +28,36 @@ function minutesToLength(minutes: number): string {
 /** Tinggi pita dalam px dari panjang sesi (menit) pada skala tetap. */
 export function sessionHeightPx(minutes: number): number {
     return (minutes * CALENDAR_HOUR_PX) / MINUTES_PER_HOUR;
+}
+
+// Kotak teks label jam sumbu dan gelembung jam sekarang (`hour-axis.tsx`, design/04 §14.3; R5 temuan 2, D-379 merujuk D-369/A1 #15).
+// Label jam biasa duduk `pt-1` di bawah garis jamnya; label penutup `pb-1` di atas garis akhir; keduanya `text-xs` (baris 16px).
+/** Jarak teks label jam dari garis jamnya (`pt-1`/`pb-1`). */
+export const HOUR_LABEL_OFFSET_PX = 4;
+/** Tinggi baris teks label jam (`text-xs`). */
+export const HOUR_LABEL_HEIGHT_PX = 16;
+/** Setengah tinggi gelembung jam sekarang (`text-xs` tanpa padding vertikal, dipusatkan pada menit sekarang). */
+export const NOW_BUBBLE_HALF_PX = 8;
+/** Ruang kosong minimum antara gelembung jam sekarang dan teks label jam. */
+export const NOW_LABEL_GAP_PX = 2;
+
+/** Tepi atas kotak teks label jam (px dari awal sumbu); `hour === axis.end_hour` = label penutup di atas garis akhir. */
+export function hourLabelTopPx(hour: number, axis: CalendarAxis): number {
+    const linePx = (hour - axis.start_hour) * CALENDAR_HOUR_PX;
+
+    return hour === axis.end_hour
+        ? linePx - HOUR_LABEL_OFFSET_PX - HOUR_LABEL_HEIGHT_PX
+        : linePx + HOUR_LABEL_OFFSET_PX;
+}
+
+/** Gelembung jam sekarang (pusat `nowPx` dari awal sumbu) bertumpuk dengan kotak teks label, termasuk ruang kosong minimum. */
+export function nowCoversHourLabel(labelTopPx: number, nowPx: number): boolean {
+    const reach = NOW_BUBBLE_HALF_PX + NOW_LABEL_GAP_PX;
+
+    return (
+        nowPx + reach > labelTopPx &&
+        nowPx - reach < labelTopPx + HOUR_LABEL_HEIGHT_PX
+    );
 }
 
 // Ukuran unsur sesi dalam px (D-360, D-371; design/02 §7.4, design/04 §14.4): kepala `h-4`, padding atas+bawah `py-1`, semua
@@ -127,6 +160,29 @@ export function statusFits(
         cardPx === null ||
         cardPx - needs.basePx - needs.statusPx - extraPx >= NAME_MIN_PX
     );
+}
+
+/**
+ * Teks status seragam per sesi (D-378 (b), pengecualian DESIGN aturan emas 5 khusus kalender): teks status kotak janji temu
+ * dan badge kotak menunggu tampak hanya bila SETIAP kotak tampil di sesi itu bisa menampilkannya (kotak biasa: varian penuh
+ * dan nama ≥ 48 dengan status; kotak menunggu: bukan varian tiny dan nama ≥ 48 dengan badge). Bila satu tidak bisa, semua
+ * kotak sesi itu hanya ikon + titik (status tetap di `title`/`aria-label`/sr-only dan panel). `cardPx` kosong = lebar belum
+ * diketahui.
+ */
+export function sessionShowsStatus(
+    boxes: CalendarSessionBox[],
+    cardPx: number[],
+    variant: CardVariant,
+): boolean {
+    return boxes.every((box, index) => {
+        const width = cardPx[index] ?? null;
+
+        if (box.is_pending) {
+            return variant !== 'tiny' && statusFits(width, boxNeeds(box));
+        }
+
+        return variant === 'full' && statusFits(width, boxNeeds(box));
+    });
 }
 
 /**
@@ -265,7 +321,7 @@ function foldToWidth(
             return fit;
         }
 
-        const accepted = acceptWidth(fit, phone, width);
+        const accepted = acceptWidth(fit, width);
 
         if (accepted !== null) {
             return accepted;
@@ -338,19 +394,11 @@ function namesFit(
     });
 }
 
-/**
- * Langkah (a)–(c) D-377 untuk banyak kotak tertentu; `null` = tidak cukup, lipat satu kotak. Ponsel: "Daftarkan" tidak
- * pernah sebaris kotak (D-375).
- */
+/** Langkah (a)–(c) D-377 untuk banyak kotak tertentu; `null` = tidak cukup, lipat satu kotak. */
 function acceptWidth(
     fit: SessionFit,
-    phone: boolean,
     width: SessionWidth | null,
 ): SessionFit | null {
-    if (phone && fit.chip?.kind === 'register' && fit.chipPlace === 'inline') {
-        return null;
-    }
-
     if (width === null) {
         return fit;
     }
@@ -446,6 +494,9 @@ function fitByHeight(
     }
 
     const slot = walkIn && spare >= GAP_PX + slotPx;
+    // D-378 (a): ponsel tidak menaruh tombol "Daftarkan" di sesi berpasien (kotak nama didahulukan); walk-in lewat menu
+    // "Daftar walk-in". Slot 44px tetap tampil bila muat di sisa ruang.
+    const registerChip = walkIn && !slot && !phone;
 
     return {
         ...EMPTY_FIT,
@@ -453,7 +504,7 @@ function fitByHeight(
         sideLabel: !showLabel,
         visibleCount: visible,
         showRegister: slot,
-        chip: walkIn && !slot ? { kind: 'register' } : null,
+        chip: registerChip ? { kind: 'register' } : null,
         chipPlace: registerPlace,
         spareHeight: slot ? 0 : spare,
     };
@@ -506,11 +557,9 @@ function singleControlFit(count: number, walkIn: boolean): SessionFit {
             : { ...EMPTY_FIT, showLabel: true };
     }
 
-    let chip: SessionChip | null = walkIn ? { kind: 'register' } : null;
-
-    if (count > 1) {
-        chip = { kind: 'more', hidden: count - 1 };
-    }
+    // D-378 (a): sesi berpasien tanpa tombol "Daftarkan" di ponsel; hanya "+N" bila ada kotak tersembunyi.
+    const chip: SessionChip | null =
+        count > 1 ? { kind: 'more', hidden: count - 1 } : null;
 
     return {
         ...EMPTY_FIT,
@@ -547,6 +596,40 @@ export function axisStyle(axis: CalendarAxis): CSSProperties {
         axis.end_hour * MINUTES_PER_HOUR,
         axis.start_hour,
     );
+}
+
+/**
+ * Sumbu tampilan Hari dihitung di klien dari kolom yang TAMPIL (D-378 (c)): jam penuh floor(awal sesi pertama) ..
+ * ceil(akhir sesi terakhir), aturan yang sama dengan server (03 §2.2) tanpa jam tambahan, termasuk sesi kosong yang
+ * disembunyikan saat diam (pita samar saat drag tetap di dalam sumbu, D-328/D-329). Memperbaiki ponsel satu dokter (kolom
+ * difilter di klien, sumbu server dari semua dokter). Tanpa sesi = sumbu server (pola "Tidak ada sesi"/Cuti tetap tampil).
+ */
+export function dayAxis(
+    columns: Pick<CalendarColumn, 'sessions'>[],
+    serverAxis: CalendarAxis,
+): CalendarAxis {
+    const sessions = columns.flatMap((column) => column.sessions);
+
+    if (sessions.length === 0) {
+        return serverAxis;
+    }
+
+    const start = Math.max(
+        0,
+        Math.floor(
+            Math.min(...sessions.map((session) => session.start_minute)) /
+                MINUTES_PER_HOUR,
+        ),
+    );
+    const end = Math.min(
+        24,
+        Math.ceil(
+            Math.max(...sessions.map((session) => session.end_minute)) /
+                MINUTES_PER_HOUR,
+        ),
+    );
+
+    return { start_hour: start, end_hour: Math.max(end, start + 1) };
 }
 
 export type SessionLane = {

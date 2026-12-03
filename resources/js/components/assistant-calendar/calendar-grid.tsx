@@ -21,6 +21,7 @@ import {
     axisStyle,
     boxNeeds,
     columnGaps,
+    dayAxis,
     fitSessionBoxes,
     sessionHeightPx,
     slotStyle,
@@ -310,7 +311,10 @@ export function CalendarGrid({
     pendingFocusId,
     onPendingFocus,
 }: CalendarGridProps) {
-    const { axis, columns } = calendar;
+    const { columns } = calendar;
+    // D-378 (c): Hari = sumbu dari kolom yang tampil (ponsel satu dokter), tanpa jam tambahan; Minggu = sumbu server.
+    const axis =
+        view === 'day' ? dayAxis(columns, calendar.axis) : calendar.axis;
     const phone = useIsPhone();
     const now = useNowTime(calendar.timezone);
     const cardRefs = useRef(new Map<string, HTMLButtonElement>());

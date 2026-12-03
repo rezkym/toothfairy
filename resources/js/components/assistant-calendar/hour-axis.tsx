@@ -1,5 +1,7 @@
 import {
     axisStyle,
+    hourLabelTopPx,
+    nowCoversHourLabel,
     sessionHeightPx,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
@@ -18,15 +20,21 @@ type HourAxisProps = {
     now: NowTime | null;
 };
 
-/** Label jam sumbu yang lebih dekat dari ini ke bubble jam sekarang disembunyikan (A1 #15, design/04 §14.3). */
-const NOW_LABEL_CLEARANCE_PX = 16;
-
-/** Label jam sumbu disembunyikan (tetap di DOM) bila jaraknya < 16px dari bubble jam sekarang. */
-function nearNow(hour: number, now: NowTime | null): boolean {
+/**
+ * Label jam disembunyikan (tetap di DOM) bila gelembung jam sekarang menimpa TEKS label, bukan garisnya (R5 temuan 2, D-379;
+ * A1 #15, design/04 §14.3): teks label jam biasa 4–20px di bawah garis, label penutup 4–20px di atas garis akhir.
+ */
+function nearNow(
+    hour: number,
+    axis: CalendarAxis,
+    now: NowTime | null,
+): boolean {
     return (
         now !== null &&
-        sessionHeightPx(Math.abs(now.minute - hour * 60)) <
-            NOW_LABEL_CLEARANCE_PX
+        nowCoversHourLabel(
+            hourLabelTopPx(hour, axis),
+            sessionHeightPx(now.minute - axis.start_hour * 60),
+        )
     );
 }
 
@@ -70,7 +78,7 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                             data-test="calendar-hour-label"
                             className={cn(
                                 'block px-2 pt-1 text-right text-xs text-muted-foreground tabular-nums',
-                                nearNow(hour, now) && 'invisible',
+                                nearNow(hour, axis, now) && 'invisible',
                             )}
                         >
                             {hourLabel(hour)}
@@ -82,7 +90,7 @@ export function HourAxis({ axis, timezone, now }: HourAxisProps) {
                     data-test="calendar-hour-label"
                     className={cn(
                         'absolute inset-x-0 bottom-0 block px-2 pb-1 text-right text-xs text-muted-foreground tabular-nums',
-                        nearNow(axis.end_hour, now) && 'invisible',
+                        nearNow(axis.end_hour, axis, now) && 'invisible',
                     )}
                 >
                     {hourLabel(axis.end_hour)}

@@ -327,7 +327,7 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 |---|---|---|
 | Kontras teks 1.4.3 | ≥ 4.5:1 — semua pasangan di `02-design-tokens.md` sudah dihitung (tema D-252, T12.8a); pasangan di bawah batas ditandai ✘ dan `[TERBUKA]` di sana: teks `--primary` di atas `--background` (3.67), `--primary-soft` (4.35), `--secondary` (4.36); putih di atas titik teratas gradien tombol utama (3.95; tengah 4.84) | Token saja; dilarang hex mentah |
 | Kontras non-teks 1.4.11 | Border kontrol, cincin fokus, ikon bermakna ≥ 3:1 (`--input` 3.44 di putih, `--ring` 4.84 di putih; `--input` di atas `--background` 2.60 ✘ `[TERBUKA]`) | Token |
-| Warna bukan satu-satunya penanda 1.4.1 | Status = teks + warna; odontogram = legenda teks; error = ikon + teks | Review |
+| Warna bukan satu-satunya penanda 1.4.1 | Status = teks + warna (kalender: D-378 (b), §5a); odontogram = legenda teks; error = ikon + teks | Review |
 | Fokus terlihat 2.4.7 | Cincin `--ring` 2px di semua elemen interaktif; tidak ada `outline: none` tanpa pengganti | Pest Browser (tab melalui alur booking) |
 | Urutan fokus 2.4.3 | Mengikuti urutan visual; dialog/sheet mengurung fokus dan mengembalikannya | Browser test |
 | Keyboard 2.1.1 | Semua aksi bisa tanpa mouse, termasuk strip tanggal, kartu sesi, reorder antrean, odontogram (panah antargigi, Enter membuka layar detail, Esc kembali dan fokus kembali ke gigi asal, panah pada pil/pengalih radio), kolom cari (Enter mengirim) | Browser test |
@@ -370,7 +370,7 @@ Sub-bagian baru (tidak mengubah baris tabel §5 di atas; bila bertentangan, sub-
 - **Target 2.5.5 / 2.5.8:** kotak, chip "+N", tombol Setujui/Tolak kotak menunggu, ruang kosong "Daftarkan", pegangan drag, dan tombol naik/turun **≥44×44px di ponsel**; di desktop kotak 32px dan tombol aksi 28px (≥24px, 2.5.8 AA). Pita 30 menit di ponsel (40px) memperluas area sentuh dengan pseudo-elemen (`04` §14.9).
 - **`opacity` untuk elemen yang muncul saat hover/fokus [putaran 2, R2a T11]:** `opacity-0`→`opacity-100` untuk "Daftarkan", teks alasan walk-in, dan aksi cepat kotak menunggu **diperbolehkan**: saat tampak teksnya penuh (kontras 1.4.3 terpenuhi). Larangan `opacity` hanya untuk teks atau kotak berteks yang **tampak redup**.
 - **Konten saat hover/fokus 1.4.13:** "Daftarkan" dan tombol Setujui/Tolak yang muncul saat hover juga muncul saat fokus keyboard, tetap tampak selama pointer/fokus di kotak/pita, dan tidak menutupi isi lain; isinya tidak hilang dari pembaca layar (selalu di DOM).
-- **Kontras 1.4.3 / 1.4.11:** tanpa `opacity` pada teks atau kotak berteks (A1 #29); kotak menunggu dibedakan border putus-putus `--input` (3.44:1) dan badge teks; status kotak = teks + titik (bukan warna saja).
+- **Kontras 1.4.3 / 1.4.11:** tanpa `opacity` pada teks atau kotak berteks (A1 #29); kotak menunggu dibedakan border putus-putus `--input` (3.44:1) dan badge teks; status kotak = teks + titik (bukan warna saja). **Pengecualian DESIGN aturan emas 5 khusus kalender [D-378 (b)]:** teks status kotak seragam per sesi dan boleh tidak tampak (hanya ikon berbeda bentuk + titik) bila satu kotak sesi tidak muat; status tetap berteks di `title`, `aria-label`, sr-only, dan panel (`04` §14.5).
 - **Gerak 2.3.3:** stepper (D-320), hantu drag, dan kembalinya kotak mengikuti `prefers-reduced-motion` (durasi 0), seperti panel bertumpuk.
 - **Fokus 2.4.3:** sesudah dialog Pindahkan sukses fokus ke kotak hasil (pengganti pada pindah sesi); batal/Esc kembali ke pemicu (kotak atau tombol "Pindahkan…").
 

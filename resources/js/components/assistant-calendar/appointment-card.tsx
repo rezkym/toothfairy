@@ -40,6 +40,11 @@ type AppointmentCardProps = {
      * lebar belum diketahui (tampak).
      */
     cardPx?: number | null;
+    /**
+     * Keputusan teks status SESI (D-378 (b)): `false` = semua kotak sesi ini hanya ikon + titik (status tetap di `title`,
+     * `aria-label`, sr-only). Tanpa nilai = hanya aturan per kotak.
+     */
+    showStatus?: boolean;
     /** Kontrol tunggal setinggi pita (ponsel, pita < 52px; design/04 §14.4): tinggi mengikuti pita. */
     fill?: boolean;
     /** Kotak sedang diambil (drag) atau menunggu dialog pindah: tampil sebagai bayangan di tempatnya. */
@@ -65,6 +70,7 @@ export function AppointmentCard({
     phone,
     fill = false,
     cardPx = null,
+    showStatus: sessionStatus = true,
     isDragSource = false,
     dragProps,
     ref,
@@ -74,8 +80,9 @@ export function AppointmentCard({
     const Icon = style.icon;
     const canDrag = appointment.can_drag;
     const inService = appointment.status === 'in_service';
-    // Teks status tampak per kotak (D-377): varian penuh dan nama tetap ≥ 48px dengan status tampil.
+    // Teks status tampak (D-377, D-378 (b)): seragam per sesi, varian penuh, dan nama tetap ≥ 48px dengan status tampil.
     const showStatus =
+        sessionStatus &&
         variant === 'full' &&
         statusFits(
             cardPx,
