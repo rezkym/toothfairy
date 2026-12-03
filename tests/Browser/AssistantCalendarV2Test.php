@@ -483,8 +483,10 @@ it('D-378 (a), design/04 §14.4, §14.9 [08 §3j]: ponsel 390 Hari — sesi 1 ja
         ->toBeGreaterThanOrEqual(48, '390: nama "Siti Aminah" ≥ 48px');
 
     // Paling banyak satu jalur walk-in: sesi dengan kotak tersembunyi → "+N" → panel daftar sesi → "Daftarkan pasien".
-    $page->assertSeeIn("@calendar-session-chip-{$busy->id}", '+')
-        ->click("@calendar-session-chip-{$busy->id}")->assertPresent(CAL_SESSION_LIST)
+    $page->assertSeeIn("@calendar-session-chip-{$busy->id}", '+');
+    // D-390: "+N" sebaris di pita 1 jam ≥ 44×44px, tanpa geser mendatar, tidak menimpa kotak.
+    expect(cal2ExpectPlusButtonsTouchable($page, 'lebar 390 pita 1 jam'))->toBeGreaterThanOrEqual(1);
+    $page->click("@calendar-session-chip-{$busy->id}")->assertPresent(CAL_SESSION_LIST)
         ->click(CAL_SESSION_LIST.' button:has-text("Daftarkan pasien")')->assertPresent(CAL_WALK_IN);
 });
 
@@ -926,6 +928,46 @@ it('R4 no. 1, D-372, design/04 §14.4, §14.8 [08 §3j]: Minggu — setiap kotak
  * K4 putaran 3 — R4-REVIEW putaran 2 P2-1 dan P2-2, D-375 (jawaban orchestrator msg_d78cd537085c). Lebar diukur di browser
  * nyata pada 390, 768, dan 1440, Hari dan Minggu.
  */
+/*
+ * D-390 (keputusan user 3 Des 2026, V1 W1), design/04 §14.4, §14.9, design/07 §5a: di ponsel tombol teks "+N" ≥ 44×44px.
+ * Lebar = `getBoundingClientRect`; tinggi efektif = tinggi tombol atau, bila ada `::after` absolut (pita 30 menit, kontrol
+ * tunggal), tinggi `::after`. Area efektif (tombol + `::after`) tidak boleh menimpa kotak sesinya.
+ */
+const CAL2_PLUS_BUTTONS = <<<'JS'
+() => [...document.querySelectorAll('[data-test^="calendar-session-chip-"]')]
+    .filter((button) => /^\+\d+$/.test(button.textContent.trim()))
+    .map((button) => {
+        const rect = button.getBoundingClientRect();
+        const after = getComputedStyle(button, '::after');
+        const afterHeight = after.position === 'absolute' ? parseFloat(after.height) : 0;
+        const height = Math.max(rect.height, afterHeight);
+        const top = rect.top - (height - rect.height) / 2;
+        let band = button;
+        while (band !== null && !/^calendar-session-\d+$/.test(band.dataset.test ?? '')) {
+            band = band.parentElement;
+        }
+        const overlaps = [...band.querySelectorAll('[data-test^="calendar-card-"]')].some((card) => {
+            const c = card.getBoundingClientRect();
+            return rect.left < c.right - 0.5 && rect.right > c.left + 0.5 && top < c.bottom - 0.5 && top + height > c.top + 0.5;
+        });
+        return { name: button.textContent.trim(), width: rect.width, height, overlaps };
+    })
+JS;
+
+/** Asersi D-390 untuk semua "+N" yang tampil di halaman ponsel (390) sekarang; mengembalikan banyaknya. */
+function cal2ExpectPlusButtonsTouchable(mixed $page, string $where): int
+{
+    $buttons = $page->script(CAL2_PLUS_BUTTONS);
+    foreach ($buttons as $button) {
+        expect($button['width'])->toBeGreaterThanOrEqual(44, "{$where}: \"{$button['name']}\" selebar ≥ 44px")
+            ->and($button['height'])->toBeGreaterThanOrEqual(44, "{$where}: \"{$button['name']}\" setinggi ≥ 44px")
+            ->and($button['overlaps'])->toBeFalse("{$where}: \"{$button['name']}\" tidak menimpa kotak di dekatnya");
+    }
+    expect($page->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue("{$where}: tanpa geser mendatar");
+
+    return count($buttons);
+}
+
 const CAL2_VIEWS = [[390, 844], [768, 1024], [1440, 900]];
 const CAL2_URLS = ['/staff/dashboard', '/staff/dashboard?view=week'];
 
@@ -1014,6 +1056,10 @@ it('R4 putaran 2 P2-2, D-375, design/04 §14.4, §14.5 [08 §3j]: nama setiap ko
                 expect($nameWidth)->toBeGreaterThanOrEqual(48, "{$where}: nama \"{$name}\" ≥ 48px");
             }
             expect($page->script($counted))->toBe(8, "{$where}: kotak tampil + tombol teks = 8 pendaftaran");
+            if ($width === 390) {
+                // D-390: setiap "+N" yang tampil di ponsel (termasuk pita 30 menit, kontrol tunggal) ≥ 44×44px.
+                cal2ExpectPlusButtonsTouchable($page, $where);
+            }
         }
     }
 });

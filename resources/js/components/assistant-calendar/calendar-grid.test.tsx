@@ -1391,6 +1391,40 @@ describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
         );
     });
 
+    // D-390 (keputusan user 3 Des 2026, V1 W1), design/04 §14.9, design/07 §5a: "+N" di ponsel setidaknya 44px lebar
+    // (`min-w-11`); tinggi 44px tetap dari kotak sebaris atau `after:` kontrol tunggal. Desktop tidak berubah.
+    it('D-390: ponsel — tombol "+N" memuat min-w-11 di pita 30 menit (kontrol tunggal) dan di pita 1 jam (sebaris); desktop tanpa min-w-11', () => {
+        phone = true;
+        renderGrid(calendarOf('doctor-7', [sessionOf(30, 5, false)]));
+
+        const single = screen.getByRole('button', {
+            name: /Lihat 4 pasien lain/,
+        });
+
+        expect(single.textContent).toBe('+4');
+        expect(single.className).toContain('min-w-11');
+        expect(single.className).toContain('after:-inset-y-0.5');
+
+        cleanup();
+        renderGrid(calendarOf('doctor-7', [sessionOf(60, 3, false)]));
+
+        const inline = screen.getByRole('button', {
+            name: /Lihat 2 pasien lain/,
+        });
+
+        expect(inline.textContent).toBe('+2');
+        expect(inline.className).toContain('min-w-11');
+
+        cleanup();
+        phone = false;
+        renderGrid(calendarOf('doctor-7', [sessionOf(30, 5, false)]));
+
+        expect(
+            screen.getByRole('button', { name: /Lihat 4 pasien lain/ })
+                .className,
+        ).not.toContain('min-w-11');
+    });
+
     it('sesi desktop tanpa overflow-hidden: cincin fokus kotak tidak terpotong (R4 no. 6)', () => {
         renderGrid(calendarOf('doctor-7', [sessionOf(60, 2, false)]));
 
