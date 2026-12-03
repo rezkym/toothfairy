@@ -70,7 +70,8 @@ export function PatientProfilePanel({
         >
             {/* Seksi 1: profil + aksi. Tiap seksi memegang paddingnya sendiri agar garis seksi menyentuh tepi kartu (D-344 butir 1). */}
             <div className="flex flex-col gap-5 p-4 md:p-5">
-                <div className="flex items-start gap-3">
+                {/* Avatar di samping nama; di panel sempit (≥1280px) ditumpuk di atas nama agar nama panjang tidak terpecah (D-344 butir 2). */}
+                <div className="flex items-start gap-3 xl:flex-col">
                     <Avatar
                         data-test="patient-avatar"
                         aria-hidden

@@ -323,3 +323,37 @@ it('D-344 butir 1: di 768px garis blok informasi ada di wadah grid (utuh selebar
         ->and($result['identityTop'])->toBe('0px')
         ->and($result['contactTop'])->toBe('0px');
 });
+
+it('D-344 butir 2 (temuan W4 S-2): di 1440 dan 1280 avatar ditumpuk di atas nama, dan nama panjang tidak pecah di tengah kata', function () {
+    [, $patient] = profileLayoutFixture();
+    $patient->update(['name' => 'Dewi Kusumaningrum Pratiwi']);
+
+    foreach ([1440, 1280] as $width) {
+        $page = profileLayoutPage($patient, $width);
+        $avatar = profileBox($page, '[data-test="patient-avatar"]');
+        $heading = profileBox($page, '[data-test="patient-profile-panel"] h1');
+        $lineHeight = $page->script('() => parseFloat(getComputedStyle(document.querySelector(\'[data-test="patient-profile-panel"] h1\')).lineHeight)');
+
+        expect($avatar['bottom'])->toBeLessThanOrEqual($heading['top'], "lebar {$width}: avatar di atas nama")
+            // Tiga kata → paling banyak tiga baris; pecah di tengah kata akan menambah baris.
+            ->and($heading['height'])->toBeLessThanOrEqual((int) round($lineHeight * 3) + 2, "lebar {$width}: nama tidak pecah di tengah kata");
+    }
+});
+
+it('D-344 butir 2: di <1280px (1024 dan 390) avatar tetap di samping nama (satu baris profil)', function () {
+    [, $patient] = profileLayoutFixture();
+
+    // 1024px: h1 panel terlihat (D-46); 390px: h1 di top bar, jadi bandingkan dengan badge No. RM di kolom teks.
+    $page = profileLayoutPage($patient, 1024);
+    $avatar = profileBox($page, '[data-test="patient-avatar"]');
+    $heading = profileBox($page, '[data-test="patient-profile-panel"] h1');
+
+    expect($heading['left'])->toBeGreaterThanOrEqual($avatar['right'], '1024: nama di kanan avatar')
+        ->and($heading['top'])->toBeLessThan($avatar['bottom'], '1024: sebaris dengan avatar');
+
+    $page = profileLayoutPage($patient, 390);
+    $avatar = profileBox($page, '[data-test="patient-avatar"]');
+    $badge = profileBox($page, '[data-test="patient-rm-badge"]');
+
+    expect($badge['left'])->toBeGreaterThanOrEqual($avatar['right'], '390: badge di kanan avatar');
+});

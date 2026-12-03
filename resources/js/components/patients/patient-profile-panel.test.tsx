@@ -229,6 +229,20 @@ describe('PatientProfilePanel (D-340)', () => {
         expect(sections[2].className).toContain('border-t');
     });
 
+    it('D-344 butir 2: profil menumpuk avatar di atas nama mulai 1280px (xl:flex-col); h1 tetap muncul mulai lg (D-46)', () => {
+        render(<PatientProfilePanel {...DEFAULTS} />);
+
+        const row = byTest('patient-avatar').parentElement;
+
+        expect(row?.className).toContain('flex');
+        expect(row?.className).toContain('xl:flex-col');
+        // `items-start` sudah berlaku di semua lebar, jadi tumpukan kolom tetap rata kiri.
+        expect(row?.className).toContain('items-start');
+        expect(screen.getByRole('heading', { level: 1 }).className).toContain(
+            'break-words',
+        );
+    });
+
     it('urutan DOM = urutan visual: "Lainnya" lalu tombol utama, di atas menu bagian; nama sebelum aksi', () => {
         render(<PatientProfilePanel {...DEFAULTS} />);
 
