@@ -327,7 +327,7 @@ Kalimat `no_branch` dan `no_role` dari spesifikasi; judul semua kasus dan kalima
 |---|---|---|
 | Kontras teks 1.4.3 | ≥ 4.5:1 — semua pasangan di `02-design-tokens.md` sudah dihitung (tema D-252, T12.8a); pasangan di bawah batas ditandai ✘ dan `[TERBUKA]` di sana: teks `--primary` di atas `--background` (3.67), `--primary-soft` (4.35), `--secondary` (4.36); putih di atas titik teratas gradien tombol utama (3.95; tengah 4.84) | Token saja; dilarang hex mentah |
 | Kontras non-teks 1.4.11 | Border kontrol, cincin fokus, ikon bermakna ≥ 3:1 (`--input` 3.44 di putih, `--ring` 4.84 di putih; `--input` di atas `--background` 2.60 ✘ `[TERBUKA]`) | Token |
-| Warna bukan satu-satunya penanda 1.4.1 | Status = teks + warna; odontogram = legenda teks; error = ikon + teks | Review |
+| Warna bukan satu-satunya penanda 1.4.1 | Status = teks + warna (kalender: D-378 (b), §5a); odontogram = legenda teks; error = ikon + teks | Review |
 | Fokus terlihat 2.4.7 | Cincin `--ring` 2px di semua elemen interaktif; tidak ada `outline: none` tanpa pengganti | Pest Browser (tab melalui alur booking) |
 | Urutan fokus 2.4.3 | Mengikuti urutan visual; dialog/sheet mengurung fokus dan mengembalikannya | Browser test |
 | Keyboard 2.1.1 | Semua aksi bisa tanpa mouse, termasuk strip tanggal, kartu sesi, reorder antrean, odontogram (panah antargigi, Enter membuka layar detail, Esc kembali dan fokus kembali ke gigi asal, panah pada pil/pengalih radio), kolom cari (Enter mengirim) | Browser test |
