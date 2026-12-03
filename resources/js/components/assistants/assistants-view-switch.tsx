@@ -3,7 +3,6 @@ import type { AssistantsView } from '@/components/assistants/assistant-options';
 import type { Query } from '@/components/data-table/data-table-query';
 import {
     ListViewSwitch,
-    listViewQuery,
     readListView,
 } from '@/components/data-table/list-view-switch';
 import type { ListViewConfig } from '@/components/data-table/list-view-switch';
@@ -18,11 +17,6 @@ const CONFIG: ListViewConfig<AssistantsView> = {
 /** Daftar yang berlaku menurut URL; nilai `tab` yang tidak dikenal = Asisten. */
 export function readView(query: Query): AssistantsView {
     return readListView(query, CONFIG);
-}
-
-/** Query setelah segmen berpindah: kunci `tab` hanya untuk Undangan, semua kunci lain (cari, urut, halaman) terbawa. */
-export function viewQuery(query: Query, view: AssistantsView): Query {
-    return listViewQuery(query, CONFIG, view);
 }
 
 /**
