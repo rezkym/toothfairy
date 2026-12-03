@@ -440,6 +440,8 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 
 **Pengecualian [D-83, D-204, D-205]:** gunakan `lib/json-post.ts` untuk alur JSON yang telah diputuskan, seperti kode undangan asisten dan kode reset password manual yang hanya ditampilkan sekali; form biasa tetap memakai Inertia.
 
+**Pengecualian `setInterval` [D-389, RF-P3]:** baris "Data periodik → `usePolling`; jangan `setInterval` di dalam komponen" punya satu pengecualian tercatat: hook reload kalender asisten `components/assistant-calendar/use-calendar-reload.ts` (`setInterval` di `useEffect`, `use-calendar-reload.ts:65`) memuat ulang halaman lewat reload parsial Inertia tiap `POLLING_INTERVAL_SLOW_MS` dan bisa dijeda (`paused`), sesuai `03-system-design.md` §2.2 "Polling" dan "Polling dijeda selama menyimpan". `usePolling` memuat JSON dari URL dan tidak punya kendali jeda untuk reload Inertia, sehingga tidak cocok untuk kalender. Pengecualian ini hanya untuk hook itu; halaman dan komponen lain tetap memakai `usePolling`.
+
 ### C4. State
 
 - State lokal (`useState`) untuk UI saja. Tidak ada state global/library state management (Redux/Zustand) — YAGNI.
