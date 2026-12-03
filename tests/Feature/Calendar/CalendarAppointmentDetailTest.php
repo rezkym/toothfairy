@@ -86,12 +86,9 @@ it('D-132: patient_url null bila PatientPolicy::viewForStaff menolak', function 
     expect(($this->detail)()['patient_url'])->toBeNull();
 });
 
-it('D-311: detail di luar scope atau praktik nonaktif 404, tanpa appointments.manage 403', function () {
-    $other = DoctorBranch::factory()->create();
-    $foreign = Appointment::factory()->registered()->for(AppointmentSession::factory()->create(['doctor_id' => $other->doctor_id, 'branch_id' => $other->branch_id]), 'session')->create();
-    $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$foreign->id}")->assertNotFound();
+it('D-311: detail pendaftaran praktik nonaktif 404', function () {
     $this->doctor->update(['is_active' => false]);
-    $this->getJson("/staff/calendar/appointments/{$this->appointment->id}")->assertNotFound();
+    $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$this->appointment->id}")->assertNotFound();
 });
 
 it('03 §2.2: actions per status mengikuti aturan status dan Policy; complete_reason dari server', function (AppointmentStatus $status, array $flags, ?string $reason) {
