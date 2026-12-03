@@ -11,7 +11,6 @@
  * Field v2 (D-313..D-323) wajib: server B2 selalu mengirimnya; tanda opsional sementara F1 dihapus pada putaran
  * integrasi (G0-LAPORAN §7 no. 7).
  */
-import type { WalkInPatient } from '@/components/booking/walk-in-patient-field';
 import type {
     WalkInBookingSummary,
     WalkInQueueEntry,
@@ -424,35 +423,16 @@ export type CalendarWalkInError = {
     alternativeSessions?: CalendarWalkInAlternative[];
 };
 
-/** Pasien terpilih di panel walk-in (hasil `GET staff/walk-in/patients`). */
-export type CalendarWalkInPatient = WalkInPatient;
-
 // ---------------------------------------------------------------------------
 // Route lama yang dipakai ulang kalender v2 (D-315, D-316); tanpa route baru
 // ---------------------------------------------------------------------------
 
 /**
- * Body `POST staff/appointments/{appointment}/reschedule` lewat `postJson` (Accept JSON). `reason` wajib di dialog
- * kalender; server menerimanya `nullable|string|max:255` (D-316 (a), dikerjakan B2). Sukses 201 `{booking}` =
+ * Respons `POST staff/appointments/{appointment}/reschedule` lewat `postJson` (Accept JSON). Sukses 201 `{booking}` =
  * pendaftaran **pengganti** (id baru); penuh 422 + `alternativeSessions` (bentuk sama walk-in).
  */
-export type CalendarRescheduleRequest = {
-    appointment_session_id: number;
-    reason: string;
-};
 export type CalendarRescheduleStored = CalendarWalkInStored;
 export type CalendarRescheduleError = CalendarWalkInError;
-
-/** Body `POST staff/queue/{session}/reorder` lewat `router` Inertia: **seluruh** id Terdaftar/Menunggu/Terlambat sesi. */
-export type CalendarReorderRequest = {
-    ordered_appointment_ids: number[];
-    reason: string;
-};
-
-/** Body `POST staff/appointments/{appointment}/reject` lewat `router` Inertia; `approve` tanpa body. */
-export type CalendarRejectRequest = {
-    rejection_reason: string;
-};
 
 // ---------------------------------------------------------------------------
 // Antarmuka komponen `CalendarPanels` (panel bertumpuk, milik worker panel)
@@ -553,7 +533,7 @@ export type MoveDialogSource = 'drag' | 'button';
 
 /**
  * Niat pindah: urut ulang di sesi yang sama, atau pindah ke sesi lain (pendaftaran masuk akhir antrean sesi tujuan).
- * `ordered_appointment_ids` = urutan baru **lengkap** id `can_reorder` sesi itu (body `CalendarReorderRequest`).
+ * `ordered_appointment_ids` = urutan baru **lengkap** id `can_reorder` sesi itu (dikirim sebagai `ordered_appointment_ids` ke `POST staff/queue/{session}/reorder`).
  */
 export type MoveIntent =
     | {
