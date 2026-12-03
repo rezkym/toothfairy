@@ -20,7 +20,9 @@ use App\Http\Resources\StaffFollowUpResource;
 use App\Http\Resources\StaffMedicalFileResource;
 use App\Http\Resources\StaffPatientListResource;
 use App\Http\Resources\StaffPatientResource;
+use App\Http\Resources\StaffPatientUpcomingAppointmentResource;
 use App\Http\Resources\StaffVisitHistoryResource;
+use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\User;
@@ -100,7 +102,28 @@ class PatientController extends Controller
             // D-189, D-191 (d)4: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis, tanpa lintas dokter).
             'follow_ups' => $tab === ShowStaffPatientRequest::FOLLOW_UPS
                 ? StaffFollowUpResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $this->mayEditFollowUps($request), $user, $request->term(), $request->perPage()) : null,
+            // D-341: Ringkasan hanya dimuat di tab Ringkasan; kunjungan terakhir hanya bagi yang berhak baca klinis (`null` untuk Admin, Superadmin).
+            'summary' => $tab === ShowStaffPatientRequest::SUMMARY ? $this->summary($request, $patient) : null,
         ]);
+    }
+
+    /**
+     * D-341: isi tab Ringkasan. Pendaftaran mendatang dibatasi praktik yang boleh dioperasikan pengguna (`appointments.manage`, D-132);
+     * tiga kunjungan terakhir mengikuti scope baca klinis (sama dengan tab Kunjungan, D-191 e) dan tidak dikirim bila tanpa hak klinis.
+     *
+     * @return array{upcoming_appointments: list<array<string, mixed>>, recent_visits: list<array<string, mixed>>|null}
+     */
+    private function summary(Request $request, Patient $patient): array
+    {
+        $user = $request->user();
+
+        return [
+            'upcoming_appointments' => StaffPatientUpcomingAppointmentResource::listFor(
+                Appointment::query()->where('patient_id', $patient->id)->operableBy($user), $request, $user,
+            ),
+            'recent_visits' => $user->mayViewClinicalRecords()
+                ? StaffVisitHistoryResource::recentFor(Visit::query()->where('patient_id', $patient->id)->clinicallyViewableBy($user), $request) : null,
+        ];
     }
 
     /** Hak kelola lampiran tingkat role (D-186): doctor/assistant + `medical-files.manage`, Superadmin tidak; scope per kunjungan di query. */
