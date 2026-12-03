@@ -76,7 +76,7 @@ it('D-307: dokter dan admin tetap melihat dashboard lama, bukan kalender', funct
     expect($page->script('() => document.querySelector("main h1").textContent'))->toBe('Dashboard');
 })->with(['doctor', 'admin']);
 
-it('NFR-01, design/04 §14.2, §14.3, §14.5, §14.9 [v2 D-314, D-319 (4) (7), D-324 (9)]: 390/768/1440 tanpa scroll horizontal halaman; di 390 tampilan Hari satu dokter selebar bingkai tanpa "Semua dokter"; kotak 32px desktop dan ≥44px ponsel; toolbar satu baris hanya ≥1280', function () {
+it('NFR-01, design/04 §14.2, §14.3, §14.5, §14.9 [v2 D-314, D-319 (4) (7), D-324 (9); D-360]: 390/768/1440 tanpa scroll horizontal halaman; di 390 tampilan Hari satu dokter selebar bingkai tanpa "Semua dokter"; kotak 32px desktop dan ≥44px ponsel; toolbar satu baris hanya ≥1280', function () {
     [$assistant, $doctor, $branch, $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
     calSecondDoctor($assistant, $branch, $session);
 

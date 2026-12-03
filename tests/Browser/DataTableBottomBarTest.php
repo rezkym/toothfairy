@@ -16,6 +16,9 @@ use App\Models\User;
  */
 const BOTTOM_BAR = '[data-test="patient-table-pagination"]';
 
+/** Lebar uji (ponsel, tablet, desktop; design/02 §11). */
+const BOTTOM_BAR_WIDTHS = [390, 768, 1440];
+
 /** Dokter dengan 12 pasien di sesinya: halaman 1 berisi 10 baris, paginator selalu dua halaman. */
 function bottomBarDoctorWithPatients(): User
 {
@@ -34,9 +37,17 @@ function bottomBarDoctorWithPatients(): User
     return $doctor;
 }
 
-function bottomBarPage(int $width): mixed
+/**
+ * Halaman `staff/patients` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya dengan
+ * `$page = null` pada lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya (`resize` + `navigate`).
+ */
+function bottomBarPage(int $width, mixed $page = null): mixed
 {
-    return visit('/staff/patients')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@patient-table')->assertPresent(BOTTOM_BAR);
+    $page = $page === null
+        ? visit('/staff/patients')->resize($width, 900)->refresh()
+        : $page->resize($width, 900)->navigate('/staff/patients');
+
+    return $page->assertNoJavaScriptErrors()->assertPresent('@patient-table')->assertPresent(BOTTOM_BAR);
 }
 
 /** Letak (getBoundingClientRect) bingkai tabel, rentang, teks halaman, nav, dan tombol paginasi (tanpa "Baris per halaman", D-331). */
@@ -66,61 +77,52 @@ const BOTTOM_BAR_GEOMETRY = <<<'JS'
 }
 JS;
 
-it('D-304, D-331: 1440px — rentang di kiri, "Halaman 1 dari 2" dan nav di kanan (tanpa "Baris per halaman"); semuanya satu baris di bawah bingkai tabel; tanpa bar info', function () {
+it('D-304, D-297, D-331: baris bawah di 390, 768, dan 1440px — rentang kiri dan "Halaman 1 dari 2" + nav kanan satu baris dengan empat tombol 32px « ‹ › » (768, 1440); dua baris dengan dua tombol 44px, « » tidak tampil (390); tanpa "Baris per halaman" dan tanpa bar info', function () {
     bottomBarDoctorWithPatients();
 
-    $page = bottomBarPage(1440);
-    $geometry = $page->script(BOTTOM_BAR_GEOMETRY);
+    $page = null;
+    foreach (BOTTOM_BAR_WIDTHS as $width) {
+        $page = bottomBarPage($width, $page);
+        $geometry = $page->script(BOTTOM_BAR_GEOMETRY);
+        $visibleButtons = array_values(array_filter($geometry['buttons'], fn (array $button): bool => $button['visible']));
 
-    expect($geometry['rangeText'])->toBe('1–10 dari 12')
-        ->and($geometry['pageText'])->toBe('Halaman 1 dari 2')
-        ->and($geometry['info'])->toBe(0, 'tidak ada [data-test$="-info"] lagi')
-        ->and($geometry['combobox'])->toBe(0, '"Baris per halaman" tidak ada di baris bawah (D-331)')
-        // Di bawah bingkai tabel.
-        ->and($geometry['range']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1)
-        ->and($geometry['nav']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1)
-        // Rentang di kiri (rata dengan tepi kiri bingkai), nav di kanan (rata dengan tepi kanan bingkai).
-        ->and(abs($geometry['range']['left'] - $geometry['frame']['left']))->toBeLessThan(2.0)
-        ->and(abs($geometry['nav']['right'] - $geometry['frame']['right']))->toBeLessThan(2.0)
-        ->and($geometry['range']['right'])->toBeLessThan($geometry['page']['left'])
-        // Urutan kanan: "Halaman x dari y" → tombol, sebaris dengan rentang.
-        ->and($geometry['page']['right'])->toBeLessThan($geometry['buttons'][1]['left'])
-        ->and(abs($geometry['range']['top'] - $geometry['nav']['top']))->toBeLessThan(20.0)
-        ->and($geometry['pageScroll'])->toBeFalse();
-});
+        expect($geometry['rangeText'])->toBe('1–10 dari 12', "lebar {$width}: rentang")
+            ->and($geometry['pageText'])->toBe('Halaman 1 dari 2', "lebar {$width}: halaman")
+            ->and($geometry['info'])->toBe(0, "lebar {$width}: tidak ada [data-test\$=\"-info\"] lagi")
+            ->and($geometry['combobox'])->toBe(0, "lebar {$width}: \"Baris per halaman\" tidak ada di baris bawah (D-331)")
+            // Di bawah bingkai tabel.
+            ->and($geometry['range']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1, "lebar {$width}: rentang di bawah bingkai")
+            ->and($geometry['pageScroll'])->toBeFalse("lebar {$width}: tanpa scroll horizontal");
 
-it('D-304, D-297: 1440px dan 768px — empat tombol 32px berurutan « ‹ › »; 768px tetap satu baris; ‹ › nonaktif sesuai halaman', function (int $width) {
-    bottomBarDoctorWithPatients();
+        if ($width >= 768) {
+            expect($geometry['nav']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1, "lebar {$width}: nav di bawah bingkai")
+                ->and(array_column($geometry['buttons'], 'label'))->toBe(['Ke halaman pertama', 'Ke halaman sebelumnya', 'Ke halaman berikutnya', 'Ke halaman terakhir'], "lebar {$width}: urutan tombol")
+                ->and(array_column($geometry['buttons'], 'visible'))->toBe([true, true, true, true], "lebar {$width}: empat tombol tampil")
+                ->and(abs($geometry['range']['top'] - $geometry['nav']['top']))->toBeLessThan(20.0, "satu baris di lebar {$width}");
+            foreach ($geometry['buttons'] as $button) {
+                expect(round($button['width']))->toBe(32.0, "{$button['label']} lebar {$width}")
+                    ->and(round($button['height']))->toBe(32.0, "{$button['label']} lebar {$width}");
+            }
+        } else {
+            // Baris 1: rentang; baris 2: halaman kiri dan tombol kanan, di bawah baris 1 (D-331: tanpa "Baris per halaman").
+            expect(array_column($visibleButtons, 'label'))->toBe(['Ke halaman sebelumnya', 'Ke halaman berikutnya'], "lebar {$width}: hanya ‹ dan ›")
+                ->and($geometry['nav']['top'])->toBeGreaterThan($geometry['range']['bottom'] - 1, "lebar {$width}: nav di baris kedua")
+                ->and($geometry['page']['right'])->toBeLessThan($visibleButtons[0]['left'], "lebar {$width}: halaman di kiri tombol");
+            foreach ($visibleButtons as $button) {
+                expect(round($button['width']))->toBe(44.0, "{$button['label']} lebar {$width}")
+                    ->and(round($button['height']))->toBe(44.0, "{$button['label']} lebar {$width}");
+            }
+        }
 
-    $geometry = bottomBarPage($width)->script(BOTTOM_BAR_GEOMETRY);
-
-    expect(array_column($geometry['buttons'], 'label'))->toBe(['Ke halaman pertama', 'Ke halaman sebelumnya', 'Ke halaman berikutnya', 'Ke halaman terakhir'])
-        ->and(array_column($geometry['buttons'], 'visible'))->toBe([true, true, true, true]);
-    foreach ($geometry['buttons'] as $button) {
-        expect(round($button['width']))->toBe(32.0, "{$button['label']} lebar {$width}")
-            ->and(round($button['height']))->toBe(32.0, "{$button['label']} lebar {$width}");
-    }
-    expect(abs($geometry['range']['top'] - $geometry['nav']['top']))->toBeLessThan(20.0, "satu baris di lebar {$width}")
-        ->and($geometry['pageScroll'])->toBeFalse("lebar {$width}");
-})->with([768, 1440]);
-
-it('D-304, D-331: 390px — dua baris ("1–10 dari 12" lalu "Halaman 1 dari 2 … ‹ ›"), tombol 44px, « dan » tidak tampil, tanpa scroll horizontal', function () {
-    bottomBarDoctorWithPatients();
-
-    $geometry = bottomBarPage(390)->script(BOTTOM_BAR_GEOMETRY);
-    $visibleButtons = array_values(array_filter($geometry['buttons'], fn (array $button): bool => $button['visible']));
-
-    expect($geometry['pageScroll'])->toBeFalse()
-        ->and(array_column($visibleButtons, 'label'))->toBe(['Ke halaman sebelumnya', 'Ke halaman berikutnya'])
-        // Baris 1: rentang; baris 2: halaman kiri dan tombol kanan, di bawah baris 1 (D-331: tanpa "Baris per halaman").
-        ->and($geometry['combobox'])->toBe(0)
-        ->and($geometry['nav']['top'])->toBeGreaterThan($geometry['range']['bottom'] - 1)
-        ->and($geometry['page']['right'])->toBeLessThan($visibleButtons[0]['left'])
-        ->and($geometry['range']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1)
-        ->and($geometry['info'])->toBe(0);
-    foreach ($visibleButtons as $button) {
-        expect(round($button['width']))->toBe(44.0, $button['label'])
-            ->and(round($button['height']))->toBe(44.0, $button['label']);
+        if ($width === 1440) {
+            expect($geometry['nav']['top'])->toBeGreaterThan($geometry['frame']['bottom'] - 1, 'lebar 1440: nav di bawah bingkai')
+                // Rentang di kiri (rata dengan tepi kiri bingkai), nav di kanan (rata dengan tepi kanan bingkai).
+                ->and(abs($geometry['range']['left'] - $geometry['frame']['left']))->toBeLessThan(2.0, 'lebar 1440: rentang rata kiri bingkai')
+                ->and(abs($geometry['nav']['right'] - $geometry['frame']['right']))->toBeLessThan(2.0, 'lebar 1440: nav rata kanan bingkai')
+                ->and($geometry['range']['right'])->toBeLessThan($geometry['page']['left'], 'lebar 1440: rentang di kiri halaman')
+                // Urutan kanan: "Halaman x dari y" → tombol, sebaris dengan rentang.
+                ->and($geometry['page']['right'])->toBeLessThan($geometry['buttons'][1]['left'], 'lebar 1440: halaman di kiri tombol');
+        }
     }
 });
 

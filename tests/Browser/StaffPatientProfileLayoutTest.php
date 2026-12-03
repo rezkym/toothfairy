@@ -64,9 +64,17 @@ function profileLayoutFixture(): array
     return [$staff, $patient, $visits];
 }
 
-function profileLayoutPage(Patient $patient, int $width = 1440): mixed
+/**
+ * Halaman profil `$patient` di `$width`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
+ * lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya (`resize` + `navigate`).
+ */
+function profileLayoutPage(Patient $patient, int $width = 1440, mixed $page = null): mixed
 {
-    return visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = $page === null
+        ? visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()
+        : $page->resize($width, 900)->navigate("/staff/patients/{$patient->id}");
+
+    return $page->assertNoJavaScriptErrors();
 }
 
 /** Kotak (kiri, kanan, atas, bawah, lebar, tinggi) elemen `data-test`, dibulatkan agar tahan selisih subpiksel. */
@@ -84,8 +92,9 @@ function profileBox(mixed $page, string $selector): array
 it('D-343, design/03 §7a: ≥1280px (1440 dan 1280) panel kiri dan isi kanan berdampingan, sejajar di atas; panel 320px, bukan separuh layar', function () {
     [, $patient] = profileLayoutFixture();
 
+    $page = null;
     foreach ([1440, 1280] as $width) {
-        $page = profileLayoutPage($patient, $width)->assertPresent('@patient-profile-panel')->assertPresent('@patient-content');
+        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-profile-panel')->assertPresent('@patient-content');
         $panel = profileBox($page, '[data-test="patient-profile-panel"]');
         $content = profileBox($page, '[data-test="patient-content"]');
 
@@ -101,8 +110,9 @@ it('D-343, design/03 §7a: ≥1280px (1440 dan 1280) panel kiri dan isi kanan be
 it('D-343, design/03 §7a: <1280px (1024, 768, dan 390) satu kolom — panel di atas isi, selebar kolom yang sama, tanpa scroll horizontal', function () {
     [, $patient] = profileLayoutFixture();
 
+    $page = null;
     foreach ([1024, 768, 390] as $width) {
-        $page = profileLayoutPage($patient, $width)->assertPresent('@patient-profile-panel');
+        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-profile-panel');
         $panel = profileBox($page, '[data-test="patient-profile-panel"]');
         $content = profileBox($page, '[data-test="patient-content"]');
 
@@ -127,8 +137,9 @@ it('D-343, design/03 §7a, design/07 §5: menu bagian tegak di ≥1280px (kiri s
         })
         JS;
 
+    $page = null;
     foreach ([1440, 1280, 1024, 768, 390] as $width) {
-        $page = profileLayoutPage($patient, $width);
+        $page = profileLayoutPage($patient, $width, $page);
         $boxes = $page->script($links);
 
         expect($boxes)->toHaveCount(4, "lebar {$width}")
@@ -229,8 +240,9 @@ it('08-testing §5A, design/07 §5, D-114, D-340: urutan Tab = urutan visual —
 it('D-340 NFR-01, D-343, D-46: Ringkasan tanpa scroll horizontal di 390/768/1024/1280/1440 dan tepat satu h1 terlihat di tiap lebar (top bar <1024px, panel ≥1024px)', function () {
     [, $patient] = profileLayoutFixture();
 
+    $page = null;
     foreach ([390, 768, 1024, 1280, 1440] as $width) {
-        $page = profileLayoutPage($patient, $width)->assertPresent('@patient-recent-visits');
+        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-recent-visits');
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
@@ -284,8 +296,10 @@ it('D-344 butir 1 (temuan W4 S-1): di 1440 dan 1280 garis seksi panel menyentuh 
         }
         JS;
 
+    $page = null;
     foreach ([1440, 1280] as $width) {
-        $result = profileLayoutPage($patient, $width)->script($lines);
+        $page = profileLayoutPage($patient, $width, $page);
+        $result = $page->script($lines);
         // Seksi 1 = profil + aksi (tanpa garis atas); seksi 2 = menu, seksi 3 = blok informasi, keduanya bergaris dan selebar kartu.
         [$profile, $menu, $info] = $result['sections'];
 
@@ -328,8 +342,9 @@ it('D-344 butir 2 (temuan W4 S-2): di 1440 dan 1280 avatar ditumpuk di atas nama
     [, $patient] = profileLayoutFixture();
     $patient->update(['name' => 'Dewi Kusumaningrum Pratiwi']);
 
+    $page = null;
     foreach ([1440, 1280] as $width) {
-        $page = profileLayoutPage($patient, $width);
+        $page = profileLayoutPage($patient, $width, $page);
         $avatar = profileBox($page, '[data-test="patient-avatar"]');
         $heading = profileBox($page, '[data-test="patient-profile-panel"] h1');
         $lineHeight = $page->script('() => parseFloat(getComputedStyle(document.querySelector(\'[data-test="patient-profile-panel"] h1\')).lineHeight)');
@@ -385,8 +400,9 @@ it('D-344 butir 3 (temuan W4 S-3): di 390px saat membuka ?tab=follow-ups pil akt
 it('D-344 butir 3: Ringkasan di 390px tidak menggulir pita (pil pertama tetap di kiri) dan di ≥1280px tidak ada efek gulir', function () {
     [, $patient] = profileLayoutFixture();
 
+    $page = null;
     foreach ([390, 1440] as $width) {
-        $page = profileLayoutPage($patient, $width)->assertPresent('@patient-tabs');
+        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-tabs');
 
         expect($page->script('() => document.querySelector(\'[data-test="patient-tabs"]\').scrollLeft'))->toBe(0, "lebar {$width}");
     }

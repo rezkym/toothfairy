@@ -137,7 +137,7 @@ it('QUEUE-04: pesan transisi ilegal memakai key status dan label asal-tujuan (D-
 
 // D-341 Q10: "Pendaftaran mendatang" di Ringkasan pasien memuat status yang belum final saja; Ditolak, Selesai, Tidak Hadir,
 // dan Dibatalkan tidak (no_show mengikuti daftar Q10 walau PRD tidak menyebutnya terminal).
-it('upcomingValues memuat tepat lima status belum final untuk pendaftaran mendatang', function () {
+it('D-341 Q10: upcomingValues memuat tepat lima status belum final untuk pendaftaran mendatang', function () {
     expect(AppointmentStatus::upcomingValues())->toEqualCanonicalizing([
         'pending_approval',
         'registered',

@@ -145,9 +145,18 @@ function calSessionOf(Doctor $doctor): AppointmentSession
     return AppointmentSession::query()->where('doctor_id', $doctor->id)->sole();
 }
 
-function calPage(int $width = 1440, int $height = 900, string $url = '/dashboard'): mixed
+/**
+ * Halaman kalender `$url` di `$width`×`$height`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null`
+ * pada putaran pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada putaran berikutnya: `resize` + `navigate`
+ * (pemuatan ulang penuh di ukuran baru; `$url` boleh berbeda per putaran). Pemanggil tanpa `$page` tidak berubah.
+ */
+function calPage(int $width = 1440, int $height = 900, string $url = '/dashboard', mixed $page = null): mixed
 {
-    return visit($url)->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+    $page = $page === null
+        ? visit($url)->resize($width, $height)->refresh()
+        : $page->resize($width, $height)->navigate($url);
+
+    return $page->assertNoJavaScriptErrors();
 }
 
 function calCard(Appointment $appointment): string

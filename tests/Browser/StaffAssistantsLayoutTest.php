@@ -43,10 +43,18 @@ function assistantsLayoutDoctor(): User
     return $owner;
 }
 
-function assistantsLayoutPage(int $width, string $query = ''): mixed
+/**
+ * Halaman `staff/assistants` di `$width`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
+ * lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya: `resize` + `navigate` (pemuatan ulang
+ * penuh; `$query` boleh berbeda per putaran).
+ */
+function assistantsLayoutPage(int $width, string $query = '', mixed $page = null): mixed
 {
-    return visit('/staff/assistants'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertPresent('@assistant-table')->assertPresent('@invite-table');
+    $page = $page === null
+        ? visit('/staff/assistants'.$query)->resize($width, 900)->refresh()
+        : $page->resize($width, 900)->navigate('/staff/assistants'.$query);
+
+    return $page->assertNoJavaScriptErrors()->assertPresent('@assistant-table')->assertPresent('@invite-table');
 }
 
 /** Letak dan bentuk dua tabel: posisi seksi, lebar kolom (container), bentuk (tabel/daftar), gulir bingkai dan halaman. */
@@ -114,8 +122,9 @@ it('D-330: 1600px — Asisten kiri dan Undangan kanan, sejajar, sama lebar, tabe
 it('D-330: 768px, 1024px, 1280px, dan 1440px — tetap berdampingan, tetapi bentuk daftar ringkas (judul kolom sr-only, baris grid, "Urutkan menurut"), tanpa gulir halaman maupun bingkai', function () {
     assistantsLayoutDoctor();
 
+    $page = null;
     foreach ([768, 1024, 1280, 1440] as $width) {
-        $page = assistantsLayoutPage($width);
+        $page = assistantsLayoutPage($width, page: $page);
         $geometry = $page->script(ASSISTANTS_LAYOUT_GEOMETRY);
         $assistants = $geometry['assistants'];
         $invites = $geometry['invites'];
@@ -241,8 +250,9 @@ it('D-330, design/07 §5: keyboard — Tab dari kolom cari ke segmen (item aktif
 it('D-330, R3: ≥768px judul seksi (h2) berjarak ≥12px dari isi kolomnya (space-y-3 tidak dikalahkan margin sr-only), di bentuk ringkas (768) dan tabel (1600); di ponsel tetap sr-only', function () {
     assistantsLayoutDoctor();
 
+    $page = null;
     foreach ([768, 1600] as $width) {
-        $page = assistantsLayoutPage($width);
+        $page = assistantsLayoutPage($width, page: $page);
         $gaps = $page->script(<<<'JS'
 () => ['assistants-heading', 'invites-heading'].map((id) => {
     const heading = document.querySelector(`[data-test="${id}"]`);
@@ -258,7 +268,7 @@ JS);
         }
     }
 
-    $phone = assistantsLayoutPage(390);
+    $phone = assistantsLayoutPage(390, page: $page);
     foreach (['assistants-heading', 'invites-heading'] as $id) {
         expect($phone->script("() => getComputedStyle(document.querySelector('[data-test=\"{$id}\"]')).position"))->toBe('absolute', "390: {$id} sr-only");
     }
@@ -277,8 +287,10 @@ it('D-330: kunci tab tidak ditolak backend dan tidak mengubah tata letak ≥768p
 it('D-330, D-87/D-249: dialog Batalkan dapat dibuka dan ditutup di 1440px dan di ponsel (segmen Undangan); fokus kembali ke pemicu', function () {
     assistantsLayoutDoctor();
 
+    $page = null;
     foreach ([[1440, ''], [390, '?tab=undangan']] as [$width, $query]) {
-        $page = assistantsLayoutPage($width, $query);
+        // URL berbeda per putaran (`?tab=undangan` di ponsel): navigate di helper.
+        $page = assistantsLayoutPage($width, $query, $page);
         $id = DoctorAssistantInvite::query()->orderByDesc('id')->firstOrFail()->id;
 
         $page->click("@revoke-invite-{$id}")->assertPresent('[role="dialog"]')->click('@cancel-revoke-invite-button');

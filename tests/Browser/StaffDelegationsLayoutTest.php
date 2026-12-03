@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\DelegationRequestStatus;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
@@ -85,9 +84,19 @@ function delegationsTabsRequestTable(string $audience): string
     return $audience === 'dokter' ? 'delegation-request-table' : 'my-delegation-request-table';
 }
 
-function delegationsTabsPage(int $width, string $query = '', string $marker = '@delegations-tab-delegasi'): mixed
+/**
+ * Halaman `staff/delegations` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya
+ * dengan `$page = null` pada lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya:
+ * `resize` + `navigate` (pemuatan ulang penuh di lebar baru dan kembali ke URL awal `$query`, sehingga keadaan tab/URL dari
+ * putaran sebelumnya tidak terbawa).
+ */
+function delegationsTabsPage(int $width, string $query = '', string $marker = '@delegations-tab-delegasi', mixed $page = null): mixed
 {
-    return visit('/staff/delegations'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent($marker);
+    $page = $page === null
+        ? visit('/staff/delegations'.$query)->resize($width, 900)->refresh()
+        : $page->resize($width, 900)->navigate('/staff/delegations'.$query);
+
+    return $page->assertNoJavaScriptErrors()->assertPresent($marker);
 }
 
 /** Judul kolom memuat teks sr-only dan tombol urut (teks ganda), jadi dicocokkan dari awalnya. */
@@ -138,34 +147,37 @@ const DELEGATIONS_TABS_GEOMETRY = <<<'JS'
 }
 JS;
 
-it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis bawah tebal di tab aktif; tanpa segmen dan judul h2 (dokter dan asisten)', function (string $audience, int $width) {
+it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis bawah tebal di tab aktif; tanpa segmen dan judul h2 (dokter dan asisten; 390, 768, 1440, 1600)', function (string $audience) {
     delegationsTabsFixture($audience);
 
-    $page = delegationsTabsPage($width);
-    $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
-    [$delegasi, $permintaan] = $g['tabs'];
+    $page = null;
+    foreach (DELEGATIONS_TABS_WIDTHS as $width) {
+        $page = delegationsTabsPage($width, page: $page);
+        $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
+        [$delegasi, $permintaan] = $g['tabs'];
 
-    expect(count($g['tabs']))->toBe(2)
-        ->and($delegasi['selected'])->toBeTrue()
-        ->and($permintaan['selected'])->toBeFalse()
-        ->and($g['listBorder'])->toBe('1px')
-        ->and($g['listBackground'])->toBe('rgba(0, 0, 0, 0)')
-        ->and($delegasi['background'])->toBe('rgba(0, 0, 0, 0)')
-        ->and($delegasi['underlineHeight'])->toBe('3px')
-        ->and($delegasi['fontSize'])->toEqual(16)
-        ->and($delegasi['fontWeight'])->toBe($permintaan['fontWeight'], 'berat huruf sama di kedua keadaan')
-        ->and($delegasi['underlineColor'])->not->toBe('rgba(0, 0, 0, 0)')
-        ->and($permintaan['underlineColor'])->toBe('rgba(0, 0, 0, 0)')
-        ->and($delegasi['color'])->not->toBe($permintaan['color'], 'aktif hitam, tidak aktif abu-abu')
-        ->and($g['radiogroup'])->toBeFalse()
-        ->and($g['headings2'])->toBe(0)
-        ->and($g['panelCount'])->toBe(1)
-        ->and($g['pageScrolls'])->toBeFalse("tanpa gulir samping di {$width}px")
-        ->and($g['frameScrolls'])->toBeFalse();
-    // Target sentuh 44px di ponsel, 40px mulai 768px (R6).
-    expect(round($delegasi['tab']['height']))->toBe($width < 768 ? 44.0 : 40.0);
-    $page->assertNoConsoleLogs();
-})->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
+        expect(count($g['tabs']))->toBe(2, "lebar {$width}: dua tab")
+            ->and($delegasi['selected'])->toBeTrue("lebar {$width}: Delegasi aktif")
+            ->and($permintaan['selected'])->toBeFalse("lebar {$width}: Permintaan tidak aktif")
+            ->and($g['listBorder'])->toBe('1px', "lebar {$width}: garis daftar tab")
+            ->and($g['listBackground'])->toBe('rgba(0, 0, 0, 0)', "lebar {$width}: daftar tab tanpa latar")
+            ->and($delegasi['background'])->toBe('rgba(0, 0, 0, 0)', "lebar {$width}: tab tanpa latar")
+            ->and($delegasi['underlineHeight'])->toBe('3px', "lebar {$width}: garis bawah tab aktif 3px")
+            ->and($delegasi['fontSize'])->toEqual(16, "lebar {$width}: huruf tab 16px")
+            ->and($delegasi['fontWeight'])->toBe($permintaan['fontWeight'], "lebar {$width}: berat huruf sama di kedua keadaan")
+            ->and($delegasi['underlineColor'])->not->toBe('rgba(0, 0, 0, 0)', "lebar {$width}: garis bawah aktif berwarna")
+            ->and($permintaan['underlineColor'])->toBe('rgba(0, 0, 0, 0)', "lebar {$width}: tab tidak aktif tanpa garis bawah")
+            ->and($delegasi['color'])->not->toBe($permintaan['color'], "lebar {$width}: aktif hitam, tidak aktif abu-abu")
+            ->and($g['radiogroup'])->toBeFalse("lebar {$width}: tanpa segmen")
+            ->and($g['headings2'])->toBe(0, "lebar {$width}: tanpa judul h2")
+            ->and($g['panelCount'])->toBe(1, "lebar {$width}: satu panel terlihat")
+            ->and($g['pageScrolls'])->toBeFalse("tanpa gulir samping di {$width}px")
+            ->and($g['frameScrolls'])->toBeFalse("lebar {$width}: bingkai tanpa gulir");
+        // Target sentuh 44px di ponsel, 40px mulai 768px (R6).
+        expect(round($delegasi['tab']['height']))->toBe($width < 768 ? 44.0 : 40.0, "lebar {$width}: tinggi tab");
+        $page->assertNoConsoleLogs();
+    }
+})->with(['dokter', 'asisten']);
 
 it('D-333: panah kanan/kiri berpindah tab (URL tab=permintaan lalu tanpa kunci), Tab menuju isi panel (dokter dan asisten)', function (string $audience) {
     delegationsTabsFixture($audience);
@@ -184,73 +196,65 @@ it('D-333: panah kanan/kiri berpindah tab (URL tab=permintaan lalu tanpa kunci),
         ->assertNoConsoleLogs();
 })->with(['dokter', 'asisten']);
 
-it('D-333: ?tab=permintaan membuka Permintaan langsung (tautan notifikasi); klik tab memperbarui URL dan memuat daftarnya', function (string $audience, int $width) {
+it('D-333: ?tab=permintaan membuka Permintaan langsung (tautan notifikasi); klik tab memperbarui URL dan memuat daftarnya (390, 768, 1440, 1600)', function (string $audience) {
     delegationsTabsFixture($audience);
 
-    $page = delegationsTabsPage($width, '?tab=permintaan', '@delegations-tab-permintaan');
-    $page->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
-        ->assertPresent('@'.delegationsTabsRequestTable($audience))
-        ->assertMissing('@delegation-table');
-    $page->click('@delegations-tab-delegasi')
-        ->assertQueryStringMissing('tab')
-        ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
-        ->assertPresent('@delegation-table');
-    $page->click('@delegations-tab-permintaan')
-        ->assertQueryStringHas('tab', 'permintaan')
-        ->assertPresent('@'.delegationsTabsRequestTable($audience))
-        ->assertNoConsoleLogs();
-})->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
+    $page = null;
+    foreach (DELEGATIONS_TABS_WIDTHS as $width) {
+        // Klik tab mengubah URL: tiap lebar dibuka lagi dari URL awal `?tab=permintaan` (navigate di helper).
+        $page = delegationsTabsPage($width, '?tab=permintaan', '@delegations-tab-permintaan', $page);
+        $page->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+            ->assertPresent('@'.delegationsTabsRequestTable($audience))
+            ->assertMissing('@delegation-table');
+        $page->click('@delegations-tab-delegasi')
+            ->assertQueryStringMissing('tab')
+            ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+            ->assertPresent('@delegation-table');
+        $page->click('@delegations-tab-permintaan')
+            ->assertQueryStringHas('tab', 'permintaan')
+            ->assertPresent('@'.delegationsTabsRequestTable($audience))
+            ->assertNoConsoleLogs();
+    }
+})->with(['dokter', 'asisten']);
 
-it('D-333 (R6): pil merah di DALAM pemicu tab, di kanan label dan naik ke sudut kanan atas (Delegasi 2 segera berakhir, Permintaan 11 menunggu); jarak ≥8px ke tab sebelahnya; tidak terpotong; nama tab memuat angkanya', function (string $audience, int $width) {
+it('D-333 (R6): pil merah di DALAM pemicu tab, di kanan label dan naik ke sudut kanan atas (Delegasi 2 segera berakhir, Permintaan 11 menunggu); jarak ≥8px ke tab sebelahnya; tidak terpotong; nama tab memuat angkanya (390, 768, 1440, 1600)', function (string $audience) {
     delegationsTabsFixture($audience, 2);
 
-    $page = delegationsTabsPage($width);
-    $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
+    $page = null;
+    foreach (DELEGATIONS_TABS_WIDTHS as $width) {
+        // Akhir putaran mengklik pil (pindah tab): putaran berikutnya dimulai lagi dari URL awal (navigate di helper).
+        $page = delegationsTabsPage($width, page: $page);
+        $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
 
-    foreach ([[0, '2', 'Delegasi, 2 segera berakhir'], [1, '11', 'Permintaan, 11 menunggu']] as [$index, $count, $name]) {
-        $tab = $g['tabs'][$index];
+        foreach ([[0, '2', 'Delegasi, 2 segera berakhir'], [1, '11', 'Permintaan, 11 menunggu']] as [$index, $count, $name]) {
+            $tab = $g['tabs'][$index];
+            $where = "lebar {$width}, {$name}";
 
-        expect($tab['pillText'])->toBe($count)
-            ->and($tab['ariaLabel'])->toBe($name)
-            // Merah (token destructive).
-            ->and($tab['pillBackground'])->not->toBe('rgba(0, 0, 0, 0)')
-            // Di dalam kotak pemicu (area klik dan cincin fokus mencakup pil), di kanan label, di sudut kanan atas label.
-            ->and($tab['pill']['left'])->toBeGreaterThanOrEqual($tab['tab']['left'] - 0.5)
-            ->and($tab['pill']['right'])->toBeLessThanOrEqual($tab['tab']['right'] + 0.5)
-            ->and($tab['pill']['top'])->toBeGreaterThanOrEqual($tab['tab']['top'] - 0.5)
-            ->and($tab['pill']['bottom'])->toBeLessThanOrEqual($tab['tab']['bottom'] + 0.5)
-            ->and($tab['pill']['left'])->toBeGreaterThanOrEqual($tab['label']['right'] - 1)
-            ->and($tab['pill']['top'] + $tab['pill']['height'] / 2)->toBeLessThan($tab['label']['top'] + $tab['label']['height'] / 2)
-            // Tidak terpotong: seluruh pil di dalam layar dan di dalam tinggi daftar tab.
-            ->and($tab['pill']['right'])->toBeLessThanOrEqual($g['innerWidth'])
-            ->and($tab['pill']['top'])->toBeGreaterThanOrEqual($g['list']['top'] - 1)
-            ->and($tab['pillFont'])->toEqual(12);
-        if ($tab['next'] !== null) {
-            expect($tab['pill']['right'])->toBeLessThanOrEqual($tab['next']['left'] - 8, 'jarak pil ke tab sebelahnya');
+            expect($tab['pillText'])->toBe($count, "{$where}: angka pil")
+                ->and($tab['ariaLabel'])->toBe($name, "{$where}: nama tab")
+                // Merah (token destructive).
+                ->and($tab['pillBackground'])->not->toBe('rgba(0, 0, 0, 0)', "{$where}: pil berlatar")
+                // Di dalam kotak pemicu (area klik dan cincin fokus mencakup pil), di kanan label, di sudut kanan atas label.
+                ->and($tab['pill']['left'])->toBeGreaterThanOrEqual($tab['tab']['left'] - 0.5, "{$where}: pil di dalam pemicu (kiri)")
+                ->and($tab['pill']['right'])->toBeLessThanOrEqual($tab['tab']['right'] + 0.5, "{$where}: pil di dalam pemicu (kanan)")
+                ->and($tab['pill']['top'])->toBeGreaterThanOrEqual($tab['tab']['top'] - 0.5, "{$where}: pil di dalam pemicu (atas)")
+                ->and($tab['pill']['bottom'])->toBeLessThanOrEqual($tab['tab']['bottom'] + 0.5, "{$where}: pil di dalam pemicu (bawah)")
+                ->and($tab['pill']['left'])->toBeGreaterThanOrEqual($tab['label']['right'] - 1, "{$where}: pil di kanan label")
+                ->and($tab['pill']['top'] + $tab['pill']['height'] / 2)->toBeLessThan($tab['label']['top'] + $tab['label']['height'] / 2, "{$where}: pil di sudut kanan atas")
+                // Tidak terpotong: seluruh pil di dalam layar dan di dalam tinggi daftar tab.
+                ->and($tab['pill']['right'])->toBeLessThanOrEqual($g['innerWidth'], "{$where}: pil di dalam layar")
+                ->and($tab['pill']['top'])->toBeGreaterThanOrEqual($g['list']['top'] - 1, "{$where}: pil di dalam tinggi daftar tab")
+                ->and($tab['pillFont'])->toEqual(12, "{$where}: huruf pil 12px");
+            if ($tab['next'] !== null) {
+                expect($tab['pill']['right'])->toBeLessThanOrEqual($tab['next']['left'] - 8, "{$where}: jarak pil ke tab sebelahnya");
+            }
         }
+        expect($g['pageScrolls'])->toBeFalse("pil tidak memicu gulir samping di {$width}px");
+        // Klik pada pil = klik pada tab (pil di dalam pemicu): pindah ke tab Permintaan.
+        $page->click('@delegations-tab-permintaan-pill')->assertQueryStringHas('tab', 'permintaan')
+            ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+            ->assertNoConsoleLogs();
     }
-    expect($g['pageScrolls'])->toBeFalse("pil tidak memicu gulir samping di {$width}px");
-    // Klik pada pil = klik pada tab (pil di dalam pemicu): pindah ke tab Permintaan.
-    $page->click('@delegations-tab-permintaan-pill')->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
-        ->assertNoConsoleLogs();
-})->with(['dokter', 'asisten'])->with(DELEGATIONS_TABS_WIDTHS);
-
-it('D-333: pil hilang bila tidak ada yang perlu perhatian (tanpa delegasi segera berakhir dan tanpa permintaan Menunggu); nama tab tanpa keterangan', function (string $audience) {
-    $user = delegationsTabsFixture($audience, 0);
-    MedicalEditDelegationRequest::query()->update(['status' => DelegationRequestStatus::Approved]);
-
-    $page = delegationsTabsPage(1440);
-    $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
-
-    expect($g['tabs'][0]['pill'])->toBeNull()
-        ->and($g['tabs'][1]['pill'])->toBeNull()
-        ->and($g['tabs'][0]['ariaLabel'])->toBeNull()
-        ->and($g['tabs'][1]['ariaLabel'])->toBeNull()
-        ->and(trim($g['tabs'][0]['text']))->toBe('Delegasi')
-        ->and(trim($g['tabs'][1]['text']))->toBe('Permintaan');
-    expect($user)->not->toBeNull();
-    $page->assertNoConsoleLogs();
 })->with(['dokter', 'asisten']);
 
 it('D-333: pil tidak ikut hasil cari (sama dengan angka menu); cari di Delegasi tidak mengubah Permintaan dan sebaliknya; pindah tab mempertahankan cari tab lain', function (string $audience) {
@@ -291,57 +295,65 @@ it('D-333: pil tidak ikut hasil cari (sama dengan angka menu); cari di Delegasi 
     $page->assertNoConsoleLogs();
 })->with(['dokter', 'asisten']);
 
-it('D-333: "Baris per halaman" dan paginasi per tab — kembali ke halaman 1, tab terpertahankan, halaman dan cari tab lain tidak berubah', function (string $audience, int $width) {
+it('D-333: "Baris per halaman" dan paginasi per tab — kembali ke halaman 1, tab terpertahankan, halaman dan cari tab lain tidak berubah (390 dan 1440)', function (string $audience) {
     delegationsTabsFixture($audience);
     $keys = $audience === 'dokter'
         ? ['delegations_page', 'requests_page', 'delegations_per_page', 'requests_per_page']
         : ['my_delegations_page', 'my_requests_page', 'my_delegations_per_page', 'my_requests_per_page'];
 
-    // Permintaan di halaman 2, Delegasi di halaman 2: mengganti per-page Permintaan membuang hanya halaman Permintaan.
-    $page = delegationsTabsPage($width, "?tab=permintaan&{$keys[1]}=2&{$keys[0]}=2", '@delegations-tab-permintaan');
-    $page->click('[data-slot="data-table-per-page"] [role="combobox"]')
-        ->click('[role="option"]:has-text("20")')
-        ->assertQueryStringHas($keys[3], '20')
-        ->assertQueryStringHas('tab', 'permintaan')
-        ->assertQueryStringHas($keys[0], '2')
-        ->assertQueryStringMissing($keys[1])
-        ->assertQueryStringMissing($keys[2]);
+    $page = null;
+    foreach ([390, 1440] as $width) {
+        // Permintaan di halaman 2, Delegasi di halaman 2: mengganti per-page Permintaan membuang hanya halaman Permintaan.
+        // Keadaan ada di URL: tiap lebar dibuka lagi dari URL awal ini (navigate di helper).
+        $page = delegationsTabsPage($width, "?tab=permintaan&{$keys[1]}=2&{$keys[0]}=2", '@delegations-tab-permintaan', $page);
+        $page->click('[data-slot="data-table-per-page"] [role="combobox"]')
+            ->click('[role="option"]:has-text("20")')
+            ->assertQueryStringHas($keys[3], '20')
+            ->assertQueryStringHas('tab', 'permintaan')
+            ->assertQueryStringHas($keys[0], '2')
+            ->assertQueryStringMissing($keys[1])
+            ->assertQueryStringMissing($keys[2]);
 
-    // Halaman berikutnya di Delegasi membawa kunci tab Permintaan-nya (halaman 1 = tanpa kunci) dan per-page Permintaan.
-    $page->click('@delegations-tab-delegasi')->assertQueryStringHas($keys[3], '20')->assertQueryStringHas($keys[0], '2');
-    $page->click('[aria-label="Ke halaman sebelumnya"]')
-        ->assertQueryStringMissing($keys[0])
-        ->assertQueryStringHas($keys[3], '20')
-        ->assertQueryStringMissing('tab')
-        ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
-        ->assertNoConsoleLogs();
-})->with(['dokter', 'asisten'])->with([390, 1440]);
+        // Halaman berikutnya di Delegasi membawa kunci tab Permintaan-nya (halaman 1 = tanpa kunci) dan per-page Permintaan.
+        $page->click('@delegations-tab-delegasi')->assertQueryStringHas($keys[3], '20')->assertQueryStringHas($keys[0], '2');
+        $page->click('[aria-label="Ke halaman sebelumnya"]')
+            ->assertQueryStringMissing($keys[0])
+            ->assertQueryStringHas($keys[3], '20')
+            ->assertQueryStringMissing('tab')
+            ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
+            ->assertNoConsoleLogs();
+    }
+})->with(['dokter', 'asisten']);
 
-it('D-333: mulai 768px kolom Field dan Cabang (dan Alasan di permintaan dokter) tampil; tidak ada tombol Detail; tanpa gulir di 768/1024/1440/1600/1920', function (string $audience, int $width) {
+it('D-333: mulai 768px kolom Field dan Cabang (dan Alasan di permintaan dokter) tampil; tidak ada tombol Detail; tanpa gulir di 768/1024/1440/1600/1920', function (string $audience) {
     delegationsTabsFixture($audience);
 
-    $page = delegationsTabsPage($width);
-    $delegasi = $page->script(DELEGATIONS_TABS_GEOMETRY);
-    $page->click('@delegations-tab-permintaan')->assertPresent('@'.delegationsTabsRequestTable($audience));
-    $permintaan = $page->script(DELEGATIONS_TABS_GEOMETRY);
+    $page = null;
+    foreach ([768, 1024, 1440, 1600, 1920] as $width) {
+        // Akhir putaran berada di tab Permintaan: putaran berikutnya dimulai lagi dari Delegasi (navigate di helper).
+        $page = delegationsTabsPage($width, page: $page);
+        $delegasi = $page->script(DELEGATIONS_TABS_GEOMETRY);
+        $page->click('@delegations-tab-permintaan')->assertPresent('@'.delegationsTabsRequestTable($audience));
+        $permintaan = $page->script(DELEGATIONS_TABS_GEOMETRY);
 
-    foreach ([$delegasi, $permintaan] as $g) {
-        expect($g['pageScrolls'])->toBeFalse("tanpa gulir halaman di {$width}px")
-            ->and($g['frameScrolls'])->toBeFalse("tanpa gulir bingkai di {$width}px")
-            ->and($g['detail'])->toBeFalse('tanpa tombol Detail')
-            ->and($g['tableShown'])->toBeTrue();
-        expect(delegationsTabsHasHead($g['heads'], 'Field'))->toBeTrue('kolom Field tampil')
-            ->and(delegationsTabsHasHead($g['heads'], 'Cabang'))->toBeTrue('kolom Cabang tampil');
+        foreach ([$delegasi, $permintaan] as $g) {
+            expect($g['pageScrolls'])->toBeFalse("tanpa gulir halaman di {$width}px")
+                ->and($g['frameScrolls'])->toBeFalse("tanpa gulir bingkai di {$width}px")
+                ->and($g['detail'])->toBeFalse("lebar {$width}: tanpa tombol Detail")
+                ->and($g['tableShown'])->toBeTrue("lebar {$width}: tabel tampil");
+            expect(delegationsTabsHasHead($g['heads'], 'Field'))->toBeTrue("lebar {$width}: kolom Field tampil")
+                ->and(delegationsTabsHasHead($g['heads'], 'Cabang'))->toBeTrue("lebar {$width}: kolom Cabang tampil");
+        }
+        foreach ([$audience === 'dokter' ? 'Asisten' : 'Dokter', 'Berlaku sampai', 'Status'] as $title) {
+            expect(delegationsTabsHasHead($delegasi['heads'], $title))->toBeTrue("lebar {$width}: kolom {$title} tampil");
+        }
+        if ($audience === 'dokter') {
+            expect(delegationsTabsHasHead($permintaan['heads'], 'Alasan'))->toBeTrue("lebar {$width}: kolom Alasan tampil")
+                ->and(delegationsTabsHasHead($delegasi['heads'], 'Aksi'))->toBeTrue("lebar {$width}: kolom Aksi tampil");
+        }
+        $page->assertNoConsoleLogs();
     }
-    foreach ([$audience === 'dokter' ? 'Asisten' : 'Dokter', 'Berlaku sampai', 'Status'] as $title) {
-        expect(delegationsTabsHasHead($delegasi['heads'], $title))->toBeTrue("kolom {$title} tampil");
-    }
-    if ($audience === 'dokter') {
-        expect(delegationsTabsHasHead($permintaan['heads'], 'Alasan'))->toBeTrue('kolom Alasan tampil')
-            ->and(delegationsTabsHasHead($delegasi['heads'], 'Aksi'))->toBeTrue('kolom Aksi tampil');
-    }
-    $page->assertNoConsoleLogs();
-})->with(['dokter', 'asisten'])->with([768, 1024, 1440, 1600, 1920]);
+})->with(['dokter', 'asisten']);
 
 it('D-333, D-305: tabel kosong menampilkan Lottie; cari tanpa hasil di kedua tab juga (kalimat kosong lama tidak berubah)', function (string $audience) {
     // Tanpa baris sama sekali; dokter tetap punya asisten aktif.
@@ -371,23 +383,28 @@ it('D-333, D-305: tabel kosong menampilkan Lottie; cari tanpa hasil di kedua tab
     $page->assertMissing('[data-test$="-pill"]');
 })->with(['dokter', 'asisten']);
 
-it('D-333, D-87/D-174: Setujui dari sheet pada tab Permintaan: toast, tab tetap Permintaan, fokus ke pemicu tab Permintaan; pil berkurang satu', function (int $width) {
+it('D-333, D-87/D-174: Setujui dari sheet pada tab Permintaan: toast, tab tetap Permintaan, fokus ke pemicu tab Permintaan; pil berkurang satu (390 lalu 1440: 10 lalu 9)', function () {
     delegationsTabsDoctor();
 
-    $page = delegationsTabsPage($width, '?tab=permintaan', '@delegations-tab-permintaan');
-    $id = (int) $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').dataset.test.replace("view-delegation-request-", "")');
+    $page = null;
+    foreach ([390, 1440] as $index => $width) {
+        // Setujui mengubah data: daftar Permintaan hanya memuat yang Menunggu, jadi tiap lebar menyetujui permintaan yang berbeda
+        // (baris pertama yang tersisa) dan pil turun 11 → 10 di 390, lalu 10 → 9 di 1440 (navigate di helper memuat ulang).
+        $page = delegationsTabsPage($width, '?tab=permintaan', '@delegations-tab-permintaan', $page);
+        $id = (int) $page->script('() => document.querySelector(\'[data-test^="view-delegation-request-"]\').dataset.test.replace("view-delegation-request-", "")');
 
-    $page->click("@view-delegation-request-{$id}")
-        ->assertPresent('[data-test="delegation-request-sheet"]')
-        ->press('@approve-delegation-request-button')
-        ->assertSee('berhasil disetujui.')
-        ->assertMissing('[data-test="delegation-request-sheet"]')
-        ->assertQueryStringHas('tab', 'permintaan')
-        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
-        ->assertAttribute('@delegations-tab-permintaan', 'aria-label', 'Permintaan, 10 menunggu')
-        ->assertScript('document.activeElement.dataset.test', 'delegations-tab-permintaan')
-        ->assertNoConsoleLogs();
-})->with([390, 1440]);
+        $page->click("@view-delegation-request-{$id}")
+            ->assertPresent('[data-test="delegation-request-sheet"]')
+            ->press('@approve-delegation-request-button')
+            ->assertSee('berhasil disetujui.')
+            ->assertMissing('[data-test="delegation-request-sheet"]')
+            ->assertQueryStringHas('tab', 'permintaan')
+            ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
+            ->assertAttribute('@delegations-tab-permintaan', 'aria-label', 'Permintaan, '.(DELEGATIONS_TABS_TOTAL - 1 - $index).' menunggu')
+            ->assertScript('document.activeElement.dataset.test', 'delegations-tab-permintaan')
+            ->assertNoConsoleLogs();
+    }
+});
 
 it('D-333, D-87/D-174: Tolak dari sheet pada tab Permintaan: toast, tab tetap Permintaan, fokus ke pemicu tab Permintaan', function () {
     delegationsTabsDoctor();

@@ -28,9 +28,18 @@ function emptyAnimationDoctor(): void
     test()->actingAs($doctor);
 }
 
-function emptyAnimationPage(string $url, int $width): mixed
+/**
+ * Halaman `$url` di `$width`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada lebar pertama
+ * (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya (`resize` + `navigate`: pemuatan ulang penuh, jadi
+ * hitungan permintaan `lottie.host` di `performance` mulai dari nol tiap lebar).
+ */
+function emptyAnimationPage(string $url, int $width, mixed $page = null): mixed
 {
-    return visit($url)->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent(EMPTY_ANIMATION.' svg');
+    $page = $page === null
+        ? visit($url)->resize($width, 900)->refresh()
+        : $page->resize($width, 900)->navigate($url);
+
+    return $page->assertNoJavaScriptErrors()->assertPresent(EMPTY_ANIMATION.' svg');
 }
 
 /** Ukuran animasi, selisih tengahnya (dan tengah kalimat kosong) dari tengah bingkai, scroll horizontal halaman, dan permintaan ke lottie.host. */
@@ -81,8 +90,9 @@ function expectEmptyAnimationShape(mixed $page, int $width, int $size): void
 it('D-305: daftar pasien petugas tanpa hasil cari — animasi dan kalimat kosong di tengah bingkai, 112px di 390px dan 144px di 768/1440px, tanpa scroll horizontal dan tanpa permintaan ke lottie.host', function () {
     emptyAnimationDoctor();
 
+    $page = null;
     foreach (EMPTY_ANIMATION_SIZES as $width => $size) {
-        $page = emptyAnimationPage('/staff/patients?q=Tidak+Ada+Orang+Ini', $width)
+        $page = emptyAnimationPage('/staff/patients?q=Tidak+Ada+Orang+Ini', $width, $page)
             ->assertPresent('[data-slot="table-empty"] '.EMPTY_ANIMATION)
             ->assertSeeIn('[data-test="patient-empty"]', 'Pasien tidak ditemukan.');
 
@@ -93,8 +103,9 @@ it('D-305: daftar pasien petugas tanpa hasil cari — animasi dan kalimat kosong
 it('D-305: riwayat kunjungan pasien tanpa kunjungan — animasi tampil di atas "Belum ada riwayat kunjungan."', function () {
     test()->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
 
+    $page = null;
     foreach (EMPTY_ANIMATION_SIZES as $width => $size) {
-        $page = emptyAnimationPage('/visits', $width)->assertSeeIn('[data-test="patient-visits"]', 'Belum ada riwayat kunjungan.');
+        $page = emptyAnimationPage('/visits', $width, $page)->assertSeeIn('[data-test="patient-visits"]', 'Belum ada riwayat kunjungan.');
 
         expectEmptyAnimationShape($page, $width, $size);
     }

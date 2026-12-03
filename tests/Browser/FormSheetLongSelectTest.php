@@ -13,6 +13,9 @@ use App\Models\User;
  * layar dan item panjang tampil utuh (membungkus). Fixture memakai nama ±60 karakter. Fixture mandiri (file test lain tidak dimuat
  * pada proses paralel).
  */
+/** Lebar uji (ponsel, tablet, desktop; design/02 §11). */
+const LONG_SELECT_WIDTHS = [390, 768, 1440];
+
 const LONG_DOCTOR = 'drg. Demo Fiktif Ani Hastuti Wulandari Setiawan M.Kom. Sp.KG';
 const LONG_BRANCH = 'Cabang Utama Kota Makassar Sulawesi Selatan Indonesia Timur Raya';
 const LONG_ASSISTANT = 'Asisten Demo Fiktif Budi Santoso Pratama Wijayakusuma Putra Jaya';
@@ -57,6 +60,13 @@ const LONG_SELECT_LIST_PROBE = <<<'JS'
 }
 JS;
 
+/**
+ * Sheet sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi. Penantian berkondisi
+ * (08 §3 [D-111] butir 6) pengganti jeda tetap: Select baru dibuka sesudah sheet selesai bergeser. Pola `CAL_DIALOG_SETTLED`
+ * (`AssistantCalendarHelpers.php`), tetapi berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
+ */
+const LONG_SELECT_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 /** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, string>, 4: Closure}> */
 function longSelectCases(): array
 {
@@ -94,41 +104,47 @@ function longSelectCases(): array
     ];
 }
 
-it('D-334: nilai Select panjang di sheet dipotong "…", wadah gulir sheet tidak bergulir ke samping, trigger tidak melewati sheet, daftar pilihan di dalam layar dan item panjang tampil utuh', function (string $case, int $width) {
+it('D-334, D-385: nilai Select panjang di sheet dipotong "…", wadah gulir sheet tidak bergulir ke samping, trigger tidak melewati sheet, daftar pilihan di dalam layar dan item panjang tampil utuh (390, 768, 1440)', function (string $case) {
     [$url, $button, , $triggers, $setup] = longSelectCases()[$case];
     $setup();
 
-    $page = visit($url)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-    $page->click("@{$button}")->wait(0.4)->assertPresent('[role="dialog"]');
+    // Pola K1 (08 §3 [D-111] butir 2): halaman dan fixture dibuat sekali; tiap lebar `resize` + `refresh` (sheet tertutup lagi),
+    // lalu sheet dibuka dan seluruh probe dijalankan. Isian sheet tidak dikirim, jadi tidak ada data yang berubah.
+    $page = visit($url);
+    foreach (LONG_SELECT_WIDTHS as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->click("@{$button}")->assertPresent('[role="dialog"]')->assertScript(LONG_SELECT_SHEET_SETTLED);
 
-    foreach ($triggers as $selector => $fullName) {
-        // Pilih opsi pertama (bila belum terisi) supaya nilai panjang tampil di trigger.
-        $page->click($selector)->assertPresent('[data-slot="select-content"]');
-        $list = $page->script('('.LONG_SELECT_LIST_PROBE.')()');
+        foreach ($triggers as $selector => $fullName) {
+            // Pilih opsi pertama (bila belum terisi) supaya nilai panjang tampil di trigger.
+            $page->click($selector)->assertPresent('[data-slot="select-content"]');
+            $list = $page->script('('.LONG_SELECT_LIST_PROBE.')()');
 
-        expect($list['left'])->toBeGreaterThanOrEqual(-0.5, "{$case}: daftar tidak melewati tepi kiri layar di {$width}px")
-            ->and($list['right'])->toBeLessThanOrEqual($list['innerWidth'] + 0.5, "{$case}: daftar tidak melewati tepi kanan layar di {$width}px")
-            ->and($list['contentScroll'])->toBeLessThanOrEqual($list['contentClient'] + 1, "{$case}: daftar tanpa gulir samping")
-            ->and($list['documentScrolls'])->toBeFalse();
-        foreach ($list['items'] as $item) {
-            // Teks lengkap tetap terbaca: item membungkus (tidak terpotong), jadi isinya muat di lebarnya.
-            expect($item['scroll'])->toBeLessThanOrEqual($item['client'] + 1, "{$case}: item daftar utuh: {$item['text']}");
+            expect($list['left'])->toBeGreaterThanOrEqual(-0.5, "{$case}: daftar tidak melewati tepi kiri layar di {$width}px")
+                ->and($list['right'])->toBeLessThanOrEqual($list['innerWidth'] + 0.5, "{$case}: daftar tidak melewati tepi kanan layar di {$width}px")
+                ->and($list['contentScroll'])->toBeLessThanOrEqual($list['contentClient'] + 1, "{$case}: daftar tanpa gulir samping di {$width}px")
+                ->and($list['documentScrolls'])->toBeFalse("{$case}: dokumen tanpa gulir samping (daftar terbuka) di {$width}px");
+            foreach ($list['items'] as $item) {
+                // Teks lengkap tetap terbaca: item membungkus (tidak terpotong), jadi isinya muat di lebarnya.
+                expect($item['scroll'])->toBeLessThanOrEqual($item['client'] + 1, "{$case}: item daftar utuh di {$width}px: {$item['text']}");
+            }
+            $page->click('[data-slot="select-content"] [role="option"]')->assertMissing('[data-slot="select-content"]');
+
+            $g = $page->script('('.LONG_SELECT_PROBE.')('.json_encode($selector).')');
+
+            expect($g['scrollerFound'])->toBeTrue("{$case}: wadah gulir isi sheet ditemukan di {$width}px")
+                // Wadah gulir sheet tidak bergulir ke samping (bukan hanya dokumen).
+                ->and($g['scrollerScroll'])->toBeLessThanOrEqual($g['scrollerClient'], "{$case}: wadah isi sheet tanpa gulir samping di {$width}px")
+                ->and($g['trigger']['right'])->toBeLessThanOrEqual($g['sheet']['right'] + 0.5, "{$case}: trigger tidak melewati tepi kanan sheet di {$width}px")
+                ->and($g['trigger']['left'])->toBeGreaterThanOrEqual($g['sheet']['left'] - 0.5, "{$case}: trigger tidak melewati tepi kiri sheet di {$width}px")
+                // Nilai dipotong dengan "…" (bukan meluap) dan teks lengkap tetap ada di DOM/nama aksesibel.
+                ->and($g['valueOverflow'])->toBe('ellipsis', "{$case}: nilai dipotong dengan elipsis di {$width}px")
+                ->and($g['valueScroll'])->toBeGreaterThan($g['valueClient'], "{$case}: nilai terpotong (teks lebih lebar dari kotaknya) di {$width}px")
+                // Nama aksesibel trigger memuat teks lengkap (dipotong hanya secara visual).
+                // (`toContain` menerima banyak jarum, bukan pesan; pesan memuat lebar dan teks sebenarnya.)
+                ->and(str_contains($g['ariaText'], $fullName))->toBeTrue("{$case}: nama aksesibel memuat \"{$fullName}\" di {$width}px, tetapi isinya: {$g['ariaText']}")
+                ->and($g['documentScrolls'])->toBeFalse("{$case}: dokumen tanpa gulir samping di {$width}px");
         }
-        $page->click('[data-slot="select-content"] [role="option"]')->assertMissing('[data-slot="select-content"]');
-
-        $g = $page->script('('.LONG_SELECT_PROBE.')('.json_encode($selector).')');
-
-        expect($g['scrollerFound'])->toBeTrue("{$case}: wadah gulir isi sheet ditemukan")
-            // Wadah gulir sheet tidak bergulir ke samping (bukan hanya dokumen).
-            ->and($g['scrollerScroll'])->toBeLessThanOrEqual($g['scrollerClient'], "{$case}: wadah isi sheet tanpa gulir samping di {$width}px")
-            ->and($g['trigger']['right'])->toBeLessThanOrEqual($g['sheet']['right'] + 0.5, "{$case}: trigger tidak melewati tepi kanan sheet di {$width}px")
-            ->and($g['trigger']['left'])->toBeGreaterThanOrEqual($g['sheet']['left'] - 0.5)
-            // Nilai dipotong dengan "…" (bukan meluap) dan teks lengkap tetap ada di DOM/nama aksesibel.
-            ->and($g['valueOverflow'])->toBe('ellipsis')
-            ->and($g['valueScroll'])->toBeGreaterThan($g['valueClient'], "{$case}: nilai terpotong (teks lebih lebar dari kotaknya)")
-            // Nama aksesibel trigger memuat teks lengkap (dipotong hanya secara visual).
-            ->and($g['ariaText'])->toContain($fullName)
-            ->and($g['documentScrolls'])->toBeFalse();
+        $page->assertNoConsoleLogs();
     }
-    $page->assertNoConsoleLogs();
-})->with(array_keys(longSelectCases()))->with([390, 768, 1440]);
+})->with(array_keys(longSelectCases()));

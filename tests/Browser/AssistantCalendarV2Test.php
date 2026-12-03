@@ -512,8 +512,9 @@ it('D-378 (b), design/04 §14.5, §14.5a [08 §3d]: 768 dan 390 — dalam satu s
     // Per sesi: [banyak kotak tampil, banyak yang menampilkan teks status/badge].
     $perSession = '() => [...document.querySelectorAll(\'[data-test^="calendar-session-"]\')].filter((el) => /^calendar-session-\d+$/.test(el.dataset.test)).map((band) => { const cards = [...band.querySelectorAll(\'[data-test^="calendar-card-"]\')]; const shown = cards.filter((card) => { const text = card.querySelector(\'[data-test="card-status-text"]\'); if (text) { return text.getBoundingClientRect().width > 1 && getComputedStyle(text).position !== "absolute"; } const badge = [...card.querySelectorAll("span")].find((el) => el.textContent === "Belum disetujui"); return !!badge && badge.getBoundingClientRect().width > 0; }); return [band.dataset.test, cards.length, shown.length]; })';
 
+    $page = null;
     foreach ([[768, 1024], [390, 844]] as [$width, $height]) {
-        $page = calPage($width, $height, '/staff/dashboard');
+        $page = calPage($width, $height, '/staff/dashboard', $page);
         $result = $page->script($perSession);
         $byBand = collect($result)->keyBy(0);
 
@@ -864,15 +865,6 @@ it('D-360, D-366, design/04 §14.4 [08 §3d]: "+N lainnya" tombol teks tanpa gar
         ->assertPresent('[data-test="calendar-panel-session-list"]');
 });
 
-it('D-360, design/04 §14.9 [08 §3d]: tanpa geser mendatar halaman di 390, 768, dan 1440 (Hari)', function () {
-    calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
-
-    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
-        expect(calPage($width, $height)->script('() => document.documentElement.scrollWidth <= window.innerWidth'))
-            ->toBeTrue("lebar {$width}: tanpa scroll horizontal");
-    }
-});
-
 /*
  * K4 putaran 2 — R4-REVIEW no. 1 (tombol "Daftarkan" tersembunyi memakan lebar) dan D-372 (label jam + kuota di setiap sesi;
  * keputusan orchestrator msg_50bdb47600b9). Lebar diukur di browser nyata.
@@ -889,8 +881,9 @@ it('R4 no. 1, D-372, design/04 §14.4 [08 §3d]: label sesi beririsan tidak terp
     $chip = '[data-test="calendar-session-chip-'.$session->id.'"]';
     $labels = '() => [...document.querySelectorAll(\'[data-test^="calendar-session-label-"]\')].map((el) => [el.textContent, el.scrollWidth <= el.clientWidth])';
 
+    $page = null;
     foreach ([[768, 1024], [1440, 900]] as [$width, $height]) {
-        $page = calPage($width, $height);
+        $page = calPage($width, $height, page: $page);
         $cut = array_values(array_filter($page->script($labels), fn (array $label): bool => ! $label[1]));
 
         expect($cut)->toBe([], "{$width}: label sesi beririsan utuh (scrollWidth ≤ clientWidth)");
@@ -964,9 +957,11 @@ it('R4 putaran 2 P2-1, D-375, design/04 §5, §14.5a [08 §3d]: penanda kotak me
         })
         JS;
 
+    $page = null;
     foreach (CAL2_URLS as $url) {
         foreach (CAL2_VIEWS as [$width, $height]) {
-            $boxes = calPage($width, $height, $url)->script($inspect);
+            $page = calPage($width, $height, $url, $page);
+            $boxes = $page->script($inspect);
             $where = "{$width} {$url}";
 
             expect($boxes)->toHaveCount(2, "{$where}: dua kotak menunggu tampil");
@@ -1005,9 +1000,10 @@ it('R4 putaran 2 P2-2, D-375, design/04 §14.4, §14.5 [08 §3d]: nama setiap ko
     $counted = '() => [{{ids}}].reduce((sum, id) => { const band = document.querySelector(`[data-test="calendar-session-${id}"]`); const chip = document.querySelector(`[data-test="calendar-session-chip-${id}"]`)?.textContent ?? ""; const number = Number((chip.match(/\d+/) ?? ["0"])[0]); return sum + band.querySelectorAll(\'[data-test^="calendar-card-"]\').length + (/pasien|\+/.test(chip) ? number : 0); }, 0)';
     $counted = str_replace('{{ids}}', implode(',', [$session->id, $hour->id, $short->id]), $counted);
 
+    $page = null;
     foreach (CAL2_URLS as $url) {
         foreach (CAL2_VIEWS as [$width, $height]) {
-            $page = calPage($width, $height, $url);
+            $page = calPage($width, $height, $url, $page);
             $where = "{$width} {$url}";
             $shown = $page->script($names);
 
@@ -1070,8 +1066,9 @@ it('D-377, design/04 §14.4 [08 §3d]: bentuk ringkasan selalu menyebut jumlah "
     calAppointment($short, 'Dewi Lestari', AppointmentStatus::Registered, 1);
     calPending($short, 'Rahmat Hidayat');
 
+    $page = null;
     foreach (CAL2_VIEWS as [$width, $height]) {
-        $page = calPage($width, $height, '/staff/dashboard?view=week');
+        $page = calPage($width, $height, '/staff/dashboard?view=week', $page);
 
         $page->assertSeeIn("@calendar-session-chip-{$short->id}", '2 pasien')
             ->assertAttributeContains("@calendar-session-chip-{$short->id}", 'aria-label', '1 belum disetujui');
