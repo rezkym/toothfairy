@@ -8,6 +8,7 @@ import { sessionBoxes } from '@/components/assistant-calendar/calendar-drag';
 import {
     fitSessionBoxes,
     sessionHeightPx,
+    sessionShowsStatus,
     slotStyle,
 } from '@/components/assistant-calendar/calendar-geometry';
 import type {
@@ -153,6 +154,12 @@ export function SessionBlock({
         phone,
         layout.narrow,
         layout.width,
+    );
+    // D-378 (b): teks status/badge seragam per sesi — tampak di semua kotak tampil atau tidak satu pun.
+    const showStatus = sessionShowsStatus(
+        boxes.slice(0, fit.visibleCount),
+        fit.cardPx,
+        variant,
     );
     const label = sessionLabel({
         range,
@@ -306,6 +313,7 @@ export function SessionBlock({
                                             pending={box}
                                             range={range}
                                             cardPx={fit.cardPx[index] ?? null}
+                                            showStatus={showStatus}
                                             isOpen={
                                                 openAppointmentId === box.id
                                             }
@@ -336,6 +344,7 @@ export function SessionBlock({
                                         phone={phone}
                                         fillHeight={fit.singleControl}
                                         cardPx={fit.cardPx[index] ?? null}
+                                        showStatus={showStatus}
                                         onOpen={(trigger) =>
                                             onOpenAppointment(box.id, trigger)
                                         }
