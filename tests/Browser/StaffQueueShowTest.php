@@ -78,9 +78,9 @@ function queueRange(AppointmentSession $session): string
     return queueClock($session->starts_at->toImmutable()).'–'.queueClock($session->ends_at->toImmutable()).' WIB';
 }
 
-function queuePage(string $query = ''): mixed
+function queuePage(string $query = '', int $width = 1440): mixed
 {
-    return visit('/staff/queue'.$query)->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
+    return visit('/staff/queue'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
 it('QUEUE-01, design/06 §4 [D-148, D-149]: judul, header sesi, Sedang dilayani, kartu angka, tabel berurutan, Panggil berikutnya nonaktif beralasan, menu Antrean aktif', function () {
@@ -663,7 +663,7 @@ it('D-334 (pengecualian disengaja, design/03 §6, D-149 butir 4): pemilih Sesi a
     queueSession($practice, 30);
     queueSession($practice, 20);
 
-    $page = queuePage()->resize(390, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = queuePage(width: 390);
     $g = $page->script('('.QUEUE_WRAPPING_SELECT_PROBE.')("#queue-session")');
 
     expect($g['lines'])->toBeGreaterThan(1, 'teks sesi membungkus ke lebih dari satu baris')
@@ -681,7 +681,7 @@ it('D-334 (pengecualian disengaja, pola pemilih sesi D-149): pemilih "Posisi di 
     $lina = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');
     queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso Wijayakusuma Pratama Jaya Kusumawardhani Putra Mahkota', ['checked_in_at' => now()]);
 
-    $page = queuePage()->resize(390, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = queuePage(width: 390);
     queueMenuItem($page, $lina, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG);
     $page->click('#after_appointment_id')->click('[role="option"]:has-text("Setelah nomor 2")')->assertMissing('[role="listbox"]');
     $g = $page->script('('.QUEUE_WRAPPING_SELECT_PROBE.')("#after_appointment_id")');
