@@ -275,8 +275,8 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
 | Nama | Lebar minimum | Perilaku utama |
 |---|---|---|
 | (dasar) | 0 | Ponsel: satu kolom, bottom nav pasien, sidebar petugas jadi menu sheet |
-| `sm` | 640px | Ponsel lebar; paginasi Data Table menampilkan nomor halaman dan teks "Sebelumnya"/"Berikutnya" (di bawahnya "Halaman x dari y") [D-294] |
-| `md` | 768px | Tablet: dua kolom kartu, tabel 4–5 kolom (baris tabel 48px, daftar dua baris di bawahnya [D-298]); tombol pertama/terakhir paginasi, kalender dua bulan, kolom cari `md:w-96` [D-291, D-292, D-294] |
+| `sm` | 640px | Ponsel lebar; ~~paginasi Data Table menampilkan nomor halaman dan teks "Sebelumnya"/"Berikutnya" (di bawahnya "Halaman x dari y") [D-294]~~ **diganti D-304 (1):** tanpa nomor halaman, tanpa elipsis, tanpa tulisan "Sebelumnya"/"Berikutnya"; di bawah 768px baris bawah menampilkan "Halaman x dari y" dan tombol [‹] [›], tombol « » baru mulai 768px (`hidden md:inline-flex`, `data-table-pagination.tsx:25`); paginasi tidak punya perilaku khusus di 640px |
+| `md` | 768px | Tablet: dua kolom kartu, tabel 4–5 kolom (baris tabel 48px, daftar dua baris di bawahnya [D-298]); tombol pertama/terakhir paginasi « » [D-304], kalender dua bulan, kolom cari `md:w-96` [D-291, D-292, D-294] |
 | `lg` | 1024px | Desktop: sidebar tampil, panel kanan booking tampil berdampingan |
 | `xl` | 1280px | Desktop lebar |
 | `2xl` | 1536px | Desktop sangat lebar; dipakai bar filter `staff/reports/index` satu baris (keputusan user, D-210) |
