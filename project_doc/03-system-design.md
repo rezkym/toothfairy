@@ -5,7 +5,7 @@
 | Status | Baseline v1.0 — 6 November 2026 |
 | Sumber | PRD §5, §7, §8, §10, §11; `02-trd.md`; `05-backend-schema.md`; usulan DL-xx |
 | Aturan | Struktur folder, alur request, dan transisi status di sini **mengikat**. Kode yang menyimpang harus memperbarui dokumen ini + decision log lebih dulu. |
-| Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — §2.2 "Kontrak kalender dashboard asisten" dan dua endpoint JSON kalender [D-306..D-311] (kontrak sebelum kode) |
+| Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — §2.2 "Kontrak kalender dashboard asisten" dan dua endpoint JSON kalender [D-306..D-311] (kontrak sebelum kode); 3 Des 2026 — integrasi `pre-staging`: props kalender yang tidak dipakai dihapus [D-382], izin dua JSON kalender [D-386], scope sesi hari ini [D-384], nama aturan pindah/pengganti/persetujuan [D-389], nomor baris rujukan §2.2 diperbarui |
 
 ## 1. Arsitektur
 
