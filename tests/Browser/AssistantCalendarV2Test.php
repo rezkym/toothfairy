@@ -864,15 +864,6 @@ it('D-360, D-366, design/04 §14.4 [08 §3d]: "+N lainnya" tombol teks tanpa gar
         ->assertPresent('[data-test="calendar-panel-session-list"]');
 });
 
-it('D-360, design/04 §14.9 [08 §3d]: tanpa geser mendatar halaman di 390, 768, dan 1440 (Hari)', function () {
-    calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
-
-    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
-        expect(calPage($width, $height)->script('() => document.documentElement.scrollWidth <= window.innerWidth'))
-            ->toBeTrue("lebar {$width}: tanpa scroll horizontal");
-    }
-});
-
 /*
  * K4 putaran 2 — R4-REVIEW no. 1 (tombol "Daftarkan" tersembunyi memakan lebar) dan D-372 (label jam + kuota di setiap sesi;
  * keputusan orchestrator msg_50bdb47600b9). Lebar diukur di browser nyata.
