@@ -665,8 +665,8 @@ it('FILE-02, FILE-05, design/06 §4, design/03 §7 [D-186, D-187 c/d/e], D-288, 
         ->assertScript('window.location.search', '?tab=files')
         ->assertMissing('@patient-info-heading')
         ->assertSeeIn('[data-test="medical-file-list"] h2', 'Lampiran')
-        // D-288: teks "2 lampiran" dihapus; jumlah tetap terbaca di rentang bar info (D-291).
-        ->assertSeeIn('[data-test="medical-file-table-info"] [data-slot="pagination-range"]', '1–2 dari 2')
+        // D-288: teks "2 lampiran" dihapus; jumlah tetap terbaca di rentang baris bawah (D-291).
+        ->assertSeeIn('[data-test="medical-file-pagination"] [data-slot="pagination-range"]', '1–2 dari 2')
         ->assertSeeIn("@medical-file-{$files[0]->id}", 'Rontgen panoramik')
         ->assertSeeIn("@medical-file-{$files[0]->id}", 'Kunjungan Senin, 10 November 2036 · drg. Rina')
         ->assertSeeIn("@medical-file-status-{$files[0]->id}", 'Tersembunyi')
@@ -720,14 +720,15 @@ it('08-testing §5A, design/07 §5, D-114 [D-187], D-287, D-291: alur keyboard t
     // Titik awal = tab terakhir (diubah atas izin D-190: tab "Kontrol" kini sesudah "Lampiran"); harapan tetap.
     $page->script("() => document.querySelector('[data-test=\"patient-tabs\"] li:last-child a').focus()");
     // Langkah kolom cari ditambah atas izin D-255 (kolom cari + "Cari" disisipkan antara tab dan daftar); harapan lain tetap.
+    // D-331: "Baris per halaman" (kiri baris atas tabel) mendahului kolom cari (kanan) — harapan letak lama diubah atas izin user.
     $page->keys('[data-test="patient-tabs"] li:last-child a', ['Tab'])
-        ->assertScript('document.activeElement.id', 'patient-files-search')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    // D-287: tombol "Cari" dihapus; D-291: perhentian berikutnya = "Baris per halaman" di bar info di atas tabel.
-    $page->keys('#patient-files-search', ['Tab'])
         ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('[data-test="medical-file-table-info"] [role="combobox"]:focus', ['Tab'])
+    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+        ->assertScript('document.activeElement.id', 'patient-files-search')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    // D-287: tombol "Cari" dihapus; setelah kolom cari perhentian berikutnya = "Unduh" baris pertama.
+    $page->keys('#patient-files-search', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "medical-file-download-{$first->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("@medical-file-download-{$first->id}", ['Tab'])
@@ -770,8 +771,8 @@ it('MED-07, design/06 §4, design/03 §7 [D-189, D-190 d/e], D-288: tab "Kontrol
         ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kontrol')
         ->assertScript('window.location.search', '?tab=follow-ups')
         ->assertSeeIn('[data-test="staff-follow-up-list"] h2', 'Jadwal kontrol')
-        // D-288: teks "2 jadwal kontrol" dihapus; jumlah tetap terbaca di rentang bar info (D-291).
-        ->assertSeeIn('[data-test="staff-follow-up-table-info"] [data-slot="pagination-range"]', '1–2 dari 2')
+        // D-288: teks "2 jadwal kontrol" dihapus; jumlah tetap terbaca di rentang baris bawah (D-291).
+        ->assertSeeIn('[data-test="staff-follow-up-pagination"] [data-slot="pagination-range"]', '1–2 dari 2')
         ->assertSeeIn("@staff-follow-up-{$first->id}", 'Tanpa tanggal kontrol')
         ->assertSeeIn("@staff-follow-up-{$first->id}", 'Kontrol tambalan gigi geraham kiri.')
         ->assertSeeIn("@staff-follow-up-{$first->id}", 'Kunjungan Senin, 10 November 2036 · drg. Rina')
@@ -812,8 +813,8 @@ it('MED-11, design/06 §4, design/03 §7, design/04 §7.1/§7.2/§10 [D-36, D-19
         ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kunjungan')
         ->assertScript('window.location.search', '?tab=visits')
         ->assertSeeIn('[data-test="patient-visit-history"] h2', 'Kunjungan')
-        // D-288: teks "2 kunjungan" dihapus; jumlah tetap terbaca di rentang bar info (D-291).
-        ->assertSeeIn('[data-test="patient-visit-history-table-info"] [data-slot="pagination-range"]', '1–2 dari 2')
+        // D-288: teks "2 kunjungan" dihapus; jumlah tetap terbaca di rentang baris bawah (D-291).
+        ->assertSeeIn('[data-test="patient-visit-history-pagination"] [data-slot="pagination-range"]', '1–2 dari 2')
         ->assertSeeIn("@patient-visit-history-{$visits[1]->id}", 'Rabu, 12 November 2036')
         // D-289: dokter dan cabang kini dua sel (dulu satu baris "drg. Rina · Cabang Utama").
         ->assertSeeIn("[data-test=\"patient-visit-history-{$visits[1]->id}\"] td:nth-child(2)", 'drg. Rina')
@@ -841,7 +842,7 @@ it('design/04 §10 [D-192 f], D-273, D-289: tab "Kunjungan" tanpa kunjungan dala
         ->assertPresent('[data-test="patient-visit-history-table"] tbody tr [data-slot="table-empty"]');
 });
 
-it('D-255, design/04 §7.1/§7.2, D-286, D-287, D-288, D-291, D-294: tab Kunjungan berpaginasi dan bisa dicari — rentang di bar info, "Ke halaman berikutnya" membawa tab, cari dokter otomatis menyaring, tanpa scroll horizontal di 390/768/1440', function () {
+it('D-255, design/04 §7.1/§7.2, D-286, D-287, D-288, D-291, D-294: tab Kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, "Ke halaman berikutnya" membawa tab, cari dokter otomatis menyaring, tanpa scroll horizontal di 390/768/1440', function () {
     [$staff, $patient] = patientShowFixture();
     $staff->doctor->update(['display_name' => 'drg. Rina']);
     $branchId = $staff->doctor->branches()->value('branches.id');
@@ -858,7 +859,7 @@ it('D-255, design/04 §7.1/§7.2, D-286, D-287, D-288, D-291, D-294: tab Kunjung
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
-            ->assertSeeIn('[data-test="patient-visit-history-table-info"] [data-slot="pagination-range"]', '1–10 dari 21')
+            ->assertSeeIn('[data-test="patient-visit-history-pagination"] [data-slot="pagination-range"]', '1–10 dari 21')
             ->assertPresent('nav[aria-label="Halaman kunjungan pasien"]');
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
@@ -866,14 +867,14 @@ it('D-255, design/04 §7.1/§7.2, D-286, D-287, D-288, D-291, D-294: tab Kunjung
 
     // D-286: 21 kunjungan dengan bawaan 10 per halaman = tiga halaman.
     $page->click('nav[aria-label="Halaman kunjungan pasien"] button[aria-label="Ke halaman berikutnya"]')
-        ->assertSeeIn('[data-test="patient-visit-history-table-info"] [data-slot="pagination-range"]', '11–20 dari 21');
+        ->assertSeeIn('[data-test="patient-visit-history-pagination"] [data-slot="pagination-range"]', '11–20 dari 21');
     expect($page->script('() => new URL(location.href).searchParams.get("page")'))->toBe('2')
         ->and($page->script('() => new URL(location.href).searchParams.get("tab")'))->toBe('visits');
 
     // D-287: tanpa tombol "Cari"; kata cari terkirim otomatis.
     $page->fill('#patient-visits-search', 'drg. Rina')
         ->assertQueryStringHas('q', 'drg. Rina')
-        ->assertSeeIn('[data-test="patient-visit-history-table-info"] [data-slot="pagination-range"]', '1–10 dari 21')
+        ->assertSeeIn('[data-test="patient-visit-history-pagination"] [data-slot="pagination-range"]', '1–10 dari 21')
         ->assertValue('#patient-visits-search', 'drg. Rina');
     expect($page->script('() => new URL(location.href).searchParams.get("tab")'))->toBe('visits')
         ->and($page->script('() => new URL(location.href).searchParams.get("q")'))->toBe('drg. Rina')

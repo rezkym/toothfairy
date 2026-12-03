@@ -97,7 +97,7 @@ describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
         expect(
             screen.getByRole('heading', { name: 'Lampiran kunjungan' }),
         ).toBeTruthy();
-        // D-288: "{n} lampiran" dihapus; wadah <section> berisi <table> bergaris tanpa bar info dan paginasi (D-289 (3)).
+        // D-288: "{n} lampiran" dihapus; wadah <section> berisi <table> bergaris tanpa baris bawah paginasi (D-289 (3)).
         expect(screen.queryByText('2 lampiran')).toBeNull();
         expect(byTest('medical-file-list').tagName).toBe('SECTION');
         expect(byTest('medical-file-table').tagName).toBe('TABLE');

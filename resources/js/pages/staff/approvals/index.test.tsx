@@ -128,6 +128,35 @@ describe('staff/approvals aksi massal (D-271)', () => {
         ).not.toBeNull();
     });
 
+    it('D-331 (R4): kartu aksi massal tampil SESUDAH baris atas tabel (filter, Baris per halaman + Cari, lalu kartu, lalu tabel); bar atas tidak terpecah saat baris dicentang', () => {
+        renderPage();
+        check('Siti Aminah');
+
+        const filters = document.querySelector(
+            '[data-slot="data-table-filters"]',
+        );
+        const top = document.querySelector('[data-slot="data-table-top"]');
+        const table = document.querySelector(
+            '[data-test="approval-priority-table"]',
+        );
+        const follows = (a: Element | null, b: Element | null): boolean =>
+            Boolean(
+                a &&
+                b &&
+                a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+
+        expect(bar()?.previousElementSibling).toBe(top);
+        expect(follows(filters, top)).toBe(true);
+        expect(follows(top, bar())).toBe(true);
+        expect(follows(bar(), table)).toBe(true);
+        // Baris "Baris per halaman" dan kolom cari tetap berdampingan di baris atas yang sama.
+        expect(
+            top?.querySelector('[data-slot="data-table-per-page"]'),
+        ).not.toBeNull();
+        expect(top?.querySelector('input[type="search"]')).not.toBeNull();
+    });
+
     it('tombol membuka dialog konfirmasi bernama jumlah; "Kembali" tidak mengirim apa pun dan pilihan tetap', () => {
         renderPage();
         check('Siti Aminah');

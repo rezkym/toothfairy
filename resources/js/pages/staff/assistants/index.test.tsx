@@ -18,9 +18,14 @@ import type { ReactNode } from 'react';
 import { singlePage } from '@/components/paginated';
 import Assistants from '@/pages/staff/assistants/index';
 
+const { pageState, routerGet } = vi.hoisted(() => ({
+    pageState: { url: '/staff/assistants' },
+    routerGet: vi.fn(),
+}));
+
 vi.mock('@inertiajs/react', () => ({
-    router: { delete: vi.fn(), post: vi.fn(), get: vi.fn() },
-    usePage: () => ({ url: '/staff/assistants', props: { errors: {} } }),
+    router: { delete: vi.fn(), post: vi.fn(), get: routerGet },
+    usePage: () => ({ url: pageState.url, props: { errors: {} } }),
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
         <a href={href}>{children}</a>
     ),
@@ -57,6 +62,8 @@ function invite(overrides: Partial<Invite>): Invite {
 }
 
 beforeEach(() => {
+    pageState.url = '/staff/assistants';
+    routerGet.mockReset();
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener: () => {},
@@ -164,5 +171,229 @@ describe('staff/assistants — tabel Undangan (D-237 butir 4)', () => {
         expect(screen.getByRole('dialog').textContent).not.toContain(
             '********',
         );
+    });
+});
+
+// Harapan: D-330 (keputusan user 1 Des 2026) — Asisten dan Undangan berdampingan mulai 768px; di ponsel satu daftar sekali waktu
+// lewat segmen "Asisten (n) | Undangan (n)"; pilihan disimpan di URL (`?tab=undangan`, bawaan tanpa kunci).
+function pageWith(total: { assistants: number; invites: number }) {
+    const assistants = singlePage([]);
+    const invites = singlePage([invite({ id: 1 })]);
+
+    return render(
+        <Assistants
+            assistants={{
+                ...assistants,
+                meta: { ...assistants.meta, total: total.assistants },
+            }}
+            invites={{
+                ...invites,
+                meta: { ...invites.meta, total: total.invites },
+            }}
+            filters={{ q: null }}
+            branches={[{ id: 1, name: 'Cabang Cempaka' }]}
+            inviteSettings={{
+                valid_days_default: 7,
+                valid_days_min: 1,
+                valid_days_max: 30,
+            }}
+        />,
+    );
+}
+
+function section(heading: 'assistants-h' | 'invites-h'): HTMLElement {
+    return document.querySelector(
+        `[aria-labelledby="${heading}"]`,
+    ) as HTMLElement;
+}
+
+describe('staff/assistants — dua kolom dan segmen ponsel (D-330)', () => {
+    it('segmen bernama "Tampilkan daftar" berisi dua item dengan jumlah dari meta.total masing-masing', () => {
+        pageWith({ assistants: 7, invites: 3 });
+
+        const group = screen.getByRole('radiogroup', {
+            name: 'Tampilkan daftar',
+        });
+        const items = within(group).getAllByRole('radio');
+
+        expect(items.map((item) => item.textContent)).toEqual([
+            'Asisten (7)',
+            'Undangan (3)',
+        ]);
+        expect(group.className).toContain('md:hidden');
+    });
+
+    it('bawaan Asisten: item aktif terbaca lewat aria-checked, daftar Undangan tersembunyi di ponsel', () => {
+        pageWith({ assistants: 7, invites: 3 });
+
+        expect(
+            screen
+                .getByRole('radio', { name: 'Asisten (7)' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(
+            screen
+                .getByRole('radio', { name: 'Undangan (3)' })
+                .getAttribute('aria-checked'),
+        ).toBe('false');
+        expect(section('assistants-h').classList.contains('hidden')).toBe(
+            false,
+        );
+        expect(section('invites-h').classList.contains('hidden')).toBe(true);
+        expect(section('invites-h').classList.contains('md:block')).toBe(true);
+    });
+
+    it('item aktif memakai pil --tab-active dan huruf tebal; item tinggi 44px di ponsel', () => {
+        pageWith({ assistants: 7, invites: 3 });
+        const active = screen.getByRole('radio', { name: 'Asisten (7)' });
+
+        expect(active.className).toContain('data-[state=on]:bg-tab-active');
+        expect(active.className).toContain(
+            'data-[state=on]:text-primary-foreground',
+        );
+        expect(active.className).toContain('data-[state=on]:font-semibold');
+        expect(active.className).toContain('h-11');
+    });
+
+    it('memilih Undangan: router.get ke halaman dengan kunci tab=undangan, semua kunci query lain terbawa', () => {
+        pageState.url =
+            '/staff/assistants?q=cempaka&assistants_sort=name&assistants_direction=desc&assistants_page=2&invites_per_page=20';
+        pageWith({ assistants: 7, invites: 3 });
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Undangan (3)' }));
+
+        expect(routerGet).toHaveBeenCalledTimes(1);
+        expect(routerGet).toHaveBeenCalledWith(
+            '/staff/assistants',
+            {
+                q: 'cempaka',
+                assistants_sort: 'name',
+                assistants_direction: 'desc',
+                assistants_page: '2',
+                invites_per_page: '20',
+                tab: 'undangan',
+            },
+            expect.objectContaining({
+                preserveState: true,
+                preserveScroll: true,
+            }),
+        );
+        expect(routerGet.mock.calls[0][2]).not.toHaveProperty('replace', true);
+    });
+
+    it('?tab=undangan: Undangan terpilih, daftar Asisten tersembunyi di ponsel dan keduanya tetap tampil mulai 768px', () => {
+        pageState.url = '/staff/assistants?tab=undangan';
+        pageWith({ assistants: 7, invites: 3 });
+
+        expect(
+            screen
+                .getByRole('radio', { name: 'Undangan (3)' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(section('assistants-h').classList.contains('hidden')).toBe(true);
+        expect(section('assistants-h').classList.contains('md:block')).toBe(
+            true,
+        );
+        expect(section('invites-h').classList.contains('hidden')).toBe(false);
+    });
+
+    it('memilih Asisten dari Undangan membuang kunci tab (bawaan tanpa kunci) dan mempertahankan kunci lain', () => {
+        pageState.url = '/staff/assistants?tab=undangan&q=a&invites_page=2';
+        pageWith({ assistants: 7, invites: 3 });
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Asisten (7)' }));
+
+        expect(routerGet).toHaveBeenCalledWith(
+            '/staff/assistants',
+            { q: 'a', invites_page: '2' },
+            expect.objectContaining({ preserveState: true }),
+        );
+    });
+
+    it('nilai tab yang tidak dikenal dibaca sebagai Asisten', () => {
+        pageState.url = '/staff/assistants?tab=lain';
+        pageWith({ assistants: 7, invites: 3 });
+
+        expect(
+            screen
+                .getByRole('radio', { name: 'Asisten (7)' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(section('invites-h').classList.contains('hidden')).toBe(true);
+    });
+
+    it('menekan item yang sudah aktif tidak mengosongkan pilihan dan tidak memuat ulang', () => {
+        pageWith({ assistants: 7, invites: 3 });
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Asisten (7)' }));
+
+        expect(routerGet).not.toHaveBeenCalled();
+        expect(
+            screen
+                .getByRole('radio', { name: 'Asisten (7)' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+    });
+
+    it('dua seksi berdampingan mulai 768px dengan jarak antarkartu; judul seksi sr-only di ponsel dan terlihat mulai 768px', () => {
+        pageWith({ assistants: 7, invites: 3 });
+        const grid = section('assistants-h').parentElement as HTMLElement;
+
+        expect(section('invites-h').parentElement).toBe(grid);
+        for (const token of [
+            'grid',
+            'md:grid-cols-2',
+            'md:gap-x-4',
+            'md:items-start',
+        ]) {
+            expect(grid.classList.contains(token)).toBe(true);
+        }
+        for (const id of ['assistants-heading', 'invites-heading']) {
+            const heading = document.querySelector(
+                `[data-test="${id}"]`,
+            ) as HTMLElement;
+
+            // `max-md:sr-only` (bukan `sr-only md:not-sr-only`): `not-sr-only` memasang `margin: 0` yang mengalahkan `space-y-3` seksi
+            // sehingga jarak judul ke isi kolom hilang mulai 768px.
+            expect(heading.classList.contains('max-md:sr-only')).toBe(true);
+            expect(heading.className).not.toContain('not-sr-only');
+            expect(heading.getAttribute('tabindex')).toBe('-1');
+        }
+    });
+
+    it('urutan DOM: bar cari, segmen, lalu dua seksi; bar cari satu untuk keduanya', () => {
+        pageWith({ assistants: 7, invites: 3 });
+        const search = document.querySelector(
+            '#assistant-search',
+        ) as HTMLElement;
+        const group = screen.getByRole('radiogroup', {
+            name: 'Tampilkan daftar',
+        });
+
+        expect(document.querySelectorAll('input[type="search"]')).toHaveLength(
+            1,
+        );
+        expect(
+            search.compareDocumentPosition(group) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            group.compareDocumentPosition(section('assistants-h')) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('kedua tabel memakai bentuk ringkas mengikuti lebar kolom (layout container)', () => {
+        pageWith({ assistants: 7, invites: 3 });
+
+        for (const id of ['assistant-table', 'invite-table']) {
+            const table = document.querySelector(
+                `[data-test="${id}"]`,
+            ) as HTMLElement;
+
+            expect(table.closest('.\\@container')).not.toBeNull();
+            expect(table.classList.contains('@table:table')).toBe(true);
+            expect(table.classList.contains('md:table')).toBe(false);
+        }
     });
 });

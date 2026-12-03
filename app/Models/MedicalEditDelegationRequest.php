@@ -6,6 +6,7 @@ use App\Enums\DelegationRequestStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\MedicalEditDelegationRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,6 +61,16 @@ class MedicalEditDelegationRequest extends Model
     public function medicalEditDelegation(): BelongsTo
     {
         return $this->belongsTo(MedicalEditDelegation::class);
+    }
+
+    /**
+     * Permintaan yang menunggu keputusan dokter: satu sumber untuk angka menu samping, pil tab Permintaan, dan daftar dokter [D-122, D-333].
+     *
+     * @param  Builder<MedicalEditDelegationRequest>  $query
+     */
+    public function scopePending(Builder $query): void
+    {
+        $query->where('status', DelegationRequestStatus::Pending);
     }
 
     public function ensurePending(): void

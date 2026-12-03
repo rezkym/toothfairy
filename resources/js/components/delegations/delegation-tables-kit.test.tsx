@@ -122,6 +122,7 @@ describe('Tabel delegasi memakai ui/table (D-255)', () => {
     it('DelegationRequestTable: tabel kit dan nama permintaan adalah Button kit', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([REQUEST])}
                 onOpen={vi.fn()}
             />,
@@ -151,6 +152,7 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
         truncateText();
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([REQUEST])}
                 onOpen={vi.fn()}
             />,
@@ -186,6 +188,7 @@ describe('Teks panjang memakai "Tampilkan selengkapnya" (D-255)', () => {
     it('teks pendek tidak menampilkan tombol', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([{ ...REQUEST, reason: 'Singkat.' }])}
                 onOpen={vi.fn()}
             />,

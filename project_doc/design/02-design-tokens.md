@@ -155,7 +155,7 @@ Sumber gutter dan padding lembar: `layouts/app/app-sidebar-layout.tsx` (`px-2 md
 | Baris tabel satu baris [D-298] | 48px mulai 768px (`ui/table`, sel `md:h-12`) | di bawah 768px menjadi daftar dua baris, tinggi **minimal 64px** (`min-h-16`); **diukur pada baris (`tr`)**, bukan pada tautan atau tombol di dalamnya (lihat 04 §7.1) |
 | Tombol aksi di baris tabel [D-297] | 32px mulai 768px (`h-11 md:h-8`) | 44px |
 | Sel kalender pemilih tanggal [D-299 i3] | 36px (`--cell-size` = `--spacing(9)`, `components/ui/calendar.tsx:32`), di bawah tinggi kontrol 40px tetapi ≥24px (WCAG 2.2 AA 2.5.8) | 44px (`--spacing(11)`) |
-| Tombol paginasi dan pemilih "Baris per halaman" (`ui/pagination`, `data-table-info-bar`) [D-294] | 40px (`size-10`, `min-w-10`) | 44px (`size-11`, `min-w-11`) |
+| Tombol paginasi dan pemilih "Baris per halaman" (`ui/pagination`, `data-table-per-page` [D-331]; ~~`data-table-info-bar`~~) [D-294] | 40px (`size-10`, `min-w-10`) | 44px (`size-11`, `min-w-11`) |
 | Baris daftar dua baris (ikon + judul + deskripsi, seperti PNG) | 64–72px | 64–72px |
 | Item sidebar | 40px | — (diganti bottom nav / sheet) |
 | Item bottom nav pasien | 56px tinggi bar | — |
@@ -235,6 +235,8 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
 | `2xl` | 1536px | Desktop sangat lebar; dipakai bar filter `staff/reports/index` satu baris (keputusan user, D-210) |
 
 Tiga lebar uji wajib: **390px, 768px, 1440px** (`08-testing.md`).
+
+- **Breakpoint container `table` [D-330]:** `--container-table: 35rem` (560px) di `@theme` `resources/css/app.css` menghasilkan varian `@table:` (lebar kolom ≥560px) dan `@max-table:`; dipakai hanya `ui/table` dan bagian Data Table yang mengikuti opsi `layout="container"` (`design/04` §7.1a). Alasan nilai: tabel Asisten dan Undangan butuh 507–546px; kolom `staff/assistants` = 336px di layar 768 dan 1024px, 464px di 1280px, 544px di 1440px, 560px di ±1472px, 624px di 1600px. Tailwind v4 juga membuat utilitas `max-w-table` dari token ini; **tidak boleh dipakai untuk hal lain**. **[D-332]** Token tidak berubah: `staff/delegations` memakai ambang yang sama untuk empat tabelnya; tabel yang tidak muat di kolom 560px (Delegasi dokter 437px, Permintaan dokter 391px, Delegasi asisten 354px, Permintaan saya 389px setelah Field/Cabang/Alasan disembunyikan; sisa di kolom 560px 123/169/206/171px, koreksi R5 atas angka W5) tidak memerlukan token kedua.
 
 ## 12. Pemetaan ke CSS tema (M0; nilai tema diganti T12.1 [D-252])
 

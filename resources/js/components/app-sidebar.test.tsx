@@ -1397,3 +1397,49 @@ describe('AppSidebar Admin cabang melihat Cabang dan Dokter (MT-T10.4-02, D-242 
         expect(screen.getByRole('link', { name: 'Dokter' })).not.toBeNull();
     });
 });
+
+// Harapan: D-332 (keputusan user 2 Des 2026, "Ya, notifikasi + menu"): menu Delegasi jalur dokter membawa `?tab=permintaan` selama
+// ada permintaan menunggu (di ponsel mendarat di segmen Permintaan); hitungan 0 = alamat polos; jalur asisten selalu polos.
+describe('AppSidebar item Delegasi membawa segmen Permintaan (D-332)', () => {
+    it('dokter dengan hitungan > 0: href /staff/delegations?tab=permintaan, data-test dan badge tidak berubah', () => {
+        mocks.pendingDelegationRequestsCount = 2;
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['assistants.manage'],
+        });
+
+        const link = screen.getByRole('link', { name: 'Delegasi, 2 menunggu' });
+
+        expect(link.getAttribute('href')).toBe(
+            '/staff/delegations?tab=permintaan',
+        );
+        expect(link.getAttribute('data-test')).toBe('nav-doctor-delegations');
+        expect(
+            document.querySelector('[data-test="nav-doctor-delegations-badge"]')
+                ?.textContent,
+        ).toBe('2');
+    });
+
+    it('dokter dengan hitungan 0: href polos /staff/delegations', () => {
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['assistants.manage'],
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Delegasi' }).getAttribute('href'),
+        ).toBe('/staff/delegations');
+    });
+
+    it('asisten tetap polos walau hitungan bersama > 0', () => {
+        mocks.pendingDelegationRequestsCount = 3;
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: ['medical-records.request-change'],
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Delegasi' }).getAttribute('href'),
+        ).toBe('/staff/delegations');
+    });
+});

@@ -74,8 +74,8 @@ function sessionPage(string $query = '?date='.SESSION_DATE, int $width = 1440): 
     return visit('/staff/sessions'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-// D-291: rentang "1–10 dari N" di bar info atas tabel sesi.
-const SESSION_RANGE = '[data-test="session-table-info"] [data-slot="pagination-range"]';
+// D-291: rentang "1–10 dari N" di baris bawah tabel sesi.
+const SESSION_RANGE = '[data-test="session-table-pagination"] [data-slot="pagination-range"]';
 
 function sessionHorizontalScroll(): string
 {
@@ -88,7 +88,7 @@ function pickSessionOption(mixed $page, string $field, string $label): mixed
     return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
-it('SCHED-08, D-102, D-288, D-291, D-292: h1, judul, filter berlabel di pemicu, tombol utama, rentang bar info, kolom tabel, dan isi baris', function () {
+it('SCHED-08, D-102, D-288, D-291, D-292: h1, judul, filter berlabel di pemicu, tombol utama, rentang baris bawah, kolom tabel, dan isi baris', function () {
     $owner = sessionDoctor();
     $session = ownerSession($owner, attributes: ['capacity' => 5]);
     Appointment::factory()->count(2)->create(['appointment_session_id' => $session->id]);
@@ -103,7 +103,7 @@ it('SCHED-08, D-102, D-288, D-291, D-292: h1, judul, filter berlabel di pemicu, 
         ->assertSeeIn('#filter-branch', 'Cabang: Semua')
         ->assertAttribute('#filter-branch', 'aria-label', 'Cabang')
         ->assertSeeIn('@add-session-button', 'Buat sesi manual')
-        // D-288: teks "1 sesi" dihapus; jumlah tetap terbaca di rentang bar info.
+        // D-288: teks "1 sesi" dihapus; jumlah tetap terbaca di rentang baris bawah.
         ->assertSeeIn(SESSION_RANGE, '1–1 dari 1')
         ->assertSeeIn(SESSION_TABLE.' thead [aria-label="Urutkan Tanggal"]', 'Tanggal')
         ->assertSeeIn(SESSION_TABLE.' thead', 'Jam')

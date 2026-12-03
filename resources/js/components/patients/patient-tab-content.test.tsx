@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -9,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { staffPatientFollowUp } from '@/components/follow-ups/follow-up-fixture';
 import { staffPatientMedicalFile } from '@/components/medical-files/medical-file-fixture';
 import { singlePage } from '@/components/paginated';
@@ -40,6 +42,11 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    stubMatchMedia();
+});
+
 beforeEach(() => {
     get.mockReset();
     pageProps.current = { errors: {} };
@@ -58,7 +65,7 @@ afterEach(cleanup);
 
 // D-255, jawaban orchestrator Q4/Q5/Q6: tab Kunjungan, Kontrol, Lampiran + kolom cari `q` + paginasi bersama; tab aktif di URL
 // (`?tab=`) dibawa saat mencari; kata cari memilih kalimat kosong "tidak ditemukan". D-289: ketiga tab = Data Table bergaris
-// (bukan daftar baris); D-288: tanpa teks jumlah "{n} kunjungan/jadwal kontrol/lampiran" (rentang di bar info, D-291);
+// (bukan daftar baris); D-288: tanpa teks jumlah "{n} kunjungan/jadwal kontrol/lampiran" (rentang di baris bawah, D-291);
 // D-287: cari otomatis (Enter langsung), minimal 2 huruf; `PatientTabContent` tanpa prop `timeZone` (sel membaca
 // `clinicTimezone` lewat `usePage()`).
 const PATIENT: StaffPatient = {
@@ -111,7 +118,7 @@ function manyPages<T>(rows: T[], total: number): Paginated<T> {
 }
 
 describe('PatientTabContent (D-255)', () => {
-    it('D-287, D-288, D-289: tab Kunjungan: kolom cari dokter/cabang, mencari (Enter) mengirim tab + q, tanpa total tetapi rentang di bar info, paginasi bernomor', () => {
+    it('D-287, D-288, D-289: tab Kunjungan: kolom cari dokter/cabang, mencari (Enter) mengirim tab + q, tanpa total tetapi rentang di baris bawah, paginasi', () => {
         renderTab({ visits: manyPages([staffVisitHistoryItem()], 22) });
 
         const field = screen.getByLabelText('Cari kunjungan');
@@ -119,7 +126,7 @@ describe('PatientTabContent (D-255)', () => {
         expect(screen.queryByText('22 kunjungan')).toBeNull();
         expect(
             document
-                .querySelector('[data-test="patient-visit-history-table-info"]')
+                .querySelector('[data-test="patient-visit-history-pagination"]')
                 ?.querySelector('[data-slot="pagination-range"]')?.textContent,
         ).toBe('1–1 dari 22');
         expect(

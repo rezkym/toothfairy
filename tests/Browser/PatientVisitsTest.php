@@ -101,8 +101,8 @@ it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f], D-289: 
         ->toBe(["patient-visit-{$mine->id}", "patient-visit-{$childVisit->id}"])
         ->and($page->script('() => [...document.querySelectorAll(\''.MEMBER_CHIPS.' a\')].map((a) => a.textContent.trim())'))
         ->toBe(['Semua', 'Budi Pemilik', 'Dodi Pemilik'])
-        // Tanpa tombol utama (design/06 §3 Aksi utama "—"). D-289: tombol aksi "Lihat" kini di kolom baris tabel, tidak dihitung.
-        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\') && !button.closest(\'tbody\')).length'))->toBe(0);
+        // Tanpa tombol utama (design/06 §3 Aksi utama "—"). D-289: tombol aksi "Lihat" kini di kolom baris tabel dan tombol paginasi `« ‹ › »` (D-304, tombol outline) tidak dihitung.
+        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\') && !button.closest(\'tbody\') && !button.closest(\'[data-slot="pagination"]\')).length'))->toBe(0);
 
     $page->click(MEMBER_CHIPS.' a:has-text("Dodi Pemilik")')
         ->assertScript('window.location.search', "?patient={$child->id}")
@@ -197,16 +197,23 @@ it('08-testing §5A, design/07 §5, D-114 [D-192], D-287, D-289, D-291: keyboard
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->script("() => document.querySelector('".MEMBER_CHIPS." li:last-child a').focus()");
     // Dua langkah ditambah atas izin orchestrator (D-255, kolom cari baru): kolom cari lalu perhentian berikutnya; harapan lain tetap.
-    // D-287: tombol "Cari" dihapus; D-291: perhentian setelah kolom cari = "Baris per halaman" di bar info di atas tabel.
+    // D-287: tombol "Cari" dihapus; D-331: bar atas dua baris — "Baris per halaman" (kiri) mendahului kolom cari (kanan) di baris
+    // yang sama, jadi setelah chip anggota: "Baris per halaman" → kolom cari → baris kunjungan (harapan letak lama diubah atas
+    // izin user, D-331; sebelumnya D-304: "Baris per halaman" sesudah tabel).
     $page->keys(MEMBER_CHIPS.' li:last-child a', ['Tab'])
-        ->assertScript('document.activeElement.id', 'visit-search')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('#visit-search', ['Tab'])
         ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+        ->assertScript('document.activeElement.id', 'visit-search')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     // D-289: baris kini `<tr>` (dulu `<li>`).
-    $page->keys('[data-test="patient-visits-info"] [role="combobox"]:focus', ['Tab'])
+    $page->keys('#visit-search', ['Tab'])
         ->assertScript('document.activeElement.closest("tr")?.dataset.test', "patient-visit-{$mine->id}")
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    // Riwayat berisi dua baris (kunjungan sendiri dan anggota keluarga): Tab berikutnya = baris terakhir ("Baris per halaman"
+    // tidak lagi menyusul sesudah tabel, D-331).
+    $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Tab'])
+        ->assertScript('document.activeElement.closest("tbody tr:last-child") !== null', true)
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys("[data-test=\"patient-visit-{$mine->id}\"] a", ['Enter'])->assertPathIs("/visits/{$mine->id}");
 

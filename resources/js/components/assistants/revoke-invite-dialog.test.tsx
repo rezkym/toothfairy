@@ -137,3 +137,35 @@ describe('RevokeInviteDialog (D-237 butir 4)', () => {
         expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
 });
+
+// D-330: query halaman `staff/assistants` ikut permintaan DELETE agar server kembali ke segmen/halaman/cari yang sama.
+describe('RevokeInviteDialog — query halaman (D-330)', () => {
+    it('query halaman ditambahkan ke alamat DELETE; tanpa query alamat polos', () => {
+        const { unmount } = render(
+            <RevokeInviteDialog
+                target={TARGET}
+                open
+                onOpenChange={onOpenChange}
+                onCloseAutoFocus={() => {}}
+                query={{ tab: 'undangan', q: 'cempaka', invites_page: '2' }}
+            />,
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Batalkan undangan' }),
+        );
+
+        expect(del.mock.calls[0][0]).toBe(
+            '/staff/assistant-invites/12?tab=undangan&q=cempaka&invites_page=2',
+        );
+        unmount();
+        del.mockReset();
+
+        renderDialog();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Batalkan undangan' }),
+        );
+
+        expect(del.mock.calls[0][0]).toBe('/staff/assistant-invites/12');
+    });
+});

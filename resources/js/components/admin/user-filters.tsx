@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import type { RoleOption } from '@/components/admin/user-options';
 import { DataTableFilterSelect } from '@/components/data-table/data-table-filter-select';
 import {
@@ -22,9 +23,12 @@ const USER_FILTER_KEYS = [ROLE_KEY];
 export function UserFilters({
     role,
     roleOptions,
+    children,
 }: {
     role: string | null;
     roleOptions: RoleOption[];
+    /** Tabel berpaginasi pengguna: kolom cari tampil di baris atasnya (D-331); tanpa children kolom cari di baris sendiri. */
+    children?: ReactNode;
 }) {
     const { url } = usePage();
 
@@ -63,6 +67,8 @@ export function UserFilters({
                     }
                 />
             }
-        />
+        >
+            {children}
+        </DataTableToolbar>
     );
 }

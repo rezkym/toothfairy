@@ -39,8 +39,8 @@ function uamPage(int $width = 1440, string $path = '/admin/users'): mixed
     return visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-// D-291, D-294: rentang di bar info atas tabel; tombol paginasi bernomor di `user-pagination`.
-const UAM_RANGE = '[data-test="user-table-info"] [data-slot="pagination-range"]';
+// D-291, D-294: rentang di baris bawah tabel; tombol paginasi di `user-pagination`.
+const UAM_RANGE = '[data-test="user-pagination"] [data-slot="pagination-range"]';
 const UAM_PAGINATION = '[data-test="user-pagination"]';
 
 function uamHorizontalScroll(): string
@@ -67,7 +67,7 @@ function uamMenuItems(mixed $page, int $userId): array
     return $page->script('() => [...document.querySelectorAll(\'[role="menu"] [role="menuitem"]\')].map((item) => item.textContent.trim())');
 }
 
-it('ACCESS-08, D-214 a, D-287, D-288, D-291: bar atas — kolom cari (label sr-only, tanpa tombol Cari) + filter "Role: Semua" + rentang di bar info; satu tombol utama tetap "Tambah pengguna"', function () {
+it('ACCESS-08, D-214 a, D-287, D-288, D-291: bar atas — kolom cari (label sr-only, tanpa tombol Cari) + filter "Role: Semua" + rentang di baris bawah; satu tombol utama tetap "Tambah pengguna"', function () {
     uamSuperadmin();
     uamUser('Budi Pasien', 'patient', '628111222333');
 
@@ -141,14 +141,14 @@ it('ACCESS-08, D-213 g, D-214 a, D-287, D-288, D-291: filter role langsung mengu
         ->assertPresent("@user-{$doctor->id}");
 });
 
-it('ACCESS-08, D-213 g, D-214 a, D-286, D-294: paginasi bawaan 10 per halaman dengan rentang di bar info, tombol bernomor, dan page di URL', function () {
+it('ACCESS-08, D-213 g, D-214 a, D-286, D-294: paginasi bawaan 10 per halaman dengan rentang di baris bawah, tombol paginasi, dan page di URL', function () {
     uamSuperadmin();
     User::factory()->count(25)->create();
 
     $page = uamPage();
     expect(uamRowNames($page))->toHaveCount(10);
     $page->assertSeeIn(UAM_RANGE, '1–10 dari 26')
-        ->assertAttribute(UAM_PAGINATION, 'aria-label', 'Halaman daftar pengguna')
+        ->assertAttribute(UAM_PAGINATION.' nav', 'aria-label', 'Halaman daftar pengguna')
         ->assertAttribute(UAM_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '');
 
     $page->click(UAM_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')->assertQueryStringHas('page', '2')
@@ -407,7 +407,7 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8, D-286, D-294: tanpa scroll h
             ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#user-search").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#user-role-filter").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
-            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="user-pagination"] button[aria-label="Ke halaman berikutnya"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="user-pagination"] button[aria-label="Ke halaman berikutnya"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}") // D-304, D-297: tombol paginasi 44px ponsel / 32px mulai 768px
             ->and($page->script("() => document.querySelector('[data-test=\"user-{$long->id}-menu\"]').offsetHeight"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
         if ($width < 768) {
             expect($page->script('() => getComputedStyle(document.querySelector("[data-test=\"user-table\"] thead")).position'))->toBe('absolute', "lebar {$width}")

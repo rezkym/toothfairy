@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -9,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
 import { singlePage } from '@/components/paginated';
 import FollowUpIndex from '@/pages/patient/follow-ups/index';
@@ -37,6 +39,11 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    stubMatchMedia();
+});
+
 beforeEach(() => {
     get.mockReset();
     pageProps.current = { errors: {} };
@@ -58,8 +65,8 @@ afterEach(() => {
 
 // D-255, jawaban orchestrator Q4/Q6: Jadwal kontrol + kolom cari (anggota, dokter, cabang; Saran kontrol tidak dicari) +
 // paginasi bersama; tombol utama "Daftar ke dokter" tetap satu-satunya tombol utama (design/04). D-289: daftar = Data Table
-// bergaris (`PatientFollowUpTable`, bukan daftar baris); D-287: cari otomatis (Enter langsung); D-291, D-294: rentang di bar
-// info, paginasi bernomor.
+// bergaris (`PatientFollowUpTable`, bukan daftar baris); D-287: cari otomatis (Enter langsung); D-291, D-294: rentang di baris
+// bawah, paginasi.
 describe('patient/follow-ups/index (D-255)', () => {
     it('D-287, D-289: kolom cari anggota/dokter/cabang mengirim q (Enter); tombol utama tetap ada', () => {
         render(
@@ -86,7 +93,7 @@ describe('patient/follow-ups/index (D-255)', () => {
         );
     });
 
-    it('D-291, D-294: paginasi bernomor di bawah daftar, rentang "1–10 dari 25" di bar info; kosong dengan kata cari = "tidak ditemukan"', () => {
+    it('D-291, D-294: paginasi di bawah daftar, rentang "1–10 dari 25" di baris bawah; kosong dengan kata cari = "tidak ditemukan"', () => {
         const { unmount } = render(
             <FollowUpIndex
                 followUps={{

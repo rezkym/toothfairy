@@ -19,8 +19,10 @@ import {
     useApprovalTable,
 } from '@/components/appointments/approval-table';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
-import { DataTableSelectionSummary } from '@/components/data-table/data-table';
-import { DataTableInfoBar } from '@/components/data-table/data-table-info-bar';
+import {
+    DataTableSelectionSummary,
+    DataTableTopRow,
+} from '@/components/data-table/data-table';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
@@ -70,7 +72,8 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
     const selected =
         approvals.data.find((approval) => approval.id === sheet.id) ?? null;
     const { priority, others } = splitByPriority(approvals.data);
-    // Satu paginator untuk kedua tabel: bar info (atas) dan `DataTablePagination` (bawah) dipasang sekali memakai model `othersTable`.
+    // Satu paginator untuk kedua tabel: baris atas `DataTableTopRow` ("Urutkan menurut" ponsel, "Baris per halaman", kolom cari
+    // dari toolbar, ringkasan pilihan; D-331) dan `DataTablePagination` (bawah) dipasang sekali memakai model `othersTable`.
     const priorityTable = useApprovalTable(priority, approvals);
     const othersTable = useApprovalTable(others, approvals);
     // Aksi massal (D-271): pilihan kedua tabel digabung; prioritas dulu, urutan baris.
@@ -119,7 +122,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
         </p>
     );
 
-    // "Urutkan menurut" (ponsel) cukup sekali, di bar info atas; kedua tabel tidak memasangnya.
+    // "Urutkan menurut" (ponsel) cukup sekali, di baris atas; kedua tabel tidak memasangnya.
     const table = (model: typeof priorityTable, testId: string) => (
         <ApprovalTable
             testId={testId}
@@ -161,75 +164,80 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                             errors={errors}
                         />
                     }
-                />
-
-                <section
-                    data-test="approval-list"
-                    tabIndex={-1}
-                    aria-label="Daftar persetujuan"
-                    className="space-y-3 outline-hidden"
                 >
-                    <ApprovalSelectedActions
-                        ids={selectedIds}
-                        onDone={() => {
-                            priorityTable.select?.clear();
-                            othersTable.select?.clear();
-                        }}
-                    />
+                    <section
+                        data-test="approval-list"
+                        tabIndex={-1}
+                        aria-label="Daftar persetujuan"
+                        className="space-y-3 outline-hidden"
+                    >
+                        <DataTableTopRow
+                            table={othersTable}
+                            showSortSelect={approvals.data.length > 0}
+                            summary={
+                                approvals.data.length > 0 ? (
+                                    <DataTableSelectionSummary
+                                        data-test="approval-selection"
+                                        selected={selectedIds.length}
+                                        total={approvals.data.length}
+                                    />
+                                ) : undefined
+                            }
+                        />
 
-                    <DataTableInfoBar
-                        table={othersTable}
-                        data-test="approval-info"
-                        showSortSelect={approvals.data.length > 0}
-                        summary={
-                            approvals.data.length > 0 ? (
-                                <DataTableSelectionSummary
-                                    data-test="approval-selection"
-                                    selected={selectedIds.length}
-                                    total={approvals.data.length}
-                                />
-                            ) : undefined
-                        }
-                    />
+                        {/* D-331: kartu aksi massal SESUDAH baris atas (bar atas dua baris tetap utuh saat baris dicentang). */}
+                        <ApprovalSelectedActions
+                            ids={selectedIds}
+                            onDone={() => {
+                                priorityTable.select?.clear();
+                                othersTable.select?.clear();
+                            }}
+                        />
 
-                    {approvals.data.length === 0 &&
-                        table(othersTable, 'approval-table')}
+                        {approvals.data.length === 0 &&
+                            table(othersTable, 'approval-table')}
 
-                    {priority.length > 0 && (
-                        <div className="space-y-3">
-                            <Alert
-                                variant="warning"
-                                data-test="approval-priority-alert"
-                            >
-                                <AlertTitle>Sesi hari ini/berjalan</AlertTitle>
-                                <AlertDescription>
-                                    {priorityAlertText(priority.length)}
-                                </AlertDescription>
-                            </Alert>
-                            {table(priorityTable, 'approval-priority-table')}
-                        </div>
-                    )}
-
-                    {others.length > 0 && (
-                        <div className="space-y-3">
-                            {priority.length > 0 && (
-                                <h2
-                                    data-test="approval-other-heading"
-                                    className="pt-3 text-base font-semibold"
+                        {priority.length > 0 && (
+                            <div className="space-y-3">
+                                <Alert
+                                    variant="warning"
+                                    data-test="approval-priority-alert"
                                 >
-                                    Sesi lainnya
-                                </h2>
-                            )}
-                            {table(othersTable, 'approval-table')}
-                        </div>
-                    )}
+                                    <AlertTitle>
+                                        Sesi hari ini/berjalan
+                                    </AlertTitle>
+                                    <AlertDescription>
+                                        {priorityAlertText(priority.length)}
+                                    </AlertDescription>
+                                </Alert>
+                                {table(
+                                    priorityTable,
+                                    'approval-priority-table',
+                                )}
+                            </div>
+                        )}
 
-                    <DataTablePagination
-                        table={othersTable}
-                        label="Halaman daftar persetujuan"
-                        data-test="approval-pagination"
-                    />
-                </section>
+                        {others.length > 0 && (
+                            <div className="space-y-3">
+                                {priority.length > 0 && (
+                                    <h2
+                                        data-test="approval-other-heading"
+                                        className="pt-3 text-base font-semibold"
+                                    >
+                                        Sesi lainnya
+                                    </h2>
+                                )}
+                                {table(othersTable, 'approval-table')}
+                            </div>
+                        )}
+
+                        <DataTablePagination
+                            table={othersTable}
+                            label="Halaman daftar persetujuan"
+                            data-test="approval-pagination"
+                        />
+                    </section>
+                </DataTableToolbar>
             </div>
 
             <ApprovalSheet

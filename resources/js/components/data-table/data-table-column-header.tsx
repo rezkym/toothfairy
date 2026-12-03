@@ -7,6 +7,18 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { sortButtonLabel } from '@/components/data-table/data-table-text';
 import { Button } from '@/components/ui/button';
 import { TableHead } from '@/components/ui/table';
+import { useTableLayout } from '@/components/ui/table-layout';
+import { cn } from '@/lib/utils';
+
+/** Tombol urut di judul dan teks judul ponsel menurut patokan lebar (D-330): literal utuh per layout. */
+const SORT_BUTTON_HIDDEN_CLASS = {
+    viewport: 'max-md:hidden',
+    container: '@max-table:hidden',
+} as const;
+const SORT_TITLE_CLASS = {
+    viewport: 'md:hidden',
+    container: '@table:hidden',
+} as const;
 
 const ARIA_SORT = {
     asc: 'ascending',
@@ -52,6 +64,7 @@ export function DataTableHeadCell<Row extends RowData>({
     sort: ActiveSort | null;
     onSort: (next: ActiveSort | null) => void;
 }) {
+    const layout = useTableLayout();
     const { column } = header;
     const meta = column.columnDef.meta;
     const title = columnTitle(column);
@@ -83,13 +96,13 @@ export function DataTableHeadCell<Row extends RowData>({
                 variant="ghost"
                 size="sm"
                 aria-label={sortButtonLabel(title)}
-                className="-ml-2 max-md:hidden"
+                className={cn('-ml-2', SORT_BUTTON_HIDDEN_CLASS[layout])}
                 onClick={() => onSort(nextSort(sort, column.id))}
             >
                 {title}
                 <SortIcon direction={direction} />
             </Button>
-            <span className="md:hidden">{title}</span>
+            <span className={SORT_TITLE_CLASS[layout]}>{title}</span>
         </TableHead>
     );
 }

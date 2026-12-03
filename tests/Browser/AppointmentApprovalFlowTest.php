@@ -20,8 +20,8 @@ use Carbon\CarbonImmutable;
 const APPROVAL_SIDEBAR_NAV = '[data-sidebar="sidebar"] [data-test="nav-approvals"]';
 const APPROVAL_SHEET = '[data-test="approval-sheet"]';
 const REJECT_DIALOG = '[data-test="reject-dialog"]';
-// D-291, D-294: rentang "1–10 dari N" di bar info atas tabel; tombol paginasi bernomor di `approval-pagination`.
-const APPROVAL_RANGE = '[data-test="approval-info"] [data-slot="pagination-range"]';
+// D-291, D-294: rentang "1–10 dari N" di baris bawah tabel; tombol paginasi di `approval-pagination`.
+const APPROVAL_RANGE = '[data-test="approval-pagination"] [data-slot="pagination-range"]';
 const APPROVAL_PAGINATION = '[data-test="approval-pagination"]';
 
 /** Dokter pemilik praktik di satu cabang WIB. */
@@ -77,7 +77,7 @@ function approvalHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('BOOK-14, D-122, D-288, D-291, D-292: judul, h1, filter berlabel di pemicu, rentang di bar info, kolom tabel, dan isi baris', function () {
+it('BOOK-14, D-122, D-288, D-291, D-292: judul, h1, filter berlabel di pemicu, rentang di baris bawah, kolom tabel, dan isi baris', function () {
     $owner = approvalDoctor();
     $appointment = pendingApproval(approvalSession($owner), 'Siti Aminah', 'RM-2036-00007');
 
@@ -90,7 +90,7 @@ it('BOOK-14, D-122, D-288, D-291, D-292: judul, h1, filter berlabel di pemicu, r
         ->assertSeeIn('#filter-branch', 'Cabang: Semua')
         ->assertAttribute('#filter-branch', 'aria-label', 'Cabang')
         ->assertSeeIn('#filter-date', 'Tanggal: Semua tanggal')
-        // D-288: teks jumlah "1 pendaftaran" dihapus; total tetap terbaca di rentang bar info.
+        // D-288: teks jumlah "1 pendaftaran" dihapus; total tetap terbaca di rentang baris bawah.
         ->assertSeeIn(APPROVAL_RANGE, '1–1 dari 1')
         // D-267 b: judul kolom yang dapat diurutkan tertulis dua kali di DOM (tombol ≥768px, teks <768px), jadi diperiksa lewat teks <thead>.
         ->assertScript('() => ["Pasien", "Sumber", "Sesi", "Diajukan", "Status"].every((title) => document.querySelector(\'[data-test="approval-table"] thead\').textContent.includes(title))', true)
@@ -178,7 +178,7 @@ it('D-121, D-122, D-291, D-292: filter dokter, cabang, dan tanggal (popover kale
         ->assertSeeIn(APPROVAL_RANGE, '1–2 dari 2');
 });
 
-it('D-121, D-122, D-286, D-294, design/04 §7.4: rentang 10 per halaman, paginasi bernomor membuka halaman berikut dan terakhir', function () {
+it('D-121, D-122, D-286, D-294, design/04 §7.4: rentang 10 per halaman, paginasi membuka halaman berikut dan terakhir', function () {
     $owner = approvalDoctor();
     $session = approvalSession($owner, attributes: ['capacity' => 30]);
 
@@ -190,11 +190,11 @@ it('D-121, D-122, D-286, D-294, design/04 §7.4: rentang 10 per halaman, paginas
         ->assertSeeIn(APPROVAL_RANGE, '1–10 dari 21')
         ->assertCount('[data-test="approval-table"] tbody tr', 10)
         ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '')
-        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman 1"]', 'aria-current', 'page')
+        ->assertSeeIn(APPROVAL_PAGINATION, 'Halaman 1 dari 3')
         ->click(APPROVAL_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
         ->assertQueryStringHas('page', '2')
         ->assertSeeIn(APPROVAL_RANGE, '11–20 dari 21')
-        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman 2"]', 'aria-current', 'page')
+        ->assertSeeIn(APPROVAL_PAGINATION, 'Halaman 2 dari 3')
         ->click(APPROVAL_PAGINATION.' button[aria-label="Ke halaman terakhir"]')
         ->assertQueryStringHas('page', '3')
         ->assertSeeIn(APPROVAL_RANGE, '21–21 dari 21')

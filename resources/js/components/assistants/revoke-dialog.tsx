@@ -24,16 +24,18 @@ function RevokeDialogBody({
     target,
     onOpenChange,
     cancelRef,
+    query,
 }: {
     target: RevokeTarget;
     onOpenChange: (open: boolean) => void;
     cancelRef: React.RefObject<HTMLButtonElement | null>;
+    query?: Record<string, string>;
 }) {
     const [processing, setProcessing] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     function confirm() {
-        router.delete(destroy.url(target.id), {
+        router.delete(destroy.url(target.id, { query }), {
             preserveScroll: true,
             onStart: () => {
                 setProcessing(true);
@@ -99,11 +101,17 @@ export function RevokeDialog({
     open,
     onOpenChange,
     onCloseAutoFocus,
+    query,
 }: {
     target: RevokeTarget | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
+    /**
+     * Query halaman yang sedang dipakai (segmen, cari, halaman, urut); ikut permintaan DELETE agar server kembali ke daftar yang
+     * sama (D-330). Server hanya memakai kunci daftar putih.
+     */
+    query?: Record<string, string>;
 }) {
     const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -122,6 +130,7 @@ export function RevokeDialog({
                         target={target}
                         onOpenChange={onOpenChange}
                         cancelRef={cancelRef}
+                        query={query}
                     />
                 )}
             </DialogContent>

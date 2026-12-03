@@ -64,6 +64,7 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            'resources/js/assets/lottie/*.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
             'project_doc/**',

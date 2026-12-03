@@ -103,16 +103,16 @@ export default function Sessions({
                             errors={errors}
                         />
                     }
-                />
-
-                <section className="space-y-3">
-                    <SessionTable
-                        sessions={sessions}
-                        doctors={doctors}
-                        isFiltered={filters.q !== null}
-                        onEdit={(id) => setSheet({ open: true, id })}
-                    />
-                </section>
+                >
+                    <section className="space-y-3">
+                        <SessionTable
+                            sessions={sessions}
+                            doctors={doctors}
+                            isFiltered={filters.q !== null}
+                            onEdit={(id) => setSheet({ open: true, id })}
+                        />
+                    </section>
+                </DataTableToolbar>
             </div>
 
             <SessionSheet

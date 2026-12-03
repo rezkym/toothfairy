@@ -9,7 +9,7 @@ import { index } from '@/routes/staff/assistants';
 
 /**
  * Tabel undangan (design/06 §4, ACCESS-03; teks D-84, D-249; D-265): Data Table dengan urut kolom (cabang, kedaluwarsa),
- * paginasi `invites_page`, dan "Batalkan" untuk undangan `can_revoke`. Ponsel: daftar dua baris.
+ * paginasi `invites_page`, dan "Batalkan" untuk undangan `can_revoke`. Ponsel dan kolom sempit: daftar dua baris (layout container, D-330).
  */
 export function InviteTable({
     invites,
@@ -34,6 +34,7 @@ export function InviteTable({
         <RevokeActionProvider value={{ onRevoke }}>
             <DataTable
                 table={table}
+                layout="container"
                 data-test="invite-table"
                 emptyState={
                     <p data-test="invite-empty">

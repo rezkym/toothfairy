@@ -276,7 +276,7 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
         expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
-    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor "Halaman daftar pasien", rentang "1–10 dari 32" di bar info, pindah halaman lewat router.get', () => {
+    it('D-291, D-294: lebih dari satu halaman: paginasi "Halaman daftar pasien", rentang "1–10 dari 32" di baris bawah, pindah halaman lewat router.get', () => {
         pageState.url = '/staff/patients?q=siti';
         renderTable([SITI], true, {
             data: [SITI],
@@ -297,15 +297,11 @@ describe('PatientTable sebagai Data Table (D-265)', () => {
 
         expect(nav.textContent).not.toContain('dari 32');
         expect(
-            byTest('patient-table-info').querySelector(
+            byTest('patient-table-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 32');
-        expect(
-            within(nav)
-                .getByRole('button', { name: 'Ke halaman 1' })
-                .getAttribute('aria-current'),
-        ).toBe('page');
+        expect(within(nav).getByText('Halaman 1 dari 4')).toBeTruthy();
 
         fireEvent.click(
             within(nav).getByRole('button', { name: 'Ke halaman berikutnya' }),

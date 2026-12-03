@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -16,6 +17,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { AdminListSection } from '@/components/admin/admin-list-section';
 import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
 import { LIST_SEARCH_DEBOUNCE_MS } from '@/components/list-search';
@@ -44,8 +46,8 @@ vi.mock('@inertiajs/react', () => ({
 // Harapan: D-255 (kolom cari `q`, paginasi server, state kosong), D-285 (1) dan design/04 §7.7 (`AdminListSection` =
 // bar atas + hook + Data Table + kalimat kosong + paginasi; props `list`, `columns`, `getRowId`, bukan lagi `children`/
 // `meta`/`links`), design/04 §10 (kosong = satu kalimat, D-273). D-287 (cari otomatis 300 ms, tanpa tombol "Cari"),
-// D-288 (tanpa teks jumlah `{id}-count`), D-290 (paginasi selalu tampil), D-291 (bar atas, bar info), D-294 (paginasi
-// bernomor).
+// D-288 (tanpa teks jumlah `{id}-count`), D-290 (paginasi selalu tampil), D-291 (bar atas), D-304 (baris bawah
+// paginasi).
 type Branch = { id: number; name: string };
 
 const columnHelper = createDataTableColumnHelper<Branch>();
@@ -61,6 +63,11 @@ const BRANCHES: Branch[] = [
     { id: 1, name: 'Cabang Melati' },
     { id: 2, name: 'Cabang Mawar' },
 ];
+
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    stubMatchMedia();
+});
 
 beforeEach(() => {
     pageState.url = '/admin/branches';
@@ -130,7 +137,7 @@ describe('AdminListSection (D-255, D-285)', () => {
             document.querySelector('label[for="branch-search"]')?.className,
         ).toContain('sr-only');
         expect(screen.queryByRole('button', { name: 'Cari' })).toBeNull();
-        // D-288: `{id}-count` dihapus; jumlah hanya sebagai rentang di bar info.
+        // D-288: `{id}-count` dihapus; jumlah hanya sebagai rentang di baris bawah.
         expect(document.querySelector('[data-test="branch-count"]')).toBeNull();
         expect(
             input.compareDocumentPosition(byTest('branch-table')) &
@@ -228,11 +235,11 @@ describe('AdminListSection (D-255, D-285)', () => {
         expect(document.activeElement).toBe(input);
     });
 
-    it('D-290, D-291, D-294: satu halaman tetap menampilkan bar info "1–2 dari 2" dan paginasi bernomor (tombol nonaktif)', () => {
+    it('D-290, D-291, D-294: satu halaman tetap menampilkan rentang "1–2 dari 2" dan paginasi di baris bawah (tombol nonaktif)', () => {
         renderSection();
 
         expect(
-            byTest('branch-table-info').querySelector(
+            byTest('branch-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–2 dari 2');
@@ -240,7 +247,7 @@ describe('AdminListSection (D-255, D-285)', () => {
             name: 'Halaman daftar cabang',
         });
 
-        expect(nav.getAttribute('data-test')).toBe('branch-pagination');
+        expect(nav.closest('[data-test="branch-pagination"]')).not.toBeNull();
         expect(
             (
                 within(nav).getByRole('button', {
@@ -250,7 +257,7 @@ describe('AdminListSection (D-255, D-285)', () => {
         ).toBe(true);
     });
 
-    it('D-294: lebih dari satu halaman: nomor halaman mengirim GET ke url dengan page; rentang di bar info', () => {
+    it('D-294: lebih dari satu halaman: tombol berikutnya mengirim GET ke url dengan page; rentang di baris bawah', () => {
         const list: Paginated<Branch> = {
             data: BRANCHES,
             meta: {
@@ -266,7 +273,7 @@ describe('AdminListSection (D-255, D-285)', () => {
         renderSection({ list });
 
         expect(
-            byTest('branch-table-info').querySelector(
+            byTest('branch-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 25');

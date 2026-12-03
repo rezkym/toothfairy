@@ -165,9 +165,9 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
         );
     });
 
-    it('klik judul: kunci my_requests_*; q dan kunci delegasi saya terbawa, my_requests_page dibuang', () => {
+    it('klik judul: kunci my_requests_*; kata cari my_requests_q dan kunci delegasi saya terbawa, my_requests_page dibuang', () => {
         pageState.url =
-            '/staff/delegations?q=Rina&my_requests_page=2&my_delegations_page=3&my_delegations_sort=doctor&my_delegations_direction=desc';
+            '/staff/delegations?my_requests_q=Rina&my_requests_page=2&my_delegations_page=3&my_delegations_sort=doctor&my_delegations_direction=desc';
         render(<MyDelegationRequestList requests={singlePage(REQUESTS)} />);
 
         fireEvent.click(
@@ -177,7 +177,7 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
         expect(get).toHaveBeenCalledWith(
             '/staff/delegations',
             {
-                q: 'Rina',
+                my_requests_q: 'Rina',
                 my_delegations_page: '3',
                 my_delegations_sort: 'doctor',
                 my_delegations_direction: 'desc',

@@ -103,7 +103,7 @@ export function reportsUrl(
  * Bar atas laporan (design/06 §4, D-210 a/b; tata letak "satu bar atas" 25 Nov 2026): Periode (Hari|Minggu|Bulan) +
  * satu tombol rentang tanggal (`DateRangeFilter`: pilihan cepat + kalender) + Cabang, Dokter, Status, Sumber (label di dalam
  * pemicu, "Cabang: Semua") + Reset, memakai `DataTableToolbar` yang sama dengan semua daftar tetapi tanpa kolom cari (laporan
- * bukan Data Table: tanpa bar info dan paginasi). Langsung diterapkan saat berubah, tanpa tombol Terapkan. Memilih Periode
+ * bukan Data Table: tanpa baris bawah paginasi). Langsung diterapkan saat berubah, tanpa tombol Terapkan. Memilih Periode
  * mengirim `period` saja (server menghitung hari/minggu/bulan ini; tombol rentang lalu menampilkan rentang dari server
  * `filters.date_from`/`date_to`); memilih rentang atau pilihan cepat mengirim `date_from`/`date_to` tanpa `period` (D-210 b).
  * Galat validasi GET dari server tampil di bawah kontrol terkait; bar turun baris di layar sempit, tidak ada yang disembunyikan.
