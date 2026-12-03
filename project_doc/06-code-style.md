@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — §C2: pengecualian `--slot-*` kalender asisten [D-310 butir 10] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — §C2: pengecualian `--slot-*` kalender asisten [D-310 butir 10]; 3 Des 2026 — integrasi pre-staging: §F5 branch tetap `pre-staging` [D-380], §C3 pengecualian `setInterval` kalender dan §E asersi kelas Tailwind [D-385 (2), D-389], §B7a rujukan `PAGE_SIZE_OPTIONS` [D-389] |
 | Berlaku untuk | Semua kode PHP (Laravel), TypeScript/React, Node.js (`whatsapp-service`), migration, test |
 | Tooling wajib | Pint (preset `laravel`), Larastan level 7, `vp check` (lint + format, `denyWarnings`), `tsc --noEmit` [KIT] |
 | Sumber | Konvensi resmi Laravel & React, konfigurasi starter kit (`pint.json`, `phpstan.neon`, `vite.config.ts`, `tsconfig.json`), permintaan user: KISS, DRY, YAGNI, readable, maintainable, tanpa dead code / silent bug |
@@ -537,7 +537,8 @@ Membuat branch boleh; **push dilarang**.
 
 - Format: `<tipe>/<id-tiket>-<ringkasan-kebab-case>` — tipe sama dengan §F4 (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
 - Titik pada ID tiket diganti tanda hubung, huruf kecil. Contoh: `feat/t1-5-registrasi-hp` (tiket T1.5). Praktik per 16 Nov 2026: 87 branch T0–T8.4 mengikuti aturan ini; 18 branch T8.6 dan T9.1 memakai titik (mis. `docs/t8.6-seeder-sesi-uji`). Git menerima keduanya dan branch lama tidak diganti nama (riwayat tidak diubah); aturan tanda hubung tetap untuk branch baru.
-- Branch tetap: `main` dan `staging`. `staging` dibuat dari `main` setelah commit awal T0.2.
+- Branch tetap: `main`, `staging`, dan `pre-staging` [D-380]. `staging` dibuat dari `main` setelah commit awal T0.2. `pre-staging` 1:1 dengan `staging` (dibuat dari `staging` `452a856`, 3 Des 2026): tempat menggabungkan **beberapa workspace/worktree sekaligus** beserta penyelesaian konfliknya sebelum masuk `staging`, dengan merge `--no-ff` berurutan dan gerbang pemeriksaan per langkah.
 - Satu branch per tiket, dibuat dari `staging`.
-- Merge branch tiket ke `staging` **boleh langsung**, tanpa izin.
-- Tetap perlu izin user: push (dilarang), mengubah riwayat (rebase, force, amend commit yang sudah ada), dan merge ke `main` (hanya atas izin user).
+- Merge branch tiket ke `staging` **boleh langsung**, tanpa izin [D-35]. D-380 hanya mengatur penggabungan beberapa workspace sekaligus; tiket biasa tidak wajib lewat `pre-staging`.
+- Alur penggabungan beberapa workspace sekaligus [D-380]: branch fitur/experimental → `pre-staging` (merge `--no-ff` berurutan, gerbang per langkah) → `staging` (`--no-ff`, **hanya atas izin user**) → `main` (hanya atas izin user).
+- Tetap perlu izin user: push (dilarang), mengubah riwayat (rebase, force, amend commit yang sudah ada), merge `pre-staging` ke `staging`, dan merge ke `main` (hanya atas izin user).
