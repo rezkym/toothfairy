@@ -459,7 +459,7 @@ it('D-314, D-328, D-378 (a), design/04 §14.4, §14.9, design/07 §5a [08 §3d, 
     foreach ([-1, 1] as $offset) {
         expect($page->script('() => document.elementFromPoint('.$bands[$session->id]['x'].', '.($boundary + $offset).')?.closest(\'button[data-test^="calendar-card-"]\') !== null'))->toBeTrue("lebar 390: ketukan {$offset}px dari batas pita mengenai kotak");
     }
-    $page->click(calCard($dewi))->assertPresent(CAL_DETAIL)->assertSeeIn(CAL_DETAIL, 'Dewi Lestari');
+    $page->click(calCard($dewi))->assertPresent(CAL_DETAIL)->assertSeeIn(CAL_DETAIL.' [data-test="patient-card-identity"]', 'Dewi Lestari');
 });
 
 it('D-378 (a), design/04 §14.4, §14.9 [08 §3d]: ponsel 390 Hari — sesi 1 jam berisi 1 pasien yang masih menerima walk-in menampilkan kotak dengan nama ≥ 48px (bukan "1 pasien"); sesi dengan kotak tersembunyi tetap punya "+N" ke panel berisi "Daftarkan pasien"', function () {
@@ -504,12 +504,13 @@ it('D-378 (b), design/04 §14.5, §14.5a [08 §3d]: 768 dan 390 — dalam satu s
     calPending($lane, 'Uji Fiktif Siregar');
     $beside = AppointmentSession::factory()->create([
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
-        'starts_at' => $lane->starts_at, 'ends_at' => $lane->ends_at,
+        // Satu dokter tidak boleh punya dua sesi dengan jam mulai sama (indeks unik); mulai 15 menit kemudian tetap beririsan.
+        'starts_at' => $lane->starts_at->addMinutes(15), 'ends_at' => $lane->ends_at,
     ]);
     calAppointment($beside, 'Uji Fiktif Dongoran', AppointmentStatus::Registered, 1);
 
     // Per sesi: [banyak kotak tampil, banyak yang menampilkan teks status/badge].
-    $perSession = '() => [...document.querySelectorAll(\'[data-test^="calendar-session-"]\')].filter((el) => /^calendar-session-\d+$/.test(el.dataset.test)).map((band) => { const cards = [...band.querySelectorAll(\'[data-test^="calendar-card-"]\')]; const shown = cards.filter((card) => { const text = card.querySelector(\'[data-test="card-status-text"]\'); if (text) { return text.getBoundingClientRect().width > 1 && getComputedStyle(text).position !== "absolute"; } const badge = [...card.querySelectorAll("span")].find((el) => el.textContent === "Belum disetujui")?.parentElement; return !!badge && badge.getBoundingClientRect().width > 0; }); return [band.dataset.test, cards.length, shown.length]; })';
+    $perSession = '() => [...document.querySelectorAll(\'[data-test^="calendar-session-"]\')].filter((el) => /^calendar-session-\d+$/.test(el.dataset.test)).map((band) => { const cards = [...band.querySelectorAll(\'[data-test^="calendar-card-"]\')]; const shown = cards.filter((card) => { const text = card.querySelector(\'[data-test="card-status-text"]\'); if (text) { return text.getBoundingClientRect().width > 1 && getComputedStyle(text).position !== "absolute"; } const badge = [...card.querySelectorAll("span")].find((el) => el.textContent === "Belum disetujui"); return !!badge && badge.getBoundingClientRect().width > 0; }); return [band.dataset.test, cards.length, shown.length]; })';
 
     foreach ([[768, 1024], [390, 844]] as [$width, $height]) {
         $page = calPage($width, $height, '/staff/dashboard');
