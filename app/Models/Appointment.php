@@ -68,6 +68,16 @@ class Appointment extends Model
         return $this->hasOne(Appointment::class, 'rescheduled_from_appointment_id');
     }
 
+    /**
+     * Pengganti reschedule yang masih `pending_approval`; selama ada, pendaftaran asal tidak bisa dipindah lagi (D-131).
+     *
+     * @return HasOne<Appointment, $this>
+     */
+    public function pendingReplacement(): HasOne
+    {
+        return $this->rescheduledAppointment()->where('status', AppointmentStatus::PendingApproval);
+    }
+
     /** @param Builder<Appointment> $query */
     public function scopeConsumingCapacity(Builder $query): void
     {

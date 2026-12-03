@@ -132,7 +132,7 @@ class AssistantCalendarData
 
     /**
      * Satu query untuk kotak berantrean dan pending (D-315): urut `sort_order` lalu `id`, sama layar Antrean (D-317 (i)).
-     * `has_pending_replacement` = punya pengganti `pending_approval` (tidak bisa dipindah, `RescheduleAppointment.php:34-36`;
+     * `has_pending_replacement` = punya pengganti `pending_approval` (`Appointment::pendingReplacement`; tidak bisa dipindah, `RescheduleAppointment`;
      * D-316 (3)), dihitung di SQL yang sama (keputusan orchestrator: tanpa query tambahan agar batas halaman ≤ 14 tetap).
      *
      * @param  Collection<int, AppointmentSession>  $sessions
@@ -147,7 +147,7 @@ class AssistantCalendarData
         return Appointment::query()->with('patient:id,name,medical_record_number')
             ->whereIn('appointment_session_id', $sessions->modelKeys())
             ->whereIn('status', [...StaffQueueData::ROW_STATUSES, AppointmentStatus::PendingApproval])
-            ->withExists(['rescheduledAppointment as has_pending_replacement' => $this->filterPending(...)])
+            ->withExists('pendingReplacement as has_pending_replacement')
             ->orderBy('sort_order')->orderBy('id')->get()->groupBy('appointment_session_id');
     }
 
@@ -253,11 +253,5 @@ class AssistantCalendarData
     private function filterConsumingCapacity(Builder $query): void
     {
         $query->consumingCapacity();
-    }
-
-    /** @param Builder<Appointment> $query */
-    private function filterPending(Builder $query): void
-    {
-        $query->where('status', AppointmentStatus::PendingApproval);
     }
 }

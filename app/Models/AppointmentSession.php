@@ -52,6 +52,12 @@ class AppointmentSession extends Model
             ->exists();
     }
 
+    /** Syarat menyetujui pendaftaran ke sesi ini: sesi Dibuka dan belum lewat `ends_at` (`ApproveAppointment`, flag `can_approve`/`approve` kalender). */
+    public function isOpenForApproval(): bool
+    {
+        return $this->state === SessionState::Open && ! ClinicClock::isSessionFinished($this->ends_at);
+    }
+
     public function nextQueueNumber(): int
     {
         // Pemanggil telah mengunci sesi; nomor yang dibatalkan tidak dipakai ulang.

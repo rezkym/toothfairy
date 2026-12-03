@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Appointments\RescheduleAppointment;
 use App\Actions\Queue\ReorderQueue;
-use App\Enums\AppointmentStatus;
 use App\Enums\FamilyRelationship;
 use App\Enums\SessionState;
 use App\Models\Appointment;
@@ -112,12 +112,12 @@ class AssistantCalendarResource extends JsonResource
             'move_target' => $this->availability('move', $session->state, $finished, $remaining, $permissions['reschedule']),
             'can_reorder' => $permissions['reorder'],
             'appointments' => $entry['appointments']->map(fn (Appointment $appointment): array => $this->box($appointment, $permissions))->all(),
-            // D-315: `can_approve` mengikuti aturan `ApproveAppointment.php:41-43` (sesi open dan belum selesai).
+            // D-315: `can_approve` mengikuti aturan `ApproveAppointment` lewat `AppointmentSession::isOpenForApproval` (sesi open dan belum selesai).
             'pending_appointments' => $entry['pending_appointments']->map(fn (Appointment $appointment): array => [
                 'id' => $appointment->id, 'is_pending' => true, 'queue_number' => null,
                 ...$this->identity($appointment),
                 'submitted_at' => $appointment->created_at->toISOString(),
-                'can_approve' => $permissions['approve'] && $session->state === SessionState::Open && ! $finished,
+                'can_approve' => $permissions['approve'] && $session->isOpenForApproval(),
                 'can_reject' => $permissions['approve'],
                 'can_drag' => false,
                 'is_reschedule_request' => $appointment->rescheduled_from_appointment_id !== null,
@@ -126,8 +126,8 @@ class AssistantCalendarResource extends JsonResource
     }
 
     /**
-     * Kotak berantrean (D-316 (3)): urut ulang Terdaftar/Menunggu/Terlambat; pindah sesi hanya Terdaftar/Terlambat tanpa pengganti
-     * `pending_approval` (`RescheduleAppointment.php:34-36, 93-98`).
+     * Kotak berantrean (D-316 (3)): urut ulang Terdaftar/Menunggu/Terlambat; pindah sesi hanya `RescheduleAppointment::STAFF_MOVABLE_STATUSES`
+     * tanpa pengganti `pending_approval` (`Appointment::pendingReplacement`).
      *
      * @param  Permissions  $permissions
      * @return array<string, mixed>
@@ -135,7 +135,7 @@ class AssistantCalendarResource extends JsonResource
     private function box(Appointment $appointment, array $permissions): array
     {
         $reorder = $permissions['reorder'] && in_array($appointment->status, ReorderQueue::REORDERABLE_STATUSES, true);
-        $reschedule = $permissions['reschedule'] && in_array($appointment->status, [AppointmentStatus::Registered, AppointmentStatus::Late], true)
+        $reschedule = $permissions['reschedule'] && in_array($appointment->status, RescheduleAppointment::STAFF_MOVABLE_STATUSES, true)
             && ! $appointment->getAttribute('has_pending_replacement');
 
         return [

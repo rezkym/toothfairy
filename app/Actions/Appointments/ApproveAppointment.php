@@ -3,12 +3,10 @@
 namespace App\Actions\Appointments;
 
 use App\Enums\AppointmentStatus;
-use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\User;
 use App\Notifications\AppointmentApproved;
-use App\Support\ClinicClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -38,7 +36,7 @@ class ApproveAppointment
             Gate::forUser($approver)->authorize('approve', $currentAppointment);
             $currentAppointment->status->ensureCanTransitionTo(AppointmentStatus::Registered);
 
-            if ($session->state !== SessionState::Open || ClinicClock::isSessionFinished($session->ends_at)) {
+            if (! $session->isOpenForApproval()) {
                 throw ValidationException::withMessages(['appointment_session_id' => __('appointments.session_closed')]);
             }
 
