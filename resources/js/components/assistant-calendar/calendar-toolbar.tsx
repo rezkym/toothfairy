@@ -252,8 +252,8 @@ export function CalendarToolbar({
             <div
                 data-toolbar-item="doctor"
                 className={cn(
-                    // Nilai Select komponen bersama memakai `flex` sehingga tidak berelipsis; dipaksa blok + truncate dari
-                    // luar tanpa mengubah komponen data-table (V5c N9).
+                    // Sejak D-334 kit Select sendiri memasang `min-w-0 truncate` pada nilai (tanpa `flex`), jadi nilai sudah
+                    // berelipsis; `block!`/`truncate` di sini tetap karena dikunci test D-327 (V5c N9; D-388, OQ-110).
                     'min-w-0 shrink **:data-[slot=select-value]:block! **:data-[slot=select-value]:truncate',
                     phone && 'flex-1',
                 )}
