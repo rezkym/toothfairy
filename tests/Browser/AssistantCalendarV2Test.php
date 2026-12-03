@@ -1058,7 +1058,11 @@ it('R4 putaran 2 P2-2, D-375, design/04 §14.4, §14.5 [08 §3j]: nama setiap ko
             expect($page->script($counted))->toBe(8, "{$where}: kotak tampil + tombol teks = 8 pendaftaran");
             if ($width === 390) {
                 // D-390: setiap "+N" yang tampil di ponsel (termasuk pita 30 menit, kontrol tunggal) ≥ 44×44px.
-                cal2ExpectPlusButtonsTouchable($page, $where);
+                $measured = cal2ExpectPlusButtonsTouchable($page, $where);
+                if ($url === '/staff/dashboard') {
+                    // Hari 390: pita 30 menit 5 pasien tetap berkotak + "+4" (kontrol tunggal), jadi ada yang terukur.
+                    expect($measured)->toBeGreaterThanOrEqual(1, "{$where}: ada \"+N\" yang diukur");
+                }
             }
         }
     }
