@@ -37,8 +37,8 @@ import { HourAxis } from '@/components/assistant-calendar/hour-axis';
 import {
     MAX_LANES,
     SessionBlock,
-    sideLabelText,
 } from '@/components/assistant-calendar/session-block';
+import { sideLabelText } from '@/components/assistant-calendar/session-block-view';
 import type { InsertMark } from '@/components/assistant-calendar/session-block';
 import { useCalendarDrag } from '@/components/assistant-calendar/use-calendar-drag';
 import type { MoveDropRequest } from '@/components/assistant-calendar/use-calendar-drag';
