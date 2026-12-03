@@ -40,14 +40,14 @@ class CalendarWizardResource extends JsonResource
         $record = MedicalRecord::query()->where('visit_id', $visit->id)->first();
         $canRequest = $user->can('create', [MedicalChangeRequest::class, $visit]);
         [$mode, $direct] = $this->directFields($request, $visit);
-        $request_fields = match (true) {
+        $requestFields = match (true) {
             $mode === 'direct' => $canRequest ? array_values(array_diff(SaveMedicalRecord::DELEGABLE_FIELDS, $direct)) : [],
             $record !== null && $canRequest => SaveMedicalRecord::DELEGABLE_FIELDS,
             default => [],
         };
         $mode = match (true) {
             $mode === 'direct' => 'direct',
-            $request_fields !== [] => 'request_change',
+            $requestFields !== [] => 'request_change',
             default => 'unavailable',
         };
         $canManageFiles = $user->can('manageMedicalFiles', $visit);
@@ -55,7 +55,7 @@ class CalendarWizardResource extends JsonResource
 
         return [
             'active' => true, 'reason' => null, 'mode' => $mode,
-            'direct_fields' => $direct, 'request_fields' => $request_fields,
+            'direct_fields' => $direct, 'request_fields' => $requestFields,
             'can_manage_visibility' => $user->can('updateVisibility', $visit), 'can_manage_files' => $canManageFiles,
             'has_record' => $record !== null,
             'has_content' => $record !== null && array_filter($texts, fn (?string $value): bool => $value !== null && $value !== '') !== [],
