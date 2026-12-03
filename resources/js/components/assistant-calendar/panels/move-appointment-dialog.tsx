@@ -12,7 +12,7 @@ import { errorProps } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import {
     SELECT_ITEM,
-    SELECT_TRIGGER,
+    SELECT_TRIGGER_WRAP,
 } from '@/components/schedules/practice-fields';
 import {
     formatSessionTime,
@@ -420,7 +420,7 @@ function MoveDialogBody({
                         >
                             <SelectTrigger
                                 id="move-position"
-                                className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:text-clip *:data-[slot=select-value]:whitespace-normal md:min-h-10 md:py-1.5 md:data-[size=default]:h-auto`}
+                                className={`${SELECT_TRIGGER_WRAP} md:py-1.5`}
                             >
                                 <SelectValue />
                             </SelectTrigger>
