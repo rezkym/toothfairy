@@ -420,7 +420,7 @@ function MoveDialogBody({
                         >
                             <SelectTrigger
                                 id="move-position"
-                                className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none md:min-h-10 md:py-1.5 md:data-[size=default]:h-auto`}
+                                className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:text-clip *:data-[slot=select-value]:whitespace-normal md:min-h-10 md:py-1.5 md:data-[size=default]:h-auto`}
                             >
                                 <SelectValue />
                             </SelectTrigger>
