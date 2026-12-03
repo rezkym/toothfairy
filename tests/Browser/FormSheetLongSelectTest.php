@@ -57,6 +57,13 @@ const LONG_SELECT_LIST_PROBE = <<<'JS'
 }
 JS;
 
+/**
+ * Sheet sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi. Penantian berkondisi
+ * (08 §3 [D-111] butir 6) pengganti jeda tetap: Select baru dibuka sesudah sheet selesai bergeser. Pola `CAL_DIALOG_SETTLED`
+ * (`AssistantCalendarHelpers.php`), tetapi berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
+ */
+const LONG_SELECT_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 /** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, string>, 4: Closure}> */
 function longSelectCases(): array
 {
@@ -99,7 +106,7 @@ it('D-334: nilai Select panjang di sheet dipotong "…", wadah gulir sheet tidak
     $setup();
 
     $page = visit($url)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-    $page->click("@{$button}")->wait(0.4)->assertPresent('[role="dialog"]');
+    $page->click("@{$button}")->assertPresent('[role="dialog"]')->assertScript(LONG_SELECT_SHEET_SETTLED);
 
     foreach ($triggers as $selector => $fullName) {
         // Pilih opsi pertama (bila belum terisi) supaya nilai panjang tampil di trigger.
