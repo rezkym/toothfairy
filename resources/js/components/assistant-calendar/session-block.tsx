@@ -35,7 +35,7 @@ const LANE_LEFT = [
 /** Garis sisip drag (design/04 §14.11): sebelum atau sesudah kotak tertentu di pita asal. */
 export type InsertMark = { id: number; edge: 'before' | 'after' };
 
-type SessionBlockProps = {
+export type SessionBlockProps = {
     session: CalendarSession;
     lane: number;
     lanes: number;
