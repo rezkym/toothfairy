@@ -158,6 +158,24 @@ it('D-341 Q10: pendaftaran di praktik di luar operableBy tidak ikut walau milik 
     expect($ids)->toBe([$this->anchor->id])->not->toContain($foreign->id);
 });
 
+it('D-341 Q10, D-242: Admin hanya melihat pendaftaran mendatang di praktik cabangnya', function (string $scope) {
+    $otherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
+    $otherBranch = Branch::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $otherDoctor->doctor->id, 'branch_id' => $otherBranch->id]);
+    $other = ($this->makeAppointment)(($this->makeSession)('2036-03-12 03:00:00', $otherBranch, $otherDoctor->doctor));
+
+    [$branches, $expectedIds] = match ($scope) {
+        'cabang sendiri' => [[$this->branch], [$this->anchor->id]],
+        'cabang lain' => [[$otherBranch], [$other->id]],
+        'dua cabang' => [[$this->branch, $otherBranch], [$other->id, $this->anchor->id]],
+    };
+    $admin = User::factory()->adminOf(...$branches)->withCurrentConsent()->create();
+
+    $rows = ($this->open)($admin)->inertiaProps('summary.upcoming_appointments');
+
+    expect(array_column($rows, 'id'))->toBe($expectedIds);
+})->with(['cabang sendiri', 'cabang lain', 'dua cabang']);
+
 it('D-341 Q10: pendaftaran milik pasien lain tidak ikut', function () {
     $another = Appointment::factory()->create(['appointment_session_id' => ($this->makeSession)('2036-03-12 03:00:00')->id, 'status' => AppointmentStatus::Registered]);
 
