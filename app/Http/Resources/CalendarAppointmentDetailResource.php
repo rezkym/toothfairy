@@ -2,11 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Appointments\RescheduleAppointment;
 use App\Actions\Queue\ReorderQueue;
 use App\Enums\AppointmentStatus;
-use App\Enums\SessionState;
 use App\Models\Appointment;
-use App\Support\ClinicClock;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Lang;
@@ -86,14 +85,13 @@ class CalendarAppointmentDetailResource extends JsonResource
             'mark_no_show' => $allowedBy(in_array(AppointmentStatus::NoShow, $status->allowedTransitions(), true), 'markNoShow'),
             'restore' => $allowedBy(in_array($status, [AppointmentStatus::Late, AppointmentStatus::NoShow], true), 'restore'),
             'cancel' => $allowedBy(in_array(AppointmentStatus::Cancelled, $status->allowedTransitions(), true), 'cancelForStaff'),
-            // D-315: sama `can_approve`/`can_reject` kotak menunggu (aturan sesi `ApproveAppointment.php:41-43`).
-            'approve' => $allowedBy($status === AppointmentStatus::PendingApproval && $this->session->state === SessionState::Open
-                && ! ClinicClock::isSessionFinished($this->session->ends_at), 'approve'),
+            // D-315: sama `can_approve`/`can_reject` kotak menunggu (aturan sesi `AppointmentSession::isOpenForApproval`).
+            'approve' => $allowedBy($status === AppointmentStatus::PendingApproval && $this->session->isOpenForApproval(), 'approve'),
             'reject' => $allowedBy($status === AppointmentStatus::PendingApproval, 'reject'),
-            // D-316: sama `can_reorder`/`can_reschedule` kotak; pengganti pending_approval menghalangi pindah (RescheduleAppointment.php:34-36).
+            // D-316: sama `can_reorder`/`can_reschedule` kotak; pengganti pending_approval menghalangi pindah (`Appointment::pendingReplacement`).
             'reorder' => $allowedBy(in_array($status, ReorderQueue::REORDERABLE_STATUSES, true), 'reorder'),
-            'reschedule' => $allowedBy(in_array($status, [AppointmentStatus::Registered, AppointmentStatus::Late], true), 'approve') && ! $user->isClinicalOnlyDoctor()
-                && ! $this->rescheduledAppointment()->where('status', AppointmentStatus::PendingApproval)->exists(),
+            'reschedule' => $allowedBy(in_array($status, RescheduleAppointment::STAFF_MOVABLE_STATUSES, true), 'approve') && ! $user->isClinicalOnlyDoctor()
+                && ! $this->pendingReplacement()->exists(),
         ];
     }
 

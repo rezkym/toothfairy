@@ -90,11 +90,11 @@ it('03 §2.2: props bawaan, filter dokter, opsi hubungan keluarga tanpa self, da
     $column = $props['calendar']['columns'][0];
     expect($column)->toMatchArray(['key' => 'doctor-'.$this->doctor->id, 'date' => '2036-11-10', 'doctor' => ['id' => $this->doctor->id, 'display_name' => 'drg. Rina'], 'patient_count' => 0, 'exceptions' => []])
         ->and($column['sessions'])->toBe([[
-            'id' => $session->id, 'doctor_id' => $this->doctor->id, 'doctor_name' => 'drg. Rina',
-            'branch_id' => $this->branch->id, 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta', 'local_date' => '2036-11-10',
+            'id' => $session->id, 'doctor_name' => 'drg. Rina',
+            'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
             'starts_at' => '2036-11-10T02:00:00.000000Z', 'ends_at' => '2036-11-10T03:00:00.000000Z',
             'start_minute' => 540, 'end_minute' => 600, 'continues_before' => false, 'continues_after' => false,
-            'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => false, 'is_finished' => false,
+            'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => false,
             'capacity' => 5, 'filled_capacity' => 0, 'remaining_capacity' => 5,
             'walk_in' => ['available' => true, 'reason' => null],
             // D-315/D-316 (v2): tujuan pindah, izin urut ulang sesi, dan daftar pending ikut dikirim.
@@ -212,7 +212,7 @@ it('D-311 (1): sesi lintas tengah malam tampil di dua hari dengan blok terpotong
     $day11 = ($this->calendar)('?date=2036-11-11')['calendar'];
     $day12 = ($this->calendar)('?date=2036-11-12')['calendar'];
     $day9 = ($this->calendar)('?date=2036-11-09')['calendar'];
-    expect($day10['columns'][0]['sessions'][0])->toMatchArray(['id' => $session->id, 'start_minute' => 1320, 'end_minute' => 1440, 'continues_before' => false, 'continues_after' => true, 'local_date' => '2036-11-10'])
+    expect($day10['columns'][0]['sessions'][0])->toMatchArray(['id' => $session->id, 'start_minute' => 1320, 'end_minute' => 1440, 'continues_before' => false, 'continues_after' => true])
         ->and($day11['columns'][0]['sessions'][0])->toMatchArray(['id' => $session->id, 'start_minute' => 0, 'end_minute' => 120, 'continues_before' => true, 'continues_after' => false])
         ->and($day10['axis'])->toBe(['start_hour' => 22, 'end_hour' => 24])->and($day11['axis'])->toBe(['start_hour' => 0, 'end_hour' => 2])
         ->and($day10['appointment_count'])->toBe(1)->and($day11['appointment_count'])->toBe(1)
@@ -235,8 +235,8 @@ it('D-311 (1): zona sumbu = cabang pertama menurut branch_id; sesi cabang lain d
     $props = ($this->calendar)('?date=2036-11-10');
     $sessions = collect($props['calendar']['columns'][0]['sessions'])->keyBy('id');
     expect($props['calendar']['timezone'])->toBe('Asia/Jakarta')
-        ->and($sessions[$morning->id])->toMatchArray(['start_minute' => 480, 'end_minute' => 540, 'branch_timezone' => 'Asia/Jayapura', 'local_date' => '2036-11-10', 'branch_name' => 'Cabang Timur'])
-        ->and($sessions[$late->id])->toMatchArray(['start_minute' => 1380, 'end_minute' => 1440, 'local_date' => '2036-11-11']);
+        ->and($sessions[$morning->id])->toMatchArray(['start_minute' => 480, 'end_minute' => 540, 'branch_timezone' => 'Asia/Jayapura', 'branch_name' => 'Cabang Timur'])
+        ->and($sessions[$late->id])->toMatchArray(['start_minute' => 1380, 'end_minute' => 1440]);
 });
 
 it('D-311 (1): hari ini mengikuti zona sumbu, bukan UTC', function () {
@@ -255,11 +255,11 @@ it('R0 W3: Cuti dipetakan ke irisan hari kolom; zona sama = seluruh hari; zona b
     $day10 = collect(($this->calendar)('?date=2036-11-10')['calendar']['columns'][0]);
     // 10 Nov WIT = 09 Nov 22.00 WIB s.d. 10 Nov 22.00 WIB.
     expect($day10['exceptions'])->toBe([
-        ['date' => '2036-11-10', 'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'branch_name' => 'Cabang Utama', 'reason' => 'Seminar', 'start_minute' => 0, 'end_minute' => 1440],
-        ['date' => '2036-11-10', 'doctor_id' => $this->doctor->id, 'branch_id' => $east->id, 'branch_name' => 'Cabang Timur', 'reason' => null, 'start_minute' => 0, 'end_minute' => 1320],
+        ['branch_name' => 'Cabang Utama', 'reason' => 'Seminar', 'start_minute' => 0, 'end_minute' => 1440],
+        ['branch_name' => 'Cabang Timur', 'reason' => null, 'start_minute' => 0, 'end_minute' => 1320],
     ])->and(array_column($day10['sessions'], 'id'))->toBe([$session->id]);
     $day9 = ($this->calendar)('?date=2036-11-09')['calendar']['columns'][0]['exceptions'];
-    expect($day9)->toBe([['date' => '2036-11-10', 'doctor_id' => $this->doctor->id, 'branch_id' => $east->id, 'branch_name' => 'Cabang Timur', 'reason' => null, 'start_minute' => 1320, 'end_minute' => 1440]])
+    expect($day9)->toBe([['branch_name' => 'Cabang Timur', 'reason' => null, 'start_minute' => 1320, 'end_minute' => 1440]])
         ->and(($this->calendar)('?date=2036-11-11')['calendar']['columns'][0]['exceptions'])->toBe([])
         ->and($same->id)->not->toBe($far->id);
 });
@@ -280,7 +280,7 @@ it('03 §2.2: Week view = tujuh kolom Senin–Minggu untuk satu dokter; bawaan d
     $second = ($this->addPractice)('drg. Budi');
     $monday = CarbonImmutable::parse('2036-11-10', 'Asia/Jakarta')->startOfWeek();
     $mine = ($this->makeSession)(['starts_at' => $monday->addDays(2)->setTime(9, 0)->utc(), 'ends_at' => $monday->addDays(2)->setTime(10, 0)->utc()]);
-    ($this->makeSession)(['starts_at' => $monday->addDays(2)->setTime(9, 0)->utc(), 'ends_at' => $monday->addDays(2)->setTime(10, 0)->utc()], $second);
+    $theirs = ($this->makeSession)(['starts_at' => $monday->addDays(2)->setTime(9, 0)->utc(), 'ends_at' => $monday->addDays(2)->setTime(10, 0)->utc()], $second);
     ($this->makeSession)(['starts_at' => $monday->addDays(8)->setTime(9, 0)->utc(), 'ends_at' => $monday->addDays(8)->setTime(10, 0)->utc()]); // pekan depan
     $props = ($this->calendar)('?date=2036-11-12&view=week');
     $columns = $props['calendar']['columns'];
@@ -291,7 +291,7 @@ it('03 §2.2: Week view = tujuh kolom Senin–Minggu untuk satu dokter; bawaan d
         ->and($columns[2]['patient_count'])->toBe(0)
         ->and(array_sum(array_map(fn (array $column): int => count($column['sessions']), $columns)))->toBe(1);
     $other = ($this->calendar)('?date=2036-11-12&view=week&doctor_id='.$second->id);
-    expect($other['calendarFilters']['doctor_id'])->toBe($second->id)->and($other['calendar']['columns'][2]['sessions'][0]['doctor_id'])->toBe($second->id);
+    expect($other['calendarFilters']['doctor_id'])->toBe($second->id)->and($other['calendar']['columns'][2]['sessions'][0]['id'])->toBe($theirs->id);
     // Sesi lintas tengah malam: satu id, dua kolom.
     AppointmentSession::query()->whereKey($mine->id)->update(['starts_at' => $monday->addDays(2)->setTime(22, 0)->utc(), 'ends_at' => $monday->addDays(3)->setTime(2, 0)->utc()]);
     $columns = ($this->calendar)('?date=2036-11-12&view=week')['calendar']['columns'];

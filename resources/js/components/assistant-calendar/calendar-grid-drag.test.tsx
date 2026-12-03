@@ -95,9 +95,7 @@ const calendar: AssistantCalendar = makeCalendar({
         makeColumn({
             key: 'doctor-8',
             doctor: { id: 8, display_name: 'drg. Sari' },
-            sessions: [
-                makeSession({ id: 11, doctor_id: 8, doctor_name: 'drg. Sari' }),
-            ],
+            sessions: [makeSession({ id: 11, doctor_name: 'drg. Sari' })],
         }),
     ],
 });

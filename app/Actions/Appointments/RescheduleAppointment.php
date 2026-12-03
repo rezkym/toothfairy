@@ -14,6 +14,9 @@ use Illuminate\Validation\ValidationException;
 
 class RescheduleAppointment
 {
+    /** Status yang boleh dipindah petugas; dipakai juga flag `can_reschedule`/`reschedule` kalender asisten (D-316 (3)). */
+    public const array STAFF_MOVABLE_STATUSES = [AppointmentStatus::Registered, AppointmentStatus::Late];
+
     /** Panjang kolom `appointment_events.reason` (migrasi `create_appointment_events_table`). */
     private const EVENT_REASON_LIMIT = 255;
 
@@ -38,7 +41,7 @@ class RescheduleAppointment
             $original->setRelation('session', $originalSession);
             Gate::forUser($actor)->authorize($byStaff ? 'rescheduleForStaff' : 'reschedule', $original);
             $byStaff ? $this->ensureStaffMayMove($original) : $this->ensureSelfRescheduleAllowed($original);
-            if (Appointment::query()->where('rescheduled_from_appointment_id', $original->id)->where('status', AppointmentStatus::PendingApproval)->exists()) {
+            if ($original->pendingReplacement()->exists()) {
                 throw ValidationException::withMessages(['status' => trans('appointments.reschedule_pending')]);
             }
 
@@ -102,7 +105,7 @@ class RescheduleAppointment
 
     private function ensureStaffMayMove(Appointment $appointment): void
     {
-        if (! in_array($appointment->status, [AppointmentStatus::Registered, AppointmentStatus::Late], true)) {
+        if (! in_array($appointment->status, self::STAFF_MOVABLE_STATUSES, true)) {
             throw ValidationException::withMessages(['status' => trans('appointments.reschedule_status_staff')]);
         }
     }

@@ -29,7 +29,6 @@ export function wizardFixture(
         can_manage_files: true,
         has_record: true,
         has_content: false,
-        record_version: 1,
         record: {
             complaint: 'Gigi ngilu',
             findings: null,
@@ -72,7 +71,6 @@ export function wizardFixture(
                 is_visible_to_patient: true,
             },
         ],
-        latest_change_request: null,
         files: [],
         ...overrides,
     };
@@ -160,12 +158,9 @@ export function sessionFixture(
 ): CalendarSession {
     return {
         id: 5,
-        doctor_id: 2,
         doctor_name: 'drg. Rina',
-        branch_id: 1,
         branch_name: 'Cabang Utama',
         branch_timezone: 'Asia/Jakarta',
-        local_date: '2026-11-30',
         starts_at: '2026-11-30T01:00:00.000000Z',
         ends_at: '2026-11-30T05:00:00.000000Z',
         start_minute: 480,
@@ -175,7 +170,6 @@ export function sessionFixture(
         state: 'open',
         state_label: 'Dibuka',
         is_running: true,
-        is_finished: false,
         capacity: 10,
         filled_capacity: 4,
         remaining_capacity: 6,
@@ -309,7 +303,6 @@ export function targetSessionsFixture(): CalendarSession[] {
         }),
         sessionFixture({
             id: 12,
-            local_date: '2026-12-01',
             starts_at: '2026-12-01T02:00:00.000000Z',
             ends_at: '2026-12-01T05:00:00.000000Z',
             remaining_capacity: 0,

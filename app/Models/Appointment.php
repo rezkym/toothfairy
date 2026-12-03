@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
-use App\Support\ClinicClock;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -68,6 +67,16 @@ class Appointment extends Model
         return $this->hasOne(Appointment::class, 'rescheduled_from_appointment_id');
     }
 
+    /**
+     * Pengganti reschedule yang masih `pending_approval`; selama ada, pendaftaran asal tidak bisa dipindah lagi (D-131).
+     *
+     * @return HasOne<Appointment, $this>
+     */
+    public function pendingReplacement(): HasOne
+    {
+        return $this->rescheduledAppointment()->where('status', AppointmentStatus::PendingApproval);
+    }
+
     /** @param Builder<Appointment> $query */
     public function scopeConsumingCapacity(Builder $query): void
     {
@@ -92,17 +101,10 @@ class Appointment extends Model
     public function scopePrioritySessions(Builder $query): void
     {
         $now = now('UTC');
-        $timezones = Branch::query()->distinct()->pluck('timezone');
-        $query->whereHas('session', function (Builder $sessions) use ($now, $timezones): void {
-            $sessions->where(function (Builder $priority) use ($now, $timezones): void {
-                $priority->where(fn (Builder $running) => $running->where('starts_at', '<=', $now)->where('ends_at', '>', $now));
-                foreach ($timezones as $timezone) {
-                    $midnight = ClinicClock::toBranchTimezone($now, $timezone)->startOfDay();
-                    $priority->orWhere(fn (Builder $local) => $local
-                        ->whereHas('branch', fn (Builder $branch) => $branch->where('timezone', $timezone))
-                        ->where('starts_at', '>=', ClinicClock::toUtc($midnight))
-                        ->where('starts_at', '<', ClinicClock::toUtc($midnight->addDay())));
-                }
+        $query->whereHas('session', function (Builder $sessions) use ($now): void {
+            $sessions->where(function (Builder $priority) use ($now): void {
+                $priority->where(fn (Builder $running) => $running->where('starts_at', '<=', $now)->where('ends_at', '>', $now))
+                    ->orWhere(fn (Builder $today) => $today->startingToday());
             });
         });
     }

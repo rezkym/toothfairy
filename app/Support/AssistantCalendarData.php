@@ -20,7 +20,7 @@ use Illuminate\Support\Collection as SupportCollection;
 /**
  * @phpstan-type Day array{date: string, start: CarbonImmutable, end: CarbonImmutable}
  * @phpstan-type SessionEntry array{session: AppointmentSession, start_minute: int, end_minute: int, continues_before: bool, continues_after: bool, appointments: Collection<int, Appointment>, pending_appointments: Collection<int, Appointment>}
- * @phpstan-type ExceptionEntry array{date: string, doctor_id: int, branch_id: int, branch_name: string, reason: string|null, start_minute: int, end_minute: int}
+ * @phpstan-type ExceptionEntry array{branch_name: string, reason: string|null, start_minute: int, end_minute: int}
  * @phpstan-type Column array{key: string, date: string, doctor: Doctor, patient_count: int, sessions: list<SessionEntry>, exceptions: list<ExceptionEntry>}
  *
  * Penyusun data kalender dashboard asisten (D-306..D-311, v2 D-313..D-317, 03-system-design §2.2). Baca-saja dan jumlah query
@@ -132,7 +132,7 @@ class AssistantCalendarData
 
     /**
      * Satu query untuk kotak berantrean dan pending (D-315): urut `sort_order` lalu `id`, sama layar Antrean (D-317 (i)).
-     * `has_pending_replacement` = punya pengganti `pending_approval` (tidak bisa dipindah, `RescheduleAppointment.php:34-36`;
+     * `has_pending_replacement` = punya pengganti `pending_approval` (`Appointment::pendingReplacement`; tidak bisa dipindah, `RescheduleAppointment`;
      * D-316 (3)), dihitung di SQL yang sama (keputusan orchestrator: tanpa query tambahan agar batas halaman ≤ 14 tetap).
      *
      * @param  Collection<int, AppointmentSession>  $sessions
@@ -147,7 +147,7 @@ class AssistantCalendarData
         return Appointment::query()->with('patient:id,name,medical_record_number')
             ->whereIn('appointment_session_id', $sessions->modelKeys())
             ->whereIn('status', [...StaffQueueData::ROW_STATUSES, AppointmentStatus::PendingApproval])
-            ->withExists(['rescheduledAppointment as has_pending_replacement' => $this->filterPending(...)])
+            ->withExists('pendingReplacement as has_pending_replacement')
             ->orderBy('sort_order')->orderBy('id')->get()->groupBy('appointment_session_id');
     }
 
@@ -224,7 +224,6 @@ class AssistantCalendarData
                 continue;
             }
             $result[] = [
-                'date' => $exception->date->toDateString(), 'doctor_id' => $exception->doctor_id, 'branch_id' => $exception->branch_id,
                 'branch_name' => $exception->branch->name, 'reason' => $exception->reason,
                 'start_minute' => intdiv($start - $day['start']->getTimestamp(), 60), 'end_minute' => (int) ceil(($end - $day['start']->getTimestamp()) / 60),
             ];
@@ -254,11 +253,5 @@ class AssistantCalendarData
     private function filterConsumingCapacity(Builder $query): void
     {
         $query->consumingCapacity();
-    }
-
-    /** @param Builder<Appointment> $query */
-    private function filterPending(Builder $query): void
-    {
-        $query->where('status', AppointmentStatus::PendingApproval);
     }
 }

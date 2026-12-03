@@ -11,7 +11,6 @@
  * Field v2 (D-313..D-323) wajib: server B2 selalu mengirimnya; tanda opsional sementara F1 dihapus pada putaran
  * integrasi (G0-LAPORAN §7 no. 7).
  */
-import type { WalkInPatient } from '@/components/booking/walk-in-patient-field';
 import type {
     WalkInBookingSummary,
     WalkInQueueEntry,
@@ -158,13 +157,9 @@ export type CalendarWalkInAvailability = {
 /** Satu sesi pada satu kolom; `start_minute`/`end_minute` sudah dipotong ke hari kolom (0–1440) di zona sumbu. */
 export type CalendarSession = {
     id: number;
-    doctor_id: number;
     doctor_name: string;
-    branch_id: number;
     branch_name: string;
     branch_timezone: string;
-    /** Tanggal mulai sesi di zona cabangnya (`Y-m-d`), untuk form walk-in. */
-    local_date: string;
     /** ISO-8601 UTC mikrodetik. */
     starts_at: string;
     ends_at: string;
@@ -177,7 +172,6 @@ export type CalendarSession = {
     state: CalendarSessionState;
     state_label: string;
     is_running: boolean;
-    is_finished: boolean;
     capacity: number;
     filled_capacity: number;
     remaining_capacity: number;
@@ -193,14 +187,10 @@ export type CalendarSession = {
 };
 
 /**
- * Cuti/libur (`schedule_exceptions`) dokter yang beririsan dengan hari kolom (R0 W3). `date` = tanggal lokal cabang;
- * `start_minute`/`end_minute` = irisan hari itu dengan hari kolom di zona sumbu (0–1440; zona sama = seluruh hari).
+ * Cuti/libur (`schedule_exceptions`) dokter yang beririsan dengan hari kolom (R0 W3).
+ * `start_minute`/`end_minute` = irisan hari lokal cabang itu dengan hari kolom di zona sumbu (0–1440; zona sama = seluruh hari).
  */
 export type CalendarException = {
-    /** `Y-m-d`, tanggal lokal cabang. */
-    date: string;
-    doctor_id: number;
-    branch_id: number;
     branch_name: string;
     reason: string | null;
     start_minute: number;
@@ -295,12 +285,6 @@ export type CalendarRecordFieldVisibility = {
     is_visible_to_patient: boolean;
 };
 
-export type CalendarLatestChangeRequest = {
-    id: number;
-    status: string;
-    status_label: string;
-};
-
 /** Flag dan data wizard pemeriksaan di JSON detail. Saat `active = false`: `mode` null, data kosong. */
 export type CalendarWizard = {
     active: boolean;
@@ -318,10 +302,8 @@ export type CalendarWizard = {
     has_record: boolean;
     /** Catatan ada dan minimal satu field teks berisi; dasar tombol hijau "Edit catatan pemeriksaan" (D-312 U3 (2)). */
     has_content: boolean;
-    record_version: number | null;
     record: CalendarMedicalRecord | null;
     fields: CalendarRecordFieldVisibility[];
-    latest_change_request: CalendarLatestChangeRequest | null;
     /** Hanya bila `can_manage_files`. */
     files: StaffMedicalFile[];
 };
@@ -441,35 +423,16 @@ export type CalendarWalkInError = {
     alternativeSessions?: CalendarWalkInAlternative[];
 };
 
-/** Pasien terpilih di panel walk-in (hasil `GET staff/walk-in/patients`). */
-export type CalendarWalkInPatient = WalkInPatient;
-
 // ---------------------------------------------------------------------------
 // Route lama yang dipakai ulang kalender v2 (D-315, D-316); tanpa route baru
 // ---------------------------------------------------------------------------
 
 /**
- * Body `POST staff/appointments/{appointment}/reschedule` lewat `postJson` (Accept JSON). `reason` wajib di dialog
- * kalender; server menerimanya `nullable|string|max:255` (D-316 (a), dikerjakan B2). Sukses 201 `{booking}` =
+ * Respons `POST staff/appointments/{appointment}/reschedule` lewat `postJson` (Accept JSON). Sukses 201 `{booking}` =
  * pendaftaran **pengganti** (id baru); penuh 422 + `alternativeSessions` (bentuk sama walk-in).
  */
-export type CalendarRescheduleRequest = {
-    appointment_session_id: number;
-    reason: string;
-};
 export type CalendarRescheduleStored = CalendarWalkInStored;
 export type CalendarRescheduleError = CalendarWalkInError;
-
-/** Body `POST staff/queue/{session}/reorder` lewat `router` Inertia: **seluruh** id Terdaftar/Menunggu/Terlambat sesi. */
-export type CalendarReorderRequest = {
-    ordered_appointment_ids: number[];
-    reason: string;
-};
-
-/** Body `POST staff/appointments/{appointment}/reject` lewat `router` Inertia; `approve` tanpa body. */
-export type CalendarRejectRequest = {
-    rejection_reason: string;
-};
 
 // ---------------------------------------------------------------------------
 // Antarmuka komponen `CalendarPanels` (panel bertumpuk, milik worker panel)
@@ -570,7 +533,7 @@ export type MoveDialogSource = 'drag' | 'button';
 
 /**
  * Niat pindah: urut ulang di sesi yang sama, atau pindah ke sesi lain (pendaftaran masuk akhir antrean sesi tujuan).
- * `ordered_appointment_ids` = urutan baru **lengkap** id `can_reorder` sesi itu (body `CalendarReorderRequest`).
+ * `ordered_appointment_ids` = urutan baru **lengkap** id `can_reorder` sesi itu (dikirim sebagai `ordered_appointment_ids` ke `POST staff/queue/{session}/reorder`).
  */
 export type MoveIntent =
     | {

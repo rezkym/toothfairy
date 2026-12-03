@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\AppointmentStatus;
-use App\Enums\ChangeRequestStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -87,12 +86,9 @@ it('D-132: patient_url null bila PatientPolicy::viewForStaff menolak', function 
     expect(($this->detail)()['patient_url'])->toBeNull();
 });
 
-it('D-311: detail di luar scope atau praktik nonaktif 404, tanpa appointments.manage 403', function () {
-    $other = DoctorBranch::factory()->create();
-    $foreign = Appointment::factory()->registered()->for(AppointmentSession::factory()->create(['doctor_id' => $other->doctor_id, 'branch_id' => $other->branch_id]), 'session')->create();
-    $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$foreign->id}")->assertNotFound();
+it('D-311: detail pendaftaran praktik nonaktif 404', function () {
     $this->doctor->update(['is_active' => false]);
-    $this->getJson("/staff/calendar/appointments/{$this->appointment->id}")->assertNotFound();
+    $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$this->appointment->id}")->assertNotFound();
 });
 
 it('03 §2.2: actions per status mengikuti aturan status dan Policy; complete_reason dari server', function (AppointmentStatus $status, array $flags, ?string $reason) {
@@ -141,8 +137,7 @@ it('D-308 U2: tanpa kunjungan wizard nonaktif dengan alasan dan data kosong', fu
     expect($wizard)->toBe([
         'active' => false, 'reason' => 'Catatan pemeriksaan bisa diisi setelah pasien dipanggil.', 'mode' => null,
         'direct_fields' => [], 'request_fields' => [], 'can_manage_visibility' => false, 'can_manage_files' => false,
-        'has_record' => false, 'has_content' => false, 'record_version' => null, 'record' => null, 'fields' => [],
-        'latest_change_request' => null, 'files' => [],
+        'has_record' => false, 'has_content' => false, 'record' => null, 'fields' => [], 'files' => [],
     ]);
 });
 
@@ -159,7 +154,7 @@ it('D-312 U2 / OQ-67: tanpa delegasi dan catatan belum ada = unavailable', funct
     ($this->visitOf)($this->appointment);
     $wizard = ($this->detail)()['wizard'];
     expect($wizard)->toMatchArray(['active' => true, 'reason' => null, 'mode' => 'unavailable', 'direct_fields' => [], 'request_fields' => [],
-        'has_record' => false, 'has_content' => false, 'record_version' => null, 'latest_change_request' => null])
+        'has_record' => false, 'has_content' => false])
         ->and($wizard['record'])->toBe(array_fill_keys(DELEGABLE, null))
         ->and(array_column($wizard['fields'], 'key'))->toBe(DELEGABLE)
         ->and($wizard['fields'][0])->toBe(['key' => 'complaint', 'label' => 'Keluhan', 'is_visible_to_patient' => false])
@@ -168,12 +163,12 @@ it('D-312 U2 / OQ-67: tanpa delegasi dan catatan belum ada = unavailable', funct
 
 it('D-312 U2: tanpa delegasi dan catatan ada = request_change dengan semua field lewat permintaan', function () {
     $visit = ($this->visitOf)($this->appointment);
-    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'Sakit gigi', 'internal_note' => 'RAHASIA-DOKTER', 'version' => 3]);
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'Sakit gigi', 'internal_note' => 'RAHASIA-DOKTER']);
     MedicalRecordVisibility::factory()->create(['medical_record_id' => $record->id, 'field_key' => 'complaint', 'is_visible_to_patient' => true]);
     $json = ($this->detail)();
     $wizard = $json['wizard'];
     expect($wizard)->toMatchArray(['active' => true, 'mode' => 'request_change', 'direct_fields' => [], 'request_fields' => DELEGABLE,
-        'has_record' => true, 'has_content' => true, 'record_version' => 3, 'can_manage_visibility' => false])
+        'has_record' => true, 'has_content' => true, 'can_manage_visibility' => false])
         ->and($wizard['record'])->toBe(['complaint' => 'Sakit gigi', 'findings' => null, 'diagnosis' => null, 'treatment' => null, 'medication' => null, 'summary' => null, 'recommendation' => null])
         ->and($wizard['fields'][0])->toBe(['key' => 'complaint', 'label' => 'Keluhan', 'is_visible_to_patient' => true])
         ->and(json_encode($json))->not->toContain('internal_note')->not->toContain('RAHASIA-DOKTER')->not->toContain('odontogram');
@@ -242,13 +237,14 @@ it('D-308: files hanya bila can_manage_files, bentuk StaffMedicalFile', function
         'uploaded_by_name' => $this->assistant->name, 'download_url' => '/files/'.$media->id.'/download']);
 });
 
-it('D-308: latest_change_request = permintaan terbaru asisten ini pada catatan', function () {
+it('D-382: wizard aktif hanya memuat key kontrak 03 §2.2, tanpa record_version dan latest_change_request', function () {
     $visit = ($this->visitOf)($this->appointment);
-    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id]);
-    MedicalChangeRequest::factory()->create(['medical_record_id' => $record->id, 'requested_by_user_id' => $this->assistant->id, 'status' => ChangeRequestStatus::Rejected, 'created_at' => now()->subHour()]);
-    $latest = MedicalChangeRequest::factory()->create(['medical_record_id' => $record->id, 'requested_by_user_id' => $this->assistant->id, 'status' => ChangeRequestStatus::Pending]);
-    MedicalChangeRequest::factory()->create(['medical_record_id' => $record->id, 'requested_by_user_id' => User::factory()->create()->id]);
-    expect(($this->detail)()['wizard']['latest_change_request'])->toBe(['id' => $latest->id, 'status' => 'pending', 'status_label' => ChangeRequestStatus::Pending->label()]);
+    MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'Sakit gigi']);
+
+    expect(array_keys(($this->detail)()['wizard']))->toBe([
+        'active', 'reason', 'mode', 'direct_fields', 'request_fields', 'can_manage_visibility', 'can_manage_files',
+        'has_record', 'has_content', 'record', 'fields', 'files',
+    ]);
 });
 
 it('NFR-08, 03 §2.2, keputusan orchestrator (opsi A): query detail konstan terhadap lampiran, permintaan, dan delegasi, tanpa N+1, ≤ 40', function () {

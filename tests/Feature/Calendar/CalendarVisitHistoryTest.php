@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\PermissionRegistrar;
 
 // 03-system-design §2.2 `GET /staff/calendar/appointments/{appointment}/visit-history` (D-311 (3), MED-11, ACCESS-12).
 beforeEach(function () {
@@ -81,15 +80,6 @@ it('D-311 (3), D-167: hanya kunjungan dalam scope praktik asisten; milik pasien 
     ($this->visitAt)(30, null, null, Patient::factory()->create()); // pasien lain
     expect(array_column(($this->history)()['visits'], 'id'))->toBe([$inScope->id]);
     expect(($this->history)()['total'])->toBe(1);
-});
-
-it('D-311 (3): 403 tanpa medical-records.view dan 404 untuk pendaftaran di luar scope', function () {
-    $other = DoctorBranch::factory()->create();
-    $foreign = ($this->visitAt)(5, $other->doctor, $other->branch)->appointment;
-    $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$foreign->id}/visit-history")->assertNotFound();
-    $this->assistant->roles->each(fn ($role) => $role->revokePermissionTo('medical-records.view'));
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
-    $this->actingAs($this->assistant->fresh())->getJson("/staff/calendar/appointments/{$this->current->id}/visit-history")->assertForbidden();
 });
 
 it('NFR-08, 03 §2.2: query riwayat konstan terhadap jumlah kunjungan dan ≤ 8 di luar middleware dan otorisasi route', function () {

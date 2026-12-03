@@ -270,6 +270,24 @@ it('TC-36, D-141: detail pendaftaran petugas asing, offline, atau hilang memberi
     $this->assertDatabaseCount('activity_log', 0);
 });
 
+dataset('route JSON kalender asisten', [
+    'detail pendaftaran kalender' => ['staff.calendar.appointments.show'],
+    'riwayat kunjungan kalender' => ['staff.calendar.appointments.visit-history'],
+]);
+
+it('TC-36, D-386: JSON kalender asisten memberi 404 untuk dokter praktik lain, Admin cabang lain, dan ID hilang, tanpa data pasien', function (string $routeName) {
+    $scope = idorAdminBranches();
+    $appointment = idorAdminAppointment($scope['sessionB']);
+    $doctorOfAnotherPractice = User::factory()->doctor()->withCurrentConsent()->create();
+    foreach ([$scope['adminA'], $doctorOfAnotherPractice] as $actor) {
+        $this->actingAs($actor)->getJson(route($routeName, $appointment))->assertNotFound()
+            ->assertDontSee('Identitas privat')->assertDontSee($appointment->reference_number);
+        $this->getJson(route($routeName, $appointment->id + 1000))->assertNotFound();
+    }
+    $this->assertDatabaseCount('appointment_events', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route JSON kalender asisten');
+
 dataset('route pembatalan pendaftaran', [
     'batal pasien' => ['patient.appointments.cancel', false, []],
     'batal petugas' => ['staff.appointments.cancel', true, ['cancellation_reason' => 'Dokter berhalangan']],
