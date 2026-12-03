@@ -122,27 +122,38 @@ it('REPORT-01, D-161: hari lokal dan lintas tengah malam memiliki batas inklusif
     expect(array_column($props['todaySessions'], 'id'))->toBe([$today->id])->and($props['dashboardCounts']['completed_today'])->toBe(1);
 });
 
-it('REPORT-01, D-90/161: dokter dan asisten hanya pasangan aktif sedangkan Superadmin juga pemulihan nonaktif', function () {
+it('REPORT-01, D-90/161, D-307: dokter dan akun ganda hanya pasangan aktif, asisten murni lewat kalender, Superadmin juga pemulihan nonaktif', function () {
     Appointment::factory()->registered()->for($this->session, 'session')->create(['status' => AppointmentStatus::Waiting]);
     $other = DoctorBranch::factory()->create();
     $foreign = AppointmentSession::factory()->running()->create(['doctor_id' => $other->doctor_id, 'branch_id' => $other->branch_id]);
     Appointment::factory()->registered()->for($foreign, 'session')->create(['status' => AppointmentStatus::Waiting]);
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
-    foreach ([$this->staff, $assistant] as $user) {
+    // D-307: akun ganda (dokter + asisten) tetap dashboard lama dengan harapan lama; asisten murni ke kalender.
+    $dual = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create()->assignRole('doctor');
+    $calendarSessionIds = fn (array $props): array => collect($props['calendar']['columns'])->flatMap(fn (array $column): array => array_column($column['sessions'], 'id'))->all();
+    $calendarProps = fn () => $this->actingAs($assistant)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('staff/assistant-dashboard')->has('calendar')->has('calendarDoctors'))->inertiaProps();
+    foreach ([$this->staff, $dual] as $user) {
         $props = $this->actingAs($user)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId'))->inertiaProps();
+            ->component('staff/dashboard')->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId'))->inertiaProps();
         expect(array_column($props['todaySessions'], 'id'))->toBe([$this->session->id])
             ->and(array_column($props['handledDoctors'], 'id'))->toBe([$this->doctor->id])
             ->and($props['dashboardCounts']['waiting'])->toBe(1);
     }
+    $props = $calendarProps();
+    expect($calendarSessionIds($props))->toBe([$this->session->id])
+        ->and(array_column($props['calendarDoctors'], 'id'))->toBe([$this->doctor->id])
+        ->and($props['calendar']['appointment_count'])->toBe(1);
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     foreach ([$this->doctor, $this->branch, $this->practice] as $inactive) {
         $inactive->update(['is_active' => false]);
-        foreach ([$this->staff, $assistant] as $user) {
+        foreach ([$this->staff, $dual] as $user) {
             $props = $this->actingAs($user)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
                 ->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId'))->inertiaProps();
             expect($props['todaySessions'])->toBe([])->and($props['handledDoctors'])->toBe([])->and($props['dashboardCounts']['waiting'])->toBe(0);
         }
+        $props = $calendarProps();
+        expect($props['calendar']['columns'])->toBe([])->and($props['calendarDoctors'])->toBe([])->and($props['calendar']['appointment_count'])->toBe(0);
         $props = $this->actingAs($superadmin)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId'))->inertiaProps();
         expect($props['todaySessions'])->toHaveCount(2)->and($props['handledDoctors'])->toHaveCount(2)->and($props['dashboardCounts']['waiting'])->toBe(2);
@@ -151,12 +162,11 @@ it('REPORT-01, D-90/161: dokter dan asisten hanya pasangan aktif sedangkan Super
     DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'doctor_id' => $other->doctor_id, 'branch_id' => $other->branch_id,
         'status' => AssignmentStatus::Active, 'configured_at' => now()]);
     DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->where('doctor_id', $this->doctor->id)->update(['status' => AssignmentStatus::Revoked]);
-    $props = $this->actingAs($assistant)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId'))->inertiaProps();
-    expect(array_column($props['todaySessions'], 'id'))->toBe([$foreign->id])->and(array_column($props['handledDoctors'], 'id'))->toBe([$other->doctor_id]);
+    $props = $calendarProps();
+    expect($calendarSessionIds($props))->toBe([$foreign->id])->and(array_column($props['calendarDoctors'], 'id'))->toBe([$other->doctor_id]);
 });
 
-it('REPORT-01, D-161: cabang ditangani berurut unik tanpa pasangan silang assignment', function () {
+it('REPORT-01, D-161, D-307: cabang ditangani berurut unik tanpa pasangan silang assignment (asisten murni lewat kalender)', function () {
     $otherBranch = Branch::factory()->create();
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id]);
     $other = DoctorBranch::factory()->create();
@@ -166,9 +176,9 @@ it('REPORT-01, D-161: cabang ditangani berurut unik tanpa pasangan silang assign
         ->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId'))->inertiaProps();
     expect(array_column($props['handledDoctors'][0]['branches'], 'id'))->toBe([$this->branch->id, $otherBranch->id]);
     $props = $this->actingAs($assistant)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId'))->inertiaProps();
-    expect(array_column($props['handledDoctors'], 'id'))->toBe([$this->doctor->id, $other->doctor_id])
-        ->and(array_column($props['handledDoctors'][0]['branches'], 'id'))->toBe([$this->branch->id]);
+        ->component('staff/assistant-dashboard')->has('calendar')->has('calendarDoctors'))->inertiaProps();
+    expect(array_column($props['calendarDoctors'], 'id'))->toBe([$this->doctor->id, $other->doctor_id])
+        ->and(array_column($props['calendarDoctors'][0]['branches'], 'id'))->toBe([$this->branch->id]);
 });
 
 it('REPORT-01, D-161: tanpa scope kosong dan izin antrean tidak menggantikan gerbang dashboard', function () {

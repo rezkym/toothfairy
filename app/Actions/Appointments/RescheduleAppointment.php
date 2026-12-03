@@ -9,20 +9,27 @@ use App\Models\User;
 use App\Notifications\AppointmentRescheduled;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RescheduleAppointment
 {
+    /** Panjang kolom `appointment_events.reason` (migrasi `create_appointment_events_table`). */
+    private const EVENT_REASON_LIMIT = 255;
+
     public function __construct(
         private readonly CreateOnlineAppointment $createOnlineAppointment,
         private readonly CreateStaffAppointment $createStaffAppointment,
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
     ) {}
 
-    /** Mengembalikan booking pengganti; booking lama hanya dibatalkan langsung pada jalur petugas [D-131]. */
-    public function handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff): Appointment
+    /**
+     * Mengembalikan booking pengganti; booking lama hanya dibatalkan langsung pada jalur petugas [D-131]. `$reason` hanya dipakai
+     * jalur petugas (D-316 (a)): disimpan di audit dan digabung ke event pembatalan booking lama.
+     */
+    public function handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff, ?string $reason = null): Appointment
     {
-        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff): Appointment {
+        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason): Appointment {
             // Schema §5.1: kedua sesi dikunci dalam satu SELECT urut id agar tidak deadlock.
             $sessions = AppointmentSession::query()->with(['doctor', 'branch'])
                 ->whereKey([$appointment->appointment_session_id, $target->id])->orderBy('id')->lockForUpdate()->get();
@@ -42,7 +49,7 @@ class RescheduleAppointment
             $replacement->update(['rescheduled_from_appointment_id' => $original->id]);
 
             if ($byStaff) {
-                $this->replaceOriginal($original, $replacement, $actor, $originalSession, 'staff_override');
+                $this->replaceOriginal($original, $replacement, $actor, $originalSession, 'staff_override', $reason);
             } else {
                 $this->recordAudit($original, $original->status, $replacement, $actor, 'self_request');
             }
@@ -55,7 +62,7 @@ class RescheduleAppointment
      * Membatalkan booking lama karena pengganti sudah berlaku [glossary §5.1]. Pemanggil wajib sudah
      * mengunci kedua sesi di transaksi yang sama (handle petugas dan ApproveAppointment).
      */
-    public function replaceOriginal(Appointment $original, Appointment $replacement, User $actor, AppointmentSession $originalSession, string $method): void
+    public function replaceOriginal(Appointment $original, Appointment $replacement, User $actor, AppointmentSession $originalSession, string $method, ?string $staffReason = null): void
     {
         $original->status->ensureCanTransitionTo(AppointmentStatus::Cancelled);
         $from = $original->status;
@@ -64,9 +71,12 @@ class RescheduleAppointment
             'status' => AppointmentStatus::Cancelled, 'cancelled_at' => now('UTC'),
             'cancelled_by_user_id' => $actor->id, 'cancellation_reason' => $reason,
         ]);
-        $this->recordAppointmentEvent->statusChanged($original, from: $from, actor: $actor, reason: $reason);
+        // D-316 (a): rujukan ke pengganti tetap ada; alasan petugas digabung bila diisi ("Dipindahkan ke {ref}: {alasan}"). Kolom
+        // `appointment_events.reason` maks 255 karakter: teks gabungan dipotong (rujukan di depan tetap utuh); alasan utuh ada di audit.
+        $eventReason = $staffReason === null ? $reason : Str::limit("{$reason}: {$staffReason}", self::EVENT_REASON_LIMIT - 1, '…');
+        $this->recordAppointmentEvent->statusChanged($original, from: $from, actor: $actor, reason: $eventReason);
         $originalSession->increment('queue_version');
-        $this->recordAudit($original, $from, $replacement, $actor, $method);
+        $this->recordAudit($original, $from, $replacement, $actor, $method, $staffReason);
 
         $replacement->load('patient.accountUser');
         $accountUser = $replacement->patient->accountUser;
@@ -97,13 +107,15 @@ class RescheduleAppointment
         }
     }
 
-    private function recordAudit(Appointment $original, AppointmentStatus $originalStatus, Appointment $replacement, User $actor, string $method): void
+    private function recordAudit(Appointment $original, AppointmentStatus $originalStatus, Appointment $replacement, User $actor, string $method, ?string $reason = null): void
     {
         activity('appointments')->causedBy($actor)->performedOn($replacement)->withProperties([
             'source' => $replacement->source->value,
             'before' => ['appointment_id' => $original->id, 'appointment_session_id' => $original->appointment_session_id, 'status' => $originalStatus->value],
             'after' => ['appointment_id' => $replacement->id, 'appointment_session_id' => $replacement->appointment_session_id, 'status' => $replacement->status->value],
             'method' => $method,
+            // D-316 (a): hanya bila petugas mengisi alasan; tanpa alasan bentuk audit lama tidak berubah.
+            ...($reason === null ? [] : ['reason' => $reason]),
         ])->log('reschedule_appointment');
     }
 }

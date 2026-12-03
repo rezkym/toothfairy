@@ -1,0 +1,220 @@
+import { Head } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
+import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
+import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
+import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
+import { MoveAppointmentDialog } from '@/components/assistant-calendar/panels/move-appointment-dialog';
+import { useCalendarPanels } from '@/components/assistant-calendar/use-calendar-panels';
+import { useCalendarReload } from '@/components/assistant-calendar/use-calendar-reload';
+import { useHighlightedAppointments } from '@/components/assistant-calendar/use-highlighted-appointments';
+import { useMoveDialog } from '@/components/assistant-calendar/use-move-dialog';
+import { RejectDialog } from '@/components/appointments/reject-dialog';
+import type { RejectTarget } from '@/components/appointments/reject-dialog';
+import { Card } from '@/components/ui/card';
+import { useIsPhone } from '@/hooks/use-is-phone';
+import type {
+    AssistantCalendar,
+    AssistantDashboardProps,
+    CalendarFilters,
+} from '@/types/assistant-calendar';
+
+/**
+ * Ponsel (<768px) Hari = satu dokter per layar (design/04 §14.9, D-319 (7)): tanpa dokter terpilih, kolom disaring di klien ke
+ * dokter pertama (tafsiran disetujui orchestrator: tanpa perubahan URL otomatis saat ukuran layar berubah).
+ */
+function visibleCalendar(
+    calendar: AssistantCalendar,
+    filters: CalendarFilters,
+    firstDoctorId: number | null,
+    phone: boolean,
+): AssistantCalendar {
+    if (!phone || filters.view !== 'day' || filters.doctor_id !== null) {
+        return calendar;
+    }
+
+    return {
+        ...calendar,
+        columns: calendar.columns.filter(
+            (column) => column.doctor.id === firstDoctorId,
+        ),
+    };
+}
+
+/**
+ * `staff/assistant-dashboard` (design/04 §14 v2, D-306, D-307, D-313..D-319; props 03-system-design §2.2): h1 sr-only →
+ * toolbar + kesegaran sebaris → bingkai kalender per jam. Panel bertumpuk, dialog Pindahkan (satu instans), dan dialog tolak
+ * dimiliki halaman ini; kalender dimuat ulang tiap 10 detik dan dijeda selama panel menyimpan, drag, atau dialog terbuka.
+ */
+export default function AssistantDashboard({
+    pendingApprovalsReminderCount,
+    calendarFilters,
+    calendarDoctors,
+    familyRelationships,
+    bookingRules,
+    calendar,
+}: AssistantDashboardProps) {
+    const phone = useIsPhone();
+    const panels = useCalendarPanels();
+    const move = useMoveDialog(calendar);
+    const [dragging, setDragging] = useState(false);
+    const [reject, setReject] = useState<RejectTarget | null>(null);
+    // Pemicu dialog tolak (kotak menunggu): fokus kembali ke sini setelah dialog tertutup (dibaca setelah state dikosongkan).
+    const rejectTrigger = useRef<HTMLElement | null>(null);
+    const reload = useCalendarReload({
+        paused: panels.saving || dragging || move.isOpen || reject !== null,
+    });
+    const highlighted = useHighlightedAppointments();
+    // Token muat ulang detail panel: dinaikkan setelah urut ulang berhasil (B8, R2b S4: tanpa memasang ulang panel).
+    const [detailReloadToken, setDetailReloadToken] = useState(0);
+    // Kotak hasil walk-in/pindah sesi yang menunggu muncul setelah reload (N2).
+    const [pendingFocusId, setPendingFocusId] = useState<number | null>(null);
+    const shown = visibleCalendar(
+        calendar,
+        calendarFilters,
+        calendarDoctors[0]?.id ?? null,
+        phone,
+    );
+    const hasSessions = shown.columns.some(
+        (column) => column.sessions.length > 0,
+    );
+
+    function changed(highlightAppointmentId?: number): void {
+        reload.refresh();
+
+        if (highlightAppointmentId !== undefined) {
+            highlighted.highlight(highlightAppointmentId);
+            setPendingFocusId(highlightAppointmentId);
+        }
+    }
+
+    return (
+        <>
+            <Head title={CALENDAR_TEXT.pageTitle} />
+
+            <div className="space-y-4">
+                <h1 className="sr-only">{CALENDAR_TEXT.pageTitle}</h1>
+
+                <CalendarToolbar
+                    calendar={calendar}
+                    filters={calendarFilters}
+                    doctors={calendarDoctors}
+                    lastUpdatedAt={reload.lastUpdatedAt}
+                    isStale={reload.isStale}
+                    onRetry={reload.refresh}
+                    pendingCount={pendingApprovalsReminderCount}
+                />
+
+                {shown.columns.length === 0 ? (
+                    <Card data-test="calendar-empty">
+                        <p className="text-sm text-muted-foreground">
+                            {CALENDAR_TEXT.emptyDoctors}
+                        </p>
+                    </Card>
+                ) : (
+                    <>
+                        {!hasSessions && (
+                            <p className="text-sm text-muted-foreground">
+                                {CALENDAR_TEXT.emptySessions}
+                            </p>
+                        )}
+                        <CalendarGrid
+                            calendar={shown}
+                            view={calendarFilters.view}
+                            openAppointmentId={panels.openAppointmentId}
+                            newAppointmentIds={highlighted.ids}
+                            onOpenAppointment={panels.openers.openAppointment}
+                            onOpenWalkIn={panels.openers.openWalkIn}
+                            onOpenSessionList={panels.openers.openSessionList}
+                            onReject={(target, trigger) => {
+                                rejectTrigger.current = trigger;
+                                setReject(target);
+                            }}
+                            onChanged={() => changed()}
+                            onMoveRequest={move.fromDrag}
+                            onDraggingChange={setDragging}
+                            movingAppointmentId={move.movingAppointmentId}
+                            pendingFocusId={pendingFocusId}
+                            onPendingFocus={(card) => {
+                                setPendingFocusId(null);
+                                card.scrollIntoView({ block: 'nearest' });
+
+                                // Pengecualian design/04 §16.3 khusus walk-in/pindah sesi sukses: fokus ke kotak baru, bukan ke
+                                // pemicu. Panel masih terbuka: kotak menjadi pemicu fokus-kembali; sudah tertutup: langsung.
+                                if (panels.state.stack.length === 0) {
+                                    card.focus();
+                                } else {
+                                    panels.setTrigger(card);
+                                }
+                            }}
+                        />
+                    </>
+                )}
+            </div>
+
+            <CalendarPanels
+                state={panels.state}
+                familyRelationships={familyRelationships}
+                cancellationCutoffMinutes={
+                    bookingRules.self_cancellation_cutoff_minutes
+                }
+                onStateChange={panels.setState}
+                onClose={panels.close}
+                onChanged={changed}
+                onSavingChange={panels.setSaving}
+                calendar={calendar}
+                onMoveRequest={move.fromButton}
+                detailReloadToken={detailReloadToken}
+            />
+
+            {move.props !== null && (
+                <MoveAppointmentDialog
+                    {...move.props}
+                    onClose={() => move.close(true)}
+                    onMoved={(highlightAppointmentId, result) => {
+                        const movedId = move.props?.appointment.id;
+
+                        move.close(false);
+                        // Sukses (design/04 §14.11, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
+                        // pindah sesi, kotak yang sama pada urut ulang.
+                        changed(
+                            result.kind === 'reschedule'
+                                ? result.booking.appointment.id
+                                : (highlightAppointmentId ?? movedId),
+                        );
+
+                        // B8 (keputusan orchestrator): pindah sesi = entri detail diganti pendaftaran pengganti dari
+                        // respons 201; urut ulang = detail dimuat ulang. Tanpa panel terbuka tidak ada yang dimuat ulang.
+                        if (result.kind === 'reschedule') {
+                            if (movedId !== undefined) {
+                                panels.replaceAppointment(
+                                    movedId,
+                                    result.booking.appointment.id,
+                                );
+                            }
+                        } else if (panels.state.stack.length > 0) {
+                            setDetailReloadToken((token) => token + 1);
+                        }
+                    }}
+                />
+            )}
+
+            <RejectDialog
+                target={reject}
+                open={reject !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setReject(null);
+                    }
+                }}
+                onRejected={() => changed()}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    if (rejectTrigger.current?.isConnected) {
+                        rejectTrigger.current.focus();
+                    }
+                }}
+            />
+        </>
+    );
+}

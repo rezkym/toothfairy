@@ -1,0 +1,92 @@
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+
+import type { StatusActionKind } from '@/components/assistant-calendar/panels/appointment-status-menu';
+import {
+    panelVisitOptions,
+    STATUS_ACTION_ACCESS_LOST,
+} from '@/components/assistant-calendar/panels/panel-visit';
+import type { ConfirmKind } from '@/components/assistant-calendar/panels/status-confirm-dialog';
+import {
+    call,
+    cancel,
+    checkIn,
+    complete,
+    noShow,
+    restore,
+} from '@/routes/staff/appointments';
+
+type ActionKind = StatusActionKind | 'complete';
+
+const ROUTE_BY_ACTION: Record<ActionKind, { url: (id: number) => string }> = {
+    check_in: checkIn,
+    call,
+    complete,
+    mark_no_show: noShow,
+    restore,
+    cancel,
+};
+
+/** Aksi yang wajib lewat dialog konfirmasi (design/04 §8.1, §17). */
+const CONFIRMED: ActionKind[] = ['cancel', 'mark_no_show'];
+
+/**
+ * Aksi status panel detail lewat route lama (03 §2.2): `router.post` Inertia (redirect + flash toast, bukan JSON). Sukses
+ * = dialog ditutup, detail dimuat ulang, kalender `onChanged`; 422 = galat di dialog atau alert panel; 403/404 = tutup
+ * tumpukan + toast. `restore` tanpa `after_appointment_id` (kosong = paling akhir).
+ */
+export function useStatusActions({
+    appointmentId,
+    onDone,
+    onAccessLost,
+}: {
+    appointmentId: number;
+    onDone: () => void;
+    onAccessLost: (message: string) => void;
+}) {
+    const [processing, setProcessing] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+
+    function run(kind: ActionKind, body: Record<string, string> = {}): void {
+        router.post(ROUTE_BY_ACTION[kind].url(appointmentId), body, {
+            ...panelVisitOptions(onAccessLost, STATUS_ACTION_ACCESS_LOST),
+            onStart: () => {
+                setProcessing(true);
+                setErrors({});
+            },
+            onSuccess: () => {
+                setConfirmKind(null);
+                onDone();
+            },
+            onError: (received: Record<string, string>) => setErrors(received),
+            onFinish: () => setProcessing(false),
+        });
+    }
+
+    return {
+        processing,
+        errors,
+        confirmKind,
+        select: (kind: ActionKind) => {
+            setErrors({});
+
+            if (CONFIRMED.includes(kind)) {
+                setConfirmKind(kind as ConfirmKind);
+
+                return;
+            }
+
+            run(kind);
+        },
+        confirm: (body: Record<string, string>) => {
+            if (confirmKind !== null) {
+                run(confirmKind, body);
+            }
+        },
+        dismissConfirm: () => {
+            setConfirmKind(null);
+            setErrors({});
+        },
+    };
+}

@@ -59,6 +59,8 @@
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary-soft: var(--primary-soft);
+    --color-primary-active: var(--primary-active);
+    --color-now-line: var(--now-line);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -236,6 +238,21 @@
         #f8f8f8 45%,
         #f9f4f1 100%
     );
+
+    /* Kalender sesi asisten [D-306, D-310 butir 3, 9, 10; v2 D-314, D-318, D-320; design/02 §4, §7.4, §7.5, §8] */
+    --now-line: var(--tab-active);
+    --unavailable-pattern: repeating-linear-gradient(
+        135deg,
+        var(--border) 0 1px,
+        var(--muted) 1px 12px
+    );
+    --calendar-hour-height: --spacing(20);
+    --motion-panel-duration: 300ms;
+    --motion-step-duration: 150ms;
+    --motion-stepper-duration: 200ms;
+    --motion-stepper-fill: var(--motion-panel-duration);
+    --motion-drop-duration: var(--motion-stepper-duration);
+    --motion-panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @utility bg-app {
@@ -252,6 +269,12 @@
 @utility bg-tab-strip {
     background-color: var(--muted);
     background-image: var(--tab-strip-gradient);
+}
+
+/* Pola garis blok "Tidak tersedia" dan "Cuti" di kalender sesi asisten (design/02 §8); dilarang dipakai di tempat lain. */
+@utility bg-unavailable {
+    background-color: var(--muted);
+    background-image: var(--unavailable-pattern);
 }
 
 @layer base {
@@ -272,5 +295,22 @@
     body {
         @apply text-foreground;
         overscroll-behavior-y: none;
+    }
+}
+
+/*
+ * Centang tergambar stepper wizard (design/04 §15.2, D-320; izin orchestrator P2 msg_cfac8d13ef19): path SVG
+ * `pathLength="1"`; `data-drawn="true"` = tergambar penuh. Durasi/kurva dari token gerak stepper; jeda lewat kelas
+ * `delay-*`; reduced motion lewat kelas `motion-reduce:transition-none` di komponen (02 §7.5). Tanpa nilai warna.
+ */
+@utility stroke-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition-property: stroke-dashoffset;
+    transition-duration: var(--motion-stepper-duration);
+    transition-timing-function: var(--motion-panel-ease);
+
+    &[data-drawn='true'] {
+        stroke-dashoffset: 0;
     }
 }
