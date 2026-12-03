@@ -43,7 +43,7 @@ export function listViewQuery<View extends string>(
 /**
  * Segmen dua pilihan di bawah bar cari, hanya di ponsel (<768px): memilih satu daftar yang tampil. Pilihan dibaca dari URL
  * dan dikirim lewat `router.get` dengan semua kunci query lain terbawa, sehingga bertahan saat pindah halaman tabel, mencari,
- * dan Reset. Tanpa pengetahuan tentang halaman: dipakai `staff/assistants` (D-330) dan `staff/delegations` (D-332).
+ * dan Reset. Tanpa pengetahuan tentang halaman: komponen ini dipakai `staff/assistants` (D-330); `staff/delegations` (D-333) hanya memakai `readListView` dan `listViewQuery`.
  */
 export function ListViewSwitch<View extends string>({
     url,

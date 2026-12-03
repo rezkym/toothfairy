@@ -166,7 +166,7 @@ function practiceEntries(access: NavAccess): NavEntry[] {
 
 // Asisten dan Delegasi dokter memakai `assistants.manage` (D-83, D-84, D-171); asisten dengan `medical-records.request-change`
 // melihat Delegasi sendiri tanpa induk dan tanpa badge (D-173, D-174); multi-role mendapat satu item jalur dokter. Bila ada
-// permintaan menunggu, item dokter membuka segmen Permintaan di ponsel (`?tab=permintaan`, D-332); tanpa permintaan href polos.
+// permintaan menunggu, item dokter membuka tab Permintaan (`?tab=permintaan`, tab bergaris di semua lebar, D-333); tanpa permintaan href polos.
 function doctorEntries(access: NavAccess): NavEntry[] {
     if (hasRole(access, 'doctor') && can(access, 'assistants.manage')) {
         const pending = access.pendingDelegationRequests;

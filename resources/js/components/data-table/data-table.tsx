@@ -156,9 +156,9 @@ export function DataTableSelectionSummary({
 
 /**
  * Baris atas tabel (D-304, D-331): satu baris kontrol, urutan DOM = urutan tampilan: "Urutkan menurut" (hanya ponsel; komponennya
- * sendiri `md:hidden`), "Baris per halaman" di kiri, lalu kolom cari di kanan bila `DataTableToolbar` yang membungkus tabel
- * meminjamkannya (≥768px; di ponsel kolom cari di baris sendiri di atas baris ini). Di bawahnya, ringkasan "n dari m baris
- * dipilih" bila ada. Tidak dirender bila tabel tanpa paginator dan tanpa ringkasan maupun "Urutkan menurut".
+ * sendiri `md:hidden`, atau `@table:hidden` pada layout `container`), "Baris per halaman" di kiri, lalu kolom cari di
+ * kanan bila `DataTableToolbar` yang membungkus tabel meminjamkannya (≥768px; di ponsel kolom cari di baris sendiri di atas
+ * baris ini). Di bawahnya, ringkasan "n dari m baris dipilih" bila ada. Tidak dirender bila tabel tanpa paginator dan tanpa ringkasan maupun "Urutkan menurut".
  */
 export function DataTableTopRow<TData extends RowData>({
     table,
