@@ -203,6 +203,32 @@ describe('PatientProfilePanel (D-340)', () => {
         expect(byTest('patient-menu')).not.toBeNull();
     });
 
+    it('D-343, D-344 butir 1: Card tanpa padding/jarak bawaan (gap-0 p-0), lebar 320px mulai 1280px, seksi punya padding sendiri', () => {
+        render(<PatientProfilePanel {...DEFAULTS} />);
+
+        const panel = byTest('patient-profile-panel');
+
+        expect([...panel.classList]).toEqual(
+            expect.arrayContaining(['gap-0', 'p-0', 'md:p-0', 'xl:w-80']),
+        );
+        expect(panel.className).not.toMatch(/(^|\s)lg:/);
+        // Seksi 1 = profil + aksi (tanpa garis atas), seksi 2 = menu bagian, seksi 3 = blok informasi.
+        const sections = [...panel.children] as HTMLElement[];
+
+        expect(sections).toHaveLength(3);
+        expect(sections[0].className).toContain('p-4');
+        expect(sections[0].className).toContain('md:p-5');
+        expect(sections[0].className).not.toContain('border-t');
+        expect(
+            sections[1].querySelector('[data-test="patient-tabs"]'),
+        ).not.toBeNull();
+        expect(sections[1].className).toContain('xl:border-t');
+        expect(
+            sections[2].querySelector('[data-test="patient-info-identity"]'),
+        ).not.toBeNull();
+        expect(sections[2].className).toContain('border-t');
+    });
+
     it('urutan DOM = urutan visual: "Lainnya" lalu tombol utama, di atas menu bagian; nama sebelum aksi', () => {
         render(<PatientProfilePanel {...DEFAULTS} />);
 
@@ -235,6 +261,8 @@ describe('PatientProfilePanel (D-340)', () => {
 
     it('tanpa hak klinis (Admin, Superadmin): tidak ada menu bagian, blok Identitas dan Kontak & akun tetap ada', () => {
         render(<PatientProfilePanel {...DEFAULTS} canViewClinical={false} />);
+
+        expect(byTest('patient-profile-panel').children).toHaveLength(2);
 
         expect(document.querySelector('[data-test="patient-tabs"]')).toBeNull();
         expect(byTest('patient-info-identity')).not.toBeNull();

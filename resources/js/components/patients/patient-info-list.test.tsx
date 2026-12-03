@@ -57,6 +57,35 @@ function labelsIn(block: HTMLElement): (string | null)[] {
     return [...block.querySelectorAll('dt')].map((term) => term.textContent);
 }
 
+describe('PatientInfoList (D-344 butir 1, D-343)', () => {
+    it('garis seksi ada di wadah grid (selebar kartu), berdampingan sampai <1280px lalu satu kolom; padding ada di tiap blok', () => {
+        render(<PatientInfoList patient={SITI} />);
+
+        const identity = byTest('patient-info-identity');
+        const contact = byTest('patient-info-contact');
+        const grid = identity.parentElement;
+
+        expect([...(grid?.classList ?? [])]).toEqual(
+            expect.arrayContaining([
+                'grid',
+                'md:grid-cols-2',
+                'xl:grid-cols-1',
+                'border-t',
+            ]),
+        );
+        expect(grid?.className).not.toMatch(/(^|\s)lg:/);
+        for (const block of [identity, contact]) {
+            expect(block.className).toContain('p-4');
+            expect(block.className).toContain('md:p-5');
+        }
+        // Garis per blok hanya saat bertumpuk (<768px dan ≥1280px); berdampingan garis milik wadah grid.
+        expect(identity.className).not.toContain('border-t');
+        expect(contact.className).toContain('border-t');
+        expect(contact.className).toContain('md:border-t-0');
+        expect(contact.className).toContain('xl:border-t');
+    });
+});
+
 describe('PatientInfoList (D-340)', () => {
     it('dua blok berjudul h2: "Identitas" lalu "Kontak & akun", masing-masing daftar label–nilai (dl)', () => {
         render(<PatientInfoList patient={SITI} />);

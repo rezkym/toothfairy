@@ -262,3 +262,64 @@ it('D-343, D-340 butir (1), design/03 §6 (temuan W4 W-1): di 1024px tabel Kunju
 
     expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
 });
+
+it('D-344 butir 1 (temuan W4 S-1): di 1440 dan 1280 garis seksi panel menyentuh tepi dalam kartu (selebar kartu), tiga seksi bergaris penuh', function () {
+    [, $patient] = profileLayoutFixture();
+    $lines = <<<'JS'
+        () => {
+            const card = document.querySelector('[data-test="patient-profile-panel"]');
+            const cardInner = card.clientWidth;
+            const cardLeft = card.getBoundingClientRect().left + card.clientLeft;
+            const withLine = (element) => {
+                const r = element.getBoundingClientRect();
+
+                return {width: Math.round(r.width), offsetLeft: Math.round(r.left - cardLeft), top: getComputedStyle(element).borderTopWidth};
+            };
+
+            return {
+                cardInner,
+                sections: [...card.children].map(withLine),
+                contactBlock: withLine(document.querySelector('[data-test="patient-info-contact"]')),
+            };
+        }
+        JS;
+
+    foreach ([1440, 1280] as $width) {
+        $result = profileLayoutPage($patient, $width)->script($lines);
+        // Seksi 1 = profil + aksi (tanpa garis atas); seksi 2 = menu, seksi 3 = blok informasi, keduanya bergaris dan selebar kartu.
+        [$profile, $menu, $info] = $result['sections'];
+
+        expect($result['sections'])->toHaveCount(3, "lebar {$width}")
+            ->and($profile['top'])->toBe('0px')
+            ->and($menu['top'])->toBe('1px')
+            ->and($info['top'])->toBe('1px')
+            ->and($result['contactBlock']['top'])->toBe('1px', "lebar {$width}: blok kedua bergaris saat bertumpuk");
+
+        foreach ([$menu, $info, $result['contactBlock']] as $line) {
+            expect(abs($line['width'] - $result['cardInner']))->toBeLessThanOrEqual(1, "lebar {$width}: garis selebar kartu")
+                ->and($line['offsetLeft'])->toBeLessThanOrEqual(1, "lebar {$width}: garis menyentuh tepi kiri kartu");
+        }
+    }
+});
+
+it('D-344 butir 1: di 768px garis blok informasi ada di wadah grid (utuh selebar kartu), bukan per blok', function () {
+    [, $patient] = profileLayoutFixture();
+
+    $result = profileLayoutPage($patient, 768)->script(<<<'JS'
+        () => {
+            const card = document.querySelector('[data-test="patient-profile-panel"]');
+            const grid = document.querySelector('[data-test="patient-info-identity"]').parentElement;
+
+            return {
+                cardInner: card.clientWidth, gridWidth: Math.round(grid.getBoundingClientRect().width), gridTop: getComputedStyle(grid).borderTopWidth,
+                identityTop: getComputedStyle(document.querySelector('[data-test="patient-info-identity"]')).borderTopWidth,
+                contactTop: getComputedStyle(document.querySelector('[data-test="patient-info-contact"]')).borderTopWidth,
+            };
+        }
+        JS);
+
+    expect($result['gridTop'])->toBe('1px')
+        ->and(abs($result['gridWidth'] - $result['cardInner']))->toBeLessThanOrEqual(1)
+        ->and($result['identityTop'])->toBe('0px')
+        ->and($result['contactTop'])->toBe('0px');
+});

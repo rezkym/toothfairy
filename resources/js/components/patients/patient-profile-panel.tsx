@@ -66,100 +66,108 @@ export function PatientProfilePanel({
     return (
         <Card
             data-test="patient-profile-panel"
-            className="min-w-0 gap-5 xl:w-80 xl:shrink-0"
+            className="min-w-0 gap-0 p-0 md:p-0 xl:w-80 xl:shrink-0"
         >
-            <div className="flex items-start gap-3">
-                <Avatar
-                    data-test="patient-avatar"
-                    aria-hidden
-                    className="size-14"
-                >
-                    <AvatarFallback className="bg-muted text-base font-semibold text-foreground">
-                        {getInitials(patient.name)}
-                    </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 space-y-1">
-                    {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                    <h1 className="hidden text-2xl font-semibold break-words lg:block">
-                        {patient.name}
-                    </h1>
-                    {meta !== '' && (
-                        <p
-                            data-test="patient-meta"
-                            className="text-sm break-words text-muted-foreground"
-                        >
-                            {meta}
-                        </p>
-                    )}
-                    <Badge
-                        tone="neutral"
-                        data-test="patient-rm-badge"
-                        className="tabular-nums"
+            {/* Seksi 1: profil + aksi. Tiap seksi memegang paddingnya sendiri agar garis seksi menyentuh tepi kartu (D-344 butir 1). */}
+            <div className="flex flex-col gap-5 p-4 md:p-5">
+                <div className="flex items-start gap-3">
+                    <Avatar
+                        data-test="patient-avatar"
+                        aria-hidden
+                        className="size-14"
                     >
-                        {patient.medical_record_number}
-                    </Badge>
+                        <AvatarFallback className="bg-muted text-base font-semibold text-foreground">
+                            {getInitials(patient.name)}
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 space-y-1">
+                        {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
+                        <h1 className="hidden text-2xl font-semibold break-words lg:block">
+                            {patient.name}
+                        </h1>
+                        {meta !== '' && (
+                            <p
+                                data-test="patient-meta"
+                                className="text-sm break-words text-muted-foreground"
+                            >
+                                {meta}
+                            </p>
+                        )}
+                        <Badge
+                            tone="neutral"
+                            data-test="patient-rm-badge"
+                            className="tabular-nums"
+                        >
+                            {patient.medical_record_number}
+                        </Badge>
+                    </div>
                 </div>
-            </div>
 
-            {/* Urutan DOM = urutan visual: "Lainnya" di kiri tombol utama (design/03 §5 butir 4). */}
-            <div className="flex gap-2 md:items-center">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-label="Lainnya"
-                            data-test="patient-menu"
-                            className="size-11 shrink-0 md:size-10"
-                        >
-                            <EllipsisVertical aria-hidden className="size-5" />
+                {/* Urutan DOM = urutan visual: "Lainnya" di kiri tombol utama (design/03 §5 butir 4). */}
+                <div className="flex gap-2 md:items-center">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                aria-label="Lainnya"
+                                data-test="patient-menu"
+                                className="size-11 shrink-0 md:size-10"
+                            >
+                                <EllipsisVertical
+                                    aria-hidden
+                                    className="size-5"
+                                />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem
+                                className={MENU_ITEM}
+                                onSelect={() => onAction('identity')}
+                            >
+                                Ubah identitas
+                            </DropdownMenuItem>
+                            {canMoveAccount && (
+                                <DropdownMenuItem
+                                    className={MENU_ITEM}
+                                    onSelect={() => onAction('move')}
+                                >
+                                    Pindahkan ke akun lain
+                                </DropdownMenuItem>
+                            )}
+                            {canLinkAccount && (
+                                <DropdownMenuItem
+                                    className={MENU_ITEM}
+                                    onSelect={() => onAction('link')}
+                                >
+                                    Tautkan ke akun
+                                </DropdownMenuItem>
+                            )}
+                            {/* Paling bawah (D-205); hanya bila server mengizinkan (pasien berakun + Policy D-204). */}
+                            {canResetPassword && (
+                                <DropdownMenuItem
+                                    className={MENU_ITEM}
+                                    onSelect={() => onAction('reset')}
+                                >
+                                    Reset password
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    {canWalkIn && (
+                        <Button asChild className="h-11 flex-1 md:h-10">
+                            <Link
+                                href={walkIn({
+                                    query: { patient_id: patient.id },
+                                })}
+                                data-test="register-session-button"
+                            >
+                                Daftarkan ke sesi
+                            </Link>
                         </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                        <DropdownMenuItem
-                            className={MENU_ITEM}
-                            onSelect={() => onAction('identity')}
-                        >
-                            Ubah identitas
-                        </DropdownMenuItem>
-                        {canMoveAccount && (
-                            <DropdownMenuItem
-                                className={MENU_ITEM}
-                                onSelect={() => onAction('move')}
-                            >
-                                Pindahkan ke akun lain
-                            </DropdownMenuItem>
-                        )}
-                        {canLinkAccount && (
-                            <DropdownMenuItem
-                                className={MENU_ITEM}
-                                onSelect={() => onAction('link')}
-                            >
-                                Tautkan ke akun
-                            </DropdownMenuItem>
-                        )}
-                        {/* Paling bawah (D-205); hanya bila server mengizinkan (pasien berakun + Policy D-204). */}
-                        {canResetPassword && (
-                            <DropdownMenuItem
-                                className={MENU_ITEM}
-                                onSelect={() => onAction('reset')}
-                            >
-                                Reset password
-                            </DropdownMenuItem>
-                        )}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-                {canWalkIn && (
-                    <Button asChild className="h-11 flex-1 md:h-10">
-                        <Link
-                            href={walkIn({ query: { patient_id: patient.id } })}
-                            data-test="register-session-button"
-                        >
-                            Daftarkan ke sesi
-                        </Link>
-                    </Button>
-                )}
+                    )}
+                </div>
             </div>
 
             <PatientTabs

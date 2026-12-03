@@ -20,13 +20,18 @@ function InfoBlock({
     id,
     title,
     items,
+    className,
 }: {
     id: string;
     title: string;
     items: Item[];
+    className?: string;
 }) {
     return (
-        <section data-test={id} className="space-y-3 border-t pt-4">
+        <section
+            data-test={id}
+            className={cn('space-y-3 p-4 md:p-5', className)}
+        >
             <h2 className="text-base font-semibold">{title}</h2>
             <dl className="space-y-3">
                 {items.map(({ key, label, value, valueClassName }) => (
@@ -60,7 +65,9 @@ function InfoBlock({
  */
 export function PatientInfoList({ patient }: { patient: StaffPatient }) {
     return (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
+        // Garis seksi ada di wadah grid agar utuh selebar kartu saat blok berdampingan (md sampai <xl); saat bertumpuk
+        // (<md dan ≥xl) blok kedua membawa garisnya sendiri (D-344 butir 1).
+        <div className="grid border-t md:grid-cols-2 xl:grid-cols-1">
             <InfoBlock
                 id="patient-info-identity"
                 title="Identitas"
@@ -90,6 +97,7 @@ export function PatientInfoList({ patient }: { patient: StaffPatient }) {
             <InfoBlock
                 id="patient-info-contact"
                 title="Kontak & akun"
+                className="border-t md:border-t-0 xl:border-t"
                 items={[
                     {
                         key: 'phone',
