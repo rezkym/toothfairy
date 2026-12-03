@@ -11,9 +11,10 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * D-340, D-341, D-342 (design/03 §7, design/06 §4): `staff/patients/show` dua kolom ≥1024px — panel kiri satu Card
- * (profil, menu tegak bagian, blok Identitas dan Kontak & akun), kolom kanan isi bagian; Ringkasan = kartu "Pendaftaran
- * mendatang" + "Kunjungan terakhir". Di bawah 1024px satu kolom: panel di atas, menu bagian menjadi baris geser.
+ * D-340, D-341, D-342, D-343, D-344 (design/03 §7, design/06 §4): `staff/patients/show` dua kolom ≥1280px (D-343, dulu
+ * 1024px) — panel kiri satu Card (profil, menu tegak bagian, blok Identitas dan Kontak & akun, garis seksi selebar
+ * kartu), kolom kanan isi bagian; Ringkasan = kartu "Pendaftaran mendatang" + "Kunjungan terakhir". Di bawah 1280px satu
+ * kolom: panel di atas, menu bagian menjadi baris geser dan pil aktif digulir ke tampilan (D-344 butir 3).
  * Kontrak props sudah dibuktikan `tests/Feature/Patients/StaffPatientSummaryTest.php`, elemen per komponen di Vitest
  * (`patient-profile-panel`, `patient-info-list`, `patient-summary`, `patient-tabs`); di sini hanya yang butuh peramban:
  * posisi kolom, orientasi menu, target sentuh, scroll horizontal, urutan fokus, dan tautan antarhalaman.
@@ -80,27 +81,27 @@ function profileBox(mixed $page, string $selector): array
         JS);
 }
 
-it('D-340, design/03 §7: ≥1024px (1440 dan 1024) panel kiri dan isi kanan berdampingan, sejajar di atas; panel selebar kolom samping, bukan separuh layar', function () {
+it('D-343, design/03 §7a: ≥1280px (1440 dan 1280) panel kiri dan isi kanan berdampingan, sejajar di atas; panel 320px, bukan separuh layar', function () {
     [, $patient] = profileLayoutFixture();
 
-    foreach ([1440, 1024] as $width) {
+    foreach ([1440, 1280] as $width) {
         $page = profileLayoutPage($patient, $width)->assertPresent('@patient-profile-panel')->assertPresent('@patient-content');
         $panel = profileBox($page, '[data-test="patient-profile-panel"]');
         $content = profileBox($page, '[data-test="patient-content"]');
 
         expect($panel['right'])->toBeLessThanOrEqual($content['left'], "lebar {$width}: panel di kiri isi")
             ->and(abs($panel['top'] - $content['top']))->toBeLessThanOrEqual(2, "lebar {$width}: atas sejajar")
-            ->and($panel['width'])->toBe($width >= 1280 ? 320 : 288, "lebar {$width}")
+            ->and($panel['width'])->toBe(320, "lebar {$width}")
             ->and($panel['width'])->toBeLessThanOrEqual((int) ($width * 0.4), "lebar {$width}")
             ->and($content['width'])->toBeGreaterThan($panel['width'], "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
     }
 });
 
-it('D-340, design/03 §7: <1024px (768 dan 390) satu kolom — panel di atas isi, selebar kolom yang sama, tanpa scroll horizontal', function () {
+it('D-343, design/03 §7a: <1280px (1024, 768, dan 390) satu kolom — panel di atas isi, selebar kolom yang sama, tanpa scroll horizontal', function () {
     [, $patient] = profileLayoutFixture();
 
-    foreach ([768, 390] as $width) {
+    foreach ([1024, 768, 390] as $width) {
         $page = profileLayoutPage($patient, $width)->assertPresent('@patient-profile-panel');
         $panel = profileBox($page, '[data-test="patient-profile-panel"]');
         $content = profileBox($page, '[data-test="patient-content"]');
@@ -112,7 +113,7 @@ it('D-340, design/03 §7: <1024px (768 dan 390) satu kolom — panel di atas isi
     }
 });
 
-it('D-340, design/03 §7, design/07 §5: menu bagian tegak di ≥1024px (kiri sama, atas bertambah) dan satu baris geser di <1024px; target sentuh 44px ponsel / 40px desktop', function () {
+it('D-343, design/03 §7a, design/07 §5: menu bagian tegak di ≥1280px (kiri sama, atas bertambah) dan satu baris geser di <1280px (pita pil tanpa chevron); target sentuh 44px ponsel / 40px mulai 768px', function () {
     [, $patient] = profileLayoutFixture();
     $links = <<<'JS'
         () => [...document.querySelectorAll('[data-test="patient-tabs"] a')].map((a) => {
@@ -126,7 +127,7 @@ it('D-340, design/03 §7, design/07 §5: menu bagian tegak di ≥1024px (kiri sa
         })
         JS;
 
-    foreach ([1440, 1024, 768, 390] as $width) {
+    foreach ([1440, 1280, 1024, 768, 390] as $width) {
         $page = profileLayoutPage($patient, $width);
         $boxes = $page->script($links);
 
@@ -134,7 +135,7 @@ it('D-340, design/03 §7, design/07 §5: menu bagian tegak di ≥1024px (kiri sa
             ->and($page->script('() => [...document.querySelectorAll(\'[data-test="patient-tabs"] a\')].map((a) => a.textContent.trim()).join("|")'))
             ->toBe('Ringkasan|Kunjungan|Lampiran|Kontrol', "lebar {$width}");
 
-        if ($width < 1024) {
+        if ($width < 1280) {
             expect($boxes[0]['shadow'])->not->toBe($boxes[1]['shadow']);
         } else {
             $shadowless = $page->script('() => getComputedStyle(document.querySelector(\'[data-test="patient-profile-panel"]\')).boxShadow');
@@ -144,7 +145,7 @@ it('D-340, design/03 §7, design/07 §5: menu bagian tegak di ≥1024px (kiri sa
         foreach ($boxes as $index => $box) {
             expect($box['height'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width} tautan {$index}");
 
-            if ($width >= 1024) {
+            if ($width >= 1280) {
                 expect($box['chevron'])->toBe('block');
                 expect($box['left'])->toBe($boxes[0]['left'], "lebar {$width} tautan {$index}: tegak lurus")
                     ->and($box['top'])->toBeGreaterThanOrEqual($index === 0 ? 0 : $boxes[$index - 1]['top'] + 40, "lebar {$width} tautan {$index}");
@@ -156,7 +157,7 @@ it('D-340, design/03 §7, design/07 §5: menu bagian tegak di ≥1024px (kiri sa
     }
 });
 
-it('D-340, D-341: panel memuat nama (h1 ≥1024px), badge No. RM, meta "umur · jenis kelamin", blok Identitas dan Kontak & akun yang tidak bisa dilipat', function () {
+it('D-340, D-341, D-343: panel memuat nama (h1 ≥1024px, D-46), badge No. RM, meta "umur · jenis kelamin", blok Identitas dan Kontak & akun yang tidak bisa dilipat', function () {
     [, $patient] = profileLayoutFixture();
     $age = CarbonImmutable::parse('1990-01-02', 'Asia/Jakarta')->age;
 
@@ -225,13 +226,39 @@ it('08-testing §5A, design/07 §5, D-114, D-340: urutan Tab = urutan visual —
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('D-340 NFR-01: Ringkasan tanpa scroll horizontal di 390/768/1024/1440 dan hanya satu h1 terlihat', function () {
+it('D-340 NFR-01, D-343, D-46: Ringkasan tanpa scroll horizontal di 390/768/1024/1280/1440 dan tepat satu h1 terlihat di tiap lebar (top bar <1024px, panel ≥1024px)', function () {
     [, $patient] = profileLayoutFixture();
 
-    foreach ([390, 768, 1024, 1440] as $width) {
+    foreach ([390, 768, 1024, 1280, 1440] as $width) {
         $page = profileLayoutPage($patient, $width)->assertPresent('@patient-recent-visits');
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
     }
+});
+
+it('D-343, D-340 butir (1), design/03 §6 (temuan W4 W-1): di 1024px tabel Kunjungan muat di bingkainya dan "Lihat kunjungan" terlihat penuh di dalam layar', function () {
+    [, $patient] = profileLayoutFixture();
+
+    $page = visit("/staff/patients/{$patient->id}?tab=visits")->resize(1024, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertPresent('[data-test^="patient-visit-history-"]');
+    $frame = $page->script('() => { const f = document.querySelector(\'[data-slot="table-frame"]\'); return {scroll: f.scrollWidth, client: f.clientWidth}; }');
+    $links = $page->script(<<<'JS'
+        () => [...document.querySelectorAll('[data-test^="patient-visit-history-"] a')].map((a) => {
+            const r = a.getBoundingClientRect();
+
+            return {text: a.textContent.trim(), left: Math.round(r.left), right: Math.round(r.right), viewport: window.innerWidth};
+        })
+        JS);
+
+    expect($frame['scroll'])->toBeLessThanOrEqual($frame['client'], 'tabel tidak terpotong di bingkainya')
+        ->and($links)->not->toBeEmpty();
+
+    foreach ($links as $link) {
+        expect($link['text'])->toContain('Lihat kunjungan')
+            ->and($link['left'])->toBeGreaterThanOrEqual(0)
+            ->and($link['right'])->toBeLessThanOrEqual($link['viewport']);
+    }
+
+    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
 });

@@ -46,7 +46,7 @@ export function patientTab(url: string, canViewClinical: boolean): PatientTab {
 }
 
 /**
- * Menu bagian `staff/patients/show` (design/03 §7a, D-340, D-342): daftar tegak di panel kiri mulai 1024px; di
+ * Menu bagian `staff/patients/show` (design/03 §7a, D-340, D-342, D-343): daftar tegak di panel kiri mulai 1280px; di
  * bawahnya tab pil yang bisa digeser. Tanpa hak klinis hanya "Ringkasan" yang tersisa, sehingga menu tidak dirender sama
  * sekali (Admin, Superadmin) [D-242 butir 2].
  */
@@ -69,15 +69,15 @@ export function PatientTabs({
         <nav
             aria-label="Bagian pasien"
             data-test="patient-tabs"
-            className="overflow-x-auto lg:overflow-visible"
+            className="overflow-x-auto xl:overflow-visible"
         >
-            <ul className="flex w-max gap-1 rounded-tab-strip bg-tab-strip p-1.5 lg:w-full lg:flex-col lg:rounded-none lg:bg-transparent lg:bg-none lg:p-0">
+            <ul className="flex w-max gap-1 rounded-tab-strip bg-tab-strip p-1.5 xl:w-full xl:flex-col xl:rounded-none xl:bg-transparent xl:bg-none xl:p-0">
                 {tabs.map((item) => {
                     const isActive = item.value === active;
                     const Icon = item.icon;
 
                     return (
-                        <li key={item.value} className="lg:w-full">
+                        <li key={item.value} className="xl:w-full">
                             <Link
                                 href={
                                     item.value === 'summary'
@@ -89,18 +89,18 @@ export function PatientTabs({
                                 preserveScroll
                                 aria-current={isActive ? 'page' : undefined}
                                 className={cn(
-                                    'flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap md:h-10 lg:h-10 lg:gap-3 lg:rounded-lg lg:px-3',
+                                    'flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap md:h-10 xl:h-10 xl:gap-3 xl:rounded-lg xl:px-3',
                                     FOCUS_RING,
                                     isActive
-                                        ? 'bg-tab-active text-primary-foreground shadow-tab lg:bg-primary-soft lg:font-semibold lg:text-foreground lg:shadow-none'
-                                        : 'text-muted-foreground hover:bg-card hover:text-foreground lg:text-foreground lg:hover:bg-accent',
+                                        ? 'bg-tab-active text-primary-foreground shadow-tab xl:bg-primary-soft xl:font-semibold xl:text-foreground xl:shadow-none'
+                                        : 'text-muted-foreground hover:bg-card hover:text-foreground xl:text-foreground xl:hover:bg-accent',
                                 )}
                             >
                                 <Icon aria-hidden className="size-4" />
                                 {item.label}
                                 <ChevronRight
                                     aria-hidden
-                                    className="ml-auto hidden size-4 text-muted-foreground lg:block"
+                                    className="ml-auto hidden size-4 text-muted-foreground xl:block"
                                 />
                             </Link>
                         </li>

@@ -38,7 +38,7 @@ type Props = {
 const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /**
- * Panel kiri `staff/patients/show` (D-340, design/03 §7): SATU Card berisi profil (avatar inisial, nama h1 ≥1024px, meta
+ * Panel kiri `staff/patients/show` (D-340, D-343, design/03 §7a): SATU Card berisi profil (avatar inisial, nama h1 ≥1024px, meta
  * "umur · jenis kelamin", badge No. RM), aksi ("Lainnya" lalu tombol utama "Daftarkan ke sesi"), menu tegak bagian, dan blok
  * Identitas + Kontak & akun. Urutan DOM = urutan visual (design/07 §5); izin dan isi menu "Lainnya" sama dengan header lama.
  */
@@ -66,7 +66,7 @@ export function PatientProfilePanel({
     return (
         <Card
             data-test="patient-profile-panel"
-            className="min-w-0 gap-5 lg:w-72 lg:shrink-0 xl:w-80"
+            className="min-w-0 gap-5 xl:w-80 xl:shrink-0"
         >
             <div className="flex items-start gap-3">
                 <Avatar

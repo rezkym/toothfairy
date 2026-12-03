@@ -42,7 +42,7 @@ type Props = {
 };
 
 /**
- * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133, tata letak dua kolom D-340): panel kiri
+ * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133, tata letak dua kolom D-340, D-343): panel kiri
  * (`PatientProfilePanel`: profil, menu tegak bagian, Identitas, Kontak & akun) dan kolom kanan isi bagian. Menu "Lainnya" →
  * "Ubah identitas" (sheet), "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke
  * sesi" (→ walk-in dengan `patient_id`). Tab Ringkasan (D-341): kartu "Pendaftaran mendatang" + "Kunjungan terakhir". Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca
@@ -107,8 +107,8 @@ export default function PatientShow({
                 {/* Pesan wajib setelah pindah ke akun baru (flash `temporaryAccountMessage`, D-145 AUTH19-B): paling atas. */}
                 <TemporaryAccountNotice />
 
-                {/* ≥1024px dua kolom: panel kiri (kolom samping) + isi kanan; <1024px satu kolom, panel di atas (D-340). */}
-                <div className="flex flex-col gap-3 md:gap-4 lg:flex-row lg:items-start">
+                {/* ≥1280px dua kolom: panel kiri (kolom samping) + isi kanan; <1280px satu kolom, panel di atas (D-340, D-343). */}
+                <div className="flex flex-col gap-3 md:gap-4 xl:flex-row xl:items-start">
                     <PatientProfilePanel
                         patient={patient}
                         clinicTimezone={clinicTimezone}

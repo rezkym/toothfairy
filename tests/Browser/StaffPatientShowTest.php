@@ -210,12 +210,12 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114: alur keyboard saja �
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §5/§6/§7a [D-340]: panel profil, dua blok informasi sejajar hanya pada 768–1023px, tombol utama penuh lebar di ponsel, tanpa scroll horizontal [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('NFR-01, design/03 §5/§6/§7a [D-340, D-343]: panel profil, dua blok informasi sejajar hanya pada 768–1279px, tombol utama penuh lebar di ponsel, tanpa scroll horizontal [aktor dokter → asisten, D-266/D-267 a]', function () {
     [, $patient] = patientShowFixture(asAssistant: true);
 
     $page = visit("/staff/patients/{$patient->id}");
 
-    foreach ([390, 768, 1024, 1440] as $width) {
+    foreach ([390, 768, 1024, 1280, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@patient-info-value-nik');
 
         $edge = fn (string $block, string $side) => $page->script("() => Math.round(document.querySelector('[data-test=\"patient-info-{$block}\"]').getBoundingClientRect().{$side})");
@@ -225,7 +225,7 @@ it('NFR-01, design/03 §5/§6/§7a [D-340]: panel profil, dua blok informasi sej
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"register-session-button\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
 
-        if ($width === 768) {
+        if ($width >= 768 && $width < 1280) {
             expect($edge('contact', 'left'))->toBeGreaterThanOrEqual($edge('identity', 'right'), "lebar {$width}")
                 ->and($edge('contact', 'top'))->toBe($edge('identity', 'top'), "lebar {$width}");
         } else {

@@ -67,17 +67,18 @@ describe('PatientTabs (can_view_clinical)', () => {
     });
 });
 
-// D-340 (design/03 §7): menu bagian = daftar tegak di panel kiri ≥1024px (menggantikan tab pill); di <1024px tetap satu
-// baris yang bisa digeser. Tautan, nama, dan `aria-current` tidak berubah; target sentuh ≥44px di ponsel (design/07 §5).
-describe('PatientTabs (menu tegak, D-340)', () => {
-    it('daftar tegak mulai 1024px dan baris geser di bawahnya (tanpa urutan visual yang diacak)', () => {
+// D-340, D-343 (design/03 §7a): menu bagian = daftar tegak di panel kiri ≥1280px (menggantikan tab pill; dulu 1024px); di
+// <1280px tetap satu baris yang bisa digeser. Tautan, nama, dan `aria-current` tidak berubah; target sentuh ≥44px di ponsel
+// (design/07 §5).
+describe('PatientTabs (menu tegak, D-340, D-343)', () => {
+    it('daftar tegak mulai 1280px dan baris geser di bawahnya (tanpa urutan visual yang diacak)', () => {
         render(<PatientTabs patientId={5} active="summary" canViewClinical />);
 
         const nav = screen.getByRole('navigation', { name: 'Bagian pasien' });
         const list = nav.querySelector('ul');
 
         expect(nav.className).toContain('overflow-x-auto');
-        expect(nav.className).toContain('lg:overflow-visible');
+        expect(nav.className).toContain('xl:overflow-visible');
         expect([...list!.classList]).toEqual(
             expect.arrayContaining([
                 'flex',
@@ -88,9 +89,9 @@ describe('PatientTabs (menu tegak, D-340)', () => {
                 'p-1.5',
             ]),
         );
-        expect(list?.className).toContain('lg:flex-col');
-        expect(list?.className).toContain('lg:w-full');
-        expect(list?.className).not.toMatch(/(^|\s)(lg:)?order-/);
+        expect(list?.className).toContain('xl:flex-col');
+        expect(list?.className).toContain('xl:w-full');
+        expect(list?.className).not.toMatch(/(^|\s)((lg|xl):)?order-/);
     });
 
     it('tautan pil di ponsel dan menu tegak di desktop, aria-current pada bagian aktif saja', () => {
@@ -105,17 +106,17 @@ describe('PatientTabs (menu tegak, D-340)', () => {
                     'px-4',
                     'h-11',
                     'md:h-10',
-                    'lg:h-10',
-                    'lg:rounded-lg',
-                    'lg:px-3',
-                    'lg:gap-3',
+                    'xl:h-10',
+                    'xl:rounded-lg',
+                    'xl:px-3',
+                    'xl:gap-3',
                 ]),
             );
             expect(link.querySelectorAll('svg')).toHaveLength(2);
             expect(
                 link
                     .querySelector('svg:last-child')
-                    ?.classList.contains('lg:block'),
+                    ?.classList.contains('xl:block'),
             ).toBe(true);
         }
 
@@ -142,10 +143,10 @@ describe('PatientTabs (menu tegak, D-340)', () => {
                 'bg-tab-active',
                 'text-primary-foreground',
                 'shadow-tab',
-                'lg:bg-primary-soft',
-                'lg:font-semibold',
-                'lg:text-foreground',
-                'lg:shadow-none',
+                'xl:bg-primary-soft',
+                'xl:font-semibold',
+                'xl:text-foreground',
+                'xl:shadow-none',
             ]),
         );
         expect([...idle.classList]).toEqual(
@@ -153,8 +154,8 @@ describe('PatientTabs (menu tegak, D-340)', () => {
                 'text-muted-foreground',
                 'hover:bg-card',
                 'hover:text-foreground',
-                'lg:text-foreground',
-                'lg:hover:bg-accent',
+                'xl:text-foreground',
+                'xl:hover:bg-accent',
             ]),
         );
         expect(active.className).not.toMatch(/#|\[/);

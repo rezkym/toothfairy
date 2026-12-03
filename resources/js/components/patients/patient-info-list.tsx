@@ -60,7 +60,7 @@ function InfoBlock({
  */
 export function PatientInfoList({ patient }: { patient: StaffPatient }) {
     return (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
             <InfoBlock
                 id="patient-info-identity"
                 title="Identitas"
