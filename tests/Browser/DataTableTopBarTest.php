@@ -105,9 +105,19 @@ function topBarDoctorWithApprovals(): User
     return $owner;
 }
 
-function topBarPage(string $url, int $width, string $marker): mixed
+/**
+ * Halaman `$url` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya dengan
+ * `$page = null` pada lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya: `resize` +
+ * `navigate` (pemuatan ulang penuh di lebar baru dan kembali ke `$url`, sehingga fokus, centang, dan URL dari putaran
+ * sebelumnya tidak terbawa; `url` boleh berbeda per putaran).
+ */
+function topBarPage(string $url, int $width, string $marker, mixed $page = null): mixed
 {
-    return visit($url)->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent($marker);
+    $page = $page === null
+        ? visit($url)->resize($width, 900)->refresh()
+        : $page->resize($width, 900)->navigate($url);
+
+    return $page->assertNoJavaScriptErrors()->assertPresent($marker);
 }
 
 /**
@@ -154,55 +164,63 @@ const TOP_BAR_GEOMETRY = <<<'JS'
 }
 JS;
 
-it('D-331: halaman dengan filter (audit-log) — baris 1 filter, baris 2 "Baris per halaman" kiri dan Cari kanan sejajar tepi bingkai (≥768px); filter, lalu cari selebar layar, lalu "Baris per halaman" (390px)', function (int $width) {
+it('D-331: halaman dengan filter (audit-log) — baris 1 filter, baris 2 "Baris per halaman" kiri dan Cari kanan sejajar tepi bingkai (≥768px); filter, lalu cari selebar layar, lalu "Baris per halaman" (390px) (390, 768, 1440)', function () {
     topBarAuditLogAdmin();
 
-    $g = topBarPage('/admin/audit-log', $width, '@audit-log-table')->script(TOP_BAR_GEOMETRY, 'body');
+    $page = null;
+    foreach (TOP_BAR_WIDTHS as $width) {
+        $page = topBarPage('/admin/audit-log', $width, '@audit-log-table', $page);
+        $g = $page->script(TOP_BAR_GEOMETRY, 'body');
 
-    expect($g['perPageLabel'])->toBe('Baris per halaman')
-        ->and($g['perPageCount'])->toBe(1)
-        ->and($g['searchCount'])->toBe(1, 'satu kolom cari saja di DOM')
-        ->and($g['inDomOrder'])->toBeTrue('urutan DOM = urutan tampilan di lebar ini')
-        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
-        // Filter di atas baris kontrol.
-        ->and($g['perPage']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1)
-        ->and($g['field']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1)
-        ->and($g['frame']['top'])->toBeGreaterThan($g['perPage']['bottom'] - 1);
-    if ($width >= 768) {
-        expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0, 'sebaris')
-            ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and($g['perPage']['right'])->toBeLessThan($g['search']['left']);
-    } else {
-        // Ponsel: cari selebar layar (setara lebar bingkai), "Baris per halaman" di bawahnya.
-        expect(abs($g['search']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and($g['perPage']['top'])->toBeGreaterThan($g['field']['bottom'] - 1)
-            ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0)
-            ->and($g['field']['height'])->toBeGreaterThanOrEqual(44.0);
+        expect($g['perPageLabel'])->toBe('Baris per halaman', "lebar {$width}: label")
+            ->and($g['perPageCount'])->toBe(1, "lebar {$width}: satu Baris per halaman")
+            ->and($g['searchCount'])->toBe(1, "lebar {$width}: satu kolom cari saja di DOM")
+            ->and($g['inDomOrder'])->toBeTrue("lebar {$width}: urutan DOM = urutan tampilan di lebar ini")
+            ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
+            // Filter di atas baris kontrol.
+            ->and($g['perPage']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1, "lebar {$width}: Baris per halaman di bawah filter")
+            ->and($g['field']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1, "lebar {$width}: Cari di bawah filter")
+            ->and($g['frame']['top'])->toBeGreaterThan($g['perPage']['bottom'] - 1, "lebar {$width}: tabel di bawah baris kontrol");
+        if ($width >= 768) {
+            expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0, "lebar {$width}: sebaris")
+                ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: tepi kiri sejajar bingkai")
+                ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: tepi kanan sejajar bingkai")
+                ->and($g['perPage']['right'])->toBeLessThan($g['search']['left'], "lebar {$width}: Baris per halaman di kiri Cari");
+        } else {
+            // Ponsel: cari selebar layar (setara lebar bingkai), "Baris per halaman" di bawahnya.
+            expect(abs($g['search']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: cari selebar bingkai (kiri)")
+                ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: cari selebar bingkai (kanan)")
+                ->and($g['perPage']['top'])->toBeGreaterThan($g['field']['bottom'] - 1, "lebar {$width}: Baris per halaman di bawah cari")
+                ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0, "lebar {$width}: pemilih 44px")
+                ->and($g['field']['height'])->toBeGreaterThanOrEqual(44.0, "lebar {$width}: kolom cari 44px");
+        }
     }
-})->with(TOP_BAR_WIDTHS);
+});
 
-it('D-331: halaman tanpa filter (staff/patients) — hanya baris 2: "Baris per halaman" kiri, Cari kanan, tanpa baris filter', function (int $width) {
+it('D-331: halaman tanpa filter (staff/patients) — hanya baris 2: "Baris per halaman" kiri, Cari kanan, tanpa baris filter (390, 768, 1440)', function () {
     topBarDoctorWithPatients();
 
-    $g = topBarPage('/staff/patients', $width, '@patient-table')->script(TOP_BAR_GEOMETRY, 'body');
+    $page = null;
+    foreach (TOP_BAR_WIDTHS as $width) {
+        $page = topBarPage('/staff/patients', $width, '@patient-table', $page);
+        $g = $page->script(TOP_BAR_GEOMETRY, 'body');
 
-    expect($g['filters'])->toBeNull()
-        ->and($g['perPageLabel'])->toBe('Baris per halaman')
-        ->and($g['searchCount'])->toBe(1)
-        ->and($g['inDomOrder'])->toBeTrue()
-        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px");
-    if ($width >= 768) {
-        expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0)
-            ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE);
-    } else {
-        expect($g['field']['top'])->toBeLessThan($g['perPage']['top'])
-            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0);
+        expect($g['filters'])->toBeNull("lebar {$width}: tanpa baris filter")
+            ->and($g['perPageLabel'])->toBe('Baris per halaman', "lebar {$width}: label")
+            ->and($g['searchCount'])->toBe(1, "lebar {$width}: satu kolom cari")
+            ->and($g['inDomOrder'])->toBeTrue("lebar {$width}: urutan DOM = urutan tampilan")
+            ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px");
+        if ($width >= 768) {
+            expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0, "lebar {$width}: sebaris")
+                ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: tepi kiri sejajar bingkai")
+                ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: tepi kanan sejajar bingkai");
+        } else {
+            expect($g['field']['top'])->toBeLessThan($g['perPage']['top'], "lebar {$width}: cari di atas Baris per halaman")
+                ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: cari rata kanan bingkai")
+                ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0, "lebar {$width}: pemilih 44px");
+        }
     }
-})->with(TOP_BAR_WIDTHS);
+});
 
 it('D-331: 390px — "Urutkan menurut" kiri dan "Baris per halaman" kanan sebaris di bawah kolom cari, label di atas pemilih; pemilih tidak saling menimpa dan label tidak terpotong', function () {
     topBarDoctorWithPatients();
@@ -249,47 +267,50 @@ it('D-331: 390px — "Urutkan menurut" kiri dan "Baris per halaman" kanan sebari
         ->and($g['sortTrigger']['height'])->toBeGreaterThanOrEqual(44.0);
 });
 
-it('D-331: halaman dua tabel satu cari (staff/assistants) — cari bersama rata kanan di atas; di atas tiap tabel "Urutkan menurut" kiri dan "Baris per halaman" kanan (pemilih rata kanan kolom) selama kolom sempit (≥768px)', function (int $width) {
+it('D-331: halaman dua tabel satu cari (staff/assistants) — cari bersama rata kanan di atas; di atas tiap tabel "Urutkan menurut" kiri dan "Baris per halaman" kanan (pemilih rata kanan kolom) selama kolom sempit (≥768px) (390, 768, 1024, 1440)', function () {
     topBarDoctorWithAssistants();
 
-    $page = topBarPage('/staff/assistants', $width, '@assistant-table')->assertPresent('@invite-table');
-    $g = $page->script('() => {
-        const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height }; };
-        const perPages = [...document.querySelectorAll(\'[data-slot="data-table-per-page"]\')].filter((el) => el.offsetParent !== null);
-        const perPageSelects = perPages.map((el) => el.querySelector(\'[role="combobox"]\'));
-        const sortLefts = [...document.querySelectorAll(\'[data-slot="data-table-controls"]\')].filter((el) => el.offsetParent !== null).map((el) => { const sort = el.querySelector(\'label[for]\'); return sort && sort.textContent === \'Urutkan menurut\' ? sort.getBoundingClientRect().left : Infinity; });
-        const columns = [...document.querySelectorAll(\'section[aria-labelledby="assistants-h"], section[aria-labelledby="invites-h"]\')].filter((el) => el.offsetParent !== null);
-        const searches = [...document.querySelectorAll(\'input[type="search"]\')];
+    $page = null;
+    foreach ([390, 768, 1024, 1440] as $width) {
+        $page = topBarPage('/staff/assistants', $width, '@assistant-table', $page)->assertPresent('@invite-table');
+        $g = $page->script('() => {
+            const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height }; };
+            const perPages = [...document.querySelectorAll(\'[data-slot="data-table-per-page"]\')].filter((el) => el.offsetParent !== null);
+            const perPageSelects = perPages.map((el) => el.querySelector(\'[role="combobox"]\'));
+            const sortLefts = [...document.querySelectorAll(\'[data-slot="data-table-controls"]\')].filter((el) => el.offsetParent !== null).map((el) => { const sort = el.querySelector(\'label[for]\'); return sort && sort.textContent === \'Urutkan menurut\' ? sort.getBoundingClientRect().left : Infinity; });
+            const columns = [...document.querySelectorAll(\'section[aria-labelledby="assistants-h"], section[aria-labelledby="invites-h"]\')].filter((el) => el.offsetParent !== null);
+            const searches = [...document.querySelectorAll(\'input[type="search"]\')];
 
-        return {
-            searchCount: searches.length,
-            search: box(searches[0].closest(\'[data-slot="data-table-search"]\')),
-            perPages: perPages.map(box),
-            perPageSelects: perPageSelects.map(box),
-            columns: columns.map((el) => ({ ...box(el), width: el.getBoundingClientRect().width })),
-            sortLefts,
-            pageScroll: document.documentElement.scrollWidth > window.innerWidth,
-        };
-    }');
+            return {
+                searchCount: searches.length,
+                search: box(searches[0].closest(\'[data-slot="data-table-search"]\')),
+                perPages: perPages.map(box),
+                perPageSelects: perPageSelects.map(box),
+                columns: columns.map((el) => ({ ...box(el), width: el.getBoundingClientRect().width })),
+                sortLefts,
+                pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+            };
+        }');
 
-    expect($g['searchCount'])->toBe(1, 'satu kolom cari bersama')
-        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
-        ->and(count($g['perPages']))->toBeGreaterThanOrEqual(1);
-    if ($width >= 768) {
-        expect(count($g['perPages']))->toBe(2, 'satu "Baris per halaman" per tabel')
-            // Cari di atas kedua per-page, rata kanan dengan tepi kanan kolom paling kanan.
-            ->and($g['search']['bottom'])->toBeLessThan($g['perPages'][0]['top'] + 1)
-            ->and(abs($g['search']['right'] - max($g['columns'][0]['right'], $g['columns'][1]['right'])))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and($g['columns'][0]['width'])->toBeLessThan(ASSISTANTS_THRESHOLD, 'kolom sempit (daftar) di lebar uji ini');
-        // Kolom sempit = bentuk daftar: "Urutkan menurut" kiri dan "Baris per halaman" kanan (seperti ponsel, D-330 + D-331);
-        // tepi kanan per-page rata dengan tepi kanan kolomnya.
-        foreach ([0, 1] as $index) {
-            expect(abs($g['perPageSelects'][$index]['right'] - $g['columns'][$index]['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "pemilih per-page rata kanan kolom {$index} di {$width}px")
-                ->and(abs($g['perPages'][$index]['right'] - $g['columns'][$index]['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "per-page kanan kolom {$index}")
-                ->and($g['sortLefts'][$index])->toBeLessThan($g['perPages'][$index]['left'], "Urutkan menurut di kiri per-page kolom {$index}");
+        expect($g['searchCount'])->toBe(1, "lebar {$width}: satu kolom cari bersama")
+            ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
+            ->and(count($g['perPages']))->toBeGreaterThanOrEqual(1, "lebar {$width}: ada Baris per halaman");
+        if ($width >= 768) {
+            expect(count($g['perPages']))->toBe(2, "lebar {$width}: satu \"Baris per halaman\" per tabel")
+                // Cari di atas kedua per-page, rata kanan dengan tepi kanan kolom paling kanan.
+                ->and($g['search']['bottom'])->toBeLessThan($g['perPages'][0]['top'] + 1, "lebar {$width}: cari di atas per-page")
+                ->and(abs($g['search']['right'] - max($g['columns'][0]['right'], $g['columns'][1]['right'])))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: cari rata kanan kolom paling kanan")
+                ->and($g['columns'][0]['width'])->toBeLessThan(ASSISTANTS_THRESHOLD, "lebar {$width}: kolom sempit (daftar) di lebar uji ini");
+            // Kolom sempit = bentuk daftar: "Urutkan menurut" kiri dan "Baris per halaman" kanan (seperti ponsel, D-330 + D-331);
+            // tepi kanan per-page rata dengan tepi kanan kolomnya.
+            foreach ([0, 1] as $index) {
+                expect(abs($g['perPageSelects'][$index]['right'] - $g['columns'][$index]['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "pemilih per-page rata kanan kolom {$index} di {$width}px")
+                    ->and(abs($g['perPages'][$index]['right'] - $g['columns'][$index]['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: per-page kanan kolom {$index}")
+                    ->and($g['sortLefts'][$index])->toBeLessThan($g['perPages'][$index]['left'], "lebar {$width}: Urutkan menurut di kiri per-page kolom {$index}");
+            }
         }
     }
-})->with([390, 768, 1024, 1440]);
+});
 
 it('D-331, R4: staff/assistants 390px — urutan tampilan: kolom cari di atas, lalu segmen "Asisten | Undangan", lalu "Baris per halaman" dan tabel; pemilih per-page rata kanan kolom', function () {
     topBarDoctorWithAssistants();
@@ -316,46 +337,52 @@ it('D-331, R4: staff/assistants 390px — urutan tampilan: kolom cari di atas, l
         ->and(abs($g['select']['right'] - $g['column']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE);
 });
 
-it('D-331: staff/approvals — susunan sama; ringkasan pilihan tetap ada di baris sendiri di bawah baris atas dan di atas tabel prioritas', function (int $width) {
+it('D-331: staff/approvals — susunan sama; ringkasan pilihan tetap ada di baris sendiri di bawah baris atas dan di atas tabel prioritas (390, 768, 1440)', function () {
     topBarDoctorWithApprovals();
 
-    $page = topBarPage('/staff/approvals', $width, '@approval-priority-table');
-    $g = $page->script(TOP_BAR_GEOMETRY, 'body');
-    $summary = $page->script('() => { const s = document.querySelector(\'[data-test="approval-selection"]\'); const t = document.querySelector(\'[data-test="approval-priority-table"]\'); const p = document.querySelector(\'[data-slot="data-table-per-page"]\'); if (!s) return null; const sb = s.getBoundingClientRect(); return { top: sb.top, bottom: sb.bottom, perPageBottom: p.getBoundingClientRect().bottom, tableTop: t.getBoundingClientRect().top }; }');
+    $page = null;
+    foreach (TOP_BAR_WIDTHS as $width) {
+        $page = topBarPage('/staff/approvals', $width, '@approval-priority-table', $page);
+        $g = $page->script(TOP_BAR_GEOMETRY, 'body');
+        $summary = $page->script('() => { const s = document.querySelector(\'[data-test="approval-selection"]\'); const t = document.querySelector(\'[data-test="approval-priority-table"]\'); const p = document.querySelector(\'[data-slot="data-table-per-page"]\'); if (!s) return null; const sb = s.getBoundingClientRect(); return { top: sb.top, bottom: sb.bottom, perPageBottom: p.getBoundingClientRect().bottom, tableTop: t.getBoundingClientRect().top }; }');
 
-    expect($g['perPageLabel'])->toBe('Baris per halaman')
-        ->and($g['inDomOrder'])->toBeTrue()
-        ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
-        ->and($summary)->not->toBeNull('ringkasan pilihan tetap ada')
-        ->and($summary['top'])->toBeGreaterThan($summary['perPageBottom'] - 1)
-        ->and($summary['bottom'])->toBeLessThan($summary['tableTop'] + 1);
-    if ($width >= 768) {
-        expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0)
-            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE);
+        expect($g['perPageLabel'])->toBe('Baris per halaman', "lebar {$width}: label")
+            ->and($g['inDomOrder'])->toBeTrue("lebar {$width}: urutan DOM = urutan tampilan")
+            ->and($g['pageScroll'])->toBeFalse("tanpa scroll horizontal di {$width}px")
+            ->and($summary)->not->toBeNull("lebar {$width}: ringkasan pilihan tetap ada")
+            ->and($summary['top'])->toBeGreaterThan($summary['perPageBottom'] - 1, "lebar {$width}: ringkasan di bawah Baris per halaman")
+            ->and($summary['bottom'])->toBeLessThan($summary['tableTop'] + 1, "lebar {$width}: ringkasan di atas tabel");
+        if ($width >= 768) {
+            expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0, "lebar {$width}: sebaris")
+                ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: cari rata kanan bingkai");
+        }
     }
-})->with(TOP_BAR_WIDTHS);
+});
 
-it('D-331, R4, design/07 §5: urutan Tab ≥768px (768 dan 1440) dengan Reset — filter → Reset → Baris per halaman → Cari → tabel; cincin fokus terlihat di tiap perhentian', function (int $width) {
+it('D-331, R4, design/07 §5: urutan Tab ≥768px (768 dan 1440) dengan Reset — filter → Reset → Baris per halaman → Cari → tabel; cincin fokus terlihat di tiap perhentian', function () {
     topBarAuditLogAdmin();
 
-    // `causer` aktif supaya "Reset" tampil (kunci cari audit log = causer).
-    $page = topBarPage('/admin/audit-log?causer=Rina', $width, '@audit-log-table');
-    $page->script("() => document.querySelector('#audit-log-date').focus()");
-    $page->assertScript('document.activeElement.id', 'audit-log-date');
-    $page->keys('#audit-log-date', ['Tab'])
-        ->assertScript('document.activeElement.dataset.test', 'audit-log-filters-reset')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('@audit-log-filters-reset', ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
-        ->assertScript('document.activeElement.id', 'audit-log-causer')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    // Dari Cari ke tabel: perhentian berikutnya ada di dalam tabel (tombol urut kolom), bukan kontrol lain.
-    $page->keys('#audit-log-causer', ['Tab'])
-        ->assertScript('document.activeElement.closest(\'[data-test="audit-log-table"]\') !== null', true)
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-})->with([1440, 768]);
+    $page = null;
+    foreach ([1440, 768] as $width) {
+        // `causer` aktif supaya "Reset" tampil (kunci cari audit log = causer). Fokus dibuang tiap lebar (navigate di helper).
+        $page = topBarPage('/admin/audit-log?causer=Rina', $width, '@audit-log-table', $page);
+        $page->script("() => document.querySelector('#audit-log-date').focus()");
+        $page->assertScript('document.activeElement.id', 'audit-log-date');
+        $page->keys('#audit-log-date', ['Tab'])
+            ->assertScript('document.activeElement.dataset.test', 'audit-log-filters-reset')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->keys('@audit-log-filters-reset', ['Tab'])
+            ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+            ->assertScript('document.activeElement.id', 'audit-log-causer')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        // Dari Cari ke tabel: perhentian berikutnya ada di dalam tabel (tombol urut kolom), bukan kontrol lain.
+        $page->keys('#audit-log-causer', ['Tab'])
+            ->assertScript('document.activeElement.closest(\'[data-test="audit-log-table"]\') !== null', true)
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
+});
 
 it('D-331, R4, design/07 §5: urutan Tab 390px dengan Reset — filter → Reset → Cari → "Urutkan menurut" → "Baris per halaman" → tabel; cincin fokus terlihat di tiap perhentian', function () {
     topBarAuditLogAdmin();
@@ -418,54 +445,58 @@ it('D-331, R4: "Reset" sungguhan membuang kata cari tetapi mempertahankan per_pa
         ->assertMissing('@audit-log-filters-reset');
 });
 
-it('D-331, R4: Persetujuan — mencentang satu baris memunculkan kartu "Setujui yang dipilih" DI BAWAH bar atas (di antara baris filter dan baris Baris per halaman/Cari tidak ada kartu), urutan Tab mengikuti tampilan', function (int $width) {
+it('D-331, R4: Persetujuan — mencentang satu baris memunculkan kartu "Setujui yang dipilih" DI BAWAH bar atas (di antara baris filter dan baris Baris per halaman/Cari tidak ada kartu), urutan Tab mengikuti tampilan (1440 dan 390)', function () {
     topBarDoctorWithApprovals();
 
-    $page = topBarPage('/staff/approvals', $width, '@approval-priority-table');
-    $page->assertMissing('@selected-appointments-bar');
-    $page->click('[aria-label="Pilih Pasien 01"]')->assertPresent('@selected-appointments-bar');
-    $g = $page->script('() => {
-        const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
-        const filters = document.querySelector(\'[data-slot="data-table-filters"]\');
-        const controls = document.querySelector(\'[data-slot="data-table-controls"]\');
-        const search = document.querySelector(\'#approval-search\');
-        const perPage = document.querySelector(\'[data-slot="data-table-per-page"]\');
-        const bar = document.querySelector(\'[data-test="selected-appointments-bar"]\');
-        const alert = document.querySelector(\'[data-test="approval-priority-alert"]\');
-        const table = document.querySelector(\'[data-test="approval-priority-table"]\');
-        const before = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    $page = null;
+    foreach ([1440, 390] as $width) {
+        // Centang dibuang tiap lebar (navigate di helper memuat ulang halaman).
+        $page = topBarPage('/staff/approvals', $width, '@approval-priority-table', $page);
+        $page->assertMissing('@selected-appointments-bar');
+        $page->click('[aria-label="Pilih Pasien 01"]')->assertPresent('@selected-appointments-bar');
+        $g = $page->script('() => {
+            const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+            const filters = document.querySelector(\'[data-slot="data-table-filters"]\');
+            const controls = document.querySelector(\'[data-slot="data-table-controls"]\');
+            const search = document.querySelector(\'#approval-search\');
+            const perPage = document.querySelector(\'[data-slot="data-table-per-page"]\');
+            const bar = document.querySelector(\'[data-test="selected-appointments-bar"]\');
+            const alert = document.querySelector(\'[data-test="approval-priority-alert"]\');
+            const table = document.querySelector(\'[data-test="approval-priority-table"]\');
+            const before = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-        return {
-            filters: box(filters), controls: box(controls), search: box(search), perPage: box(perPage), bar: box(bar), table: box(table),
-            // ≥768px: filter, per-page, cari; ponsel: filter, cari, per-page. Lalu kartu, alert, tabel.
-            domOrder: (window.innerWidth < 768 ? before(filters, search) && before(search, perPage) && before(perPage, bar) : before(filters, perPage) && before(perPage, search) && before(search, bar)) && before(bar, alert) && before(alert, table),
-            pageScroll: document.documentElement.scrollWidth > window.innerWidth,
-        };
-    }');
+            return {
+                filters: box(filters), controls: box(controls), search: box(search), perPage: box(perPage), bar: box(bar), table: box(table),
+                // ≥768px: filter, per-page, cari; ponsel: filter, cari, per-page. Lalu kartu, alert, tabel.
+                domOrder: (window.innerWidth < 768 ? before(filters, search) && before(search, perPage) && before(perPage, bar) : before(filters, perPage) && before(perPage, search) && before(search, bar)) && before(bar, alert) && before(alert, table),
+                pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+            };
+        }');
 
-    expect($g['domOrder'])->toBeTrue('DOM: filter, (per-page, cari | cari, per-page di ponsel), kartu pilihan, alert, tabel')
-        // Baris filter dan baris per-page/cari tetap berurutan, tanpa kartu di antaranya.
-        ->and($g['controls']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1)
-        // ≥768px baris kontrol langsung di bawah filter; ponsel: kolom cari (bukan kartu) satu-satunya di antara filter dan baris kontrol.
-        ->and($width >= 768 ? $g['controls']['top'] - $g['filters']['bottom'] : $g['controls']['top'] - $g['search']['bottom'])->toBeLessThan(40.0, 'tidak ada kartu di antara filter dan baris kontrol')
-        ->and($g['search']['bottom'])->toBeLessThan($g['bar']['top'], 'kartu sesudah kolom cari')
-        // Kartu di bawah bar atas dan di atas tabel.
-        ->and($g['bar']['top'])->toBeGreaterThan($g['controls']['bottom'] - 1)
-        ->and($g['bar']['bottom'])->toBeLessThan($g['table']['top'] + 1)
-        ->and($g['pageScroll'])->toBeFalse();
-    if ($width >= 768) {
-        expect(abs($g['perPage']['top'] - $g['search']['top']))->toBeLessThan(20.0, 'per-page dan cari tetap sebaris setelah centang');
+        expect($g['domOrder'])->toBeTrue("lebar {$width}: DOM: filter, (per-page, cari | cari, per-page di ponsel), kartu pilihan, alert, tabel")
+            // Baris filter dan baris per-page/cari tetap berurutan, tanpa kartu di antaranya.
+            ->and($g['controls']['top'])->toBeGreaterThan($g['filters']['bottom'] - 1, "lebar {$width}: baris kontrol di bawah filter")
+            // ≥768px baris kontrol langsung di bawah filter; ponsel: kolom cari (bukan kartu) satu-satunya di antara filter dan baris kontrol.
+            ->and($width >= 768 ? $g['controls']['top'] - $g['filters']['bottom'] : $g['controls']['top'] - $g['search']['bottom'])->toBeLessThan(40.0, "lebar {$width}: tidak ada kartu di antara filter dan baris kontrol")
+            ->and($g['search']['bottom'])->toBeLessThan($g['bar']['top'], "lebar {$width}: kartu sesudah kolom cari")
+            // Kartu di bawah bar atas dan di atas tabel.
+            ->and($g['bar']['top'])->toBeGreaterThan($g['controls']['bottom'] - 1, "lebar {$width}: kartu di bawah bar atas")
+            ->and($g['bar']['bottom'])->toBeLessThan($g['table']['top'] + 1, "lebar {$width}: kartu di atas tabel")
+            ->and($g['pageScroll'])->toBeFalse("lebar {$width}: tanpa scroll horizontal");
+        if ($width >= 768) {
+            expect(abs($g['perPage']['top'] - $g['search']['top']))->toBeLessThan(20.0, "lebar {$width}: per-page dan cari tetap sebaris setelah centang");
+        }
+        // Urutan Tab mengikuti tampilan: dari kolom cari, perhentian berikutnya di kartu ("Setujui yang dipilih") sebelum tabel; ponsel
+        // melewati "Urutkan menurut" dan "Baris per halaman" lebih dulu.
+        if ($width >= 768) {
+            $page->script("() => document.querySelector('#approval-search').focus()");
+            $page->keys('#approval-search', ['Tab'])->assertScript('document.activeElement.dataset.test', 'approve-selected-button');
+        } else {
+            $page->script("() => document.querySelector('[data-slot=\"data-table-per-page\"] [role=\"combobox\"]').focus()");
+            $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])->assertScript('document.activeElement.dataset.test', 'approve-selected-button');
+        }
     }
-    // Urutan Tab mengikuti tampilan: dari kolom cari, perhentian berikutnya di kartu ("Setujui yang dipilih") sebelum tabel; ponsel
-    // melewati "Urutkan menurut" dan "Baris per halaman" lebih dulu.
-    if ($width >= 768) {
-        $page->script("() => document.querySelector('#approval-search').focus()");
-        $page->keys('#approval-search', ['Tab'])->assertScript('document.activeElement.dataset.test', 'approve-selected-button');
-    } else {
-        $page->script("() => document.querySelector('[data-slot=\"data-table-per-page\"] [role=\"combobox\"]').focus()");
-        $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])->assertScript('document.activeElement.dataset.test', 'approve-selected-button');
-    }
-})->with([1440, 390]);
+});
 
 /**
  * `staff/delegations` (D-333 + D-331): dokter ATAU asisten dengan 11 delegasi dan 11 permintaan (dua halaman tiap daftar).
@@ -506,35 +537,42 @@ function topBarDelegationsUrl(string $tab, string $extra = ''): string
     return '/staff/delegations'.($query === '' ? '' : "?{$query}");
 }
 
-it('D-331, D-333: staff/delegations — tiap tab punya bar atas sendiri: "Baris per halaman" kiri dan Cari kanan sejajar tepi bingkai (≥768px), cari selebar layar di ponsel; satu cari di DOM; baris bawah tanpa per-page; tanpa gulir samping', function (string $role, int $width, string $tab) {
+it('D-331, D-333: staff/delegations — tiap tab punya bar atas sendiri: "Baris per halaman" kiri dan Cari kanan sejajar tepi bingkai (≥768px), cari selebar layar di ponsel; satu cari di DOM; baris bawah tanpa per-page; tanpa gulir samping (390, 768, 1024, 1440, 1600; kedua tab)', function (string $role) {
     topBarDelegations($role);
 
-    $page = topBarPage(topBarDelegationsUrl($tab), $width, '@delegations-tab-delegasi');
-    $g = $page->script(TOP_BAR_GEOMETRY, DELEGATIONS_PANEL);
-    $bottomComboboxes = $page->script('() => document.querySelector(\'[data-slot="tabs-content"][data-state="active"] [data-slot="pagination-range"]\').parentElement.querySelectorAll(\'[role="combobox"]\').length');
+    // Dataset peran saja (fixture 11 asisten + 22 baris dibuat sekali per peran); tab hanya mengubah URL, jadi menjadi putaran luar.
+    $page = null;
+    foreach (['delegasi', 'permintaan'] as $tab) {
+        foreach ([390, 768, 1024, 1440, 1600] as $width) {
+            $page = topBarPage(topBarDelegationsUrl($tab), $width, '@delegations-tab-delegasi', $page);
+            $g = $page->script(TOP_BAR_GEOMETRY, DELEGATIONS_PANEL);
+            $bottomComboboxes = $page->script('() => document.querySelector(\'[data-slot="tabs-content"][data-state="active"] [data-slot="pagination-range"]\').parentElement.querySelectorAll(\'[role="combobox"]\').length');
+            $where = "{$role}, tab {$tab}, lebar {$width}";
 
-    expect($g['filters'])->toBeNull()
-        ->and($g['perPageLabel'])->toBe('Baris per halaman')
-        ->and($g['perPageCount'])->toBe(1)
-        ->and($g['searchCount'])->toBe(1, 'hanya cari tab aktif di DOM')
-        ->and($g['inDomOrder'])->toBeTrue('urutan DOM = urutan tampilan di lebar ini')
-        ->and($g['pageScroll'])->toBeFalse("tanpa gulir samping di {$width}px")
-        ->and($bottomComboboxes)->toBe(0, 'baris bawah tanpa Baris per halaman');
-    if ($width >= 768) {
-        expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0, 'sebaris')
-            ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and($g['perPage']['right'])->toBeLessThan($g['search']['left']);
-    } else {
-        // Ponsel: cari selebar layar (setara lebar bingkai); pemilih per-page di bawahnya, rata kanan bingkai, target 44px.
-        expect(abs($g['search']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and($g['perPage']['top'])->toBeGreaterThan($g['field']['bottom'] - 1)
-            ->and(abs($g['perPageSelect']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE)
-            ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0)
-            ->and($g['field']['height'])->toBeGreaterThanOrEqual(44.0);
+            expect($g['filters'])->toBeNull("{$where}: tanpa baris filter")
+                ->and($g['perPageLabel'])->toBe('Baris per halaman', "{$where}: label")
+                ->and($g['perPageCount'])->toBe(1, "{$where}: satu Baris per halaman")
+                ->and($g['searchCount'])->toBe(1, "{$where}: hanya cari tab aktif di DOM")
+                ->and($g['inDomOrder'])->toBeTrue("{$where}: urutan DOM = urutan tampilan di lebar ini")
+                ->and($g['pageScroll'])->toBeFalse("tanpa gulir samping di {$width}px ({$where})")
+                ->and($bottomComboboxes)->toBe(0, "{$where}: baris bawah tanpa Baris per halaman");
+            if ($width >= 768) {
+                expect(abs($g['perPage']['top'] - $g['field']['top']))->toBeLessThan(20.0, "{$where}: sebaris")
+                    ->and(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: tepi kiri sejajar bingkai")
+                    ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: tepi kanan sejajar bingkai")
+                    ->and($g['perPage']['right'])->toBeLessThan($g['search']['left'], "{$where}: Baris per halaman di kiri Cari");
+            } else {
+                // Ponsel: cari selebar layar (setara lebar bingkai); pemilih per-page di bawahnya, rata kanan bingkai, target 44px.
+                expect(abs($g['search']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: cari selebar bingkai (kiri)")
+                    ->and(abs($g['search']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: cari selebar bingkai (kanan)")
+                    ->and($g['perPage']['top'])->toBeGreaterThan($g['field']['bottom'] - 1, "{$where}: Baris per halaman di bawah cari")
+                    ->and(abs($g['perPageSelect']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: pemilih rata kanan bingkai")
+                    ->and($g['perPageSelect']['height'])->toBeGreaterThanOrEqual(44.0, "{$where}: pemilih 44px")
+                    ->and($g['field']['height'])->toBeGreaterThanOrEqual(44.0, "{$where}: kolom cari 44px");
+            }
+        }
     }
-})->with(['dokter', 'asisten'])->with([390, 768, 1024, 1440, 1600])->with(['delegasi', 'permintaan']);
+})->with(['dokter', 'asisten']);
 
 it('D-331, D-333: staff/delegations — mengganti "Baris per halaman" kembali ke halaman 1 daftar itu (tab Delegasi di 1440) dan di 390 mempertahankan tab=permintaan', function (string $role) {
     [$delegationsKey, $requestsKey] = topBarDelegations($role);
