@@ -1,6 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import { PatientTabs, patientTab } from '@/components/patients/patient-tabs';
 
@@ -21,7 +28,10 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
 // Harapan: MT-T10.3-02, D-242 butir 2, D-244 butir 4 (03 §4 butir 4): tab Kunjungan, Lampiran, dan Kontrol hanya dirender bila
 // server menandai `can_view_clinical`; keputusan memakai prop itu, bukan role di frontend; tanpa tab klinis tidak ada
@@ -177,5 +187,99 @@ describe('PatientTabs (menu tegak, D-340, D-343)', () => {
         expect(
             screen.getByRole('link', { name: 'Kontrol' }).getAttribute('href'),
         ).toBe('/staff/patients/5?tab=follow-ups');
+    });
+});
+
+// D-344 butir 3 (temuan W4 S-3): di <1280px (pita geser) pil `aria-current="page"` digulir ke tampilan lewat `scrollLeft`
+// wadah pita (bukan `scrollIntoView`, yang bisa ikut menggulir halaman); jsdom tidak punya tata letak, jadi ukurannya
+// dipalsukan: pita 300px berisi isi 600px, pil aktif mulai di 400px selebar 100px. Perilaku nyata di peramban dibuktikan
+// `StaffPatientProfileLayoutTest`.
+describe('PatientTabs (gulir pil aktif, D-344 butir 3)', () => {
+    function fakeLayout({ overflowing }: { overflowing: boolean }) {
+        vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+        vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(
+            overflowing ? 600 : 300,
+        );
+        vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(
+            100,
+        );
+        vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(
+            function (this: HTMLElement) {
+                return this.getAttribute('aria-current') === 'page' ? 400 : 0;
+            },
+        );
+    }
+
+    const scrollIntoView = vi.fn();
+
+    beforeEach(() => {
+        scrollIntoView.mockClear();
+        window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    it('menaruh pil aktif di tengah pita dengan mengatur scrollLeft, tanpa scrollIntoView', () => {
+        fakeLayout({ overflowing: true });
+
+        render(
+            <PatientTabs patientId={5} active="follow-ups" canViewClinical />,
+        );
+
+        const nav = screen.getByRole('navigation', { name: 'Bagian pasien' });
+
+        // 400 − (300 − 100) / 2
+        expect(nav.scrollLeft).toBe(300);
+        expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('menggulir ulang saat bagian aktif berganti', () => {
+        fakeLayout({ overflowing: true });
+
+        const { rerender } = render(
+            <PatientTabs patientId={5} active="summary" canViewClinical />,
+        );
+        const nav = screen.getByRole('navigation', { name: 'Bagian pasien' });
+
+        // Efek harus jalan lagi saat `active` berubah (Inertia tidak memasang ulang komponen antar bagian).
+        nav.scrollLeft = 0;
+        rerender(<PatientTabs patientId={5} active="files" canViewClinical />);
+
+        expect(nav.scrollLeft).toBe(300);
+    });
+
+    it('tidak menggulir bila isi muat di wadah (mulai 1280px menu tegak, tidak ada efek)', () => {
+        fakeLayout({ overflowing: false });
+
+        render(
+            <PatientTabs patientId={5} active="follow-ups" canViewClinical />,
+        );
+
+        expect(
+            screen.getByRole('navigation', { name: 'Bagian pasien' })
+                .scrollLeft,
+        ).toBe(0);
+    });
+
+    it('tidak pernah menggulir ke nilai negatif (pil pertama aktif)', () => {
+        vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+        vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(600);
+        vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(
+            100,
+        );
+        vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(0);
+
+        render(<PatientTabs patientId={5} active="summary" canViewClinical />);
+
+        expect(
+            screen.getByRole('navigation', { name: 'Bagian pasien' })
+                .scrollLeft,
+        ).toBe(0);
+    });
+
+    it('wadah pita adalah acuan posisi pil (relative) agar offsetLeft relatif ke pita', () => {
+        render(<PatientTabs patientId={5} active="summary" canViewClinical />);
+
+        expect(
+            screen.getByRole('navigation', { name: 'Bagian pasien' }).className,
+        ).toContain('relative');
     });
 });

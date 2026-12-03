@@ -357,3 +357,37 @@ it('D-344 butir 2: di <1280px (1024 dan 390) avatar tetap di samping nama (satu 
 
     expect($badge['left'])->toBeGreaterThanOrEqual($avatar['right'], '390: badge di kanan avatar');
 });
+
+it('D-344 butir 3 (temuan W4 S-3): di 390px saat membuka ?tab=follow-ups pil aktif digulir masuk ke dalam pita; halaman tidak ikut bergulir', function () {
+    [, $patient] = profileLayoutFixture();
+
+    $page = visit("/staff/patients/{$patient->id}?tab=follow-ups")->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kontrol');
+    $result = $page->script(<<<'JS'
+        () => {
+            const strip = document.querySelector('[data-test="patient-tabs"]').getBoundingClientRect();
+            const active = document.querySelector('[data-test="patient-tabs"] a[aria-current="page"]').getBoundingClientRect();
+
+            return {
+                stripLeft: Math.round(strip.left), stripRight: Math.round(strip.right),
+                activeLeft: Math.round(active.left), activeRight: Math.round(active.right),
+                scrollLeft: document.querySelector('[data-test="patient-tabs"]').scrollLeft, scrollY: window.scrollY,
+            };
+        }
+        JS);
+
+    expect($result['activeLeft'])->toBeGreaterThanOrEqual($result['stripLeft'])
+        ->and($result['activeRight'])->toBeLessThanOrEqual($result['stripRight'])
+        ->and($result['scrollLeft'])->toBeGreaterThan(0)
+        ->and($result['scrollY'])->toBe(0);
+});
+
+it('D-344 butir 3: Ringkasan di 390px tidak menggulir pita (pil pertama tetap di kiri) dan di ≥1280px tidak ada efek gulir', function () {
+    [, $patient] = profileLayoutFixture();
+
+    foreach ([390, 1440] as $width) {
+        $page = profileLayoutPage($patient, $width)->assertPresent('@patient-tabs');
+
+        expect($page->script('() => document.querySelector(\'[data-test="patient-tabs"]\').scrollLeft'))->toBe(0, "lebar {$width}");
+    }
+});

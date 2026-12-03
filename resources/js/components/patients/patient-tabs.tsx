@@ -6,6 +6,7 @@ import {
     LayoutGrid,
     Paperclip,
 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { FOCUS_RING } from '@/components/patients/patient-link-styles';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/staff/patients';
@@ -60,6 +61,25 @@ export function PatientTabs({
     canViewClinical: boolean;
 }) {
     const tabs = availableTabs(canViewClinical);
+    const stripRef = useRef<HTMLElement>(null);
+
+    // Di <1280px menu berupa pita geser: gulir pita (bukan halaman) agar pil aktif terlihat penuh, tanpa animasi
+    // (D-344 butir 3). Mulai 1280px menu tegak dan muat, jadi tidak ada yang digulir.
+    useEffect(() => {
+        const strip = stripRef.current;
+        const current = strip?.querySelector<HTMLElement>(
+            '[aria-current="page"]',
+        );
+
+        if (!strip || !current || strip.scrollWidth <= strip.clientWidth) {
+            return;
+        }
+
+        strip.scrollLeft = Math.max(
+            0,
+            current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2,
+        );
+    }, [active]);
 
     if (tabs.length <= 1) {
         return null;
@@ -68,9 +88,10 @@ export function PatientTabs({
     return (
         <div className="px-4 pb-4 md:px-5 md:pb-5 xl:border-t xl:pt-5">
             <nav
+                ref={stripRef}
                 aria-label="Bagian pasien"
                 data-test="patient-tabs"
-                className="overflow-x-auto xl:overflow-visible"
+                className="relative overflow-x-auto xl:overflow-visible"
             >
                 <ul className="flex w-max gap-1 rounded-tab-strip bg-tab-strip p-1.5 xl:w-full xl:flex-col xl:rounded-none xl:bg-transparent xl:bg-none xl:p-0">
                     {tabs.map((item) => {
