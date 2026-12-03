@@ -23,7 +23,7 @@ beforeEach(fn () => calFreezeClock());
  * P3-5; dulu waktu nyata dan gagal sekitar 23.20–23.50): sesi dibuat berjalan di hari lokal cabang WIB (mulai ≤ 30 menit lalu).
  *
  * F2-BR2 (v2, D-313..D-324): test v1 yang bertentangan dengan keputusan v2 diganti di sini dengan harapan setara atau lebih
- * ketat (08-testing §3d); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.
+ * ketat (08-testing §3j); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.
  */
 it('D-307, design/04 §14 [v2 D-313, D-318, D-319]: asisten murni membuka /dashboard dan melihat kalender (toolbar dengan tanggal-judul, kolom dokter, pita sesi berlabel kecil, kotak; h1 hanya untuk pembaca layar)', function () {
     [, $doctor, , $session, $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);

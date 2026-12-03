@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — §C2: pengecualian `--slot-*` kalender asisten [D-310 butir 10] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 Nov 2026 — §C2: pengecualian `--slot-*` kalender asisten [D-310 butir 10]; 3 Des 2026 — integrasi pre-staging: §F5 branch tetap `pre-staging` [D-380], §C3 pengecualian `setInterval` kalender dan §E asersi kelas Tailwind [D-385 (2), D-389], §B7a rujukan `PAGE_SIZE_OPTIONS` [D-389] |
 | Berlaku untuk | Semua kode PHP (Laravel), TypeScript/React, Node.js (`whatsapp-service`), migration, test |
 | Tooling wajib | Pint (preset `laravel`), Larastan level 7, `vp check` (lint + format, `denyWarnings`), `tsc --noEmit` [KIT] |
 | Sumber | Konvensi resmi Laravel & React, konfigurasi starter kit (`pint.json`, `phpstan.neon`, `vite.config.ts`, `tsconfig.json`), permintaan user: KISS, DRY, YAGNI, readable, maintainable, tanpa dead code / silent bug |
@@ -302,7 +302,7 @@ class Appointment extends Model
 Semua daftar petugas/admin/pasien yang berpaginasi dan bisa dicari memakai satu cara; jangan menyalin ulang.
 
 - **Jumlah baris per halaman** hanya dari `App\Support\ListPagination` [D-286]; ~~`PER_PAGE` = 20 satu nilai tetap (D-213 g)~~ **[diganti D-286]**:
-  - `PER_PAGE = 10` (bawaan), `PER_PAGE_OPTIONS = [10, 20, 25, 30, 40, 50]` (cermin `PAGE_SIZE_OPTIONS` di `components/data-table/data-table-pagination.tsx`; keduanya harus sama), `MAX_PER_PAGE = 50` (pilihan terbesar; juga batas `ids` aksi massal `SelectedAppointmentsRequest`, D-271);
+  - `PER_PAGE = 10` (bawaan), `PER_PAGE_OPTIONS = [10, 20, 25, 30, 40, 50]` (cermin `PAGE_SIZE_OPTIONS` di `components/data-table/data-table-per-page.tsx` [D-389, RF-W4; ~~`data-table-pagination.tsx`~~ sejak D-331 "Baris per halaman" dan konstanta ini pindah ke `DataTablePerPage`]; keduanya harus sama), `MAX_PER_PAGE = 50` (pilihan terbesar; juga batas `ids` aksi massal `SelectedAppointmentsRequest`, D-271);
   - `ListPagination::rules(string $key = 'per_page')` = `nullable|integer`; `ListPagination::perPage(array $validated, string $key = 'per_page')` memakai nilai bila ada di `PER_PAGE_OPTIONS`, selain itu bawaan 10 **tanpa galat**; hanya nilai bukan bilangan bulat (`?per_page=abc`) ditolak validasi (302 + `errors.per_page` untuk GET browser/Inertia, 422 untuk JSON);
   - satu daftar: `->paginate($request->perPage())->withQueryString()`; halaman multi-daftar: `$request->perPage('<daftar>_per_page')` dan `...ListPagination::rules('<daftar>_per_page')` ditambahkan di `rules()` request-nya (kunci per halaman: `03-system-design.md` §2.2 "Jumlah baris per halaman `per_page`");
   - `SearchListRequest::rules()` sudah memuat `ListPagination::rules()` dan `perPage()`; subkelas yang menimpa `rules()` memanggil `parent::rules()`. `IndexAuditLogRequest` (bukan keluarga `SearchListRequest`) menambah aturannya langsung dan `ListAuditLogs` memakai `ListPagination::perPage($validated)`;
@@ -440,6 +440,8 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 
 **Pengecualian [D-83, D-204, D-205]:** gunakan `lib/json-post.ts` untuk alur JSON yang telah diputuskan, seperti kode undangan asisten dan kode reset password manual yang hanya ditampilkan sekali; form biasa tetap memakai Inertia.
 
+**Pengecualian `setInterval` [D-389, RF-P3]:** baris "Data periodik → `usePolling`; jangan `setInterval` di dalam komponen" punya satu pengecualian tercatat: hook reload kalender asisten `components/assistant-calendar/use-calendar-reload.ts` (`setInterval` di `useEffect`, `use-calendar-reload.ts:65`) memuat ulang halaman lewat reload parsial Inertia tiap `POLLING_INTERVAL_SLOW_MS` dan bisa dijeda (`paused`), sesuai `03-system-design.md` §2.2 "Polling" dan "Polling dijeda selama menyimpan". `usePolling` memuat JSON dari URL dan tidak punya kendali jeda untuk reload Inertia, sehingga tidak cocok untuk kalender. Pengecualian ini hanya untuk hook itu; halaman dan komponen lain tetap memakai `usePolling`.
+
 ### C4. State
 
 - State lokal (`useState`) untuk UI saja. Tidak ada state global/library state management (Redux/Zustand) — YAGNI.
@@ -482,6 +484,7 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 - Test mengikuti nama requirement: tambahkan ID di deskripsi bila relevan (`it('BOOK-07: ...')`).
 - Komponen/hook React diuji dengan Vitest + React Testing Library (`*.test.tsx` di samping komponen) [D-37]: uji perilaku yang terlihat pengguna (teks, peran ARIA, interaksi), bukan detail implementasi.
 - **TDD wajib** [D-36]: test ditulis dan dijalankan merah sebelum kode fitur; harapan test diambil dari PRD/dokumen, bukan dari perilaku kode; dilarang mengubah harapan test agar cocok dengan kode (`08-testing.md` §0).
+- **Asersi kelas Tailwind [D-385 (2)]:** butir Vitest di atas ("bukan detail implementasi") punya pengecualian sah untuk asersi pada string kelas yang **tertulis** sebagai harapan di `08-testing.md` §3c–§3h dan untuk penjaga token/kit (`08-testing.md` §3a butir 4, 5, 10). Asersi kelas di luar itu tidak otomatis sah; rincian dan saran pembersihannya di `08-testing.md` §3 "Asersi kelas Tailwind" dan OQ-110 (RT-S1).
 
 ---
 
@@ -534,7 +537,8 @@ Membuat branch boleh; **push dilarang**.
 
 - Format: `<tipe>/<id-tiket>-<ringkasan-kebab-case>` — tipe sama dengan §F4 (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
 - Titik pada ID tiket diganti tanda hubung, huruf kecil. Contoh: `feat/t1-5-registrasi-hp` (tiket T1.5). Praktik per 16 Nov 2026: 87 branch T0–T8.4 mengikuti aturan ini; 18 branch T8.6 dan T9.1 memakai titik (mis. `docs/t8.6-seeder-sesi-uji`). Git menerima keduanya dan branch lama tidak diganti nama (riwayat tidak diubah); aturan tanda hubung tetap untuk branch baru.
-- Branch tetap: `main` dan `staging`. `staging` dibuat dari `main` setelah commit awal T0.2.
+- Branch tetap: `main`, `staging`, dan `pre-staging` [D-380]. `staging` dibuat dari `main` setelah commit awal T0.2. `pre-staging` 1:1 dengan `staging` (dibuat dari `staging` `452a856`, 3 Des 2026): tempat menggabungkan **beberapa workspace/worktree sekaligus** beserta penyelesaian konfliknya sebelum masuk `staging`, dengan merge `--no-ff` berurutan dan gerbang pemeriksaan per langkah.
 - Satu branch per tiket, dibuat dari `staging`.
-- Merge branch tiket ke `staging` **boleh langsung**, tanpa izin.
-- Tetap perlu izin user: push (dilarang), mengubah riwayat (rebase, force, amend commit yang sudah ada), dan merge ke `main` (hanya atas izin user).
+- Merge branch tiket ke `staging` **boleh langsung**, tanpa izin [D-35]. D-380 hanya mengatur penggabungan beberapa workspace sekaligus; tiket biasa tidak wajib lewat `pre-staging`.
+- Alur penggabungan beberapa workspace sekaligus [D-380]: branch fitur/experimental → `pre-staging` (merge `--no-ff` berurutan, gerbang per langkah) → `staging` (`--no-ff`, **hanya atas izin user**) → `main` (hanya atas izin user).
+- Tetap perlu izin user: push (dilarang), mengubah riwayat (rebase, force, amend commit yang sudah ada), merge `pre-staging` ke `staging`, dan merge ke `main` (hanya atas izin user).

@@ -35,7 +35,7 @@ Analisis dan alasan adopsi: [`project_doc/design/01-reference-analysis.md`](proj
 |---|---|
 | Nilai warna/font/ukuran/radius/bayangan (juga token odontogram) | `design/02-design-tokens.md` |
 | Sidebar, top bar, bottom nav, header, tab | `design/03-layout-navigation.md` |
-| Tombol, form, badge status, tabel dan Data Table (semua tabel daftar, D-285, D-265; bingkai bergaris dan keadaan kosong tetap berbentuk tabel, D-273; urut kolom; pilih baris hanya di Persetujuan dan Antrean, D-271), bar atas dua baris (baris 1 filter + Reset; baris 2 "Baris per halaman" kiri dan kolom cari kanan, D-291, D-331), baris bawah paginasi (rentang, "Halaman x dari y", « ‹ › », D-304), pemilih tanggal dan pilihan cepat (D-292), dialog, toast, state kosong, odontogram | `design/04-components.md` |
+| Tombol, form, badge status, tabel dan Data Table (semua tabel daftar, D-285, D-265; bingkai bergaris dan keadaan kosong tetap berbentuk tabel, D-273; urut kolom; pilih baris hanya di Persetujuan dan Antrean, D-271), bar atas dua baris (baris 1 filter + Reset; baris 2 "Baris per halaman" kiri dan kolom cari kanan, D-291, D-331), baris bawah paginasi (rentang, "Halaman x dari y", « ‹ › », D-304), pemilih tanggal dan pilihan cepat (D-292), dialog, toast, state kosong, odontogram, kalender sesi asisten dan panel terkait (§14–§19, D-306..D-321, D-360..D-379), tab bergaris (§7.8, D-333), panel profil pasien (§3.1, D-340..D-344) | `design/04-components.md` |
 | Alur pendaftaran pasien & walk-in | `design/05-booking-flow.md` |
 | Isi tampilan tiap halaman | `design/06-screens.md` |
 | Teks UI, format tanggal, aksesibilitas | `design/07-ux-writing-accessibility.md` |
