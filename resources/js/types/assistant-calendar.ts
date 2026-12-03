@@ -158,13 +158,9 @@ export type CalendarWalkInAvailability = {
 /** Satu sesi pada satu kolom; `start_minute`/`end_minute` sudah dipotong ke hari kolom (0–1440) di zona sumbu. */
 export type CalendarSession = {
     id: number;
-    doctor_id: number;
     doctor_name: string;
-    branch_id: number;
     branch_name: string;
     branch_timezone: string;
-    /** Tanggal mulai sesi di zona cabangnya (`Y-m-d`), untuk form walk-in. */
-    local_date: string;
     /** ISO-8601 UTC mikrodetik. */
     starts_at: string;
     ends_at: string;
@@ -177,7 +173,6 @@ export type CalendarSession = {
     state: CalendarSessionState;
     state_label: string;
     is_running: boolean;
-    is_finished: boolean;
     capacity: number;
     filled_capacity: number;
     remaining_capacity: number;
@@ -193,14 +188,10 @@ export type CalendarSession = {
 };
 
 /**
- * Cuti/libur (`schedule_exceptions`) dokter yang beririsan dengan hari kolom (R0 W3). `date` = tanggal lokal cabang;
- * `start_minute`/`end_minute` = irisan hari itu dengan hari kolom di zona sumbu (0–1440; zona sama = seluruh hari).
+ * Cuti/libur (`schedule_exceptions`) dokter yang beririsan dengan hari kolom (R0 W3).
+ * `start_minute`/`end_minute` = irisan hari lokal cabang itu dengan hari kolom di zona sumbu (0–1440; zona sama = seluruh hari).
  */
 export type CalendarException = {
-    /** `Y-m-d`, tanggal lokal cabang. */
-    date: string;
-    doctor_id: number;
-    branch_id: number;
     branch_name: string;
     reason: string | null;
     start_minute: number;
@@ -295,12 +286,6 @@ export type CalendarRecordFieldVisibility = {
     is_visible_to_patient: boolean;
 };
 
-export type CalendarLatestChangeRequest = {
-    id: number;
-    status: string;
-    status_label: string;
-};
-
 /** Flag dan data wizard pemeriksaan di JSON detail. Saat `active = false`: `mode` null, data kosong. */
 export type CalendarWizard = {
     active: boolean;
@@ -318,10 +303,8 @@ export type CalendarWizard = {
     has_record: boolean;
     /** Catatan ada dan minimal satu field teks berisi; dasar tombol hijau "Edit catatan pemeriksaan" (D-312 U3 (2)). */
     has_content: boolean;
-    record_version: number | null;
     record: CalendarMedicalRecord | null;
     fields: CalendarRecordFieldVisibility[];
-    latest_change_request: CalendarLatestChangeRequest | null;
     /** Hanya bila `can_manage_files`. */
     files: StaffMedicalFile[];
 };

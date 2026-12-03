@@ -650,7 +650,6 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
     it('dialog dari tombol: targetSessions = sesi tampilan lain unik per id; otherDateHref ke ubah jadwal lama', () => {
         const other = makeSession({
             id: 11,
-            doctor_id: 8,
             doctor_name: 'drg. Sari',
         });
 
@@ -748,7 +747,6 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
                             sessions: [
                                 makeSession({
                                     id: 11,
-                                    doctor_id: 8,
                                     doctor_name: 'drg. Sari',
                                     filled_capacity: 0,
                                     remaining_capacity: 5,

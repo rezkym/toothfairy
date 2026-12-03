@@ -38,12 +38,9 @@ export function makeSession(
 ): CalendarSession {
     return {
         id: 10,
-        doctor_id: 7,
         doctor_name: 'drg. Rina',
-        branch_id: 1,
         branch_name: 'Cabang Pusat',
         branch_timezone: 'Asia/Jakarta',
-        local_date: '2026-11-30',
         starts_at: '2026-11-30T02:00:00.000000Z',
         ends_at: '2026-11-30T05:00:00.000000Z',
         start_minute: 540,
@@ -53,7 +50,6 @@ export function makeSession(
         state: 'open',
         state_label: 'Dibuka',
         is_running: false,
-        is_finished: false,
         capacity: 5,
         filled_capacity: 3,
         remaining_capacity: 2,
@@ -93,9 +89,6 @@ export function makeException(
     overrides: Partial<CalendarException> = {},
 ): CalendarException {
     return {
-        date: '2026-11-30',
-        doctor_id: 7,
-        branch_id: 2,
         branch_name: 'Cabang Barat',
         reason: 'Cuti tahunan',
         start_minute: 0,

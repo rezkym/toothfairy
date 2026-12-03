@@ -41,7 +41,7 @@ const full = makeSession({
     end_minute: 900,
     move_target: { available: false, reason: 'Kuota penuh.' },
 });
-const otherDoctor = makeSession({ id: 20, doctor_id: 8 });
+const otherDoctor = makeSession({ id: 20 });
 const columns = [
     makeColumn({ sessions: [full, source, open] }),
     makeColumn({ key: 'doctor-8', sessions: [otherDoctor] }),

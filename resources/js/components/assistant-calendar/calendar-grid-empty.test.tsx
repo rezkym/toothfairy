@@ -189,7 +189,7 @@ describe('D-328 — sesi kosong tidak tampil saat diam', () => {
                     makeColumn({
                         key: '2026-12-01',
                         date: '2026-12-01',
-                        sessions: [empty({ id: 21, local_date: '2026-12-01' })],
+                        sessions: [empty({ id: 21 })],
                     }),
                 ],
             }),
@@ -213,7 +213,6 @@ describe('D-328 — sesi kosong tidak tampil saat diam', () => {
                                 end_minute: 840,
                                 state: 'closed',
                                 state_label: 'Selesai',
-                                is_finished: true,
                                 walk_in: {
                                     available: false,
                                     reason: 'Sesi sudah selesai.',
@@ -340,7 +339,6 @@ describe('D-328 — sesi kosong tidak tampil saat diam', () => {
                         sessions: [
                             empty({
                                 id: 11,
-                                doctor_id: 8,
                                 doctor_name: 'drg. Sari',
                             }),
                         ],
@@ -372,7 +370,7 @@ describe('D-328 — sesi kosong tidak tampil saat diam', () => {
                     makeColumn({
                         key: 'doctor-8',
                         doctor: { id: 8, display_name: 'drg. Sari' },
-                        sessions: [empty({ id: 11, doctor_id: 8 })],
+                        sessions: [empty({ id: 11 })],
                     }),
                     makeColumn({
                         key: 'doctor-9',
@@ -380,7 +378,6 @@ describe('D-328 — sesi kosong tidak tampil saat diam', () => {
                         sessions: [
                             makeSession({
                                 id: 12,
-                                doctor_id: 9,
                                 appointments: [
                                     makeAppointment({
                                         id: 9,
@@ -433,7 +430,6 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
                     sessions: [
                         empty({
                             id: 11,
-                            doctor_id: 8,
                             doctor_name: 'drg. Sari',
                             start_minute: 780,
                             end_minute: 840,
@@ -443,7 +439,6 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
                         }),
                         empty({
                             id: 12,
-                            doctor_id: 8,
                             doctor_name: 'drg. Sari',
                             start_minute: 900,
                             end_minute: 960,
@@ -661,7 +656,7 @@ describe('D-328 — sesi kosong muncul samar saat drag', () => {
                     makeColumn({
                         key: 'doctor-8',
                         doctor: { id: 8, display_name: 'drg. Sari' },
-                        sessions: [empty({ id: 11, doctor_id: 8 })],
+                        sessions: [empty({ id: 11 })],
                     }),
                 ],
             }),

@@ -20,7 +20,7 @@ use Illuminate\Support\Collection as SupportCollection;
 /**
  * @phpstan-type Day array{date: string, start: CarbonImmutable, end: CarbonImmutable}
  * @phpstan-type SessionEntry array{session: AppointmentSession, start_minute: int, end_minute: int, continues_before: bool, continues_after: bool, appointments: Collection<int, Appointment>, pending_appointments: Collection<int, Appointment>}
- * @phpstan-type ExceptionEntry array{date: string, doctor_id: int, branch_id: int, branch_name: string, reason: string|null, start_minute: int, end_minute: int}
+ * @phpstan-type ExceptionEntry array{branch_name: string, reason: string|null, start_minute: int, end_minute: int}
  * @phpstan-type Column array{key: string, date: string, doctor: Doctor, patient_count: int, sessions: list<SessionEntry>, exceptions: list<ExceptionEntry>}
  *
  * Penyusun data kalender dashboard asisten (D-306..D-311, v2 D-313..D-317, 03-system-design §2.2). Baca-saja dan jumlah query
@@ -224,7 +224,6 @@ class AssistantCalendarData
                 continue;
             }
             $result[] = [
-                'date' => $exception->date->toDateString(), 'doctor_id' => $exception->doctor_id, 'branch_id' => $exception->branch_id,
                 'branch_name' => $exception->branch->name, 'reason' => $exception->reason,
                 'start_minute' => intdiv($start - $day['start']->getTimestamp(), 60), 'end_minute' => (int) ceil(($end - $day['start']->getTimestamp()) / 60),
             ];

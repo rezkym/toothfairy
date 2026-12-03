@@ -100,14 +100,13 @@ class AssistantCalendarResource extends JsonResource
         $finished = ClinicClock::isSessionFinished($session->ends_at);
 
         return [
-            'id' => $session->id, 'doctor_id' => $session->doctor_id, 'doctor_name' => $session->doctor->display_name,
-            'branch_id' => $session->branch_id, 'branch_name' => $session->branch->name, 'branch_timezone' => $session->branch->timezone,
-            'local_date' => ClinicClock::toBranchTimezone($session->starts_at, $session->branch->timezone)->toDateString(),
+            'id' => $session->id, 'doctor_name' => $session->doctor->display_name,
+            'branch_name' => $session->branch->name, 'branch_timezone' => $session->branch->timezone,
             'starts_at' => $session->starts_at->toISOString(), 'ends_at' => $session->ends_at->toISOString(),
             'start_minute' => $entry['start_minute'], 'end_minute' => $entry['end_minute'],
             'continues_before' => $entry['continues_before'], 'continues_after' => $entry['continues_after'],
             'state' => $session->state->value, 'state_label' => $session->state->label(),
-            'is_running' => $running, 'is_finished' => $finished,
+            'is_running' => $running,
             'capacity' => $session->capacity, 'filled_capacity' => $filled, 'remaining_capacity' => $remaining,
             'walk_in' => $this->availability('walk_in', $session->state, $finished, $remaining, $permissions['walk_in']),
             'move_target' => $this->availability('move', $session->state, $finished, $remaining, $permissions['reschedule']),

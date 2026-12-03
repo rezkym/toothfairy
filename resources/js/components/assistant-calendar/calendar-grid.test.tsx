@@ -1084,7 +1084,7 @@ describe('CalendarGrid — Hari: celah "Tidak tersedia" dan Cuti dipotong ke sum
                     makeColumn({
                         key: 'doctor-8',
                         doctor: { id: 8, display_name: 'drg. Sari' },
-                        exceptions: [makeException({ doctor_id: 8 })],
+                        exceptions: [makeException()],
                     }),
                 ],
             }),
@@ -1801,7 +1801,6 @@ describe('CalendarGrid — keyboard (design/07 §5)', () => {
                 sessions: [
                     makeSession({
                         id: 11,
-                        doctor_id: 8,
                         appointments: [
                             makeAppointment({ id: 4, queue_number: 1 }),
                             makeAppointment({ id: 5, queue_number: 2 }),

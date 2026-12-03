@@ -59,10 +59,8 @@ class CalendarWizardResource extends JsonResource
             'can_manage_visibility' => $user->can('updateVisibility', $visit), 'can_manage_files' => $canManageFiles,
             'has_record' => $record !== null,
             'has_content' => $record !== null && array_filter($texts, fn (?string $value): bool => $value !== null && $value !== '') !== [],
-            'record_version' => $record?->version,
             'record' => $texts,
             'fields' => $this->fields($record),
-            'latest_change_request' => $this->latestChangeRequest($request, $record),
             'files' => $canManageFiles ? StaffMedicalFileResource::listFor(Visit::query()->whereKey($visit->id), $request) : [],
         ];
     }
@@ -104,31 +102,13 @@ class CalendarWizardResource extends JsonResource
         ], SaveMedicalRecord::DELEGABLE_FIELDS);
     }
 
-    /**
-     * Permintaan terbaru asisten ini pada catatan (pola `StaffMedicalRecordResource`).
-     *
-     * @return array{id: int, status: string, status_label: string}|null
-     */
-    private function latestChangeRequest(Request $request, ?MedicalRecord $record): ?array
-    {
-        $user = $request->user();
-        if ($record === null || ! $user->hasRole('assistant') || $user->can('reviewAny', MedicalChangeRequest::class)) {
-            return null;
-        }
-        $latest = MedicalChangeRequest::query()->where('medical_record_id', $record->id)->where('requested_by_user_id', $user->id)
-            ->orderByDesc('created_at')->orderByDesc('id')->first();
-
-        return $latest === null ? null : ['id' => $latest->id, 'status' => $latest->status->value, 'status_label' => $latest->status->label()];
-    }
-
     /** @return array<string, mixed> */
     private function inactive(string $reason): array
     {
         return [
             'active' => false, 'reason' => Lang::string("queue.calendar.wizard_reason.{$reason}"), 'mode' => null,
             'direct_fields' => [], 'request_fields' => [], 'can_manage_visibility' => false, 'can_manage_files' => false,
-            'has_record' => false, 'has_content' => false, 'record_version' => null, 'record' => null, 'fields' => [],
-            'latest_change_request' => null, 'files' => [],
+            'has_record' => false, 'has_content' => false, 'record' => null, 'fields' => [], 'files' => [],
         ];
     }
 }
