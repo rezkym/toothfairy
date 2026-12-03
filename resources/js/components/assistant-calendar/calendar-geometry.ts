@@ -30,6 +30,36 @@ export function sessionHeightPx(minutes: number): number {
     return (minutes * CALENDAR_HOUR_PX) / MINUTES_PER_HOUR;
 }
 
+// Kotak teks label jam sumbu dan gelembung jam sekarang (`hour-axis.tsx`, design/04 §14.3; R5 temuan 2, D-379 merujuk D-369/A1 #15).
+// Label jam biasa duduk `pt-1` di bawah garis jamnya; label penutup `pb-1` di atas garis akhir; keduanya `text-xs` (baris 16px).
+/** Jarak teks label jam dari garis jamnya (`pt-1`/`pb-1`). */
+export const HOUR_LABEL_OFFSET_PX = 4;
+/** Tinggi baris teks label jam (`text-xs`). */
+export const HOUR_LABEL_HEIGHT_PX = 16;
+/** Setengah tinggi gelembung jam sekarang (`text-xs` tanpa padding vertikal, dipusatkan pada menit sekarang). */
+export const NOW_BUBBLE_HALF_PX = 8;
+/** Ruang kosong minimum antara gelembung jam sekarang dan teks label jam. */
+export const NOW_LABEL_GAP_PX = 2;
+
+/** Tepi atas kotak teks label jam (px dari awal sumbu); `hour === axis.end_hour` = label penutup di atas garis akhir. */
+export function hourLabelTopPx(hour: number, axis: CalendarAxis): number {
+    const linePx = (hour - axis.start_hour) * CALENDAR_HOUR_PX;
+
+    return hour === axis.end_hour
+        ? linePx - HOUR_LABEL_OFFSET_PX - HOUR_LABEL_HEIGHT_PX
+        : linePx + HOUR_LABEL_OFFSET_PX;
+}
+
+/** Gelembung jam sekarang (pusat `nowPx` dari awal sumbu) bertumpuk dengan kotak teks label, termasuk ruang kosong minimum. */
+export function nowCoversHourLabel(labelTopPx: number, nowPx: number): boolean {
+    const reach = NOW_BUBBLE_HALF_PX + NOW_LABEL_GAP_PX;
+
+    return (
+        nowPx + reach > labelTopPx &&
+        nowPx - reach < labelTopPx + HOUR_LABEL_HEIGHT_PX
+    );
+}
+
 // Ukuran unsur sesi dalam px (D-360, D-371; design/02 §7.4, design/04 §14.4): kepala `h-4`, padding atas+bawah `py-1`, semua
 // jarak `gap-1`, kotak `h-8` (ponsel `min-h-11`), tombol teks "+N lainnya" `h-4` (ponsel `h-11`), slot "Daftarkan" minimal
 // `h-6` (ponsel `min-h-11`).

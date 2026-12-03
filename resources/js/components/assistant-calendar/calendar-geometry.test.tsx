@@ -9,7 +9,13 @@ import {
     dayAxis,
     estimateTextPx,
     fitSessionBoxes,
+    HOUR_LABEL_HEIGHT_PX,
+    HOUR_LABEL_OFFSET_PX,
+    hourLabelTopPx,
     NAME_MIN_PX,
+    NOW_BUBBLE_HALF_PX,
+    NOW_LABEL_GAP_PX,
+    nowCoversHourLabel,
     pendingNeeds,
     sessionShowsStatus,
     statusFits,
@@ -1264,5 +1270,78 @@ describe('D-378 (c): sumbu Hari dari kolom yang tampil (dayAxis)', () => {
                 SERVER,
             ),
         ).toEqual({ start_hour: 10, end_hour: 11 });
+    });
+});
+
+// R5 temuan 2 (keputusan orchestrator, K5 putaran 2; D-379, merujuk D-369/A1 #15): gelembung jam sekarang tidak boleh menimpa
+// TEKS label jam. Jarak aman dihitung terhadap kotak teks label (label jam `pt-1` = 4px di bawah garisnya, tinggi `text-xs` 16px;
+// label penutup `pb-1` = 4px di atas garis akhir), bukan terhadap garis jam. Gelembung `text-xs` 16px dipusatkan pada menit sekarang.
+describe('jam sekarang vs teks label jam sumbu (R5 temuan 2, D-379)', () => {
+    const SUMBU = { start_hour: 10, end_hour: 17 };
+    /** px menit sekarang dari awal sumbu. */
+    const nowPx = (hour: number, minute: number) =>
+        sessionHeightPx((hour - SUMBU.start_hour) * 60 + minute);
+
+    it('ukuran mengikuti kelas hour-axis.tsx: pt-1/pb-1 = 4px, text-xs = 16px, gelembung 16px', () => {
+        const source = readFileSync(
+            'resources/js/components/assistant-calendar/hour-axis.tsx',
+            'utf8',
+        );
+
+        expect(HOUR_LABEL_OFFSET_PX).toBe(4);
+        expect(HOUR_LABEL_HEIGHT_PX).toBe(16);
+        expect(NOW_BUBBLE_HALF_PX).toBe(8);
+        expect(NOW_LABEL_GAP_PX).toBeGreaterThan(0);
+        expect(source).toContain('block px-2 pt-1 text-right text-xs');
+        expect(source).toContain('bottom-0 block px-2 pb-1 text-right text-xs');
+        expect(source).toContain('rounded-full bg-now-line px-2 text-xs');
+    });
+
+    it('kotak teks label: jam biasa 4px di bawah garisnya, label penutup 20px di atas garis akhir', () => {
+        expect(hourLabelTopPx(10, SUMBU)).toBe(4);
+        expect(hourLabelTopPx(11, SUMBU)).toBe(CALENDAR_HOUR_PX + 4);
+        expect(hourLabelTopPx(17, SUMBU)).toBe(7 * CALENDAR_HOUR_PX - 20);
+    });
+
+    it.each([0, 5, 12, 14, 16, 18, 21, 22])(
+        '%i menit lewat jam bulat: gelembung menimpa teks label → label disembunyikan',
+        (minute) => {
+            expect(
+                nowCoversHourLabel(
+                    hourLabelTopPx(11, SUMBU),
+                    nowPx(11, minute),
+                ),
+            ).toBe(true);
+        },
+    );
+
+    it.each([23, 30, 45])(
+        '%i menit lewat jam bulat: gelembung di bawah teks label → label tampak',
+        (minute) => {
+            expect(
+                nowCoversHourLabel(
+                    hourLabelTopPx(11, SUMBU),
+                    nowPx(11, minute),
+                ),
+            ).toBe(false);
+        },
+    );
+
+    it('5 menit SEBELUM jam bulat: gelembung di atas garis, teks label (di bawah garis) tetap tampak', () => {
+        expect(
+            nowCoversHourLabel(hourLabelTopPx(11, SUMBU), nowPx(10, 55)),
+        ).toBe(false);
+        expect(
+            nowCoversHourLabel(hourLabelTopPx(11, SUMBU), nowPx(10, 57)),
+        ).toBe(true);
+    });
+
+    it('label penutup (teks di atas garis akhir): ditimpa 0–22 menit SEBELUM jam akhir, tidak 23 menit sebelumnya', () => {
+        const closing = hourLabelTopPx(17, SUMBU);
+
+        expect(nowCoversHourLabel(closing, nowPx(16, 55))).toBe(true);
+        expect(nowCoversHourLabel(closing, nowPx(16, 40))).toBe(true);
+        expect(nowCoversHourLabel(closing, nowPx(16, 38))).toBe(true);
+        expect(nowCoversHourLabel(closing, nowPx(16, 37))).toBe(false);
     });
 });

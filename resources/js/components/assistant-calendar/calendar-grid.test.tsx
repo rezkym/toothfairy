@@ -1060,6 +1060,66 @@ describe('CalendarGrid — Tidak tersedia dan Cuti (design/04 §14.6, W3)', () =
     });
 });
 
+// R5 temuan 4 (K5 putaran 2): celah dan Cuti di tampilan Hari mengikuti `dayAxis` (D-378 (c)), bukan sumbu server.
+describe('CalendarGrid — Hari: celah "Tidak tersedia" dan Cuti dipotong ke sumbu dayAxis (D-378 (c))', () => {
+    it('dua sesi berjarak (09–10, 13–14) + kolom Cuti sehari penuh: sumbu 09–14, celah 10–13, Cuti 09–14', () => {
+        renderGrid(
+            makeCalendar({
+                axis: { start_hour: 8, end_hour: 17 },
+                columns: [
+                    makeColumn({
+                        sessions: [
+                            makeSession({
+                                id: 10,
+                                start_minute: 540,
+                                end_minute: 600,
+                            }),
+                            makeSession({
+                                id: 11,
+                                start_minute: 780,
+                                end_minute: 840,
+                            }),
+                        ],
+                    }),
+                    makeColumn({
+                        key: 'doctor-8',
+                        doctor: { id: 8, display_name: 'drg. Sari' },
+                        exceptions: [makeException({ doctor_id: 8 })],
+                    }),
+                ],
+            }),
+        );
+
+        const labels = allByTest('calendar-hour-label').map(
+            (label) => label.textContent,
+        );
+
+        expect(labels[0]).toBe('09.00');
+        expect(labels[labels.length - 1]).toBe('14.00');
+
+        const gaps = allByTest('calendar-gap-unavailable');
+
+        expect(gaps).toHaveLength(1);
+        expect(slot(gaps[0], '--slot-top')).toBe(
+            'calc(60 * var(--calendar-hour-height) / 60)',
+        );
+        expect(slot(gaps[0], '--slot-height')).toBe(
+            'calc(180 * var(--calendar-hour-height) / 60)',
+        );
+
+        const leave = allByTest('calendar-gap-leave');
+
+        expect(leave).toHaveLength(1);
+        expect(slot(leave[0], '--slot-top')).toBe(
+            'calc(0 * var(--calendar-hour-height) / 60)',
+        );
+        expect(slot(leave[0], '--slot-height')).toBe(
+            'calc(300 * var(--calendar-hour-height) / 60)',
+        );
+        expect(within(leave[0]).getByText('Cuti · Cabang Barat')).toBeTruthy();
+    });
+});
+
 describe('CalendarGrid — kotak sempit di Week (design/04 §14.5 "Sempit")', () => {
     const session = makeSession({
         appointments: [makeAppointment({ status_label: 'Terdaftar' })],
@@ -1340,10 +1400,10 @@ describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
     });
 });
 
-describe('CalendarGrid — label jam sumbu dekat bubble (A1 #15, design/04 §14.3)', () => {
+describe('CalendarGrid — label jam sumbu dekat bubble (A1 #15, D-379, design/04 §14.3)', () => {
     beforeEach(() => vi.useFakeTimers());
 
-    it('label jam yang jaraknya < 16px dari bubble disembunyikan (invisible, tetap di DOM)', () => {
+    it('label jam yang teksnya ditimpa bubble disembunyikan (invisible, tetap di DOM)', () => {
         vi.setSystemTime(new Date('2026-11-30T07:05:00Z')); // 14.05 WIB: 5 menit = 6,7px dari 14.00
         renderGrid(makeCalendar());
 
@@ -1356,8 +1416,28 @@ describe('CalendarGrid — label jam sumbu dekat bubble (A1 #15, design/04 §14.
         expect(byText('13.00').className).not.toContain('invisible');
     });
 
-    it('12 menit (16px) dari bubble: tetap tampak', () => {
-        vi.setSystemTime(new Date('2026-11-30T07:12:00Z'));
+    // R5 temuan 2 (keputusan orchestrator K5 putaran 2, D-379): jarak dihitung terhadap TEKS label (4–20px di bawah garis), bukan
+    // garisnya. Harapan lama "12 menit (16px) tetap tampak" diganti: pada 12–21 menit gelembung menimpa teks label.
+    it.each([
+        ['07:12:00', '12'],
+        ['07:16:00', '16'],
+        ['07:21:00', '21'],
+    ])(
+        '%s UTC (%s menit lewat 14.00 WIB): gelembung menimpa teks label 14.00 → disembunyikan',
+        (time) => {
+            vi.setSystemTime(new Date(`2026-11-30T${time}Z`));
+            renderGrid(makeCalendar());
+
+            const label = allByTest('calendar-hour-label').find(
+                (element) => element.textContent === '14.00',
+            );
+
+            expect(label?.className).toContain('invisible');
+        },
+    );
+
+    it('23 menit lewat jam bulat: gelembung di bawah teks label → tampak', () => {
+        vi.setSystemTime(new Date('2026-11-30T07:23:00Z'));
         renderGrid(makeCalendar());
 
         const label = allByTest('calendar-hour-label').find(
