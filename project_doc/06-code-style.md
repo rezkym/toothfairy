@@ -484,6 +484,7 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 - Test mengikuti nama requirement: tambahkan ID di deskripsi bila relevan (`it('BOOK-07: ...')`).
 - Komponen/hook React diuji dengan Vitest + React Testing Library (`*.test.tsx` di samping komponen) [D-37]: uji perilaku yang terlihat pengguna (teks, peran ARIA, interaksi), bukan detail implementasi.
 - **TDD wajib** [D-36]: test ditulis dan dijalankan merah sebelum kode fitur; harapan test diambil dari PRD/dokumen, bukan dari perilaku kode; dilarang mengubah harapan test agar cocok dengan kode (`08-testing.md` §0).
+- **Asersi kelas Tailwind [D-385 (2)]:** butir Vitest di atas ("bukan detail implementasi") punya pengecualian sah untuk asersi pada string kelas yang **tertulis** sebagai harapan di `08-testing.md` §3c–§3h dan untuk penjaga token/kit (`08-testing.md` §3a butir 4, 5, 10). Asersi kelas di luar itu tidak otomatis sah; rincian dan saran pembersihannya di `08-testing.md` §3 "Asersi kelas Tailwind" dan OQ-110 (RT-S1).
 
 ---
 
