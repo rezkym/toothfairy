@@ -158,7 +158,8 @@ Sumber gutter dan padding lembar: `layouts/app/app-sidebar-layout.tsx` (`px-2 md
 | Baris tabel satu baris [D-298] | 48px mulai 768px (`ui/table`, sel `md:h-12`) | di bawah 768px menjadi daftar dua baris, tinggi **minimal 64px** (`min-h-16`); **diukur pada baris (`tr`)**, bukan pada tautan atau tombol di dalamnya (lihat 04 §7.1) |
 | Tombol aksi di baris tabel [D-297] | 32px mulai 768px (`h-11 md:h-8`) | 44px |
 | Sel kalender pemilih tanggal [D-299 i3] | 36px (`--cell-size` = `--spacing(9)`, `components/ui/calendar.tsx:32`), di bawah tinggi kontrol 40px tetapi ≥24px (WCAG 2.2 AA 2.5.8) | 44px (`--spacing(11)`) |
-| Tombol paginasi dan pemilih "Baris per halaman" (`ui/pagination`, `data-table-per-page` [D-331]; ~~`data-table-info-bar`~~) [D-294] | 40px (`size-10`, `min-w-10`) | 44px (`size-11`, `min-w-11`) |
+| Tombol paginasi (`data-table-pagination`, `ICON_BUTTON_CLASS` `md:size-8`) [D-304 (4), D-297; diganti dari 40px D-294 oleh D-304; diselaraskan D-389] | 32px mulai 768px (`md:size-8`) | 44px (`size-11`) |
+| Pemilih "Baris per halaman" (`data-table-per-page` [D-331]; ~~`data-table-info-bar`~~) | tetap 40px (tinggi bawaan kit Select, `md:data-[size=default]:h-10`; tanpa penimpaan tinggi di `data-table-per-page.tsx`) | 44px (`data-[size=default]:h-11`) |
 | Baris daftar dua baris (ikon + judul + deskripsi, seperti PNG) | 64–72px | 64–72px |
 | Item sidebar | 40px | — (diganti bottom nav / sheet) |
 | Item bottom nav pasien | 56px tinggi bar | — |
@@ -274,8 +275,8 @@ Nilai di `app.css` (`@theme` dan `:root`) [D-252].
 | Nama | Lebar minimum | Perilaku utama |
 |---|---|---|
 | (dasar) | 0 | Ponsel: satu kolom, bottom nav pasien, sidebar petugas jadi menu sheet |
-| `sm` | 640px | Ponsel lebar; paginasi Data Table menampilkan nomor halaman dan teks "Sebelumnya"/"Berikutnya" (di bawahnya "Halaman x dari y") [D-294] |
-| `md` | 768px | Tablet: dua kolom kartu, tabel 4–5 kolom (baris tabel 48px, daftar dua baris di bawahnya [D-298]); tombol pertama/terakhir paginasi, kalender dua bulan, kolom cari `md:w-96` [D-291, D-292, D-294] |
+| `sm` | 640px | Ponsel lebar; ~~paginasi Data Table menampilkan nomor halaman dan teks "Sebelumnya"/"Berikutnya" (di bawahnya "Halaman x dari y") [D-294]~~ **diganti D-304 (1):** tanpa nomor halaman, tanpa elipsis, tanpa tulisan "Sebelumnya"/"Berikutnya"; di bawah 768px baris bawah menampilkan "Halaman x dari y" dan tombol [‹] [›], tombol « » baru mulai 768px (`hidden md:inline-flex`, `data-table-pagination.tsx:25`); paginasi tidak punya perilaku khusus di 640px |
+| `md` | 768px | Tablet: dua kolom kartu, tabel 4–5 kolom (baris tabel 48px, daftar dua baris di bawahnya [D-298]); tombol pertama/terakhir paginasi « » [D-304], kalender dua bulan, kolom cari `md:w-96` [D-291, D-292, D-294] |
 | `lg` | 1024px | Desktop: sidebar tampil, panel kanan booking tampil berdampingan |
 | `xl` | 1280px | Desktop lebar |
 | `2xl` | 1536px | Desktop sangat lebar; dipakai bar filter `staff/reports/index` satu baris (keputusan user, D-210) |
