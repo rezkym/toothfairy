@@ -3313,8 +3313,9 @@ Bukti (log `storage/logs/orca/fix-d284/`, tidak ter-track): **merah** `red-jeda-
 ### Baileys 7.0.1 — D-396 (4 Des 2026; branch `experimental/whatsapp-baileys-701`)
 
 - **D-396: hanya versi paket; tidak ada test baru.** Perilaku kode `whatsapp-service/src/` tidak berubah, jadi tidak ada fitur yang perlu test merah lebih dulu [D-36].
-- **Bukti:** test service lama (`npm --prefix whatsapp-service run typecheck` lulus; `npm --prefix whatsapp-service test` **90/90**, Node v24.19.0) dan uji koneksi sungguhan ke server WhatsApp (4 Des 2026: host dan container staging `needs_pairing` tanpa `status_code 405`, `/internal/health` dan `/internal/pairing-qr` menjawab benar, tanpa tanda tangan 401; rincian di D-396 butir 6 dan TRD §2.3). Pairing dan OTP sungguhan oleh user: `[VERIFIKASI]` belum dilakukan.
-- Perbaikan nginx staging (`docker/staging/nginx.conf`, D-396 butir 7) juga tanpa test otomatis (konfigurasi infrastruktur); hasil uji restart Docker: `[VERIFIKASI]` belum tercatat.
+- **Bukti:** test service lama (`npm --prefix whatsapp-service run typecheck` lulus; `npm --prefix whatsapp-service test` **90/90**, Node v24.19.0) dan uji koneksi sungguhan ke server WhatsApp (4 Des 2026: host dan container staging `needs_pairing` tanpa `status_code 405`, `/internal/health` dan `/internal/pairing-qr` menjawab benar, tanpa tanda tangan 401; rincian di D-396 butir 6 dan TRD §2.3). Pairing dan OTP sungguhan, uji user 4 Des 2026: **berhasil** (QR dipindai, status tersambung, OTP "Lupa kata sandi" diterima dan dipakai).
+- Perbaikan nginx staging (`docker/staging/nginx.conf`, D-396 butir 7) juga tanpa test otomatis (konfigurasi infrastruktur); uji restart Docker (penguji, 4 Des 2026): IP `app` berganti `172.22.0.4` → `172.22.0.8`, `/login` tetap 200 dan `web` healthy tanpa dinyalakan ulang: **berhasil**.
+- **F2 penuh** (penguji, 4 Des 2026, HEAD `95919bb`), semua exit 0: Vitest **2627**, Pest paralel Unit+Feature+Browser **6466**, Concurrency **9**, WhatsApp typecheck + test **90**; sama dengan pembanding `staging` `a94d892`. Status D-396: selesai.
 - Tidak ada harapan test yang berubah.
 
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
