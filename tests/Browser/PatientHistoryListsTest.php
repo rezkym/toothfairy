@@ -38,10 +38,10 @@ function historyListsFixture(): void
     }
 }
 
-it('D-255, design/04 §7.2, D-286, D-287, D-291, D-294: Riwayat kunjungan berpaginasi dan bisa dicari — rentang di bar info, tombol bernomor, cari otomatis menyaring, tidak ditemukan, tanpa scroll horizontal', function (string $path, string $searchId, string $nav, string $info, string $notFound) {
+it('D-255, design/04 §7.2, D-286, D-287, D-291, D-294: Riwayat kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, tombol paginasi, cari otomatis menyaring, tidak ditemukan, tanpa scroll horizontal', function (string $path, string $searchId, string $nav, string $info, string $notFound) {
     historyListsFixture();
     $page = visit($path);
-    // D-291: rentang "1–10 dari N" di bar info `{tabel}-info` di atas tabel, bukan di nav paginasi.
+    // D-291: rentang "1–10 dari N" di baris bawah `{tabel}-pagination` di baris bawah tabel, bukan di nav paginasi.
     $range = "[data-test=\"{$info}\"] [data-slot=\"pagination-range\"]";
 
     foreach ([390, 768, 1440] as $width) {
@@ -69,6 +69,6 @@ it('D-255, design/04 §7.2, D-286, D-287, D-291, D-294: Riwayat kunjungan berpag
 
     $page->fill("#{$searchId}", 'Zulkarnain')->assertQueryStringHas('q', 'Zulkarnain')->assertSee($notFound);
 })->with([
-    'riwayat kunjungan' => ['/visits', 'visit-search', 'Halaman riwayat kunjungan', 'patient-visits-info', 'Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci.'],
-    'jadwal kontrol' => ['/follow-ups', 'follow-up-search', 'Halaman jadwal kontrol', 'patient-follow-ups-info', 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'],
+    'riwayat kunjungan' => ['/visits', 'visit-search', 'Halaman riwayat kunjungan', 'patient-visits-pagination', 'Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci.'],
+    'jadwal kontrol' => ['/follow-ups', 'follow-up-search', 'Halaman jadwal kontrol', 'patient-follow-ups-pagination', 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'],
 ]);

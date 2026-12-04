@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Support\ListPagination;
 use App\Support\ListSort;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * Query halaman `staff/assistants`: satu kata cari `q` untuk dua daftar, dan urut kolom tiap daftar dengan kunci sendiri
@@ -16,6 +18,38 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AssistantInviteIndexRequest extends SearchListRequest
 {
+    /**
+     * Kunci query daftar yang boleh dibawa redirect sesudah "Batalkan undangan" dan "Cabut asisten" [D-330]; sama dengan
+     * `ASSISTANT_KEYS`, `INVITE_KEYS`, `VIEW_KEY` (`components/assistants/assistant-options.ts`).
+     */
+    public const array LIST_QUERY_KEYS = [
+        'q', 'tab',
+        'assistants_page', 'assistants_per_page', 'assistants_sort', 'assistants_direction',
+        'invites_page', 'invites_per_page', 'invites_sort', 'invites_direction',
+    ];
+
+    /**
+     * Query daftar yang aman dibawa redirect [D-330]: hanya `LIST_QUERY_KEYS`, nilai teks tidak kosong yang lolos aturan halaman ini
+     * (kata cari, urut, jumlah baris) ditambah `tab` (`undangan`) dan nomor halaman (bilangan bulat ≥ 1). Nilai tidak sah dibuang, bukan
+     * galat: redirect tidak boleh gagal karena query yang sudah tidak berlaku.
+     *
+     * @param  array<array-key, mixed>  $input  biasanya `$request->query()`
+     * @return array<string, string>
+     */
+    public static function listQuery(array $input): array
+    {
+        /** @var array<string, string> $candidate */
+        $candidate = array_filter(Arr::only($input, self::LIST_QUERY_KEYS), fn (mixed $value): bool => is_string($value) && $value !== '');
+        $invalid = Validator::make($candidate, [
+            ...(new self)->rules(),
+            'tab' => ['in:undangan'],
+            'assistants_page' => ['integer', 'min:1'],
+            'invites_page' => ['integer', 'min:1'],
+        ])->errors()->keys();
+
+        return Arr::except($candidate, $invalid);
+    }
+
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -9,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { singlePage } from '@/components/paginated';
 import { patientVisitListItem } from '@/components/visits-history/patient-visit-fixture';
 import VisitIndex from '@/pages/patient/visits/index';
@@ -37,6 +39,11 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    stubMatchMedia();
+});
+
 beforeEach(() => {
     get.mockReset();
     pageProps.current = { errors: {} };
@@ -58,7 +65,7 @@ afterEach(() => {
 
 // D-255, jawaban orchestrator Q4/Q5/Q6: Riwayat kunjungan + kolom cari (anggota, dokter, cabang) + paginasi bersama; filter
 // anggota `?patient=` ikut terbawa saat mencari. D-289: daftar = Data Table bergaris (bukan daftar baris); D-287: cari otomatis
-// (Enter langsung), kunci filter terbawa dibaca dari URL (string); D-291, D-294: rentang di bar info, paginasi bernomor.
+// (Enter langsung), kunci filter terbawa dibaca dari URL (string); D-291, D-294: rentang di baris bawah, paginasi.
 const MEMBERS = [
     { id: 1, name: 'Siti Aminah' },
     { id: 2, name: 'Anak Pertama' },
@@ -89,7 +96,7 @@ describe('patient/visits/index (D-255)', () => {
         );
     });
 
-    it('D-291, D-294: lebih dari satu halaman: paginasi bernomor, rentang "1–10 dari 32" di bar info; kosong dengan kata cari = "tidak ditemukan"', () => {
+    it('D-291, D-294: lebih dari satu halaman: baris bawah dengan rentang "1–10 dari 32"; kosong dengan kata cari = "tidak ditemukan"', () => {
         const { unmount } = render(
             <VisitIndex
                 visits={{
@@ -114,10 +121,16 @@ describe('patient/visits/index (D-255)', () => {
             }),
         ).not.toBeNull();
         expect(screen.getByText('1–10 dari 32')).not.toBeNull();
+        // Rentang di baris bawah, di luar nav paginasi (D-304).
         expect(
             document
                 .querySelector('[data-test="patient-visits-pagination"]')
                 ?.textContent?.includes('dari 32'),
+        ).toBe(true);
+        expect(
+            screen
+                .getByRole('navigation', { name: 'Halaman riwayat kunjungan' })
+                .textContent?.includes('dari 32'),
         ).toBe(false);
         unmount();
 

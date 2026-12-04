@@ -174,19 +174,18 @@ export default function Schedules({
                 {tab === 'late-tolerance' ? (
                     <LateTolerancePanel doctors={doctors} />
                 ) : (
-                    <>
-                        <DataTableToolbar
-                            url={index().url}
-                            pageKeys={[SCHEDULE_KEYS.page, EXCEPTION_KEYS.page]}
-                            search={{
-                                id: 'schedule-search',
-                                label: 'Cari',
-                                placeholder: isRoutine
-                                    ? 'Cari nama dokter atau cabang'
-                                    : 'Cari alasan, nama dokter, atau cabang',
-                                error: errors.q,
-                            }}
-                        />
+                    <DataTableToolbar
+                        url={index().url}
+                        pageKeys={[SCHEDULE_KEYS.page, EXCEPTION_KEYS.page]}
+                        search={{
+                            id: 'schedule-search',
+                            label: 'Cari',
+                            placeholder: isRoutine
+                                ? 'Cari nama dokter atau cabang'
+                                : 'Cari alasan, nama dokter, atau cabang',
+                            error: errors.q,
+                        }}
+                    >
                         {isRoutine ? (
                             <section className="space-y-3">
                                 <ScheduleTable
@@ -222,7 +221,7 @@ export default function Schedules({
                                 />
                             </section>
                         )}
-                    </>
+                    </DataTableToolbar>
                 )}
             </div>
 

@@ -94,7 +94,7 @@ describe('StaffFollowUpList (design/06 §4, D-189, D-190)', () => {
         expect(
             screen.getByRole('heading', { level: 2, name: 'Jadwal kontrol' }),
         ).not.toBeNull();
-        // D-288: "{n} jadwal kontrol" dihapus; wadah `<section>` berisi `<table>` (D-289 (3)); tanpa bar info dan paginasi.
+        // D-288: "{n} jadwal kontrol" dihapus; wadah `<section>` berisi `<table>` (D-289 (3)); tanpa baris bawah paginasi.
         expect(screen.queryByText(/^\d+ jadwal kontrol$/)).toBeNull();
         expect(
             document.querySelector('[data-test="staff-follow-up-list"]')

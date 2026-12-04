@@ -263,7 +263,7 @@ describe('ChangeRequestTable sebagai Data Table (D-265)', () => {
         expect(document.querySelector('[data-test$="-selection"]')).toBeNull();
     });
 
-    it('D-291, D-294: paginasi bernomor "Halaman daftar permintaan perubahan" (change-request-pagination); rentang di bar info; pindah halaman lewat router.get dengan status terbawa', () => {
+    it('D-291, D-294: baris bawah "Halaman daftar permintaan perubahan" (change-request-pagination) dengan rentang; pindah halaman lewat router.get dengan status terbawa', () => {
         renderTable([changeRequest()], {
             data: [changeRequest()],
             meta: {
@@ -280,22 +280,18 @@ describe('ChangeRequestTable sebagai Data Table (D-265)', () => {
             },
         });
 
-        const nav = byTest('change-request-pagination');
+        const nav = byTest('change-request-pagination').querySelector('nav')!;
 
         expect(nav.getAttribute('aria-label')).toBe(
             'Halaman daftar permintaan perubahan',
         );
         expect(nav.textContent).not.toContain('dari 21');
         expect(
-            byTest('change-request-table-info').querySelector(
+            byTest('change-request-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 21');
-        expect(
-            within(nav)
-                .getByRole('button', { name: 'Ke halaman 1' })
-                .getAttribute('aria-current'),
-        ).toBe('page');
+        expect(within(nav).getByText('Halaman 1 dari 3')).toBeTruthy();
 
         fireEvent.click(
             within(nav).getByRole('button', { name: 'Ke halaman berikutnya' }),

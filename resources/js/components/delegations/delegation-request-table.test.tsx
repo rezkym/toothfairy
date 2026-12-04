@@ -82,6 +82,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
     it('header kolom Asisten, Field, Cabang, Berlaku sampai, Alasan, Status; hanya Asisten, Cabang, Berlaku sampai yang dapat diurutkan (D-265)', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([PENDING])}
                 onOpen={vi.fn()}
             />,
@@ -115,6 +116,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
     it('baris berisi nama, chip field + izin tampilan, cabang, berlaku sampai zona cabang, alasan, badge Menunggu warning', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([PENDING])}
                 onOpen={vi.fn()}
             />,
@@ -155,6 +157,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         const onOpen = vi.fn();
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([PENDING])}
                 onOpen={onOpen}
             />,
@@ -171,11 +174,12 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         expect(onOpen).toHaveBeenCalledWith(7);
     });
 
-    it('klik judul: kunci requests_*; q dan kunci daftar delegasi terbawa, requests_page dibuang', () => {
+    it('klik judul: kunci requests_*; kata cari requests_q dan kunci daftar delegasi terbawa, requests_page dibuang', () => {
         pageState.url =
-            '/staff/delegations?q=Sari&requests_page=2&delegations_page=3&delegations_sort=assistant&delegations_direction=desc';
+            '/staff/delegations?requests_q=Sari&requests_page=2&delegations_page=3&delegations_sort=assistant&delegations_direction=desc';
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([PENDING])}
                 onOpen={vi.fn()}
             />,
@@ -186,7 +190,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         expect(get).toHaveBeenCalledWith(
             '/staff/delegations',
             {
-                q: 'Sari',
+                requests_q: 'Sari',
                 delegations_page: '3',
                 delegations_sort: 'assistant',
                 delegations_direction: 'desc',
@@ -203,6 +207,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
     it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([PENDING])}
                 onOpen={vi.fn()}
             />,
@@ -215,6 +220,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
     it('sel alasan mempertahankan penyesuaian tombol "Tampilkan selengkapnya" di layar lebar', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={singlePage([PENDING])}
                 onOpen={vi.fn()}
             />,
@@ -225,9 +231,10 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
         );
     });
 
-    it('kosong: tabel tetap ada dan kalimat di dalam sel (D-273)', () => {
+    it('kosong dengan kata kunci: tabel tetap ada dan kalimat "cocok" di dalam sel (D-273, D-332)', () => {
         render(
             <DelegationRequestTable
+                isFiltered
                 requests={singlePage([])}
                 onOpen={vi.fn()}
             />,
@@ -245,6 +252,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
     it('paginasi berlabel "Halaman daftar permintaan delegasi"', () => {
         render(
             <DelegationRequestTable
+                isFiltered={false}
                 requests={{
                     ...singlePage([PENDING]),
                     meta: { total: 21, last_page: 2, from: 1, to: 20 },

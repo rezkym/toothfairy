@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { StaffPatientFollowUp } from '@/components/follow-ups/follow-up';
 import { StaffPatientFollowUpTable } from '@/components/follow-ups/staff-patient-follow-up-table';
@@ -10,8 +11,8 @@ import {
     PATIENT_LIST_SEARCH_MIN_LENGTH,
 } from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
-import { PatientInfoCards } from '@/components/patients/patient-info-cards';
 import type { PatientTab } from '@/components/patients/patient-tabs';
+import { sentenceEndingWithName } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
 import { StaffVisitHistoryTable } from '@/components/visits-history/staff-visit-history-table';
@@ -37,11 +38,14 @@ function TabSearch({
     tab,
     label,
     placeholder,
+    children,
 }: {
     patient: StaffPatient;
     tab: PatientTab;
     label: string;
     placeholder: string;
+    /** Tabel berpaginasi tab ini: kolom cari tampil di baris atasnya (D-331). */
+    children: ReactNode;
 }) {
     const { errors } = usePage().props;
 
@@ -56,26 +60,14 @@ function TabSearch({
                 minLength: PATIENT_LIST_SEARCH_MIN_LENGTH,
                 error: errors.q,
             }}
-        />
-    );
-}
-
-function Summary({ patient }: { patient: StaffPatient }) {
-    return (
-        <section className="space-y-3">
-            <h2
-                data-test="patient-info-heading"
-                className="text-base font-semibold"
-            >
-                Identitas
-            </h2>
-            <PatientInfoCards patient={patient} />
-        </section>
+        >
+            {children}
+        </DataTableToolbar>
     );
 }
 
 /**
- * Isi tab `staff/patients/show` (design/06 §4, D-255, D-265): Ringkasan (kartu identitas) atau salah satu daftar riwayat
+ * Isi tab `staff/patients/show` (design/06 §4, D-255, D-265): salah satu daftar riwayat
  * (Kunjungan, Lampiran, Kontrol) berupa Data Table dengan kolom cari otomatis `q` dan paginasi bawaan TanStack (`per_page`).
  * Hanya tab aktif yang dimuat server; tab klinis tanpa hak tidak pernah sampai ke sini (D-244 butir 4). Tanpa teks jumlah.
  */
@@ -90,45 +82,55 @@ export function PatientTabContent({
 }: Props) {
     if (tab === 'visits' && visits !== null) {
         return (
-            <div className="space-y-4">
-                <TabSearch
-                    patient={patient}
-                    tab={tab}
-                    label="Cari kunjungan"
-                    placeholder="Dokter atau cabang"
-                />
-                <StaffVisitHistoryTable
-                    patientId={patient.id}
-                    visits={visits}
-                    emptyState={
-                        q === null
-                            ? `Belum ada kunjungan untuk ${patient.name}.`
-                            : 'Kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
-            </div>
+            <StaffVisitHistoryTable
+                patientId={patient.id}
+                visits={visits}
+                emptyState={
+                    q === null
+                        ? sentenceEndingWithName(
+                              'Belum ada kunjungan untuk',
+                              patient.name,
+                          )
+                        : 'Kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
+                }
+                withToolbar={(dataTable) => (
+                    <TabSearch
+                        patient={patient}
+                        tab={tab}
+                        label="Cari kunjungan"
+                        placeholder="Dokter atau cabang"
+                    >
+                        {dataTable}
+                    </TabSearch>
+                )}
+            />
         );
     }
 
     if (tab === 'files') {
         return files !== null && canManageFiles ? (
-            <div className="space-y-4">
-                <TabSearch
-                    patient={patient}
-                    tab={tab}
-                    label="Cari lampiran"
-                    placeholder="Nama berkas atau dokter"
-                />
-                <PatientMedicalFileTable
-                    patientId={patient.id}
-                    files={files}
-                    emptyState={
-                        q === null
-                            ? `Belum ada lampiran untuk ${patient.name}.`
-                            : 'Lampiran tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
-            </div>
+            <PatientMedicalFileTable
+                patientId={patient.id}
+                files={files}
+                emptyState={
+                    q === null
+                        ? sentenceEndingWithName(
+                              'Belum ada lampiran untuk',
+                              patient.name,
+                          )
+                        : 'Lampiran tidak ditemukan. Periksa ejaan kata kunci.'
+                }
+                withToolbar={(dataTable) => (
+                    <TabSearch
+                        patient={patient}
+                        tab={tab}
+                        label="Cari lampiran"
+                        placeholder="Nama berkas atau dokter"
+                    >
+                        {dataTable}
+                    </TabSearch>
+                )}
+            />
         ) : (
             <NoFilePermissionAlert />
         );
@@ -136,25 +138,31 @@ export function PatientTabContent({
 
     if (tab === 'follow-ups' && followUps !== null) {
         return (
-            <div className="space-y-4">
-                <TabSearch
-                    patient={patient}
-                    tab={tab}
-                    label="Cari jadwal kontrol"
-                    placeholder="Nama dokter"
-                />
-                <StaffPatientFollowUpTable
-                    patientId={patient.id}
-                    followUps={followUps}
-                    emptyState={
-                        q === null
-                            ? `Belum ada jadwal kontrol untuk ${patient.name}.`
-                            : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
-            </div>
+            <StaffPatientFollowUpTable
+                patientId={patient.id}
+                followUps={followUps}
+                emptyState={
+                    q === null
+                        ? sentenceEndingWithName(
+                              'Belum ada jadwal kontrol untuk',
+                              patient.name,
+                          )
+                        : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
+                }
+                withToolbar={(dataTable) => (
+                    <TabSearch
+                        patient={patient}
+                        tab={tab}
+                        label="Cari jadwal kontrol"
+                        placeholder="Nama dokter"
+                    >
+                        {dataTable}
+                    </TabSearch>
+                )}
+            />
         );
     }
 
-    return <Summary patient={patient} />;
+    // Ringkasan dirender halaman sendiri (`PatientSummary`, D-341); tidak ada daftar untuk tab ini.
+    return null;
 }

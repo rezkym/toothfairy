@@ -1,6 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
 import { Card } from '@/components/ui/card';
@@ -14,6 +15,11 @@ vi.mock('@inertiajs/react', () => ({
         props: { errors: {}, clinicTimezone: 'Asia/Jakarta' },
     }),
 }));
+
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    stubMatchMedia();
+});
 
 afterEach(() => cleanup());
 

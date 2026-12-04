@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -9,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { staffPatientFollowUp } from '@/components/follow-ups/follow-up-fixture';
 import { staffPatientMedicalFile } from '@/components/medical-files/medical-file-fixture';
 import { singlePage } from '@/components/paginated';
@@ -40,6 +42,11 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    stubMatchMedia();
+});
+
 beforeEach(() => {
     get.mockReset();
     pageProps.current = { errors: {} };
@@ -58,7 +65,7 @@ afterEach(cleanup);
 
 // D-255, jawaban orchestrator Q4/Q5/Q6: tab Kunjungan, Kontrol, Lampiran + kolom cari `q` + paginasi bersama; tab aktif di URL
 // (`?tab=`) dibawa saat mencari; kata cari memilih kalimat kosong "tidak ditemukan". D-289: ketiga tab = Data Table bergaris
-// (bukan daftar baris); D-288: tanpa teks jumlah "{n} kunjungan/jadwal kontrol/lampiran" (rentang di bar info, D-291);
+// (bukan daftar baris); D-288: tanpa teks jumlah "{n} kunjungan/jadwal kontrol/lampiran" (rentang di baris bawah, D-291);
 // D-287: cari otomatis (Enter langsung), minimal 2 huruf; `PatientTabContent` tanpa prop `timeZone` (sel membaca
 // `clinicTimezone` lewat `usePage()`).
 const PATIENT: StaffPatient = {
@@ -111,7 +118,7 @@ function manyPages<T>(rows: T[], total: number): Paginated<T> {
 }
 
 describe('PatientTabContent (D-255)', () => {
-    it('D-287, D-288, D-289: tab Kunjungan: kolom cari dokter/cabang, mencari (Enter) mengirim tab + q, tanpa total tetapi rentang di bar info, paginasi bernomor', () => {
+    it('D-287, D-288, D-289: tab Kunjungan: kolom cari dokter/cabang, mencari (Enter) mengirim tab + q, tanpa total tetapi rentang di baris bawah, paginasi', () => {
         renderTab({ visits: manyPages([staffVisitHistoryItem()], 22) });
 
         const field = screen.getByLabelText('Cari kunjungan');
@@ -119,7 +126,7 @@ describe('PatientTabContent (D-255)', () => {
         expect(screen.queryByText('22 kunjungan')).toBeNull();
         expect(
             document
-                .querySelector('[data-test="patient-visit-history-table-info"]')
+                .querySelector('[data-test="patient-visit-history-pagination"]')
                 ?.querySelector('[data-slot="pagination-range"]')?.textContent,
         ).toBe('1–1 dari 22');
         expect(
@@ -152,6 +159,47 @@ describe('PatientTabContent (D-255)', () => {
             ),
         ).not.toBeNull();
     });
+
+    it.each([
+        ['visits', 'kunjungan'],
+        ['files', 'lampiran'],
+        ['follow-ups', 'jadwal kontrol'],
+    ] as const)(
+        'D-392 (S3): tab %s kosong dengan nama berakhir titik: satu titik penutup, bukan dua',
+        (tab, noun) => {
+            const patient = { ...PATIENT, name: 'Budi Santoso, S.E.' };
+            pageState.url = `/staff/patients/7?tab=${tab}`;
+            renderTab({
+                tab,
+                patient,
+                visits: tab === 'visits' ? singlePage([]) : null,
+                files: tab === 'files' ? singlePage([]) : null,
+                followUps: tab === 'follow-ups' ? singlePage([]) : null,
+            });
+
+            expect(
+                screen.getByText(`Belum ada ${noun} untuk Budi Santoso, S.E.`),
+            ).not.toBeNull();
+            expect(
+                screen.queryByText(
+                    `Belum ada ${noun} untuk Budi Santoso, S.E..`,
+                ),
+            ).toBeNull();
+
+            cleanup();
+            renderTab({
+                tab,
+                patient: { ...PATIENT, name: 'Siti Aminah' },
+                visits: tab === 'visits' ? singlePage([]) : null,
+                files: tab === 'files' ? singlePage([]) : null,
+                followUps: tab === 'follow-ups' ? singlePage([]) : null,
+            });
+
+            expect(
+                screen.getByText(`Belum ada ${noun} untuk Siti Aminah.`),
+            ).not.toBeNull();
+        },
+    );
 
     it('D-287 (2): kata cari satu huruf tidak dikirim (minimal 2 huruf)', () => {
         renderTab({ visits: singlePage([staffVisitHistoryItem()]) });
@@ -225,3 +273,92 @@ describe('PatientTabContent (D-255)', () => {
         expect(screen.queryByRole('search')).toBeNull();
     });
 });
+
+function follows(first: Element, second: Element): boolean {
+    return Boolean(
+        first.compareDocumentPosition(second) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+}
+
+function stubViewport(phone: boolean): void {
+    vi.stubGlobal('matchMedia', () => ({
+        matches: phone,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
+}
+
+const TAB_CASES = [
+    ['visits', 'Kunjungan', 'patient-visit-history'],
+    ['files', 'Lampiran', 'medical-file-list'],
+    ['follow-ups', 'Jadwal kontrol', 'staff-follow-up-list'],
+] as const;
+
+function renderOnlyTab(tab: (typeof TAB_CASES)[number][0]) {
+    pageState.url = `/staff/patients/7?tab=${tab}`;
+
+    return renderTab({
+        tab,
+        visits: tab === 'visits' ? singlePage([staffVisitHistoryItem()]) : null,
+        files: tab === 'files' ? singlePage([staffPatientMedicalFile()]) : null,
+        followUps:
+            tab === 'follow-ups' ? singlePage([staffPatientFollowUp()]) : null,
+    });
+}
+
+// D-392 (S5, design/03 §7a, design/04 §3.1): urutan DOM = urutan tampilan; judul tab paling atas di semua lebar, bar atas dan
+// tabel di dalam `<section>` sesudah judul. Layar lebar tidak berubah (judul, lalu "Baris per halaman" kiri dan cari kanan).
+describe.each(TAB_CASES)(
+    'PatientTabContent urutan judul → cari → tabel, tab %s (D-392 S5)',
+    (tab, title, sectionTestId) => {
+        afterEach(() => vi.unstubAllGlobals());
+
+        it('ponsel: judul paling atas, lalu kolom cari, lalu "Urutkan menurut"/"Baris per halaman", lalu tabel', () => {
+            stubViewport(true);
+            renderOnlyTab(tab);
+
+            const section = document.querySelector(
+                `[data-test="${sectionTestId}"]`,
+            )!;
+            const heading = screen.getByRole('heading', {
+                level: 2,
+                name: title,
+            });
+            const search = screen.getByRole('search');
+            const perPage = screen.getByLabelText('Baris per halaman');
+            const table = section.querySelector('table')!;
+
+            expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
+            expect(section.firstElementChild).toBe(heading);
+            expect(section.contains(search)).toBe(true);
+            expect(follows(heading, search)).toBe(true);
+            expect(follows(search, perPage)).toBe(true);
+            expect(follows(perPage, table)).toBe(true);
+        });
+
+        it('≥768px (tidak berubah): judul, lalu "Baris per halaman", lalu kolom cari di baris atas yang sama, lalu tabel', () => {
+            stubViewport(false);
+            renderOnlyTab(tab);
+
+            const section = document.querySelector(
+                `[data-test="${sectionTestId}"]`,
+            )!;
+            const heading = screen.getByRole('heading', {
+                level: 2,
+                name: title,
+            });
+            const search = screen.getByRole('search');
+            const perPage = screen.getByLabelText('Baris per halaman');
+            const table = section.querySelector('table')!;
+
+            expect(section.firstElementChild).toBe(heading);
+            expect(follows(heading, perPage)).toBe(true);
+            expect(follows(perPage, search)).toBe(true);
+            expect(follows(search, table)).toBe(true);
+            expect(
+                search.closest('[data-slot="data-table-controls"]'),
+            ).not.toBeNull();
+        });
+    },
+);

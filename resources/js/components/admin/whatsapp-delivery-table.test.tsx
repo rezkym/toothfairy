@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -9,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
@@ -25,11 +27,16 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+// D-331: toolbar yang membungkus tabel memakai `useIsPhone` (matchMedia); jsdom tidak menyediakannya.
+beforeAll(() => {
+    stubMatchMedia();
+});
+
 // Harapan: kontrak 03-system-design §2.2 (D-202: nomor tersamar; D-255: `deliveries` berpaginasi server dan bisa dicari, label D-20 dari server, kode galat
 // atau null, bisa kosong), design/04 §5.2 (WhatsappDeliveryState: queued neutral, attempted info, accepted_by_client
 // success, failed danger, connection_disconnected danger), design/04 §7.1 (nilai kosong "—", angka tabular rata kanan),
 // design/04 §10 (kosong: judul tetap + satu kalimat), design/07 §3, teks D-203 (a). D-288: tanpa teks jumlah
-// `whatsapp-deliveries-count` (rentang "1–10 dari N" di bar info, D-291); D-285/D-289: sel waktu membaca zona klinik dari
+// `whatsapp-deliveries-count` (rentang "1–10 dari N" di baris bawah, D-291); D-285/D-289: sel waktu membaca zona klinik dari
 // `usePage().props.clinicTimezone`, prop `timeZone` dihapus.
 beforeEach(() => {
     vi.stubGlobal(
@@ -174,7 +181,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         );
     });
 
-    it('memakai ui/table (D-255); kolom pencarian, D-288 tanpa teks total tetapi rentang di bar info, dan kalimat tidak cocok saat q berlaku', () => {
+    it('memakai ui/table (D-255); kolom pencarian, D-288 tanpa teks total tetapi rentang di baris bawah, dan kalimat tidak cocok saat q berlaku', () => {
         const { rerender } = render(
             <WhatsappDeliveryTable deliveries={page([ROW], 21)} q={null} />,
         );
@@ -189,7 +196,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         ).toBe('Status atau kode galat');
         expect(byTest('whatsapp-deliveries-count')).toBeNull();
         expect(
-            byTest('whatsapp-delivery-table-info')?.querySelector(
+            byTest('whatsapp-deliveries-pagination')?.querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–1 dari 21');

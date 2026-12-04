@@ -231,9 +231,9 @@ describe('DelegationTable (D-170, D-171)', () => {
         );
     });
 
-    it('klik judul: kunci delegations_*; q dan kunci daftar permintaan terbawa, delegations_page dibuang', () => {
+    it('klik judul: kunci delegations_*; kata cari delegations_q dan kunci daftar permintaan terbawa, delegations_page dibuang', () => {
         pageState.url =
-            '/staff/delegations?q=Sari&delegations_page=2&requests_page=3&requests_sort=branch&requests_direction=desc';
+            '/staff/delegations?delegations_q=Sari&delegations_page=2&requests_page=3&requests_sort=branch&requests_direction=desc';
         renderTable([ACTIVE]);
 
         fireEvent.click(
@@ -243,7 +243,7 @@ describe('DelegationTable (D-170, D-171)', () => {
         expect(get).toHaveBeenCalledWith(
             '/staff/delegations',
             {
-                q: 'Sari',
+                delegations_q: 'Sari',
                 requests_page: '3',
                 requests_sort: 'branch',
                 requests_direction: 'desc',
@@ -346,7 +346,7 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
 
     it('klik judul: kunci my_delegations_*; kunci daftar permintaan saya terbawa', () => {
         pageState.url =
-            '/staff/delegations?q=Rina&my_delegations_page=2&my_requests_page=4&my_requests_sort=doctor&my_requests_direction=desc';
+            '/staff/delegations?my_delegations_q=Rina&my_delegations_page=2&my_requests_page=4&my_requests_sort=doctor&my_requests_direction=desc';
         renderMine([MINE]);
 
         fireEvent.click(screen.getByRole('button', { name: 'Urutkan Dokter' }));
@@ -354,7 +354,7 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
         expect(get).toHaveBeenCalledWith(
             '/staff/delegations',
             {
-                q: 'Rina',
+                my_delegations_q: 'Rina',
                 my_requests_page: '4',
                 my_requests_sort: 'doctor',
                 my_requests_direction: 'desc',

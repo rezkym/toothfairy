@@ -33,9 +33,6 @@ export const NEXT_PAGE_LABEL = 'Ke halaman berikutnya';
 
 export const LAST_PAGE_LABEL = 'Ke halaman terakhir';
 
-/** `aria-label` tombol nomor halaman, mis. "Ke halaman 2" (halaman aktif juga `aria-current="page"`). */
-export const pageLinkLabel = (page: number): string => `Ke halaman ${page}`;
-
 export const pageOfLabel = (page: number, pageCount: number): string =>
     `Halaman ${page} dari ${pageCount}`;
 

@@ -7,6 +7,7 @@ use App\Actions\Appointments\CancelAppointment;
 use App\Actions\Appointments\CreateOnlineAppointment;
 use App\Actions\Appointments\CreateStaffAppointment;
 use App\Actions\MedicalRecords\SaveMedicalRecord;
+use App\Actions\MedicalRecords\SaveOdontogram;
 use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
 use App\Actions\Queue\MarkAppointmentNoShow;
@@ -28,14 +29,6 @@ class NearNowAppointmentFlow
 {
     private const CANCELLATION_REASON = 'Dibatalkan petugas (data uji).';
 
-    /** @var list<array{complaint: string, findings: string, diagnosis: string, treatment: string}> */
-    private const MEDICAL_NOTES = [
-        ['complaint' => 'Gigi geraham kiri bawah ngilu saat minum dingin.', 'findings' => 'Lubang pada permukaan kunyah gigi 36.', 'diagnosis' => 'Karies media gigi 36.', 'treatment' => 'Penambalan komposit gigi 36.'],
-        ['complaint' => 'Gusi berdarah saat menyikat gigi.', 'findings' => 'Karang gigi dan gusi kemerahan di seluruh rahang.', 'diagnosis' => 'Gingivitis marginalis.', 'treatment' => 'Pembersihan karang gigi (scaling).'],
-        ['complaint' => 'Gigi depan atas patah setelah terjatuh.', 'findings' => 'Fraktur sepertiga insisal gigi 11, tanpa nyeri.', 'diagnosis' => 'Fraktur email-dentin gigi 11.', 'treatment' => 'Rekonstruksi komposit gigi 11.'],
-        ['complaint' => 'Gigi bungsu kanan bawah nyeri dan bengkak.', 'findings' => 'Gigi 48 tumbuh miring, gusi sekitarnya meradang.', 'diagnosis' => 'Perikoronitis gigi 48.', 'treatment' => 'Irigasi dan obat antiradang, rencana pencabutan.'],
-    ];
-
     public function __construct(
         private readonly CreateStaffAppointment $createStaffAppointment,
         private readonly CreateOnlineAppointment $createOnlineAppointment,
@@ -46,6 +39,8 @@ class NearNowAppointmentFlow
         private readonly MarkAppointmentNoShow $markAppointmentNoShow,
         private readonly CancelAppointment $cancelAppointment,
         private readonly SaveMedicalRecord $saveMedicalRecord,
+        private readonly SaveOdontogram $saveOdontogram,
+        private readonly NearNowMedicalCases $medicalCases,
     ) {}
 
     public function register(Patient $patient, AppointmentSession $session, User $actor): Appointment
@@ -74,10 +69,13 @@ class NearNowAppointmentFlow
         return $this->startAppointmentService->handle($appointment, $actor);
     }
 
-    /** Menyimpan catatan medis dasar lalu menyelesaikan pelayanan. */
+    /** D-393 butir 3: menyimpan rekam medis lengkap dan odontogram lewat Action aplikasi, lalu menyelesaikan pelayanan. */
     public function complete(Appointment $appointment, User $actor): Appointment
     {
-        $this->saveMedicalRecord->handle($appointment->visit()->firstOrFail(), self::MEDICAL_NOTES[$appointment->id % count(self::MEDICAL_NOTES)], $actor);
+        $visit = $appointment->visit()->firstOrFail();
+        $medicalCase = $this->medicalCases->forVisit($visit);
+        $this->saveMedicalRecord->handle($visit, $medicalCase['record'], $actor);
+        $this->saveOdontogram->handle($visit, $medicalCase['odontogram'], $actor);
 
         return $this->completeAppointment->handle($appointment, $actor);
     }

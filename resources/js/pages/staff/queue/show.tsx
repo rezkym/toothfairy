@@ -23,7 +23,7 @@ import { QueueTable } from '@/components/queue/queue-table';
 import { RestoreToQueueDialog } from '@/components/queue/restore-to-queue-dialog';
 import {
     SELECT_ITEM,
-    SELECT_TRIGGER,
+    SELECT_TRIGGER_WRAP,
 } from '@/components/schedules/practice-fields';
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -355,8 +355,9 @@ export default function QueueShow({
                         >
                             <SelectTrigger
                                 id="queue-session"
-                                // Teks opsi panjang dibungkus, bukan melebarkan halaman di ponsel (design/03 §6).
-                                className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none md:min-h-10 md:data-[size=default]:h-auto`}
+                                // Teks opsi panjang dibungkus, bukan melebarkan halaman di ponsel (design/03 §6). Pengecualian disengaja dari kit D-334:
+                                // `text-clip` menimpa `truncate` kit pada elemen nilai (twMerge, satu grup text-overflow) sehingga tanpa "…".
+                                className={SELECT_TRIGGER_WRAP}
                             >
                                 <SelectValue />
                             </SelectTrigger>

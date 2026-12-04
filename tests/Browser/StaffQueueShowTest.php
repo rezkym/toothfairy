@@ -78,9 +78,9 @@ function queueRange(AppointmentSession $session): string
     return queueClock($session->starts_at->toImmutable()).'–'.queueClock($session->ends_at->toImmutable()).' WIB';
 }
 
-function queuePage(string $query = ''): mixed
+function queuePage(string $query = '', int $width = 1440): mixed
 {
-    return visit('/staff/queue'.$query)->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
+    return visit('/staff/queue'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
 it('QUEUE-01, design/06 §4 [D-148, D-149]: judul, header sesi, Sedang dilayani, kartu angka, tabel berurutan, Panggil berikutnya nonaktif beralasan, menu Antrean aktif', function () {
@@ -631,4 +631,66 @@ it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-154: 390/768/
     }
 
     expect($waiting->refresh()->status)->toBe(AppointmentStatus::Waiting);
+});
+
+/** Nilai Select (trigger → elemen nilai): membungkus lebih dari satu baris, tanpa ellipsis, di dalam wadah (D-334, pengecualian disengaja). */
+const QUEUE_WRAPPING_SELECT_PROBE = <<<'JS'
+(selector) => {
+    const trigger = document.querySelector(selector);
+    const value = trigger.querySelector('[data-slot="select-value"]');
+    const style = getComputedStyle(value);
+    const lineHeight = parseFloat(style.lineHeight);
+    const rect = trigger.getBoundingClientRect();
+    const container = trigger.closest('[role="dialog"]') ?? document.querySelector('main');
+    const bounds = container.getBoundingClientRect();
+
+    return {
+        lines: Math.round(value.getBoundingClientRect().height / lineHeight),
+        textOverflow: style.textOverflow, whiteSpace: style.whiteSpace, overflow: style.overflowX,
+        valueFits: value.scrollWidth <= value.clientWidth + 1,
+        triggerInside: rect.left >= bounds.left - 0.5 && rect.right <= bounds.right + 0.5 && rect.right <= window.innerWidth + 0.5,
+        documentScrolls: document.documentElement.scrollWidth > window.innerWidth,
+    };
+}
+JS;
+
+it('D-334 (pengecualian disengaja, design/03 §6, D-149 butir 4): pemilih Sesi antrean di 390px tetap MEMBUNGKUS teks sesi panjang (lebih dari satu baris, tanpa ellipsis), trigger di dalam wadah, tanpa scroll horizontal', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $staff->doctor->update(['display_name' => 'drg. Demo Fiktif Ani Hastuti Wulandari Setiawan M.Kom. Sp.KG']);
+    $branch = Branch::factory()->create(['name' => 'Cabang Utama Kota Makassar Sulawesi Selatan Indonesia Timur Raya', 'timezone' => 'Asia/Jakarta']);
+    $practice = DoctorBranch::factory()->create(['doctor_id' => $staff->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($staff);
+    queueSession($practice, 30);
+    queueSession($practice, 20);
+
+    $page = queuePage(width: 390);
+    $g = $page->script('('.QUEUE_WRAPPING_SELECT_PROBE.')("#queue-session")');
+
+    expect($g['lines'])->toBeGreaterThan(1, 'teks sesi membungkus ke lebih dari satu baris')
+        ->and($g['textOverflow'])->not->toBe('ellipsis')
+        ->and($g['whiteSpace'])->toBe('normal')
+        ->and($g['overflow'])->not->toBe('hidden', 'nilai tidak dipotong (truncate kit ditimpa)')
+        ->and($g['valueFits'])->toBeTrue()
+        ->and($g['triggerInside'])->toBeTrue('trigger tidak melewati wadah')
+        ->and($g['documentScrolls'])->toBeFalse();
+    $page->assertNoConsoleLogs();
+});
+
+it('D-334 (pengecualian disengaja, pola pemilih sesi D-149): pemilih "Posisi di antrean" di dialog Pulihkan (390px) membungkus nama panjang, tanpa ellipsis dan tanpa melewati dialog', function () {
+    $session = queueSession(queueFixture());
+    $lina = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');
+    queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso Wijayakusuma Pratama Jaya Kusumawardhani Putra Mahkota', ['checked_in_at' => now()]);
+
+    $page = queuePage(width: 390);
+    queueMenuItem($page, $lina, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG);
+    $page->click('#after_appointment_id')->click('[role="option"]:has-text("Setelah nomor 2")')->assertMissing('[role="listbox"]');
+    $g = $page->script('('.QUEUE_WRAPPING_SELECT_PROBE.')("#after_appointment_id")');
+
+    expect($g['lines'])->toBeGreaterThan(1, 'teks posisi membungkus ke lebih dari satu baris')
+        ->and($g['textOverflow'])->not->toBe('ellipsis')
+        ->and($g['whiteSpace'])->toBe('normal')
+        ->and($g['overflow'])->not->toBe('hidden')
+        ->and($g['triggerInside'])->toBeTrue('trigger tidak melewati dialog')
+        ->and($g['documentScrolls'])->toBeFalse();
+    $page->assertNoConsoleLogs();
 });

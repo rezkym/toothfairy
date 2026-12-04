@@ -101,28 +101,53 @@ export function delegationChips(
     ];
 }
 
-/** Kunci query empat daftar halaman `staff/delegations` (D-265); sama dengan nama paginator dan `DelegationIndexRequest`. */
+/**
+ * Kunci query empat daftar halaman `staff/delegations` (D-265, D-333); sama dengan nama paginator dan `DelegationIndexRequest`.
+ * `search` = kata cari daftar itu (D-333; kunci `q` bersama tidak dipakai lagi).
+ */
 export const DELEGATION_KEYS = {
     page: 'delegations_page',
     sort: 'delegations_sort',
     direction: 'delegations_direction',
     perPage: 'delegations_per_page',
+    search: 'delegations_q',
 };
 export const REQUEST_KEYS = {
     page: 'requests_page',
     sort: 'requests_sort',
     direction: 'requests_direction',
     perPage: 'requests_per_page',
+    search: 'requests_q',
 };
 export const MY_DELEGATION_KEYS = {
     page: 'my_delegations_page',
     sort: 'my_delegations_sort',
     direction: 'my_delegations_direction',
     perPage: 'my_delegations_per_page',
+    search: 'my_delegations_q',
 };
 export const MY_REQUEST_KEYS = {
     page: 'my_requests_page',
     sort: 'my_requests_sort',
     direction: 'my_requests_direction',
     perPage: 'my_requests_per_page',
+    search: 'my_requests_q',
 };
+
+/** Prop `filters` `staff/delegations` (D-333): kata cari tiap daftar; kunci audiens lain selalu hadir (D-255), bernilai null bila tidak dikirim. */
+export type DelegationFilters = {
+    delegations_q: string | null;
+    requests_q: string | null;
+    my_delegations_q: string | null;
+    my_requests_q: string | null;
+};
+
+/**
+ * Prop `attention` `staff/delegations` (D-333): angka pil tab, tidak ikut hasil cari. `delegations` = delegasi Aktif yang berakhir
+ * dalam 24 jam; `requests` = permintaan Menunggu (dokter: yang perlu ia setujui; asisten: permintaannya sendiri).
+ */
+export type DelegationAttention = { delegations: number; requests: number };
+
+/** Kunci query tab `staff/delegations` (D-332, D-333): Delegasi = bawaan tanpa kunci, Permintaan = `?tab=permintaan`. */
+export const DELEGATION_VIEW_KEY = 'tab';
+export type DelegationsView = 'delegasi' | 'permintaan';

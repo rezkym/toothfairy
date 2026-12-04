@@ -62,17 +62,15 @@ export function AdminListSection<Row extends RowData>({
     });
 
     return (
-        <>
-            <DataTableToolbar
-                url={url}
-                search={{
-                    id: `${id}-search`,
-                    label: search.label,
-                    placeholder: search.placeholder,
-                    error: errors.q,
-                }}
-            />
-
+        <DataTableToolbar
+            url={url}
+            search={{
+                id: `${id}-search`,
+                label: search.label,
+                placeholder: search.placeholder,
+                error: errors.q,
+            }}
+        >
             <section className="space-y-3">
                 <DataTable
                     table={table}
@@ -91,6 +89,6 @@ export function AdminListSection<Row extends RowData>({
                     rowProps={rowProps}
                 />
             </section>
-        </>
+        </DataTableToolbar>
     );
 }

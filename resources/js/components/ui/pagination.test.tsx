@@ -20,8 +20,8 @@ afterEach(() => {
 // tipe `PaginationMeta`/`PaginationLinks` tetap di `components/paginated.ts`. Menggantikan harapan lama komponen tautan
 // server (props `meta`/`links`/`label`, rentang "1–20 dari 21", hanya tampil bila > 1 halaman; design/04 §7.1 lama, D-255).
 // Perilaku yang masih berlaku dipertahankan: nav berlabel, target sentuh 44px di ponsel, nonaktif bila tidak berlaku,
-// tanpa warna mentah, fokus terlihat (design/07 §5). Rentang, nomor halaman, dan tampil-selalu diuji di
-// `data-table-pagination` dan `data-table-info-bar` (D-290, D-291, D-294).
+// tanpa warna mentah, fokus terlihat (design/07 §5). Baris bawah Data Table (rentang, "Baris per halaman", «‹›»,
+// tampil-selalu) diuji di `data-table-pagination` (D-290, D-304); primitif ini tidak berubah.
 function renderPagination(
     props: { onPrevious?: () => void; onNext?: () => void } = {},
 ) {

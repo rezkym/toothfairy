@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393] |
 | Sumber | `01-prd.md` v1.5 §8, §13 [D-276, D-280]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
@@ -54,8 +54,11 @@ TypeScript dikunci mengikuti versi yang dibawa kit (`^5.7.2`), **bukan** dinaikk
 | `barryvdh/laravel-dompdf` | Ekspor PDF | 3.1.2 |
 | `@fontsource-variable/plus-jakarta-sans` (npm) | Font aplikasi di-host sendiri [DL-46] | versi terbaru saat M0, dicatat di §2.4 |
 | `@tanstack/react-table` (npm, API v9) | Data Table headless untuk delapan daftar petugas/admin: urut kolom di server dan pilih baris [D-265, persetujuan user 23 Nov 2026]; hanya `rowSortingFeature` (`manualSorting`) dan `rowSelectionFeature` yang dipakai, paginasi tetap tautan server `ui/pagination` (`design/04` §7.1a) **[Diubah D-285/D-286 (keputusan user 25 Nov 2026, dicatat 30 Nov 2026): dipakai semua tabel daftar; `rowPaginationFeature` + `manualPagination` kini juga dipakai, paginasi `DataTablePagination` bernomor (D-294).]** | `^9.3.1` (terpasang 9.3.1) |
+| `lottie-react` (npm) | Animasi Lottie dekoratif untuk keadaan kosong semua Data Table [D-305, persetujuan user 1 Des 2026]; membawa `lottie-web` 5.13.0; berkas animasi lokal `resources/js/assets/lottie/empty-table.json`, komponen dimuat lazy (`design/04` §7.1a). API 3.x: dipakai ekspor bernama `LottieLight` (renderer svg `lottie_light`; animasi tanpa expressions/aset gambar; keputusan orchestrator, user dapat mengubah), prop `src`; chunk lazy 227,89 kB (gzip 58,49); build masih menampilkan peringatan `[EVAL]` dari `lottie.js`/`lottie_svg.js` (barrel `lottie-react`), tetapi chunk akhir tanpa `eval`/`new Function` (diperiksa grep pada hasil build) | `^3.1.2` (terpasang 3.1.2) |
 | `react-day-picker` (npm) | Kalender `ui/calendar` untuk pemilih tanggal filter daftar (`DateRangeFilter`, `DatePickerFilter`) [D-292, D-293; disetujui user 25 Nov 2026, dikonfirmasi 30 Nov 2026 tetap v10]; turunan yang ikut terpasang `date-fns` dan `@date-fns/tz` (bukan paket yang disetujui terpisah) | `^10.0.2` (terpasang 10.0.2) |
 | `@radix-ui/react-popover` (npm) | Popover `ui/popover` pembungkus kalender pemilih tanggal [D-292, D-293; disetujui user 25 Nov 2026]; paket Radix pendukungnya sudah ada di lock | `^1.3.1` (terpasang 1.3.1) |
+| `@radix-ui/react-tabs` (npm) | Tab bergaris `ui/tabs` untuk `staff/delegations` (Delegasi \| Permintaan) [D-333; disetujui user 2 Des 2026, satu-satunya paket baru W6]; paket Radix pendukungnya sudah ada di lock | `^1.2.1` (terpasang 1.2.1) |
+| `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (npm) | Drag-and-drop kotak janji temu di kalender asisten v2: `core` untuk `DndContext`, sensor pointer/keyboard, `DragOverlay`, dan pengumuman `aria-live` bawaan (drag di pita sesi, urut ulang dan pindah sesi); `sortable` untuk urut ulang di panel daftar pasien sesi; `utilities` untuk `CSS.Transform`/`CSS.Translate` [D-316; izin paket dari keputusan user 1 Des 2026, `sortable`/`utilities` tercakup izin "@dnd-kit" menurut keputusan orchestrator turunan] **[diperbarui D-381 (keputusan user 3 Des 2026): disetujui user D-381 (sortable 10.0.0, utilities 3.2.2); D-316 hanya menyetujui `@dnd-kit/core` secara eksplisit, jadi dasar "tercakup izin" di atas digantikan persetujuan ini; ketiganya dipakai mode "Atur urutan" (`session-reorder-list.tsx`)]**; turunan yang ikut terpasang `@dnd-kit/accessibility` (bukan paket yang disetujui terpisah). Nilai `transform`/`transition` dari paket ini adalah satu-satunya pengecualian `style` di luar `--slot-*` di kalender (`06-code-style.md` §C2) | `^6.3.1`, `^10.0.0`, `^3.2.2` (terpasang 6.3.1, 10.0.0, 3.2.2; 1 Des 2026) |
 
 Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa constraint manual), jalankan test setelah tiap paket. Bila Composer menolak karena tidak kompatibel dengan Laravel 13/PHP 8.5, **berhenti dan laporkan**; jangan memaksa (`--ignore-platform-reqs`) [PRD §8.1 catatan kompatibilitas]. Versi final dikunci oleh `composer.lock` dan dicatat ulang di §2.4.
 
@@ -124,14 +127,21 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | jsdom (dev) [D-37] | 31.0.0 |
 | @fontsource-variable/plus-jakarta-sans [DL-46] | 5.3.0 |
 | @tanstack/react-table (npm) [D-265] | 9.3.1 |
+| lottie-react (npm) [D-305] | 3.1.2 (menarik lottie-web 5.13.0) |
 | react-day-picker (npm) [D-293] | 10.0.2 (menarik date-fns 4.4.0 dan @date-fns/tz 1.5.0) |
 | @radix-ui/react-popover (npm) [D-293] | 1.3.1 |
+| @radix-ui/react-tabs (npm) [D-333] | 1.2.1 |
+| @dnd-kit/core (npm) [D-316] | 6.3.1 (menarik @dnd-kit/accessibility 3.1.1) |
+| @dnd-kit/sortable (npm) [D-381] | 10.0.0 |
+| @dnd-kit/utilities (npm) [D-381] | 3.2.2 |
 
 Dicek 7 Nov 2026 (MT-T0.8-01) dari `composer.lock` dan `package-lock.json`. Catatan:
 
 - Perbedaan dengan "versi terbaru" di §2.2: `spatie/laravel-permission` 8.5.0 (bukan 8.4.0), `spatie/laravel-activitylog` 5.1.4 (bukan 5.1.3), dan `maatwebsite/excel` **4.0.6 — major baru**, bukan 3.1.x. Semua dipasang dengan `composer require <paket>` tanpa constraint manual (aturan §2.2); versi di atas adalah pilihan Composer sendiri (constraint yang tertulis di `composer.json`: `^8.5`, `^5.1`, `^4.0`).
 - `@whiskeysockets/baileys`, `qrcode`, `typescript` dan `@types/node` di `whatsapp-service/` terpasang 12 Nov 2026 (MT-T7.1-01, D-195); nilainya dibaca dari `whatsapp-service/package-lock.json` (detail VERIFIKASI di §2.3). Tabel ini sebelumnya mencatat Baileys sebagai versi yang diputuskan [D-03], belum hasil lock file.
 - `@fontsource-variable/plus-jakarta-sans` 5.3.0 dipasang 7 Nov 2026 (MT-T0.9-03), dibaca dari `package-lock.json`.
+- `lottie-react` 3.1.2: paket disetujui user 1 Des 2026 (D-305); versi dibaca dari `package-lock.json` pada 1 Des 2026 (`package.json`: `^3.1.2`).
+- `@dnd-kit/core` 6.3.1 (D-316), `@dnd-kit/sortable` 10.0.0 dan `@dnd-kit/utilities` 3.2.2 (disetujui user D-381, 3 Des 2026): versi dibaca dari `package-lock.json` di branch integrasi pada 3 Des 2026 (`package.json`: `^6.3.1`, `^10.0.0`, `^3.2.2`); `@dnd-kit/accessibility` 3.1.1 ikut terpasang sebagai turunan.
 - `@tanstack/react-table` 9.3.1: paket disetujui user 23 Nov 2026 (D-265); versi dibaca dari `package-lock.json` pada 24 Nov 2026 (`package.json`: `^9.3.1`).
 - `react-day-picker` 10.0.2 dan `@radix-ui/react-popover` 1.3.1: paket disetujui user 25 Nov 2026 dan dikonfirmasi 30 Nov 2026 (D-293); versi dibaca dari `package-lock.json` pada 30 Nov 2026 (`package.json`: `^10.0.2`, `^1.3.1`). Turunan `date-fns` 4.4.0 dan `@date-fns/tz` 1.5.0 ikut terpasang sebagai dependensi `react-day-picker`; paket Radix pendukung popover sudah ada di lock dengan versi sama. Komponen `ui/calendar`, `ui/popover`, `ui/pagination` disalin manual dari registry shadcn (D-293).
 
@@ -172,7 +182,7 @@ Hasil VERIFIKASI cara pakai chisel (MT-T0.5-01, 7 Nov 2026):
 | Scheduler | `php artisan schedule:work` | Tugas berkala (§6) |
 | WhatsApp service | `npm --prefix whatsapp-service run start` | OTP |
 | MySQL | `docker compose up -d` | Database |
-| Seeder uji jadwal & sesi dekat jam sekarang + minggu penuh (hanya local/testing) [D-233, D-235] | `php artisan db:seed --class=NearNowScheduleSeeder` | Alat uji visual: per dokter aktif jadwal + 4 sesi dekat jam sekarang (hari ini) dan jadwal penuh 08:00–16:00 + 16 sesi untuk 6 hari berikutnya; detail `08-testing.md` §2.3a. Bila ada akun pasien aktif (jalankan `DemoDataSeeder` dulu), perintah yang sama juga membuat pasien uji "Uji Fiktif …", pendaftaran hari ini dengan status beragam, dan kunjungan riwayat untuk setiap dokter aktif [D-274] |
+| Seeder uji jadwal & sesi dekat jam sekarang + minggu penuh (hanya local/testing) [D-233, D-235] | `php artisan db:seed --class=NearNowScheduleSeeder` | Alat uji visual: per dokter aktif jadwal + ~~4 sesi dekat jam sekarang (hari ini) dan jadwal penuh 08:00–16:00 + 16 sesi untuk 6 hari berikutnya~~ **[diganti D-393]** 5 sesi 60 menit kapasitas 1 dekat jam sekarang (hari ini) dan pola mingguan per dokter (pagi/sore/keduanya, hari libur, maksimal 5 sesi per hari) untuk 6 hari berikutnya; detail `08-testing.md` §2.3a. Bila ada akun pasien demo aktif (jalankan `DemoDataSeeder` dulu), perintah yang sama juga membuat pasien uji ~~"Uji Fiktif …"~~ (nama seperti asli, identitas lengkap, penanda nomor HP demo [D-393]), pendaftaran hari ini dengan status beragam, dan kunjungan riwayat untuk setiap dokter aktif [D-274] |
 
 **Persiapan kunci WhatsApp sekali per lingkungan [DL-58, D-207]:** setelah `.env` root tersedia, jalankan `php artisan app:whatsapp-setup` sebelum menyalakan layanan. Perintah mengisi `WHATSAPP_SERVICE_SECRET` yang sama di `.env` dan `whatsapp-service/.env` tanpa menampilkan nilainya; file layanan dibuat dari `.env.example`-nya bila belum ada. Kunci yang sudah terisi ditolak kecuali memakai `--force`. Layanan WhatsApp tetap dinyalakan **manual di terminal kedua** dengan `npm --prefix whatsapp-service run start`, terpisah dari `composer run dev`. Setelah mengganti kunci, nyalakan ulang keduanya; bila konfigurasi di-cache, jalankan `php artisan config:clear` lebih dulu (perintah setup hanya memberi petunjuk, tidak menghapus cache otomatis).
 

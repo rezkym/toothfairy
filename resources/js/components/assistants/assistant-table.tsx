@@ -9,7 +9,7 @@ import { index } from '@/routes/staff/assistants';
 
 /**
  * Tabel asisten (design/06 §4, ACCESS-03; teks D-84, D-87; D-265): Data Table dengan urut kolom (nama, cabang, sejak),
- * paginasi `assistants_page`, dan "Cabut" per baris yang belum Dicabut. Ponsel: daftar dua baris.
+ * paginasi `assistants_page`, dan "Cabut" per baris yang belum Dicabut. Ponsel dan kolom sempit: daftar dua baris (layout container, D-330).
  */
 export function AssistantTable({
     assistants,
@@ -34,6 +34,7 @@ export function AssistantTable({
         <RevokeActionProvider value={{ onRevoke }}>
             <DataTable
                 table={table}
+                layout="container"
                 data-test="assistant-table"
                 emptyState={
                     <p data-test="assistant-empty">

@@ -8,7 +8,7 @@ import { restorePositionOptions } from '@/components/queue/queue-options';
 import type { QueueAppointment } from '@/components/queue/queue-options';
 import {
     SELECT_ITEM,
-    SELECT_TRIGGER,
+    SELECT_TRIGGER_WRAP,
 } from '@/components/schedules/practice-fields';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -103,9 +103,9 @@ function RestoreBody({
                     <SelectTrigger
                         ref={fieldRef}
                         id={FIELD}
-                        // Nama panjang dibungkus, bukan melebarkan dialog di ponsel (pola pemilih sesi D-149); `md:py-1.5` agar satu baris
+                        // Nama panjang dibungkus, bukan melebarkan dialog di ponsel (pola pemilih sesi D-149; `text-clip` menimpa `truncate` kit D-334); `md:py-1.5` agar satu baris
                         // tetap 40px di ≥768px (design/04 §2.1).
-                        className={`${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none md:min-h-10 md:py-1.5 md:data-[size=default]:h-auto`}
+                        className={`${SELECT_TRIGGER_WRAP} md:py-1.5`}
                         {...errorProps(errors, FIELD)}
                     >
                         <SelectValue />

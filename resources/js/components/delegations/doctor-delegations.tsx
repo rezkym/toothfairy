@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -8,7 +8,9 @@ import {
 import type {
     Delegation,
     DelegationAssistantOption,
+    DelegationAttention,
     DelegationFieldOption,
+    DelegationFilters,
     DelegationRequest,
 } from '@/components/delegations/delegation-options';
 import { DelegationRequestSheet } from '@/components/delegations/delegation-request-sheet';
@@ -17,16 +19,15 @@ import { DelegationTable } from '@/components/delegations/delegation-table';
 import { GrantDelegationSheet } from '@/components/delegations/grant-delegation-sheet';
 import { RejectDelegationRequestDialog } from '@/components/delegations/reject-delegation-request-dialog';
 import { RevokeDelegationDialog } from '@/components/delegations/revoke-delegation-dialog';
-import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import { DelegationsLayout } from '@/components/delegations/delegations-layout';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
 import { approve } from '@/routes/staff/delegation-requests';
-import { index } from '@/routes/staff/delegations';
 
 /**
  * Fokus ke elemen `data-test` pertama yang masih ada (pola D-87/D-122): pemicu bisa hilang setelah baris berubah atau
- * permintaan diputuskan, jadi jatuh ke judul seksi berikutnya.
+ * permintaan diputuskan, jadi jatuh ke pemicu tab berikutnya (tab menjadi judul seksi, D-333).
  */
 function focusFirst(event: Event, testIds: string[]): void {
     event.preventDefault();
@@ -37,24 +38,26 @@ function focusFirst(event: Event, testIds: string[]): void {
 }
 
 /**
- * Tampilan dokter `staff/delegations/index` (design/06 §4): seksi "Permintaan" (hanya bila ada yang menunggu, D-173) di atas
- * tabel delegasi; detail permintaan di sheet → "Setujui" apa adanya / "Tolak" → dialog catatan (D-172, D-174); "Beri
- * delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
+ * Tampilan dokter `staff/delegations/index` (design/06 §4, D-333): tab Delegasi dan Permintaan (selalu ada) lewat
+ * `DelegationsLayout`, masing-masing dengan kata cari dan paginasi sendiri.
+ * - Detail permintaan: sheet dari nama/baris; "Setujui" apa adanya atau "Tolak" → dialog catatan (D-172, D-174).
+ * - "Beri delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
  */
 export function DoctorDelegations({
     delegations,
     assistants,
     fields,
     requests,
-    query,
+    filters,
+    attention,
 }: {
     delegations: Paginated<Delegation>;
     assistants: DelegationAssistantOption[];
     fields: DelegationFieldOption[];
     requests: Paginated<DelegationRequest>;
-    query: string | null;
+    filters: DelegationFilters;
+    attention: DelegationAttention;
 }) {
-    const { errors } = usePage().props;
     const [isGrantOpen, setGrantOpen] = useState(false);
     const [isRevokeOpen, setRevokeOpen] = useState(false);
     // Disimpan sebagai ID: isi dialog/sheet diambil dari props terbaru (pola D-87).
@@ -72,11 +75,9 @@ export function DoctorDelegations({
         delegations.data.find((item) => item.id === revokeId) ?? null;
     const selected = sheet.request;
     const hasAssistant = assistants.length > 0;
-    // Setelah diputuskan baris hilang: fokus ke judul seksi yang tersisa.
-    const fallbackFocus = [
-        'delegation-requests-heading',
-        'delegations-heading',
-    ];
+    // Setelah diputuskan baris hilang: fokus ke pemicu tab Permintaan, yang selalu ada untuk dokter (D-333).
+    const requestsTab = 'delegations-tab-permintaan';
+    const requestTrigger = `view-delegation-request-${selected?.id}`;
 
     function openRequest(id: number) {
         const request = requests.data.find((item) => item.id === id) ?? null;
@@ -109,13 +110,9 @@ export function DoctorDelegations({
 
     return (
         <>
-            <div className="space-y-8">
-                <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                    <h1 className="hidden text-2xl font-semibold lg:block">
-                        Delegasi
-                    </h1>
-                    <div className="flex flex-col gap-2 md:ml-auto md:items-end">
+            <DelegationsLayout
+                action={
+                    <>
                         <Button
                             type="button"
                             data-test="grant-delegation-button"
@@ -135,59 +132,38 @@ export function DoctorDelegations({
                                 halaman Asisten.
                             </p>
                         )}
-                    </div>
-                </header>
-
-                <DataTableToolbar
-                    url={index().url}
-                    pageKeys={[DELEGATION_KEYS.page, REQUEST_KEYS.page]}
-                    search={{
-                        id: 'delegation-search',
-                        label: 'Cari',
-                        placeholder: 'Cari nama asisten atau cabang',
-                        error: errors.q,
-                    }}
-                />
-
-                {(requests.meta.total > 0 || query !== null) && (
-                    <section
-                        className="space-y-3"
-                        aria-labelledby="delegation-requests-h"
-                    >
-                        <h2
-                            id="delegation-requests-h"
-                            tabIndex={-1}
-                            data-test="delegation-requests-heading"
-                            className="text-lg font-semibold outline-none"
-                        >
-                            Permintaan
-                        </h2>
+                    </>
+                }
+                delegations={{
+                    pageKey: DELEGATION_KEYS.page,
+                    searchKey: DELEGATION_KEYS.search,
+                    searchPlaceholder: 'Cari nama asisten atau cabang',
+                    attention: attention.delegations,
+                    table: (
+                        <DelegationTable
+                            delegations={delegations}
+                            isFiltered={filters.delegations_q !== null}
+                            onRevoke={(id) => {
+                                setRevokeId(id);
+                                setRevokeOpen(true);
+                            }}
+                        />
+                    ),
+                }}
+                requests={{
+                    pageKey: REQUEST_KEYS.page,
+                    searchKey: REQUEST_KEYS.search,
+                    searchPlaceholder: 'Cari nama asisten atau cabang',
+                    attention: attention.requests,
+                    table: (
                         <DelegationRequestTable
                             requests={requests}
+                            isFiltered={filters.requests_q !== null}
                             onOpen={openRequest}
                         />
-                    </section>
-                )}
-
-                <section className="space-y-3" aria-labelledby="delegations-h">
-                    <h2
-                        id="delegations-h"
-                        tabIndex={-1}
-                        data-test="delegations-heading"
-                        className="text-lg font-semibold outline-none"
-                    >
-                        Delegasi
-                    </h2>
-                    <DelegationTable
-                        delegations={delegations}
-                        isFiltered={query !== null}
-                        onRevoke={(id) => {
-                            setRevokeId(id);
-                            setRevokeOpen(true);
-                        }}
-                    />
-                </section>
-            </div>
+                    ),
+                }}
+            />
 
             <GrantDelegationSheet
                 assistants={assistants}
@@ -204,10 +180,10 @@ export function DoctorDelegations({
                 open={isRevokeOpen}
                 onOpenChange={setRevokeOpen}
                 onCloseAutoFocus={(event) =>
-                    // Pemicu hilang bila baris berubah ke Dicabut: fokus ke judul seksi (pola D-87).
+                    // Pemicu hilang bila baris berubah ke Dicabut: fokus ke pemicu tab Delegasi (pola D-87).
                     focusFirst(event, [
                         `revoke-delegation-${revokeId}`,
-                        'delegations-heading',
+                        'delegations-tab-delegasi',
                     ])
                 }
             />
@@ -221,10 +197,7 @@ export function DoctorDelegations({
                     setSheet((state) => ({ ...state, open }))
                 }
                 onCloseAutoFocus={(event) =>
-                    focusFirst(event, [
-                        `view-delegation-request-${selected?.id}`,
-                        ...fallbackFocus,
-                    ])
+                    focusFirst(event, [requestTrigger, requestsTab])
                 }
                 onApprove={() => selected && approveRequest(selected)}
                 onReject={() => setRejectOpen(true)}
@@ -240,8 +213,8 @@ export function DoctorDelegations({
                 onCloseAutoFocus={(event) =>
                     focusFirst(event, [
                         'reject-delegation-request-button',
-                        `view-delegation-request-${selected?.id}`,
-                        ...fallbackFocus,
+                        requestTrigger,
+                        requestsTab,
                     ])
                 }
             />

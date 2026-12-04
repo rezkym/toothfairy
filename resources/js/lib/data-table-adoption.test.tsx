@@ -4,8 +4,8 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
 // Sumber: D-265 (Data Table TanStack), D-285 (semua tabel daftar menjadi Data Table; pengecualian `staff/reports` dan
-// `patient/family-members`, D-285 (4)), D-287 (cari lewat `DataTableToolbar`), D-291 (bar atas dan bar info), D-294
-// (paginasi bernomor; `ui/pagination` primitif shadcn yang hanya dipakai `DataTablePagination`), design/04 §7.1a dan §7.4,
+// `patient/family-members`, D-285 (4)), D-287 (cari lewat `DataTableToolbar`), D-291 (bar atas), D-294
+// (`ui/pagination` primitif shadcn yang hanya dipakai `DataTablePagination`), D-304 (paginasi di baris bawah tabel, tanpa bar info), design/04 §7.1a dan §7.4,
 // 06-code-style.md §C2 dan §F3. Memindai halaman dan komponen semua tabel daftar.
 const jsDir = join(process.cwd(), 'resources/js');
 
@@ -102,8 +102,8 @@ const UI_TABLE_USERS = [
     'components/reports/report-table.tsx',
 ];
 
-// Satu halaman memegang dua DataTable dengan satu paginator bersama (prioritas dan lainnya), jadi memasang bar info dan
-// paginasi bernomor sendiri sekali [D-291 (3)].
+// Satu halaman memegang dua DataTable dengan satu paginator bersama (prioritas dan lainnya), jadi memasang baris atas
+// (ringkasan pilihan + "Urutkan menurut") dan paginasi bawah sendiri sekali [D-291 (3) diganti D-304].
 const SHARED_PAGINATOR_FILES = ['pages/staff/approvals/index.tsx'];
 
 const walk = (dir: string): string[] =>
@@ -209,12 +209,26 @@ describe('Semua tabel daftar memakai Data Table (D-265, D-285)', () => {
         ).toEqual([]);
     });
 
-    it('D-291, D-294: halaman dengan satu paginator untuk dua tabel memasang DataTableInfoBar dan DataTablePagination sendiri', () => {
+    it('D-304: halaman dengan satu paginator untuk dua tabel memasang baris atas (DataTableTopRow) dan DataTablePagination bawah sendiri, tanpa bar info', () => {
         for (const name of SHARED_PAGINATOR_FILES) {
             const code = files.find((file) => file.name === name)?.code ?? '';
 
-            expect(code).toMatch(/<DataTableInfoBar[\s>]/);
+            expect(code).toMatch(/<DataTableTopRow[\s>]/);
             expect(code).toMatch(/<DataTablePagination[\s>]/);
+            expect(code).not.toMatch(/DataTableInfoBar/);
         }
+    });
+
+    it('D-304: bar info dihapus: tidak ada berkas, impor, atau pemasangan DataTableInfoBar dan tidak ada data-test "-info" bar info', () => {
+        expect(
+            files
+                .map(({ name }) => name)
+                .filter((name) => name.includes('data-table-info-bar')),
+        ).toEqual([]);
+        expect(
+            files
+                .filter(({ code }) => /DataTableInfoBar/.test(code))
+                .map(({ name }) => name),
+        ).toEqual([]);
     });
 });

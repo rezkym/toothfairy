@@ -139,27 +139,27 @@ it('D-265: keempat kunci urut diterima tanpa memandang audiens', function () {
     $this->actingAs($this->assistant)->get('/staff/delegations?'.http_build_query($query))->assertOk();
 });
 
-it('D-265: tautan paginasi tiap daftar membawa urutan semua daftar dan q', function () {
+it('D-265, D-333: tautan paginasi tiap daftar membawa urutan semua daftar dan kata cari kedua daftar', function () {
     ($this->delegation)($this->assistant, $this->west);
     foreach (range(1, ListPagination::PER_PAGE + 1) as $unused) {
         ($this->delegation)($this->assistant, $this->west);
         ($this->request)($this->assistant, $this->west);
     }
     $query = [
-        'delegations_sort' => 'assistant', 'delegations_direction' => 'desc', 'requests_sort' => 'valid_until', 'requests_direction' => 'asc', 'q' => 'Cabang',
+        'delegations_sort' => 'assistant', 'delegations_direction' => 'desc', 'requests_sort' => 'valid_until', 'requests_direction' => 'asc', 'delegations_q' => 'Cabang', 'requests_q' => 'Cabang',
     ];
 
     $this->actingAs($this->owner)->get('/staff/delegations?'.http_build_query($query))->assertInertia(fn (Assert $page) => $page
-        ->where('delegations.links.next', fn (string $url) => collect(['delegations_page=2', 'delegations_sort=assistant', 'delegations_direction=desc', 'requests_sort=valid_until', 'q=Cabang'])
+        ->where('delegations.links.next', fn (string $url) => collect(['delegations_page=2', 'delegations_sort=assistant', 'delegations_direction=desc', 'requests_sort=valid_until', 'delegations_q=Cabang', 'requests_q=Cabang'])
             ->every(fn (string $part) => str_contains($url, $part)))
-        ->where('requests.links.next', fn (string $url) => collect(['requests_page=2', 'requests_sort=valid_until', 'requests_direction=asc', 'delegations_sort=assistant', 'q=Cabang'])
+        ->where('requests.links.next', fn (string $url) => collect(['requests_page=2', 'requests_sort=valid_until', 'requests_direction=asc', 'delegations_sort=assistant', 'delegations_q=Cabang', 'requests_q=Cabang'])
             ->every(fn (string $part) => str_contains($url, $part))));
 
-    $query = ['my_delegations_sort' => 'doctor', 'my_delegations_direction' => 'desc', 'my_requests_sort' => 'branch', 'my_requests_direction' => 'asc', 'q' => 'Cabang'];
+    $query = ['my_delegations_sort' => 'doctor', 'my_delegations_direction' => 'desc', 'my_requests_sort' => 'branch', 'my_requests_direction' => 'asc', 'my_delegations_q' => 'Cabang', 'my_requests_q' => 'Cabang'];
     $this->actingAs($this->assistant)->get('/staff/delegations?'.http_build_query($query))->assertInertia(fn (Assert $page) => $page
-        ->where('myDelegations.links.next', fn (string $url) => collect(['my_delegations_page=2', 'my_delegations_sort=doctor', 'my_requests_sort=branch', 'q=Cabang'])
+        ->where('myDelegations.links.next', fn (string $url) => collect(['my_delegations_page=2', 'my_delegations_sort=doctor', 'my_requests_sort=branch', 'my_delegations_q=Cabang', 'my_requests_q=Cabang'])
             ->every(fn (string $part) => str_contains($url, $part)))
-        ->where('myRequests.links.next', fn (string $url) => collect(['my_requests_page=2', 'my_requests_sort=branch', 'my_requests_direction=asc', 'my_delegations_sort=doctor', 'q=Cabang'])
+        ->where('myRequests.links.next', fn (string $url) => collect(['my_requests_page=2', 'my_requests_sort=branch', 'my_requests_direction=asc', 'my_delegations_sort=doctor', 'my_delegations_q=Cabang', 'my_requests_q=Cabang'])
             ->every(fn (string $part) => str_contains($url, $part))));
 });
 

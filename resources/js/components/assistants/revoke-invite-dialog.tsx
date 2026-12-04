@@ -28,17 +28,19 @@ function RevokeInviteBody({
     onOpenChange,
     onSuccess,
     cancelRef,
+    query,
 }: {
     target: RevokeInviteTarget;
     onOpenChange: (open: boolean) => void;
     onSuccess?: () => void;
     cancelRef: React.RefObject<HTMLButtonElement | null>;
+    query?: Record<string, string>;
 }) {
     const [processing, setProcessing] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     function confirm() {
-        router.delete(destroy.url(target.id), {
+        router.delete(destroy.url(target.id, { query }), {
             preserveScroll: true,
             onStart: () => {
                 setProcessing(true);
@@ -108,6 +110,7 @@ export function RevokeInviteDialog({
     onOpenChange,
     onCloseAutoFocus,
     onSuccess,
+    query,
 }: {
     target: RevokeInviteTarget | null;
     open: boolean;
@@ -115,6 +118,11 @@ export function RevokeInviteDialog({
     /** Dipanggil setelah pembatalan berhasil (mis. sheet daftar memuat ulang). */
     onSuccess?: () => void;
     onCloseAutoFocus: (event: Event) => void;
+    /**
+     * Query halaman `staff/assistants` yang sedang dipakai; ikut permintaan DELETE agar server kembali ke daftar yang sama
+     * (D-330). Halaman admin tidak mengisinya (redirect asalnya `back`). Server hanya memakai kunci daftar putih.
+     */
+    query?: Record<string, string>;
 }) {
     const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -133,6 +141,7 @@ export function RevokeInviteDialog({
                         onOpenChange={onOpenChange}
                         onSuccess={onSuccess}
                         cancelRef={cancelRef}
+                        query={query}
                     />
                 )}
             </DialogContent>

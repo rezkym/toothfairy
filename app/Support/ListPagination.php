@@ -3,9 +3,9 @@
 namespace App\Support;
 
 /**
- * Jumlah baris per halaman daftar berpaginasi. Cermin frontend: pilihan "Baris per halaman" `DataTablePagination`
- * (`resources/js/components/data-table/data-table-pagination.tsx`, `PAGE_SIZE_OPTIONS`, bawaan shadcn) dan kunci query
- * `per_page` (`DEFAULT_QUERY_KEYS.perPage`). `PER_PAGE_OPTIONS` dan `PAGE_SIZE_OPTIONS` harus selalu sama: ubah satu, ubah
+ * Jumlah baris per halaman daftar berpaginasi. Cermin frontend: pilihan "Baris per halaman" `DataTablePerPage`
+ * (`resources/js/components/data-table/data-table-per-page.tsx`, `PAGE_SIZE_OPTIONS`) dan kunci query `per_page`
+ * (`DEFAULT_QUERY_KEYS.perPage` di `data-table-query.ts`). `PER_PAGE_OPTIONS` dan `PAGE_SIZE_OPTIONS` harus selalu sama: ubah satu, ubah
  * keduanya. Halaman dengan beberapa daftar memberi kunci sendiri per daftar (mis. `schedules_per_page`) lewat argumen `$key`.
  *
  * Nilai `per_page` di luar pilihan (mis. `?per_page=3` dari URL manual) tidak menjadi galat: `perPage()` memakai bawaan

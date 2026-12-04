@@ -1,10 +1,11 @@
-import { usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type {
     AssistantDelegation,
+    DelegationAttention,
     DelegationDoctorOption,
     DelegationFieldOption,
+    DelegationFilters,
     DelegationRequest,
     DelegationRequestPrefill,
 } from '@/components/delegations/delegation-options';
@@ -15,15 +16,15 @@ import {
 import { AssistantDelegationTable } from '@/components/delegations/assistant-delegation-table';
 import { MyDelegationRequestList } from '@/components/delegations/my-delegation-request-list';
 import { RequestDelegationSheet } from '@/components/delegations/request-delegation-sheet';
-import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import { DelegationsLayout } from '@/components/delegations/delegations-layout';
 import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
-import { index } from '@/routes/staff/delegations';
 
 /**
- * Tampilan asisten `staff/delegations/index` (design/06 §4, teks D-174): tombol utama "Minta izin edit" (form di sheet),
- * seksi "Delegasi" (tabel delegasi miliknya, tanpa Cabut) lalu seksi "Permintaan" (status + catatan penolakan). Prefill
+ * Tampilan asisten `staff/delegations/index` (design/06 §4, teks D-174, D-333): tombol utama "Minta izin edit" (form di sheet),
+ * tab Delegasi (tabel delegasi miliknya, tanpa Cabut) dan Permintaan (status + catatan penolakan) lewat
+ * `DelegationsLayout`, masing-masing dengan kata cari dan paginasi sendiri. Prefill
  * dari tab Visibilitas (D-173) membuka sheet saat halaman dimuat; `router.post` mempertahankan state sehingga sheet tidak
  * terbuka lagi setelah kirim/tutup.
  */
@@ -33,28 +34,25 @@ export function AssistantDelegations({
     doctorOptions,
     fields,
     prefill,
-    query,
+    filters,
+    attention,
 }: {
     myDelegations: Paginated<AssistantDelegation>;
     myRequests: Paginated<DelegationRequest>;
     doctorOptions: DelegationDoctorOption[];
     fields: DelegationFieldOption[];
     prefill: DelegationRequestPrefill | null;
-    query: string | null;
+    filters: DelegationFilters;
+    attention: DelegationAttention;
 }) {
-    const { errors } = usePage().props;
     const [isRequestOpen, setRequestOpen] = useState(prefill !== null);
     const hasDoctorOption = doctorOptions.length > 0;
 
     return (
         <>
-            <div className="space-y-8">
-                <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
-                    <h1 className="hidden text-2xl font-semibold lg:block">
-                        Delegasi
-                    </h1>
-                    <div className="flex flex-col gap-2 md:ml-auto md:items-end">
+            <DelegationsLayout
+                action={
+                    <>
                         <Button
                             type="button"
                             data-test="request-delegation-button"
@@ -73,51 +71,33 @@ export function AssistantDelegations({
                                 Belum ada penugasan aktif dengan dokter.
                             </p>
                         )}
-                    </div>
-                </header>
-
-                <DataTableToolbar
-                    url={index().url}
-                    pageKeys={[MY_DELEGATION_KEYS.page, MY_REQUEST_KEYS.page]}
-                    search={{
-                        id: 'delegation-search',
-                        label: 'Cari',
-                        placeholder: 'Cari nama dokter atau cabang',
-                        error: errors.q,
-                    }}
-                />
-
-                <section className="space-y-3" aria-labelledby="delegations-h">
-                    <h2
-                        id="delegations-h"
-                        data-test="delegations-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Delegasi
-                    </h2>
-                    <AssistantDelegationTable
-                        delegations={myDelegations}
-                        isFiltered={query !== null}
-                    />
-                </section>
-
-                <section
-                    className="space-y-3"
-                    aria-labelledby="delegation-requests-h"
-                >
-                    <h2
-                        id="delegation-requests-h"
-                        data-test="delegation-requests-heading"
-                        className="text-lg font-semibold"
-                    >
-                        Permintaan
-                    </h2>
-                    <MyDelegationRequestList
-                        requests={myRequests}
-                        isFiltered={query !== null}
-                    />
-                </section>
-            </div>
+                    </>
+                }
+                delegations={{
+                    pageKey: MY_DELEGATION_KEYS.page,
+                    searchKey: MY_DELEGATION_KEYS.search,
+                    searchPlaceholder: 'Cari nama dokter atau cabang',
+                    attention: attention.delegations,
+                    table: (
+                        <AssistantDelegationTable
+                            delegations={myDelegations}
+                            isFiltered={filters.my_delegations_q !== null}
+                        />
+                    ),
+                }}
+                requests={{
+                    pageKey: MY_REQUEST_KEYS.page,
+                    searchKey: MY_REQUEST_KEYS.search,
+                    searchPlaceholder: 'Cari nama dokter atau cabang',
+                    attention: attention.requests,
+                    table: (
+                        <MyDelegationRequestList
+                            requests={myRequests}
+                            isFiltered={filters.my_requests_q !== null}
+                        />
+                    ),
+                }}
+            />
 
             <RequestDelegationSheet
                 doctorOptions={doctorOptions}

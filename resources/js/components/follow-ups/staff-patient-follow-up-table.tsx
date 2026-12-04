@@ -105,10 +105,16 @@ export function StaffPatientFollowUpTable({
     patientId,
     followUps,
     emptyState,
+    withToolbar,
 }: {
     patientId: number;
     followUps: Paginated<StaffPatientFollowUp>;
     emptyState: ReactNode;
+    /**
+     * Membungkus tabel dengan bar atas (kolom cari) DI DALAM `<section>`, sesudah judul: di ponsel urutan tampilan menjadi
+     * judul → cari → tabel (D-392 S5). Tanpa ini hanya judul dan tabel.
+     */
+    withToolbar?: (dataTable: ReactNode) => ReactNode;
 }) {
     const table = useDataTable({
         columns: followUpColumns,
@@ -118,6 +124,21 @@ export function StaffPatientFollowUpTable({
         url: showPatient(patientId).url,
         selectable: false,
     });
+
+    const dataTable = (
+        <DataTable
+            table={table}
+            data-test="staff-follow-up-table"
+            emptyState={emptyState}
+            pagination={{
+                label: 'Halaman jadwal kontrol pasien',
+                testId: 'staff-follow-up-pagination',
+            }}
+            rowProps={(followUp) => ({
+                'data-test': `staff-follow-up-${followUp.id}`,
+            })}
+        />
+    );
 
     return (
         <section
@@ -131,18 +152,7 @@ export function StaffPatientFollowUpTable({
             >
                 Jadwal kontrol
             </h2>
-            <DataTable
-                table={table}
-                data-test="staff-follow-up-table"
-                emptyState={emptyState}
-                pagination={{
-                    label: 'Halaman jadwal kontrol pasien',
-                    testId: 'staff-follow-up-pagination',
-                }}
-                rowProps={(followUp) => ({
-                    'data-test': `staff-follow-up-${followUp.id}`,
-                })}
-            />
+            {withToolbar === undefined ? dataTable : withToolbar(dataTable)}
         </section>
     );
 }

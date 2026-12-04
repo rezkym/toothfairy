@@ -19,6 +19,12 @@ import {
 /** Kelas pemicu Select setinggi kontrol form (design/04 §2.1: 44px ponsel, 40px tablet+), teks 16px. */
 export const SELECT_TRIGGER =
     'w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10';
+/**
+ * Pemicu Select yang membungkus nilai panjang, bukan berelipsis (pengecualian D-334 (5), D-387): `text-clip` menimpa
+ * `truncate` kit pada elemen nilai (twMerge, satu grup text-overflow). Pemakai: Sesi antrean, Posisi Pulihkan, Posisi
+ * dialog Pindahkan kalender; dua dialog menambah `md:py-1.5` sendiri agar satu baris tetap 40px di ≥768px.
+ */
+export const SELECT_TRIGGER_WRAP = `${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:text-clip *:data-[slot=select-value]:whitespace-normal md:min-h-10 md:data-[size=default]:h-auto`;
 export const SELECT_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /** Alert warning design/06 §4 untuk perubahan yang dapat memengaruhi sesi berpendaftar (D-91 butir 10). */

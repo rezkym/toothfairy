@@ -78,7 +78,7 @@ it('D-265, D-286, D-294: filter dan urutan saling terbawa; pindah halaman memper
     aldtSuperadmin();
     $page = visit('/admin/audit-log?log_name=auth&sort=causer&direction=asc')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-    // D-286: 22 log "auth" dengan bawaan 10 per halaman = tiga halaman; D-294: tombol bernomor "Ke halaman terakhir".
+    // D-286: 22 log "auth" dengan bawaan 10 per halaman = tiga halaman; D-294: tombol paginasi "Ke halaman terakhir".
     $page->click('[data-test="audit-log-pagination"] button[aria-label="Ke halaman terakhir"]')
         ->assertQueryStringHas('page', '3')->assertQueryStringHas('sort', 'causer')->assertQueryStringHas('log_name', 'auth');
     expect(aldtCausers($page))->toBe(['Pelaku 21', 'Pelaku 22']);

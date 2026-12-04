@@ -10,6 +10,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { TableLayoutProvider } from '@/components/ui/table-layout';
 
 afterEach(() => {
     cleanup();
@@ -400,5 +401,95 @@ describe('Table fokus keyboard dan token (design/07 §5, 06-code-style C6)', () 
                     /\[\d+px\]/.test(token),
             ),
         ).toEqual([]);
+    });
+});
+
+// Harapan: D-330 (bentuk ringkas mengikuti lebar kolom, opt-in). Tabel tanpa opsi tetap memakai kelas `md:` yang sama;
+// mode `container` memakai varian container query `@table:` (token `--container-table`) tanpa satu pun `md:`/`lg:`.
+describe('Table opt-in bentuk ringkas mengikuti lebar kolom (D-330)', () => {
+    function renderLayout(layout?: 'viewport' | 'container') {
+        const table = (
+            <Table data-test="sample-table">
+                <TableHeader>
+                    <TableRow variant="head">
+                        <TableHead>Pasien</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty columnCount={1}>kosong</TableEmpty>
+                    <TableRow data-test="sample-row">
+                        <TableCell>Siti Aminah</TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+        );
+
+        return render(
+            layout === undefined ? (
+                table
+            ) : (
+                <TableLayoutProvider value={layout}>{table}</TableLayoutProvider>
+            ),
+        );
+    }
+
+    it('tanpa opsi (dan layout "viewport"): tetap `md:`/`lg:`, tidak ada satu pun kelas container', () => {
+        for (const layout of [undefined, 'viewport' as const]) {
+            const { container, unmount } = renderLayout(layout);
+            const tokens = allClassTokens(container);
+
+            expect(tokens.filter((token) => token.startsWith('@'))).toEqual([]);
+            for (const token of [
+                'md:table',
+                'md:table-row',
+                'md:table-row-group',
+                'md:table-header-group',
+                'md:not-sr-only',
+                'md:table-cell',
+                'md:h-12',
+                'md:first:pl-3',
+                'lg:px-3',
+                'max-md:block',
+            ]) {
+                expect(tokens).toContain(token);
+            }
+            unmount();
+        }
+    });
+
+    it('layout "container": semua perilaku `md:` diganti varian `@table:`; tanpa `md:`, `lg:`, atau `max-md:`', () => {
+        const { container } = renderLayout('container');
+        const tokens = allClassTokens(container);
+
+        expect(
+            tokens.filter((token) => /^(md|lg|max-md):/.test(token)),
+        ).toEqual([]);
+        for (const token of [
+            '@table:table',
+            '@table:table-row',
+            '@table:table-row-group',
+            '@table:table-header-group',
+            '@table:not-sr-only',
+            '@table:bg-muted',
+            '@table:table-cell',
+            '@table:h-12',
+            '@table:px-0',
+            '@table:first:pl-3',
+            '@max-table:block',
+        ]) {
+            expect(tokens).toContain(token);
+        }
+    });
+
+    it('layout "container": kepala tetap sr-only di bawah ambang dan baris tetap grid dua kolom', () => {
+        const { container } = renderLayout('container');
+
+        expect(container.querySelector('thead')?.classList.contains('sr-only')).toBe(true);
+        expect(
+            container.querySelector('[data-test="sample-row"]')?.classList.contains('grid'),
+        ).toBe(true);
+        expect(
+            container.querySelector('table')?.classList.contains('block'),
+        ).toBe(true);
     });
 });

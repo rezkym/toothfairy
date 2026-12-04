@@ -17,6 +17,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffVisitHistoryResource extends JsonResource
 {
+    /** Jumlah kunjungan di kartu "Kunjungan terakhir" Ringkasan pasien [D-341]. */
+    public const RECENT_LIMIT = 3;
+
     /**
      * Kunjungan di `$visits` (sudah dibatasi scope pemanggil), terbaru dulu (`started_at`, lalu id), tanpa pagination; query tetap.
      *
@@ -42,6 +45,18 @@ class StaffVisitHistoryResource extends JsonResource
             ->paginate($perPage)->withQueryString();
 
         return self::collection($page);
+    }
+
+    /**
+     * Kunjungan terbaru di `$visits` (sudah dibatasi scope baca klinis pemanggil) untuk kartu Ringkasan [D-341]: `RECENT_LIMIT`
+     * baris, terbaru dulu (`started_at`, lalu id), satu query kunjungan + eager load dokter dan cabang.
+     *
+     * @param  Builder<Visit>  $visits
+     * @return list<array<string, mixed>>
+     */
+    public static function recentFor(Builder $visits, Request $request): array
+    {
+        return array_values(self::ordered($visits)->limit(self::RECENT_LIMIT)->get()->map(fn (Visit $visit): array => (new self($visit))->resolve($request))->all());
     }
 
     /**

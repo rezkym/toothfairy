@@ -147,10 +147,10 @@ describe('PatientFollowUpTable (D-285, D-289, D-299 j8)', () => {
     });
 });
 
-// Harapan: D-290/D-291/D-294 dan design/06: bar info di atas, paginasi bernomor "Halaman jadwal kontrol" di bawah, selalu
+// Harapan: D-290/D-291/D-294 dan design/06: baris bawah paginasi "Halaman jadwal kontrol" di bawah, selalu
 // tampil; keadaan kosong di dalam tabel (D-273).
 describe('PatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
-    it('bar info "1–10 dari 24" di atas; paginasi `patient-follow-ups-pagination` berlabel; pindah halaman membawa q', () => {
+    it('rentang baris bawah "1–10 dari 24" di atas; paginasi `patient-follow-ups-pagination` berlabel; pindah halaman membawa q', () => {
         renderTable(
             followUps([patientFollowUp()], {
                 last_page: 3,
@@ -161,17 +161,19 @@ describe('PatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
         );
 
         expect(
-            byTest('patient-follow-ups-info').querySelector(
+            byTest('patient-follow-ups-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('1–10 dari 24');
         expect(
             screen
                 .getByRole('navigation', { name: 'Halaman jadwal kontrol' })
-                .getAttribute('data-test'),
-        ).toBe('patient-follow-ups-pagination');
+                .closest('[data-test="patient-follow-ups-pagination"]'),
+        ).not.toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ke halaman 3' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman terakhir' }),
+        );
 
         expect(get).toHaveBeenCalledWith(
             '/follow-ups',
@@ -180,7 +182,7 @@ describe('PatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
         );
     });
 
-    it('kosong: kalimat di dalam tabel, judul kolom tetap, bar info "0 dari 0" dan paginasi tetap tampil', () => {
+    it('kosong: kalimat di dalam tabel, judul kolom tetap, baris bawah paginasi ("0 dari 0") tetap tampil', () => {
         renderTable(followUps([]));
 
         const table = byTest('patient-follow-ups');
@@ -190,7 +192,7 @@ describe('PatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
         ).toBeTruthy();
         expect(table.querySelectorAll('thead th')).toHaveLength(6);
         expect(
-            byTest('patient-follow-ups-info').querySelector(
+            byTest('patient-follow-ups-pagination').querySelector(
                 '[data-slot="pagination-range"]',
             )?.textContent,
         ).toBe('0 dari 0');

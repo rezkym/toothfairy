@@ -10,7 +10,6 @@ use App\Http\Resources\QueueAppointmentResource;
 use App\Http\Resources\QueueSessionResource;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
-use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -22,7 +21,7 @@ use Illuminate\Http\Request;
 class StaffQueueData
 {
     /** Status yang tampil sebagai baris antrean; pending_approval, rejected, dan cancelled bukan bagian antrean. */
-    private const ROW_STATUSES = [
+    public const ROW_STATUSES = [
         AppointmentStatus::Registered, AppointmentStatus::Waiting, AppointmentStatus::InService,
         AppointmentStatus::Late, AppointmentStatus::Completed, AppointmentStatus::NoShow,
     ];
@@ -38,7 +37,7 @@ class StaffQueueData
             $session->refresh();
         }
 
-        $rows = $session === null ? new Collection : Appointment::query()->with(['patient', 'visit'])
+        $rows = $session === null ? new Collection : Appointment::query()->with(['patient', 'visit.doctor', 'visit.branch'])
             ->where('appointment_session_id', $session->id)->whereIn('status', self::ROW_STATUSES)
             ->orderBy('sort_order')->orderBy('id')->get();
         $serving = $rows->where('status', AppointmentStatus::InService)->sortBy('id')->first();
@@ -82,15 +81,10 @@ class StaffQueueData
     public function optionSessions(User $user): Builder
     {
         $now = now('UTC');
-        $timezones = Branch::query()->distinct()->pluck('timezone');
         $sessions = AppointmentSession::query()->with(['doctor', 'branch'])->where('state', '!=', SessionState::Cancelled)
-            ->where(function (Builder $day) use ($now, $timezones): void {
-                $day->where(fn (Builder $running) => $running->where('starts_at', '<=', $now)->where('ends_at', '>', $now));
-                foreach ($timezones as $timezone) {
-                    $midnight = ClinicClock::toBranchTimezone($now, $timezone)->startOfDay();
-                    $day->orWhere(fn (Builder $local) => $local->whereHas('branch', fn (Builder $branch) => $branch->where('timezone', $timezone))
-                        ->where('starts_at', '>=', ClinicClock::toUtc($midnight))->where('starts_at', '<', ClinicClock::toUtc($midnight->addDay())));
-                }
+            ->where(function (Builder $day) use ($now): void {
+                $day->where(fn (Builder $running) => $running->where('starts_at', '<=', $now)->where('ends_at', '>', $now))
+                    ->orWhere(fn (Builder $today) => $today->startingToday());
             });
         if (! $user->hasRole('superadmin')) {
             $sessions->whereExists(DoctorBranch::query()->operableBy($user, 'queue.manage')->selectRaw('1')

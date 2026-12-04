@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 // D-233 (keputusan user 15 Nov 2026): alat uji visual, bukan fitur aplikasi. Senin 2026-11-16 07:10 UTC = 14:10 WIB.
+// D-393 (keputusan user 4 Des 2026): sesi 60 menit kapasitas 1, maksimal 5 sesi per dokter per hari, pola mingguan per dokter
+// (08 §2.3a butir 4): hari ini 5 sesi dekat jam sekarang (14:00–19:00 WIB = 07:00–12:00 UTC), 17/11–22/11 mengikuti pola.
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-16 07:10:00', 'UTC'));
 });
@@ -40,6 +42,52 @@ function nearNowDoctorWithPair(?Branch $branch = null): Doctor
     nearNowPair($doctor, $branch ?? Branch::factory()->create());
 
     return $doctor;
+}
+
+/**
+ * Pola mingguan D-393 (08 §2.3a butir 4): profil = doctor_id % 3; per hari ISO daftar blok [jam mulai lokal, jumlah sesi].
+ *
+ * @return array{label: string, days: array<int, list<array{string, int}>>}
+ */
+function nearNowProfile(Doctor $doctor): array
+{
+    return [
+        ['label' => 'pagi', 'days' => [1 => [['08:00', 3]], 2 => [['08:00', 5]], 3 => [['08:00', 2]], 4 => [['08:00', 4]], 5 => [['08:00', 1]], 6 => [], 7 => []]],
+        ['label' => 'sore', 'days' => [1 => [['15:00', 2]], 2 => [], 3 => [['15:00', 4]], 4 => [['15:00', 3]], 5 => [['15:00', 5]], 6 => [['15:00', 1]], 7 => []]],
+        ['label' => 'pagi dan sore', 'days' => [1 => [['09:00', 2], ['16:00', 2]], 2 => [['09:00', 1], ['16:00', 2]], 3 => [], 4 => [['09:00', 3], ['16:00', 1]], 5 => [['09:00', 2]], 6 => [['09:00', 1], ['16:00', 1]], 7 => []]],
+    ][$doctor->id % 3];
+}
+
+function nearNowDayCount(Doctor $doctor, int $isoDay): int
+{
+    return array_sum(array_column(nearNowProfile($doctor)['days'][$isoDay], 1));
+}
+
+/** Tanggal minggu 17/11–22/11 (Selasa..Minggu) untuk hari ISO 2..7 saat hari ini Senin 16/11. */
+function nearNowWeekDate(int $isoDay): CarbonImmutable
+{
+    return CarbonImmutable::parse('2026-11-16', 'Asia/Jakarta')->addDays($isoDay - 1);
+}
+
+/** @return array{count: int, blocks: int, holidays: list<int>} Pola minggu (hari ISO 2..7, tanpa hari ini). */
+function nearNowWeek(Doctor $doctor): array
+{
+    $days = array_slice(nearNowProfile($doctor)['days'], 1, null, true);
+
+    return [
+        'count' => array_sum(array_map(fn (int $isoDay): int => nearNowDayCount($doctor, $isoDay), array_keys($days))),
+        'blocks' => array_sum(array_map('count', $days)),
+        'holidays' => array_keys(array_filter($days, fn (array $blocks): bool => $blocks === [])),
+    ];
+}
+
+function nearNowWeekLine(Doctor $doctor, string $branchName, ?int $count = null, string $abbreviation = 'WIB'): string
+{
+    $week = nearNowWeek($doctor);
+    $holidays = implode(', ', array_map(fn (int $isoDay): string => nearNowWeekDate($isoDay)->format('d/m'), $week['holidays']));
+
+    return sprintf('%s — %s: %d sesi baru 17/11–22/11 (praktik %s %s; libur %s).', $doctor->display_name, $branchName,
+        $count ?? $week['count'], nearNowProfile($doctor)['label'], $abbreviation, $holidays);
 }
 
 /** @return list<string> */
@@ -64,33 +112,44 @@ function nearNowTodayStarts(Doctor $doctor, string $timezone = 'Asia/Jakarta'): 
         ->get()->map(fn (AppointmentSession $session): string => $session->starts_at->toDateTimeString())->all();
 }
 
-it('D-233, D-235: setiap dokter aktif mendapat jadwal dan empat sesi 30 menit hari ini dengan jam lokal benar, sesi pertama sedang berjalan', function () {
+/** Awal sesi pertama pola sesudah hari ini (UTC), dihitung dari tanggal lokal besok. */
+function nearNowFirstWeekStartUtc(Doctor $doctor, string $timezone, CarbonImmutable $tomorrowLocal): string
+{
+    for ($date = $tomorrowLocal; ; $date = $date->addDay()) {
+        $blocks = nearNowProfile($doctor)['days'][$date->dayOfWeekIso];
+        if ($blocks !== []) {
+            return CarbonImmutable::parse($date->toDateString().' '.$blocks[0][0], $timezone)->setTimezone('UTC')->toDateTimeString();
+        }
+    }
+}
+
+it('D-233, D-393: setiap dokter aktif mendapat jadwal dan lima sesi 60 menit kapasitas 1 hari ini dengan jam lokal benar, sesi pertama sedang berjalan', function () {
     $branch = Branch::factory()->create();
     $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
 
     nearNowRun();
 
-    expect(PracticeSchedule::query()->count())->toBe(14)->and(AppointmentSession::query()->count())->toBe(200);
+    expect(PracticeSchedule::query()->count())->toBe(2 + nearNowWeek($doctors[0])['blocks'] + nearNowWeek($doctors[1])['blocks'])
+        ->and(AppointmentSession::query()->count())->toBe(10 + nearNowWeek($doctors[0])['count'] + nearNowWeek($doctors[1])['count']);
     foreach ($doctors as $doctor) {
         $schedule = PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', 1)->sole();
         expect($schedule->branch_id)->toEqual($branch->id)
-            ->and($schedule->day_of_week)->toEqual(1)
             ->and($schedule->start_time)->toBe('14:00:00')
-            ->and($schedule->end_time)->toBe('16:00:00')
-            ->and($schedule->session_duration_minutes)->toEqual(30)
-            ->and($schedule->default_capacity)->toEqual(5)
+            ->and($schedule->end_time)->toBe('19:00:00')
+            ->and($schedule->session_duration_minutes)->toEqual(60)
+            ->and($schedule->default_capacity)->toEqual(1)
             ->and($schedule->is_active)->toBeTrue();
 
         $sessions = AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', '<', '2026-11-16 17:00:00')->orderBy('starts_at')->get();
         expect($sessions->map(fn (AppointmentSession $session): string => $session->starts_at->toDateTimeString())->all())
-            ->toBe(['2026-11-16 07:00:00', '2026-11-16 07:30:00', '2026-11-16 08:00:00', '2026-11-16 08:30:00'])
+            ->toBe(['2026-11-16 07:00:00', '2026-11-16 08:00:00', '2026-11-16 09:00:00', '2026-11-16 10:00:00', '2026-11-16 11:00:00'])
             ->and($sessions->map(fn (AppointmentSession $session): string => $session->ends_at->toDateTimeString())->all())
-            ->toBe(['2026-11-16 07:30:00', '2026-11-16 08:00:00', '2026-11-16 08:30:00', '2026-11-16 09:00:00'])
+            ->toBe(['2026-11-16 08:00:00', '2026-11-16 09:00:00', '2026-11-16 10:00:00', '2026-11-16 11:00:00', '2026-11-16 12:00:00'])
             ->and($sessions->map(fn (AppointmentSession $session): bool => ClinicClock::isSessionRunning($session->starts_at, $session->ends_at))->all())
-            ->toBe([true, false, false, false]);
+            ->toBe([true, false, false, false, false]);
         foreach ($sessions as $session) {
             expect($session->state)->toBe(SessionState::Open)
-                ->and($session->capacity)->toEqual(5)
+                ->and($session->capacity)->toEqual(1)
                 ->and($session->practice_schedule_id)->toEqual($schedule->id)
                 ->and($session->branch_id)->toEqual($branch->id)
                 ->and($session->queue_version)->toEqual(0)
@@ -111,28 +170,26 @@ it('D-232, D-233: sesi hasil seeder dapat didaftari, baik yang berjalan maupun y
     }
 });
 
-it('D-233, D-235: jam dan hari memakai zona waktu cabang, termasuk jadwal penuh minggu', function (string $timezone, string $utcNow, string $start, string $end, int $day, string $firstUtc, string $abbreviation, string $weekFirstUtc) {
+it('D-233, D-235, D-393: jam dan hari memakai zona waktu cabang, termasuk pola minggu', function (string $timezone, string $utcNow, string $start, string $end, string $firstUtc, string $abbreviation, string $tomorrow) {
     $this->travelTo(CarbonImmutable::parse($utcNow, 'UTC'));
     $doctor = nearNowDoctorWithPair(Branch::factory()->create(['timezone' => $timezone, 'name' => 'Cabang Uji Satu']));
 
     $command = $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
-        ->expectsOutputToContain("Cabang Uji Satu: 96 sesi baru 17/11–22/11 (08:00–16:00 {$abbreviation}).");
+        ->expectsOutputToContain(nearNowWeekLine($doctor, 'Cabang Uji Satu', abbreviation: $abbreviation));
     expect($command->run())->toBe(0);
 
-    $schedule = PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', $day)->sole();
-    $weekSchedule = PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', $day % 7 + 1)->sole();
+    $schedule = PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', 1)->sole();
     expect($schedule->start_time)->toBe($start)
         ->and($schedule->end_time)->toBe($end)
-        ->and($weekSchedule->start_time)->toBe('08:00:00')
-        ->and($weekSchedule->end_time)->toBe('16:00:00')
         ->and(nearNowStarts($doctor)[0])->toBe($firstUtc)
-        ->and(nearNowTodayStarts($doctor, $timezone))->toHaveCount(4)
-        ->and(AppointmentSession::query()->where('starts_at', '>=', nearNowTodayBounds($timezone)[1])->orderBy('starts_at')->first()?->starts_at->toDateTimeString())->toBe($weekFirstUtc)
-        ->and(AppointmentSession::query()->count())->toBe(100);
+        ->and(nearNowTodayStarts($doctor, $timezone))->toHaveCount(5)
+        ->and(AppointmentSession::query()->where('starts_at', '>=', nearNowTodayBounds($timezone)[1])->orderBy('starts_at')->first()?->starts_at->toDateTimeString())
+        ->toBe(nearNowFirstWeekStartUtc($doctor, $timezone, CarbonImmutable::parse($tomorrow, $timezone)))
+        ->and(AppointmentSession::query()->count())->toBe(5 + nearNowWeek($doctor)['count']);
 })->with([
-    'WITA 15:10' => ['Asia/Makassar', '2026-11-16 07:10:00', '15:00:00', '17:00:00', 1, '2026-11-16 07:00:00', 'WITA', '2026-11-17 00:00:00'],
-    'WIT 16:10' => ['Asia/Jayapura', '2026-11-16 07:10:00', '16:00:00', '18:00:00', 1, '2026-11-16 07:00:00', 'WIT', '2026-11-16 23:00:00'],
-    'Minggu 17:10 UTC = Senin 00:10 WIB' => ['Asia/Jakarta', '2026-11-15 17:10:00', '00:00:00', '02:00:00', 1, '2026-11-15 17:00:00', 'WIB', '2026-11-17 01:00:00'],
+    'WITA 15:10' => ['Asia/Makassar', '2026-11-16 07:10:00', '15:00:00', '20:00:00', '2026-11-16 07:00:00', 'WITA', '2026-11-17'],
+    'WIT 16:10' => ['Asia/Jayapura', '2026-11-16 07:10:00', '16:00:00', '21:00:00', '2026-11-16 07:00:00', 'WIT', '2026-11-17'],
+    'Minggu 17:10 UTC = Senin 00:10 WIB' => ['Asia/Jakarta', '2026-11-15 17:10:00', '00:00:00', '05:00:00', '2026-11-15 17:00:00', 'WIB', '2026-11-17'],
 ]);
 
 it('D-233: dokter tanpa pasangan dihubungkan ke cabang pilot aktif lalu dibuatkan jadwal dan sesi', function () {
@@ -143,14 +200,14 @@ it('D-233: dokter tanpa pasangan dihubungkan ke cabang pilot aktif lalu dibuatka
 
     $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
         ->expectsOutputToContain('drg. Uji Satu: dihubungkan ke cabang pilot Cabang Pilot Uji.')
-        ->expectsOutputToContain('drg. Uji Satu — Cabang Pilot Uji: 4 sesi baru (14:00–16:00 WIB).')
+        ->expectsOutputToContain('drg. Uji Satu — Cabang Pilot Uji: 5 sesi baru (14:00–19:00 WIB).')
         ->assertSuccessful();
 
     $pair = DoctorBranch::query()->where('doctor_id', $doctor->id)->sole();
     expect($pair->branch_id)->toEqual($pilot->id)->and($pair->is_active)->toBeTrue()
         ->and(PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', 1)->sole()->branch_id)->toEqual($pilot->id)
         ->and(PracticeSchedule::query()->where('doctor_id', $doctor->id)->pluck('branch_id')->unique()->values()->all())->toEqual([$pilot->id])
-        ->and(AppointmentSession::query()->where('doctor_id', $doctor->id)->count())->toBe(100)
+        ->and(AppointmentSession::query()->where('doctor_id', $doctor->id)->count())->toBe(5 + nearNowWeek($doctor)['count'])
         ->and(AppointmentSession::query()->first()?->hasActivePractice())->toBeTrue();
 });
 
@@ -213,15 +270,15 @@ it('D-233, D-235: pengecualian tanggal, cabang, atau dokter lain hanya memengaru
     $doctor = nearNowDoctorWithPair($branch);
     $other = nearNowDoctorWithPair($branch);
     $otherBranch = Branch::factory()->create();
-    ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2026-11-17']);
+    ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2026-11-19']);
     ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $otherBranch->id, 'date' => '2026-11-16']);
     ScheduleException::factory()->create(['doctor_id' => $other->id, 'branch_id' => $branch->id, 'date' => '2026-11-16']);
 
     nearNowRun();
 
-    // D-235: pengecualian hanya melewati tanggalnya; dokter dengan pengecualian Selasa kehilangan 16 sesi, dokter dengan pengecualian hari ini kehilangan 4.
-    expect(AppointmentSession::query()->where('doctor_id', $doctor->id)->count())->toBe(84)
-        ->and(AppointmentSession::query()->where('doctor_id', $other->id)->count())->toBe(96);
+    // Dokter dengan pengecualian Kamis kehilangan sesi Kamis saja; dokter dengan pengecualian hari ini kehilangan 5 sesi hari ini saja.
+    expect(AppointmentSession::query()->where('doctor_id', $doctor->id)->count())->toBe(5 + nearNowWeek($doctor)['count'] - nearNowDayCount($doctor, 4))
+        ->and(AppointmentSession::query()->where('doctor_id', $other->id)->count())->toBe(nearNowWeek($other)['count']);
 });
 
 it('D-233, D-229: memakai pasangan aktif pertama yang cabangnya aktif dan hanya satu cabang per dokter', function () {
@@ -241,12 +298,12 @@ it('D-233, D-229: memakai pasangan aktif pertama yang cabangnya aktif dan hanya 
 
     foreach ([[$first, $b], [$second, $c], [$third, $d]] as [$doctor, $branch]) {
         expect(AppointmentSession::query()->where('doctor_id', $doctor->id)->pluck('branch_id')->unique()->values()->all())->toEqual([$branch->id])
-            ->and(AppointmentSession::query()->where('doctor_id', $doctor->id)->count())->toBe(100);
+            ->and(AppointmentSession::query()->where('doctor_id', $doctor->id)->count())->toBe(5 + nearNowWeek($doctor)['count']);
     }
     expect(DoctorBranch::query()->where('doctor_id', $first->id)->where('branch_id', $a->id)->sole()->is_active)->toBeFalse();
 });
 
-it('D-233, D-235: dijalankan dua kali di jam yang sama tidak menambah jadwal atau sesi', function () {
+it('D-233, D-235, D-393: dijalankan dua kali di jam yang sama tidak menambah jadwal atau sesi', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, $branch);
@@ -254,11 +311,20 @@ it('D-233, D-235: dijalankan dua kali di jam yang sama tidak menambah jadwal ata
     nearNowRun();
     $schedules = PracticeSchedule::query()->orderBy('id')->get()->toArray();
     $sessions = AppointmentSession::query()->orderBy('id')->get()->toArray();
+    // Hari libur pola tidak termasuk "tanggal dilewati"; tanggal praktik lain penuh, Kamis 19/11 pengecualian.
+    $skipped = [];
+    foreach (range(2, 7) as $isoDay) {
+        if ($isoDay === 4) {
+            $skipped[] = '19/11 (ada pengecualian jadwal)';
+        } elseif (nearNowDayCount($doctor, $isoDay) > 0) {
+            $skipped[] = nearNowWeekDate($isoDay)->format('d/m').' (semua slot sudah terisi sesi lain)';
+        }
+    }
 
     $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
         ->expectsOutputToContain('drg. Uji Satu — Cabang Uji Satu: hari ini dilewati: semua slot sudah terisi sesi lain.')
-        ->expectsOutputToContain('drg. Uji Satu — Cabang Uji Satu: 0 sesi baru 17/11–22/11 (08:00–16:00 WIB).')
-        ->expectsOutputToContain('drg. Uji Satu — tanggal dilewati: 17/11 (semua slot sudah terisi sesi lain), 18/11 (semua slot sudah terisi sesi lain), 19/11 (ada pengecualian jadwal), 20/11 (semua slot sudah terisi sesi lain), 21/11 (semua slot sudah terisi sesi lain), 22/11 (semua slot sudah terisi sesi lain).')
+        ->expectsOutputToContain(nearNowWeekLine($doctor, 'Cabang Uji Satu', 0))
+        ->expectsOutputToContain('drg. Uji Satu — tanggal dilewati: '.implode(', ', $skipped).'.')
         ->expectsOutputToContain('Sesi dibuat: 0; dokter dilewati: 0.')
         ->assertSuccessful();
 
@@ -266,7 +332,7 @@ it('D-233, D-235: dijalankan dua kali di jam yang sama tidak menambah jadwal ata
         ->and(AppointmentSession::query()->orderBy('id')->get()->toArray())->toBe($sessions);
 });
 
-it('D-100, D-233, D-235: slot hari ini yang bentrok dengan sesi dokter yang sudah ada saja yang dilewati', function (array $existing, array $expectedNewStarts, bool $hasSchedule, string $message) {
+it('D-100, D-233, D-393: slot hari ini yang bentrok dilewati dan sesi baru dibatasi sampai 5 per tanggal', function (array $existing, array $expectedNewStarts, bool $hasSchedule, string $message) {
     $other = Branch::factory()->create();
     $doctor = nearNowDoctorWithPair();
     foreach ($existing as [$start, $end, $state]) {
@@ -280,49 +346,55 @@ it('D-100, D-233, D-235: slot hari ini yang bentrok dengan sesi dokter yang suda
         ->assertSuccessful();
 
     $newStarts = array_values(array_diff(nearNowTodayStarts($doctor), array_map(fn (array $row): string => $row[0], $existing)));
-    // D-235: minggu penuh selalu ikut dibuat (6 jadwal); jadwal hari ini hanya bila ada slot bebas.
+    // Pola minggu selalu ikut dibuat; jadwal hari ini hanya bila ada sesi baru.
     expect($newStarts)->toBe($expectedNewStarts)
-        ->and(PracticeSchedule::query()->count())->toBe($hasSchedule ? 7 : 6);
+        ->and(count(nearNowTodayStarts($doctor)))->toBeLessThanOrEqual(5)
+        ->and(PracticeSchedule::query()->count())->toBe(($hasSchedule ? 1 : 0) + nearNowWeek($doctor)['blocks']);
     if ($hasSchedule) {
-        expect(PracticeSchedule::query()->where('day_of_week', 1)->sole()->end_time)->toBe('16:00:00');
+        expect(PracticeSchedule::query()->where('day_of_week', 1)->sole()->start_time)->toBe('14:00:00');
     }
 })->with([
     'satu slot sudah ada (cabang lain)' => [
-        [['2026-11-16 07:30:00', '2026-11-16 08:00:00', SessionState::Open]],
-        ['2026-11-16 07:00:00', '2026-11-16 08:00:00', '2026-11-16 08:30:00'], true,
-        '3 sesi baru (14:00–16:00 WIB). 1 slot dilewati karena sudah ada sesi.',
+        [['2026-11-16 08:00:00', '2026-11-16 09:00:00', SessionState::Open]],
+        ['2026-11-16 07:00:00', '2026-11-16 09:00:00', '2026-11-16 10:00:00', '2026-11-16 11:00:00'], true,
+        '4 sesi baru (14:00–19:00 WIB). 1 slot dilewati karena sudah ada sesi.',
     ],
     'tumpang sebagian dan dibatalkan tetap bentrok' => [
-        [['2026-11-16 07:45:00', '2026-11-16 08:15:00', SessionState::Cancelled]],
-        ['2026-11-16 07:00:00', '2026-11-16 08:30:00'], true,
-        '2 sesi baru (14:00–16:00 WIB). 2 slot dilewati karena sudah ada sesi.',
+        [['2026-11-16 08:30:00', '2026-11-16 09:30:00', SessionState::Cancelled]],
+        ['2026-11-16 07:00:00', '2026-11-16 10:00:00', '2026-11-16 11:00:00'], true,
+        '3 sesi baru (14:00–19:00 WIB). 2 slot dilewati karena sudah ada sesi.',
+    ],
+    'tiga sesi pagi hari ini sudah ada: hanya dua sesi baru' => [
+        [['2026-11-16 01:00:00', '2026-11-16 02:00:00', SessionState::Open], ['2026-11-16 02:00:00', '2026-11-16 03:00:00', SessionState::Open], ['2026-11-16 03:00:00', '2026-11-16 04:00:00', SessionState::Open]],
+        ['2026-11-16 07:00:00', '2026-11-16 08:00:00'], true,
+        '2 sesi baru (14:00–16:00 WIB). 3 slot tidak dibuat karena batas sesi per hari.',
     ],
     'semua slot bentrok' => [
-        [['2026-11-16 06:50:00', '2026-11-16 09:10:00', SessionState::Open]],
+        [['2026-11-16 06:50:00', '2026-11-16 12:10:00', SessionState::Open]],
         [], false,
         'dilewati: semua slot sudah terisi sesi lain.',
     ],
 ]);
 
-it('D-233, D-235: jadwal identik yang sudah ada dipakai ulang tanpa diubah dan jadwal lain tidak disentuh', function () {
+it('D-233, D-393: jadwal identik yang sudah ada dipakai ulang tanpa diubah dan jadwal lain tidak disentuh', function () {
     $branch = Branch::factory()->create();
     $doctor = nearNowDoctorWithPair($branch);
     $identical = PracticeSchedule::factory()->create([
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 1, 'start_time' => '14:00:00',
-        'end_time' => '16:00:00', 'session_duration_minutes' => 30, 'default_capacity' => 3, 'is_active' => false,
+        'end_time' => '19:00:00', 'session_duration_minutes' => 60, 'default_capacity' => 3, 'is_active' => false,
     ]);
     $unrelated = PracticeSchedule::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 3]);
     $before = [$identical->fresh()?->toArray(), $unrelated->fresh()?->toArray()];
 
     nearNowRun();
 
-    expect(PracticeSchedule::query()->count())->toBe(8)
+    expect(PracticeSchedule::query()->count())->toBe(2 + nearNowWeek($doctor)['blocks'])
         ->and([$identical->fresh()?->toArray(), $unrelated->fresh()?->toArray()])->toBe($before)
-        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->count())->toBe(4)
-        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->pluck('capacity')->unique()->values()->all())->toEqual([5]);
+        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->count())->toBe(5)
+        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->pluck('capacity')->unique()->values()->all())->toEqual([1]);
 });
 
-it('D-233, D-235: sesi hari ini yang berakhir lewat tengah malam lokal tidak dibuat', function (string $utcNow, array $expectedStarts, ?string $scheduleStart, ?string $scheduleEnd) {
+it('D-233, D-393: sesi hari ini yang berakhir lewat tengah malam lokal tidak dibuat', function (string $utcNow, array $expectedStarts, ?string $scheduleStart, ?string $scheduleEnd) {
     $this->travelTo(CarbonImmutable::parse($utcNow, 'UTC'));
     $doctor = nearNowDoctorWithPair();
 
@@ -336,11 +408,11 @@ it('D-233, D-235: sesi hari ini yang berakhir lewat tengah malam lokal tidak dib
         ->and(PracticeSchedule::query()->where('day_of_week', nearNowTodayBounds()[0])->get()->map(fn (PracticeSchedule $schedule): array => [$schedule->start_time, $schedule->end_time])->all())
         ->toBe($scheduleStart === null ? [] : [[$scheduleStart, $scheduleEnd]]);
 })->with([
-    '22:50 WIB' => ['2026-11-16 15:50:00', ['2026-11-16 15:30:00', '2026-11-16 16:00:00'], '22:30:00', '23:30:00'],
-    '23:00 WIB tepat' => ['2026-11-16 16:00:00', ['2026-11-16 16:00:00'], '23:00:00', '23:30:00'],
-    '23:29 WIB' => ['2026-11-16 16:29:00', ['2026-11-16 16:00:00'], '23:00:00', '23:30:00'],
+    '21:30 WIB' => ['2026-11-16 14:30:00', ['2026-11-16 14:00:00', '2026-11-16 15:00:00'], '21:00:00', '23:00:00'],
+    '22:50 WIB' => ['2026-11-16 15:50:00', ['2026-11-16 15:00:00'], '22:00:00', '23:00:00'],
+    '23:00 WIB tepat' => ['2026-11-16 16:00:00', [], null, null],
     '23:40 WIB' => ['2026-11-16 16:40:00', [], null, null],
-    '00:00 WIB hari baru' => ['2026-11-16 17:00:00', ['2026-11-16 17:00:00', '2026-11-16 17:30:00', '2026-11-16 18:00:00', '2026-11-16 18:30:00'], '00:00:00', '02:00:00'],
+    '00:00 WIB hari baru' => ['2026-11-16 17:00:00', ['2026-11-16 17:00:00', '2026-11-16 18:00:00', '2026-11-16 19:00:00', '2026-11-16 20:00:00', '2026-11-16 21:00:00'], '00:00:00', '05:00:00'],
 ]);
 
 it('D-206, D-233: di luar local/testing tidak ada query dan tidak ada data tertulis', function (string $environment) {
@@ -387,74 +459,140 @@ it('D-233: tanpa audit, notifikasi, pasien, atau pendaftaran, dan data lama tida
     Notification::assertNothingSent();
 });
 
-it('D-233, D-235: ringkasan konsol menghitung sesi dibuat (hari ini + minggu) dan dokter dilewati (tidak diproses)', function () {
+it('D-233, D-236, D-393: ringkasan konsol menghitung sesi dibuat (hari ini + minggu) dan dokter dilewati (tidak diproses)', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
-    Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
-    nearNowPair(Doctor::query()->sole(), $branch);
+    $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
+    nearNowPair($doctor, $branch);
     Doctor::factory()->create(['display_name' => 'drg. Uji Dua', 'is_active' => false]);
 
     $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
-        ->expectsOutputToContain('drg. Uji Satu — Cabang Uji Satu: 4 sesi baru (14:00–16:00 WIB).')
-        ->expectsOutputToContain('drg. Uji Satu — Cabang Uji Satu: 96 sesi baru 17/11–22/11 (08:00–16:00 WIB).')
-        ->expectsOutputToContain('Sesi dibuat: 100; dokter dilewati: 1.')
+        ->expectsOutputToContain('drg. Uji Satu — Cabang Uji Satu: 5 sesi baru (14:00–19:00 WIB).')
+        ->expectsOutputToContain(nearNowWeekLine($doctor, 'Cabang Uji Satu'))
+        ->expectsOutputToContain('Sesi dibuat: '.(5 + nearNowWeek($doctor)['count']).'; dokter dilewati: 1.')
         ->assertSuccessful();
 });
 
-it('D-235: enam hari berikutnya mendapat jadwal penuh 08:00–16:00 dan 16 sesi per hari, hari ke-7 tidak dibuat', function () {
+it('D-393: enam hari berikutnya mengikuti pola mingguan dokter (blok, jam, libur), hari ke-7 tidak dibuat', function () {
     $branch = Branch::factory()->create();
-    $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
+    $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
 
     nearNowRun();
 
     foreach ($doctors as $doctor) {
-        expect(PracticeSchedule::query()->where('doctor_id', $doctor->id)->count())->toBe(7)
+        expect(PracticeSchedule::query()->where('doctor_id', $doctor->id)->count())->toBe(1 + nearNowWeek($doctor)['blocks'])
             ->and(AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', '>=', '2026-11-22 17:00:00')->count())->toBe(0);
-        foreach ([17, 18, 19, 20, 21, 22] as $index => $day) {
-            $schedule = PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', $index + 2)->where('start_time', '08:00:00')->sole();
-            expect($schedule->branch_id)->toEqual($branch->id)
-                ->and($schedule->end_time)->toBe('16:00:00')
-                ->and($schedule->session_duration_minutes)->toEqual(30)
-                ->and($schedule->default_capacity)->toEqual(5)
-                ->and($schedule->is_active)->toBeTrue();
-
-            $sessions = AppointmentSession::query()->where('practice_schedule_id', $schedule->id)->orderBy('starts_at')->get();
-            $expectedStarts = array_map(fn (int $n): string => CarbonImmutable::parse("2026-11-{$day} 01:00:00", 'UTC')->addMinutes(30 * $n)->toDateTimeString(), range(0, 15));
-            expect($sessions->map(fn (AppointmentSession $session): string => $session->starts_at->toDateTimeString())->all())->toBe($expectedStarts)
-                ->and($sessions->last()?->ends_at->toDateTimeString())->toBe("2026-11-{$day} 09:00:00");
-            foreach ($sessions as $session) {
+        foreach (range(2, 7) as $isoDay) {
+            $date = nearNowWeekDate($isoDay);
+            $dayStarts = AppointmentSession::query()->where('doctor_id', $doctor->id)
+                ->where('starts_at', '>=', ClinicClock::toUtc($date)->toDateTimeString())->where('starts_at', '<', ClinicClock::toUtc($date->addDay())->toDateTimeString())
+                ->orderBy('starts_at')->get();
+            $expectedStarts = [];
+            foreach (nearNowProfile($doctor)['days'][$isoDay] as [$start, $count]) {
+                $schedule = PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', $isoDay)->where('start_time', $start.':00')->sole();
+                expect($schedule->branch_id)->toEqual($branch->id)
+                    ->and($schedule->end_time)->toBe(CarbonImmutable::parse($start)->addHours($count)->format('H:i:s'))
+                    ->and($schedule->session_duration_minutes)->toEqual(60)
+                    ->and($schedule->default_capacity)->toEqual(1)
+                    ->and($schedule->is_active)->toBeTrue()
+                    ->and(AppointmentSession::query()->where('practice_schedule_id', $schedule->id)->count())->toBe($count);
+                foreach (range(0, $count - 1) as $hour) {
+                    $expectedStarts[] = ClinicClock::toUtc($date->setTimeFromTimeString($start)->addHours($hour))->toDateTimeString();
+                }
+            }
+            expect($dayStarts->map(fn (AppointmentSession $session): string => $session->starts_at->toDateTimeString())->all())->toBe($expectedStarts)
+                ->and(PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', $isoDay)->count())->toBe(count(nearNowProfile($doctor)['days'][$isoDay]));
+            foreach ($dayStarts as $session) {
                 expect($session->state)->toBe(SessionState::Open)
-                    ->and($session->doctor_id)->toEqual($doctor->id)
-                    ->and($session->branch_id)->toEqual($branch->id)
-                    ->and($session->capacity)->toEqual(5)
+                    ->and($session->ends_at->diffInMinutes($session->starts_at, true))->toEqual(60)
+                    ->and($session->capacity)->toEqual(1)
                     ->and($session->queue_version)->toEqual(0)
                     ->and($session->current_appointment_id)->toBeNull();
             }
         }
     }
-    expect(PracticeSchedule::query()->count())->toBe(14)->and(AppointmentSession::query()->count())->toBe(200);
 });
 
-it('D-235: sesi hari ke-6 dapat didaftari dan masih dalam horizon pendaftaran', function () {
+it('D-393: tidak ada dokter dengan lebih dari 5 sesi pada satu tanggal lokal (termasuk hari ini) dan semua sesi berkuota 1', function () {
+    $branch = Branch::factory()->create();
+    $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
+
+    nearNowRun();
+
+    $perDate = AppointmentSession::query()->get()
+        ->countBy(fn (AppointmentSession $session): string => $session->doctor_id.'|'.ClinicClock::toBranchTimezone($session->starts_at, 'Asia/Jakarta')->toDateString());
+    expect($perDate->max())->toBeLessThanOrEqual(5)
+        ->and($perDate->get($doctors[0]->id.'|2026-11-16'))->toBe(5)
+        ->and(AppointmentSession::query()->pluck('capacity')->unique()->values()->all())->toEqual([1])
+        ->and(PracticeSchedule::query()->pluck('default_capacity')->unique()->values()->all())->toEqual([1])
+        ->and(PracticeSchedule::query()->pluck('session_duration_minutes')->unique()->values()->all())->toEqual([60]);
+});
+
+it('D-393: variasi pola — tiap dokter punya hari libur, jumlah sesi per hari tidak seragam, dan jam praktik berbeda antar dokter', function () {
+    $branch = Branch::factory()->create();
+    $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
+
+    nearNowRun();
+
+    $firstThursdayStarts = [];
+    foreach ($doctors as $doctor) {
+        $perDate = [];
+        foreach (range(0, 6) as $offset) {
+            $date = CarbonImmutable::parse('2026-11-16', 'Asia/Jakarta')->addDays($offset);
+            $perDate[$date->toDateString()] = AppointmentSession::query()->where('doctor_id', $doctor->id)
+                ->where('starts_at', '>=', ClinicClock::toUtc($date)->toDateTimeString())->where('starts_at', '<', ClinicClock::toUtc($date->addDay())->toDateTimeString())->count();
+        }
+        $practiceCounts = array_filter($perDate);
+        expect(count($perDate) - count($practiceCounts))->toBeGreaterThanOrEqual(1)
+            ->and(count(array_unique($practiceCounts)))->toBeGreaterThan(1);
+        $firstThursdayStarts[] = AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', '>=', '2026-11-18 17:00:00')
+            ->orderBy('starts_at')->firstOrFail()->starts_at->toDateTimeString();
+    }
+    expect(array_unique($firstThursdayStarts))->toHaveCount(3);
+});
+
+it('D-393: sesi lama yang tidak bentrok pada satu tanggal minggu ikut dihitung dalam batas sesi tanggal itu', function () {
+    $other = Branch::factory()->create();
+    $doctor = nearNowDoctorWithPair();
+    // Kamis 19/11 05:00–08:00 WIB: di luar jam pola ketiga profil.
+    foreach (['2026-11-18 22:00:00', '2026-11-18 23:00:00', '2026-11-19 00:00:00'] as $start) {
+        AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $other->id, 'starts_at' => $start,
+            'ends_at' => CarbonImmutable::parse($start, 'UTC')->addHour()->toDateTimeString()]);
+    }
+
+    nearNowRun();
+
+    expect(AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', '>=', '2026-11-18 17:00:00')->where('starts_at', '<', '2026-11-19 17:00:00')->count())
+        ->toBe(max(3, nearNowDayCount($doctor, 4)));
+});
+
+it('D-235, D-393: sesi terakhir minggu dapat didaftari dan masih dalam horizon pendaftaran', function () {
     $doctor = nearNowDoctorWithPair();
     $patient = Patient::factory()->create();
 
     nearNowRun();
 
-    $session = AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', '2026-11-22 01:00:00')->sole();
-    expect($session->hasActivePractice())->toBeTrue()
+    $session = AppointmentSession::query()->where('doctor_id', $doctor->id)->orderByDesc('starts_at')->firstOrFail();
+    expect($session->starts_at->greaterThanOrEqualTo(CarbonImmutable::parse('2026-11-19 17:00:00', 'UTC')))->toBeTrue()
+        ->and($session->hasActivePractice())->toBeTrue()
         ->and($session->starts_at->lessThan($session->bookingHorizonEndsAt()))->toBeTrue()
         ->and(fn () => app(EnsureAppointmentSessionAvailable::class)->handle($patient, $session))->not->toThrow(ValidationException::class);
 });
 
-it('D-235: pengecualian jadwal hanya melewati tanggalnya, tanggal lain tetap dibuat', function (string $date, int $isoDay, int $total, int $weekCount, string $message) {
+it('D-235, D-393: pengecualian jadwal hanya melewati tanggalnya, tanggal lain tetap dibuat', function (string $date, int $isoDay) {
     $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, $branch);
     ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => $date]);
+    $isToday = $isoDay === 1;
+    $weekCount = nearNowWeek($doctor)['count'] - ($isToday ? 0 : nearNowDayCount($doctor, $isoDay));
+    $total = $weekCount + ($isToday ? 0 : 5);
+    $message = $isToday
+        ? 'drg. Uji Satu — Cabang Uji Satu: hari ini dilewati: ada pengecualian jadwal.'
+        : 'drg. Uji Satu — tanggal dilewati: 19/11 (ada pengecualian jadwal).';
 
     $command = $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
         ->expectsOutputToContain($message)
-        ->expectsOutputToContain("drg. Uji Satu — Cabang Uji Satu: {$weekCount} sesi baru 17/11–22/11 (08:00–16:00 WIB).")
+        ->expectsOutputToContain(nearNowWeekLine($doctor, 'Cabang Uji Satu', $weekCount))
         ->expectsOutputToContain("Sesi dibuat: {$total}; dokter dilewati: 0.");
     expect($command->run())->toBe(0);
 
@@ -462,65 +600,75 @@ it('D-235: pengecualian jadwal hanya melewati tanggalnya, tanggal lain tetap dib
     expect(AppointmentSession::query()->count())->toBe($total)
         ->and(AppointmentSession::query()->where('starts_at', '>=', $dayStartUtc->toDateTimeString())->where('starts_at', '<', $dayStartUtc->addDay()->toDateTimeString())->count())->toBe(0)
         ->and(PracticeSchedule::query()->where('day_of_week', $isoDay)->count())->toBe(0)
-        ->and(PracticeSchedule::query()->count())->toBe(6);
+        ->and(PracticeSchedule::query()->count())->toBe(nearNowWeek($doctor)['blocks'] - ($isToday ? 0 : count(nearNowProfile($doctor)['days'][$isoDay])) + ($isToday ? 0 : 1));
 })->with([
-    'tanggal minggu (Kamis 19 Nov)' => ['2026-11-19', 4, 84, 80, 'drg. Uji Satu — tanggal dilewati: 19/11 (ada pengecualian jadwal).'],
-    'hari ini (Senin 16 Nov)' => ['2026-11-16', 1, 96, 96, 'drg. Uji Satu — Cabang Uji Satu: hari ini dilewati: ada pengecualian jadwal.'],
+    'tanggal minggu (Kamis 19 Nov)' => ['2026-11-19', 4],
+    'hari ini (Senin 16 Nov)' => ['2026-11-16', 1],
 ]);
 
-it('D-235: minggu dihitung dari tanggal lokal cabang, juga saat hari ini nol sesi atau UTC masih hari sebelumnya', function (string $utcNow, int $todayCount, string $weekFirstUtc) {
+it('D-235, D-393: minggu dihitung dari tanggal lokal cabang, juga saat hari ini nol sesi atau UTC masih hari sebelumnya', function (string $utcNow, int $todayCount) {
     $this->travelTo(CarbonImmutable::parse($utcNow, 'UTC'));
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, Branch::factory()->create(['name' => 'Cabang Uji Satu']));
+    $practiceDays = array_keys(array_filter(array_slice(nearNowProfile($doctor)['days'], 1, null, true)));
+    $lastDay = nearNowWeekDate(max($practiceDays));
+    $lastDayBlocks = nearNowProfile($doctor)['days'][max($practiceDays)];
+    $lastBlock = $lastDayBlocks[count($lastDayBlocks) - 1];
 
     $command = $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
-        ->expectsOutputToContain('drg. Uji Satu — Cabang Uji Satu: 96 sesi baru 17/11–22/11 (08:00–16:00 WIB).');
+        ->expectsOutputToContain(nearNowWeekLine($doctor, 'Cabang Uji Satu'));
     expect($command->run())->toBe(0);
 
     expect(nearNowTodayStarts($doctor))->toHaveCount($todayCount)
-        ->and(AppointmentSession::query()->count())->toBe($todayCount + 96)
-        ->and(AppointmentSession::query()->where('starts_at', '>=', '2026-11-16 17:00:00')->orderBy('starts_at')->first()?->starts_at->toDateTimeString())->toBe($weekFirstUtc)
-        ->and(AppointmentSession::query()->orderByDesc('ends_at')->first()?->ends_at->toDateTimeString())->toBe('2026-11-22 09:00:00')
-        ->and(PracticeSchedule::query()->where('start_time', '08:00:00')->where('end_time', '16:00:00')->orderBy('day_of_week')->pluck('day_of_week')->map(fn ($day): int => (int) $day)->all())->toBe([2, 3, 4, 5, 6, 7]);
+        ->and(AppointmentSession::query()->count())->toBe($todayCount + nearNowWeek($doctor)['count'])
+        ->and(AppointmentSession::query()->where('starts_at', '>=', '2026-11-16 17:00:00')->orderBy('starts_at')->first()?->starts_at->toDateTimeString())
+        ->toBe(nearNowFirstWeekStartUtc($doctor, 'Asia/Jakarta', CarbonImmutable::parse('2026-11-17', 'Asia/Jakarta')))
+        ->and(AppointmentSession::query()->orderByDesc('ends_at')->first()?->ends_at->toDateTimeString())
+        ->toBe(ClinicClock::toUtc($lastDay->setTimeFromTimeString($lastBlock[0])->addHours($lastBlock[1]))->toDateTimeString())
+        ->and(PracticeSchedule::query()->where('day_of_week', '>', 1)->distinct()->orderBy('day_of_week')->pluck('day_of_week')->map(fn ($day): int => (int) $day)->all())->toBe($practiceDays);
 })->with([
-    '23:40 WIB: hari ini 0 sesi' => ['2026-11-16 16:40:00', 0, '2026-11-17 01:00:00'],
-    '00:10 WIB (UTC masih Minggu)' => ['2026-11-15 17:10:00', 4, '2026-11-17 01:00:00'],
+    '23:40 WIB: hari ini 0 sesi' => ['2026-11-16 16:40:00', 0],
+    '00:10 WIB (UTC masih Minggu)' => ['2026-11-15 17:10:00', 5],
 ]);
 
-it('D-235: sesi lama yang bentrok pada satu tanggal minggu hanya melewati slot itu', function () {
+it('D-235, D-393: sesi lama yang bentrok pada satu tanggal minggu hanya melewati slot itu', function () {
     $other = Branch::factory()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, $branch);
-    $existing = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $other->id, 'starts_at' => '2026-11-18 02:00:00', 'ends_at' => '2026-11-18 02:30:00', 'state' => SessionState::Cancelled]);
+    $thursdayStart = nearNowProfile($doctor)['days'][4][0][0];
+    $slotStart = ClinicClock::toUtc(nearNowWeekDate(4)->setTimeFromTimeString($thursdayStart));
+    $existing = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $other->id, 'starts_at' => $slotStart->toDateTimeString(), 'ends_at' => $slotStart->addHour()->toDateTimeString(), 'state' => SessionState::Cancelled]);
+    $weekCount = nearNowWeek($doctor)['count'] - 1;
 
     $command = $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
-        ->expectsOutputToContain('drg. Uji Satu — Cabang Uji Satu: 95 sesi baru 17/11–22/11 (08:00–16:00 WIB). 1 slot dilewati karena sudah ada sesi.')
-        ->expectsOutputToContain('Sesi dibuat: 99; dokter dilewati: 0.');
+        ->expectsOutputToContain(nearNowWeekLine($doctor, 'Cabang Uji Satu', $weekCount).' 1 slot dilewati karena sudah ada sesi.')
+        ->expectsOutputToContain('Sesi dibuat: '.(5 + $weekCount).'; dokter dilewati: 0.');
     expect($command->run())->toBe(0);
 
-    $wednesday = PracticeSchedule::query()->where('day_of_week', 3)->where('start_time', '08:00:00')->sole();
-    expect(AppointmentSession::query()->where('practice_schedule_id', $wednesday->id)->count())->toBe(15)
-        ->and(AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', '2026-11-18 02:00:00')->count())->toBe(1)
+    $thursday = PracticeSchedule::query()->where('day_of_week', 4)->where('start_time', $thursdayStart.':00')->sole();
+    expect(AppointmentSession::query()->where('practice_schedule_id', $thursday->id)->count())->toBe(nearNowProfile($doctor)['days'][4][0][1] - 1)
+        ->and(AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', $slotStart->toDateTimeString())->count())->toBe(1)
         ->and($existing->fresh()?->practice_schedule_id)->toBeNull();
 });
 
-it('D-235: jadwal penuh identik yang nonaktif dipakai ulang tanpa diaktifkan', function () {
+it('D-235, D-393: jadwal pola identik yang nonaktif dipakai ulang tanpa diaktifkan', function () {
     $branch = Branch::factory()->create();
     $doctor = nearNowDoctorWithPair($branch);
+    [$start, $count] = nearNowProfile($doctor)['days'][4][0];
     $identical = PracticeSchedule::factory()->create([
-        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 4, 'start_time' => '08:00:00',
-        'end_time' => '16:00:00', 'session_duration_minutes' => 30, 'default_capacity' => 3, 'is_active' => false,
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 4, 'start_time' => $start.':00',
+        'end_time' => CarbonImmutable::parse($start)->addHours($count)->format('H:i:s'), 'session_duration_minutes' => 60, 'default_capacity' => 3, 'is_active' => false,
     ]);
     $before = $identical->fresh()?->toArray();
 
     nearNowRun();
 
     expect($identical->fresh()?->toArray())->toBe($before)
-        ->and(PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', 4)->count())->toBe(1)
-        ->and(PracticeSchedule::query()->count())->toBe(7)
-        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->count())->toBe(16)
-        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->pluck('capacity')->unique()->values()->all())->toEqual([5]);
+        ->and(PracticeSchedule::query()->where('doctor_id', $doctor->id)->where('day_of_week', 4)->count())->toBe(count(nearNowProfile($doctor)['days'][4]))
+        ->and(PracticeSchedule::query()->count())->toBe(1 + nearNowWeek($doctor)['blocks'])
+        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->count())->toBe($count)
+        ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->pluck('capacity')->unique()->values()->all())->toEqual([1]);
 });
 
 it('D-233: DatabaseSeeder tidak memanggil seeder ini', function () {

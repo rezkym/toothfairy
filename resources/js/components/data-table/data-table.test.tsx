@@ -3,6 +3,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react';
 import type { ComponentProps } from 'react';
@@ -34,6 +35,11 @@ vi.mock('@inertiajs/react', () => ({
             {children}
         </a>
     ),
+}));
+
+// jsdom tidak punya canvas; animasi Lottie (D-305) diganti kotak kosong.
+vi.mock('lottie-react', () => ({
+    LottieLight: () => <svg data-test="lottie-stub" />,
 }));
 
 type Person = { id: number; name: string; status: string };
@@ -86,6 +92,7 @@ type HarnessProps = {
     testId?: string;
     pagination?: { label: string; testId?: string };
     showSortSelect?: boolean;
+    layout?: 'viewport' | 'container';
     rowClick?: (person: Person) => void;
 };
 
@@ -97,6 +104,7 @@ function Harness({
     testId = 'people-table',
     pagination,
     showSortSelect,
+    layout,
     rowClick,
 }: HarnessProps) {
     const table = useDataTable({
@@ -117,6 +125,7 @@ function Harness({
             data-test={testId}
             pagination={pagination}
             showSortSelect={showSortSelect}
+            layout={layout}
             emptyState={<p data-test="people-empty">Belum ada pasien.</p>}
             rowProps={(person) => ({
                 'data-test': `person-${person.id}`,
@@ -276,7 +285,7 @@ describe('keadaan kosong (D-273)', () => {
         expect(checkbox.hasAttribute('disabled')).toBe(true);
     });
 
-    it('D-290: halaman di luar batas (last_page > 1): paginasi tetap tampil di bawah tabel kosong, tombol maju nonaktif, nomor halaman terakhir menjadi jalan kembali', () => {
+    it('D-290: halaman di luar batas (last_page > 1): paginasi tetap tampil di bawah tabel kosong, tombol maju nonaktif, "Ke halaman terakhir" menjadi jalan kembali', () => {
         renderAt('/staff/people?page=99', {
             rows: [],
             paginator: OUT_OF_RANGE_PAGINATOR,
@@ -290,7 +299,10 @@ describe('keadaan kosong (D-273)', () => {
         const navigation = screen.getByRole('navigation', {
             name: 'Halaman daftar pasien',
         });
-        expect(navigation.getAttribute('data-test')).toBe('people-pagination');
+        expect(
+            navigation.closest('[data-test="people-pagination"]'),
+        ).not.toBeNull();
+        expect(byTest('people-pagination').textContent).toContain('0 dari 41');
         expect(
             (
                 within(navigation).getByRole('button', {
@@ -306,14 +318,46 @@ describe('keadaan kosong (D-273)', () => {
             ).disabled,
         ).toBe(false);
 
+        // Tanpa nomor halaman (D-304): jalan kembali = "Ke halaman terakhir".
         fireEvent.click(
-            within(navigation).getByRole('button', { name: 'Ke halaman 3' }),
+            within(navigation).getByRole('button', {
+                name: 'Ke halaman terakhir',
+            }),
         );
 
         expect(get).toHaveBeenCalledTimes(1);
         expect(get.mock.calls[0][0]).toBe('/staff/people');
         // per_page 20 bukan bawaan (10), jadi ikut ditulis ke URL (D-286 (1)).
         expect(get.mock.calls[0][1]).toEqual({ per_page: '20', page: '3' });
+    });
+
+    // Jalan kembali di bawah 768px (tombol « » tersembunyi): "Ke halaman sebelumnya" dari halaman di luar batas mendarat di
+    // halaman terakhir, karena TanStack `setPageIndex` menjepit indeks ke `pageCount - 1` (`pageCount` = `last_page`)
+    // (D-304, tinjauan R1). Perilaku bawaan TanStack; test ini mengunci saja.
+    it('D-290, D-304: dari ?page=99 (last_page 12) "Ke halaman sebelumnya" mengirim page=12 (dijepit ke halaman terakhir), jalan kembali di bawah 768px', () => {
+        renderAt('/staff/people?page=99', {
+            rows: [],
+            paginator: {
+                meta: {
+                    current_page: 99,
+                    per_page: 10,
+                    last_page: 12,
+                    from: null,
+                    to: null,
+                    total: 112,
+                },
+                links: { prev: '/staff/people?page=98', next: null },
+            },
+            pagination: { label: 'Halaman daftar pasien' },
+        });
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke halaman sebelumnya' }),
+        );
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get.mock.calls[0][0]).toBe('/staff/people');
+        expect(get.mock.calls[0][1]).toEqual({ page: '12' });
     });
 
     it('D-290: satu halaman (last_page = 1) atau nol baris: paginasi tetap tampil (tombol nonaktif, "0 dari 0"); tanpa paginator: tidak ada paginasi', () => {
@@ -352,12 +396,10 @@ describe('keadaan kosong (D-273)', () => {
                 ).disabled,
             ).toBe(true);
         }
-        expect(
-            within(navigation)
-                .getByRole('button', { name: 'Ke halaman 1' })
-                .getAttribute('aria-current'),
-        ).toBe('page');
-        expect(byTest('people-table-info').textContent).toContain('0 dari 0');
+        expect(byTest('people-pagination').textContent).toContain('0 dari 0');
+        expect(byTest('people-pagination').textContent).toContain(
+            'Halaman 1 dari 1',
+        );
 
         cleanup();
         renderAt('/staff/people', { rows: [] });
@@ -807,7 +849,7 @@ describe('paginasi', () => {
         },
     };
 
-    it('D-291, D-294: bar info di atas tabel (rentang, "Baris per halaman") dan paginasi bernomor di bawahnya, label dan data-test dari prop', () => {
+    it('D-304, D-331: baris bawah di bawah tabel hanya rentang kiri dan "Halaman x dari y" + empat tombol di kanan; tidak ada "Baris per halaman" di bawah dan tidak ada bar info di atas', () => {
         renderAt('/staff/people?page=2', {
             paginator,
             pagination: {
@@ -819,31 +861,42 @@ describe('paginasi', () => {
         const nav = screen.getByRole('navigation', {
             name: 'Halaman daftar pasien',
         });
-        expect(nav.getAttribute('data-test')).toBe('people-pagination');
-        // Rentang pindah ke bar info `{id}-info` di atas tabel, tidak lagi di dalam navigasi paginasi.
-        expect(nav.textContent).not.toContain('21–40 dari 55');
-        const info = byTest('people-table-info');
+        const bottom = byTest('people-pagination');
+        expect(bottom.contains(nav)).toBe(true);
         expect(
-            info.querySelector('[data-slot="pagination-range"]')?.textContent,
+            bottom.querySelector('[data-slot="pagination-range"]')?.textContent,
         ).toBe('21–40 dari 55');
-        expect(info.textContent).toContain('Baris per halaman');
+        // D-331: pemilih jumlah baris pindah ke baris atas tabel.
+        expect(bottom.textContent).not.toContain('Baris per halaman');
+        expect(bottom.querySelector('[role="combobox"]')).toBeNull();
         expect(
-            info.compareDocumentPosition(byTest('people-table')) &
+            nav.querySelector('[data-slot="pagination-page"]')?.textContent,
+        ).toBe('Halaman 2 dari 3');
+        // Seluruh baris bawah di bawah tabel; bar info (`{tabel}-info`) tidak ada lagi.
+        expect(
+            byTest('people-table').compareDocumentPosition(bottom) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
+        expect(document.querySelector('[data-test$="-info"]')).toBeNull();
         expect(
-            byTest('people-table').compareDocumentPosition(nav) &
-                Node.DOCUMENT_POSITION_FOLLOWING,
-        ).toBeTruthy();
-
-        expect(
-            within(nav)
-                .getByRole('button', { name: 'Ke halaman 2' })
-                .getAttribute('aria-current'),
-        ).toBe('page');
+            document.querySelectorAll('[data-slot="pagination-range"]'),
+        ).toHaveLength(1);
     });
 
-    it('D-294: tombol paginasi mengirim halaman lewat router.get (bukan tautan); pindah ke halaman berikutnya dan nomor halaman', () => {
+    it('D-304: tanpa testId, data-test baris bawah = "{data-test tabel}-pagination"', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination: { label: 'Halaman daftar pasien' },
+        });
+
+        expect(
+            byTest('people-table-pagination').querySelector(
+                '[data-slot="pagination-range"]',
+            )?.textContent,
+        ).toBe('21–40 dari 55');
+    });
+
+    it('D-294, D-304: tombol paginasi mengirim halaman lewat router.get (bukan tautan); berikutnya, sebelumnya, pertama, terakhir', () => {
         renderAt('/staff/people?page=2&q=siti', {
             paginator,
             pagination: { label: 'Halaman daftar pasien' },
@@ -869,7 +922,7 @@ describe('paginasi', () => {
         });
 
         fireEvent.click(
-            within(nav).getByRole('button', { name: 'Ke halaman 1' }),
+            within(nav).getByRole('button', { name: 'Ke halaman pertama' }),
         );
         // Halaman 1 tidak ditulis ke URL.
         expect(get.mock.calls[1][1]).toEqual({ q: 'siti', per_page: '20' });
@@ -882,6 +935,269 @@ describe('paginasi', () => {
 
         renderAt('/staff/people', { paginator });
         expect(screen.queryByRole('navigation')).toBeNull();
+    });
+});
+
+// Harapan: D-304 (3): baris atas tabel hanya berisi "Urutkan menurut" (ponsel) dan ringkasan pilihan; tanpa wadah kosong yang
+// memakan jarak. Ringkasan di atas hanya pada tabel berpaginasi; antrean (tanpa paginator) tetap di bawah tabel.
+describe('baris atas tabel (D-304 (3))', () => {
+    const paginator = {
+        meta: {
+            current_page: 1,
+            per_page: 10,
+            last_page: 2,
+            from: 1,
+            to: 2,
+            total: 12,
+        },
+        links: { prev: null, next: '/staff/people?page=2' },
+    };
+    const pagination = { label: 'Halaman daftar pasien' };
+
+    function top(): HTMLElement | null {
+        return document.querySelector<HTMLElement>(
+            '[data-slot="data-table-top"]',
+        );
+    }
+
+    it('tabel berpaginasi berkotak pilih: ringkasan dan "Urutkan menurut" di baris atas, di atas tabel', () => {
+        renderAt('/staff/people', { paginator, pagination });
+
+        expect(top()).not.toBeNull();
+        expect(top()?.textContent).toContain('0 dari 2 baris dipilih');
+        expect(
+            top()?.querySelector('[role="combobox"]')?.textContent,
+        ).toContain('Urutan bawaan');
+        expect(
+            top()!.compareDocumentPosition(byTest('people-table')) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(document.querySelector('[data-test$="-info"]')).toBeNull();
+    });
+
+    it('tanpa kotak pilih: baris atas memuat "Urutkan menurut" (hanya ponsel) dan "Baris per halaman", tanpa ringkasan (D-331)', () => {
+        renderAt('/staff/people', {
+            paginator,
+            pagination,
+            selectable: false,
+        });
+
+        expect(top()).not.toBeNull();
+        expect(top()?.textContent).not.toContain('baris dipilih');
+        expect(
+            within(top()!)
+                .getByRole('combobox', { name: 'Urutkan menurut' })
+                .closest('.md\\:hidden'),
+        ).not.toBeNull();
+        expect(
+            within(top()!).getByLabelText('Baris per halaman'),
+        ).not.toBeNull();
+    });
+
+    it('dengan ringkasan pilihan: ringkasan di baris sendiri tepat di atas tabel, sesudah kontrol (D-331)', () => {
+        renderAt('/staff/people', { paginator, pagination });
+
+        const summary = byTest('people-table-selection');
+        const perPage = within(top()!).getByLabelText('Baris per halaman');
+
+        expect(top()?.contains(summary)).toBe(true);
+        expect(
+            perPage.compareDocumentPosition(summary) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('tanpa baris atau showSortSelect false: baris atas tetap dirender karena memuat "Baris per halaman", tanpa "Urutkan menurut" (D-331)', () => {
+        renderAt('/staff/people', { paginator, pagination, rows: [] });
+        expect(top()).not.toBeNull();
+        expect(
+            within(top()!).getByLabelText('Baris per halaman'),
+        ).not.toBeNull();
+        expect(
+            within(top()!).queryByRole('combobox', {
+                name: 'Urutkan menurut',
+            }),
+        ).toBeNull();
+        cleanup();
+
+        renderAt('/staff/people', {
+            paginator,
+            pagination,
+            selectable: false,
+            showSortSelect: false,
+        });
+        expect(top()).not.toBeNull();
+        expect(
+            within(top()!).queryByRole('combobox', {
+                name: 'Urutkan menurut',
+            }),
+        ).toBeNull();
+        expect(
+            within(top()!).getByLabelText('Baris per halaman'),
+        ).not.toBeNull();
+    });
+
+    it('antrean (tanpa paginator): ringkasan tetap di bawah tabel, "Urutkan menurut" di atas tanpa baris atas', () => {
+        renderAt('/staff/people', {});
+
+        expect(top()).toBeNull();
+        expect(
+            byTest('people-table').compareDocumentPosition(
+                byTest('people-table-selection'),
+            ) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+});
+
+// Harapan: D-331 (keputusan user 2 Des 2026): "Baris per halaman" ada di baris atas tabel, di kiri (urutan DOM: "Urutkan
+// menurut" hanya ponsel, lalu "Baris per halaman"); mengganti nilainya mengirim per_page dan kembali ke halaman 1 (perilaku
+// lama D-286, D-304). Halaman dengan beberapa tabel: tiap tabel punya pemilihnya sendiri dengan kunci daftarnya.
+describe('baris per halaman di baris atas tabel (D-331)', () => {
+    const paginator = {
+        meta: {
+            current_page: 3,
+            per_page: 10,
+            last_page: 5,
+            from: 21,
+            to: 30,
+            total: 46,
+        },
+        links: { prev: null, next: null },
+    };
+    const pagination = { label: 'Halaman daftar pasien' };
+
+    function top(): HTMLElement {
+        return document.querySelector<HTMLElement>(
+            '[data-slot="data-table-top"]',
+        )!;
+    }
+
+    function pick(scope: HTMLElement, option: string): void {
+        fireEvent.keyDown(within(scope).getByLabelText('Baris per halaman'), {
+            key: 'Enter',
+        });
+        fireEvent.keyDown(screen.getByRole('option', { name: option }), {
+            key: 'Enter',
+        });
+    }
+
+    it('"Baris per halaman" ada di baris atas, di atas tabel, dan tidak ada di baris bawah', () => {
+        renderAt('/staff/people?page=3', {
+            paginator,
+            pagination: { ...pagination, testId: 'people-pagination' },
+        });
+
+        const perPage = within(top()).getByLabelText('Baris per halaman');
+
+        expect(
+            perPage.compareDocumentPosition(byTest('people-table')) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            within(byTest('people-pagination')).queryByLabelText(
+                'Baris per halaman',
+            ),
+        ).toBeNull();
+        expect(screen.getAllByLabelText('Baris per halaman')).toHaveLength(1);
+    });
+
+    it('urutan DOM di baris atas: "Urutkan menurut" (ponsel) lalu "Baris per halaman"', () => {
+        renderAt('/staff/people?page=3', { paginator, pagination });
+
+        const sort = within(top()).getByRole('combobox', {
+            name: 'Urutkan menurut',
+        });
+        const perPage = within(top()).getByLabelText('Baris per halaman');
+
+        expect(
+            sort.compareDocumentPosition(perPage) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('mengganti nilainya mengirim per_page dan kembali ke halaman 1 (kunci lain terbawa)', () => {
+        renderAt('/staff/people?page=3&q=siti', { paginator, pagination });
+
+        pick(top(), '25');
+
+        expect(get).toHaveBeenCalledWith(
+            '/staff/people',
+            { q: 'siti', per_page: '25' },
+            { preserveState: true, preserveScroll: true },
+        );
+    });
+
+    it('antrean (tanpa paginator) tidak punya "Baris per halaman"', () => {
+        renderAt('/staff/people', {});
+
+        expect(screen.queryByLabelText('Baris per halaman')).toBeNull();
+    });
+
+    it('halaman multi-tabel: tiap tabel punya "Baris per halaman" sendiri dengan kunci daftarnya', () => {
+        const first = {
+            page: 'first_page',
+            sort: 'first_sort',
+            direction: 'first_direction',
+            perPage: 'first_per_page',
+        };
+        const second = {
+            page: 'second_page',
+            sort: 'second_sort',
+            direction: 'second_direction',
+            perPage: 'second_per_page',
+        };
+        pageState.url = '/staff/people?first_page=2&second_per_page=20';
+        render(
+            <>
+                <Harness
+                    testId="first-table"
+                    keys={first}
+                    paginator={paginator}
+                    pagination={{ label: 'Halaman daftar pertama' }}
+                />
+                <Harness
+                    testId="second-table"
+                    keys={second}
+                    paginator={paginator}
+                    pagination={{ label: 'Halaman daftar kedua' }}
+                />
+            </>,
+        );
+
+        const scopes = Array.from(
+            document.querySelectorAll<HTMLElement>(
+                '[data-slot="data-table-top"]',
+            ),
+        );
+        expect(scopes).toHaveLength(2);
+        expect(screen.getAllByLabelText('Baris per halaman')).toHaveLength(2);
+
+        pick(scopes[0], '25');
+        expect(get).toHaveBeenLastCalledWith(
+            '/staff/people',
+            { second_per_page: '20', first_per_page: '25' },
+            expect.anything(),
+        );
+
+        pick(scopes[1], '40');
+        expect(get).toHaveBeenLastCalledWith(
+            '/staff/people',
+            { first_page: '2', second_per_page: '40' },
+            expect.anything(),
+        );
+    });
+
+    it('mode container (D-330): baris atas memakai varian @table: (bukan md:) untuk "Urutkan menurut"; pemilih jumlah baris tetap ada', () => {
+        renderAt('/staff/people', {
+            paginator,
+            pagination,
+            layout: 'container',
+        });
+
+        expect(top().className).not.toMatch(/(^|\s)md:/);
+        expect(
+            within(top()).getByLabelText('Baris per halaman'),
+        ).not.toBeNull();
     });
 });
 
@@ -988,5 +1304,188 @@ describe('dua tabel pada satu halaman', () => {
             },
             expect.anything(),
         );
+    });
+});
+
+// Harapan: D-330 (opsi `layout="container"`: bentuk ringkas mengikuti lebar kolom DataTable, bukan lebar layar; tanpa opsi
+// semua kelas tetap seperti D-255/D-265/D-304).
+describe('layout container (D-330)', () => {
+    const paginator = {
+        meta: {
+            current_page: 2,
+            per_page: 10,
+            last_page: 3,
+            from: 11,
+            to: 20,
+            total: 25,
+        },
+        links: { prev: null, next: null },
+    };
+    const pagination = { label: 'Halaman daftar pasien' };
+
+    function root(): HTMLElement {
+        return byTest('people-table').closest('.space-y-3') as HTMLElement;
+    }
+
+    function tokensOf(element: Element): string[] {
+        return [element, ...Array.from(element.querySelectorAll('*'))].flatMap(
+            (node) => Array.from(node.classList),
+        );
+    }
+
+    it('tanpa opsi: akar bukan container dan tidak ada kelas container di seluruh DataTable', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+        });
+
+        expect(root().classList.contains('@container')).toBe(false);
+        expect(
+            tokensOf(root()).filter((token) => token.startsWith('@')),
+        ).toEqual([]);
+        expect(byTest('people-table').classList.contains('md:table')).toBe(
+            true,
+        );
+    });
+
+    it('layout "container": akar menjadi container query dan tabel, judul, dan sel memakai `@table:` tanpa `md:`', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+            layout: 'container',
+        });
+
+        expect(root().classList.contains('@container')).toBe(true);
+        const table = byTest('people-table');
+        // Tombol "Lihat ..." (Button kit) dan Select kit boleh membawa kelas `md:` miliknya sendiri; yang diuji hanya bagian tabel.
+        for (const element of Array.from(
+            table.querySelectorAll(
+                '[data-slot="table"], thead, tbody, tr, th, td',
+            ),
+        ).concat(table)) {
+            expect(
+                Array.from(element.classList).filter((token) =>
+                    /^(md|lg|max-md):/.test(token),
+                ),
+            ).toEqual([]);
+        }
+        expect(table.classList.contains('@table:table')).toBe(true);
+        expect(byTest('person-1').classList.contains('@table:table-row')).toBe(
+            true,
+        );
+    });
+
+    it('layout "container": tombol urut di judul tersembunyi di bawah ambang, judul teks tampil di bawah ambang, "Urutkan menurut" hanya di bawah ambang', () => {
+        renderAt('/staff/people', { layout: 'container' });
+
+        const button = screen.getByRole('button', { name: 'Urutkan Pasien' });
+        expect(button.classList.contains('@max-table:hidden')).toBe(true);
+        expect(button.classList.contains('max-md:hidden')).toBe(false);
+        expect(
+            screen
+                .getByRole('columnheader', { name: /Pasien/ })
+                .querySelector('.\\@table\\:hidden')?.textContent,
+        ).toBe('Pasien');
+        const select = screen.getByRole('combobox', {
+            name: 'Urutkan menurut',
+        });
+        expect(select.closest('.\\@table\\:hidden')).not.toBeNull();
+        expect(select.closest('.md\\:hidden')).toBeNull();
+    });
+
+    it('layout "container": baris atas memakai `@table:` (bukan `md:`) dan tetap tampil di atas ambang karena memuat "Baris per halaman" (D-331)', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+            layout: 'container',
+        });
+
+        const top = document.querySelector<HTMLElement>(
+            '[data-slot="data-table-top"]',
+        ) as HTMLElement;
+        expect(
+            Array.from(top.classList).filter((token) =>
+                /^(md|lg|max-md):/.test(token),
+            ),
+        ).toEqual([]);
+        expect(top.classList.contains('@table:hidden')).toBe(false);
+        expect(top.classList.contains('md:hidden')).toBe(false);
+        expect(within(top).getByLabelText('Baris per halaman')).not.toBeNull();
+    });
+
+    it('layout "container": baris bawah paginasi selalu dua baris (tanpa pola satu baris `md:`), « » tetap mulai 768px', () => {
+        renderAt('/staff/people?page=2', {
+            paginator,
+            pagination,
+            selectable: false,
+            layout: 'container',
+        });
+
+        const bar = byTest('people-table-pagination');
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar pasien',
+        });
+
+        // D-331: tanpa "Baris per halaman" di bawah, baris bawah = rentang lalu nav (tanpa kelompok pembungkus).
+        expect(bar.children).toHaveLength(2);
+        expect(bar.children[1]).toBe(nav);
+        expect(nav.classList.contains('md:w-auto')).toBe(false);
+        expect(nav.classList.contains('w-full')).toBe(true);
+        expect(
+            screen
+                .getByRole('button', { name: 'Ke halaman pertama' })
+                .classList.contains('md:inline-flex'),
+        ).toBe(true);
+    });
+
+    it('tanpa opsi: baris bawah paginasi tetap pola D-304 (satu baris mulai 768px)', () => {
+        renderAt('/staff/people?page=2', { paginator, pagination });
+
+        const bar = byTest('people-table-pagination');
+        const nav = screen.getByRole('navigation', {
+            name: 'Halaman daftar pasien',
+        });
+        // D-331: satu baris mulai 768px: rentang di kiri, nav (halaman + tombol) di kanan, tanpa kelompok pembungkus.
+        expect(bar.children).toHaveLength(2);
+        expect(bar.children[1]).toBe(nav);
+        expect(nav.classList.contains('md:w-auto')).toBe(true);
+        expect(nav.classList.contains('md:justify-end')).toBe(true);
+    });
+});
+
+// Harapan: D-305 (animasi Lottie dekoratif di atas kalimat kosong, semua Data Table termasuk tanpa paginator; tabel berisi
+// tidak memakainya) dan D-240 (1) (gerak berkurang tidak diterapkan).
+describe('animasi tabel kosong (D-305)', () => {
+    const ANIMATION = '[data-slot="table-empty-animation"]';
+
+    it('tabel kosong: animasi dekoratif aria-hidden tampil, kalimat kosong tetap ada', async () => {
+        renderAt('/staff/people', { rows: [], selectable: false });
+
+        await waitFor(() => byTest('lottie-stub'));
+        const animation = document.querySelector(ANIMATION);
+        expect(animation?.getAttribute('aria-hidden')).toBe('true');
+        expect(animation?.className).toContain('size-28');
+        expect(animation?.className).toContain('md:size-36');
+        expect(byTest('people-empty').textContent).toBe('Belum ada pasien.');
+    });
+
+    it('tabel berisi: tidak ada animasi', () => {
+        renderAt('/staff/people');
+
+        expect(document.querySelector(ANIMATION)).toBeNull();
+    });
+
+    it('tabel kosong tanpa paginator (pola antrean): animasi tetap tampil', async () => {
+        renderAt('/staff/people', {
+            rows: [],
+            selectable: false,
+            paginator: undefined,
+        });
+
+        await waitFor(() => byTest('lottie-stub'));
+        expect(document.querySelector(ANIMATION)).not.toBeNull();
     });
 });

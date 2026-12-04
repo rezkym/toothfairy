@@ -38,20 +38,23 @@ function assistantDelegationPage(int $width = 1440, string $query = ''): mixed
     return visit('/staff/delegations'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('ACCESS-10, design/06 §4, D-174: h1, judul, tombol utama Minta izin edit, seksi Delegasi lalu Permintaan dengan teks kosong; tanpa tombol Beri delegasi', function () {
+it('ACCESS-10, design/06 §4, D-174: h1, judul, tombol utama Minta izin edit, dua tab Delegasi lalu Permintaan dengan teks kosong per tab; tanpa tombol Beri delegasi', function () {
     assistantDelegationSetup();
 
     $page = assistantDelegationPage()
         ->assertTitleContains('Delegasi')
         ->assertScript('document.querySelector("main h1").textContent', 'Delegasi')
         ->assertSeeIn('@request-delegation-button', 'Minta izin edit')
-        ->assertSeeIn('@delegations-heading', 'Delegasi')
-        ->assertSeeIn('@delegation-requests-heading', 'Permintaan')
+        ->assertSeeIn('@delegations-tab-delegasi', 'Delegasi')
+        ->assertSeeIn('@delegations-tab-permintaan', 'Permintaan')
         ->assertSeeIn('@delegation-empty', 'Belum ada delegasi. Minta izin edit bila Anda perlu mengubah catatan medis tertentu.')
-        ->assertSeeIn('@my-delegation-request-empty', 'Belum ada permintaan delegasi.')
         ->assertMissing('@grant-delegation-button')
-        ->assertMissing('@no-doctor-option-hint');
-    expect($page->script('() => { const d = document.querySelector(\'[data-test="delegations-heading"]\'); const r = document.querySelector(\'[data-test="delegation-requests-heading"]\'); return Boolean(d.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
+        ->assertMissing('@no-doctor-option-hint')
+        ->assertMissing('@delegations-tab-delegasi-pill')
+        ->assertMissing('@delegations-tab-permintaan-pill');
+    $page->click('@delegations-tab-permintaan')
+        ->assertSeeIn('@my-delegation-request-empty', 'Belum ada permintaan delegasi.');
+    expect($page->script('() => { const d = document.querySelector(\'[data-test="delegations-tab-delegasi"]\'); const r = document.querySelector(\'[data-test="delegations-tab-permintaan"]\'); return Boolean(d.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
 });
 
 it('design/03 §2.1, D-174: item Delegasi tampil untuk asisten di grup Dokter tanpa Asisten dan tanpa badge, aktif di halamannya', function () {
@@ -95,16 +98,20 @@ it('ACCESS-10, D-173, D-174, design/04 §5.2: tabel delegasi milik asisten (dokt
     $approved = $request(['status' => DelegationRequestStatus::Approved]);
     $pending = $request(['requested_fields' => [], 'can_manage_visibility' => true]);
 
+    // D-333: judul kolom dan tombol urut terlihat di bentuk tabel (layar ≥768px).
+    assistantDelegationPage(1600)->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Dokter"]', 'Dokter');
+
     $page = assistantDelegationPage();
-    $page->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Dokter"]', 'Dokter')
-        ->assertSeeIn("@delegation-{$mine->id}", 'drg. Rina')
+    $page->assertSeeIn("@delegation-{$mine->id}", 'drg. Rina')
         ->assertSeeIn("@delegation-{$mine->id}-fields", 'Keluhan')
         ->assertSeeIn("@delegation-{$mine->id}-branch", 'Cabang Makassar')
         ->assertSeeIn("@delegation-{$mine->id}-valid-until", '20 Nov 2036, 17.00 WITA')
         ->assertSeeIn("@delegation-{$mine->id}-status", 'Aktif')
         ->assertSeeIn("@delegation-{$revoked->id}-status", 'Dicabut')
         ->assertMissing("@revoke-delegation-{$mine->id}")
-        ->assertDontSee('Asisten Lain')
+        ->assertDontSee('Asisten Lain');
+    // D-333: daftar permintaan ada di tab Permintaan.
+    $page->click('@delegations-tab-permintaan')
         ->assertSeeIn("@my-delegation-request-{$pending->id}-doctor", 'drg. Rina')
         ->assertSeeIn("@my-delegation-request-{$pending->id}-fields", 'Boleh mengatur apa yang dilihat pasien')
         ->assertSeeIn("@my-delegation-request-{$pending->id}-valid-until", '20 Nov 2036, 17.00 WITA')
@@ -153,7 +160,9 @@ it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter
         ->and($request->can_manage_visibility)->toBeFalse()
         ->and($request->reason)->toBe('Membantu melengkapi diagnosis.')
         ->and($request->requested_valid_until->equalTo(CarbonImmutable::parse('2036-11-20 09:00:00', 'UTC')))->toBeTrue();
-    $page->assertSeeIn("@my-delegation-request-{$request->id}-status", 'Menunggu')
+    $page->assertSeeIn('@delegations-tab-permintaan-pill', '1')
+        ->click('@delegations-tab-permintaan')
+        ->assertSeeIn("@my-delegation-request-{$request->id}-status", 'Menunggu')
         ->assertSeeIn("@my-delegation-request-{$request->id}-fields", 'Diagnosis');
 });
 
@@ -241,5 +250,12 @@ it('NFR-01, design/03 §6, design/04 §1/§8.2, K1: tanpa scroll horizontal di 3
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="save-delegation-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="field-option-complaint"]\').closest("div").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(44, "lebar {$width}");
+    }
+
+    // D-333: tab Permintaan (catatan penolakan panjang) juga tanpa scroll horizontal.
+    $page = visit('/staff/delegations?tab=permintaan');
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} (Permintaan)");
     }
 });

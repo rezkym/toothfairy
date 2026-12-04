@@ -23,8 +23,8 @@ use App\Models\Visit;
  * keyboard dan K1 (08 §3 [D-111]).
  */
 const CHANGE_REQUEST_SHEET = '[data-test="change-request-sheet"]';
-// D-291, D-294: rentang di bar info atas tabel; tombol paginasi bernomor di `change-request-pagination`.
-const CHANGE_REQUEST_RANGE = '[data-test="change-request-table-info"] [data-slot="pagination-range"]';
+// D-291, D-294: rentang di baris bawah tabel; tombol paginasi di `change-request-pagination`.
+const CHANGE_REQUEST_RANGE = '[data-test="change-request-pagination"] [data-slot="pagination-range"]';
 const CHANGE_REQUEST_PAGINATION = '[data-test="change-request-pagination"]';
 const REJECT_CHANGE_REQUEST_DIALOG = '[data-test="reject-change-request-dialog"]';
 
@@ -90,7 +90,7 @@ it('MED-04, design/06 §4, design/03 §2.1/§7, D-177 b/d, D-288: dokter — jud
     $page->assertTitleContains('Permintaan perubahan')
         ->assertScript('document.querySelector("main h1").textContent', 'Permintaan perubahan')
         ->assertSeeIn('nav[aria-label="Status permintaan perubahan"] a[aria-current="page"]', 'Menunggu')
-        // D-288: teks "2 permintaan" dihapus; jumlah tetap terbaca di rentang bar info.
+        // D-288: teks "2 permintaan" dihapus; jumlah tetap terbaca di rentang baris bawah.
         ->assertSeeIn(CHANGE_REQUEST_RANGE, '1–2 dari 2')
         ->assertCount('[data-test="change-request-table"] tbody tr', 2)
         ->assertSeeIn("@change-request-{$pending->id}", 'Siti Aminah')
@@ -306,7 +306,7 @@ it('design/06 §4 (asisten melihat pengajuannya sendiri beserta alasan penolakan
         ->assertNoJavaScriptErrors();
 });
 
-it('design/04 §7.4, D-176 b, D-177 b/f, D-286, D-294: paginator bawaan 10 — rentang "1–10 dari 21" di bar info, "Ke halaman berikutnya" ke halaman 2 dengan status tetap di URL', function () {
+it('design/04 §7.4, D-176 b, D-177 b/f, D-286, D-294: paginator bawaan 10 — rentang "1–10 dari 21" di baris bawah, "Ke halaman berikutnya" ke halaman 2 dengan status tetap di URL', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     foreach (range(1, 21) as $minute) {
         changeRequestFor($record, $assistant, ['created_at' => now()->subMinutes($minute)]);

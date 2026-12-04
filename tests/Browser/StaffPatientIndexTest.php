@@ -42,8 +42,8 @@ function patientIndexAssistantOf(User $doctorUser): User
     return User::factory()->assistantOf($doctorUser->doctor, $doctorUser->doctor->branches()->sole())->withCurrentConsent()->create();
 }
 
-// D-291: rentang "1–10 dari N" di bar info atas tabel; D-294: paginasi bernomor di nav "Halaman daftar pasien".
-const PATIENT_INDEX_RANGE = '[data-test="patient-table-info"] [data-slot="pagination-range"]';
+// D-291: rentang "1–10 dari N" di baris bawah tabel; D-294: paginasi di nav "Halaman daftar pasien".
+const PATIENT_INDEX_RANGE = '[data-test="patient-table-pagination"] [data-slot="pagination-range"]';
 const PATIENT_INDEX_PAGINATION = 'nav[aria-label="Halaman daftar pasien"]';
 
 function patientIndexPage(string $query = '', int $width = 1440): mixed
@@ -62,7 +62,7 @@ it('design/06 §4, AUTH-18 [D-133 butir 1, 2, 4], D-255, D-287, D-288: h1 "Pasie
         ->assertAttribute('#patient-search', 'placeholder', 'Nama, nomor HP, No. RM, atau NIK')
         ->assertSeeIn('@patient-walk-in-button', 'Daftar walk-in')
         ->assertPresent('@patient-table')
-        // D-288: teks "2 pasien" dihapus; jumlah tetap terbaca di rentang bar info.
+        // D-288: teks "2 pasien" dihapus; jumlah tetap terbaca di rentang baris bawah.
         ->assertSeeIn(PATIENT_INDEX_RANGE, '1–2 dari 2')
         ->assertMissing('@patient-prompt');
 
@@ -125,7 +125,7 @@ it('AUTH-18, D-132 [D-133 butir 5–7], D-287, D-288: hasil cari seluruh klinik 
     $page->click("@view-patient-{$own->id}")->assertPathIs("/staff/patients/{$own->id}");
 });
 
-it('08-testing §5A, design/07 §5, D-114, D-287, D-291: alur keyboard saja — cari dengan Enter, Tab lewat Reset dan "Baris per halaman" ke tautan nama lalu "Lihat", Enter membuka detail', function () {
+it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
     [, $own] = patientIndexFixture();
 
     $page = patientIndexPage();
@@ -136,17 +136,19 @@ it('08-testing §5A, design/07 §5, D-114, D-287, D-291: alur keyboard saja — 
         ->assertQueryStringHas('q', 'Siti')
         ->assertSeeIn(PATIENT_INDEX_RANGE, '1–2 dari 2');
 
-    // Urutan Tab mengikuti urutan tampilan (D-291): kolom cari → "Reset" (tampil karena ada kata cari; tanpa tombol "Cari",
-    // D-287) → "Baris per halaman" di bar info → tombol urut "Pasien" → nama → "Lihat" (satu per satu).
-    $page->script("() => document.getElementById('patient-search').focus()");
-    $page->keys('#patient-search', ['Tab'])->assertScript('document.activeElement.dataset.test', 'patient-toolbar-reset')
+    // Urutan Tab mengikuti urutan tampilan (D-331, halaman tanpa filter): "Baris per halaman" (kiri) → "Reset" (tampil karena ada
+    // kata cari; di kiri kolom cari) → kolom cari (kanan) → tombol urut "Pasien" → nama → "Lihat". Harapan letak lama
+    // (kolom cari → Reset → …, dan "Baris per halaman" sesudah "Lihat") diubah atas izin user, D-331.
+    $page->script("() => document.querySelector('[data-slot=\"data-table-per-page\"] [role=\"combobox\"]').focus()");
+    $page->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])->assertScript('document.activeElement.dataset.test', 'patient-toolbar-reset')
         ->assertScript('document.activeElement.textContent.trim()', 'Reset')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('@patient-toolbar-reset', ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`).textContent', 'Baris per halaman')
+    $page->keys('@patient-toolbar-reset', ['Tab'])->assertScript('document.activeElement.id', 'patient-search')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     // D-265, D-271 (4): Data Table menambah satu perhentian Tab sebelum tautan nama (tombol urut "Pasien"); tanpa kotak pilih.
-    $page->keys('[data-test="patient-table-info"] [role="combobox"]:focus', ['Tab'])
+    $page->keys('#patient-search', ['Tab'])
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Urutkan Pasien')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('button[aria-label="Urutkan Pasien"]', ['Tab'])
@@ -155,6 +157,7 @@ it('08-testing §5A, design/07 §5, D-114, D-287, D-291: alur keyboard saja — 
     $page->keys("@patient-name-link-{$own->id}", ['Tab'])
         ->assertScript('document.activeElement.dataset.test', "view-patient-{$own->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->script("() => document.querySelector('[data-test=\"view-patient-{$own->id}\"]').focus()");
     $page->keys("@view-patient-{$own->id}", ['Enter'])->assertPathIs("/staff/patients/{$own->id}");
 });
 
@@ -178,7 +181,7 @@ it('NFR-01, design/03 §6, design/04 §7, D-287, D-297: tabel ≥768px, daftar d
     }
 });
 
-it('D-255, D-286, D-291, D-294, design/04 §7.4: lebih dari 10 hasil berpaginasi — rentang di bar info, "Ke halaman berikutnya" membawa kata kunci, tanpa scroll horizontal di 390/768/1440', function () {
+it('D-255, D-286, D-291, D-294, design/04 §7.4: lebih dari 10 hasil berpaginasi — rentang di baris bawah, "Ke halaman berikutnya" membawa kata kunci, tanpa scroll horizontal di 390/768/1440', function () {
     patientIndexFixture();
     foreach (range(1, 22) as $number) {
         Patient::factory()->create(['name' => 'Daftar Panjang '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);
@@ -196,7 +199,7 @@ it('D-255, D-286, D-291, D-294, design/04 §7.4: lebih dari 10 hasil berpaginasi
 
     $page->click(PATIENT_INDEX_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
         ->assertSeeIn(PATIENT_INDEX_RANGE, '11–20 dari 22')
-        ->assertAttribute(PATIENT_INDEX_PAGINATION.' button[aria-label="Ke halaman 2"]', 'aria-current', 'page')
+        ->assertSeeIn(PATIENT_INDEX_PAGINATION, 'Halaman 2 dari 3')
         ->assertValue('#patient-search', 'Daftar Panjang');
     expect($page->script('() => new URL(location.href).searchParams.get("page")'))->toBe('2')
         ->and($page->script('() => new URL(location.href).searchParams.get("q")'))->toBe('Daftar Panjang');

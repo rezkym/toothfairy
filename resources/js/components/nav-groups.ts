@@ -28,6 +28,7 @@ import {
 } from '@/components/nav-items';
 import type { PermissionNavLeaf } from '@/components/nav-items';
 import { dashboard as staffDashboard } from '@/routes/staff';
+import { index as delegations } from '@/routes/staff/delegations';
 
 export type NavGroup = { label: string; items: NavEntry[] };
 
@@ -164,11 +165,20 @@ function practiceEntries(access: NavAccess): NavEntry[] {
 }
 
 // Asisten dan Delegasi dokter memakai `assistants.manage` (D-83, D-84, D-171); asisten dengan `medical-records.request-change`
-// melihat Delegasi sendiri tanpa induk dan tanpa badge (D-173, D-174); multi-role mendapat satu item jalur dokter.
+// melihat Delegasi sendiri tanpa induk dan tanpa badge (D-173, D-174); multi-role mendapat satu item jalur dokter. Bila ada
+// permintaan menunggu, item dokter membuka tab Permintaan (`?tab=permintaan`, tab bergaris di semua lebar, D-333); tanpa permintaan href polos.
 function doctorEntries(access: NavAccess): NavEntry[] {
     if (hasRole(access, 'doctor') && can(access, 'assistants.manage')) {
+        const pending = access.pendingDelegationRequests;
+
         return nest(assistantsNavItem, true, [
-            { ...delegationsNavItem, badge: access.pendingDelegationRequests },
+            {
+                ...delegationsNavItem,
+                ...(pending > 0
+                    ? { href: delegations({ query: { tab: 'permintaan' } }) }
+                    : {}),
+                badge: pending,
+            },
         ]);
     }
 

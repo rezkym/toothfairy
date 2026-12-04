@@ -47,8 +47,8 @@ it('D-250 (3), D-288: dokter membuka Audit log dari sidebar, melihat kalimat lin
         ->click('[data-test="nav-admin-audit-log"]')
         ->assertPathIs('/admin/audit-log')->assertNoJavaScriptErrors()
         ->assertSee('Menampilkan riwayat perubahan praktik Anda, termasuk akses rekam medis pasien yang Anda tangani tanpa isi klinis.')
-        // D-288: teks jumlah dihapus; jumlah tetap terbaca di rentang bar info (D-291).
-        ->assertSeeIn('[data-test="audit-log-table-info"] [data-slot="pagination-range"]', '1–2 dari 2')
+        // D-288: teks jumlah dihapus; jumlah tetap terbaca di rentang baris bawah (D-291).
+        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '1–2 dari 2')
         ->assertSee('Rekam medis')
         ->assertDontSee('RAHASIA')->assertDontSee('Pengaturan sistem');
 });
@@ -61,7 +61,7 @@ it('D-250 (3), D-288: asisten membuka Audit log dari sidebar, melihat kalimat li
         ->click('[data-test="nav-admin-audit-log"]')
         ->assertPathIs('/admin/audit-log')->assertNoJavaScriptErrors()
         ->assertSee('Menampilkan riwayat perubahan praktik dokter yang Anda bantu.')
-        ->assertSeeIn('[data-test="audit-log-table-info"] [data-slot="pagination-range"]', '1–1 dari 1')
+        ->assertSeeIn('[data-test="audit-log-pagination"] [data-slot="pagination-range"]', '1–1 dari 1')
         ->assertDontSee('Rekam medis')->assertDontSee('RAHASIA');
 });
 

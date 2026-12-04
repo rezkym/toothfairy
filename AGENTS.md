@@ -49,7 +49,7 @@ Pekerjaan UI tambahan:
 
 ## 4. Dilarang tanpa izin user
 
-- **Push** (dilarang), mengubah riwayat git (rebase, force, amend commit yang sudah ada), dan **merge ke `main`** (hanya atas izin user). `git init`, commit [D-22], **membuat branch**, dan **merge branch tiket ke `staging`** [D-35] sudah diizinkan — branch tiket dibuat dari `staging`, nama mengikuti `project_doc/06-code-style.md` §F5 (lihat aturan commit di bawah).
+- **Push** (dilarang), mengubah riwayat git (rebase, force, amend commit yang sudah ada), dan **merge ke `main`** (hanya atas izin user). `git init`, commit [D-22], **membuat branch**, dan **merge branch tiket ke `staging`** [D-35] sudah diizinkan — branch tiket dibuat dari `staging`, nama mengikuti `project_doc/06-code-style.md` §F5 (lihat aturan commit di bawah). Penggabungan beberapa workspace sekaligus dilakukan di branch tetap `pre-staging` (`06-code-style.md` §F5), dan merge `pre-staging` → `staging` **hanya atas izin user** [D-380]; izin D-35 (branch tiket → `staging`) tidak berubah.
 - Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` **boleh** selama tahap pengembangan [D-21]. Contoh variabel ada di `.env.example`.
 - Membaca isi folder `reference/` **selain**:
   - `reference/main_dashboard_ui_reference.png`;

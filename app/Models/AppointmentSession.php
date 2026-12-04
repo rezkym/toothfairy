@@ -52,6 +52,12 @@ class AppointmentSession extends Model
             ->exists();
     }
 
+    /** Syarat menyetujui pendaftaran ke sesi ini: sesi Dibuka dan belum lewat `ends_at` (`ApproveAppointment`, flag `can_approve`/`approve` kalender). */
+    public function isOpenForApproval(): bool
+    {
+        return $this->state === SessionState::Open && ! ClinicClock::isSessionFinished($this->ends_at);
+    }
+
     public function nextQueueNumber(): int
     {
         // Pemanggil telah mengunci sesi; nomor yang dibatalkan tidak dipakai ulang.
@@ -73,6 +79,52 @@ class AppointmentSession extends Model
             ->where('starts_at', '>=', ClinicClock::toUtc($firstDay))->where('starts_at', '<', ClinicClock::toUtc($afterLastDay))
             ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])
             ->orderBy('starts_at')->orderBy('id');
+    }
+
+    /**
+     * D-341 (Q10): sesi yang mulai hari ini atau sesudahnya, "hari ini" menurut zona cabang sesi itu (bukan zona klinik atau UTC).
+     * Sesi hari ini yang jamnya sudah lewat tetap ikut sampai hari berganti di zona cabangnya.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    public function scopeStartingFromToday(Builder $query): void
+    {
+        $this->whereStartsInBranchToday($query, untilDays: null);
+    }
+
+    /**
+     * D-384: pasangan `scopeStartingFromToday` dengan batas atas: sesi yang mulai hari ini saja ("hari ini" menurut zona cabang sesi
+     * itu), yaitu sebelum awal hari berikutnya.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    public function scopeStartingToday(Builder $query): void
+    {
+        $this->whereStartsInBranchToday($query, untilDays: 1);
+    }
+
+    /**
+     * D-384: satu-satunya tempat aturan "awal hari ini per zona cabang sesi" (tiap zona cabang punya awal hari sendiri). `$untilDays`
+     * null = tanpa batas atas; angka = sebelum awal hari ke-`$untilDays` sesudah hari ini.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    private function whereStartsInBranchToday(Builder $query, ?int $untilDays): void
+    {
+        $now = now('UTC')->toImmutable();
+
+        $query->where(function (Builder $sessions) use ($now, $untilDays): void {
+            foreach (Branch::query()->distinct()->pluck('timezone') as $timezone) {
+                $startOfToday = ClinicClock::toBranchTimezone($now, $timezone)->startOfDay();
+                $sessions->orWhere(function (Builder $local) use ($timezone, $startOfToday, $untilDays): void {
+                    $local->whereHas('branch', fn (Builder $branch) => $branch->where('timezone', $timezone))
+                        ->where('starts_at', '>=', ClinicClock::toUtc($startOfToday));
+                    if ($untilDays !== null) {
+                        $local->where('starts_at', '<', ClinicClock::toUtc($startOfToday->addDays($untilDays)));
+                    }
+                });
+            }
+        });
     }
 
     /** @param Builder<Appointment> $query */
