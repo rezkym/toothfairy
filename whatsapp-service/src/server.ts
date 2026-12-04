@@ -1,5 +1,6 @@
 import { createServer as createHttpServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import { fileURLToPath } from 'node:url';
 
 import QRCode from 'qrcode';
@@ -10,8 +11,10 @@ import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
 
 // Kontrak endpoint: 03-system-design.md §8 [DL-23]. Status HTTP, error_code,
 // batas dan perilaku idempotensi: D-196.
-const HOST = '127.0.0.1';
+const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 3001;
+// Alamat bind: IP (v4/v6) atau nama host; tanpa spasi, skema, atau port.
+const HOSTNAME_FORMAT = /^[A-Za-z0-9.-]+$/;
 const MAX_BODY_BYTES = 16 * 1024;
 const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
 const SEND_TIMEOUT_MS = 20_000;
@@ -47,8 +50,11 @@ export type ServerDeps = {
 };
 
 export type Config =
-    | { ok: true; secret: string; port: number }
-    | { ok: false; errorCode: 'secret_missing' | 'port_invalid' };
+    | { ok: true; secret: string; port: number; host: string }
+    | {
+          ok: false;
+          errorCode: 'secret_missing' | 'port_invalid' | 'host_invalid';
+      };
 
 class SendTimeoutError extends Error {
     constructor() {
@@ -70,18 +76,32 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     }
 
     const rawPort = env.PORT ?? '';
+    const port = rawPort === '' ? DEFAULT_PORT : Number(rawPort);
 
-    if (rawPort === '') {
-        return { ok: true, secret, port: DEFAULT_PORT };
-    }
-
-    const port = Number(rawPort);
-
-    if (!/^\d+$/.test(rawPort) || port < 1 || port > 65535) {
+    if (
+        rawPort !== '' &&
+        (!/^\d+$/.test(rawPort) || port < 1 || port > 65535)
+    ) {
         return { ok: false, errorCode: 'port_invalid' };
     }
 
-    return { ok: true, secret, port };
+    // D-394: kosong = bawaan 127.0.0.1; container staging memakai 0.0.0.0.
+    const rawHost = env.HOST ?? '';
+
+    if (
+        rawHost !== '' &&
+        isIP(rawHost) === 0 &&
+        !HOSTNAME_FORMAT.test(rawHost)
+    ) {
+        return { ok: false, errorCode: 'host_invalid' };
+    }
+
+    return {
+        ok: true,
+        secret,
+        port,
+        host: rawHost === '' ? DEFAULT_HOST : rawHost,
+    };
 }
 
 function errorClass(error: unknown): string {
@@ -543,7 +563,7 @@ async function main(): Promise<void> {
         process.exitCode = 1;
         void connection.stop();
     });
-    server.listen(config.port, HOST, () => {
+    server.listen(config.port, config.host, () => {
         consoleLog('info', 'server_started', { port: config.port });
     });
 
