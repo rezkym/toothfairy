@@ -121,6 +121,41 @@ describe('PatientProfilePanel (D-340)', () => {
         expect(byTest('patient-rm-badge').textContent).toBe('RM-2036-00001');
     });
 
+    it('D-392 (S4): nama lengkap juga tampil di kotak profil sebagai paragraf non-heading di samping avatar, hanya di bawah 1024px, tidak terpotong dan aria-hidden (h1 top bar sudah membacanya)', () => {
+        render(
+            <PatientProfilePanel
+                {...DEFAULTS}
+                patient={{
+                    ...DEFAULTS.patient,
+                    name: 'Dewi Kusumaningrum Pratiwi Ramadhani',
+                }}
+            />,
+        );
+
+        const copy = byTest('patient-name-compact');
+
+        expect(copy.tagName).toBe('P');
+        expect(copy.textContent).toBe('Dewi Kusumaningrum Pratiwi Ramadhani');
+        expect(copy.getAttribute('aria-hidden')).toBe('true');
+        // Satu-satunya heading level 1 tetap h1 panel (≥1024px); salinan ini bukan heading.
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.queryAllByRole('heading', { name: /Dewi/ })).toHaveLength(
+            1,
+        );
+        // Di samping avatar: satu baris profil yang sama dengan avatar.
+        expect(byTest('patient-avatar').parentElement?.contains(copy)).toBe(
+            true,
+        );
+        expect(copy.classList.contains('lg:hidden')).toBe(true);
+        expect(copy.classList.contains('break-words')).toBe(true);
+        expect(copy.classList.contains('truncate')).toBe(false);
+        expect(copy.className).not.toMatch(/line-clamp|text-ellipsis/);
+        // h1 panel tidak berubah (D-46): tersembunyi di bawah 1024px, tampil mulai lg.
+        expect(screen.getByRole('heading', { level: 1 }).className).toContain(
+            'lg:block',
+        );
+    });
+
     it('meta = "umur · jenis kelamin" (tanpa akun keluarga; itu pindah ke blok Kontak & akun)', () => {
         render(<PatientProfilePanel {...DEFAULTS} />);
 
