@@ -19,7 +19,7 @@ use Spatie\Permission\Models\Role;
 class DemoDataSeeder extends Seeder
 {
     // Nomor fixture D-88, bukan tujuan pengiriman WhatsApp. Superadmin demo hanya
-    // local/testing [D-206], selalu ditandai Superadmin utama [D-220 (1)]; di luar itu tetap lewat app:create-superadmin [PRD §4.1].
+    // local/testing/staging [D-206, D-394], selalu ditandai Superadmin utama [D-220 (1)]; di luar itu tetap lewat app:create-superadmin [PRD §4.1].
     private const ACCOUNT_PHONES = [
         'doctor' => ['6280000000101', '6280000000102'],
         'assistant' => ['6280000000201', '6280000000202'],
@@ -34,7 +34,7 @@ class DemoDataSeeder extends Seeder
 
     public function run(): void
     {
-        if (! app()->environment(['local', 'testing'])) {
+        if (! app()->environment(['local', 'testing', 'staging'])) {
             return;
         }
 
@@ -129,7 +129,7 @@ class DemoDataSeeder extends Seeder
         return $index % 2 === 0 ? Gender::Female : Gender::Male;
     }
 
-    /** Cabang demo Admin = cabang pilot (ClinicSeeder idempoten; hanya dipanggil di local/testing) [D-242, D-244]. */
+    /** Cabang demo Admin = cabang pilot (ClinicSeeder idempoten; hanya dipanggil di local/testing/staging) [D-242, D-244, D-394]. */
     private function pilotBranch(): Branch
     {
         $this->callSilent(ClinicSeeder::class);

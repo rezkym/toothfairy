@@ -70,6 +70,7 @@ export default defineConfig({
             'project_doc/**',
             '*.md',
             'docker-compose.yml',
+            'docker-compose.staging.yml',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

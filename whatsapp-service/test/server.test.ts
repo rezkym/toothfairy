@@ -766,10 +766,11 @@ void describe('OPS-01, D-196: konfigurasi saat start', () => {
             ok: true,
             secret: 'abc',
             port: 3001,
+            host: '127.0.0.1',
         });
         assert.deepEqual(
             readConfig({ WHATSAPP_SERVICE_SECRET: 'abc', PORT: '4000' }),
-            { ok: true, secret: 'abc', port: 4000 },
+            { ok: true, secret: 'abc', port: 4000, host: '127.0.0.1' },
         );
 
         for (const port of ['0', '65536', 'abc', '30.5', '-1', '3001x']) {
@@ -779,6 +780,56 @@ void describe('OPS-01, D-196: konfigurasi saat start', () => {
                 port,
             );
         }
+    });
+});
+
+// D-394 butir 4: HOST dari env; bawaan tetap 127.0.0.1 (DL-23), di container staging 0.0.0.0.
+void describe('D-394: HOST dari environment', () => {
+    void test('HOST tidak ada atau kosong → bawaan 127.0.0.1', () => {
+        for (const value of [undefined, '']) {
+            assert.deepEqual(
+                readConfig({ WHATSAPP_SERVICE_SECRET: 'abc', HOST: value }),
+                { ok: true, secret: 'abc', port: 3001, host: '127.0.0.1' },
+                String(value),
+            );
+        }
+    });
+
+    void test('HOST alamat IPv4, IPv6, atau nama host dipakai apa adanya', () => {
+        for (const host of ['0.0.0.0', '127.0.0.1', '::1', 'whatsapp']) {
+            assert.deepEqual(
+                readConfig({
+                    WHATSAPP_SERVICE_SECRET: 'abc',
+                    PORT: '4000',
+                    HOST: host,
+                }),
+                { ok: true, secret: 'abc', port: 4000, host },
+                host,
+            );
+        }
+    });
+
+    void test('HOST berisi spasi, skema, atau port ditolak host_invalid', () => {
+        for (const host of [
+            '   ',
+            '0.0.0.0 ',
+            'a b',
+            'http://x',
+            '0.0.0.0:3001',
+        ]) {
+            assert.deepEqual(
+                readConfig({ WHATSAPP_SERVICE_SECRET: 'abc', HOST: host }),
+                { ok: false, errorCode: 'host_invalid' },
+                host,
+            );
+        }
+    });
+
+    void test('secret kosong tetap menang atas HOST yang salah', () => {
+        assert.deepEqual(readConfig({ HOST: 'a b', PORT: '3001' }), {
+            ok: false,
+            errorCode: 'secret_missing',
+        });
     });
 });
 

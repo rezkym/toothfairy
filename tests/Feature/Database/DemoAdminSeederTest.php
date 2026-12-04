@@ -7,7 +7,7 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoDataSeeder;
 
 /*
-| Akun Admin demo (MT-T10.1-02). Harapan dari D-242 butir 1, D-244 butir 1, pola D-88/D-206: local/testing saja,
+| Akun Admin demo (MT-T10.1-02). Harapan dari D-242 butir 1, D-244 butir 1, pola D-88/D-206, diperluas D-394: local/testing/staging (production tidak),
 | nomor fixture, wajib ganti password sementara, terhubung ke satu cabang demo (cabang pilot).
 */
 
@@ -37,12 +37,12 @@ it('D-88: pesan info menghitung Admin demo (11 akun dibuat)', function () {
         ->expectsOutput('Akun demo dibuat: 11; dilewati: 0.')->assertSuccessful();
 });
 
-it('NFR-18, D-88: di luar local/testing tidak ada Admin demo dan tidak ada cabang dibuat', function (string $environment) {
+it('NFR-18, D-88, D-394: di production tidak ada Admin demo dan tidak ada cabang dibuat', function (string $environment) {
     app()['env'] = $environment;
     app(DemoDataSeeder::class)->run();
 
     expect(User::role('admin')->count())->toBe(0)->and(Branch::query()->count())->toBe(0);
-})->with(['production', 'staging']);
+})->with(['production']);
 
 it('D-88: DatabaseSeeder dua kali tidak menggandakan klinik, cabang, maupun Admin demo', function () {
     $this->seed(DatabaseSeeder::class);

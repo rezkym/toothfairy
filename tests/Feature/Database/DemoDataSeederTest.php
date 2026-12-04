@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
 });
 
-it('T2.8, D-88, D-206, D-244, D-393: membuat hanya 2 dokter 2 asisten 5 pasien 1 Superadmin dan 1 Admin fiktif di local/testing', function (string $environment) {
+it('T2.8, D-88, D-206, D-244, D-393, D-394: membuat hanya 2 dokter 2 asisten 5 pasien 1 Superadmin dan 1 Admin fiktif di local/testing/staging', function (string $environment) {
     app()['env'] = $environment;
 
     $this->seed(DemoDataSeeder::class);
@@ -87,9 +87,9 @@ it('T2.8, D-88, D-206, D-244, D-393: membuat hanya 2 dokter 2 asisten 5 pasien 1
         'doctor_assistant_invites', 'medical_edit_delegations', 'consents', 'activity_log'] as $table) {
         $this->assertDatabaseCount($table, 0);
     }
-})->with(['local', 'testing']);
+})->with(['local', 'testing', 'staging']);
 
-it('NFR-18, D-88: tidak menjalankan query atau membuat data di luar local/testing', function (string $environment) {
+it('NFR-18, D-88, D-394: tidak menjalankan query atau membuat data di production', function (string $environment) {
     app()['env'] = $environment;
     DB::enableQueryLog();
 
@@ -105,7 +105,7 @@ it('NFR-18, D-88: tidak menjalankan query atau membuat data di luar local/testin
         'doctor_branches', 'doctor_assistant_assignments', 'consents'] as $table) {
         $this->assertDatabaseCount($table, 0);
     }
-})->with(['production', 'staging']);
+})->with(['production']);
 
 it('NFR-18, testing §2.3, D-88, D-393: nama fiktif memakai Faker id_ID walaupun locale default berbeda, nama pasien sesuai jenis kelaminnya', function () {
     // Generator Faker memanggil mt_srand() acak saat dihancurkan; buang sampah siklus (generator test lain) dulu agar seed global tidak ditimpa di tengah jalan.

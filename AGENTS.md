@@ -70,6 +70,8 @@ Pekerjaan UI tambahan:
 ```bash
 docker compose up -d     # MySQL 8.4, container toothfairy-mysql, 127.0.0.1:3306
 docker compose ps        # harus "healthy"
+
+docker compose -f docker-compose.staging.yml up -d --build   # staging (grup toothfairy_staging, http://localhost:8080) [D-394]; langkah lengkap: 02-trd.md §4
 ```
 
 Database: `toothfairy_poli_gigi` (development), `toothfairy_poli_gigi_testing` (test otomatis). Perintah menjalankan aplikasi, queue, scheduler, dan service WhatsApp: `project_doc/02-trd.md` §4.

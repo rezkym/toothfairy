@@ -415,7 +415,7 @@ it('D-233, D-393: sesi hari ini yang berakhir lewat tengah malam lokal tidak dib
     '00:00 WIB hari baru' => ['2026-11-16 17:00:00', ['2026-11-16 17:00:00', '2026-11-16 18:00:00', '2026-11-16 19:00:00', '2026-11-16 20:00:00', '2026-11-16 21:00:00'], '00:00:00', '05:00:00'],
 ]);
 
-it('D-206, D-233: di luar local/testing tidak ada query dan tidak ada data tertulis', function (string $environment) {
+it('D-206, D-233, D-394: di production tidak ada query dan tidak ada data tertulis', function (string $environment) {
     app()['env'] = $environment;
     nearNowDoctorWithPair();
     DB::enableQueryLog();
@@ -430,10 +430,20 @@ it('D-206, D-233: di luar local/testing tidak ada query dan tidak ada data tertu
     expect($queries)->toBe([])->and(PracticeSchedule::query()->count())->toBe(0)->and(AppointmentSession::query()->count())->toBe(0);
 
     $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class, '--force' => true])
-        ->expectsOutputToContain('Seeder uji jadwal hanya berjalan di local/testing; tidak ada yang diubah.')
+        ->expectsOutputToContain('Seeder uji jadwal hanya berjalan di local/testing/staging; tidak ada yang diubah.')
         ->assertSuccessful();
     expect(PracticeSchedule::query()->count())->toBe(0)->and(AppointmentSession::query()->count())->toBe(0);
-})->with(['production', 'staging']);
+})->with(['production']);
+
+it('D-394: di staging seeder membuat jadwal dan sesi seperti di local/testing', function () {
+    app()['env'] = 'staging';
+    $doctor = nearNowDoctorWithPair();
+
+    nearNowRun();
+
+    expect(nearNowTodayStarts($doctor))->toHaveCount(5)
+        ->and(AppointmentSession::query()->count())->toBe(5 + nearNowWeek($doctor)['count']);
+});
 
 it('D-233: tanpa audit, notifikasi, pasien, atau pendaftaran, dan data lama tidak berubah', function () {
     Notification::fake();

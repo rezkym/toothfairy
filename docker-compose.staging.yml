@@ -1,0 +1,130 @@
+# Grup container staging [D-394]: mirip produksi (APP_ENV=staging, APP_DEBUG=false, tanpa HTTPS), terpisah dari development.
+# Cara pakai: project_doc/02-trd.md §4 "Staging dengan Docker".
+# Tidak ada interpolasi ${...}: semua nilai dari .env.staging lewat env_file, supaya .env development tidak terbaca tanpa sengaja.
+name: toothfairy_staging
+
+x-app: &app
+    image: toothfairy-staging-app:local
+    env_file: .env.staging
+    restart: unless-stopped
+    volumes:
+        # Lampiran medis privat (disk `medical`, storage/app/private/medical) dan log aplikasi bertahan antar-restart.
+        - toothfairy_staging-storage-app:/var/www/html/storage/app
+        - toothfairy_staging-storage-logs:/var/www/html/storage/logs
+
+services:
+    mysql:
+        image: mysql:8.4
+        restart: unless-stopped
+        env_file: .env.staging
+        # Image MySQL membaca MYSQL_*; nilainya diambil dari DB_* di .env.staging (satu sumber kredensial).
+        entrypoint:
+            - sh
+            - -c
+            - |
+              export MYSQL_DATABASE="$$DB_DATABASE" MYSQL_USER="$$DB_USERNAME" MYSQL_PASSWORD="$$DB_PASSWORD" MYSQL_ROOT_PASSWORD="$$DB_ROOT_PASSWORD"
+              exec docker-entrypoint.sh "$$@"
+            - sh
+        command:
+            - mysqld
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+        ports:
+            - "127.0.0.1:3307:3306"
+        volumes:
+            - toothfairy_staging-mysql-data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$DB_ROOT_PASSWORD\" --silent"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    app:
+        <<: *app
+        build:
+            context: .
+            dockerfile: docker/staging/app.Dockerfile
+            target: app
+        depends_on:
+            mysql:
+                condition: service_healthy
+        healthcheck:
+            # Sehat setelah entrypoint selesai migrasi dan cache, dan PHP-FPM menerima koneksi di port 9000.
+            test:
+                - CMD
+                - sh
+                - -c
+                - "test -f /tmp/app-ready && php -r '$$s = @fsockopen(\"127.0.0.1\", 9000); exit($$s ? 0 : 1);'"
+            interval: 5s
+            timeout: 5s
+            retries: 30
+            start_period: 30s
+
+    web:
+        build:
+            context: .
+            dockerfile: docker/staging/app.Dockerfile
+            target: web
+        image: toothfairy-staging-web:local
+        restart: unless-stopped
+        depends_on:
+            app:
+                condition: service_healthy
+        ports:
+            - "127.0.0.1:8080:80"
+        healthcheck:
+            # /up = rute kesehatan Laravel (bootstrap/app.php), melewati nginx dan PHP-FPM.
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    queue:
+        <<: *app
+        command: ["php", "artisan", "queue:work", "--queue=otp,default"]
+        depends_on:
+            app:
+                condition: service_healthy
+
+    scheduler:
+        <<: *app
+        command: ["php", "artisan", "schedule:work"]
+        depends_on:
+            app:
+                condition: service_healthy
+
+    whatsapp:
+        build:
+            # Konteks root repo agar .dockerignore root berlaku (node_modules dan storage service tidak ikut).
+            context: .
+            dockerfile: whatsapp-service/Dockerfile
+        image: toothfairy-staging-whatsapp:local
+        restart: unless-stopped
+        env_file: .env.staging
+        environment:
+            # 0.0.0.0 agar container app/queue bisa memanggil; port tidak dipublikasikan ke laptop [D-394].
+            HOST: 0.0.0.0
+            PORT: "3001"
+        volumes:
+            - toothfairy_staging-whatsapp-auth:/app/storage/auth
+        healthcheck:
+            # Cek koneksi TCP ke port service (permintaan HTTP tanpa tanda tangan HMAC akan dicatat sebagai peringatan 401).
+            test:
+                - CMD
+                - node
+                - -e
+                - "require('node:net').connect(3001, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 10s
+
+volumes:
+    toothfairy_staging-mysql-data:
+        name: toothfairy_staging-mysql-data
+    toothfairy_staging-storage-app:
+        name: toothfairy_staging-storage-app
+    toothfairy_staging-storage-logs:
+        name: toothfairy_staging-storage-logs
+    toothfairy_staging-whatsapp-auth:
+        name: toothfairy_staging-whatsapp-auth
