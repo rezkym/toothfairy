@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — teks bar atas, bar info, paginasi bernomor, dan pemilih tanggal, teks jumlah daftar dihapus, §5 filter berlabel dan paginasi [D-285..D-299]; 2 Desember 2026 — §5 urutan Tab bar atas dua baris [D-331] |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — teks bar atas, bar info, paginasi bernomor, dan pemilih tanggal, teks jumlah daftar dihapus, §5 filter berlabel dan paginasi [D-285..D-299]; 2 Desember 2026 — §5 urutan Tab bar atas dua baris [D-331]; 4 Desember 2026 — §2a kalimat kosong yang diakhiri nama pasien tidak menggandakan titik [D-392 (S3)] |
 | Sumber | `[PRD §11.5]`, `[D-01]`, karakter produk di `SOUL.md` bagian B, WCAG 2.1 AA, `[DL-52]` |
 
 ## 1. Suara dan nada

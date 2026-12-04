@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Diselaraskan dengan kode `staging` `b43b551` — 22 November 2026 (T12.8c, M12); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
+| Status | Diselaraskan dengan kode `staging` `b43b551` — 22 November 2026 (T12.8c, M12); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 4 Desember 2026 — §7a nama pasien juga di kotak profil di bawah 1024px, kalimat kosong yang berakhir nama pasien, dan urutan judul → kolom cari → tabel di tab riwayat pasien [D-392] |
 | Sumber | `[PNG]` P1–P9, `[D-16]`, `[D-17]`, `[D-252]`, `[D-257]`, `[D-259]`, `[D-260]`, `[D-262]`, `[D-264]`, `[DL-49]`, tasteskill *app screens* §3–4, §12 `[TASTE]`, pohon halaman `03-system-design.md` §2.3 |
 | Nilai | Semua ukuran/warna merujuk `02-design-tokens.md` |
 | Bukti kode | `components/{app-sidebar,nav-main,nav-groups,nav-items,app-top-bar,user-menu-content}.tsx`, `components/ui/sidebar.tsx`, `layouts/**`, `app.tsx`, `css/app.css`; tes `components/app-sidebar.test.tsx`, `components/app-sidebar-nested.test.tsx`, `layouts/resolve-layout.test.tsx` |

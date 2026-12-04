@@ -9,6 +9,7 @@
 | Penyelarasan | 1 Des 2026 — kalender asisten: tiga test lama diselaraskan ke D-307 (§3i); Browser test kalender (§3j) [nomor bagian diganti dari §3c/§3d oleh D-389, 3 Des 2026, karena bentrok dengan §3c/§3d Data Table] |
 | Penyelarasan | 30 Nov 2026 — integrasi Data Table: harapan paginasi, cari, jumlah daftar, pemilih tanggal, dan ukuran baris mengikuti D-285..D-299 (§3b; rincian per test di `microtask/jalur/integrasi-dt-catatan.md`) |
 | Penyelarasan | 30 Nov 2026 — paginasi pindah ke bawah tabel dengan pola bawaan shadcn: harapan letak dan bentuk paginasi mengikuti D-304 (§3c) |
+| Penyelarasan | 4 Des 2026 — enam saran tampilan cek visual: harapan kelas S1/S4/S6 dan urutan S5 tertulis di §3k; satu harapan lama berubah (`px-2` → `px-3`, kalender asisten) [D-392] |
 
 ## 0. Alur TDD (wajib) [D-36]
 
