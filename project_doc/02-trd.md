@@ -70,7 +70,7 @@ Aturan instalasi: pasang satu per satu dengan `composer require <paket>` (tanpa 
 |---|---|
 | Runtime | Node.js 24 |
 | Bahasa | TypeScript, dijalankan langsung oleh Node (type stripping) — hanya sintaks yang bisa di-*strip* (`erasableSyntaxOnly`: tanpa `enum`, `namespace`, parameter property) [DL-22]. Hasil VERIFIKASI (MT-T7.1-01, 12 Nov 2026): lihat di bawah tabel |
-| Library WhatsApp | `@whiskeysockets/baileys` **`7.0.0-rc14` exact** (tanpa `^`) [D-03]. Hasil VERIFIKASI (MT-T7.1-01): terpasang 7.0.0-rc14 persis, `engines` `node >=20.0.0` (cocok Node 24), lihat di bawah tabel |
+| Library WhatsApp | `@whiskeysockets/baileys` **`7.0.1` exact** (tanpa `^`) [D-03, diganti D-396; sebelumnya `7.0.0-rc14`]. Hasil VERIFIKASI (MT-T7.1-01, rc14): `engines` `node >=20.0.0` (cocok Node 24); hasil D-396: lihat di bawah tabel |
 | HTTP server | Modul bawaan `node:http` (tanpa Express) — 4 endpoint (`send-otp`, `health`, `pairing-qr`, `pairing/reset` [D-202 c]) [DL-22, DL-23] |
 | Alamat dan port | Env `HOST` (bawaan `127.0.0.1`; nilai kosong = bawaan) dan `PORT` (bawaan `3001`, 1–65535) [D-394]. Development memakai bawaan; di container staging `HOST=0.0.0.0` agar container `app`, `queue`, dan `scheduler` dapat memanggil `http://whatsapp:3001`, dan port itu **tidak** dipublikasikan ke laptop. Nilai `HOST` hanya mengatur alamat bind; kontrak HMAC [DL-23] tidak berubah |
 | Gambar QR pairing | `qrcode` (npm) — mengubah string QR Baileys menjadi data URL PNG untuk halaman `admin/whatsapp` (T7.4) [D-36]. Terpasang `qrcode` **1.5.4** exact (engines `node >=10.13.0`); tanpa `@types/qrcode` — tipe fungsi yang dipakai (`toDataURL`) dideklarasikan lokal di `whatsapp-service/src/types/qrcode.d.ts` [D-196]; QR dibuat dengan `margin: 2`, `width: 320` |
@@ -96,7 +96,14 @@ Hasil VERIFIKASI MT-T7.1-02 (13 Nov 2026, Node v24.19.0, npm 11.17.0; keputusan 
 - **Tipe `qrcode`:** tanpa tipe bawaan → `tsc` mengeluarkan TS7016 pada `import QRCode from 'qrcode'`; diatasi dengan deklarasi lokal (bukan `@types/qrcode`).
 - **Lint root:** setelah `src/whatsapp-connection.ts` ada, lint tipe-aware `npm run check` mulai me-resolve tipe Node untuk `whatsapp-service/**/*.ts`; pemanggilan `describe()`/`test()` `node:test` diberi awalan `void` agar lulus `no-floating-promises` (`denyWarnings`), konfigurasi root tidak diubah.
 
-Risiko RC: API Baileys 7 dapat berubah antar-RC. Upgrade hanya lewat entri decision log + uji kirim OTP ulang.
+Hasil VERIFIKASI D-396 (4 Des 2026, Node v24.19.0, npm 11.17.0; keputusan D-396):
+
+- **Versi:** `@whiskeysockets/baileys` diganti `7.0.0-rc14` → **`7.0.1` exact**; hanya baris Baileys di `package.json` yang berubah. `package-lock.json` service: hanya entri Baileys (versi, `resolved`, `integrity`) dan baris dependensi akar; **tidak ada paket transitif yang berubah**. `dependencies`, `peerDependencies`, `engines` (`node >=20.0.0`), dan `scripts.preinstall` di 7.0.1 sama persis dengan rc14 (`npm view`).
+- **Versi WhatsApp Web bawaan** (`lib/Defaults/index.js`): rc14 `[2, 3000, 1043857760]` → 7.0.1 `[2, 3000, 1056491763]` (dibaca dari `node_modules`).
+- **API yang dipakai** masih ada di tipe terpasang: `makeWASocket` (default), `useMultiFileAuthState`, `DisconnectReason` (`loggedOut`, `restartRequired`, `connectionReplaced`, `forbidden`, `badSession`, `multideviceMismatch`), `sendMessage`, `logout`, `end`, `user`. Kode `whatsapp-service/src/` dan test tidak diubah: typecheck lulus, 90 test service lulus.
+- **Uji koneksi sungguhan ke server WhatsApp: `[VERIFIKASI]` belum tercatat.** Hasilnya (apakah `status_code 405` hilang dan status menjadi `needs_pairing` dengan QR) belum diterima saat dokumen ini ditulis; isi setelah uji. Pairing dan kirim OTP sungguhan diuji user, belum dilakukan.
+
+Baileys 7.0.1 adalah rilis resmi (bukan lagi RC). Aturan tetap: upgrade Baileys hanya lewat entri decision log + uji kirim OTP ulang.
 
 ### 2.4 Versi terkunci (diisi setelah scaffold)
 
@@ -119,7 +126,7 @@ Setelah tahap scaffold (`09-implementation-plan.md` M0), isi tabel ini dari `com
 | maatwebsite/excel | 4.0.6 (menarik phpoffice/phpspreadsheet 5.10.0) |
 | barryvdh/laravel-dompdf | v3.1.2 (menarik dompdf/dompdf v3.1.6) |
 | laravel/chisel | v0.1.1 — masih tercantum di `composer.json` kit, tetapi tidak terpakai (skrip `chisel.php` sudah terhapus, lihat §3) |
-| @whiskeysockets/baileys (`whatsapp-service`) | 7.0.0-rc14 |
+| @whiskeysockets/baileys (`whatsapp-service`) | 7.0.1 [D-396] |
 | qrcode (`whatsapp-service`) | 1.5.4 |
 | typescript (dev, `whatsapp-service`) | 5.9.3 |
 | @types/node (dev, `whatsapp-service`) | 24.19.2 |
