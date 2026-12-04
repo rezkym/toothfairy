@@ -86,6 +86,14 @@ export function PatientProfilePanel({
                         <h1 className="hidden text-2xl font-semibold break-words lg:block">
                             {patient.name}
                         </h1>
+                        {/* <1024px nama juga di kotak profil (D-392 S4): bukan heading dan aria-hidden, karena h1 top bar sudah membacanya. */}
+                        <p
+                            data-test="patient-name-compact"
+                            aria-hidden
+                            className="text-xl font-semibold break-words lg:hidden"
+                        >
+                            {patient.name}
+                        </p>
                         {meta !== '' && (
                             <p
                                 data-test="patient-meta"
