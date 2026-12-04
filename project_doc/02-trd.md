@@ -2,8 +2,8 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393]; 4 Des 2026 — grup container staging `toothfairy_staging`: §1, §2.3 (`HOST`), §4 "Staging dengan Docker", §5 [D-394] |
-| Sumber | `01-prd.md` v1.6 §8, §13 [D-276, D-280, D-394]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393]; 4 Des 2026 — grup container staging `toothfairy_staging`: §1, §2.3 (`HOST`), §4 "Staging dengan Docker", §5 [D-394]; 4 Des 2026 — §4 "CI GitHub Actions" [D-397] |
+| Sumber | `01-prd.md` v1.6 §8, §13 [D-276, D-280, D-394]; `.github/workflows/tests.yml` [D-397]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
 Label: `[PRD …]` dari PRD · `[D-xx]` keputusan user · `[KIT]` fakta isi starter kit yang sudah dicek · `[DL-xx]` usulan tim (lihat decision log) · `[VERIFIKASI]` wajib dicek ulang saat scaffold karena belum dicek langsung.
@@ -244,6 +244,38 @@ docker compose -f docker-compose.staging.yml exec app php artisan db:seed --clas
 Alamat: <http://localhost:8080>; akun demo dan sandi sementara sama seperti development (TRD §4 seeder, D-88; mis. dokter `6280000000101`). MySQL staging dari laptop: `127.0.0.1:3307`. Lihat log: `docker compose -f docker-compose.staging.yml logs -f <app|web|queue|scheduler|whatsapp|mysql>` (log aplikasi juga di volume `storage/logs`: `… exec app tail -f storage/logs/laravel.log`). Matikan tanpa menghapus data: `… down`. Hapus juga semua data staging (volume): `… down -v`. WhatsApp staging belum terhubung: login sebagai Superadmin, buka `admin/whatsapp`, scan QR (sesi development tidak dibawa).
 
 Hasil VERIFIKASI uji jalan (4 Des 2026, Docker 28.0.4, memori Docker ±4 GB, `down -v` lalu `up -d --build` dari nol; seeder dijalankan dua kali seperti perintah di atas): keenam container berjalan, `mysql`/`app`/`web`/`whatsapp` `healthy`; `GET /login` = 200, berkas `/build/assets/*.js` dan `*.css` = 200, `/up` = 200; login dokter demo `6280000000101` diarahkan ke `/dashboard` lalu ke `/password/change-temporary` (gerbang sandi sementara [D-92]); `scheduler` menjalankan `app:cancel-undecided-appointments` dan `app:mark-late-appointments` tiap menit tanpa galat, `queue` menyala tanpa galat; `toothfairy-mysql` (development) tetap `healthy`. Memori total keenam container berjalan: puncak ±0,8 GB (MySQL ±0,5 GB). Status WhatsApp dari container `app` (`WhatsappServiceClient::health()`, permintaan bertanda tangan dijawab 200) = `disconnected`, **bukan** `needs_pairing`: Baileys 7.0.0-rc14 menerima `connection_closed` dengan `status_code 405` dari server WhatsApp berulang-ulang. Galat yang sama muncul bila service dijalankan langsung di host (`node src/server.ts`, tanpa Docker), jadi bukan akibat Docker; QR belum bisa dihasilkan sampai ini diperbaiki [TERBUKA: butuh keputusan user, lihat decision log D-394 butir catatan]. Perilaku `APP_ENV=staging` yang berbeda dari `production`, keputusan user [D-394 butir 5]: `DB::prohibitDestructiveCommands` hanya di production (di staging data demo boleh dikosongkan dan diisi ulang) dan `Model::preventLazyLoading` menyala di staging; aturan kata sandi sama di semua mode [D-395].
+
+### CI GitHub Actions [D-397]
+
+Berkas: `.github/workflows/tests.yml` (nama workflow `tests`). Menggantikan workflow bawaan kit (PHP 8.3, Node 22, `composer setup`, `composer ci:check`, tanpa MySQL dan tanpa Browser) yang tidak cocok dengan proyek ini. Isinya = pemeriksaan F2 (`06-code-style.md` §F2), tidak ada pemeriksaan lain; build aset dan pemasangan Chromium adalah prasyarat, bukan pemeriksaan F2.
+
+| Hal | Nilai |
+|---|---|
+| Pemicu | `push` ke `main` dan `staging`; setiap `pull_request` |
+| Izin dan konkurensi | `permissions: contents: read`; `concurrency` per ref dengan `cancel-in-progress: true` |
+| Runner | `ubuntu-latest`, satu job `ci`, `timeout-minutes: 45` (nilai awal) |
+| MySQL | service container `mysql:8.4`, akun `root` dengan password uji yang tertulis di workflow (bukan rahasia; container sementara di runner), database `toothfairy_poli_gigi_testing`, health check `mysqladmin ping`. Collation database disamakan dengan `docker/mysql/init` (`utf8mb4_unicode_ci`) lewat langkah `ALTER DATABASE`, karena service container tidak menerima argumen server |
+| PHP | 8.5 (`shivammathur/setup-php`), ekstensi seperti image staging: `pdo_mysql, intl, zip, gd, bcmath, exif, pcntl, sockets`; `coverage: none`; `memory_limit=1G` |
+| Node | 24 (`actions/setup-node`), cache npm untuk `package-lock.json` dan `whatsapp-service/package-lock.json` |
+| Action | Dipin ke SHA commit dengan komentar versi: `actions/checkout` v7.0.1 (`3d3c42e5…`), `actions/setup-node` v7.1.0 (`949feb24…`), `shivammathur/setup-php` v2 (`eb7c497e…`). `dependabot.yml` tidak diubah |
+| Koneksi database | Lewat `env:` job (`DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USERNAME=root`, `DB_PASSWORD`). Variabel environment mengalahkan `.env` karena repository dotenv Laravel dibuat `immutable` (`Illuminate\Support\Env::getRepository`); `phpunit.xml` hanya mengisi `DB_CONNECTION` dan `DB_DATABASE` (`<env>` tanpa `force`, jadi tidak mengalahkan variabel environment yang sudah ada; jangan set keduanya di `env:` job); proses anak test Concurrency mewarisi variabel ini |
+
+Urutan langkah:
+
+1. checkout; PHP 8.5; Node 24;
+2. `composer install --no-interaction --prefer-dist` (tanpa `--ignore-platform-reqs`); `npm ci`; `npm --prefix whatsapp-service ci --ignore-scripts`;
+3. `.env` dari `.env.example` + `php artisan key:generate`; `ALTER DATABASE` collation;
+4. F2 PHP dan JS: `vendor/bin/pint --test`; `vendor/bin/phpstan analyse --memory-limit=1G`; `npm run build`; `npm run check`; `npm run types:check`; `npm run test`;
+5. `npx playwright install --with-deps chromium` (skrip install npm tidak jalan karena `.npmrc` `ignore-scripts=true`; Pest Browser memakai Chromium secara bawaan, dan tidak ada test yang memakai browser lain);
+6. `php artisan test --parallel --processes=4 --testsuite=Unit,Feature,Browser`;
+7. `php artisan test --testsuite=Concurrency` (serial; D-110);
+8. `npm --prefix whatsapp-service run typecheck`; `npm --prefix whatsapp-service test`.
+
+Tiga penyimpangan urutan dari tulisan §F2, semuanya karena kebutuhan CI: (a) `npm run build` sebelum `npm run check` dan `types:check`, karena build membuat berkas Wayfinder yang di-gitignore dan dibutuhkan keduanya; (b) `npm --prefix whatsapp-service ci` sebelum `npm run check`; (c) Pest (paralel, lalu Concurrency) dijalankan sesudah langkah JS, karena test Browser butuh aset hasil build (manifest Vite) dan Chromium. Pemasangan Chromium (`npx playwright install`) adalah langkah prasyarat tambahan. Terbukti di worktree pekerja (4 Des 2026): tanpa `whatsapp-service/node_modules`, `npm run check` keluar dengan kode 1 (2 peringatan lint tipe-aware pada `whatsapp-service/src/*.ts` dan `denyWarnings`); sesudah `npm ci` service, kode 0. Di mesin developer ini tidak terlihat karena `node_modules` service sudah ada.
+
+`--processes=4` = jumlah vCPU runner publik (4 vCPU, 16 GB); tiap proses membuat database `toothfairy_poli_gigi_testing_test_N` (akun `root` berhak) dan menjalankan satu Chromium. Skrip Composer `setup` dan `ci:check` bawaan kit tidak dipakai CI lagi tetapi dibiarkan di `composer.json`.
+
+**[VERIFIKASI] hanya terbukti saat CI berjalan di GitHub:** dukungan PHP 8.5 di `setup-php` v2; waktu jalan sebenarnya dan kecukupan `timeout-minutes: 45`; kecukupan `--processes=4` (memori, Chromium per proses, test Browser yang `Timeout 5000ms` saat paralel, lihat `08-testing.md` §6); `playwright install --with-deps` di runner; klien `mysql` bawaan runner untuk langkah `ALTER DATABASE` (koneksi klien 8.0 ke server 8.4 lewat TCP dengan `caching_sha2_password`). Hasil run pertama dicatat di sini oleh orchestrator.
 
 **Alat load test k6 [D-13, D-34]:** dipakai di T9.2 (`tests/Load/`). Per 7 Nov 2026 belum terpasang di mesin developer (`which k6` → `k6 not found`). Dipasang **setelah izin user** saat T9.2 [D-28]. Cara instal resmi untuk macOS: [VERIFIKASI] — ditulis di sini oleh MT-T9.2-01 setelah dicek.
 

@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; TDD dan penempatan test diperbarui D-36 (7 November 2026); 4 Des 2026 — §2.3a data demo lebih realistis [D-393] |
+| Status | Baseline v1.0 — 6 November 2026; TDD dan penempatan test diperbarui D-36 (7 November 2026); 4 Des 2026 — §2.3a data demo lebih realistis [D-393]; 4 Des 2026 — §4 "D-397" dan §6 "CI GitHub Actions" [D-397] |
 | Sumber | PRD §14 (TC-01..TC-54), §13 (NFR), §19 (DoD); D-04 (Pest), D-07 (Pest Browser Testing) |
 | Database test | MySQL `toothfairy_poli_gigi_testing` di container `toothfairy-mysql` [DL-08] |
 | Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
@@ -3318,6 +3318,13 @@ Bukti (log `storage/logs/orca/fix-d284/`, tidak ter-track): **merah** `red-jeda-
 - **F2 penuh** (penguji, 4 Des 2026, HEAD `95919bb`), semua exit 0: Vitest **2627**, Pest paralel Unit+Feature+Browser **6466**, Concurrency **9**, WhatsApp typecheck + test **90**; sama dengan pembanding `staging` `a94d892`. Status D-396: selesai.
 - Tidak ada harapan test yang berubah.
 
+### D-397 — workflow CI + README (4 Des 2026; branch `experimental/github-v0.0.1-alpha`)
+
+- **Tidak ada test aplikasi baru.** Pekerjaan ini hanya berkas konfigurasi CI (`.github/workflows/tests.yml`), `README.md`, dan dokumen; tidak ada kode aplikasi, test, `phpunit.xml`, `composer.json`, atau `package.json` yang berubah. Jenis berkasnya tidak punya perilaku yang bisa diuji dengan Pest/Vitest (TDD [D-36] berlaku untuk kode fitur).
+- **Bukti lokal** (bukan merah/hijau): YAML workflow terbaca tanpa galat dengan parser Ruby bawaan macOS (`ruby -ryaml`; tidak ada parser YAML di `node_modules`, tidak ada paket dipasang); `.github/**` dikecualikan dari `vp check` (`vite.config.ts` `fmt.ignorePatterns`). Bukti sebenarnya adalah run pertama GitHub Actions (dicatat orchestrator di `02-trd.md` §4 "CI GitHub Actions").
+- **Temuan yang diuji lokal:** `npm run check` keluar dengan kode 1 bila `whatsapp-service/node_modules` belum ada, dan kode 0 sesudah `npm --prefix whatsapp-service ci --ignore-scripts`; karena itu CI memasang paket service sebelum `npm run check`.
+- Tidak ada harapan test yang berubah.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest` [22 saat MT-T1.7-01; sekarang 24 setelah kunci `assistant_invite_accepts_per_minute` ditambahkan, MT-T10.5]; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.
@@ -3368,6 +3375,10 @@ npm --prefix whatsapp-service test                            # test Node servic
 Mode paralel membuat database `toothfairy_poli_gigi_testing_test_{1..N}` (N = jumlah inti CPU) dari akun test; izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` wajib ada (diberikan user, D-110). Database ini tertinggal dan dipakai ulang di run berikutnya; hapus dengan menambah `--drop-databases` (atau paksa buat ulang dengan `--recreate-databases`). Folder `tests/Concurrency` **tidak boleh** paralel: test-nya mengharuskan nama DB persis `toothfairy_poli_gigi_testing` dan subprosesnya memakai DB itu (`--parallel tests/Concurrency` gagal pada assertion nama DB). `--headed`, `--diff`, `--debug`, `--slow-mo` Browser tidak didukung paralel. Argumen `--todo/--retry/--notes/--issue/--pr/--flaky` membuat Pest kembali ke serial tanpa pemberitahuan. Mesin dengan RAM/inti kecil dapat memakai `--processes=N` (belum diuji di mesin lain). Bukti dan angka: `storage/logs/orca/opt/E-2.md` [D-110].
 
 Test Browser yang gagal dengan `Timeout 5000ms exceeded` hanya saat run paralel (beban mesin, terutama bila jalur lain berjalan bersamaan) diulang **serial** (`php artisan test tests/Browser/<Berkas>Test.php`); hasil keduanya dilaporkan apa adanya (§4 "Test flaky saat paralel"). Vitest yang memuat `ExpandableText` perlu stub `ResizeObserver` (§3a butir 2).
+
+### CI GitHub Actions [D-397]
+
+Workflow `.github/workflows/tests.yml` menjalankan perintah yang sama dengan blok di atas dan `06-code-style.md` §F2 pada `ubuntu-latest` dengan service `mysql:8.4` (urutan, versi, dan alasan: `02-trd.md` §4 "CI GitHub Actions"). Pest paralel memakai `--processes=4` (runner 4 vCPU); Concurrency tetap serial dan terpisah (D-110). Browser butuh `npx playwright install --with-deps chromium` karena `.npmrc` `ignore-scripts=true` mencegah unduhan otomatis. Test Browser yang `Timeout 5000ms exceeded` hanya saat paralel diperlakukan seperti aturan di atas: diulang serial dan dilaporkan apa adanya; jangan menghapus atau melewati test agar CI hijau.
 
 Nama testsuite `Concurrency` dan `Browser` ditambahkan ke `phpunit.xml` saat tahap M0.
 

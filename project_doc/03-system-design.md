@@ -21,7 +21,7 @@ flowchart TB
     end
     MySQL[("MySQL 8.4 — container toothfairy-mysql")]
     Storage[("storage/app/private/medical")]
-    WA["whatsapp-service (Node 24 + Baileys 7 RC)"]
+    WA["whatsapp-service (Node 24 + Baileys 7.0.1)"]
     WhatsApp(("WhatsApp"))
 
     Browser -->|"Inertia visit / form"| Inertia --> Http

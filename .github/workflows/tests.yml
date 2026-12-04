@@ -1,38 +1,154 @@
 name: tests
 
+# Menjalankan pemeriksaan F2 penuh (project_doc/06-code-style.md §F2) [D-397].
+# Urutan dan alasan tiap langkah: project_doc/02-trd.md §4 "CI GitHub Actions".
+
 on:
   push:
     branches:
       - main
+      - staging
   pull_request:
 
 permissions:
   contents: read
 
+# Satu run per ref; run lama yang belum selesai dibatalkan saat ada push baru.
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # Batas awal; waktu jalan sebenarnya dicatat setelah CI pertama (TRD §4).
+    timeout-minutes: 45
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Password uji ini BUKAN rahasia: hanya untuk container MySQL sementara
+          # di dalam run ini (tidak terbuka ke luar runner). Nilai yang sama ada
+          # di DB_PASSWORD pada env job di bawah.
+          MYSQL_ROOT_PASSWORD: toothfairy-ci-test
+          MYSQL_DATABASE: toothfairy_poli_gigi_testing
+        ports:
+          - 3306:3306
+        # `mysqladmin ping` tetap berstatus 0 selama server hidup, termasuk saat
+        # akses ditolak, jadi tidak perlu menaruh password di opsi.
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      # Variabel environment mengalahkan .env: repository dotenv Laravel dibuat
+      # immutable (Illuminate\Support\Env::getRepository), jadi nilai DB di sini
+      # dipakai tanpa mengubah .env. phpunit.xml hanya mengisi DB_CONNECTION dan
+      # DB_DATABASE (<env> tanpa force, jadi tidak mengalahkan variabel yang sudah
+      # ada): jangan set DB_CONNECTION/DB_DATABASE di env job. Proses anak test
+      # Concurrency mewarisi variabel ini.
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USERNAME: root
+      DB_PASSWORD: toothfairy-ci-test
 
     steps:
-      - name: Checkout code
+      - name: Ambil kode
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Setup PHP
+      - name: Pasang PHP 8.5
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
+          # Sama dengan image staging (docker/staging/app.Dockerfile).
+          extensions: pdo_mysql, intl, zip, gd, bcmath, exif, pcntl, sockets
           tools: composer:v2
           coverage: none
+          ini-values: memory_limit=1G
 
-      - name: Setup Node
+      - name: Pasang Node 24
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            whatsapp-service/package-lock.json
 
-      - name: Setup Application
-        run: composer setup
+      - name: Pasang paket Composer
+        run: composer install --no-interaction --prefer-dist
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Pasang paket npm aplikasi
+        run: npm ci
+
+      # Harus sebelum `npm run check`: lint tipe-aware di `npm run check` ikut
+      # memeriksa whatsapp-service/**/*.ts dan memberi peringatan (exit 1) bila
+      # folder node_modules service belum ada. --ignore-scripts mengikuti
+      # whatsapp-service/Dockerfile; .npmrc root tidak berlaku di folder itu.
+      - name: Pasang paket npm service WhatsApp
+        run: npm --prefix whatsapp-service ci --ignore-scripts
+
+      - name: Siapkan .env dan kunci aplikasi
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Samakan dengan docker/mysql/init/01-create-testing-database.sql.
+      # Service container GitHub tidak bisa menerima argumen server
+      # (--character-set-server), jadi DATABASE diubah di sini. Kolom tabel sudah
+      # utf8mb4_unicode_ci dari config/database.php.
+      - name: Samakan collation database uji
+        env:
+          MYSQL_PWD: toothfairy-ci-test
+        run: >-
+          mysql -h 127.0.0.1 -P 3306 -u root
+          -e "ALTER DATABASE toothfairy_poli_gigi_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+
+      - name: Cek gaya PHP (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Analisis statis PHP (PHPStan)
+        run: vendor/bin/phpstan analyse --memory-limit=1G
+
+      # Sebelum check dan types: build membuat berkas Wayfinder (resources/js/routes
+      # dan sejenisnya) yang di-gitignore dan dibutuhkan keduanya. Build juga
+      # menghasilkan manifest Vite yang dibutuhkan test Browser, jadi Pest
+      # dijalankan sesudah langkah JS (urutan §F2 menaruh Pest lebih dulu).
+      - name: Build aset
+        run: npm run build
+
+      - name: Cek format dan lint JS
+        run: npm run check
+
+      - name: Cek tipe TypeScript
+        run: npm run types:check
+
+      - name: Test komponen React (Vitest)
+        run: npm run test
+
+      # .npmrc berisi ignore-scripts=true, jadi `npm ci` tidak mengunduh browser.
+      # Pest Browser memakai Chromium secara bawaan (BrowserType::CHROME).
+      - name: Pasang browser Playwright
+        run: npx playwright install --with-deps chromium
+
+      # Paralel membuat database toothfairy_poli_gigi_testing_test_N, jadi akun
+      # root dipakai. Runner publik ubuntu-latest punya 4 vCPU dan 16 GB; 4 proses
+      # = jumlah vCPU, tiap proses menjalankan satu Chromium.
+      - name: Test Unit, Feature, dan Browser (paralel)
+        run: php artisan test --parallel --processes=4 --testsuite=Unit,Feature,Browser
+
+      # Tidak boleh paralel: test Concurrency mengharuskan nama database persis
+      # toothfairy_poli_gigi_testing (D-110).
+      - name: Test Concurrency (serial)
+        run: php artisan test --testsuite=Concurrency
+
+      - name: Cek tipe service WhatsApp
+        run: npm --prefix whatsapp-service run typecheck
+
+      - name: Test service WhatsApp
+        run: npm --prefix whatsapp-service test
