@@ -12,6 +12,7 @@ import {
 } from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
 import type { PatientTab } from '@/components/patients/patient-tabs';
+import { sentenceEndingWithName } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
 import { StaffVisitHistoryTable } from '@/components/visits-history/staff-visit-history-table';
@@ -92,7 +93,10 @@ export function PatientTabContent({
                     visits={visits}
                     emptyState={
                         q === null
-                            ? `Belum ada kunjungan untuk ${patient.name}.`
+                            ? sentenceEndingWithName(
+                                  'Belum ada kunjungan untuk',
+                                  patient.name,
+                              )
                             : 'Kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
                     }
                 />
@@ -113,7 +117,10 @@ export function PatientTabContent({
                     files={files}
                     emptyState={
                         q === null
-                            ? `Belum ada lampiran untuk ${patient.name}.`
+                            ? sentenceEndingWithName(
+                                  'Belum ada lampiran untuk',
+                                  patient.name,
+                              )
                             : 'Lampiran tidak ditemukan. Periksa ejaan kata kunci.'
                     }
                 />
@@ -136,7 +143,10 @@ export function PatientTabContent({
                     followUps={followUps}
                     emptyState={
                         q === null
-                            ? `Belum ada jadwal kontrol untuk ${patient.name}.`
+                            ? sentenceEndingWithName(
+                                  'Belum ada jadwal kontrol untuk',
+                                  patient.name,
+                              )
                             : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
                     }
                 />

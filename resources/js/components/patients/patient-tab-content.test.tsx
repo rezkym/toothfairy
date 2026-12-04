@@ -181,7 +181,9 @@ describe('PatientTabContent (D-255)', () => {
                 screen.getByText(`Belum ada ${noun} untuk Budi Santoso, S.E.`),
             ).not.toBeNull();
             expect(
-                screen.queryByText(`Belum ada ${noun} untuk Budi Santoso, S.E..`),
+                screen.queryByText(
+                    `Belum ada ${noun} untuk Budi Santoso, S.E..`,
+                ),
             ).toBeNull();
 
             cleanup();
