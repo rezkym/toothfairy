@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393] |
 | Sumber | `01-prd.md` v1.5 §8, §13 [D-276, D-280]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
@@ -182,7 +182,7 @@ Hasil VERIFIKASI cara pakai chisel (MT-T0.5-01, 7 Nov 2026):
 | Scheduler | `php artisan schedule:work` | Tugas berkala (§6) |
 | WhatsApp service | `npm --prefix whatsapp-service run start` | OTP |
 | MySQL | `docker compose up -d` | Database |
-| Seeder uji jadwal & sesi dekat jam sekarang + minggu penuh (hanya local/testing) [D-233, D-235] | `php artisan db:seed --class=NearNowScheduleSeeder` | Alat uji visual: per dokter aktif jadwal + 4 sesi dekat jam sekarang (hari ini) dan jadwal penuh 08:00–16:00 + 16 sesi untuk 6 hari berikutnya; detail `08-testing.md` §2.3a. Bila ada akun pasien aktif (jalankan `DemoDataSeeder` dulu), perintah yang sama juga membuat pasien uji "Uji Fiktif …", pendaftaran hari ini dengan status beragam, dan kunjungan riwayat untuk setiap dokter aktif [D-274] |
+| Seeder uji jadwal & sesi dekat jam sekarang + minggu penuh (hanya local/testing) [D-233, D-235] | `php artisan db:seed --class=NearNowScheduleSeeder` | Alat uji visual: per dokter aktif jadwal + ~~4 sesi dekat jam sekarang (hari ini) dan jadwal penuh 08:00–16:00 + 16 sesi untuk 6 hari berikutnya~~ **[diganti D-393]** 5 sesi 60 menit kapasitas 1 dekat jam sekarang (hari ini) dan pola mingguan per dokter (pagi/sore/keduanya, hari libur, maksimal 5 sesi per hari) untuk 6 hari berikutnya; detail `08-testing.md` §2.3a. Bila ada akun pasien demo aktif (jalankan `DemoDataSeeder` dulu), perintah yang sama juga membuat pasien uji ~~"Uji Fiktif …"~~ (nama seperti asli, identitas lengkap, penanda nomor HP demo [D-393]), pendaftaran hari ini dengan status beragam, dan kunjungan riwayat untuk setiap dokter aktif [D-274] |
 
 **Persiapan kunci WhatsApp sekali per lingkungan [DL-58, D-207]:** setelah `.env` root tersedia, jalankan `php artisan app:whatsapp-setup` sebelum menyalakan layanan. Perintah mengisi `WHATSAPP_SERVICE_SECRET` yang sama di `.env` dan `whatsapp-service/.env` tanpa menampilkan nilainya; file layanan dibuat dari `.env.example`-nya bila belum ada. Kunci yang sudah terisi ditolak kecuali memakai `--force`. Layanan WhatsApp tetap dinyalakan **manual di terminal kedua** dengan `npm --prefix whatsapp-service run start`, terpisah dari `composer run dev`. Setelah mengganti kunci, nyalakan ulang keduanya; bila konfigurasi di-cache, jalankan `php artisan config:clear` lebih dulu (perintah setup hanya memberi petunjuk, tidak menghapus cache otomatis).
 

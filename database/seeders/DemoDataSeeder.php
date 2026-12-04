@@ -5,10 +5,12 @@ namespace Database\Seeders;
 use App\Actions\Patients\CreatePatient;
 use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
+use App\Enums\Gender;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\User;
 use App\Support\TemporaryPassword;
+use Database\Seeders\Demo\DemoIdentity;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -26,6 +28,10 @@ class DemoDataSeeder extends Seeder
         'admin' => ['6280000000401'],
     ];
 
+    public function __construct(
+        private readonly DemoIdentity $identity,
+    ) {}
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {
@@ -37,12 +43,14 @@ class DemoDataSeeder extends Seeder
             throw new LogicException('Jalankan RoleAndPermissionSeeder sebelum DemoDataSeeder.');
         }
 
+        // D-393 butir 1: nama seperti asli tanpa awalan (penanda = nomor HP D-88); 11 nama ditarik lebih dulu sesuai urutan nomor.
+        $names = $this->accountNames();
         $created = 0;
         $skipped = 0;
 
-        DB::transaction(function () use (&$created, &$skipped): void {
+        DB::transaction(function () use ($names, &$created, &$skipped): void {
             foreach (self::ACCOUNT_PHONES as $role => $phones) {
-                foreach ($phones as $phone) {
+                foreach ($phones as $index => $phone) {
                     $existing = User::query()->where('phone', $phone)->first();
                     if ($existing !== null) {
                         // Superadmin demo selalu utama, juga bila sudah ada tetapi belum bertanda [D-220 (1), D-221 b].
@@ -54,53 +62,71 @@ class DemoDataSeeder extends Seeder
                         continue;
                     }
 
-                    $user = User::query()->create([
-                        'name' => 'Demo Fiktif '.fake('id_ID')->name(),
-                        'phone' => $phone,
-                        'password' => TemporaryPassword::VALUE,
-                        'must_change_password' => true,
-                        'account_status' => AccountStatus::Active,
-                    ]);
-                    $user->assignRole($role);
-
-                    if ($role === 'superadmin') {
-                        $user->forceFill(['is_primary_superadmin' => true])->save();
-                    }
-
-                    if ($role === 'admin') {
-                        $user->adminBranches()->syncWithoutDetaching([$this->pilotBranch()->id]);
-                    }
-
-                    if ($role === 'doctor') {
-                        Doctor::query()->create([
-                            'user_id' => $user->id,
-                            'display_name' => 'drg. '.$user->name,
-                            'speciality' => null,
-                            'late_after_minutes' => null,
-                            'is_active' => true,
-                        ]);
-                    }
-
-                    if ($role === 'patient') {
-                        app(CreatePatient::class)->handle([
-                            'account_user_id' => $user->id,
-                            'name' => $user->name,
-                            'phone' => $user->phone,
-                            'relationship_to_account' => FamilyRelationship::Self,
-                            'nik' => null,
-                            'birth_date' => null,
-                            'gender' => null,
-                            'address' => null,
-                            'created_by_user_id' => null,
-                        ]);
-                    }
-
+                    $this->createAccount($role, $phone, $names["{$role}.{$index}"], $index);
                     $created++;
                 }
             }
         });
 
         $this->command?->info("Akun demo dibuat: {$created}; dilewati: {$skipped}.");
+    }
+
+    /** @return array<string, string> Nama per `role.urutan`, ditarik urut ACCOUNT_PHONES; akun pasien memakai jenis kelamin pasiennya. */
+    private function accountNames(): array
+    {
+        $names = [];
+        foreach (self::ACCOUNT_PHONES as $role => $phones) {
+            foreach (array_keys($phones) as $index) {
+                $names["{$role}.{$index}"] = $this->identity->name($role === 'patient' ? $this->patientGender($index) : null);
+            }
+        }
+
+        return $names;
+    }
+
+    private function createAccount(string $role, string $phone, string $name, int $index): void
+    {
+        $user = User::query()->create([
+            'name' => $name,
+            'phone' => $phone,
+            'password' => TemporaryPassword::VALUE,
+            'must_change_password' => true,
+            'account_status' => AccountStatus::Active,
+        ]);
+        $user->assignRole($role);
+
+        match ($role) {
+            'superadmin' => $user->forceFill(['is_primary_superadmin' => true])->save(),
+            'admin' => $user->adminBranches()->syncWithoutDetaching([$this->pilotBranch()->id]),
+            'doctor' => Doctor::query()->create([
+                'user_id' => $user->id,
+                'display_name' => 'drg. '.$user->name,
+                'speciality' => null,
+                'late_after_minutes' => null,
+                'is_active' => true,
+            ]),
+            'patient' => $this->createSelfPatient($user, $this->patientGender($index)),
+            default => null,
+        };
+    }
+
+    /** D-393 butir 2: pasien demo dengan NIK fiktif, tanggal lahir, jenis kelamin, dan alamat. */
+    private function createSelfPatient(User $user, Gender $gender): void
+    {
+        app(CreatePatient::class)->handle([
+            'account_user_id' => $user->id,
+            'name' => $user->name,
+            'phone' => $user->phone,
+            'relationship_to_account' => FamilyRelationship::Self,
+            'created_by_user_id' => null,
+            ...$this->identity->identity($gender, DemoIdentity::ACCOUNT_OWNER_MIN_AGE, DemoIdentity::ACCOUNT_OWNER_MAX_AGE),
+        ]);
+    }
+
+    /** Jenis kelamin pasien demo bergantian menurut urutan nomor: perempuan, laki-laki, … */
+    private function patientGender(int $index): Gender
+    {
+        return $index % 2 === 0 ? Gender::Female : Gender::Male;
     }
 
     /** Cabang demo Admin = cabang pilot (ClinicSeeder idempoten; hanya dipanggil di local/testing) [D-242, D-244]. */
