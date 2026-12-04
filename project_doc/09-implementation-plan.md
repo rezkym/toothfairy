@@ -99,7 +99,7 @@ Requirement: ACCESS-03, ACCESS-04, ACCESS-05, ACCESS-06, ACCESS-07, ACCESS-08 (b
 | T2.5 | Onboarding assignment: toleransi + jadwal wajib (jadwal dibuat di T3.1, tiket ini menyelesaikan alur setelah M3 T3.1) | TC-13 |
 | T2.6 | Ubah toleransi keterlambatan dokter + activitylog `doctor-settings` | TC-14 |
 | T2.7 | Cabut assignment → akses hilang | `RevokeAssignmentTest` |
-| T2.8 | `DemoDataSeeder`: dokter, asisten, pasien **fiktif** (`05-backend-schema.md` §6); hanya local/testing, tidak pernah di produksi [D-28, PRD §15.3, NFR-18] | Seeder membuat data fiktif; tidak berjalan di produksi |
+| T2.8 | `DemoDataSeeder`: dokter, asisten, pasien **fiktif** (`05-backend-schema.md` §6); hanya local/testing **[diperluas D-394: local/testing/staging]**, tidak pernah di produksi [D-28, PRD §15.3, NFR-18] | Seeder membuat data fiktif; tidak berjalan di produksi |
 
 > Catatan dependensi: T2.5 butuh form jadwal dari T3.1; kerjakan T3.1 lalu kembali ke T2.5. Tab toleransi T2.6 ada di halaman T3.1, jadi tampilannya juga setelah T3.1 [D-29].
 
@@ -345,4 +345,4 @@ Semua ID berikut harus muncul di salah satu milestone di atas. Bila menambah req
 | NFR-15 Keutuhan audit | Audit per tiket (T1.6, T2.6, T4.x, T5.3, T6.x, T7.5, T8.2), dicek di T8.4 |
 | NFR-16 | Dihapus (D-26) |
 | NFR-17 Privasi | TC-30 (T6.6), `VisitHistoryPrivacyTest` (T6.11) |
-| NFR-18 Penggunaan data | T2.8 (`DemoDataSeeder` hanya local/testing) |
+| NFR-18 Penggunaan data | T2.8 (`DemoDataSeeder` hanya local/testing **[diperluas D-394: local/testing/staging; production tidak]**) |

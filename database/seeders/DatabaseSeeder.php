@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
             SystemSettingSeeder::class,
         ]);
 
-        if (app()->environment(['local', 'testing'])) {
+        if (app()->environment(['local', 'testing', 'staging'])) {
             $this->call(DemoDataSeeder::class);
         }
     }

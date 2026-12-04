@@ -3,7 +3,7 @@
 use App\Enums\ConsentType;
 use Database\Seeders\DatabaseSeeder;
 
-it('T1.3, T2.8, D-88: menjalankan seeder awal dan demo secara idempoten hanya local/testing', function (string $environment) {
+it('T1.3, T2.8, D-88, D-394: menjalankan seeder awal dan demo secara idempoten hanya local/testing/staging', function (string $environment) {
     app()['env'] = $environment;
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
@@ -23,7 +23,7 @@ it('T1.3, T2.8, D-88: menjalankan seeder awal dan demo secara idempoten hanya lo
     $this->assertDatabaseCount('users', 11);
     $this->assertDatabaseCount('doctors', 2);
     $this->assertDatabaseCount('patients', 5);
-})->with(['local', 'testing']);
+})->with(['local', 'testing', 'staging']);
 
 it('T2.8, D-88: seeder dasar tetap berjalan di production tanpa akun demo', function () {
     app()['env'] = 'production';

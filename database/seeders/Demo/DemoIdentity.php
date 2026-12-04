@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * Identitas fiktif data demo [D-393 butir 1–2]: nama Faker `id_ID` sesuai jenis kelamin dan NIK 16 digit berformat benar
- * (kode wilayah, tanggal lahir dengan +40 untuk perempuan, nomor urut). Hanya dipakai seeder local/testing [D-206].
+ * (kode wilayah, tanggal lahir dengan +40 untuk perempuan, nomor urut). Hanya dipakai seeder local/testing/staging [D-206, D-394].
  */
 class DemoIdentity
 {
