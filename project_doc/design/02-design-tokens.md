@@ -102,6 +102,13 @@ Hasil VERIFIKASI (MT-T0.9-03, 7 Nov 2026):
 - Font bawaan kit "Instrument Sans" dimuat dari Bunny lewat opsi `fonts: [bunny(...)]` laravel-vite-plugin di `vite.config.ts` + direktif `@fonts` di `resources/views/app.blade.php`. Keduanya dihapus; di browser hanya keluarga `Plus Jakarta Sans Variable` yang terdeklarasi dan dimuat.
 - Bukti: `tests/Browser/DesignTokenTest.php` (dua test DL-46).
 
+**Aturan pemuatan huruf [D-398]:**
+
+- **Self-hosted**: file huruf berasal dari paket `@fontsource-variable/plus-jakarta-sans` yang dibundel Vite; tidak ada CDN huruf.
+- **`font-display: swap`** pada setiap `@font-face` (bawaan paket; dijaga `tests/Feature/Ui/FontPreloadTest.php`): teks langsung tampil dengan huruf cadangan lalu berganti saat huruf utama datang, tidak pernah disembunyikan.
+- **Preload subset latin saja**: `resources/views/app.blade.php` memuat `<link rel="preload" as="font" type="font/woff2" crossorigin>` untuk `plus-jakarta-sans-latin-wght-normal.woff2`. URL-nya dari `Vite::asset()` (key manifest `node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2`), jadi sama dengan `url()` di CSS build dan file tidak terunduh dua kali. Atribut `crossorigin` wajib untuk preload huruf. Subset lain (latin-ext, vietnamese, cyrillic-ext) tidak di-preload; browser memuatnya lewat `unicode-range` hanya bila ada karakter yang membutuhkannya.
+- **Tata letak diukur setelah huruf selesai dimuat**: test Browser yang membandingkan ukuran menunggu `document.fonts.ready` (dan memastikan huruf utama termuat) sebelum mengukur, karena huruf cadangan sistem lebih lebar dan bisa mengubah jumlah baris teks.
+
 ### 6.2 Skala (5 ukuran)
 
 | Token | Ukuran / line-height | Berat | Tracking | Pemakaian |
