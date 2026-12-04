@@ -92,14 +92,7 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // D-395: minimal 8 karakter tanpa syarat tambahan di semua mode (07-security.md §2 "Aturan password").
+        Password::defaults(Password::min(8));
     }
 }
