@@ -160,6 +160,45 @@ describe('PatientTabContent (D-255)', () => {
         ).not.toBeNull();
     });
 
+    it.each([
+        ['visits', 'kunjungan'],
+        ['files', 'lampiran'],
+        ['follow-ups', 'jadwal kontrol'],
+    ] as const)(
+        'D-392 (S3): tab %s kosong dengan nama berakhir titik: satu titik penutup, bukan dua',
+        (tab, noun) => {
+            const patient = { ...PATIENT, name: 'Budi Santoso, S.E.' };
+            pageState.url = `/staff/patients/7?tab=${tab}`;
+            renderTab({
+                tab,
+                patient,
+                visits: tab === 'visits' ? singlePage([]) : null,
+                files: tab === 'files' ? singlePage([]) : null,
+                followUps: tab === 'follow-ups' ? singlePage([]) : null,
+            });
+
+            expect(
+                screen.getByText(`Belum ada ${noun} untuk Budi Santoso, S.E.`),
+            ).not.toBeNull();
+            expect(
+                screen.queryByText(`Belum ada ${noun} untuk Budi Santoso, S.E..`),
+            ).toBeNull();
+
+            cleanup();
+            renderTab({
+                tab,
+                patient: { ...PATIENT, name: 'Siti Aminah' },
+                visits: tab === 'visits' ? singlePage([]) : null,
+                files: tab === 'files' ? singlePage([]) : null,
+                followUps: tab === 'follow-ups' ? singlePage([]) : null,
+            });
+
+            expect(
+                screen.getByText(`Belum ada ${noun} untuk Siti Aminah.`),
+            ).not.toBeNull();
+        },
+    );
+
     it('D-287 (2): kata cari satu huruf tidak dikirim (minimal 2 huruf)', () => {
         renderTab({ visits: singlePage([staffVisitHistoryItem()]) });
 

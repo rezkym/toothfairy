@@ -297,6 +297,32 @@ describe('PatientSummary (D-341, D-342)', () => {
         ).toBeNull();
     });
 
+    it('D-392 (S3): nama berakhir titik (gelar) tidak menggandakan titik penutup kalimat kosong; nama tanpa titik tetap diberi satu titik', () => {
+        const { rerender } = render(
+            <PatientSummary
+                patientId={7}
+                patientName="Budi Santoso, S.E."
+                summary={{ ...FULL, recent_visits: [] }}
+            />,
+        );
+
+        expect(
+            byTest('patient-recent-visits').querySelector('p')?.textContent,
+        ).toBe('Belum ada kunjungan untuk Budi Santoso, S.E.');
+
+        rerender(
+            <PatientSummary
+                patientId={7}
+                patientName="drg. Siti Aminah"
+                summary={{ ...FULL, recent_visits: [] }}
+            />,
+        );
+
+        expect(
+            byTest('patient-recent-visits').querySelector('p')?.textContent,
+        ).toBe('Belum ada kunjungan untuk drg. Siti Aminah.');
+    });
+
     it('tanpa hak klinis (recent_visits null): kartu kunjungan tidak dirender, pendaftaran mendatang tetap', () => {
         render(
             <PatientSummary
