@@ -810,6 +810,59 @@ it('D-329, design/04 §14.9 [08 §3j, R3-REVIEW no. 8]: ponsel 390 — judul tan
     }
 });
 
+it('D-392 (S1), design/04 §14.9 [08 §3k]: ponsel 390 — teks segmen Hari/Minggu ≥12px dari tepi tombol (padding sama dengan layar besar); judul tanggal pendek terlebar utuh; pemilih dokter bernama panjang berelipsis; tanpa geser mendatar; target 44px', function () {
+    [, $doctor] = calFixture();
+    $doctor->update(['display_name' => 'drg. Dokter Dengan Nama Sangat Panjang Sekali Sampai Terpotong Elipsis']);
+
+    $page = calPage(390, 844, '/staff/dashboard?date=2026-08-20')->assertSeeIn('@calendar-date-title', 'Kam, 20 Agu 2026');
+    $look = $page->script(<<<'JS'
+        () => {
+            const rect = (el) => { const r = el.getBoundingClientRect(); return {left: r.left, right: r.right, width: r.width, height: r.height}; };
+            const segments = [...document.querySelectorAll('[data-test="calendar-view"] [role="radio"]')].map((radio) => {
+                const range = document.createRange();
+                range.selectNodeContents(radio);
+                const text = range.getBoundingClientRect();
+                const box = radio.getBoundingClientRect();
+                const style = getComputedStyle(radio);
+
+                return {label: radio.textContent.trim(), paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight), gapLeft: text.left - box.left, gapRight: box.right - text.right, height: box.height};
+            });
+            const title = document.querySelector('[data-test="calendar-date-title"] span');
+            const doctor = document.querySelector('[data-test="calendar-filter-doctor"]');
+            const value = doctor.querySelector('[data-slot="select-value"]');
+
+            return {
+                segments,
+                titleFits: title.scrollWidth <= title.clientWidth,
+                doctorHeight: doctor.getBoundingClientRect().height,
+                doctorRight: doctor.getBoundingClientRect().right,
+                valueOverflow: getComputedStyle(value).textOverflow,
+                valueClipped: value.scrollWidth > value.clientWidth,
+                groupRight: rect(document.querySelector('[data-test="calendar-view"]')).right,
+                viewport: window.innerWidth,
+                page: document.documentElement.scrollWidth <= window.innerWidth,
+            };
+        }
+        JS);
+
+    // Padding kiri-kanan = layar besar (`px-3` = 12px); sebelumnya 8px dan teks "Minggu" hampir menyentuh tepi.
+    expect(array_column($look['segments'], 'label'))->toBe(['Hari', 'Minggu']);
+    foreach ($look['segments'] as $segment) {
+        expect($segment['paddingLeft'])->toEqual(12, "390: padding kiri segmen {$segment['label']}")
+            ->and($segment['paddingRight'])->toEqual(12, "390: padding kanan segmen {$segment['label']}")
+            ->and($segment['gapLeft'])->toBeGreaterThanOrEqual(11.5, "390: teks \"{$segment['label']}\" ≥12px dari tepi kiri tombol")
+            ->and($segment['gapRight'])->toBeGreaterThanOrEqual(11.5, "390: teks \"{$segment['label']}\" ≥12px dari tepi kanan tombol")
+            ->and($segment['height'])->toBeGreaterThanOrEqual(44.0, "390: segmen {$segment['label']} ≥44px");
+    }
+
+    expect($look['titleFits'])->toBeTrue('390: judul pendek terlebar utuh tanpa elipsis')
+        ->and($look['valueOverflow'])->toBe('ellipsis', '390: nilai pemilih dokter berelipsis')
+        ->and($look['valueClipped'])->toBeTrue('390: nama dokter panjang dipotong dengan "…", bukan melebar')
+        ->and($look['doctorHeight'])->toBeGreaterThanOrEqual(44.0, '390: pemilih dokter ≥44px')
+        ->and($look['doctorRight'])->toBeLessThanOrEqual((float) $look['viewport'], '390: pemilih dokter di dalam layar')
+        ->and($look['page'])->toBeTrue('390: halaman tanpa geser mendatar');
+});
+
 /*
  * K4 — rombak visual tanpa wadah pita (D-360 keputusan user 2 Des 2026; D-361..D-371). Harapan dari design/04 §14.4–§14.7
  * dan 08 §3j; ukuran terhitung di browser nyata.

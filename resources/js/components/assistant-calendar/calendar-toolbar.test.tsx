@@ -485,10 +485,31 @@ describe('CalendarToolbar — perbaikan tata letak (B2, B4, B5)', () => {
         expect(
             screen.getByRole('combobox', { name: 'Dokter' }).className,
         ).toContain('w-full');
-        // Segmen Hari/Minggu lebih rapat di ponsel agar pemilih dokter mendapat lebar.
-        expect(screen.getByRole('radio', { name: 'Hari' }).className).toContain(
-            'px-2',
-        );
+        // D-392 (S1): padding segmen Hari/Minggu di ponsel = layar besar (`px-3`); sebelumnya `px-2` (D-329) dan teks "Minggu"
+        // hampir menyentuh tepi pil. Pemilih dokter menyempit ±8px, nama panjang tetap berelipsis.
+        for (const name of ['Hari', 'Minggu']) {
+            const segment = screen.getByRole('radio', { name });
+
+            expect(segment.classList.contains('px-3')).toBe(true);
+            expect(segment.classList.contains('px-2')).toBe(false);
+        }
+    });
+
+    it('D-392 (S1): kelas segmen Hari/Minggu di ponsel sama persis dengan layar besar', () => {
+        const classesOf = () =>
+            ['Hari', 'Minggu'].map(
+                (name) => screen.getByRole('radio', { name }).className,
+            );
+
+        phone = false;
+        renderToolbar();
+        const desktop = classesOf();
+        cleanup();
+
+        phone = true;
+        renderToolbar();
+
+        expect(classesOf()).toEqual(desktop);
     });
 
     it('B4 ≥1280: kelompok kiri tidak membungkus; kontrol kanan menyusut bila perlu (V5b N4)', () => {
