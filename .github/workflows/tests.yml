@@ -143,6 +143,19 @@ jobs:
       - name: Pasang browser Playwright
         run: npx playwright install --with-deps chromium
 
+      # Diagnostik [D-398], bukan pemeriksaan F2: mencatat huruf sistem di runner
+      # (setelah Playwright --with-deps, yang ikut memasang paket font). Tinggi
+      # kartu di test Browser bergantung pada huruf cadangan bila huruf bundel
+      # belum termuat; log ini membuktikan huruf apa yang ada di runner, bukan
+      # menduga. Tidak boleh menggagalkan job: setiap perintah memakai `|| true`
+      # (shell GitHub memakai -e dan pipefail).
+      - name: Catat huruf di runner
+        run: |
+          fc-match sans-serif || true
+          fc-match system-ui || true
+          echo "Jumlah font DejaVu: $(fc-list | grep -ci dejavu || true)"
+          fc-list : family | sort -u | head -n 30 || true
+
       # Paralel membuat database toothfairy_poli_gigi_testing_test_N, jadi akun
       # root dipakai. Runner publik ubuntu-latest punya 4 vCPU dan 16 GB; 4 proses
       # = jumlah vCPU, tiap proses menjalankan satu Chromium.
