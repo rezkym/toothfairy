@@ -810,7 +810,7 @@ it('D-329, design/04 §14.9 [08 §3j, R3-REVIEW no. 8]: ponsel 390 — judul tan
     }
 });
 
-it('D-392 (S1), design/04 §14.9 [08 §3k]: ponsel 390 — teks segmen Hari/Minggu ≥12px dari tepi tombol (padding sama dengan layar besar); judul tanggal pendek terlebar utuh; pemilih dokter bernama panjang berelipsis; tanpa geser mendatar; target 44px', function () {
+it('D-392 (S1), design/04 §14.9 [08 §3k]: ponsel 390 — segmen Hari/Minggu berpadding 12px seperti layar besar dan teks ±4px lebih lega dari tepi tombol; judul tanggal pendek terlebar utuh; pemilih dokter bernama panjang berelipsis; tanpa geser mendatar; target 44px', function () {
     [, $doctor] = calFixture();
     $doctor->update(['display_name' => 'drg. Dokter Dengan Nama Sangat Panjang Sekali Sampai Terpotong Elipsis']);
 
@@ -845,13 +845,15 @@ it('D-392 (S1), design/04 §14.9 [08 §3k]: ponsel 390 — teks segmen Hari/Ming
         }
         JS);
 
-    // Padding kiri-kanan = layar besar (`px-3` = 12px); sebelumnya 8px dan teks "Minggu" hampir menyentuh tepi.
+    // Padding kiri-kanan = layar besar (`px-3` = 12px); sebelumnya 8px. Lebar isi segmen ditentukan flex (±38px), bukan teks, jadi
+    // yang bertambah adalah lebar tombol: OQ-110 S1 mencatat teks "Minggu" ±50px dalam tombol ±54px (±2px tiap sisi); keputusan
+    // user (D-392 S1) = ±4px lebih lega tiap sisi, yaitu jarak teks ke tepi tombol ≥ 6px (±2px + 4px; 0,5px toleransi subpiksel).
     expect(array_column($look['segments'], 'label'))->toBe(['Hari', 'Minggu']);
     foreach ($look['segments'] as $segment) {
         expect($segment['paddingLeft'])->toEqual(12, "390: padding kiri segmen {$segment['label']}")
             ->and($segment['paddingRight'])->toEqual(12, "390: padding kanan segmen {$segment['label']}")
-            ->and($segment['gapLeft'])->toBeGreaterThanOrEqual(11.5, "390: teks \"{$segment['label']}\" ≥12px dari tepi kiri tombol")
-            ->and($segment['gapRight'])->toBeGreaterThanOrEqual(11.5, "390: teks \"{$segment['label']}\" ≥12px dari tepi kanan tombol")
+            ->and($segment['gapLeft'])->toBeGreaterThanOrEqual(5.5, "390: teks \"{$segment['label']}\" ≥6px dari tepi kiri tombol (sebelumnya ±2px)")
+            ->and($segment['gapRight'])->toBeGreaterThanOrEqual(5.5, "390: teks \"{$segment['label']}\" ≥6px dari tepi kanan tombol (sebelumnya ±2px)")
             ->and($segment['height'])->toBeGreaterThanOrEqual(44.0, "390: segmen {$segment['label']} ≥44px");
     }
 
