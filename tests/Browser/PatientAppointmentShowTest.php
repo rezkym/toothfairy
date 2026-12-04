@@ -63,9 +63,28 @@ function detailEvent(Appointment $appointment, AppointmentStatus $to, string $ut
     ]);
 }
 
+/**
+ * Membuka halaman lalu menunggu huruf selesai dimuat sebelum test mengukur atau membaca tata letak [D-398 butir 2c]: orang
+ * melihat halaman setelah selesai tampil, dan tinggi kartu bergantung pada huruf yang sedang terpakai (huruf cadangan sistem
+ * lebih lebar dari Plus Jakarta Sans). `fonts.load` memaksa subset latin termuat (`fonts.ready` saja bisa langsung selesai
+ * bila browser belum mulai memuat), lalu `fonts.ready` menunggu tata letak selesai. Bila huruf tetap tidak termuat
+ * (mis. berkas 404), test berhenti dengan pesan jelas, bukan dengan ukuran kartu yang membingungkan.
+ */
 function detailPage(Appointment $appointment, int $width = 1440, int $height = 900): mixed
 {
-    return visit("/appointments/{$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+    $page = visit("/appointments/{$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+
+    $fontLoaded = $page->script(<<<'JS'
+        async () => {
+            await document.fonts.load('400 16px "Plus Jakarta Sans Variable"');
+            await document.fonts.ready;
+
+            return document.fonts.check('400 16px "Plus Jakarta Sans Variable"');
+        }
+        JS);
+    expect($fontLoaded)->toBeTrue('huruf Plus Jakarta Sans Variable tidak termuat; ukuran tata letak tidak bisa dipercaya');
+
+    return $page;
 }
 
 /** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/07 §3). */
@@ -249,7 +268,16 @@ it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — 
     $measure = <<<'JS'
         () => {
             const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-            const cards = [...document.querySelectorAll('[data-test^="appointment-info-"]:not([data-test*="value"])')];
+            const items = [...document.querySelectorAll('[data-test^="appointment-info-"]:not([data-test*="value"])')];
+            // Kartu yang terlihat = Card di dalam tiap <li> (design/04 §3 "Kartu info"); <li> selalu meregang oleh grid.
+            const cards = items.map((item) => item.querySelector('[data-slot="card"]'));
+            const rowsByTop = new Map();
+            for (const card of cards) {
+                const rect = card.getBoundingClientRect();
+                const top = Math.round(rect.top);
+                rowsByTop.set(top, [...(rowsByTop.get(top) ?? []), Math.round(rect.height)]);
+            }
+            const cardRows = [...rowsByTop.values()];
             const clipped = [...document.querySelectorAll('main [data-test]')].filter((el) => el.scrollWidth > el.clientWidth + 1).length;
             const back = document.querySelector('[data-test="patient-top-bar-back"]');
             const nav = document.querySelector('[data-test="patient-bottom-nav"]');
@@ -265,9 +293,10 @@ it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — 
                 h1Visible: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
                 backSize: back ? [Math.round(back.getBoundingClientRect().width), Math.round(back.getBoundingClientRect().height)] : null,
                 navVisible: nav !== null && nav.getClientRects().length > 0, // fixed: offsetParent selalu null
-                columns: new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left))).size,
+                columns: new Set(items.map((item) => Math.round(item.getBoundingClientRect().left))).size,
                 cardCount: cards.length,
-                sameRowSameHeight: cards.length < 4 || Math.round(cards[0].getBoundingClientRect().height) === Math.round(cards[1].getBoundingClientRect().height),
+                cardRowSizes: cardRows.map((row) => row.length),
+                sameRowSameHeight: cardRows.every((row) => new Set(row).size === 1),
                 queueBesideTitle: queue.top < meta.bottom && Math.abs(queue.right - header.right) < 2,
                 queueBelowTitle: queue.top >= meta.bottom - 1,
                 queueSize: [value.fontSize, value.fontWeight, value.fontVariantNumeric.includes('tabular-nums')],
@@ -290,6 +319,9 @@ it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — 
             ->and($m['navVisible'])->toBe($phone, "lebar {$width}: bottom nav")
             ->and($m['cardCount'])->toBe(4, "lebar {$width}: empat kartu")
             ->and($m['columns'])->toBe($wide ? 2 : 1, "lebar {$width}: kolom kartu")
+            // design/04 §3 "Kartu info": kartu dalam satu baris sama tinggi. Di satu kolom (390) tiap kartu sendirian di barisnya,
+            // jadi tidak ada perbandingan tinggi; di 768/1440 setiap baris berisi dua kartu dan semua baris diperiksa [D-398 butir 3].
+            ->and($m['cardRowSizes'])->toBe($wide ? [2, 2] : [1, 1, 1, 1], "lebar {$width}: kartu per baris")
             ->and($m['sameRowSameHeight'])->toBeTrue("lebar {$width}: kartu sebaris sama tinggi")
             ->and($m['queueSize'])->toBe(['24px', '700', true], "lebar {$width}: angka antrean 24px/700 tabular-nums")
             ->and($m['badgeHeight'])->toBe(24, "lebar {$width}: badge 24px")
