@@ -907,6 +907,37 @@ it('D-392 (S5), design/03 §7a, design/04 §3.1 [08 §3k]: tab Kunjungan, Lampir
     }
 });
 
+it('D-392 (S6), design/04 §7.4: tab Kunjungan (tanpa kolom urut) — di 390px "Baris per halaman" di kanan rata dengan bingkai tabel; di 1440px tetap di kiri sejajar bingkai', function () {
+    [, $patient] = patientFilesFixture();
+
+    $page = null;
+    foreach ([390, 1440] as $width) {
+        $url = "/staff/patients/{$patient->id}?tab=visits";
+        $page = $page === null ? visit($url)->resize($width, 900)->refresh() : $page->resize($width, 900)->navigate($url);
+        $page->assertNoJavaScriptErrors()->assertPresent('@patient-visit-history-table');
+
+        $g = $page->script(<<<'JS'
+            () => {
+                const section = document.querySelector('[data-test="patient-visit-history"]');
+                const perPage = section.querySelector('[data-slot="data-table-per-page"]').getBoundingClientRect();
+                const select = section.querySelector('[data-slot="data-table-per-page"] [role="combobox"]').getBoundingClientRect();
+                const frame = section.querySelector('[data-slot="table-frame"]').getBoundingClientRect();
+                const sortLabels = [...section.querySelectorAll('label')].filter((label) => label.textContent === 'Urutkan menurut' && label.offsetParent !== null).length;
+
+                return {perPageLeft: perPage.left, perPageRight: perPage.right, selectRight: select.right, frameLeft: frame.left, frameRight: frame.right, sortLabels};
+            }
+            JS);
+
+        expect($g['sortLabels'])->toBe(0, "lebar {$width}: tab Kunjungan tanpa Urutkan menurut");
+        if ($width < 768) {
+            expect(abs($g['selectRight'] - $g['frameRight']))->toBeLessThanOrEqual(1.0, "lebar {$width}: pemilih rata kanan bingkai")
+                ->and(abs($g['perPageRight'] - $g['frameRight']))->toBeLessThanOrEqual(1.0, "lebar {$width}: kotak label rata kanan bingkai");
+        } else {
+            expect(abs($g['perPageLeft'] - $g['frameLeft']))->toBeLessThanOrEqual(1.0, "lebar {$width}: tetap di kiri sejajar bingkai");
+        }
+    }
+});
+
 it('design/04 §10 [D-192 f], D-273, D-289: tab "Kunjungan" tanpa kunjungan dalam scope → "Belum ada kunjungan untuk {nama}." di satu baris tabel', function () {
     [, $patient] = patientShowFixture();
 
