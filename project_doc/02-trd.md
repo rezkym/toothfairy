@@ -247,7 +247,7 @@ Hasil VERIFIKASI uji jalan (4 Des 2026, Docker 28.0.4, memori Docker ±4 GB, `do
 
 ### CI GitHub Actions [D-397]
 
-Berkas: `.github/workflows/tests.yml` (nama workflow `tests`). Menggantikan workflow bawaan kit (PHP 8.3, Node 22, `composer setup`, `composer ci:check`, tanpa MySQL dan tanpa Browser) yang tidak cocok dengan proyek ini. Isinya = pemeriksaan F2 (`06-code-style.md` §F2), tidak ada pemeriksaan lain.
+Berkas: `.github/workflows/tests.yml` (nama workflow `tests`). Menggantikan workflow bawaan kit (PHP 8.3, Node 22, `composer setup`, `composer ci:check`, tanpa MySQL dan tanpa Browser) yang tidak cocok dengan proyek ini. Isinya = pemeriksaan F2 (`06-code-style.md` §F2), tidak ada pemeriksaan lain; build aset dan pemasangan Chromium adalah prasyarat, bukan pemeriksaan F2.
 
 | Hal | Nilai |
 |---|---|
@@ -258,7 +258,7 @@ Berkas: `.github/workflows/tests.yml` (nama workflow `tests`). Menggantikan work
 | PHP | 8.5 (`shivammathur/setup-php`), ekstensi seperti image staging: `pdo_mysql, intl, zip, gd, bcmath, exif, pcntl, sockets`; `coverage: none`; `memory_limit=1G` |
 | Node | 24 (`actions/setup-node`), cache npm untuk `package-lock.json` dan `whatsapp-service/package-lock.json` |
 | Action | Dipin ke SHA commit dengan komentar versi: `actions/checkout` v7.0.1 (`3d3c42e5…`), `actions/setup-node` v7.1.0 (`949feb24…`), `shivammathur/setup-php` v2 (`eb7c497e…`). `dependabot.yml` tidak diubah |
-| Koneksi database | Lewat `env:` job (`DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USERNAME=root`, `DB_PASSWORD`). Variabel environment mengalahkan `.env` karena repository dotenv Laravel dibuat `immutable` (`Illuminate\Support\Env::getRepository`); `phpunit.xml` tetap memaksa `DB_CONNECTION` dan `DB_DATABASE`; proses anak test Concurrency mewarisi variabel ini |
+| Koneksi database | Lewat `env:` job (`DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USERNAME=root`, `DB_PASSWORD`). Variabel environment mengalahkan `.env` karena repository dotenv Laravel dibuat `immutable` (`Illuminate\Support\Env::getRepository`); `phpunit.xml` hanya mengisi `DB_CONNECTION` dan `DB_DATABASE` (`<env>` tanpa `force`, jadi tidak mengalahkan variabel environment yang sudah ada; jangan set keduanya di `env:` job); proses anak test Concurrency mewarisi variabel ini |
 
 Urutan langkah:
 
@@ -271,11 +271,11 @@ Urutan langkah:
 7. `php artisan test --testsuite=Concurrency` (serial; D-110);
 8. `npm --prefix whatsapp-service run typecheck`; `npm --prefix whatsapp-service test`.
 
-Dua penyimpangan urutan dari tulisan §F2, keduanya karena kebutuhan CI: (a) `npm run build` sebelum `npm run check` dan `types:check`, karena build membuat berkas Wayfinder yang di-gitignore dan dibutuhkan keduanya; (b) `npm --prefix whatsapp-service ci` sebelum `npm run check`. Terbukti di worktree pekerja (4 Des 2026): tanpa `whatsapp-service/node_modules`, `npm run check` keluar dengan kode 1 (2 peringatan lint tipe-aware pada `whatsapp-service/src/*.ts` dan `denyWarnings`); sesudah `npm ci` service, kode 0. Di mesin developer ini tidak terlihat karena `node_modules` service sudah ada.
+Tiga penyimpangan urutan dari tulisan §F2, semuanya karena kebutuhan CI: (a) `npm run build` sebelum `npm run check` dan `types:check`, karena build membuat berkas Wayfinder yang di-gitignore dan dibutuhkan keduanya; (b) `npm --prefix whatsapp-service ci` sebelum `npm run check`; (c) Pest (paralel, lalu Concurrency) dijalankan sesudah langkah JS, karena test Browser butuh aset hasil build (manifest Vite) dan Chromium. Pemasangan Chromium (`npx playwright install`) adalah langkah prasyarat tambahan. Terbukti di worktree pekerja (4 Des 2026): tanpa `whatsapp-service/node_modules`, `npm run check` keluar dengan kode 1 (2 peringatan lint tipe-aware pada `whatsapp-service/src/*.ts` dan `denyWarnings`); sesudah `npm ci` service, kode 0. Di mesin developer ini tidak terlihat karena `node_modules` service sudah ada.
 
 `--processes=4` = jumlah vCPU runner publik (4 vCPU, 16 GB); tiap proses membuat database `toothfairy_poli_gigi_testing_test_N` (akun `root` berhak) dan menjalankan satu Chromium. Skrip Composer `setup` dan `ci:check` bawaan kit tidak dipakai CI lagi tetapi dibiarkan di `composer.json`.
 
-**[VERIFIKASI] hanya terbukti saat CI berjalan di GitHub:** dukungan PHP 8.5 di `setup-php` v2; waktu jalan sebenarnya dan kecukupan `timeout-minutes: 45`; kecukupan `--processes=4` (memori, Chromium per proses, test Browser yang `Timeout 5000ms` saat paralel, lihat `08-testing.md` §6); `playwright install --with-deps` di runner. Hasil run pertama dicatat di sini oleh orchestrator.
+**[VERIFIKASI] hanya terbukti saat CI berjalan di GitHub:** dukungan PHP 8.5 di `setup-php` v2; waktu jalan sebenarnya dan kecukupan `timeout-minutes: 45`; kecukupan `--processes=4` (memori, Chromium per proses, test Browser yang `Timeout 5000ms` saat paralel, lihat `08-testing.md` §6); `playwright install --with-deps` di runner; klien `mysql` bawaan runner untuk langkah `ALTER DATABASE` (koneksi klien 8.0 ke server 8.4 lewat TCP dengan `caching_sha2_password`). Hasil run pertama dicatat di sini oleh orchestrator.
 
 **Alat load test k6 [D-13, D-34]:** dipakai di T9.2 (`tests/Load/`). Per 7 Nov 2026 belum terpasang di mesin developer (`which k6` → `k6 not found`). Dipasang **setelah izin user** saat T9.2 [D-28]. Cara instal resmi untuk macOS: [VERIFIKASI] — ditulis di sini oleh MT-T9.2-01 setelah dicek.
 

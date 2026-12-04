@@ -1,6 +1,6 @@
 # toothfairy — Poli Gigi Klinik Dr. Edrizal Anis
 
-[![tests](https://github.com/rezkym/toothfairy/actions/workflows/tests.yml/badge.svg)](https://github.com/rezkym/toothfairy/actions/workflows/tests.yml)
+[![Status workflow tests di branch staging](https://github.com/rezkym/toothfairy/actions/workflows/tests.yml/badge.svg?branch=staging)](https://github.com/rezkym/toothfairy/actions/workflows/tests.yml)
 
 Website pendaftaran dan operasional **Poli Gigi Klinik Dr. Edrizal Anis**. Pasien mendaftar dan memantau antrean lewat browser di ponsel atau komputer. Asisten dokter, dokter, admin cabang, dan superadmin mengelola jadwal, persetujuan pendaftaran, antrean, catatan pemeriksaan, laporan, dan akses. Kode OTP untuk pemulihan akun dikirim lewat service WhatsApp yang terpisah (PRD §1).
 
@@ -128,7 +128,7 @@ Rincian: `project_doc/03-system-design.md`.
 
 - **Branch:** branch tiket dibuat dari `staging`, digabung ke `staging`, lalu `staging` ke `main`. Penggabungan ke `main` hanya atas izin pemilik repositori. Beberapa workspace sekaligus digabung dulu di `pre-staging` (`project_doc/06-code-style.md` §F5; D-35, D-380).
 - **TDD:** test ditulis lebih dulu dan harus sempat merah; harapan test berasal dari dokumen, bukan dari perilaku kode (`project_doc/08-testing.md` §0; D-36).
-- **Pemeriksaan F2:** Pint, PHPStan, build, `npm run check`, `types:check`, Vitest, Pest paralel, Pest Concurrency, dan typecheck serta test service WhatsApp (`project_doc/06-code-style.md` §F2).
+- **Pemeriksaan F2:** Pint, PHPStan, `npm run check`, `types:check`, Vitest, Pest paralel, Pest Concurrency, dan typecheck serta test service WhatsApp (`project_doc/06-code-style.md` §F2). CI juga membangun aset dan memasang Chromium sebagai prasyarat; keduanya bukan pemeriksaan F2.
 - **Keputusan:** setiap keputusan atau usulan dicatat di `project_doc/10-decision-log.md`; dokumen lain bukan tempat mengubah keputusan diam-diam.
 - **Commit:** atas nama pengembang, format pesan di `project_doc/06-code-style.md` §F4 (D-22).
 - **CI GitHub:** workflow `.github/workflows/tests.yml` menjalankan pemeriksaan F2 yang sama di `push` ke `main` dan `staging` serta di setiap pull request (`project_doc/02-trd.md` §4 "CI GitHub Actions"; D-397).
