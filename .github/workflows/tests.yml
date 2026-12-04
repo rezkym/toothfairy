@@ -46,8 +46,10 @@ jobs:
     env:
       # Variabel environment mengalahkan .env: repository dotenv Laravel dibuat
       # immutable (Illuminate\Support\Env::getRepository), jadi nilai DB di sini
-      # dipakai tanpa mengubah .env. phpunit.xml sudah memaksa DB_CONNECTION dan
-      # DB_DATABASE. Proses anak test Concurrency mewarisi variabel ini.
+      # dipakai tanpa mengubah .env. phpunit.xml hanya mengisi DB_CONNECTION dan
+      # DB_DATABASE (<env> tanpa force, jadi tidak mengalahkan variabel yang sudah
+      # ada): jangan set DB_CONNECTION/DB_DATABASE di env job. Proses anak test
+      # Concurrency mewarisi variabel ini.
       DB_HOST: 127.0.0.1
       DB_PORT: '3306'
       DB_USERNAME: root
@@ -114,7 +116,9 @@ jobs:
         run: vendor/bin/phpstan analyse --memory-limit=1G
 
       # Sebelum check dan types: build membuat berkas Wayfinder (resources/js/routes
-      # dan sejenisnya) yang di-gitignore dan dibutuhkan keduanya.
+      # dan sejenisnya) yang di-gitignore dan dibutuhkan keduanya. Build juga
+      # menghasilkan manifest Vite yang dibutuhkan test Browser, jadi Pest
+      # dijalankan sesudah langkah JS (urutan §F2 menaruh Pest lebih dulu).
       - name: Build aset
         run: npm run build
 
