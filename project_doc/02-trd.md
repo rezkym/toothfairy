@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393]; 4 Des 2026 — grup container staging `toothfairy_staging`: §1, §2.3 (`HOST`), §4 "Staging dengan Docker", §5 [D-394]; 4 Des 2026 — §4 "CI GitHub Actions" [D-397] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393]; 4 Des 2026 — grup container staging `toothfairy_staging`: §1, §2.3 (`HOST`), §4 "Staging dengan Docker", §5 [D-394]; 4 Des 2026 — §4 "CI GitHub Actions" [D-397]; 5 Des 2026 — §4 langkah catat huruf dan hasil run `47365742528` [D-398] |
 | Sumber | `01-prd.md` v1.6 §8, §13 [D-276, D-280, D-394]; `.github/workflows/tests.yml` [D-397]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
@@ -267,6 +267,7 @@ Urutan langkah:
 3. `.env` dari `.env.example` + `php artisan key:generate`; `ALTER DATABASE` collation;
 4. F2 PHP dan JS: `vendor/bin/pint --test`; `vendor/bin/phpstan analyse --memory-limit=1G`; `npm run build`; `npm run check`; `npm run types:check`; `npm run test`;
 5. `npx playwright install --with-deps chromium` (skrip install npm tidak jalan karena `.npmrc` `ignore-scripts=true`; Pest Browser memakai Chromium secara bawaan, dan tidak ada test yang memakai browser lain);
+5a. "Catat huruf di runner" [D-398]: `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu (`fc-list | grep -ci dejavu`), dan 30 keluarga huruf pertama; diagnostik (bukan pemeriksaan F2), tiap perintah `|| true` sehingga tidak bisa menggagalkan job. Alasan: test Browser kartu gagal di run `47365742528` dan dugaan terkuat adalah huruf cadangan runner yang lebih lebar (DejaVu) saat huruf bundel belum termuat; log langkah ini membuktikannya;
 6. `php artisan test --parallel --processes=4 --testsuite=Unit,Feature,Browser`;
 7. `php artisan test --testsuite=Concurrency` (serial; D-110);
 8. `npm --prefix whatsapp-service run typecheck`; `npm --prefix whatsapp-service test`.
@@ -278,6 +279,10 @@ Tiga penyimpangan urutan dari tulisan §F2, semuanya karena kebutuhan CI: (a) `n
 **Terbukti di run pertama** (4 Des 2026, `https://github.com/rezkym/toothfairy/actions/runs/47364826872`): `setup-php` v2 memasang PHP 8.5 dengan semua ekstensi; health check `mysqladmin ping` membuat service MySQL siap; klien `mysql` bawaan runner menjalankan `ALTER DATABASE` ke server 8.4; cache npm dengan dua lockfile; lalu `composer install`, Pint, PHPStan, `npm run build`, `npm run check`, dan `npm run types:check` lulus.
 
 **Temuan run pertama (Vitest):** langkah "Test komponen React (Vitest)" gagal saat start dengan `You should not run the Vite HMR server in CI environments … set LARAVEL_BYPASS_ENV_CHECK=1`. Penyebab (dibaca di `node_modules/laravel-vite-plugin/dist/index.js`, `ensureCommandShouldRunInEnvironment`): `vp test` menyalakan server Vite, dan plugin menolak semua perintah selain `build` bila variabel `CI` ada, kecuali `LARAVEL_BYPASS_ENV_CHECK=1`. Direproduksi lokal: `CI=true npm run test` gagal, `CI=true LARAVEL_BYPASS_ENV_CHECK=1 npm run test` lulus. Perbaikan: `env: LARAVEL_BYPASS_ENV_CHECK: '1'` hanya di langkah Vitest; `vite.config.ts` dan `package.json` tidak diubah, dan langkah lain tidak ikut melonggarkan pemeriksaan. Langkah Vitest dengan perbaikan ini belum terbukti di GitHub.
+
+**Hasil run 47365742528 dan perbaikan D-398 (5 Des 2026):** Pest paralel 6464 lulus dan 2 gagal; Vitest dan langkah sebelumnya lulus. Dua yang gagal sudah dicari akarnya dan diperbaiki di D-398 (test nama cabang D-53 dan test kartu NFR-01 390px; rincian `10-decision-log.md` D-398 dan `08-testing.md` §4). Perbaikan itu **belum terbukti di GitHub**.
+
+**[VERIFIKASI] terbuka setelah D-398, hanya terbukti saat CI berjalan di GitHub:** (a) langkah "Catat huruf di runner": huruf cadangan runner (`fc-match sans-serif`) dan jumlah font DejaVu; (b) test D-53 dan test kartu NFR-01 lulus di runner (termasuk assert huruf termuat di `detailPage`); (c) preload huruf efektif di lingkungan sebenarnya (URL `Vite::asset()` absolut dari `APP_URL`; harus sama dengan asal halaman).
 
 **[VERIFIKASI] masih terbuka, hanya terbukti saat CI berjalan di GitHub:** langkah Vitest dengan `LARAVEL_BYPASS_ENV_CHECK`; `npx playwright install --with-deps chromium` di runner; waktu jalan sebenarnya dan kecukupan `timeout-minutes: 45`; kecukupan `--processes=4` (memori, Chromium per proses, test Browser yang `Timeout 5000ms` saat paralel, lihat `08-testing.md` §6); hasil Pest paralel, Pest Concurrency, serta typecheck dan test service WhatsApp (langkah sesudah Vitest belum pernah jalan). Hasil run berikutnya dicatat di sini oleh orchestrator.
 

@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Env;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -69,20 +68,35 @@ it('D-56: memakai zona waktu klinik Asia/Jakarta untuk tahun No. RM', function (
 });
 
 it('D-53: nama cabang pilot berasal dari env dengan default Cabang Utama', function () {
-    $environment = Env::getRepository();
-    $previousName = $environment->get('CLINIC_PILOT_BRANCH_NAME');
+    // Pola AppNameConfigTest (D-278, D-398 butir 1b): Env::getRepository()->set/clear bersifat immutable dan diam-diam
+    // ditolak bila kunci sudah ada di environment proses (diekspor, atau diwarisi pekerja paralel dari .env induk).
+    // Karena itu ketiga sumber yang dibaca env() (putenv, $_ENV, $_SERVER) dikosongkan dan diisi langsung, lalu dipulihkan satu per satu.
+    $previousEnv = array_key_exists('CLINIC_PILOT_BRANCH_NAME', $_ENV) ? $_ENV['CLINIC_PILOT_BRANCH_NAME'] : null;
+    $previousServer = array_key_exists('CLINIC_PILOT_BRANCH_NAME', $_SERVER) ? $_SERVER['CLINIC_PILOT_BRANCH_NAME'] : null;
+    $previousPutenv = getenv('CLINIC_PILOT_BRANCH_NAME');
+
+    unset($_ENV['CLINIC_PILOT_BRANCH_NAME'], $_SERVER['CLINIC_PILOT_BRANCH_NAME']);
+    putenv('CLINIC_PILOT_BRANCH_NAME');
 
     try {
-        $environment->clear('CLINIC_PILOT_BRANCH_NAME');
         expect((require base_path('config/clinic.php'))['pilot_branch_name'])->toBe('Cabang Utama');
 
-        $environment->set('CLINIC_PILOT_BRANCH_NAME', 'Cabang Uji');
+        $_ENV['CLINIC_PILOT_BRANCH_NAME'] = 'Cabang Uji';
+        $_SERVER['CLINIC_PILOT_BRANCH_NAME'] = 'Cabang Uji';
+        putenv('CLINIC_PILOT_BRANCH_NAME=Cabang Uji');
         expect((require base_path('config/clinic.php'))['pilot_branch_name'])->toBe('Cabang Uji');
     } finally {
-        if ($previousName === null) {
-            $environment->clear('CLINIC_PILOT_BRANCH_NAME');
-        } else {
-            $environment->set('CLINIC_PILOT_BRANCH_NAME', $previousName);
+        unset($_ENV['CLINIC_PILOT_BRANCH_NAME'], $_SERVER['CLINIC_PILOT_BRANCH_NAME']);
+        putenv('CLINIC_PILOT_BRANCH_NAME');
+
+        if ($previousEnv !== null) {
+            $_ENV['CLINIC_PILOT_BRANCH_NAME'] = $previousEnv;
+        }
+        if ($previousServer !== null) {
+            $_SERVER['CLINIC_PILOT_BRANCH_NAME'] = $previousServer;
+        }
+        if ($previousPutenv !== false) {
+            putenv('CLINIC_PILOT_BRANCH_NAME='.$previousPutenv);
         }
     }
 });

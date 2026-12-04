@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; TDD dan penempatan test diperbarui D-36 (7 November 2026); 4 Des 2026 — §2.3a data demo lebih realistis [D-393]; 4 Des 2026 — §4 "D-397" dan §6 "CI GitHub Actions" [D-397] |
+| Status | Baseline v1.0 — 6 November 2026; TDD dan penempatan test diperbarui D-36 (7 November 2026); 4 Des 2026 — §2.3a data demo lebih realistis [D-393]; 4 Des 2026 — §4 "D-397" dan §6 "CI GitHub Actions" [D-397]; 5 Des 2026 — §4 "D-398" dan §6 (langkah catat huruf) [D-398] |
 | Sumber | PRD §14 (TC-01..TC-54), §13 (NFR), §19 (DoD); D-04 (Pest), D-07 (Pest Browser Testing) |
 | Database test | MySQL `toothfairy_poli_gigi_testing` di container `toothfairy-mysql` [DL-08] |
 | Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
@@ -3325,6 +3325,22 @@ Bukti (log `storage/logs/orca/fix-d284/`, tidak ter-track): **merah** `red-jeda-
 - **Temuan yang diuji lokal:** `npm run check` keluar dengan kode 1 bila `whatsapp-service/node_modules` belum ada, dan kode 0 sesudah `npm --prefix whatsapp-service ci --ignore-scripts`; karena itu CI memasang paket service sebelum `npm run check`.
 - Tidak ada harapan test yang berubah.
 
+### D-398 — akar dua test yang gagal di GitHub (5 Des 2026; branch `experimental/ci-akar-dua-test`)
+
+Log (folder ignored, tidak ter-track): `storage/logs/orca/ci-akar/` di folder utama. Semua dijalankan dengan `phpunit.lane.xml` (DB `toothfairy_poli_gigi_wt_akar_testing`), `.env` worktree sudah memuat `CLINIC_PILOT_BRANCH_NAME` dan `WHATSAPP_SERVICE_URL`.
+
+- **Butir 1b, test D-53 `ClinicConfigTest` (commit `test(config)`).** Merah (kode lama, `--filter=D-53`), harapan 'Cabang Uji' tetapi dapat 'Cabang Utama' di baris 80:
+  - paralel `--processes=2` tanpa ekspor: **gagal** (`d53-merah-paralel.log`) = sama dengan CI;
+  - serial dengan `CLINIC_PILOT_BRANCH_NAME` diekspor: **gagal** (`d53-merah-serial-export.log`);
+  - paralel dengan ekspor: **gagal** (`d53-merah-paralel-export.log`);
+  - **temuan apa adanya:** serial **tanpa** ekspor **lulus** pada kode lama (`d53-merah-serial.log`), karena proses test memuat `.env` lewat repository yang sama sehingga `set/clear` berlaku. Jadi "laptop = CI" terbukti lewat jalur paralel (jalur CI), bukan serial.
+  - Hijau (kode baru): serial tanpa ekspor, serial dengan ekspor, paralel tanpa ekspor, paralel dengan ekspor semuanya lulus (`d53-hijau-serial.log`, `d53-hijau-serial-export.log`, `d53-hijau-paralel.log`, `d53-hijau-paralel-export.log`; berkas penuh 25/25). Harapan test tidak berubah.
+- **Butir 2a, `tests/Feature/Ui/FontPreloadTest.php` (commit `fix(ui)`).** Merah sebelum `app.blade.php` diubah (`preload-merah.log`): 2 gagal ("actual size 0 matches expected size 1" dan "Expecting null not to be null"), 1 lulus. Hijau setelahnya: 3/3, 18 assertion, serial dan paralel (`preload-hijau.log`, `preload-hijau-paralel.log`). Test ketiga (`font-display:swap` di setiap `@font-face`) **langsung hijau** karena build memang sudah begitu: penjaga aturan `design/02` §6.1, bukan bukti merah. URL hasil render: `<link rel="preload" as="font" type="font/woff2" crossorigin href="http://localhost:8000/build/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2">` (`preload-tag.txt`); path sama dengan `url()` di `@font-face` latin pada `public/build/assets/app-*.css` (dicocokkan oleh test kedua).
+- **Butir 2c + 3, test kartu NFR-01 (commit `test(browser)`).** Sebelum diubah: lulus 3/3, 117 assertion (`kartu-sebelum-ubah.log`). Sesudah: lulus 3/3, 129 assertion (`kartu-hijau.log`); berkas penuh 16/16 serial dan paralel (`kartu-hijau-berkas-serial.log`, `kartu-hijau-berkas-paralel.log`). Uji negatif sementara: `h-full` dilepas dari `Card` di `appointment-info-cards.tsx`, `npm run build`, test **gagal** ("lebar 768: kartu sebaris sama tinggi", `kartu-negatif-tanpa-hfull.log`); berkas komponen **dikembalikan** (`git checkout`, tidak ada di commit) dan build ulang. Pengukuran `<li>` (grid item) tidak akan menangkap kartu yang tidak sama tinggi karena `<li>` selalu meregang: itu sebabnya test kini mengukur `[data-slot="card"]` (D-398 turunan b).
+- **Butir 2d, langkah CI "Catat huruf di runner".** Berkas konfigurasi: tidak ada test otomatis; YAML terbaca tanpa galat (`ruby -ryaml`). Bukti sebenarnya adalah log run GitHub berikutnya `[VERIFIKASI]` (`02-trd.md` §4).
+- **Perubahan harapan test:** hanya yang disetujui user, butir 3 (lama → baru) di D-398. Tidak ada harapan lain yang berubah.
+- **Pemeriksaan terkait** (HEAD sebelum commit dokumen): Pint, PHPStan 1G (0 error), `npm run build`, `npm run check`, `npm run types:check` lulus; Pest paralel `--processes=4` `Unit,Feature` **5546/5546** (5543 sebelumnya + 3 test `FontPreloadTest`; `F-unit-feature-paralel.log`). F2 penuh (Browser seluruh suite, Concurrency, Vitest) dijalankan penguji.
+
 ## 5. Test keamanan wajib (di luar TC) [07-security.md]
 
 **Bukti TDD MT-T1.7-01 bagian A (8 Nov 2026, TC-08/TC-09, D-62):** `php artisan test tests/Feature/Auth/TemporaryPasswordGateTest.php --compact` sebelum implementasi menghasilkan 42 test: 5 lulus, 35 gagal, 2 error (konstanta/Action belum ada, route belum ada, dan dashboard belum terkunci). Test config baru dijalankan merah: 22 test, 20 lulus, 2 gagal karena key belum ada. Tiga test tambahan pembatasan akun tanpa flag juga dijalankan merah (3 gagal: GET belum redirect, POST masih menerima perubahan, Action belum menolak), kemudian diimplementasikan sesuai persetujuan orchestrator. Verifikasi akhir `php artisan test` lulus **715/715**, 2.247 assertion, mencakup 45 kasus `TemporaryPasswordGateTest` dan 22 kasus `ClinicConfigTest` [22 saat MT-T1.7-01; sekarang 24 setelah kunci `assistant_invite_accepts_per_minute` ditambahkan, MT-T10.5]; semua perintah F2 lain juga lulus (Vitest 50 test). Koreksi harapan prop `passwordRules` dari salah tulis `min:8` menjadi `minlength: 8;` disetujui berdasarkan dokumentasi API/source resmi Laravel, sesuai D-62. Hanya test kontrak halaman memakai `withoutVite()` + `component(..., false)` selama file halaman belum ada; **bagian B wajib menghapus keduanya**, membangun aset, dan menambah Browser test halaman (kontrak `03-system-design.md` §2.2). Tidak ada test yang di-skip dan config global Inertia tidak diubah.
@@ -3378,7 +3394,7 @@ Test Browser yang gagal dengan `Timeout 5000ms exceeded` hanya saat run paralel 
 
 ### CI GitHub Actions [D-397]
 
-Workflow `.github/workflows/tests.yml` menjalankan perintah yang sama dengan blok di atas dan `06-code-style.md` §F2 pada `ubuntu-latest` dengan service `mysql:8.4` (urutan, versi, dan alasan: `02-trd.md` §4 "CI GitHub Actions"). Pest paralel memakai `--processes=4` (runner 4 vCPU); Concurrency tetap serial dan terpisah (D-110). Browser butuh `npx playwright install --with-deps chromium` karena `.npmrc` `ignore-scripts=true` mencegah unduhan otomatis. Test Browser yang `Timeout 5000ms exceeded` hanya saat paralel diperlakukan seperti aturan di atas: diulang serial dan dilaporkan apa adanya; jangan menghapus atau melewati test agar CI hijau.
+Workflow `.github/workflows/tests.yml` menjalankan perintah yang sama dengan blok di atas dan `06-code-style.md` §F2 pada `ubuntu-latest` dengan service `mysql:8.4` (urutan, versi, dan alasan: `02-trd.md` §4 "CI GitHub Actions"). Pest paralel memakai `--processes=4` (runner 4 vCPU); Concurrency tetap serial dan terpisah (D-110). Browser butuh `npx playwright install --with-deps chromium` karena `.npmrc` `ignore-scripts=true` mencegah unduhan otomatis. Test Browser yang `Timeout 5000ms exceeded` hanya saat paralel diperlakukan seperti aturan di atas: diulang serial dan dilaporkan apa adanya; jangan menghapus atau melewati test agar CI hijau. Langkah "Catat huruf di runner" [D-398] (setelah pemasangan Chromium) hanya mencatat `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu, dan daftar keluarga huruf; langkah itu diagnostik, bukan pemeriksaan, dan tidak boleh menggagalkan job.
 
 Nama testsuite `Concurrency` dan `Browser` ditambahkan ke `phpunit.xml` saat tahap M0.
 
