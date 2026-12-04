@@ -128,7 +128,14 @@ jobs:
       - name: Cek tipe TypeScript
         run: npm run types:check
 
+      # `vp test` menyalakan server Vite, dan laravel-vite-plugin menolaknya bila
+      # env CI ada (ensureCommandShouldRunInEnvironment di
+      # node_modules/laravel-vite-plugin/dist/index.js) kecuali
+      # LARAVEL_BYPASS_ENV_CHECK=1. Server ini hanya dipakai Vitest, bukan server
+      # HMR untuk pengguna, jadi pengecualian cukup di langkah ini saja.
       - name: Test komponen React (Vitest)
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: '1'
         run: npm run test
 
       # .npmrc berisi ignore-scripts=true, jadi `npm ci` tidak mengunduh browser.
