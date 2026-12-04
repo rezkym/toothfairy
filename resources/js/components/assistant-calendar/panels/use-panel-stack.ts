@@ -7,6 +7,21 @@ import type {
 } from '@/types/assistant-calendar';
 
 /**
+ * Fokus "hilang" (design/04 §16.3, D-399): jatuh ke `body` atau null, elemennya sudah terlepas dari DOM, atau masih di
+ * dalam panel kalender. Fokus di elemen terhubung di luar panel adalah pilihan yang sah (mis. kartu baru walk-in sukses).
+ */
+function isFocusLost(): boolean {
+    const active = document.activeElement;
+
+    return (
+        active === null ||
+        active === document.body ||
+        !active.isConnected ||
+        active.closest('[data-test^="calendar-panel-"]') !== null
+    );
+}
+
+/**
  * Tumpukan panel kalender (design/04 §16.3): buka panel di atas tumpukan (pemicunya dicatat), tutup panel teratas atau
  * seluruhnya, konfirmasi buang bila wizard berisi perubahan, dan fokus kembali ke pemicu.
  */
@@ -64,7 +79,9 @@ export function usePanelStack({
 
     /**
      * Fokus kembali ke pemicu (design/04 §16.3): seluruh tumpukan tertutup → pemicu panel pertama; panel teratas
-     * tertutup → tombol yang membukanya, atau judul panel yang kini teratas bila tombol itu tidak ada lagi.
+     * tertutup → tombol yang membukanya, atau judul panel yang kini teratas bila tombol itu tidak ada lagi. Pemicu
+     * hanya difokus bila fokus hilang: panggilan ini datang setelah animasi keluar, jadi aplikasi mungkin sudah
+     * memindahkan fokus dengan sengaja (kartu baru walk-in sukses) dan itu tidak boleh ditimpa.
      */
     function returnFocus(
         layerKey: string,
@@ -73,7 +90,9 @@ export function usePanelStack({
         const opener = openersRef.current.get(layerKey) ?? focusedOnOpen;
 
         if (stackRef.current.length === 0) {
-            triggerRef.current?.focus();
+            if (isFocusLost()) {
+                triggerRef.current?.focus();
+            }
 
             return;
         }
