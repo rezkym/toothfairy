@@ -17,31 +17,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Pendaftaran uji hari ini per dokter [D-274]: status beragam di sesi-sesi kosong berikutnya. Sesi pertama penuh (5 pendaftaran
- * yang memakai kuota; yang Dibatalkan tidak memakai kuota). Terlambat tidak dipaksa: hanya MarkLateAppointments yang boleh menandainya.
+ * Pendaftaran uji hari ini per dokter [D-274]: status beragam di sesi-sesi kosong berikutnya. D-393: sesi berkuota 1, jadi satu
+ * status yang memakai kuota per sesi (Dibatalkan tidak memakai kuota) dan sesi kelima hari ini dibiarkan kosong. Terlambat tidak
+ * dipaksa: hanya MarkLateAppointments yang boleh menandainya.
  */
 class NearNowTodayAppointments
 {
     /** Satu daftar per sesi kosong, urut waktu: [sumber, status akhir]. @var list<list<array{AppointmentSource, AppointmentStatus}>> */
     private const SESSION_PLANS = [
-        [
-            [AppointmentSource::Offline, AppointmentStatus::Cancelled],
-            [AppointmentSource::Offline, AppointmentStatus::Completed],
-            [AppointmentSource::Offline, AppointmentStatus::InService],
-            [AppointmentSource::Offline, AppointmentStatus::Waiting],
-            [AppointmentSource::Offline, AppointmentStatus::Registered],
-            [AppointmentSource::Offline, AppointmentStatus::NoShow],
-        ],
-        [
-            [AppointmentSource::Online, AppointmentStatus::PendingApproval],
-            [AppointmentSource::Online, AppointmentStatus::PendingApproval],
-            [AppointmentSource::Offline, AppointmentStatus::Registered],
-            [AppointmentSource::Online, AppointmentStatus::Registered],
-        ],
-        [
-            [AppointmentSource::Online, AppointmentStatus::PendingApproval],
-            [AppointmentSource::Offline, AppointmentStatus::Registered],
-        ],
+        [[AppointmentSource::Offline, AppointmentStatus::Cancelled], [AppointmentSource::Offline, AppointmentStatus::InService]],
+        [[AppointmentSource::Offline, AppointmentStatus::Waiting]],
+        [[AppointmentSource::Online, AppointmentStatus::PendingApproval]],
+        [[AppointmentSource::Online, AppointmentStatus::Registered]],
     ];
 
     public function __construct(
@@ -60,11 +47,11 @@ class NearNowTodayAppointments
         $actor = $doctor->user()->firstOrFail();
         $online = $this->patients->online($accountOwner)->values()->all();
         $offline = $this->patients->offline()->values()->all();
-        $offlineIndex = $doctor->id * $this->offlinePerDoctor();
+        $offlineIndex = $doctor->id * $this->stepsPerDoctor(AppointmentSource::Offline);
+        $onlineIndex = $doctor->id * $this->stepsPerDoctor(AppointmentSource::Online);
         $created = 0;
 
         foreach ($this->emptySessions($doctor, $branch, $today) as $position => $session) {
-            $onlineIndex = 0;
             foreach (self::SESSION_PLANS[$position] as [$source, $status]) {
                 $patient = $source === AppointmentSource::Online
                     ? $online[$onlineIndex++ % count($online)]
@@ -109,9 +96,9 @@ class NearNowTodayAppointments
             ->doesntHave('appointments')->orderBy('starts_at')->limit(count(self::SESSION_PLANS))->get();
     }
 
-    /** Pasien tanpa akun yang dipakai satu dokter; dokter berikutnya mulai dari pasien sesudahnya. */
-    private function offlinePerDoctor(): int
+    /** Pasien per sumber yang dipakai satu dokter; dokter berikutnya mulai dari pasien sesudahnya. */
+    private function stepsPerDoctor(AppointmentSource $source): int
     {
-        return count(array_filter(array_merge(...self::SESSION_PLANS), fn (array $step): bool => $step[0] === AppointmentSource::Offline));
+        return count(array_filter(array_merge(...self::SESSION_PLANS), fn (array $step): bool => $step[0] === $source));
     }
 }
