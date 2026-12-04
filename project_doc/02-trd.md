@@ -199,18 +199,20 @@ Hasil VERIFIKASI isi proses (MT-T0.8-01, 7 Nov 2026):
 
 ### Staging dengan Docker (grup `toothfairy_staging`) [D-394]
 
-Rancangan (draf sebelum kode; hasil uji jalan dicatat di bawah setelah langkah C selesai). Satu grup Compose `toothfairy_staging` (`docker-compose.staging.yml`, `name: toothfairy_staging`), terpisah dari development (`docker-compose.yml` dan `toothfairy-mysql` tidak berubah). Mode mirip produksi: `APP_ENV=staging`, `APP_DEBUG=false`, tanpa HTTPS (NFR-10: HTTP hanya untuk akses lokal).
+Satu grup Compose `toothfairy_staging` (`docker-compose.staging.yml`, `name: toothfairy_staging`), terpisah dari development (`docker-compose.yml` dan `toothfairy-mysql` tidak berubah). Mode mirip produksi: `APP_ENV=staging`, `APP_DEBUG=false`, tanpa HTTPS (NFR-10: HTTP hanya untuk akses lokal).
 
 | Container | Isi | Port laptop |
 |---|---|---|
 | `mysql` | `mysql:8.4`, utf8mb4, volume `toothfairy_staging-mysql-data`; kredensial dari `.env.staging` | `127.0.0.1:3307` |
-| `app` | PHP-FPM (`php:8.5-fpm`); entrypoint menunggu MySQL, menjalankan `php artisan migrate --force`, lalu `config:cache`, `route:cache`, `view:cache` | tidak dibuka |
+| `app` | PHP-FPM (`php:8.5-fpm`), jalan sebagai `www-data`; menunggu MySQL sehat, lalu entrypoint menjalankan `php artisan migrate --force`, `config:cache`, `route:cache`, `view:cache`; sehat setelah itu selesai dan PHP-FPM menerima koneksi | tidak dibuka |
 | `web` | nginx; melayani `public/` dan meneruskan PHP ke `app:9000` | `127.0.0.1:8080` |
 | `queue` | image `app`; `php artisan queue:work --queue=otp,default` | tidak dibuka |
 | `scheduler` | image `app`; `php artisan schedule:work` | tidak dibuka |
-| `whatsapp` | Node 24; `npm ci --omit=dev`; `HOST=0.0.0.0`, `PORT=3001`; volume sesi `storage/auth` | tidak dibuka |
+| `whatsapp` | Node 24 (`node:24-slim`); `npm ci --omit=dev --ignore-scripts`; `HOST=0.0.0.0`, `PORT=3001`; volume sesi `storage/auth` (pemilik `node`, permission 700) | tidak dibuka |
 
-`queue` dan `scheduler` menunggu `app` sehat (migrasi selesai), supaya tidak berebut migrasi. Volume bernama: data MySQL, `storage/app` (lampiran medis privat), `storage/logs`, dan sesi WhatsApp. Aplikasi tidak memakai disk `public` (`storage:link` tidak diperlukan; lampiran medis disk `medical` privat).
+`queue` dan `scheduler` menunggu `app` sehat (migrasi selesai), supaya tidak berebut migrasi. Volume bernama: data MySQL, `storage/app` (lampiran medis privat), `storage/logs`, dan sesi WhatsApp. Aplikasi tidak memakai disk `public` (`storage:link` tidak diperlukan; lampiran medis disk `medical` privat, `storage/app/private/medical`).
+
+Berkas: `docker-compose.staging.yml`, `docker/staging/app.Dockerfile` (stage `php-base`, `vendor`, `assets`, target `app` dan `web`), `docker/staging/{nginx.conf,entrypoint.sh,php.ini}`, `whatsapp-service/Dockerfile`, `.dockerignore`, `.env.staging.example`. Gambar: `toothfairy-staging-app:local` (dipakai `app`, `queue`, `scheduler`), `toothfairy-staging-web:local`, `toothfairy-staging-whatsapp:local`; container bernama `toothfairy_staging-<service>-1`. Ekstensi PHP (`docker-php-ext-install`): `pdo_mysql intl zip gd bcmath exif pcntl sockets`; `zip`/`gd`/`exif` wajib untuk paket non-dev (`composer check-platform-reqs --no-dev`), `sockets` wajib karena paket dev `pestphp/pest-plugin-browser` ikut terpasang (image memasang paket Composer termasuk dev, karena seeder demo memakai Faker [D-394]); `opcache` tidak dipasang karena sejak PHP 8.5 sudah bagian inti (percobaan `docker-php-ext-install opcache` gagal). `php.ini` staging: unggahan 12M (lampiran 10 MB, NFR-13), `memory_limit` 256M, opcache tanpa cek waktu berkas. `nginx.conf`: `client_max_body_size 12m` dan buffer FastCGI 32k/16×16k karena header `Link` preload aset Vite lebih besar dari buffer bawaan (tanpa itu `/login` menjawab 502). Konteks build = root repo; `.dockerignore` membuang `.env*`, `node_modules`, `vendor`, `storage/*`, `public/build`, `project_doc`, `tests`, `reference/`, dan folder hasil generate Wayfinder; folder `storage` yang dibutuhkan dibuat di Dockerfile (volume `storage/app` mewarisi pemilik `www-data`).
 
 Perintah dari nol:
 
@@ -228,7 +230,9 @@ docker compose -f docker-compose.staging.yml exec app php artisan db:seed --forc
 docker compose -f docker-compose.staging.yml exec app php artisan db:seed --class=NearNowScheduleSeeder --force
 ```
 
-Alamat: <http://localhost:8080>. Lihat log: `docker compose -f docker-compose.staging.yml logs -f <app|web|queue|scheduler|whatsapp|mysql>`. Matikan tanpa menghapus data: `… down`. Hapus juga semua data staging (volume): `… down -v`. WhatsApp staging belum terhubung: login sebagai Superadmin, buka `admin/whatsapp`, scan QR (sesi development tidak dibawa).
+Alamat: <http://localhost:8080>; akun demo dan sandi sementara sama seperti development (TRD §4 seeder, D-88; mis. dokter `6280000000101`). MySQL staging dari laptop: `127.0.0.1:3307`. Lihat log: `docker compose -f docker-compose.staging.yml logs -f <app|web|queue|scheduler|whatsapp|mysql>` (log aplikasi juga di volume `storage/logs`: `… exec app tail -f storage/logs/laravel.log`). Matikan tanpa menghapus data: `… down`. Hapus juga semua data staging (volume): `… down -v`. WhatsApp staging belum terhubung: login sebagai Superadmin, buka `admin/whatsapp`, scan QR (sesi development tidak dibawa).
+
+Hasil VERIFIKASI uji jalan (4 Des 2026, Docker 28.0.4, memori Docker ±4 GB, `down -v` lalu `up -d --build` dari nol; seeder dijalankan dua kali seperti perintah di atas): keenam container berjalan, `mysql`/`app`/`web`/`whatsapp` `healthy`; `GET /login` = 200, berkas `/build/assets/*.js` dan `*.css` = 200, `/up` = 200; login dokter demo `6280000000101` diarahkan ke `/dashboard` lalu ke `/password/change-temporary` (gerbang sandi sementara [D-92]); `scheduler` menjalankan `app:cancel-undecided-appointments` dan `app:mark-late-appointments` tiap menit tanpa galat, `queue` menyala tanpa galat; `toothfairy-mysql` (development) tetap `healthy`. Memori total keenam container berjalan: puncak ±0,8 GB (MySQL ±0,5 GB). Status WhatsApp dari container `app` (`WhatsappServiceClient::health()`, permintaan bertanda tangan dijawab 200) = `disconnected`, **bukan** `needs_pairing`: Baileys 7.0.0-rc14 menerima `connection_closed` dengan `status_code 405` dari server WhatsApp berulang-ulang. Galat yang sama muncul bila service dijalankan langsung di host (`node src/server.ts`, tanpa Docker), jadi bukan akibat Docker; QR belum bisa dihasilkan sampai ini diperbaiki [TERBUKA: butuh keputusan user, lihat decision log D-394 butir catatan]. Perilaku `APP_ENV=staging` yang berbeda dari `production`: `AppServiceProvider` memakai `isProduction()` untuk `Model::preventLazyLoading` (aktif di staging) dan aturan `Password::defaults` (aturan production tidak berlaku di staging).
 
 **Alat load test k6 [D-13, D-34]:** dipakai di T9.2 (`tests/Load/`). Per 7 Nov 2026 belum terpasang di mesin developer (`which k6` → `k6 not found`). Dipasang **setelah izin user** saat T9.2 [D-28]. Cara instal resmi untuk macOS: [VERIFIKASI] — ditulis di sini oleh MT-T9.2-01 setelah dicek.
 
@@ -268,6 +272,7 @@ Satu file `.env` di root repo dipakai bersama oleh Docker Compose dan Laravel [D
 | `DB_PASSWORD` / `DB_ROOT_PASSWORD` | acak, kosong di contoh | Container `mysql` memetakan `DB_*` ke `MYSQL_*` sendiri |
 | `WHATSAPP_SERVICE_URL` | `http://whatsapp:3001` | |
 | `WHATSAPP_SERVICE_SECRET` | acak 64 hex, kosong di contoh | Satu nilai untuk `app`, `queue`, dan `whatsapp` (satu berkas) |
+| `LOG_STACK` | `single,stderr` | Log ke berkas (volume `storage/logs`) dan stderr (terlihat di `docker compose logs`, terutama `queue`/`scheduler`) |
 
 Variabel lain mengikuti `.env.example`. `HOST=0.0.0.0` dan `PORT=3001` untuk `whatsapp` ditulis di `docker-compose.staging.yml`, bukan di `.env.staging`.
 
