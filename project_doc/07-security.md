@@ -25,7 +25,7 @@
 | Identitas login | Nomor HP ternormalisasi (`App\Support\PhoneNumber::normalize`) + password; Fortify `username = phone` [DL-02] |
 | Normalisasi HP | Hapus spasi/`-`/`(`/`)`; `+62…` → `62…`; `0…` → `62…`; `8…` → `628…`; hasil harus `^62\d{8,13}$` [DL-14]. Method `public static function normalize(string $phone): string`; input tidak valid melempar `ValidationException::withMessages(['phone' => 'Nomor HP tidak valid. Contoh: 0812 3456 7890.'])` [D-49] |
 | Hash password | Bawaan Laravel (cast `hashed`, driver default `bcrypt`) — tidak ada enkripsi reversibel |
-| Aturan password | Mengikuti `PasswordValidationRules` kit [KIT]; minimal 8 karakter; password baru **tidak boleh** `12345678` |
+| Aturan password | Mengikuti `PasswordValidationRules` kit [KIT]; minimal 8 karakter **tanpa syarat tambahan, di semua mode termasuk production** [D-395: `Password::defaults(Password::min(8))`; sebelumnya kode bawaan kit memakai min 12, huruf besar-kecil, angka, simbol, dan `uncompromised` hanya di production]; password baru **tidak boleh** `12345678` |
 | Rate limit login | Limiter bernama `login` dari kit: `Limit::perMinute(5)`, per kombinasi HP **ternormalisasi** + IP; request keenam diblokir sampai 60 detik sejak request pertama. Terverifikasi di MT-T1.6-01 (8 Nov 2026), `LoginTest` [D-60] |
 | Sesi | Driver `database`; regenerate session ID saat login; saat reset/ganti password hapus semua baris tabel `sessions` milik user tersebut kecuali sesi yang sedang dipakai (satu Action `InvalidateOtherSessions`) |
 | CSRF | Bawaan middleware `web` + Inertia |

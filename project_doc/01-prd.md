@@ -3,8 +3,8 @@
 
 | Metadata | Nilai |
 |---|---|
-| Versi dokumen | **1.5 - Kalimat persetujuan halaman Daftar memakai nama klinik dari `APP_NAME` (25 November 2026) [D-278 butir 3, D-280]**; sebelumnya 1.4 - Diselaraskan dengan kode `staging` `d37ed82` dan keputusan D-19, D-253, D-258, D-265, D-266, D-271, DL-26, DL-30, DL-35 (24 November 2026) [D-276] |
-| Tanggal penyusunan | 6 November 2026 (v1.0); revisi v1.1, v1.2, dan v1.3 pada 6 November 2026; revisi v1.4 pada 24 November 2026; revisi v1.5 pada 25 November 2026 |
+| Versi dokumen | **1.6 - Data demo fiktif juga boleh di staging Docker, tetap tidak pernah di production (4 Desember 2026) [D-394]**; sebelumnya 1.5 - Kalimat persetujuan halaman Daftar memakai nama klinik dari `APP_NAME` (25 November 2026) [D-278 butir 3, D-280]; sebelumnya 1.4 - Diselaraskan dengan kode `staging` `d37ed82` dan keputusan D-19, D-253, D-258, D-265, D-266, D-271, DL-26, DL-30, DL-35 (24 November 2026) [D-276] |
+| Tanggal penyusunan | 6 November 2026 (v1.0); revisi v1.1, v1.2, dan v1.3 pada 6 November 2026; revisi v1.4 pada 24 November 2026; revisi v1.5 pada 25 November 2026; revisi v1.6 pada 4 Desember 2026 |
 | Status | **Siap sebagai acuan desain dan pengembangan; risiko serta keputusan terbuka tercatat** |
 | Produk | Website pendaftaran, antrean, pelayanan, tindak lanjut, dan pelaporan poli gigi |
 | Pelanggan / pilot | Poli Gigi Klinik Dr. Edrizal Anis |
@@ -29,6 +29,7 @@
 | 1.3 | 6 Nov 2026 | Atas permintaan user (`10-decision-log.md` D-27): isi yang dikeluarkan dari MVP oleh D-26 dihapus (nomor OPS-06, NFR-16, TC-37 ditandai dihapus, tidak digeser); **OQ-02 terjawab** (D-24: reset manual oleh dokter/asisten/Superadmin tanpa SOP, wajib isian cara verifikasi + alasan, tercatat di audit); **OQ-08 terjawab sebagian** (D-23: masa berlaku undangan dipilih dokter 1-30 hari, bawaan 7 hari; satu kode sekali pakai); **permintaan delegasi oleh asisten** (D-32, menyentuh ACCESS-10/MED-06): asisten mengajukan permintaan izin edit ke dokter, dokter menyetujui apa adanya atau menolak (§4.4 butir 7). Isi lain tidak diubah |
 | 1.4 | 24 Nov 2026 | Diselaraskan dengan kode `staging` `d37ed82` [D-276]; kode menjadi patokan deskripsi teknis, perilaku produk tidak ditambah di luar keputusan yang disetujui. Dokter tidak lagi mendaftarkan walk-in dan tidak mengubah jadwal janji (§3.1, ACCESS-11, BR-28; D-266). Odontogram: jenis gigi Permanen/Susu/Campuran, permukaan akar/servikal/kelas 4, data periodontal ODONTO-10 (D-253, D-258; menjawab OQ-42). Visibilitas bawaan empat field klinis (DL-26). Daftar status booking mengikuti sembilan status kode (DL-30). Kontrak galat memakai 422 untuk pelanggaran aturan bisnis (DL-35). Halaman Notifikasi diganti panel di tempat (D-19, DL-53). Paket Data Table dan aksi massal Persetujuan/Antrean (D-265, D-271). Endpoint odontogram §10.3 mengikuti rute. Versi runtime sudah dikunci (OQ-15 dijawab sebagian). Isi lain tidak diubah |
 | 1.5 | 25 Nov 2026 | Kalimat persetujuan halaman Daftar memakai nama klinik dari `APP_NAME` [D-278 (3), D-280]; isi teks persetujuan versi 1 dan judul dokumen tidak diubah |
+| 1.6 | 4 Des 2026 | Atas izin user (4 Des 2026) dan rujukan D-394: kalimat bahwa data demo hanya di local/testing (§15.3 butir 2 dan butir 4) ditambah `staging` (grup Docker `toothfairy_staging`); data demo tetap fiktif dan tidak pernah ada di production. NFR-18 dan isi lain tidak berubah |
 
 ---
 
@@ -1295,9 +1296,9 @@ UAT dilakukan **bersama pihak klinik**, minimal dokter PIC dan asisten pengguna,
 ### 15.3 Seed, migrasi, dan data uji
 
 1. Seed role Pasien, Asisten, Dokter, Superadmin; Admin bila diperlukan.
-2. Seed permission per fitur dan satu Superadmin awal dengan kredensial yang dibangkitkan secara aman. [diubah (usulan PRD §4.1 diadopsi, 10-decision-log §3; D-206): Superadmin awal dibuat lewat php artisan app:create-superadmin dengan kredensial yang diisi operator secara interaktif (tidak dibangkitkan otomatis, tidak ditanam di kode). Di local/testing, DemoDataSeeder juga membuat satu Superadmin fiktif (D-206).]
+2. Seed permission per fitur dan satu Superadmin awal dengan kredensial yang dibangkitkan secara aman. [diubah (usulan PRD §4.1 diadopsi, 10-decision-log §3; D-206): Superadmin awal dibuat lewat php artisan app:create-superadmin dengan kredensial yang diisi operator secara interaktif (tidak dibangkitkan otomatis, tidak ditanam di kode). Di local/testing, DemoDataSeeder juga membuat satu Superadmin fiktif (D-206). v1.6 [D-394]: juga di staging; di production tidak pernah.]
 3. Seed organisasi klinik, satu cabang pilot, dan konfigurasi awal kapasitas sesi = 5; dokter dapat ditambah.
-4. Gunakan **data pasien fiktif** untuk local development dan pengujian.
+4. Gunakan **data pasien fiktif** untuk local development dan pengujian. [v1.6, D-394: juga untuk staging Docker (`toothfairy_staging`); data demo tidak pernah dibuat di production.]
 5. Jangan memindahkan data riil manual tanpa persetujuan, pemetaan kualitas data, dan mekanisme perlindungan.
 6. Migration database wajib bisa dijalankan ulang di lingkungan bersih dengan instruksi yang konsisten; perubahan skema tidak boleh merusak riwayat kunjungan.
 
