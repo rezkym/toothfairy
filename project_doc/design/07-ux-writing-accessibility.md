@@ -85,6 +85,8 @@ Pola (komponen: `04` §7.4–§7.6) [D-287, D-288, D-291, D-294]: **tanpa tombol
 | `staff/approvals/index` | Cari | Cari nama pasien atau No. RM | Tidak ada pendaftaran yang cocok. Periksa kata kunci. | Halaman daftar persetujuan |
 | `staff/change-requests/index` | Cari | Cari nama pasien, No. RM, atau pengaju | Tidak ada permintaan perubahan yang cocok. Periksa kata kunci. | Halaman daftar permintaan perubahan |
 
+**Kalimat kosong yang diakhiri nama pasien [D-392 (S3)]:** kalimat "Belum ada kunjungan/lampiran/jadwal kontrol untuk {nama pasien}." (kartu Ringkasan "Kunjungan terakhir" dan tab Kunjungan, Lampiran, Kontrol di `staff/patients/show`) ditutup satu titik. Bila nama pasien **sudah berakhir titik** (gelar atau singkatan, mis. "Budi Santoso, S.E."), kalimat **tidak ditambah titik lagi** ("…untuk Budi Santoso, S.E." dan bukan "…S.E.."); nama lain tetap diakhiri titik ("…untuk Siti Aminah."). Satu pembantu bersama (`sentenceEndingWithName`, `components/patients/patient-options.ts`) dipakai semua kalimat berpola ini di halaman profil pasien; kalimat yang menyebut nama di tengah ("Permintaan perubahan catatan medis untuk {nama} mengalami konflik. …") tidak terkena.
+
 **Segmen daftar `staff/assistants` (ponsel, <768px) [D-330]:** kontrol `aria-label` **"Tampilkan daftar"** berisi dua item **"Asisten (n)"** dan **"Undangan (n)"** (`n` = jumlah hasil daftar itu, ikut hasil cari). Judul seksi "Asisten" dan "Undangan" tetap ada tetapi hanya terbaca pembaca layar di ponsel (`sr-only`) karena segmen sudah menyebut namanya; terlihat mulai 768px.
 
 **Tab `staff/delegations` [D-333, mengganti segmen ponsel dan tombol "Detail" D-332]:** dua tab bergaris di semua lebar (`role="tablist"` bernama "Daftar delegasi", Radix `@radix-ui/react-tabs`): "Delegasi" dan "Permintaan"; tab aktif `aria-selected="true"` dan panelnya (`role="tabpanel"`) bernama oleh tabnya; panel tab tidak aktif kosong. Panah kiri/kanan memindahkan fokus antartab (roving tabindex Radix); **panel `tabIndex={-1}` (R6) sehingga Tab dari tab aktif langsung menuju kolom cari panelnya** (`#delegation-search` / `#delegation-request-search`). **Pil merah** `aria-hidden` (angka tidak dibaca dua kali), **di dalam pemicu tab** sehingga area klik dan cincin fokus mencakup pil [R6]: angka masuk nama tab — "Delegasi, {n} segera berakhir" (delegasi Aktif berakhir ≤24 jam) dan "Permintaan, {n} menunggu"; tanpa angka (0) nama tab hanya "Delegasi"/"Permintaan". Kontras pil: `bg-destructive` dengan `text-primary-foreground` (periksa di `design/02` §kontras). Target fokus cadangan sesudah aksi (Cabut, Setujui, Tolak) = pemicu tab (`delegations-tab-delegasi` / `delegations-tab-permintaan`, D-87). Kalimat kosong Permintaan dokter: "Belum ada permintaan delegasi." (tanpa cari) atau "Tidak ada permintaan yang cocok. Periksa kata kunci." (dengan cari).
@@ -274,7 +276,7 @@ Teks di **dua berkas** (pola `data-table-text.ts`) agar K dan P tidak bertabraka
 
 ## 4. Pola pesan
 
-**TEKS BARU — keadaan kosong Ringkasan pasien [D-342]:** kartu "Pendaftaran mendatang" menampilkan "Belum ada pendaftaran mendatang." Kartu "Kunjungan terakhir" menampilkan "Belum ada kunjungan untuk {nama pasien}."
+**TEKS BARU — keadaan kosong Ringkasan pasien [D-342]:** kartu "Pendaftaran mendatang" menampilkan "Belum ada pendaftaran mendatang." Kartu "Kunjungan terakhir" menampilkan "Belum ada kunjungan untuk {nama pasien}." Titik penutup tidak digandakan bila nama sudah berakhir titik [D-392 (S3), §2a].
 
 | Jenis | Pola | Contoh |
 |---|---|---|
