@@ -842,6 +842,71 @@ it('MED-11, design/06 §4, design/03 §7, design/04 §7.1/§7.2/§10 [D-36, D-19
         ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan');
 });
 
+it('D-392 (S5), design/03 §7a, design/04 §3.1 [08 §3k]: tab Kunjungan, Lampiran, Kontrol — di 390px urutan tampilan judul → kolom cari → "Baris per halaman" → tabel; di 1440px judul lalu "Baris per halaman" kiri dan cari kanan sebaris (tidak berubah)', function () {
+    [, $patient] = patientFilesFixture();
+    $tabs = [
+        'visits' => ['section' => 'patient-visit-history', 'table' => 'patient-visit-history-table', 'title' => 'Kunjungan'],
+        'files' => ['section' => 'medical-file-list', 'table' => 'medical-file-table', 'title' => 'Lampiran'],
+        'follow-ups' => ['section' => 'staff-follow-up-list', 'table' => 'staff-follow-up-table', 'title' => 'Jadwal kontrol'],
+    ];
+
+    $page = null;
+    foreach ($tabs as $tab => $ids) {
+        foreach ([390, 1440] as $width) {
+            $url = "/staff/patients/{$patient->id}?tab={$tab}";
+            $page = $page === null
+                ? visit($url)->resize($width, 900)->refresh()
+                : $page->resize($width, 900)->navigate($url);
+            $page->assertNoJavaScriptErrors()->assertPresent("@{$ids['table']}");
+
+            $g = $page->script(<<<JS
+                () => {
+                    const section = document.querySelector('[data-test="{$ids['section']}"]');
+                    const box = (el) => { const r = el.getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right)}; };
+                    const heading = section.querySelector('h2');
+                    const search = document.querySelector('[data-test="patient-content"] form[role="search"]');
+                    const perPage = section.querySelector('[data-slot="data-table-per-page"]');
+                    const table = section.querySelector('table');
+                    const before = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+                    return {
+                        title: heading.textContent,
+                        headingFirst: section.firstElementChild === heading,
+                        searchInSection: section.contains(search),
+                        domHeadingSearch: before(heading, search),
+                        domSearchPerPage: before(search, perPage),
+                        domPerPageSearch: before(perPage, search),
+                        domSearchTable: before(search, table),
+                        heading: box(heading), search: box(search), perPage: box(perPage), table: box(table),
+                        horizontalScroll: document.documentElement.scrollWidth > window.innerWidth,
+                    };
+                }
+                JS);
+
+            $where = "tab {$tab}, lebar {$width}";
+            expect($g['title'])->toBe($ids['title'], "{$where}: judul")
+                ->and($g['headingFirst'])->toBeTrue("{$where}: judul anak pertama section")
+                ->and($g['searchInSection'])->toBeTrue("{$where}: bar atas (cari) di dalam section, sesudah judul")
+                ->and($g['horizontalScroll'])->toBeFalse("{$where}: tanpa scroll horizontal")
+                ->and($g['search']['top'])->toBeGreaterThanOrEqual($g['heading']['bottom'] - 1, "{$where}: cari di bawah judul")
+                ->and($g['perPage']['top'])->toBeGreaterThanOrEqual($g['heading']['bottom'] - 1, "{$where}: Baris per halaman di bawah judul")
+                ->and($g['table']['top'])->toBeGreaterThanOrEqual(max($g['search']['bottom'], $g['perPage']['bottom']) - 1, "{$where}: tabel di bawah bar atas");
+
+            if ($width === 390) {
+                // Ponsel: judul → cari selebar layar → "Baris per halaman" → tabel (urutan DOM = urutan tampilan).
+                expect($g['domHeadingSearch'])->toBeTrue("{$where}: DOM judul sebelum cari")
+                    ->and($g['domSearchPerPage'])->toBeTrue("{$where}: DOM cari sebelum Baris per halaman")
+                    ->and($g['perPage']['top'])->toBeGreaterThanOrEqual($g['search']['bottom'] - 1, "{$where}: Baris per halaman di bawah cari");
+            } else {
+                // ≥768px (D-331, tidak berubah): "Baris per halaman" kiri dan cari kanan satu baris.
+                expect($g['domPerPageSearch'])->toBeTrue("{$where}: DOM Baris per halaman sebelum cari")
+                    ->and($g['perPage']['right'])->toBeLessThan($g['search']['left'], "{$where}: Baris per halaman di kiri cari")
+                    ->and(abs($g['perPage']['top'] - $g['search']['top']))->toBeLessThan(20, "{$where}: sebaris");
+            }
+        }
+    }
+});
+
 it('design/04 §10 [D-192 f], D-273, D-289: tab "Kunjungan" tanpa kunjungan dalam scope → "Belum ada kunjungan untuk {nama}." di satu baris tabel', function () {
     [, $patient] = patientShowFixture();
 

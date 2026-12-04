@@ -273,3 +273,92 @@ describe('PatientTabContent (D-255)', () => {
         expect(screen.queryByRole('search')).toBeNull();
     });
 });
+
+function follows(first: Element, second: Element): boolean {
+    return Boolean(
+        first.compareDocumentPosition(second) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+}
+
+function stubViewport(phone: boolean): void {
+    vi.stubGlobal('matchMedia', () => ({
+        matches: phone,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
+}
+
+const TAB_CASES = [
+    ['visits', 'Kunjungan', 'patient-visit-history'],
+    ['files', 'Lampiran', 'medical-file-list'],
+    ['follow-ups', 'Jadwal kontrol', 'staff-follow-up-list'],
+] as const;
+
+function renderOnlyTab(tab: (typeof TAB_CASES)[number][0]) {
+    pageState.url = `/staff/patients/7?tab=${tab}`;
+
+    return renderTab({
+        tab,
+        visits: tab === 'visits' ? singlePage([staffVisitHistoryItem()]) : null,
+        files: tab === 'files' ? singlePage([staffPatientMedicalFile()]) : null,
+        followUps:
+            tab === 'follow-ups' ? singlePage([staffPatientFollowUp()]) : null,
+    });
+}
+
+// D-392 (S5, design/03 §7a, design/04 §3.1): urutan DOM = urutan tampilan; judul tab paling atas di semua lebar, bar atas dan
+// tabel di dalam `<section>` sesudah judul. Layar lebar tidak berubah (judul, lalu "Baris per halaman" kiri dan cari kanan).
+describe.each(TAB_CASES)(
+    'PatientTabContent urutan judul → cari → tabel, tab %s (D-392 S5)',
+    (tab, title, sectionTestId) => {
+        afterEach(() => vi.unstubAllGlobals());
+
+        it('ponsel: judul paling atas, lalu kolom cari, lalu "Urutkan menurut"/"Baris per halaman", lalu tabel', () => {
+            stubViewport(true);
+            renderOnlyTab(tab);
+
+            const section = document.querySelector(
+                `[data-test="${sectionTestId}"]`,
+            )!;
+            const heading = screen.getByRole('heading', {
+                level: 2,
+                name: title,
+            });
+            const search = screen.getByRole('search');
+            const perPage = screen.getByLabelText('Baris per halaman');
+            const table = section.querySelector('table')!;
+
+            expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
+            expect(section.firstElementChild).toBe(heading);
+            expect(section.contains(search)).toBe(true);
+            expect(follows(heading, search)).toBe(true);
+            expect(follows(search, perPage)).toBe(true);
+            expect(follows(perPage, table)).toBe(true);
+        });
+
+        it('≥768px (tidak berubah): judul, lalu "Baris per halaman", lalu kolom cari di baris atas yang sama, lalu tabel', () => {
+            stubViewport(false);
+            renderOnlyTab(tab);
+
+            const section = document.querySelector(
+                `[data-test="${sectionTestId}"]`,
+            )!;
+            const heading = screen.getByRole('heading', {
+                level: 2,
+                name: title,
+            });
+            const search = screen.getByRole('search');
+            const perPage = screen.getByLabelText('Baris per halaman');
+            const table = section.querySelector('table')!;
+
+            expect(section.firstElementChild).toBe(heading);
+            expect(follows(heading, perPage)).toBe(true);
+            expect(follows(perPage, search)).toBe(true);
+            expect(follows(search, table)).toBe(true);
+            expect(
+                search.closest('[data-slot="data-table-controls"]'),
+            ).not.toBeNull();
+        });
+    },
+);
