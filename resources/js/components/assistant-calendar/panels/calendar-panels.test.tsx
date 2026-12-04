@@ -19,6 +19,7 @@ import {
     cleanupPanels,
     clickOverlay,
     renderPanels,
+    tick,
 } from '@/components/assistant-calendar/panels/panel-harness';
 import type { CalendarPanelEntry } from '@/types/assistant-calendar';
 
@@ -213,5 +214,25 @@ describe('CalendarPanels: tumpukan (design/04 §16)', () => {
         expect(panel('walk-in')).not.toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('CalendarPanels: fokus kembali tertunda tidak menimpa fokus yang dipindah aplikasi (design/04 §16.3, D-399)', () => {
+    it('kartu baru difokus setelah "×" tetapi sebelum fokus-kembali Radix datang: fokus tetap di kartu, bukan di pemicu lama', async () => {
+        const { trigger } = renderStack([DETAIL]);
+        await screen.findByRole('dialog', { name: 'Detail Pendaftaran' });
+        const newCard = document.createElement('button');
+        newCard.textContent = 'Kartu baru';
+        document.body.appendChild(newCard);
+
+        // Penutupan dan pemindahan fokus terjadi sinkron: `setTimeout(0)` FocusScope Radix (pengirim
+        // `onCloseAutoFocus`) belum sempat jalan, persis urutan reload yang tiba sebelum fokus-kembali (N2).
+        fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
+        newCard.focus();
+        await waitFor(() => expect(panel('detail')).toBeNull());
+        await tick();
+
+        expect(document.activeElement).toBe(newCard);
+        expect(document.activeElement).not.toBe(trigger);
     });
 });
