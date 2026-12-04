@@ -24,11 +24,13 @@ const TRIGGER_CLASS = {
 
 /**
  * Label di atas pemilih (seperti "Urutkan menurut") selama di bawah ambang layar 768px, atau lebar kolom 35rem pada layout
- * container (D-330); label sebaris di kiri pemilih mulai ambang itu (D-331). Literal utuh per layout agar Tailwind memindainya.
+ * container (D-330); label sebaris di kiri pemilih mulai ambang itu (D-331). Di bawah ambang wadah rata kanan baris kontrol
+ * (`ml-auto`) walau tanpa "Urutkan menurut"; mulai ambang kembali ke kiri (`md:ml-0`/`@table:ml-0`, D-392 S6). Literal utuh
+ * per layout agar Tailwind memindainya.
  */
 const WRAPPER_CLASS = {
-    viewport: 'md:flex md:items-center',
-    container: '@table:flex @table:items-center',
+    viewport: 'ml-auto md:ml-0 md:flex md:items-center',
+    container: 'ml-auto @table:ml-0 @table:flex @table:items-center',
 } as const;
 
 /**

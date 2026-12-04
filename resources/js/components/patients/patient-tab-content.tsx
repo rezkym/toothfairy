@@ -12,6 +12,7 @@ import {
 } from '@/components/list-search';
 import type { Paginated } from '@/components/paginated';
 import type { PatientTab } from '@/components/patients/patient-tabs';
+import { sentenceEndingWithName } from '@/components/patients/patient-options';
 import type { StaffPatient } from '@/components/patients/patient-options';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
 import { StaffVisitHistoryTable } from '@/components/visits-history/staff-visit-history-table';
@@ -81,43 +82,55 @@ export function PatientTabContent({
 }: Props) {
     if (tab === 'visits' && visits !== null) {
         return (
-            <TabSearch
-                patient={patient}
-                tab={tab}
-                label="Cari kunjungan"
-                placeholder="Dokter atau cabang"
-            >
-                <StaffVisitHistoryTable
-                    patientId={patient.id}
-                    visits={visits}
-                    emptyState={
-                        q === null
-                            ? `Belum ada kunjungan untuk ${patient.name}.`
-                            : 'Kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
-            </TabSearch>
+            <StaffVisitHistoryTable
+                patientId={patient.id}
+                visits={visits}
+                emptyState={
+                    q === null
+                        ? sentenceEndingWithName(
+                              'Belum ada kunjungan untuk',
+                              patient.name,
+                          )
+                        : 'Kunjungan tidak ditemukan. Periksa ejaan kata kunci.'
+                }
+                withToolbar={(dataTable) => (
+                    <TabSearch
+                        patient={patient}
+                        tab={tab}
+                        label="Cari kunjungan"
+                        placeholder="Dokter atau cabang"
+                    >
+                        {dataTable}
+                    </TabSearch>
+                )}
+            />
         );
     }
 
     if (tab === 'files') {
         return files !== null && canManageFiles ? (
-            <TabSearch
-                patient={patient}
-                tab={tab}
-                label="Cari lampiran"
-                placeholder="Nama berkas atau dokter"
-            >
-                <PatientMedicalFileTable
-                    patientId={patient.id}
-                    files={files}
-                    emptyState={
-                        q === null
-                            ? `Belum ada lampiran untuk ${patient.name}.`
-                            : 'Lampiran tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
-            </TabSearch>
+            <PatientMedicalFileTable
+                patientId={patient.id}
+                files={files}
+                emptyState={
+                    q === null
+                        ? sentenceEndingWithName(
+                              'Belum ada lampiran untuk',
+                              patient.name,
+                          )
+                        : 'Lampiran tidak ditemukan. Periksa ejaan kata kunci.'
+                }
+                withToolbar={(dataTable) => (
+                    <TabSearch
+                        patient={patient}
+                        tab={tab}
+                        label="Cari lampiran"
+                        placeholder="Nama berkas atau dokter"
+                    >
+                        {dataTable}
+                    </TabSearch>
+                )}
+            />
         ) : (
             <NoFilePermissionAlert />
         );
@@ -125,22 +138,28 @@ export function PatientTabContent({
 
     if (tab === 'follow-ups' && followUps !== null) {
         return (
-            <TabSearch
-                patient={patient}
-                tab={tab}
-                label="Cari jadwal kontrol"
-                placeholder="Nama dokter"
-            >
-                <StaffPatientFollowUpTable
-                    patientId={patient.id}
-                    followUps={followUps}
-                    emptyState={
-                        q === null
-                            ? `Belum ada jadwal kontrol untuk ${patient.name}.`
-                            : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
-                    }
-                />
-            </TabSearch>
+            <StaffPatientFollowUpTable
+                patientId={patient.id}
+                followUps={followUps}
+                emptyState={
+                    q === null
+                        ? sentenceEndingWithName(
+                              'Belum ada jadwal kontrol untuk',
+                              patient.name,
+                          )
+                        : 'Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci.'
+                }
+                withToolbar={(dataTable) => (
+                    <TabSearch
+                        patient={patient}
+                        tab={tab}
+                        label="Cari jadwal kontrol"
+                        placeholder="Nama dokter"
+                    >
+                        {dataTable}
+                    </TabSearch>
+                )}
+            />
         );
     }
 

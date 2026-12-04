@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — teks bar atas, bar info, paginasi bernomor, dan pemilih tanggal, teks jumlah daftar dihapus, §5 filter berlabel dan paginasi [D-285..D-299]; 2 Desember 2026 — §5 urutan Tab bar atas dua baris [D-331] |
+| Status | Baseline v1.0 — 6 November 2026; diselaraskan dengan hasil M12 (D-252..D-263) pada 22 November 2026 (T12.8a); 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 30 November 2026 — teks bar atas, bar info, paginasi bernomor, dan pemilih tanggal, teks jumlah daftar dihapus, §5 filter berlabel dan paginasi [D-285..D-299]; 2 Desember 2026 — §5 urutan Tab bar atas dua baris [D-331]; 4 Desember 2026 — §2a kalimat kosong yang diakhiri nama pasien tidak menggandakan titik [D-392 (S3)] |
 | Sumber | `[PRD §11.5]`, `[D-01]`, karakter produk di `SOUL.md` bagian B, WCAG 2.1 AA, `[DL-52]` |
 
 ## 1. Suara dan nada
@@ -84,6 +84,8 @@ Pola (komponen: `04` §7.4–§7.6) [D-287, D-288, D-291, D-294]: **tanpa tombol
 | `staff/reports/index` tabel laporan (tanpa kolom cari) | — | — | Belum ada kunjungan selesai pada rentang ini. (per dokter dan per cabang) · Tidak ada data (tindakan terbanyak) | — |
 | `staff/approvals/index` | Cari | Cari nama pasien atau No. RM | Tidak ada pendaftaran yang cocok. Periksa kata kunci. | Halaman daftar persetujuan |
 | `staff/change-requests/index` | Cari | Cari nama pasien, No. RM, atau pengaju | Tidak ada permintaan perubahan yang cocok. Periksa kata kunci. | Halaman daftar permintaan perubahan |
+
+**Kalimat kosong yang diakhiri nama pasien [D-392 (S3)]:** kalimat "Belum ada kunjungan/lampiran/jadwal kontrol untuk {nama pasien}." (kartu Ringkasan "Kunjungan terakhir" dan tab Kunjungan, Lampiran, Kontrol di `staff/patients/show`) ditutup satu titik. Bila nama pasien **sudah berakhir titik** (gelar atau singkatan, mis. "Budi Santoso, S.E."), kalimat **tidak ditambah titik lagi** ("…untuk Budi Santoso, S.E." dan bukan "…S.E.."); nama lain tetap diakhiri titik ("…untuk Siti Aminah."). Satu pembantu bersama (`sentenceEndingWithName`, `components/patients/patient-options.ts`) dipakai semua kalimat berpola ini di halaman profil pasien; kalimat yang menyebut nama di tengah ("Permintaan perubahan catatan medis untuk {nama} mengalami konflik. …") tidak terkena.
 
 **Segmen daftar `staff/assistants` (ponsel, <768px) [D-330]:** kontrol `aria-label` **"Tampilkan daftar"** berisi dua item **"Asisten (n)"** dan **"Undangan (n)"** (`n` = jumlah hasil daftar itu, ikut hasil cari). Judul seksi "Asisten" dan "Undangan" tetap ada tetapi hanya terbaca pembaca layar di ponsel (`sr-only`) karena segmen sudah menyebut namanya; terlihat mulai 768px.
 
@@ -274,7 +276,7 @@ Teks di **dua berkas** (pola `data-table-text.ts`) agar K dan P tidak bertabraka
 
 ## 4. Pola pesan
 
-**TEKS BARU — keadaan kosong Ringkasan pasien [D-342]:** kartu "Pendaftaran mendatang" menampilkan "Belum ada pendaftaran mendatang." Kartu "Kunjungan terakhir" menampilkan "Belum ada kunjungan untuk {nama pasien}."
+**TEKS BARU — keadaan kosong Ringkasan pasien [D-342]:** kartu "Pendaftaran mendatang" menampilkan "Belum ada pendaftaran mendatang." Kartu "Kunjungan terakhir" menampilkan "Belum ada kunjungan untuk {nama pasien}." Titik penutup tidak digandakan bila nama sudah berakhir titik [D-392 (S3), §2a].
 
 | Jenis | Pola | Contoh |
 |---|---|---|

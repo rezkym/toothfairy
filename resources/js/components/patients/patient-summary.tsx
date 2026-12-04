@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { FOCUS_RING } from '@/components/patients/patient-link-styles';
+import { sentenceEndingWithName } from '@/components/patients/patient-options';
 import {
     APPOINTMENT_TONE_BORDER,
     appointmentStatusTone,
@@ -164,7 +165,10 @@ function RecentVisitsCard({
 
             {visits.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                    Belum ada kunjungan untuk {patientName}.
+                    {sentenceEndingWithName(
+                        'Belum ada kunjungan untuk',
+                        patientName,
+                    )}
                 </p>
             ) : (
                 <>

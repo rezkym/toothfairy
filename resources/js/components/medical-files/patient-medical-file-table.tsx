@@ -145,10 +145,16 @@ export function PatientMedicalFileTable({
     patientId,
     files,
     emptyState,
+    withToolbar,
 }: {
     patientId: number;
     files: Paginated<StaffPatientMedicalFile>;
     emptyState: ReactNode;
+    /**
+     * Membungkus tabel dengan bar atas (kolom cari) DI DALAM `<section>`, sesudah judul: di ponsel urutan tampilan menjadi
+     * judul → cari → tabel (D-392 S5). Tanpa ini hanya judul dan tabel.
+     */
+    withToolbar?: (dataTable: ReactNode) => ReactNode;
 }) {
     const table = useDataTable({
         columns: fileColumns,
@@ -158,6 +164,21 @@ export function PatientMedicalFileTable({
         url: showPatient(patientId).url,
         selectable: false,
     });
+
+    const dataTable = (
+        <DataTable
+            table={table}
+            data-test="medical-file-table"
+            emptyState={emptyState}
+            pagination={{
+                label: 'Halaman lampiran pasien',
+                testId: 'medical-file-pagination',
+            }}
+            rowProps={(file) => ({
+                'data-test': `medical-file-${file.id}`,
+            })}
+        />
+    );
 
     return (
         <section
@@ -171,18 +192,7 @@ export function PatientMedicalFileTable({
             >
                 Lampiran
             </h2>
-            <DataTable
-                table={table}
-                data-test="medical-file-table"
-                emptyState={emptyState}
-                pagination={{
-                    label: 'Halaman lampiran pasien',
-                    testId: 'medical-file-pagination',
-                }}
-                rowProps={(file) => ({
-                    'data-test': `medical-file-${file.id}`,
-                })}
-            />
+            {withToolbar === undefined ? dataTable : withToolbar(dataTable)}
         </section>
     );
 }

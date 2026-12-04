@@ -373,6 +373,66 @@ it('D-344 butir 2: di <1280px (1024 dan 390) avatar tetap di samping nama (satu 
     expect($badge['left'])->toBeGreaterThanOrEqual($avatar['right'], '390: badge di kanan avatar');
 });
 
+it('D-392 (S4), D-46: di bawah 1024px (390, 768) nama lengkap juga tampil di kotak profil di samping avatar, utuh dan boleh turun baris, h1 hanya di top bar; mulai 1024px (1024, 1440) salinan tersembunyi dan h1 panel tampil', function () {
+    [, $patient] = profileLayoutFixture();
+    $name = 'Dewi Kusumaningrum Pratiwi Ramadhani Sulastri';
+    $patient->update(['name' => $name]);
+
+    $page = null;
+    foreach ([390, 768, 1024, 1440] as $width) {
+        $page = profileLayoutPage($patient, $width, $page);
+        $state = $page->script(<<<'JS'
+            () => {
+                const copy = document.querySelector('[data-test="patient-name-compact"]');
+                const heading = document.querySelector('[data-test="patient-profile-panel"] h1');
+                const rect = (el) => { const r = el.getBoundingClientRect(); return {left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height)}; };
+
+                return {
+                    exists: copy !== null,
+                    tag: copy?.tagName,
+                    ariaHidden: copy?.getAttribute('aria-hidden'),
+                    text: copy?.textContent,
+                    copyVisible: copy !== null && copy.offsetParent !== null,
+                    headingVisible: heading.offsetParent !== null,
+                    visibleHeadings: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
+                    copyBox: copy !== null && copy.offsetParent !== null ? rect(copy) : null,
+                    avatarBox: rect(document.querySelector('[data-test="patient-avatar"]')),
+                    panelBox: rect(document.querySelector('[data-test="patient-profile-panel"]')),
+                    lineHeight: copy === null ? 0 : parseFloat(getComputedStyle(copy).lineHeight),
+                    clipped: copy === null ? null : copy.scrollWidth > copy.clientWidth + 1 || getComputedStyle(copy).textOverflow === 'ellipsis' || getComputedStyle(copy).overflow !== 'visible',
+                    horizontalScroll: document.documentElement.scrollWidth > window.innerWidth,
+                };
+            }
+            JS);
+
+        expect($state['exists'])->toBeTrue("lebar {$width}: paragraf nama ada di DOM")
+            ->and($state['tag'])->toBe('P', "lebar {$width}: bukan heading")
+            ->and($state['ariaHidden'])->toBe('true', "lebar {$width}: salinan aria-hidden (h1 top bar sudah membacanya)")
+            ->and($state['text'])->toBe($name, "lebar {$width}: nama lengkap")
+            ->and($state['horizontalScroll'])->toBeFalse("lebar {$width}: tanpa scroll horizontal");
+
+        if ($width < 1024) {
+            $copy = $state['copyBox'];
+
+            expect($state['copyVisible'])->toBeTrue("lebar {$width}: nama di kotak profil terlihat")
+                ->and($state['headingVisible'])->toBeFalse("lebar {$width}: h1 panel tersembunyi (D-46)")
+                ->and($state['visibleHeadings'])->toBe(1, "lebar {$width}: satu h1 terlihat, di top bar")
+                ->and($state['clipped'])->toBeFalse("lebar {$width}: nama tidak terpotong")
+                ->and($copy['left'])->toBeGreaterThanOrEqual($state['avatarBox']['right'], "lebar {$width}: nama di kanan avatar")
+                ->and($copy['top'])->toBeLessThan($state['avatarBox']['bottom'], "lebar {$width}: sebaris dengan avatar")
+                ->and($copy['right'])->toBeLessThanOrEqual($state['panelBox']['right'], "lebar {$width}: nama di dalam kartu panel");
+
+            if ($width === 390) {
+                expect($copy['height'])->toBeGreaterThan((int) round($state['lineHeight'] * 1.5), 'lebar 390: nama panjang turun baris');
+            }
+        } else {
+            expect($state['copyVisible'])->toBeFalse("lebar {$width}: salinan tersembunyi")
+                ->and($state['headingVisible'])->toBeTrue("lebar {$width}: h1 panel tampil")
+                ->and($state['visibleHeadings'])->toBe(1, "lebar {$width}: satu h1 terlihat");
+        }
+    }
+});
+
 it('D-344 butir 3 (temuan W4 S-3): di 390px saat membuka ?tab=follow-ups pil aktif digulir masuk ke dalam pita; halaman tidak ikut bergulir', function () {
     [, $patient] = profileLayoutFixture();
 

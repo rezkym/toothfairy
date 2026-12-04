@@ -222,6 +222,30 @@ it('D-331: halaman tanpa filter (staff/patients) — hanya baris 2: "Baris per h
     }
 });
 
+it('D-392 (S6), design/04 §7.4: ponsel 390 — "Baris per halaman" selalu di kanan, juga tanpa "Urutkan menurut" (tabel kosong) dan dengannya; ≥768px tetap di kiri sejajar bingkai (D-331)', function () {
+    topBarDoctorWithPatients();
+
+    $page = null;
+    // Urutan: tabel kosong (tanpa "Urutkan menurut" di ponsel) lalu berisi (dengan "Urutkan menurut"), di 390, 768, dan 1440.
+    foreach (['/staff/patients?q=tidakadapasien' => false, '/staff/patients' => true] as $url => $hasSortSelect) {
+        foreach (TOP_BAR_WIDTHS as $width) {
+            $page = topBarPage($url, $width, '@patient-table', $page);
+            $g = $page->script(TOP_BAR_GEOMETRY, 'body');
+            $sortSelects = $page->script('() => [...document.querySelectorAll(\'[data-slot="data-table-controls"] label\')].filter((label) => label.textContent === "Urutkan menurut" && label.offsetParent !== null).length');
+            $where = ($hasSortSelect ? 'tabel berisi' : 'tabel kosong').", lebar {$width}";
+
+            expect($g['perPageCount'])->toBe(1, "{$where}: satu Baris per halaman");
+            if ($width < 768) {
+                expect(abs($g['perPageSelect']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: pemilih rata kanan bingkai")
+                    ->and(abs($g['perPage']['right'] - $g['frame']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: kotak label rata kanan bingkai");
+                expect($sortSelects)->toBe($hasSortSelect ? 1 : 0, "{$where}: Urutkan menurut ".($hasSortSelect ? 'ada' : 'tidak ada'));
+            } else {
+                expect(abs($g['perPage']['left'] - $g['frame']['left']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "{$where}: tetap di kiri sejajar bingkai");
+            }
+        }
+    }
+});
+
 it('D-331: 390px — "Urutkan menurut" kiri dan "Baris per halaman" kanan sebaris di bawah kolom cari, label di atas pemilih; pemilih tidak saling menimpa dan label tidak terpotong', function () {
     topBarDoctorWithPatients();
 

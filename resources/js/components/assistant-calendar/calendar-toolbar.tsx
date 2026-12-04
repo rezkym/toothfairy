@@ -150,7 +150,6 @@ export function CalendarToolbar({
                 >
                     <ToolbarViewToggle
                         view={filters.view}
-                        phone={phone}
                         onChange={(view) => visit({ view })}
                     />
                     <ToolbarDoctorFilter

@@ -72,10 +72,16 @@ export function StaffVisitHistoryTable({
     patientId,
     visits,
     emptyState,
+    withToolbar,
 }: {
     patientId: number;
     visits: Paginated<StaffVisitHistoryItem>;
     emptyState: ReactNode;
+    /**
+     * Membungkus tabel dengan bar atas (kolom cari) DI DALAM `<section>`, sesudah judul: di ponsel urutan tampilan menjadi
+     * judul → cari → tabel (D-392 S5). Tanpa ini hanya judul dan tabel.
+     */
+    withToolbar?: (dataTable: ReactNode) => ReactNode;
 }) {
     const table = useDataTable({
         columns: visitColumns,
@@ -85,6 +91,21 @@ export function StaffVisitHistoryTable({
         url: showPatient(patientId).url,
         selectable: false,
     });
+
+    const dataTable = (
+        <DataTable
+            table={table}
+            data-test="patient-visit-history-table"
+            emptyState={emptyState}
+            pagination={{
+                label: 'Halaman kunjungan pasien',
+                testId: 'patient-visit-history-pagination',
+            }}
+            rowProps={(visit) => ({
+                'data-test': `patient-visit-history-${visit.id}`,
+            })}
+        />
+    );
 
     return (
         <section
@@ -98,18 +119,7 @@ export function StaffVisitHistoryTable({
             >
                 Kunjungan
             </h2>
-            <DataTable
-                table={table}
-                data-test="patient-visit-history-table"
-                emptyState={emptyState}
-                pagination={{
-                    label: 'Halaman kunjungan pasien',
-                    testId: 'patient-visit-history-pagination',
-                }}
-                rowProps={(visit) => ({
-                    'data-test': `patient-visit-history-${visit.id}`,
-                })}
-            />
+            {withToolbar === undefined ? dataTable : withToolbar(dataTable)}
         </section>
     );
 }

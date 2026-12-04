@@ -229,6 +229,28 @@ describe('DataTablePerPage (D-331, D-286, D-304)', () => {
         expect(wrapper?.className).not.toContain('md:flex');
     });
 
+    it('D-392 (S6): wadah rata kanan baris kontrol di ponsel walau sendirian (ml-auto), kembali ke kiri mulai 768px (md:ml-0); container memakai @table:ml-0', () => {
+        renderAt('/staff/people', PAGE_ONE);
+        const viewportWrapper = screen
+            .getByLabelText('Baris per halaman')
+            .closest('[data-slot="data-table-per-page"]');
+
+        expect(viewportWrapper?.classList.contains('ml-auto')).toBe(true);
+        expect(viewportWrapper?.classList.contains('md:ml-0')).toBe(true);
+        expect(viewportWrapper?.classList.contains('@table:ml-0')).toBe(false);
+        cleanup();
+
+        pageState.url = '/staff/people';
+        render(<Harness paginationMeta={PAGE_ONE} layout="container" />);
+        const containerWrapper = screen
+            .getByLabelText('Baris per halaman')
+            .closest('[data-slot="data-table-per-page"]');
+
+        expect(containerWrapper?.classList.contains('ml-auto')).toBe(true);
+        expect(containerWrapper?.classList.contains('@table:ml-0')).toBe(true);
+        expect(containerWrapper?.classList.contains('md:ml-0')).toBe(false);
+    });
+
     it('D-331 (R4): pemilih selebar kotak labelnya di bawah ambang (rata kanan bingkai), w-20 setelah ambang; container memakai @table:w-20', () => {
         renderAt('/staff/people', PAGE_ONE);
         const viewportSelect = screen.getByLabelText('Baris per halaman');
