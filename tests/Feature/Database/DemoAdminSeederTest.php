@@ -11,12 +11,12 @@ use Database\Seeders\DemoDataSeeder;
 | nomor fixture, wajib ganti password sementara, terhubung ke satu cabang demo (cabang pilot).
 */
 
-it('D-242, D-88: DemoDataSeeder membuat satu Admin demo terhubung ke tepat satu cabang', function () {
+it('D-242, D-88, D-393: DemoDataSeeder membuat satu Admin demo terhubung ke tepat satu cabang', function () {
     $this->seed(DemoDataSeeder::class);
 
     $admin = User::role('admin')->sole();
     expect($admin->phone)->toBe('6280000000401')
-        ->and($admin->name)->toStartWith('Demo Fiktif ')
+        ->and($admin->name)->not->toStartWith('Demo Fiktif')
         ->and($admin->must_change_password)->toBeTrue()
         ->and($admin->roles()->count())->toBe(1)
         ->and($admin->adminBranches()->count())->toBe(1)

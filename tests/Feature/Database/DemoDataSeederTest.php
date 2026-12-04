@@ -2,6 +2,7 @@
 
 use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
+use App\Enums\Gender;
 use App\Models\Doctor;
 use App\Models\Patient;
 use App\Models\User;
@@ -11,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\DemoDataSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Faker\Factory;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -19,7 +21,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
 });
 
-it('T2.8, D-88, D-206, D-244: membuat hanya 2 dokter 2 asisten 5 pasien 1 Superadmin dan 1 Admin fiktif di local/testing', function (string $environment) {
+it('T2.8, D-88, D-206, D-244, D-393: membuat hanya 2 dokter 2 asisten 5 pasien 1 Superadmin dan 1 Admin fiktif di local/testing', function (string $environment) {
     app()['env'] = $environment;
 
     $this->seed(DemoDataSeeder::class);
@@ -34,7 +36,9 @@ it('T2.8, D-88, D-206, D-244: membuat hanya 2 dokter 2 asisten 5 pasien 1 Supera
         ->and(User::role('admin')->count())->toBe(1);
 
     foreach (User::query()->get() as $user) {
-        expect($user->name)->toStartWith('Demo Fiktif ')
+        // D-393 butir 1: nama seperti asli, tanpa awalan; penanda data demo = nomor HP D-88.
+        expect($user->name)->not->toStartWith('Demo Fiktif')
+            ->and(trim($user->name))->not->toBe('')
             ->and($user->account_status)->toBe(AccountStatus::Active)
             ->and($user->must_change_password)->toBeTrue()
             ->and(Hash::check(TemporaryPassword::VALUE, $user->password))->toBeTrue()
@@ -66,10 +70,12 @@ it('T2.8, D-88, D-206, D-244: membuat hanya 2 dokter 2 asisten 5 pasien 1 Supera
             ->and($patient->phone)->toBe($patient->accountUser->phone)
             ->and($patient->relationship_to_account)->toBe(FamilyRelationship::Self)
             ->and($patient->medical_record_number)->toBe(sprintf('RM-2026-%05d', $index + 1))
-            ->and($patient->nik)->toBeNull()
-            ->and($patient->birth_date)->toBeNull()
-            ->and($patient->gender)->toBeNull()
-            ->and($patient->address)->toBeNull()
+            // D-393 butir 2: identitas lengkap; jenis kelamin bergantian perempuan/laki-laki menurut urutan nomor, umur 25–60.
+            ->and($patient->gender)->toBe($index % 2 === 0 ? Gender::Female : Gender::Male)
+            ->and($patient->birth_date->age)->toBeGreaterThanOrEqual(25)->toBeLessThanOrEqual(60)
+            ->and($patient->nik)->toMatch('/^\d{16}$/')
+            ->and(substr((string) $patient->nik, 6, 6))->toBe(sprintf('%02d', (int) $patient->birth_date->format('d') + ($index % 2 === 0 ? 40 : 0)).$patient->birth_date->format('my'))
+            ->and(trim((string) $patient->address))->not->toBe('')
             ->and($patient->created_by_user_id)->toBeNull();
     }
 
@@ -101,25 +107,26 @@ it('NFR-18, D-88: tidak menjalankan query atau membuat data di luar local/testin
     }
 })->with(['production', 'staging']);
 
-it('NFR-18, testing §2.3, D-88: nama fiktif memakai Faker id_ID walaupun locale default berbeda', function () {
+it('NFR-18, testing §2.3, D-88, D-393: nama fiktif memakai Faker id_ID walaupun locale default berbeda, nama pasien sesuai jenis kelaminnya', function () {
     // Generator Faker memanggil mt_srand() acak saat dihancurkan; buang sampah siklus (generator test lain) dulu agar seed global tidak ditimpa di tengah jalan.
     gc_collect_cycles();
     config(['app.faker_locale' => 'en_US']);
-    $expectedFaker = Factory::create('id_ID');
-    $expectedFaker->seed(88);
-    $expectedNames = [];
-    for ($index = 0; $index < 11; $index++) {
-        $expectedNames[] = 'Demo Fiktif '.$expectedFaker->name();
-    }
     fake('id_ID')->seed(88);
 
     try {
         $this->seed(DemoDataSeeder::class);
-
-        expect(User::query()->orderBy('id')->pluck('name')->all())->toBe($expectedNames);
     } finally {
         fake('id_ID')->seed();
     }
+
+    // D-393: 11 nama ditarik lebih dulu sesuai urutan nomor; akun pasien memakai jenis kelamin pasiennya.
+    $expectedFaker = Factory::create('id_ID');
+    $expectedFaker->seed(88);
+    $users = User::query()->orderBy('id')->get();
+    $expectedNames = $users->map(fn (User $user): string => $expectedFaker->name(
+        Patient::query()->where('account_user_id', $user->id)->first()?->gender?->value,
+    ))->all();
+    expect($users->pluck('name')->all())->toBe($expectedNames);
 });
 
 it('D-49, D-62, D-88: nomor dummy valid dan akun demo bisa login lalu wajib mengganti password', function () {
@@ -199,13 +206,19 @@ it('D-88: role dasar yang belum tersedia ditolak sebelum membuat data demo', fun
     $this->assertDatabaseCount('roles', 4);
 })->with(['doctor', 'superadmin']);
 
-it('D-88: output hanya melaporkan jumlah akun dibuat dan dilewati', function () {
-    $this->artisan('db:seed', ['--class' => DemoDataSeeder::class])
-        ->expectsOutput('Akun demo dibuat: 11; dilewati: 0.')
-        ->doesntExpectOutputToContain(TemporaryPassword::VALUE)
-        ->doesntExpectOutputToContain('6280000000')
-        ->doesntExpectOutputToContain('Demo Fiktif ')
-        ->assertExitCode(0);
+it('D-88, D-393: output hanya melaporkan jumlah akun dibuat dan dilewati', function () {
+    expect(Artisan::call('db:seed', ['--class' => DemoDataSeeder::class]))->toBe(0);
+    $output = Artisan::output();
+
+    expect($output)->toContain('Akun demo dibuat: 11; dilewati: 0.')
+        ->not->toContain(TemporaryPassword::VALUE)
+        ->not->toContain('6280000000');
+    foreach (User::query()->pluck('name') as $name) {
+        expect($output)->not->toContain($name);
+    }
+    foreach (Patient::query()->pluck('nik') as $nik) {
+        expect($output)->not->toContain((string) $nik);
+    }
 });
 
 it('ACCESS-02, D-206: Superadmin demo bisa login, wajib mengganti password, tanpa profil dokter/pasien', function () {
