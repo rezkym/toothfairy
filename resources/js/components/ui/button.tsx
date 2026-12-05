@@ -49,7 +49,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
-      data-variant={variant ?? "default"}
+      data-variant={variant === null ? undefined : (variant ?? "default")}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

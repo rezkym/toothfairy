@@ -50,9 +50,11 @@ function Badge({
   return (
     <Comp
       data-slot="badge"
-      // Tanda jenis = kelas yang dirender: tone bila ada, selain itu variant (bawaan "default").
+      // Tanda jenis = variant/tone kit yang dirender: tone bila ada, selain itu variant (bawaan "default"; null = tanpa kelas varian, tanpa tanda). Warna yang ditimpa className pemakai tidak terbaca dari tanda.
       data-tone={tone ?? undefined}
-      data-variant={tone ? undefined : (variant ?? "default")}
+      data-variant={
+        tone || variant === null ? undefined : (variant ?? "default")
+      }
       className={cn(
         // Bila tone dipakai, varian bawaan kit dimatikan (null) agar kelasnya tidak bercampur.
         badgeVariants({ variant: tone ? null : variant, tone }),
