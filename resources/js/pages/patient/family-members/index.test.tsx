@@ -175,9 +175,9 @@ describe('patient/family-members/index (design/06 §3, D-71)', () => {
             document.querySelector('[data-test="cancel-family-member-button"]')!
                 .textContent,
         ).toBe('Kembali');
-        expect(
-            dialog.querySelector('button .sr-only')!.textContent,
-        ).toBe('Tutup');
+        expect(dialog.querySelector('button .sr-only')!.textContent).toBe(
+            'Tutup',
+        );
     });
 
     it('AUTH-18, D-71: menu baris membuka sheet "Lengkapi identitas {nama}" berisi nilai saat ini', () => {

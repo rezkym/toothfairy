@@ -165,7 +165,9 @@ describe('patient/follow-ups/index (D-255)', () => {
     });
 
     it('design/04 §10, design/06 §3 [D-190 d], D-273, D-289: tanpa jadwal → "Belum ada jadwal kontrol." di satu baris tabel, tombol utama tetap', () => {
-        render(<FollowUpIndex followUps={singlePage([])} filters={{ q: null }} />);
+        render(
+            <FollowUpIndex followUps={singlePage([])} filters={{ q: null }} />,
+        );
 
         const list = document.querySelector<HTMLElement>(
             '[data-test="patient-follow-ups"]',
@@ -176,9 +178,8 @@ describe('patient/follow-ups/index (D-255)', () => {
             list.querySelector('tbody tr [data-slot="table-empty"]'),
         ).not.toBeNull();
         expect(
-            document.querySelector(
-                '[data-test="patient-follow-ups-register"]',
-            )!.textContent,
+            document.querySelector('[data-test="patient-follow-ups-register"]')!
+                .textContent,
         ).toBe('Daftar ke dokter');
     });
 

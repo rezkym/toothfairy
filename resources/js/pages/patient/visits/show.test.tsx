@@ -151,7 +151,9 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
         fireEvent.click(tooth);
         expect(screen.queryByRole('dialog')).toBeNull();
 
-        const files = document.querySelector('[data-test="patient-visit-files"]')!;
+        const files = document.querySelector(
+            '[data-test="patient-visit-files"]',
+        )!;
         expect(files.textContent).toContain('Rontgen panoramik');
         expect(
             document
@@ -215,9 +217,9 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
             'Untuk informasi medis lengkap, silakan minta ke petugas klinik.',
         );
         expect(notice.getAttribute('role')).toBe('status');
-        expect(
-            notice.querySelectorAll('a, button, input, form'),
-        ).toHaveLength(0);
+        expect(notice.querySelectorAll('a, button, input, form')).toHaveLength(
+            0,
+        );
 
         // Kontrol di halaman hanya "Sembunyikan" (melipat legenda "Keterangan" odontogram) dan "Unduh" lampiran (FILE-05)
         // menurut urutan halaman; tanpa form atau tombol permintaan data [D-254 a].

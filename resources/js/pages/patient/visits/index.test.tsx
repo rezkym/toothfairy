@@ -161,9 +161,9 @@ describe('patient/visits/index (D-255)', () => {
                 ),
             ].map((tr) => tr.dataset.test),
         ).toEqual(['patient-visit-31', 'patient-visit-32']);
-        expect(
-            row(32).querySelector('a')!.getAttribute('href'),
-        ).toBe('/visits/32');
+        expect(row(32).querySelector('a')!.getAttribute('href')).toBe(
+            '/visits/32',
+        );
 
         // Tanpa tombol utama (design/06 §3 Aksi utama "—"): tombol aksi baris, kolom cari, dan paginasi tidak dihitung.
         expect(

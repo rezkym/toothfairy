@@ -71,7 +71,10 @@ function row(id: number): HTMLElement {
 describe('patient/dashboard (design/06 §3, D-137)', () => {
     it('BOOK-06, BOOK-19, design/06 §3 [D-137]: judul, h1, sapaan, seksi, baris seluruh keluarga berurutan, tombol Daftar ke dokter', () => {
         render(
-            <Dashboard upcomingAppointments={[SOONER, LATER]} nextFollowUp={null} />,
+            <Dashboard
+                upcomingAppointments={[SOONER, LATER]}
+                nextFollowUp={null}
+            />,
         );
 
         expect(document.querySelector('title')!.textContent).toBe('Beranda');
@@ -88,9 +91,8 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
         expect(greeting.tagName).not.toBe('H1');
 
         expect(
-            document.querySelector(
-                '[data-test="upcoming-appointments"] h2',
-            )!.textContent,
+            document.querySelector('[data-test="upcoming-appointments"] h2')!
+                .textContent,
         ).toBe('Pendaftaran mendatang');
 
         expect(within(row(11)).getByText('Dodi Pemilik')).not.toBeNull();
@@ -100,17 +102,17 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
         expect(row(11).textContent).toContain(
             'Selasa, 11 November 2036 · 08.00–12.00 WIB',
         );
-        expect(
-            row(11).querySelector('[data-slot="badge"]')!.textContent,
-        ).toBe('Menunggu Persetujuan');
+        expect(row(11).querySelector('[data-slot="badge"]')!.textContent).toBe(
+            'Menunggu Persetujuan',
+        );
 
         expect(within(row(12)).getByText('Budi Pemilik')).not.toBeNull();
         expect(row(12).textContent).toContain(
             'Kamis, 13 November 2036 · 16.00–20.00 WIB',
         );
-        expect(
-            row(12).querySelector('[data-slot="badge"]')!.textContent,
-        ).toBe('Terdaftar');
+        expect(row(12).querySelector('[data-slot="badge"]')!.textContent).toBe(
+            'Terdaftar',
+        );
 
         expect(screen.queryByText('Lihat semua')).toBeNull();
 
@@ -139,9 +141,8 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
         render(<Dashboard upcomingAppointments={[]} nextFollowUp={null} />);
 
         expect(
-            document.querySelector(
-                '[data-test="upcoming-appointments"] h2',
-            )!.textContent,
+            document.querySelector('[data-test="upcoming-appointments"] h2')!
+                .textContent,
         ).toBe('Pendaftaran mendatang');
         expect(
             document.querySelector('[data-test="upcoming-appointments"]')!
@@ -161,7 +162,11 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
         expect(
             document.querySelector('[data-test="upcoming-appointments"] ul'),
         ).toBeNull();
-        expect(document.querySelectorAll('main [data-slot="alert"], [data-slot="alert"]')).toHaveLength(0);
+        expect(
+            document.querySelectorAll(
+                'main [data-slot="alert"], [data-slot="alert"]',
+            ),
+        ).toHaveLength(0);
     });
 
     it('MED-07, design/03 §2.1/§3, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" tanpa jadwal → kalimat kosong dan tautan "Lihat jadwal kontrol" ke /follow-ups', () => {

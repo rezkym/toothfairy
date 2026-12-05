@@ -71,7 +71,11 @@ afterEach(() => {
  * teks D-143. Sesi Senin 10 November 2036 pukul 08.00–12.00 WIB dan 16.00–20.00 WIB (tanggal tetap, bukan hari ini).
  */
 const BRANCH = { id: 2, name: 'Cabang Utama', timezone: 'Asia/Jakarta' };
-const DOCTOR = { id: 3, display_name: 'drg. Rina Wijaya', remaining_capacity: 5 };
+const DOCTOR = {
+    id: 3,
+    display_name: 'drg. Rina Wijaya',
+    remaining_capacity: 5,
+};
 
 const SELF = {
     id: 1,
@@ -88,7 +92,12 @@ const CHILD = {
     relationship_label: 'Anak',
 };
 
-function session(id: number, startsUtc: string, endsUtc: string, overrides = {}) {
+function session(
+    id: number,
+    startsUtc: string,
+    endsUtc: string,
+    overrides = {},
+) {
     return {
         id,
         doctor_id: DOCTOR.id,
@@ -111,8 +120,14 @@ function session(id: number, startsUtc: string, endsUtc: string, overrides = {})
     };
 }
 
-const MORNING = ['2036-11-10T01:00:00.000000Z', '2036-11-10T05:00:00.000000Z'] as const;
-const EVENING = ['2036-11-10T09:00:00.000000Z', '2036-11-10T13:00:00.000000Z'] as const;
+const MORNING = [
+    '2036-11-10T01:00:00.000000Z',
+    '2036-11-10T05:00:00.000000Z',
+] as const;
+const EVENING = [
+    '2036-11-10T09:00:00.000000Z',
+    '2036-11-10T13:00:00.000000Z',
+] as const;
 
 type PageProps = Parameters<typeof BookingCreate>[0];
 
@@ -120,7 +135,11 @@ function props(overrides: Partial<PageProps> = {}): PageProps {
     return {
         branches: [BRANCH],
         doctors: [DOCTOR],
-        filters: { branch_id: BRANCH.id, doctor_id: DOCTOR.id, date: '2036-11-10' },
+        filters: {
+            branch_id: BRANCH.id,
+            doctor_id: DOCTOR.id,
+            date: '2036-11-10',
+        },
         bookingWindow: {
             min_date: '2036-11-09',
             max_date: '2037-11-09',
@@ -190,9 +209,7 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         expect(byTest('booking-summary').textContent).toContain(
             'drg. Rina Wijaya',
         );
-        expect(byTest('booking-summary').textContent).toContain(
-            'Cabang Utama',
-        );
+        expect(byTest('booking-summary').textContent).toContain('Cabang Utama');
         expect(byTest('booking-summary-session').textContent).toBe('—');
 
         const checklist = byTest('booking-checklist').textContent!;
@@ -227,7 +244,9 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
             'Senin, 10 November 2036 · 08.00–12.00 WIB',
         );
         expect(submitDisabled()).toBe(false);
-        expect(document.querySelector('[data-test="booking-submit-reason"]')).toBeNull();
+        expect(
+            document.querySelector('[data-test="booking-submit-reason"]'),
+        ).toBeNull();
     });
 
     it('BOOK-19, design/05 §3.4: memilih anggota keluarga mengganti baris pasien di checklist', () => {
@@ -297,16 +316,18 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         render(
             <BookingCreate
                 {...props({
-                    sessions: [session(11, ...MORNING, { remaining_capacity: 1 })],
+                    sessions: [
+                        session(11, ...MORNING, { remaining_capacity: 1 }),
+                    ],
                 })}
             />,
         );
 
         fireEvent.click(byTest('session-card-11'));
 
-        expect(
-            text('[data-test="booking-detail"] [role="status"]'),
-        ).toBe('Kuota tinggal 1. Segera kirim pendaftaran.');
+        expect(text('[data-test="booking-detail"] [role="status"]')).toBe(
+            'Kuota tinggal 1. Segera kirim pendaftaran.',
+        );
         expect(
             document.querySelector(
                 '[data-test="booking-detail"] [role="alert"]',
@@ -382,7 +403,9 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         });
 
         const current = byTest('reschedule-current');
-        expect(current.querySelector('h2')!.textContent).toBe('Jadwal saat ini');
+        expect(current.querySelector('h2')!.textContent).toBe(
+            'Jadwal saat ini',
+        );
         for (const part of [
             'Siti Aminah',
             'drg. Rina Wijaya',
