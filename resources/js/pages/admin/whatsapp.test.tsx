@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import {
     afterEach,
@@ -51,7 +52,7 @@ const DELIVERY = {
     error_code: null,
 };
 
-function renderPage() {
+function renderPage(overrides: Partial<ComponentProps<typeof Whatsapp>> = {}) {
     return render(
         <Whatsapp
             connection={{ state: 'connected', label: 'Terhubung' }}
@@ -79,6 +80,7 @@ function renderPage() {
                 reason_label: null,
             }}
             deliveryFailures={{ count: 0, last_failed_at: null }}
+            {...overrides}
         />,
     );
 }
@@ -128,5 +130,49 @@ describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
         expect(
             screen.getByRole('button', { name: 'Pairing ulang' }),
         ).not.toBeNull();
+    });
+
+    // Dipindah dari Browser (D-402): D-241 butir 2–3 — props `summary`, `account`, `deliveryFailures` diteruskan ke kartu status.
+    // Isi tiap kondisi: `whatsapp-status-card.test.tsx`; data dari server: Feature `WhatsappHealthSummaryTest`.
+    it('D-241: ringkasan Sehat, akun pengirim terformat, dan keterangan gagal 24 jam diteruskan ke kartu status', () => {
+        renderPage({
+            account: { phone: '6289876543210', name: 'Klinik Edrizal' },
+            deliveryFailures: {
+                count: 1,
+                last_failed_at: '2026-11-13T09:15:00.000000Z',
+            },
+        });
+        const text = (id: string) =>
+            document.querySelector(`[data-test="${id}"]`)?.textContent;
+
+        expect(text('whatsapp-summary')).toContain('Sehat');
+        expect(text('whatsapp-account-phone')).toBe('0898 7654 3210');
+        expect(text('whatsapp-account-name')).toBe('Klinik Edrizal');
+        expect(text('whatsapp-delivery-failures')).toBe(
+            '1 pengiriman OTP gagal dalam 24 jam terakhir · terakhir 13 Nov 2026, 16.15',
+        );
+    });
+
+    it('D-241: Bermasalah menampilkan alasan dan tanpa blok akun', () => {
+        renderPage({
+            summary: {
+                status: 'problem',
+                label: 'Bermasalah',
+                reason: 'needs_pairing',
+                reason_label: 'Perlu pairing',
+            },
+        });
+
+        expect(
+            document.querySelector('[data-test="whatsapp-summary"]')
+                ?.textContent,
+        ).toContain('Bermasalah');
+        expect(
+            document.querySelector('[data-test="whatsapp-summary-reason"]')
+                ?.textContent,
+        ).toBe('Alasan: Perlu pairing');
+        expect(
+            document.querySelector('[data-test="whatsapp-account"]'),
+        ).toBeNull();
     });
 });
