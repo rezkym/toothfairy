@@ -340,7 +340,7 @@ it('NFR-01, design/03 §4/§5, design/04 §1/§3/§7.2/§8.1 K1: 390/768/1440 �
  */
 const STAFF_RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 
-it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar/Terlambat → tombol outline "Ubah jadwal" ke walk-in mode ubah jadwal; ubah jadwal ditahan dan status lain → tidak tampil [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar → tombol outline "Ubah jadwal" (border dan warna terhitung) ke walk-in mode ubah jadwal; status, penahanan, dan peran dibuktikan Vitest/Feature [aktor dokter → asisten, D-266/D-267 a]', function () {
     $practice = staffDetailFixture(asAssistant: true);
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
@@ -364,25 +364,6 @@ it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar/Terlambat → tombol
     $page->click(STAFF_RESCHEDULE_LINK)
         ->assertPathIs('/staff/walk-in/create')
         ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal');
-
-    staffDetailPage(staffDetailBooking($practice, AppointmentStatus::Late, [], 3))->assertPresent(STAFF_RESCHEDULE_LINK);
-
-    $original = staffDetailBooking($practice, AppointmentStatus::Registered, [], 4);
-    staffDetailBooking($practice, AppointmentStatus::PendingApproval, ['rescheduled_from_appointment_id' => $original->id], 5);
-    staffDetailPage($original)->assertPresent('@appointment-notice-pending-reschedule')
-        ->assertMissing(STAFF_RESCHEDULE_LINK)
-        ->assertPresent(STAFF_DETAIL_TRIGGER);
-
-    foreach ([AppointmentStatus::PendingApproval, AppointmentStatus::Waiting, AppointmentStatus::Completed] as $day => $status) {
-        staffDetailPage(staffDetailBooking($practice, $status, [], 6 + $day))->assertMissing(STAFF_RESCHEDULE_LINK);
-    }
-});
-
-it('D-266: dokter tidak melihat tautan "Ubah jadwal" pada janji Terdaftar; "Batalkan pendaftaran" tetap ada', function () {
-    $practice = staffDetailFixture();
-
-    staffDetailPage(staffDetailBooking($practice, AppointmentStatus::Registered))->assertMissing(STAFF_RESCHEDULE_LINK)
-        ->assertPresent(STAFF_DETAIL_TRIGGER);
 });
 
 it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal [aktor dokter → asisten, D-266/D-267 a]', function () {
