@@ -111,3 +111,50 @@ describe('admin/doctors — item "Undangan asisten"', () => {
         expect(menuItems()).not.toContain('Undangan asisten');
     });
 });
+
+// Dipindah dari Browser (D-402): D-242 (3b), P6 — tombol utama "Tambah dokter" hanya bagi yang mengelola semua (can_manage_all);
+// Admin cabang tidak melihatnya. Isi daftar per cabang dibuktikan Feature `AdminDoctorPracticeTest`.
+describe('admin/doctors — tombol "Tambah dokter" mengikuti can_manage_all', () => {
+    function renderPage(canManageAll: boolean) {
+        render(
+            <Doctors
+                doctors={{
+                    data: [DOCTOR],
+                    meta: {
+                        current_page: 1,
+                        per_page: 10,
+                        last_page: 1,
+                        from: 1,
+                        to: 1,
+                        total: 1,
+                    },
+                    links: { prev: null, next: null },
+                }}
+                filters={{ q: null }}
+                branches={[]}
+                can_manage_all={canManageAll}
+            />,
+        );
+    }
+
+    it('can_manage_all true: tombol "Tambah dokter" tampil', () => {
+        page.roles = ['superadmin'];
+        renderPage(true);
+
+        expect(
+            document.querySelector('[data-test="add-doctor-button"]')
+                ?.textContent,
+        ).toBe('Tambah dokter');
+    });
+
+    it('can_manage_all false (Admin cabang): tanpa tombol "Tambah dokter", dokter tetap tampil', () => {
+        page.roles = ['admin'];
+        renderPage(false);
+
+        expect(
+            document.querySelector('[data-test="add-doctor-button"]'),
+        ).toBeNull();
+        expect(screen.getByText('drg. Lintas')).not.toBeNull();
+    });
+});
+
