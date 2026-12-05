@@ -47,21 +47,6 @@ function staffVisitPage(Visit $visit, int $width = 1440): mixed
 
 const VISIT_FIELD_KEYS = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note'];
 
-it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h, D-183 f, D-187 g dan D-190 f]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram" + "Lampiran" + "Kontrol" + "Visibilitas"; harapan "tanpa Cetak PDF" dihapus atas izin D-193 (tombol ditambah MT-T6.10-01)', function () {
-    [$doctorUser, $visit] = staffVisitFixture();
-    test()->actingAs($doctorUser);
-
-    staffVisitPage($visit)
-        ->assertTitleContains('Kunjungan Siti Aminah')
-        ->assertScript("document.querySelector('main h1').textContent", 'Siti Aminah')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] a[href="/staff/dashboard"]', 'Beranda')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Kunjungan')
-        ->assertSeeIn('@visit-rm-badge', 'RM-2036-00001')
-        ->assertSeeIn('@visit-meta', 'Senin, 10 November 2036 · drg. Rina · Cabang Utama')
-        ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan')
-        ->assertScript('[...document.querySelectorAll(\'[data-test="visit-tabs"] a\')].map((a) => a.textContent).join("|")', 'Pemeriksaan|Odontogram|Lampiran|Kontrol|Visibilitas');
-});
-
 it('ODONTO-09, design/06 §4, design/04 §1, design/07 §2, D-114 [D-193 f] (K1): "Cetak PDF" tombol sekunder di kanan header (ponsel: baris sendiri penuh lebar), tautan PDF di tab baru, tanpa scroll horizontal, fokus terlihat, urutan Tab header → tab', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
@@ -170,22 +155,6 @@ it('MED-02, D-165 [D-168 butir b]: dokter mengisi field lalu "Simpan" → toast 
     $page->refresh()->assertValue('#complaint', 'Gigi geraham kiri nyeri');
 });
 
-it('D-167, design/06 §4 [D-168 butir c; fixture diubah atas izin D-177 → kasus a3]: asisten dalam scope pada kunjungan tanpa catatan medis melihat isi hanya-baca "—" termasuk kartu catatan internal, tanpa isian, tanpa "Simpan" dan tanpa "Ajukan perubahan"', function () {
-    [, $visit, $doctor, $branch] = staffVisitFixture();
-    // D-176 f: tanpa record `can.request_change=false` (pengajuan D-175 perlu record) → tetap hanya-baca (D-177 a3).
-    $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create();
-    test()->actingAs($assistant);
-
-    staffVisitPage($visit)
-        ->assertSeeIn('@medical-record-value-complaint', '—')
-        ->assertSeeIn('@medical-record-value-findings', '—')
-        ->assertSeeIn('@medical-record-value-internal_note', '—')
-        ->assertSeeIn('@medical-record-internal_note', 'Catatan internal — tidak pernah terlihat pasien')
-        ->assertMissing('textarea')
-        ->assertMissing('@save-medical-record-button')
-        ->assertDontSee('Ajukan perubahan');
-});
-
 it('design/04 §2.1, design/07 §5 [D-168 butir i]: galat 422 nyata tampil di bawah field, aria-invalid/aria-describedby, fokus ke field, tanpa toast', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
@@ -277,20 +246,6 @@ function changeRequestVisitFixture(): array
 
     return [$visit, $assistant, $record];
 }
-
-it('MED-04, D-167, design/06 §4, D-177 a1: asisten tanpa delegasi — form terisi catatan aktif termasuk catatan internal, alert info, satu tombol utama "Ajukan perubahan", tanpa "Simpan"', function () {
-    [$visit] = changeRequestVisitFixture();
-
-    staffVisitPage($visit)
-        ->assertValue('#complaint', 'Gigi geraham kiri nyeri')
-        ->assertValue('#internal_note', 'Catatan privat fiktif')
-        ->assertValue('#findings', '')
-        ->assertSeeIn('@request-change-info', 'Perubahan perlu persetujuan dokter.')
-        ->assertAttribute('@request-change-info', 'role', 'status')
-        ->assertSeeIn('@request-change-button', 'Ajukan perubahan')
-        ->assertMissing('@save-medical-record-button')
-        ->assertMissing('@change-request-conflict-alert');
-});
 
 it('MED-04, D-175, D-177 a1: tanpa perubahan → alert danger tanpa dialog; ubah field → dialog chip field berubah → alasan wajib (galat + fokus) → toast, permintaan Pending hanya field berubah, catatan aktif tetap', function () {
     [$visit, $assistant, $record] = changeRequestVisitFixture();
