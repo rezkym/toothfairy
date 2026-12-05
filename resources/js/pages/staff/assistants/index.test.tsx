@@ -467,6 +467,45 @@ describe('staff/assistants — segmen Undangan bertahan pada paginasi, cari, dan
         });
     });
 
+    it('hasil cari: segmen Undangan tetap terpilih, label memakai total hasil, dan daftar kosong memakai kalimat cari', () => {
+        pageState.url = '/staff/assistants?tab=undangan&q=Asisten%2001';
+        const assistants = singlePage([]);
+        const invites = singlePage([]);
+
+        render(
+            <Assistants
+                assistants={{
+                    ...assistants,
+                    meta: { ...assistants.meta, total: 1 },
+                }}
+                invites={{ ...invites, meta: { ...invites.meta, total: 0 } }}
+                filters={{ q: 'Asisten 01' }}
+                branches={[{ id: 1, name: 'Cabang Cempaka' }]}
+                inviteSettings={{
+                    valid_days_default: 7,
+                    valid_days_min: 1,
+                    valid_days_max: 30,
+                }}
+            />,
+        );
+
+        expect(
+            screen
+                .getByRole('radio', { name: 'Undangan (0)' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(
+            screen
+                .getByRole('radio', { name: 'Asisten (1)' })
+                .getAttribute('aria-checked'),
+        ).toBe('false');
+        expect(
+            screen.getByText(
+                'Tidak ada undangan yang cocok. Periksa kata kunci.',
+            ),
+        ).not.toBeNull();
+    });
+
     it('Reset: q dan kunci halaman dibuang, tab=undangan tetap', () => {
         pageState.url =
             '/staff/assistants?tab=undangan&q=Asisten%2001&invites_page=2';
