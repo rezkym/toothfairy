@@ -14,6 +14,16 @@ vi.mock('@inertiajs/react', () => ({
 
 afterEach(cleanup);
 
+function byTest(id: string): HTMLElement {
+    const element = document.querySelector<HTMLElement>(`[data-test="${id}"]`);
+
+    if (element === null) {
+        throw new Error(`data-test="${id}" tidak ditemukan`);
+    }
+
+    return element;
+}
+
 function doctor(overrides: Partial<ScheduleDoctor> = {}): ScheduleDoctor {
     return {
         id: 3,
@@ -152,5 +162,45 @@ describe('LateTolerancePanel nilai aktif dan pengubah terakhir (D-96, R-03)', ()
             ),
         ).toBeNull();
         expect(document.body.textContent).not.toContain('Terakhir diubah');
+    });
+});
+
+// Harapan: SCHED-14, D-96 butir 1 (satu blok per dokter berisi nilainya sendiri, bukan per cabang), D-94 C5 ("Belum diatur").
+// Dipindah dari `ScheduleManagementFlowTest` (D-402).
+describe('LateTolerancePanel satu blok per dokter (D-96)', () => {
+    it('dua dokter: tiap dokter punya blok sendiri berisi nama dan nilainya, null = "Belum diatur"', () => {
+        render(
+            <LateTolerancePanel
+                doctors={[
+                    doctor({
+                        id: 3,
+                        display_name: 'drg. Pertama',
+                        late_after_minutes: 10,
+                    }),
+                    doctor({
+                        id: 4,
+                        display_name: 'drg. Kedua',
+                        late_after_minutes: null,
+                    }),
+                ]}
+            />,
+        );
+
+        const first = byTest('late-tolerance-3');
+        const second = byTest('late-tolerance-4');
+
+        expect(first.textContent).toContain('drg. Pertama');
+        expect(byTest('late-tolerance-3-current').textContent).toBe(
+            'Toleransi saat ini: 10 menit',
+        );
+        expect(second.textContent).toContain('drg. Kedua');
+        expect(byTest('late-tolerance-4-current').textContent).toBe(
+            'Toleransi saat ini: Belum diatur',
+        );
+        expect(
+            document.querySelectorAll(
+                '[data-test^="late-tolerance-"][data-test$="-current"]',
+            ),
+        ).toHaveLength(2);
     });
 });
