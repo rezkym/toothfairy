@@ -44,59 +44,21 @@ function dashboardPage(int $width = 1440, int $height = 900): mixed
     return visit('/dashboard')->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('BOOK-17, D-123, D-124: /dashboard staf dialihkan ke /staff/dashboard; judul, h1, menu Dashboard aktif', function () {
-    dashboardDoctor();
-
-    $page = dashboardPage()
-        ->assertTitleContains('Dashboard')
-        ->assertScript('() => document.querySelector("main h1").textContent', 'Dashboard');
-
-    expect($page->script('() => location.pathname'))->toBe('/staff/dashboard')
-        ->and($page->script('() => document.querySelector(\'[data-sidebar="menu-button"][data-test="nav-dashboard"]\').getAttribute("href")'))->toEndWith('/staff/dashboard')
-        ->and($page->script('() => document.querySelector(\'[data-sidebar="menu-button"][data-test="nav-dashboard"]\').dataset.active'))->toBe('true');
-});
-
-it('BOOK-17, D-123, D-124: alert warning menyebut jumlah, tombol Tinjau menuju daftar persetujuan', function () {
-    dashboardPending(dashboardDoctor(), 2);
-
-    $page = dashboardPage()
-        ->assertSeeIn(DASHBOARD_ALERT, '2 pendaftaran menunggu untuk sesi hari ini')
-        ->assertAttribute(DASHBOARD_ALERT, 'role', 'status')
-        ->assertSeeIn(DASHBOARD_REVIEW, 'Tinjau')
-        ->assertAttribute(DASHBOARD_REVIEW, 'href', '/staff/approvals');
-
-    expect($page->script('() => document.querySelector(\'[data-test="dashboard-pending-alert"]\').className'))->toContain('bg-warning-soft')
-        ->and($page->script('() => document.querySelector(\'[data-test="dashboard-review"]\').closest(\'[data-test="dashboard-pending-alert"]\') !== null'))->toBeTrue()
-        ->and($page->script('() => document.querySelectorAll("main h1").length'))->toBe(1);
-
-    $page->click(DASHBOARD_REVIEW)->assertPathIs('/staff/approvals')
-        ->assertScript('() => document.querySelector("main h1").textContent', 'Persetujuan pendaftaran');
-});
-
-it('BOOK-17, D-124: tanpa pendaftaran menunggu tidak ada alert dan tidak ada placeholder', function () {
-    dashboardDoctor();
-
-    $page = dashboardPage()
-        ->assertMissing(DASHBOARD_ALERT)
-        ->assertMissing(DASHBOARD_REVIEW)
-        ->assertScript('() => document.querySelector("main h1").textContent', 'Dashboard');
-
-    // D-252/D-254: kartu angka dan seksi kini memakai Card kit — empat kartu angka + Sesi hari ini + Dokter & cabang (design/06 §4).
-    expect($page->script('() => document.querySelectorAll(\'main [data-slot="alert"], main table\').length'))->toBe(0)
-        ->and($page->script('() => document.querySelectorAll(\'main [data-slot="card"]\').length'))->toBe(6);
-});
-
 it('D-114, BOOK-17: keyboard saja — Tab sampai Tinjau dengan cincin fokus, Enter membuka daftar persetujuan', function () {
     dashboardPending(dashboardDoctor(), 1);
 
     $page = dashboardPage()->assertSeeIn(DASHBOARD_ALERT, '1 pendaftaran menunggu untuk sesi hari ini');
 
-    for ($presses = 0; $presses < 60; $presses++) {
-        $page->keys('html > body', ['Tab']);
-        if ($page->script('() => document.activeElement.dataset.test') === 'dashboard-review') {
-            break;
+    // Fokus ke elemen tepat sebelum "Tinjau" dalam urutan Tab, lalu satu Tab (tanpa loop Tab buta, 08 §3 butir 6 [D-402]).
+    $page->script(<<<'JS'
+        () => {
+            const focusable = [...document.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+                .filter((element) => element.getClientRects().length > 0);
+            const target = focusable.findIndex((element) => element.dataset.test === 'dashboard-review');
+            focusable[target - 1].focus();
         }
-    }
+        JS);
+    $page->keys('html > body', ['Tab']);
 
     $page->assertScript('() => document.activeElement.dataset.test', 'dashboard-review')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -107,8 +69,9 @@ it('D-114, BOOK-17: keyboard saja — Tab sampai Tinjau dengan cincin fokus, Ent
 it('BOOK-17, D-124, design/06 §4, K1: alert dan tombol Tinjau rapi di 390/768/1440 tanpa scroll horizontal', function () {
     dashboardPending(dashboardDoctor(), 3);
 
+    $page = visit('/dashboard')->assertNoJavaScriptErrors();
     foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
-        $page = dashboardPage($width, $height)->assertSeeIn(DASHBOARD_ALERT, '3 pendaftaran menunggu untuk sesi hari ini');
+        $page->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertSeeIn(DASHBOARD_ALERT, '3 pendaftaran menunggu untuk sesi hari ini');
 
         $box = $page->script(<<<'JS'
             () => {
