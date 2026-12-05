@@ -77,7 +77,7 @@ const base = {
     capacity: 5,
     remaining_capacity: 5,
     is_full: false,
-    state: 'open' as const,
+    state: 'open',
     state_label: 'Dibuka',
     is_running: false,
     is_finished: false,
