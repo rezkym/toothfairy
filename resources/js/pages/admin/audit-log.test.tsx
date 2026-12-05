@@ -108,6 +108,7 @@ describe('admin/audit-log (OPS-05, D-219)', () => {
     it('design/06 §5: tanpa tombol utama di halaman', () => {
         renderPage([ENTRY]);
 
+        // Asersi kelas (`bg-primary-gradient` = tombol utama, design/06 §5): kelas itu satu-satunya penanda tombol utama (Button tanpa atribut varian), jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
         const primary = Array.from(
             document.querySelectorAll('button[data-slot="button"]'),
         ).filter((button) => button.className.includes('bg-primary-gradient'));

@@ -292,6 +292,7 @@ describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
 
         expect(active?.textContent).toBe('Aktif');
         expect(inactive?.textContent).toBe('Nonaktif');
+        // Asersi kelas (nada badge: `bg-success-soft` vs `bg-muted`): Badge tanpa atribut nada, jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
         expect(active?.className).toContain('bg-success-soft');
         expect(inactive?.className).toContain('bg-muted');
         expect(inactive?.className).not.toContain('bg-success-soft');

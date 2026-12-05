@@ -263,6 +263,7 @@ describe('staff/reports/index (design/06 §4, D-210)', () => {
         renderPage();
         const trigger = screen.getByRole('button', { name: 'Ekspor' });
 
+        // Asersi kelas (`bg-primary-gradient` = tombol utama, design/06 §5): kelas itu satu-satunya penanda tombol utama (Button tanpa atribut varian), jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
         expect(
             document.querySelectorAll('button.bg-primary-gradient'),
         ).toHaveLength(1);
@@ -293,6 +294,7 @@ describe('staff/reports/index (design/06 §4, D-210)', () => {
             document.querySelector('[data-test="report-export"]'),
         ).toBeNull();
         expect(document.body.textContent).not.toContain('Ekspor');
+        // Asersi kelas (`bg-primary-gradient` = tombol utama, design/06 §5): kelas itu satu-satunya penanda tombol utama (Button tanpa atribut varian), jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
         expect(
             document.querySelectorAll('button.bg-primary-gradient'),
         ).toHaveLength(0);
