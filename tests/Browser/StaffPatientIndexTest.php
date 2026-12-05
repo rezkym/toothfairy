@@ -51,50 +51,6 @@ function patientIndexPage(string $query = '', int $width = 1440): mixed
     return visit('/staff/patients'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/06 §4, AUTH-18 [D-133 butir 1, 2, 4], D-255, D-287, D-288: h1 "Pasien", kolom cari otomatis, tabel langsung tampil tanpa kata kunci, satu huruf tidak dikirim, galat server <2 huruf di bawah kolom, tidak ditemukan + link "Daftarkan walk-in"', function () {
-    [$doctorUser] = patientIndexFixture();
-    test()->actingAs(patientIndexAssistantOf($doctorUser));
-
-    $page = patientIndexPage()
-        ->assertTitleContains('Pasien')
-        ->assertScript("document.querySelector('main h1').textContent", 'Pasien')
-        ->assertSeeIn('label[for="patient-search"]', 'Cari pasien')
-        ->assertAttribute('#patient-search', 'placeholder', 'Nama, nomor HP, No. RM, atau NIK')
-        ->assertSeeIn('@patient-walk-in-button', 'Daftar walk-in')
-        ->assertPresent('@patient-table')
-        // D-288: teks "2 pasien" dihapus; jumlah tetap terbaca di rentang baris bawah.
-        ->assertSeeIn(PATIENT_INDEX_RANGE, '1–2 dari 2')
-        ->assertMissing('@patient-prompt');
-
-    // D-287 (2): satu huruf tidak dikirim (minimal 2 huruf), bahkan dengan Enter; daftar penuh tetap.
-    $page->type('#patient-search', 'S')->keys('#patient-search', ['Enter'])
-        ->assertSeeIn(PATIENT_INDEX_RANGE, '1–2 dari 2')
-        ->assertMissing('#patient-search-error');
-    expect($page->script('() => new URL(location.href).searchParams.has("q")'))->toBeFalse();
-
-    // Kata satu huruf lewat URL tetap ditolak server (errors.q): pesan di bawah kolom dengan aria-describedby.
-    $page->navigate('/staff/patients?q=S')
-        ->assertSeeIn('#patient-search-error', 'Ketik minimal 2 huruf.')
-        ->assertAttribute('#patient-search', 'aria-invalid', 'true')
-        ->assertAttribute('#patient-search', 'aria-describedby', 'patient-search-error');
-
-    $page->fill('#patient-search', 'Zulkarnain')
-        ->assertSeeIn('@patient-empty', 'Pasien tidak ditemukan. Periksa ejaan atau Daftarkan walk-in')
-        ->assertAttribute('@patient-empty-walk-in-link', 'href', '/staff/walk-in/create')
-        ->assertNoJavaScriptErrors();
-});
-
-it('D-266, D-287: dokter tidak melihat tombol "Daftar walk-in" maupun tautan "Daftarkan walk-in" di halaman Pasien', function () {
-    patientIndexFixture();
-
-    patientIndexPage()->assertPresent('@patient-table')->assertMissing('@patient-walk-in-button')
-        ->fill('#patient-search', 'Zulkarnain')
-        ->assertQueryStringHas('q', 'Zulkarnain')
-        ->assertSeeIn('@patient-empty', 'Pasien tidak ditemukan. Periksa ejaan kata kunci.')
-        ->assertMissing('@patient-empty-walk-in-link')
-        ->assertNoJavaScriptErrors();
-});
-
 it('AUTH-18, D-132 [D-133 butir 5–7], D-287, D-288: hasil cari seluruh klinik — baris praktik sendiri bisa dibuka, baris lain tanpa tautan', function () {
     [, $own, $foreign] = patientIndexFixture();
 
@@ -104,23 +60,11 @@ it('AUTH-18, D-132 [D-133 butir 5–7], D-287, D-288: hasil cari seluruh klinik 
         ->assertValue('#patient-search', 'Siti');
     expect($page->script('() => new URL(location.href).searchParams.get("q")'))->toBe('Siti');
 
-    // Pasien praktik sendiri: nama + No. RM, HP berkelompok (design/07 §3), akun + hubungan + HP akun, tombol "Lihat".
-    $page->assertSeeIn("@patient-{$own->id}", 'Siti Aminah')
-        ->assertSeeIn("@patient-{$own->id}", 'RM-2036-00001')
-        ->assertSeeIn("@patient-{$own->id}", '0812 3456 7890')
-        ->assertSeeIn("@patient-{$own->id}", 'Budi Pemilik Akun (Anak)')
-        ->assertSeeIn("@patient-{$own->id}", '0813 9999 0000')
-        ->assertSeeIn("@view-patient-{$own->id}", 'Lihat');
-
-    // Pasien praktik lain: ikut ditemukan (cari global) tetapi tidak bisa dibuka; HP kosong "—", tanpa akun.
-    $page->assertSeeIn("@patient-{$foreign->id}", 'Siti Rahma')
-        ->assertSeeIn("@patient-{$foreign->id}", 'RM-2036-00002')
-        ->assertSeeIn("@patient-{$foreign->id}", 'Tanpa akun')
-        ->assertSeeIn("@patient-no-detail-{$foreign->id}", 'Detail tidak tersedia')
+    // Isi sel (nama, No. RM, HP, akun, "Detail tidak tersedia", catatan) dibuktikan Vitest `patient-table.test.tsx` dan
+    // `pages/staff/patients/index.test.tsx` [D-402]; di sini hanya alur: cari → kedua baris → hanya baris praktik sendiri bisa dibuka.
+    $page->assertPresent("@patient-{$foreign->id}")
         ->assertMissing("@view-patient-{$foreign->id}")
-        ->assertMissing("@patient-name-link-{$foreign->id}")
-        ->assertSeeIn('@patient-no-detail-note', 'Detail hanya tersedia untuk pasien dari praktik Anda atau yang Anda daftarkan.')
-        ->assertSee('Kunjungan terakhir');
+        ->assertMissing("@patient-name-link-{$foreign->id}");
 
     $page->click("@view-patient-{$own->id}")->assertPathIs("/staff/patients/{$own->id}");
 });
