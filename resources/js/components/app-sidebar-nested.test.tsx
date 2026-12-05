@@ -517,6 +517,33 @@ describe('AppSidebar item aktif dan induk terbuka (D-262)', () => {
     });
 });
 
+// design/03 §2.1, D-262, D-262 "item aktif": di tiap halaman Administrasi tepat satu item aktif = item halaman itu
+// (harapan yang dulu dicek di Browser per halaman: nav-admin-* data-active).
+describe('AppSidebar item aktif di halaman Administrasi (design/03 §2.1, D-262)', () => {
+    it.each([
+        ['/admin/users', 'nav-admin-users'],
+        ['/admin/branches', 'nav-admin-branches'],
+        ['/admin/doctors', 'nav-admin-doctors'],
+        ['/admin/settings', 'nav-admin-settings'],
+        ['/admin/tooth-conditions', 'nav-admin-tooth-conditions'],
+        ['/admin/consent-texts', 'nav-admin-consent-texts'],
+        ['/admin/consent-texts/7', 'nav-admin-consent-texts'],
+        ['/admin/whatsapp', 'nav-admin-whatsapp'],
+        ['/admin/audit-log', 'nav-admin-audit-log'],
+    ])('%s: hanya %s yang aktif', (url, activeId) => {
+        mocks.url = url;
+        renderSidebar(SUPERADMIN);
+
+        const active = [
+            ...document.querySelectorAll(
+                '[data-active="true"][data-test^="nav-"]',
+            ),
+        ].map((element) => element.getAttribute('data-test'));
+
+        expect(active).toEqual([activeId]);
+    });
+});
+
 describe('AppSidebar badge gabungan induk (D-262)', () => {
     it('tertutup: induk memuat jumlah badge anaknya dan aria-label "N menunggu"; anak tidak dirender', () => {
         mocks.pendingMedicalChangeRequestsCount = 3;
