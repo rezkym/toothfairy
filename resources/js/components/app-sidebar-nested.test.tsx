@@ -396,6 +396,52 @@ describe('AppSidebar judul grup (D-262: grup berisi satu item tingkat atas tanpa
     });
 });
 
+// Pengganti Browser AppShellTest "D-262: menu hanya berisi item yang halamannya ada ..." dan NestedMenuTest "D-262: grup berisi satu item
+// tanpa judul ..." (design/03 §2.1): teks sidebar, bukan hanya daftar judul grup.
+describe('AppSidebar teks sidebar (D-262, design/03 §2.1)', () => {
+    it('akun tanpa peran: hanya Dashboard; tanpa judul "Hari ini", Pengaturan akun, Keluar, atau sisa kit (Repository, Documentation, Platform)', () => {
+        renderSidebar({ roles: [], permissions: [] });
+
+        const sidebar = document.querySelector('[data-sidebar="sidebar"]');
+
+        expect(menuIds()).toEqual(['nav-dashboard']);
+        expect(groupTitles()).toEqual([]);
+        expect(sidebar?.textContent).toContain('Dashboard');
+
+        for (const text of [
+            'Hari ini',
+            'Pengaturan akun',
+            'Keluar',
+            'Repository',
+            'Documentation',
+            'Platform',
+        ]) {
+            expect(sidebar?.textContent, text).not.toContain(text);
+        }
+    });
+
+    it('Dokter: judul grup "Hari ini" dan "Praktik" tampil; tanpa "Administrasi", "Dokter", Pengaturan akun, Keluar, dan footer', () => {
+        renderSidebar(DOCTOR);
+
+        const sidebar = document.querySelector('[data-sidebar="sidebar"]');
+
+        expect(sidebar?.textContent).toContain('Hari ini');
+        expect(sidebar?.textContent).toContain('Praktik');
+
+        for (const text of [
+            'Administrasi',
+            'Dokter',
+            'Pengaturan akun',
+            'Keluar',
+        ]) {
+            expect(sidebar?.textContent, text).not.toContain(text);
+        }
+        expect(
+            document.querySelector('[data-sidebar="footer"]'),
+        ).toBeNull();
+    });
+});
+
 describe('AppSidebar tanpa tombol di bawah sidebar (D-262)', () => {
     it.each([
         ['Dokter', DOCTOR],
