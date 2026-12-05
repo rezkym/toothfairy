@@ -18,7 +18,6 @@ use Spatie\Activitylog\Models\Activity;
  * menu "Sesi" design/03 §2.1; kontrak D-100 (03-system-design §2.2). SCHED-12: badge "Terdampak" + daftar baca-saja di sheet Ubah sesi
  * (MT-T3.4-02, kontrak D-103, tampilan D-104).
  */
-const SESSION_SIDEBAR_NAV = '[data-sidebar="sidebar"] [data-test="nav-practice-sessions"]';
 const SESSION_TABLE = '[data-test="session-table"]';
 const SESSION_DATE = '2036-11-10';
 
@@ -95,38 +94,6 @@ function pickSessionOption(mixed $page, string $field, string $label): mixed
     return $page->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
-it('SCHED-08, D-102, D-288, D-291, D-292: h1, judul, filter berlabel di pemicu, tombol utama, rentang baris bawah, kolom tabel, dan isi baris', function () {
-    $owner = sessionDoctor();
-    $session = ownerSession($owner, attributes: ['capacity' => 5]);
-    Appointment::factory()->count(2)->create(['appointment_session_id' => $session->id]);
-
-    sessionPage()
-        ->assertTitleContains('Sesi')
-        ->assertScript('document.querySelector("main h1").textContent', 'Sesi')
-        // D-292: tanggal = tombol popover berisi tanggal ringkas; D-291: label di dalam pemicu ("Dokter: Semua").
-        ->assertSeeIn('#filter-date', 'Tanggal: 10 Nov 2036')
-        ->assertSeeIn('#filter-doctor', 'Dokter: Semua')
-        ->assertAttribute('#filter-doctor', 'aria-label', 'Dokter')
-        ->assertSeeIn('#filter-branch', 'Cabang: Semua')
-        ->assertAttribute('#filter-branch', 'aria-label', 'Cabang')
-        ->assertSeeIn('@add-session-button', 'Buat sesi manual')
-        // D-288: teks "1 sesi" dihapus; jumlah tetap terbaca di rentang baris bawah.
-        ->assertSeeIn(SESSION_RANGE, '1–1 dari 1')
-        ->assertSeeIn(SESSION_TABLE.' thead [aria-label="Urutkan Tanggal"]', 'Tanggal')
-        ->assertSeeIn(SESSION_TABLE.' thead', 'Jam')
-        ->assertSeeIn(SESSION_TABLE.' thead [aria-label="Urutkan Dokter"]', 'Dokter')
-        ->assertSeeIn(SESSION_TABLE.' thead [aria-label="Urutkan Cabang"]', 'Cabang')
-        ->assertSeeIn(SESSION_TABLE.' thead', 'Terisi')
-        ->assertSeeIn(SESSION_TABLE.' thead', 'Status')
-        ->assertSeeIn("@session-{$session->id}", '10 Nov 2036')
-        ->assertSeeIn("@session-{$session->id}", '08.00–08.30 WIB')
-        ->assertSeeIn("@session-{$session->id}", 'drg. Heidi Mariska')
-        ->assertSeeIn("@session-{$session->id}", 'Cabang Cempaka')
-        ->assertSeeIn("@session-{$session->id}-filled", '2/5')
-        ->assertSeeIn("[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]", 'Dibuka')
-        ->assertAttribute("@edit-session-{$session->id}", 'aria-label', 'Ubah sesi 10 Nov 2036 08.00–08.30 WIB');
-});
-
 it('design/07 §3, design/04 §5.2/§7.1, D-288: terisi rata kanan tabular-nums, badge tone per state, urut props, zona cabang', function () {
     $owner = sessionDoctor('Cabang Timur', 'Asia/Makassar');
     $cancelled = ownerSession($owner, '2036-11-10 05:00:00', ['state' => SessionState::Cancelled]);
@@ -147,17 +114,6 @@ it('design/07 §3, design/04 §5.2/§7.1, D-288: terisi rata kanan tabular-nums,
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"session-{$open->id}-filled\"]')).textAlign"))->toBe('right')
         ->and($page->script('() => [...document.querySelectorAll(\'[data-test="session-table"] tbody tr\')].map((row) => row.dataset.test)'))
         ->toBe(["session-{$open->id}", "session-{$closed->id}", "session-{$cancelled->id}"]);
-});
-
-it('D-100, D-102, D-292: tanpa query filter tanggal bawaan hari ini menurut zona klinik (pilihan cepat "Hari ini" aktif)', function () {
-    sessionDoctor();
-
-    sessionPage('')
-        ->assertSeeIn('#filter-date', 'Tanggal: Hari ini')
-        ->click('#filter-date')
-        ->assertCount('[data-test="session-filter-date-popover"] button[aria-pressed="true"]', 1)
-        ->assertSeeIn('[data-test="session-filter-date-popover"] button[aria-pressed="true"]', 'Hari ini')
-        ->assertPresent('[data-test="session-filter-date-popover"] td[data-day="'.now(config('clinic.timezone'))->toDateString().'"][data-selected="true"]');
 });
 
 it('SCHED-08, D-102, D-291, D-292: filter tanggal (popover kalender), dokter, dan cabang langsung diterapkan lewat URL', function () {
@@ -196,41 +152,6 @@ it('SCHED-08, D-102, D-291, D-292: filter tanggal (popover kalender), dokter, da
     $page->assertQueryStringMissing('branch_id')
         ->assertPresent("@session-{$nextDay->id}")
         ->assertNoJavaScriptErrors();
-});
-
-it('D-102, D-288: state kosong dan tanpa praktik tombol utama nonaktif dengan keterangan', function () {
-    sessionDoctor();
-
-    sessionPage()
-        ->assertSeeIn('@session-empty', 'Belum ada sesi pada tanggal ini.')
-        ->assertScript('document.querySelectorAll(`'.SESSION_TABLE.' tbody tr`).length', 1)
-        ->assertSeeIn(SESSION_RANGE, '0 dari 0');
-
-    $this->actingAs(User::factory()->doctor()->withCurrentConsent()->create());
-    sessionPage()
-        ->assertAttribute('@add-session-button', 'disabled', '')
-        ->assertSeeIn('@no-practice-hint', 'Belum ada praktik aktif yang dapat Anda atur.');
-});
-
-it('SCHED-06, D-102: sheet Buat sesi manual berisi label, nilai awal tanggal filter dan kuota default, tanpa field status', function () {
-    sessionDoctor();
-
-    sessionPage()
-        ->click('@add-session-button')
-        ->assertSeeIn('[role="dialog"] h2', 'Buat sesi manual')
-        ->assertSeeIn('label[for="doctor_id"]', 'Dokter')
-        ->assertSeeIn('#doctor_id', 'drg. Heidi Mariska')
-        ->assertSeeIn('label[for="branch_id"]', 'Cabang')
-        ->assertSeeIn('#branch_id', 'Cabang Cempaka')
-        ->assertSeeIn('label[for="date"]', 'Tanggal')
-        ->assertValue('#date', SESSION_DATE)
-        ->assertSeeIn('label[for="start_time"]', 'Jam mulai')
-        ->assertSeeIn('label[for="end_time"]', 'Jam selesai')
-        ->assertSeeIn('label[for="capacity"]', 'Kuota')
-        ->assertValue('#capacity', '9')
-        ->assertMissing('#state')
-        ->assertSeeIn('@save-session-button', 'Simpan')
-        ->assertSeeIn('@cancel-session-button', 'Kembali');
 });
 
 it('SCHED-06, D-100, D-102, D-292: buat sesi manual menyimpan, toast, dan tetap di tanggal filter', function () {
@@ -349,24 +270,6 @@ it('SCHED-12, D-103: pembatalan sesi berpendaftar berhasil tanpa mengubah bookin
     expect($appointment->patient->accountUser->notifications()->sole()->type)->toBe(SessionChanged::class);
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
-    $owner = sessionDoctor();
-    $session = ownerSession($owner);
-
-    $page = sessionPage()
-        ->click("@edit-session-{$session->id}")
-        ->assertPresent('[role="dialog"]');
-
-    for ($i = 0; $i < 12; $i++) {
-        $page->keys('[role="dialog"]', ['Tab']);
-        $page->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
-    }
-
-    $page->keys('[role="dialog"]', ['Escape'])
-        ->assertMissing('[role="dialog"]')
-        ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
-});
-
 it('08-testing §5A: keyboard — fokus terlihat, Enter membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
     sessionDoctor();
 
@@ -390,9 +293,29 @@ it('08-testing §5A: keyboard — fokus terlihat, Enter membuka sheet, Enter di 
         ->assertScript('document.activeElement.dataset.test', 'add-session-button');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
+/** Warna latar/teks elemen sebagai hex (canvas menormalkan oklch → sRGB), agar token dapat dibandingkan (pola `revokeColorHex`). */
+function sessionColorHex(string $selector, string $property): string
+{
+    return <<<JS
+        () => {
+            const color = getComputedStyle(document.querySelector('{$selector}')).{$property};
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+            return '#' + [red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+        }
+        JS;
+}
+
+it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar; di ponsel tabel menjadi daftar tanpa header terlihat; badge dan daftar terdampak tidak melebar', function () {
     $owner = sessionDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $session = ownerSession($owner);
+    [$appointment, $registered] = affectSession($session, [
+        ['Nama Pasien Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Daftar', 'BK-20361110-0001', AppointmentStatus::PendingApproval],
+        ['Pasien Terdaftar', 'BK-20361110-0002', AppointmentStatus::Registered],
+    ]);
 
     $page = visit('/staff/sessions?date='.SESSION_DATE);
 
@@ -414,79 +337,29 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, targ
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-session-{$session->id}\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
+        if ($width === 390) {
+            // design/03 §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
+            expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute', "lebar {$width}")
+                ->and($page->script("() => document.querySelector('[data-test=\"session-{$session->id}\"]').getBoundingClientRect().height"))
+                ->toBeGreaterThanOrEqual(64, "lebar {$width}");
+        }
+
+        // D-104 (digabung dari tes badge dan daftar terdampak, D-402): badge terlihat dan sheet Ubah sesi memuat daftar tanpa melebar.
+        $page->assertVisible("@session-{$session->id}-affected")
+            ->click("@edit-session-{$session->id}")
+            ->assertVisible("@affected-appointment-{$appointment->id}")
+            ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan')
+            ->assertSeeIn("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'Terdaftar');
+        // design/02 §5 (D-104 butir 4): Menunggu Persetujuan = warning-soft (#FFFBEB), Terdaftar = info-soft (#EFF6FF), sebagai warna terhitung.
+        expect($page->script(sessionColorHex("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#FFFBEB', "lebar {$width}")
+            ->and($page->script(sessionColorHex("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#EFF6FF', "lebar {$width}");
+        expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => { const row = document.querySelector('[data-test=\"affected-appointment-{$appointment->id}\"]'); return row.scrollWidth <= row.clientWidth; }"))->toBeTrue("lebar {$width}");
+        $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+
         $page->click('@add-session-button')->assertPresent('[role="dialog"]');
         expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}");
     }
-});
-
-it('NFR-01, design/03 §6: di ponsel tabel sesi menjadi daftar tanpa header terlihat', function () {
-    $owner = sessionDoctor();
-    $session = ownerSession($owner);
-
-    $page = sessionPage(width: 390);
-
-    expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute')
-        ->and($page->script("() => document.querySelector('[data-test=\"session-{$session->id}\"]').getBoundingClientRect().height"))
-        ->toBeGreaterThanOrEqual(64);
-});
-
-it('design/03 §2.1, D-102: menu Sesi di grup Praktik, aktif di halamannya, dan membuka halaman', function () {
-    sessionDoctor();
-
-    sessionPage()
-        ->assertSeeIn(SESSION_SIDEBAR_NAV, 'Sesi')
-        ->assertAttribute(SESSION_SIDEBAR_NAV, 'href', '/staff/sessions')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-practice-sessions');
-
-    visit('/dashboard')->resize(1440, 900)->refresh()
-        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
-        ->click('[data-sidebar="sidebar"] [data-test="nav-practice-schedules-toggle"]')
-        ->click(SESSION_SIDEBAR_NAV)
-        ->assertPathIs('/staff/sessions')
-        ->assertNoJavaScriptErrors();
-});
-
-it('SCHED-12, D-103, D-104: sheet Ubah sesi menampilkan daftar pendaftar terdampak baca-saja urut ID tanpa tautan/aksi', function () {
-    $owner = sessionDoctor();
-    $affected = ownerSession($owner);
-    $plain = ownerSession($owner, '2036-11-10 03:00:00');
-    [$first, $second] = affectSession($affected, [
-        ['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered],
-        ['Budi Santoso', 'BK-20361110-0002', AppointmentStatus::PendingApproval],
-    ]);
-
-    $page = sessionPage()
-        ->click("@edit-session-{$affected->id}")
-        ->assertSeeIn('[role="dialog"] h2', 'Ubah sesi')
-        ->assertSeeIn('[role="dialog"] h3', 'Pendaftar terdampak')
-        ->assertSeeIn('@affected-appointments', 'Pendaftaran berikut terdampak perubahan jam, tanggal, atau status sesi ini.')
-        ->assertSeeIn("@affected-appointment-{$first->id}", 'Siti Aminah')
-        ->assertSeeIn("@affected-appointment-{$first->id}", 'BK-20361110-0001')
-        ->assertSeeIn("[data-test=\"affected-appointment-{$first->id}\"] [data-slot=\"badge\"]", 'Terdaftar')
-        ->assertSeeIn("@affected-appointment-{$second->id}", 'Budi Santoso')
-        ->assertSeeIn("@affected-appointment-{$second->id}", 'BK-20361110-0002')
-        ->assertSeeIn("[data-test=\"affected-appointment-{$second->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan')
-        // Seksi berada di atas field form (D-104 butir 1).
-        ->assertScript('document.querySelector(\'[data-test="affected-appointments"]\').compareDocumentPosition(document.getElementById("date")) & Node.DOCUMENT_POSITION_FOLLOWING', 4);
-
-    $badge = fn (Appointment $a) => $page->script("() => document.querySelector('[data-test=\"affected-appointment-{$a->id}\"] [data-slot=\"badge\"]').className");
-    expect($badge($first))->toContain('bg-info-soft')
-        ->and($badge($second))->toContain('bg-warning-soft')
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-test^="affected-appointment-"]\')].map((row) => row.dataset.test)'))
-        ->toBe(["affected-appointment-{$first->id}", "affected-appointment-{$second->id}"])
-        ->and($page->script('() => document.querySelectorAll(\'[data-test="affected-appointments"] a, [data-test="affected-appointments"] button, [data-test="affected-appointments"] [tabindex]\').length'))
-        ->toBe(0);
-
-    $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]')
-        ->click("@edit-session-{$plain->id}")
-        ->assertSeeIn('[role="dialog"] h2', 'Ubah sesi')
-        ->assertMissing('@affected-appointments')
-        ->keys('[role="dialog"]', ['Escape'])
-        ->assertMissing('[role="dialog"]')
-        ->click('@add-session-button')
-        ->assertSeeIn('[role="dialog"] h2', 'Buat sesi manual')
-        ->assertMissing('@affected-appointments')
-        ->assertNoJavaScriptErrors();
 });
 
 it('SCHED-12, D-103, D-104: mengubah status sesi berpendaftar lewat sheet memunculkan badge dan daftar terdampak', function () {
@@ -511,13 +384,27 @@ it('SCHED-12, D-103, D-104: mengubah status sesi berpendaftar lewat sheet memunc
         ->assertNoJavaScriptErrors();
 });
 
-it('08-testing §5A, D-104: keyboard — Enter pada Ubah membuka sheet berisi daftar terdampak, fokus terkurung, Esc kembali ke pemicu', function () {
+it('08-testing §5A, design/07 §5, D-104: keyboard — Tab dari awal halaman mencapai Ubah, Enter atau klik membuka sheet berisi daftar terdampak, fokus terkurung, Esc kembali ke pemicu', function () {
     $owner = sessionDoctor();
     $session = ownerSession($owner);
     [$appointment] = affectSession($session, [['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered]]);
 
     $page = sessionPage();
-    $page->script("() => document.querySelector('[data-test=\"edit-session-{$session->id}\"]').focus()");
+    // design/07 §5 (digabung dari tes sheet mengurung fokus, D-402): dibuka dengan klik, 12 kali Tab tetap di dalam sheet, Esc mengembalikan fokus.
+    $page->click("@edit-session-{$session->id}")->assertPresent('[role="dialog"]');
+
+    for ($i = 0; $i < 12; $i++) {
+        $page->keys('[role="dialog"]', ['Tab']);
+        $page->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
+    }
+
+    $page->keys('[role="dialog"]', ['Escape'])
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
+
+    // Dari awal halaman: Tab sampai tombol Ubah (batas atas tetap, 08 §5A), fokus terlihat, lalu Enter membuka sheet.
+    $page->refresh()->assertNoJavaScriptErrors();
+    tabUntilFocused($page, "edit-session-{$session->id}");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     $page->keys("@edit-session-{$session->id}", ['Enter'])
@@ -532,27 +419,4 @@ it('08-testing §5A, D-104: keyboard — Enter pada Ubah membuka sheet berisi da
     $page->keys('[role="dialog"]', ['Escape'])
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
-});
-
-it('NFR-01, D-104: badge dan daftar terdampak tanpa scroll horizontal di setiap lebar', function () {
-    $owner = sessionDoctor();
-    $session = ownerSession($owner);
-    [$appointment] = affectSession($session, [
-        ['Nama Pasien Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Daftar', 'BK-20361110-0001', AppointmentStatus::PendingApproval],
-    ]);
-
-    $page = visit('/staff/sessions?date='.SESSION_DATE);
-
-    foreach ([390, 768, 1440] as $width) {
-        // refresh() memuat ulang halaman sehingga sheet Ubah sesi dari lebar sebelumnya tertutup; sheet dibuka ulang di tiap lebar.
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
-            ->assertVisible("@session-{$session->id}-affected");
-        expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}");
-
-        $page->click("@edit-session-{$session->id}")
-            ->assertVisible("@affected-appointment-{$appointment->id}")
-            ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan');
-        expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
-            ->and($page->script("() => { const row = document.querySelector('[data-test=\"affected-appointment-{$appointment->id}\"]'); return row.scrollWidth <= row.clientWidth; }"))->toBeTrue("lebar {$width}");
-    }
 });

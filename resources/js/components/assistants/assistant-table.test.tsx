@@ -174,6 +174,33 @@ describe('AssistantTable (D-84, D-86, D-87, D-265)', () => {
         expect(byTest('assistant-5-since').textContent).toContain('—');
     });
 
+    it('ACCESS-06, D-87: "Cabut" ada pada Aktif dan Perlu Konfigurasi (bernama "Cabut {nama}"), tidak pada Dicabut; tepat dua tombol di tbody', () => {
+        const pending: Assistant = {
+            ...ASSISTANT,
+            id: 6,
+            name: 'Budi Baru',
+            status: 'pending_configuration',
+            status_label: 'Perlu Konfigurasi',
+        };
+        renderAssistants([ASSISTANT, pending, REVOKED]);
+
+        expect(byTest('revoke-assignment-4').textContent).toBe('Cabut');
+        expect(byTest('revoke-assignment-6').textContent).toBe('Cabut');
+        expect(byTest('revoke-assignment-4').getAttribute('aria-label')).toBe(
+            'Cabut Sari Asisten',
+        );
+        expect(byTest('revoke-assignment-6').getAttribute('aria-label')).toBe(
+            'Cabut Budi Baru',
+        );
+        expect(
+            document.querySelector('[data-test="revoke-assignment-5"]'),
+        ).toBeNull();
+        expect(byTest('assistant-5').querySelector('button')).toBeNull();
+        expect(
+            byTest('assistant-table').querySelectorAll('tbody button'),
+        ).toHaveLength(2);
+    });
+
     it('"Cabut" bernama "Cabut {nama}" hanya pada status selain Dicabut dan memanggil onRevoke dengan id', () => {
         const onRevoke = vi.fn();
         renderAssistants([ASSISTANT, REVOKED], { onRevoke });
