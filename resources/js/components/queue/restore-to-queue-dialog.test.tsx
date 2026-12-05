@@ -123,12 +123,15 @@ describe('RestoreToQueueDialog (D-152, D-154 butir 3)', () => {
         const field = screen.getByLabelText('Posisi di antrean');
         expect(field.textContent).toContain('Paling akhir');
         expect(
-            screen.getByRole('button', { name: 'Kembali' }).className,
-        ).toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Kembali' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
         expect(
-            screen.getByRole('button', { name: 'Pulihkan ke antrean' })
-                .className,
-        ).toContain('bg-primary');
+            screen
+                .getByRole('button', { name: 'Pulihkan ke antrean' })
+                .getAttribute('data-variant'),
+        ).toBe('default');
     });
 
     it('fokus awal di pemilih posisi (bukan aksi merusak)', async () => {

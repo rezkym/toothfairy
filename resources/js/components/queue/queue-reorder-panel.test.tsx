@@ -129,8 +129,10 @@ describe('QueueReorderPanel isi (design/04 §7.3, D-153, D-154 butir 5–6)', ()
         const field = screen.getByLabelText('Alasan perubahan urutan');
         expect(field.getAttribute('maxlength')).toBe('255');
         expect(field.getAttribute('placeholder')).toBeNull();
-        expect(button('Kembali').className).toContain('border-input');
-        expect(button('Simpan urutan').className).toContain('bg-primary');
+        expect(button('Kembali').getAttribute('data-variant')).toBe('outline');
+        expect(button('Simpan urutan').getAttribute('data-variant')).toBe(
+            'default',
+        );
         expect(screen.queryByRole('button', { name: 'Batal' })).toBeNull();
     });
 });

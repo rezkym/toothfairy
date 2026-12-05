@@ -17,7 +17,7 @@ describe('LateRecommendation (design/04 §7.3, D-151)', () => {
         );
 
         expect(alert?.getAttribute('role')).toBe('status');
-        expect(alert?.className).toContain('bg-warning-soft');
+        expect(alert?.getAttribute('data-variant')).toBe('warning');
         expect(alert?.textContent).toContain(
             'Belum check-in setelah batas toleransi. Tandai tidak hadir?',
         );
@@ -46,7 +46,7 @@ describe('LateRecommendation (design/04 §7.3, D-151)', () => {
         });
 
         expect(button.textContent).toBe('Tandai Tidak Hadir');
-        expect(button.className).toContain('border-input bg-card');
+        expect(button.getAttribute('data-variant')).toBe('outline');
         expect(document.querySelector('[data-test="mark-no-show-7"]')).toBe(
             button,
         );

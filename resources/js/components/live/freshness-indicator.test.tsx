@@ -82,7 +82,7 @@ describe('FreshnessIndicator — basi (design/04 §6, D-157)', () => {
 
         const alert = screen.getByRole('status');
 
-        expect(alert.className).toContain('bg-warning-soft');
+        expect(alert.getAttribute('data-variant')).toBe('warning');
         expect(alert.textContent).toContain(
             'Data belum diperbarui sejak 14.31. Periksa koneksi internet.',
         );
@@ -98,9 +98,7 @@ describe('FreshnessIndicator — basi (design/04 §6, D-157)', () => {
         const button = screen.getByRole('button', { name: 'Muat ulang' });
 
         expect(button.textContent).toBe('Muat ulang');
-        expect(button.className).toContain('hover:bg-accent');
-        expect(button.className).not.toContain('border-input');
-        expect(button.className).not.toContain('bg-primary');
+        expect(button.getAttribute('data-variant')).toBe('ghost');
 
         fireEvent.click(button);
 
@@ -225,9 +223,7 @@ describe('FreshnessIndicator — varian inline (kalender asisten, D-319 (4))', (
 
         const retry = screen.getByRole('button', { name: 'Muat ulang' });
 
-        expect(retry.getAttribute('data-variant') ?? retry.className).toMatch(
-            /link|underline/,
-        );
+        expect(retry.getAttribute('data-variant')).toBe('link');
         expect(retry.className).toContain('min-h-11');
         expect(retry.className).toContain('md:min-h-0');
 

@@ -151,8 +151,10 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
         expect(late?.className).not.toContain('bg-primary-soft');
         // brand-solid = isian --primary teks putih; warning = --warning-soft (ui/badge, design/04 §5).
         expect(
-            inService?.querySelector('[data-slot="badge"]')?.className,
-        ).toContain('bg-primary text-primary-foreground');
+            inService
+                ?.querySelector('[data-slot="badge"]')
+                ?.getAttribute('data-tone'),
+        ).toBe('brand-solid');
         expect(late?.querySelector('[data-slot="badge"]')?.className).toContain(
             'bg-warning-soft',
         );
@@ -202,7 +204,7 @@ describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', ()
         expect(call.textContent).toBe('Panggil');
         expect(complete.textContent).toBe('Selesai');
         // outline (border --input, latar putih) ukuran sm 32px di desktop (design/04 §1, §7.1).
-        expect(checkIn.className).toContain('border-input');
+        expect(checkIn.getAttribute('data-variant')).toBe('outline');
         expect(checkIn.className).toContain('md:h-8');
 
         fireEvent.click(checkIn);

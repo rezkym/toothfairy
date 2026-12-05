@@ -113,9 +113,9 @@ describe('TodaySessionList (design/06 §4 staff/dashboard butir (3), D-161, D-16
         const open = row(12).querySelector('[data-slot="badge"]');
         const closed = row(13).querySelector('[data-slot="badge"]');
         expect(open?.textContent).toBe('Dibuka');
-        expect(open?.className).toContain('bg-success-soft');
+        expect(open?.getAttribute('data-tone')).toBe('success');
         expect(closed?.textContent).toBe('Ditutup');
-        expect(closed?.className).toContain('bg-muted');
+        expect(closed?.getAttribute('data-tone')).toBe('neutral');
     });
 
     it('aksi baris "Buka antrean" = tombol outline ke queue_url server, ber-aria-label nama sesi', () => {
@@ -126,8 +126,7 @@ describe('TodaySessionList (design/06 §4 staff/dashboard butir (3), D-161, D-16
         });
         expect(link.getAttribute('href')).toBe('/staff/queue?session_id=12');
         expect(link.textContent).toBe('Buka antrean');
-        expect(link.className).toContain('border-input');
-        expect(link.className).not.toContain('bg-primary');
+        expect(link.getAttribute('data-variant')).toBe('outline');
     });
 
     it('tanpa queue_url tidak ada aksi baris', () => {
