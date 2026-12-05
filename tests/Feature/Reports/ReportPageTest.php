@@ -111,6 +111,12 @@ it('REPORT-03, D-208: validasi tanggal, period, enum, ID dan batas 366 hari memb
     'cabang bukan angka' => [['branch_id' => 'abc'], 'branch_id'],
 ]);
 
+it('REPORT-03, D-209, D-295: rentang 367 hari memberi pesan Indonesia pada date_to dengan batas tanggal mulai + 365 hari', function () {
+    $this->actingAs($this->staff)->getJson(route('staff.reports.index', ['date_from' => '2036-01-01', 'date_to' => '2037-01-02']))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.date_to.0', 'Tanggal akhir harus berupa tanggal sebelum atau sama dengan 2036-12-31.');
+});
+
 it('REPORT-08, D-208: filter dokter atau cabang di luar scope, hilang atau silang memberi 404 tanpa mengungkap data', function (string $actorKey) {
     $actor = ['doctor' => $this->staff, 'assistant' => $this->assistant][$actorKey];
     $this->actingAs($actor);
