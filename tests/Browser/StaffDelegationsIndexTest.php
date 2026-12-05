@@ -306,7 +306,8 @@ it('PRD §4.4 butir 7, D-172, D-174, D-333, design/04 §8.1: Tolak → dialog be
 
     $page = delegationPage(1440, 'permintaan');
     $page->click("@view-delegation-request-{$request->id}")
-        ->click('@reject-delegation-request-button')
+        ->assertScript(textColorIsDangerForeground('[data-test="reject-delegation-request-button"]'), true);
+    $page->click('@reject-delegation-request-button')
         ->assertSeeIn('[data-test="reject-delegation-request-dialog"] h2', 'Tolak permintaan delegasi Sari Asisten?')
         ->assertSeeIn('[data-test="reject-delegation-request-dialog"]', 'Sari Asisten dapat membaca catatan ini di halaman Delegasi.')
         ->assertSeeIn('label[for="review_note"]', 'Catatan penolakan')

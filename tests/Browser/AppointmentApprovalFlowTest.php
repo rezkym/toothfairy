@@ -156,9 +156,10 @@ it('BOOK-14, D-120, D-122, design/04 §8.1: Tolak membuka dialog alasan wajib; g
 
     $page = approvalPage()->click("@view-approval-{$appointment->id}")->assertPresent(APPROVAL_SHEET);
 
+    // Warna terhitung "Tolak" = token --danger-foreground (bukan nama kelas) dan berbeda dari "Setujui" [D-404].
+    $page->assertScript(textColorIsDangerForeground('[data-test="sheet-reject-button"]'), true);
     expect($page->script('() => getComputedStyle(document.querySelector(\'[data-test="sheet-reject-button"]\')).color'))
-        ->not->toBe($page->script('() => getComputedStyle(document.querySelector(\'[data-test="sheet-approve-button"]\')).color'))
-        ->and($page->script('() => document.querySelector(\'[data-test="sheet-reject-button"]\').className'))->toContain('text-danger-foreground');
+        ->not->toBe($page->script('() => getComputedStyle(document.querySelector(\'[data-test="sheet-approve-button"]\')).color'));
 
     $page->click('@sheet-reject-button')
         ->assertPresent(REJECT_DIALOG)

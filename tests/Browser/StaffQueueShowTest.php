@@ -14,14 +14,13 @@ use Carbon\CarbonImmutable;
  * QUEUE-01, QUEUE-03 (sisi petugas), QUEUE-04, QUEUE-10; halaman `staff/queue/show` (design/06 §4, design/04 §3 kartu
  * angka, §5.1, §7.1, §7.3, §9.4, §10; design/03 §2.1/§5/§6; design/07 §2–§5; teks dan pola D-149). Props, izin, dan
  * aksi server sudah dibuktikan `Feature/Queue/QueuePageTest` dan `QueueActionHttpTest` (D-148); komponen oleh Vitest
- * (`queue-table.test.tsx`, `now-serving-number.test.tsx`, `app-sidebar.test.tsx`). Di sini hanya yang butuh browser:
- * judul, header, isi zona cabang, alur aksi + toast + fokus, alert galat 422, pemilih sesi, state kosong, menu "Lihat
- * detail", keyboard D-114. K1 390/768/1440 ada di `ResponsiveLayoutTest`. Polling (T5.5) belum ada. Dialog Tidak Hadir,
+ * (`queue-table.test.tsx`, `now-serving-number.test.tsx`, `app-sidebar.test.tsx`); isi halaman (judul, header, kartu angka,
+ * alasan Panggil berikutnya, keadaan tanpa sesi) oleh Vitest halaman `pages/staff/queue/show.test.tsx` [D-402]. Di sini hanya
+ * yang butuh browser: alur aksi + toast + fokus, alert galat 422, pemilih sesi, menu "Lihat detail", keyboard D-114. K1 390/768/1440 ada di `ResponsiveLayoutTest`. Polling (T5.5) belum ada. Dialog Tidak Hadir,
  * Pulihkan, dan mode "Atur urutan" (MT-T5.3-03, D-152/D-153/D-154) diuji di bagian akhir file ini, termasuk K1-nya; isi
  * komponennya oleh Vitest (`mark-no-show-dialog`, `restore-to-queue-dialog`, `queue-reorder-panel`, `queue-table`).
  * Waktu nyata: browser tidak memakai travelTo.
  */
-const QUEUE_HEADER = '[data-test="queue-header"]';
 const QUEUE_ERROR = '[data-test="queue-error"]';
 const QUEUE_ANOTHER_IN_SERVICE = 'Pasien nomor 1 masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya.';
 
@@ -82,57 +81,6 @@ function queuePage(string $query = '', int $width = 1440): mixed
 {
     return visit('/staff/queue'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
-
-it('QUEUE-01, design/06 §4 [D-148, D-149]: judul, header sesi, Sedang dilayani, kartu angka, tabel berurutan, Panggil berikutnya nonaktif beralasan, menu Antrean aktif', function () {
-    $session = queueSession(queueFixture());
-    $approvedAt = CarbonImmutable::now('UTC')->subMinutes(50)->startOfMinute();
-    $checkedInAt = CarbonImmutable::now('UTC')->subMinutes(20)->startOfMinute();
-    $cici = queueRow($session, AppointmentStatus::InService, 1, 'Cici Rahma');
-    $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => $checkedInAt]);
-    $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari', ['approved_at' => $approvedAt, 'checked_in_at' => null]);
-    $dodi = queueRow($session, AppointmentStatus::Late, 4, 'Dodi Pratama');
-    $eka = queueRow($session, AppointmentStatus::Completed, 5, 'Eka Putri');
-    $dateText = $session->starts_at->toImmutable()->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y');
-
-    $page = queuePage()
-        ->assertTitleContains('Antrean')
-        ->assertScript("document.querySelector('main h1').textContent", 'Antrean')
-        ->assertSeeIn(QUEUE_HEADER, 'drg. Rina Wijaya · Cabang Utama')
-        ->assertSeeIn('@queue-session-meta', $dateText.' · '.queueRange($session))
-        ->assertSeeIn('@now-serving', 'Sedang dilayani')
-        ->assertSeeIn('@now-serving-value', '1')
-        ->assertSeeIn('@queue-count-registered', 'Terdaftar')
-        ->assertSeeIn('@queue-count-registered-value', '1')
-        ->assertSeeIn('@queue-count-waiting', 'Menunggu')
-        ->assertSeeIn('@queue-count-waiting-value', '1')
-        ->assertSeeIn('@queue-count-late', 'Terlambat')
-        ->assertSeeIn('@queue-count-late-value', '1')
-        ->assertSeeIn('@queue-count-completed', 'Selesai')
-        ->assertSeeIn('@queue-count-completed-value', '1')
-        ->assertSeeIn("@queue-row-{$cici->id}", 'Sedang Diperiksa')
-        ->assertSeeIn("@queue-row-{$ani->id}", 'No. RM RM-2036-70003')
-        ->assertSeeIn("@queue-time-{$budi->id}", 'Check-in '.queueClock($checkedInAt).' WIB')
-        ->assertSeeIn("@queue-time-{$ani->id}", 'Disetujui '.queueClock($approvedAt).' WIB')
-        ->assertSeeIn("@queue-action-{$cici->id}", 'Selesai')
-        ->assertSeeIn("@queue-action-{$ani->id}", 'Check-in')
-        ->assertSeeIn("@queue-action-{$dodi->id}", 'Check-in')
-        ->assertMissing("@queue-action-{$budi->id}")
-        ->assertMissing("@queue-action-{$eka->id}")
-        ->assertSeeIn('@queue-call-next', 'Panggil berikutnya')
-        ->assertAttribute('@queue-call-next', 'disabled', '')
-        ->assertSeeIn('@queue-call-next-reason', QUEUE_ANOTHER_IN_SERVICE)
-        ->assertAttribute('@queue-call-next', 'aria-describedby', 'queue-call-next-reason')
-        ->assertAttribute('[data-test="nav-queue"]', 'data-active', 'true');
-
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test="queue-table"] tbody tr\')].map((tr) => tr.dataset.test)'))
-        ->toBe(["queue-row-{$cici->id}", "queue-row-{$budi->id}", "queue-row-{$ani->id}", "queue-row-{$dodi->id}", "queue-row-{$eka->id}"])
-        ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        // Satu tombol utama per layar (design/04 §1): hanya "Panggil berikutnya"; aksi baris outline.
-        ->and($page->script('() => [...document.querySelectorAll("main button")].filter((b) => b.dataset.variant === "default").map((b) => b.textContent)'))
-        ->toBe(['Panggil berikutnya'])
-        // Pemilih sesi hanya bila > 1 sesi (D-148).
-        ->and($page->script('() => document.querySelector(\'[data-test="queue-session-picker"]\') === null'))->toBeTrue();
-});
 
 it('QUEUE-01/04/10, D-148, D-149 butir 7/10, D-114: check-in, selesai, lalu Panggil berikutnya lewat keyboard — toast, status, angka, dan fokus', function () {
     $session = queueSession(queueFixture());
@@ -227,23 +175,6 @@ it('D-148, D-149 butir 4, design/04 §10: pemilih sesi (> 1 sesi) mengganti sesi
         ->assertSeeIn('[data-test="queue-table"]', 'Ani Lestari')
         ->assertMissing('@queue-empty')
         ->assertSeeIn('@queue-count-registered-value', '1');
-});
-
-it('D-148, D-149 butir 3, D-273, D-285: tanpa sesi hari ini — h1 Antrean, kalimat "Tidak ada sesi hari ini." di dalam tabel antrean yang tetap tampil, kartu angka 0, tanpa angka, tombol utama, dan pemilih', function () {
-    queueFixture();
-
-    $page = queuePage()
-        ->assertScript("document.querySelector('main h1').textContent", 'Antrean')
-        ->assertSeeIn('@queue-no-session', 'Tidak ada sesi hari ini.')
-        ->assertSeeIn('@queue-count-registered-value', '0')
-        ->assertSeeIn('@queue-count-completed-value', '0')
-        ->assertMissing('@now-serving')
-        ->assertMissing('@queue-call-next')
-        ->assertMissing('@queue-session-picker')
-        // D-273, D-285: Data Table selalu merender tabel; kalimat tanpa sesi tampil di satu baris isi tabel.
-        ->assertPresent('[data-test="queue-table"] tbody tr [data-test="queue-no-session"]');
-
-    expect($page->script('() => document.querySelector(\'[data-test="queue-no-session"] a\') === null'))->toBeTrue();
 });
 
 it('D-28, D-149 butir 8, design/04 §7.1: menu baris "Menu {nama}" berisi "Lihat detail" ke staff/appointments/show, bisa dengan keyboard', function () {
@@ -581,6 +512,7 @@ it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-151, D-154: 3
 
             return {
                 overflow: document.documentElement.scrollWidth > window.innerWidth,
+                visibleHeadings: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
                 dialogInside: rect === null ? null : rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
                 dialogWidth: rect === null ? null : Math.round(rect.width),
                 dialogControls: dialog ? ['#after_appointment_id', '[data-test="restore-back"]', '[data-test="restore-confirm"]'].map(height) : null,
@@ -600,7 +532,9 @@ it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-151, D-154: 3
             ->assertSeeIn("@mark-no-show-{$late->id}", 'Tandai Tidak Hadir');
 
         $m = $page->script($measure);
-        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal (tabel)")
+        // D-46: tepat satu h1 terlihat di tiap lebar (top bar <1024px, halaman ≥1024px); isi h1 dibuktikan Vitest `pages/staff/queue/show.test.tsx` [D-402].
+        expect($m['visibleHeadings'])->toBe(1, "lebar {$width}: tepat satu h1 terlihat")
+            ->and($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal (tabel)")
             ->and($m['startHeight'])->toBe($control, "lebar {$width}: tinggi Atur urutan");
 
         queueMenuItem($page, $noShow, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG)

@@ -15,7 +15,8 @@ use Carbon\CarbonImmutable;
  * design/05 §1, §3.4, §4, §5, §7, §9; pesan akun sementara 07-security §2.1 butir 5; teks dan pola D-129. Kontrak HTTP
  * (props, JSON pencarian, 422, flash) sudah dibuktikan `tests/Feature/Appointments/WalkInTest.php`, isi sheet & checklist
  * per elemen di Vitest `booking-summary-sheet.test.tsx`/`booking-checklist.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
- * Waktu nyata: browser tidak memakai travelTo, jadi sesi dibuat untuk esok hari lokal cabang.
+ * Isi halaman (judul, h1, kalimat, checklist, alasan tombol nonaktif, kartu terdaftar, mode ubah jadwal) oleh Vitest halaman
+ * `pages/staff/walk-in/create.test.tsx` [D-402]. Waktu nyata: browser tidak memakai travelTo, jadi sesi dibuat untuk esok hari lokal cabang.
  */
 const WALK_IN_DETAIL = '[data-test="booking-detail"]';
 
@@ -82,65 +83,6 @@ function walkInNewPatient(mixed $page, string $mode): void
 {
     $page->click('@walk-in-new-patient')->click("[role=\"menuitem\"]:has-text(\"{$mode}\")");
 }
-
-it('design/06 §4, design/05 §3.4, PRD §5.2 [D-129 butir 2a/2b/2e]: h1, cari pasien, checklist petugas, "Daftarkan pasien" nonaktif beralasan sampai identitas dicek', function () {
-    [, $practice, $patient] = walkInFixture();
-    $session = walkInSession($practice, '08:00');
-
-    $page = walkInPage()
-        ->assertTitleContains('Daftar walk-in')
-        ->assertScript("document.querySelector('main h1').textContent", 'Daftar walk-in')
-        ->assertSee('Cari atau buat pasien, lalu pilih dokter dan sesi. Pasien langsung terdaftar dan mendapat nomor antrean.')
-        ->assertSeeIn(WALK_IN_PICKER.' h2', 'Pilih sesi')
-        ->assertSeeIn(WALK_IN_DETAIL.' h2', 'Detail pendaftaran')
-        ->assertSeeIn(WALK_IN_PATIENT.' label[for="walk-in-search"]', 'Cari pasien')
-        ->assertAttribute('#walk-in-search', 'placeholder', 'Nama, nomor HP, No. RM, atau NIK')
-        ->assertSeeIn('@walk-in-search-submit', 'Cari')
-        ->assertSeeIn('@walk-in-new-patient', 'Pasien baru')
-        ->assertSeeIn('@booking-checklist', 'Sebelum mendaftar')
-        ->assertSeeIn('@booking-checklist', 'Pasien: —')
-        ->assertSeeIn('@booking-checklist', 'Pembatalan paling lambat 60 menit sebelum sesi dimulai')
-        ->assertDontSeeIn('@booking-checklist', 'Pendaftaran perlu disetujui petugas')
-        ->assertSeeIn('@booking-checklist', 'Identitas pasien sudah dicek')
-        ->assertSeeIn('@booking-submit', 'Daftarkan pasien')
-        ->assertScript(walkInSubmitDisabled(), true)
-        ->assertSeeIn('@booking-submit-reason', 'Pilih pasien dulu')
-        ->assertDontSee('Add to waitlist');
-
-    // Kata kunci < 2 huruf tidak dikirim; tidak ditemukan → kalimat kosong (D-129 butir 2b).
-    $page->type('#walk-in-search', 'S')->click('@walk-in-search-submit')
-        ->assertSeeIn('@walk-in-search-hint', 'Ketik minimal 2 huruf.');
-    $page->type('#walk-in-search', 'Zulkarnain')->click('@walk-in-search-submit')
-        ->assertSeeIn('@walk-in-search-empty', 'Pasien tidak ditemukan. Periksa ejaan atau daftarkan sebagai pasien baru.');
-
-    // Hasil: nama + No. RM + HP + keterangan akun; memilih → kartu pasien terpilih + "Ganti pasien".
-    $page->type('#walk-in-search', 'Siti')->click('@walk-in-search-submit')
-        ->assertSeeIn("@walk-in-result-{$patient->id}", 'Siti Aminah')
-        ->assertSeeIn("@walk-in-result-{$patient->id}", $patient->medical_record_number)
-        ->assertSeeIn("@walk-in-result-{$patient->id}", '0812 3456 7890 · Tanpa akun');
-    $page->click("@walk-in-result-{$patient->id}")
-        ->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
-        ->assertSeeIn('@walk-in-selected-patient', $patient->medical_record_number)
-        ->assertSeeIn('@walk-in-selected-patient', '0812 3456 7890 · Tanpa akun')
-        ->assertSeeIn('@walk-in-change-patient', 'Ganti pasien')
-        ->assertSeeIn('@booking-checklist', 'Pasien: Siti Aminah')
-        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu');
-    expect($page->script('() => new URL(location.href).searchParams.get("patient_id")'))->toBe((string) $patient->id);
-
-    // Sesi terpilih: tombol tetap nonaktif sampai checkbox wajib dicentang [PRD §5.2].
-    $page->click("@session-card-{$session->id}")
-        ->assertSeeIn('@booking-submit-reason', 'Centang "Identitas pasien sudah dicek" dulu')
-        ->assertScript(walkInSubmitDisabled(), true);
-    $page->click('#booking-identity-verified')
-        ->assertMissing('@booking-submit-reason')
-        ->assertScript(walkInSubmitDisabled(), false);
-
-    // "Ganti pasien" kembali ke pencarian; pasien terpilih dilepas.
-    $page->click('@walk-in-change-patient')
-        ->assertMissing('@walk-in-selected-patient')
-        ->assertPresent('#walk-in-search')
-        ->assertSeeIn('@booking-submit-reason', 'Pilih pasien dulu');
-});
 
 it('BOOK-18, PRD Q61, design/05 §5/§9 [D-129 butir 1B/2h]: pasien lama → sheet "Pasien terdaftar" dengan nomor antrean dan antrean sesi; "Daftarkan pasien lain" membersihkan pilihan', function () {
     [, $practice, $patient] = walkInFixture();
@@ -283,7 +225,6 @@ it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke a
 it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → alert + tombol sesi alternatif; klik memilih sesi itu dan pendaftaran berhasil', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00', ['capacity' => 1]);
-    $alternative = walkInSession($practice, '09:00', ['capacity' => 3], days: 2);
 
     $page = walkInPage();
     walkInSelectPatient($page, $patient);
@@ -291,6 +232,24 @@ it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → ale
 
     // Kuota habis saat petugas masih mengisi: server tetap memutuskan [DL-35].
     Appointment::factory()->registered()->create(['appointment_session_id' => $session->id, 'queue_number' => 1]);
+    $page->click('@booking-submit');
+
+    // Belum ada sesi lain berkuota: alert memuat pesan 422 server dan kalimat jalan keluar, tanpa daftar alternatif (design/05 §4, "Tidak ada sesi alternatif").
+    $page->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
+        ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.')
+        ->assertScript('document.querySelector(\'[data-test="walk-in-alternatives"]\') === null', true)
+        ->assertScript(walkInSubmitDisabled(), true)
+        ->assertMissing('[data-sonner-toast]');
+    expect(Appointment::query()->where('patient_id', $patient->id)->exists())->toBeFalse();
+
+    // Sesi penuh tidak bisa dipilih lagi. Sesudah itu dokter membuka sesi lain berkuota (besok) dan satu sesi hari ini yang kuotanya
+    // habis saat petugas mengisi; kirim ke sesi hari ini itu kini menawarkan sesi besok. Muat ulang: pasien terbawa lewat patient_id di URL.
+    $alternative = walkInSession($practice, '09:00', ['capacity' => 3], days: 2);
+    $second = walkInSession($practice, '10:00', ['capacity' => 1]);
+    $page->refresh();
+    $page->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
+        ->click("@session-card-{$second->id}")->click('#booking-identity-verified');
+    Appointment::factory()->registered()->create(['appointment_session_id' => $second->id, 'queue_number' => 1]);
     $page->click('@booking-submit');
 
     $page->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
@@ -310,28 +269,6 @@ it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → ale
 
     $page->click('@booking-submit')->assertSeeIn(WALK_IN_SHEET, 'Pasien terdaftar');
     expect(Appointment::query()->where('patient_id', $patient->id)->sole()->appointment_session_id)->toBe($alternative->id);
-});
-
-it('design/05 §3.3/§4 [D-129 butir 2f]: tanpa sesi alternatif → kalimat jalan keluar; pasien sudah terdaftar → kartu bertanda dan alert', function () {
-    [, $practice, $patient] = walkInFixture();
-    $full = walkInSession($practice, '08:00', ['capacity' => 1]);
-    $registered = walkInSession($practice, '16:00');
-    Appointment::factory()->registered()->create(['appointment_session_id' => $registered->id, 'patient_id' => $patient->id, 'queue_number' => 1]);
-
-    // Kartu "sudah terdaftar" tidak bisa dipilih (design/05 §3.3): sesi dipilih dulu, lalu pasien dipilih.
-    $page = walkInPage();
-    $page->click("@session-card-{$registered->id}")->assertAttribute("@session-card-{$registered->id}", 'aria-checked', 'true');
-    walkInSelectPatient($page, $patient);
-
-    $page->assertSeeIn("@session-card-{$registered->id}", 'Siti Aminah sudah terdaftar di sesi ini')
-        ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Siti Aminah sudah terdaftar di sesi ini (Terdaftar)')
-        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi lain atau ganti pasien dulu');
-
-    $page->click("@session-card-{$full->id}")->click('#booking-identity-verified');
-    Appointment::factory()->registered()->create(['appointment_session_id' => $full->id, 'queue_number' => 1]);
-    $page->click('@booking-submit')
-        ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
-        ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.');
 });
 
 it('design/05 §4 [D-118 butir 5, D-129 butir 2h]: gagal jaringan → toast error tetap, isian pasien baru tidak hilang', function () {
@@ -488,33 +425,6 @@ function walkInShortDate(int $days = 1): string
 {
     return CarbonImmutable::parse(walkInDate($days), 'Asia/Jakarta')->locale('id')->isoFormat('ddd D MMM');
 }
-
-it('design/05 §6, D-131, D-143 butir 2–4/6: mode ubah jadwal petugas — judul, kartu "Jadwal saat ini", pasien terkunci tanpa "Ganti pasien", tanpa alert aturan sementara, tombol "Ubah jadwal"', function () {
-    [, $patient, $appointment, $old] = walkInRescheduleFixture();
-
-    $page = walkInReschedulePage($appointment)
-        ->assertTitleContains('Ubah jadwal')
-        ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal')
-        ->assertSee('Pilih sesi baru untuk Siti Aminah. Jadwal lama langsung dibatalkan setelah dipindahkan.')
-        ->assertSeeIn("nav[aria-label=\"breadcrumb\"] a[href=\"/staff/appointments/{$appointment->id}\"]", 'Pendaftaran')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Ubah jadwal')
-        ->assertSeeIn('[data-test="reschedule-current"] h2', 'Jadwal saat ini')
-        ->assertSeeIn('@reschedule-current', 'Siti Aminah')
-        ->assertSeeIn('@reschedule-current', CarbonImmutable::parse(walkInDate(), 'Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y').' · 08.00–12.00 WIB')
-        ->assertSeeIn('@reschedule-current', $appointment->reference_number)
-        ->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
-        ->assertSeeIn('@walk-in-selected-patient', $patient->medical_record_number)
-        ->assertMissing('@walk-in-change-patient')
-        ->assertMissing('#walk-in-search')
-        ->assertMissing('@reschedule-notice')
-        ->assertSeeIn(WALK_IN_PICKER.' [role="radiogroup"][aria-label="Pilih dokter"] [aria-checked="true"]', 'drg. Rina Wijaya')
-        ->assertSeeIn("@session-card-{$old->id}", 'Siti Aminah sudah terdaftar di sesi ini')
-        ->assertSeeIn('@booking-checklist', 'Identitas pasien sudah dicek')
-        ->assertSeeIn('@booking-submit', 'Ubah jadwal')
-        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu');
-
-    expect($page->script('() => new URL(location.href).searchParams.get("reschedule_appointment_id")'))->toBe((string) $appointment->id);
-});
 
 it('BOOK-10, PRD Q61, D-35, design/04 §8.1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
     [, $patient, $appointment, , $target] = walkInRescheduleFixture();

@@ -99,6 +99,8 @@ it('D-315, D-323, design/04 §14.2, §14.5a, §17 [08 §3j]: kotak menunggu sete
         ->assertPresent(CAL_DETAIL.' button:has-text("Tolak")')
         ->assertMissing(CAL_DETAIL.' button:has-text("Selesai")')
         ->assertMissing(CAL_DETAIL.' button:has-text("catatan pemeriksaan")');
+    // "Tolak" = satu-satunya tombol outline di kaki panel; tulisan merahnya = token --danger-foreground [D-404].
+    $page->assertScript(textColorIsDangerForeground(CAL_DETAIL.' footer button[data-variant="outline"]'), true);
     $page->assertScript(calPanelReady(CAL_DETAIL), true)->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL);
 
     // Setujui dari aksi cepat (hover): kotak menjadi kotak berantrean bernomor [D-315 (2), design/04 §14.5a].

@@ -74,7 +74,7 @@ describe('WhatsappStatusCard (D-202, D-203)', () => {
         ).not.toBe('outline');
         const reset = screen.getByRole('button', { name: 'Pairing ulang' });
         expect(reset.getAttribute('data-variant')).toBe('outline');
-        expect(reset.className).toContain('text-danger-foreground');
+        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: WhatsappConnectionFlowTest "OPS-04, D-202, … dialog Paksa pairing ulang" [D-404].
         expect(screen.queryByRole('img')).toBeNull();
         expect(screen.queryByRole('alert')).toBeNull();
         expect(byTest('whatsapp-disconnected-alert')).toBeNull();

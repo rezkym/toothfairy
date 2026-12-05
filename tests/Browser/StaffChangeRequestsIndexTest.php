@@ -176,9 +176,10 @@ it('MED-05, PRD §7.4, design/04 §8.1, D-177 b: Tolak → dialog bernama pasien
     $request = changeRequestFor($record, $assistant);
     test()->actingAs($doctorUser);
 
-    changeRequestPage()
+    $page = changeRequestPage()
         ->click("@view-change-request-{$request->id}")
-        ->click('@reject-change-request-button')
+        ->assertScript(textColorIsDangerForeground('[data-test="reject-change-request-button"]'), true);
+    $page->click('@reject-change-request-button')
         ->assertSeeIn(REJECT_CHANGE_REQUEST_DIALOG.' h2', 'Tolak permintaan perubahan untuk Siti Aminah?')
         ->assertSeeIn(REJECT_CHANGE_REQUEST_DIALOG, 'Sari Asisten dapat membaca catatan ini di halaman Permintaan perubahan.')
         ->assertScript('document.activeElement.dataset.test', 'cancel-reject-change-request-button')

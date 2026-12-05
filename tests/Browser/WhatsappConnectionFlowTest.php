@@ -87,6 +87,8 @@ it('D-202: Muat ulang membaca status terbaru tanpa pindah halaman', function () 
 it('OPS-04, D-202, design/04 §8.1, design/07 §5: dialog Paksa pairing ulang — keyboard, Escape, fokus kembali, konfirmasi POST → toast + QR', function () {
     $page = waFlowPage();
 
+    // Tulisan "Pairing ulang" merah = warna terhitung sama dengan token --danger-foreground, bukan sekadar nama kelas [D-404].
+    $page->assertScript(textColorIsDangerForeground('[data-test="pairing-reset-button"]'), true);
     $page->script('() => document.querySelector(\'[data-test="whatsapp-reload-button"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@whatsapp-reload-button', ['Tab'])
