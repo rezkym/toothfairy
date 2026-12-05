@@ -251,7 +251,9 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
             (document.getElementById('findings') as HTMLTextAreaElement).value,
         ).toBe('');
 
-        const info = document.querySelector('[data-test="request-change-info"]');
+        const info = document.querySelector(
+            '[data-test="request-change-info"]',
+        );
 
         expect(info?.textContent).toContain(
             'Perubahan perlu persetujuan dokter.',
@@ -265,7 +267,9 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
             document.querySelector('[data-test="save-medical-record-button"]'),
         ).toBeNull();
         expect(
-            document.querySelector('[data-test="change-request-conflict-alert"]'),
+            document.querySelector(
+                '[data-test="change-request-conflict-alert"]',
+            ),
         ).toBeNull();
     });
 });
