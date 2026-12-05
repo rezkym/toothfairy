@@ -55,6 +55,7 @@ it('NFR-01, DL-57 (b4), D-73: keamanan — galat field dan alert warning terkunc
             ->fill('password_confirmation', 'password-baru-aman')
             ->press('@update-password-button')
             ->assertSeeIn('#current_password-error', 'Password salah.')
+            ->assertValue('#current_password', '')
             ->assertScript('document.querySelector("'.($width >= 1024 ? 'main h1' : '[data-test=\"app-top-bar\"] h1').'").textContent', 'Keamanan');
 
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
