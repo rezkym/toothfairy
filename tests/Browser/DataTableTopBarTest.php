@@ -553,12 +553,13 @@ it('D-331, D-333: staff/delegations — tiap tab punya bar atas sendiri: "Baris 
 })->with(['dokter', 'asisten']);
 
 it('D-331, D-333, design/07 §5: staff/delegations 390px (tab Delegasi lalu Permintaan) — urutan Tab cari → "Urutkan menurut" → "Baris per halaman" → perhentian berikutnya di bawah bar atas, cincin fokus di tiap perhentian; tab bercincin fokus', function (string $role) {
-    topBarDelegations($role);
+    $perPageKeys = topBarDelegations($role);
 
     // Fixture dibuat sekali per peran; tab hanya mengubah URL (K1: satu `visit`, `navigate` per tab).
     $page = null;
     foreach (['delegasi', 'permintaan'] as $tab) {
         $search = $tab === 'permintaan' ? '#delegation-request-search' : '#delegation-search';
+        $perPageKey = $perPageKeys[$tab === 'permintaan' ? 1 : 0];
 
         $page = topBarPage(topBarDelegationsUrl($tab), 390, '@delegations-tab-delegasi', $page);
         $page->script("() => document.querySelector('[data-test=\"delegations-tab-{$tab}\"]').focus()");
@@ -583,6 +584,17 @@ it('D-331, D-333, design/07 §5: staff/delegations 390px (tab Delegasi lalu Perm
             $page->assertScript("document.activeElement.closest('[data-test=\"{$table}\"]') !== null", true);
         } else {
             $page->assertScript('document.activeElement.closest(\'[data-test$="-table-pagination"]\') !== null', true);
+        }
+
+        // "Baris per halaman" di 390px dipakai dengan keyboard + klik nyata: Enter membuka, memilih 20 mengganti kunci per-page tab ini
+        // dan tab tetap terpilih (D-333); isi permintaan lengkap dibuktikan Vitest `staff/delegations/index.test.tsx` [D-402].
+        $perPage = DELEGATIONS_PANEL.' [data-slot="data-table-per-page"] [role="combobox"]';
+        $page->script("() => document.querySelector('[data-slot=\"tabs-content\"][data-state=\"active\"] [data-slot=\"data-table-per-page\"] [role=\"combobox\"]').focus()");
+        $page->keys($perPage, ['Enter'])->click('[role="option"]:has-text("20")')
+            ->assertQueryStringHas($perPageKey, '20')
+            ->assertAttribute("@delegations-tab-{$tab}", 'aria-selected', 'true');
+        if ($tab === 'permintaan') {
+            $page->assertQueryStringHas('tab', 'permintaan');
         }
     }
 })->with(['dokter', 'asisten']);
