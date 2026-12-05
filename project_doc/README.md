@@ -75,6 +75,7 @@ File di root repo:
 | 2026-12-04 | Rilis staging `v0.0.1-alpha` ke GitHub [D-397]: `README.md` root baru, workflow `.github/workflows/tests.yml` diganti agar menjalankan F2 penuh (MySQL 8.4, PHP 8.5, Node 24); `02-trd.md` §4 "CI GitHub Actions", `08-testing.md` §4 dan §6, `10-decision-log.md` D-397 (keputusan berikutnya D-398), teks versi Baileys di diagram `03-system-design.md` §1 menjadi 7.0.1. |
 | 2026-12-05 | Akar dua test yang gagal di GitHub [D-398]: test nama cabang D-53 memakai pola `$_ENV`/`$_SERVER`/`putenv` (harapan tetap), preload huruf subset latin di `app.blade.php` + aturan pemuatan huruf di `design/02` §6.1, test kartu info membandingkan tinggi hanya kartu yang sebaris (dan mengukur setelah huruf termuat), langkah CI "Catat huruf di runner"; `10-decision-log.md` D-398 (keputusan berikutnya D-399), `08-testing.md` §4 dan §6, `02-trd.md` §4. Dikerjakan di `experimental/ci-akar-dua-test`. |
 | 2026-12-05 | Test ringan di laptop, suite penuh hanya di GitHub [D-401]: `AGENTS.md` §3/§4, `SOUL.md` A3, `06` §F2/§F5, `08` §6 (angka terukur CI), `09` §0 butir 5; push branch kerja diizinkan, alur PR → CI hijau → merge `--no-ff` ke `staging` oleh orchestrator. |
+| 2026-12-05 | Lapisan test halaman [D-402]: `08` §0 (baris jenis test per pekerjaan) dan §3 D-111 butir 1 — isi halaman diuji Vitest halaman + Feature `assertInertia`; Browser hanya alur kritis, tata letak terhitung, keyboard/fokus, integrasi. Tidak ada test diubah. |
 
 ## Infrastruktur lokal yang sudah ada
 
