@@ -351,7 +351,9 @@ it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekom
     expect($lina->refresh()->status)->toBe(AppointmentStatus::Late);
 
     $page->keys("@mark-no-show-{$lina->id}", ['Enter'])
-        ->assertPresent(NO_SHOW_DIALOG);
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Lina Marlina tidak hadir?')
+        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').dataset.state", 'open')
+        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true);
     $page->keys('@mark-no-show-back', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', 'mark-no-show-confirm')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -376,12 +378,19 @@ it('QUEUE-05, D-152, D-154 butir 1/2, design/04 §9.4: Tandai Tidak Hadir dari m
         ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Ani Lestari tidak hadir?')
         ->click('@mark-no-show-confirm')
         ->assertSeeIn('[data-sonner-toast]', 'Pasien Ani Lestari (nomor 3) ditandai tidak hadir.')
-        ->assertSeeIn("@queue-row-{$ani->id}", 'Tidak Hadir');
+        ->assertSeeIn("@queue-row-{$ani->id}", 'Tidak Hadir')
+        // Dialog Ani harus benar-benar hilang (tanpa animasi tersisa) sebelum dialog Dodi dibuka: dua dialog yang
+        // tumpang-tindih membuat klik konfirmasi mengenai dialog yang sedang menutup.
+        ->assertMissing(NO_SHOW_DIALOG)
+        ->assertScript('document.getAnimations().length === 0', true);
 
     expect($ani->refresh()->status)->toBe(AppointmentStatus::NoShow);
 
     // Petugas lain menyelesaikan Dodi setelah halaman dimuat: Tidak Hadir tidak lagi sah (D-48) → 422 `status`.
-    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')->assertPresent(NO_SHOW_DIALOG);
+    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Dodi Pratama tidak hadir?')
+        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').dataset.state", 'open')
+        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true);
     $dodi->update(['status' => AppointmentStatus::Completed]);
     $page->click('@mark-no-show-confirm')
         ->assertPresent('@mark-no-show-error')
@@ -403,7 +412,10 @@ it('QUEUE-05, D-154 butir 2, design/04 §9.4 [D-166]: galat 422 Tidak Hadir teta
     $dodi = queueRow($session, AppointmentStatus::Waiting, 4, 'Dodi Pratama', ['checked_in_at' => now()]);
 
     $page = queuePage();
-    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')->assertPresent(NO_SHOW_DIALOG);
+    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Dodi Pratama tidak hadir?')
+        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').dataset.state", 'open')
+        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true);
     $page->script("() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { send.apply(this, args); fetch('/polling/staff/sessions/{$session->id}/queue', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }); }; return true; }");
     $dodi->update(['status' => AppointmentStatus::Completed]);
     $page->click('@mark-no-show-confirm')
