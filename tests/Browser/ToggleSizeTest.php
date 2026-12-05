@@ -57,13 +57,20 @@ function assertToggleLayout(mixed $page, string $name, int $width): void
     expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("{$name} lebar {$width}");
 }
 
+/**
+ * Dialog sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (08 §3 [D-111] butir 6),
+ * pengganti jeda tetap `wait(0.5)`. Berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
+ */
+const TOGGLE_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+// Pola K1 (08 §3 [D-111] butir 2): satu `visit` per test, tiap lebar `resize` + `refresh` (dialog tertutup lagi) lalu seluruh pemeriksaan.
 it('D-251 butir 4: dialog "Pindahkan ke akun lain" — segmented Akun tujuan 44px di ponsel, 40px ≥768px', function () {
     [$patient] = toggleFixture();
 
+    $page = visit("/staff/patients/{$patient->id}");
     foreach ([390, 768, 1440] as $width) {
-        $page = visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->click('@patient-menu')->click('Pindahkan ke akun lain')->assertPresent('@account-target-new')->wait(0.5);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->click('@patient-menu')->click('Pindahkan ke akun lain')->assertPresent('@account-target-new')->assertScript(TOGGLE_DIALOG_SETTLED);
         assertToggleLayout($page, 'pindah akun', $width);
-        $page->screenshot(filename: "m11103-pindah-akun-{$width}");
     }
 });
 
@@ -71,19 +78,19 @@ it('D-251 butir 4: saklar mode odontogram — item 44px di ponsel, 40px ≥768px
     test()->seed(ToothConditionSeeder::class);
     [, $visit] = toggleFixture();
 
+    $page = visit("/staff/visits/{$visit->id}?tab=odontogram");
     foreach ([390, 768, 1440] as $width) {
-        $page = visit("/staff/visits/{$visit->id}?tab=odontogram")->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@odontogram-mode');
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@odontogram-mode');
         assertToggleLayout($page, 'odontogram', $width);
-        $page->screenshot(filename: "m11103-odontogram-{$width}");
     }
 });
 
 it('D-251 butir 4: filter laporan — segmented Periode 44px di ponsel, 40px ≥768px, tidak meluap', function () {
     toggleFixture();
 
+    $page = visit('/staff/reports?date_from=2036-11-10&date_to=2036-11-16');
     foreach ([390, 768, 1440] as $width) {
-        $page = visit('/staff/reports?date_from=2036-11-10&date_to=2036-11-16')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@report-period');
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@report-period');
         assertToggleLayout($page, 'laporan', $width);
-        $page->screenshot(filename: "m11103-laporan-{$width}");
     }
 });

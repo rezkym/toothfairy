@@ -21,8 +21,10 @@ it('D-238 butir 3: Masuk dan Daftar — kolom isian dan tombol kirim >= 44px di 
 }
 JS;
 
+    // Pola K1 (08 §3 [D-111] butir 2): satu `visit`, tiap lebar `resize` + `refresh`.
+    $page = visit($path);
     foreach ([[390, 44], [768, 40], [1440, 40]] as [$width, $expected]) {
-        $page = visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         $sizes = $page->script($heights);
 
         expect($sizes)->not->toBeEmpty("lebar {$width}");
@@ -37,8 +39,9 @@ it('D-238 butir 3, design/04 §2: trigger Select (filter Role di admin/users) se
     $superadmin->assignRole('superadmin');
     $this->actingAs($superadmin);
 
+    $page = visit('/admin/users');
     foreach ([[390, 44], [768, 40], [1440, 40]] as [$width, $expected]) {
-        $page = visit('/admin/users')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
         expect($page->script("() => document.getElementById('user-role-filter').offsetHeight"))->toBe($expected, "lebar {$width} Select")
             ->and($page->script("() => document.querySelector('input[type=search], input[name=q]').offsetHeight"))->toBe($expected, "lebar {$width} Input");
@@ -50,8 +53,9 @@ it('D-245: tombol ikon (menu titik tiga anggota keluarga) — 44x44 di 390px, 40
     $member = Patient::factory()->create(['account_user_id' => $owner->id]);
     $this->actingAs($owner);
 
+    $page = visit('/family-members');
     foreach ([[390, 44], [768, 40], [1440, 40]] as [$width, $expected]) {
-        $page = visit('/family-members')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         $box = $page->script("() => { const e = document.querySelector('[data-test=\"family-member-menu-{$member->id}\"]'); return [e.offsetWidth, e.offsetHeight]; }");
 
         expect($box)->toBe([$expected, $expected], "lebar {$width}");
