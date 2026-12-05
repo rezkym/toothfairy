@@ -32,13 +32,14 @@ it('OQ-35: dokter login membuka halaman yang tidak ada — "Kembali ke Beranda" 
 });
 
 it('OQ-35, design/07 §5: fokus keyboard terlihat pada tombol, dan tanpa scroll horizontal di 390/768/1440', function () {
+    $page = visit('/tidak-ada-halaman-ini');
+
     foreach ([390, 768, 1440] as $width) {
-        visit('/tidak-ada-halaman-ini')->resize($width, 900)->assertNoJavaScriptErrors()
-            ->assertSee('Kembali ke Beranda')
-            ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Kembali ke Beranda');
+
+        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("lebar {$width}");
     }
 
-    $page = visit('/tidak-ada-halaman-ini')->resize(1440, 900);
     $page->script('() => document.querySelector(\'[data-test="error-home-link"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });

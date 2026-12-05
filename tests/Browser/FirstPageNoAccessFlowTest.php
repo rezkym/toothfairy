@@ -12,11 +12,14 @@ it('OQ-28: Admin tanpa cabang membuka /dashboard — keterangan "belum ditetapka
     $admin->assignRole('admin');
     $this->actingAs($admin);
 
+    $page = visit('/dashboard');
+
     foreach ([390, 768, 1440] as $width) {
-        visit('/dashboard')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->assertSee('Akun Anda belum ditetapkan ke cabang. Hubungi Superadmin.')
-            ->assertScript('document.querySelector(\'[data-test="no-access-page"] h2\').textContent', 'Belum ada cabang')
-            ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+            ->assertScript('document.querySelector(\'[data-test="no-access-page"] h2\').textContent', 'Belum ada cabang');
+
+        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("lebar {$width}");
     }
 });
 
