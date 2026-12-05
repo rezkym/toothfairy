@@ -23,35 +23,14 @@ function documentWiderThanViewport(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('NFR-01: halaman login tidak bergulir horizontal', function () {
-    $page = visit('/login');
-
-    foreach (RESPONSIVE_WIDTHS as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-
-        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}");
-    }
-});
-
-it('NFR-01: dashboard kosong di kerangka aplikasi tidak bergulir horizontal', function () {
-    $this->actingAs(User::factory()->withCurrentConsent()->create());
-
-    $page = visit('/dashboard');
-
-    foreach (RESPONSIVE_WIDTHS as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-
-        $page->assertPresent('[data-test="app-top-bar"]');
-        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}");
-    }
-});
-
-it('NFR-01: fokus keyboard terlihat di halaman login', function () {
+it('NFR-01: halaman login tidak bergulir horizontal dan fokus keyboard terlihat', function () {
     $page = visit('/login');
 
     foreach (RESPONSIVE_WIDTHS as $width) {
         // refresh() memuat ulang halaman sehingga fokus kembali ke awal sebelum Tab ditekan.
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+
+        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}");
 
         $page->keys('html > body', 'Tab');
 
@@ -59,7 +38,7 @@ it('NFR-01: fokus keyboard terlihat di halaman login', function () {
     }
 });
 
-it('NFR-01: fokus keyboard terlihat di kerangka aplikasi', function () {
+it('NFR-01: dashboard kosong di kerangka aplikasi tidak bergulir horizontal dan fokus keyboard terlihat', function () {
     $this->actingAs(User::factory()->withCurrentConsent()->create());
 
     $page = visit('/dashboard');
@@ -69,6 +48,8 @@ it('NFR-01: fokus keyboard terlihat di kerangka aplikasi', function () {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
         $page->assertPresent('[data-test="app-top-bar"]');
+        expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}");
+
         $page->keys('html > body', ['Tab', 'Tab']);
 
         $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
