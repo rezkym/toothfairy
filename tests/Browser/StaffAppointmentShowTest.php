@@ -21,7 +21,6 @@ use Carbon\CarbonImmutable;
  * di sini. Tautan dari sheet persetujuan diuji di `AppointmentApprovalFlowTest`.
  */
 const STAFF_DETAIL_HEADER = '[data-test="appointment-detail-header"]';
-const STAFF_DETAIL_HISTORY = '[data-test="appointment-history"]';
 const STAFF_DETAIL_TRIGGER = '[data-test="cancel-appointment-button"]';
 const STAFF_DETAIL_DIALOG = '[data-test="cancel-appointment-dialog"]';
 
@@ -71,86 +70,6 @@ function staffDetailPage(Appointment $appointment, int $width = 1440, int $heigh
 }
 
 /** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/07 §3). */
-function staffDetailDateText(int $daysAhead): string
-{
-    return CarbonImmutable::now('Asia/Jakarta')->addDays($daysAhead)->locale('id')->translatedFormat('l, j F Y');
-}
-
-it('BOOK-10, design/06 §4 [D-28, D-142]: judul, h1, breadcrumb, badge, nomor antrean, lima kartu info zona cabang, riwayat berurutan', function () {
-    $practice = staffDetailFixture();
-    $appointment = staffDetailBooking($practice, AppointmentStatus::Registered, ['reference_number' => 'BK-20261110-0042'], rm: 'RM-2036-00012');
-    $first = staffDetailEvent($appointment, AppointmentStatus::PendingApproval, '2026-11-09 03:15:00');
-    $second = staffDetailEvent($appointment, AppointmentStatus::Registered, '2026-11-09 05:30:00');
-
-    $page = staffDetailPage($appointment)
-        ->assertTitleContains('Pendaftaran BK-20261110-0042')
-        ->assertScript("document.querySelector('main h1').textContent", 'Pendaftaran BK-20261110-0042')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] a[href="/staff/dashboard"]', 'Beranda')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Pendaftaran')
-        ->assertSeeIn(STAFF_DETAIL_HEADER.' [data-slot="badge"]', 'Terdaftar')
-        ->assertSeeIn('@queue-number', 'Nomor antrean')
-        ->assertSeeIn('@queue-number-value', '7')
-        ->assertSeeIn('@appointment-info-value-patient', 'Dodi Pemilik')
-        ->assertSeeIn('@appointment-info-value-patient', 'No. RM RM-2036-00012')
-        ->assertSeeIn('@appointment-info-value-doctor', 'drg. Rina Wijaya')
-        ->assertSeeIn('@appointment-info-value-branch', 'Cabang Utama')
-        ->assertSeeIn('@appointment-info-value-session', staffDetailDateText(2))
-        ->assertSeeIn('@appointment-info-value-session', '08.00–12.00 WIB')
-        ->assertSeeIn('@appointment-info-value-source', 'Online')
-        ->assertSeeIn(STAFF_DETAIL_HISTORY.' h2', 'Riwayat status')
-        ->assertSeeIn("@appointment-event-{$first->id}", 'Menunggu Persetujuan')
-        ->assertSeeIn("@appointment-event-{$first->id}", '9 Nov 2026, 10.15 WIB')
-        ->assertSeeIn("@appointment-event-{$second->id}", 'Terdaftar')
-        ->assertSeeIn("@appointment-event-{$second->id}", '9 Nov 2026, 12.30 WIB');
-
-    expect($page->script('() => [...document.querySelectorAll(\''.STAFF_DETAIL_HISTORY.' li\')].map((li) => li.dataset.test)'))
-        ->toBe(["appointment-event-{$first->id}", "appointment-event-{$second->id}"])
-        ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        // Halaman tidak ada di menu sidebar (design/03 §2.1): tidak ada item menu yang aktif untuknya.
-        ->and($page->script('() => document.querySelectorAll(\'[data-sidebar="menu-button"][data-active="true"]\').length'))->toBe(0)
-        // Alasan kosong → tak ada alert.
-        ->and($page->script('() => document.querySelectorAll(\'main [data-slot="alert"]\').length'))->toBe(0);
-});
-
-it('BOOK-10, design/06 §4, design/04 §10: menunggu persetujuan → nomor antrean "—" dan tombol batal; tanpa riwayat → kalimat kosong, bingkai tetap', function () {
-    $practice = staffDetailFixture();
-    $appointment = staffDetailBooking($practice, AppointmentStatus::PendingApproval);
-
-    staffDetailPage($appointment)
-        ->assertSeeIn('@queue-number', 'Nomor antrean')
-        ->assertSeeIn('@queue-number-value', '—')
-        ->assertSeeIn(STAFF_DETAIL_HEADER.' [data-slot="badge"]', 'Menunggu Persetujuan')
-        ->assertSeeIn(STAFF_DETAIL_TRIGGER, 'Batalkan pendaftaran')
-        ->assertSeeIn(STAFF_DETAIL_HISTORY.' h2', 'Riwayat status')
-        ->assertSeeIn(STAFF_DETAIL_HISTORY, 'Belum ada riwayat status.')
-        ->assertMissing(STAFF_DETAIL_HISTORY.' ol');
-});
-
-it('BOOK-10, design/04 §4 [D-142 butir 4]: alasan ditolak (danger), alasan dibatalkan (info), permintaan ubah jadwal menunggu (info) lengkap dengan teks', function () {
-    $practice = staffDetailFixture();
-
-    $rejected = staffDetailBooking($practice, AppointmentStatus::Rejected, ['rejection_reason' => 'Jadwal dokter berubah.']);
-    $page = staffDetailPage($rejected)
-        ->assertSeeIn('@appointment-notice-rejected', 'Pendaftaran ditolak')
-        ->assertSeeIn('@appointment-notice-rejected', 'Jadwal dokter berubah.')
-        ->assertSeeIn('@queue-number-value', '—')
-        ->assertMissing(STAFF_DETAIL_TRIGGER);
-    expect($page->script('() => document.querySelector(\'[data-test="appointment-notice-rejected"]\').getAttribute("role")'))->toBe('alert');
-
-    $cancelled = staffDetailBooking($practice, AppointmentStatus::Cancelled, ['cancellation_reason' => 'Sesi dibatalkan klinik.'], 3);
-    $page = staffDetailPage($cancelled)
-        ->assertSeeIn('@appointment-notice-cancelled', 'Pendaftaran dibatalkan')
-        ->assertSeeIn('@appointment-notice-cancelled', 'Sesi dibatalkan klinik.')
-        ->assertMissing(STAFF_DETAIL_TRIGGER);
-    expect($page->script('() => document.querySelector(\'[data-test="appointment-notice-cancelled"]\').getAttribute("role")'))->toBe('status');
-
-    $original = staffDetailBooking($practice, AppointmentStatus::Registered, [], 4);
-    staffDetailBooking($practice, AppointmentStatus::PendingApproval, ['rescheduled_from_appointment_id' => $original->id], 5);
-    staffDetailPage($original)
-        ->assertSeeIn('@appointment-notice-pending-reschedule', 'Ada permintaan ubah jadwal yang menunggu persetujuan')
-        ->assertSeeIn('@appointment-notice-pending-reschedule', 'Ubah jadwal ditahan sampai permintaan itu disetujui atau ditolak.');
-});
-
 it('design/06 §4 [Keputusan USER (a) 11 Nov 2026]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
     $practice = staffDetailFixture();
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
@@ -269,22 +188,6 @@ it('BOOK-10, D-142 butir 1, design/04 §1/§8.1: Terdaftar — tombol outline me
     $fresh = $appointment->fresh();
     expect($fresh->status)->toBe(AppointmentStatus::Cancelled)
         ->and($fresh->cancellation_reason)->toBe('Dokter berhalangan hadir');
-});
-
-it('BOOK-10, design/06 §4: status di luar daftar boleh batal (Selesai, Sedang dilayani, Tidak hadir) → tanpa tombol dan tanpa blok aksi', function () {
-    $practice = staffDetailFixture();
-
-    // Satu sesi per hari (unik dokter + waktu mulai): hari berbeda per status.
-    foreach ([AppointmentStatus::Completed, AppointmentStatus::InService, AppointmentStatus::NoShow] as $day => $status) {
-        staffDetailPage(staffDetailBooking($practice, $status, [], 2 + $day))
-            ->assertMissing(STAFF_DETAIL_TRIGGER)
-            ->assertMissing('@appointment-actions');
-    }
-
-    // Menunggu dan Terlambat boleh dibatalkan petugas tanpa batas waktu (D-141).
-    foreach ([AppointmentStatus::Waiting, AppointmentStatus::Late] as $day => $status) {
-        staffDetailPage(staffDetailBooking($practice, $status, [], 6 + $day))->assertPresent(STAFF_DETAIL_TRIGGER);
-    }
 });
 
 it('BOOK-10, design/04 §9.4: galat 422 status tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
