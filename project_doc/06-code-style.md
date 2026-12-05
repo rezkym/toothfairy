@@ -527,7 +527,7 @@ Larangan di Mac [D-401]: **tidak** menjalankan suite penuh (`php artisan test` t
 ```bash
 php artisan test --parallel --processes=4 --testsuite=Unit,Feature
 php artisan test --testsuite=Concurrency
-php artisan test --parallel --processes=4 --testsuite=Browser --shard=i/3
+vendor/bin/pest --parallel --processes=4 --testsuite=Browser --shard=i/3   # Pest langsung, bukan artisan: artisan menyisipkan --runner paratest yang ditolak proses --list-tests milik --shard [D-403]
 ```
 
 Memori proses test diatur **1G** melalui `<ini name="memory_limit" value="1G"/>` di blok `<php>` pada `phpunit.xml` [D-101, keputusan user 9 Nov 2026], setelah suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser. Perintah Pest suite penuh **dua** [D-110, keputusan user 10 Nov 2026; menggantikan kalimat D-101 "tetap `php artisan test` tanpa opsi tambahan"]: suite paralel, lalu Concurrency serial terpisah (test-nya memakai database `toothfairy_poli_gigi_testing` persis). Paralel butuh izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` dan membuat database `..._test_{1..N}` (cara pakai dan batasan: `08-testing.md` §6). Tidak mengubah `php.ini` global atau kode vendor.

@@ -236,7 +236,13 @@ jobs:
   # Test Browser dibagi 3 shard dengan `--shard=i/3` [D-403]: tiap shard satu job
   # dengan runner 4 vCPU sendiri dan MySQL sendiri. Pest membagi per berkas test
   # (kelas), bergilir menurut urutan daftar, dan bisa digabung dengan --parallel
-  # (plugin Shard berjalan sebelum Parallel). Angka dari junit run 47496406665:
+  # (plugin Shard berjalan sebelum Parallel) bila dijalankan lewat vendor/bin/pest
+  # langsung, BUKAN lewat `php artisan test`: artisan menambah
+  # --runner=\Illuminate\Testing\ParallelRunner (opsi paratest) dan Shard.php
+  # meneruskannya ke proses anak `--list-tests` (Shard.php:191-209) yang memakai Pest
+  # biasa dan menolaknya ("Unknown option --runner"; run 47499183339). Database
+  # per proses (..._test_N) tetap disiapkan Laravel lewat Pest Parallel/Handlers/
+  # Laravel.php. Angka dari junit run 47496406665:
   # Browser = 2.767 dtk jumlah waktu per test (923 kasus, 92 berkas). Pembagian
   # bergilir yang sebenarnya (dari `--list-tests`): shard 1/2/3 = 336/302/285
   # kasus, ±980/809/978 dtk; dibagi P=4 proses ±245/202/245 dtk (±3,4-4,1 menit
@@ -358,7 +364,7 @@ jobs:
 
       - name: Test Browser (shard ${{ matrix.shard }}/3, paralel)
         run: >-
-          php artisan test --parallel --processes=4 --testsuite=Browser
+          vendor/bin/pest --parallel --processes=4 --testsuite=Browser
           --shard=${{ matrix.shard }}/3
           --log-junit storage/logs/junit-pest.xml
 
