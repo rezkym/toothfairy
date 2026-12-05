@@ -149,15 +149,17 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
 
         expect(inService?.className).toContain('bg-primary-soft');
         expect(late?.className).not.toContain('bg-primary-soft');
-        // brand-solid = isian --primary teks putih; warning = --warning-soft (ui/badge, design/04 §5).
+        // Tone badge (ui/badge, design/04 §5.1): sedang diperiksa = brand-solid, terlambat = warning.
         expect(
             inService
                 ?.querySelector('[data-slot="badge"]')
                 ?.getAttribute('data-tone'),
         ).toBe('brand-solid');
-        expect(late?.querySelector('[data-slot="badge"]')?.className).toContain(
-            'bg-warning-soft',
-        );
+        expect(
+            late
+                ?.querySelector('[data-slot="badge"]')
+                ?.getAttribute('data-tone'),
+        ).toBe('warning');
     });
 
     it('ponsel: tabel menjadi daftar (thead hanya pembaca layar di bawah 768px)', () => {
