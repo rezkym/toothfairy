@@ -17,24 +17,17 @@ it('design/07 §5: judul tab login = "{h1} · Klinik Gigi Dr. Edrizal"', functio
         ->and($page->script('() => document.title'))->toBe($h1.' · '.PAGE_TITLE_SUFFIX);
 });
 
-it('design/07 §5: judul tab profil = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
-    test()->actingAs(User::factory()->withCurrentConsent()->create());
-
-    $page = visit('/settings/profile')->resize(1440, 900)->refresh()->assertTitleContains('Profil')->assertNoJavaScriptErrors();
-
-    $h1 = $page->script('() => document.querySelector("main h1").textContent.trim()');
-
-    expect($h1)->toBe('Profil')
-        ->and($page->script('() => document.title'))->toBe($h1.' · '.PAGE_TITLE_SUFFIX);
-});
-
-it('design/07 §5: judul tab anggota keluarga = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
+// Profil dan anggota keluarga memakai satu pengguna pasien dan satu kunjungan (`navigate` memuat halaman kedua); judul diperiksa per halaman.
+it('design/07 §5: judul tab profil dan anggota keluarga = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
     test()->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
 
-    $page = visit('/family-members')->resize(1440, 900)->refresh()->assertTitleContains('Anggota keluarga')->assertNoJavaScriptErrors();
+    $page = null;
+    foreach (['/settings/profile' => 'Profil', '/family-members' => 'Anggota keluarga'] as $url => $title) {
+        $page = ($page === null ? visit($url)->resize(1440, 900)->refresh() : $page->navigate($url))->assertTitleContains($title)->assertNoJavaScriptErrors();
 
-    $h1 = $page->script('() => document.querySelector("main h1").textContent.trim()');
+        $h1 = $page->script('() => document.querySelector("main h1").textContent.trim()');
 
-    expect($h1)->toBe('Anggota keluarga')
-        ->and($page->script('() => document.title'))->toBe($h1.' · '.PAGE_TITLE_SUFFIX);
+        expect($h1)->toBe($title, $url)
+            ->and($page->script('() => document.title'))->toBe($h1.' · '.PAGE_TITLE_SUFFIX, $url);
+    }
 });
