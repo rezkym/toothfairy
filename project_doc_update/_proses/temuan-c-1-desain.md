@@ -18,7 +18,7 @@
 - Rekomendasi: (a), agar kode dan test produksi memandu pembaca ke pola D-304 yang memang dipakai.
 - Dampak bila dibiarkan: pemakaian kembali primitif tersebut dapat membawa teks lama ke tabel baru.
 - Asal & tujuan: P1-02 + P2-01 → `design/04-components/04-data-table.md` dan `design/05-ux-writing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a); D-420)
 
 ### T-C002 — Aturan keadaan kosong bertentangan dengan animasi Data Table
 - Dokumen lama & bagian: `project_doc/design/04-components.md` §7.1, §7.1a dan §10 (baris 226–231, 514–520), serta `project_doc/10-decision-log.md` §1 D-305 (baris 337).
@@ -29,7 +29,7 @@
 - Rekomendasi: (a), karena keputusan D-305 dan implementasi sudah sejalan.
 - Dampak bila dibiarkan: pengembang dapat menghapus animasi tabel atau memasangnya pada semua keadaan kosong.
 - Asal & tujuan: P1-07 → `design/04-components/05-overlays-feedback.md` dan `design/04-components/04-data-table.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a); D-421)
 
 ### T-C003 — Komponen kit memuat ukuran tetap yang ditulis langsung
 - Dokumen lama & bagian: `project_doc/06-code-style.md` §C6 (baris 458–464) dan `project_doc/design/README.md` §Aturan (baris 17–19).
@@ -40,7 +40,7 @@
 - Rekomendasi: (a), lalu (b) jika hasil cek visual menunjukkan ukuran tertentu memang harus dipertahankan.
 - Dampak bila dibiarkan: ukuran sumber ganda dapat berbeda ketika skala desain berubah.
 - Asal & tujuan: P1-05 → `design/02-design-tokens.md`, `design/03-layout-navigation.md`, `design/04-components/01-buttons-forms.md`, `design/04-components/05-overlays-feedback.md` dan `05-code-style.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a), lalu (b) bila cek visual menuntut; D-423)
 
 ### T-C004 — Aturan warna dan ukuran untuk PDF belum ditentukan
 - Dokumen lama & bagian: `project_doc/design/README.md` §Aturan (baris 17–19), `project_doc/design/06-screens.md` §5 (baris 85) dan `project_doc/design/07-ux-writing-accessibility.md` §2 (baris 48).
@@ -51,7 +51,7 @@
 - Rekomendasi: (a), agar kedua ekspor memakai acuan cetak yang dapat diperiksa pengguna.
 - Dampak bila dibiarkan: template PDF berikutnya dapat memakai ukuran atau warna yang berbeda tanpa keputusan desain.
 - Asal & tujuan: P1-03 → `design/02-design-tokens.md`, `domains/10-reports-audit/ui.md` dan milik B: `domains/06-clinical-records/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a); D-424)
 
 ### T-C005 — Varian dan rel sidebar kit tanpa pemakai produksi
 - Dokumen lama & bagian: `SOUL.md` §A1 (baris 25), `project_doc/design/04-components.md` §1 dan §5 (baris 17–25, 118–136), `project_doc/design/07-ux-writing-accessibility.md` §2 (baris 50) dan `project_doc/06-code-style.md` §C6 (baris 464).
@@ -62,7 +62,7 @@
 - Rekomendasi: (a), dengan menjaga varian bawaan Badge dan penanda jenis yang masih dipakai.
 - Dampak bila dibiarkan: kode baru dapat memakai kembali nama aksesibel Inggris atau varian yang belum punya ketentuan tampilan proyek.
 - Asal & tujuan: P1-10 + P2-07 → `design/03-layout-navigation.md`, `design/04-components/01-buttons-forms.md`, `design/04-components/02-cards-alerts-badges.md` dan `design/05-ux-writing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a); D-422)
 
 ### T-C006 — Animasi tinggi odontogram memakai durasi dan kurva lokal
 - Dokumen lama & bagian: `project_doc/design/02-design-tokens.md` §10 dan §13 (baris 273–278, 332–334) dan `project_doc/06-code-style.md` §C2 (baris 420–422).
@@ -73,7 +73,7 @@
 - Rekomendasi: (a), agar transisi tinggi memiliki rujukan gerak yang sama dengan komponen odontogram lain.
 - Dampak bila dibiarkan: penyesuaian kurva atau durasi odontogram dapat melewatkan transisi tinggi.
 - Asal & tujuan: P1-11 → `design/02-design-tokens.md` dan `domains/07-odontogram/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a); D-425)
 
 ### T-C007 — Notasi Tailwind berbasis skala dan rumus tata letak belum tercakup
 - Dokumen lama & bagian: `project_doc/design/02-design-tokens.md` §6.2 dan §7 (baris 118–132, 167–183), `project_doc/06-code-style.md` §C6 (baris 458–462).
@@ -84,4 +84,4 @@
 - Rekomendasi: (a), agar pola berulang punya rujukan yang jelas, dengan (c) bila kelas standar memberi tata letak yang setara.
 - Dampak bila dibiarkan: peninjau dapat menganggap semua tanda kurung siku melanggar aturan atau menerima ukuran tetap yang ditulis langsung.
 - Asal & tujuan: P1-12 → `design/02-design-tokens.md` dan `05-code-style.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a), dengan (c) bila kelas standar setara; D-426)

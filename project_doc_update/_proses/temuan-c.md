@@ -11,13 +11,13 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 
 | Nomor | Judul | Berkas | Status |
 |---|---|---|---|
-| T-C001 | Teks paginasi lama masih tersimpan di primitif kit dan test | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Menunggu user |
-| T-C002 | Aturan keadaan kosong bertentangan dengan animasi Data Table | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Menunggu user |
-| T-C003 | Komponen kit memuat ukuran tetap yang ditulis langsung | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Menunggu user |
-| T-C004 | Aturan warna dan ukuran untuk PDF belum ditentukan | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Menunggu user |
-| T-C005 | Varian dan rel sidebar kit tanpa pemakai produksi | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Menunggu user |
-| T-C006 | Animasi tinggi odontogram memakai durasi dan kurva lokal | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Menunggu user |
-| T-C007 | Notasi Tailwind berbasis skala dan rumus tata letak belum tercakup | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Menunggu user |
+| T-C001 | Teks paginasi lama masih tersimpan di primitif kit dan test | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
+| T-C002 | Aturan keadaan kosong bertentangan dengan animasi Data Table | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
+| T-C003 | Komponen kit memuat ukuran tetap yang ditulis langsung | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
+| T-C004 | Aturan warna dan ukuran untuk PDF belum ditentukan | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
+| T-C005 | Varian dan rel sidebar kit tanpa pemakai produksi | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
+| T-C006 | Animasi tinggi odontogram memakai durasi dan kurva lokal | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
+| T-C007 | Notasi Tailwind berbasis skala dan rumus tata letak belum tercakup | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
 | T-C008 | Standar aksesibilitas: tetap WCAG 2.1 AA atau naik ke WCAG 2.2 AA | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C009 | Ambang tata letak menu bagian pasien berbeda di glosarium | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C010 | Walk-in mempunyai dua tombol Cari dengan konteks berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
