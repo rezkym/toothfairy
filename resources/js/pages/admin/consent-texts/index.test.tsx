@@ -141,4 +141,3 @@ describe('admin/consent-texts/index (D-255)', () => {
         ).toBe('Buat versi baru');
     });
 });
-

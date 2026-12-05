@@ -83,6 +83,68 @@ describe('ToothConditionTable (D-255)', () => {
     });
 });
 
+describe('ToothConditionTable isi baris (dipindah dari Browser, D-402)', () => {
+    it('ODONTO-02, D-215: baris terisi memuat kode, label, simbol, hex, badge Aktif, dan tombol Ubah bernama label', () => {
+        render(
+            <ToothConditionTable
+                emptyState={null}
+                conditions={[
+                    condition({
+                        label: 'Karies (berlubang)',
+                        symbol: 'KRS',
+                        color: '#D97706',
+                    }),
+                ]}
+                onEdit={vi.fn()}
+            />,
+        );
+        const row = document.querySelector<HTMLElement>(
+            '[data-test="tooth-condition-3"]',
+        );
+
+        expect(row?.textContent).toContain('caries');
+        expect(row?.textContent).toContain('Karies (berlubang)');
+        expect(row?.textContent).toContain('KRS');
+        expect(row?.textContent).toContain('#D97706');
+        expect(row?.querySelector('[data-slot="badge"]')?.textContent).toBe(
+            'Aktif',
+        );
+        expect(
+            document
+                .querySelector('[data-test="edit-tooth-condition-3"]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Ubah Karies (berlubang)');
+        expect(
+            row
+                ?.querySelector('[data-test="tooth-condition-swatch"]')
+                ?.getAttribute('style'),
+        ).toContain('#D97706');
+    });
+
+    it('ODONTO-02, D-215: baris nonaktif tanpa simbol dan warna = dua "Belum diatur", tanpa kotak warna, badge Nonaktif', () => {
+        render(
+            <ToothConditionTable
+                emptyState={null}
+                conditions={[
+                    condition({ id: 4, code: 'filling', is_active: false }),
+                ]}
+                onEdit={vi.fn()}
+            />,
+        );
+        const row = document.querySelector<HTMLElement>(
+            '[data-test="tooth-condition-4"]',
+        );
+
+        expect(row?.textContent?.match(/Belum diatur/g)?.length).toBe(2);
+        expect(
+            row?.querySelector('[data-test="tooth-condition-swatch"]'),
+        ).toBeNull();
+        expect(row?.querySelector('[data-slot="badge"]')?.textContent).toBe(
+            'Nonaktif',
+        );
+    });
+});
+
 describe('ToothConditionTable kosong tetap berbentuk tabel (D-273)', () => {
     it('judul enam kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
         render(

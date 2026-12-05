@@ -269,7 +269,9 @@ describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
 
         expect(chips).toEqual(['Dokter', 'Asisten', 'Pasien']);
         expect(cell(6, 'roles').textContent).toBe('—');
-        expect(cell(6, 'roles').querySelector('[data-slot="badge"]')).toBeNull();
+        expect(
+            cell(6, 'roles').querySelector('[data-slot="badge"]'),
+        ).toBeNull();
         expect(cell(8, 'roles').textContent).toBe('Pasien');
     });
 

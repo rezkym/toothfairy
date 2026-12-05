@@ -45,11 +45,7 @@ afterEach(() => {
 
 function renderSheet() {
     return render(
-        <UserSheet
-            open
-            onOpenChange={() => {}}
-            onCloseAutoFocus={() => {}}
-        />,
+        <UserSheet open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />,
     );
 }
 
@@ -68,9 +64,9 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
         expect(text('label[for="name"]')).toBe('Nama lengkap');
         expect(text('label[for="phone"]')).toBe('Nomor HP');
         expect(text('#phone-help')).toBe('Contoh: 0812 3456 7890');
-        expect(document.querySelector('#phone')?.getAttribute('inputmode')).toBe(
-            'tel',
-        );
+        expect(
+            document.querySelector('#phone')?.getAttribute('inputmode'),
+        ).toBe('tel');
         expect(
             screen.getByText('Pengguna baru akan berperan sebagai Asisten.'),
         ).not.toBeNull();
@@ -89,7 +85,9 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
     it('design/04 §2.1: tanpa galat, field tidak ditandai invalid dan hanya menunjuk bantuan', () => {
         renderSheet();
 
-        expect(document.querySelector('#name')?.getAttribute('aria-invalid')).toBeNull();
+        expect(
+            document.querySelector('#name')?.getAttribute('aria-invalid'),
+        ).toBeNull();
         expect(
             document.querySelector('#phone')?.getAttribute('aria-describedby'),
         ).toBe('phone-help');
@@ -104,9 +102,9 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
 
         expect(text('#name-error')).toBe('Nama lengkap wajib diisi.');
         expect(text('#phone-error')).toBe('Nomor HP wajib diisi.');
-        expect(document.querySelector('#name')?.getAttribute('aria-invalid')).toBe(
-            'true',
-        );
+        expect(
+            document.querySelector('#name')?.getAttribute('aria-invalid'),
+        ).toBe('true');
         expect(
             document.querySelector('#name')?.getAttribute('aria-describedby'),
         ).toBe('name-error');

@@ -129,7 +129,8 @@ describe('admin/audit-log (OPS-05, D-219)', () => {
         renderPage([]);
 
         expect(
-            document.querySelector('[data-test="audit-log-empty"]')?.textContent,
+            document.querySelector('[data-test="audit-log-empty"]')
+                ?.textContent,
         ).toBe('Belum ada catatan audit.');
     });
 
@@ -142,7 +143,8 @@ describe('admin/audit-log (OPS-05, D-219)', () => {
         });
 
         expect(
-            document.querySelector('[data-test="audit-log-empty"]')?.textContent,
+            document.querySelector('[data-test="audit-log-empty"]')
+                ?.textContent,
         ).toBe(
             'Tidak ada catatan yang cocok. Periksa filter atau pilih Semua jenis log.',
         );

@@ -332,7 +332,12 @@ describe('urut kolom (D-265)', () => {
     // Dipindah dari Browser (D-402), D-265: siklus klik judul Pengguna dari tiap keadaan — tanpa urutan → menaik → menurun → tanpa urutan —
     // dan `aria-sort` kolom mengikuti URL (ascending, descending, none).
     it.each([
-        ['tanpa urutan', '/admin/audit-log', 'none', { sort: 'causer', direction: 'asc' }],
+        [
+            'tanpa urutan',
+            '/admin/audit-log',
+            'none',
+            { sort: 'causer', direction: 'asc' },
+        ],
         [
             'menaik',
             '/admin/audit-log?sort=causer&direction=asc',

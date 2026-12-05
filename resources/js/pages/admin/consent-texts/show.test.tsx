@@ -101,9 +101,9 @@ describe('admin/consent-texts/show (OPS-09, D-217)', () => {
     it('versi aktif: editor dan pratinjau terisi dari versi ini, Simpan nonaktif dengan alasannya, tanpa tombol Aktifkan', () => {
         renderShow(ACTIVE);
 
-        expect((document.getElementById('title') as HTMLInputElement).value).toBe(
-            'Judul Versi Dua',
-        );
+        expect(
+            (document.getElementById('title') as HTMLInputElement).value,
+        ).toBe('Judul Versi Dua');
         expect(
             (document.getElementById('body') as HTMLTextAreaElement).value,
         ).toBe(ACTIVE.body);
