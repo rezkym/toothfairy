@@ -63,8 +63,6 @@ it('D-281: merek publik teks nama klinik tanpa ikon, tidak terpotong, nama palin
             'registerText' => 'Daftar akun',
         ], "lebar {$width}");
 
-        $page->screenshot(filename: "d281-publik-{$width}");
-
         $page->keys('html > body', 'Tab');
         $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
         expect($page->script("() => document.activeElement.getAttribute('href')"))->toBe('/', "lebar {$width}");
