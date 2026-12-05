@@ -183,6 +183,28 @@ describe('patient/follow-ups/index (D-255)', () => {
         ).toBe('Daftar ke dokter');
     });
 
+    it('design/06 §3 `patient/follow-ups/index` [D-36, D-192 a/b]: tab "Kontrol" aktif (aria-current="page") di halaman Kontrol; tab "Kunjungan" tanpa aria-current menuju Riwayat', () => {
+        render(
+            <FollowUpIndex
+                followUps={singlePage([patientFollowUp()])}
+                filters={{ q: null }}
+            />,
+        );
+
+        const tabs = document.querySelector<HTMLElement>(
+            '[data-test="patient-history-tabs"]',
+        )!;
+        const current = tabs.querySelectorAll('a[aria-current="page"]');
+        expect(current).toHaveLength(1);
+        expect(current[0].textContent).toBe('Kontrol');
+
+        const visits = [...tabs.querySelectorAll('a')].find(
+            (tab) => tab.textContent === 'Kunjungan',
+        )!;
+        expect(visits.hasAttribute('aria-current')).toBe(false);
+        expect(visits.getAttribute('href')).toBe('/visits');
+    });
+
     it('D-287, D-289: kolom cari anggota/dokter/cabang mengirim q (Enter); tombol utama tetap ada', () => {
         render(
             <FollowUpIndex
