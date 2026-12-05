@@ -126,6 +126,16 @@ describe('staff/patients/index (D-255)', () => {
         ).toBeNull();
     });
 
+    it('design/06 §4, AUTH-18: judul tab "Pasien", h1 "Pasien", label "Cari pasien" dan placeholder kolom cari', () => {
+        renderPage(null, [SITI]);
+
+        expect(document.querySelector('title')?.textContent).toBe('Pasien');
+        expect(document.querySelector('h1')?.textContent).toBe('Pasien');
+        expect(
+            screen.getByLabelText('Cari pasien').getAttribute('placeholder'),
+        ).toBe('Nama, nomor HP, No. RM, atau NIK');
+    });
+
     it('D-291, D-294: lebih dari satu halaman: paginasi, rentang "1–10 dari 32" di baris bawah, tombol berikutnya memanggil router.get', () => {
         renderPage(null, [SITI], meta(32, 4));
 
@@ -239,6 +249,11 @@ describe('staff/patients/index (D-255)', () => {
         expect(
             screen.getByLabelText('Cari pasien').getAttribute('aria-invalid'),
         ).toBe('true');
+        expect(
+            screen
+                .getByLabelText('Cari pasien')
+                .getAttribute('aria-describedby'),
+        ).toBe('patient-search-error');
     });
 
     it('D-265: tabel Data Table, kolom Pasien dapat diurutkan di server dan tanpa kotak pilih (D-271 (4))', () => {
