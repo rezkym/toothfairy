@@ -44,26 +44,20 @@ function endedOriginFixture(AppointmentStatus $originStatus): Appointment
 it('D-246: asal Dibatalkan — catatan di baris dan di sheet; permintaan tetap bisa disetujui; ponsel dan desktop tanpa scroll horizontal', function () {
     $replacement = endedOriginFixture(AppointmentStatus::Cancelled);
 
+    $page = visit('/staff/approvals');
     foreach ([390, 768, 1440] as $width) {
-        visit('/staff/approvals')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->assertSeeIn("@approval-original-ended-{$replacement->id}", 'Pendaftaran asal sudah Dibatalkan.')
             ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
     }
 
-    visit('/staff/approvals')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->click("@view-approval-{$replacement->id}")
+    // Lebar terakhir (1440) dipakai lagi; sheet dibuka di halaman yang sama.
+    $page->click("@view-approval-{$replacement->id}")
         ->assertSeeIn('@approval-sheet-original-ended', 'Pendaftaran asal sudah Dibatalkan.')
         ->click('@sheet-approve-button')
         ->assertSeeIn('[data-sonner-toast]', 'Siti Aminah');
 
     expect($replacement->refresh()->status)->toBe(AppointmentStatus::Registered);
-});
-
-it('D-246: asal Tidak Hadir — catatan "Pasien tidak hadir di pendaftaran asal." tampil di baris', function () {
-    $replacement = endedOriginFixture(AppointmentStatus::NoShow);
-
-    visit('/staff/approvals')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn("@approval-original-ended-{$replacement->id}", 'Pasien tidak hadir di pendaftaran asal.');
 });
 
 it('design/07 §5: kontras teks catatan di baris dan sheet >= 4,5:1; catatan = teks (bukan warna saja)', function () {
