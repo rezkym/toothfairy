@@ -80,7 +80,7 @@ it('D-252, DL-49, D-47, D-281, D-46, D-278 (3) K1: kerangka auth 1440/768/390/36
                 ->and($page->script(authShellStyle(AUTH_CARD, 'borderTopLeftRadius')))->toBe('16px', "lebar {$width}")
                 ->and($page->script(authShellStyle(AUTH_CARD, 'borderTopWidth')))->toBe('1px', "lebar {$width}")
                 ->and($page->script(authShellHexOf(AUTH_CARD, 'borderTopColor')))->toBe('#EBEBEA', "lebar {$width}")
-                ->and($page->script(authShellStyle(AUTH_CARD, 'boxShadow')))->toMatch('/^(none|(rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(, )?)+)$/')
+                ->and(preg_match('/^(none|(rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(, )?)+)$/', $page->script(authShellStyle(AUTH_CARD, 'boxShadow'))))->toBe(1, "lebar {$width}: tanpa bayangan")
                 ->and($page->script(authShellStyle(AUTH_CARD, 'paddingLeft')))->toBe('20px', "lebar {$width}")
                 ->and($page->script(authShellStyle(AUTH_CARD.' h1', 'fontSize')))->toBe('24px', "lebar {$width}")
                 ->and($page->script(authShellStyle(AUTH_CARD.' h1', 'fontWeight')))->toBe('600', "lebar {$width}")
