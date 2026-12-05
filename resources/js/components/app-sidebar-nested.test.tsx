@@ -331,6 +331,45 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
     );
 });
 
+// Pasien di desktop (pindahan dari `PatientSidebarTest` Browser, D-402): menu aktif mengikuti halaman. DL-57 (a), D-137, D-262.
+describe('AppSidebar item aktif menu Pasien (DL-57 a, D-137, D-262)', () => {
+    it('DL-49, D-47, D-137: /dashboard → Beranda (menuju /dashboard) satu-satunya item aktif; item Dashboard tidak ada', () => {
+        mocks.url = '/dashboard';
+        renderSidebar(PATIENT);
+
+        expect(navTest('nav-patient-home')?.getAttribute('href')).toBe(
+            '/dashboard',
+        );
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-sidebar="menu-button"][data-active="true"]',
+                ),
+            ].map((element) => element.getAttribute('data-test')),
+        ).toEqual(['nav-patient-home']);
+        expect(navTest('nav-dashboard')).toBeNull();
+    });
+
+    it('DL-57 (a): /family-members → Keluarga (satu kali, menuju /family-members) satu-satunya item aktif', () => {
+        mocks.url = '/family-members';
+        renderSidebar(PATIENT);
+
+        expect(
+            document.querySelectorAll('[data-test="nav-family-members"]'),
+        ).toHaveLength(1);
+        expect(navTest('nav-family-members')?.getAttribute('href')).toBe(
+            '/family-members',
+        );
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-sidebar="menu-button"][data-active="true"]',
+                ),
+            ].map((element) => element.getAttribute('data-test')),
+        ).toEqual(['nav-family-members']);
+    });
+});
+
 describe('AppSidebar judul grup (D-262: grup berisi satu item tingkat atas tanpa judul)', () => {
     it.each([
         ['Pasien', PATIENT, ['Pasien']],

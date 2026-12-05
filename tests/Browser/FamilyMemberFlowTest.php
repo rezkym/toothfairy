@@ -7,6 +7,8 @@ use App\Models\User;
 /**
  * AUTH-16, AUTH-18; halaman `patient/family-members/index` (design/06 §3, teks D-71),
  * daftar baris design/04 §7.2, sheet design/04 §8.2, field design/04 §2.1, kontrak D-70.
+ * Isi halaman (judul, h1, tombol, baris, state kosong, label dan nilai sheet) dibuktikan Vitest
+ * `pages/patient/family-members/index.test.tsx` [D-402]; di sini hanya alur simpan ke server, galat, fokus, dan ukuran.
  */
 function familyOwner(): User
 {
@@ -26,60 +28,6 @@ function familyPage(int $width = 1440): mixed
 {
     return visit('/family-members')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
-
-it('AUTH-16, D-71: h1, judul halaman, tombol utama, dan baris diri sendiri', function () {
-    $self = familySelf(familyOwner());
-
-    familyPage()
-        ->assertTitleContains('Anggota keluarga')
-        ->assertScript('document.querySelector("main h1").textContent', 'Anggota keluarga')
-        ->assertSeeIn('@add-family-member-button', 'Tambah anggota')
-        ->assertSeeIn("@family-member-{$self->id}", 'Siti Aminah')
-        ->assertSeeIn("@family-member-{$self->id}", 'Diri sendiri')
-        ->assertSeeIn("@family-member-{$self->id}", 'SA')
-        ->assertSeeIn("[data-test=\"family-member-{$self->id}\"] [data-slot=\"badge\"]", $self->medical_record_number)
-        ->assertDontSeeIn("@family-member-{$self->id}", 'Lahir');
-});
-
-it('AUTH-16, design/06 §3: hanya diri sendiri menampilkan kalimat state kosong', function () {
-    familyOwner();
-
-    familyPage()->assertSee('Tambahkan anggota keluarga agar bisa didaftarkan dari akun ini.');
-});
-
-it('AUTH-16, design/06 §3: anggota tampil dengan label hubungan server dan tanggal lahir ringkas, tanpa state kosong', function () {
-    $owner = familyOwner();
-    $member = Patient::factory()->create([
-        'account_user_id' => $owner->id, 'name' => 'Budi Santoso',
-        'relationship_to_account' => FamilyRelationship::Child, 'birth_date' => '2010-06-08',
-    ]);
-
-    familyPage()
-        ->assertSeeIn("@family-member-{$member->id}", 'Budi Santoso')
-        ->assertSeeIn("@family-member-{$member->id}", 'Anak')
-        ->assertSeeIn("@family-member-{$member->id}", 'Lahir 8 Jun 2010')
-        ->assertSeeIn("@family-member-{$member->id}", $member->medical_record_number)
-        ->assertDontSee('Tambahkan anggota keluarga agar bisa didaftarkan dari akun ini.');
-});
-
-it('AUTH-16, D-71: sheet tambah berisi judul, field opsional bertanda, dan tombol Simpan + Kembali', function () {
-    familyOwner();
-
-    familyPage()
-        ->click('@add-family-member-button')
-        ->assertSeeIn('[role="dialog"]', 'Tambah anggota keluarga')
-        ->assertSeeIn('label[for="name"]', 'Nama lengkap')
-        ->assertDontSeeIn('label[for="name"]', '(opsional)')
-        ->assertSeeIn('label[for="relationship_to_account"]', 'Hubungan keluarga (opsional)')
-        ->assertSeeIn('label[for="nik"]', 'NIK (opsional)')
-        ->assertSeeIn('label[for="birth_date"]', 'Tanggal lahir (opsional)')
-        ->assertSeeIn('label[for="gender"]', 'Jenis kelamin (opsional)')
-        ->assertSeeIn('label[for="address"]', 'Alamat (opsional)')
-        ->assertAttribute('#birth_date', 'type', 'date')
-        ->assertSeeIn('@save-family-member-button', 'Simpan')
-        ->assertSeeIn('@cancel-family-member-button', 'Kembali')
-        ->assertSeeIn('[role="dialog"] button .sr-only', 'Tutup');
-});
 
 it('AUTH-16, TC-39 bagian data: tambah anggota menampilkan toast, baris baru, dan No. RM', function () {
     $owner = familyOwner();
@@ -118,32 +66,6 @@ it('AUTH-16, design/04 §2.1: galat tampil di bawah field dengan aria-describedb
         ->assertNoJavaScriptErrors();
 
     expect(Patient::query()->where('account_user_id', $owner->id)->count())->toBe(1);
-});
-
-it('AUTH-18, D-71: menu baris membuka sheet "Lengkapi identitas {nama}" berisi nilai saat ini', function () {
-    $owner = familyOwner();
-    $member = Patient::factory()->create([
-        'account_user_id' => $owner->id, 'name' => 'Budi Santoso', 'relationship_to_account' => FamilyRelationship::Child,
-        'nik' => '0012345678901234', 'birth_date' => '2010-06-08', 'gender' => 'male', 'address' => 'Alamat lama',
-    ]);
-
-    familyPage()
-        ->assertAttribute("@family-member-menu-{$member->id}", 'aria-label', 'Menu Budi Santoso')
-        ->click("@family-member-menu-{$member->id}")
-        ->click('Lengkapi identitas')
-        ->assertSeeIn('[role="dialog"]', 'Lengkapi identitas Budi Santoso')
-        ->assertSeeIn('[role="dialog"]', $member->medical_record_number)
-        ->assertMissing('#name')
-        ->assertSeeIn('label[for="nik"]', 'NIK (opsional)')
-        ->assertSeeIn('label[for="birth_date"]', 'Tanggal lahir (opsional)')
-        ->assertSeeIn('label[for="gender"]', 'Jenis kelamin (opsional)')
-        ->assertSeeIn('label[for="address"]', 'Alamat (opsional)')
-        ->assertValue('#nik', '0012345678901234')
-        ->assertValue('#birth_date', '2010-06-08')
-        ->assertSeeIn('#gender', 'Laki-laki')
-        ->assertValue('#address', 'Alamat lama')
-        ->assertSeeIn('@save-identity-button', 'Simpan')
-        ->assertSeeIn('@cancel-identity-button', 'Kembali');
 });
 
 it('AUTH-18, D-70: menyimpan identitas menampilkan toast dan mengubah data pasien', function () {

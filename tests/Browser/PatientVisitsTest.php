@@ -5,7 +5,6 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
-use App\Models\FollowUp;
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordVisibility;
 use App\Models\OdontogramEntry;
@@ -17,18 +16,17 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * MED-07, MED-11, FILE-05, ODONTO-07, PRD §11.1 Riwayat kunjungan; halaman `patient/visits/index` dan `patient/visits/show`
- * (design/06 §3) — MT-T6.9-02, D-192: tab tautan `Kunjungan | Kontrol` (juga di `patient/follow-ups/index` [D-36]), chip
- * anggota keluarga, daftar baris, kosong; detail = kartu field terlihat saja, odontogram hanya-baca bila terlihat, lampiran
- * terlihat + "Unduh", jadwal kontrol; field tersembunyi dan catatan internal tidak ada di DOM (design/07 §6); menu "Riwayat"
- * sidebar desktop + bottom nav (design/03 §2.1/§3); keyboard D-114; K1 390/768/1440. Kontrak HTTP (izin, whitelist, filter
- * 404, urutan) sudah dibuktikan `tests/Feature/Patient/VisitHistoryPrivacyTest.php`; isi komponen per elemen di Vitest
- * `resources/js/components/visits-history/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * MED-07, MED-11, MED-12, FILE-05, ODONTO-07, PRD §11.1 Riwayat kunjungan; halaman `patient/visits/index` dan `patient/visits/show`
+ * (design/06 §3) — D-192, D-194. Isi halaman (judul, h1, tab, chip, baris, kosong, kartu field, odontogram, lampiran, kontrol,
+ * alert MED-12, data tersembunyi tidak ada di DOM) dibuktikan Vitest `pages/patient/visits/{index,show}.test.tsx` dan komponen
+ * `components/visits-history/*.test.tsx` [D-402]; kontrak HTTP (izin, whitelist, filter 404, urutan) oleh
+ * `tests/Feature/Patient/VisitHistoryPrivacyTest.php`. Di sini hanya yang butuh browser: keyboard D-114 dan K1 390/768/1440.
  */
 // D-289: wadah `patient-visits` kini `<table>` (dulu `<ul>`), baris `<tr>` dengan `data-test` lama `patient-visit-{id}`.
 const VISIT_LIST = '[data-test="patient-visits"]';
 const HISTORY_TABS = '[data-test="patient-history-tabs"]';
 const MEMBER_CHIPS = '[data-test="family-member-chips"]';
+const VISIT_NOTICE = '[data-test="patient-visit-info-notice"]';
 
 /**
  * Pemilik "Budi Pemilik" + anak "Dodi Pemilik"; "drg. Rina Wijaya" di Cabang Utama (WIB). Kunjungan Budi 10 Nov 2036 10.00
@@ -78,109 +76,6 @@ function patientVisitsPage(string $path = '/visits', int $width = 1440): mixed
 {
     return visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
-
-it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f], D-289: judul, h1, tab tautan Kunjungan aktif, chip anggota, baris tabel seluruh keluarga urut server; chip menyaring; baris membuka detail; menu "Riwayat" aktif', function () {
-    [, $self, $child, $mine, $childVisit] = patientVisitsFixture();
-
-    $page = patientVisitsPage()
-        ->assertTitleContains('Riwayat kunjungan')
-        ->assertScript("document.querySelector('main h1').textContent", 'Riwayat kunjungan')
-        ->assertSeeIn(HISTORY_TABS.' a[aria-current="page"]', 'Kunjungan')
-        ->assertAttribute(HISTORY_TABS.' a:not([aria-current])', 'href', '/follow-ups')
-        ->assertSeeIn(MEMBER_CHIPS.' a[aria-current="page"]', 'Semua')
-        ->assertSeeIn("@patient-visit-{$mine->id}", 'Budi Pemilik')
-        ->assertSeeIn("@patient-visit-{$mine->id}", 'Senin, 10 November 2036')
-        // D-289: dokter dan cabang kini dua sel (dulu satu baris "drg. Rina Wijaya · Cabang Utama").
-        ->assertSeeIn("[data-test=\"patient-visit-{$mine->id}\"] td:nth-child(3)", 'drg. Rina Wijaya')
-        ->assertSeeIn("[data-test=\"patient-visit-{$mine->id}\"] td:nth-child(4)", 'Cabang Utama')
-        ->assertSeeIn("@patient-visit-{$childVisit->id}", 'Dodi Pemilik')
-        ->assertSeeIn("@patient-visit-{$childVisit->id}", 'Rabu, 1 Oktober 2036')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-patient-visits');
-
-    expect($page->script('() => [...document.querySelectorAll(\''.VISIT_LIST.' tbody tr\')].map((row) => row.dataset.test)'))
-        ->toBe(["patient-visit-{$mine->id}", "patient-visit-{$childVisit->id}"])
-        ->and($page->script('() => [...document.querySelectorAll(\''.MEMBER_CHIPS.' a\')].map((a) => a.textContent.trim())'))
-        ->toBe(['Semua', 'Budi Pemilik', 'Dodi Pemilik'])
-        // Tanpa tombol utama (design/06 §3 Aksi utama "—"). D-289: tombol aksi "Lihat" kini di kolom baris tabel dan tombol paginasi `« ‹ › »` (D-304, tombol outline) tidak dihitung.
-        ->and($page->script('() => [...document.querySelectorAll(\'main [data-slot="button"]\')].filter((button) => !button.closest(\'form[role="search"]\') && !button.closest(\'tbody\') && !button.closest(\'[data-slot="pagination"]\')).length'))->toBe(0);
-
-    $page->click(MEMBER_CHIPS.' a:has-text("Dodi Pemilik")')
-        ->assertScript('window.location.search', "?patient={$child->id}")
-        ->assertSeeIn(MEMBER_CHIPS.' a[aria-current="page"]', 'Dodi Pemilik')
-        ->assertPresent("@patient-visit-{$childVisit->id}")
-        ->assertMissing("@patient-visit-{$mine->id}");
-
-    $page->click("[data-test=\"patient-visit-{$childVisit->id}\"] a")->assertPathIs("/visits/{$childVisit->id}")
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-patient-visits');
-    expect($self->id)->not->toBe($child->id);
-});
-
-it('design/04 §10, design/06 §3 [D-192 c/f], D-273, D-289: akun satu anggota tanpa kunjungan → "Belum ada riwayat kunjungan." di satu baris tabel, tanpa chip', function () {
-    test()->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
-
-    patientVisitsPage()
-        ->assertSeeIn(VISIT_LIST, 'Belum ada riwayat kunjungan.')
-        ->assertScript('() => document.querySelectorAll(\''.VISIT_LIST.' tbody tr\').length', 1)
-        ->assertPresent(VISIT_LIST.' tbody tr [data-slot="table-empty"]')
-        ->assertMissing(MEMBER_CHIPS)
-        ->assertPresent(HISTORY_TABS);
-});
-
-it('MED-07, MED-12 batas, FILE-05, ODONTO-07, design/06 §3, design/07 §6 [D-181, D-191 a, D-192 d/f]: detail — header, kartu field terlihat saja, odontogram hanya-baca, lampiran terlihat + "Unduh", jadwal kontrol; field tersembunyi dan catatan internal tidak ada di DOM', function () {
-    [, $self, , $mine] = patientVisitsFixture();
-    patientVisitRecord($mine, $self, true);
-    $followUp = FollowUp::factory()->create(['visit_id' => $mine->id, 'due_on' => '2036-11-24', 'note' => 'Kontrol tambalan.']);
-    $file = $mine->getMedia('medical_files')->firstWhere('name', 'Rontgen panoramik');
-
-    $page = patientVisitsPage("/visits/{$mine->id}")
-        ->assertTitleContains('Kunjungan Senin, 10 November 2036')
-        ->assertScript("document.querySelector('main h1').textContent", 'Senin, 10 November 2036')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] a[href="/visits"]', 'Riwayat kunjungan')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Kunjungan')
-        ->assertSeeIn('@patient-visit-meta', 'Budi Pemilik · drg. Rina Wijaya · Cabang Utama')
-        ->assertSeeIn('@patient-visit-field-summary', 'Ringkasan pemeriksaan')
-        ->assertSeeIn('@patient-visit-field-summary', 'Gigi geraham kiri berlubang.')
-        ->assertSeeIn('@patient-visit-field-recommendation', 'Sikat gigi dua kali sehari.')
-        ->assertSeeIn('@patient-visit-odontogram', 'Odontogram')
-        ->assertSeeIn('@tooth-16', 'CAR')
-        ->assertSeeIn('@patient-visit-files', 'Rontgen panoramik')
-        ->assertAttribute("@patient-visit-file-download-{$file->id}", 'href', "/files/{$file->id}/download")
-        ->assertSeeIn("@patient-visit-follow-up-{$followUp->id}", 'Kontrol Senin, 24 November 2036');
-
-    $page->click('@tooth-16')->assertMissing('[role="dialog"]');
-
-    $html = $page->script('() => document.documentElement.outerHTML');
-    foreach (['Diagnosis', 'Diagnosis rahasia fiktif', 'Catatan internal', 'Catatan privat fiktif', 'Foto rahasia', 'Tersembunyi', 'Terlihat pasien'] as $hidden) {
-        expect($html)->not->toContain($hidden);
-    }
-});
-
-it('ODONTO-07, design/06 §3 [D-36, D-192 d]: odontogram yang tidak ditandai terlihat tidak disebut sama sekali; ponsel memakai tombol Kembali ke Riwayat', function () {
-    [, $self, , $mine] = patientVisitsFixture();
-    patientVisitRecord($mine, $self, false);
-
-    $page = patientVisitsPage("/visits/{$mine->id}")
-        ->assertPresent('@patient-visit-field-summary')
-        ->assertMissing('@patient-visit-odontogram')
-        ->assertMissing('@odontogram-chart');
-    expect($page->script('() => document.querySelector("main").textContent.includes("Odontogram")'))->toBeFalse();
-
-    $page->resize(390, 900)->refresh()
-        ->assertSeeIn('[data-test="patient-top-bar"] h1', 'Kunjungan')
-        ->assertAttribute('@patient-top-bar-back', 'href', '/visits')
-        ->assertAttribute('[data-test="patient-bottom-nav"] a[aria-current="page"]', 'href', '/visits');
-});
-
-it('design/06 §3 `patient/follow-ups/index` [D-36, D-192 a/b]: tab tautan "Kunjungan" di halaman Kontrol menuju Riwayat; bottom nav "Riwayat" aktif di halaman Kontrol', function () {
-    patientVisitsFixture();
-
-    patientVisitsPage('/follow-ups', 390)
-        ->assertSeeIn(HISTORY_TABS.' a[aria-current="page"]', 'Kontrol')
-        ->assertAttribute('[data-test="patient-bottom-nav"] a[aria-current="page"]', 'href', '/visits')
-        ->click(HISTORY_TABS.' a:has-text("Kunjungan")')
-        ->assertPathIs('/visits')
-        ->assertSeeIn(HISTORY_TABS.' a[aria-current="page"]', 'Kunjungan');
-});
 
 it('08-testing §5A, design/07 §5, D-114 [D-192], D-287, D-289, D-291: keyboard saja — tab "Kontrol", chip, baris kunjungan bercincin fokus; Enter membuka detail; di detail Tab ke gigi dan "Unduh"', function () {
     [, $self, $child, $mine] = patientVisitsFixture();
@@ -244,38 +139,12 @@ it('NFR-01, design/03 §6/§7, design/04 §7.2 (K1) [D-192], D-298: daftar dan d
             expect($page->script('() => Math.min(...[...document.querySelectorAll(\''.MEMBER_CHIPS.' a\')].map((a) => Math.round(a.getBoundingClientRect().height)))'))->toBeGreaterThanOrEqual(44, "lebar {$width}");
         }
 
-        $detail = patientVisitsPage("/visits/{$mine->id}", $width)->assertPresent('@odontogram-chart');
+        $detail = patientVisitsPage("/visits/{$mine->id}", $width)->assertPresent('@odontogram-chart')->assertPresent(VISIT_NOTICE);
         expect($detail->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} detail")
-            ->and($detail->script("() => Math.round(document.querySelector('[data-test=\"patient-visit-file-download-{$file->id}\"]').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($min, "lebar {$width} detail");
+            ->and($detail->script("() => Math.round(document.querySelector('[data-test=\"patient-visit-file-download-{$file->id}\"]').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($min, "lebar {$width} detail")
+            // MED-12 [D-194]: urutan vertikal header objek → alert info → kartu field pertama, dan alert di dalam layar.
+            ->and($detail->script('() => { const top = (s) => document.querySelector(s).getBoundingClientRect(); const h = top(\'[data-test="patient-visit-header"]\'); const a = top(\''.VISIT_NOTICE.'\'); const f = top(\'[data-test="patient-visit-field-summary"]\'); return h.bottom <= a.top && a.bottom <= f.top; }'))->toBeTrue("lebar {$width} urutan alert")
+            ->and($detail->script('() => { const r = document.querySelector(\''.VISIT_NOTICE.'\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue("lebar {$width} alert dalam layar");
         $page = patientVisitsPage('/visits', $width);
-    }
-});
-
-it('MED-12, OQ-10, design/06 §3 `patient/visits/show`, design/04 §4, design/07 §5 [D-36, D-194]: alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik." di bawah header, sebelum kartu pertama; role status, tanpa tombol/tautan/alur permintaan data; rapi di 390/768/1440; data tersembunyi tidak ada di DOM', function () {
-    [, $self, , $mine] = patientVisitsFixture();
-    patientVisitRecord($mine, $self, true);
-    $notice = '[data-test="patient-visit-info-notice"]';
-
-    $page = patientVisitsPage("/visits/{$mine->id}")
-        ->assertSeeIn($notice, 'Untuk informasi medis lengkap, silakan minta ke petugas klinik.')
-        ->assertAttribute($notice, 'role', 'status');
-    expect($page->script("() => document.querySelector('{$notice}').textContent.trim()"))->toBe('Untuk informasi medis lengkap, silakan minta ke petugas klinik.')
-        ->and($page->script("() => document.querySelectorAll('{$notice} a, {$notice} button, {$notice} input, {$notice} form').length"))->toBe(0)
-        // Kontrol di halaman hanya "Sembunyikan" (melipat legenda "Keterangan" odontogram, LAPORAN eksperimen R6 temuan 6,
-        // D-252) dan "Unduh" lampiran (FILE-05) menurut urutan halaman; tanpa form atau tombol permintaan data [D-254 a].
-        ->and($page->script('() => [...document.querySelectorAll("main [data-slot=\"button\"]")].map((b) => b.textContent.trim())'))->toBe(['Sembunyikan', 'Unduh'])
-        ->and($page->script('() => document.querySelectorAll("main form").length'))->toBe(0);
-
-    foreach ([390, 768, 1440] as $width) {
-        $page = patientVisitsPage("/visits/{$mine->id}", $width)->assertPresent($notice);
-        // Urutan vertikal: header objek → alert → kartu field pertama.
-        expect($page->script("() => { const top = (s) => document.querySelector(s).getBoundingClientRect(); const h = top('[data-test=\"patient-visit-header\"]'); const a = top('{$notice}'); const f = top('[data-test=\"patient-visit-field-summary\"]'); return h.bottom <= a.top && a.bottom <= f.top; }"))->toBeTrue("lebar {$width} urutan")
-            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} scroll horizontal")
-            ->and($page->script("() => { const r = document.querySelector('{$notice}').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }"))->toBeTrue("lebar {$width} dalam layar");
-    }
-
-    $html = $page->script('() => document.documentElement.outerHTML');
-    foreach (['Diagnosis rahasia fiktif', 'Catatan privat fiktif', 'Foto rahasia'] as $hidden) {
-        expect($html)->not->toContain($hidden);
     }
 });
