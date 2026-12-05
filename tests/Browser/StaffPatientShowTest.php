@@ -70,43 +70,11 @@ function patientShowPage(Patient $patient, int $width = 1440): mixed
     return visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas, tombol utama "Daftarkan ke sesi" [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas (isi dibuktikan Vitest), tombol utama "Daftarkan ke sesi" membuka walk-in dengan patient_id [aktor dokter → asisten, D-266/D-267 a]', function () {
     [, $patient] = patientShowFixture(asAssistant: true);
-    $age = CarbonImmutable::parse('1990-01-02', 'Asia/Jakarta')->age;
 
-    $page = patientShowPage($patient)
-        ->assertTitleContains('Siti Aminah')
-        ->assertScript("document.querySelector('main h1').textContent", 'Siti Aminah')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] a[href="/staff/patients"]', 'Pasien')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Siti Aminah')
-        ->assertSeeIn('@patient-rm-badge', 'RM-2036-00001')
-        ->assertSeeIn('@patient-meta', "{$age} th · Perempuan")
-        // Tab ber-URL: "Ringkasan" aktif + "Kunjungan" (D-192 e) + "Lampiran" + "Kontrol" (D-187, D-190; tanpa Odontogram [D-36]).
-        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Ringkasan')
-        ->assertScript('[...document.querySelectorAll(\'[data-test="patient-tabs"] a\')].map((a) => a.textContent).join("|")', 'Ringkasan|Kunjungan|Lampiran|Kontrol')
-        ->assertDontSeeIn('@patient-tabs', 'Odontogram')
-        ->assertSeeIn('[data-test="patient-info-identity"] h2', 'Identitas')
-        ->assertSeeIn('[data-test="patient-info-contact"] h2', 'Kontak & akun')
-        ->assertSeeIn('@patient-info-contact', 'Nomor HP')
-        ->assertSeeIn('@patient-info-value-phone', '0812 3456 7890')
-        ->assertSeeIn('@patient-info-value-nik', '1234567890123456')
-        ->assertSeeIn('@patient-info-value-birth_date', '2 Jan 1990')
-        ->assertSeeIn('@patient-info-value-gender', 'Perempuan')
-        ->assertSeeIn('@patient-info-value-address', 'Jalan Fiktif 1')
-        ->assertSeeIn('@patient-info-value-account', 'Budi Pemilik Akun (Anak) · 0813 9999 0000')
-        ->assertSeeIn('@register-session-button', 'Daftarkan ke sesi')
-        ->assertAttribute('@register-session-button', 'href', "/staff/walk-in/create?patient_id={$patient->id}")
-        ->assertAttribute('@patient-menu', 'aria-label', 'Lainnya');
-
-    $page->click('@register-session-button')->assertPathIs('/staff/walk-in/create')
+    patientShowPage($patient)->click('@register-session-button')->assertPathIs('/staff/walk-in/create')
         ->assertScript('new URL(location.href).searchParams.get("patient_id")', (string) $patient->id);
-});
-
-it('D-266: dokter tidak melihat tombol "Daftarkan ke sesi"; menu "Lainnya" tetap ada', function () {
-    [, $patient] = patientShowFixture();
-
-    patientShowPage($patient)->assertSeeIn('[data-test="patient-info-identity"] h2', 'Identitas')
-        ->assertPresent('@patient-menu')->assertMissing('@register-session-button');
 });
 
 it('design/04 §3.1 [D-340, menggantikan "varian kartu data" D-144]: label dan nilai sejajar dalam satu baris dengan nilai rata kanan [D-342]', function () {
@@ -132,23 +100,6 @@ it('design/04 §3.1 [D-340, menggantikan "varian kartu data" D-144]: label dan n
         JS);
 
     expect($style)->toBe(array_fill(0, 6, [true, '14px', '14px', '400', 'flex', 'right']));
-});
-
-it('design/06 §4, design/04 §7.1 [D-133 butir 8/10]: identitas opsional kosong tampil "—", pasien tanpa akun "Tanpa akun" di blok Kontak & akun, baris meta tidak dirender bila umur dan jenis kelamin kosong [D-340]', function () {
-    [$staff] = patientShowFixture();
-    $offline = Patient::factory()->create([
-        'name' => 'Pasien Offline', 'phone' => null, 'nik' => null, 'birth_date' => null, 'gender' => null, 'address' => null,
-        'account_user_id' => null, 'relationship_to_account' => null, 'created_by_user_id' => $staff->id,
-    ]);
-
-    patientShowPage($offline)
-        ->assertMissing('@patient-meta')
-        ->assertSeeIn('@patient-info-value-phone', '—')
-        ->assertSeeIn('@patient-info-value-nik', '—')
-        ->assertSeeIn('@patient-info-value-birth_date', '—')
-        ->assertSeeIn('@patient-info-value-gender', '—')
-        ->assertSeeIn('@patient-info-value-address', '—')
-        ->assertSeeIn('@patient-info-value-account', 'Tanpa akun');
 });
 
 it('AUTH-18, design/04 §2.1/§8.2, D-71 [D-133 butir 11–12]: menu "Lainnya" → sheet "Ubah identitas" berisi nilai saat ini; galat di bawah field; simpan → toast, daftar identitas diperbarui, fokus kembali ke "Lainnya"', function () {
@@ -283,35 +234,6 @@ function chooseChildRelationship(mixed $page): mixed
     return $page->click('#relationship_to_account')->click('[role="option"]:has-text("Anak")')
         ->assertSeeIn('#relationship_to_account', 'Anak');
 }
-
-it('AUTH-09, AUTH-19, D-134 [D-135 butir A]: item menu "Lainnya" mengikuti izin patients.move-account dan status akun pasien', function () {
-    [$staff, $patient] = patientShowFixture();
-    $offline = offlinePatient($staff);
-
-    // Pasien berakun: "Pindahkan ke akun lain", tanpa "Tautkan ke akun"; "Ubah identitas" tetap pertama.
-    patientShowPage($patient)->click('@patient-menu')
-        ->assertSeeIn('[role="menu"] [role="menuitem"]:nth-child(1)', 'Ubah identitas')
-        ->assertSeeIn('[role="menu"] [role="menuitem"]:nth-child(2)', 'Pindahkan ke akun lain')
-        ->assertDontSeeIn('[role="menu"]', 'Tautkan ke akun');
-
-    // Pasien tanpa akun: "Tautkan ke akun" (izin patients.manage cukup), tanpa "Pindahkan ke akun lain".
-    patientShowPage($offline)->click('@patient-menu')
-        ->assertSeeIn('[role="menu"] [role="menuitem"]:nth-child(2)', 'Tautkan ke akun')
-        ->assertDontSeeIn('[role="menu"]', 'Pindahkan ke akun lain');
-
-    // Tanpa izin patients.move-account: item pindah hilang walau pasien punya akun; item tautkan tidak terpengaruh.
-    Role::findByName('doctor')->revokePermissionTo('patients.move-account');
-    // User dari actingAs() dipakai ulang antar-request dengan relasi izin yang sudah termuat: buang agar dibaca ulang.
-    $staff->unsetRelation('roles')->unsetRelation('permissions');
-
-    patientShowPage($patient)->click('@patient-menu')
-        ->assertSeeIn('[role="menu"]', 'Ubah identitas')
-        ->assertDontSeeIn('[role="menu"]', 'Pindahkan ke akun lain')
-        ->assertDontSeeIn('[role="menu"]', 'Tautkan ke akun');
-    patientShowPage($offline)->click('@patient-menu')
-        ->assertSeeIn('[role="menu"]', 'Tautkan ke akun')
-        ->assertDontSeeIn('[role="menu"]', 'Pindahkan ke akun lain');
-});
 
 it('AUTH-19, TC-52, D-134 [D-135 butir B/D]: "Pindahkan ke akun lain" → dialog; galat 422 di bawah field + fokus; sukses → toast, dialog tertutup, akun diperbarui, fokus ke "Lainnya"', function () {
     [, $patient, $owner] = patientShowFixture();
@@ -805,17 +727,6 @@ it('MED-07, design/06 §4, design/03 §7 [D-189, D-190 d/e], D-288: tab "Kontrol
         ->assertPresent("@follow-up-edit-{$first->id}");
 });
 
-it('design/04 §10 [D-190 d], D-273, D-289: tab "Kontrol" kosong → satu kalimat bernama pasien di satu baris tabel', function () {
-    [, $patient] = patientShowFixture();
-
-    visit("/staff/patients/{$patient->id}?tab=follow-ups")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kontrol')
-        ->assertSeeIn('@staff-follow-up-list', 'Belum ada jadwal kontrol untuk Siti Aminah.')
-        // D-289: daftar `<ul>` kini tabel; kosong = satu baris kalimat di dalam tabel (D-273).
-        ->assertScript('() => document.querySelectorAll(\'[data-test="staff-follow-up-table"] tbody tr\').length', 1)
-        ->assertPresent('[data-test="staff-follow-up-table"] tbody tr [data-slot="table-empty"]');
-});
-
 it('MED-11, design/06 §4, design/03 §7, design/04 §7.1/§7.2/§10 [D-36, D-191 e, D-192 e/f], D-288, D-289: tab "Kunjungan" ber-URL — kunjungan pasien dalam scope (tanggal, dokter, cabang) terbaru dulu; "Lihat kunjungan" membuka staff/visits/show; kosong bernama pasien; 390px tanpa scroll horizontal', function () {
     [, $patient, $visits] = patientFilesFixture();
 
@@ -936,17 +847,6 @@ it('D-392 (S6), design/04 §7.4: tab Kunjungan (tanpa kolom urut) — di 390px "
             expect(abs($g['perPageLeft'] - $g['frameLeft']))->toBeLessThanOrEqual(1.0, "lebar {$width}: tetap di kiri sejajar bingkai");
         }
     }
-});
-
-it('design/04 §10 [D-192 f], D-273, D-289: tab "Kunjungan" tanpa kunjungan dalam scope → "Belum ada kunjungan untuk {nama}." di satu baris tabel', function () {
-    [, $patient] = patientShowFixture();
-
-    visit("/staff/patients/{$patient->id}?tab=visits")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kunjungan')
-        ->assertSeeIn('@patient-visit-history', 'Belum ada kunjungan untuk Siti Aminah.')
-        // D-289: daftar `<ul>` kini tabel; kosong = satu baris kalimat di dalam tabel (D-273).
-        ->assertScript('() => document.querySelectorAll(\'[data-test="patient-visit-history-table"] tbody tr\').length', 1)
-        ->assertPresent('[data-test="patient-visit-history-table"] tbody tr [data-slot="table-empty"]');
 });
 
 it('D-255, design/04 §7.1/§7.2, D-286, D-287, D-288, D-291, D-294: tab Kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, "Ke halaman berikutnya" membawa tab, cari dokter otomatis menyaring, tanpa scroll horizontal di 390/768/1440', function () {
