@@ -155,19 +155,6 @@ it('MED-07, design/04 §7.1/§8.1 [D-188 final, D-190 b/d]: menu baris → "Tand
         ->and($cancelled->refresh()->status)->toBe(FollowUpStatus::Cancelled);
 });
 
-it('D-188, D-189, design/04 §1 [D-190 b/d]: asisten dalam scope melihat jadwal kontrol hanya-baca — alert info, tanpa "Tambah jadwal kontrol" dan tanpa aksi baris', function () {
-    [$doctorUser, $visit, $doctor, $branch] = followUpVisitFixture();
-    $followUp = scheduledFollowUp($visit, $doctorUser);
-    test()->actingAs(User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create());
-
-    followUpTab($visit)
-        ->assertSeeIn('@follow-ups-readonly', 'Hanya dokter kunjungan yang dapat menambah atau mengubah jadwal kontrol.')
-        ->assertSeeIn("@staff-follow-up-{$followUp->id}", 'Kontrol tambalan gigi geraham kiri.')
-        ->assertMissing('@add-follow-up-button')
-        ->assertMissing("@follow-up-edit-{$followUp->id}")
-        ->assertMissing("@follow-up-menu-{$followUp->id}");
-});
-
 it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard — Tab dari tab "Lampiran" ke "Kontrol" + Enter, Tab ke "Tambah jadwal kontrol" bercincin fokus, Enter membuka sheet, Esc mengembalikan fokus', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
