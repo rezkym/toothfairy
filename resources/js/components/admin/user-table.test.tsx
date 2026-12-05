@@ -208,3 +208,89 @@ describe('UserTable kosong tetap berbentuk tabel (D-273)', () => {
         );
     });
 });
+
+function cell(id: number, name: string): HTMLElement {
+    const element = document.querySelector<HTMLElement>(
+        `[data-test="user-${id}-${name}"]`,
+    );
+
+    if (element === null) {
+        throw new Error(`Sel user-${id}-${name} tidak ditemukan`);
+    }
+
+    return element;
+}
+
+// Harapan dipindah dari Browser [D-402]: ACCESS-08, D-80, D-81 (design/06 §5 `admin/users`: nama, nomor HP, role sebagai chip,
+// badge AccountStatus, login terakhir), design/04 §5 (tone badge: `AccountStatus` active → success, inactive → neutral; latar
+// success-soft dan muted), formatPhone (07 §: "0812 3456 7890"), tanggal zona klinik (Asia/Jakarta, UTC+7).
+describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
+    it('nomor HP diformat lokal berspasi (bukan 62…) dan login terakhir memakai zona klinik', () => {
+        renderTable([
+            user({
+                id: 3,
+                phone: '6281234567890',
+                last_login_at: '2026-11-08T03:04:05Z',
+            }),
+        ]);
+
+        expect(cell(3, 'phone').textContent).toBe('0812 3456 7890');
+        expect(cell(3, 'phone').textContent).not.toContain('62812');
+        expect(cell(3, 'last-login').textContent).toContain(
+            '8 Nov 2026, 10.04',
+        );
+    });
+
+    it('belum pernah masuk: "Belum pernah masuk"', () => {
+        renderTable([user({ id: 4, last_login_at: null })]);
+
+        expect(cell(4, 'last-login').textContent).toContain(
+            'Belum pernah masuk',
+        );
+    });
+
+    it('role tampil sebagai chip berlabel (glossary), satu chip per role; tanpa role tampil "—"', () => {
+        renderTable([
+            user({
+                id: 5,
+                roles: [
+                    { name: 'doctor', label: 'Dokter' },
+                    { name: 'assistant', label: 'Asisten' },
+                ],
+            }),
+            user({ id: 6, roles: [] }),
+            user({ id: 8, roles: [{ name: 'patient', label: 'Pasien' }] }),
+        ]);
+
+        const chips = Array.from(
+            cell(5, 'roles').querySelectorAll('[data-slot="badge"]'),
+        ).map((chip) => chip.textContent);
+
+        expect(chips).toEqual(['Dokter', 'Asisten']);
+        expect(cell(6, 'roles').textContent).toBe('—');
+        expect(cell(6, 'roles').querySelector('[data-slot="badge"]')).toBeNull();
+        expect(cell(8, 'roles').textContent).toBe('Pasien');
+    });
+
+    it('badge status memakai label server; Aktif bertone success dan Nonaktif bertone neutral (warna berbeda)', () => {
+        renderTable([
+            user({ id: 9 }),
+            user({
+                id: 10,
+                account_status: 'inactive',
+                account_status_label: 'Nonaktif',
+            }),
+        ]);
+
+        const active = cell(9, 'status').querySelector('[data-slot="badge"]');
+        const inactive = cell(10, 'status').querySelector(
+            '[data-slot="badge"]',
+        );
+
+        expect(active?.textContent).toBe('Aktif');
+        expect(inactive?.textContent).toBe('Nonaktif');
+        expect(active?.className).toContain('bg-success-soft');
+        expect(inactive?.className).toContain('bg-muted');
+        expect(inactive?.className).not.toContain('bg-success-soft');
+    });
+});
