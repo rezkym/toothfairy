@@ -1,7 +1,6 @@
 <?php
 
 use App\Jobs\SendPasswordResetOtp;
-use App\Models\OtpChallenge;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -11,7 +10,8 @@ use Illuminate\Support\Facades\Queue;
  * `auth/reset-password`; design/04 §2.1 (field, OTP satu input); design/07 §3 (nomor tersamar), §5 (fokus);
  * kontrak backend 03-system-design §2.2 (D-199, D-200); teks dan keputusan tampilan D-201.
  * Feature test kontrak (props/flash/status) sudah ada di tests/Feature/Otp/PasswordResetOtpTest.php dan tidak diulang
- * di sini (08 §3 D-111); file ini memeriksa tampilan, alur ujung-ke-ujung, dan keyboard/fokus.
+ * di sini (08 §3 D-111). Isi halaman dan alert dibuktikan Vitest pages/auth/{forgot-password,verify-otp,reset-password}.test.tsx
+ * [D-402]; file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus.
  */
 const FORGOT_FLOW_WA_URL = 'http://whatsapp.test:3001';
 
@@ -61,23 +61,7 @@ it('AUTH-10, design/06: login menampilkan link "Lupa password?" di kanan label P
         ->assertNoJavaScriptErrors();
 });
 
-it('AUTH-10, design/06: halaman lupa password berisi h1, teks WhatsApp, field Nomor HP, dan tombol Kirim kode, dan link kode reset (D-205)', function () {
-    visit('/forgot-password')
-        ->assertNoJavaScriptErrors()
-        ->assertSeeIn('[data-test="auth-card"] h1', 'Lupa password')
-        ->assertSee('Masukkan nomor HP akun Anda. Kode dikirim lewat WhatsApp.')
-        ->assertSeeIn('label[for="phone"]', 'Nomor HP')
-        ->assertSee('Contoh: 0812 3456 7890')
-        ->assertAttribute('#phone', 'inputmode', 'tel')
-        ->assertAttribute('#phone', 'autocomplete', 'tel')
-        ->assertAttribute('#phone', 'aria-describedby', 'phone-help')
-        ->assertSeeIn('@request-otp-button', 'Kirim kode')
-        ->assertCount('button[type="submit"]', 1)
-        ->assertMissing('[data-slot="alert"]')
-        ->assertSeeLink('Punya kode reset dari klinik?');
-});
-
-it('AUTH-10, PRD §5.7 butir 7: kirim kode menuju verifikasi dengan pesan netral dan isi halaman verifikasi', function () {
+it('AUTH-10, PRD §5.7 butir 7: kirim kode menuju verifikasi dengan pesan netral dan nomor tersamar', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     forgotFlowRequestCode()
@@ -86,37 +70,7 @@ it('AUTH-10, PRD §5.7 butir 7: kirim kode menuju verifikasi dengan pesan netral
         ->assertSeeIn('[data-test="auth-card"] h1', 'Verifikasi kode')
         ->assertSee('Kode dikirim ke 0812••••7890.')
         ->assertDontSee('6281234567890')
-        ->assertDontSee('0812 3456 7890')
-        ->assertSeeIn('label[for="code"]', 'Kode OTP')
-        ->assertAttribute('#code', 'autocomplete', 'one-time-code')
-        ->assertAttribute('#code', 'inputmode', 'numeric')
-        ->assertAttribute('#code', 'maxlength', '6')
-        ->assertCount('input:not([type="hidden"])', 1)
-        ->assertSeeIn('#code-help', 'Sisa percobaan: 5.')
-        ->assertSeeIn('[data-test="otp-resend-countdown"]', 'Kirim ulang dalam 0:')
-        ->assertDontSeeLink('Kirim ulang kode')
-        ->assertSeeIn('@verify-otp-button', 'Verifikasi')
-        ->assertCount('button[type="submit"]', 1)
-        ->assertMissing('[data-slot="alert"]');
-});
-
-it('AUTH-10: nomor tidak terdaftar mendapat tampilan yang sama (tidak membocorkan akun)', function () {
-    forgotFlowRequestCode('0899 1111 2222')
-        ->assertSee('Jika nomor terdaftar, kode dikirim lewat WhatsApp.')
-        ->assertSee('Kode dikirim ke 0899••••2222.')
-        ->assertSeeIn('#code-help', 'Sisa percobaan: 5.')
-        ->assertNoJavaScriptErrors();
-});
-
-it('OPS-08, design/06: layanan WhatsApp bermasalah menampilkan alert warning di halaman lupa password', function () {
-    $this->whatsappConnection = 'disconnected';
-
-    visit('/forgot-password')
-        ->fill('phone', '0812 3456 7890')
-        ->press('@request-otp-button')
-        ->assertPathIs('/forgot-password')
-        ->assertSeeIn('[data-slot="alert"][role="status"].border-warning-border', 'Pengiriman kode sedang bermasalah. Hubungi asisten klinik.')
-        ->assertNoJavaScriptErrors();
+        ->assertDontSee('0812 3456 7890');
 });
 
 it('D-73, design/04 §2.1: nomor HP berformat tidak valid menampilkan galat di bawah field dan fokus pindah ke field', function () {
@@ -131,18 +85,6 @@ it('D-73, design/04 §2.1: nomor HP berformat tidak valid menampilkan galat di b
         ->assertNoJavaScriptErrors();
 
     $page->assertScript('document.activeElement.id', 'phone');
-});
-
-it('AUTH-11, D-199: minta kode lagi sebelum jeda 60 detik menampilkan alert warning dengan sisa detik', function () {
-    forgotFlowRequestCode();
-
-    visit('/forgot-password')
-        ->fill('phone', '0812 3456 7890')
-        ->press('@request-otp-button')
-        ->assertPathIs('/forgot-password')
-        ->assertSeeIn('[data-slot="alert"].border-warning-border', 'Kirim ulang kode tersedia dalam')
-        ->assertSeeIn('[data-slot="alert"].border-warning-border', 'detik.')
-        ->assertNoJavaScriptErrors();
 });
 
 it('AUTH-11, design/06: kode salah menampilkan pesan di bawah field dan sisa percobaan berkurang', function () {
@@ -162,54 +104,6 @@ it('AUTH-11, design/06: kode salah menampilkan pesan di bawah field dan sisa per
     $page->assertScript('document.activeElement.id', 'code');
 });
 
-it('AUTH-11, D-200, design/06: lima kode salah mengunci verifikasi dengan alert danger dan tombol Minta kode baru', function () {
-    User::factory()->create(['phone' => '6281234567890']);
-
-    $page = forgotFlowRequestCode();
-
-    foreach (range(1, 5) as $attempt) {
-        $page->fill('code', '000000')->press('@verify-otp-button');
-    }
-
-    $page->assertSeeIn('[data-slot="alert"][role="alert"]', 'Terlalu banyak percobaan. Minta kode baru.')
-        ->assertMissing('#code')
-        ->assertMissing('@verify-otp-button')
-        ->assertMissing('[data-test="otp-resend-countdown"]')
-        ->assertSeeIn('@request-new-otp-link', 'Minta kode baru')
-        ->assertNoJavaScriptErrors();
-
-    $page->click('@request-new-otp-link')
-        ->assertPathIs('/forgot-password')
-        ->assertNoJavaScriptErrors();
-});
-
-it('AUTH-11, D-200, design/06: kode kedaluwarsa menampilkan alert danger dan tombol Minta kode baru', function () {
-    // Masa berlaku 0 menit → halaman verifikasi langsung menerima codeExpired = true (03 §2.2, D-200).
-    config(['clinic.otp_valid_minutes' => 0]);
-
-    forgotFlowRequestCode()
-        ->assertSeeIn('[data-slot="alert"][role="alert"]', 'Kode sudah tidak berlaku. Minta kode baru.')
-        ->assertMissing('#code')
-        ->assertMissing('@verify-otp-button')
-        ->assertDontSee('Sisa percobaan')
-        ->assertSeeIn('@request-new-otp-link', 'Minta kode baru')
-        ->assertNoJavaScriptErrors();
-});
-
-it('design/06, D-201: setelah hitung mundur habis muncul link Kirim ulang kode menuju halaman lupa password', function () {
-    $page = forgotFlowRequestCode();
-
-    // resendAfterSeconds dihitung dari config saat halaman dimuat (D-199); 0 → hitung mundur langsung habis.
-    config(['clinic.otp_resend_seconds' => 0]);
-
-    $page->refresh()
-        ->assertMissing('[data-test="otp-resend-countdown"]')
-        ->assertSeeLink('Kirim ulang kode')
-        ->click('Kirim ulang kode')
-        ->assertPathIs('/forgot-password')
-        ->assertNoJavaScriptErrors();
-});
-
 it('AUTH-10, D-200, design/06: kode benar menuju halaman password baru, lalu simpan masuk ke dashboard dengan toast', function () {
     $user = User::factory()->withCurrentConsent()->create(['phone' => '6281234567890']);
 
@@ -219,14 +113,6 @@ it('AUTH-10, D-200, design/06: kode benar menuju halaman password baru, lalu sim
         ->assertPathIs('/reset-password')
         ->assertNoJavaScriptErrors()
         ->assertSeeIn('[data-test="auth-card"] h1', 'Buat password baru')
-        ->assertSeeIn('label[for="password"]', 'Password baru')
-        ->assertSeeIn('label[for="password_confirmation"]', 'Ulangi password')
-        ->assertSeeIn('#password-help', 'Minimal 8 karakter.')
-        ->assertAttribute('#password', 'autocomplete', 'new-password')
-        ->assertAttribute('#password', 'passwordrules', 'minlength: 8;')
-        ->assertAttribute('#password', 'aria-describedby', 'password-help')
-        ->assertSeeIn('@reset-password-button', 'Simpan password')
-        ->assertCount('button[type="submit"]', 1)
         ->fill('password', 'password-baru-aman')
         ->fill('password_confirmation', 'password-baru-aman')
         ->press('@reset-password-button')
@@ -254,24 +140,6 @@ it('design/04 §2.1: password baru terlalu pendek menampilkan galat di bawah fie
         ->assertNoJavaScriptErrors();
 
     $page->assertScript('document.activeElement.id', 'password');
-});
-
-it('D-200, D-201: token reset tidak berlaku kembali ke lupa password dengan alert resetExpired', function () {
-    User::factory()->create(['phone' => '6281234567890']);
-
-    $page = forgotFlowRequestCode()
-        ->fill('code', forgotFlowLastOtp())
-        ->press('@verify-otp-button')
-        ->assertPathIs('/reset-password');
-
-    OtpChallenge::query()->update(['reset_token_expires_at' => now()->subMinute()]);
-
-    $page->fill('password', 'password-baru-aman')
-        ->fill('password_confirmation', 'password-baru-aman')
-        ->press('@reset-password-button')
-        ->assertPathIs('/forgot-password')
-        ->assertSeeIn('[data-slot="alert"]', 'Waktu membuat password baru sudah habis. Minta kode baru di bawah ini.')
-        ->assertNoJavaScriptErrors();
 });
 
 it('08-testing §5A, design/07 §5, D-114: alur lupa password dan verifikasi bisa dikerjakan dengan keyboard, fokus terlihat', function () {
@@ -306,7 +174,6 @@ it('NFR-01, design/06: tiga halaman pemulihan password tidak bergulir horizontal
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Kode dikirim ke 0812••••7890.');
-        $page->screenshot(filename: "mt-t7-3-03-verify-otp-{$width}");
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("verify-otp lebar {$width}");
     }
@@ -315,7 +182,6 @@ it('NFR-01, design/06: tiga halaman pemulihan password tidak bergulir horizontal
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Minimal 8 karakter.');
-        $page->screenshot(filename: "mt-t7-3-03-reset-password-{$width}");
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("reset-password lebar {$width}");
     }
@@ -324,7 +190,6 @@ it('NFR-01, design/06: tiga halaman pemulihan password tidak bergulir horizontal
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Kirim kode');
-        $page->screenshot(filename: "mt-t7-3-03-forgot-password-{$width}");
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("forgot-password lebar {$width}");
     }

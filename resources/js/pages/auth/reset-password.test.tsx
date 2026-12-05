@@ -1,0 +1,79 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import ResetPassword from '@/pages/auth/reset-password';
+
+// Harapan dari design/06 §1 baris `auth/reset-password` dan D-201 (h1 "Buat password baru" tanpa deskripsi, label, bantuan
+// "Minimal {n} karakter." dari `passwordRules`), design/04 §2.1 (field, galat di bawah field). Kerangka diuji lewat Browser.
+const state = vi.hoisted(() => ({
+    errors: {} as Record<string, string>,
+}));
+
+vi.mock('@inertiajs/react', () => ({
+    Head: ({ title }: { title?: string }) => <title>{title}</title>,
+    Form: ({
+        children,
+        action,
+        method,
+        className,
+    }: {
+        children: (form: {
+            processing: boolean;
+            errors: Record<string, string>;
+        }) => ReactNode;
+        action?: string;
+        method?: string;
+        className?: string;
+    }) => (
+        <form action={action} data-method={method} className={className}>
+            {children({ processing: false, errors: state.errors })}
+        </form>
+    ),
+}));
+
+beforeEach(() => {
+    state.errors = {};
+});
+afterEach(() => cleanup());
+
+describe('auth/reset-password (AUTH-10, D-200, D-201)', () => {
+    it('AUTH-10, D-200, design/06: halaman password baru berisi dua field, bantuan minimal 8 karakter, dan tombol Simpan password', () => {
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+
+        expect(document.querySelector('title')?.textContent).toBe(
+            'Buat password baru',
+        );
+        expect(ResetPassword.layout).toEqual({ title: 'Buat password baru' });
+
+        const password = document.getElementById('password') as HTMLElement;
+        expect(screen.getByText('Password baru')).not.toBeNull();
+        expect(screen.getByText('Ulangi password')).not.toBeNull();
+        expect(document.getElementById('password-help')?.textContent).toBe(
+            'Minimal 8 karakter.',
+        );
+        expect(password.getAttribute('autocomplete')).toBe('new-password');
+        expect(password.getAttribute('passwordrules')).toBe('minlength: 8;');
+        expect(password.getAttribute('aria-describedby')).toBe('password-help');
+        expect(
+            document
+                .getElementById('password_confirmation')
+                ?.getAttribute('autocomplete'),
+        ).toBe('new-password');
+        expect(
+            screen
+                .getByRole('button', { name: 'Simpan password' })
+                .getAttribute('data-test'),
+        ).toBe('reset-password-button');
+        expect(document.querySelectorAll('button[type="submit"]')).toHaveLength(
+            1,
+        );
+    });
+});
