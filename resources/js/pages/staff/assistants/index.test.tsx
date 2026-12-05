@@ -519,3 +519,76 @@ describe('staff/assistants — segmen Undangan bertahan pada paginasi, cari, dan
         expect(routerGet.mock.calls[0][1]).toEqual({ tab: 'undangan' });
     });
 });
+
+// Harapan: ACCESS-03, design/06 §4 baris `staff/assistants/index`, teks D-84 (judul, tombol utama, judul dua seksi, alasan
+// tombol nonaktif tanpa cabang praktik, design/04 §1). Dipindah dari `AssistantInviteFlowTest` (D-402): isi halaman dibuktikan di
+// sini; judul kolom per tabel ada di `assistant-table.test.tsx`, kontrak props di Feature.
+describe('staff/assistants — isi halaman (ACCESS-03, D-84)', () => {
+    function renderContent(branches: { id: number; name: string }[]) {
+        const assistants = singlePage([
+            {
+                id: 4,
+                name: 'Sari Asisten',
+                branch_id: 1,
+                branch_name: 'Cabang Cempaka',
+                branch_timezone: 'Asia/Jakarta',
+                status: 'active' as const,
+                status_label: 'Aktif',
+                created_at: '2036-11-10T01:30:00.000000Z',
+            },
+        ]);
+
+        return render(
+            <Assistants
+                assistants={assistants}
+                invites={singlePage([invite({ id: 1 })])}
+                filters={{ q: null }}
+                branches={branches}
+                inviteSettings={{
+                    valid_days_default: 7,
+                    valid_days_min: 1,
+                    valid_days_max: 30,
+                }}
+            />,
+        );
+    }
+
+    it('judul dokumen, h1, tombol utama, dan judul seksi Asisten dan Undangan', () => {
+        renderContent([{ id: 1, name: 'Cabang Cempaka' }]);
+
+        expect(document.title).toBe('Asisten');
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+            'Asisten',
+        );
+        expect(
+            document.querySelector('[data-test="create-invite-button"]')
+                ?.textContent,
+        ).toBe('Buat undangan');
+        expect(
+            screen.getByRole('heading', { level: 2, name: 'Asisten' }),
+        ).not.toBeNull();
+        expect(
+            screen.getByRole('heading', { level: 2, name: 'Undangan' }),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="no-branch-hint"]'),
+        ).toBeNull();
+    });
+
+    it('tanpa cabang praktik aktif: tombol Buat undangan nonaktif dengan alasan terlihat', () => {
+        renderContent([]);
+
+        expect(
+            (
+                document.querySelector(
+                    '[data-test="create-invite-button"]',
+                ) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+        expect(
+            document.querySelector('[data-test="no-branch-hint"]')?.textContent,
+        ).toBe(
+            'Belum ada cabang praktik aktif. Hubungi admin untuk menambahkan cabang.',
+        );
+    });
+});

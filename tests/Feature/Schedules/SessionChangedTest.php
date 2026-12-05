@@ -148,6 +148,26 @@ it('SCHED-12, D-103: setiap transisi state sesi berpendaftar menghasilkan satu n
     ['closed', 'cancelled'], ['cancelled', 'open'], ['cancelled', 'closed'],
 ]);
 
+it('SCHED-12, D-103, D-104: daftar terdampak diurutkan menurut ID pendaftaran, bukan menurut urutan ID di audit', function () {
+    [$first, $second, $third] = Appointment::factory()->count(3)->sequence(
+        ['reference_number' => 'BK-20361110-0011'], ['reference_number' => 'BK-20361110-0012'], ['reference_number' => 'BK-20361110-0013'],
+    )->create(['appointment_session_id' => $this->session->id]);
+    // Dua audit dengan ID tidak berurutan dan sebagian terbalik; hasil harus tetap naik menurut ID pendaftaran.
+    foreach ([[$third->id, $first->id], [$second->id, $third->id]] as $ids) {
+        Activity::query()->create([
+            'log_name' => 'schedules', 'description' => 'update_session', 'subject_type' => $this->session::class,
+            'subject_id' => $this->session->id, 'properties' => ['affected_appointment_ids' => $ids],
+        ]);
+    }
+
+    $this->actingAs($this->owner)->get(route('staff.sessions.index', ['date' => '2036-11-10']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('sessions.data.0.affected_appointments', 3)
+            ->where('sessions.data.0.affected_appointments.0.id', $first->id)
+            ->where('sessions.data.0.affected_appointments.1.id', $second->id)
+            ->where('sessions.data.0.affected_appointments.2.id', $third->id));
+});
+
 it('SCHED-12, D-103: akun keluarga menerima satu notifikasi database untuk setiap pasien tanpa fallback pasien offline', function () {
     $account = User::factory()->create();
     foreach (['Anak Pertama', 'Anak Kedua'] as $name) {

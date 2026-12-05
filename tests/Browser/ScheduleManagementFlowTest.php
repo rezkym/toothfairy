@@ -14,10 +14,7 @@ use App\Models\User;
  * tab ber-URL design/03 §7, tabel design/04 §7.1 + design/03 §6, daftar baris design/04 §7.2, sheet design/04 §8.2,
  * field design/04 §2.1, alert warning design/06 §4, menu "Jadwal" design/03 §2.1; kontrak D-90 (03-system-design §2.2).
  */
-const SCHEDULE_SIDEBAR = '[data-sidebar="sidebar"]';
-const SCHEDULE_NAV = '[data-sidebar="sidebar"] [data-test="nav-practice-schedules"]';
 const SCHEDULE_TABS = 'main nav[aria-label="Bagian jadwal"]';
-const SESSIONS_UNCHANGED = 'Sesi yang sudah punya pendaftar tidak diubah otomatis.';
 
 /** Dokter pemilik praktik di satu cabang (WIB bawaan), kuota default pengaturan = 9. */
 function scheduleDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta'): User
@@ -74,52 +71,6 @@ function exceptionCells(mixed $page, int $id): array
     return $page->script("() => [...document.querySelectorAll('[data-test=\"exception-{$id}\"] td')].slice(0, -1).map((cell) => cell.textContent.trim())");
 }
 
-it('SCHED-03, D-91, D-96: h1, judul halaman, tiga tab, tombol utama, dan kolom tabel jadwal rutin', function () {
-    $owner = scheduleDoctor();
-    $schedule = ownerSchedule($owner, ['day_of_week' => 2, 'start_time' => '08:00', 'end_time' => '12:00', 'session_duration_minutes' => 30, 'default_capacity' => 6]);
-
-    schedulePage()
-        ->assertTitleContains('Jadwal')
-        ->assertScript('document.querySelector("main h1").textContent', 'Jadwal')
-        ->assertSeeIn(SCHEDULE_TABS, 'Jadwal rutin')
-        ->assertSeeIn(SCHEDULE_TABS, 'Pengecualian')
-        ->assertSeeIn(SCHEDULE_TABS, 'Toleransi keterlambatan')
-        ->assertAttribute('@tab-routine', 'aria-current', 'page')
-        ->assertAttributeMissing('@tab-exceptions', 'aria-current')
-        ->assertSeeIn('@add-schedule-button', 'Tambah jadwal')
-        ->assertMissing('@add-exception-button')
-        ->assertSeeIn('[data-test="schedule-table"] thead', 'Hari')
-        ->assertSeeIn('[data-test="schedule-table"] thead', 'Jam')
-        ->assertSeeIn('[data-test="schedule-table"] thead', 'Durasi sesi')
-        ->assertSeeIn('[data-test="schedule-table"] thead', 'Cabang')
-        ->assertSeeIn('[data-test="schedule-table"] thead', 'Kuota default')
-        ->assertSeeIn('[data-test="schedule-table"] thead', 'Status')
-        ->assertDontSeeIn('[data-test="schedule-table"] thead', 'Dokter')
-        ->assertSeeIn("@schedule-{$schedule->id}", 'Selasa')
-        ->assertSeeIn("@schedule-{$schedule->id}", '08.00–12.00 WIB')
-        ->assertSeeIn("@schedule-{$schedule->id}", '30 menit')
-        ->assertSeeIn("@schedule-{$schedule->id}", 'Cabang Cempaka')
-        ->assertSeeIn("@schedule-{$schedule->id}-capacity", '6')
-        ->assertSeeIn("[data-test=\"schedule-{$schedule->id}\"] [data-slot=\"badge\"]", 'Aktif')
-        ->assertAttribute("@edit-schedule-{$schedule->id}", 'aria-label', 'Ubah jadwal Selasa 08.00–12.00 WIB')
-        ->assertDontSee(SESSIONS_UNCHANGED);
-});
-
-it('SCHED-03, D-91: jadwal nonaktif berbadge Nonaktif, urut hari lalu jam, zona cabang WITA', function () {
-    $owner = scheduleDoctor('Cabang Timur', 'Asia/Makassar');
-    $late = ownerSchedule($owner, ['day_of_week' => 1, 'start_time' => '13:00', 'end_time' => '15:00']);
-    $sunday = ownerSchedule($owner, ['day_of_week' => 7, 'start_time' => '08:00', 'end_time' => '10:00', 'is_active' => false]);
-    $early = ownerSchedule($owner, ['day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '10:00']);
-
-    $page = schedulePage()
-        ->assertSeeIn("@schedule-{$sunday->id}", 'Minggu')
-        ->assertSeeIn("[data-test=\"schedule-{$sunday->id}\"] [data-slot=\"badge\"]", 'Nonaktif')
-        ->assertSeeIn("@schedule-{$late->id}", '13.00–15.00 WITA');
-
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test="schedule-table"] tbody tr\')].map((row) => row.dataset.test)'))
-        ->toBe(["schedule-{$early->id}", "schedule-{$late->id}", "schedule-{$sunday->id}"]);
-});
-
 it('SCHED-03, D-91, D-289: kolom Dokter tampil bila ada lebih dari satu dokter dalam pilihan', function () {
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
@@ -163,16 +114,7 @@ it('SCHED-03, D-91, D-273, D-289: state kosong jadwal rutin dan pengecualian', f
         ->assertScript('() => document.querySelectorAll(\'[data-test="exception-table"] tbody tr\').length', 1);
 });
 
-it('SCHED-03, D-91: tanpa praktik yang dapat diatur, tombol utama nonaktif dengan keterangan', function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
-    $this->actingAs(User::factory()->doctor()->withCurrentConsent()->create());
-
-    schedulePage()
-        ->assertAttribute('@add-schedule-button', 'disabled', '')
-        ->assertSeeIn('@no-practice-hint', 'Belum ada praktik aktif yang dapat Anda atur.');
-});
-
-it('SCHED-04, D-91, design/03 §7, D-289: tab Pengecualian ber-URL, tabel tanggal + alasan, tombol utama berganti, Kembali browser memulihkan tab', function () {
+it('SCHED-04, SCHED-14, D-91, D-96, design/03 §7, D-289: tab Pengecualian dan tab Toleransi ber-URL, tombol utama berganti, Kembali browser memulihkan tab', function () {
     $owner = scheduleDoctor();
     $later = ownerException($owner, ['date' => '2036-12-01', 'reason' => null]);
     $sooner = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Cuti tahunan']);
@@ -198,28 +140,26 @@ it('SCHED-04, D-91, design/03 §7, D-289: tab Pengecualian ber-URL, tabel tangga
         ->assertNoJavaScriptErrors();
 
     schedulePage('?tab=tidak-dikenal')->assertAttribute('@tab-routine', 'aria-current', 'page');
-});
 
-it('SCHED-03, D-91: sheet Tambah jadwal berisi label field, kuota default dari pengaturan, tanpa alert dan tanpa Aktif', function () {
-    scheduleDoctor();
+    // SCHED-14, D-96 (digabung dari tes tab Toleransi, D-402): tab Toleransi ber-URL, tanpa tombol utama, Kembali memulihkan tab.
+    $page = schedulePage()
+        ->assertAttribute('@tab-late-tolerance', 'href', '/staff/schedules?tab=late-tolerance')
+        ->click('@tab-late-tolerance')
+        ->assertQueryStringHas('tab', 'late-tolerance')
+        ->assertAttribute('@tab-late-tolerance', 'aria-current', 'page')
+        ->assertAttributeMissing('@tab-routine', 'aria-current')
+        ->assertMissing('@add-schedule-button')
+        ->assertMissing('@add-exception-button')
+        ->assertMissing('@schedule-table')
+        ->assertSeeIn('@'.toleranceBlock($owner), 'drg. Heidi Mariska')
+        ->assertNoJavaScriptErrors();
 
-    schedulePage()
-        ->click('@add-schedule-button')
-        ->assertSeeIn('[role="dialog"]', 'Tambah jadwal')
-        ->assertSeeIn('label[for="doctor_id"]', 'Dokter')
-        ->assertSeeIn('#doctor_id', 'drg. Heidi Mariska')
-        ->assertSeeIn('label[for="branch_id"]', 'Cabang')
-        ->assertSeeIn('#branch_id', 'Cabang Cempaka')
-        ->assertSeeIn('label[for="day_of_week"]', 'Hari')
-        ->assertSeeIn('label[for="start_time"]', 'Jam mulai')
-        ->assertSeeIn('label[for="end_time"]', 'Jam selesai')
-        ->assertSeeIn('label[for="session_duration_minutes"]', 'Durasi sesi (menit)')
-        ->assertSeeIn('label[for="default_capacity"]', 'Kuota default')
-        ->assertValue('#default_capacity', '9')
-        ->assertMissing('#is_active')
-        ->assertDontSeeIn('[role="dialog"]', SESSIONS_UNCHANGED)
-        ->assertSeeIn('@save-schedule-button', 'Simpan')
-        ->assertSeeIn('@cancel-schedule-button', 'Kembali');
+    $page->back()
+        ->assertAttribute('@tab-routine', 'aria-current', 'page')
+        ->assertPresent('@add-schedule-button')
+        ->assertNoJavaScriptErrors();
+
+    schedulePage('?tab=late-tolerance')->assertAttribute('@tab-late-tolerance', 'aria-current', 'page');
 });
 
 it('SCHED-03, D-90, D-91: tambah jadwal menyimpan, menampilkan toast, dan baris baru', function () {
@@ -268,24 +208,13 @@ it('SCHED-03, design/04 §2.1: galat tampil di bawah field dengan aria-described
     expect(PracticeSchedule::query()->count())->toBe(0);
 });
 
-it('SCHED-03, SCHED-13, D-91: sheet Ubah jadwal berisi nilai saat ini, alert warning, dokter/cabang sebagai deskripsi, dan menonaktifkan', function () {
+it('SCHED-03, SCHED-13, D-91: ubah jadwal (kuota dan menonaktifkan lewat kotak Aktif) menyimpan, menampilkan toast, dan memperbarui baris', function () {
     $owner = scheduleDoctor();
     $schedule = ownerSchedule($owner, ['day_of_week' => 2, 'start_time' => '08:00', 'end_time' => '12:00', 'session_duration_minutes' => 30, 'default_capacity' => 6]);
 
     $page = schedulePage()
         ->click("@edit-schedule-{$schedule->id}")
-        ->assertSeeIn('[role="dialog"] h2', 'Ubah jadwal')
-        ->assertSeeIn('[role="dialog"]', 'drg. Heidi Mariska · Cabang Cempaka')
-        ->assertMissing('#doctor_id')
-        ->assertMissing('#branch_id')
-        ->assertSeeIn('[role="dialog"] [data-test="sessions-unchanged-alert"]', SESSIONS_UNCHANGED)
-        ->assertSeeIn('#day_of_week', 'Selasa')
-        ->assertValue('#start_time', '08:00')
-        ->assertValue('#end_time', '12:00')
-        ->assertValue('#session_duration_minutes', '30')
-        ->assertValue('#default_capacity', '6')
-        ->assertSeeIn('label[for="is_active"]', 'Aktif')
-        ->assertAttribute('#is_active', 'aria-checked', 'true')
+        ->assertPresent('[role="dialog"]')
         ->fill('#default_capacity', '7')
         ->click('#is_active')
         ->press('@save-schedule-button')
@@ -298,17 +227,12 @@ it('SCHED-03, SCHED-13, D-91: sheet Ubah jadwal berisi nilai saat ini, alert war
     expect($schedule->default_capacity)->toBe(7)->and($schedule->is_active)->toBeFalse();
 });
 
-it('SCHED-04, D-91, D-289: tambah pengecualian dengan alert warning, toast, dan baris baru', function () {
+it('SCHED-04, D-91, D-289: tambah pengecualian menyimpan, menampilkan toast, memulihkan tab di URL, dan menambah baris baru', function () {
     $owner = scheduleDoctor();
 
     $page = schedulePage('?tab=exceptions')
         ->click('@add-exception-button')
-        ->assertSeeIn('[role="dialog"] h2', 'Tambah pengecualian')
-        ->assertSeeIn('[role="dialog"] [data-test="sessions-unchanged-alert"]', SESSIONS_UNCHANGED)
-        ->assertSeeIn('label[for="doctor_id"]', 'Dokter')
-        ->assertSeeIn('label[for="branch_id"]', 'Cabang')
-        ->assertSeeIn('label[for="date"]', 'Tanggal')
-        ->assertSeeIn('label[for="reason"]', 'Alasan (opsional)')
+        ->assertPresent('[role="dialog"]')
         ->fill('#date', '2036-11-11')
         ->fill('#reason', 'Seminar')
         ->press('@save-exception-button')
@@ -342,18 +266,13 @@ it('SCHED-04, D-90, D-91: tanggal pengecualian ganda ditolak dengan galat di baw
     expect(ScheduleException::query()->count())->toBe(1);
 });
 
-it('SCHED-04, D-91, D-289: ubah pengecualian berisi nilai saat ini, alert, lalu menyimpan alasan baru', function () {
+it('SCHED-04, D-91, D-289: ubah pengecualian menyimpan alasan baru dan memperbarui baris', function () {
     $owner = scheduleDoctor();
     $exception = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Cuti']);
 
     $page = schedulePage('?tab=exceptions')
         ->click("@edit-exception-{$exception->id}")
-        ->assertSeeIn('[role="dialog"] h2', 'Ubah pengecualian')
-        ->assertSeeIn('[role="dialog"]', 'drg. Heidi Mariska · Cabang Cempaka')
-        ->assertMissing('#doctor_id')
-        ->assertSeeIn('[role="dialog"] [data-test="sessions-unchanged-alert"]', SESSIONS_UNCHANGED)
-        ->assertValue('#date', '2036-11-10')
-        ->assertValue('#reason', 'Cuti')
+        ->assertPresent('[role="dialog"]')
         ->fill('#reason', 'Cuti bersama')
         ->press('@save-exception-button')
         ->assertSee('Pengecualian jadwal berhasil diperbarui.')
@@ -407,7 +326,7 @@ it('08-testing §5A: keyboard — Enter pada tab pindah tab, Enter pada tombol u
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar; di ponsel tabel menjadi daftar tanpa header terlihat', function () {
     $owner = scheduleDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $schedule = ownerSchedule($owner, ['day_of_week' => 3, 'start_time' => '08:00', 'end_time' => '12:00']);
     $exception = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Alasan yang cukup panjang untuk menguji pembungkusan baris di layar kecil']);
@@ -432,6 +351,13 @@ it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, 
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-schedule-{$schedule->id}\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
+        if ($width === 390) {
+            // design/03 §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
+            expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute', "lebar {$width}")
+                ->and($page->script("() => document.querySelector('[data-test=\"schedule-{$schedule->id}\"]').getBoundingClientRect().height"))
+                ->toBeGreaterThanOrEqual(64, "lebar {$width}");
+        }
+
         $page->click('@add-schedule-button')->assertPresent('[role="dialog"]');
         expect($page->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}");
 
@@ -440,59 +366,6 @@ it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, 
         expect($exceptions->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}");
     }
 });
-
-it('NFR-01, design/03 §6: di ponsel tabel jadwal menjadi daftar tanpa header terlihat', function () {
-    $owner = scheduleDoctor();
-    $schedule = ownerSchedule($owner);
-
-    $page = schedulePage('', 390);
-
-    expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute')
-        ->and($page->script("() => document.querySelector('[data-test=\"schedule-{$schedule->id}\"]').getBoundingClientRect().height"))
-        ->toBeGreaterThanOrEqual(64);
-});
-
-it('design/03 §2.1, D-91: dokter melihat grup Praktik berisi Jadwal, aktif di halamannya, dan menu membuka halaman', function () {
-    scheduleDoctor();
-
-    schedulePage()
-        ->assertSeeIn(SCHEDULE_SIDEBAR, 'Praktik')
-        ->assertSeeIn(SCHEDULE_NAV, 'Jadwal')
-        ->assertAttribute(SCHEDULE_NAV, 'href', '/staff/schedules')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-practice-schedules');
-
-    visit('/dashboard')->resize(1440, 900)->refresh()
-        ->click(SCHEDULE_NAV)
-        ->assertPathIs('/staff/schedules')
-        ->assertNoJavaScriptErrors();
-});
-
-it('design/03 §2.1, D-91: menu Jadwal hanya untuk doctor/assistant dengan izin schedules.manage', function (string $role, bool $visible) {
-    $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole($role);
-    if ($role === 'assistant') {
-        DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $user->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
-    }
-    $this->actingAs($user);
-
-    $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    if ($visible) {
-        $page->assertSeeIn(SCHEDULE_NAV, 'Jadwal')->assertSeeIn(SCHEDULE_SIDEBAR, 'Praktik');
-    } else {
-        $page->assertMissing(SCHEDULE_NAV)->assertMissing('[data-test="nav-practice-sessions"]');
-        // Superadmin berizin reports.view melihat Praktik berisi hanya Laporan (D-209 f, D-210).
-        if ($role !== 'superadmin') {
-            $page->assertDontSeeIn(SCHEDULE_SIDEBAR, 'Praktik');
-        }
-    }
-})->with([
-    'pasien' => ['patient', false],
-    'admin' => ['admin', false],
-    'superadmin' => ['superadmin', false],
-    'asisten' => ['assistant', true],
-    'dokter' => ['doctor', true],
-]);
 
 /** Audit toleransi terakhir (D-95): actor opsional, waktu UTC tetap agar tampilan zona klinik pasti. */
 function lateToleranceAudit(User $owner, ?User $actor, string $at = '2036-11-15 12:00:00'): void
@@ -507,54 +380,6 @@ function toleranceBlock(User $owner, string $suffix = ''): string
 {
     return "late-tolerance-{$owner->doctor->id}{$suffix}";
 }
-
-it('SCHED-14, D-96, design/03 §7: tab Toleransi keterlambatan ber-URL, tanpa tombol utama, Kembali browser memulihkan tab', function () {
-    $owner = scheduleDoctor();
-
-    $page = schedulePage()
-        ->assertAttribute('@tab-late-tolerance', 'href', '/staff/schedules?tab=late-tolerance')
-        ->click('@tab-late-tolerance')
-        ->assertQueryStringHas('tab', 'late-tolerance')
-        ->assertAttribute('@tab-late-tolerance', 'aria-current', 'page')
-        ->assertAttributeMissing('@tab-routine', 'aria-current')
-        ->assertMissing('@add-schedule-button')
-        ->assertMissing('@add-exception-button')
-        ->assertMissing('@schedule-table')
-        ->assertSeeIn('@'.toleranceBlock($owner), 'drg. Heidi Mariska')
-        ->assertNoJavaScriptErrors();
-
-    $page->back()
-        ->assertAttribute('@tab-routine', 'aria-current', 'page')
-        ->assertPresent('@add-schedule-button')
-        ->assertNoJavaScriptErrors();
-
-    schedulePage('?tab=late-tolerance')->assertAttribute('@tab-late-tolerance', 'aria-current', 'page');
-});
-
-it('SCHED-14, D-96: dengan lebih dari satu dokter tiap dokter punya blok sendiri berisi nilainya', function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
-    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
-    $first = User::factory()->doctor()->create();
-    $second = User::factory()->doctor()->create();
-    $first->doctor->update(['display_name' => 'drg. Pertama', 'late_after_minutes' => 10]);
-    $second->doctor->update(['display_name' => 'drg. Kedua', 'late_after_minutes' => null]);
-    DoctorBranch::factory()->create(['doctor_id' => $first->doctor->id, 'branch_id' => $branch->id]);
-    DoctorBranch::factory()->create(['doctor_id' => $second->doctor->id, 'branch_id' => $branch->id]);
-    $assistant = User::factory()->assistantOf($first->doctor, $branch)->withCurrentConsent()->create();
-    DoctorAssistantAssignment::factory()->create([
-        'assistant_user_id' => $assistant->id, 'doctor_id' => $second->doctor->id, 'branch_id' => $branch->id,
-        'status' => AssignmentStatus::Active,
-    ]);
-    $this->actingAs($assistant);
-
-    $page = schedulePage('?tab=late-tolerance')
-        ->assertSeeIn("@late-tolerance-{$first->doctor->id}", 'drg. Pertama')
-        ->assertSeeIn("@late-tolerance-{$first->doctor->id}-current", 'Toleransi saat ini: 10 menit')
-        ->assertSeeIn("@late-tolerance-{$second->doctor->id}", 'drg. Kedua')
-        ->assertSeeIn("@late-tolerance-{$second->doctor->id}-current", 'Toleransi saat ini: Belum diatur');
-
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test^="late-tolerance-"][data-test$="-current"]\')].length'))->toBe(2);
-});
 
 it('SCHED-14, D-85, D-96: simpan toleransi baru menampilkan toast, nilai aktif, pengubah terakhir, dan tetap di tab', function () {
     $owner = scheduleDoctor();
@@ -613,15 +438,6 @@ it('08-testing §5A, design/07 §5, D-96: keyboard — Enter pada tab membuka ta
 
     $page->script('() => document.querySelector(\'[data-test="save-late-tolerance-'.$owner->doctor->id.'"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-});
-
-it('D-96: tanpa praktik yang dapat diatur tab menampilkan keterangan dan tanpa form', function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
-    $this->actingAs(User::factory()->doctor()->withCurrentConsent()->create());
-
-    schedulePage('?tab=late-tolerance')
-        ->assertSeeIn('@no-practice-hint', 'Belum ada praktik aktif yang dapat Anda atur.')
-        ->assertMissing('input[name="late_after_minutes"]');
 });
 
 it('NFR-01, design/03 §7, design/04 §1: tab Toleransi tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {

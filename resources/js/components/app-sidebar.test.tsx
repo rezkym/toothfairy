@@ -531,6 +531,22 @@ describe('AppSidebar grup Dokter (D-84)', () => {
         ).toBeTruthy();
     });
 
+    it('ACCESS-03, D-84, D-262: aktif di halamannya (/staff/assistants) dan satu-satunya item menu yang aktif', () => {
+        mocks.url = '/staff/assistants';
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['assistants.manage'],
+        });
+
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-sidebar="menu-button"][data-active="true"]',
+                ),
+            ].map((item) => item.getAttribute('data-test')),
+        ).toEqual(['nav-doctor-assistants']);
+    });
+
     it('dokter tanpa izin assistants.manage tidak melihat grup Dokter', () => {
         renderSidebar({ roles: ['doctor'], permissions: [] });
 
