@@ -1,0 +1,452 @@
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import { rescheduleAppointment } from '@/components/booking/reschedule-fixture';
+import { stubMatchMedia } from '@/hooks/stub-match-media';
+import WalkInCreate from '@/pages/staff/walk-in/create';
+
+const mocks = vi.hoisted(() => ({
+    isMobile: false,
+    setLayoutProps: vi.fn(),
+    routerGet: vi.fn(),
+    flashListeners: [] as ((event: Event) => void)[],
+}));
+
+// `useForm` dan `Link` asli dipakai (form hanya menyimpan isian; tidak ada request); router dan Head dipalsukan.
+vi.mock('@inertiajs/react', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@inertiajs/react')>()),
+    setLayoutProps: mocks.setLayoutProps,
+    router: {
+        get: mocks.routerGet,
+        post: vi.fn(),
+        on: vi.fn((_event: string, listener: (event: Event) => void) => {
+            mocks.flashListeners.push(listener);
+
+            return () => {};
+        }),
+    },
+    Head: ({ title }: { title?: string }) => <title>{title}</title>,
+}));
+
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => mocks.isMobile }));
+
+// Polling ringkasan sesi dimatikan: kartu memakai props halaman (kontrak polling: use-polling.test).
+vi.mock('@/hooks/use-polling', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/hooks/use-polling')>()),
+    usePolling: () => ({
+        data: null,
+        isStale: false,
+        lastUpdatedAt: null,
+        error: null,
+        refresh: () => {},
+    }),
+}));
+
+beforeAll(() => {
+    stubMatchMedia();
+});
+
+beforeEach(() => {
+    mocks.isMobile = false;
+    mocks.setLayoutProps.mockReset();
+    mocks.routerGet.mockReset();
+    mocks.flashListeners.length = 0;
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
+    // Radix Select di jsdom membutuhkan ini.
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+/**
+ * Isi halaman `staff/walk-in/create` dibuktikan di sini, bukan di Browser [D-402] (dulu `StaffWalkInCreateTest`, ID sumber
+ * sama). Harapan dari design/06 §4, design/05 §3.3/§3.4/§4/§6 (dua panel, checklist petugas, alert, mode ubah jadwal),
+ * PRD §5.2, D-129 butir 2a/2b/2e/2f, D-131, D-143. Isi komponen (kolom cari, checklist, kartu sesi, kartu "Jadwal saat ini")
+ * dibuktikan test komponennya; di sini penyambungan halaman. Sesi Senin 10 November 2036 pukul 08.00–12.00 WIB.
+ */
+const BRANCH = { id: 2, name: 'Cabang Utama', timezone: 'Asia/Jakarta' };
+const DOCTOR = {
+    id: 3,
+    display_name: 'drg. Rina Wijaya',
+    remaining_capacity: 5,
+};
+const PATIENT = {
+    id: 1,
+    name: 'Siti Aminah',
+    medical_record_number: 'RM-2036-00001',
+    phone: '6281234567890',
+    account_user_id: null,
+    relationship_to_account: null,
+    relationship_label: null,
+    account_name: null,
+    account_phone: null,
+};
+
+function session(
+    id: number,
+    startsUtc: string,
+    endsUtc: string,
+    overrides = {},
+) {
+    return {
+        id,
+        doctor_id: DOCTOR.id,
+        doctor_name: DOCTOR.display_name,
+        branch_id: BRANCH.id,
+        branch_name: BRANCH.name,
+        branch_timezone: BRANCH.timezone,
+        starts_at: startsUtc,
+        ends_at: endsUtc,
+        capacity: 5,
+        remaining_capacity: 5,
+        is_full: false,
+        state: 'open',
+        state_label: 'Dibuka',
+        is_running: false,
+        is_finished: false,
+        can_book: true,
+        queue_version: 1,
+        ...overrides,
+    };
+}
+
+const MORNING = [
+    '2036-11-10T01:00:00.000000Z',
+    '2036-11-10T05:00:00.000000Z',
+] as const;
+const EVENING = [
+    '2036-11-10T09:00:00.000000Z',
+    '2036-11-10T13:00:00.000000Z',
+] as const;
+
+type PageProps = Parameters<typeof WalkInCreate>[0];
+
+function props(overrides: Partial<PageProps> = {}): PageProps {
+    return {
+        branches: [BRANCH],
+        doctors: [DOCTOR],
+        filters: {
+            branch_id: BRANCH.id,
+            doctor_id: DOCTOR.id,
+            date: '2036-11-10',
+        },
+        bookingWindow: {
+            min_date: '2036-11-09',
+            max_date: '2037-11-09',
+            branch_timezone: 'Asia/Jakarta',
+            horizon_months: 12,
+        },
+        dates: [
+            { date: '2036-11-09', has_sessions: false, remaining_capacity: 0 },
+            { date: '2036-11-10', has_sessions: true, remaining_capacity: 5 },
+        ],
+        sessions: [session(11, ...MORNING)],
+        server_time: '2036-11-09T00:00:00.000000Z',
+        selectedPatient: null,
+        activeAppointments: [],
+        bookingRules: { self_cancellation_cutoff_minutes: 60 },
+        familyRelationships: [{ value: 'child', label: 'Anak' }],
+        rescheduleAppointment: null,
+        ...overrides,
+    };
+}
+
+const byTest = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-test="${id}"]`)!;
+const text = (selector: string) =>
+    document.querySelector(selector)!.textContent;
+const submitDisabled = () =>
+    (byTest('booking-submit') as HTMLButtonElement).disabled;
+
+describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
+    it('design/06 §4, design/05 §3.4, PRD §5.2 [D-129 butir 2a]: judul, h1, kalimat pengantar, dua panel "Pilih sesi" dan "Detail pendaftaran", kolom cari pasien di panel detail', () => {
+        render(<WalkInCreate {...props()} />);
+
+        expect(text('title')).toBe('Daftar walk-in');
+        expect(text('h1')).toBe('Daftar walk-in');
+        expect(document.body.textContent).toContain(
+            'Cari atau buat pasien, lalu pilih dokter dan sesi. Pasien langsung terdaftar dan mendapat nomor antrean.',
+        );
+        expect(text('[data-test="booking-picker"] h2')).toBe('Pilih sesi');
+        expect(text('[data-test="booking-detail"] h2')).toBe(
+            'Detail pendaftaran',
+        );
+        expect(
+            document.querySelector(
+                '[data-test="booking-detail"] [data-test="walk-in-patient"] #walk-in-search',
+            ),
+        ).not.toBeNull();
+        expect(document.body.textContent).not.toContain('Add to waitlist');
+    });
+
+    it('PRD §5.2, design/05 §3.4 [D-129 butir 2a/2e]: checklist petugas — "Pasien: —", batas batal dari bookingRules, tanpa persetujuan petugas, dengan "Identitas pasien sudah dicek"', () => {
+        render(
+            <WalkInCreate
+                {...props({
+                    bookingRules: { self_cancellation_cutoff_minutes: 60 },
+                })}
+            />,
+        );
+
+        const checklist = byTest('booking-checklist').textContent!;
+
+        expect(checklist).toContain('Sebelum mendaftar');
+        expect(checklist).toContain('Pasien: —');
+        expect(checklist).toContain(
+            'Pembatalan paling lambat 60 menit sebelum sesi dimulai',
+        );
+        expect(checklist).not.toContain('Pendaftaran perlu disetujui petugas');
+        expect(checklist).toContain('Identitas pasien sudah dicek');
+    });
+
+    it('PRD §5.2, design/05 §3.4 [D-129 butir 2e]: "Daftarkan pasien" nonaktif beralasan bertahap — pasien, sesi, centang identitas — lalu aktif', () => {
+        const { rerender } = render(<WalkInCreate {...props()} />);
+
+        expect(byTest('booking-submit').textContent).toBe('Daftarkan pasien');
+        expect(submitDisabled()).toBe(true);
+        expect(byTest('booking-submit-reason').textContent).toBe(
+            'Pilih pasien dulu',
+        );
+        expect(
+            document.getElementById(
+                byTest('booking-submit').getAttribute('aria-describedby')!,
+            )!.textContent,
+        ).toBe('Pilih pasien dulu');
+
+        // Pasien dipilih (server mengirim `selectedPatient` setelah kunjungan `patient_id`).
+        rerender(<WalkInCreate {...props({ selectedPatient: PATIENT })} />);
+
+        expect(byTest('booking-checklist').textContent).toContain(
+            'Pasien: Siti Aminah',
+        );
+        expect(byTest('booking-submit-reason').textContent).toBe(
+            'Pilih sesi dulu',
+        );
+        expect(submitDisabled()).toBe(true);
+
+        fireEvent.click(byTest('session-card-11'));
+
+        expect(byTest('booking-submit-reason').textContent).toBe(
+            'Centang "Identitas pasien sudah dicek" dulu',
+        );
+        expect(submitDisabled()).toBe(true);
+
+        fireEvent.click(document.querySelector('#booking-identity-verified')!);
+
+        expect(
+            document.querySelector('[data-test="booking-submit-reason"]'),
+        ).toBeNull();
+        expect(submitDisabled()).toBe(false);
+    });
+
+    it('design/05 §3.4 [D-129 butir 2a/2b]: "Ganti pasien" melepas pasien lewat kunjungan tanpa patient_id dengan filter yang sama', () => {
+        render(<WalkInCreate {...props({ selectedPatient: PATIENT })} />);
+
+        fireEvent.click(byTest('walk-in-change-patient'));
+
+        expect(mocks.routerGet).toHaveBeenCalledTimes(1);
+        expect(mocks.routerGet.mock.calls[0][0]).toBe(
+            '/staff/walk-in/create?branch_id=2&doctor_id=3&date=2036-11-10',
+        );
+    });
+});
+
+describe('staff/walk-in/create — pasien sudah terdaftar dan tanpa sesi alternatif (design/05 §3.3/§4, D-129 butir 2f)', () => {
+    function registeredProps(selectedPatient: PageProps['selectedPatient']) {
+        return props({
+            sessions: [session(11, ...MORNING), session(12, ...EVENING)],
+            selectedPatient,
+            activeAppointments: [
+                {
+                    id: 90,
+                    patient_id: PATIENT.id,
+                    appointment_session_id: 12,
+                    status: 'registered',
+                    status_label: 'Terdaftar',
+                },
+            ],
+        });
+    }
+
+    it('design/05 §3.3/§4: sesi dipilih lalu pasien yang sudah terdaftar di sesi itu dipilih → kartu bertanda, alert danger "(Terdaftar)", alasan nonaktif', () => {
+        const { rerender } = render(
+            <WalkInCreate {...registeredProps(null)} />,
+        );
+
+        fireEvent.click(byTest('session-card-12'));
+        expect(byTest('session-card-12').getAttribute('aria-checked')).toBe(
+            'true',
+        );
+        rerender(<WalkInCreate {...registeredProps(PATIENT)} />);
+
+        expect(byTest('session-card-12').textContent).toContain(
+            'Siti Aminah sudah terdaftar di sesi ini',
+        );
+        const alert = document.querySelector(
+            '[data-test="booking-detail"] [role="alert"]',
+        )!;
+
+        expect(alert.textContent).toBe(
+            'Siti Aminah sudah terdaftar di sesi ini (Terdaftar)',
+        );
+        expect(alert.getAttribute('data-variant')).toBe('danger');
+        expect(byTest('booking-submit-reason').textContent).toBe(
+            'Pilih sesi lain atau ganti pasien dulu',
+        );
+    });
+
+    it('design/05 §4, BOOK-04, DL-42 [D-129 butir 2f]: flash walkInAlternatives kosong → kalimat jalan keluar di alert; server 422 dengan alternatif kosong: Feature `WalkInTest`', () => {
+        const { rerender } = render(
+            <WalkInCreate {...registeredProps(null)} />,
+        );
+
+        fireEvent.click(byTest('session-card-12'));
+        rerender(<WalkInCreate {...registeredProps(PATIENT)} />);
+        expect(
+            document.querySelector('[data-test="walk-in-alternatives"]'),
+        ).toBeNull();
+
+        act(() => {
+            for (const listener of mocks.flashListeners) {
+                listener(
+                    new CustomEvent('flash', {
+                        detail: { flash: { walkInAlternatives: [] } },
+                    }),
+                );
+            }
+        });
+
+        expect(text('[data-test="booking-detail"] [role="alert"]')).toContain(
+            'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.',
+        );
+        expect(
+            document.querySelector('[data-test="walk-in-alternatives"]'),
+        ).toBeNull();
+    });
+});
+
+describe('staff/walk-in/create — mode ubah jadwal petugas (design/05 §6, D-131, D-143 butir 2–4/6)', () => {
+    function rescheduleProps() {
+        return props({
+            // Dua dokter: hanya dokter sesi lama yang terpilih (design/05 §6).
+            doctors: [
+                DOCTOR,
+                {
+                    id: 4,
+                    display_name: 'drg. Budi Hartono',
+                    remaining_capacity: 5,
+                },
+            ],
+            sessions: [session(11, ...MORNING), session(12, ...EVENING)],
+            selectedPatient: PATIENT,
+            activeAppointments: [
+                {
+                    id: 30,
+                    patient_id: PATIENT.id,
+                    appointment_session_id: 11,
+                    status: 'registered',
+                    status_label: 'Terdaftar',
+                },
+            ],
+            rescheduleAppointment: rescheduleAppointment({
+                id: 30,
+                reference_number: 'BK-20361110-0030',
+                patient_id: PATIENT.id,
+                patient_name: 'Siti Aminah',
+                doctor_id: DOCTOR.id,
+                branch_id: BRANCH.id,
+                starts_at: MORNING[0],
+                ends_at: MORNING[1],
+            }),
+        });
+    }
+
+    it('judul, h1, kalimat pengantar, breadcrumb "Pendaftaran › Ubah jadwal", kartu "Jadwal saat ini"', () => {
+        render(<WalkInCreate {...rescheduleProps()} />);
+
+        expect(text('title')).toBe('Ubah jadwal');
+        expect(text('h1')).toBe('Ubah jadwal');
+        expect(document.body.textContent).toContain(
+            'Pilih sesi baru untuk Siti Aminah. Jadwal lama langsung dibatalkan setelah dipindahkan.',
+        );
+        expect(mocks.setLayoutProps).toHaveBeenCalledWith({
+            breadcrumbs: [
+                {
+                    title: 'Pendaftaran',
+                    href: expect.objectContaining({
+                        url: '/staff/appointments/30',
+                    }),
+                },
+                {
+                    title: 'Ubah jadwal',
+                    href: expect.objectContaining({
+                        url: '/staff/walk-in/create?reschedule_appointment_id=30',
+                    }),
+                },
+            ],
+        });
+        expect(
+            byTest('reschedule-current').querySelector('h2')!.textContent,
+        ).toBe('Jadwal saat ini');
+    });
+
+    it('pasien terkunci (nama + No. RM) tanpa "Ganti pasien" dan tanpa kolom cari; tanpa alert aturan sementara', () => {
+        render(<WalkInCreate {...rescheduleProps()} />);
+
+        expect(byTest('walk-in-selected-patient').textContent).toContain(
+            'Siti Aminah',
+        );
+        expect(byTest('walk-in-selected-patient').textContent).toContain(
+            'RM-2036-00001',
+        );
+        expect(
+            document.querySelector('[data-test="walk-in-change-patient"]'),
+        ).toBeNull();
+        expect(document.querySelector('#walk-in-search')).toBeNull();
+        expect(
+            document.querySelector('[data-test="reschedule-notice"]'),
+        ).toBeNull();
+    });
+
+    it('dokter terpilih drg. Rina Wijaya, sesi lama bertanda "sudah terdaftar di sesi ini", checklist petugas, tombol "Ubah jadwal" nonaktif dengan alasan "Pilih sesi dulu"', () => {
+        render(<WalkInCreate {...rescheduleProps()} />);
+
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-test="booking-picker"] [role="radiogroup"][aria-label="Pilih dokter"] [aria-checked="true"]',
+                ),
+            ].map((chip) => chip.textContent),
+        ).toEqual([expect.stringContaining('drg. Rina Wijaya')]);
+        expect(byTest('session-card-11').textContent).toContain(
+            'Siti Aminah sudah terdaftar di sesi ini',
+        );
+        expect(byTest('booking-checklist').textContent).toContain(
+            'Identitas pasien sudah dicek',
+        );
+        expect(byTest('booking-submit').textContent).toBe('Ubah jadwal');
+        expect(submitDisabled()).toBe(true);
+        expect(byTest('booking-submit-reason').textContent).toBe(
+            'Pilih sesi dulu',
+        );
+    });
+});
