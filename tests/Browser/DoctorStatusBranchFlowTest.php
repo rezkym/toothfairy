@@ -1,12 +1,8 @@
 <?php
 
-use App\Enums\AppointmentStatus;
-use App\Models\Appointment;
-use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
-use App\Models\PracticeSchedule;
 use App\Models\User;
 
 /**
@@ -14,7 +10,9 @@ use App\Models\User;
  * "Ubah cabang praktik" (sheet kotak centang, PUT JSON `branch_ids`) dan "Nonaktifkan"/"Aktifkan kembali" (dialog, PATCH
  * `is_active`), kolom/badge Status. Harapan dari design/06 §5, design/04 §2.1/§5.2/§7.1/§8/§9.4, design/03 §6, design/07 §2/§5,
  * kontrak D-229 (03-system-design §2.2) dan jawaban orchestrator D-231 (a)–(f). Fitur halaman lama tetap di
- * DoctorManagementFlowTest (D-111: file baru, file itu tidak diubah).
+ * DoctorManagementFlowTest (D-111: file baru, file itu tidak diubah). [D-402] Isi menu, badge, teks sheet, dan penolakan aturan
+ * bisnis (jadwal rutin aktif, pendaftaran belum selesai) dipindah ke Vitest (`doctor-table`, `doctor-branches-sheet`,
+ * `doctor-status-dialog`, `pages/admin/doctors`) dan Feature (`DoctorBranchManagementTest`, `DoctorStatusManagementTest`).
  */
 function dsbSuperadmin(): User
 {
@@ -40,73 +38,10 @@ function dsbHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-/** Sesi mendatang dengan satu pendaftaran belum selesai untuk dokter + cabang (definisi D-213). */
-function dsbOpenSession(Doctor $doctor, Branch $branch): void
-{
-    $session = AppointmentSession::factory()->create([
-        'doctor_id' => $doctor->id, 'branch_id' => $branch->id,
-        'starts_at' => now('UTC')->addDay(), 'ends_at' => now('UTC')->addDay()->addHours(4),
-    ]);
-    Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => AppointmentStatus::Registered]);
-}
-
 function dsbActiveBranchIds(Doctor $doctor): array
 {
     return $doctor->branches()->wherePivot('is_active', true)->orderBy('branches.id')->pluck('branches.id')->all();
 }
-
-it('OPS-07, D-229, D-231 a/c: kolom Status berbadge Aktif/Nonaktif (dokter nonaktif tetap tampil), satu menu per baris, header sr-only Aksi', function () {
-    dsbSuperadmin();
-    $active = dsbDoctor('drg. Aktif');
-    $inactive = dsbDoctor('drg. Mati', ['is_active' => false]);
-
-    dsbPage()
-        ->assertSeeIn('[data-test="doctor-table"] thead', 'Status')
-        ->assertSeeIn("[data-test=\"doctor-{$active->id}-status\"] [data-slot=\"badge\"]", 'Aktif')
-        ->assertSeeIn("[data-test=\"doctor-{$inactive->id}-status\"] [data-slot=\"badge\"]", 'Nonaktif')
-        ->assertSeeIn("@doctor-{$inactive->id}", 'drg. Mati')
-        ->assertAttribute("@doctor-{$active->id}-menu", 'aria-label', 'Menu drg. Aktif')
-        ->assertCount("[data-test=\"doctor-{$active->id}\"] button", 1)
-        ->assertSeeIn('[data-test="doctor-table"] thead th:last-child .sr-only', 'Aksi');
-});
-
-it('OPS-07, D-231 a: menu berisi Ubah cabang praktik lalu Nonaktifkan; dokter nonaktif menampilkan Aktifkan kembali', function () {
-    dsbSuperadmin();
-    $active = dsbDoctor('drg. Aktif');
-    $inactive = dsbDoctor('drg. Mati', ['is_active' => false]);
-
-    $page = dsbPage();
-    $items = function (int $id) use ($page): array {
-        $page->click("@doctor-{$id}-menu");
-        $labels = $page->script('() => [...document.querySelectorAll(\'[role="menu"] [role="menuitem"]\')].map((item) => item.textContent.trim())');
-        $page->keys('[role="menu"]', ['Escape']);
-
-        return $labels;
-    };
-
-    expect($items($active->id))->toBe(['Ubah cabang praktik', 'Nonaktifkan'])
-        ->and($items($inactive->id))->toBe(['Ubah cabang praktik', 'Aktifkan kembali']);
-});
-
-it('OPS-07, D-222, D-229, D-231 d: sheet ubah cabang berjudul nama tampil, nilai awal = cabang dokter, hanya cabang aktif, Simpan + Kembali', function () {
-    dsbSuperadmin();
-    $first = Branch::factory()->create(['name' => 'Cabang Cempaka']);
-    $second = Branch::factory()->create(['name' => 'Cabang Melati']);
-    Branch::factory()->create(['name' => 'Cabang Mati', 'is_active' => false]);
-    $doctor = dsbDoctor('drg. Heidi Mariska');
-    DoctorBranch::factory()->for($doctor)->for($second)->create();
-
-    dsbPage()->click("@doctor-{$doctor->id}-menu")->click('Ubah cabang praktik')
-        ->assertSeeIn('[role="dialog"]', 'Ubah cabang praktik drg. Heidi Mariska')
-        ->assertSeeIn('[role="dialog"] legend', 'Cabang praktik')
-        ->assertSeeIn('[role="dialog"] fieldset', 'Cabang Cempaka')
-        ->assertDontSeeIn('[role="dialog"] fieldset', 'Cabang Mati')
-        ->assertAttribute("@branch-option-{$first->id}", 'aria-checked', 'false')
-        ->assertAttribute("@branch-option-{$second->id}", 'aria-checked', 'true')
-        ->assertSeeIn('@save-doctor-branches-button', 'Simpan')
-        ->assertSeeIn('@cancel-doctor-branches-button', 'Kembali')
-        ->assertSeeIn('[role="dialog"] button .sr-only', 'Tutup');
-});
 
 it('OPS-07, D-222, D-229: centang cabang baru dan lepas cabang lama menyimpan, menampilkan toast, dan chip berubah', function () {
     dsbSuperadmin();
@@ -129,59 +64,6 @@ it('OPS-07, D-222, D-229: centang cabang baru dan lepas cabang lama menyimpan, m
     $page->assertSeeIn("@doctor-{$doctor->id}-branches", 'Cabang Cempaka')
         ->assertDontSeeIn("@doctor-{$doctor->id}-branches", 'Cabang Melati')
         ->assertScript('document.activeElement.dataset.test', "doctor-{$doctor->id}-menu");
-});
-
-it('OPS-07, D-229 d: melepas semua cabang mengirim branch_ids kosong; chip kembali "—"', function () {
-    dsbSuperadmin();
-    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
-    $doctor = dsbDoctor('drg. Heidi Mariska');
-    DoctorBranch::factory()->for($doctor)->for($branch)->create();
-
-    dsbPage()->click("@doctor-{$doctor->id}-menu")->click('Ubah cabang praktik')
-        ->click("@branch-option-{$branch->id}")
-        ->press('@save-doctor-branches-button')
-        ->assertSee('Cabang praktik drg. Heidi Mariska berhasil disimpan.')
-        ->assertSeeIn("@doctor-{$doctor->id}-branches", '—');
-
-    expect(dsbActiveBranchIds($doctor))->toBe([]);
-});
-
-it('OPS-07, D-229, design/04 §2.1, §9.4: melepas cabang berjadwal rutin aktif ditolak, pesan di bawah grup, fokus ke kotak pertama, tanpa toast', function () {
-    dsbSuperadmin();
-    $first = Branch::factory()->create(['name' => 'Cabang Cempaka']);
-    $second = Branch::factory()->create(['name' => 'Cabang Melati']);
-    $doctor = dsbDoctor('drg. Heidi Mariska');
-    DoctorBranch::factory()->for($doctor)->for($first)->create();
-    DoctorBranch::factory()->for($doctor)->for($second)->create();
-    PracticeSchedule::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $second->id, 'is_active' => true]);
-
-    dsbPage()->click("@doctor-{$doctor->id}-menu")->click('Ubah cabang praktik')
-        ->click("@branch-option-{$second->id}")
-        ->press('@save-doctor-branches-button')
-        ->assertSeeIn('#branch_ids-error', 'Cabang Cabang Melati masih memiliki jadwal rutin aktif untuk dokter ini. Nonaktifkan jadwalnya lebih dulu.')
-        ->assertAttribute("@branch-option-{$first->id}", 'aria-describedby', 'branch_ids-error')
-        ->assertScript('document.activeElement.dataset.test', "branch-option-{$first->id}")
-        ->assertPresent('[role="dialog"]')
-        ->assertDontSee('berhasil disimpan.')
-        ->assertNoJavaScriptErrors();
-
-    expect(dsbActiveBranchIds($doctor))->toBe([$first->id, $second->id]);
-});
-
-it('OPS-07, D-229, D-213: melepas cabang berpendaftaran belum selesai ditolak dengan pesan di bawah grup', function () {
-    dsbSuperadmin();
-    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
-    $doctor = dsbDoctor('drg. Heidi Mariska');
-    DoctorBranch::factory()->for($doctor)->for($branch)->create();
-    dsbOpenSession($doctor, $branch);
-
-    dsbPage()->click("@doctor-{$doctor->id}-menu")->click('Ubah cabang praktik')
-        ->click("@branch-option-{$branch->id}")
-        ->press('@save-doctor-branches-button')
-        ->assertSeeIn('#branch_ids-error', 'Cabang Cabang Cempaka masih memiliki pendaftaran pada sesi yang belum selesai. Batalkan atau pindahkan pendaftarannya lebih dulu.')
-        ->assertPresent('[role="dialog"]');
-
-    expect(dsbActiveBranchIds($doctor))->toBe([$branch->id]);
 });
 
 it('OPS-07, D-229, D-231 b: dialog nonaktifkan mengubah badge dan menampilkan toast; aktifkan kembali memulihkannya', function () {
@@ -209,23 +91,6 @@ it('OPS-07, D-229, D-231 b: dialog nonaktifkan mengubah badge dan menampilkan to
         ->assertSee('Dokter drg. Heidi Mariska diaktifkan kembali.')
         ->assertSeeIn("[data-test=\"doctor-{$doctor->id}-status\"] [data-slot=\"badge\"]", 'Aktif')
         ->assertNoJavaScriptErrors();
-    expect($doctor->refresh()->is_active)->toBeTrue();
-});
-
-it('OPS-07, D-229, design/04 §9.4: menonaktifkan dokter berpendaftaran belum selesai ditolak dengan alert di dalam dialog, tanpa toast', function () {
-    dsbSuperadmin();
-    $branch = Branch::factory()->create();
-    $doctor = dsbDoctor('drg. Heidi Mariska');
-    DoctorBranch::factory()->for($doctor)->for($branch)->create();
-    dsbOpenSession($doctor, $branch);
-
-    dsbPage()->click("@doctor-{$doctor->id}-menu")->click('Nonaktifkan')
-        ->press('@confirm-doctor-status-button')
-        ->assertSeeIn('@doctor-status-error', 'Dokter ini masih memiliki pendaftaran pada sesi yang belum selesai. Batalkan atau pindahkan pendaftarannya lebih dulu.')
-        ->assertPresent('[role="dialog"]')
-        ->assertDontSee('dinonaktifkan.')
-        ->assertNoJavaScriptErrors();
-
     expect($doctor->refresh()->is_active)->toBeTrue();
 });
 
@@ -295,7 +160,6 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8: tanpa scroll horizontal, sat
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"branch-option-{$branch->id}\"]').closest('div').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width} sheet");
         // assertScript diulang otomatis: sheet dari kanan masih bergeser (animasi) sesaat setelah muncul.
         $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
-        $page->screenshot(filename: "mt-t8-6-07b-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
 
         // offsetHeight: dialog masuk dengan zoom-in-95, getBoundingClientRect mengecil selama animasi.
@@ -303,6 +167,5 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8: tanpa scroll horizontal, sat
         expect($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue("lebar {$width} dialog")
             ->and($page->script('() => document.querySelector(\'[data-test="confirm-doctor-status-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width} dialog");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
-        $page->screenshot(filename: "mt-t8-6-07b-doctors-{$width}");
     }
 });
