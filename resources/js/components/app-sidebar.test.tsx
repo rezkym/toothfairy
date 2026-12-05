@@ -810,6 +810,28 @@ describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
         ).toEqual(['nav-approvals']);
     });
 
+    // D-402 (dulu Browser `StaffQueueShowTest` QUEUE-01): item Antrean aktif di halaman antrean (design/03 §2.1, D-149 butir 11).
+    it('QUEUE-01, D-149 butir 11: Antrean aktif di halamannya (/staff/queue) dan satu-satunya item menu yang aktif', () => {
+        mocks.url = '/staff/queue';
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: ['queue.manage'],
+        });
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Antrean' })
+                .getAttribute('data-active'),
+        ).toBe('true');
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-active="true"][data-test^="nav-"]',
+                ),
+            ].map((item) => item.getAttribute('data-test')),
+        ).toEqual(['nav-queue']);
+    });
+
     // D-402 (dulu Browser `StaffAppointmentShowTest` BOOK-10): halaman detail pendaftaran tidak ada di menu sidebar
     // (design/03 §2.1), jadi tidak ada item menu yang aktif di sana.
     it('BOOK-10, design/03 §2.1: halaman detail pendaftaran (/staff/appointments/7) tidak punya item menu yang aktif', () => {
