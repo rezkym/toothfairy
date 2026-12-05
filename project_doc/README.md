@@ -78,6 +78,7 @@ File di root repo:
 | 2026-12-05 | Lapisan test halaman [D-402]: `08` §0 (baris jenis test per pekerjaan) dan §3 D-111 butir 1 — isi halaman diuji Vitest halaman + Feature `assertInertia`; Browser hanya alur kritis, tata letak terhitung, keyboard/fokus, integrasi. Tidak ada test diubah. |
 | 2026-12-05 | CI dipecah [D-403]: `.github/workflows/tests.yml` menjadi job `cek`, `php`, `browser` (3 shard `--shard=i/3`, `--processes=4`) dan `ci` penutup; artifact junit/tangkapan layar per job; `02` §4 "CI GitHub Actions" dan `08` §6 diselaraskan. |
 | 2026-12-05 | Tanda jenis komponen kit [D-404]: `data-variant` pada `Button`, `Alert`, `PaginationLink`; `data-tone`/`data-variant` pada `Badge`; test Vitest dan Browser membaca tanda itu, bukan kelas warna; `06` §C6/§E, `08` §3 dan §3a butir 6, OQ-110 (RT-S1) diperbarui. |
+| 2026-12-05 | Perampingan test Browser selesai [D-405]: `it()` Browser 854 → 531, pola K1/`tabUntilFocused`/`*_SETTLED`/larangan `->screenshot()` tanpa asersi/sabotase `.tsx` wajib `npm run build`/warna terhitung lewat probe token menjadi aturan; `08` §3 butir 10–15, §3l (peta rujukan Browser), §4 "D-401..D-405", §6 (angka terukur CI); `02-trd` §4 (hasil run `47527226386`); OQ-110 (RT-S5 sebagian, RF-2 terselesaikan). |
 
 ## Infrastruktur lokal yang sudah ada
 

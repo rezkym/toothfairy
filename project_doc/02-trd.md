@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393]; 4 Des 2026 — grup container staging `toothfairy_staging`: §1, §2.3 (`HOST`), §4 "Staging dengan Docker", §5 [D-394]; 4 Des 2026 — §4 "CI GitHub Actions" [D-397]; 5 Des 2026 — §4 langkah catat huruf dan hasil run `47365742528` [D-398]; 5 Des 2026 — §4 "CI GitHub Actions" dipecah menjadi job `cek`, `php`, `browser` (3 shard), dan `ci` [D-403] |
+| Status | Baseline v1.0 — 6 November 2026; 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276]; 3 Des 2026 — dasar persetujuan paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` [D-381]; 4 Des 2026 — baris seeder uji §4 diselaraskan data demo realistis [D-393]; 4 Des 2026 — grup container staging `toothfairy_staging`: §1, §2.3 (`HOST`), §4 "Staging dengan Docker", §5 [D-394]; 4 Des 2026 — §4 "CI GitHub Actions" [D-397]; 5 Des 2026 — §4 langkah catat huruf dan hasil run `47365742528` [D-398]; 5 Des 2026 — §4 "CI GitHub Actions" dipecah menjadi job `cek`, `php`, `browser` (3 shard), dan `ci` [D-403]; 5 Des 2026 — §4 hasil run terukur (run `47527226386`) [D-405] |
 | Sumber | `01-prd.md` v1.6 §8, §13 [D-276, D-280, D-394]; `.github/workflows/tests.yml` [D-397]; keputusan D-01..D-08 (paket service ditambah D-36); fakta terverifikasi dari Packagist/npm/GitHub `laravel/react-starter-kit` (branch `main`) pada 6 Nov 2026 |
 | Turunan | `03-system-design.md`, `05-backend-schema.md`, `06-code-style.md` |
 
@@ -301,9 +301,21 @@ Tiga penyimpangan urutan dari tulisan §F2, semuanya karena kebutuhan CI: (a) `n
 
 **Hasil run 47365742528 dan perbaikan D-398 (5 Des 2026):** Pest paralel 6464 lulus dan 2 gagal; Vitest dan langkah sebelumnya lulus. Dua yang gagal sudah dicari akarnya dan diperbaiki di D-398 (test nama cabang D-53 dan test kartu NFR-01 390px; rincian `10-decision-log.md` D-398 dan `08-testing.md` §4). Perbaikan itu **belum terbukti di GitHub**.
 
-**[VERIFIKASI] terbuka setelah D-398, hanya terbukti saat CI berjalan di GitHub:** (a) langkah "Catat huruf di runner": huruf cadangan runner (`fc-match sans-serif`) dan jumlah font DejaVu; (b) test D-53 dan test kartu NFR-01 lulus di runner (termasuk assert huruf termuat di `detailPage`); (c) preload huruf efektif di lingkungan sebenarnya (URL `Vite::asset()` absolut dari `APP_URL`; harus sama dengan asal halaman).
+**Terbukti di run terukur sesudah D-398..D-405 (5 Des 2026; run `47527226386` push `staging` `bb23313` dan `47527231577` PR yang sama, keduanya hijau; pembanding `47522165481`, `265403e`):**
 
-**[VERIFIKASI] masih terbuka, hanya terbukti saat CI berjalan di GitHub:** langkah Vitest dengan `LARAVEL_BYPASS_ENV_CHECK`; `npx playwright install --with-deps chromium` di runner; waktu jalan sebenarnya dan kecukupan `timeout-minutes: 45`; kecukupan `--processes=4` (memori, Chromium per proses, test Browser yang `Timeout 5000ms` saat paralel, lihat `08-testing.md` §6); hasil Pest paralel, Pest Concurrency, serta typecheck dan test service WhatsApp (langkah sesudah Vitest belum pernah jalan). Hasil run berikutnya dicatat di sini oleh orchestrator.
+| Job / langkah | Waktu (run `47527226386`) | Catatan |
+|---|---|---|
+| `cek` (Pint, PHPStan, build, `npm run check`, `types:check`, Vitest, typecheck + test WhatsApp) | 5m17s (`47522165481`: 4m32s; PR `47527231577`: 5m29s) | hijau **tanpa service MySQL** (D-403 (d) terbukti) |
+| `php` (Unit+Feature paralel `--processes=4`, lalu Concurrency serial) | 3m12s; Unit+Feature 121,5 dtk (Duration Pest), Concurrency 11,2 dtk | 5.557 kasus, 9 kasus Concurrency; 0 gagal |
+| `browser` shard 1/3, 2/3, 3/3 | 4m50s, 4m27s, 5m23s; Duration Pest 188,96 / 166,87 / 208,69 dtk | 189 / 177 / 186 kasus; pembagian bergilir per berkas cukup seimbang: terpanjang 5m23s berbanding terpendek 4m27s |
+| `ci` penutup | 3 dtk | `needs` semua job; hijau |
+| Seluruh workflow | 5m29s (push), 5m36s (PR `47527231577`) | sebelumnya ±20 menit satu job (D-401) |
+
+Run PR dan push bisa saling berbeda ±1 menit (runner berbeda); angka di atas bukan batas. Rincian junit dan perbandingan sebelum/sesudah: `08-testing.md` §6 dan `10-decision-log.md` D-405.
+
+Yang **sudah terbukti** dari run itu: (a) langkah "Catat huruf di runner" mencetak huruf cadangan `DejaVu Sans` (`fc-match sans-serif` dan `system-ui`) dan 22 berkas font DejaVu; (b) test D-53 dan test kartu NFR-01 lulus di runner; (c) preload huruf efektif di lingkungan sebenarnya (test Browser tampilan lulus); langkah Vitest dengan `LARAVEL_BYPASS_ENV_CHECK`; `npx playwright install --with-deps chromium`; Pest paralel Unit+Feature; Pest Concurrency; typecheck dan test service WhatsApp; kecukupan `timeout-minutes: 45` (terlama 5m37s); kecukupan `--processes=4` pada runner 4 vCPU (tidak ada `Timeout 5000ms` pada run itu).
+
+**[VERIFIKASI] masih terbuka:** (1) run jangka panjang: `Timeout 5000ms exceeded` kadang muncul di run lama (`47402719754`, StaffQueueShow) dan belum bisa dijamin tidak kembali; perbaikannya masih **dugaan** (`10-decision-log.md` D-405) sampai banyak run hijau; (2) keseimbangan tiga shard hanya terukur pada beberapa run; jika bergeser, opsi `shards.json` (D-403 (c)) tetap terbuka; (3) varians waktu runner (jumlah waktu Unit+Feature 473 dtk pada `47527226386` berbanding 777 dtk pada `47522165481`) belum dijelaskan.
 
 **Alat load test k6 [D-13, D-34]:** dipakai di T9.2 (`tests/Load/`). Per 7 Nov 2026 belum terpasang di mesin developer (`which k6` → `k6 not found`). Dipasang **setelah izin user** saat T9.2 [D-28]. Cara instal resmi untuk macOS: [VERIFIKASI] — ditulis di sini oleh MT-T9.2-01 setelah dicek.
 
