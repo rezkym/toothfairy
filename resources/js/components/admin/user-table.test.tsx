@@ -293,4 +293,24 @@ describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
         expect(inactive?.className).toContain('bg-muted');
         expect(inactive?.className).not.toContain('bg-success-soft');
     });
+
+    it('kepala kolom berurutan: Nama, Nomor HP, Role, Status, Login terakhir, dan "Aksi" hanya untuk pembaca layar', () => {
+        renderTable([user()]);
+
+        const heads = Array.from(
+            screen.getByRole('table').querySelectorAll('th'),
+        ).map((head) => [
+            head.textContent,
+            head.querySelector('.sr-only') !== null,
+        ]);
+
+        expect(heads).toEqual([
+            ['Nama', false],
+            ['Nomor HP', false],
+            ['Role', false],
+            ['Status', false],
+            ['Login terakhir', false],
+            ['Aksi', true],
+        ]);
+    });
 });
