@@ -23,39 +23,42 @@ use Spatie\Activitylog\Models\Activity;
 */
 
 beforeEach(function () {
+    // Nama akun di fixture dibuat tetap (tanpa Faker) agar tes cari tidak bertabrakan dengan nama acak yang kebetulan memuat kata kunci [D-401, 08-testing §1 butir 4].
+    $doctorOf = fn (string $account, string $displayName): Doctor => Doctor::factory()->for(User::factory()->state(['name' => $account]), 'user')->create(['display_name' => $displayName]);
+
     $clinic = Clinic::factory()->create();
     $this->a = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Alpha']);
     $this->b = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Beta']);
 
-    $this->doctorA = Doctor::factory()->create(['display_name' => 'drg. Alpha']);
-    $this->doctorB = Doctor::factory()->create(['display_name' => 'drg. Beta']);
-    $this->doctorBoth = Doctor::factory()->create(['display_name' => 'drg. Lintas']);
-    $this->doctorInactivePair = Doctor::factory()->create(['display_name' => 'drg. Pasangan Nonaktif']);
+    $this->doctorA = $doctorOf('Akun Dokter Alpha', 'drg. Alpha');
+    $this->doctorB = $doctorOf('Akun Dokter Beta', 'drg. Beta');
+    $this->doctorBoth = $doctorOf('Akun Dokter Lintas', 'drg. Lintas');
+    $this->doctorInactivePair = $doctorOf('Akun Dokter Nonaktif', 'drg. Pasangan Nonaktif');
     foreach ([[$this->doctorA, $this->a], [$this->doctorB, $this->b], [$this->doctorBoth, $this->a], [$this->doctorBoth, $this->b]] as [$doctor, $branch]) {
         DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     }
     DoctorBranch::factory()->create(['doctor_id' => $this->doctorInactivePair->id, 'branch_id' => $this->a->id, 'is_active' => false]);
 
-    $assign = fn (Doctor $doctor, Branch $branch, string $status): User => tap(User::factory()->create(), function (User $assistant) use ($doctor, $branch, $status): void {
+    $assign = fn (Doctor $doctor, Branch $branch, string $status, string $name): User => tap(User::factory()->create(['name' => $name]), function (User $assistant) use ($doctor, $branch, $status): void {
         DoctorAssistantAssignment::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id, 'status' => $status]);
     });
-    $this->assistantA = $assign($this->doctorA, $this->a, 'active');
-    $this->assistantPending = $assign($this->doctorA, $this->a, 'pending_configuration');
-    $this->assistantRevoked = $assign($this->doctorA, $this->a, 'revoked');
-    $this->assistantB = $assign($this->doctorB, $this->b, 'active');
+    $this->assistantA = $assign($this->doctorA, $this->a, 'active', 'Akun Asisten Alpha');
+    $this->assistantPending = $assign($this->doctorA, $this->a, 'pending_configuration', 'Akun Asisten Menunggu');
+    $this->assistantRevoked = $assign($this->doctorA, $this->a, 'revoked', 'Akun Asisten Dicabut');
+    $this->assistantB = $assign($this->doctorB, $this->b, 'active', 'Akun Asisten Beta');
     // Akun ganda: dokter di cabang B, sekaligus asisten Active di cabang A → masuk lingkup lewat assignment.
-    $dualDoctor = Doctor::factory()->create(['display_name' => 'drg. Ganda']);
+    $dualDoctor = $doctorOf('Akun Dokter Ganda', 'drg. Ganda');
     DoctorBranch::factory()->create(['doctor_id' => $dualDoctor->id, 'branch_id' => $this->b->id]);
     $this->dual = $dualDoctor->user;
     DoctorAssistantAssignment::factory()->create(['doctor_id' => $this->doctorA->id, 'branch_id' => $this->a->id, 'assistant_user_id' => $this->dual->id, 'status' => 'active']);
 
     $this->adminA = User::factory()->withCurrentConsent()->adminOf($this->a)->create(['name' => 'Admin Alpha']);
     $this->otherAdminA = User::factory()->withCurrentConsent()->adminOf($this->a)->create(['name' => 'Admin Alpha Dua']);
-    $this->adminNone = User::factory()->withCurrentConsent()->adminOf()->create();
-    $this->superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $this->primary = User::factory()->primarySuperadmin()->create();
+    $this->adminNone = User::factory()->withCurrentConsent()->adminOf()->create(['name' => 'Admin Tanpa Cabang']);
+    $this->superadmin = User::factory()->withCurrentConsent()->create(['name' => 'Akun Superadmin'])->assignRole('superadmin');
+    $this->primary = User::factory()->primarySuperadmin()->create(['name' => 'Superadmin Utama']);
     $this->patient = User::factory()->create(['name' => 'Pasien Uji'])->assignRole('patient');
-    $this->holder = User::factory()->withCurrentConsent()->create()->assignRole('doctor')->givePermissionTo('users.manage');
+    $this->holder = User::factory()->withCurrentConsent()->create(['name' => 'Pemegang Kelola Akun'])->assignRole('doctor')->givePermissionTo('users.manage');
     $this->body = ['verification_method' => 'Menunjukkan KTP asli', 'reason' => 'Lupa password'];
 });
 
