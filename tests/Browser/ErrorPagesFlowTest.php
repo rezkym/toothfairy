@@ -35,9 +35,9 @@ it('OQ-35, design/07 §5: fokus keyboard terlihat pada tombol, dan tanpa scroll 
     $page = visit('/tidak-ada-halaman-ini');
 
     foreach ([390, 768, 1440] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Kembali ke Beranda');
-
-        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("lebar {$width}");
+        // assertScript diulang otomatis sampai benar atau waktu habis; pemeriksaan gulir berlaku di tiap lebar 390/768/1440.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Kembali ke Beranda')
+            ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
     }
 
     $page->script('() => document.querySelector(\'[data-test="error-home-link"]\').focus()');

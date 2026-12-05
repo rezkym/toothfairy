@@ -15,14 +15,14 @@ beforeEach(function () {
 it('D-251 butir 2-3: tamu — judul, isi, satu tombol "Kembali ke Beranda" ke login; logo publik memuat nama aplikasi baru; tanpa scroll horizontal', function () {
     $page = visit('/_uji/galat-419');
 
+    // assertScript diulang otomatis sampai benar atau waktu habis; pemeriksaan gulir berlaku di tiap lebar 390/768/1440.
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->assertTitleContains('Halaman kedaluwarsa')
             ->assertScript('document.querySelector("main h1").textContent', 'Halaman kedaluwarsa')
             ->assertSee('Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi.')
-            ->assertCount('[data-test="error-home-link"]', 1);
-
-        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("lebar {$width}");
+            ->assertCount('[data-test="error-home-link"]', 1)
+            ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
     }
 
     $page->assertSee('Klinik Gigi Dr. Edrizal')->click('@error-home-link')->assertPathIs('/login');
@@ -33,12 +33,12 @@ it('D-251 butir 2: pengguna masuk — kerangka aplikasi, isi sama, "Kembali ke B
 
     $page = visit('/_uji/galat-419');
 
+    // assertScript diulang otomatis sampai benar atau waktu habis; pemeriksaan gulir berlaku di tiap lebar 390/768/1440.
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->assertTitleContains('Halaman kedaluwarsa')
-            ->assertSee('Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi.');
-
-        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("lebar {$width}");
+            ->assertSee('Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi.')
+            ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
     }
 
     $page->click('@error-home-link')->assertPathIs('/staff/dashboard');
