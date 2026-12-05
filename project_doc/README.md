@@ -76,6 +76,7 @@ File di root repo:
 | 2026-12-05 | Akar dua test yang gagal di GitHub [D-398]: test nama cabang D-53 memakai pola `$_ENV`/`$_SERVER`/`putenv` (harapan tetap), preload huruf subset latin di `app.blade.php` + aturan pemuatan huruf di `design/02` §6.1, test kartu info membandingkan tinggi hanya kartu yang sebaris (dan mengukur setelah huruf termuat), langkah CI "Catat huruf di runner"; `10-decision-log.md` D-398 (keputusan berikutnya D-399), `08-testing.md` §4 dan §6, `02-trd.md` §4. Dikerjakan di `experimental/ci-akar-dua-test`. |
 | 2026-12-05 | Test ringan di laptop, suite penuh hanya di GitHub [D-401]: `AGENTS.md` §3/§4, `SOUL.md` A3, `06` §F2/§F5, `08` §6 (angka terukur CI), `09` §0 butir 5; push branch kerja diizinkan, alur PR → CI hijau → merge `--no-ff` ke `staging` oleh orchestrator. |
 | 2026-12-05 | Lapisan test halaman [D-402]: `08` §0 (baris jenis test per pekerjaan) dan §3 D-111 butir 1 — isi halaman diuji Vitest halaman + Feature `assertInertia`; Browser hanya alur kritis, tata letak terhitung, keyboard/fokus, integrasi. Tidak ada test diubah. |
+| 2026-12-05 | CI dipecah [D-403]: `.github/workflows/tests.yml` menjadi job `cek`, `php`, `browser` (3 shard `--shard=i/3`, `--processes=4`) dan `ci` penutup; artifact junit/tangkapan layar per job; `02` §4 "CI GitHub Actions" dan `08` §6 diselaraskan. |
 
 ## Infrastruktur lokal yang sudah ada
 

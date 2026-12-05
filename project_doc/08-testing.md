@@ -12,6 +12,7 @@
 | Penyelarasan | 4 Des 2026 — enam saran tampilan cek visual: harapan kelas S1/S4/S6 dan urutan S5 tertulis di §3k; satu harapan lama berubah (`px-2` → `px-3`, kalender asisten) [D-392] |
 | Penyelarasan | 5 Des 2026 — §6: test ringan di Mac, suite penuh hanya di GitHub, angka waktu terukur dari CI [D-401] |
 | Penyelarasan | 5 Des 2026 — §0 baris jenis test per pekerjaan dan §3 D-111 butir 1: isi halaman diuji Vitest + Feature, Browser hanya alur/tata letak/fokus/integrasi [D-402] |
+| Penyelarasan | 5 Des 2026 — §6 "CI GitHub Actions": CI dipecah menjadi job `cek`, `php`, `browser` (3 shard) dan `ci` [D-403] |
 
 ## 0. Alur TDD (wajib) [D-36]
 
@@ -3425,7 +3426,7 @@ Test Browser yang gagal dengan `Timeout 5000ms exceeded` hanya saat run paralel 
 
 ### CI GitHub Actions [D-397]
 
-Workflow `.github/workflows/tests.yml` menjalankan perintah yang sama dengan blok di atas dan `06-code-style.md` §F2 pada `ubuntu-latest` dengan service `mysql:8.4` (urutan, versi, dan alasan: `02-trd.md` §4 "CI GitHub Actions"). Pest paralel memakai `--processes=4` (runner 4 vCPU); Concurrency tetap serial dan terpisah (D-110). Browser butuh `npx playwright install --with-deps chromium` karena `.npmrc` `ignore-scripts=true` mencegah unduhan otomatis. Test Browser yang `Timeout 5000ms exceeded` hanya saat paralel diperlakukan seperti aturan di atas: diulang serial dan dilaporkan apa adanya; jangan menghapus atau melewati test agar CI hijau. Langkah "Catat huruf di runner" [D-398] (setelah pemasangan Chromium) hanya mencatat `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu, dan daftar keluarga huruf; langkah itu diagnostik, bukan pemeriksaan, dan tidak boleh menggagalkan job.
+Workflow `.github/workflows/tests.yml` menjalankan suite penuh [D-401] pada `ubuntu-latest` dengan service `mysql:8.4`, dibagi menjadi job `cek`, `php`, `browser` (3 shard `--shard=i/3`), dan `ci` [D-403] (struktur, alasan angka, dan nama artifact: `02-trd.md` §4 "CI GitHub Actions"). Pest paralel memakai `--processes=4` (runner 4 vCPU) di tiap job; Concurrency tetap serial dan terpisah (D-110). Batas waktu test tidak dinaikkan dan tidak ada retry otomatis. Artifact junit per job: `pest-junit-php-…` dan `pest-junit-browser-<shard>-…`; tangkapan layar `browser-screenshots-<shard>-…`. Browser butuh `npx playwright install --with-deps chromium` karena `.npmrc` `ignore-scripts=true` mencegah unduhan otomatis. Test Browser yang `Timeout 5000ms exceeded` hanya saat paralel diperlakukan seperti aturan di atas: diulang serial dan dilaporkan apa adanya; jangan menghapus atau melewati test agar CI hijau. Langkah "Catat huruf di runner" [D-398] (setelah pemasangan Chromium) hanya mencatat `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu, dan daftar keluarga huruf; langkah itu diagnostik, bukan pemeriksaan, dan tidak boleh menggagalkan job.
 
 Nama testsuite `Concurrency` dan `Browser` ditambahkan ke `phpunit.xml` saat tahap M0.
 
