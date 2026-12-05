@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Actions\Assistants;
+
+use App\Actions\Schedules\SavePracticeSchedule;
+use App\Actions\Schedules\UpdateDoctorLateTolerance;
+use App\Enums\AssignmentStatus;
+use App\Models\Doctor;
+use App\Models\DoctorAssistantAssignment;
+use App\Models\DoctorBranch;
+use App\Models\PracticeSchedule;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+class CompleteAssignmentOnboarding
+{
+    public function __construct(
+        private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
+        private readonly SavePracticeSchedule $savePracticeSchedule,
+    ) {}
+
+    /** @param array<string, mixed> $attributes */
+    public function handle(DoctorAssistantAssignment $assignment, array $attributes, User $actor): DoctorAssistantAssignment
+    {
+        Gate::forUser($actor)->authorize('viewOnboarding', $assignment);
+
+        return DB::transaction(function () use ($assignment, $attributes, $actor): DoctorAssistantAssignment {
+            // Urutan praktik sebelum assignment sama dengan penerimaan undangan D-83.
+            DoctorBranch::query()->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)->lockForUpdate()->firstOrFail();
+            $doctor = Doctor::query()->lockForUpdate()->findOrFail($assignment->doctor_id);
+            $lockedAssignment = DoctorAssistantAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            Gate::forUser($actor)->authorize('viewOnboarding', $lockedAssignment);
+            if ($lockedAssignment->status !== AssignmentStatus::PendingConfiguration) {
+                throw ValidationException::withMessages(['assignment' => trans('assistants.assignment_not_pending')]);
+            }
+
+            $before = $this->snapshot($lockedAssignment);
+            $this->updateDoctorLateTolerance->handle($doctor, (int) $attributes['late_after_minutes'], $actor);
+            $this->saveSchedules($lockedAssignment, $attributes['practice_schedules'] ?? [], $actor);
+            $hasActiveSchedule = PracticeSchedule::query()->where('doctor_id', $lockedAssignment->doctor_id)
+                ->where('branch_id', $lockedAssignment->branch_id)->where('is_active', true)->exists();
+            if (! $hasActiveSchedule) {
+                throw ValidationException::withMessages(['practice_schedules' => trans('assistants.active_schedule_required')]);
+            }
+
+            $lockedAssignment->update(['status' => AssignmentStatus::Active, 'configured_at' => now()]);
+            $this->recordCompletion($lockedAssignment, $doctor, $actor, $before);
+
+            return $lockedAssignment;
+        });
+    }
+
+    /** @param array<int, array<string, mixed>> $schedules */
+    private function saveSchedules(DoctorAssistantAssignment $assignment, array $schedules, User $actor): void
+    {
+        foreach ($schedules as $attributes) {
+            $schedule = isset($attributes['id']) ? PracticeSchedule::query()
+                ->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)
+                ->whereKey($attributes['id'])->lockForUpdate()->firstOrFail() : null;
+            $this->savePracticeSchedule->handle($schedule, array_replace($attributes, [
+                'doctor_id' => $assignment->doctor_id, 'branch_id' => $assignment->branch_id,
+            ]), $actor, $assignment);
+        }
+    }
+
+    /** @param array<string, mixed> $before */
+    private function recordCompletion(DoctorAssistantAssignment $assignment, Doctor $doctor, User $actor, array $before): void
+    {
+        activity('access')->causedBy($actor)->performedOn($assignment)->withProperties([
+            'giver_user_id' => $doctor->user_id, 'receiver_user_id' => $assignment->assistant_user_id,
+            'scope' => ['doctor_id' => $assignment->doctor_id, 'branch_id' => $assignment->branch_id, 'assignment_id' => $assignment->id],
+            'before' => $before, 'after' => $this->snapshot($assignment),
+        ])->log('complete_assignment_onboarding');
+    }
+
+    /** @return array<string, mixed> */
+    private function snapshot(DoctorAssistantAssignment $assignment): array
+    {
+        return ['status' => $assignment->status->value, 'configured_at' => $assignment->configured_at?->toISOString(), 'revoked_at' => $assignment->revoked_at?->toISOString()];
+    }
+}

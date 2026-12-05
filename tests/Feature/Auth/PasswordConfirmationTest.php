@@ -3,8 +3,8 @@
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('confirm password screen can be rendered', function () {
-    $user = User::factory()->create();
+test('AUTH-14, D-69: confirm password screen can be rendered', function () {
+    $user = User::factory()->withCurrentConsent()->create();
 
     $response = $this->actingAs($user)->get(route('password.confirm'));
 
@@ -15,7 +15,7 @@ test('confirm password screen can be rendered', function () {
     );
 });
 
-test('password confirmation requires authentication', function () {
+test('AUTH-14: password confirmation requires authentication', function () {
     $response = $this->get(route('password.confirm'));
 
     $response->assertRedirect(route('login'));

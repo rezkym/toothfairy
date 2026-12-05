@@ -1,0 +1,159 @@
+import type { ReactNode } from 'react';
+
+import { RemainingCapacity } from '@/components/appointments/remaining-capacity';
+import {
+    formatSessionTime,
+    SESSION_STATE_TONE,
+} from '@/components/sessions/session-options';
+import { Badge } from '@/components/ui/badge';
+import type { BadgeTone } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+
+/** Bagian `sessions` kontrak jadwal publik [D-105] yang dibutuhkan kartu; waktu ISO-8601 UTC. */
+export type SessionCardSession = {
+    id: number;
+    branch_name: string;
+    branch_timezone: string;
+    starts_at: string;
+    ends_at: string;
+    capacity: number;
+    remaining_capacity: number;
+    is_full: boolean;
+    state: string;
+    state_label: string;
+    is_running: boolean;
+    is_finished: boolean;
+    can_book: boolean;
+};
+
+type SessionCardProps = {
+    session: SessionCardSession;
+    selected?: boolean;
+    /** Nama pasien terpilih yang sudah punya pendaftaran aktif di sesi ini (state "Sudah terdaftar"). */
+    registeredPatientName?: string | null;
+    /** Tanpa `onSelect` kartu hanya-baca [D-107 butir 2]; dengan `onSelect` kartu menjadi `radio`. */
+    onSelect?: () => void;
+    /** Kaki kartu baca-saja (indikator kesegaran jadwal publik, D-158), baris tersendiri di bawah isi. */
+    footer?: ReactNode;
+};
+
+/**
+ * Badge kartu dengan prioritas D-107 butir 3c: ditutup/dibatalkan (label server) > Selesai > Penuh > Sedang berjalan;
+ * tone mengikuti design/04 §5.2.
+ */
+function sessionBadge(
+    session: SessionCardSession,
+): { label: string; tone: BadgeTone } | null {
+    if (session.state !== 'open') {
+        return {
+            label: session.state_label,
+            tone: SESSION_STATE_TONE[session.state] ?? 'neutral',
+        };
+    }
+
+    if (session.is_finished) {
+        return { label: 'Selesai', tone: 'neutral' };
+    }
+
+    if (session.is_full) {
+        return { label: 'Penuh', tone: 'neutral' };
+    }
+
+    if (session.is_running) {
+        return { label: 'Sedang berjalan', tone: 'brand' };
+    }
+
+    return null;
+}
+
+/**
+ * Kartu sesi (design/05 §3.3): jam di zona cabang + cabang, sisa kuota di kanan, dan state
+ * Tersedia/Terpilih/Tinggal 1/Penuh/Ditutup-dibatalkan-selesai/Sudah terdaftar/Sedang berjalan.
+ */
+export function SessionCard({
+    session,
+    selected = false,
+    registeredPatientName = null,
+    onSelect,
+    footer,
+}: SessionCardProps) {
+    const badge = sessionBadge(session);
+    const unavailable = badge !== null && badge.tone !== 'brand';
+    const registered = registeredPatientName !== null;
+    const selectable = session.can_book && !registered;
+    const interactive = onSelect !== undefined;
+
+    const className = cn(
+        'flex w-full items-start justify-between gap-3 rounded-2xl border p-4 text-left',
+        interactive &&
+            'outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
+        registered
+            ? 'border-dashed border-danger-solid bg-card'
+            : selected
+              ? 'border-l-3 border-border border-l-primary bg-primary-soft'
+              : unavailable
+                ? 'border-border bg-muted'
+                : cn('border-border bg-card', interactive && 'hover:bg-accent'),
+        interactive && !selectable && 'cursor-not-allowed',
+    );
+
+    const content = (
+        <>
+            <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-base leading-6 font-semibold">
+                    {formatSessionTime(session)}
+                </span>
+                <span className="text-sm leading-5 text-muted-foreground">
+                    {session.branch_name}
+                </span>
+                {badge && (
+                    <Badge tone={badge.tone} className="mt-1">
+                        {badge.label}
+                    </Badge>
+                )}
+                {!badge && session.remaining_capacity === 1 && (
+                    <span className="text-sm leading-5 font-medium text-warning-foreground">
+                        Tinggal 1
+                    </span>
+                )}
+                {registered && (
+                    <span className="text-sm leading-5 text-danger-foreground">
+                        {registeredPatientName} sudah terdaftar di sesi ini
+                    </span>
+                )}
+            </span>
+            <RemainingCapacity
+                remaining={session.remaining_capacity}
+                capacity={session.capacity}
+            />
+        </>
+    );
+
+    if (!interactive) {
+        return (
+            <div
+                data-test={`session-card-${session.id}`}
+                className={cn(className, footer !== undefined && 'flex-wrap')}
+            >
+                {content}
+                {footer !== undefined && (
+                    <div className="basis-full">{footer}</div>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            role="radio"
+            data-test={`session-card-${session.id}`}
+            aria-checked={selected}
+            aria-disabled={selectable ? undefined : true}
+            onClick={selectable ? onSelect : undefined}
+            className={className}
+        >
+            {content}
+        </button>
+    );
+}

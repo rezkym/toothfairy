@@ -1,0 +1,21 @@
+{
+    "name": "toothfairy-whatsapp-service",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node --env-file-if-exists=.env src/server.ts",
+        "typecheck": "tsc --noEmit",
+        "test": "node --test \"test/**/*.test.ts\""
+    },
+    "dependencies": {
+        "@whiskeysockets/baileys": "7.0.1",
+        "qrcode": "1.5.4"
+    },
+    "devDependencies": {
+        "@types/node": "24.19.2",
+        "typescript": "5.9.3"
+    },
+    "engines": {
+        "node": ">=24"
+    }
+}

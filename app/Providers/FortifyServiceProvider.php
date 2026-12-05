@@ -3,15 +3,24 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
-use App\Actions\Fortify\ResetUserPassword;
+use App\Enums\ConsentType;
+use App\Models\ConsentText;
+use App\Models\User;
+use App\Support\PhoneNumber;
+use Closure;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Laravel\Fortify\Features;
+use Laravel\Fortify\Actions\AttemptToAuthenticate;
+use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -21,7 +30,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(AttemptToAuthenticate::class, \App\Actions\Fortify\AttemptToAuthenticate::class);
     }
 
     /**
@@ -39,8 +48,41 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureActions(): void
     {
-        Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Fortify::authenticateThrough(function (Request $request): array {
+            $request->merge(['phone' => PhoneNumber::normalize($request->string('phone')->toString())]);
+
+            return [AttemptToAuthenticate::class, PrepareAuthenticatedSession::class];
+        });
+
+        Event::listen(Login::class, function (Login $event): void {
+            $user = $event->user;
+            if (! request()->routeIs('login.store') || ! $user instanceof User) {
+                return;
+            }
+
+            DB::transaction(function () use ($user): void {
+                $user->update(['last_login_at' => now()]);
+                activity('auth')->causedBy($user)->withProperties([
+                    'user_id' => $user->id,
+                    'result' => 'success',
+                    'method' => 'phone_password',
+                ])->log('login');
+            });
+        });
+
+        Event::listen(Failed::class, function (Failed $event): void {
+            if (! request()->routeIs('login.store')) {
+                return;
+            }
+
+            activity('auth')->causedByAnonymous()->withProperties([
+                'user_id' => $event->user?->getAuthIdentifier(),
+                'result' => 'failed',
+                'method' => 'phone_password',
+            ])->log('login');
+        });
     }
 
     /**
@@ -48,30 +90,19 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'status' => $request->session()->get('status'),
-        ]));
+        Fortify::loginView(fn () => Inertia::render('auth/login'));
 
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
+        Fortify::registerView(function () {
+            $consentText = ConsentText::query()
+                ->where('consent_type', ConsentType::PrivacyNotice)
+                ->where('is_active', true)
+                ->firstOrFail();
 
-        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/forgot-password', [
-            'status' => $request->session()->get('status'),
-        ]));
-
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
-            'status' => $request->session()->get('status'),
-        ]));
-
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
+            return Inertia::render('auth/register', [
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+                'consentText' => $consentText->only(['title', 'body', 'version']),
+            ]);
+        });
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
@@ -81,20 +112,95 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+        RateLimiter::for('settings-password', function (Request $request): Limit {
+            return Limit::perMinute(config('clinic.settings_password_changes_per_minute'))
+                ->by((string) $request->user()?->getAuthIdentifier())
+                ->response(function (Request $request, array $headers): never {
+                    throw ValidationException::withMessages([
+                        'throttle' => trans('auth.password_change_throttle', ['seconds' => $headers['Retry-After']]),
+                    ]);
+                });
         });
 
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
-
-            return Limit::perMinute(5)->by($throttleKey);
+        RateLimiter::for('temporary-password', function (Request $request): Limit {
+            return Limit::perMinute(config('clinic.temporary_password_changes_per_minute'))
+                ->by((string) $request->user()?->getAuthIdentifier())
+                ->response(function (Request $request, array $headers): never {
+                    throw ValidationException::withMessages([
+                        'throttle' => trans('auth.temporary_password_throttle', ['seconds' => $headers['Retry-After']]),
+                    ]);
+                });
         });
 
-        RateLimiter::for('passkeys', function (Request $request) {
-            return Limit::perMinute(10)->by(
-                ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
-            );
+        RateLimiter::for('otp-request', function (Request $request): array {
+            $limits = [];
+            $phone = $this->normalizedPhoneOrNull($request->input('phone'));
+
+            if ($phone !== null) {
+                // Jeda kirim ulang dinilai lebih dulu agar permintaan yang ditolak jeda tidak memakai kuota per jam.
+                $limits[] = (new Limit('', 1, config('clinic.otp_resend_seconds')))
+                    ->by('otp-resend|'.$phone)
+                    ->response($this->throttleResponse('otp.resend_throttle'));
+                $limits[] = Limit::perHour(config('clinic.otp_requests_per_hour'))
+                    ->by('otp-phone|'.$phone)
+                    ->response($this->throttleResponse('otp.request_throttle'));
+            }
+
+            $limits[] = Limit::perHour(config('clinic.otp_requests_per_hour'))
+                ->by('otp-ip|'.$request->ip())
+                ->response($this->throttleResponse('otp.request_throttle'));
+
+            return $limits;
         });
+
+        // 5/menit per nomor + IP untuk halaman auth/reset-code [D-37]; semua request yang sampai ke limiter terhitung.
+        RateLimiter::for('manual-reset-code', function (Request $request): Limit {
+            $phone = $this->normalizedPhoneOrNull($request->input('phone'));
+
+            return Limit::perMinute(config('clinic.manual_reset_code_requests_per_minute'))
+                ->by('manual-reset|'.($phone ?? '').'|'.$request->ip())
+                ->response($this->throttleResponse('manual-reset.throttle'));
+        });
+
+        // Batas tebakan kode undangan asisten: per akun, semua request yang sampai ke limiter terhitung [D-238 butir 1].
+        RateLimiter::for('assistant-invite-accept', fn (Request $request): Limit => Limit::perMinute(config('clinic.assistant_invite_accepts_per_minute'))
+            ->by('assistant-invite-accept|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response($this->throttleResponse('assistants.accept_throttle')));
+
+        RateLimiter::for('login', function (Request $request): Limit {
+            $phone = $request->input('phone');
+            $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';
+            $throttleKey = $normalizedPhone.'|'.$request->ip();
+
+            return Limit::perMinute(config('clinic.login_attempts_per_minute'))->by($throttleKey)->response(function (Request $request, array $headers): never {
+                throw ValidationException::withMessages([
+                    'throttle' => trans('auth.throttle', ['seconds' => $headers['Retry-After']]),
+                ]);
+            });
+        });
+    }
+
+    /** Nomor ternormalisasi, atau null bila bukan teks/format salah (kesalahan formatnya dilaporkan FormRequest). */
+    private function normalizedPhoneOrNull(mixed $phone): ?string
+    {
+        if (! is_string($phone)) {
+            return null;
+        }
+
+        try {
+            return PhoneNumber::normalize($phone);
+        } catch (ValidationException) {
+            return null;
+        }
+    }
+
+    /** @return Closure(Request, array<string, mixed>): never */
+    private function throttleResponse(string $messageKey): Closure
+    {
+        return function (Request $request, array $headers) use ($messageKey): never {
+            throw ValidationException::withMessages([
+                'throttle' => trans($messageKey, ['seconds' => $headers['Retry-After']]),
+            ]);
+        };
     }
 }

@@ -47,6 +47,16 @@ return [
             'report' => false,
         ],
 
+        // Lampiran medis [FILE-04, 07 §6]: privat, tanpa URL, tidak ditautkan lewat storage:link, selalu diunduh lewat otorisasi.
+        'medical' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/medical'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

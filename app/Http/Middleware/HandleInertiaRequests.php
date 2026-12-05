@@ -2,7 +2,19 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AppointmentStatus;
+use App\Enums\ChangeRequestStatus;
+use App\Http\Resources\NotificationResource;
+use App\Http\Resources\PendingApprovalsCountResource;
+use App\Http\Resources\PendingDelegationRequestsCountResource;
+use App\Http\Resources\PendingMedicalChangeRequestsCountResource;
+use App\Http\Resources\UserResource;
+use App\Models\Appointment;
+use App\Models\MedicalChangeRequest;
+use App\Models\MedicalEditDelegation;
+use App\Models\MedicalEditDelegationRequest;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,11 +47,32 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'clinicTimezone' => config('clinic.timezone'),
+            'notifications' => Inertia::optional(fn (): array => $user
+                ? NotificationResource::collection($user->notifications()->orderByDesc('id')
+                    ->limit(config('clinic.notification_panel_limit'))->get())->resolve($request) : []),
+            'pendingApprovalsCount' => fn (): int => PendingApprovalsCountResource::make(
+                $user && $user->can('appointments.manage')
+                    ? Appointment::query()->operableBy($user)->where('status', AppointmentStatus::PendingApproval)->count() : 0
+            )->resolve($request)['pendingApprovalsCount'],
+            'pendingDelegationRequestsCount' => fn (): int => PendingDelegationRequestsCountResource::make(
+                $user && $user->can('create', MedicalEditDelegation::class)
+                    ? MedicalEditDelegationRequest::query()->where('doctor_id', $user->doctor()->sole()->id)
+                        ->pending()->count() : 0
+            )->resolve($request)['pendingDelegationRequestsCount'],
+            'pendingMedicalChangeRequestsCount' => fn (): int => PendingMedicalChangeRequestsCountResource::make(
+                $user && $user->can('reviewAny', MedicalChangeRequest::class)
+                    ? MedicalChangeRequest::query()->visibleTo($user)->where('status', ChangeRequestStatus::Pending)->count() : 0
+            )->resolve($request)['pendingMedicalChangeRequestsCount'],
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn (): ?array => $user ? UserResource::make($user->loadMissing([
+                    'roles.permissions', 'permissions',
+                ]))->resolve($request) : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

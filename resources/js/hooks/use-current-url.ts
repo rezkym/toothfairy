@@ -47,7 +47,8 @@ export function useCurrentUrl(): UseCurrentUrlReturn {
             startsWith ? urlToCompare.startsWith(path) : path === urlToCompare;
 
         if (!urlString.startsWith('http')) {
-            return comparePath(urlString);
+            // Tautan menu boleh membawa query (mis. `?tab=permintaan`, D-332); yang dibandingkan hanya path-nya.
+            return comparePath(urlString.split(/[?#]/)[0]);
         }
 
         try {

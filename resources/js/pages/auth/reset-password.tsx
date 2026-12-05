@@ -1,89 +1,152 @@
 import { Form, Head } from '@inertiajs/react';
+import { useEffect } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { update } from '@/routes/password';
+import { store } from '@/routes/password/new';
 
+/** Props tepat dari `OtpPasswordResetController::showReset` (03-system-design §2.2, D-200). */
 type Props = {
-    token: string;
-    email: string;
     passwordRules: string;
 };
 
-export default function ResetPassword({ token, email, passwordRules }: Props) {
+/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04 §2.1). */
+const FIELD_ORDER = ['password', 'password_confirmation'] as const;
+
+function describedBy(...ids: Array<string | false | undefined>) {
+    const value = ids.filter(Boolean).join(' ');
+
+    return value === '' ? undefined : value;
+}
+
+/**
+ * Teks bantuan aturan password dari `passwordRules` (string mesin "minlength: 8;") agar tidak ada dua sumber
+ * aturan [D-201]; bila tidak terbaca, teks bantuan tidak ditampilkan.
+ */
+function passwordHelp(passwordRules: string): string | undefined {
+    const match = /minlength:\s*(\d+)/.exec(passwordRules);
+
+    return match ? `Minimal ${match[1]} karakter.` : undefined;
+}
+
+/** Setelah submit gagal, fokus pindah ke field error pertama; menunggu form selesai memproses. */
+function FocusFirstError({
+    errors,
+    processing,
+}: {
+    errors: Partial<Record<string, string>>;
+    processing: boolean;
+}) {
+    useEffect(() => {
+        if (processing) {
+            return;
+        }
+
+        const field = FIELD_ORDER.find((name) => errors[name]);
+
+        if (field) {
+            document.getElementById(field)?.focus();
+        }
+    }, [errors, processing]);
+
+    return null;
+}
+
+/**
+ * Kontrak [D-200, 03-system-design §2.2]: `errors.password` = aturan password/konfirmasi; sukses → login + toast
+ * success; token tidak berlaku → `auth/forgot-password` dengan alert `resetExpired`. Teks D-201 (pola D-63).
+ * Dipakai ulang alur kode reset manual (D-204): kode tidak berlaku saat disimpan → `auth/reset-code` + `resetExpired`.
+ */
+export default function ResetPassword({ passwordRules }: Props) {
+    const help = passwordHelp(passwordRules);
+
     return (
         <>
-            <Head title="Reset password" />
+            <Head title="Buat password baru" />
 
             <Form
-                {...update.form()}
-                transform={(data) => ({ ...data, token, email })}
+                {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
+                disableWhileProcessing
+                className="flex flex-col gap-6"
             >
                 {({ processing, errors }) => (
-                    <div className="grid gap-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                name="email"
-                                autoComplete="email"
-                                value={email}
-                                className="mt-1 block w-full"
-                                readOnly
-                            />
-                            <InputError
-                                message={errors.email}
-                                className="mt-2"
-                            />
-                        </div>
+                    <>
+                        <FocusFirstError
+                            errors={errors}
+                            processing={processing}
+                        />
+                        <div className="grid gap-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="password">Password baru</Label>
+                                <PasswordInput
+                                    id="password"
+                                    name="password"
+                                    required
+                                    autoFocus
+                                    autoComplete="new-password"
+                                    passwordrules={passwordRules}
+                                    aria-invalid={
+                                        errors.password ? true : undefined
+                                    }
+                                    aria-describedby={describedBy(
+                                        errors.password && 'password-error',
+                                        help && 'password-help',
+                                    )}
+                                />
+                                <InputError
+                                    id="password-error"
+                                    message={errors.password}
+                                />
+                                {help && (
+                                    <p
+                                        id="password-help"
+                                        className="text-sm text-muted-foreground"
+                                    >
+                                        {help}
+                                    </p>
+                                )}
+                            </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                autoComplete="new-password"
-                                className="mt-1 block w-full"
-                                autoFocus
-                                placeholder="Password"
-                                passwordrules={passwordRules}
-                            />
-                            <InputError message={errors.password} />
-                        </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="password_confirmation">
+                                    Ulangi password
+                                </Label>
+                                <PasswordInput
+                                    id="password_confirmation"
+                                    name="password_confirmation"
+                                    required
+                                    autoComplete="new-password"
+                                    passwordrules={passwordRules}
+                                    aria-invalid={
+                                        errors.password_confirmation
+                                            ? true
+                                            : undefined
+                                    }
+                                    aria-describedby={describedBy(
+                                        errors.password_confirmation &&
+                                            'password_confirmation-error',
+                                    )}
+                                />
+                                <InputError
+                                    id="password_confirmation-error"
+                                    message={errors.password_confirmation}
+                                />
+                            </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">
-                                Confirm password
-                            </Label>
-                            <PasswordInput
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                autoComplete="new-password"
-                                className="mt-1 block w-full"
-                                placeholder="Confirm password"
-                                passwordrules={passwordRules}
-                            />
-                            <InputError
-                                message={errors.password_confirmation}
-                                className="mt-2"
-                            />
+                            <Button
+                                type="submit"
+                                className="mt-2 w-full"
+                                disabled={processing}
+                                data-test="reset-password-button"
+                            >
+                                {processing && <Spinner />}
+                                Simpan password
+                            </Button>
                         </div>
-
-                        <Button
-                            type="submit"
-                            className="mt-4 w-full"
-                            disabled={processing}
-                            data-test="reset-password-button"
-                        >
-                            {processing && <Spinner />}
-                            Reset password
-                        </Button>
-                    </div>
+                    </>
                 )}
             </Form>
         </>
@@ -91,6 +154,5 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 }
 
 ResetPassword.layout = {
-    title: 'Reset password',
-    description: 'Please enter your new password below',
+    title: 'Buat password baru',
 };

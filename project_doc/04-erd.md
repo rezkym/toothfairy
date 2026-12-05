@@ -3,10 +3,11 @@
 | Metadata | Nilai |
 |---|---|
 | Status | Baseline v1.0 — 6 November 2026 |
+| Penyelarasan | 24 Nov 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Sumber | PRD §9.2 (konseptual), detail kolom di `05-backend-schema.md` |
 | Aturan | Diagram ini **harus** sama dengan `05-backend-schema.md`. Jika berbeda, schema yang benar dan diagram diperbaiki. |
 
-Tabel bawaan paket (`roles`, `permissions`, `activity_log`, `notifications`, `sessions`, `jobs`, `cache`) tidak digambar agar diagram fokus pada domain. `media` digambar karena terhubung ke kunjungan.
+Tabel bawaan paket (`roles`, `permissions`, `notifications`, `sessions`, `jobs`, `cache`) tidak digambar agar diagram fokus pada domain. `activity_log` (paket) digambar hanya sebagai induk tabel penghubung audit `activity_log_branches` dan `activity_log_practices` (05 §3.9–§3.10). `media` digambar karena terhubung ke kunjungan. Kolom audit ke users bernama `<peran>_user_id` (mis. `created_by_user_id`, `approved_by_user_id`, `updated_by_user_id`) umumnya tidak digambar sebagai garis agar diagram ringkas; daftar lengkap per tabel ada di 05-backend-schema.md.
 
 ## 1. Akun, pasien, organisasi
 
@@ -25,6 +26,13 @@ erDiagram
     USERS ||--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : "sebagai asisten"
     BRANCHES ||--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : konteks
     DOCTOR_ASSISTANT_INVITES |o--o{ DOCTOR_ASSISTANT_ASSIGNMENTS : "dipakai oleh"
+    USERS ||--o{ ADMIN_BRANCHES : "admin cabang"
+    BRANCHES ||--o{ ADMIN_BRANCHES : "dikelola admin"
+    ACTIVITY_LOG ||--o{ ACTIVITY_LOG_BRANCHES : "dipetakan ke cabang"
+    BRANCHES ||--o{ ACTIVITY_LOG_BRANCHES : "audit cabang"
+    ACTIVITY_LOG ||--o{ ACTIVITY_LOG_PRACTICES : "dipetakan ke praktik"
+    DOCTORS ||--o{ ACTIVITY_LOG_PRACTICES : "audit praktik dokter"
+    BRANCHES |o--o{ ACTIVITY_LOG_PRACTICES : "audit praktik cabang"
     USERS ||--o{ OTP_CHALLENGES : "minta OTP"
     OTP_CHALLENGES ||--o{ WHATSAPP_DELIVERY_ATTEMPTS : "percobaan kirim"
     USERS ||--o{ MANUAL_PASSWORD_RESETS : "akun direset"
@@ -71,6 +79,34 @@ erDiagram
         string status
         datetime configured_at "nullable"
     }
+    ADMIN_BRANCHES {
+        bigint id PK
+        bigint admin_user_id FK "unik bersama branch_id"
+        bigint branch_id FK
+    }
+    ACTIVITY_LOG {
+        bigint id PK
+    }
+    ACTIVITY_LOG_BRANCHES {
+        bigint id PK
+        bigint activity_log_id FK "cascade"
+        bigint branch_id FK
+    }
+    ACTIVITY_LOG_PRACTICES {
+        bigint id PK
+        bigint activity_log_id FK "cascade"
+        bigint doctor_id FK
+        bigint branch_id FK "nullable = semua cabang dokter"
+    }
+    NUMBER_SEQUENCES {
+        string key PK
+        int last_number
+    }
+    SYSTEM_SETTINGS {
+        string key PK
+        json value
+        bigint updated_by_user_id FK "nullable"
+    }
     CONSENT_TEXTS {
         bigint id PK
         string consent_type
@@ -98,7 +134,7 @@ erDiagram
     BRANCHES ||--o{ APPOINTMENT_SESSIONS : lokasi
     APPOINTMENT_SESSIONS ||--o{ APPOINTMENTS : menampung
     PATIENTS ||--o{ APPOINTMENTS : didaftarkan
-    APPOINTMENTS |o--o| APPOINTMENTS : "reschedule dari"
+    APPOINTMENTS |o--o{ APPOINTMENTS : "reschedule dari"
     APPOINTMENTS ||--o{ APPOINTMENT_EVENTS : riwayat
     APPOINTMENT_SESSIONS |o--o| APPOINTMENTS : "sedang dilayani"
 
@@ -168,8 +204,14 @@ erDiagram
     VISITS ||--o{ ODONTOGRAM_ENTRIES : odontogram
     PATIENTS ||--o{ ODONTOGRAM_ENTRIES : "kondisi gigi"
     TOOTH_CONDITIONS ||--o{ ODONTOGRAM_ENTRIES : kondisi
+    VISITS ||--o{ PERIODONTAL_MEASUREMENTS : "ukuran periodontal"
+    PATIENTS ||--o{ PERIODONTAL_MEASUREMENTS : "ukuran per pasien"
+    USERS ||--o{ PERIODONTAL_MEASUREMENTS : "pencatat"
+    PATIENTS ||--o| PATIENT_DENTITION_PREFERENCES : "jenis gigi pilihan"
+    USERS ||--o{ PATIENT_DENTITION_PREFERENCES : "penyimpan"
     VISITS ||--o{ FOLLOW_UPS : "tindak lanjut"
     PATIENTS ||--o{ FOLLOW_UPS : kontrol
+    DOCTORS ||--o{ FOLLOW_UPS : "dokter pemberi saran"
     VISITS ||--o{ MEDIA : "lampiran (polimorfik)"
 
     VISITS {
@@ -196,6 +238,28 @@ erDiagram
         tinyint tooth_number
         string surface "nullable"
         bigint tooth_condition_id FK
+        datetime superseded_at "nullable; null = aktif [D-179]"
+    }
+    PERIODONTAL_MEASUREMENTS {
+        bigint id PK
+        bigint visit_id FK
+        bigint patient_id FK
+        tinyint tooth_number
+        string site "PeriodontalSite"
+        tinyint probing_depth_mm "nullable; 13 = lebih dari 12"
+        tinyint recession_mm "nullable; bertanda"
+        boolean bleeding
+        boolean plaque
+        boolean pus
+        boolean tartar
+        bigint recorded_by_user_id FK
+        datetime superseded_at "nullable; null = aktif [D-253]"
+    }
+    PATIENT_DENTITION_PREFERENCES {
+        bigint id PK
+        bigint patient_id FK,UK
+        string dentition "nullable; Dentition"
+        bigint set_by_user_id FK
     }
     MEDICAL_EDIT_DELEGATIONS {
         bigint id PK
@@ -230,6 +294,7 @@ erDiagram
         bigint id PK
         bigint visit_id FK
         bigint patient_id FK
+        bigint doctor_id FK
         date due_on "nullable"
         string status
     }
@@ -241,13 +306,24 @@ erDiagram
 |---|---|---|---|
 | `users` → `patients` | 1 : 0..N | Akun keluarga. Pasien offline punya `account_user_id = null`. Pindah akun = ubah `account_user_id`; No. RM & riwayat ikut karena semua data klinis menempel ke `patient_id`, bukan ke akun | PRD Q48, Q62 |
 | `users` → `doctors` | 1 : 0..1 | User ber-role `doctor` punya tepat satu profil dokter | PRD §4.1 |
+| `doctors` ↔ `branches` | N : M via `doctor_branches` | Unique `(doctor_id, branch_id)`; aktif/nonaktif per pasangan | Schema §3.5, D-74 |
 | `doctors` ↔ `users` (asisten) | N : M via `doctor_assistant_assignments` | Per cabang; unique `(doctor, assistant, branch)` | PRD Q37, ACCESS-04 |
+| `users` (role admin) ↔ `branches` | N : M via `admin_branches` | Unique `(admin_user_id, branch_id)`; tanpa `is_active`; hanya akun ber-role `admin` | Schema §3.8; D-242, D-244 |
+| `activity_log` ↔ `branches` | N : M via `activity_log_branches` | Unique `(activity_log_id, branch_id)`; baris ikut terhapus lewat FK cascade saat `activity_log` dihapus; log `medical-*` tidak diberi baris | Schema §3.9; D-244 |
+| `activity_log` ↔ `doctors` × `branches` | N : M via `activity_log_practices` | `branch_id` NULL = semua cabang dokter (UNIQUE tidak mencegah duplikat saat NULL); baris ikut terhapus lewat FK cascade | Schema §3.10; D-250 |
 | `practice_schedules` → `appointment_sessions` | 1 : N (opsional) | Sesi manual tidak punya jadwal induk | PRD SCHED-05, DL-12 |
 | `appointment_sessions` → `appointments` | 1 : N | Jumlah appointment yang memakai kuota ≤ `capacity` | PRD BR-03 |
 | `patients` → `appointments` | 1 : N | Maksimal satu appointment aktif per `(patient, session)` | PRD BR-01 |
 | `appointments` → `visits` | 1 : 0..1 | Visit dibuat saat status `in_service` | PRD MED-01 |
 | `visits` → `medical_records` | 1 : 0..1 | Dibuat saat dokter pertama kali menyimpan catatan | PRD MED-01 |
 | `visits` → `odontogram_entries` | 1 : N | Odontogram melekat pada kunjungan | PRD ODONTO-04 |
+| `visits` → `periodontal_measurements` | 1 : N | Enam situs per gigi per kunjungan; baris yang diganti ditandai `superseded_at`, tidak dihapus; semua FK `restrictOnDelete`. `patient_id` disalin dari kunjungan | D-253; schema §4.8.7a |
+| `patients` → `periodontal_measurements` | 1 : N | Untuk membaca ukuran satu pasien lintas kunjungan; indeks `(patient_id, tooth_number)` | D-253 |
+| `users` → `periodontal_measurements` | 1 : N | Pencatat (`recorded_by_user_id`) | D-253 |
+| `patients` → `patient_dentition_preferences` | 1 : 0..1 | Jenis gigi pilihan dokter; unique `patient_id`; `dentition = null` = kembali ke saran otomatis dari umur | D-253, D-258; schema §4.8.7b |
+| `users` → `patient_dentition_preferences` | 1 : N | Penyimpan terakhir (`set_by_user_id`) | D-253 |
 | `users` → `manual_password_resets` | 1 : 0..N | Kode reset manual; kode baru membatalkan kode lama yang belum dipakai | D-24, D-36 |
-| `medical_edit_delegation_requests` → `medical_edit_delegations` | 0..1 : 0..1 | Permintaan yang disetujui membentuk tepat satu delegasi dengan isi persis permintaan | D-32 |
+| `medical_edit_delegation_requests` → `medical_edit_delegations` | 0..1 : 0..1 | Permintaan yang disetujui membentuk tepat satu delegasi dengan isi persis permintaan (dijaga aplikasi: permintaan hanya dapat ditinjau sekali di dalam transaksi terkunci; kolom medical_edit_delegation_id tidak unique di database, 05 §4.8.4a) | D-32 |
 | `appointment_sessions.current_appointment_id` | 0..1 | Menunjuk appointment `in_service`; FK sirkular (lihat schema §4.11) | DL-10 |
+
+Kontrak model MT-T2.1-01 [D-74]: `User::doctor(): HasOne`, `Doctor::user(): BelongsTo`; `Doctor::branches()` dan `Branch::doctors(): BelongsToMany` melalui tabel `doctor_branches`, memuat pivot `id`, `is_active`, `created_at`, `updated_at` tanpa menyaring praktik nonaktif. `DoctorBranch` adalah model biasa dengan relasi `doctor()` dan `branch(): BelongsTo` serta cast boolean `is_active`. Relasi many-to-many memakai `withTimestamps()` agar waktu pivot terisi saat pasangan dibuat melalui relasi. Rujukan: [relasi many-to-many Laravel 13](https://laravel.com/docs/13.x/eloquent-relationships#retrieving-intermediate-table-columns).

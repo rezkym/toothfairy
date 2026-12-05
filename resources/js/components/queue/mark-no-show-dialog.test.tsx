@@ -1,0 +1,145 @@
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import { MarkNoShowDialog } from '@/components/queue/mark-no-show-dialog';
+
+const post = vi.hoisted(() => vi.fn());
+
+vi.mock('@inertiajs/react', () => ({ router: { post } }));
+
+// Harapan dari 03-system-design §2.2 D-152 (POST staff.appointments.no-show body kosong; galat 422 key `status`; toast
+// sukses dari flash server), design/04 §8.1 (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi
+// destructive, fokus awal "Kembali"), design/04 §9.4 (galat bisnis = alert inline tanpa toast), design/07 §2 (kata baku
+// "Tandai Tidak Hadir") dan teks D-154 butir 2.
+const onOpenChange = vi.fn();
+
+afterEach(() => {
+    cleanup();
+    post.mockReset();
+    onOpenChange.mockReset();
+});
+
+function renderDialog() {
+    return render(
+        <MarkNoShowDialog
+            target={{ id: 7, patientName: 'Siti Aminah' }}
+            open
+            onOpenChange={onOpenChange}
+            onCloseAutoFocus={() => {}}
+        />,
+    );
+}
+
+function confirm() {
+    fireEvent.click(screen.getByRole('button', { name: 'Tandai Tidak Hadir' }));
+}
+
+describe('MarkNoShowDialog (D-152, D-154 butir 2)', () => {
+    it('judul menyebut pasien, satu kalimat akibat, tombol "Kembali" outline dan "Tandai Tidak Hadir" destructive, tanpa field', () => {
+        renderDialog();
+
+        expect(screen.getByRole('dialog')).not.toBeNull();
+        expect(
+            screen.getByText('Tandai Siti Aminah tidak hadir?'),
+        ).not.toBeNull();
+        expect(
+            screen.getByText(
+                'Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.',
+            ),
+        ).not.toBeNull();
+        expect(
+            screen
+                .getByRole('button', { name: 'Kembali' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
+        expect(
+            screen
+                .getByRole('button', { name: 'Tandai Tidak Hadir' })
+                .getAttribute('data-variant'),
+        ).toBe('destructive');
+        expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {
+        renderDialog();
+
+        await vi.waitFor(() =>
+            expect(document.activeElement?.getAttribute('data-test')).toBe(
+                'mark-no-show-back',
+            ),
+        );
+    });
+
+    it('"Kembali" menutup dialog tanpa mengirim apa pun', () => {
+        renderDialog();
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it('aksi → POST /staff/appointments/{id}/no-show dengan body kosong, preserveScroll', () => {
+        renderDialog();
+        confirm();
+
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(post.mock.calls[0][0]).toBe('/staff/appointments/7/no-show');
+        expect(post.mock.calls[0][1]).toEqual({});
+        expect(post.mock.calls[0][2]).toMatchObject({ preserveScroll: true });
+    });
+
+    it('memproses: tombol aksi nonaktif; sukses menutup dialog (toast dari server)', () => {
+        renderDialog();
+        confirm();
+        const options = post.mock.calls[0][2];
+
+        act(() => {
+            options.onStart();
+        });
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: /Tandai Tidak Hadir/,
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+
+        act(() => {
+            options.onSuccess();
+            options.onFinish();
+        });
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('galat 422 status → alert danger di dalam dialog, dialog tetap terbuka; dibersihkan saat mencoba lagi', () => {
+        renderDialog();
+        confirm();
+        const options = post.mock.calls[0][2];
+        const message =
+            'Status pendaftaran tidak dapat diubah dari "Selesai" ke "Tidak Hadir".';
+
+        act(() => {
+            options.onStart();
+            options.onError({ status: message });
+            options.onFinish();
+        });
+
+        const alert = screen.getByRole('alert');
+        expect(alert.textContent).toContain(message);
+        expect(alert.getAttribute('data-test')).toBe('mark-no-show-error');
+        expect(onOpenChange).not.toHaveBeenCalled();
+
+        confirm();
+        act(() => {
+            post.mock.calls[1][2].onStart();
+        });
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+});

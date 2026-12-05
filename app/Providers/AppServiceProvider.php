@@ -2,11 +2,24 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Models\Visit;
+use App\Policies\MedicalFilePolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->configureAdminWithoutBranchGate();
     }
 
     /**
@@ -24,6 +37,46 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        RateLimiter::for('polling', function (Request $request): Limit {
+            $userId = $request->user()?->getAuthIdentifier();
+
+            return Limit::perMinute(config('clinic.polling_requests_per_minute'))
+                ->by($userId === null ? 'ip:'.$request->ip() : 'user:'.$userId);
+        });
+
+        $this->configureMedicalFiles();
+
+        DevCommands::artisan('schedule:work', 'scheduler');
+        // Antrean `otp` dibaca lebih dulu (02-trd.md §4, DL-56); nama `queue` menimpa proses bawaan framework.
+        DevCommands::artisan('queue:listen --queue=otp,default --tries=1 --timeout=0', 'queue');
+    }
+
+    /**
+     * Lampiran medis [D-185]: Policy untuk model paket didaftarkan eksplisit; `{media}` pada route hanya mengikat media
+     * collection `medical_files` milik kunjungan, media lain 404 sebelum Policy.
+     */
+    protected function configureMedicalFiles(): void
+    {
+        Gate::policy(Media::class, MedicalFilePolicy::class);
+
+        Route::bind('media', fn (string $id): Media => Media::query()
+            ->where('collection_name', Visit::MEDICAL_FILES_COLLECTION)
+            ->where('model_type', Visit::class)
+            ->findOrFail($id));
+    }
+
+    /**
+     * Admin tanpa cabang ditutup terpusat [D-244 butir 3, ACCESS-09]: semua kemampuan ditolak. Tidak pernah mengembalikan `true`;
+     * selain itu `null` agar pemeriksaan izin dan Policy berjalan seperti biasa. Didaftarkan di `register()` (callback saat Gate
+     * dibuat) agar berjalan SEBELUM `before` milik Spatie Permission (didaftarkan di `boot()` paket), yang mengembalikan `true`
+     * untuk pemegang izin dan mengakhiri evaluasi.
+     */
+    protected function configureAdminWithoutBranchGate(): void
+    {
+        $this->callAfterResolving(GateContract::class, fn (GateContract $gate) => $gate->before(
+            fn (?Authenticatable $user): ?bool => $user instanceof User && $user->isAdminWithoutBranch() ? false : null,
+        ));
     }
 
     /**
@@ -33,18 +86,13 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
+        Model::preventLazyLoading(! app()->isProduction());
+
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // D-395: minimal 8 karakter tanpa syarat tambahan di semua mode (07-security.md §2 "Aturan password").
+        Password::defaults(Password::min(8));
     }
 }

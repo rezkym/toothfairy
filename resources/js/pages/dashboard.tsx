@@ -1,36 +1,51 @@
-import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
-import { dashboard } from '@/routes';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 
-export default function Dashboard() {
+import { Button } from '@/components/ui/button';
+import { dashboard } from '@/routes';
+import { edit } from '@/routes/profile';
+
+/** Props halaman keterangan (OQ-28, 03-system-design §2.2): alasan dan teks dari server (`lang/id/dashboard.php`). */
+type Props = {
+    reason: 'no_branch' | 'no_role' | 'no_access';
+    title: string;
+    message: string;
+};
+
+/**
+ * `dashboard` (OQ-28, D-241 butir 1, D-244 P1): halaman pertama akun yang belum bisa memakai aplikasi — Admin tanpa cabang,
+ * akun tanpa role, atau akun berperan tanpa izin halaman. Judul + satu kalimat + satu tautan "Pengaturan akun" (outline;
+ * tanpa tombol utama). Tidak memuat data lain.
+ */
+export default function Dashboard({ title, message }: Props) {
+    // Nama halaman tetap "Dashboard" (D-46: <1024px di top bar, ≥1024px h1 di bawah); judul keterangan = h2 yang selalu tampil.
+    setLayoutProps({
+        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+    });
+
     return (
         <>
-            <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
-            </div>
+            <Head title={title} />
+
+            <h1 className="hidden text-2xl font-semibold lg:block">
+                Dashboard
+            </h1>
+
+            <section
+                data-test="no-access-page"
+                className="mx-auto flex max-w-xl flex-col items-center gap-3 py-12 text-center md:py-16"
+            >
+                <h2 className="text-2xl font-semibold break-words">{title}</h2>
+                <p className="text-base break-words">{message}</p>
+                <Button
+                    asChild
+                    variant="outline"
+                    className="mt-3 h-11 w-full md:h-10 md:w-auto"
+                >
+                    <Link href={edit()} data-test="no-access-settings-link">
+                        Pengaturan akun
+                    </Link>
+                </Button>
+            </section>
         </>
     );
 }
-
-Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
-};

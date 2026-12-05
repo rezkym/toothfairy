@@ -4,7 +4,8 @@ Sumber tiket: [`09-implementation-plan.md`](../09-implementation-plan.md) bagian
 
 Catatan milestone:
 
-- Kolom `email` **tidak** dihapus di T1.2; penghapusannya dipindah ke T1.6 bersama login nomor HP [D-29], agar test kit tidak merah di tengah. Di T1.2 kolom itu dibuat **nullable** (bila di kit NOT NULL), supaya registrasi HP di T1.5 tanpa email tidak gagal [D-34].
+- Kolom `email` **tidak** dihapus di T1.2; penghapusannya dipindah ke T1.6 bersama login nomor HP [D-29], agar email tetap tersedia untuk autentikasi kit. Di T1.2 kolom itu dibuat **nullable** (bila di kit NOT NULL), supaya registrasi HP di T1.5 tanpa email tidak gagal [D-34].
+- Pengecualian user D-51: `users.phone` langsung NOT NULL dan unique tanpa default sementara. Test registrasi kit `new users can register` (dan test lain yang gagal hanya karena `phone` wajib) dibiarkan merah dari T1.2 sampai MT-T1.5-01; jangan skip, mengubah harapannya, atau menyentuh `CreateNewUser` di T1.2. Semua test lain wajib hijau.
 - `User::ownsPatient` dibuat di T1.9 [D-29] (MT-T1.9-01).
 - Bukti "superadmin login" T1.3 dicek di T1.6 [D-29] (MT-T1.6-01).
 
@@ -71,7 +72,7 @@ Catatan milestone:
 - **Baca dulu:** [`05-backend-schema.md`](../05-backend-schema.md) §1, §3.1–§3.3; [`04-erd.md`](../04-erd.md) §1; [`06-code-style.md`](../06-code-style.md) B7, B10; [`08-testing.md`](../08-testing.md) §2.3
 - **Pekerjaan:**
   1. Tulis test skema lebih dulu [08 §0] (`tests/Feature/Database/<Tabel>SchemaTest.php`, nama ikuti 08 §3): kolom, nullable, default, unique/index, FK, dan cast enum **persis** tabel `05-backend-schema.md` (nilai harapan diambil dari dokumen schema, bukan dari migration yang ditulis); factory membuat baris valid. Jalankan → merah.
-  2. Ubah tabel `users` sesuai schema §3.1 (tambah `phone` unique, `must_change_password`, `account_status`, `last_login_at`). Kolom `email` **belum** dihapus — dikerjakan di MT-T1.6-01 [D-29]. Cek isi migration `users` kit [VERIFIKASI]: bila `email` NOT NULL, ubah menjadi **nullable** agar registrasi HP di T1.5 tanpa email tidak gagal [D-34]; laporkan hasil cek ke orchestrator.
+  2. Ubah tabel `users` sesuai schema §3.1 (tambah `phone` unique, `must_change_password`, `account_status`, `last_login_at`) melalui migration baru, tanpa mengedit migration kit [D-51]. Kolom `email` **belum** dihapus — dikerjakan di MT-T1.6-01 [D-29]. Hasil VERIFIKASI (7 Nov 2026): migration kit `0001_01_01_000000_create_users_table.php` memuat `string('email')->unique()` **NOT NULL**; migration baru `2026_11_07_151910_update_users_table.php` membuatnya **nullable** agar registrasi HP di T1.5 tanpa email tidak gagal [D-34].
   3. Buat migration `clinics` dan `branches` (§3.2–§3.3), satu migration satu tabel.
   4. Model + cast enum + factory (state `UserFactory::temporaryAccount()` dari 08 §2.3 dengan `must_change_password = true`; password state ini diarahkan ke konstanta `App\Support\TemporaryPassword::VALUE` di MT-T1.7-01 [D-36]; state lain ditambah saat modelnya ada).
 - **File boleh diubah/dibuat:** `database/migrations/*`, `app/Models/{User,Clinic,Branch}.php`, `database/factories/*`, test terkait (`tests/Feature/*`, `tests/Browser/*`)
@@ -154,7 +155,7 @@ Catatan milestone:
 - **Requirement / TC:** PRD §6.6B; DL-15
 - **Baca dulu:** [`05-backend-schema.md`](../05-backend-schema.md) §4.6, §5.2; [`06-code-style.md`](../06-code-style.md) B4
 - **Pekerjaan:**
-  1. Tulis test Feature: baris dibuat bila belum ada, `last_number` naik, angka dikembalikan, dipanggil di dalam transaksi pemanggil dengan `lockForUpdate`.
+  1. Tulis test Feature: baris dibuat bila belum ada, `last_number` naik, angka dikembalikan, dipanggil di dalam transaksi pemanggil dengan `lockForUpdate`. (diganti D-57: memakai satu upsert `INSERT … ON DUPLICATE KEY UPDATE`, bukan `lockForUpdate`)
   2. Buat `App\Actions\Numbering\ReserveNextNumber`.
 - **File boleh diubah/dibuat:** `app/Actions/Numbering/ReserveNextNumber.php`, test terkait
 - **Bergantung pada:** MT-T1.3-03
@@ -167,7 +168,7 @@ Catatan milestone:
 - **Requirement / TC:** AUTH-17; TC-49
 - **Baca dulu:** [`11-glossary.md`](../11-glossary.md) §8; [`01-prd.md`](../01-prd.md) §6.6B; [`08-testing.md`](../08-testing.md) §2.2, §4 baris TC-49; [`03-system-design.md`](../03-system-design.md) §2.2 (`Patients/CreatePatient`)
 - **Pekerjaan:**
-  1. Tulis test unit format (`RM-2026-00001`; digit bertambah bila > 99.999).
+  1. Tulis test unit format (`RM-2026-00001`; digit bertambah bila > 99.999). (lokasi nyata: `tests/Feature/Patients/CreatePatientTest.php`)
   2. Tulis `tests/Concurrency/ParallelMedicalRecordNumberTest.php` dengan `Process::pool` + skrip di `tests/Support/` (pola 08 §2.2; nama skrip belum ditentukan dokumen — laporkan nama yang dipakai).
   3. Implementasi pembuatan No. RM memakai `ReserveNextNumber` (key `medical_record:YYYY`) di dalam transaksi insert pasien.
 - **File boleh diubah/dibuat:** Action pembuat pasien/No. RM di `app/Actions/Patients/`, `tests/Concurrency/ParallelMedicalRecordNumberTest.php`, `tests/Support/*`
@@ -309,7 +310,39 @@ Catatan milestone:
 - **Pekerjaan:**
   1. Tulis test lebih dulu [08 §0]: Browser test halaman ini (`tests/Browser/<Halaman>Test.php`, nama ikuti 08 §3) yang memeriksa isi baris `design/06` halaman ini — `h1`, tombol utama, teks state kosong, dialog/sheet, dan alur keyboard; tambah Feature test `assertInertia` bila microtask ini menambah props. Jalankan → merah.
   2. Daftar baris anggota (inisial, nama, hubungan, No. RM badge neutral, tanggal lahir bila ada); menu baris "Lengkapi identitas" (form di sheet, field opsional bertanda "(opsional)"); tombol utama "Tambah anggota"; state kosong sesuai design/06.
-- **File boleh diubah/dibuat:** `resources/js/pages/patient/family-members/index.tsx`, komponen terkait, test terkait (`tests/Feature/*`, `tests/Browser/*`)
+  3. Halaman pasien pertama [D-47]: pasang `PatientLayout` (`resources/js/layouts/patient-layout.tsx`, design/03 §3.1) untuk halaman `patient/*` di `resources/js/app.tsx`, tambah item "Keluarga" di `resources/js/layouts/patient/patient-bottom-nav.tsx` (urutan design/03 §3), dan tambah asersi browser bottom nav di `tests/Browser/PatientShellTest.php` (test dulu): tampil di 390 dan 768px, hilang di ≥ 1024px (uji 1440), tinggi bar 56px, item ≥ 56×48px, padding bawah safe-area, item aktif `aria-current="page"`.
+- **File boleh diubah/dibuat:** `resources/js/pages/patient/family-members/index.tsx`, komponen terkait, `resources/js/app.tsx`, `resources/js/layouts/patient/patient-bottom-nav.tsx`, test terkait (`tests/Feature/*`, `tests/Browser/*`)
 - **Bergantung pada:** MT-T1.9-01
 - **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar (README).
 - **Blokir:** Siap
+
+
+### MT-T1.10-01 — Perbaikan temuan M1: backend + penyelarasan dokumen
+
+- **Tiket induk:** T1.10
+- **Requirement / TC:** AUTH-02, AUTH-03, AUTH-05, AUTH-13, AUTH-16, AUTH-18; DL-57; D-73; design/03 §2.1, design/07 §6
+- **Baca dulu:** `SOUL.md`, `AGENTS.md`; `09-implementation-plan.md` §0; `microtask/README.md` §2–3; `06-code-style.md`; `11-glossary.md`; `10-decision-log.md` D-60/D-62/D-65/D-66/D-70/D-71/D-73/DL-57; `01-prd.md` §5.1A, AUTH-02/03/05/13/16/18; `03-system-design.md` §2.2–3; `05-backend-schema.md` §3.1/§4.12; `07-security.md` §2/§5; `08-testing.md` §0/§4; `DESIGN.md`, `design/03` §2.1, `design/06` §1/§3/§6, `design/07` §5–6.
+- **Pekerjaan:**
+  1. Selaraskan dokumen dahulu: catat DL-57 Disetujui, D-73, tiket T1.10, dua microtask dan indeks 50a/50b; tulis kontrak konsumsi bagian UI di system design §2.2.
+  2. Tulis test lebih dulu: `SharedPropsTest` untuk role/izin efektif, tamu null, whitelist tanpa kredensial dan zona waktu config; `LoginTest` untuk key kredensial terpisah dari validasi HP/limiter (form dan JSON); `SecurityUpdateTest` untuk enam request diterima lalu ketujuh ditolak, sisa detik/menit pulih, bucket per user lintas IP/sesi dan tanpa perubahan data saat terkunci; `FamilyMemberTest` untuk toast bernama hasil Action; `ClinicConfigTest` untuk key baru. Selaraskan hanya assertion Feature lama yang kontraknya diubah D-73. Jalankan → merah, simpan keluaran di `storage/logs/mt-t1-10-01-red.log`.
+  3. Implementasi (a) shared role/izin melalui `UserResource`; (b3) adaptor Fortify mengubah hanya key kredensial; (b4) limiter `settings-password` dari config 6/menit per user dengan respons `throttle` D-62; (b5) shared `clinicTimezone`; (b6) toast menyebut nama pasien dari hasil Action. Ubah minimal alert login agar membaca `errors.credentials` sesuai izin D-73.
+  4. Jalankan test terarah → hijau, lalu seluruh F2 (`phpstan --memory-limit=1G`); catat hasil verifikasi, commit sesuai F4, merge `--no-ff` ke staging dan kembali ke staging. Browser merah akibat kontrak baru → berhenti dan ask; jangan ubah assertion Browser tanpa keputusan berikutnya.
+- **File boleh diubah/dibuat:** `app/Http/Middleware/HandleInertiaRequests.php`, `app/Http/Resources/UserResource.php`, `app/Actions/Fortify/AttemptToAuthenticate.php`, `app/Providers/FortifyServiceProvider.php`, `routes/settings.php`, `config/clinic.php`, `app/Http/Controllers/Patient/FamilyMemberController.php`, `lang/id/auth.php`, `lang/id/patients.php`, `tests/Feature/Ui/SharedPropsTest.php`, `tests/Feature/Auth/LoginTest.php`, `tests/Feature/Settings/SecurityUpdateTest.php`, `tests/Feature/Patients/FamilyMemberTest.php`, `tests/Unit/ClinicConfigTest.php`, Feature PHP terkait kontrak D-73; dokumen terkait kontrak dan log bukti di `storage/logs/`; pengecualian D-73 hanya alert kredensial `resources/js/pages/auth/login.tsx`; file React lainnya tidak diubah; pengecualian lanjutan D-73 hanya tepat tiga assertion toast `tests/Browser/FamilyMemberFlowTest.php` yang masih memakai teks lama, serta `tests/Feature/Settings/PhoneUpdateTest.php` untuk key kredensial login.
+- **Bergantung pada:** MT-T1.9-02
+- **Bukti selesai:** dokumen DL-57/D-73 dan kontrak bagian UI selaras; merah terarah 22 gagal/97 lulus (647 assertion), hijau terarah 119/119 (732 assertion); F2 akhir Pest 947/947 (3.811 assertion), PHPStan 0 error dengan 1G, Pint/check/TypeScript dan Vitest 55/55; tepat tiga assertion Browser diselaraskan atas persetujuan D-73; commit + merge `--no-ff`, aktif di staging. Bukti lengkap di `08-testing.md` §4.
+- **Blokir:** Siap (kontrak dan teks disetujui D-73).
+
+### MT-T1.10-02 — Perbaikan temuan M1: tampilan
+
+- **Tiket induk:** T1.10
+- **Requirement / TC:** AUTH-02, AUTH-05, AUTH-16; DL-57; D-73; design/03 §2.1, design/04, design/07 §5–6
+- **Baca dulu:** `SOUL.md`, `AGENTS.md`; `09-implementation-plan.md` §0; `microtask/README.md` §2–3; `06-code-style.md`; `11-glossary.md`; `10-decision-log.md` D-73/DL-57; `03-system-design.md` §2.2 (kontrak MT-T1.10-01); `08-testing.md` §0/§5A; `DESIGN.md`; `design/02-design-tokens.md`; `design/03-layout-navigation.md` §2.1; `design/04-components.md` §1–2; `design/06-screens.md` §1/§3/§6; `design/07-ux-writing-accessibility.md` §3/§5–6.
+- **Pekerjaan:**
+  1. Tulis test lebih dulu (Browser/Vitest sesuai jenis perubahan): sidebar hanya role/izin yang berhak; tombol tampil/sembunyi password terjangkau Tab; judul tab persis design/07; login menempatkan `errors.credentials` pada alert danger dan `errors.phone` di bawah field; settings password warning `errors.throttle`; format tanggal memakai prop server; outline berlatar card. Jalankan → merah.
+  2. Implementasi (a) grup sidebar desktop Pasien, hanya tujuan tersedia (Keluarga), dari `auth.user.roles` + `auth.user.permissions`; (b1) hapus tabIndex -1 pada tombol password dan ganti ring mentah dengan token; (b2) judul `{h1} · Poli Gigi Klinik Dr. Edrizal Anis`; (b3) galat phone di bawah field, fokus/ARIA sesuai design; (b4) warning sisa detik settings; (b5) helper tanggal menerima `clinicTimezone` dari shared prop tanpa salinan literal Asia/Jakarta; (b7) outline memakai card.
+  3. Perbarui tipe shared props; pertahankan whitelist server serta Policy; tujuan halaman yang belum ada tidak ditambahkan. Catat hasil verifikasi dan selaraskan dokumen kontrak bila berubah.
+  4. Jalankan F2 dan cek UI standar di 390/768/1440px (fokus keyboard, kontras, tanpa scroll horizontal), commit F4, merge `--no-ff` ke staging, kembali ke staging.
+- **File boleh diubah/dibuat:** `resources/js/components/app-sidebar.tsx`, komponen navigasi terkait, `resources/js/components/password-input.tsx`, `resources/js/components/ui/button.tsx`, `resources/js/app.tsx`, `resources/js/pages/auth/login.tsx`, `resources/js/pages/settings/security.tsx`, `resources/js/lib/format-date.ts`, halaman pemakai helper tanggal, `resources/js/types/*`, Vitest terkait, `tests/Browser/*` terkait, dokumen terkait; backend hanya bila kontrak tertulis memerlukannya dan disetujui orchestrator.
+- **Bergantung pada:** MT-T1.10-01
+- **Bukti selesai:** test sempat merah lalu hijau; F2 hijau; cek UI standar; semua butir a/b1/b2/b3/b4/b5/b7 tampil sesuai DL-57/D-73; tidak menambah halaman; commit + merge `--no-ff`, aktif di staging.
+- **Blokir:** Siap setelah MT-T1.10-01 selesai.

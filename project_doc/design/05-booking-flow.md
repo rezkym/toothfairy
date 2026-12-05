@@ -2,7 +2,7 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Baseline v1.0 — 6 November 2026 |
+| Status | Baseline v1.0 — 6 November 2026; 24 November 2026 — diselaraskan dengan kode `staging` `d37ed82` [D-276] |
 | Sumber | `book_appointment_ui_reference.mp4` `[MP4]` (uraian di `01-reference-analysis.md` §2), `[D-15]`, `[DL-50]`, aturan bisnis `03-system-design.md` §5.1–5.2, `[PRD §5.3, §5.4, §11.1, §11.2, BOOK-*]` |
 | Halaman | Pasien: `patient/booking/create`. Petugas: `staff/walk-in/create`. Satu set komponen `components/booking/*`, dua varian |
 
@@ -68,7 +68,7 @@
 
 - Panah ‹ › menggeser 7 hari.
 - Pemilih bulan untuk loncat.
-- Rentang dibatasi **hari ini s.d. hari ini + 12 bulan** [PRD Q46]. Panah dinonaktifkan di batas, dengan teks bantuan "Pendaftaran paling jauh 12 bulan ke depan".
+- Rentang dibatasi **hari ini s.d. hari ini + 12 bulan** [PRD Q46]. Panah dinonaktifkan di batas, dengan teks bantuan "Pendaftaran paling jauh {N} bulan ke depan"; {N} = `bookingWindow.horizon_months` (= `config('clinic.booking_horizon_months')`, bawaan 12), bukan angka tertulis [D-278 butir 2].
 
 **Keyboard dan ponsel**
 
@@ -77,12 +77,14 @@
 
 ### 3.2 Chip dokter (`doctor-chip`) — MP4 detik 2
 
-- *Pill* 40px: avatar inisial + "drg. Nama" 14px/500 + "Cabang · x sisa" 12px abu.
+- *Pill* 44px (`h-11`): avatar inisial + "drg. Nama" 14px/500 + "Cabang · x sisa" 12px abu.
 - Terpilih: latar `--primary-soft` + border `--primary`.
 - Pilihan tunggal (`radiogroup`).
 - Bila hanya ada satu dokter, chip tetap tampil sebagai informasi (terpilih otomatis).
 
 ### 3.3 Kartu sesi (`session-card`) — pengganti linimasa MP4
+
+> **Diganti sebagian oleh D-306:** hanya untuk dashboard asisten (`staff/assistant-dashboard`), sesi tampil sebagai blok di kalender per jam (`04` §14). Teks di bawah tetap berlaku untuk booking pasien (`patient/booking/create`), jadwal publik, dan halaman walk-in `staff/walk-in/create`; panel walk-in di kalender (`04` §19, D-309) memakai form walk-in yang sama.
 
 **Isi**
 
@@ -107,6 +109,7 @@
 - Sisa kuota kartu yang **terpilih** diperbarui lewat polling `/polling/sessions/{session}/summary` tiap 2 dtk + indikator kesegaran (`04-components.md` §6).
 - Kartu lain diperbarui saat tanggal/dokter berganti (reload parsial Inertia).
 - Sumber data daftar sesi = props halaman booking [VERIFIKASI bentuk props di tiket T4.2; catat di `03-system-design.md`].
+- **Terpasang [D-158, MT-T5.5-02]:** kartu terpilih memakai `capacity`/`remaining_capacity` summary (versi ≥ props), `is_full`/`can_book` diturunkan dengan rumus `03-system-design.md` §2.2, sehingga kartu berubah "Penuh" dan tombol Daftar nonaktif dengan alasan yang sudah ada; alert "Kuota tinggal 1" muncul dari aturan yang sudah ada; alert "sudah penuh" + alternatif tetap dari 422 server. Indikator + live region sr-only "Sisa kuota sekarang N" tepat di bawah kartu terpilih (di luar tombol kartu). Jadwal publik (tanpa kartu terpilih) mem-poll setiap kartu tampil, indikator di kaki kartu, tanpa live region.
 
 ### 3.4 Panel kanan "Detail pendaftaran"
 
@@ -141,8 +144,8 @@ Klien boleh mendeteksi lebih awal dari data yang dimiliki (kuota 0, sudah terdaf
 |---|---|---|---|
 | Sesi tidak dibuka | `state ≠ open` atau `now ≥ ends_at` | Kartu sesi berubah state; alert danger "Sesi ini sudah ditutup" | Pilih sesi lain |
 | Lewat 12 bulan | `starts_at > now + 12 bulan` | Tanggal tidak bisa dipilih (dicegah di strip) | — |
-| Sudah terdaftar | Pasien punya pendaftaran aktif di sesi itu [PRD BOOK-03] | Kartu sesi ber-border danger + alert danger "Siti Aminah sudah terdaftar di sesi ini (Menunggu Persetujuan)" + link "Lihat pendaftaran" | Ganti pasien atau sesi |
-| Kuota penuh | Kuota habis, termasuk **berubah penuh saat sedang mengisi** (polling) [PRD BOOK-04] | Alert danger "Sesi pagi Sel 10 Nov sudah penuh" + **"Sesi lain yang masih tersedia"**: maks 5 tombol sesi (tanggal + jam + sisa) [DL-42], meniru "Open times that fit" | Klik tombol → sesi itu langsung terpilih, alert hilang |
+| Sudah terdaftar | Pasien punya pendaftaran aktif di sesi itu [PRD BOOK-03] | Kartu sesi ber-border danger + alert danger "Siti Aminah sudah terdaftar di sesi ini (Menunggu Persetujuan)" (tautan "Lihat pendaftaran" ditunda sejak D-118 butir 3 dan belum dibuat) | Ganti pasien atau sesi |
+| Kuota penuh | Kuota habis, termasuk **berubah penuh saat sedang mengisi** (polling) [PRD BOOK-04] | Alert danger berisi pesan server (`lang/id/appointments.php`, `capacity_full`: "Kuota sesi ini sudah penuh. Silakan pilih sesi lain.") + **"Sesi lain yang masih tersedia"**: maks 5 tombol sesi (tanggal + jam + sisa) [DL-42], meniru "Open times that fit" | Klik tombol → sesi itu langsung terpilih, alert hilang |
 | Tidak ada sesi alternatif | Daftar alternatif kosong | Alert danger + kalimat "Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain." | — |
 | Kuota tinggal sedikit | Sisa 1 saat dipilih | Alert warning (tidak memblokir) "Kuota tinggal 1. Segera kirim pendaftaran." | — |
 | Gagal jaringan/server | Request gagal | Toast error (tetap tampil); isian tidak hilang; tombol aktif lagi | Coba lagi |
@@ -161,8 +164,8 @@ Saat server berhasil:
 | Kartu tanggal | Kotak `--primary` berisi bulan singkat + tanggal (putih) + "Selasa, 10 November 2026 · 08.00–12.00 WIB" | Sama |
 | Sumur key-value | Pasien, Dokter, Cabang, No. referensi `BK-…` | Sama + No. RM |
 | Status | Badge **Menunggu Persetujuan** + kalimat "Nomor antrean diberikan setelah disetujui. Kami kabari lewat notifikasi di aplikasi." | Badge **Terdaftar** + **Nomor antrean 7** (24px/700) |
-| Daftar sesi | — (tidak ada data orang lain) | "Antrean sesi ini": daftar baris nomor + nama + status; baris baru berlatar `--primary-soft` + badge brand "Baru" (meniru "Booked now" MP4) |
-| Tombol | "Daftar lagi" (outline) · "Lihat pendaftaran" (utama → `patient/appointments/show`) | "Daftarkan pasien lain" (outline) · "Selesai" (utama → kembali ke dashboard antrean) |
+| Daftar sesi | — (tidak ada data orang lain) | "Antrean sesi ini": daftar baris nomor + nama + status; baris baru berlatar `--primary-soft` + badge "Baru" berupa **isian pink muda `--brand-pink-soft` bertuliskan teks gelap `--foreground`** (penanda kecil, DESIGN.md aturan emas 3; bukan tone `brand` karena `--primary-soft` akan menyatu dengan latar baris) (meniru "Booked now" MP4) **[Keputusan USER 11 Nov 2026, D-144]** |
+| Tombol | "Daftar lagi" (outline) saja pada pendaftaran biasa; "Lihat pendaftaran" (utama → `patient/appointments/show`) hanya pada sheet "Permintaan ubah jadwal terkirim" (D-143 butir 7); untuk pendaftaran biasa ditunda sejak D-119 butir 1 dan belum dibuat | "Daftarkan pasien lain" (outline) · "Selesai" (utama → kembali ke dashboard antrean) |
 
 **Tidak ada toast** saat sheet terbuka: sheet sudah menjadi konfirmasi, dan satu kejadian cukup dikonfirmasi satu kali.
 
@@ -178,6 +181,7 @@ Saat server berhasil:
   - aturan sementara batas ubah jadwal 60 menit ditandai teks "Aturan sementara" [DL-45].
 - **Petugas:** dialog konfirmasi "Pindahkan Siti Aminah ke Sel 10 Nov 08.00?" — jadwal lama langsung dibatalkan dalam transaksi yang sama.
 - Sheet sukses sama dengan §5, judul "Permintaan ubah jadwal terkirim" (pasien) / "Jadwal dipindahkan" (petugas).
+- **Selesai [D-143, MT-T4.7-02]:** teks dan pola persis di decision log D-143 — h1/judul "Ubah jadwal" + kalimat konteks per varian; kartu "Jadwal saat ini" (`components/booking/reschedule-current-card`) di bawah header; pasien terkunci (teks hanya-baca / `walk-in-patient-field` `locked`); alert info pasien `components/booking/reschedule-notice` (judul = kalimat di atas, deskripsi "Aturan sementara: … yaitu {tanggal lengkap · jam zona}." dari `bookingRules` + `reschedule_deadline_at`; **OQ-05 tetap TERBUKA**); tombol kirim "Ubah jadwal"; dialog petugas `components/booking/reschedule-confirm-dialog` (kalimat akibat "Jadwal lama {BK-…} langsung dibatalkan dan pasien mendapat nomor antrean baru.", fokus awal "Kembali"; galat 422 di alert panel); sheet pasien footer "Lihat pendaftaran" → detail pendaftaran lama, sheet petugas subjudul "Dipindahkan oleh …".
 
 ## 7. Ponsel & tablet (<1024px)
 

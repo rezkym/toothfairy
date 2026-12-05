@@ -17,5 +17,10 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    // design/03 §2: top bar di atas, sidebar + lembar konten di bawahnya.
+    return (
+        <SidebarProvider defaultOpen={isOpen} className="flex-col">
+            {children}
+        </SidebarProvider>
+    );
 }

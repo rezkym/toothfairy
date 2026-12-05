@@ -1,0 +1,42 @@
+<?php
+
+return [
+    'another_in_service' => 'Pasien nomor :number masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya.',
+    'no_waiting' => 'Belum ada pasien yang menunggu di sesi ini.',
+    'checked_in' => 'Pasien :name (nomor :number) sudah check-in.',
+    'called' => 'Memanggil pasien :name (nomor :number).',
+    'completed' => 'Pemeriksaan pasien :name (nomor :number) selesai.',
+    'marked_no_show' => 'Pasien :name (nomor :number) ditandai tidak hadir.',
+    'marked_no_show_selected' => [
+        'all' => ':processed pasien ditandai tidak hadir.',
+        'some' => ':processed pasien ditandai tidak hadir, :skipped dilewati. Alasan: :reasons',
+        'none' => 'Tidak ada pasien yang ditandai tidak hadir. :skipped dilewati. Alasan: :reasons',
+    ],
+    'restored' => 'Pasien :name (nomor :number) dikembalikan ke antrean.',
+    'invalid_position' => 'Pilih pasien lain yang masih ada di antrean sesi ini.',
+    'restored_reorder_reason' => 'Pasien nomor :number dipulihkan ke antrean.',
+    'reordered' => 'Urutan antrean diperbarui.',
+    'invalid_order' => 'Urutan antrean tidak valid atau sudah berubah. Muat ulang antrean lalu coba lagi.',
+    'order_unavailable' => 'Urutan antrean tidak dapat disimpan. Silakan hubungi petugas klinik.',
+    'order_attribute' => 'urutan antrean',
+    'appointment_attribute' => 'pendaftaran',
+
+    // D-312 U3 (3), 03 §2.2: alasan tombol "Selesai" nonaktif di panel detail kalender asisten.
+    'calendar' => [
+        // 03 §2.2: alasan wizard pemeriksaan tidak aktif.
+        'wizard_reason' => [
+            'no_visit' => 'Catatan pemeriksaan bisa diisi setelah pasien dipanggil.',
+            'forbidden' => 'Anda tidak punya akses ke kunjungan ini.',
+        ],
+        'complete_reason' => [
+            'forbidden' => 'Anda tidak punya izin menyelesaikan pemeriksaan.',
+            'waiting' => 'Pasien belum dipanggil.',
+            'not_checked_in' => 'Pasien belum check-in.',
+            'completed' => 'Pemeriksaan sudah selesai.',
+            'no_show' => 'Pasien ditandai tidak hadir.',
+            'pending_approval' => 'Pendaftaran belum disetujui.',
+            'rejected' => 'Pendaftaran ditolak.',
+            'cancelled' => 'Pendaftaran dibatalkan.',
+        ],
+    ],
+];

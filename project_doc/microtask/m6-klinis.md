@@ -211,7 +211,7 @@ Catatan milestone:
 - **Requirement / TC:** FILE-01, FILE-02, FILE-03, FILE-06, FILE-08; TC-29; DL-18
 - **Baca dulu:** [`05-backend-schema.md`](../05-backend-schema.md) §4.8.9; [`07-security.md`](../07-security.md) §6, §7 (`medical-files`); [`02-trd.md`](../02-trd.md) §7 (baris NFR-13); [`08-testing.md`](../08-testing.md) §4 baris TC-29
 - **Pekerjaan:**
-  1. Tulis `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`: banyak JPG/JPEG/PNG/PDF ≤ 10 MB diterima; tipe/ukuran salah ditolak; validasi isi (`mimetypes`) bukan ekstensi saja; di luar scope/tanpa izin 403; metadata (uploader di `custom_properties.uploaded_by_user_id`, `visible_to_patient = false`); activitylog.
+  1. Tulis `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`: banyak JPG/JPEG/PNG/PDF ≤ 10 MB diterima; tipe/ukuran salah ditolak; validasi isi (`mimetypes`) bukan ekstensi saja; di luar scope/tanpa izin 403 (diganti D-184 (a), D-185: dokter bukan pemilik dan asisten di luar praktik → 404; Superadmin, pasien, Admin, dan tanpa izin → 403); metadata (uploader di `custom_properties.uploaded_by_user_id`, `visible_to_patient = false`); activitylog.
   2. Disk `medical` (root `storage/app/private/medical`, tanpa `storage:link`); collection `medical_files` pada `Visit`; Action `UploadMedicalFile` + `MedicalFileController` + FormRequest (`max` dari `config('clinic.medical_file_max_kilobytes')`).
 - **File boleh diubah/dibuat:** `config/filesystems.php`, `app/Models/Visit.php`, `app/Actions/MedicalFiles/UploadMedicalFile.php`, `app/Http/Controllers/Staff/MedicalFileController.php`, `app/Http/Requests/Staff/*`, `routes/staff.php`, test terkait
 - **Bergantung pada:** MT-T6.6-02

@@ -1,0 +1,39 @@
+import type { SessionCardSession } from '@/components/booking/session-card';
+
+/** Respons `polling.sessions.summary` (03-system-design §7, D-155): enam field datar. */
+export type SessionSummary = {
+    session_id: number;
+    queue_version: number;
+    capacity: number;
+    remaining_capacity: number;
+    current_queue_number: number | null;
+    server_time: string;
+};
+
+/**
+ * Sesi props + sisa kuota hasil polling [D-158 butir 3]. Summary sesi lain atau versi lebih lama dari props (aksi sendiri
+ * sudah tampil, LIVE-04/05) diabaikan. `is_full`/`can_book` diturunkan dengan rumus server 03 §2.2 agar kartu dan tombol
+ * Daftar mengikuti; server tetap memutuskan saat kirim (422).
+ */
+export function withSummary<
+    T extends SessionCardSession & { queue_version: number },
+>(session: T, summary: SessionSummary | null): T {
+    if (
+        summary === null ||
+        summary.session_id !== session.id ||
+        summary.queue_version < session.queue_version
+    ) {
+        return session;
+    }
+
+    const remaining = summary.remaining_capacity;
+
+    return {
+        ...session,
+        capacity: summary.capacity,
+        remaining_capacity: remaining,
+        is_full: remaining <= 0,
+        can_book:
+            session.state === 'open' && !session.is_finished && remaining > 0,
+    };
+}

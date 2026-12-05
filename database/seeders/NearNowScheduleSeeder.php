@@ -1,0 +1,225 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Branch;
+use App\Models\Doctor;
+use App\Models\DoctorBranch;
+use App\Models\ScheduleException;
+use App\Models\User;
+use App\Support\ClinicClock;
+use Carbon\CarbonImmutable;
+use Database\Seeders\NearNow\NearNowSessions;
+use Database\Seeders\NearNow\NearNowTestPatients;
+use Database\Seeders\NearNow\NearNowTodayAppointments;
+use Database\Seeders\NearNow\NearNowVisitHistory;
+use Database\Seeders\NearNow\NearNowWeekPattern;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Alat uji visual [D-233], bukan fitur aplikasi: jadwal dan sesi untuk setiap dokter aktif dengan jam dekat jam sekarang (zona cabang),
+ * ditambah jadwal 6 hari berikutnya [D-235]. D-393: sesi 60 menit kapasitas 1, pola mingguan per dokter (hari libur, jam berbeda),
+ * maksimal 5 sesi per dokter per hari termasuk hari ini. Bila ada akun pasien demo aktif, setiap dokter juga mendapat pendaftaran
+ * hari ini dan riwayat uji [D-274]. Dijalankan manual dan tidak dipanggil DatabaseSeeder. Hanya local/testing/staging [D-206, D-394].
+ */
+class NearNowScheduleSeeder extends Seeder
+{
+    /** D-235: hari ini ditambah enam hari berikutnya; hari ke-7 memakai hari ISO yang sama dengan hari ini. */
+    private const WEEK_DAYS_AHEAD = 6;
+
+    public function __construct(
+        private readonly NearNowSessions $sessions,
+        private readonly NearNowWeekPattern $pattern,
+        private readonly NearNowTestPatients $patients,
+        private readonly NearNowTodayAppointments $todayAppointments,
+        private readonly NearNowVisitHistory $visitHistory,
+    ) {}
+
+    public function run(): void
+    {
+        if (! app()->environment(['local', 'testing', 'staging'])) {
+            $this->command?->warn('Seeder uji jadwal hanya berjalan di local/testing/staging; tidak ada yang diubah.');
+
+            return;
+        }
+
+        $created = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use (&$created, &$skipped): void {
+            $accountOwner = $this->prepareTestPatients();
+            foreach (Doctor::query()->orderBy('id')->get() as $doctor) {
+                $count = $this->seedDoctor($doctor, $accountOwner);
+                if ($count === null) {
+                    $skipped++;
+                } else {
+                    $created += $count;
+                }
+            }
+        });
+
+        $this->command?->info("Sesi dibuat: {$created}; dokter dilewati: {$skipped}.");
+    }
+
+    /** D-274, D-393: pasien uji hanya dibuat bila ada akun pasien demo aktif (pendaftaran online butuh pemilik akun); tanpa itu dilewati dengan peringatan. */
+    private function prepareTestPatients(): ?User
+    {
+        $accountOwner = $this->patients->accountOwner();
+        if ($accountOwner === null) {
+            $this->command?->warn('Pendaftaran dan kunjungan uji dilewati: belum ada akun pasien aktif berpasien; jalankan DemoDataSeeder dulu.');
+
+            return null;
+        }
+
+        // D-393 butir 3: odontogram kunjungan Selesai memakai kondisi gigi baku (idempoten).
+        $this->callSilent(ToothConditionSeeder::class);
+        $this->command?->info("Pasien uji baru: {$this->patients->topUp($accountOwner)}.");
+        $this->command?->info('Isi toleransi keterlambatan dokter agar scheduler menandai Terlambat.');
+
+        return $accountOwner;
+    }
+
+    /** @return int|null Jumlah sesi baru (hari ini + minggu); null bila dokter tidak diproses sama sekali. */
+    private function seedDoctor(Doctor $doctor, ?User $accountOwner): ?int
+    {
+        if (! $doctor->is_active) {
+            return $this->skip($doctor, 'dokter nonaktif.');
+        }
+
+        // D-229: pasangan yang sengaja dilepas atau cabang nonaktif tidak diaktifkan ulang; hanya dokter tanpa pasangan sama sekali yang dihubungkan.
+        $pairs = DoctorBranch::query()->with('branch')->where('doctor_id', $doctor->id)->orderBy('id')->get();
+        $pair = $pairs->first(fn (DoctorBranch $pair): bool => $pair->is_active && $pair->branch->is_active);
+        $branch = $pair !== null ? $pair->branch : ($pairs->isEmpty() ? $this->pilotBranch() : null);
+        if ($branch === null) {
+            return $this->skip($doctor, $pairs->isEmpty()
+                ? 'belum punya cabang praktik dan cabang pilot tidak ditemukan atau nonaktif.'
+                : 'cabang praktiknya sudah dilepas atau cabangnya nonaktif.');
+        }
+
+        $nowLocal = ClinicClock::toBranchTimezone(CarbonImmutable::now('UTC'), $branch->timezone);
+        // Seperti GenerateSessions: tanggal pengecualian dokter di cabang itu tidak diberi sesi; D-235: dilewati per tanggal.
+        $exceptionDates = ScheduleException::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)->get()
+            ->map(fn (ScheduleException $exception): string => $exception->date->toDateString())->all();
+
+        $today = $this->plan($doctor, $nowLocal->startOfDay(), [$this->pattern->nearNowSlots($nowLocal)], $exceptionDates, true);
+        $week = [];
+        for ($ahead = 1; $ahead <= self::WEEK_DAYS_AHEAD; $ahead++) {
+            $date = $nowLocal->startOfDay()->addDays($ahead);
+            $week[] = $this->plan($doctor, $date, $this->pattern->blocks($doctor, $date), $exceptionDates, false);
+        }
+
+        $plans = array_filter([$today, ...$week], fn (array $plan): bool => $plan['created'] > 0);
+        if ($pairs->isEmpty() && $plans !== []) {
+            DoctorBranch::query()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => true]);
+            $this->command?->info("{$doctor->display_name}: dihubungkan ke cabang pilot {$branch->name}.");
+        }
+
+        foreach ($plans as $plan) {
+            foreach ($plan['blocks'] as $index => $blockSlots) {
+                if ($plan['free'][$index] !== []) {
+                    $this->sessions->createSessions($doctor, $branch, $blockSlots, $plan['free'][$index]);
+                }
+            }
+        }
+
+        $this->reportToday($doctor, $branch, $today);
+        $this->reportWeek($doctor, $branch, $nowLocal->startOfDay(), $week);
+        if ($accountOwner !== null) {
+            $this->seedAppointments($doctor, $branch, $accountOwner);
+        }
+
+        return array_sum(array_column($plans, 'created'));
+    }
+
+    /**
+     * Rencana satu tanggal per blok: slot bebas (tidak bentrok, D-100) dibatasi sampai jumlah rencana tanggal itu dikurangi sesi dokter
+     * yang sudah ada pada tanggal itu (D-393: maksimal 5 sesi per hari); alasan bila tidak ada sesi baru (null untuk hari libur pola).
+     *
+     * @param  list<list<array{CarbonImmutable, CarbonImmutable}>>  $blocks
+     * @param  array<int, string>  $exceptionDates
+     * @return array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, isHoliday: bool, reason: string|null}
+     */
+    private function plan(Doctor $doctor, CarbonImmutable $date, array $blocks, array $exceptionDates, bool $isToday): array
+    {
+        $isException = in_array($date->toDateString(), $exceptionDates, true);
+        $blocks = $isException ? [] : array_values(array_filter($blocks));
+        $plannedCount = count(array_merge([], ...$blocks));
+        $budget = max(0, $plannedCount - ($plannedCount > 0 ? $this->sessions->countOnDate($doctor, $date) : 0));
+        $free = [];
+        $freeCount = 0;
+        foreach ($blocks as $block) {
+            $blockFree = array_values(array_filter($block, fn (array $slot): bool => ! $this->sessions->isTaken($doctor, $slot[0], $slot[1])));
+            $freeCount += count($blockFree);
+            $free[] = array_slice($blockFree, 0, max(0, $budget - count(array_merge([], ...$free))));
+        }
+        $created = count(array_merge([], ...$free));
+        $reason = match (true) {
+            $isException => 'ada pengecualian jadwal',
+            $plannedCount === 0 && $isToday => 'terlalu dekat tengah malam',
+            $plannedCount === 0 => null,
+            $freeCount === 0 => 'semua slot sudah terisi sesi lain',
+            $created === 0 => 'batas sesi per hari sudah tercapai',
+            default => null,
+        };
+
+        return ['date' => $date, 'blocks' => $blocks, 'free' => $free, 'created' => $created, 'taken' => $plannedCount - $freeCount,
+            'limited' => $freeCount - $created, 'isHoliday' => ! $isException && ! $isToday && $plannedCount === 0, 'reason' => $reason];
+    }
+
+    private function seedAppointments(Doctor $doctor, Branch $branch, User $accountOwner): void
+    {
+        $today = $this->todayAppointments->seed($doctor, $branch, $accountOwner);
+        $history = $this->visitHistory->seed($doctor, $branch);
+        $this->command?->info("{$doctor->display_name} — pendaftaran uji hari ini: {$today}; kunjungan riwayat: {$history['visits']}; tidak hadir riwayat: {$history['noShows']}.");
+    }
+
+    /** @param array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, isHoliday: bool, reason: string|null} $plan */
+    private function reportToday(Doctor $doctor, Branch $branch, array $plan): void
+    {
+        if ($plan['created'] === 0) {
+            $this->command?->warn("{$doctor->display_name} — {$branch->name}: hari ini dilewati: {$plan['reason']}.");
+
+            return;
+        }
+
+        $free = array_merge([], ...$plan['free']);
+        $first = $free[0][0];
+        $this->command?->info(sprintf('%s — %s: %d sesi baru (%s–%s %s).', $doctor->display_name, $branch->name,
+            $plan['created'], $first->format('H:i'), $free[count($free) - 1][1]->format('H:i'), $first->format('T')).$this->slotNotes($plan['taken'], $plan['limited']));
+    }
+
+    /** @param list<array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, isHoliday: bool, reason: string|null}> $week */
+    private function reportWeek(Doctor $doctor, Branch $branch, CarbonImmutable $today, array $week): void
+    {
+        $holidays = array_map(fn (array $plan): string => $plan['date']->format('d/m'), array_filter($week, fn (array $plan): bool => $plan['isHoliday']));
+        $this->command?->info(sprintf('%s — %s: %d sesi baru %s–%s (praktik %s %s%s).', $doctor->display_name, $branch->name,
+            array_sum(array_column($week, 'created')), $today->addDay()->format('d/m'), $today->addDays(self::WEEK_DAYS_AHEAD)->format('d/m'),
+            $this->pattern->label($doctor), $today->format('T'), $holidays === [] ? '' : '; libur '.implode(', ', $holidays))
+            .$this->slotNotes(array_sum(array_column($week, 'taken')), array_sum(array_column($week, 'limited'))));
+
+        $skipped = array_filter($week, fn (array $plan): bool => $plan['reason'] !== null);
+        if ($skipped !== []) {
+            $this->command?->warn("{$doctor->display_name} — tanggal dilewati: ".implode(', ', array_map(
+                fn (array $plan): string => "{$plan['date']->format('d/m')} ({$plan['reason']})", $skipped)).'.');
+        }
+    }
+
+    private function slotNotes(int $taken, int $limited): string
+    {
+        return ($taken > 0 ? " {$taken} slot dilewati karena sudah ada sesi." : '')
+            .($limited > 0 ? " {$limited} slot tidak dibuat karena batas sesi per hari." : '');
+    }
+
+    private function skip(Doctor $doctor, string $reason): null
+    {
+        $this->command?->warn("{$doctor->display_name} dilewati: {$reason}");
+
+        return null;
+    }
+
+    private function pilotBranch(): ?Branch
+    {
+        return Branch::query()->where('name', config('clinic.pilot_branch_name'))->where('is_active', true)->orderBy('id')->first();
+    }
+}
