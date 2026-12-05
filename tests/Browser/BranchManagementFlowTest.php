@@ -12,7 +12,6 @@ use App\Models\User;
  * design/04 §7.1 + design/03 §6, sheet design/04 §8.2, field design/04 §2.1, menu design/03 §2.1,
  * kontrak D-76 (03-system-design §2.2).
  */
-
 function branchAdmin(): User
 {
     $admin = User::factory()->withCurrentConsent()->create();

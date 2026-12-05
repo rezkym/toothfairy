@@ -66,7 +66,11 @@ const DRAFT = {
     created_at: '2026-11-10T03:00:00.000000Z',
 };
 
-function renderShow(consentText: typeof ACTIVE) {
+function renderShow(
+    consentText: Omit<typeof ACTIVE, 'published_at'> & {
+        published_at: string | null;
+    },
+) {
     return render(
         <ConsentTextShow consentText={consentText} consentTypes={[]} />,
     );

@@ -12,7 +12,6 @@ use App\Support\TemporaryPassword;
  * kontrak D-80 (03-system-design §2.2). Cari/filter/paginasi/ubah role/nonaktif diuji di UserAccessManagementFlowTest (D-214), reset password di
  * ManualPasswordResetFlowTest.
  */
-
 function userAdmin(array $attributes = []): User
 {
     $admin = User::factory()->withCurrentConsent()->create(['name' => 'Rina Superadmin', ...$attributes]);
