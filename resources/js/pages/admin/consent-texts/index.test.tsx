@@ -114,4 +114,31 @@ describe('admin/consent-texts/index (D-255)', () => {
             }),
         ).not.toBeNull();
     });
+
+    // Dipindah dari Browser (D-402): design/06 §5 baris admin/consent-texts/index, teks D-217 (a).
+    it('judul halaman, h1, dan kalimat penjelas di atas tabel', () => {
+        renderPage(7);
+
+        expect(document.querySelector('title')?.textContent).toBe(
+            'Teks persetujuan',
+        );
+        expect(
+            screen.getByRole('heading', { level: 1, hidden: true }).textContent,
+        ).toBe('Teks persetujuan');
+        expect(
+            screen.getByText(
+                'Hanya satu versi yang aktif. Versi yang sudah tersimpan tidak dapat diubah; perubahan disimpan sebagai versi baru.',
+            ),
+        ).not.toBeNull();
+    });
+
+    it('tombol utama "Buat versi baru" memakai data-test new-consent-text-button', () => {
+        renderPage(7);
+
+        expect(
+            document.querySelector('[data-test="new-consent-text-button"]')
+                ?.textContent,
+        ).toBe('Buat versi baru');
+    });
 });
+
