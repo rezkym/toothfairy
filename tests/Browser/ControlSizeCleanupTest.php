@@ -81,24 +81,31 @@ function controlSizeRows(): void
     }
 }
 
+/**
+ * Sheet sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (08 §3 [D-111] butir 6),
+ * pengganti jeda tetap `wait(0.5)`. Berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
+ */
+const CONTROL_SIZE_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+// Pola K1 (08 §3 [D-111] butir 2): satu `visit` per halaman, tiap lebar `resize` + `refresh`.
 it('D-251 butir 7, D-265, D-266, D-291, D-292, D-294: halaman petugas (pasien, walk-in oleh asisten, persetujuan; dengan baris data) — Input, Urutkan menurut, kotak pilih, dan Button bawaan 44/40', function (string $path, string $name, bool $asAssistant) {
     controlSizeStaff($asAssistant);
     controlSizeRows();
 
+    $page = visit($path);
     foreach ([390, 768, 1440] as $width) {
-        $page = visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         assertControlHeights($page, $width, $path);
-        $page->screenshot(filename: "m11105-{$name}-{$width}");
     }
 })->with([['/staff/patients', 'pasien', false], ['/staff/walk-in/create', 'walkin', true], ['/staff/approvals', 'persetujuan', false]]);
 
 it('D-251 butir 7: booking pasien — Input dan Button bawaan 44/40', function () {
     $this->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
 
+    $page = visit('/booking');
     foreach ([390, 768, 1440] as $width) {
-        $page = visit('/booking')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         assertControlHeights($page, $width, 'booking');
-        $page->screenshot(filename: "m11105-booking-{$width}");
     }
 });
 
@@ -108,18 +115,17 @@ it('D-251 butir 7, D-291, D-292, D-294: admin/users, form sheet "Tambah pengguna
     $this->actingAs($superadmin);
     activity('auth')->causedBy($superadmin)->withProperties(['result' => 'success'])->log('login');
 
+    $page = null;
     foreach ([390, 768, 1440] as $width) {
-        $page = visit('/admin/users')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        // `navigate` memuat ulang di lebar baru: sheet dan fokus dari putaran sebelumnya tidak terbawa.
+        $page = ($page === null ? visit('/admin/users')->resize($width, 900)->refresh() : $page->resize($width, 900)->navigate('/admin/users'))->assertNoJavaScriptErrors();
         assertControlHeights($page, $width, 'admin/users');
-        $page->screenshot(filename: "m11105-admin-users-{$width}");
 
-        $page->click('@add-user-button')->assertPresent('[role="dialog"]')->wait(0.5);
+        $page->click('@add-user-button')->assertPresent('[role="dialog"]')->assertScript(CONTROL_SIZE_SHEET_SETTLED);
         assertControlHeights($page, $width, 'form sheet');
-        $page->screenshot(filename: "m11105-form-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
 
-        $audit = visit('/admin/audit-log')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('[data-test="audit-log-table"] tbody tr');
+        $audit = $page->navigate('/admin/audit-log')->assertNoJavaScriptErrors()->assertPresent('[data-test="audit-log-table"] tbody tr');
         assertControlHeights($audit, $width, 'audit log');
-        $audit->screenshot(filename: "m11105-audit-log-{$width}");
     }
 });
