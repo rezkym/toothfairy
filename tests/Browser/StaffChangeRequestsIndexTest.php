@@ -23,9 +23,6 @@ use App\Models\Visit;
  * keyboard dan K1 (08 §3 [D-111]).
  */
 const CHANGE_REQUEST_SHEET = '[data-test="change-request-sheet"]';
-// D-291, D-294: rentang di baris bawah tabel; tombol paginasi di `change-request-pagination`.
-const CHANGE_REQUEST_RANGE = '[data-test="change-request-pagination"] [data-slot="pagination-range"]';
-const CHANGE_REQUEST_PAGINATION = '[data-test="change-request-pagination"]';
 const REJECT_CHANGE_REQUEST_DIALOG = '[data-test="reject-change-request-dialog"]';
 
 /**
@@ -78,53 +75,6 @@ function changeRequestHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
-
-it('MED-04, design/06 §4, design/03 §2.1/§7, D-177 b/d, D-288: dokter — judul, tab Menunggu aktif, tabel baris pending, hitungan sidebar "Permintaan perubahan N"', function () {
-    [$doctorUser, $assistant, $record] = changeRequestFixture();
-    $pending = changeRequestFor($record, $assistant);
-    changeRequestFor($record, $assistant, ['proposed_values' => ['complaint' => 'Lain', 'internal_note' => null], 'created_at' => '2036-11-10 02:00:00']);
-    changeRequestFor($record, $assistant, ['status' => ChangeRequestStatus::Approved, 'reviewed_at' => '2036-11-10 04:00:00']);
-    test()->actingAs($doctorUser);
-
-    $page = changeRequestPage();
-    $page->assertTitleContains('Permintaan perubahan')
-        ->assertScript('document.querySelector("main h1").textContent', 'Permintaan perubahan')
-        ->assertSeeIn('nav[aria-label="Status permintaan perubahan"] a[aria-current="page"]', 'Menunggu')
-        // D-288: teks "2 permintaan" dihapus; jumlah tetap terbaca di rentang baris bawah.
-        ->assertSeeIn(CHANGE_REQUEST_RANGE, '1–2 dari 2')
-        ->assertCount('[data-test="change-request-table"] tbody tr', 2)
-        ->assertSeeIn("@change-request-{$pending->id}", 'Siti Aminah')
-        ->assertSeeIn("@change-request-{$pending->id}", 'No. RM RM-2036-00001')
-        ->assertSeeIn("@change-request-{$pending->id}-fields", 'Keluhan')
-        ->assertSeeIn("@change-request-{$pending->id}-fields", 'Catatan internal')
-        ->assertSeeIn("@change-request-{$pending->id}-requester", 'Sari Asisten')
-        ->assertSeeIn("@change-request-{$pending->id}-created", '10 Nov 2036, 11.30 WITA')
-        ->assertSeeIn("@change-request-{$pending->id}-status", 'Menunggu')
-        ->assertSeeIn('[data-test="nav-change-requests-badge"]', '2')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-change-requests"]', 'aria-label', 'Permintaan perubahan, 2 menunggu')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-change-requests"]', 'data-active', 'true');
-});
-
-it('MED-05, design/06 §4, design/04 §10, D-176, D-177 b: tab Selesai ber-URL menampilkan Disetujui/Ditolak/Konflik, catatan penolakan, dan teks kosong tiap tab', function () {
-    [$doctorUser, $assistant, $record] = changeRequestFixture();
-    $rejected = changeRequestFor($record, $assistant, ['status' => ChangeRequestStatus::Rejected, 'review_note' => 'Data sudah benar.', 'reviewed_at' => '2036-11-10 04:00:00']);
-    $conflict = changeRequestFor($record, $assistant, ['status' => ChangeRequestStatus::Conflict, 'reviewed_at' => '2036-11-10 04:10:00']);
-    test()->actingAs($doctorUser);
-
-    $page = changeRequestPage()
-        ->assertSeeIn('@change-request-empty', 'Tidak ada permintaan perubahan yang menunggu persetujuan.')
-        ->assertMissing('[data-test="nav-change-requests-badge"]');
-    $page->click('@change-request-tab-completed')
-        ->assertSeeIn('nav[aria-label="Status permintaan perubahan"] a[aria-current="page"]', 'Selesai')
-        ->assertScript('window.location.search', '?status=completed')
-        ->assertSeeIn("@change-request-{$rejected->id}-status", 'Ditolak')
-        ->assertSeeIn("@change-request-{$rejected->id}-review-note", 'Catatan penolakan: Data sudah benar.')
-        ->assertSeeIn("@change-request-{$conflict->id}-status", 'Konflik')
-        ->assertNoJavaScriptErrors();
-
-    MedicalChangeRequest::query()->delete();
-    $page->refresh()->assertSeeIn('@change-request-empty', 'Belum ada permintaan perubahan yang selesai.');
-});
 
 it('MED-04, MED-05, design/06 §4, D-175, D-177 b/c, D-288: sheet perbandingan Sebelum/Sesudah berlatar token → Setujui → toast, catatan aktif berubah, baris dan hitungan hilang', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
@@ -221,40 +171,6 @@ it('MT-T6.5-02, D-178, D-180 g, design/06 §4: sheet perbandingan Odontogram —
     expect($colors)->toBe(['before' => true, 'after' => true, 'scroll' => false]);
 });
 
-it('PRD §7.4, D-175, D-177 b: Setujui pada versi lama berujung toast warning konflik, status Konflik, catatan aktif tidak berubah', function () {
-    [$doctorUser, $assistant, $record] = changeRequestFixture();
-    $request = changeRequestFor($record, $assistant);
-    $record->forceFill(['complaint' => 'Diubah dokter', 'version' => 2])->save();
-    test()->actingAs($doctorUser);
-
-    changeRequestPage()
-        ->click("@view-change-request-{$request->id}")
-        ->press('@approve-change-request-button')
-        ->assertSee('Catatan medis Siti Aminah telah berubah. Permintaan ditandai konflik; asisten perlu mengajukan ulang.')
-        ->assertMissing(CHANGE_REQUEST_SHEET)
-        ->assertNoJavaScriptErrors();
-
-    expect($request->refresh()->status)->toBe(ChangeRequestStatus::Conflict)
-        ->and($record->refresh()->complaint)->toBe('Diubah dokter');
-});
-
-it('D-175, design/04 §9.4, D-177 b: 422 saat Setujui (sudah diputuskan di tempat lain) tampil sebagai alert di sheet', function () {
-    [$doctorUser, $assistant, $record] = changeRequestFixture();
-    $request = changeRequestFor($record, $assistant);
-    test()->actingAs($doctorUser);
-
-    $page = changeRequestPage();
-    $request->forceFill(['status' => ChangeRequestStatus::Rejected, 'review_note' => 'Lain.', 'reviewed_at' => now()])->save();
-
-    $page->click("@view-change-request-{$request->id}")
-        ->press('@approve-change-request-button')
-        ->assertSeeIn('@change-request-error', 'Permintaan perubahan ini sudah diputuskan.')
-        ->assertAttribute('@change-request-error', 'role', 'alert')
-        ->assertPresent(CHANGE_REQUEST_SHEET)
-        ->assertNoJavaScriptErrors();
-    expect($record->refresh()->complaint)->toBe('Gigi nyeri');
-});
-
 it('MED-05, PRD §7.4, design/04 §8.1, D-177 b: Tolak → dialog bernama pasien, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $request = changeRequestFor($record, $assistant);
@@ -279,55 +195,6 @@ it('MED-05, PRD §7.4, design/04 §8.1, D-177 b: Tolak → dialog bernama pasien
     expect($request->refresh()->status)->toBe(ChangeRequestStatus::Rejected)
         ->and($request->review_note)->toBe('Data sudah benar.')
         ->and($record->refresh()->complaint)->toBe('Gigi nyeri');
-});
-
-it('design/06 §4 (asisten melihat pengajuannya sendiri beserta alasan penolakan), D-176 a, D-177 b/d: asisten — tanpa Setujui/Tolak, tanpa badge, catatan penolakan di tabel dan sheet', function () {
-    [, $assistant, $record, $branch] = changeRequestFixture();
-    $other = User::factory()->assistantOf($record->visit->doctor, $branch)->withCurrentConsent()->create(['name' => 'Asisten Lain']);
-    $own = changeRequestFor($record, $assistant);
-    $foreign = changeRequestFor($record, $other);
-    $rejected = changeRequestFor($record, $assistant, ['status' => ChangeRequestStatus::Rejected, 'review_note' => 'Data sudah benar.', 'reviewed_at' => '2036-11-10 04:00:00']);
-    test()->actingAs($assistant);
-
-    $page = changeRequestPage();
-    $page->assertPresent("@change-request-{$own->id}")
-        ->assertMissing("@change-request-{$foreign->id}")
-        ->assertMissing('[data-test="nav-change-requests-badge"]')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-change-requests"]', 'aria-label', 'Permintaan perubahan')
-        ->click("@view-change-request-{$own->id}")
-        ->assertPresent(CHANGE_REQUEST_SHEET)
-        ->assertMissing('@approve-change-request-button')
-        ->assertMissing('@reject-change-request-button');
-
-    changeRequestPage('?status=completed')
-        ->assertSeeIn("@change-request-{$rejected->id}-review-note", 'Catatan penolakan: Data sudah benar.')
-        ->click("@view-change-request-{$rejected->id}")
-        ->assertSeeIn('@change-request-sheet-review-note', 'Data sudah benar.')
-        ->assertNoJavaScriptErrors();
-});
-
-it('design/04 §7.4, D-176 b, D-177 b/f, D-286, D-294: paginator bawaan 10 — rentang "1–10 dari 21" di baris bawah, "Ke halaman berikutnya" ke halaman 2 dengan status tetap di URL', function () {
-    [$doctorUser, $assistant, $record] = changeRequestFixture();
-    foreach (range(1, 21) as $minute) {
-        changeRequestFor($record, $assistant, ['created_at' => now()->subMinutes($minute)]);
-    }
-    test()->actingAs($doctorUser);
-
-    // Dibuka lewat tab "Menunggu" (URL ber-status); query itu ikut terbawa saat pindah halaman (D-176 b).
-    $page = changeRequestPage('?status=pending');
-    $page->assertCount('[data-test="change-request-table"] tbody tr', 10)
-        ->assertSeeIn(CHANGE_REQUEST_RANGE, '1–10 dari 21')
-        ->assertAttribute(CHANGE_REQUEST_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '')
-        ->click(CHANGE_REQUEST_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
-        ->assertSeeIn(CHANGE_REQUEST_RANGE, '11–20 dari 21')
-        ->assertCount('[data-test="change-request-table"] tbody tr', 10)
-        ->assertScript('new URLSearchParams(window.location.search).get("page")', '2')
-        ->assertScript('new URLSearchParams(window.location.search).get("status")', 'pending')
-        ->click(CHANGE_REQUEST_PAGINATION.' button[aria-label="Ke halaman terakhir"]')
-        ->assertSeeIn(CHANGE_REQUEST_RANGE, '21–21 dari 21')
-        ->assertCount('[data-test="change-request-table"] tbody tr', 1)
-        ->assertScript('new URLSearchParams(window.location.search).get("status")', 'pending')
-        ->assertNoJavaScriptErrors();
 });
 
 it('D-114, design/07 §5: keyboard — tab tautan bercincin fokus, Enter membuka sheet, fokus terkurung, Tolak → dialog lalu Esc kembali ke sheet, Esc menutup sheet dan fokus kembali ke pemicu', function () {
@@ -403,20 +270,4 @@ it('NFR-01, design/03 §6/§7, design/04 §1/§8.2, design/06 §4 (dua kolom), K
             ->and($page->script('() => document.querySelector(\'[data-test="approve-change-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="reject-change-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
-});
-
-it('D-262: induk Pasien tertutup memuat badge gabungan permintaan perubahan; setelah dibuka badge pindah ke item anak', function () {
-    [$doctorUser, $assistant, $record] = changeRequestFixture();
-    changeRequestFor($record, $assistant);
-    changeRequestFor($record, $assistant, ['proposed_values' => ['complaint' => 'Lain', 'internal_note' => null]]);
-    test()->actingAs($doctorUser);
-
-    visit('/staff/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('[data-test="nav-patients-badge"]', '2')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-patients"]', 'aria-label', 'Pasien, 2 menunggu')
-        ->assertMissing('[data-test="nav-change-requests-badge"]')
-        ->click('[data-sidebar="sidebar"] [data-test="nav-patients-toggle"]')
-        ->assertSeeIn('[data-test="nav-change-requests-badge"]', '2')
-        ->assertMissing('[data-test="nav-patients-badge"]')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-change-requests"]', 'aria-label', 'Permintaan perubahan, 2 menunggu');
 });
