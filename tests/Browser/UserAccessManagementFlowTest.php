@@ -1,13 +1,7 @@
 <?php
 
 use App\Enums\AccountStatus;
-use App\Enums\AppointmentStatus;
-use App\Enums\AssignmentStatus;
-use App\Models\Appointment;
-use App\Models\AppointmentSession;
 use App\Models\Branch;
-use App\Models\Doctor;
-use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
@@ -16,6 +10,8 @@ use Spatie\Activitylog\Models\Activity;
  * 20/halaman (kontrak D-213 g), chip role, sheet "Ubah role dan izin", dialog nonaktifkan/aktifkan kembali. Harapan dari
  * design/06 §5 (+ catatan D-213), design/04 §2.1/§7.1/§8, design/07 §2/§4/§5, kontrak D-213 (03-system-design §2.2) dan
  * jawaban orchestrator D-214 (a)–(g). Fitur halaman versi awal tetap di UserManagementFlowTest (D-111: file baru).
+ * [D-402] Bar atas, chip role, isi menu baris, galat klien di sheet akses, dan alert dialog nonaktifkan dipindah ke Vitest
+ * (`pages/admin/users`, `user-table`, `user-access-branches`, `user-access-sheet`, `user-status-dialog`) dan Feature.
  */
 function uamSuperadmin(array $attributes = []): User
 {
@@ -54,35 +50,15 @@ function uamRowNames(mixed $page): array
     return $page->script('() => [...document.querySelectorAll(\'[data-test="user-table"] tbody tr\')].map((tr) => tr.querySelector("td").textContent.trim())');
 }
 
-/** Jeda 0,3 dtk agar Select siap dibuka setelah kunjungan Inertia (pola StaffReportsIndexTest). */
+/**
+ * Memilih opsi filter role setelah pemicu Select terpasang dan tertutup (`data-state="closed"`), tanpa jeda tetap [D-402].
+ * `assertScript` mengulang sampai benar, jadi kunjungan Inertia sebelumnya selesai dirender sebelum klik.
+ */
 function uamPickRole(mixed $page, string $label): mixed
 {
-    return $page->wait(0.3)->click('#user-role-filter')->click('[role="option"]:has-text("'.$label.'")');
+    return $page->assertScript('() => document.querySelector("#user-role-filter")?.getAttribute("data-state") === "closed"', true)
+        ->click('#user-role-filter')->click('[role="option"]:has-text("'.$label.'")');
 }
-
-function uamMenuItems(mixed $page, int $userId): array
-{
-    $page->click("@user-{$userId}-menu");
-
-    return $page->script('() => [...document.querySelectorAll(\'[role="menu"] [role="menuitem"]\')].map((item) => item.textContent.trim())');
-}
-
-it('ACCESS-08, D-214 a, D-287, D-288, D-291: bar atas — kolom cari (label sr-only, tanpa tombol Cari) + filter "Role: Semua" + rentang di baris bawah; satu tombol utama tetap "Tambah pengguna"', function () {
-    uamSuperadmin();
-    uamUser('Budi Pasien', 'patient', '628111222333');
-
-    uamPage()
-        ->assertScript('document.querySelector(\'label[for="user-search"]\').textContent', 'Cari pengguna')
-        ->assertScript('document.querySelector(\'label[for="user-search"]\').classList.contains("sr-only")', true)
-        ->assertAttribute('#user-search', 'placeholder', 'Nama atau nomor HP')
-        ->assertAttribute('#user-search', 'type', 'search')
-        ->assertCount('form[role="search"] button', 0)
-        ->assertSeeIn('#user-role-filter', 'Role: Semua')
-        ->assertAttribute('#user-role-filter', 'aria-label', 'Role')
-        ->assertSeeIn(UAM_RANGE, '1–2 dari 2')
-        ->assertCount('main button[data-slot="button"][class*="bg-primary"]', 1)
-        ->assertSeeIn('@add-user-button', 'Tambah pengguna');
-});
 
 it('ACCESS-08, D-213 g, D-214 a, D-287, D-288: cari nama atau nomor HP (otomatis atau Enter) mengubah URL dan daftar; hasil kosong menampilkan tabel dengan judul tetap dan satu baris kalimat', function () {
     uamSuperadmin();
@@ -164,38 +140,6 @@ it('ACCESS-08, D-213 g, D-214 a, D-286, D-294: paginasi bawaan 10 per halaman de
     expect(uamRowNames(visit('/admin/users?role=superadmin')->resize(1440, 900)->refresh()))->toHaveCount(1);
 });
 
-it('ACCESS-08, D-81, D-214 a: chip role berlabel glossary per role; dokter/pasien tetap tampil sebagai chip', function () {
-    uamSuperadmin();
-    $staff = uamUser('Citra Petugas', ['doctor', 'assistant', 'patient'], '628136666002');
-
-    $page = uamPage()
-        ->assertSeeIn("@user-{$staff->id}-roles", 'Dokter')
-        ->assertSeeIn("@user-{$staff->id}-roles", 'Asisten')
-        ->assertSeeIn("@user-{$staff->id}-roles", 'Pasien');
-    expect($page->script("() => document.querySelectorAll('[data-test=\"user-{$staff->id}-roles\"] [data-slot=\"badge\"]').length"))->toBe(3);
-});
-
-it('ACCESS-08, ACCESS-09, D-213, D-214 b: menu baris Superadmin berisi tiga item berurutan; tanpa tombol di akun sendiri; pemegang users.manage non-Admin hanya Reset password dan Nonaktifkan, tanpa menu di baris Superadmin', function () {
-    $admin = uamSuperadmin();
-    $active = uamUser('Citra Petugas', 'assistant', '628136666002');
-    $inactive = uamUser('Dedi Nonaktif', 'assistant', '628137777003', ['account_status' => AccountStatus::Inactive]);
-
-    $page = uamPage()->assertMissing("@user-{$admin->id}-menu");
-    expect(uamMenuItems($page, $active->id))->toBe(['Ubah role dan izin', 'Reset password', 'Nonaktifkan']);
-    $page->keys('[role="menu"]', ['Escape']);
-    expect(uamMenuItems($page, $inactive->id))->toBe(['Ubah role dan izin', 'Reset password', 'Ganti nomor HP', 'Aktifkan kembali']);
-
-    // Pemegang users.manage lewat izin langsung, D-220 (1): reset dan nonaktifkan boleh, ubah role dan izin 403.
-    // D-244 (3): bukan role admin (Admin tanpa cabang ditolak gerbang); pelaku non-Admin tanpa role (P4).
-    $actor = User::factory()->withCurrentConsent()->create(['name' => 'Fajar Admin']);
-    $actor->givePermissionTo('users.manage');
-    test()->actingAs($actor);
-
-    $page = uamPage();
-    expect(uamMenuItems($page, $active->id))->toBe(['Reset password', 'Nonaktifkan']);
-    $page->assertMissing("@user-{$admin->id}-menu");
-});
-
 it('ACCESS-08, ACCESS-09, D-213, D-214 c: sheet role dan izin — dokter/pasien tercentang tapi terkunci, simpan menampilkan toast, chip dan izin berubah', function () {
     uamSuperadmin();
     // Cabang dibuat sebelum halaman dimuat: `branch_options` datang dari props.
@@ -246,25 +190,6 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 c: sheet role dan izin — dokter/pasien 
     expect($log->properties['after']['branches'])->toBe([['id' => $branchA->id, 'name' => 'Cabang Alpha'], ['id' => $branchB->id, 'name' => 'Cabang Beta']]);
 });
 
-it('ACCESS-09, D-242 (1), D-244, design/04 §2.1: Admin tanpa cabang — galat di grup Cabang terhubung aria-describedby, fokus ke kotak pertama, tidak menyimpan', function () {
-    uamSuperadmin();
-    Branch::factory()->create(['name' => 'Cabang Alpha']);
-    $target = uamUser('Citra Petugas', 'assistant', '628136666002');
-    DoctorAssistantAssignment::factory()->create(['doctor_id' => Doctor::factory(), 'assistant_user_id' => $target->id, 'status' => AssignmentStatus::Active]);
-
-    uamPage()->click("@user-{$target->id}-menu")->click('Ubah role dan izin')
-        ->click('@role-option-admin')->press('@save-access-button')
-        ->assertSeeIn('#branch_ids-error', 'Pilih minimal satu cabang untuk Admin.')
-        ->assertAttribute('#branch_ids', 'aria-invalid', 'true')
-        ->assertScript('document.getElementById("branch_ids").getAttribute("aria-describedby").split(" ").includes("branch_ids-error")', true)
-        ->assertScript('document.activeElement.id', 'branch_ids')
-        ->assertPresent('[role="dialog"]')
-        ->assertNoJavaScriptErrors();
-
-    expect($target->refresh()->hasRole('admin'))->toBeFalse();
-    $this->assertDatabaseCount('activity_log', 0);
-});
-
 it('NFR-01, design/03 §6, design/04 §8, design/07 §5: sheet Admin + cabang dan chip cabang tanpa scroll horizontal di 390/768/1440, kotak cabang bertarget sentuh, fokus keyboard bercincin', function () {
     uamSuperadmin();
     $branches = collect(['Cabang Alpha Dengan Nama Sangat Panjang Untuk Menguji Tata Letak Sheet', 'Cabang Beta'])
@@ -288,29 +213,8 @@ it('NFR-01, design/03 §6, design/04 §8, design/07 §5: sheet Admin + cabang da
         $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
         $page->script("() => document.querySelector('[data-test=\"branch-option-{$branches[1]->id}\"]').focus()");
         $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-        $page->screenshot(filename: "mt-t10-2-02-sheet-admin-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
-        $page->screenshot(filename: "mt-t10-2-02-users-{$width}");
     }
-});
-
-it('ACCESS-08, D-213, design/04 §2.1: galat 422 role tampil di bawah fieldset Role dengan fokus ke kotak pertama; sheet tetap terbuka', function () {
-    uamSuperadmin();
-    $assistant = uamUser('Citra Asisten', 'assistant', '628136666002');
-    DoctorAssistantAssignment::factory()->create([
-        'doctor_id' => Doctor::factory(), 'assistant_user_id' => $assistant->id, 'status' => AssignmentStatus::Active,
-    ]);
-
-    uamPage()->click("@user-{$assistant->id}-menu")->click('Ubah role dan izin')
-        ->click('@role-option-assistant')->press('@save-access-button')
-        ->assertSeeIn('#roles-error', 'Asisten ini masih memiliki penugasan aktif. Minta dokter mencabutnya lebih dulu.')
-        ->assertAttribute('#roles', 'aria-invalid', 'true')
-        ->assertScript('document.getElementById("roles").getAttribute("aria-describedby").split(" ").includes("roles-error")', true)
-        ->assertScript('document.activeElement.id', 'roles')
-        ->assertPresent('[role="dialog"]')
-        ->assertNoJavaScriptErrors();
-
-    expect($assistant->refresh()->getRoleNames()->all())->toBe(['assistant']);
 });
 
 it('ACCESS-08, OPS-05, D-213, D-214 d: dialog nonaktifkan mengubah badge dan menampilkan toast; aktifkan kembali memulihkannya', function () {
@@ -339,26 +243,6 @@ it('ACCESS-08, OPS-05, D-213, D-214 d: dialog nonaktifkan mengubah badge dan men
         ->assertSeeIn("@user-{$target->id}-status", 'Aktif')
         ->assertNoJavaScriptErrors();
     expect($target->refresh()->account_status)->toBe(AccountStatus::Active);
-});
-
-it('ACCESS-08, D-213, D-214 d: menonaktifkan dokter berpendaftaran belum selesai ditolak dengan alert di dalam dialog, tanpa toast', function () {
-    uamSuperadmin();
-    $doctorUser = User::factory()->doctor()->create(['name' => 'drg. Rina']);
-    $doctorUser->assignRole('doctor');
-    $session = AppointmentSession::factory()->create([
-        'doctor_id' => Doctor::query()->where('user_id', $doctorUser->id)->sole()->id,
-        'starts_at' => now('UTC')->addDay(), 'ends_at' => now('UTC')->addDay()->addHours(4),
-    ]);
-    Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => AppointmentStatus::Registered]);
-
-    uamPage()->click("@user-{$doctorUser->id}-menu")->click('Nonaktifkan')
-        ->press('@confirm-status-button')
-        ->assertSeeIn('@user-status-error', 'Dokter ini masih memiliki pendaftaran pada sesi yang belum selesai.')
-        ->assertPresent('[role="dialog"]')
-        ->assertDontSee('dinonaktifkan.')
-        ->assertNoJavaScriptErrors();
-
-    expect($doctorUser->refresh()->account_status)->toBe(AccountStatus::Active);
 });
 
 it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjakan dengan keyboard; fokus kembali ke menu baris dengan cincin fokus', function () {
@@ -420,7 +304,6 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8, D-286, D-294: tanpa scroll h
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="permission-option-reports.view"]\').closest("div").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(44, "lebar {$width} sheet");
         // assertScript diulang otomatis: sheet dari kanan masih bergeser (animasi) sesaat setelah muncul.
         $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
-        $page->screenshot(filename: "mt-t8-3-01b-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
 
         // offsetHeight: dialog masuk dengan zoom-in-95, getBoundingClientRect mengecil selama animasi.
@@ -428,6 +311,5 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8, D-286, D-294: tanpa scroll h
         expect($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue("lebar {$width} dialog")
             ->and($page->script('() => document.querySelector(\'[data-test="confirm-status-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($touch, "lebar {$width} dialog");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
-        $page->screenshot(filename: "mt-t8-3-01b-users-{$width}");
     }
 });

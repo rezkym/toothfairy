@@ -256,6 +256,7 @@ describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
                 roles: [
                     { name: 'doctor', label: 'Dokter' },
                     { name: 'assistant', label: 'Asisten' },
+                    { name: 'patient', label: 'Pasien' },
                 ],
             }),
             user({ id: 6, roles: [] }),
@@ -266,7 +267,7 @@ describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
             cell(5, 'roles').querySelectorAll('[data-slot="badge"]'),
         ).map((chip) => chip.textContent);
 
-        expect(chips).toEqual(['Dokter', 'Asisten']);
+        expect(chips).toEqual(['Dokter', 'Asisten', 'Pasien']);
         expect(cell(6, 'roles').textContent).toBe('—');
         expect(cell(6, 'roles').querySelector('[data-slot="badge"]')).toBeNull();
         expect(cell(8, 'roles').textContent).toBe('Pasien');
