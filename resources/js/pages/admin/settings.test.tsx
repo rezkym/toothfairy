@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -13,14 +14,34 @@ import Settings from '@/pages/admin/settings';
 
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
+    listeners: new Set<() => void>(),
 }));
 
+// `Form` tiruan berlangganan ke `state.errors`: halaman dikompilasi dengan memoisasi, jadi `rerender` dengan props sama tidak
+// merender ulang anak `Form`. Berlangganan meniru Inertia yang mendorong `errors` baru ke form yang sama setelah server menjawab.
 vi.mock('@inertiajs/react', () => ({
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
-    Form: ({ children }: { children: (state: object) => ReactNode }) => (
-        <form>{children({ processing: false, errors: state.errors })}</form>
-    ),
+    Form: ({ children }: { children: (state: object) => ReactNode }) => {
+        const errors = useSyncExternalStore(
+            (listener) => {
+                state.listeners.add(listener);
+
+                return () => state.listeners.delete(listener);
+            },
+            () => state.errors,
+        );
+
+        return <form>{children({ processing: false, errors })}</form>;
+    },
 }));
+
+/** Server menjawab dengan `errors` baru pada halaman yang sama. */
+function respondWithErrors(errors: Record<string, string>) {
+    act(() => {
+        state.errors = errors;
+        state.listeners.forEach((listener) => listener());
+    });
+}
 
 beforeEach(() => {
     state.errors = {};
@@ -127,20 +148,40 @@ describe('admin/settings (OPS-07, D-109)', () => {
         },
     );
 
-    it('design/04 §2.1: galat key tampil di atas tombol dan galat value hilang setelah nilai diperbaiki', () => {
-        state.errors = { key: 'Pengaturan ini tidak tersedia.' };
-        const { unmount } = renderPage();
+    // design/04 §2.1: perpindahan "galat tampil -> nilai diperbaiki -> galat hilang" pada halaman YANG SAMA (bukan instans baru): server mengirim `errors` kosong setelah simpan berhasil.
+    it('design/04 §2.1: galat value hilang dari halaman yang sama setelah nilai diperbaiki; aria kembali ke bantuan', () => {
+        state.errors = { value: 'Kuota default minimal 1.' };
+        renderPage();
+        const field = () => document.querySelector('#default_session_capacity');
 
-        expect(text('#key-error')).toBe('Pengaturan ini tidak tersedia.');
-        expect(screen.queryByText('Kuota default minimal 1.')).toBeNull();
-        unmount();
+        expect(text('#default_session_capacity-error')).toBe(
+            'Kuota default minimal 1.',
+        );
+        expect(field()?.getAttribute('aria-invalid')).toBe('true');
 
         state.errors = {};
-        renderPage();
+        respondWithErrors({});
 
-        expect(document.querySelector('#key-error')).toBeNull();
+        expect(screen.queryByText('Kuota default minimal 1.')).toBeNull();
         expect(
             document.querySelector('#default_session_capacity-error'),
         ).toBeNull();
+        expect(field()?.getAttribute('aria-invalid')).toBeNull();
+        expect(field()?.getAttribute('aria-describedby')).toBe(
+            'default_session_capacity-help',
+        );
+    });
+
+    it('design/04 §2.1: galat key tampil di atas tombol dan hilang dari halaman yang sama setelah diperbaiki', () => {
+        state.errors = { key: 'Pengaturan ini tidak tersedia.' };
+        renderPage();
+
+        expect(text('#key-error')).toBe('Pengaturan ini tidak tersedia.');
+
+        state.errors = {};
+        respondWithErrors({});
+
+        expect(screen.queryByText('Pengaturan ini tidak tersedia.')).toBeNull();
+        expect(document.querySelector('#key-error')).toBeNull();
     });
 });
