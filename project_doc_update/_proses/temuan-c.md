@@ -34,7 +34,7 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C021 | Tabel CI kurang tepat soal waktu, urutan job dan cache | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C022 | Lokasi fixture, harness dan data golden frontend belum diatur | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C023 | Pencatat kejadian pendaftaran memiliki dua metode publik | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
-| T-C024 | FormRequest pengaturan akun memakai otorisasi berbasis pemilik sesi | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
+| T-C024 | FormRequest pengaturan akun memakai otorisasi berbasis pemilik sesi | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Terjawab |
 | T-C025 | Format commit proyek lebih ketat dan belum mengatur perubahan tidak kompatibel | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C026 | Nama branch proyek menambah tipe, ID tiket dan aturan tanda hubung | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C027 | Dua variabel di contoh env belum tercatat di inventaris | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
@@ -46,7 +46,7 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C033 | Statistik authorize di panduan mencatat potret lama | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C034 | Inventaris test WhatsApp masih memuat hitungan lama | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C035 | Aturan data periodik belum membedakan jam lokal kalender | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
-| T-C036 | Hak kelola kondisi gigi menurut role atau izin | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
+| T-C036 | Hak kelola kondisi gigi menurut role atau izin | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user (diskusi RBAC) |
 | T-C037 | ODONTO-04 masih memerlukan keputusan tentang perbandingan antarkunjungan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
 | T-C038 | ODONTO-05 belum mendefinisikan kaitan isian gigi dengan tindakan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
 | T-C039 | Keunikan label kondisi bergantung pada collation kolom | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |

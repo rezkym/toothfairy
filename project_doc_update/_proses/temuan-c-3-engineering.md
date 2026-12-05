@@ -62,7 +62,7 @@
 - Rekomendasi: (a), agar batas otorisasi terlihat dari cara resource target ditentukan.
 - Dampak bila dibiarkan: alur akun sendiri dapat ditiru pada request dengan target pengguna lain tanpa pemeriksaan lingkup yang diperlukan.
 - Asal & tujuan: P3-19 (sebagian) → `05-code-style.md` dan milik B: `domains/01-auth-account/backend.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: digabung ke T-B008; pengecualian sempit "operasi pada akun sendiri" ditulis di 05-code-style (rekomendasi C); D-428)
 
 ### T-C025 — Format commit proyek lebih ketat dan belum mengatur perubahan tidak kompatibel
 - Dokumen lama & bagian: `project_doc/06-code-style.md` §F4 (baris 551–553) dan `AGENTS.md` §4, D-22 (baris 62).
