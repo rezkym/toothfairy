@@ -87,6 +87,13 @@ it('D-220, D-244: pelaku non-Superadmin ditolak 403 tanpa perubahan atau audit (
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['admin-cabang', 'admin-users-manage', 'holder-doctor', 'holder-patient', 'doctor']);
 
+it('AUTH-14, D-237 butir 2 [dipindah dari Browser, D-402]: nomor tidak sah ditolak dengan kalimat UX persis di field phone', function () {
+    $target = upcTarget();
+
+    upcPatch($this, upcActor('primary'), $target, ['phone' => '12345', 'reason' => 'Uji'])->assertUnprocessable()
+        ->assertJsonPath('errors.phone.0', 'Nomor HP tidak valid. Contoh: 0812 3456 7890.');
+});
+
 it('D-220 butir 1: Superadmin utama tidak bisa disentuh siapa pun, akun sendiri ditolak, dan target aktif ditolak', function () {
     $other = upcActor('other');
     upcPatch($this, $other, upcTarget('primary'))->assertForbidden();
