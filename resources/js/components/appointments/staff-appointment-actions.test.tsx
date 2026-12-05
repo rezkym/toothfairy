@@ -35,7 +35,7 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
         });
 
         expect(button.getAttribute('data-variant')).toBe('outline');
-        expect(button.className).toContain('text-danger-foreground');
+        // Warna teks merah terhitung: Browser StaffAppointmentShowTest (it "BOOK-10, D-142 butir 1 … tombol outline merah").
         expect(button.getAttribute('data-test')).toBe(
             'cancel-appointment-button',
         );
@@ -98,7 +98,7 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
                 'reschedule-appointment-link',
             );
             expect(link.getAttribute('data-variant')).toBe('outline');
-            expect(link.className).not.toContain('text-danger-foreground');
+            // Teks bukan merah (terhitung): Browser StaffAppointmentShowTest (it "BOOK-10, design/06 §4 … tombol outline \"Ubah jadwal\"").
             expect(link.className).toContain('w-full');
             expect(link.className).toContain('md:w-auto');
             expect(

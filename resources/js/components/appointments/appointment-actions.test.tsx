@@ -61,7 +61,7 @@ describe('AppointmentActions (design/06 §3, D-138, D-140)', () => {
             name: 'Batalkan pendaftaran',
         });
         expect(button.getAttribute('data-variant')).toBe('outline');
-        expect(button.className).toContain('text-danger-foreground');
+        // Warna teks merah terhitung: Browser PatientAppointmentShowTest (it "BOOK-07, D-130 … tombol outline merah").
         expect(button.getAttribute('data-test')).toBe(
             'cancel-appointment-button',
         );
