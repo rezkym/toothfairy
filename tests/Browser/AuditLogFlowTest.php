@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Branch;
+use App\Models\Doctor;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
@@ -233,5 +235,40 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scro
                 ->and($sheet['height'])->toBeGreaterThanOrEqual(899, "lebar {$width} sheet");
         }
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+    }
+});
+
+/**
+ * [D-402] SATU kasus lintas peran sebagai bukti ujung-ke-ujung menu Administrasi di layar (pilihan koordinator 5 Des 2026,
+ * butir (b): menggantikan 33 kasus menu-per-peran di tujuh berkas Browser). Rantai per mata rantai tetap dibuktikan
+ * `RoleAndPermissionSeederTest` (peran → izin), `SharedPropsTest` dan `AdminWithoutBranchGateTest` (izin → props, Admin tanpa
+ * cabang mendapat izin kosong, D-244 (3)), serta `app-sidebar*.test.tsx` (izin → menu). Induk yang tertutup dibuka dulu (D-262);
+ * urutan superadmin = design/03 §2.1.
+ */
+it('ACCESS-08, ACCESS-09, design/03 §2.1, D-262, D-244 (3): menu Administrasi per peran — pasien tanpa; asisten dan dokter hanya Audit log; Admin cabang Pengguna, Cabang, Dokter, Audit log; Admin tanpa cabang berizin eksplisit tanpa; Superadmin delapan item berurut', function () {
+    $doctor = Doctor::factory()->create();
+    $branch = Branch::factory()->create();
+    $unfold = '() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())';
+    $collect = '() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))';
+    $adminWithoutBranch = User::factory()->withCurrentConsent()->create()->assignRole('admin');
+    $adminWithoutBranch->givePermissionTo(['settings.manage', 'consent-texts.manage', 'whatsapp.manage']);
+
+    $cases = [
+        'pasien' => [User::factory()->withCurrentConsent()->create()->assignRole('patient'), []],
+        'asisten' => [User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create()->assignRole('assistant'), ['nav-admin-audit-log']],
+        'dokter' => [User::factory()->doctor()->withCurrentConsent()->create(), ['nav-admin-audit-log']],
+        'admin cabang' => [User::factory()->withCurrentConsent()->adminOf($branch)->create(), ['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-audit-log']],
+        'admin tanpa cabang berizin eksplisit' => [$adminWithoutBranch, []],
+        'superadmin' => [User::factory()->withCurrentConsent()->create()->assignRole('superadmin'), ['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']],
+    ];
+
+    foreach ($cases as $label => [$user, $expected]) {
+        test()->actingAs($user);
+        $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
+
+        // Klik membuka induk di callback terpisah dari pembacaan: React merender ulang di antara keduanya.
+        $page->script($unfold);
+
+        expect($page->script($collect))->toBe($expected, $label);
     }
 });
