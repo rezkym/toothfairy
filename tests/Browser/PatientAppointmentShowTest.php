@@ -15,13 +15,15 @@ use Carbon\CarbonImmutable;
  * BOOK-06, PRD §11.1 Detail booking; halaman `patient/appointments/show` (design/06 §3, design/03 §3/§5, design/04
  * §3/§4/§5.1/§7.2/§10, design/07 §3/§5, teks D-139). Props (whitelist, 404/403, boolean tombol) sudah dibuktikan
  * `Feature/Appointments/PatientAppointmentShowTest` dan tiap komponen oleh Vitest (`appointment-*.test.tsx`,
- * `patient-top-bar.test.tsx`); di sini hanya yang butuh browser: judul/h1/breadcrumb, isi di zona cabang, alert,
- * keadaan kosong, tautan dari Beranda, keyboard D-114, K1 390/768/1440 (08 §3 [D-111]). Tombol "Batalkan pendaftaran"/"Tarik
+ * `patient-top-bar.test.tsx`); isi halaman (judul/h1/breadcrumb, badge, nomor antrean, kartu info zona cabang, riwayat,
+ * alert, keadaan kosong) oleh `pages/patient/appointments/show.test.tsx`, dan teks/tombol "Tarik pendaftaran" oleh
+ * `cancel-appointment-dialog.test.tsx` + `Feature/Appointments/CancelAppointmentTest` [D-402]. Di sini hanya yang butuh
+ * browser: ukuran/warna terhitung, tautan dari Beranda, keyboard D-114, alur batal sampai server, K1 390/768/1440
+ * (08 §3 [D-111]). Tombol "Batalkan pendaftaran"/"Tarik
  * pendaftaran" + dialognya (BOOK-07/08, D-130, teks D-140; MT-T4.6-02) diuji di bagian bawah file ini. Tombol ubah
  * jadwal = MT-T4.7-02, blok antrean ter-poll = T5.5: tidak diuji di sini.
  */
 const DETAIL_HEADER = '[data-test="appointment-detail-header"]';
-const DETAIL_HISTORY = '[data-test="appointment-history"]';
 
 /** Pemilik "Budi Pemilik" + anak "Dodi Pemilik"; satu cabang WIB, satu dokter. */
 function detailFixture(string $doctorName = 'drg. Rina Wijaya', string $branchName = 'Cabang Utama'): array
@@ -64,16 +66,14 @@ function detailEvent(Appointment $appointment, AppointmentStatus $to, string $ut
 }
 
 /**
- * Membuka halaman lalu menunggu huruf selesai dimuat sebelum test mengukur atau membaca tata letak [D-398 butir 2c]: orang
+ * Membuka halaman (atau, di test K1, `detailSettle` setelah tiap `resize`+`refresh`) lalu menunggu huruf selesai dimuat sebelum test mengukur atau membaca tata letak [D-398 butir 2c]: orang
  * melihat halaman setelah selesai tampil, dan tinggi kartu bergantung pada huruf yang sedang terpakai (huruf cadangan sistem
  * lebih lebar dari Plus Jakarta Sans). `fonts.load` memaksa subset latin termuat (`fonts.ready` saja bisa langsung selesai
  * bila browser belum mulai memuat), lalu `fonts.ready` menunggu tata letak selesai. Bila huruf tetap tidak termuat
  * (mis. berkas 404), test berhenti dengan pesan jelas, bukan dengan ukuran kartu yang membingungkan.
  */
-function detailPage(Appointment $appointment, int $width = 1440, int $height = 900): mixed
+function detailSettle(mixed $page): void
 {
-    $page = visit("/appointments/{$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
-
     $fontLoaded = $page->script(<<<'JS'
         async () => {
             await document.fonts.load('400 16px "Plus Jakarta Sans Variable"');
@@ -83,49 +83,15 @@ function detailPage(Appointment $appointment, int $width = 1440, int $height = 9
         }
         JS);
     expect($fontLoaded)->toBeTrue('huruf Plus Jakarta Sans Variable tidak termuat; ukuran tata letak tidak bisa dipercaya');
+}
+
+function detailPage(Appointment $appointment, int $width = 1440, int $height = 900): mixed
+{
+    $page = visit("/appointments/{$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+    detailSettle($page);
 
     return $page;
 }
-
-/** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/07 §3). */
-function detailDateText(int $daysAhead): string
-{
-    return CarbonImmutable::now('Asia/Jakarta')->addDays($daysAhead)->locale('id')->translatedFormat('l, j F Y');
-}
-
-it('BOOK-06, design/06 §3 [D-139]: judul, h1, breadcrumb, badge, nomor antrean, kartu info zona cabang, riwayat berurutan', function () {
-    [, , $child, $practice] = detailFixture();
-    $appointment = detailBooking($practice, $child, AppointmentStatus::Registered, ['reference_number' => 'BK-20261110-0042']);
-    $first = detailEvent($appointment, AppointmentStatus::PendingApproval, '2026-11-09 03:15:00');
-    $second = detailEvent($appointment, AppointmentStatus::Registered, '2026-11-09 05:30:00');
-
-    $page = detailPage($appointment)
-        ->assertTitleContains('Pendaftaran BK-20261110-0042')
-        ->assertScript("document.querySelector('main h1').textContent", 'Pendaftaran BK-20261110-0042')
-        ->assertSeeIn('nav[aria-label="breadcrumb"] a[href="/dashboard"]', 'Beranda')
-        // Keputusan USER 11 Nov 2026 (b), D-144: judul breadcrumb terakhir (= judul top bar ponsel) cukup "Pendaftaran".
-        ->assertScript("document.querySelector('nav[aria-label=\"breadcrumb\"] [aria-current=\"page\"]').textContent", 'Pendaftaran')
-        ->assertSeeIn(DETAIL_HEADER.' [data-slot="badge"]', 'Terdaftar')
-        ->assertSeeIn('@appointment-meta', 'Dodi Pemilik')
-        ->assertSeeIn('@queue-number', 'Nomor antrean')
-        ->assertSeeIn('@queue-number-value', '7')
-        ->assertSeeIn('@appointment-info-value-patient', 'Dodi Pemilik')
-        ->assertSeeIn('@appointment-info-value-doctor', 'drg. Rina Wijaya')
-        ->assertSeeIn('@appointment-info-value-branch', 'Cabang Utama')
-        ->assertSeeIn('@appointment-info-value-session', detailDateText(2))
-        ->assertSeeIn('@appointment-info-value-session', '08.00–12.00 WIB')
-        ->assertSeeIn(DETAIL_HISTORY.' h2', 'Riwayat status')
-        ->assertSeeIn("@appointment-event-{$first->id}", 'Menunggu Persetujuan')
-        ->assertSeeIn("@appointment-event-{$first->id}", '9 Nov 2026, 10.15 WIB')
-        ->assertSeeIn("@appointment-event-{$second->id}", 'Terdaftar')
-        ->assertSeeIn("@appointment-event-{$second->id}", '9 Nov 2026, 12.30 WIB');
-
-    expect($page->script('() => [...document.querySelectorAll(\''.DETAIL_HISTORY.' li\')].map((li) => li.dataset.test)'))
-        ->toBe(["appointment-event-{$first->id}", "appointment-event-{$second->id}"])
-        ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
-        // Alasan kosong → tak ada alert.
-        ->and($page->script('() => document.querySelectorAll(\'main [data-slot="alert"]\').length'))->toBe(0);
-});
 
 it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
     [, , $child, $practice] = detailFixture();
@@ -174,55 +140,24 @@ it('design/03 §3, design/06 §3 [Keputusan USER 11 Nov 2026, D-144]: <1024px ju
         }
         JS;
 
-    foreach ([390, 768] as $width) {
-        $m = detailPage($appointment, $width)->script($measure);
+    $page = visit("/appointments/{$appointment->id}");
 
-        expect($m)->toBe([
-            'topTitle' => 'Pendaftaran', 'referenceVisible' => true, 'referenceText' => 'BK-20261110-0042',
-            'referenceClipped' => false, 'referenceInsideScreen' => true, 'referenceFirst' => true, 'bodyH1Visible' => false,
-        ], "lebar {$width}");
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        detailSettle($page);
+        $m = $page->script($measure);
+
+        if ($width < 1024) {
+            expect($m)->toBe([
+                'topTitle' => 'Pendaftaran', 'referenceVisible' => true, 'referenceText' => 'BK-20261110-0042',
+                'referenceClipped' => false, 'referenceInsideScreen' => true, 'referenceFirst' => true, 'bodyH1Visible' => false,
+            ], "lebar {$width}");
+        } else {
+            expect($m['topTitle'])->toBeNull("lebar {$width}: judul top bar")
+                ->and($m['referenceVisible'])->toBeFalse("lebar {$width}: nomor BK paragraf")
+                ->and($m['bodyH1Visible'])->toBeTrue("lebar {$width}: h1 badan halaman");
+        }
     }
-
-    $m = detailPage($appointment, 1440)->script($measure);
-    expect($m['topTitle'])->toBeNull()
-        ->and($m['referenceVisible'])->toBeFalse()
-        ->and($m['bodyH1Visible'])->toBeTrue();
-});
-
-it('BOOK-06, design/06 §3, design/04 §10 [D-139]: menunggu persetujuan → nomor antrean "—"; tanpa riwayat → kalimat kosong, bingkai tetap', function () {
-    [, $self, , $practice] = detailFixture();
-    $appointment = detailBooking($practice, $self, AppointmentStatus::PendingApproval);
-
-    detailPage($appointment)
-        ->assertSeeIn('@queue-number', 'Nomor antrean')
-        ->assertSeeIn('@queue-number-value', '—')
-        ->assertSeeIn(DETAIL_HEADER.' [data-slot="badge"]', 'Menunggu Persetujuan')
-        ->assertSeeIn(DETAIL_HISTORY.' h2', 'Riwayat status')
-        ->assertSeeIn(DETAIL_HISTORY, 'Belum ada riwayat status.')
-        ->assertMissing(DETAIL_HISTORY.' ol');
-});
-
-it('BOOK-06, design/04 §4 [D-139]: alasan ditolak (danger), alasan dibatalkan (info), permintaan ubah jadwal menunggu (info) lengkap dengan teks', function () {
-    [, $self, $child, $practice] = detailFixture();
-
-    $rejected = detailBooking($practice, $self, AppointmentStatus::Rejected, ['rejection_reason' => 'Jadwal dokter berubah.']);
-    $page = detailPage($rejected)
-        ->assertSeeIn('@appointment-notice-rejected', 'Pendaftaran ditolak')
-        ->assertSeeIn('@appointment-notice-rejected', 'Jadwal dokter berubah.')
-        ->assertSeeIn('@queue-number-value', '—');
-    expect($page->script('() => document.querySelector(\'[data-test="appointment-notice-rejected"]\').getAttribute("role")'))->toBe('alert');
-
-    $cancelled = detailBooking($practice, $child, AppointmentStatus::Cancelled, ['cancellation_reason' => 'Sesi dibatalkan klinik.'], 3);
-    $page = detailPage($cancelled)
-        ->assertSeeIn('@appointment-notice-cancelled', 'Pendaftaran dibatalkan')
-        ->assertSeeIn('@appointment-notice-cancelled', 'Sesi dibatalkan klinik.');
-    expect($page->script('() => document.querySelector(\'[data-test="appointment-notice-cancelled"]\').getAttribute("role")'))->toBe('status');
-
-    $original = detailBooking($practice, $self, AppointmentStatus::Registered, [], 4);
-    detailBooking($practice, $self, AppointmentStatus::PendingApproval, ['rescheduled_from_appointment_id' => $original->id], 5);
-    detailPage($original)
-        ->assertSeeIn('@appointment-notice-pending-reschedule', 'Permintaan ubah jadwal menunggu persetujuan')
-        ->assertSeeIn('@appointment-notice-pending-reschedule', 'Petugas akan menyetujui atau menolak permintaan Anda. Jadwal saat ini tetap berlaku sampai ada keputusan.');
 });
 
 it('D-114, D-139 butir 6/7: keyboard saja — Tab ke baris Beranda + cincin fokus + Enter membuka detail; di ponsel Tab ke "Kembali" + cincin + Enter kembali ke Beranda', function () {
@@ -308,8 +243,11 @@ it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — 
         }
         JS;
 
+    $page = visit("/appointments/{$appointment->id}");
+
     foreach ([390, 768, 1440] as $width) {
-        $page = detailPage($appointment, $width);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        detailSettle($page);
         $m = $page->script($measure);
         $phone = $width < 1024;
         $wide = $width >= 768;
@@ -398,25 +336,7 @@ it('BOOK-07, D-130, D-140, design/06 §3, design/04 §1/§8.1: Registered sebelu
         ->and($fresh->cancellation_reason)->toBeNull();
 });
 
-it('BOOK-08, D-130, D-140: Menunggu Persetujuan — "Tarik pendaftaran", dialog dan toast menyebut nama pasien, status Dibatalkan', function () {
-    [, $self, , $practice] = detailFixture();
-    $appointment = detailBooking($practice, $self, AppointmentStatus::PendingApproval);
-
-    detailPage($appointment)
-        ->assertSeeIn(CANCEL_TRIGGER, 'Tarik pendaftaran')
-        ->click(CANCEL_TRIGGER)
-        ->assertSeeIn(CANCEL_DIALOG, 'Tarik pendaftaran Budi Pemilik?')
-        ->assertSeeIn(CANCEL_DIALOG, 'Permintaan pendaftaran ini tidak akan diproses petugas.')
-        ->assertSeeIn('@cancel-appointment-confirm', 'Tarik pendaftaran')
-        ->click('@cancel-appointment-confirm')
-        ->assertSeeIn('[data-sonner-toast]', 'Pendaftaran Budi Pemilik ditarik.')
-        ->assertMissing(CANCEL_TRIGGER)
-        ->assertSeeIn(DETAIL_HEADER.' [data-slot="badge"]', 'Dibatalkan');
-
-    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
-});
-
-it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff — tombol tidak tampil, diganti teks persis; status lain tanpa tombol dan tanpa teks', function () {
+it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff di ponsel — tombol tidak tampil, teks persis tampil, tanpa scroll horizontal', function () {
     [, $self, , $practice] = detailFixture();
     $late = cancelBookingAt($practice, $self, AppointmentStatus::Registered, CarbonImmutable::now('UTC')->addMinutes(30));
 
@@ -425,16 +345,6 @@ it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff — tombol tidak tampil,
         ->assertMissing(CANCEL_TRIGGER);
     expect($page->script('() => document.querySelectorAll(\'[data-test="appointment-actions"] button\').length'))->toBe(0)
         ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
-
-    // Satu sesi per hari (unik dokter + waktu mulai): hari berbeda per status.
-    foreach ([AppointmentStatus::Completed, AppointmentStatus::Waiting, AppointmentStatus::Rejected] as $day => $status) {
-        $other = detailBooking($practice, $self, $status, [], 3 + $day);
-
-        detailPage($other)
-            ->assertMissing(CANCEL_TRIGGER)
-            ->assertMissing('@appointment-cutoff-notice')
-            ->assertMissing('@appointment-actions');
-    }
 });
 
 it('BOOK-07, D-130, design/04 §9.4 [D-140 butir 5]: galat 422 tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
@@ -537,9 +447,12 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
         }
         JS;
 
+    $page = visit("/appointments/{$appointment->id}");
+
     foreach ([390, 768, 1440] as $width) {
         $phone = $width < 768;
-        $page = detailPage($appointment, $width, 560);
+        $page->resize($width, 560)->refresh()->assertNoJavaScriptErrors();
+        detailSettle($page);
         $m = $page->script($measure);
 
         expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
@@ -573,14 +486,14 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
  */
 const RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 
-it('BOOK-09, design/06 §3, D-138, D-143 butir 1: Terdaftar sebelum cutoff → tombol utama "Ubah jadwal" menuju booking mode ubah jadwal; menunggu ubah jadwal, lewat cutoff, dan status lain → tidak tampil', function () {
+it('BOOK-09, D-114, design/07 §5: keyboard — "Ubah jadwal" berwarna primer menuju booking mode ubah jadwal, fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
     [, $self, , $practice] = detailFixture();
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
 
     $page = detailPage($appointment)
-        ->assertSeeIn(RESCHEDULE_LINK, 'Ubah jadwal')
         ->assertAttribute(RESCHEDULE_LINK, 'href', "/booking?reschedule_appointment_id={$appointment->id}");
-    $style = $page->script(<<<'JS'
+    // Tombol utama = isi warna primer (bukan outline), bagian ukuran-terhitung dari BOOK-09 [design/06 §3, D-143 butir 1].
+    $isPrimary = $page->script(<<<'JS'
         () => {
             const probe = document.createElement('span');
             probe.className = 'bg-primary';
@@ -591,31 +504,8 @@ it('BOOK-09, design/06 §3, D-138, D-143 butir 1: Terdaftar sebelum cutoff → t
             return getComputedStyle(document.querySelector('[data-test="reschedule-appointment-link"]')).backgroundColor === expected;
         }
         JS);
-    expect($style)->toBeTrue();
+    expect($isPrimary)->toBeTrue();
 
-    $page->click(RESCHEDULE_LINK)
-        ->assertPathIs('/booking')
-        ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal');
-
-    $original = detailBooking($practice, $self, AppointmentStatus::Registered, [], 4);
-    detailBooking($practice, $self, AppointmentStatus::PendingApproval, ['rescheduled_from_appointment_id' => $original->id], 5);
-    detailPage($original)->assertPresent('@appointment-notice-pending-reschedule')
-        ->assertMissing(RESCHEDULE_LINK)
-        ->assertPresent(CANCEL_TRIGGER);
-
-    $late = cancelBookingAt($practice, $self, AppointmentStatus::Registered, CarbonImmutable::now('UTC')->addMinutes(30));
-    detailPage($late)->assertMissing(RESCHEDULE_LINK);
-
-    foreach ([AppointmentStatus::PendingApproval, AppointmentStatus::Completed] as $day => $status) {
-        detailPage(detailBooking($practice, $self, $status, [], 7 + $day))->assertMissing(RESCHEDULE_LINK);
-    }
-});
-
-it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
-    [, $self, , $practice] = detailFixture();
-    $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
-
-    $page = detailPage($appointment);
     $page->script('() => document.querySelector(\'[data-test="reschedule-appointment-link"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys(RESCHEDULE_LINK, ['Tab'])
@@ -630,9 +520,13 @@ it('NFR-01, design/06 §3 K1, D-143 butir 1: 390/768/1440 — ponsel dua tombol 
     [, $self, , $practice] = detailFixture();
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
 
+    $page = visit("/appointments/{$appointment->id}");
+
     foreach ([390, 768, 1440] as $width) {
         $phone = $width < 768;
-        $m = detailPage($appointment, $width, 560)->script(<<<'JS'
+        $page->resize($width, 560)->refresh()->assertNoJavaScriptErrors();
+        detailSettle($page);
+        $m = $page->script(<<<'JS'
             () => {
                 const link = document.querySelector('[data-test="reschedule-appointment-link"]').getBoundingClientRect();
                 const cancel = document.querySelector('[data-test="cancel-appointment-button"]').getBoundingClientRect();
