@@ -110,6 +110,13 @@ it('AUTH-05, security §2: input tidak valid tidak mengubah hash sesi atau audit
     'password sementara' => [['password' => TemporaryPassword::VALUE, 'password_confirmation' => TemporaryPassword::VALUE], 'password'],
 ]);
 
+it('AUTH-05, design/04 §2.1: password saat ini salah ditolak dengan pesan "Password salah." di kunci current_password', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    $this->actingAs($user)->from(route('security.edit'))->put(route('user-password.update'), [
+        'current_password' => 'salah-sekali-ya', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
+    ])->assertRedirect(route('security.edit'))->assertSessionHasErrors(['current_password' => 'Password salah.']);
+});
+
 it('D-66: larangan password sementara memakai pesan yang disetujui', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $this->actingAs($user)->putJson(route('user-password.update'), [

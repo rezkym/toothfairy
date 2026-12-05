@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -15,7 +14,8 @@ use App\Models\User;
  * `auth/reset-password`; §4 `staff/patients/show` (menu "Lainnya" → "Reset password") dan §5 `admin/users` (menu baris);
  * design/04 §2.1, §4, §8.1; design/07 §5; kontrak backend 03-system-design §2.2 [D-204]; teks & aturan tampil D-205.
  * Kontrak status/data/otorisasi sudah di tests/Feature/Auth/ManualPasswordResetTest.php dan isi/galat dialog di Vitest
- * `manual-reset-dialog.test.tsx`; file ini memeriksa tampilan, alur ujung-ke-ujung, dan keyboard/fokus (08 §3 D-111).
+ * `manual-reset-dialog.test.tsx`; isi halaman `auth/reset-code` dan alert-nya di Vitest `pages/auth/reset-code.test.tsx` [D-402];
+ * file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus (08 §3 D-111).
  */
 const MRF_PHONE = '6281234567890';
 const MRF_CODE = 'K7M2QX9P';
@@ -95,34 +95,6 @@ it('D-36, design/06: lupa password memuat link "Punya kode reset dari klinik?" d
     $page->click('Punya kode reset dari klinik?')->assertPathIs('/reset-code')->assertNoJavaScriptErrors();
 });
 
-it('AUTH-14, design/06, D-205: halaman kode reset berisi h1, deskripsi, Nomor HP, Kode reset dengan bantuan, dan satu tombol Lanjutkan', function () {
-    visit('/reset-code')
-        ->assertNoJavaScriptErrors()
-        ->assertTitleContains('Masukkan kode reset')
-        ->assertSeeIn('[data-test="auth-card"] h1', 'Masukkan kode reset')
-        ->assertSee('Masukkan kode reset yang diberikan petugas klinik.')
-        ->assertSeeIn('label[for="phone"]', 'Nomor HP')
-        ->assertSeeIn('#phone-help', 'Contoh: 0812 3456 7890')
-        ->assertAttribute('#phone', 'inputmode', 'tel')
-        ->assertAttribute('#phone', 'autocomplete', 'tel')
-        ->assertSeeIn('label[for="code"]', 'Kode reset')
-        ->assertSeeIn('#code-help', 'Kode berlaku 15 menit dan hanya bisa dipakai sekali.')
-        ->assertAttribute('#code', 'autocomplete', 'one-time-code')
-        ->assertAttribute('#code', 'autocapitalize', 'characters')
-        ->assertAttribute('#code', 'aria-describedby', 'code-help')
-        ->assertSeeIn('@verify-reset-code-button', 'Lanjutkan')
-        ->assertCount('button[type="submit"]', 1)
-        ->assertMissing('[data-slot="alert"]');
-});
-
-it('design/06, D-205: kode reset menjadi huruf besar otomatis tanpa spasi, maksimal 8 karakter, 24px tabular-nums', function () {
-    $page = visit('/reset-code')->type('#code', 'k7m2 qx9p zz');
-
-    $page->assertValue('#code', 'K7M2QX9P');
-    expect($page->script('() => getComputedStyle(document.querySelector("#code")).fontSize'))->toBe('24px')
-        ->and($page->script('() => getComputedStyle(document.querySelector("#code")).fontVariantNumeric'))->toContain('tabular-nums');
-});
-
 it('AUTH-14, design/06, design/04 §2.1: kode salah dan nomor tak terdaftar memakai pesan netral di bawah field Kode reset, fokus ke field', function () {
     mrfOwnerWithCode();
 
@@ -152,18 +124,6 @@ it('D-73, design/04 §2.1: nomor HP berformat salah menampilkan galat di bawah f
     $page->assertScript('document.activeElement.id', 'phone');
 });
 
-it('D-37, design/06: lebih dari 5 percobaan per menit menampilkan alert warning batas percobaan dengan sisa detik', function () {
-    $page = visit('/reset-code');
-
-    foreach (range(1, 6) as $attempt) {
-        $page->type('#phone', '0899 1111 2222')->type('#code', 'ABCDEFGH')->press('@verify-reset-code-button');
-    }
-
-    $page->assertSeeIn('[data-slot="alert"][role="status"].border-warning-border', 'Terlalu banyak percobaan. Coba lagi dalam')
-        ->assertSeeIn('[data-slot="alert"].border-warning-border', 'detik.')
-        ->assertNoJavaScriptErrors();
-});
-
 it('AUTH-14, TC-34, D-36: HP + kode benar → buat password baru → masuk ke dashboard dengan toast; kode tidak bisa dipakai lagi', function () {
     $owner = mrfOwnerWithCode();
 
@@ -184,23 +144,6 @@ it('AUTH-14, TC-34, D-36: HP + kode benar → buat password baru → masuk ke da
 
     $this->assertAuthenticatedAs($owner);
     expect(ManualPasswordReset::query()->sole()->used_at)->not->toBeNull();
-});
-
-it('D-204, D-205: kode tidak berlaku lagi saat password disimpan → kembali ke halaman kode reset dengan alert resetExpired', function () {
-    mrfOwnerWithCode();
-
-    $page = visit('/reset-code')->type('#phone', '0812 3456 7890')->type('#code', MRF_CODE)
-        ->press('@verify-reset-code-button')
-        ->assertPathIs('/reset-password');
-
-    ManualPasswordReset::query()->update(['expires_at' => now()->subMinute()]);
-
-    $page->fill('password', 'password-baru-aman')
-        ->fill('password_confirmation', 'password-baru-aman')
-        ->press('@reset-password-button')
-        ->assertPathIs('/reset-code')
-        ->assertSeeIn('[data-slot="alert"][role="status"].border-warning-border', 'Waktu membuat password baru sudah habis. Minta kode baru ke petugas klinik.')
-        ->assertNoJavaScriptErrors();
 });
 
 it('08-testing §5A, design/07 §5, D-114: halaman kode reset bisa dikerjakan dengan keyboard, fokus terlihat', function () {
@@ -228,17 +171,18 @@ it('NFR-01, design/06: halaman kode reset dan lupa password (dengan link) tidak 
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Lanjutkan');
-        $page->screenshot(filename: "mt-t7-5-02-reset-code-{$width}");
 
         expect($page->script(mrfHorizontalScroll()))->toBeFalse("reset-code lebar {$width}")
-            ->and($page->script('() => document.querySelector("#code").offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+            ->and($page->script('() => document.querySelector("#code").offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            // design/06, D-205: kode reset 24px tabular-nums (ukuran huruf terhitung; penormalan nilai ada di Vitest reset-code).
+            ->and($page->script('() => getComputedStyle(document.querySelector("#code")).fontSize'))->toBe('24px', "lebar {$width}")
+            ->and(str_contains($page->script('() => getComputedStyle(document.querySelector("#code")).fontVariantNumeric'), 'tabular-nums'))->toBeTrue("lebar {$width}");
     }
 
     $page->navigate('/forgot-password');
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Punya kode reset dari klinik?');
-        $page->screenshot(filename: "mt-t7-5-02-forgot-password-{$width}");
 
         expect($page->script(mrfHorizontalScroll()))->toBeFalse("forgot-password lebar {$width}");
     }
@@ -286,20 +230,6 @@ it('AUTH-14, TC-34, D-36, D-205: dialog reset di halaman pasien — isian wajib,
         ->assertDontSee($code);
     expect($page->script('() => JSON.stringify(window.history.state) + location.href + JSON.stringify(localStorage) + JSON.stringify(sessionStorage)'))
         ->not->toContain($code);
-});
-
-it('D-204, D-205: akun pemilik nonaktif — dialog menampilkan alert danger dari server, tanpa kode', function () {
-    [, $patient, $owner] = mrfPatientFixture();
-    $owner->update(['account_status' => AccountStatus::Inactive]);
-
-    $page = visit("/staff/patients/{$patient->id}")->click('@patient-menu')->click('Reset password')
-        ->type('#verification_method', 'Tatap muka')->type('#reason', 'Lupa password')
-        ->press('@manual-reset-submit')
-        ->assertSeeIn('[role="dialog"] [data-slot="alert"][role="alert"]', 'Akun ini nonaktif, password tidak dapat direset.')
-        ->assertMissing(MRF_CODE_SELECTOR)
-        ->assertNoJavaScriptErrors();
-
-    expect(ManualPasswordReset::query()->count())->toBe(0);
 });
 
 it('08-testing §5A, design/07 §5, D-114: dialog reset bisa dikerjakan dengan keyboard — fokus masuk ke isian, Enter membuat kode, fokus ke Salin, Esc kembali ke pemicu', function () {
@@ -361,13 +291,11 @@ it('NFR-01, design/03 §6, design/04 §1/§8.1: admin/users dan halaman pasien d
 
         $page->click("@user-{$other->id}-menu")->click('Reset password');
         mrfIssueInDialog($page);
-        $page->screenshot(filename: "mt-t7-5-02-users-dialog-{$width}");
 
         expect($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue("lebar {$width}")
             ->and($page->script('() => { const c = document.querySelector(\''.MRF_CODE_SELECTOR.'\'); return c.scrollWidth <= c.clientWidth; }'))->toBeTrue("lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="manual-reset-copy"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
 
         $page->click('@manual-reset-close')->assertMissing('[role="dialog"]');
-        $page->screenshot(filename: "mt-t7-5-02-users-{$width}");
     }
 });

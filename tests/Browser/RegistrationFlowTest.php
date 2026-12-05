@@ -5,7 +5,7 @@ use App\Models\User;
 
 /**
  * TC-06 (browser), AUTH-01, AUTH-15, NFR-02; 08-testing §5A (error di bawah field + aria-describedby);
- * isi halaman design/06 §1 baris `auth/register` + teks D-59.
+ * isi halaman design/06 §1 baris `auth/register` + teks D-59 dibuktikan Vitest `pages/auth/register.test.tsx`.
  */
 beforeEach(function () {
     ConsentText::factory()->create([
@@ -19,17 +19,9 @@ beforeEach(function () {
 it('TC-06, AUTH-01, AUTH-15: pasien mendaftar dengan nama, nomor HP, password, dan centang persetujuan', function () {
     $page = visit('/register')->assertNoJavaScriptErrors();
 
+    // Isi halaman (judul, field, bantuan, kalimat persetujuan, link Masuk) dibuktikan Vitest `pages/auth/register.test.tsx`.
     $page->assertSeeIn('[data-test="auth-card"] h1', 'Daftar akun')
-        ->assertSee('Isi data berikut untuk membuat akun pasien.')
-        ->assertSee('Nama lengkap')
-        ->assertSee('Ulangi password')
-        ->assertSee('Contoh: 0812 3456 7890')
-        ->assertAttribute('#phone', 'inputmode', 'tel')
-        ->assertAttribute('#phone', 'autocomplete', 'tel')
-        ->assertSee('Saya telah membaca dan menyetujui Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi Klinik Gigi Dr. Edrizal.')
-        ->assertButtonDisabled('@register-user-button')
-        ->assertSee('Centang persetujuan di atas untuk melanjutkan.')
-        ->assertSeeLink('Masuk');
+        ->assertButtonDisabled('@register-user-button');
 
     $page->fill('name', 'Pasien Fiktif')
         ->fill('phone', '0812 3456 7890')
@@ -115,12 +107,17 @@ function errorSitsBelowField(string $field): string
         JS;
 }
 
-it('NFR-01, design/07 §5: halaman registrasi tanpa scroll horizontal dan fokus keyboard terlihat', function (int $width) {
-    $page = visit('/register')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+it('NFR-01, design/07 §5: halaman registrasi tanpa scroll horizontal dan fokus keyboard terlihat di 390/768/1440', function () {
+    $page = visit('/register');
 
-    expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga fokus kembali ke awal sebelum Tab ditekan.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 
-    $page->keys('html > body', ['Tab', 'Tab']);
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
 
-    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-})->with([390, 768, 1440]);
+        $page->keys('html > body', ['Tab', 'Tab']);
+
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
+});

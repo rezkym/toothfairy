@@ -13,29 +13,33 @@ beforeEach(function () {
 });
 
 it('D-251 butir 2-3: tamu — judul, isi, satu tombol "Kembali ke Beranda" ke login; logo publik memuat nama aplikasi baru; tanpa scroll horizontal', function () {
+    $page = visit('/_uji/galat-419');
+
+    // assertScript diulang otomatis sampai benar atau waktu habis; pemeriksaan gulir berlaku di tiap lebar 390/768/1440.
     foreach ([390, 768, 1440] as $width) {
-        $page = visit('/_uji/galat-419')->resize($width, 900)->assertNoJavaScriptErrors()
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->assertTitleContains('Halaman kedaluwarsa')
             ->assertScript('document.querySelector("main h1").textContent', 'Halaman kedaluwarsa')
             ->assertSee('Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi.')
             ->assertCount('[data-test="error-home-link"]', 1)
             ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
-        $page->screenshot(filename: "m11102-419-tamu-{$width}");
     }
 
-    visit('/_uji/galat-419')->resize(1440, 900)->assertSee('Klinik Gigi Dr. Edrizal')->click('@error-home-link')->assertPathIs('/login');
+    $page->assertSee('Klinik Gigi Dr. Edrizal')->click('@error-home-link')->assertPathIs('/login');
 });
 
 it('D-251 butir 2: pengguna masuk — kerangka aplikasi, isi sama, "Kembali ke Beranda" ke beranda sesuai peran; tanpa scroll horizontal di 390/768/1440', function () {
     $this->actingAs(User::factory()->doctor()->withCurrentConsent()->create());
 
+    $page = visit('/_uji/galat-419');
+
+    // assertScript diulang otomatis sampai benar atau waktu habis; pemeriksaan gulir berlaku di tiap lebar 390/768/1440.
     foreach ([390, 768, 1440] as $width) {
-        $page = visit('/_uji/galat-419')->resize($width, 900)->assertNoJavaScriptErrors()
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->assertTitleContains('Halaman kedaluwarsa')
             ->assertSee('Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi.')
             ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
-        $page->screenshot(filename: "m11102-419-masuk-{$width}");
     }
 
-    visit('/_uji/galat-419')->resize(1440, 900)->click('@error-home-link')->assertPathIs('/staff/dashboard');
+    $page->click('@error-home-link')->assertPathIs('/staff/dashboard');
 });

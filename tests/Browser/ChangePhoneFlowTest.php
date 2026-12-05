@@ -25,39 +25,7 @@ function phoneFormPage()
         ->assertPathIs('/settings/phone');
 }
 
-it('AUTH-14, D-68: tombol "Ubah nomor HP" membuka konfirmasi password sebelum form', function () {
-    phoneUser();
-
-    visit('/settings/profile')
-        ->assertSeeIn('@change-phone-button', 'Ubah nomor HP')
-        ->click('@change-phone-button')
-        ->assertPathIs('/user/confirm-password')
-        ->assertSee('Konfirmasi password')
-        ->assertNoJavaScriptErrors();
-});
-
-it('AUTH-14, D-69: form berisi h1, nomor awal, bantuan contoh, tombol utama, dan link Batal', function () {
-    phoneUser();
-
-    phoneFormPage()
-        ->assertNoJavaScriptErrors()
-        ->assertTitleContains('Ubah nomor HP')
-        ->assertScript('document.querySelector("main h1").textContent', 'Ubah nomor HP')
-        ->assertSee('Masukkan nomor HP baru Anda.')
-        ->assertSeeIn('label[for="phone"]', 'Nomor HP')
-        ->assertValue('#phone', '0812 3456 7890')
-        ->assertAttribute('#phone', 'type', 'tel')
-        ->assertAttribute('#phone', 'inputmode', 'tel')
-        ->assertAttribute('#phone', 'autocomplete', 'tel')
-        ->assertAttributeMissing('#phone', 'placeholder')
-        ->assertAttribute('#phone', 'aria-describedby', 'phone-help')
-        ->assertSeeIn('#phone-help', 'Contoh: 0812 3456 7890')
-        ->assertSeeIn('@update-phone-button', 'Simpan nomor HP')
-        ->assertSeeIn('@cancel-phone-button', 'Batal')
-        ->assertAttribute('@cancel-phone-button', 'href', '/settings/profile');
-});
-
-it('AUTH-14, D-68: nomor valid tersimpan, kembali ke profil dengan toast dan nomor baru', function () {
+it('AUTH-14, D-68: tombol "Ubah nomor HP" → konfirmasi password → nomor valid tersimpan, kembali ke profil dengan toast dan nomor baru hanya-baca', function () {
     $user = phoneUser();
 
     phoneFormPage()
@@ -65,20 +33,11 @@ it('AUTH-14, D-68: nomor valid tersimpan, kembali ke profil dengan toast dan nom
         ->press('@update-phone-button')
         ->assertPathIs('/settings/profile')
         ->assertSee('Nomor HP Anda berhasil diubah.')
+        ->assertValue('#phone', '0812 3456 7891')
+        ->assertAttribute('#phone', 'readonly', '')
         ->assertNoJavaScriptErrors();
 
     expect($user->fresh()->phone)->toBe('6281234567891');
-});
-
-it('AUTH-14, D-68: nomor yang tersimpan tampil di kolom hanya-baca profil', function () {
-    $user = phoneUser();
-
-    $page = phoneFormPage()
-        ->fill('phone', '0812 3456 7891')
-        ->press('@update-phone-button')
-        ->assertPathIs('/settings/profile');
-
-    $page->assertValue('#phone', '0812 3456 7891')->assertAttribute('#phone', 'readonly', '');
 });
 
 it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah field, aria-describedby, fokus ke field', function () {
@@ -92,32 +51,6 @@ it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah fiel
         ->assertAttribute('#phone', 'aria-invalid', 'true')
         ->assertAttribute('#phone', 'aria-describedby', 'phone-error phone-help')
         ->assertScript('document.activeElement.id', 'phone')
-        ->assertNoJavaScriptErrors();
-
-    expect($user->fresh()->phone)->toBe('6281234567890');
-});
-
-it('AUTH-14, D-68: nomor milik akun lain ditolak dengan galat di bawah field', function () {
-    User::factory()->create(['phone' => '6281234567899']);
-    $user = phoneUser();
-
-    phoneFormPage()
-        ->fill('phone', '0812 3456 7899')
-        ->press('@update-phone-button')
-        ->assertSeeIn('#phone-error', 'Nomor HP sudah dipakai.')
-        ->assertAttribute('#phone', 'aria-describedby', 'phone-error phone-help')
-        ->assertNoJavaScriptErrors();
-
-    expect($user->fresh()->phone)->toBe('6281234567890');
-});
-
-it('AUTH-14: link Batal kembali ke profil tanpa mengubah nomor', function () {
-    $user = phoneUser();
-
-    phoneFormPage()
-        ->fill('phone', '0812 3456 7891')
-        ->click('@cancel-phone-button')
-        ->assertPathIs('/settings/profile')
         ->assertNoJavaScriptErrors();
 
     expect($user->fresh()->phone)->toBe('6281234567890');

@@ -701,6 +701,8 @@ describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
 
         expect(onboarding.getAttribute('href')).toBe('/staff/onboarding');
         expect(onboarding.getAttribute('data-test')).toBe('nav-onboarding');
+        // Selalu aktif (D-94 A1): satu-satunya item menu, tertandai aktif.
+        expect(onboarding.getAttribute('data-active')).toBe('true');
 
         for (const label of [
             'Dashboard',
