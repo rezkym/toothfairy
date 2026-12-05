@@ -99,6 +99,14 @@ describe('Button tanda jenis (D-404)', () => {
         ).toBe('default');
     });
 
+    it('variant null (tanpa kelas varian): tidak ada data-variant, tanda sesuai kelas', () => {
+        render(<Button variant={null}>Aksi</Button>);
+
+        expect(
+            screen.getByRole('button', { name: 'Aksi' }).hasAttribute('data-variant'),
+        ).toBe(false);
+    });
+
     it('asChild: tanda jenis ikut ke elemen anak (tautan)', () => {
         render(
             <Button asChild variant="outline">

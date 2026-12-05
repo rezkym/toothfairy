@@ -87,6 +87,14 @@ describe('Badge tanda jenis (D-404)', () => {
         expect(badge.hasAttribute('data-tone')).toBe(false);
     });
 
+    it('variant null tanpa tone (tanpa kelas varian): tidak ada data-variant dan data-tone', () => {
+        render(<Badge variant={null}>Label</Badge>);
+        const badge = screen.getByText('Label');
+
+        expect(badge.hasAttribute('data-variant')).toBe(false);
+        expect(badge.hasAttribute('data-tone')).toBe(false);
+    });
+
     it('tanpa prop: data-variant="default" dan tanpa data-tone', () => {
         render(<Badge>Label</Badge>);
         const badge = screen.getByText('Label');
