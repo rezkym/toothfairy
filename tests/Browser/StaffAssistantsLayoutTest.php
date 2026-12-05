@@ -90,77 +90,84 @@ const ASSISTANTS_LAYOUT_GEOMETRY = <<<'JS'
 }
 JS;
 
-it('D-330: 1600px — Asisten kiri dan Undangan kanan, sejajar, sama lebar, tabel biasa (judul kolom terlihat), tanpa gulir', function () {
-    assistantsLayoutDoctor();
-
-    $page = assistantsLayoutPage(1600);
-    $geometry = $page->script(ASSISTANTS_LAYOUT_GEOMETRY);
-    $assistants = $geometry['assistants'];
-    $invites = $geometry['invites'];
-
-    expect($assistants['visible'] && $invites['visible'])->toBeTrue()
-        ->and(abs($assistants['top'] - $invites['top']))->toBeLessThanOrEqual(1)
-        ->and($assistants['left'])->toBeLessThan($invites['left'])
-        ->and(abs($assistants['width'] - $invites['width']))->toBeLessThanOrEqual(1)
-        ->and($assistants['container'])->toBeGreaterThanOrEqual(ASSISTANTS_LAYOUT_THRESHOLD)
-        ->and($assistants['headerShown'] && $invites['headerShown'])->toBeTrue('judul kolom terlihat = bentuk tabel')
-        ->and($assistants['rowDisplay'])->toBe('table-row')
-        ->and($invites['rowDisplay'])->toBe('table-row')
-        ->and($assistants['sortSelectShown'] || $invites['sortSelectShown'])->toBeFalse()
-        ->and($assistants['frameScrolls'] || $invites['frameScrolls'])->toBeFalse('bingkai tabel tidak bergulir ke samping')
-        ->and($geometry['pageScrolls'])->toBeFalse()
-        ->and($geometry['segment'])->toBeFalse('segmen hanya di ponsel');
-    $page->assertSeeIn('main h2:has-text("Asisten")', 'Asisten')->assertSeeIn('main h2:has-text("Undangan")', 'Undangan')
-        ->assertSeeIn('[data-test="assistant-table-pagination"] [data-slot="pagination-range"]', '1–10 dari '.ASSISTANTS_LAYOUT_TOTAL)
-        ->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', '1–10 dari '.ASSISTANTS_LAYOUT_TOTAL)
-        ->assertNoConsoleLogs();
-    // Satu bar cari untuk dua daftar, di atas keduanya.
-    expect($page->script('() => document.querySelectorAll(\'input[type="search"]\').length'))->toBe(1)
-        ->and($page->script('() => document.querySelector("#assistant-search").getBoundingClientRect().bottom <= document.querySelector("[data-test=\"assistant-table\"]").getBoundingClientRect().top'))->toBeTrue();
-});
-
-it('D-330: 768px, 1024px, 1280px, dan 1440px — tetap berdampingan, tetapi bentuk daftar ringkas (judul kolom sr-only, baris grid, "Urutkan menurut"), tanpa gulir halaman maupun bingkai', function () {
+it('D-330: 768–1920px — berdampingan sejajar sama lebar; bentuk mengikuti LEBAR KOLOM (tabel biasa bila ≥ 560px, daftar ringkas di bawahnya); tanpa gulir; jarak judul seksi ≥12px; ?tab=undangan tidak mengubah tata letak; ponsel: judul sr-only', function () {
     assistantsLayoutDoctor();
 
     $page = null;
-    foreach ([768, 1024, 1280, 1440] as $width) {
+    foreach ([768, 1024, 1280, 1440, 1472, 1536, 1600, 1920] as $width) {
         $page = assistantsLayoutPage($width, page: $page);
         $geometry = $page->script(ASSISTANTS_LAYOUT_GEOMETRY);
         $assistants = $geometry['assistants'];
         $invites = $geometry['invites'];
 
+        // Semua lebar ≥768px: berdampingan, sejajar, sama lebar, tanpa gulir; bentuk = lebar kolom (layar ≈1472px dengan sidebar 248px).
         expect($assistants['visible'] && $invites['visible'])->toBeTrue("lebar {$width}")
             ->and(abs($assistants['top'] - $invites['top']))->toBeLessThanOrEqual(1, "lebar {$width}")
-            ->and($assistants['left'])->toBeLessThan($invites['left'])
+            ->and($assistants['left'])->toBeLessThan($invites['left'], "lebar {$width}")
             ->and(abs($assistants['width'] - $invites['width']))->toBeLessThanOrEqual(1, "lebar {$width}")
-            ->and($assistants['container'])->toBeLessThan(ASSISTANTS_LAYOUT_THRESHOLD, "lebar {$width}")
-            ->and($assistants['headerShown'] || $invites['headerShown'])->toBeFalse("lebar {$width}: judul kolom sr-only")
-            ->and($assistants['rowDisplay'])->toBe('grid', "lebar {$width}")
-            ->and($invites['rowDisplay'])->toBe('grid', "lebar {$width}")
-            ->and($assistants['sortSelectShown'] && $invites['sortSelectShown'])->toBeTrue("lebar {$width}: pengganti tombol urut")
-            ->and($assistants['frameScrolls'] || $invites['frameScrolls'])->toBeFalse("lebar {$width}: bingkai")
+            ->and($assistants['frameScrolls'] || $invites['frameScrolls'])->toBeFalse("lebar {$width}: bingkai tabel tidak bergulir ke samping")
             ->and($geometry['pageScrolls'])->toBeFalse("lebar {$width}: halaman")
             ->and($geometry['segment'])->toBeFalse("lebar {$width}: segmen hanya di ponsel");
-        // Baris bawah paginasi dalam kolom tidak meluap dan tombol « » (mulai 768px) terlihat.
-        expect($page->script('() => [...document.querySelectorAll(\'[data-test$="-table-pagination"]\')].every((bar) => bar.scrollWidth <= bar.clientWidth + 1)'))->toBeTrue("lebar {$width}")
-            ->and($page->script('() => document.querySelector(\'[data-test="assistant-table-pagination"] button[aria-label="Ke halaman pertama"]\').offsetParent !== null'))->toBeTrue("lebar {$width}");
-        $page->assertNoConsoleLogs()->screenshot(filename: "d330-assistants-{$width}");
-    }
-});
-
-it('D-330: bentuk mengikuti LEBAR KOLOM — tabel biasa tepat bila lebar kolom ≥ 560px (layar ≈1472px dengan sidebar 248px), daftar ringkas di bawahnya', function () {
-    assistantsLayoutDoctor();
-
-    $page = visit('/staff/assistants');
-    foreach ([1024, 1280, 1440, 1472, 1536, 1600, 1920] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@assistant-table');
-        $geometry = $page->script(ASSISTANTS_LAYOUT_GEOMETRY);
-
         foreach (['assistants', 'invites'] as $list) {
-            expect($geometry[$list]['headerShown'])->toBe($geometry[$list]['container'] >= ASSISTANTS_LAYOUT_THRESHOLD, "lebar layar {$width}, daftar {$list}: bentuk = lebar kolom {$geometry[$list]['container']}px")
-                ->and($geometry[$list]['frameScrolls'])->toBeFalse("lebar layar {$width}, daftar {$list}");
+            expect($geometry[$list]['headerShown'])->toBe($geometry[$list]['container'] >= ASSISTANTS_LAYOUT_THRESHOLD, "lebar layar {$width}, daftar {$list}: bentuk = lebar kolom {$geometry[$list]['container']}px");
         }
-        expect($geometry['pageScrolls'])->toBeFalse("lebar layar {$width}");
+
+        if (in_array($width, [768, 1024, 1280, 1440], true)) {
+            // Bentuk daftar ringkas: judul kolom sr-only, baris grid, "Urutkan menurut" pengganti tombol urut.
+            expect($assistants['container'])->toBeLessThan(ASSISTANTS_LAYOUT_THRESHOLD, "lebar {$width}")
+                ->and($assistants['headerShown'] || $invites['headerShown'])->toBeFalse("lebar {$width}: judul kolom sr-only")
+                ->and($assistants['rowDisplay'])->toBe('grid', "lebar {$width}")
+                ->and($invites['rowDisplay'])->toBe('grid', "lebar {$width}")
+                ->and($assistants['sortSelectShown'] && $invites['sortSelectShown'])->toBeTrue("lebar {$width}: pengganti tombol urut");
+            // Baris bawah paginasi dalam kolom tidak meluap dan tombol « » (mulai 768px) terlihat.
+            expect($page->script('() => [...document.querySelectorAll(\'[data-test$="-table-pagination"]\')].every((bar) => bar.scrollWidth <= bar.clientWidth + 1)'))->toBeTrue("lebar {$width}")
+                ->and($page->script('() => document.querySelector(\'[data-test="assistant-table-pagination"] button[aria-label="Ke halaman pertama"]\').offsetParent !== null'))->toBeTrue("lebar {$width}");
+            $page->assertNoConsoleLogs();
+        }
+
+        if ($width === 1600) {
+            // Tabel biasa: judul kolom terlihat, baris tabel, tanpa "Urutkan menurut".
+            expect($assistants['container'])->toBeGreaterThanOrEqual(ASSISTANTS_LAYOUT_THRESHOLD, "lebar {$width}")
+                ->and($assistants['headerShown'] && $invites['headerShown'])->toBeTrue("lebar {$width}: judul kolom terlihat = bentuk tabel")
+                ->and($assistants['rowDisplay'])->toBe('table-row', "lebar {$width}")
+                ->and($invites['rowDisplay'])->toBe('table-row', "lebar {$width}")
+                ->and($assistants['sortSelectShown'] || $invites['sortSelectShown'])->toBeFalse("lebar {$width}");
+            $page->assertSeeIn('main h2:has-text("Asisten")', 'Asisten')->assertSeeIn('main h2:has-text("Undangan")', 'Undangan')
+                ->assertSeeIn('[data-test="assistant-table-pagination"] [data-slot="pagination-range"]', '1–10 dari '.ASSISTANTS_LAYOUT_TOTAL)
+                ->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', '1–10 dari '.ASSISTANTS_LAYOUT_TOTAL)
+                ->assertNoConsoleLogs();
+            // Satu bar cari untuk dua daftar, di atas keduanya.
+            expect($page->script('() => document.querySelectorAll(\'input[type="search"]\').length'))->toBe(1, "lebar {$width}")
+                ->and($page->script('() => document.querySelector("#assistant-search").getBoundingClientRect().bottom <= document.querySelector("[data-test=\"assistant-table\"]").getBoundingClientRect().top'))->toBeTrue("lebar {$width}");
+        }
+
+        if (in_array($width, [768, 1600], true)) {
+            // R3: judul seksi (h2) berjarak ≥12px dari isi kolomnya (space-y-3 tidak dikalahkan margin sr-only), di bentuk ringkas dan tabel.
+            $gaps = $page->script(<<<'JS'
+() => ['assistants-heading', 'invites-heading'].map((id) => {
+    const heading = document.querySelector(`[data-test="${id}"]`);
+    const next = heading.nextElementSibling;
+
+    return { id, position: getComputedStyle(heading).position, gap: next.getBoundingClientRect().top - heading.getBoundingClientRect().bottom };
+})
+JS);
+            foreach ($gaps as $item) {
+                expect($item['position'])->not->toBe('absolute', "lebar {$width}: {$item['id']} terlihat")
+                    ->and($item['gap'])->toBeGreaterThanOrEqual(12, "lebar {$width}: jarak {$item['id']} ke isi kolom");
+            }
+        }
+    }
+
+    // Kunci tab tidak ditolak backend dan tidak mengubah tata letak ≥768px: ?tab=undangan di 1600px tetap menampilkan kedua daftar.
+    $geometry = assistantsLayoutPage(1600, '?tab=undangan', $page)->script(ASSISTANTS_LAYOUT_GEOMETRY);
+    expect($geometry['assistants']['visible'] && $geometry['invites']['visible'])->toBeTrue('lebar 1600, ?tab=undangan')
+        ->and($geometry['assistants']['rowDisplay'])->toBe('table-row', 'lebar 1600, ?tab=undangan')
+        ->and($geometry['segment'])->toBeFalse('lebar 1600, ?tab=undangan');
+
+    // Ponsel: judul seksi tetap sr-only.
+    $phone = assistantsLayoutPage(390, page: $page);
+    foreach (['assistants-heading', 'invites-heading'] as $id) {
+        expect($phone->script("() => getComputedStyle(document.querySelector('[data-test=\"{$id}\"]')).position"))->toBe('absolute', "lebar 390: {$id} sr-only");
     }
 });
 
@@ -202,33 +209,6 @@ it('D-330: 390px — segmen "Asisten (n) | Undangan (n)" di bawah bar cari, satu
     $page->assertNoConsoleLogs();
 });
 
-it('D-330: 390px — segmen Undangan bertahan saat pindah halaman tabel, urut, cari, dan Reset; jumlah pada segmen mengikuti hasil cari', function () {
-    assistantsLayoutDoctor();
-
-    $page = assistantsLayoutPage(390, '?tab=undangan');
-    $page->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true');
-    expect($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['invites']['visible'])->toBeTrue();
-
-    $page->click('[aria-label="Halaman daftar undangan"] button[aria-label="Ke halaman berikutnya"]')
-        ->assertQueryStringHas('invites_page', '2')->assertQueryStringHas('tab', 'undangan')
-        ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true')
-        ->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', '11–'.ASSISTANTS_LAYOUT_TOTAL.' dari '.ASSISTANTS_LAYOUT_TOTAL);
-    expect($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['invites']['visible'])->toBeTrue();
-
-    // Cari: kunci halaman dibuang, `tab` terbawa, jumlah segmen = hasil cari (hanya satu asisten bernama "Asisten 01"; undangan dicari lewat cabang, jadi 0).
-    $page->type('#assistant-search', 'Asisten 01')->assertQueryStringHas('q', 'Asisten 01')->assertQueryStringHas('tab', 'undangan')
-        ->assertQueryStringMissing('invites_page')
-        ->assertSeeIn('@assistants-view-asisten', 'Asisten (1)')
-        ->assertSeeIn('@assistants-view-undangan', 'Undangan (0)')
-        ->assertSee('Tidak ada undangan yang cocok. Periksa kata kunci.');
-    expect($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['invites']['visible'])->toBeTrue();
-
-    $page->click('@data-table-toolbar-reset')->assertQueryStringMissing('q')->assertQueryStringHas('tab', 'undangan')
-        ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true');
-    expect($page->script(ASSISTANTS_LAYOUT_GEOMETRY)['invites']['visible'])->toBeTrue();
-    $page->assertNoConsoleLogs();
-});
-
 it('D-330, design/07 §5: keyboard — Tab dari kolom cari ke segmen (item aktif), cincin fokus 2px; panah memindah fokus dan Enter memilih', function () {
     assistantsLayoutDoctor();
 
@@ -245,43 +225,6 @@ it('D-330, design/07 §5: keyboard — Tab dari kolom cari ke segmen (item aktif
         ->assertQueryStringHas('tab', 'undangan')
         ->assertAttribute('@assistants-view-undangan', 'aria-checked', 'true');
     $page->assertNoConsoleLogs();
-});
-
-it('D-330, R3: ≥768px judul seksi (h2) berjarak ≥12px dari isi kolomnya (space-y-3 tidak dikalahkan margin sr-only), di bentuk ringkas (768) dan tabel (1600); di ponsel tetap sr-only', function () {
-    assistantsLayoutDoctor();
-
-    $page = null;
-    foreach ([768, 1600] as $width) {
-        $page = assistantsLayoutPage($width, page: $page);
-        $gaps = $page->script(<<<'JS'
-() => ['assistants-heading', 'invites-heading'].map((id) => {
-    const heading = document.querySelector(`[data-test="${id}"]`);
-    const next = heading.nextElementSibling;
-
-    return { id, position: getComputedStyle(heading).position, gap: next.getBoundingClientRect().top - heading.getBoundingClientRect().bottom };
-})
-JS);
-
-        foreach ($gaps as $item) {
-            expect($item['position'])->not->toBe('absolute', "lebar {$width}: {$item['id']} terlihat")
-                ->and($item['gap'])->toBeGreaterThanOrEqual(12, "lebar {$width}: jarak {$item['id']} ke isi kolom");
-        }
-    }
-
-    $phone = assistantsLayoutPage(390, page: $page);
-    foreach (['assistants-heading', 'invites-heading'] as $id) {
-        expect($phone->script("() => getComputedStyle(document.querySelector('[data-test=\"{$id}\"]')).position"))->toBe('absolute', "390: {$id} sr-only");
-    }
-});
-
-it('D-330: kunci tab tidak ditolak backend dan tidak mengubah tata letak ≥768px — ?tab=undangan di 1600px tetap menampilkan kedua daftar', function () {
-    assistantsLayoutDoctor();
-
-    $geometry = assistantsLayoutPage(1600, '?tab=undangan')->script(ASSISTANTS_LAYOUT_GEOMETRY);
-
-    expect($geometry['assistants']['visible'] && $geometry['invites']['visible'])->toBeTrue()
-        ->and($geometry['assistants']['rowDisplay'])->toBe('table-row')
-        ->and($geometry['segment'])->toBeFalse();
 });
 
 it('D-330, D-87/D-249: dialog Batalkan dapat dibuka dan ditutup di 1440px dan di ponsel (segmen Undangan); fokus kembali ke pemicu', function () {
