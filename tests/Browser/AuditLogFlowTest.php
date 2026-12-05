@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Branch;
+use App\Models\Doctor;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
@@ -9,10 +11,10 @@ use Spatie\Activitylog\Models\Activity;
  * D-219 (tampilan, jawaban orchestrator), tabel/daftar design/04 §7.1 + design/03 §6, sheet design/04 §8.2, fokus D-114, nav
  * design/03 §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi terhitung,
  * keyboard, bahwa nilai rahasia fixture tidak ada di DOM (termasuk atribut `data-page` Inertia).
+ * [D-402] Isi halaman (judul, h1, kolom, baris, filter, kalender rentang, paginasi), isi sheet per jenis log, dan menu per peran
+ * dipindah ke Vitest (`pages/admin/audit-log`, `audit-log-table`, `audit-log-filters`, `audit-log-detail`, `date-range-filter`,
+ * `app-sidebar*`) dan Feature (`AuditLogTest`, `AuditLogSortTest`).
  */
-const ALF_SIDEBAR = '[data-sidebar="sidebar"]';
-const ALF_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-audit-log"]';
-const ALF_ACTIVE_NAV = '[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]';
 const ALF_SECRETS = [
     'DIAGNOSIS-RAHASIA-LAMA', 'DIAGNOSIS-RAHASIA-BARU', 'RINGKASAN-RAHASIA', 'NIK-LAMA-RAHASIA', 'NIK-BARU-RAHASIA',
     'ALAMAT-LAMA-RAHASIA', 'ALAMAT-BARU-RAHASIA', 'FOTO-RONTGEN-RAHASIA', 'PASSWORD-RAHASIA', 'OTP-RAHASIA',
@@ -79,24 +81,23 @@ function alfPage(int $width = 1440, string $query = ''): mixed
 
 // D-291, D-294: rentang "1–10 dari N" di baris bawah tabel, tombol paginasi di `audit-log-pagination`.
 const ALF_RANGE = '[data-test="audit-log-pagination"] [data-slot="pagination-range"]';
-const ALF_PAGINATION = '[data-test="audit-log-pagination"]';
-const ALF_DATE_POPOVER = '[data-test="audit-log-filter-date-popover"]';
-
-/** D-292: klik satu tanggal di kalender popover rentang (`td[data-day]` = Y-m-d). */
-function alfPickDay(mixed $page, string $date): mixed
-{
-    return $page->click(ALF_DATE_POPOVER." td[data-day=\"{$date}\"] button");
-}
 
 function alfHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-/** Jeda 0,3 dtk agar Select siap dibuka setelah kunjungan Inertia (pola StaffReportsIndexTest, UserAccessManagementFlowTest). */
+/**
+ * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
+ * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
+ * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
+ * kunjungan Inertia dijaga pemanggil lewat `assertQueryStringHas/Missing` sebelum pilihan berikutnya.
+ */
 function alfPickLogName(mixed $page, string $label): mixed
 {
-    return $page->wait(0.3)->click('#audit-log-name')->click('[role="option"]:has-text("'.$label.'")');
+    return $page->assertScript('() => document.querySelector("#audit-log-name")?.getAttribute("data-state") === "closed" && document.querySelector(\'[role="listbox"]\') === null', true)
+        ->click('#audit-log-name')->click('[role="option"]:has-text("'.$label.'")');
 }
 
 /** Buka sheet baris dan tunggu animasi masuk selesai (ukuran dibaca setelahnya). */
@@ -111,70 +112,6 @@ function alfRowIds(mixed $page): array
 {
     return $page->script('() => [...document.querySelectorAll(\'[data-test="audit-log-table"] tbody tr\')].map((tr) => Number(tr.dataset.test.replace("audit-log-", "")))');
 }
-
-it('OPS-05, design/06 §5, D-219 a, D-288: h1, judul, tanpa tombol utama, rentang baris bawah, kolom, dan isi baris (zona klinik, tamu, objek)', function () {
-    $logs = alfFixtures();
-
-    alfPage()
-        ->assertTitleContains('Audit log')
-        ->assertScript('document.querySelector("main h1").textContent', 'Audit log')
-        ->assertCount('main button[data-slot="button"][class*="bg-primary"]', 0)
-        // D-288: teks "9 catatan" dihapus; jumlah tetap terbaca di rentang baris bawah.
-        ->assertSeeIn(ALF_RANGE, '1–9 dari 9')
-        ->assertScript('() => ["Waktu", "Pengguna", "Aksi", "Objek"].every((title) => document.querySelector(\'[data-test="audit-log-table"] thead\').textContent.includes(title))', true)
-        ->assertSeeIn("@audit-log-{$logs['consent']->id}-time", '14 Nov 2026, 08.00')
-        ->assertSeeIn("@audit-log-{$logs['consent']->id}-causer", 'Rina Superadmin')
-        ->assertSeeIn("@audit-log-{$logs['consent']->id}-action", 'Aktifkan teks persetujuan')
-        ->assertSeeIn("[data-test=\"audit-log-{$logs['consent']->id}-action\"] p:last-child", 'Teks persetujuan')
-        ->assertSeeIn("@audit-log-{$logs['consent']->id}-subject", 'Teks persetujuan #7')
-        ->assertSeeIn("@audit-log-{$logs['guest']->id}-causer", 'Tanpa pengguna (tamu)')
-        ->assertSeeIn("@audit-log-{$logs['guest']->id}-subject", '—')
-        ->assertSeeIn("@audit-log-{$logs['guest']->id}-time", '12 Nov 2026, 10.00')
-        ->assertDontSee('Tidak ada catatan yang cocok.')
-        ->assertDontSee('Belum ada catatan audit.');
-
-    // Terbaru di atas (created_at lalu id) dan hanya tombol "Detail" per baris (selain kotak pilih baris D-265): tanpa tombol ubah/hapus.
-    $page = alfPage();
-    expect(alfRowIds($page))->toBe(array_map(fn (Activity $log) => $log->id, [
-        $logs['file'], $logs['move'], $logs['identity'], $logs['medical'], $logs['cancel'], $logs['tooth'], $logs['consent'], $logs['login'], $logs['guest'],
-    ]))->and($page->script('() => [...new Set([...document.querySelectorAll(\'[data-test="audit-log-table"] tbody button\')].map((b) => b.textContent.trim()))]'))->toBe(['Detail']);
-});
-
-it('OPS-05, D-219 a, D-287, D-291, D-292: bar atas — kolom cari "Pengguna" (label sr-only, tanpa tombol Cari), "Jenis log: Semua", tombol "Tanggal: Semua tanggal"; tanpa "Hapus filter"', function () {
-    alfFixtures();
-
-    alfPage()
-        ->assertScript('document.querySelector(\'label[for="audit-log-causer"]\').textContent', 'Pengguna')
-        ->assertScript('document.querySelector(\'label[for="audit-log-causer"]\').classList.contains("sr-only")', true)
-        ->assertAttribute('#audit-log-causer', 'placeholder', 'Nama pengguna')
-        ->assertAttribute('#audit-log-causer', 'type', 'search')
-        ->assertCount('[data-test="audit-log-filters"] form[role="search"] button', 0)
-        ->assertSeeIn('#audit-log-name', 'Jenis log: Semua')
-        ->assertAttribute('#audit-log-name', 'aria-label', 'Jenis log')
-        ->assertSeeIn('#audit-log-date', 'Tanggal: Semua tanggal')
-        ->assertDontSee('Tanggal mulai')
-        ->assertDontSee('Tanggal akhir')
-        ->assertDontSee('Hapus filter');
-});
-
-it('OPS-05, D-218, D-219 a, D-288, D-291: filter jenis log langsung mengubah URL dan daftar; "Semua jenis log" menghapusnya', function () {
-    $logs = alfFixtures();
-
-    $page = alfPage();
-    alfPickLogName($page, 'Akun & login')
-        ->assertQueryStringHas('log_name', 'auth')
-        ->assertSeeIn('#audit-log-name', 'Jenis log: Akun & login')
-        ->assertSeeIn(ALF_RANGE, '1–2 dari 2')
-        ->assertPresent("@audit-log-{$logs['login']->id}")
-        ->assertPresent("@audit-log-{$logs['guest']->id}")
-        ->assertMissing("@audit-log-{$logs['consent']->id}");
-    expect(alfRowIds($page))->toBe([$logs['login']->id, $logs['guest']->id]);
-
-    alfPickLogName($page, 'Semua jenis log')
-        ->assertQueryStringMissing('log_name')
-        ->assertSeeIn('#audit-log-name', 'Jenis log: Semua')
-        ->assertSeeIn(ALF_RANGE, '1–9 dari 9');
-});
 
 it('OPS-05, D-218, D-219 a, D-287, D-288: cari nama pengguna (otomatis setelah mengetik atau Enter) mengubah URL dan daftar, ikut membawa jenis log; kosong menampilkan kalimat di dalam tabel', function () {
     $logs = alfFixtures();
@@ -196,156 +133,6 @@ it('OPS-05, D-218, D-219 a, D-287, D-288: cari nama pengguna (otomatis setelah m
         ->assertSeeIn(ALF_RANGE, '0 dari 0')
         ->assertScript('document.querySelectorAll(`[data-test="audit-log-table"] tbody tr`).length', 1)
         ->assertNoJavaScriptErrors();
-});
-
-it('OPS-05, D-218, D-219 a, D-292: rentang tanggal lewat kalender popover — tanggal pertama memberi bantuan tanpa mengirim, dua tanggal (dibalik otomatis) menerapkan rentang, tanggal sama dua kali = satu hari, "Hapus tanggal" menghapus; galat server di bawah tombol', function () {
-    $logs = alfFixtures();
-
-    // Kalender dibuka pada bulan rentang yang berlaku: halaman dibuka dengan rentang 14 Nov (tujuh log 14 Nov WIB).
-    $page = alfPage(query: '?date_from=2026-11-14&date_to=2026-11-14')
-        ->assertSeeIn('#audit-log-date', 'Tanggal: 14 Nov 2026')
-        ->assertSeeIn(ALF_RANGE, '1–7 dari 7');
-
-    // Tanggal pertama saja: kalimat bantuan, belum ada kiriman.
-    alfPickDay($page->click('#audit-log-date'), '2026-11-13')
-        ->assertSeeIn(ALF_DATE_POPOVER, 'Pilih tanggal akhir, atau klik tanggal yang sama untuk satu hari.')
-        ->assertQueryStringHas('date_from', '2026-11-14')
-        ->assertSeeIn(ALF_RANGE, '1–7 dari 7');
-
-    // Tanggal kedua lebih awal: urutan dibalik otomatis, rentang 12–13 Nov langsung berlaku dan popover menutup.
-    alfPickDay($page, '2026-11-12')
-        ->assertQueryStringHas('date_from', '2026-11-12')
-        ->assertQueryStringHas('date_to', '2026-11-13')
-        ->assertMissing(ALF_DATE_POPOVER)
-        ->assertSeeIn('#audit-log-date', 'Tanggal: 12 Nov – 13 Nov 2026')
-        ->assertSeeIn(ALF_RANGE, '1–2 dari 2');
-    expect(alfRowIds($page))->toBe([$logs['login']->id, $logs['guest']->id]);
-
-    // Hari kalender zona klinik: 13 Nov saja (klik tanggal yang sama dua kali) = hanya login 13 Nov 12.00 WIB.
-    alfPickDay(alfPickDay($page->click('#audit-log-date'), '2026-11-13'), '2026-11-13')
-        ->assertQueryStringHas('date_from', '2026-11-13')
-        ->assertQueryStringHas('date_to', '2026-11-13')
-        ->assertSeeIn('#audit-log-date', 'Tanggal: 13 Nov 2026')
-        ->assertSeeIn(ALF_RANGE, '1–1 dari 1');
-
-    // "Hapus tanggal" menghapus rentang.
-    $page->click('#audit-log-date')->click(ALF_DATE_POPOVER.' button:has-text("Hapus tanggal")')
-        ->assertQueryStringMissing('date_from')
-        ->assertQueryStringMissing('date_to')
-        ->assertSeeIn('#audit-log-date', 'Tanggal: Semua tanggal')
-        ->assertSeeIn(ALF_RANGE, '1–9 dari 9');
-
-    // Tanggal akhir sebelum mulai (hanya lewat URL; kalender membalik urutan): galat 422 server di bawah tombol rentang.
-    $page->navigate('/admin/audit-log?date_from=2026-11-13&date_to=2026-11-12')
-        ->assertSeeIn('#audit-log-date-error', 'Tanggal akhir harus berupa tanggal setelah atau sama dengan')
-        ->assertAttribute('#audit-log-date', 'aria-invalid', 'true')
-        ->assertAttribute('#audit-log-date', 'aria-describedby', 'audit-log-date-error');
-});
-
-it('OPS-05, D-218, D-219 a, D-286, D-294: paginasi bawaan 10 per halaman dengan rentang di baris bawah, tombol paginasi, dan filter ikut terbawa', function () {
-    $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    test()->actingAs($admin);
-
-    foreach (range(1, 25) as $number) {
-        alfRow('schedules', 'update_session', ['doctor_id' => $number], $admin, 'App\Models\AppointmentSession', $number, sprintf('2026-11-01 %02d:00:00', $number % 24));
-    }
-    alfRow('auth', 'login', ['result' => 'success'], null, null, null, '2026-10-01 00:00:00');
-
-    $page = alfPage();
-    $page->assertSeeIn(ALF_RANGE, '1–10 dari 26')
-        ->assertAttribute(ALF_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '')
-        ->click(ALF_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
-        ->assertQueryStringHas('page', '2')
-        ->assertSeeIn(ALF_RANGE, '11–20 dari 26')
-        ->click(ALF_PAGINATION.' button[aria-label="Ke halaman terakhir"]')
-        ->assertQueryStringHas('page', '3')
-        ->assertSeeIn(ALF_RANGE, '21–26 dari 26')
-        ->assertAttribute(ALF_PAGINATION.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '');
-    expect(alfRowIds($page))->toHaveCount(6);
-
-    $page->click(ALF_PAGINATION.' button[aria-label="Ke halaman pertama"]')->assertSeeIn(ALF_RANGE, '1–10 dari 26');
-    expect(alfRowIds($page))->toHaveCount(10);
-
-    alfPickLogName($page, 'Jadwal & sesi')
-        ->assertQueryStringHas('log_name', 'schedules')
-        ->assertSeeIn(ALF_RANGE, '1–10 dari 25')
-        ->click(ALF_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
-        ->assertQueryStringHas('log_name', 'schedules')
-        ->assertQueryStringHas('page', '2')
-        ->assertSeeIn(ALF_RANGE, '11–20 dari 25');
-});
-
-it('OPS-05, D-219 b: sheet log non-klinis memuat waktu zona, pengguna, objek, Keterangan, serta Sebelum dan Sesudah berlabel', function () {
-    $logs = alfFixtures();
-
-    $page = alfPage();
-    alfOpenSheet($page, $logs['tooth'])
-        ->assertSeeIn('@audit-log-sheet', 'Ubah kondisi gigi')
-        ->assertSeeIn('[data-test="audit-log-sheet"] [data-slot="sheet-description"]', 'Kondisi gigi')
-        ->assertSeeIn('@audit-log-sheet', '14 Nov 2026, 09.00 WIB')
-        ->assertSeeIn('@audit-log-sheet', 'Rina Superadmin')
-        ->assertSeeIn('@audit-log-sheet', 'Kondisi gigi #5')
-        ->assertSeeIn('@audit-log-info', 'Keterangan')
-        ->assertSeeIn('@audit-log-info', 'Kode')
-        ->assertSeeIn('@audit-log-info', 'C01')
-        ->assertSeeIn('@audit-log-before', 'Sebelum')
-        ->assertSeeIn('@audit-log-before', 'Karies')
-        ->assertSeeIn('@audit-log-before', 'Aktif')
-        ->assertSeeIn('@audit-log-before', 'Ya')
-        ->assertSeeIn('@audit-log-before', 'Simbol')
-        ->assertSeeIn('@audit-log-before', '—')
-        ->assertSeeIn('@audit-log-after', 'Sesudah')
-        ->assertSeeIn('@audit-log-after', 'Karies dalam')
-        ->assertSeeIn('@audit-log-after', 'Tidak')
-        ->assertMissing('@audit-log-restricted-note')
-        // Kunci rahasia (`password`) disaring server: tidak tampil walau ada di log.
-        ->assertDontSee('PASSWORD-RAHASIA')
-        // Read-only: tanpa tombol selain Tutup, dan tanpa isian.
-        ->assertScript('[...document.querySelectorAll(\'[data-test="audit-log-sheet"] button\')].map((b) => b.textContent.trim()).join(",")', 'Tutup')
-        ->assertScript('document.querySelectorAll(\'[data-test="audit-log-sheet"] input, [data-test="audit-log-sheet"] textarea\').length', 0);
-    $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
-
-    // Log tanpa pelaku: "Tanpa pengguna (tamu)" dan tanpa objek "—"; info berisi hasil gagal apa adanya.
-    alfOpenSheet($page, $logs['guest'])
-        ->assertSeeIn('@audit-log-sheet', 'Tanpa pengguna (tamu)')
-        ->assertSeeIn('@audit-log-info', 'failed')
-        ->assertSeeIn('@audit-log-info', 'phone_password');
-});
-
-it('OPS-05, D-218 K2/K3, D-219 b: teks alasan tampil di sheet (pembatalan dan pindah akun)', function () {
-    $logs = alfFixtures();
-
-    $page = alfPage();
-    alfOpenSheet($page, $logs['cancel'])
-        ->assertSeeIn('@audit-log-sheet', 'Batalkan pendaftaran')
-        ->assertSeeIn('@audit-log-info', 'Alasan pembatalan')
-        ->assertSeeIn('@audit-log-info', 'Pasien sakit demam tinggi')
-        ->assertSeeIn('@audit-log-before', 'registered')
-        ->assertSeeIn('@audit-log-after', 'cancelled');
-    $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
-
-    alfOpenSheet($page, $logs['move'])
-        ->assertSeeIn('@audit-log-info', 'Alasan')
-        ->assertSeeIn('@audit-log-info', 'Pindah ke akun suami');
-});
-
-it('NFR-15, D-218 K1/K6, D-219 b: log medical-records menampilkan catatan dan nama field berubah, tanpa nilai klinis di DOM', function () {
-    $logs = alfFixtures();
-
-    $page = alfPage();
-    alfOpenSheet($page, $logs['medical'])
-        ->assertSeeIn('@audit-log-sheet', 'Ubah catatan medis')
-        ->assertSeeIn('@audit-log-sheet', 'Drg. Klinis')
-        ->assertSeeIn('@audit-log-restricted-note', 'Isi klinis tetap butuh izin eksplisit.')
-        ->assertSeeIn('@audit-log-changed-fields', 'Bagian yang berubah')
-        ->assertSeeIn('@audit-log-changed-fields', 'diagnosis')
-        ->assertSeeIn('@audit-log-changed-fields', 'summary')
-        ->assertSeeIn('@audit-log-info', 'Versi')
-        ->assertMissing('@audit-log-before')
-        ->assertMissing('@audit-log-after')
-        ->assertDontSee('DIAGNOSIS-RAHASIA-LAMA')
-        ->assertDontSee('DIAGNOSIS-RAHASIA-BARU')
-        ->assertDontSee('RINGKASAN-RAHASIA');
 });
 
 it('NFR-15, D-218 K4/K5, D-219 b: identitas pasien dan nama berkas asli tidak pernah ada di DOM; hanya nama field/metadata', function () {
@@ -450,62 +237,43 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scro
             expect($sheet['width'])->toBeGreaterThanOrEqual($width - 1, "lebar {$width} sheet")
                 ->and($sheet['height'])->toBeGreaterThanOrEqual(899, "lebar {$width} sheet");
         }
-
-        $page->screenshot(filename: "mt-t8-4-01b-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
 });
 
-it('OPS-05, design/03 §2.1, D-219, D-262: grup Administrasi memuat Audit log sebagai item tingkat atas terakhir (sesudah Pengaturan sistem beserta anaknya), aktif di halamannya', function () {
-    alfFixtures();
+/**
+ * [D-402] SATU kasus lintas peran sebagai bukti ujung-ke-ujung menu Administrasi di layar (pilihan koordinator 5 Des 2026,
+ * butir (b): menggantikan 33 kasus menu-per-peran di tujuh berkas Browser). Rantai per mata rantai tetap dibuktikan
+ * `RoleAndPermissionSeederTest` (peran → izin), `SharedPropsTest` dan `AdminWithoutBranchGateTest` (izin → props, Admin tanpa
+ * cabang mendapat izin kosong, D-244 (3)), serta `app-sidebar*.test.tsx` (izin → menu). Induk yang tertutup dibuka dulu (D-262);
+ * urutan superadmin = design/03 §2.1.
+ */
+it('ACCESS-08, ACCESS-09, design/03 §2.1, D-262, D-244 (3): menu Administrasi per peran — pasien tanpa; asisten dan dokter hanya Audit log; Admin cabang Pengguna, Cabang, Dokter, Audit log; Admin tanpa cabang berizin eksplisit tanpa; Superadmin delapan item berurut', function () {
+    $doctor = Doctor::factory()->create();
+    $branch = Branch::factory()->create();
+    $unfold = '() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())';
+    $collect = '() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))';
+    $adminWithoutBranch = User::factory()->withCurrentConsent()->create()->assignRole('admin');
+    $adminWithoutBranch->givePermissionTo(['settings.manage', 'consent-texts.manage', 'whatsapp.manage']);
 
-    alfPage()
-        ->assertSeeIn(ALF_SIDEBAR, 'Administrasi')
-        ->assertSeeIn(ALF_NAV, 'Audit log')
-        ->assertCount(ALF_NAV, 1)
-        ->assertAttribute(ALF_NAV, 'href', '/admin/audit-log')
-        ->assertAttribute(ALF_ACTIVE_NAV, 'data-test', 'nav-admin-audit-log');
+    $cases = [
+        'pasien' => [User::factory()->withCurrentConsent()->create()->assignRole('patient'), []],
+        'asisten' => [User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create()->assignRole('assistant'), ['nav-admin-audit-log']],
+        'dokter' => [User::factory()->doctor()->withCurrentConsent()->create(), ['nav-admin-audit-log']],
+        'admin cabang' => [User::factory()->withCurrentConsent()->adminOf($branch)->create(), ['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-audit-log']],
+        'admin tanpa cabang berizin eksplisit' => [$adminWithoutBranch, []],
+        'superadmin' => [User::factory()->withCurrentConsent()->create()->assignRole('superadmin'), ['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']],
+    ];
 
-    // D-262 [lama: urutan datar ..., nav-admin-audit-log, nav-admin-whatsapp — diubah atas izin D-254 c]: Dokter anak Cabang;
-    // Kondisi gigi, Teks persetujuan, WhatsApp anak Pengaturan sistem; Audit log item tingkat atas terakhir. Induk yang tertutup dibuka dulu.
-    $adminPage = visit('/admin/audit-log')->resize(1440, 900)->refresh();
-    $adminPage->script('() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())');
-    $order = $adminPage->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']);
-});
+    foreach ($cases as $label => [$user, $expected]) {
+        test()->actingAs($user);
+        $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-it('OPS-05: menu Audit log di sidebar membuka daftar log', function () {
-    alfFixtures();
-
-    visit('/dashboard')->resize(1440, 900)->refresh()
-        ->click(ALF_NAV)
-        ->assertPathIs('/admin/audit-log')
-        ->assertNoJavaScriptErrors();
-});
-
-it('ACCESS-09, D-219: menu Audit log tampil hanya bila izin audit-log.view dimiliki', function (string $role, bool $explicitPermission, bool $visible) {
-    $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole($role);
-
-    if ($explicitPermission) {
-        $user->givePermissionTo('audit-log.view');
+        // Menu sudah dirender sebelum dibaca (untuk peran tanpa item Administrasi, daftar kosong sudah benar sejak awal).
+        $page->assertPresent('[data-sidebar="sidebar"] [data-test^="nav-"]');
+        // Membuka induk dan membaca ada di satu ekspresi yang diulang `assertScript`: React merender ulang setelah klik, jadi
+        // pembacaan berikutnya melihat anak yang baru muncul. Aman diulang: hanya induk yang masih tertutup yang diklik. Label peran
+        // ikut di nilai agar pesan gagal menyebut perannya.
+        $page->assertScript('() => { ('.$unfold.')(); return "'.$label.': " + JSON.stringify(('.$collect.')()); }', $label.': '.json_encode($expected));
     }
-
-    $this->actingAs($user);
-    $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    if ($visible) {
-        // D-262 [lama: assertSeeIn judul "Administrasi" — dihapus atas izin D-254 c]: grup berisi satu item tanpa judul.
-        $page->assertSeeIn(ALF_NAV, 'Audit log');
-    } else {
-        $page->assertMissing(ALF_NAV);
-    }
-})->with([
-    'pasien' => ['patient', false, false],
-    // D-250: dokter dan asisten memegang audit-log.view lewat role, jadi menu tampil (halaman dan kalimat lingkup: MT-T11.8-02).
-    'dokter' => ['doctor', false, true],
-    'asisten' => ['assistant', false, true],
-    'admin tanpa izin' => ['admin', false, false],
-    // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
-    'admin berizin eksplisit' => ['admin', true, false],
-]);
+});

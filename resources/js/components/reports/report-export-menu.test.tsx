@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import {
@@ -79,5 +79,35 @@ describe('ReportExportMenu (design/06 §4, design/07 §2)', () => {
         expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
         expect(trigger.getAttribute('data-test')).toBe('report-export');
+    });
+
+    // Dipindah dari Browser (D-402): REPORT-06, design/07 §2, D-211 — teks baku tiga item, tautan biasa dengan atribut download
+    // (bukan kunjungan Inertia), tanpa teks "Download", dan href = filter terpakai + format. Pembukaan menu lewat papan ketik.
+    it('menu terbuka berisi tiga tautan unduh berteks baku, ber-download, dengan href = exportUrl filter terpakai', () => {
+        render(<ReportExportMenu filters={FILTERS} manualRange={false} />);
+        const trigger = screen.getByRole('button', { name: 'Ekspor' });
+
+        fireEvent.keyDown(trigger, { key: 'Enter' });
+
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        const items = screen.getAllByRole('menuitem');
+
+        expect(items.map((item) => item.textContent?.trim())).toEqual([
+            'Ekspor PDF',
+            'Ekspor Excel (XLSX)',
+            'Ekspor CSV',
+        ]);
+        expect(
+            items.map((item) => [
+                item.getAttribute('data-test'),
+                item.hasAttribute('download'),
+                item.getAttribute('href'),
+            ]),
+        ).toEqual([
+            ['report-export-pdf', true, exportUrl(FILTERS, false, 'pdf')],
+            ['report-export-xlsx', true, exportUrl(FILTERS, false, 'xlsx')],
+            ['report-export-csv', true, exportUrl(FILTERS, false, 'csv')],
+        ]);
+        expect(document.body.textContent).not.toContain('Download');
     });
 });

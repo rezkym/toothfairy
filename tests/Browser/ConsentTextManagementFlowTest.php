@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Consent;
 use App\Models\ConsentText;
 use App\Models\User;
 
@@ -8,7 +7,10 @@ use App\Models\User;
  * OPS-09, TC-53 (tampilan), D-216 (kontrak), D-217 (tampilan); halaman `admin/consent-texts/{index,show}` (design/06 §5),
  * tabel/daftar design/04 §7.1 + design/03 §6, form design/04 §2.1, dialog design/04 §8.1, badge design/04 §5, fokus D-114,
  * menu design/03 §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi
- * terhitung, keyboard, perilaku setelah aktivasi (pelaku diarahkan ke /consent).
+ * terhitung, keyboard, perilaku setelah aktivasi (pelaku diarahkan ke /consent). [D-402] Isi halaman (judul, h1, kolom, meta,
+ * badge, Simpan/Aktifkan bergantung perubahan), galat validasi, rollback, dan menu dipindah ke Vitest
+ * (`pages/admin/consent-texts/*`, `consent-text-*`, `app-sidebar*`) dan Feature `ConsentTextManagementTest`; menu per peran
+ * ada di test menu gabungan.
  */
 /**
  * Tepi layar → isi di ponsel (<768px), per sisi [D-252, D-257]: jarak lembar inset `px-2` (8px, `layouts/app/app-sidebar-layout.tsx`)
@@ -17,11 +19,6 @@ use App\Models\User;
 const CONSENT_PHONE_INSET = 8;
 
 const CONSENT_PHONE_SHEET_PADDING = 16;
-
-const CONSENT_SIDEBAR = '[data-sidebar="sidebar"]';
-const CONSENT_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-consent-texts"]';
-// D-262 [lama: [data-sidebar="menu-button"] — diubah atas izin D-254 c]: Teks persetujuan kini anak, bertombol menu-sub-button.
-const CONSENT_ACTIVE_NAV = '[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]';
 
 /**
  * Tiga versi: v1 lama (pernah terbit, nonaktif), v2 aktif (terbit), v3 draf (belum pernah aktif). Admin = Superadmin yang
@@ -49,11 +46,6 @@ function consentFixtures(): array
     return compact('v1', 'v2', 'v3', 'admin');
 }
 
-function consentIndexPage(int $width = 1440): mixed
-{
-    return visit('/admin/consent-texts')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-}
-
 function consentShowPage(ConsentText $text, int $width = 1440): mixed
 {
     return visit('/admin/consent-texts/'.$text->id)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
@@ -63,64 +55,6 @@ function consentHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
-
-it('OPS-09, D-217 a: h1, judul halaman, tombol utama, kolom, dan isi baris daftar versi urut terbesar dulu', function () {
-    ['v1' => $v1, 'v2' => $v2, 'v3' => $v3] = consentFixtures();
-
-    consentIndexPage()
-        ->assertTitleContains('Teks persetujuan')
-        ->assertScript('document.querySelector("main h1").textContent', 'Teks persetujuan')
-        ->assertSeeIn('@new-consent-text-button', 'Buat versi baru')
-        ->assertSee('Hanya satu versi yang aktif. Versi yang sudah tersimpan tidak dapat diubah; perubahan disimpan sebagai versi baru.')
-        ->assertSeeIn('[data-test="consent-text-table"] thead', 'Versi')
-        ->assertSeeIn('[data-test="consent-text-table"] thead', 'Judul')
-        ->assertSeeIn('[data-test="consent-text-table"] thead', 'Dibuat')
-        ->assertSeeIn('[data-test="consent-text-table"] thead', 'Diterbitkan')
-        ->assertSeeIn('[data-test="consent-text-table"] thead', 'Status')
-        ->assertSeeIn("@consent-text-{$v2->id}", 'Versi 2')
-        ->assertSeeIn("@consent-text-{$v2->id}", 'Judul Versi Dua')
-        ->assertSeeIn("@consent-text-{$v2->id}", '6 Nov 2026, 09.00')
-        ->assertSeeIn("@consent-text-{$v2->id}", '7 Nov 2026, 09.00')
-        ->assertSeeIn("[data-test=\"consent-text-{$v2->id}\"] [data-slot=\"badge\"]", 'Aktif')
-        ->assertSeeIn("[data-test=\"consent-text-{$v1->id}\"] [data-slot=\"badge\"]", 'Nonaktif')
-        ->assertSeeIn("[data-test=\"consent-text-{$v3->id}\"] [data-slot=\"badge\"]", 'Nonaktif')
-        ->assertAttribute("@open-consent-text-{$v1->id}", 'aria-label', 'Buka versi 1')
-        ->assertAttribute("@open-consent-text-{$v1->id}", 'href', "/admin/consent-texts/{$v1->id}")
-        ->assertDontSee('Belum ada versi teks persetujuan.')
-        ->assertScript('[...document.querySelectorAll(\'[data-test="consent-text-table"] tbody tr\')].map((row) => row.dataset.test).join(",")', "consent-text-{$v3->id},consent-text-{$v2->id},consent-text-{$v1->id}");
-
-    // Draf yang belum pernah terbit: tanggal diterbitkan "—" (abu), bukan kosong; versi aktif tidak "—".
-    $page = visit('/admin/consent-texts')->resize(1440, 900)->refresh();
-    expect($page->script("() => (document.querySelector('[data-test=\"consent-text-{$v3->id}\"]').textContent.match(/—/g) || []).length"))->toBe(1)
-        ->and($page->script("() => (document.querySelector('[data-test=\"consent-text-{$v2->id}\"]').textContent.match(/—/g) || []).length"))->toBe(0);
-});
-
-it('OPS-09, D-217 b: "Buat versi baru" membuka versi aktif dengan editor dan pratinjau terisi, tanpa tombol Aktifkan', function () {
-    ['v2' => $v2] = consentFixtures();
-
-    consentIndexPage()
-        ->click('@new-consent-text-button')
-        ->assertPathIs("/admin/consent-texts/{$v2->id}")
-        ->assertTitleContains('Teks persetujuan versi 2')
-        ->assertScript('document.querySelector("main h1").textContent', 'Teks persetujuan versi 2')
-        ->assertSeeIn('[data-test="consent-text-header"] [data-slot="badge"]', 'Aktif')
-        ->assertSeeIn('@consent-text-meta', 'Dibuat 6 Nov 2026, 09.00')
-        ->assertSeeIn('@consent-text-meta', 'Diterbitkan 7 Nov 2026, 09.00')
-        ->assertSee('Versi yang sudah tersimpan tidak dapat diubah. Perubahan di bawah disimpan sebagai versi baru dan berlaku setelah Anda mengaktifkannya.')
-        ->assertValue('#title', 'Judul Versi Dua')
-        ->assertValue('#body', "Isi **versi dua**.\n\n1. Butir satu\n2. Butir dua")
-        ->assertSeeIn('label[for="title"]', 'Judul')
-        ->assertSeeIn('label[for="body"]', 'Isi teks')
-        ->assertSee('Format sederhana: pisahkan paragraf dengan baris kosong, awali baris dengan 1. untuk daftar bernomor, dan tulis **tebal** dengan dua tanda bintang.')
-        ->assertSeeIn('@consent-preview-title', 'Judul Versi Dua')
-        ->assertSeeIn('@consent-text-preview', 'Pratinjau')
-        ->assertSeeIn('@consent-text-preview', 'Versi baru')
-        ->assertSeeIn('@consent-preview-body', 'Isi versi dua.')
-        ->assertSeeIn('@save-consent-text-button', 'Simpan sebagai versi baru')
-        ->assertAttribute('@save-consent-text-button', 'disabled', '')
-        ->assertSee('Ubah judul atau isi untuk menyimpan versi baru.')
-        ->assertMissing('@activate-consent-text-button');
-});
 
 it('OPS-09, D-59, D-217 b: pratinjau berubah saat mengetik dan memakai format halaman pasien; HTML mentah tidak dijalankan', function () {
     ['v2' => $v2] = consentFixtures();
@@ -173,48 +107,6 @@ it('OPS-09, D-216, D-217: simpan membuat versi baru nonaktif, toast, pindah ke d
         ->assertAttributeMissing('@activate-consent-text-button', 'disabled');
 });
 
-it('OPS-09, design/04 §2.1, D-217: galat validasi di bawah field dengan aria-describedby dan fokus ke field galat pertama', function () {
-    ['v2' => $v2] = consentFixtures();
-
-    consentShowPage($v2)
-        ->fill('#title', '')
-        ->fill('#body', '')
-        ->press('@save-consent-text-button')
-        ->assertSeeIn('#title-error', 'Judul wajib diisi.')
-        ->assertSeeIn('#body-error', 'Isi teks wajib diisi.')
-        ->assertAttribute('#title', 'aria-invalid', 'true')
-        ->assertAttribute('#title', 'aria-describedby', 'title-error')
-        ->assertAttribute('#body', 'aria-describedby', 'body-error')
-        ->assertScript('document.activeElement.id', 'title')
-        ->fill('#title', 'Judul Sah')
-        ->fill('#body', str_repeat('a', 20001))
-        ->press('@save-consent-text-button')
-        ->assertSeeIn('#body-error', 'Isi teks tidak boleh lebih dari 20000 karakter.')
-        ->assertScript('document.activeElement.id', 'body')
-        ->assertPresent('@consent-text-preview')
-        ->assertNoJavaScriptErrors();
-
-    expect(ConsentText::query()->count())->toBe(3);
-});
-
-it('OPS-09, D-217 b: Aktifkan dinonaktifkan dengan alasan saat editor berubah dan hidup lagi saat kembali sama; Simpan sebaliknya', function () {
-    ['v3' => $v3] = consentFixtures();
-
-    consentShowPage($v3)
-        ->assertAttributeMissing('@activate-consent-text-button', 'disabled')
-        ->assertDontSee('Simpan perubahan sebagai versi baru dahulu.')
-        ->assertSee('Ubah judul atau isi untuk menyimpan versi baru.')
-        ->fill('#body', $v3->body.' tambahan')
-        ->assertAttribute('@activate-consent-text-button', 'disabled', '')
-        ->assertSee('Simpan perubahan sebagai versi baru dahulu. Yang diaktifkan hanya versi yang sudah tersimpan.')
-        ->assertAttributeMissing('@save-consent-text-button', 'disabled')
-        ->assertDontSee('Ubah judul atau isi untuk menyimpan versi baru.')
-        ->fill('#body', $v3->body)
-        ->assertAttributeMissing('@activate-consent-text-button', 'disabled')
-        ->assertAttribute('@save-consent-text-button', 'disabled', '')
-        ->assertSee('Ubah judul atau isi untuk menyimpan versi baru.');
-});
-
 it('OPS-09, TC-53, D-217 c: dialog Aktifkan berisi kalimat design/06, fokus awal Kembali, Esc mengembalikan fokus; konfirmasi mengganti versi aktif dan pelaku diminta setuju ulang', function () {
     ['v2' => $v2, 'v3' => $v3, 'admin' => $admin] = consentFixtures();
 
@@ -239,27 +131,6 @@ it('OPS-09, TC-53, D-217 c: dialog Aktifkan berisi kalimat design/06, fokus awal
     expect($v3->refresh()->is_active)->toBeTrue()->and($v3->published_by_user_id)->toBe($admin->id)
         ->and($v3->published_at)->not->toBeNull()->and($v2->refresh()->is_active)->toBeFalse()
         ->and(ConsentText::query()->where('is_active', true)->count())->toBe(1);
-});
-
-it('OPS-09, D-216, D-217: rollback — versi lama dapat diaktifkan kembali; pelaku yang sudah menyetujuinya tetap di daftar dengan toast server', function () {
-    ['v1' => $v1, 'v2' => $v2, 'admin' => $admin] = consentFixtures();
-    Consent::factory()->create(['user_id' => $admin->id, 'consent_text_id' => $v1->id]);
-
-    consentShowPage($v1)
-        ->assertSeeIn('[data-test="consent-text-header"] [data-slot="badge"]', 'Nonaktif')
-        ->click('@activate-consent-text-button')
-        ->assertSeeIn('[role="dialog"]', 'Aktifkan versi 1 teks persetujuan?')
-        ->assertSeeIn('[role="dialog"]', 'Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.')
-        ->assertDontSee('Anda juga akan diminta menyetujui ulang segera setelah ini.')
-        ->assertScript('document.activeElement.dataset.test', 'cancel-activate-button')
-        ->press('@confirm-activate-button')
-        ->assertPathIs('/admin/consent-texts')
-        ->assertSee('Versi 1 teks persetujuan diaktifkan. Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya.')
-        ->assertSeeIn("[data-test=\"consent-text-{$v1->id}\"] [data-slot=\"badge\"]", 'Aktif')
-        ->assertSeeIn("[data-test=\"consent-text-{$v2->id}\"] [data-slot=\"badge\"]", 'Nonaktif')
-        ->assertNoJavaScriptErrors();
-
-    expect($v1->refresh()->is_active)->toBeTrue()->and($v2->refresh()->is_active)->toBeFalse();
 });
 
 it('08-testing §5A, D-114: keyboard — Tab dari Judul ke Isi teks lalu Simpan, Enter menyimpan; Enter membuka dialog; cincin fokus', function () {
@@ -391,60 +262,3 @@ it('NFR-01, D-220 (2), D-223: dialog rollback (versi pernah terbit) muat di 390/
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
 });
-
-it('OPS-09, design/03 §2.1, D-217: grup Administrasi memuat Teks persetujuan sesudah Kondisi gigi dan sebelum WhatsApp, aktif di daftar dan detail', function () {
-    ['v2' => $v2] = consentFixtures();
-
-    consentIndexPage()
-        ->assertSeeIn(CONSENT_SIDEBAR, 'Administrasi')
-        ->assertSeeIn(CONSENT_NAV, 'Teks persetujuan')
-        ->assertCount(CONSENT_NAV, 1)
-        ->assertAttribute(CONSENT_NAV, 'href', '/admin/consent-texts')
-        ->assertAttribute(CONSENT_ACTIVE_NAV, 'data-test', 'nav-admin-consent-texts')
-        ->assertSeeIn(CONSENT_SIDEBAR, 'Audit log');
-
-    // D-262 [lama: urutan datar ..., nav-admin-audit-log, nav-admin-whatsapp — diubah atas izin D-254 c]: Dokter anak Cabang;
-    // Kondisi gigi, Teks persetujuan, WhatsApp anak Pengaturan sistem; Audit log item tingkat atas terakhir. Induk yang tertutup dibuka dulu.
-    $adminPage = visit('/admin/consent-texts')->resize(1440, 900)->refresh();
-    $adminPage->script('() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())');
-    $order = $adminPage->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']);
-
-    consentShowPage($v2)->assertAttribute(CONSENT_ACTIVE_NAV, 'data-test', 'nav-admin-consent-texts');
-});
-
-it('OPS-09: menu Teks persetujuan di sidebar membuka daftar versi', function () {
-    consentFixtures();
-
-    visit('/dashboard')->resize(1440, 900)->refresh()
-        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
-        ->click('[data-sidebar="sidebar"] [data-test="nav-admin-settings-toggle"]')
-        ->click(CONSENT_NAV)
-        ->assertPathIs('/admin/consent-texts')
-        ->assertNoJavaScriptErrors();
-});
-
-it('ACCESS-09, D-217: menu Teks persetujuan tampil hanya bila izin consent-texts.manage dimiliki', function (string $role, bool $explicitPermission, bool $visible) {
-    ConsentText::factory()->create(['version' => 1, 'is_active' => true]);
-    $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole($role);
-
-    if ($explicitPermission) {
-        $user->givePermissionTo('consent-texts.manage');
-    }
-
-    $this->actingAs($user);
-    $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    if ($visible) {
-        $page->assertSeeIn(CONSENT_NAV, 'Teks persetujuan')->assertSeeIn(CONSENT_SIDEBAR, 'Administrasi');
-    } else {
-        $page->assertMissing(CONSENT_NAV);
-    }
-})->with([
-    'pasien' => ['patient', false, false],
-    'dokter' => ['doctor', false, false],
-    'admin tanpa izin' => ['admin', false, false],
-    // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
-    'admin berizin eksplisit' => ['admin', true, false],
-]);

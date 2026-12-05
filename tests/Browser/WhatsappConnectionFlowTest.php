@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\WhatsappDeliveryState;
-use App\Models\OtpChallenge;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
 use Illuminate\Http\Client\Request;
@@ -13,13 +12,13 @@ use Illuminate\Support\Facades\Http;
  * 03-system-design §2.2, teks D-203): status koneksi + "Diperiksa pada", QR + langkah saat perlu pairing, alert galat
  * in-place (aturan emas #8), tabel pengiriman, "Muat ulang" (router.reload, tanpa polling), "Pairing ulang" → dialog
  * konfirmasi (design/04 §8.1) → POST → toast (design/04 §9), menu design/03 §2.1, fokus design/07 §5 + D-114, K1 D-111.
- * Isi per state/tone sudah dibuktikan Vitest komponen; di sini hanya alur ujung-ke-ujung, keyboard, dan tata letak.
+ * Isi per state/tone sudah dibuktikan Vitest komponen; [D-402] isi halaman keadaan Terhubung (judul, h1, badge, "Diperiksa pada",
+ * tabel pengiriman, tanpa tombol utama) kini di `pages/admin/whatsapp.test.tsx`; di sini hanya alur ujung-ke-ujung, keyboard, dan tata letak.
  */
 const WA_FLOW_URL = 'http://whatsapp.test:3001';
 const WA_FLOW_QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const WA_FLOW_CARD = '[data-test="whatsapp-status-card"]';
 const WA_FLOW_DIALOG = '[data-test="pairing-reset-dialog"]';
-const WA_FLOW_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-whatsapp"]';
 
 beforeEach(function () {
     config(['services.whatsapp.url' => WA_FLOW_URL, 'services.whatsapp.secret' => 'rahasia-uji-browser-whatsapp']);
@@ -52,28 +51,6 @@ function waFlowResetRequests(): int
 {
     return Http::recorded(fn (Request $request) => $request->url() === WA_FLOW_URL.'/internal/pairing/reset')->count();
 }
-
-it('OPS-02, OPS-04, D-202, D-203: terhubung — judul, h1, badge, diperiksa pada zona klinik, tabel pengiriman, menu aktif', function () {
-    WhatsappDeliveryAttempt::factory()->create([
-        'otp_challenge_id' => OtpChallenge::factory()->create(['phone' => '6281234567890'])->id,
-        'attempt_number' => 2, 'delivery_state' => WhatsappDeliveryState::AcceptedByClient,
-        'created_at' => '2026-11-13 09:50:00',
-    ]);
-
-    waFlowPage()
-        ->assertTitleContains('WhatsApp')
-        ->assertScript('document.querySelector("main h1").textContent', 'WhatsApp')
-        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Terhubung')
-        ->assertSeeIn('[data-test="whatsapp-checked-at"]', 'Diperiksa pada 13 Nov 2026, 17.00')
-        ->assertSeeIn('[data-test="whatsapp-delivery-table"]', '0812••••7890')
-        ->assertSeeIn('[data-test="whatsapp-delivery-table"]', 'Diterima layanan WhatsApp')
-        ->assertDontSee('6281234567890')
-        ->assertDontSee('0812 3456 7890')
-        ->assertMissing('[data-test="whatsapp-qr"]')
-        ->assertCount('main button.bg-primary', 0)
-        ->assertSeeIn(WA_FLOW_NAV, 'WhatsApp')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-admin-whatsapp');
-});
 
 it('OPS-04, PRD §10.5, D-203: perlu pairing — QR dari service dengan alt dan langkah, tanpa Pairing ulang; layanan mati → alert in-place', function () {
     $this->waHealth = 'needs_pairing';

@@ -17,9 +17,9 @@ function phoneFlowAdmin(): User
     return $admin;
 }
 
-function phoneFlowPatient(AccountStatus $status): User
+function phoneFlowPatient(AccountStatus $status, string $name = 'Budi Pasien'): User
 {
-    $user = User::factory()->create(['name' => 'Budi Pasien', 'phone' => '6281300001111', 'account_status' => $status]);
+    $user = User::factory()->create(['name' => $name, 'phone' => '6281300001111', 'account_status' => $status]);
     $user->assignRole('patient');
 
     return $user;
@@ -44,39 +44,51 @@ it('D-237 butir 2: Superadmin mengganti nomor akun nonaktif lewat menu baris —
     expect($target->refresh()->phone)->toBe('6281300002222');
 });
 
-it('D-237 butir 2: galat 422 (nomor tidak sah) tampil di bawah field dan fokus kembali ke kolom nomor', function () {
+/**
+ * Wadah gulir isi sheet (ancestor ber-`overflow-y: auto|scroll` dari kolom nomor) tidak bergulir ke samping dan kolom nomor tidak
+ * melewati tepi sheet; 08 §3h [D-334]. Satu string JS karena `$page->script()` hanya menerima itu.
+ */
+const PHONE_SHEET_PROBE = <<<'JS'
+() => {
+    const field = document.getElementById('phone');
+    const sheet = field.closest('[role="dialog"]');
+    let scroller = field.parentElement;
+    while (scroller !== null && scroller !== sheet && !['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY)) {
+        scroller = scroller.parentElement;
+    }
+    const fieldBox = field.getBoundingClientRect();
+    const sheetBox = sheet.getBoundingClientRect();
+
+    return {
+        scrollerFound: scroller !== null && scroller !== sheet,
+        scrollerScroll: scroller.scrollWidth, scrollerClient: scroller.clientWidth,
+        fieldRight: fieldBox.right, sheetRight: sheetBox.right, sheetLeft: sheetBox.left, innerWidth: window.innerWidth,
+        documentScrolls: document.documentElement.scrollWidth > window.innerWidth,
+    };
+}
+JS;
+
+const PHONE_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+it('design/07 §5, 08-testing §3h: sheet Ganti nomor HP (nama panjang) tanpa gulir samping di dokumen dan wadah isi di 390/768/1440; fokus keyboard terlihat pada kolom nomor', function () {
     phoneFlowAdmin();
-    $target = phoneFlowPatient(AccountStatus::Inactive);
-
-    visit('/admin/users')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->click("@user-{$target->id}-menu")->click("@user-{$target->id}-change-phone")
-        ->fill('#phone', '12345')->fill('#reason', 'Uji')
-        ->click('@save-phone-button')
-        ->assertSeeIn('#phone-error', 'Nomor HP tidak valid. Contoh: 0812 3456 7890.')
-        ->assertScript('document.activeElement.id', 'phone');
-
-    expect($target->refresh()->phone)->toBe('6281300001111');
-});
-
-it('D-237 butir 2: akun aktif tidak punya item "Ganti nomor HP"', function () {
-    phoneFlowAdmin();
-    $target = phoneFlowPatient(AccountStatus::Active);
-
-    visit('/admin/users')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->click("@user-{$target->id}-menu")
-        ->assertSeeIn('[role="menu"]', 'Nonaktifkan')
-        ->assertDontSeeIn('[role="menu"]', 'Ganti nomor HP');
-});
-
-it('design/07 §5: sheet Ganti nomor HP tanpa scroll horizontal di 390/768/1440 dan fokus keyboard terlihat pada kolom nomor', function () {
-    phoneFlowAdmin();
-    $target = phoneFlowPatient(AccountStatus::Inactive);
+    $name = 'Budi Pasien Dengan Nama Yang Panjang Sekali Untuk Menguji Tata Letak Sheet';
+    $target = phoneFlowPatient(AccountStatus::Inactive, $name);
+    $page = visit('/admin/users');
 
     foreach ([390, 768, 1440] as $width) {
-        $page = visit('/admin/users')->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->click("@user-{$target->id}-menu")->click("@user-{$target->id}-change-phone")
-            ->assertSee('Ganti nomor HP Budi Pasien')
-            ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+            ->assertSee("Ganti nomor HP {$name}")
+            ->assertScript(PHONE_SHEET_SETTLED);
+        $probe = $page->script('('.PHONE_SHEET_PROBE.')()');
+
+        expect($probe['scrollerFound'])->toBeTrue("lebar {$width}: wadah gulir isi sheet ditemukan")
+            ->and($probe['scrollerScroll'])->toBeLessThanOrEqual($probe['scrollerClient'], "lebar {$width}: wadah isi sheet tanpa gulir samping")
+            ->and($probe['fieldRight'])->toBeLessThanOrEqual($probe['sheetRight'], "lebar {$width}: kolom nomor di dalam sheet")
+            ->and($probe['sheetLeft'])->toBeGreaterThanOrEqual(-0.5, "lebar {$width}: sheet tidak melewati tepi kiri")
+            ->and($probe['sheetRight'])->toBeLessThanOrEqual($probe['innerWidth'] + 0.5, "lebar {$width}: sheet tidak melewati tepi kanan")
+            ->and($probe['documentScrolls'])->toBeFalse("lebar {$width}: dokumen tanpa gulir samping");
     }
 
     $page->script('() => document.getElementById("phone").focus()');

@@ -49,6 +49,15 @@ it('REPORT-08, TC-36: tamu ke login, pasien dan izin reports.view dicabut 403, p
     }
 });
 
+it('REPORT-10, D-211, D-212: menu Ekspor mengikuti izin — reports.export tercantum di auth.user.permissions bila dimiliki dan tidak bila dicabut, halaman tetap 200', function () {
+    $with = $this->actingAs($this->staff)->get(route('staff.reports.index'))->assertOk()->inertiaProps();
+    expect($with['auth']['user']['permissions'])->toContain('reports.view', 'reports.export');
+
+    Role::findByName('doctor')->revokePermissionTo('reports.export');
+    $without = $this->actingAs($this->staff->fresh())->get(route('staff.reports.index'))->assertOk()->inertiaProps();
+    expect($without['auth']['user']['permissions'])->toContain('reports.view')->not->toContain('reports.export');
+});
+
 it('REPORT-08, D-208: izin reports.view wajib termasuk Superadmin dan role tanpa izin lain tidak menggantikannya', function (string $role) {
     $actor = ['doctor' => $this->staff, 'assistant' => $this->assistant, 'superadmin' => $this->superadmin][$role];
     Role::findByName($role)->revokePermissionTo('reports.view');
@@ -101,6 +110,12 @@ it('REPORT-03, D-208: validasi tanggal, period, enum, ID dan batas 366 hari memb
     'dokter bukan angka' => [['doctor_id' => 'abc'], 'doctor_id'],
     'cabang bukan angka' => [['branch_id' => 'abc'], 'branch_id'],
 ]);
+
+it('REPORT-03, D-209, D-295: rentang 367 hari memberi pesan Indonesia pada date_to dengan batas tanggal mulai + 365 hari', function () {
+    $this->actingAs($this->staff)->getJson(route('staff.reports.index', ['date_from' => '2036-01-01', 'date_to' => '2037-01-02']))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.date_to.0', 'Tanggal akhir harus berupa tanggal sebelum atau sama dengan 2036-12-31.');
+});
 
 it('REPORT-08, D-208: filter dokter atau cabang di luar scope, hilang atau silang memberi 404 tanpa mengungkap data', function (string $actorKey) {
     $actor = ['doctor' => $this->staff, 'assistant' => $this->assistant][$actorKey];

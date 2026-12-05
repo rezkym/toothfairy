@@ -111,3 +111,109 @@ describe('admin/doctors — item "Undangan asisten"', () => {
         expect(menuItems()).not.toContain('Undangan asisten');
     });
 });
+
+// Dipindah dari Browser (D-402): D-242 (3b), P6 — tombol utama "Tambah dokter" hanya bagi yang mengelola semua (can_manage_all);
+// Admin cabang tidak melihatnya. Isi daftar per cabang dibuktikan Feature `AdminDoctorPracticeTest`.
+describe('admin/doctors — tombol "Tambah dokter" mengikuti can_manage_all', () => {
+    function renderPage(canManageAll: boolean) {
+        render(
+            <Doctors
+                doctors={{
+                    data: [DOCTOR],
+                    meta: {
+                        current_page: 1,
+                        per_page: 10,
+                        last_page: 1,
+                        from: 1,
+                        to: 1,
+                        total: 1,
+                    },
+                    links: { prev: null, next: null },
+                }}
+                filters={{ q: null }}
+                branches={[]}
+                can_manage_all={canManageAll}
+            />,
+        );
+    }
+
+    it('can_manage_all true: tombol "Tambah dokter" tampil', () => {
+        page.roles = ['superadmin'];
+        renderPage(true);
+
+        expect(
+            document.querySelector('[data-test="add-doctor-button"]')
+                ?.textContent,
+        ).toBe('Tambah dokter');
+    });
+
+    it('can_manage_all false (Admin cabang): tanpa tombol "Tambah dokter", dokter tetap tampil', () => {
+        page.roles = ['admin'];
+        renderPage(false);
+
+        expect(
+            document.querySelector('[data-test="add-doctor-button"]'),
+        ).toBeNull();
+        expect(screen.getByText('drg. Lintas')).not.toBeNull();
+    });
+});
+
+// Dipindah dari Browser (D-402): SCHED-02, D-79 — judul halaman "Dokter" dan h1 (h1 halaman hanya ≥1024px, D-46).
+describe('admin/doctors — judul dan h1', () => {
+    it('SCHED-02, D-79: judul halaman dan h1 "Dokter"', () => {
+        page.roles = ['superadmin'];
+        render(
+            <Doctors
+                doctors={{
+                    data: [DOCTOR],
+                    meta: {
+                        current_page: 1,
+                        per_page: 10,
+                        last_page: 1,
+                        from: 1,
+                        to: 1,
+                        total: 1,
+                    },
+                    links: { prev: null, next: null },
+                }}
+                filters={{ q: null }}
+                branches={[]}
+                can_manage_all
+            />,
+        );
+
+        expect(document.querySelector('title')?.textContent).toBe('Dokter');
+        expect(document.querySelector('h1')?.textContent).toBe('Dokter');
+    });
+});
+
+// Dipindah dari Browser (D-402): OPS-07, D-231 a — menu baris Superadmin: "Ubah cabang praktik" lalu "Nonaktifkan"; dokter
+// nonaktif menampilkan "Aktifkan kembali". Dokter tanpa cabang tidak punya "Undangan asisten" (D-249).
+describe('admin/doctors — menu baris Superadmin menurut status dokter', () => {
+    it('OPS-07, D-231 a: dokter aktif tanpa cabang = Ubah cabang praktik lalu Nonaktifkan', () => {
+        page.roles = ['superadmin'];
+
+        expect(menuItems({ ...DOCTOR, branches: [] })).toEqual([
+            'Ubah cabang praktik',
+            'Nonaktifkan',
+        ]);
+    });
+
+    it('OPS-07, D-231 a: dokter nonaktif tanpa cabang = Ubah cabang praktik lalu Aktifkan kembali', () => {
+        page.roles = ['superadmin'];
+
+        expect(
+            menuItems({ ...DOCTOR, branches: [], is_active: false }),
+        ).toEqual(['Ubah cabang praktik', 'Aktifkan kembali']);
+    });
+
+    it('OPS-07, D-231 a, D-249: dokter nonaktif bercabang = Aktifkan kembali lalu Undangan asisten', () => {
+        page.roles = ['superadmin'];
+
+        expect(menuItems({ ...DOCTOR, is_active: false })).toEqual([
+            'Ubah cabang praktik',
+            'Aktifkan kembali',
+            'Undangan asisten',
+        ]);
+    });
+});

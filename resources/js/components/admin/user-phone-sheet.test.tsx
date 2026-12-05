@@ -187,4 +187,35 @@ describe('UserPhoneSheet (D-237 butir 2, D-220 butir 3)', () => {
         ).not.toBeNull();
         expect(screen.getByRole('alert')).not.toBeNull();
     });
+
+    // Dipindah dari Browser (D-402), design/04 §2.1: fokus pengguna ada di tombol Simpan saat galat tiba, lalu pindah ke field galat.
+    it('galat phone memindahkan fokus dari tombol Simpan ke kolom nomor', () => {
+        renderSheet();
+        fill('12345', 'Uji');
+        screen.getByRole('button', { name: 'Simpan' }).focus();
+        submit();
+
+        act(() => {
+            patch.mock.calls[0][2].onError({
+                phone: 'Nomor HP tidak valid. Contoh: 0812 3456 7890.',
+            });
+        });
+
+        expect(document.activeElement).toBe(
+            screen.getByLabelText('Nomor HP baru'),
+        );
+    });
+
+    it('galat hanya reason memindahkan fokus ke kolom Alasan', () => {
+        renderSheet();
+        fill('0813 0000 2222', '');
+        screen.getByRole('button', { name: 'Simpan' }).focus();
+        submit();
+
+        act(() => {
+            patch.mock.calls[0][2].onError({ reason: 'Alasan wajib diisi.' });
+        });
+
+        expect(document.activeElement).toBe(screen.getByLabelText('Alasan'));
+    });
 });

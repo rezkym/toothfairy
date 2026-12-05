@@ -10,6 +10,9 @@ use Spatie\Activitylog\Models\Activity;
  * MT-T13.6-02, D-265, D-267 (b), design/04 §7.1a, design/07 §5: `admin/audit-log` sebagai Data Table — urut Waktu dan Pengguna,
  * `aria-sort`, filter dan urutan saling terbawa, tanpa kotak pilih (D-271 (4)), tanpa scroll horizontal di 390/768/1440,
  * "Urutkan menurut" di ponsel, "Detail" terjangkau di layar, dan cincin fokus tombol urut/aksi baris.
+ * [D-402] Siklus urut Pengguna, filter dan urutan saling terbawa, dan tanpa kotak pilih dipindah ke Vitest (`audit-log-table`,
+ * `audit-log-filters`) dan Feature (`AuditLogSortTest`). Asersi hampa `... || true` dibuang (tidak ada harapan tertulis di
+ * design/04 §7.1a untuk `display` judul ber-aria-sort selain tombol urut yang sudah diperiksa).
  */
 const ALDT_ROWS = 22;
 
@@ -40,65 +43,10 @@ function aldtBranchAdmin(): void
     test()->actingAs(User::factory()->withCurrentConsent()->adminOf($branch)->create());
 }
 
-/** @return list<string> nama pelaku baris halaman ini, berurutan */
-function aldtCausers(mixed $page): array
-{
-    return $page->script('() => [...document.querySelectorAll(\'[data-test="audit-log-table"] tbody tr\')].map((tr) => tr.querySelector(\'[data-test$="-causer"]\').textContent.trim())');
-}
-
-function aldtSortedTitle(mixed $page, string $ariaSort): ?string
-{
-    return $page->script('() => document.querySelector(\'th[aria-sort="'.$ariaSort.'"] button\')?.getAttribute("aria-label") ?? null');
-}
-
 function aldtSortButton(string $title): string
 {
     return 'button[aria-label="Urutkan '.$title.'"]';
 }
-
-it('D-265: klik judul Pengguna mengurutkan di server menaik, menurun, lalu kembali ke urutan bawaan; aria-sort mengikuti', function () {
-    aldtSuperadmin();
-    $page = visit('/admin/audit-log')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    expect(aldtCausers($page)[0])->toBe('Pelaku 22'); // bawaan: terbaru dulu
-    $page->click(aldtSortButton('Pengguna'))->assertQueryStringHas('sort', 'causer')->assertQueryStringHas('direction', 'asc');
-    expect(aldtCausers($page)[0])->toBe('Pelaku 01');
-    expect(aldtSortedTitle($page, 'ascending'))->toBe('Urutkan Pengguna');
-
-    $page->click(aldtSortButton('Pengguna'))->assertQueryStringHas('direction', 'desc');
-    expect(aldtCausers($page)[0])->toBe('Pelaku 22');
-    expect(aldtSortedTitle($page, 'descending'))->toBe('Urutkan Pengguna');
-
-    $page->click(aldtSortButton('Pengguna'))->assertQueryStringMissing('sort')->assertQueryStringMissing('direction');
-    expect($page->script('() => location.search'))->toBe('');
-    expect(aldtSortedTitle($page, 'none'))->toBe('Urutkan Waktu');
-});
-
-it('D-265, D-286, D-294: filter dan urutan saling terbawa; pindah halaman mempertahankan urutan dan filter; mengganti urutan kembali ke halaman 1', function () {
-    aldtSuperadmin();
-    $page = visit('/admin/audit-log?log_name=auth&sort=causer&direction=asc')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    // D-286: 22 log "auth" dengan bawaan 10 per halaman = tiga halaman; D-294: tombol paginasi "Ke halaman terakhir".
-    $page->click('[data-test="audit-log-pagination"] button[aria-label="Ke halaman terakhir"]')
-        ->assertQueryStringHas('page', '3')->assertQueryStringHas('sort', 'causer')->assertQueryStringHas('log_name', 'auth');
-    expect(aldtCausers($page))->toBe(['Pelaku 21', 'Pelaku 22']);
-
-    $page->click(aldtSortButton('Waktu'))->assertQueryStringHas('sort', 'time')->assertQueryStringHas('log_name', 'auth');
-    expect($page->script('() => new URLSearchParams(location.search).has("page")'))->toBeFalse();
-
-    $page->fill('#audit-log-causer', 'Pelaku 0')->keys('#audit-log-causer', ['Enter'])
-        ->assertQueryStringHas('causer', 'Pelaku 0')->assertQueryStringHas('sort', 'time')->assertQueryStringHas('log_name', 'auth');
-});
-
-it('D-271 (4): tanpa kotak pilih dan tanpa ringkasan pilihan; klik baris tetap membuka detail', function () {
-    aldtSuperadmin();
-    $page = visit('/admin/audit-log')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    $page->assertMissing('[role="checkbox"]')
-        ->assertMissing('@audit-log-table-selection')
-        ->click('tbody tr:first-child td:nth-child(3)')
-        ->assertPresent('[data-test="audit-log-sheet"]');
-});
 
 it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/1440; urut dan Detail terjangkau', function (string $viewer) {
     $viewer === 'superadmin' ? aldtSuperadmin() : aldtBranchAdmin();
@@ -109,9 +57,7 @@ it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/
         expect($page->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue("lebar {$width}");
         expect($page->script('() => getComputedStyle(document.querySelector(\'button[aria-label="Urutkan Pengguna"]\')).display !== "none"'))
             ->toBe($width >= 768, "tombol urut judul kolom, lebar {$width}");
-        expect($page->script('() => getComputedStyle(document.querySelector(\'th[aria-sort="descending"]\')).display !== "none" || true'))->toBeTrue();
         expect($page->script('() => !!document.querySelector(\'[role="combobox"][aria-label="Urutkan menurut"], button[role="combobox"]\')'))->toBeTrue("pilihan urut, lebar {$width}");
-        $page->screenshot(filename: "m13-f-audit-{$viewer}-{$width}");
     }
 
     $page->resize(390, 900)->refresh();

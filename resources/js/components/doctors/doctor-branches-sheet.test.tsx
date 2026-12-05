@@ -175,6 +175,27 @@ describe('DoctorBranchesSheet (D-229, D-231)', () => {
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 
+    it('design/04 §2.1 (dipindah dari Browser, D-402): galat branch_ids memindahkan fokus dari tombol Simpan ke kotak centang pertama', () => {
+        renderSheet();
+        submit();
+        const save = screen.getByRole('button', { name: 'Simpan' });
+        save.focus();
+        expect(document.activeElement).toBe(save);
+
+        act(() => {
+            lastOptions().onStart();
+            lastOptions().onError({
+                branch_ids:
+                    'Cabang Cabang Melati masih memiliki jadwal rutin aktif.',
+            });
+            lastOptions().onFinish();
+        });
+
+        expect(document.activeElement).toBe(
+            screen.getByLabelText('Cabang Cempaka'),
+        );
+    });
+
     it('422 branch_ids.<i> tampil di bawah grup yang sama', () => {
         renderSheet();
         submit();

@@ -329,6 +329,51 @@ describe('urut kolom (D-265)', () => {
         );
     });
 
+    // Dipindah dari Browser (D-402), D-265: siklus klik judul Pengguna dari tiap keadaan — tanpa urutan → menaik → menurun → tanpa urutan —
+    // dan `aria-sort` kolom mengikuti URL (ascending, descending, none).
+    it.each([
+        [
+            'tanpa urutan',
+            '/admin/audit-log',
+            'none',
+            { sort: 'causer', direction: 'asc' },
+        ],
+        [
+            'menaik',
+            '/admin/audit-log?sort=causer&direction=asc',
+            'ascending',
+            { sort: 'causer', direction: 'desc' },
+        ],
+        [
+            'menurun',
+            '/admin/audit-log?sort=causer&direction=desc',
+            'descending',
+            {},
+        ],
+    ])(
+        'siklus Pengguna dari keadaan %s: aria-sort mengikuti URL dan klik mengirim keadaan berikutnya',
+        (_label, url, ariaSort, next) => {
+            pageState.url = url;
+            renderTable();
+
+            expect(
+                screen
+                    .getByRole('columnheader', { name: /Pengguna/ })
+                    .getAttribute('aria-sort'),
+            ).toBe(ariaSort);
+
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Urutkan Pengguna' }),
+            );
+
+            expect(get).toHaveBeenCalledWith(
+                '/admin/audit-log',
+                next,
+                expect.anything(),
+            );
+        },
+    );
+
     it('ponsel: pilihan "Urutkan menurut" tersedia dengan Waktu dan Pengguna', () => {
         renderTable();
 

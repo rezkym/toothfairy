@@ -19,13 +19,13 @@ use Carbon\CarbonImmutable;
  * galat rentang, Superadmin tanpa bagian tindakan, keyboard D-114, K1 390/768/1440 (08 §3, D-111; bar filter dua baris di bawah 1536px, keputusan USER D-210). Angka layar
  * dibandingkan dengan hasil `BuildOperationalReport` untuk filter yang sama. Kontrak HTTP (izin, 422/404, props) sudah
  * dibuktikan `tests/Feature/Reports/ReportPageTest.php`; URL filter di Vitest `report-filters.test.tsx`: tidak diulang.
- * Waktu nyata (tanpa travelTo): data di rentang manual 2036 agar tidak bergantung tanggal hari ini.
+ * [D-402] Isi statis halaman (h1, label, kartu, tabel, kalimat kosong, tanpa bagian tindakan), galat rentang, dan menu dipindah ke
+ * Vitest (`pages/staff/reports/index`, `report-filters`, `report-table`, `app-sidebar`) dan Feature `ReportPageTest`; di sini
+ * tersisa angka dari Action asli, keyboard, dan K1. Waktu nyata (tanpa travelTo): data di rentang manual 2036 agar tidak bergantung tanggal hari ini.
  */
 const REPORT_FROM = '2036-11-10';
 const REPORT_TO = '2036-11-16';
 const REPORT_URL = '/staff/reports?date_from='.REPORT_FROM.'&date_to='.REPORT_TO;
-const REPORT_COUNT_LABELS = ['Terdaftar', 'Selesai', 'Dibatalkan', 'Terlambat', 'Tidak Hadir', 'Pasien baru', 'Kunjungan ulang'];
-const REPORT_COUNT_KEYS = ['registered', 'completed', 'cancelled', 'ever_late', 'no_show', 'new_patients', 'returning_patients'];
 
 /** Dokter drg. Rina Wijaya berpraktik di Cabang Cempaka dan Cabang Melati; login sebagai dokter itu. */
 function reportDoctor(): array
@@ -123,82 +123,20 @@ function reportCards(mixed $page): array
         JS);
 }
 
-/** Jeda 0,3 dtk agar Select siap dibuka setelah kunjungan Inertia (pola SessionManagementFlowTest). */
 const REPORT_DATE_POPOVER = '[data-test="report-filter-date-popover"]';
 
+/**
+ * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
+ * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
+ * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
+ * kunjungan Inertia dijaga pemanggil lewat `assertQueryStringHas/Missing` sebelum pilihan berikutnya.
+ */
 function pickReportOption(mixed $page, string $field, string $label): mixed
 {
-    return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
+    return $page->assertScript("() => document.querySelector('#{$field}')?.getAttribute('data-state') === 'closed' && document.querySelector('[role=\"listbox\"]') === null", true)
+        ->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
-
-it('design/06 §4, REPORT-01..05, D-210, D-291, D-295: h1, bar atas (Periode, satu tombol rentang, filter berlabel di pemicu), tujuh kartu urut dengan angka = hasil laporan, tabel dokter/cabang/tindakan angka rata kanan, menu Laporan aktif', function () {
-    [$owner] = reportFixture();
-    $expected = reportExpected($owner);
-
-    $page = reportPage()
-        ->assertTitleContains('Laporan')
-        ->assertScript('() => document.querySelector("main h1").textContent', 'Laporan')
-        ->assertSeeIn('#report-period-label', 'Periode')
-        // D-295: satu tombol rentang menampilkan rentang yang berlaku; teks "Tanggal mulai/akhir" tidak lagi tampil di halaman.
-        ->assertSeeIn('#report-date', 'Tanggal: 10 Nov – 16 Nov 2036')
-        ->assertDontSee('Tanggal mulai')
-        ->assertDontSee('Tanggal akhir')
-        // D-291: label di dalam pemicu ("Cabang: Semua"), nama aksesibel = label.
-        ->assertSeeIn('#report-branch', 'Cabang: Semua')
-        ->assertAttribute('#report-branch', 'aria-label', 'Cabang')
-        ->assertSeeIn('#report-doctor', 'Dokter: Semua')
-        ->assertAttribute('#report-doctor', 'aria-label', 'Dokter')
-        ->assertSeeIn('#report-status', 'Status: Semua')
-        ->assertAttribute('#report-status', 'aria-label', 'Status')
-        ->assertSeeIn('#report-source', 'Sumber: Semua')
-        ->assertAttribute('#report-source', 'aria-label', 'Sumber')
-        ->assertSeeIn('#report-group-registrations-title', 'Pendaftaran')
-        ->assertSeeIn('#report-group-patients-title', 'Pasien')
-        ->assertSeeIn('@report-doctors', 'Kunjungan per dokter')
-        ->assertSeeIn('@report-doctors', 'Dihitung dari kunjungan yang selesai.')
-        ->assertSeeIn('@report-branches', 'Kunjungan per cabang')
-        ->assertSeeIn('@report-treatments', 'Tindakan terbanyak');
-
-    // Segmented Hari|Minggu|Bulan; rentang manual = tanpa pilihan aktif (D-210 b).
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test="report-period"] button\')].map((item) => item.textContent.trim())'))
-        ->toBe(['Hari', 'Minggu', 'Bulan'])
-        ->and($page->script('() => document.querySelectorAll(\'[data-test="report-period"] [data-state="on"]\').length'))->toBe(0);
-
-    // Tujuh kartu urut design/06; angka = Action (dan harapan dokumen dari fixture).
-    $cards = reportCards($page);
-    expect(array_column($cards, 'label'))->toBe(REPORT_COUNT_LABELS)
-        ->and(array_column($cards, 'key'))->toBe(REPORT_COUNT_KEYS)
-        ->and(array_combine(array_column($cards, 'key'), array_column($cards, 'value')))
-        ->toBe(array_map('strval', $expected['counts']))
-        ->and($expected['counts'])->toMatchArray(['registered' => 6, 'completed' => 4, 'cancelled' => 1, 'ever_late' => 1, 'no_show' => 1]);
-
-    // Tabel: isi = Action, kepala kolom persis, angka rata kanan tabular-nums.
-    expect(reportRows($page, 'report-doctors'))
-        ->toBe(array_map(fn (array $row) => [$row['doctor_name'], (string) $row['visit_count']], $expected['visits_by_doctor']))
-        ->toBe([['drg. Rina Wijaya', '4']])
-        ->and(reportRows($page, 'report-branches'))
-        ->toBe(array_map(fn (array $row) => [$row['branch_name'], (string) $row['visit_count']], $expected['visits_by_branch']))
-        ->toBe([['Cabang Cempaka', '3'], ['Cabang Melati', '1']])
-        ->and(reportRows($page, 'report-treatments'))
-        ->toBe(array_map(fn (array $row) => [$row['treatment'], (string) $row['visit_count']], $expected['top_treatments']))
-        ->toBe([['Tambal gigi', '3'], ['Scaling', '1']])
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="report-branches"] thead th\')].map((cell) => cell.textContent.trim())'))
-        ->toBe(['Cabang', 'Kunjungan'])
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="report-doctors"] thead th\')].map((cell) => cell.textContent.trim())'))
-        ->toBe(['Dokter', 'Kunjungan'])
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="report-treatments"] thead th\')].map((cell) => cell.textContent.trim())'))
-        ->toBe(['Tindakan', 'Kunjungan'])
-        ->and($page->script('() => document.querySelectorAll("main h1").length'))->toBe(1)
-        ->and($page->script('() => document.querySelectorAll(\'main button.bg-primary-gradient\').length'))->toBe(1)
-        ->and($page->script('() => document.querySelector(\'[data-sidebar="menu-button"][data-test="nav-practice-reports"]\').getAttribute("href")'))->toEndWith('/staff/reports')
-        ->and($page->script('() => document.querySelector(\'[data-sidebar="menu-button"][data-test="nav-practice-reports"]\').dataset.active'))->toBe('true');
-
-    $alignments = $page->script(<<<'JS'
-        () => [...document.querySelectorAll('[data-test^="report-"] table')].flatMap((table) =>
-            [...table.querySelectorAll('tr > :last-child')].map((cell) => getComputedStyle(cell).textAlign + ' ' + getComputedStyle(cell).fontVariantNumeric))
-        JS);
-    expect($alignments)->toHaveCount(8)->each->toBe('right tabular-nums');
-});
 
 it('REPORT-02, REPORT-03, D-210, D-291, D-295: filter langsung diterapkan — status & cabang mengubah angka sesuai laporan, "Semua" menghapus param, tanggal mengirim rentang tanpa period, Hari mengirim period saja', function () {
     [$owner, , $melati] = reportFixture();
@@ -242,53 +180,6 @@ it('REPORT-02, REPORT-03, D-210, D-291, D-295: filter langsung diterapkan — st
         ->assertSeeIn('#report-date', 'Tanggal: Hari ini')
         ->assertScript('() => document.querySelector(\'[data-test="report-period"] [data-state="on"]\')?.textContent', 'Hari')
         ->assertNoJavaScriptErrors();
-});
-
-it('REPORT-03, D-209, D-210, D-295: rentang lebih dari 366 hari (lewat URL; kalender membatasi 366 hari) menampilkan galat server di bawah tombol rentang, terhubung aria, data lama tetap', function () {
-    reportDoctor();
-    $page = reportPage('/staff/reports')
-        ->assertScript('() => document.querySelector(\'[data-test="report-period"] [data-state="on"]\')?.textContent', 'Minggu');
-
-    // 1 Jan – 2 Jan 2037 = 367 hari; batas = tanggal mulai + 365 hari.
-    $page->navigate('/staff/reports?date_from=2036-01-01&date_to=2037-01-02')
-        ->assertSeeIn('#report-date-error', 'Tanggal akhir harus berupa tanggal sebelum atau sama dengan 2036-12-31.')
-        ->assertAttribute('#report-date', 'aria-invalid', 'true')
-        ->assertAttribute('#report-date', 'aria-describedby', 'report-date-error')
-        ->assertSeeIn('@report-count-registered-value', '0')
-        ->assertNoJavaScriptErrors();
-});
-
-it('REPORT-07, design/04 §10, D-210: tanpa data kartu bernilai 0, tabel dokter/cabang berkalimat kosong, tindakan "Tidak ada data"', function () {
-    reportDoctor();
-    $page = reportPage();
-
-    expect(array_column(reportCards($page), 'value'))->toBe(array_fill(0, 7, '0'));
-    $page->assertSeeIn('@report-doctors', 'Belum ada kunjungan selesai pada rentang ini.')
-        ->assertSeeIn('@report-branches', 'Belum ada kunjungan selesai pada rentang ini.')
-        ->assertSeeIn('@report-treatments', 'Tindakan terbanyak')
-        ->assertSeeIn('@report-treatments', 'Tidak ada data')
-        ->assertPresent('[data-test="report-doctors"] tbody tr [data-test="report-doctors-empty"]')
-        ->assertPresent('[data-test="report-treatments"] tbody tr [data-test="report-treatments-empty"]')
-        ->assertScript('() => document.querySelectorAll(\'[data-test="report-doctors"] tbody tr\').length', 1);
-});
-
-it('REPORT-08, D-208, D-209, D-210: Superadmin berizin melihat menu Laporan (grup Praktik hanya Laporan), angka seluruh klinik, tanpa bagian tindakan', function () {
-    reportFixture();
-    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    test()->actingAs($superadmin);
-    $expected = reportExpected($superadmin);
-
-    $page = reportPage()
-        ->assertScript('() => document.querySelector("main h1").textContent', 'Laporan')
-        ->assertPresent('[data-sidebar="menu-button"][data-test="nav-practice-reports"]')
-        ->assertMissing('[data-test="nav-practice-schedules"]')
-        ->assertMissing('@report-treatments')
-        ->assertDontSee('Tindakan terbanyak')
-        ->assertDontSee('Tidak ada data');
-
-    expect($expected['can_view_treatments'])->toBeFalse()
-        ->and(array_column(reportCards($page), 'value', 'key'))->toBe(array_map('strval', $expected['counts']))
-        ->and(reportRows($page, 'report-branches'))->toBe([['Cabang Cempaka', '3'], ['Cabang Melati', '1']]);
 });
 
 it('D-114, design/07 §5, D-295: keyboard saja — Tab ke Periode (Minggu) dengan cincin fokus, panah ke Hari lalu Enter menerapkan, Tab ke tombol rentang tanggal', function () {
@@ -376,6 +267,13 @@ it('design/06 §4, design/03 §6, design/04 §3, K1, D-210, D-291, D-295, D-302:
             ->and($box['clippedValues'])->toBe([], "lebar {$width}: teks pilihan terpotong");
 
         if ($width === 1440) {
+            // [D-402] Dipindah dari kasus tampilan umum: angka tabel rata kanan dengan angka tabular (gaya terhitung).
+            $alignments = $page->script(<<<'JS'
+                () => [...document.querySelectorAll('[data-test^="report-"] table')].flatMap((table) =>
+                    [...table.querySelectorAll('tr > :last-child')].map((cell) => getComputedStyle(cell).textAlign + ' ' + getComputedStyle(cell).fontVariantNumeric))
+                JS);
+            expect($alignments)->toHaveCount(8, "lebar {$width}: sel angka tabel")->each->toBe('right tabular-nums');
+
             // Keputusan USER D-210 diganti sebagian D-295: 1024–1535px bar atas dua baris; D-291 (2): pemicu filter selebar isinya.
             expect($box['filterTops'])->toBe(2, "lebar {$width}: bar filter bukan dua baris")
                 ->and($box['unfitTriggers'])->toBe([], "lebar {$width}: pemicu filter tidak selebar isinya")

@@ -8,9 +8,10 @@ use App\Models\PracticeSchedule;
 use App\Models\User;
 
 /**
- * MT-T10.4-02, D-242 butir 3b, D-222, P6, P9: Admin cabang di `admin/doctors` — hanya dokter dan cabang miliknya, tanpa "Tambah
- * dokter" dan tanpa menu cabang praktik/status global, aksi "Nonaktifkan/Aktifkan kembali di {cabang}" dengan dialog dan galat
- * penolakan jelas, menu Dokter tampil. Cek tampilan 390/768/1440 (design/03 §6, design/04 §8, design/07 §5).
+ * MT-T10.4-02, D-242 butir 3b, D-222, P6, P9: Admin cabang di `admin/doctors` — aksi "Nonaktifkan/Aktifkan kembali di {cabang}" dengan
+ * dialog dan galat penolakan jelas. [D-402] Isi daftar (hanya dokter dan cabang miliknya, tanpa "Tambah dokter", menu Dokter) dipindah
+ * ke Feature `AdminDoctorPracticeTest`, Vitest `pages/admin/doctors.test.tsx` dan `app-sidebar*`.
+ * Cek tampilan 390/768/1440 (design/03 §6, design/04 §8, design/07 §5).
  */
 function adminDoctorFixture(): array
 {
@@ -26,16 +27,6 @@ function adminDoctorFixture(): array
 
     return [$a, $b, $doctor, $pairA];
 }
-
-it('P6, D-242 (3b): Admin hanya melihat dokter dan cabang miliknya, tanpa "Tambah dokter"; menu Dokter tampil', function () {
-    [, , $doctor] = adminDoctorFixture();
-
-    visit('/admin/doctors')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('[data-test="doctor-table"]', 'drg. Lintas')
-        ->assertDontSee('drg. Hanya Beta')->assertDontSee('Cabang Beta')
-        ->assertMissing('[data-test="add-doctor-button"]')
-        ->assertPresent('[data-sidebar="sidebar"] [data-test="nav-admin-doctors"]');
-});
 
 it('P9, D-222: Admin menonaktifkan lalu mengaktifkan kembali praktik di cabangnya lewat dialog; galat penolakan tampil di dalam dialog', function () {
     [$a, , $doctor, $pairA] = adminDoctorFixture();
@@ -59,17 +50,15 @@ it('P9, D-222: Admin menonaktifkan lalu mengaktifkan kembali praktik di cabangny
     expect($pairA->refresh()->is_active)->toBeTrue();
 });
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: admin/doctors Admin di 390/768/1440 tanpa scroll horizontal, dialog muat layar, tangkapan layar', function () {
+it('NFR-01, design/03 §6, design/04 §8, design/07 §5: admin/doctors Admin di 390/768/1440 tanpa scroll horizontal, dialog muat layar', function () {
     [, , $doctor] = adminDoctorFixture();
     $page = visit('/admin/doctors');
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
-        $page->screenshot(filename: "mt-t10-4-02-doctors-{$width}");
         $page->click("@doctor-{$doctor->id}-menu")->click('Nonaktifkan di Cabang Alpha')->assertPresent('[role="dialog"]');
         $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
-        $page->screenshot(filename: "mt-t10-4-02-dialog-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
 });

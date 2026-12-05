@@ -178,6 +178,18 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
         expect(first.getAttribute('aria-invalid')).toBe('true');
     });
 
+    it('design/04 §2.1 [dipindah dari Browser, D-402]: Admin tanpa cabang — fokus pindah ke kotak cabang pertama dan sheet tidak menyimpan', () => {
+        renderSheet();
+        fireEvent.click(screen.getByLabelText('Admin'));
+        submit();
+
+        expect(put).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(
+            screen.getByLabelText('Cabang Alpha'),
+        );
+        expect(document.activeElement?.id).toBe('branch_ids');
+    });
+
     it('422 server branch_ids.N tampil di grup Cabang', () => {
         renderSheet();
         fireEvent.click(screen.getByLabelText('Admin'));

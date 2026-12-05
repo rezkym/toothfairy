@@ -3,7 +3,6 @@
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\User;
-use Spatie\Permission\Models\Role;
 
 /**
  * Menu "Ekspor" di `staff/reports/index` (REPORT-06, REPORT-10, TC-35 bagian tampilan; design/06 §4, design/07 §2,
@@ -72,29 +71,22 @@ function assertExportHrefs(mixed $page, array $query): void
     $page->keys('html > body', ['Escape'])->assertMissing(EXPORT_MENU);
 }
 
-/** Jeda 0,3 dtk agar Select siap dibuka setelah kunjungan Inertia (pola StaffReportsIndexTest, SessionManagementFlowTest). */
+/**
+ * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
+ * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
+ * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
+ * kunjungan Inertia dijaga pemanggil lewat `assertQueryStringHas/Missing` sebelum pilihan berikutnya.
+ */
 function pickExportOption(mixed $page, string $field, string $label): mixed
 {
-    return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
+    return $page->assertScript("() => document.querySelector('#{$field}')?.getAttribute('data-state') === 'closed' && document.querySelector('[role=\"listbox\"]') === null", true)
+        ->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
-it('REPORT-06, design/07 §2, D-211, D-212, D-295: pemegang reports.export melihat satu tombol utama "Ekspor"; menu berisi tiga tautan unduh berteks baku dengan href = filter terpakai + format', function () {
+it('REPORT-06, D-211, D-212, D-295: href tiga tautan unduh = filter terpakai + format dan mengikuti filter yang berubah (cabang, status, tanggal akhir, Periode Hari)', function () {
     [, , $melati] = exportReportDoctor();
-    $page = exportPage()
-        ->assertSeeIn(EXPORT_TRIGGER, 'Ekspor')
-        ->assertAttribute(EXPORT_TRIGGER, 'aria-haspopup', 'menu')
-        ->assertAttribute(EXPORT_TRIGGER, 'aria-expanded', 'false')
-        ->assertScript('() => document.querySelectorAll(\'main button.bg-primary-gradient\').length', 1)
-        ->assertScript('() => document.querySelector(\'main button.bg-primary-gradient\').dataset.test', 'report-export')
-        ->assertScript('() => document.querySelectorAll("main h1").length', 1);
-
-    // Teks persis design/07 §2, tautan biasa dengan atribut download (bukan visit Inertia), tanpa teks "Download".
-    $page->click(EXPORT_TRIGGER)->assertAttribute(EXPORT_TRIGGER, 'aria-expanded', 'true');
-    expect($page->script('() => [...document.querySelectorAll(\'[role="menu"] [role="menuitem"]\')].map((item) => item.textContent.trim())'))
-        ->toBe(array_values(EXPORT_ITEMS))
-        ->and($page->script('() => [...document.querySelectorAll(\'[role="menu"] a\')].map((link) => link.dataset.test + ":" + link.hasAttribute("download"))'))
-        ->toBe(['report-export-pdf:true', 'report-export-xlsx:true', 'report-export-csv:true']);
-    $page->keys('html > body', ['Escape'])->assertMissing(EXPORT_MENU);
+    $page = exportPage()->assertSeeIn(EXPORT_TRIGGER, 'Ekspor');
 
     // Rentang manual: date_from + date_to + format, tanpa period.
     $base = ['date_from' => EXPORT_FROM, 'date_to' => EXPORT_TO];
@@ -120,18 +112,6 @@ it('REPORT-06, design/07 §2, D-211, D-212, D-295: pemegang reports.export melih
     pickExportOption($page, 'report-status', 'Semua status')->assertQueryStringMissing('status');
     assertExportHrefs($page, ['period' => 'day', 'branch_id' => $melati->branch_id]);
     $page->assertNoJavaScriptErrors();
-});
-
-it('REPORT-10, D-211, D-212: tanpa izin reports.export (tetap punya reports.view) halaman terbuka tetapi menu Ekspor tidak ada', function () {
-    exportReportDoctor();
-    Role::findByName('doctor')->revokePermissionTo('reports.export');
-
-    exportPage()
-        ->assertScript('() => document.querySelector("main h1").textContent', 'Laporan')
-        ->assertPresent('#report-period-label')
-        ->assertMissing(EXPORT_TRIGGER)
-        ->assertDontSee('Ekspor')
-        ->assertScript('() => document.querySelectorAll(\'main button.bg-primary-gradient\').length', 0);
 });
 
 it('D-114, design/07 §5, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin fokus, Enter/Space membuka, panah memindah item, Esc menutup dan fokus kembali ke pemicu', function () {
