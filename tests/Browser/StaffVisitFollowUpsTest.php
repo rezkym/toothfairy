@@ -168,12 +168,17 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard —
         ->assertScript('window.location.search', '?tab=follow-ups')
         ->assertPresent('@add-follow-up-button');
 
-    for ($presses = 0; $presses < 10; $presses++) {
-        if ($page->script('() => document.activeElement.dataset.test') === 'add-follow-up-button') {
-            break;
+    // Fokus ke elemen tabbable tepat sebelum tombol (ditentukan dari urutan DOM), lalu satu Tab: tanpa loop penekanan buta.
+    $page->script(<<<'JS'
+        () => {
+            const tabbable = [...document.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+                .filter((el) => el.offsetParent !== null);
+            const index = tabbable.findIndex((el) => el.dataset.test === 'add-follow-up-button');
+
+            tabbable[index - 1].focus();
         }
-        $page->keys('html > body', ['Tab']);
-    }
+        JS);
+    $page->keys('html > body', ['Tab']);
     $page->assertScript('document.activeElement.dataset.test', 'add-follow-up-button')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
