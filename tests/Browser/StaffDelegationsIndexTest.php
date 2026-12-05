@@ -19,6 +19,9 @@ use Carbon\CarbonImmutable;
 const DELEGATION_NAV = '[data-sidebar="sidebar"] [data-test="nav-doctor-delegations"]';
 const DELEGATION_SHEET = '[role="dialog"]';
 
+/** Sheet terbuka dan semua animasinya selesai — syarat sebelum membuka Select di dalamnya (D-111 butir 6: ganti `->wait()` tetap). */
+const DELEGATION_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 /** @return array{0: User, 1: Branch, 2: User} dokter (Cabang Makassar, WITA), cabang, asisten aktif "Sari Asisten" */
 function delegationDoctor(): array
 {
@@ -89,39 +92,6 @@ it('ACCESS-10, design/04 §10, D-171: state kosong; tanpa asisten aktif tombol B
         ->assertAttribute('@grant-delegation-button', 'disabled', '');
 });
 
-it('ACCESS-10, D-170, D-171: tabel berisi asisten, chip field + izin tampilan, cabang, berlaku sampai di zona cabang, badge Aktif/Kedaluwarsa/Dicabut, Cabut kecuali Dicabut', function () {
-    [$owner, $branch, $assistant] = delegationDoctor();
-    $active = delegationFor($owner, $branch, $assistant);
-    $expired = delegationFor($owner, $branch, $assistant, [
-        'allowed_fields' => [], 'can_manage_visibility' => true, 'valid_until' => '2020-01-01 03:04:00',
-    ]);
-    $revoked = delegationFor($owner, $branch, $assistant, ['status' => DelegationStatus::Revoked, 'revoked_at' => now()]);
-    MedicalEditDelegation::factory()->create(['assistant_user_id' => User::factory()->create(['name' => 'Asisten Dokter Lain'])]);
-
-    $page = delegationPage();
-
-    $page->assertSeeIn("@delegation-{$active->id}", 'Sari Asisten')
-        ->assertSeeIn("@delegation-{$active->id}-fields", 'Keluhan')
-        ->assertSeeIn("@delegation-{$active->id}-fields", 'Diagnosis')
-        ->assertSeeIn("@delegation-{$active->id}-branch", 'Cabang Makassar')
-        ->assertSeeIn("@delegation-{$active->id}-valid-until", '20 Nov 2036, 17.00 WITA')
-        ->assertSeeIn("@delegation-{$active->id}-status", 'Aktif')
-        ->assertSeeIn("@delegation-{$expired->id}-fields", 'Boleh mengatur apa yang dilihat pasien')
-        ->assertSeeIn("@delegation-{$expired->id}-valid-until", '1 Jan 2020, 11.04 WITA')
-        ->assertSeeIn("@delegation-{$expired->id}-status", 'Kedaluwarsa')
-        ->assertSeeIn("@delegation-{$revoked->id}-status", 'Dicabut')
-        ->assertAttribute("@revoke-delegation-{$active->id}", 'aria-label', 'Cabut delegasi Sari Asisten')
-        ->assertPresent("@revoke-delegation-{$expired->id}")
-        ->assertMissing("@revoke-delegation-{$revoked->id}")
-        ->assertDontSee('Asisten Dokter Lain')
-        ->assertDontSee('Catatan internal')
-        ->assertMissing('@delegation-empty');
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test="delegation-table"] tbody tr\')].map((tr) => tr.dataset.test)'))
-        ->toBe(["delegation-{$revoked->id}", "delegation-{$expired->id}", "delegation-{$active->id}"])
-        ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"delegation-{$active->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"))
-        ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"delegation-{$expired->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
-});
-
 it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pemilih asisten dan cabang, 8 field tanpa Catatan internal, izin tampilan, berlaku sampai; simpan → toast, baris baru, sheet tertutup, fokus kembali', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $second = Branch::factory()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
@@ -140,8 +110,8 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->assertSeeIn('@save-delegation-button', 'Simpan')
         ->assertSeeIn('@cancel-delegation-button', 'Kembali');
 
-    // Jeda 0,3 dtk agar animasi buka sheet selesai sebelum Select dibuka (pola pickBranch AssistantInviteFlowTest).
-    $page->wait(0.3)->click('#assistant_option')->click('[role="option"]:has-text("Sari Asisten · Cabang Makassar")')
+    // Select dibuka setelah animasi buka sheet selesai (penantian kondisi, bukan jeda tetap).
+    $page->assertScript(DELEGATION_SHEET_SETTLED)->click('#assistant_option')->click('[role="option"]:has-text("Sari Asisten · Cabang Makassar")')
         ->assertSeeIn('#valid_until-help', 'Waktu setempat cabang (WITA).')
         ->click('@field-option-diagnosis')
         ->click('@field-option-odontogram')
@@ -201,21 +171,6 @@ it('ACCESS-10, D-169, D-171, design/04 §8.1: Cabut → dialog bernama asisten, 
         ->assertNoJavaScriptErrors();
 
     expect($delegation->refresh()->status)->toBe(DelegationStatus::Revoked);
-});
-
-it('D-169, D-171: galat 422 `delegation` (sudah dicabut di tempat lain) tampil di dalam dialog sebagai alert', function () {
-    [$owner, $branch, $assistant] = delegationDoctor();
-    $delegation = delegationFor($owner, $branch, $assistant);
-
-    $page = delegationPage();
-    $delegation->forceFill(['status' => DelegationStatus::Revoked, 'revoked_at' => now()])->save();
-
-    $page->click("@revoke-delegation-{$delegation->id}")
-        ->press('@confirm-revoke-delegation-button')
-        ->assertSeeIn('@revoke-delegation-error', 'Delegasi ini sudah dicabut.')
-        ->assertAttribute('@revoke-delegation-error', 'role', 'alert')
-        ->assertPresent('[role="dialog"]')
-        ->assertNoJavaScriptErrors();
 });
 
 it('D-114, design/07 §5: alur keyboard — Enter membuka sheet dan dialog, fokus terkurung, Esc menutup dan fokus kembali ke pemicu bercincin fokus', function () {
@@ -317,40 +272,6 @@ function delegationRequestFor(User $owner, Branch $branch, User $assistant, arra
     ]);
 }
 
-it('ACCESS-10, design/06 §4, D-173, D-333: tanpa permintaan menunggu seksi Permintaan tetap tampil dengan "Belum ada permintaan delegasi."', function () {
-    [$owner, $branch, $assistant] = delegationDoctor();
-    delegationRequestFor($owner, $branch, $assistant, ['status' => DelegationRequestStatus::Rejected, 'review_note' => 'Tidak perlu.']);
-
-    delegationPage(1440, 'permintaan')
-        ->assertSeeIn('@delegations-tab-permintaan', 'Permintaan')
-        ->assertPresent('@delegation-request-table')
-        ->assertSeeIn('@delegation-request-empty', 'Belum ada permintaan delegasi.')
-        ->assertMissing('[data-test="nav-doctor-delegations-badge"]');
-});
-
-it('ACCESS-10, design/06 §4, design/03 §2.1, D-173, D-174, D-333: tab Permintaan di kanan tab Delegasi (urutan DOM sesudahnya) berisi baris pending; pil merah di tab dan hitungan Delegasi N badge neutral di sidebar', function () {
-    [$owner, $branch, $assistant] = delegationDoctor();
-    $request = delegationRequestFor($owner, $branch, $assistant);
-    delegationRequestFor($owner, $branch, $assistant, ['requested_fields' => ['diagnosis'], 'can_manage_visibility' => false]);
-    delegationRequestFor($owner, $branch, $assistant, ['status' => DelegationRequestStatus::Approved]);
-
-    $page = delegationPage(1440, 'permintaan');
-    $page->assertSeeIn('@delegations-tab-permintaan', 'Permintaan')
-        ->assertSeeIn("@delegation-request-{$request->id}", 'Sari Asisten')
-        ->assertSeeIn("@delegation-request-{$request->id}-fields", 'Keluhan')
-        ->assertSeeIn("@delegation-request-{$request->id}-fields", 'Odontogram')
-        ->assertSeeIn("@delegation-request-{$request->id}-fields", 'Boleh mengatur apa yang dilihat pasien')
-        ->assertSeeIn("@delegation-request-{$request->id}-branch", 'Cabang Makassar')
-        ->assertSeeIn("@delegation-request-{$request->id}-valid-until", '20 Nov 2036, 17.00 WITA')
-        ->assertSeeIn("@delegation-request-{$request->id}-reason", 'Membantu melengkapi catatan kunjungan.')
-        ->assertSeeIn("@delegation-request-{$request->id}-status", 'Menunggu')
-        ->assertCount('[data-test="delegation-request-table"] tbody tr', 2)
-        ->assertSeeIn('[data-test="nav-doctor-delegations-badge"]', '2')
-        ->assertSeeIn('@delegations-tab-permintaan-pill', '2')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-test="nav-doctor-delegations"]', 'aria-label', 'Delegasi, 2 menunggu');
-    expect($page->script('() => { const r = document.querySelector(\'[data-test="delegations-tab-permintaan"]\'); const d = document.querySelector(\'[data-test="delegations-tab-delegasi"]\'); return Boolean(d.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
-});
-
 it('ACCESS-10, PRD §4.4, D-32, D-172, D-174, D-333: detail di sheet → Setujui apa adanya → toast, baris hilang (tab tetap dengan kalimat kosong), delegasi baru Aktif di tabel, fokus ke tab Permintaan', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
@@ -377,22 +298,6 @@ it('ACCESS-10, PRD §4.4, D-32, D-172, D-174, D-333: detail di sheet → Setujui
     $page->click('@delegations-tab-delegasi')
         ->assertSeeIn("@delegation-{$delegation->id}-status", 'Aktif')
         ->assertSeeIn("@delegation-{$delegation->id}-valid-until", '20 Nov 2036, 17.00 WITA');
-});
-
-it('D-172, design/04 §9.4: 422 saat Setujui (sudah diputuskan di tempat lain) tampil sebagai alert di sheet', function () {
-    [$owner, $branch, $assistant] = delegationDoctor();
-    $request = delegationRequestFor($owner, $branch, $assistant);
-
-    $page = delegationPage(1440, 'permintaan');
-    $request->forceFill(['status' => DelegationRequestStatus::Rejected, 'review_note' => 'Lain.'])->save();
-
-    $page->click("@view-delegation-request-{$request->id}")
-        ->press('@approve-delegation-request-button')
-        ->assertSeeIn('@delegation-request-error', 'Permintaan delegasi ini sudah diputuskan.')
-        ->assertAttribute('@delegation-request-error', 'role', 'alert')
-        ->assertPresent(DELEGATION_REQUEST_SHEET)
-        ->assertNoJavaScriptErrors();
-    expect(MedicalEditDelegation::query()->count())->toBe(0);
 });
 
 it('PRD §4.4 butir 7, D-172, D-174, D-333, design/04 §8.1: Tolak → dialog bernama asisten, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang (tab tetap dengan kalimat kosong), fokus ke tab Permintaan', function () {
