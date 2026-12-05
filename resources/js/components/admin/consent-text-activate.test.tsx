@@ -48,8 +48,7 @@ describe('ConsentTextActivate (D-217 b, c)', () => {
         expect(button.getAttribute('data-test')).toBe(
             'activate-consent-text-button',
         );
-        expect(button.className).toContain('border-input');
-        expect(button.className).not.toContain('bg-primary');
+        expect(button.getAttribute('data-variant')).toBe('outline');
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(
             screen.queryByText(/Simpan perubahan sebagai versi baru dahulu/),
@@ -93,8 +92,7 @@ describe('ConsentTextActivate (D-217 b, c)', () => {
         const confirm = screen.getByRole('button', {
             name: 'Aktifkan versi 3',
         });
-        expect(confirm.className).not.toContain('bg-destructive');
-        expect(confirm.className).toContain('bg-primary');
+        expect(confirm.getAttribute('data-variant')).toBe('default');
     });
 
     it('versi yang pernah diterbitkan (rollback, D-220 2): dialog berisi satu kalimat baru persis, tanpa kalimat lama dan tanpa kalimat pelaku', () => {

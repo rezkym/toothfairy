@@ -167,7 +167,7 @@ describe('AssistantTable (D-84, D-86, D-87, D-265)', () => {
             '[data-slot="badge"]',
         );
         expect(badge?.textContent).toBe('Aktif');
-        expect(badge?.className).toContain('bg-success-soft');
+        expect(badge?.getAttribute('data-tone')).toBe('success');
         expect(byTest('assistant-4-since').textContent).toContain(
             '10 Nov 2036, 08.30',
         );
@@ -304,9 +304,10 @@ describe('InviteTable (D-84, D-237 butir 4, D-249, D-265)', () => {
         expect(byTest('invite-9-code').textContent).toBe('********');
         expect(byTest('invite-9-branch').textContent).toBe('Cabang Cempaka');
         expect(
-            byTest('invite-9-status').querySelector('[data-slot="badge"]')
-                ?.className,
-        ).toContain('bg-warning-soft');
+            byTest('invite-9-status')
+                .querySelector('[data-slot="badge"]')
+                ?.getAttribute('data-tone'),
+        ).toBe('warning');
         expect(byTest('invite-9-expires').textContent).toContain(
             '15 Nov 2036, 13.00 WITA',
         );

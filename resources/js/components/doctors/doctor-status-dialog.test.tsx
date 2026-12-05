@@ -64,7 +64,7 @@ describe('DoctorStatusDialog (D-229, D-231 b)', () => {
         const confirm = screen.getByRole('button', {
             name: 'Nonaktifkan dokter',
         });
-        expect(confirm.className).toContain('bg-destructive');
+        expect(confirm.getAttribute('data-variant')).toBe('destructive');
         expect(document.activeElement).toBe(
             screen.getByRole('button', { name: 'Kembali' }),
         );
@@ -86,7 +86,7 @@ describe('DoctorStatusDialog (D-229, D-231 b)', () => {
         const confirm = screen.getByRole('button', {
             name: 'Aktifkan kembali',
         });
-        expect(confirm.className).not.toContain('bg-destructive');
+        expect(confirm.getAttribute('data-variant')).not.toBe('destructive');
         expect(
             screen.queryByRole('button', { name: 'Nonaktifkan dokter' }),
         ).toBeNull();

@@ -279,7 +279,7 @@ describe('DataTablePagination bentuk bawaan shadcn (D-304, D-331)', () => {
             expect(item.className).toContain('md:size-8');
             expect(item.className).not.toContain('md:size-10');
             expect(item.getAttribute('data-slot')).toBe('button');
-            expect(item.className).toContain('border-input');
+            expect(item.getAttribute('data-variant')).toBe('outline');
         }
     });
 
