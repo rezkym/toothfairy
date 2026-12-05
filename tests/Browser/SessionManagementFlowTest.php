@@ -293,11 +293,28 @@ it('08-testing §5A: keyboard — fokus terlihat, Enter membuka sheet, Enter di 
         ->assertScript('document.activeElement.dataset.test', 'add-session-button');
 });
 
+/** Warna latar/teks elemen sebagai hex (canvas menormalkan oklch → sRGB), agar token dapat dibandingkan (pola `revokeColorHex`). */
+function sessionColorHex(string $selector, string $property): string
+{
+    return <<<JS
+        () => {
+            const color = getComputedStyle(document.querySelector('{$selector}')).{$property};
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+            return '#' + [red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+        }
+        JS;
+}
+
 it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar; di ponsel tabel menjadi daftar tanpa header terlihat; badge dan daftar terdampak tidak melebar', function () {
     $owner = sessionDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $session = ownerSession($owner);
-    [$appointment] = affectSession($session, [
+    [$appointment, $registered] = affectSession($session, [
         ['Nama Pasien Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Daftar', 'BK-20361110-0001', AppointmentStatus::PendingApproval],
+        ['Pasien Terdaftar', 'BK-20361110-0002', AppointmentStatus::Registered],
     ]);
 
     $page = visit('/staff/sessions?date='.SESSION_DATE);
@@ -331,7 +348,11 @@ it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h
         $page->assertVisible("@session-{$session->id}-affected")
             ->click("@edit-session-{$session->id}")
             ->assertVisible("@affected-appointment-{$appointment->id}")
-            ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan');
+            ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan')
+            ->assertSeeIn("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'Terdaftar');
+        // design/02 §5 (D-104 butir 4): Menunggu Persetujuan = warning-soft (#FFFBEB), Terdaftar = info-soft (#EFF6FF), sebagai warna terhitung.
+        expect($page->script(sessionColorHex("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#FFFBEB', "lebar {$width}")
+            ->and($page->script(sessionColorHex("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#EFF6FF', "lebar {$width}");
         expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script("() => { const row = document.querySelector('[data-test=\"affected-appointment-{$appointment->id}\"]'); return row.scrollWidth <= row.clientWidth; }"))->toBeTrue("lebar {$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');

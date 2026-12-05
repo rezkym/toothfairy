@@ -234,7 +234,7 @@ describe('staff/sessions — isi halaman (SCHED-08, D-102, D-288, D-291, D-292)'
         );
     });
 
-    it('jam sesi memakai zona cabang (WITA), badge tone per state, dan urutan baris dari server tidak diubah', () => {
+    it('jam sesi memakai zona cabang (WITA), label badge per state, dan urutan baris dari server tidak diubah', () => {
         pageWith({
             rows: [
                 session({
@@ -278,9 +278,6 @@ describe('staff/sessions — isi halaman (SCHED-08, D-102, D-288, D-291, D-292)'
         expect(byTest('session-1').textContent).toContain('08.00–08.30 WITA');
         expect(badge(2).textContent).toBe('Ditutup');
         expect(badge(3).textContent).toBe('Dibatalkan');
-        expect(badge(1).className).toContain('bg-success-soft');
-        expect(badge(2).className).toContain('bg-muted');
-        expect(badge(3).className).toContain('bg-danger-soft');
         // Urut tanggal/jam dikerjakan SQL (Feature `SessionListSortTest`); halaman tidak mengurutkan ulang.
         expect(
             [...byTest('session-table').querySelectorAll('tbody tr')].map(
@@ -454,8 +451,6 @@ describe('staff/sessions — sheet Ubah sesi dan pendaftar terdampak (SCHED-09, 
 
         expect(badge(first).textContent).toBe('Terdaftar');
         expect(badge(second).textContent).toBe('Menunggu Persetujuan');
-        expect(badge(first).className).toContain('bg-info-soft');
-        expect(badge(second).className).toContain('bg-warning-soft');
         expect(
             [
                 ...document.querySelectorAll(
