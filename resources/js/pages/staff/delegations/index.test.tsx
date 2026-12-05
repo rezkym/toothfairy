@@ -20,6 +20,7 @@ import type {
     AssistantDelegation,
     Delegation,
     DelegationRequest,
+    DelegationRequestPrefill,
 } from '@/components/delegations/delegation-options';
 import { singlePage } from '@/components/paginated';
 import type { Paginated } from '@/components/paginated';
@@ -143,7 +144,9 @@ function pageElement({
     attention = { delegations: 2, requests: 3 },
     filters = NO_FILTERS,
     shown = [1],
+    prefill = null,
 }: {
+    prefill?: DelegationRequestPrefill | null;
     delegations?: number;
     requests?: number;
     attention?: { delegations: number; requests: number };
@@ -190,7 +193,7 @@ function pageElement({
                     branch_timezone: 'Asia/Makassar',
                 },
             ]}
-            prefill={null}
+            prefill={prefill}
         />
     );
 }
@@ -633,5 +636,48 @@ describe('staff/delegations — fokus cadangan ke pemicu tab (D-87, D-333)', () 
                 ),
             ),
         );
+    });
+});
+
+// D-173 (dipindah dari `AssistantDelegationsIndexTest`, D-402): `prefill` dari server (tautan Visibilitas) membuka sheet "Minta
+// izin edit" sendiri dengan dokter + cabang terpilih dan izin tampilan tercentang; field, tanggal, dan alasan kosong. Penyaringan
+// parameter URL ada di Feature `DelegationIndexTest` (prefill hanya dari pasangan opsi aktif).
+describe('staff/delegations — prefill sheet Minta izin edit untuk asisten (D-173)', () => {
+    it('prefill membuka sheet dengan dokter + cabang terpilih dan izin tampilan tercentang; tanpa prefill sheet tertutup', () => {
+        pageState.audience = 'assistant';
+        pageWith();
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        cleanup();
+        pageWith({
+            prefill: {
+                doctor_id: 1,
+                branch_id: 1,
+                can_manage_visibility: true,
+            },
+        });
+
+        expect(screen.getByRole('dialog')).not.toBeNull();
+        expect(
+            screen.getByText('Minta izin edit', { selector: 'h2' }),
+        ).not.toBeNull();
+        expect(screen.getByLabelText('Dokter dan cabang').textContent).toBe(
+            'drg. Edrizal · Cabang Makassar',
+        );
+        expect(
+            screen
+                .getByLabelText('Boleh mengatur apa yang dilihat pasien')
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(
+            screen.getByLabelText('Keluhan').getAttribute('aria-checked'),
+        ).toBe('false');
+        expect(
+            (screen.getByLabelText('Berlaku sampai') as HTMLInputElement).value,
+        ).toBe('');
+        expect(
+            (screen.getByLabelText('Alasan') as HTMLTextAreaElement).value,
+        ).toBe('');
     });
 });
