@@ -230,6 +230,18 @@ it('BOOK-18, D-128: kuota penuh JSON422 membawa alternatif dan Inertia flash val
     $this->assertDatabaseCount('appointments', 0);
 });
 
+it('BOOK-18, D-128, design/05 §4: kuota penuh tanpa sesi alternatif — 422 memuat pesan persis, daftar alternatif kosong di JSON dan di flash Inertia', function () {
+    $this->session->update(['capacity' => 0]);
+    $message = 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.';
+    $this->actingAs($this->staff)->postJson('/staff/walk-in', $this->payload)->assertUnprocessable()
+        ->assertJsonPath('errors.appointment_session_id', [$message])->assertJsonPath('alternativeSessions', []);
+    $this->from('/staff/walk-in/create')->post('/staff/walk-in', $this->payload)->assertRedirect('/staff/walk-in/create')
+        ->assertSessionHasErrors(['appointment_session_id' => $message]);
+    $this->get('/staff/walk-in/create')->assertInertia(fn (Assert $page) => $page->component('staff/walk-in/create')
+        ->hasFlash('walkInAlternatives', [])->missingFlash('toast'));
+    $this->assertDatabaseCount('appointments', 0);
+});
+
 it('D-127/128: kegagalan booking membatalkan akun pasien nomor dan audit pada semua mode baru', function (string $mode, string $failure) {
     $owner = User::factory()->create()->assignRole('patient');
     $counts = [User::query()->count(), Patient::query()->count()];
