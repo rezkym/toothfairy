@@ -54,11 +54,11 @@ function listDoctor(): array
 }
 
 /**
- * K1 satu halaman: tiap lebar halaman dibuka ulang, diperiksa tanpa scroll horizontal, rentang paginasi, lalu dipotret.
+ * K1 satu halaman: tiap lebar halaman dibuka ulang, diperiksa tanpa scroll horizontal, rentang paginasi.
  *
  * @param  array<string, string>  $ranges  pasangan `data-test` baris bawah => teks rentang yang diharapkan
  */
-function assertListResponsive(string $url, string $shot, array $ranges): mixed
+function assertListResponsive(string $url, array $ranges): mixed
 {
     $page = visit($url);
     foreach (LIST_WIDTHS as $width) {
@@ -67,7 +67,6 @@ function assertListResponsive(string $url, string $shot, array $ranges): mixed
         foreach ($ranges as $info => $text) {
             $page->assertSeeIn(listRange($info), $text);
         }
-        $page->screenshot(filename: "f2b-{$shot}-{$width}");
     }
 
     return $page;
@@ -81,7 +80,7 @@ it('D-255, D-286, D-287, D-291: sesi — PER_PAGE + 1 sesi dipaginasi, cari q ot
         AppointmentSession::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'starts_at' => $start, 'ends_at' => $start->addMinutes(10)]);
     }
 
-    $page = assertListResponsive('/staff/sessions?date=2036-11-10', 'sessions', ['session-table-pagination' => LIST_FIRST_RANGE]);
+    $page = assertListResponsive('/staff/sessions?date=2036-11-10', ['session-table-pagination' => LIST_FIRST_RANGE]);
     $page->type('#session-search', 'zzz')
         ->assertSee('Tidak ada sesi yang cocok. Periksa kata kunci.')
         ->assertQueryStringHas('q', 'zzz')->assertQueryStringHas('date', '2036-11-10');
@@ -99,7 +98,7 @@ it('D-255, D-286, D-287, D-291, D-294: delegasi — delegasi dan permintaan dipa
     }
 
     // D-333: dua tab di semua lebar; rentang Delegasi diperiksa di tiap lebar, Permintaan di tab keduanya (?tab=permintaan) di 390 dan 1440px.
-    $page = assertListResponsive('/staff/delegations', 'delegations', ['delegation-table-pagination' => LIST_FIRST_RANGE]);
+    $page = assertListResponsive('/staff/delegations', ['delegation-table-pagination' => LIST_FIRST_RANGE]);
     $page->assertMissing('@delegation-request-table');
     $page->script('() => document.querySelector(\'[data-test^="revoke-delegation-"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -133,7 +132,7 @@ it('D-255, D-286, D-287, D-291: asisten — asisten dan undangan dipaginasi send
     // D-330 [lama: rentang `invite-table-pagination` diperiksa di 390/768/1440 — diubah atas izin user D-330]: `assertListResponsive` kini
     // hanya memeriksa rentang Asisten di tiga lebar; rentang Undangan diperiksa di 1440 (kedua daftar berdampingan, `$page` berakhir
     // di lebar itu) dan di 390 lewat `?tab=undangan` (di 390 daftar Undangan tersembunyi kecuali segmen Undangan dipilih).
-    $page = assertListResponsive('/staff/assistants', 'assistants', ['assistant-table-pagination' => LIST_FIRST_RANGE]);
+    $page = assertListResponsive('/staff/assistants', ['assistant-table-pagination' => LIST_FIRST_RANGE]);
     $page->assertSeeIn(listRange('invite-table-pagination'), LIST_FIRST_RANGE);
     visit('/staff/assistants?tab=undangan')->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
         ->assertSeeIn(listRange('invite-table-pagination'), LIST_FIRST_RANGE);
@@ -156,12 +155,12 @@ it('D-255, D-286, D-287, D-291, D-301: jadwal — jadwal rutin dan pengecualian 
         ]);
     }
 
-    $page = assertListResponsive('/staff/schedules', 'schedules', ['schedule-pagination' => LIST_FIRST_RANGE]);
+    $page = assertListResponsive('/staff/schedules', ['schedule-pagination' => LIST_FIRST_RANGE]);
     // D-301: tab bawaan (Jadwal rutin) tidak ditulis ke URL saat cari (dulu `tab=routine`); tab yang tampil tetap Jadwal rutin.
     $page->type('#schedule-search', 'zzz')->assertQueryStringHas('q', 'zzz')->assertSee('Tidak ada jadwal yang cocok. Periksa kata kunci.')
         ->assertQueryStringMissing('tab')
         ->assertAttribute('@tab-routine', 'aria-current', 'page');
-    $exceptions = assertListResponsive('/staff/schedules?tab=exceptions', 'schedule-exceptions', ['exception-pagination' => LIST_FIRST_RANGE]);
+    $exceptions = assertListResponsive('/staff/schedules?tab=exceptions', ['exception-pagination' => LIST_FIRST_RANGE]);
     // D-301: `?tab=` yang sudah ada di URL tetap terbawa saat cari.
     $exceptions->type('#schedule-search', 'zzz')->assertQueryStringHas('q', 'zzz')->assertQueryStringHas('tab', 'exceptions')
         ->assertSee('Tidak ada pengecualian yang cocok. Periksa kata kunci.');
@@ -180,7 +179,7 @@ it('D-255, D-286, D-287, D-291, D-294: persetujuan — PER_PAGE + 1 menunggu, re
         ]);
     }
 
-    $page = assertListResponsive('/staff/approvals', 'approvals', ['approval-pagination' => LIST_FIRST_RANGE]);
+    $page = assertListResponsive('/staff/approvals', ['approval-pagination' => LIST_FIRST_RANGE]);
     $page->script('() => document.querySelector(\'[data-test^="view-approval-"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->script('() => document.querySelector(\'[aria-label="Halaman daftar persetujuan"] button[aria-label="Ke halaman berikutnya"]\').focus()');
@@ -203,7 +202,7 @@ it('D-255, D-286, D-287, D-291: permintaan perubahan — PER_PAGE + 1 menunggu, 
         ]);
     }
 
-    $page = assertListResponsive('/staff/change-requests', 'change-requests', ['change-request-pagination' => LIST_FIRST_RANGE]);
+    $page = assertListResponsive('/staff/change-requests', ['change-request-pagination' => LIST_FIRST_RANGE]);
     $page->type('#change-request-search', 'zzz')->assertQueryStringHas('q', 'zzz')
         ->assertSee('Tidak ada permintaan perubahan yang cocok. Periksa kata kunci.')->assertQueryStringHas('status', 'pending');
 });
@@ -231,7 +230,6 @@ it('D-255: antrean — tabel kit tanpa paginasi, baris in_service berlatar prima
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertMissing('[aria-label^="Halaman daftar"]');
         expect($page->script(listHasHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test^="queue-row-"]\')).backgroundColor'))->not->toBe('rgba(0, 0, 0, 0)', "lebar {$width}");
-        $page->screenshot(filename: "f2b-queue-{$width}");
     }
 });
 
@@ -243,6 +241,5 @@ it('D-255, D-210 a: laporan — halaman tidak bergulir, tabel laporan bergulir d
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(listHasHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script('() => [...document.querySelectorAll(\'[data-slot="table"]\')].every((table) => getComputedStyle(table.parentElement).overflowX === "auto")'))->toBeTrue("lebar {$width}");
-        $page->screenshot(filename: "f2b-reports-{$width}");
     }
 });

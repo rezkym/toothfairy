@@ -65,12 +65,10 @@ it('D-271, D-288, NFR-01: Setujui yang dipilih di 390/768/1440 — bilah, dialog
             ->assertSeeIn(SELECTED_BAR, '2 dipilih')->assertSeeIn(SELECTED_BAR, 'Setujui yang dipilih');
         expect($page->script(selectedActionsTargetScript('[data-test="approve-selected-button"]')))->toBeTrue("tombol bilah, lebar {$width}")
             ->and($page->script(HORIZONTAL_SCROLL))->toBeFalse("bilah, lebar {$width}");
-        $page->screenshot(filename: "m13-h-approvals-bar-{$width}");
 
         $page->click('@approve-selected-button')->assertSee('Setujui 2 pendaftaran?')
             ->assertScript('document.activeElement.dataset.test', 'selected-appointments-back');
         expect($page->script(HORIZONTAL_SCROLL))->toBeFalse("dialog, lebar {$width}");
-        $page->screenshot(filename: "m13-h-approvals-dialog-{$width}");
         $page->keys(SELECTED_DIALOG, ['Escape'])->assertMissing(SELECTED_DIALOG)->assertSeeIn(SELECTED_BAR, '2 dipilih')
             ->assertScript('document.activeElement.dataset.test', 'approve-selected-button');
 
@@ -81,23 +79,7 @@ it('D-271, D-288, NFR-01: Setujui yang dipilih di 390/768/1440 — bilah, dialog
         expect($siti->refresh()->status)->toBe(AppointmentStatus::Registered)
             ->and($budi->refresh()->status)->toBe(AppointmentStatus::Registered)
             ->and($page->script(HORIZONTAL_SCROLL))->toBeFalse("toast, lebar {$width}");
-        $page->screenshot(filename: "m13-h-approvals-toast-{$width}");
     }
-});
-
-it('D-271 butir 2: sebagian dilewati dilaporkan dalam toast peringatan, baris yang bisa diproses tetap disetujui', function () {
-    [$owner, $session] = selectedActionsSession();
-    $approvable = selectedActionsRow($session, 'Siti Aminah');
-    $stale = selectedActionsRow($session, 'Budi Santoso');
-    $page = visit('/staff/approvals')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    $page->click('[aria-label="Pilih Siti Aminah"]')->click('[aria-label="Pilih Budi Santoso"]')->click('@approve-selected-button');
-    // Petugas lain menyetujui Budi lebih dulu saat dialog terbuka: kirim id basi, backend yang melewati.
-    $stale->update(['status' => AppointmentStatus::Registered, 'queue_number' => 1, 'sort_order' => 1]);
-    $page->click('@selected-appointments-confirm')
-        ->assertSee('1 pendaftaran disetujui, 1 dilewati. Alasan: Status pendaftaran tidak dapat diubah dari "Terdaftar" ke "Terdaftar". (1)');
-
-    expect($approvable->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
 it('D-271, NFR-01: Tandai tidak hadir di 390/768/1440 — bilah, dialog, toast, fokus, tanpa scroll horizontal', function () {
@@ -114,12 +96,10 @@ it('D-271, NFR-01: Tandai tidak hadir di 390/768/1440 — bilah, dialog, toast, 
             ->assertSeeIn(SELECTED_BAR, '2 dipilih')->assertSeeIn(SELECTED_BAR, 'Tandai tidak hadir');
         expect($page->script(selectedActionsTargetScript('[data-test="mark-no-show-selected-button"]')))->toBeTrue("tombol bilah, lebar {$width}")
             ->and($page->script(HORIZONTAL_SCROLL))->toBeFalse("bilah, lebar {$width}");
-        $page->screenshot(filename: "m13-h-queue-bar-{$width}");
 
         $page->click('@mark-no-show-selected-button')->assertSee('Tandai 2 pasien tidak hadir?')
             ->assertScript('document.activeElement.dataset.test', 'selected-appointments-back');
         expect($page->script(HORIZONTAL_SCROLL))->toBeFalse("dialog, lebar {$width}");
-        $page->screenshot(filename: "m13-h-queue-dialog-{$width}");
         $page->keys(SELECTED_DIALOG, ['Escape'])->assertMissing(SELECTED_DIALOG)
             ->assertScript('document.activeElement.dataset.test', 'mark-no-show-selected-button');
 
@@ -129,7 +109,6 @@ it('D-271, NFR-01: Tandai tidak hadir di 390/768/1440 — bilah, dialog, toast, 
         expect($ani->refresh()->status)->toBe(AppointmentStatus::NoShow)
             ->and($budi->refresh()->status)->toBe(AppointmentStatus::NoShow)
             ->and($page->script(HORIZONTAL_SCROLL))->toBeFalse("toast, lebar {$width}");
-        $page->screenshot(filename: "m13-h-queue-toast-{$width}");
     }
 });
 

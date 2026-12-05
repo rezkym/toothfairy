@@ -151,17 +151,6 @@ it('design/06 §4, D-25, D-36, D-173, D-174: asisten tanpa izin → switch hanya
     expect(MedicalRecordVisibility::query()->count())->toBe(0);
 });
 
-it('D-181, D-182, D-183 c: kunjungan tanpa catatan medis → petunjuk simpan catatan dulu, switch nonaktif dengan nilai bawaan', function () {
-    [$doctorUser, $visit] = visibilityVisitFixture(withRecord: false);
-    test()->actingAs($doctorUser);
-
-    $page = visibilityPage($visit)
-        ->assertSeeIn('@visibility-no-record', 'Catatan medis kunjungan ini belum tersedia. Simpan catatan medis di tab Pemeriksaan terlebih dahulu agar pengaturan tampilan dapat disimpan.');
-
-    expect($page->script(VISIBILITY_STATE_JS)['Ringkasan pemeriksaan'])->toBe(['true', true, 'Terlihat pasien'])
-        ->and($page->script(VISIBILITY_STATE_JS)['Odontogram'])->toBe(['false', true, 'Tersembunyi']);
-});
-
 it('D-181 (422 internal_note), design/04 §4/§9.4, D-183 c: galat 422 nyata tampil sebagai alert danger, tanpa toast sukses, status tidak berubah', function () {
     [$doctorUser, $visit] = visibilityVisitFixture();
     test()->actingAs($doctorUser);

@@ -207,6 +207,13 @@ describe('baris dan aksi (D-122 butir 5, 8)', () => {
 
         expect(onApprove).toHaveBeenCalledWith(SITI);
         expect(onOpen).not.toHaveBeenCalled();
+        // design/04 §1: "Setujui" per baris = varian outline (ui/button tidak memberi atribut varian; kelas `border-input`).
+        // Asersi kelas (`border-input` = tombol outline, design/04 §1): Button tanpa atribut varian, jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
+        expect(
+            screen.getByRole('button', {
+                name: 'Setujui pendaftaran Siti Aminah',
+            }).className,
+        ).toContain('border-input');
         expect(
             (
                 screen.getByRole('button', {

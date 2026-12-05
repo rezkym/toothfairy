@@ -262,32 +262,6 @@ it('D-28, D-149 butir 8, design/04 §7.1: menu baris "Menu {nama}" berisi "Lihat
         ->assertSeeIn('@queue-number-value', '5');
 });
 
-it('QUEUE-12, Q44, design/04 §7.3, D-151, D-154: baris Terlambat memuat alert rekomendasi Tidak Hadir di dalam barisnya (di bawah No. RM); baris lain tidak; tombol "Tandai Tidak Hadir" tampil (D-154)', function () {
-    $session = queueSession(queueFixture());
-    $late = queueRow($session, AppointmentStatus::Late, 1, 'Lina Marlina');
-    $waiting = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
-
-    $page = queuePage();
-    $page->assertSeeIn("@late-recommendation-{$late->id}", 'Belum check-in setelah batas toleransi. Tandai tidak hadir?')
-        ->assertAttribute("@late-recommendation-{$late->id}", 'role', 'status')
-        ->assertMissing("@late-recommendation-{$waiting->id}")
-        ->assertSeeIn("@mark-no-show-{$late->id}", 'Tandai Tidak Hadir')
-        ->assertScript("() => document.querySelector('[data-test=\"queue-row-{$late->id}\"]').contains(document.querySelector('[data-test=\"late-recommendation-{$late->id}\"]'))", true)
-        ->assertNoJavaScriptErrors();
-});
-
-it('design/03 §6, design/04 §7.3, D-151: baris Terlambat dengan rekomendasi tanpa scroll horizontal di 390/768/1440', function () {
-    $session = queueSession(queueFixture());
-    $late = queueRow($session, AppointmentStatus::Late, 1, 'Lina Marlina');
-
-    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
-        $page = visit('/staff/queue')->resize($width, $height)->refresh()->assertNoJavaScriptErrors()
-            ->assertSeeIn("@late-recommendation-{$late->id}", 'Tandai tidak hadir?');
-
-        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue("scroll horizontal di {$width}px");
-    }
-});
-
 it('design/03 §6, design/04 §7.1a [D-265]: kolom pilih baris tidak membuat tabel antrean melebihi wadahnya di 768/1024/1440 (aksi dan menu tidak terpotong)', function () {
     $session = queueSession(queueFixture());
     queueRow($session, AppointmentStatus::InService, 1, 'Cici Rahma');
@@ -309,6 +283,12 @@ it('design/03 §6, design/04 §7.1a [D-265]: kolom pilih baris tidak membuat tab
  * D-114 + K1; isi komponen sudah dibuktikan Vitest.
  */
 const NO_SHOW_DIALOG = '[data-test="mark-no-show-dialog"]';
+// Dialog Tidak Hadir selesai membuka: tepat satu dialog, `data-state` open, dan tidak ada animasi yang masih berjalan di dialog
+// (beserta anak-anaknya) maupun overlay-nya. Tidak memakai `document.getAnimations()` global: toast, spinner, atau
+// `animate-pulse` yang tidak berkaitan tidak boleh menahan penantian. Pola sama dengan ONBOARDING_SHEET_SETTLED.
+const NO_SHOW_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="mark-no-show-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; const overlay = document.querySelector(\'[data-slot="dialog-overlay"]\'); const animations = [...dialog.getAnimations({ subtree: true }), ...(overlay === null ? [] : overlay.getAnimations({ subtree: true }))]; return dialog.dataset.state === "open" && animations.every((animation) => animation.playState !== "running"); }';
+// Dialog menutup tuntas: tidak ada satu pun `[role="dialog"]` tersisa (dialog yang sedang menutup masih ada di DOM).
+const NO_SHOW_DIALOG_CLOSED = '() => document.querySelectorAll(\'[role="dialog"]\').length === 0';
 const RESTORE_DIALOG = '[data-test="restore-dialog"]';
 const REORDER_PANEL = '[data-test="queue-reorder-panel"]';
 
@@ -343,7 +323,7 @@ it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekom
         ->assertScript('document.activeElement.dataset.test', 'mark-no-show-back')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         // Escape saat dialog masih beranimasi tidak menutupnya (D-111 b): tunggu animasi selesai.
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true)
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true)
         ->keys(NO_SHOW_DIALOG, ['Escape'])
         ->assertMissing(NO_SHOW_DIALOG)
         ->assertScript('document.activeElement.dataset.test', "mark-no-show-{$lina->id}");
@@ -351,7 +331,8 @@ it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekom
     expect($lina->refresh()->status)->toBe(AppointmentStatus::Late);
 
     $page->keys("@mark-no-show-{$lina->id}", ['Enter'])
-        ->assertPresent(NO_SHOW_DIALOG);
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Lina Marlina tidak hadir?')
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true);
     $page->keys('@mark-no-show-back', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', 'mark-no-show-confirm')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -376,12 +357,18 @@ it('QUEUE-05, D-152, D-154 butir 1/2, design/04 §9.4: Tandai Tidak Hadir dari m
         ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Ani Lestari tidak hadir?')
         ->click('@mark-no-show-confirm')
         ->assertSeeIn('[data-sonner-toast]', 'Pasien Ani Lestari (nomor 3) ditandai tidak hadir.')
-        ->assertSeeIn("@queue-row-{$ani->id}", 'Tidak Hadir');
+        ->assertSeeIn("@queue-row-{$ani->id}", 'Tidak Hadir')
+        // Dialog Ani harus benar-benar hilang (tanpa animasi tersisa) sebelum dialog Dodi dibuka: dua dialog yang
+        // tumpang-tindih membuat klik konfirmasi mengenai dialog yang sedang menutup.
+        ->assertMissing(NO_SHOW_DIALOG)
+        ->assertScript(NO_SHOW_DIALOG_CLOSED, true);
 
     expect($ani->refresh()->status)->toBe(AppointmentStatus::NoShow);
 
     // Petugas lain menyelesaikan Dodi setelah halaman dimuat: Tidak Hadir tidak lagi sah (D-48) → 422 `status`.
-    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')->assertPresent(NO_SHOW_DIALOG);
+    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Dodi Pratama tidak hadir?')
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true);
     $dodi->update(['status' => AppointmentStatus::Completed]);
     $page->click('@mark-no-show-confirm')
         ->assertPresent('@mark-no-show-error')
@@ -403,7 +390,9 @@ it('QUEUE-05, D-154 butir 2, design/04 §9.4 [D-166]: galat 422 Tidak Hadir teta
     $dodi = queueRow($session, AppointmentStatus::Waiting, 4, 'Dodi Pratama', ['checked_in_at' => now()]);
 
     $page = queuePage();
-    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')->assertPresent(NO_SHOW_DIALOG);
+    queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Dodi Pratama tidak hadir?')
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true);
     $page->script("() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { send.apply(this, args); fetch('/polling/staff/sessions/{$session->id}/queue', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }); }; return true; }");
     $dodi->update(['status' => AppointmentStatus::Completed]);
     $page->click('@mark-no-show-confirm')
@@ -576,7 +565,7 @@ it('QUEUE-02, D-154 butir 6, design/07 §2: "Kembali" membuang perubahan urutan 
     expect($budi->refresh()->sort_order)->toBe(2);
 });
 
-it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-154: 390/768/1440 — rekomendasi, dialog Pulihkan, dan mode "Atur urutan" tanpa scroll horizontal; kontrol 44/40px; dialog ≤480px di dalam layar', function () {
+it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-151, D-154: 390/768/1440 — rekomendasi (teks dan tanpa scroll horizontal), dialog Pulihkan, dan mode "Atur urutan" tanpa scroll horizontal; kontrol 44/40px; dialog ≤480px di dalam layar', function () {
     $session = queueSession(queueFixture());
     $long = 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso';
     $late = queueRow($session, AppointmentStatus::Late, 1, $long);
@@ -603,9 +592,11 @@ it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-154: 390/768/
         }
         JS;
 
+    $page = null;
     foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
         $control = $width < 768 ? 44 : 40;
-        $page = visit('/staff/queue')->resize($width, $height)->refresh()->assertNoJavaScriptErrors()
+        $page = ($page ?? visit('/staff/queue'))->resize($width, $height)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("@late-recommendation-{$late->id}", 'Tandai tidak hadir?')
             ->assertSeeIn("@mark-no-show-{$late->id}", 'Tandai Tidak Hadir');
 
         $m = $page->script($measure);

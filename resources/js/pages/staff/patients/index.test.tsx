@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -10,6 +16,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import { LIST_SEARCH_DEBOUNCE_MS } from '@/components/list-search';
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
 import PatientsIndex from '@/pages/staff/patients/index';
@@ -126,6 +133,16 @@ describe('staff/patients/index (D-255)', () => {
         ).toBeNull();
     });
 
+    it('design/06 §4, AUTH-18: judul tab "Pasien", h1 "Pasien", label "Cari pasien" dan placeholder kolom cari', () => {
+        renderPage(null, [SITI]);
+
+        expect(document.querySelector('title')?.textContent).toBe('Pasien');
+        expect(document.querySelector('h1')?.textContent).toBe('Pasien');
+        expect(
+            screen.getByLabelText('Cari pasien').getAttribute('placeholder'),
+        ).toBe('Nama, nomor HP, No. RM, atau NIK');
+    });
+
     it('D-291, D-294: lebih dari satu halaman: paginasi, rentang "1–10 dari 32" di baris bawah, tombol berikutnya memanggil router.get', () => {
         renderPage(null, [SITI], meta(32, 4));
 
@@ -228,6 +245,35 @@ describe('staff/patients/index (D-255)', () => {
         ).not.toBeNull();
     });
 
+    // D-402: penerusan `minLength` halaman ke kolom cari (dulu Browser `StaffPatientIndexTest` AUTH-18 [D-133 butir 1, 2, 4],
+    // D-255, D-287, D-288: satu huruf tidak dikirim). Komponennya sendiri: `search-field.test.tsx`.
+    it('AUTH-18, D-287 (2): satu huruf tidak dikirim (juga dengan Enter), dua huruf dikirim', () => {
+        vi.useFakeTimers();
+
+        try {
+            renderPage(null, [SITI]);
+            const field = screen.getByLabelText('Cari pasien');
+
+            fireEvent.change(field, { target: { value: 'S' } });
+            act(() => {
+                vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MS);
+            });
+            fireEvent.submit(screen.getByRole('search'));
+
+            expect(get).not.toHaveBeenCalled();
+
+            fireEvent.change(field, { target: { value: 'Si' } });
+            act(() => {
+                vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MS);
+            });
+
+            expect(get).toHaveBeenCalledTimes(1);
+            expect(get.mock.calls[0][1]).toEqual({ q: 'Si' });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('galat q dari server tampil di bawah kolom cari', () => {
         pageProps.current = {
             ...pageProps.current,
@@ -239,6 +285,11 @@ describe('staff/patients/index (D-255)', () => {
         expect(
             screen.getByLabelText('Cari pasien').getAttribute('aria-invalid'),
         ).toBe('true');
+        expect(
+            screen
+                .getByLabelText('Cari pasien')
+                .getAttribute('aria-describedby'),
+        ).toBe('patient-search-error');
     });
 
     it('D-265: tabel Data Table, kolom Pasien dapat diurutkan di server dan tanpa kotak pilih (D-271 (4))', () => {
