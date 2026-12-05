@@ -271,6 +271,21 @@ describe('VisibilityPanel (design/06 §4, D-182, D-183)', () => {
                 .getByRole('switch', { name: 'Ringkasan pemeriksaan' })
                 .getAttribute('aria-checked'),
         ).toBe('true');
+        expect(
+            screen
+                .getByRole('switch', { name: 'Odontogram' })
+                .getAttribute('aria-checked'),
+        ).toBe('false');
+
+        const statusOf = (name: string) =>
+            document.getElementById(
+                screen
+                    .getByRole('switch', { name })
+                    .getAttribute('aria-describedby') ?? '',
+            )?.textContent;
+
+        expect(statusOf('Ringkasan pemeriksaan')).toBe('Terlihat pasien');
+        expect(statusOf('Odontogram')).toBe('Tersembunyi');
         expect(screen.queryByText(NO_PERMISSION)).toBeNull();
     });
 });
