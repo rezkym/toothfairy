@@ -42,10 +42,12 @@ function scheduleHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-/** Jeda 0,3 dtk agar animasi buka sheet selesai sebelum Select dibuka (pola AssistantInviteFlowTest). */
+/** Dialog/sheet terbuka (`data-state="open"`) dan semua animasinya selesai — syarat sebelum membuka Select di dalamnya (D-111 butir 6: ganti `->wait()` tetap). */
+const SCHEDULE_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 function pickOption(mixed $page, string $field, string $label): mixed
 {
-    return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
+    return $page->assertPresent('[role="dialog"]')->assertScript(SCHEDULE_SHEET_SETTLED)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
 function ownerSchedule(User $owner, array $attributes = []): PracticeSchedule
@@ -529,20 +531,6 @@ it('SCHED-14, D-96, design/03 §7: tab Toleransi keterlambatan ber-URL, tanpa to
     schedulePage('?tab=late-tolerance')->assertAttribute('@tab-late-tolerance', 'aria-current', 'page');
 });
 
-it('SCHED-14, R-03, D-96: nilai aktif tampil di teks dan field; belum diatur tampil "Belum diatur" dengan field kosong', function (?int $minutes, string $text, string $value) {
-    $owner = scheduleDoctor();
-    $owner->doctor->update(['late_after_minutes' => $minutes]);
-
-    schedulePage('?tab=late-tolerance')
-        ->assertSeeIn('@'.toleranceBlock($owner, '-current'), $text)
-        ->assertSeeIn('label[for="late_after_minutes_'.$owner->doctor->id.'"]', 'Toleransi keterlambatan (menit)')
-        ->assertValue('#late_after_minutes_'.$owner->doctor->id, $value)
-        ->assertSeeIn('@save-'.toleranceBlock($owner), 'Simpan');
-})->with([
-    'nilai 20' => [20, 'Toleransi saat ini: 20 menit', '20'],
-    'belum diatur' => [null, 'Toleransi saat ini: Belum diatur', ''],
-]);
-
 it('SCHED-14, D-96: dengan lebih dari satu dokter tiap dokter punya blok sendiri berisi nilainya', function () {
     SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
@@ -566,33 +554,6 @@ it('SCHED-14, D-96: dengan lebih dari satu dokter tiap dokter punya blok sendiri
         ->assertSeeIn("@late-tolerance-{$second->doctor->id}-current", 'Toleransi saat ini: Belum diatur');
 
     expect($page->script('() => [...document.querySelectorAll(\'[data-test^="late-tolerance-"][data-test$="-current"]\')].length'))->toBe(2);
-});
-
-it('SCHED-14, R-03, D-96: pengubah terakhir tampil dengan nama akun dan waktu zona klinik', function () {
-    $owner = scheduleDoctor();
-    lateToleranceAudit($owner, User::factory()->create(['name' => 'Siti Asisten']));
-
-    schedulePage('?tab=late-tolerance')
-        ->assertSeeIn('@'.toleranceBlock($owner, '-last-change'), 'Terakhir diubah oleh Siti Asisten pada 15 Nov 2036, 19.00 WIB');
-});
-
-it('SCHED-14, R-03, D-96: nama pengubah null tetap menampilkan waktu tanpa nama', function () {
-    $owner = scheduleDoctor();
-    lateToleranceAudit($owner, null);
-
-    schedulePage('?tab=late-tolerance')
-        ->assertSeeIn('@'.toleranceBlock($owner, '-last-change'), 'Terakhir diubah pada 15 Nov 2036, 19.00 WIB')
-        ->assertDontSeeIn('@'.toleranceBlock($owner, '-last-change'), 'oleh');
-});
-
-it('SCHED-14, R-03, D-96: tanpa riwayat perubahan baris pengubah terakhir tidak tampil', function () {
-    $owner = scheduleDoctor();
-    $owner->doctor->update(['late_after_minutes' => 15]);
-
-    schedulePage('?tab=late-tolerance')
-        ->assertSeeIn('@'.toleranceBlock($owner, '-current'), 'Toleransi saat ini: 15 menit')
-        ->assertMissing('@'.toleranceBlock($owner, '-last-change'))
-        ->assertDontSee('Terakhir diubah');
 });
 
 it('SCHED-14, D-85, D-96: simpan toleransi baru menampilkan toast, nilai aktif, pengubah terakhir, dan tetap di tab', function () {

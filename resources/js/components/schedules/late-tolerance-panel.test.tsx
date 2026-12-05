@@ -62,3 +62,95 @@ describe('LateTolerancePanel peringatan lintas cabang (P5)', () => {
         ).toBeNull();
     });
 });
+
+// D-96 (dipindah dari `ScheduleManagementFlowTest`, D-402): nilai aktif di teks dan field ("Belum diatur" bila kosong); baris pengubah
+// terakhir (R-03) hanya bila ada riwayat, memakai zona klinik, dan tanpa "oleh" bila nama null.
+describe('LateTolerancePanel nilai aktif dan pengubah terakhir (D-96, R-03)', () => {
+    it.each([
+        [20, 'Toleransi saat ini: 20 menit', '20'],
+        [null, 'Toleransi saat ini: Belum diatur', ''],
+    ])(
+        'nilai %s: teks "%s" dan field berisi "%s", label dan tombol Simpan',
+        (minutes, text, value) => {
+            render(
+                <LateTolerancePanel
+                    doctors={[doctor({ late_after_minutes: minutes })]}
+                />,
+            );
+
+            expect(
+                document.querySelector('[data-test="late-tolerance-3-current"]')
+                    ?.textContent,
+            ).toBe(text);
+            expect(
+                (
+                    screen.getByLabelText(
+                        'Toleransi keterlambatan (menit)',
+                    ) as HTMLInputElement
+                ).value,
+            ).toBe(value);
+            expect(
+                document.querySelector('[data-test="save-late-tolerance-3"]')
+                    ?.textContent,
+            ).toBe('Simpan');
+        },
+    );
+
+    it('pengubah terakhir dengan nama akun: nama dan waktu zona klinik', () => {
+        render(
+            <LateTolerancePanel
+                doctors={[
+                    doctor({
+                        late_tolerance_last_change: {
+                            causer_name: 'Siti Asisten',
+                            changed_at: '2036-11-15T12:00:00.000000Z',
+                        },
+                    }),
+                ]}
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-test="late-tolerance-3-last-change"]')
+                ?.textContent,
+        ).toBe('Terakhir diubah oleh Siti Asisten pada 15 Nov 2036, 19.00 WIB');
+    });
+
+    it('nama pengubah null: waktu tetap tampil tanpa nama dan tanpa "oleh"', () => {
+        render(
+            <LateTolerancePanel
+                doctors={[
+                    doctor({
+                        late_tolerance_last_change: {
+                            causer_name: null,
+                            changed_at: '2036-11-15T12:00:00.000000Z',
+                        },
+                    }),
+                ]}
+            />,
+        );
+
+        const line = document.querySelector(
+            '[data-test="late-tolerance-3-last-change"]',
+        );
+        expect(line?.textContent).toBe(
+            'Terakhir diubah pada 15 Nov 2036, 19.00 WIB',
+        );
+        expect(line?.textContent).not.toContain('oleh');
+    });
+
+    it('tanpa riwayat perubahan: baris pengubah terakhir tidak tampil', () => {
+        render(<LateTolerancePanel doctors={[doctor()]} />);
+
+        expect(
+            document.querySelector('[data-test="late-tolerance-3-current"]')
+                ?.textContent,
+        ).toBe('Toleransi saat ini: 15 menit');
+        expect(
+            document.querySelector(
+                '[data-test="late-tolerance-3-last-change"]',
+            ),
+        ).toBeNull();
+        expect(document.body.textContent).not.toContain('Terakhir diubah');
+    });
+});
