@@ -397,3 +397,125 @@ describe('staff/assistants — dua kolom dan segmen ponsel (D-330)', () => {
         }
     });
 });
+
+// D-330 + D-255 (bagian dari `StaffAssistantsLayoutTest` yang dipindah dari Browser, D-402): kunci segmen `tab` terbawa saat pindah
+// halaman tabel, mencari, dan Reset; kunci halaman KEDUA daftar dibuang saat cari dan Reset (hasil cari mengubah jumlah halaman).
+describe('staff/assistants — segmen Undangan bertahan pada paginasi, cari, dan Reset (D-330)', () => {
+    function renderTwoPages() {
+        const assistants = singlePage([]);
+        const invites = singlePage([invite({ id: 1 })]);
+
+        return render(
+            <Assistants
+                assistants={assistants}
+                invites={{
+                    ...invites,
+                    meta: {
+                        ...invites.meta,
+                        total: 11,
+                        current_page: 1,
+                        last_page: 2,
+                        per_page: 10,
+                        from: 1,
+                        to: 10,
+                    },
+                }}
+                filters={{ q: null }}
+                branches={[{ id: 1, name: 'Cabang Cempaka' }]}
+                inviteSettings={{
+                    valid_days_default: 7,
+                    valid_days_min: 1,
+                    valid_days_max: 30,
+                }}
+            />,
+        );
+    }
+
+    it('halaman berikutnya daftar Undangan: invites_page=2 dan tab=undangan terbawa', () => {
+        pageState.url = '/staff/assistants?tab=undangan';
+        renderTwoPages();
+
+        fireEvent.click(
+            within(
+                screen.getByRole('navigation', {
+                    name: 'Halaman daftar undangan',
+                }),
+            ).getByRole('button', { name: 'Ke halaman berikutnya' }),
+        );
+
+        expect(routerGet).toHaveBeenCalledTimes(1);
+        expect(routerGet.mock.calls[0][0]).toBe('/staff/assistants');
+        expect(routerGet.mock.calls[0][1]).toEqual({
+            tab: 'undangan',
+            invites_page: '2',
+        });
+    });
+
+    it('cari: q diisi, tab terbawa, kunci halaman kedua daftar dibuang', () => {
+        pageState.url = '/staff/assistants?tab=undangan&invites_page=2';
+        renderTwoPages();
+
+        fireEvent.change(document.querySelector('#assistant-search')!, {
+            target: { value: 'Asisten 01' },
+        });
+        fireEvent.submit(screen.getByRole('search'));
+
+        expect(routerGet).toHaveBeenCalledTimes(1);
+        expect(routerGet.mock.calls[0][1]).toEqual({
+            tab: 'undangan',
+            q: 'Asisten 01',
+        });
+    });
+
+    it('hasil cari: segmen Undangan tetap terpilih, label memakai total hasil, dan daftar kosong memakai kalimat cari', () => {
+        pageState.url = '/staff/assistants?tab=undangan&q=Asisten%2001';
+        const assistants = singlePage([]);
+        const invites = singlePage([]);
+
+        render(
+            <Assistants
+                assistants={{
+                    ...assistants,
+                    meta: { ...assistants.meta, total: 1 },
+                }}
+                invites={{ ...invites, meta: { ...invites.meta, total: 0 } }}
+                filters={{ q: 'Asisten 01' }}
+                branches={[{ id: 1, name: 'Cabang Cempaka' }]}
+                inviteSettings={{
+                    valid_days_default: 7,
+                    valid_days_min: 1,
+                    valid_days_max: 30,
+                }}
+            />,
+        );
+
+        expect(
+            screen
+                .getByRole('radio', { name: 'Undangan (0)' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(
+            screen
+                .getByRole('radio', { name: 'Asisten (1)' })
+                .getAttribute('aria-checked'),
+        ).toBe('false');
+        expect(
+            screen.getByText(
+                'Tidak ada undangan yang cocok. Periksa kata kunci.',
+            ),
+        ).not.toBeNull();
+    });
+
+    it('Reset: q dan kunci halaman dibuang, tab=undangan tetap', () => {
+        pageState.url =
+            '/staff/assistants?tab=undangan&q=Asisten%2001&invites_page=2';
+        renderTwoPages();
+
+        fireEvent.click(
+            document.querySelector('[data-test="data-table-toolbar-reset"]')!,
+        );
+
+        expect(routerGet).toHaveBeenCalledTimes(1);
+        expect(routerGet.mock.calls[0][1]).toEqual({ tab: 'undangan' });
+    });
+});

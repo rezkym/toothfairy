@@ -20,21 +20,23 @@ import type {
     AssistantDelegation,
     Delegation,
     DelegationRequest,
+    DelegationRequestPrefill,
 } from '@/components/delegations/delegation-options';
 import { singlePage } from '@/components/paginated';
 import type { Paginated } from '@/components/paginated';
 import Delegations from '@/pages/staff/delegations/index';
 
-const { pageState, routerGet } = vi.hoisted(() => ({
+const { pageState, routerGet, routerPost } = vi.hoisted(() => ({
     pageState: {
         url: '/staff/delegations',
         audience: 'doctor' as 'doctor' | 'assistant',
     },
     routerGet: vi.fn(),
+    routerPost: vi.fn(),
 }));
 
 vi.mock('@inertiajs/react', () => ({
-    router: { delete: vi.fn(), post: vi.fn(), get: routerGet },
+    router: { delete: vi.fn(), post: routerPost, get: routerGet },
     usePage: () => ({
         url: pageState.url,
         props: {
@@ -60,6 +62,7 @@ beforeEach(() => {
     pageState.url = '/staff/delegations';
     pageState.audience = 'doctor';
     routerGet.mockReset();
+    routerPost.mockReset();
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener: () => {},
@@ -143,7 +146,9 @@ function pageElement({
     attention = { delegations: 2, requests: 3 },
     filters = NO_FILTERS,
     shown = [1],
+    prefill = null,
 }: {
+    prefill?: DelegationRequestPrefill | null;
     delegations?: number;
     requests?: number;
     attention?: { delegations: number; requests: number };
@@ -190,7 +195,7 @@ function pageElement({
                     branch_timezone: 'Asia/Makassar',
                 },
             ]}
-            prefill={null}
+            prefill={prefill}
         />
     );
 }
@@ -633,5 +638,96 @@ describe('staff/delegations — fokus cadangan ke pemicu tab (D-87, D-333)', () 
                 ),
             ),
         );
+    });
+});
+
+// D-173 (dipindah dari `AssistantDelegationsIndexTest`, D-402): `prefill` dari server (tautan Visibilitas) membuka sheet "Minta
+// izin edit" sendiri dengan dokter + cabang terpilih dan izin tampilan tercentang; field, tanggal, dan alasan kosong. Penyaringan
+// parameter URL ada di Feature `DelegationIndexTest` (prefill hanya dari pasangan opsi aktif).
+describe('staff/delegations — prefill sheet Minta izin edit untuk asisten (D-173)', () => {
+    it('prefill membuka sheet dengan dokter + cabang terpilih dan izin tampilan tercentang; tanpa prefill sheet tertutup', () => {
+        pageState.audience = 'assistant';
+        pageWith();
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        cleanup();
+        pageWith({
+            prefill: {
+                doctor_id: 1,
+                branch_id: 1,
+                can_manage_visibility: true,
+            },
+        });
+
+        expect(screen.getByRole('dialog')).not.toBeNull();
+        expect(
+            screen.getByText('Minta izin edit', { selector: 'h2' }),
+        ).not.toBeNull();
+        expect(screen.getByLabelText('Dokter dan cabang').textContent).toBe(
+            'drg. Edrizal · Cabang Makassar',
+        );
+        expect(
+            screen
+                .getByLabelText('Boleh mengatur apa yang dilihat pasien')
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(
+            screen.getByLabelText('Keluhan').getAttribute('aria-checked'),
+        ).toBe('false');
+        expect(
+            (screen.getByLabelText('Berlaku sampai') as HTMLInputElement).value,
+        ).toBe('');
+        expect(
+            (screen.getByLabelText('Alasan') as HTMLTextAreaElement).value,
+        ).toBe('');
+    });
+});
+
+// D-172 + design/04 §9.4 (dipindah dari `StaffDelegationsIndexTest`, D-402): permintaan yang sudah diputuskan di tempat lain
+// dijawab 422 oleh server saat dokter menekan Setujui. Halaman meneruskan galat itu ke sheet sebagai alert (role="alert")
+// dan sheet tetap terbuka. Server dan teks galatnya dibuktikan Feature `MedicalEditDelegationRequestTest`; di sini hanya
+// sambungan halaman (`onError` router -> prop `error` sheet).
+describe('staff/delegations — 422 saat Setujui tampil sebagai alert di sheet yang tetap terbuka (D-172, design/04 §9.4)', () => {
+    it('onError router menampilkan "Permintaan delegasi ini sudah diputuskan." sebagai alert, sheet tidak menutup, dan POST ke rute approve', async () => {
+        pageState.url = '/staff/delegations?tab=permintaan';
+        pageWith();
+
+        fireEvent.click(
+            document.querySelector(
+                '[data-test="view-delegation-request-1"]',
+            ) as HTMLElement,
+        );
+        expect(await screen.findByRole('dialog')).not.toBeNull();
+        expect(
+            document.querySelector('[data-test="delegation-request-error"]'),
+        ).toBeNull();
+
+        fireEvent.click(
+            document.querySelector(
+                '[data-test="approve-delegation-request-button"]',
+            ) as HTMLElement,
+        );
+
+        expect(routerPost).toHaveBeenCalledTimes(1);
+        expect(routerPost.mock.calls[0][0]).toBe(
+            '/staff/delegation-requests/1/approve',
+        );
+
+        act(() => {
+            routerPost.mock.calls[0][2].onError({
+                delegation_request: 'Permintaan delegasi ini sudah diputuskan.',
+            });
+        });
+
+        const alert = document.querySelector(
+            '[data-test="delegation-request-error"]',
+        ) as HTMLElement;
+
+        expect(alert.textContent).toBe(
+            'Permintaan delegasi ini sudah diputuskan.',
+        );
+        expect(alert.getAttribute('role')).toBe('alert');
+        expect(screen.getByRole('dialog')).not.toBeNull();
     });
 });

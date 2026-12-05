@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\DelegationRequestStatus;
-use App\Enums\DelegationStatus;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
@@ -79,53 +78,6 @@ it('D-173, D-174: tanpa pasangan dokter–cabang aktif tombol Minta izin edit no
         ->assertSeeIn('@no-doctor-option-hint', 'Belum ada penugasan aktif dengan dokter.');
 });
 
-it('ACCESS-10, D-173, D-174, design/04 §5.2: tabel delegasi milik asisten (dokter, chip, cabang, zona, badge, tanpa Cabut) dan daftar permintaan (badge, catatan penolakan)', function () {
-    [$owner, $branch, $assistant] = assistantDelegationSetup();
-    $mine = MedicalEditDelegation::factory()->create([
-        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
-        'allowed_fields' => ['complaint'], 'valid_until' => '2036-11-20 09:00:00',
-    ]);
-    $revoked = MedicalEditDelegation::factory()->create([
-        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
-        'status' => DelegationStatus::Revoked, 'revoked_at' => now(),
-    ]);
-    MedicalEditDelegation::factory()->create(['assistant_user_id' => User::factory()->create(['name' => 'Asisten Lain'])]);
-    $request = fn (array $attributes) => MedicalEditDelegationRequest::factory()->create([
-        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
-        'requested_valid_until' => '2036-11-20 09:00:00', ...$attributes,
-    ]);
-    $rejected = $request(['status' => DelegationRequestStatus::Rejected, 'review_note' => 'Belum diperlukan.']);
-    $approved = $request(['status' => DelegationRequestStatus::Approved]);
-    $pending = $request(['requested_fields' => [], 'can_manage_visibility' => true]);
-
-    // D-333: judul kolom dan tombol urut terlihat di bentuk tabel (layar ≥768px).
-    assistantDelegationPage(1600)->assertSeeIn('[data-test="delegation-table"] thead [aria-label="Urutkan Dokter"]', 'Dokter');
-
-    $page = assistantDelegationPage();
-    $page->assertSeeIn("@delegation-{$mine->id}", 'drg. Rina')
-        ->assertSeeIn("@delegation-{$mine->id}-fields", 'Keluhan')
-        ->assertSeeIn("@delegation-{$mine->id}-branch", 'Cabang Makassar')
-        ->assertSeeIn("@delegation-{$mine->id}-valid-until", '20 Nov 2036, 17.00 WITA')
-        ->assertSeeIn("@delegation-{$mine->id}-status", 'Aktif')
-        ->assertSeeIn("@delegation-{$revoked->id}-status", 'Dicabut')
-        ->assertMissing("@revoke-delegation-{$mine->id}")
-        ->assertDontSee('Asisten Lain');
-    // D-333: daftar permintaan ada di tab Permintaan.
-    $page->click('@delegations-tab-permintaan')
-        ->assertSeeIn("@my-delegation-request-{$pending->id}-doctor", 'drg. Rina')
-        ->assertSeeIn("@my-delegation-request-{$pending->id}-fields", 'Boleh mengatur apa yang dilihat pasien')
-        ->assertSeeIn("@my-delegation-request-{$pending->id}-valid-until", '20 Nov 2036, 17.00 WITA')
-        ->assertSeeIn("@my-delegation-request-{$pending->id}-status", 'Menunggu')
-        ->assertSeeIn("@my-delegation-request-{$approved->id}-status", 'Disetujui')
-        ->assertSeeIn("@my-delegation-request-{$rejected->id}-status", 'Ditolak')
-        ->assertSeeIn("@my-delegation-request-{$rejected->id}-review-note", 'Catatan penolakan: Belum diperlukan.')
-        ->assertMissing("@my-delegation-request-{$pending->id}-review-note");
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test="my-delegation-request-table"] tbody tr\')].map((tr) => tr.dataset.test)'))
-        ->toBe(["my-delegation-request-{$pending->id}", "my-delegation-request-{$approved->id}", "my-delegation-request-{$rejected->id}"])
-        ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"my-delegation-request-{$pending->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"))
-        ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"my-delegation-request-{$rejected->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
-});
-
 it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter dan cabang terpilih, 8 field tanpa Catatan internal, izin tampilan, berlaku sampai, alasan; ajukan → toast, baris Menunggu, sheet tertutup, fokus kembali', function () {
     [$owner, $branch, $assistant] = assistantDelegationSetup();
 
@@ -182,21 +134,6 @@ it('D-36, D-38, D-172, design/04 §2.1: galat 422 (field kosong tanpa izin tampi
         ->assertNoJavaScriptErrors();
 
     expect(MedicalEditDelegationRequest::query()->count())->toBe(0);
-});
-
-it('D-36, D-173, D-174: tautan berisi prefill membuka sheet dengan dokter + cabang dan centang izin tampilan terisi; field, tanggal, alasan kosong', function () {
-    [$owner, $branch] = assistantDelegationSetup();
-    $query = "?request_doctor_id={$owner->doctor->id}&request_branch_id={$branch->id}&request_can_manage_visibility=1";
-
-    assistantDelegationPage(1440, $query)
-        ->assertPresent(REQUEST_SHEET)
-        ->assertSeeIn(REQUEST_SHEET, 'Minta izin edit')
-        ->assertSeeIn('#doctor_option', 'drg. Rina · Cabang Makassar')
-        ->assertAttribute('#can_manage_visibility', 'aria-checked', 'true')
-        ->assertAttribute('#requested_fields', 'aria-checked', 'false')
-        ->assertValue('#requested_valid_until', '')
-        ->assertValue('#reason', '')
-        ->assertNoJavaScriptErrors();
 });
 
 it('D-114, design/07 §5: alur keyboard — Enter membuka sheet, fokus terkurung, Esc menutup dan fokus kembali ke pemicu bercincin fokus', function () {

@@ -543,14 +543,16 @@ it('D-378 (c), design/04 §14.3 [08 §3j]: Hari — label jam pertama sumbu = ja
     ]);
     $labels = '() => [...document.querySelectorAll(\'[data-test="calendar-axis"] [data-test="calendar-hour-label"]\')].map((el) => el.textContent)';
 
-    $phone = calPage(390, 844, '/staff/dashboard')->script($labels);
-    expect($phone[0])->toBe('11.00', '390 Hari (satu dokter): sumbu mulai jam bulat sesi pertama dokter itu')
-        ->and(end($phone))->toBe('16.00', '390 Hari: label penutup = jam bulat setelah sesi terakhir');
+    // K1 (08 §3 butir 2): satu kunjungan; `resize` + `navigate` per lebar/tampilan.
+    $page = calPage(390, 844, '/staff/dashboard');
+    $phone = $page->script($labels);
+    expect($phone[0])->toBe('11.00', 'lebar 390 Hari (satu dokter): sumbu mulai jam bulat sesi pertama dokter itu')
+        ->and(end($phone))->toBe('16.00', 'lebar 390 Hari: label penutup = jam bulat setelah sesi terakhir');
 
-    $desktop = calPage(1440, 900, '/staff/dashboard')->script($labels);
-    expect($desktop[0])->toBe('08.00', '1440 Hari (dua dokter): sesi pertama semua kolom yang tampil');
+    $desktop = calPage(1440, 900, '/staff/dashboard', $page)->script($labels);
+    expect($desktop[0])->toBe('08.00', 'lebar 1440 Hari (dua dokter): sesi pertama semua kolom yang tampil');
 
-    $week = calPage(1440, 900, '/staff/dashboard?view=week')->script($labels);
+    $week = calPage(1440, 900, '/staff/dashboard?view=week', $page)->script($labels);
     expect($week[0])->toBe('07.00', 'Minggu: sumbu server tidak berubah')
         ->and(end($week))->toBe('16.00');
 });
@@ -803,8 +805,10 @@ it('D-329, design/04 §14.9 [08 §3j, R3-REVIEW no. 8]: ponsel 390 — judul tan
     calFixture();
 
     // "Kam, 20 Agu 2026" dan "Jum, 28 Agu 2026" = judul pendek terlebar 2026–2027 (16px/600); "Min" dan "Sen" sebagai pembanding.
+    // K1 (08 §3 butir 2): satu kunjungan; `navigate` per tanggal.
+    $page = null;
     foreach (['2026-08-20' => 'Kam, 20 Agu 2026', '2026-08-28' => 'Jum, 28 Agu 2026', '2026-08-30' => 'Min, 30 Agu 2026', '2026-11-30' => 'Sen, 30 Nov 2026'] as $date => $title) {
-        $page = calPage(390, 844, "/staff/dashboard?date={$date}")->assertSeeIn('@calendar-date-title', $title);
+        $page = calPage(390, 844, "/staff/dashboard?date={$date}", $page)->assertSeeIn('@calendar-date-title', $title);
         $fit = $page->script('() => { const s = document.querySelector(\'[data-test="calendar-date-title"] span\'); return { fits: s.scrollWidth <= s.clientWidth, page: document.documentElement.scrollWidth <= window.innerWidth }; }');
         expect($fit)->toBe(['fits' => true, 'page' => true], "390: judul \"{$title}\" utuh tanpa elipsis, halaman tanpa gulir mendatar");
     }

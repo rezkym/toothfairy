@@ -166,6 +166,10 @@ describe('SessionTable — kolom dan isi baris (design/06 §4, D-102)', () => {
         expect(
             document.querySelector('[data-test="session-7-affected"]'),
         ).toBeNull();
+        // Baris tanpa daftar terdampak hanya punya satu badge (status), tidak ada badge lain di sel Status.
+        expect(
+            byTest('session-7').querySelectorAll('[data-slot="badge"]').length,
+        ).toBe(1);
         const affected = byTest('session-8-affected');
         expect(affected.textContent).toBe('Terdampak');
         expect(affected.className).toContain('bg-warning-soft');

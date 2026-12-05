@@ -17,6 +17,9 @@ use App\Support\ListPagination;
  */
 const DELEGATIONS_TABS_TOTAL = ListPagination::PER_PAGE + 1;
 
+/** Sheet terbuka dan semua animasinya selesai — syarat sebelum membuka Select di dalamnya (D-111 butir 6: ganti `->wait()` tetap). */
+const DELEGATIONS_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 /** Lebar uji utama tab (ponsel, tablet, desktop, lebar). */
 const DELEGATIONS_TABS_WIDTHS = [390, 768, 1440, 1600];
 
@@ -147,11 +150,11 @@ const DELEGATIONS_TABS_GEOMETRY = <<<'JS'
 }
 JS;
 
-it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis bawah tebal di tab aktif; tanpa segmen dan judul h2 (dokter dan asisten; 390, 768, 1440, 1600)', function (string $audience) {
+it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis bawah tebal di tab aktif; tanpa segmen dan judul h2; mulai 768px kolom Field dan Cabang tampil tanpa tombol Detail dan tanpa gulir (dokter dan asisten; 390, 768, 1024, 1440, 1600, 1920)', function (string $audience) {
     delegationsTabsFixture($audience);
 
     $page = null;
-    foreach (DELEGATIONS_TABS_WIDTHS as $width) {
+    foreach ([390, 768, 1024, 1440, 1600, 1920] as $width) {
         $page = delegationsTabsPage($width, page: $page);
         $g = $page->script(DELEGATIONS_TABS_GEOMETRY);
         [$delegasi, $permintaan] = $g['tabs'];
@@ -175,6 +178,29 @@ it('D-333: tab bergaris tampil, satu aktif (aria-selected), tanpa latar, garis b
             ->and($g['frameScrolls'])->toBeFalse("lebar {$width}: bingkai tanpa gulir");
         // Target sentuh 44px di ponsel, 40px mulai 768px (R6).
         expect(round($delegasi['tab']['height']))->toBe($width < 768 ? 44.0 : 40.0, "lebar {$width}: tinggi tab");
+
+        if ($width >= 768) {
+            // Kolom Field dan Cabang (dan Alasan di permintaan dokter) tampil, tanpa tombol Detail, tanpa gulir, di tab Delegasi dan Permintaan.
+            $gDelegasi = $g;
+            $page->click('@delegations-tab-permintaan')->assertPresent('@'.delegationsTabsRequestTable($audience));
+            $gPermintaan = $page->script(DELEGATIONS_TABS_GEOMETRY);
+
+            foreach ([$gDelegasi, $gPermintaan] as $gTab) {
+                expect($gTab['pageScrolls'])->toBeFalse("tanpa gulir halaman di {$width}px")
+                    ->and($gTab['frameScrolls'])->toBeFalse("tanpa gulir bingkai di {$width}px")
+                    ->and($gTab['detail'])->toBeFalse("lebar {$width}: tanpa tombol Detail")
+                    ->and($gTab['tableShown'])->toBeTrue("lebar {$width}: tabel tampil");
+                expect(delegationsTabsHasHead($gTab['heads'], 'Field'))->toBeTrue("lebar {$width}: kolom Field tampil")
+                    ->and(delegationsTabsHasHead($gTab['heads'], 'Cabang'))->toBeTrue("lebar {$width}: kolom Cabang tampil");
+            }
+            foreach ([$audience === 'dokter' ? 'Asisten' : 'Dokter', 'Berlaku sampai', 'Status'] as $title) {
+                expect(delegationsTabsHasHead($gDelegasi['heads'], $title))->toBeTrue("lebar {$width}: kolom {$title} tampil");
+            }
+            if ($audience === 'dokter') {
+                expect(delegationsTabsHasHead($gPermintaan['heads'], 'Alasan'))->toBeTrue("lebar {$width}: kolom Alasan tampil")
+                    ->and(delegationsTabsHasHead($gDelegasi['heads'], 'Aksi'))->toBeTrue("lebar {$width}: kolom Aksi tampil");
+            }
+        }
         $page->assertNoConsoleLogs();
     }
 })->with(['dokter', 'asisten']);
@@ -194,27 +220,6 @@ it('D-333: panah kanan/kiri berpindah tab (URL tab=permintaan lalu tanpa kunci),
         ->assertScript('document.activeElement.dataset.test', 'delegations-tab-delegasi')
         ->assertPresent('@delegation-table')
         ->assertNoConsoleLogs();
-})->with(['dokter', 'asisten']);
-
-it('D-333: ?tab=permintaan membuka Permintaan langsung (tautan notifikasi); klik tab memperbarui URL dan memuat daftarnya (390, 768, 1440, 1600)', function (string $audience) {
-    delegationsTabsFixture($audience);
-
-    $page = null;
-    foreach (DELEGATIONS_TABS_WIDTHS as $width) {
-        // Klik tab mengubah URL: tiap lebar dibuka lagi dari URL awal `?tab=permintaan` (navigate di helper).
-        $page = delegationsTabsPage($width, '?tab=permintaan', '@delegations-tab-permintaan', $page);
-        $page->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
-            ->assertPresent('@'.delegationsTabsRequestTable($audience))
-            ->assertMissing('@delegation-table');
-        $page->click('@delegations-tab-delegasi')
-            ->assertQueryStringMissing('tab')
-            ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
-            ->assertPresent('@delegation-table');
-        $page->click('@delegations-tab-permintaan')
-            ->assertQueryStringHas('tab', 'permintaan')
-            ->assertPresent('@'.delegationsTabsRequestTable($audience))
-            ->assertNoConsoleLogs();
-    }
 })->with(['dokter', 'asisten']);
 
 it('D-333 (R6): pil merah di DALAM pemicu tab, di kanan label dan naik ke sudut kanan atas (Delegasi 2 segera berakhir, Permintaan 11 menunggu); jarak ≥8px ke tab sebelahnya; tidak terpotong; nama tab memuat angkanya (390, 768, 1440, 1600)', function (string $audience) {
@@ -322,36 +327,6 @@ it('D-333: "Baris per halaman" dan paginasi per tab — kembali ke halaman 1, ta
             ->assertQueryStringMissing('tab')
             ->assertAttribute('@delegations-tab-delegasi', 'aria-selected', 'true')
             ->assertNoConsoleLogs();
-    }
-})->with(['dokter', 'asisten']);
-
-it('D-333: mulai 768px kolom Field dan Cabang (dan Alasan di permintaan dokter) tampil; tidak ada tombol Detail; tanpa gulir di 768/1024/1440/1600/1920', function (string $audience) {
-    delegationsTabsFixture($audience);
-
-    $page = null;
-    foreach ([768, 1024, 1440, 1600, 1920] as $width) {
-        // Akhir putaran berada di tab Permintaan: putaran berikutnya dimulai lagi dari Delegasi (navigate di helper).
-        $page = delegationsTabsPage($width, page: $page);
-        $delegasi = $page->script(DELEGATIONS_TABS_GEOMETRY);
-        $page->click('@delegations-tab-permintaan')->assertPresent('@'.delegationsTabsRequestTable($audience));
-        $permintaan = $page->script(DELEGATIONS_TABS_GEOMETRY);
-
-        foreach ([$delegasi, $permintaan] as $g) {
-            expect($g['pageScrolls'])->toBeFalse("tanpa gulir halaman di {$width}px")
-                ->and($g['frameScrolls'])->toBeFalse("tanpa gulir bingkai di {$width}px")
-                ->and($g['detail'])->toBeFalse("lebar {$width}: tanpa tombol Detail")
-                ->and($g['tableShown'])->toBeTrue("lebar {$width}: tabel tampil");
-            expect(delegationsTabsHasHead($g['heads'], 'Field'))->toBeTrue("lebar {$width}: kolom Field tampil")
-                ->and(delegationsTabsHasHead($g['heads'], 'Cabang'))->toBeTrue("lebar {$width}: kolom Cabang tampil");
-        }
-        foreach ([$audience === 'dokter' ? 'Asisten' : 'Dokter', 'Berlaku sampai', 'Status'] as $title) {
-            expect(delegationsTabsHasHead($delegasi['heads'], $title))->toBeTrue("lebar {$width}: kolom {$title} tampil");
-        }
-        if ($audience === 'dokter') {
-            expect(delegationsTabsHasHead($permintaan['heads'], 'Alasan'))->toBeTrue("lebar {$width}: kolom Alasan tampil")
-                ->and(delegationsTabsHasHead($delegasi['heads'], 'Aksi'))->toBeTrue("lebar {$width}: kolom Aksi tampil");
-        }
-        $page->assertNoConsoleLogs();
     }
 })->with(['dokter', 'asisten']);
 
@@ -477,8 +452,8 @@ it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Per
     test()->actingAs($owner);
 
     $page = delegationsTabsPage(390, '?tab=permintaan', '@delegations-tab-permintaan');
-    // Jeda 0,3 dtk agar animasi buka sheet selesai sebelum Select dibuka (pola StaffDelegationsIndexTest).
-    $page->click('@grant-delegation-button')->wait(0.3)
+    // Select dibuka setelah animasi buka sheet selesai (penantian kondisi, bukan jeda tetap).
+    $page->click('@grant-delegation-button')->assertScript(DELEGATIONS_SHEET_SETTLED)
         ->click('#assistant_option')->click('[role="option"]:has-text("Budi Asisten")')
         ->click('@field-option-diagnosis')
         ->fill('#valid_until', '2036-11-20T17:00')

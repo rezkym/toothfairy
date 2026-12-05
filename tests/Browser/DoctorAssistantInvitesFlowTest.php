@@ -13,6 +13,9 @@ use App\Models\User;
  */
 const FAR_FUTURE_INVITE = '2036-11-15 12:00:00';
 
+/** Sheet terbuka (`data-state="open"`) dan semua animasinya selesai — syarat sebelum diukur (D-111 butir 6: ganti `->wait()` tetap). */
+const INVITES_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 /** @return array{0: Branch, 1: Branch, 2: Doctor, 3: DoctorAssistantInvite, 4: DoctorAssistantInvite} */
 function inviteListFixture(string $actor = 'admin'): array
 {
@@ -37,30 +40,6 @@ function inviteListFixture(string $actor = 'admin'): array
     return [$a, $b, $doctor, $inviteA, $inviteB];
 }
 
-it('D-242 butir 5: Admin cabang membuka sheet Undangan asisten dan hanya melihat undangan cabangnya', function () {
-    [, , $doctor, $inviteA] = inviteListFixture('admin');
-
-    visit('/admin/doctors')->resize(1440, 900)->refresh()
-        ->click("@doctor-{$doctor->id}-menu")->click('Undangan asisten')
-        ->assertSeeIn('[role="dialog"]', 'Undangan asisten drg. Lintas')
-        ->assertSeeIn('[role="dialog"]', 'Cabang Alpha')
-        ->assertSeeIn("@doctor-invite-{$inviteA->id}", 'Menunggu')
-        ->assertSeeIn("@doctor-invite-{$inviteA->id}", '15 Nov 2036, 19.00 WIB')
-        ->assertDontSeeIn('[role="dialog"]', 'Cabang Beta')
-        ->assertDontSeeIn('[role="dialog"]', '********')
-        ->assertCount('[role="dialog"] [data-test^="doctor-invite-"]', 1)
-        ->assertNoJavaScriptErrors();
-});
-
-it('D-241 butir 1: Superadmin melihat undangan semua cabang dokter itu', function () {
-    [, , $doctor] = inviteListFixture('superadmin');
-
-    visit('/admin/doctors')->resize(1440, 900)->refresh()
-        ->click("@doctor-{$doctor->id}-menu")->click('Undangan asisten')
-        ->assertSeeIn('[role="dialog"]', 'Cabang Alpha')->assertSeeIn('[role="dialog"]', 'Cabang Beta')
-        ->assertCount('[role="dialog"] [data-test^="doctor-invite-"]', 2);
-});
-
 it('D-241 butir 1: Batalkan lewat dialog — toast, daftar diperbarui tanpa undangan itu, undangan lain tetap', function () {
     [, , $doctor, $inviteA] = inviteListFixture('superadmin');
 
@@ -78,27 +57,15 @@ it('D-241 butir 1: Batalkan lewat dialog — toast, daftar diperbarui tanpa unda
     expect($inviteA->refresh()->status)->toBe(InviteStatus::Revoked);
 });
 
-it('design/04 §10: dokter tanpa undangan tertunda menampilkan "Tidak ada undangan tertunda."', function () {
-    $branch = Branch::factory()->create(['name' => 'Cabang Alpha']);
-    $doctor = Doctor::factory()->create(['display_name' => 'drg. Lintas']);
-    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
-    test()->actingAs(User::factory()->withCurrentConsent()->adminOf($branch)->create());
-
-    visit('/admin/doctors')->resize(1440, 900)->refresh()
-        ->click("@doctor-{$doctor->id}-menu")->click('Undangan asisten')
-        ->assertSeeIn('[role="dialog"]', 'Tidak ada undangan tertunda.');
-});
-
 it('NFR-01, design/03 §6, design/07 §5: sheet dan dialog Batalkan tanpa scroll horizontal di 390/768/1440; fokus kembali ke menu', function () {
     [, , $doctor] = inviteListFixture('superadmin');
     $page = visit('/admin/doctors');
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-        $page->click("@doctor-{$doctor->id}-menu")->click('Undangan asisten')->assertSeeIn('[role="dialog"]', 'Cabang Alpha')->wait(0.5); // animasi sheet selesai sebelum diukur
+        $page->click("@doctor-{$doctor->id}-menu")->click('Undangan asisten')->assertSeeIn('[role="dialog"]', 'Cabang Alpha')->assertScript(INVITES_SHEET_SETTLED);
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue("lebar {$width}");
-        $page->screenshot(filename: "m1005b-sheet-{$width}");
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]')
             ->assertScript('document.activeElement.dataset.test', "doctor-{$doctor->id}-menu");
     }

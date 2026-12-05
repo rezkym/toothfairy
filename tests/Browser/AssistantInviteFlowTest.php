@@ -44,10 +44,13 @@ function inviteHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-/** Jeda 0,3 dtk agar animasi buka dialog (zoom-in 200 ms) selesai sebelum Select dibuka; menghindari galat ResizeObserver floating-ui saat beban tinggi. */
+/** Dialog terbuka (`data-state="open"`) dan semua animasinya selesai — syarat sebelum membuka Select di dalamnya (D-111 butir 6: ganti `->wait()` tetap). */
+const INVITE_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+/** Pilih cabang di dialog buat undangan setelah animasi buka dialog selesai (menghindari galat ResizeObserver floating-ui). */
 function pickBranch(mixed $page, string $name): mixed
 {
-    return $page->wait(0.3)->click('#branch_id')->click('[role="option"]:has-text("'.$name.'")');
+    return $page->assertScript(INVITE_DIALOG_SETTLED)->click('#branch_id')->click('[role="option"]:has-text("'.$name.'")');
 }
 
 it('ACCESS-03, D-84: h1, judul halaman, tombol utama, dan header kolom dua tabel', function () {
@@ -73,16 +76,6 @@ it('ACCESS-03, D-84: h1, judul halaman, tombol utama, dan header kolom dua tabel
         ->assertSeeIn('[data-test="invite-table"] thead [aria-label="Urutkan Cabang"]', 'Cabang')
         ->assertSeeIn('[data-test="invite-table"] thead', 'Status')
         ->assertSeeIn('[data-test="invite-table"] thead [aria-label="Urutkan Kedaluwarsa"]', 'Kedaluwarsa');
-});
-
-it('ACCESS-03, D-84, design/04 §10: state kosong tabel asisten dan undangan', function () {
-    inviteDoctor();
-
-    invitePage()
-        ->assertSeeIn('@assistant-empty', 'Belum ada asisten. Buat undangan agar asisten dapat bergabung.')
-        ->assertSeeIn('@invite-empty', 'Belum ada undangan.')
-        ->assertScript('document.querySelectorAll(`[data-test="assistant-table"] tbody tr`).length', 1)
-        ->assertScript('document.querySelectorAll(`[data-test="invite-table"] tbody tr`).length', 1);
 });
 
 it('ACCESS-03, D-84, design/04 §1: tanpa cabang praktik aktif tombol Buat undangan nonaktif dengan alasan terlihat', function () {
@@ -155,25 +148,6 @@ it('ACCESS-03, D-83, D-84: tabel undangan berisi kode tersamar, cabang, badge In
         ->toBe(["invite-{$revoked->id}", "invite-{$accepted->id}", "invite-{$expired->id}", "invite-{$pending->id}"]); // D-255: terbaru dulu
 });
 
-it('D-237 butir 4: tombol Batalkan hanya pada undangan yang masih bisa dibatalkan (menunggu, belum kedaluwarsa)', function () {
-    $owner = inviteDoctor();
-    $branchId = $owner->doctor->branches()->value('branches.id');
-    $make = fn (array $attributes) => DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branchId, 'expires_at' => FAR_FUTURE, ...$attributes]);
-    $pending = $make([]);
-    $expired = $make(['expires_at' => '2020-01-01 03:04:00']);
-    $accepted = $make(['status' => InviteStatus::Accepted]);
-    $revoked = $make(['status' => InviteStatus::Revoked]);
-
-    invitePage()
-        ->assertPresent("@revoke-invite-{$pending->id}")
-        ->assertMissing("@revoke-invite-{$expired->id}")
-        ->assertMissing("@revoke-invite-{$accepted->id}")
-        ->assertMissing("@revoke-invite-{$revoked->id}")
-        ->assertCount('[data-test="invite-table"] tbody button', 1)
-        ->assertSeeIn('[data-test="invite-table"] thead', 'Aksi')
-        ->assertAttribute("@revoke-invite-{$pending->id}", 'aria-label', 'Batalkan undangan Cabang Cempaka');
-});
-
 it('D-237 butir 4, design/04 §8.1: dialog Batalkan undangan menyebut cabang dan kedaluwarsa tanpa kode; fokus awal di Kembali; Kembali tidak mengubah apa pun', function () {
     $owner = inviteDoctor();
     $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $owner->doctor->branches()->value('branches.id'), 'expires_at' => FAR_FUTURE]);
@@ -213,19 +187,6 @@ it('D-237 butir 4, D-241 butir 1: konfirmasi membatalkan undangan — toast serv
 
     expect($target->refresh()->status)->toBe(InviteStatus::Revoked)->and($other->refresh()->status)->toBe(InviteStatus::Pending);
     $this->assertDatabaseHas('doctor_assistant_invites', ['id' => $target->id]);
-});
-
-it('D-237 butir 4: galat `invite` (sudah dibatalkan di tempat lain) tampil di dalam dialog sebagai alert, dialog tetap terbuka', function () {
-    $owner = inviteDoctor();
-    $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'expires_at' => FAR_FUTURE]);
-
-    $page = invitePage();
-    $page->click("@revoke-invite-{$invite->id}");
-    $invite->update(['status' => InviteStatus::Revoked]);
-    $page->press('@confirm-revoke-invite-button')
-        ->assertPresent('[role="dialog"]')
-        ->assertSeeIn('@revoke-invite-error', 'Undangan ini tidak dapat dicabut.')
-        ->assertNoJavaScriptErrors();
 });
 
 it('NFR-01, design/03 §6, design/04 §1/§8.1: tombol Batalkan dan dialognya tanpa scroll horizontal di 390/768/1440; target sentuh sesuai lebar', function () {

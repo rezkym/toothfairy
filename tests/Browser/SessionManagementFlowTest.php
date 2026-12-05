@@ -82,10 +82,17 @@ function sessionHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-/** Jeda 0,3 dtk agar animasi buka sheet selesai sebelum Select dibuka (pola ScheduleManagementFlowTest). */
+/** Sheet terbuka (`data-state="open"`) dan semua animasinya selesai — syarat sebelum membuka Select di dalamnya (D-111 butir 6: ganti `->wait()` tetap). */
+const SESSION_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 function pickSessionOption(mixed $page, string $field, string $label): mixed
 {
-    return $page->wait(0.3)->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
+    // Filter halaman (`filter-*`) tidak berada di sheet; field lain dibuka di sheet yang animasinya harus selesai dulu.
+    if (! str_starts_with($field, 'filter-')) {
+        $page->assertPresent('[role="dialog"]')->assertScript(SESSION_SHEET_SETTLED);
+    }
+
+    return $page->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
 it('SCHED-08, D-102, D-288, D-291, D-292: h1, judul, filter berlabel di pemicu, tombol utama, rentang baris bawah, kolom tabel, dan isi baris', function () {
@@ -437,23 +444,6 @@ it('design/03 §2.1, D-102: menu Sesi di grup Praktik, aktif di halamannya, dan 
         ->click(SESSION_SIDEBAR_NAV)
         ->assertPathIs('/staff/sessions')
         ->assertNoJavaScriptErrors();
-});
-
-it('SCHED-12, D-103, D-104: baris sesi terdampak diberi badge warning "Terdampak" di sel Status; baris lain tanpa badge', function () {
-    $owner = sessionDoctor();
-    $affected = ownerSession($owner);
-    $plain = ownerSession($owner, '2036-11-10 03:00:00');
-    affectSession($affected, [['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered]]);
-    Appointment::factory()->create(['appointment_session_id' => $plain->id]);
-
-    $page = sessionPage()
-        ->assertSeeIn("@session-{$affected->id}-affected", 'Terdampak')
-        ->assertSeeIn("[data-test=\"session-{$affected->id}\"] [data-slot=\"badge\"]", 'Dibuka')
-        ->assertMissing("@session-{$plain->id}-affected");
-
-    expect($page->script("() => document.querySelector('[data-test=\"session-{$affected->id}-affected\"]').className"))->toContain('bg-warning-soft')
-        ->and($page->script("() => document.querySelector('[data-test=\"session-{$affected->id}-affected\"]').closest('td') === document.querySelector('[data-test=\"session-{$affected->id}\"] [data-slot=\"badge\"]').closest('td')"))->toBeTrue()
-        ->and($page->script("() => document.querySelectorAll('[data-test=\"session-{$plain->id}\"] [data-slot=\"badge\"]').length"))->toBe(1);
 });
 
 it('SCHED-12, D-103, D-104: sheet Ubah sesi menampilkan daftar pendaftar terdampak baca-saja urut ID tanpa tautan/aksi', function () {

@@ -344,6 +344,35 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
         expect(byTest('delegation-5-status').textContent).toBe('Aktif');
     });
 
+    it('baris milik asisten: chip field, cabang, berlaku sampai di zona cabang + singkatan, badge Aktif dan Dicabut (design/06 §4, design/07 §3)', () => {
+        renderMine([
+            MINE,
+            { ...MINE, id: 6, status: 'revoked', status_label: 'Dicabut' },
+        ]);
+
+        expect(
+            [
+                ...byTest('delegation-5-fields').querySelectorAll(
+                    '[data-slot="badge"]',
+                ),
+            ].map((chip) => chip.textContent),
+        ).toEqual(['Keluhan', 'Diagnosis']);
+        expect(byTest('delegation-5-branch').textContent).toBe(
+            'Cabang Makassar',
+        );
+        expect(byTest('delegation-5-valid-until').textContent).toContain(
+            '20 Nov 2026, 17.00 WITA',
+        );
+        expect(
+            byTest('delegation-5-status').querySelector('[data-slot="badge"]')
+                ?.textContent,
+        ).toBe('Aktif');
+        expect(
+            byTest('delegation-6-status').querySelector('[data-slot="badge"]')
+                ?.textContent,
+        ).toBe('Dicabut');
+    });
+
     it('klik judul: kunci my_delegations_*; kunci daftar permintaan saya terbawa', () => {
         pageState.url =
             '/staff/delegations?my_delegations_q=Rina&my_delegations_page=2&my_requests_page=4&my_requests_sort=doctor&my_requests_direction=desc';
