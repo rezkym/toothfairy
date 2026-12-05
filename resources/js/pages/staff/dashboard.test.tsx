@@ -80,8 +80,7 @@ describe('staff/dashboard pengingat persetujuan (BOOK-17, D-123, D-124)', () => 
             '2 pendaftaran menunggu untuk sesi hari ini',
         );
         expect(alert?.getAttribute('role')).toBe('status');
-        // Asersi kelas (`bg-warning-soft` = alert warning, design/04 §4): Alert tanpa atribut varian, jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
-        expect(alert?.className).toContain('bg-warning-soft');
+        expect(alert?.getAttribute('data-variant')).toBe('warning');
         expect(review?.textContent).toBe('Tinjau');
         expect(review?.getAttribute('href')).toBe('/staff/approvals');
         expect(review?.closest('[data-test="dashboard-pending-alert"]')).toBe(

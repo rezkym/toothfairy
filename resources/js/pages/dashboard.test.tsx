@@ -67,7 +67,9 @@ describe('dashboard (halaman keterangan, OQ-28)', () => {
 
         expect(document.querySelector('pattern')).toBeNull();
         expect(
-            screen.getByRole('link', { name: 'Pengaturan akun' }).className,
-        ).not.toContain('bg-primary');
+            screen
+                .getByRole('link', { name: 'Pengaturan akun' })
+                .getAttribute('data-variant'),
+        ).not.toBe('default');
     });
 });

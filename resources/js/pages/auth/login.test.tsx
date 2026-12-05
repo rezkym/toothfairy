@@ -123,7 +123,7 @@ describe('auth/login (AUTH-02, AUTH-03, AUTH-13, D-61)', () => {
         );
         // Nada warning (design/04 §4): role status (bukan alert) dan tepi warning.
         expect(alert?.getAttribute('role')).toBe('status');
-        expect(alert?.classList.contains('border-warning-border')).toBe(true);
+        expect(alert?.getAttribute('data-variant')).toBe('warning');
         expect(screen.queryByText('Nomor HP atau password salah.')).toBeNull();
         expect(document.querySelector('[role="alert"]')).toBeNull();
     });

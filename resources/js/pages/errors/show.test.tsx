@@ -77,7 +77,7 @@ describe('errors/show (OQ-35, design/03 §8)', () => {
         render(<ErrorPage status={404} title="T" message="M" />);
 
         const link = screen.getByRole('link', { name: 'Kembali ke Beranda' });
-        expect(link.className).toContain('bg-primary');
+        expect(link.getAttribute('data-variant')).toBe('default');
         expect(link.className).toContain('h-11');
         expect(screen.getAllByRole('link')).toHaveLength(1);
         expect(screen.queryAllByRole('button')).toHaveLength(0);

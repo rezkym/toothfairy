@@ -113,7 +113,7 @@ describe('auth/reset-code (AUTH-14, D-36, D-205)', () => {
             'Terlalu banyak percobaan. Coba lagi dalam 43 detik.',
         );
         expect(alert.getAttribute('role')).toBe('status');
-        expect(alert.classList.contains('border-warning-border')).toBe(true);
+        expect(alert.getAttribute('data-variant')).toBe('warning');
     });
 
     it('D-204, D-205: kode tidak berlaku lagi saat password disimpan menampilkan alert warning resetExpired', () => {
@@ -125,6 +125,6 @@ describe('auth/reset-code (AUTH-14, D-36, D-205)', () => {
             'Waktu membuat password baru sudah habis. Minta kode baru ke petugas klinik.',
         );
         expect(alert.getAttribute('role')).toBe('status');
-        expect(alert.classList.contains('border-warning-border')).toBe(true);
+        expect(alert.getAttribute('data-variant')).toBe('warning');
     });
 });
