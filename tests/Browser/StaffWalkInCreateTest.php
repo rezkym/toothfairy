@@ -597,9 +597,11 @@ it('NFR-01, design/03 §6, design/04 §8.1, design/05 §6/§7 K1: mode ubah jadw
         }
         JS;
 
+    $page = null;
     foreach ([390, 768, 1440] as $width) {
         $phone = $width < 768;
-        $page = walkInReschedulePage($appointment, $width, 700)->click("@session-card-{$target->id}")->click('#booking-identity-verified');
+        $page = ($page ?? visit("/staff/walk-in/create?reschedule_appointment_id={$appointment->id}"))->resize($width, 700)->refresh()->assertNoJavaScriptErrors()
+            ->click("@session-card-{$target->id}")->click('#booking-identity-verified');
         $m = $page->script($measure);
 
         expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
