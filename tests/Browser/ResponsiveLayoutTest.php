@@ -316,6 +316,11 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
                     rowCount: rows.length,
                     rowsInside: rows.every((li) => inside(li.getBoundingClientRect())),
                     minRowHeight: Math.round(Math.min(...rows.map((li) => li.getBoundingClientRect().height))),
+                    // Outline (design/06 §4, design/04 §1): tanpa latar gradasi tombol utama dan bergaris tepi.
+                    rowActionsOutline: rowActions.every((a) => {
+                        const style = getComputedStyle(a);
+                        return style.backgroundImage === 'none' && parseFloat(style.borderTopWidth) > 0;
+                    }),
                     rowActionsInside: rowActions.every((a, i) => {
                         const r = a.getBoundingClientRect();
                         const row = rows[i].getBoundingClientRect();
@@ -326,6 +331,7 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
                     buttonHeight: Math.round(button.height),
                     buttonWidth: Math.round(button.width),
                     buttonInside: inside(button),
+                    doctorCount: doctorRows.length,
                     chipCount: chips.length,
                     chipsInside: chips.every((c) => inside(c.getBoundingClientRect())),
                     textClipped: [...rows, ...doctorRows].some((li) => [...li.querySelectorAll('p, span')].some((el) => el.scrollWidth > el.clientWidth + 1)),
@@ -341,16 +347,18 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
             ->and($box['cardTops'])->toBe($width === 390 ? 2 : 1, "lebar {$width}: baris kartu angka")
             ->and($box['cardsInside'])->toBeTrue("lebar {$width}: kartu keluar layar")
             ->and($box['tabular'])->toBeTrue("lebar {$width}: angka tabular-nums")
-            // Baris sesi ada (penjaga agar ukuran di bawah tidak kosong); isi baris, aksi outline, href, dan chip: Vitest.
-            ->and($box['rowCount'])->toBeGreaterThan(0, "lebar {$width}: baris sesi ada")
+            // Jumlah baris dan chip = penjaga fixture agar ukuran di bawah bermakna (dua sesi, dua cabang berjudul panjang); teks, href, dan urutan: Vitest.
+            ->and($box['rowCount'])->toBe(2, "lebar {$width}: baris sesi (penjaga fixture dua sesi)")
             ->and($box['rowsInside'])->toBeTrue("lebar {$width}: baris sesi keluar layar")
             ->and($box['minRowHeight'])->toBeGreaterThanOrEqual(64, "lebar {$width}: tinggi baris")
+            ->and($box['rowActionsOutline'])->toBeTrue("lebar {$width}: aksi baris bukan tombol utama (outline)")
             ->and($box['rowActionsInside'])->toBeTrue("lebar {$width}: aksi baris keluar dari baris")
             ->and($box['minRowActionHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 40, "lebar {$width}: tinggi aksi baris")
             ->and($box['primaryFilled'])->toBe(1, "lebar {$width}: satu tombol utama terisi per layar")
             ->and($box['buttonInside'])->toBeTrue("lebar {$width}: tombol keluar layar")
             ->and($box['buttonHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 40, "lebar {$width}: tinggi tombol")
-            ->and($box['chipCount'])->toBeGreaterThan(0, "lebar {$width}: chip cabang ada")
+            ->and($box['doctorCount'])->toBe(1, "lebar {$width}: baris dokter (penjaga fixture)")
+            ->and($box['chipCount'])->toBe(2, "lebar {$width}: chip cabang (penjaga fixture dua cabang)")
             ->and($box['chipsInside'])->toBeTrue("lebar {$width}: chip keluar layar")
             ->and($box['textClipped'])->toBeFalse("lebar {$width}: teks baris terpotong")
             ->and($box['visibleH1'])->toBe(1, "lebar {$width}: jumlah h1");

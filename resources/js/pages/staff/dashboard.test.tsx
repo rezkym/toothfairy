@@ -198,7 +198,7 @@ describe('staff/dashboard kartu, sesi, dokter, tombol utama (REPORT-01, D-161, D
         ).toEqual(['4', '9', '2', '1']);
     });
 
-    it('D-162: satu tombol utama "Buka antrean" ke sesi pilihan server; aksi baris sesi outline ke queue_url masing-masing', () => {
+    it('D-162: satu tombol utama "Buka antrean" ke sesi pilihan server; aksi baris sesi ke queue_url masing-masing', () => {
         renderFull(['queue.manage', 'schedules.manage']);
 
         const primary = document.querySelectorAll(
@@ -225,14 +225,7 @@ describe('staff/dashboard kartu, sesi, dokter, tombol utama (REPORT-01, D-161, D
             '/staff/queue?session_id=21',
             '/staff/queue?session_id=22',
         ]);
-        expect(
-            actions.every(
-                (link) =>
-                    link !== null &&
-                    link.className.includes('border-input') &&
-                    !link.className.includes('bg-primary'),
-            ),
-        ).toBe(true);
+        // Bentuk outline aksi baris (bukan tombol utama) dihitung dari gaya terhitung di Browser `ResponsiveLayoutTest` (`rowActionsOutline`), bukan dari string kelas.
     });
 
     it('D-162: Dokter & cabang yang Anda tangani — satu baris dokter, chip cabang berurutan', () => {

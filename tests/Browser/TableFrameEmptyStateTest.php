@@ -190,6 +190,7 @@ it('D-273, design/07 §5 kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak 
         $rings = frameFocusRings($page, 30);
 
         expect($rings['stops'])->toBeGreaterThan(3, "lebar {$width}: terakhir terfokus {$rings['last']}")
+            ->and($rings['finished'])->toBeTrue("lebar {$width}: Tab habis sebelum melewati seluruh bingkai; terakhir terfokus {$rings['last']}")
             ->and($rings['clipped'])->toBe([], "lebar {$width}: terakhir terfokus {$rings['last']}");
     }
 });
@@ -447,6 +448,7 @@ it('D-273, design/07 §5 kriteria 2.4.7 (K2): cincin fokus di Cabang, Dokter, da
             $rings = frameFocusRings($page, 80);
 
             expect($rings['stops'])->toBeGreaterThan(0, "{$url} lebar {$width}: terakhir terfokus {$rings['last']}")
+                ->and($rings['finished'])->toBeTrue("{$url} lebar {$width}: Tab habis sebelum melewati seluruh bingkai; terakhir terfokus {$rings['last']}")
                 ->and($rings['clipped'])->toBe([], "{$url} lebar {$width}: terakhir terfokus {$rings['last']}");
         }
     }
@@ -461,6 +463,7 @@ it('D-273, design/07 §5 kriteria 2.4.7 (K2): cincin fokus di Cabang, Dokter, da
         $rings = frameFocusRings($page, 80);
 
         expect($rings['stops'])->toBeGreaterThan(0, "jadwal lebar {$width}: terakhir terfokus {$rings['last']}")
+            ->and($rings['finished'])->toBeTrue("jadwal lebar {$width}: Tab habis sebelum melewati seluruh bingkai; terakhir terfokus {$rings['last']}")
             ->and($rings['clipped'])->toBe([], "jadwal lebar {$width}: terakhir terfokus {$rings['last']}");
     }
 });

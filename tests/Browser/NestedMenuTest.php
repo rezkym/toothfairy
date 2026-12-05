@@ -29,6 +29,7 @@ it('D-262, D-114, design/07 §5: anak menu tersembunyi sampai induk dibuka denga
         ->keys(NESTED_SCHEDULES_TOGGLE, 'Enter')
         ->assertAttribute(NESTED_SCHEDULES_TOGGLE, 'aria-expanded', 'true')
         ->assertPresent(NESTED_SESSIONS)
+        ->assertScript('() => document.activeElement.dataset.test', 'nav-practice-schedules-toggle')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         ->keys(NESTED_SCHEDULES_TOGGLE, 'Enter')
         ->assertMissing(NESTED_SESSIONS);
@@ -69,8 +70,10 @@ it('D-264 (Opsi 1b): menu avatar pasien di ponsel hanya berisi Keluar; di deskto
         ->assertDontSeeIn('[role="menu"]', 'Pengaturan akun');
 
     // Muat ulang di lebar desktop: menu tertutup lagi.
+    // Desktop: menu avatar dibuka dengan keyboard (Enter di pemicu) dan fokus masuk ke dalam menu (design/07 §5, D-114).
     $page->resize(1440, 900)->navigate('/dashboard')->assertNoJavaScriptErrors()
-        ->click('[data-test="user-menu-trigger"]')
+        ->keys('[data-test="user-menu-trigger"]', 'Enter')
+        ->assertScript('() => document.activeElement.closest(\'[role="menu"]\') !== null', true)
         ->assertSeeIn('[role="menu"]', 'Pengaturan akun')
         ->assertSeeIn('[role="menu"]', 'Keluar');
 });

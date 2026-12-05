@@ -17,13 +17,18 @@ it('design/07 §5: judul tab login = "{h1} · Klinik Gigi Dr. Edrizal"', functio
         ->and($page->script('() => document.title'))->toBe($h1.' · '.PAGE_TITLE_SUFFIX);
 });
 
-// Profil dan anggota keluarga memakai satu pengguna pasien dan satu kunjungan (`navigate` memuat halaman kedua); judul diperiksa per halaman.
+// Profil dan anggota keluarga dalam satu test; aktor tiap halaman tetap seperti semula (profil: akun tanpa peran di kerangka petugas;
+// anggota keluarga: akun pasien), jadi tiap halaman memakai `visit` baru. Judul diperiksa per halaman.
 it('design/07 §5: judul tab profil dan anggota keluarga = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
-    test()->actingAs(User::factory()->patientWithSelfProfile()->withCurrentConsent()->create());
+    $actors = [
+        '/settings/profile' => ['Profil', fn () => User::factory()->withCurrentConsent()->create()],
+        '/family-members' => ['Anggota keluarga', fn () => User::factory()->patientWithSelfProfile()->withCurrentConsent()->create()],
+    ];
 
-    $page = null;
-    foreach (['/settings/profile' => 'Profil', '/family-members' => 'Anggota keluarga'] as $url => $title) {
-        $page = ($page === null ? visit($url)->resize(1440, 900)->refresh() : $page->navigate($url))->assertTitleContains($title)->assertNoJavaScriptErrors();
+    foreach ($actors as $url => [$title, $makeActor]) {
+        test()->actingAs($makeActor());
+
+        $page = visit($url)->resize(1440, 900)->refresh()->assertTitleContains($title)->assertNoJavaScriptErrors();
 
         $h1 = $page->script('() => document.querySelector("main h1").textContent.trim()');
 
