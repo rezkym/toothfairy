@@ -32,7 +32,7 @@ describe('VisitDetailHeader (design/06 §4, design/03 §5, D-168)', () => {
         const badge = document.querySelector('[data-test="visit-rm-badge"]');
 
         expect(badge?.textContent).toBe('RM-2036-00001');
-        expect(badge?.className).toContain('bg-muted');
+        expect(badge?.getAttribute('data-tone')).toBe('neutral');
         expect(
             document.querySelector('[data-test="visit-meta"]')?.textContent,
         ).toBe('Senin, 10 November 2036 · drg. Rina · Cabang Utama');
@@ -62,8 +62,7 @@ describe('VisitDetailHeader (design/06 §4, design/03 §5, D-168)', () => {
         expect(link.getAttribute('target')).toBe('_blank');
         expect(link.getAttribute('rel')).toBe('noopener');
         expect(link.getAttribute('data-test')).toBe('visit-print-button');
-        expect(link.className).toContain('border-input');
-        expect(link.className).not.toContain('bg-primary');
+        expect(link.getAttribute('data-variant')).toBe('outline');
         expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
             'true',
         );

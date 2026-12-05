@@ -63,8 +63,10 @@ describe('RejectDelegationRequestDialog (D-172, D-174)', () => {
             screen.getByRole('button', { name: 'Kembali' }),
         );
         expect(
-            screen.getByRole('button', { name: 'Tolak' }).className,
-        ).toContain('bg-destructive');
+            screen
+                .getByRole('button', { name: 'Tolak' })
+                .getAttribute('data-variant'),
+        ).toBe('destructive');
     });
 
     it('kirim POST reject dengan review_note; sukses menutup dialog dan memanggil onRejected', () => {

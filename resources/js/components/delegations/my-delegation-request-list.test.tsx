@@ -137,11 +137,11 @@ describe('MyDelegationRequestList (D-173, D-174)', () => {
                 '[data-slot="badge"]',
             );
         expect(tone(3)?.textContent).toBe('Menunggu');
-        expect(tone(3)?.className).toContain('bg-warning-soft');
+        expect(tone(3)?.getAttribute('data-tone')).toBe('warning');
         expect(tone(2)?.textContent).toBe('Disetujui');
-        expect(tone(2)?.className).toContain('bg-success-soft');
+        expect(tone(2)?.getAttribute('data-tone')).toBe('success');
         expect(tone(1)?.textContent).toBe('Ditolak');
-        expect(tone(1)?.className).toContain('bg-danger-soft');
+        expect(tone(1)?.getAttribute('data-tone')).toBe('danger');
     });
 
     it('catatan penolakan hanya untuk Ditolak', () => {

@@ -61,7 +61,7 @@ describe('MedicalRecordCard (design/06 §4, D-168)', () => {
         );
 
         expect(hidden?.textContent).toBe('Tersembunyi');
-        expect(hidden?.className).toContain('bg-muted');
+        expect(hidden?.getAttribute('data-tone')).toBe('neutral');
         expect(hidden?.querySelector('svg')).not.toBeNull();
         unmount();
 
@@ -77,7 +77,7 @@ describe('MedicalRecordCard (design/06 §4, D-168)', () => {
         );
 
         expect(visible?.textContent).toBe('Terlihat pasien');
-        expect(visible?.className).toContain('bg-info-soft');
+        expect(visible?.getAttribute('data-tone')).toBe('info');
         expect(visible?.querySelector('svg')).not.toBeNull();
     });
 

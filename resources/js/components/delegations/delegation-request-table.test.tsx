@@ -135,7 +135,9 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
             'Odontogram',
             'Boleh mengatur apa yang dilihat pasien',
         ]);
-        chips.forEach((chip) => expect(chip.className).toContain('bg-muted'));
+        chips.forEach((chip) =>
+            expect(chip.getAttribute('data-tone')).toBe('neutral'),
+        );
         expect(byTest('delegation-request-7-branch').textContent).toBe(
             'Cabang Makassar',
         );
@@ -149,7 +151,7 @@ describe('DelegationRequestTable (D-173, D-174)', () => {
             '[data-slot="badge"]',
         );
         expect(badge?.textContent).toBe('Menunggu');
-        expect(badge?.className).toContain('bg-warning-soft');
+        expect(badge?.getAttribute('data-tone')).toBe('warning');
         expect(screen.queryByRole('button', { name: /Setujui/ })).toBeNull();
     });
 

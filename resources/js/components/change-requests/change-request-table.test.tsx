@@ -123,7 +123,7 @@ describe('ChangeRequestTable (D-176, D-177)', () => {
             'Keluhan',
             'Catatan internal',
         ]);
-        expect(chips[0].className).toContain('text-neutral-foreground');
+        expect(chips[0].getAttribute('data-tone')).toBe('neutral');
         expect(byTest('change-request-9-requester').textContent).toBe(
             'Sari Asisten',
         );
@@ -134,13 +134,13 @@ describe('ChangeRequestTable (D-176, D-177)', () => {
             '[data-slot="badge"]',
         );
         expect(badge?.textContent).toBe('Menunggu');
-        expect(badge?.className).toContain('text-warning-foreground');
+        expect(badge?.getAttribute('data-tone')).toBe('warning');
     });
 
     it.each([
-        ['approved', 'Disetujui', 'text-success-foreground'],
-        ['rejected', 'Ditolak', 'text-danger-foreground'],
-        ['conflict', 'Konflik', 'text-danger-foreground'],
+        ['approved', 'Disetujui', 'success'],
+        ['rejected', 'Ditolak', 'danger'],
+        ['conflict', 'Konflik', 'danger'],
     ] as const)('tone badge %s = design/04 §5.2', (status, label, tone) => {
         renderTable([
             changeRequest({
@@ -154,7 +154,7 @@ describe('ChangeRequestTable (D-176, D-177)', () => {
             '[data-slot="badge"]',
         );
         expect(badge?.textContent).toBe(label);
-        expect(badge?.className).toContain(tone);
+        expect(badge?.getAttribute('data-tone')).toBe(tone);
     });
 
     it('baris Ditolak menampilkan "Catatan penolakan: {catatan}"; status lain tidak', () => {

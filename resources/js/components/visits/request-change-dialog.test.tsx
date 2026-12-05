@@ -72,8 +72,10 @@ describe('RequestChangeDialog (D-175, D-177)', () => {
         expect(document.activeElement).toBe(reason);
         expect(screen.getByRole('button', { name: 'Kembali' })).not.toBeNull();
         expect(
-            screen.getByRole('button', { name: 'Ajukan perubahan' }).className,
-        ).toContain('bg-primary');
+            screen
+                .getByRole('button', { name: 'Ajukan perubahan' })
+                .getAttribute('data-variant'),
+        ).toBe('default');
     });
 
     it('POST store dengan proposed_values + reason; sukses menutup dialog dan memanggil onSubmitted', () => {

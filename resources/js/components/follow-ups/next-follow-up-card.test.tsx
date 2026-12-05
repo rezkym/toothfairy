@@ -54,7 +54,7 @@ describe('NextFollowUpCard (design/06 §3 butir 4, D-189, D-190)', () => {
         const link = scope.getByRole('link', { name: 'Lihat jadwal kontrol' });
         expect(link.getAttribute('href')).toBe('/follow-ups');
         // Satu tombol utama per layar: kartu hanya punya tautan ghost (bukan bg-primary).
-        expect(link.className).not.toContain('bg-primary');
+        expect(link.getAttribute('data-variant')).toBe('ghost');
         expect(card().querySelectorAll('a')).toHaveLength(1);
     });
 

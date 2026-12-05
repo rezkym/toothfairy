@@ -80,7 +80,7 @@ describe('MedicalRecordForm (D-168, D-177)', () => {
         expect(save.getAttribute('type')).toBe('submit');
         expect(request.getAttribute('type')).toBe('button');
         expect(request.className).toContain('border');
-        expect(request.className).not.toContain('bg-primary');
+        expect(request.getAttribute('data-variant')).not.toBe('default');
     });
 
     it('asisten tanpa delegasi: isian terisi catatan aktif termasuk catatan internal, satu tombol utama "Ajukan perubahan", tanpa "Simpan"', () => {
@@ -94,7 +94,7 @@ describe('MedicalRecordForm (D-168, D-177)', () => {
             name: 'Ajukan perubahan',
         });
         expect(request.getAttribute('type')).toBe('submit');
-        expect(request.className).toContain('bg-primary');
+        expect(request.getAttribute('data-variant')).toBe('default');
     });
 
     it('tanpa perubahan: alert danger teks lang, dialog tidak dibuka, tidak ada POST', () => {
