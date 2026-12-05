@@ -37,6 +37,31 @@ pest()->extend(TestCase::class)
 const DESIGN_FOCUS_RING = ['style' => 'solid', 'width' => '2px', 'offset' => '2px', 'color' => '#C94500'];
 
 /**
+ * Ekspresi JS: apakah warna tulisan elemen `$selector` (warna terhitung) sama dengan token `--danger-foreground`, yaitu tulisan
+ * merah tombol outline pemicu aksi merusak di halaman biasa (`design/04-components.md` §1) [D-404]. Pembanding = elemen probe
+ * sementara berwarna `var(--danger-foreground)`, jadi bukti memakai token, bukan nama kelas. Pakai bersama assertScript, yang
+ * diulang otomatis karena tombol memakai transition-colors: `$page->assertScript(textColorIsDangerForeground('@tombol'), true)`.
+ */
+function textColorIsDangerForeground(string $selector): string
+{
+    return str_replace('__SELECTOR__', json_encode($selector, JSON_THROW_ON_ERROR), <<<'JS'
+        () => {
+            const element = document.querySelector(__SELECTOR__);
+            if (! element) {
+                return null;
+            }
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--danger-foreground)';
+            document.body.append(probe);
+            const expected = getComputedStyle(probe).color;
+            probe.remove();
+
+            return getComputedStyle(element).color === expected;
+        }
+        JS);
+}
+
+/**
  * Ekspresi JS: gaya outline elemen yang sedang fokus. Pakai bersama assertScript, yang diulang
  * otomatis sampai nilai akhir, karena sebagian elemen memakai transition-colors (outline-color
  * ikut beranimasi): `$page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)`.
