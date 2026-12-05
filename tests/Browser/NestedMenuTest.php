@@ -6,7 +6,6 @@ use App\Models\User;
  * Menu bersarang (D-262, melengkapi D-259) dan kerangka Pengaturan akun pasien (D-260): harapan dari
  * design/03 §2.1 (menu bersarang), §3 (bottom nav), §3.1 dan design/07 §5 (keyboard, `aria-expanded`).
  */
-const NESTED_SIDEBAR = '[data-sidebar="sidebar"]';
 const NESTED_SCHEDULES_TOGGLE = '[data-sidebar="sidebar"] [data-test="nav-practice-schedules-toggle"]';
 const NESTED_SESSIONS = '[data-sidebar="sidebar"] [data-test="nav-practice-sessions"]';
 

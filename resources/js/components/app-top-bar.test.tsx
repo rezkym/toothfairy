@@ -81,7 +81,9 @@ describe('AppTopBar — ponsel (design/03 §4, D-46)', () => {
         renderBar();
 
         expect(
-            document.querySelector('[data-test="app-top-bar"] [aria-label="Buka menu"]'),
+            document.querySelector(
+                '[data-test="app-top-bar"] [aria-label="Buka menu"]',
+            ),
         ).not.toBeNull();
     });
 });

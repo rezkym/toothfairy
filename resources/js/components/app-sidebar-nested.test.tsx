@@ -436,9 +436,7 @@ describe('AppSidebar teks sidebar (D-262, design/03 §2.1)', () => {
         ]) {
             expect(sidebar?.textContent, text).not.toContain(text);
         }
-        expect(
-            document.querySelector('[data-sidebar="footer"]'),
-        ).toBeNull();
+        expect(document.querySelector('[data-sidebar="footer"]')).toBeNull();
     });
 });
 
