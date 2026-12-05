@@ -160,15 +160,54 @@ jobs:
       # root dipakai. Runner publik ubuntu-latest punya 4 vCPU dan 16 GB; 4 proses
       # = jumlah vCPU, tiap proses menjalankan satu Chromium.
       - name: Test Unit, Feature, dan Browser (paralel)
-        run: php artisan test --parallel --processes=4 --testsuite=Unit,Feature,Browser
+        run: >-
+          php artisan test --parallel --processes=4 --testsuite=Unit,Feature,Browser
+          --log-junit storage/logs/junit-pest.xml
 
       # Tidak boleh paralel: test Concurrency mengharuskan nama database persis
       # toothfairy_poli_gigi_testing (D-110).
       - name: Test Concurrency (serial)
-        run: php artisan test --testsuite=Concurrency
+        run: >-
+          php artisan test --testsuite=Concurrency
+          --log-junit storage/logs/junit-concurrency.xml
 
       - name: Cek tipe service WhatsApp
         run: npm --prefix whatsapp-service run typecheck
 
       - name: Test service WhatsApp
         run: npm --prefix whatsapp-service test
+
+      # Data waktu per test dari runner GitHub (bukan dari laptop) untuk perampingan
+      # suite [D-400]: membagi test Browser ke beberapa job dan memilih test Browser
+      # yang bisa turun ke Feature/Vitest. `if: always()` agar laporan ada pada run
+      # yang lulus maupun gagal. Dua berkas: Pest paralel menggabungkan junit semua
+      # prosesnya menjadi satu (Pest Plugins/Parallel/Paratest/WrapperRunner.php,
+      # generateLogs); Concurrency berjalan serial dan menulis berkasnya sendiri.
+      # Unduh: gh run download <id> -n pest-junit-<id>-<attempt>.
+      - name: Simpan laporan junit waktu per test
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pest-junit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            storage/logs/junit-pest.xml
+            storage/logs/junit-concurrency.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Bukti untuk mencari akar test Browser yang kadang gagal di GitHub [D-400].
+      # Pest Browser menulis tangkapan layar halaman ke tests/Browser/Screenshots/
+      # saat assertion browser gagal; tanpa langkah ini berkas itu hilang bersama
+      # runner. Sengaja paling akhir dan `if: failure()` supaya berjalan bila
+      # langkah mana pun di atas gagal. Tanpa berkas = tidak ada artifact dan tidak
+      # ada peringatan. Unduh: gh run download <id> -n <nama artifact>.
+      # upload-artifact tidak butuh izin tambahan (artifact memakai token internal
+      # runner, bukan GITHUB_TOKEN), jadi `permissions: contents: read` tetap.
+      - name: Simpan tangkapan layar test Browser yang gagal
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-screenshots-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tests/Browser/Screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
