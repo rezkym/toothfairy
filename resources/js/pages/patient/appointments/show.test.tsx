@@ -96,6 +96,7 @@ describe('patient/appointments/show (design/06 §3, D-139, D-144)', () => {
 
         expect(text('title')).toBe('Pendaftaran BK-20361110-0042');
         expect(text('h1')).toBe('Pendaftaran BK-20361110-0042');
+        expect(document.querySelectorAll('h1')).toHaveLength(1);
         expect(setLayoutProps).toHaveBeenCalledWith({
             breadcrumbs: [
                 {
