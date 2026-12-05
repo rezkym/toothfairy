@@ -99,7 +99,7 @@ it('OPS-04, D-202, design/04 §8.1, design/07 §5: dialog Paksa pairing ulang �
         ->assertSeeIn(WA_FLOW_DIALOG, 'Tautan WhatsApp klinik saat ini akan diputus dan kode OTP tidak bisa dikirim sampai kode QR baru dipindai. Pasien yang lupa password akan diarahkan menghubungi asisten klinik.')
         ->assertScript('document.activeElement.dataset.test', 'cancel-pairing-reset-button')
         ->assertScript('document.querySelector(\'[data-test="confirm-pairing-reset-button"]\').textContent.trim()', 'Paksa pairing ulang')
-        ->assertScript('document.querySelector(\'[data-test="confirm-pairing-reset-button"]\').className.includes("bg-destructive")', true);
+        ->assertScript('document.querySelector(\'[data-test="confirm-pairing-reset-button"]\').dataset.variant === "destructive"', true);
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
     // Escape yang ditekan saat dialog masih beranimasi tidak menutupnya (D-111 b): tunggu animasi selesai.
