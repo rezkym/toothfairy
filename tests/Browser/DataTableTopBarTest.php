@@ -21,7 +21,8 @@ use Spatie\Activitylog\Models\Activity;
  * halaman" di atas tiap tabel, kiri. Ponsel (<768px): filter, cari selebar layar, lalu per tabel "Urutkan menurut" kiri dan
  * "Baris per halaman" kanan; target sentuh 44px. Urutan DOM = urutan tampilan (Tab: filter → Reset → Baris per halaman → Cari →
  * tabel). Bentuk, teks, kunci query dibuktikan Vitest; di sini hanya letak, ukuran, urutan Tab, gulir, dan galat konsol.
- * Fixture mandiri (file test lain tidak dimuat pada proses paralel).
+ * Fixture mandiri (file test lain tidak dimuat pada proses paralel). Pindah ke halaman berikutnya, ganti "Baris per halaman", dan "Reset"
+ * (kunci query, halaman 1, fokus ke kolom cari) dibuktikan Vitest (`data-table-per-page`, `data-table-toolbar`, `data-table-pagination`) [D-402].
  */
 const TOP_BAR_WIDTHS = [390, 768, 1440];
 /** Selisih tepi maksimum antara kolom cari / "Baris per halaman" dan bingkai tabel (px). */
@@ -333,32 +334,30 @@ it('D-331: halaman dua tabel satu cari (staff/assistants) — cari bersama rata 
                     ->and($g['sortLefts'][$index])->toBeLessThan($g['perPages'][$index]['left'], "lebar {$width}: Urutkan menurut di kiri per-page kolom {$index}");
             }
         }
+        if ($width === 390) {
+            // D-331, R4: urutan tampilan di ponsel: kolom cari di atas, lalu segmen "Asisten | Undangan", lalu "Baris per halaman" dan tabel;
+            // pemilih per-page rata kanan kolom (digabung dari test 390px terpisah; satu fixture 11 asisten + 11 undangan).
+            $order = $page->script('() => {
+                const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+                const visible = (el) => el.offsetParent !== null;
+                const column = [...document.querySelectorAll(\'section[aria-labelledby="assistants-h"], section[aria-labelledby="invites-h"]\')].find(visible);
+                const perPage = column.querySelector(\'[data-slot="data-table-per-page"]\');
+                const segment = document.querySelector(\'[role="radiogroup"]\');
+                const search = document.querySelector(\'input[type="search"]\');
+                const before = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+                return {
+                    search: box(search), segment: box(segment), perPage: box(perPage), select: box(perPage.querySelector(\'[role="combobox"]\')), column: box(column),
+                    domOrder: before(search, segment) && before(segment, perPage),
+                };
+            }');
+
+            expect($order['domOrder'])->toBeTrue("lebar {$width}: urutan DOM: cari, segmen, per-page")
+                ->and($order['search']['bottom'])->toBeLessThanOrEqual($order['segment']['top'] + 1, "lebar {$width}: segmen di bawah kolom cari")
+                ->and($order['segment']['bottom'])->toBeLessThanOrEqual($order['perPage']['top'] + 1, "lebar {$width}: tabel/baris atas di bawah segmen")
+                ->and(abs($order['select']['right'] - $order['column']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE, "lebar {$width}: pemilih per-page rata kanan kolom");
+        }
     }
-});
-
-it('D-331, R4: staff/assistants 390px — urutan tampilan: kolom cari di atas, lalu segmen "Asisten | Undangan", lalu "Baris per halaman" dan tabel; pemilih per-page rata kanan kolom', function () {
-    topBarDoctorWithAssistants();
-
-    $page = topBarPage('/staff/assistants', 390, '@assistant-table');
-    $g = $page->script('() => {
-        const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
-        const visible = (el) => el.offsetParent !== null;
-        const column = [...document.querySelectorAll(\'section[aria-labelledby="assistants-h"], section[aria-labelledby="invites-h"]\')].find(visible);
-        const perPage = column.querySelector(\'[data-slot="data-table-per-page"]\');
-        const segment = document.querySelector(\'[role="radiogroup"]\');
-        const search = document.querySelector(\'input[type="search"]\');
-        const before = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-
-        return {
-            search: box(search), segment: box(segment), perPage: box(perPage), select: box(perPage.querySelector(\'[role="combobox"]\')), column: box(column),
-            domOrder: before(search, segment) && before(segment, perPage),
-        };
-    }');
-
-    expect($g['domOrder'])->toBeTrue('urutan DOM: cari, segmen, per-page')
-        ->and($g['search']['bottom'])->toBeLessThanOrEqual($g['segment']['top'] + 1, 'segmen di bawah kolom cari')
-        ->and($g['segment']['bottom'])->toBeLessThanOrEqual($g['perPage']['top'] + 1, 'tabel/baris atas di bawah segmen')
-        ->and(abs($g['select']['right'] - $g['column']['right']))->toBeLessThanOrEqual(TOP_BAR_EDGE_TOLERANCE);
 });
 
 it('D-331: staff/approvals — susunan sama; ringkasan pilihan tetap ada di baris sendiri di bawah baris atas dan di atas tabel prioritas (390, 768, 1440)', function () {
@@ -383,11 +382,11 @@ it('D-331: staff/approvals — susunan sama; ringkasan pilihan tetap ada di bari
     }
 });
 
-it('D-331, R4, design/07 §5: urutan Tab ≥768px (768 dan 1440) dengan Reset — filter → Reset → Baris per halaman → Cari → tabel; cincin fokus terlihat di tiap perhentian', function () {
+it('D-331, R4, design/07 §5: urutan Tab dengan Reset (1440, 768, 390) — ≥768px: filter → Reset → Baris per halaman → Cari → tabel; 390px: filter → Reset → Cari → "Urutkan menurut" → "Baris per halaman" → tabel; cincin fokus terlihat di tiap perhentian', function () {
     topBarAuditLogAdmin();
 
     $page = null;
-    foreach ([1440, 768] as $width) {
+    foreach ([1440, 768, 390] as $width) {
         // `causer` aktif supaya "Reset" tampil (kunci cari audit log = causer). Fokus dibuang tiap lebar (navigate di helper).
         $page = topBarPage('/admin/audit-log?causer=Rina', $width, '@audit-log-table', $page);
         $page->script("() => document.querySelector('#audit-log-date').focus()");
@@ -395,78 +394,33 @@ it('D-331, R4, design/07 §5: urutan Tab ≥768px (768 dan 1440) dengan Reset �
         $page->keys('#audit-log-date', ['Tab'])
             ->assertScript('document.activeElement.dataset.test', 'audit-log-filters-reset')
             ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        if ($width >= 768) {
+            $page->keys('@audit-log-filters-reset', ['Tab'])
+                ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
+                ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+            $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+                ->assertScript('document.activeElement.id', 'audit-log-causer')
+                ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+            // Dari Cari ke tabel: perhentian berikutnya ada di dalam tabel (tombol urut kolom), bukan kontrol lain.
+            $page->keys('#audit-log-causer', ['Tab'])
+                ->assertScript('document.activeElement.closest(\'[data-test="audit-log-table"]\') !== null', true)
+                ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+            continue;
+        }
         $page->keys('@audit-log-filters-reset', ['Tab'])
+            ->assertScript('document.activeElement.id', 'audit-log-causer')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->keys('#audit-log-causer', ['Tab'])
+            ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Urutkan menurut')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->keys('[data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]', ['Tab'])
             ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
             ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
         $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
-            ->assertScript('document.activeElement.id', 'audit-log-causer')
-            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-        // Dari Cari ke tabel: perhentian berikutnya ada di dalam tabel (tombol urut kolom), bukan kontrol lain.
-        $page->keys('#audit-log-causer', ['Tab'])
             ->assertScript('document.activeElement.closest(\'[data-test="audit-log-table"]\') !== null', true)
             ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     }
-});
-
-it('D-331, R4, design/07 §5: urutan Tab 390px dengan Reset — filter → Reset → Cari → "Urutkan menurut" → "Baris per halaman" → tabel; cincin fokus terlihat di tiap perhentian', function () {
-    topBarAuditLogAdmin();
-
-    $page = topBarPage('/admin/audit-log?causer=Rina', 390, '@audit-log-table');
-    $page->script("() => document.querySelector('#audit-log-date').focus()");
-    $page->keys('#audit-log-date', ['Tab'])
-        ->assertScript('document.activeElement.dataset.test', 'audit-log-filters-reset')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('@audit-log-filters-reset', ['Tab'])
-        ->assertScript('document.activeElement.id', 'audit-log-causer')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('#audit-log-causer', ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Urutkan menurut')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('[data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]', ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('[data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
-        ->assertScript('document.activeElement.closest(\'[data-test="audit-log-table"]\') !== null', true)
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-});
-
-it('D-331, D-304: baris bawah tanpa "Baris per halaman" — rentang kiri dan "Halaman x dari y" + « ‹ › » kanan', function () {
-    topBarDoctorWithPatients();
-
-    $g = topBarPage('/staff/patients', 1440, '@patient-table')->script('() => {
-        const bar = document.querySelector(\'[data-test="patient-table-pagination"]\');
-
-        return {
-            combobox: bar.querySelectorAll(\'[role="combobox"]\').length,
-            text: bar.textContent,
-            perPageOutside: document.querySelectorAll(\'[data-slot="data-table-per-page"]\').length,
-        };
-    }');
-
-    expect($g['combobox'])->toBe(0)
-        ->and($g['text'])->not->toContain('Baris per halaman')
-        ->and($g['perPageOutside'])->toBe(1);
-});
-
-it('D-331: mengganti "Baris per halaman" menulis per_page ke URL dan kembali ke halaman 1', function () {
-    topBarAuditLogAdmin();
-
-    $page = topBarPage('/admin/audit-log?page=2', 1440, '@audit-log-table');
-    $page->click('[data-slot="data-table-per-page"] [role="combobox"]')
-        ->click('[role="option"]:has-text("20")')
-        ->assertQueryStringHas('per_page', '20')
-        ->assertQueryStringMissing('page');
-});
-
-it('D-331, R4: "Reset" sungguhan membuang kata cari tetapi mempertahankan per_page, lalu fokus pindah ke kolom cari', function () {
-    topBarAuditLogAdmin();
-
-    $page = topBarPage('/admin/audit-log?causer=Rina&per_page=20', 1440, '@audit-log-table');
-    $page->click('@audit-log-filters-reset')
-        ->assertQueryStringMissing('causer')
-        ->assertQueryStringHas('per_page', '20')
-        ->assertScript('document.activeElement.id', 'audit-log-causer')
-        ->assertMissing('@audit-log-filters-reset');
 });
 
 it('D-331, R4: Persetujuan — mencentang satu baris memunculkan kartu "Setujui yang dipilih" DI BAWAH bar atas (di antara baris filter dan baris Baris per halaman/Cari tidak ada kartu), urutan Tab mengikuti tampilan (1440 dan 390)', function () {
@@ -618,32 +572,37 @@ it('D-331, D-333: staff/delegations — mengganti "Baris per halaman" kembali ke
         ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true');
 })->with(['dokter', 'asisten']);
 
-it('D-331, D-333, design/07 §5: staff/delegations 390px — urutan Tab cari → "Urutkan menurut" → "Baris per halaman" → perhentian berikutnya di bawah bar atas, cincin fokus di tiap perhentian; tab bercincin fokus', function (string $role, string $tab) {
+it('D-331, D-333, design/07 §5: staff/delegations 390px (tab Delegasi lalu Permintaan) — urutan Tab cari → "Urutkan menurut" → "Baris per halaman" → perhentian berikutnya di bawah bar atas, cincin fokus di tiap perhentian; tab bercincin fokus', function (string $role) {
     topBarDelegations($role);
-    $search = $tab === 'permintaan' ? '#delegation-request-search' : '#delegation-search';
 
-    $page = topBarPage(topBarDelegationsUrl($tab), 390, '@delegations-tab-delegasi');
-    $page->script("() => document.querySelector('[data-test=\"delegations-tab-{$tab}\"]').focus()");
-    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->script("() => document.querySelector('{$search}').focus()");
-    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys($search, ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Urutkan menurut')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys(DELEGATIONS_PANEL.' [data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]', ['Tab'])
-        ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    // Perhentian berikutnya ada SESUDAH "Baris per halaman" menurut urutan DOM dan bukan kontrol bar atas lagi.
-    $page->keys(DELEGATIONS_PANEL.' [data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
-        ->assertScript('(document.querySelector(\'[data-slot="tabs-content"][data-state="active"] [data-slot="data-table-per-page"] [role="combobox"]\').compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0', true)
-        ->assertScript('document.activeElement.closest(\'[data-slot="data-table-controls"]\') === null', true)
-        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    // Dokter: perhentian jatuh di dalam tabel tab itu (tombol Cabut atau pembuka sheet di baris pertama). Asisten: baris ponsel
-    // tanpa tombol, jadi perhentian jatuh ke paginasi di bawah tabel (bukan kembali ke bar atas).
-    $table = $role === 'dokter' ? ($tab === 'permintaan' ? 'delegation-request-table' : 'delegation-table') : null;
-    if ($table !== null) {
-        $page->assertScript("document.activeElement.closest('[data-test=\"{$table}\"]') !== null", true);
-    } else {
-        $page->assertScript('document.activeElement.closest(\'[data-test$="-table-pagination"]\') !== null', true);
+    // Fixture dibuat sekali per peran; tab hanya mengubah URL (K1: satu `visit`, `navigate` per tab).
+    $page = null;
+    foreach (['delegasi', 'permintaan'] as $tab) {
+        $search = $tab === 'permintaan' ? '#delegation-request-search' : '#delegation-search';
+
+        $page = topBarPage(topBarDelegationsUrl($tab), 390, '@delegations-tab-delegasi', $page);
+        $page->script("() => document.querySelector('[data-test=\"delegations-tab-{$tab}\"]').focus()");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->script("() => document.querySelector('{$search}').focus()");
+        $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->keys($search, ['Tab'])
+            ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Urutkan menurut')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        $page->keys(DELEGATIONS_PANEL.' [data-slot="data-table-controls"] > :nth-child(1) [role="combobox"]', ['Tab'])
+            ->assertScript('document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent', 'Baris per halaman')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        // Perhentian berikutnya ada SESUDAH "Baris per halaman" menurut urutan DOM dan bukan kontrol bar atas lagi.
+        $page->keys(DELEGATIONS_PANEL.' [data-slot="data-table-per-page"] [role="combobox"]', ['Tab'])
+            ->assertScript('(document.querySelector(\'[data-slot="tabs-content"][data-state="active"] [data-slot="data-table-per-page"] [role="combobox"]\').compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0', true)
+            ->assertScript('document.activeElement.closest(\'[data-slot="data-table-controls"]\') === null', true)
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+        // Dokter: perhentian jatuh di dalam tabel tab itu (tombol Cabut atau pembuka sheet di baris pertama). Asisten: baris ponsel
+        // tanpa tombol, jadi perhentian jatuh ke paginasi di bawah tabel (bukan kembali ke bar atas).
+        $table = $role === 'dokter' ? ($tab === 'permintaan' ? 'delegation-request-table' : 'delegation-table') : null;
+        if ($table !== null) {
+            $page->assertScript("document.activeElement.closest('[data-test=\"{$table}\"]') !== null", true);
+        } else {
+            $page->assertScript('document.activeElement.closest(\'[data-test$="-table-pagination"]\') !== null', true);
+        }
     }
-})->with(['dokter', 'asisten'])->with(['delegasi', 'permintaan']);
+})->with(['dokter', 'asisten']);

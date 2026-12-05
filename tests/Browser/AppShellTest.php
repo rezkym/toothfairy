@@ -5,6 +5,8 @@ use App\Models\User;
 /**
  * Harapan diambil dari project_doc/design/03-layout-navigation.md §2 (kerangka desktop ≥1024px),
  * §4 (sheet <1024px), keputusan D-46, dan nilai token design/02 (§2, §4, §7.2, §7.3, §9).
+ * [D-402] Isi halaman dibuktikan lapisan bawah: `lang="id"` di Feature `Ui/AppLayoutTest`; isi menu user (`user-menu-content.test.tsx`)
+ * dan isi menu sidebar (`app-sidebar-nested.test.tsx`) di Vitest. Di sini hanya ukuran, warna, keyboard/fokus, dan cookie.
  */
 function appShellHexOf(string $elementExpression, string $property): string
 {
@@ -43,33 +45,13 @@ function visitDashboardAt(int $width, int $height = 900): mixed
     return visit('/dashboard')->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('D-16: html memakai lang="id" (design/07 §5)', function () {
+// Teks top bar (nama klinik satu baris, tanpa "Poli Gigi", nama user; D-278 (3)) dibuktikan Vitest `app-top-bar.test.tsx` [D-402].
+it('D-252: top bar desktop 64px berlatar --background (bersama gradien) tanpa garis bawah (design/03 §2.2, D-46)', function () {
     $page = visitDashboardAt(1440);
-
-    expect($page->script("() => document.documentElement.getAttribute('lang')"))->toBe('id');
-});
-
-it('D-252: top bar desktop 64px berlatar --background (bersama gradien) dengan nama klinik satu baris dan menu user (design/03 §2.2, D-46, D-278 (3))', function () {
-    $page = visitDashboardAt(1440);
-
-    $page->assertSeeIn(APP_SHELL_TOP_BAR, 'Klinik Gigi Dr. Edrizal')
-        ->assertDontSeeIn(APP_SHELL_TOP_BAR, 'Poli Gigi')
-        ->assertDontSeeIn(APP_SHELL_TOP_BAR, 'Klinik Dr. Edrizal Anis')
-        ->assertSeeIn(APP_SHELL_TOP_BAR, 'Siti Aminah');
 
     expect($page->script(appShellBox(APP_SHELL_TOP_BAR, 'height')))->toBe(64)
         ->and($page->script(appShellHexOf("document.querySelector('".APP_SHELL_TOP_BAR."')", 'backgroundColor')))->toBe('#DBE2DA')
         ->and($page->script(appShellStyle(APP_SHELL_TOP_BAR, 'borderBottomWidth')))->toBe('0px');
-});
-
-it('D-16: menu user berisi "Pengaturan akun" dan "Keluar" (design/03 §2.2)', function () {
-    $page = visitDashboardAt(1440);
-
-    $page->keys('[data-test="user-menu-trigger"]', 'Enter')
-        ->assertSeeIn('[role="menu"]', 'Pengaturan akun')
-        ->assertSeeIn('[role="menu"]', 'Keluar')
-        ->assertDontSeeIn('[role="menu"]', 'Settings')
-        ->assertDontSeeIn('[role="menu"]', 'Log out');
 });
 
 it('D-252: sidebar desktop 248px transparan di atas latar gradien tanpa garis pemisah (design/03 §2.1)', function () {
@@ -79,20 +61,6 @@ it('D-252: sidebar desktop 248px transparan di atas latar gradien tanpa garis pe
         ->and($page->script(appShellStyle(APP_SHELL_SIDEBAR, 'backgroundColor')))->toBe('rgba(0, 0, 0, 0)')
         ->and($page->script(appShellStyle(APP_SHELL_SIDEBAR, 'borderRightWidth')))->toBe('0px')
         ->and($page->script(appShellStyle('[data-slot="sidebar-container"]', 'borderRightWidth')))->toBe('0px');
-});
-
-// D-262 [harapan lama: judul grup "Hari ini" tampil, bawah sidebar "Pengaturan akun" dan "Keluar" — diubah atas izin D-254 c]:
-// grup berisi satu item tingkat atas tanpa judul, tombol bawah sidebar dihapus (cukup lewat menu avatar).
-it('D-262: menu hanya berisi item yang halamannya ada; grup satu item tanpa judul dan tanpa Pengaturan akun/Keluar di sidebar (design/03 §2.1)', function () {
-    $page = visitDashboardAt(1440);
-
-    $page->assertSeeIn(APP_SHELL_SIDEBAR, 'Dashboard')
-        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Hari ini')
-        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Pengaturan akun')
-        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Keluar')
-        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Repository')
-        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Documentation')
-        ->assertDontSeeIn(APP_SHELL_SIDEBAR, 'Platform');
 });
 
 it('D-252: item aktif berbentuk pil berlatar --card dengan bayangan lembut, label 600, tinggi 40px, ikon 18px (design/03 §2.1, design/02 §9)', function () {

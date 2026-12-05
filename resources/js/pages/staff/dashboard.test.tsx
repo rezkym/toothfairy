@@ -1,7 +1,9 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
+import type { DashboardSession } from '@/components/dashboard/today-session-list';
+import type { SessionDoctor } from '@/components/sessions/session-options';
 import Dashboard from '@/pages/staff/dashboard';
 
 const { pageProps } = vi.hoisted(() => ({
@@ -98,5 +100,159 @@ describe('staff/dashboard pengingat persetujuan (BOOK-17, D-123, D-124)', () => 
             document.querySelectorAll('[data-slot="alert"], table'),
         ).toHaveLength(0);
         expect(document.querySelectorAll('[data-slot="card"]')).toHaveLength(6);
+    });
+});
+
+// D-402: isi halaman kartu angka, sesi hari ini, dokter & cabang, dan tombol utama (design/06 §4 baris `staff/dashboard`,
+// D-161, D-162) dibuktikan di sini; dulu bagian data Browser `ResponsiveLayoutTest` (dashboard petugas). Browser tetap
+// memegang ukuran, kolom, tabular-nums, di dalam layar, tinggi sentuh, tombol utama terisi, h1 terlihat, dan Tab.
+function dashboardSession(id: number, branchName: string): DashboardSession {
+    return {
+        id,
+        doctor_name: 'drg. Rina Wijaya Kusumawardhani, Sp.KG',
+        branch_name: branchName,
+        branch_timezone: 'Asia/Jakarta',
+        starts_at: '2026-11-12T01:00:00.000000Z',
+        ends_at: '2026-11-12T05:00:00.000000Z',
+        state: 'open',
+        state_label: 'Dibuka',
+        is_running: true,
+        capacity: 10,
+        filled_capacity: 3,
+        remaining_capacity: 7,
+        current_queue_number: null,
+        queue_url: `/staff/queue?session_id=${id}`,
+    };
+}
+
+const branchNames = [
+    'Cabang Utama Kota Padang Panjang',
+    'Cabang Cempaka Bukittinggi',
+];
+
+function renderFull(permissions: string[]) {
+    pageProps.current = { auth: { user: { permissions } } };
+
+    const doctors: SessionDoctor[] = [
+        {
+            id: 5,
+            display_name: 'drg. Rina Wijaya Kusumawardhani, Sp.KG',
+            branches: branchNames.map((name, index) => ({
+                id: index + 1,
+                name,
+                timezone: 'Asia/Jakarta',
+            })),
+        },
+    ];
+
+    return render(
+        <Dashboard
+            pendingApprovalsReminderCount={0}
+            dashboardCounts={{
+                pending_approval: 4,
+                registered_today: 9,
+                waiting: 2,
+                completed_today: 1,
+            }}
+            todaySessions={[
+                dashboardSession(21, branchNames[0]),
+                dashboardSession(22, branchNames[1]),
+            ]}
+            handledDoctors={doctors}
+            nextQueueSessionId={21}
+        />,
+    );
+}
+
+describe('staff/dashboard kartu, sesi, dokter, tombol utama (REPORT-01, D-161, D-162)', () => {
+    it('REPORT-01, D-161: empat kartu angka berurutan, label dan nilai dari props', () => {
+        renderFull(['queue.manage', 'schedules.manage']);
+
+        const keys = [
+            'pending_approval',
+            'registered_today',
+            'waiting',
+            'completed_today',
+        ];
+        const cards = [
+            ...document.querySelectorAll(
+                '[data-test^="dashboard-count-"]:not([data-test$="-value"])',
+            ),
+        ];
+
+        expect(cards.map((card) => card.getAttribute('data-test'))).toEqual(
+            keys.map((key) => `dashboard-count-${key}`),
+        );
+        expect(
+            cards.map((card) => card.querySelector('p')?.textContent),
+        ).toEqual([
+            'Menunggu persetujuan',
+            'Terdaftar hari ini',
+            'Sedang menunggu',
+            'Selesai hari ini',
+        ]);
+        expect(
+            keys.map(
+                (key) => byTest(`dashboard-count-${key}-value`)?.textContent,
+            ),
+        ).toEqual(['4', '9', '2', '1']);
+    });
+
+    it('D-162: satu tombol utama "Buka antrean" ke sesi pilihan server; aksi baris sesi ke queue_url masing-masing', () => {
+        renderFull(['queue.manage', 'schedules.manage']);
+
+        const primary = document.querySelectorAll(
+            '[data-test="dashboard-open-queue"]',
+        );
+        const sessions = byTest('dashboard-sessions') as HTMLElement;
+        const rows = [...sessions.querySelectorAll('li')];
+        const actions = rows.map((row) => row.querySelector('a'));
+
+        expect(primary).toHaveLength(1);
+        expect(primary[0].textContent).toBe('Buka antrean');
+        expect(primary[0].getAttribute('href')).toBe(
+            '/staff/queue?session_id=21',
+        );
+        expect(
+            within(sessions).getByRole('heading', { level: 2 }).textContent,
+        ).toBe('Sesi hari ini');
+        expect(rows).toHaveLength(2);
+        expect(actions.map((link) => link?.textContent)).toEqual([
+            'Buka antrean',
+            'Buka antrean',
+        ]);
+        expect(actions.map((link) => link?.getAttribute('href'))).toEqual([
+            '/staff/queue?session_id=21',
+            '/staff/queue?session_id=22',
+        ]);
+        // Bentuk outline aksi baris (bukan tombol utama) dihitung dari gaya terhitung di Browser `ResponsiveLayoutTest` (`rowActionsOutline`), bukan dari string kelas.
+    });
+
+    it('D-162: Dokter & cabang yang Anda tangani — satu baris dokter, chip cabang berurutan', () => {
+        renderFull(['queue.manage', 'schedules.manage']);
+
+        const doctors = byTest('dashboard-doctors') as HTMLElement;
+        const rows = doctors.querySelectorAll(
+            'li[data-test^="dashboard-doctor-"]',
+        );
+
+        expect(
+            within(doctors).getByRole('heading', { level: 2 }).textContent,
+        ).toBe('Dokter & cabang yang Anda tangani');
+        expect(rows).toHaveLength(1);
+        expect(
+            [...doctors.querySelectorAll('[data-slot="badge"]')].map(
+                (chip) => chip.textContent,
+            ),
+        ).toEqual(branchNames);
+    });
+
+    it('D-162 Q5: tanpa izin queue.manage tidak ada seksi Sesi hari ini dan tombol utama; kartu dan dokter tetap', () => {
+        renderFull(['schedules.manage']);
+
+        expect(byTest('dashboard-sessions')).toBeNull();
+        expect(byTest('dashboard-open-queue')).toBeNull();
+        expect(byTest('dashboard-count-waiting')).not.toBeNull();
+        expect(byTest('dashboard-doctors')).not.toBeNull();
     });
 });

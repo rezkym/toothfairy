@@ -50,9 +50,18 @@ function frameDoctorWithPatients(): User
     return $doctor;
 }
 
-function framePage(string $url, int $width): mixed
+/**
+ * Halaman `$url` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa banyak URL dan lebar memanggilnya dengan
+ * `$page = null` pada putaran pertama (satu `visit`), lalu menyerahkan `$page` itu kembali (`resize` + `navigate`: pemuatan ulang
+ * penuh, jadi fokus dan gulir tidak terbawa). Ganti aktor (`actingAs`) berarti `$page = null` lagi.
+ */
+function framePage(string $url, int $width, mixed $page = null): mixed
 {
-    return visit($url)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+    $page = $page === null
+        ? visit($url)->resize($width, 900)->refresh()
+        : $page->resize($width, 900)->navigate($url);
+
+    return $page->assertNoJavaScriptErrors();
 }
 
 /** Bentuk bingkai pertama di halaman: sudut, border, garis tegak sel, muat tanpa gulir. */
@@ -77,48 +86,68 @@ function frameShape(mixed $page): array
 }
 
 /**
- * Tab satu per satu; hitung perhentian di dalam bingkai dan kumpulkan elemen yang cincin fokusnya (4px) keluar dari tepi
- * dalam bingkai.
+ * Tab dari awal halaman, satu per satu; hitung perhentian di dalam bingkai dan kumpulkan elemen yang cincin fokusnya (4px) keluar
+ * dari tepi dalam bingkai. Berhenti begitu fokus sudah masuk bingkai lalu keluar ke elemen sesudah bingkai terakhir (semua kontrol
+ * bingkai sudah dilewati) atau fokus meninggalkan dokumen; `$maxPresses` hanya batas atas, bukan jumlah tekan yang diharapkan.
  *
- * @return array{stops: int, clipped: list<string>}
+ * @return array{stops: int, clipped: list<string>, last: string, finished: bool}
  */
-function frameFocusRings(mixed $page, int $presses, int $reach = FOCUS_RING_REACH): array
+function frameFocusRings(mixed $page, int $maxPresses, int $reach = FOCUS_RING_REACH): array
 {
     $stops = 0;
     $clipped = [];
-    for ($press = 0; $press < $presses; $press++) {
+    $entered = false;
+    $finished = false;
+    $last = '(belum ada fokus)';
+    for ($press = 0; $press < $maxPresses; $press++) {
         $page->keys('html > body', ['Tab']);
-        $found = $page->script(sprintf(<<<'JS'
+        $state = json_decode($page->script(sprintf(<<<'JS'
             () => {
                 const reach = %d;
                 const slack = %s;
                 const element = document.activeElement;
-                const frame = element?.closest('[data-slot="table-frame"]');
+                if (! element || element === document.body) {
+                    return JSON.stringify({ label: '(fokus di luar halaman)', inFrame: false, clipped: false, afterLast: true });
+                }
+                const label = (element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 40)) || element.tagName;
+                const frame = element.closest('[data-slot="table-frame"]');
+                const frames = [...document.querySelectorAll('[data-slot="table-frame"]')];
+                const afterLast = frames.length > 0 && ! frame && (frames.at(-1).compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
                 if (! frame) {
-                    return false;
+                    return JSON.stringify({ label, inFrame: false, clipped: false, afterLast });
                 }
                 const box = element.getBoundingClientRect();
                 const inner = frame.getBoundingClientRect();
                 const inside = box.left - reach >= inner.left + 1 - slack && box.right + reach <= inner.right - 1 + slack
                     && box.top - reach >= inner.top + 1 - slack && box.bottom + reach <= inner.bottom - 1 + slack;
 
-                return inside ? true : (element.getAttribute('aria-label') ?? element.textContent.trim());
+                return JSON.stringify({ label, inFrame: true, clipped: ! inside, afterLast: false });
             }
-        JS, $reach, FOCUS_RING_SLACK_PX));
-        $stops += $found === false ? 0 : 1;
-        if (is_string($found)) {
-            $clipped[] = $found;
+        JS, $reach, FOCUS_RING_SLACK_PX)), true);
+        $last = $state['label'];
+        if ($state['inFrame']) {
+            $stops++;
+            $entered = true;
+        }
+        if ($state['clipped']) {
+            $clipped[] = $state['label'];
+        }
+        if ($entered && $state['afterLast']) {
+            $finished = true;
+
+            break;
         }
     }
 
-    return ['stops' => $stops, 'clipped' => $clipped];
+    return ['stops' => $stops, 'clipped' => $clipped, 'last' => $last, 'finished' => $finished];
 }
 
 it('D-273: tabel data berbingkai membulat, bergaris tanpa garis tegak, tanpa gulir di 390/768/1440', function () {
     frameDoctorWithPatients();
 
+    $page = null;
     foreach (FRAME_WIDTHS as $width) {
-        $page = framePage('/staff/patients', $width);
+        $page = framePage('/staff/patients', $width, $page);
         $shape = frameShape($page);
 
         expect($shape['radius'])->toBeGreaterThan(0, "lebar {$width}")
@@ -129,27 +158,15 @@ it('D-273: tabel data berbingkai membulat, bergaris tanpa garis tegak, tanpa gul
     }
 });
 
-it('D-273: tabel lama ui/table (Pengguna) ikut berbingkai tanpa merusak lebar', function () {
-    $admin = User::factory()->withCurrentConsent()->create(['name' => 'Rina Superadmin']);
-    $admin->assignRole('superadmin');
-    test()->actingAs($admin);
-
-    foreach (FRAME_WIDTHS as $width) {
-        $shape = frameShape(framePage('/admin/users', $width));
-
-        expect($shape['radius'])->toBeGreaterThan(0, "lebar {$width}")
-            ->and($shape['verticalLines'])->toBe(0, "lebar {$width}")
-            ->and($shape['frameFits'])->toBeTrue("lebar {$width}")
-            ->and($shape['pageFits'])->toBeTrue("lebar {$width}");
-    }
-});
+// Tabel lama `ui/table` (Pengguna) ikut berbingkai (radius, tanpa garis tegak) diperiksa di test K2 "delapan tabel berisi data" di bawah.
 
 it('D-273: tabel kosong tetap tabel — judul kolom tampil (≥768px) dan pesan di dalam bingkai, tanpa gulir', function () {
     frameDoctorWithPatients();
 
+    $page = null;
     foreach ([['/staff/patients?q=zzzz', 'patient-empty'], ['/staff/approvals?q=zzzz', 'approval-empty']] as [$url, $emptyTestId]) {
         foreach (FRAME_WIDTHS as $width) {
-            $page = framePage($url, $width)->assertPresent('@'.$emptyTestId);
+            $page = framePage($url, $width, $page)->assertPresent('@'.$emptyTestId);
             $shape = frameShape($page);
 
             expect($shape['pageFits'])->toBeTrue("{$url} lebar {$width}")
@@ -166,13 +183,15 @@ it('D-273: tabel kosong tetap tabel — judul kolom tampil (≥768px) dan pesan 
 it('D-273, design/07 §5 kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak di tabel tidak terpotong bingkai', function () {
     frameDoctorWithPatients();
 
+    $page = null;
     foreach (FRAME_WIDTHS as $width) {
-        $page = framePage('/staff/patients', $width);
+        $page = framePage('/staff/patients', $width, $page);
 
         $rings = frameFocusRings($page, 30);
 
-        expect($rings['stops'])->toBeGreaterThan(3, "lebar {$width}")
-            ->and($rings['clipped'])->toBe([], "lebar {$width}");
+        expect($rings['stops'])->toBeGreaterThan(3, "lebar {$width}: terakhir terfokus {$rings['last']}")
+            ->and($rings['finished'])->toBeTrue("lebar {$width}: Tab habis sebelum melewati seluruh bingkai; terakhir terfokus {$rings['last']}")
+            ->and($rings['clipped'])->toBe([], "lebar {$width}: terakhir terfokus {$rings['last']}");
     }
 });
 
@@ -181,8 +200,9 @@ it('D-273, OQ-52, D-290, D-291, D-294: halaman di luar batas menampilkan tabel k
     $session = AppointmentSession::query()->where('doctor_id', $doctor->doctor->id)->firstOrFail();
     Appointment::factory()->count(20)->create(['appointment_session_id' => $session->id]);
 
+    $page = null;
     foreach (FRAME_WIDTHS as $width) {
-        $page = framePage('/staff/patients?page=99', $width)
+        $page = framePage('/staff/patients?page=99', $width, $page)
             ->assertPresent('@patient-empty')
             ->assertSeeIn('[data-test="patient-table-pagination"] [data-slot="pagination-range"]', '0 dari 23')
             ->assertPresent('nav[aria-label="Halaman daftar pasien"]');
@@ -193,7 +213,7 @@ it('D-273, OQ-52, D-290, D-291, D-294: halaman di luar batas menampilkan tabel k
     }
 
     // D-290 (1), D-294: jalan kembali mulai 768px = tombol "Ke halaman terakhir" (23 baris, 10 per halaman = 3 halaman).
-    framePage('/staff/patients?page=99', 1440)
+    framePage('/staff/patients?page=99', 1440, $page)
         ->click('nav[aria-label="Halaman daftar pasien"] button[aria-label="Ke halaman terakhir"]')
         ->assertQueryStringHas('page', '3')
         ->assertSeeIn('[data-test="patient-table-pagination"] [data-slot="pagination-range"]', '21–23 dari 23');
@@ -292,9 +312,10 @@ function expectEmptyFrames(mixed $page, int $width, string $label): void
 it('D-273 (K2): tabel kosong Pengguna, Cabang, Dokter, Teks persetujuan, WhatsApp, Kondisi gigi tetap tabel di 390/768/1440', function () {
     otherTablesSuperadmin();
 
+    $page = null;
     foreach (otherAdminEmptyPages() as [$url, $emptyTestId]) {
         foreach (FRAME_WIDTHS as $width) {
-            $page = framePage($url, $width)->assertPresent('@'.$emptyTestId);
+            $page = framePage($url, $width, $page)->assertPresent('@'.$emptyTestId);
 
             expectEmptyFrames($page, $width, $url);
             expect($page->script("() => document.querySelector('[data-test=\"{$emptyTestId}\"]').closest('[data-slot=\"table-frame\"]') !== null"))
@@ -306,9 +327,10 @@ it('D-273 (K2): tabel kosong Pengguna, Cabang, Dokter, Teks persetujuan, WhatsAp
 it('D-273 (K2): tabel kosong Jadwal rutin dan Laporan tetap tabel di 390/768/1440', function () {
     otherTablesDoctor();
 
+    $page = null;
     foreach ([['/staff/schedules?q=zzzz', 'schedule-empty'], ['/staff/schedules', 'schedule-empty'], ['/staff/reports', 'report-doctors-empty']] as [$url, $emptyTestId]) {
         foreach (FRAME_WIDTHS as $width) {
-            $page = framePage($url, $width)->assertPresent('@'.$emptyTestId);
+            $page = framePage($url, $width, $page)->assertPresent('@'.$emptyTestId);
 
             expectEmptyFrames($page, $width, $url);
         }
@@ -324,11 +346,22 @@ it('D-273 (K2): delapan tabel berisi data tetap berbingkai tanpa gulir halaman m
     WhatsappDeliveryAttempt::factory()->create();
     ToothCondition::factory()->create(['label' => 'Karies']);
 
+    $page = null;
     foreach (['/admin/users', '/admin/branches', '/admin/doctors', '/admin/consent-texts', '/admin/whatsapp', '/admin/tooth-conditions'] as $url) {
         foreach (FRAME_WIDTHS as $width) {
-            $state = otherTablesFrames(framePage($url, $width));
+            $page = framePage($url, $width, $page);
+            $state = otherTablesFrames($page);
 
             expect($state['pageFits'])->toBeTrue("{$url} lebar {$width}: halaman");
+            if ($url === '/admin/users') {
+                // D-273: tabel lama `ui/table` (Pengguna) ikut berbingkai membulat dan tanpa garis tegak (semula test sendiri).
+                $shape = frameShape($page);
+
+                expect($shape['radius'])->toBeGreaterThan(0, "{$url} lebar {$width}: sudut bingkai")
+                    ->and($shape['verticalLines'])->toBe(0, "{$url} lebar {$width}: garis tegak")
+                    ->and($shape['frameFits'])->toBeTrue("{$url} lebar {$width}: bingkai muat")
+                    ->and($shape['pageFits'])->toBeTrue("{$url} lebar {$width}: halaman muat");
+            }
             foreach ($state['frames'] as $frame) {
                 expect($frame['fits'])->toBeTrue("{$url} lebar {$width}: gulir di bingkai")
                     ->and($frame['emptyCells'])->toBe(0, "{$url} lebar {$width}: tanpa baris kosong")
@@ -341,9 +374,12 @@ it('D-273 (K2): delapan tabel berisi data tetap berbingkai tanpa gulir halaman m
     PracticeSchedule::factory()->create(['doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id]);
     otherTablesCompletedVisit($practice);
 
+    // Aktor berganti (dokter): `visit` baru.
+    $page = null;
     foreach (['/staff/schedules', REPORT_RANGE_URL] as $url) {
         foreach (FRAME_WIDTHS as $width) {
-            $state = otherTablesFrames(framePage($url, $width));
+            $page = framePage($url, $width, $page);
+            $state = otherTablesFrames($page);
 
             expect($state['pageFits'])->toBeTrue("{$url} lebar {$width}: halaman");
             foreach ($state['frames'] as $frame) {
@@ -382,7 +418,7 @@ it('D-273, D-210 a (K2): tabel laporan lebar bergulir di bingkainya, kolom perta
         ->and($scrolled['headOffset'])->toBeLessThan(3)
         ->and($scrolled['pageFits'])->toBeTrue();
 
-    $background = fn (int $width): array => json_decode(framePage(REPORT_RANGE_URL, $width)->script(<<<'JS'
+    $background = fn (int $width): array => json_decode(framePage(REPORT_RANGE_URL, $width, $page)->script(<<<'JS'
         () => {
             const frame = document.querySelector('[data-test="report-doctors"] [data-slot="table-frame"]');
 
@@ -405,22 +441,29 @@ it('D-273, design/07 §5 kriteria 2.4.7 (K2): cincin fokus di Cabang, Dokter, da
     $branch = Branch::factory()->create(['name' => 'Cabang Melati']);
     DoctorBranch::factory()->create(['doctor_id' => User::factory()->doctor()->create()->doctor->id, 'branch_id' => $branch->id]);
 
+    $page = null;
     foreach (['/admin/branches', '/admin/doctors'] as $url) {
         foreach (FRAME_WIDTHS as $width) {
-            $rings = frameFocusRings(framePage($url, $width), 80);
+            $page = framePage($url, $width, $page);
+            $rings = frameFocusRings($page, 80);
 
-            expect($rings['stops'])->toBeGreaterThan(0, "{$url} lebar {$width}")
-                ->and($rings['clipped'])->toBe([], "{$url} lebar {$width}");
+            expect($rings['stops'])->toBeGreaterThan(0, "{$url} lebar {$width}: terakhir terfokus {$rings['last']}")
+                ->and($rings['finished'])->toBeTrue("{$url} lebar {$width}: Tab habis sebelum melewati seluruh bingkai; terakhir terfokus {$rings['last']}")
+                ->and($rings['clipped'])->toBe([], "{$url} lebar {$width}: terakhir terfokus {$rings['last']}");
         }
     }
 
     [, $practice] = otherTablesDoctor();
     PracticeSchedule::factory()->create(['doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id]);
 
+    // Aktor berganti (dokter): `visit` baru.
+    $page = null;
     foreach (FRAME_WIDTHS as $width) {
-        $rings = frameFocusRings(framePage('/staff/schedules', $width), 80);
+        $page = framePage('/staff/schedules', $width, $page);
+        $rings = frameFocusRings($page, 80);
 
-        expect($rings['stops'])->toBeGreaterThan(0, "jadwal lebar {$width}")
-            ->and($rings['clipped'])->toBe([], "jadwal lebar {$width}");
+        expect($rings['stops'])->toBeGreaterThan(0, "jadwal lebar {$width}: terakhir terfokus {$rings['last']}")
+            ->and($rings['finished'])->toBeTrue("jadwal lebar {$width}: Tab habis sebelum melewati seluruh bingkai; terakhir terfokus {$rings['last']}")
+            ->and($rings['clipped'])->toBe([], "jadwal lebar {$width}: terakhir terfokus {$rings['last']}");
     }
 });

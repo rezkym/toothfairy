@@ -12,7 +12,8 @@ use App\Models\User;
  * "1–10 dari N"; kanan "Halaman x dari y", empat tombol ikon `« ‹ › »`; tanpa bar info di atas tabel. D-331 (2 Des 2026):
  * "Baris per halaman" pindah ke baris atas tabel (dibuktikan `DataTableTopBarTest`); baris bawah tidak memuatnya lagi.
  * Ponsel (<768px): dua baris, « dan » hanya mulai 768px. Tombol 44px di ponsel dan 32px mulai 768px (D-297). Bentuk, teks, dan
- * kelas dibuktikan di Vitest (`data-table-pagination.test.tsx`); di sini hanya yang butuh peramban sungguhan (letak dan ukuran).
+ * kelas dibuktikan di Vitest (`data-table-pagination.test.tsx`); pindah ke halaman 2 (kunci `page`, rentang "11–12 dari 12", tombol berikutnya
+ * nonaktif di halaman terakhir) dibuktikan Vitest itu + Feature `StaffPatientListTest` [D-402]. Di sini hanya yang butuh peramban sungguhan (letak dan ukuran).
  */
 const BOTTOM_BAR = '[data-test="patient-table-pagination"]';
 
@@ -139,16 +140,4 @@ it('D-304, D-331, design/07 §5: keyboard — dari kontrol terakhir tabel Tab me
     $page->keys(BOTTOM_BAR.' button[aria-label="Ke halaman berikutnya"]', ['Tab'])
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Ke halaman terakhir')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-});
-
-it('D-304: "Ke halaman berikutnya" pindah ke halaman 2; rentang dan "Halaman 2 dari 2" berubah, tombol berikutnya nonaktif', function () {
-    bottomBarDoctorWithPatients();
-
-    $page = bottomBarPage(1440);
-    $page->click(BOTTOM_BAR.' button[aria-label="Ke halaman berikutnya"]')
-        ->assertQueryStringHas('page', '2')
-        ->assertSeeIn(BOTTOM_BAR.' [data-slot="pagination-range"]', '11–12 dari 12')
-        ->assertSeeIn(BOTTOM_BAR.' [data-slot="pagination-page"]', 'Halaman 2 dari 2')
-        ->assertAttribute(BOTTOM_BAR.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '');
-    expect($page->script('() => document.querySelectorAll(\'[data-test$="-info"]\').length'))->toBe(0);
 });

@@ -44,6 +44,21 @@ it('D-255, D-286: daftar pasien klinik tampil tanpa kata kunci, 10 per halaman, 
         ->and($first->inertiaProps('patients.links.next'))->toContain('page=2');
 });
 
+// Pengganti Browser DataTableBottomBarTest "D-304: Ke halaman berikutnya pindah ke halaman 2": rentang "11–12 dari 12" dan
+// "Halaman 2 dari 2" dibangun frontend dari meta ini (Vitest data-table-pagination.test.tsx).
+it('D-286, D-304: halaman 2 dari 12 pasien memuat dua baris terakhir, meta 11–12 dari 12, halaman 2 dari 2, tanpa halaman berikutnya', function () {
+    foreach (range(1, ListPagination::PER_PAGE + 2) as $number) {
+        Patient::factory()->create(['name' => 'Pasien Halaman '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);
+    }
+
+    $page2 = $this->actingAs($this->staff)->get(route('staff.patients.index', ['page' => 2]))->assertOk();
+
+    expect(array_column($page2->inertiaProps('patients.data'), 'name'))->toBe(['Pasien Halaman 11', 'Pasien Halaman 12'])
+        ->and($page2->inertiaProps('patients.meta'))->toMatchArray(['total' => 12, 'current_page' => 2, 'last_page' => 2, 'from' => 11, 'to' => 12])
+        ->and($page2->inertiaProps('patients.links.next'))->toBeNull()
+        ->and($page2->inertiaProps('patients.links.prev'))->toContain('page=1');
+});
+
 it('D-255, D-128: tanpa praktik yang boleh dioperasikan daftar kosong dan cakupan data tidak melebar', function () {
     Patient::factory()->create(['name' => 'Pasien Terlindung']);
     $this->practice->update(['is_active' => false]);

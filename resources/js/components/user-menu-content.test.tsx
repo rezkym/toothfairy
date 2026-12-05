@@ -65,6 +65,9 @@ describe('UserMenuContent (design/03 §8, D-94 A3)', () => {
 
         expect(screen.getByText('Pengaturan akun')).not.toBeNull();
         expect(screen.getByText('Keluar')).not.toBeNull();
+        // Pengganti Browser AppShellTest "D-16: menu user ...": label bahasa Indonesia, bukan bawaan kit Inggris (design/03 §2.2).
+        expect(screen.queryByText('Settings')).toBeNull();
+        expect(screen.queryByText('Log out')).toBeNull();
     });
 
     it('di halaman staff/onboarding/show hanya berisi Keluar', () => {
