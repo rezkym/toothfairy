@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
     afterEach,
     beforeAll,
@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
     isMobile: false,
     setLayoutProps: vi.fn(),
     routerGet: vi.fn(),
-    flashListeners: [] as ((event: Event) => void)[],
 }));
 
 // `useForm` dan `Link` asli dipakai (form hanya menyimpan isian; tidak ada request); router dan Head dipalsukan.
@@ -27,11 +26,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     router: {
         get: mocks.routerGet,
         post: vi.fn(),
-        on: vi.fn((_event: string, listener: (event: Event) => void) => {
-            mocks.flashListeners.push(listener);
-
-            return () => {};
-        }),
+        on: vi.fn(() => () => {}),
     },
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
 }));
@@ -58,7 +53,6 @@ beforeEach(() => {
     mocks.isMobile = false;
     mocks.setLayoutProps.mockReset();
     mocks.routerGet.mockReset();
-    mocks.flashListeners.length = 0;
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -258,6 +252,30 @@ describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
         expect(submitDisabled()).toBe(false);
     });
 
+    it('design/06 §4, design/05 §3.4, PRD §5.2 [D-129 butir 2a/2b]: memilih hasil cari mengunjungi halaman dengan patient_id pasien itu dan filter yang sama', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ data: [PATIENT] }),
+            }),
+        );
+        render(<WalkInCreate {...props()} />);
+
+        fireEvent.change(screen.getByLabelText('Cari pasien'), {
+            target: { value: 'Siti' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
+        fireEvent.click(
+            await screen.findByRole('button', { name: /Siti Aminah/ }),
+        );
+
+        expect(mocks.routerGet).toHaveBeenCalledTimes(1);
+        expect(mocks.routerGet.mock.calls[0][0]).toBe(
+            '/staff/walk-in/create?branch_id=2&doctor_id=3&date=2036-11-10&patient_id=1',
+        );
+    });
+
     it('design/05 §3.4 [D-129 butir 2a/2b]: "Ganti pasien" melepas pasien lewat kunjungan tanpa patient_id dengan filter yang sama', () => {
         render(<WalkInCreate {...props({ selectedPatient: PATIENT })} />);
 
@@ -270,7 +288,7 @@ describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
     });
 });
 
-describe('staff/walk-in/create — pasien sudah terdaftar dan tanpa sesi alternatif (design/05 §3.3/§4, D-129 butir 2f)', () => {
+describe('staff/walk-in/create — pasien sudah terdaftar (design/05 §3.3/§4, D-129 butir 2f)', () => {
     function registeredProps(selectedPatient: PageProps['selectedPatient']) {
         return props({
             sessions: [session(11, ...MORNING), session(12, ...EVENING)],
@@ -314,34 +332,10 @@ describe('staff/walk-in/create — pasien sudah terdaftar dan tanpa sesi alterna
         );
     });
 
-    it('design/05 §4, BOOK-04, DL-42 [D-129 butir 2f]: flash walkInAlternatives kosong → kalimat jalan keluar di alert; server 422 dengan alternatif kosong: Feature `WalkInTest`', () => {
-        const { rerender } = render(
-            <WalkInCreate {...registeredProps(null)} />,
-        );
-
-        fireEvent.click(byTest('session-card-12'));
-        rerender(<WalkInCreate {...registeredProps(PATIENT)} />);
-        expect(
-            document.querySelector('[data-test="walk-in-alternatives"]'),
-        ).toBeNull();
-
-        act(() => {
-            for (const listener of mocks.flashListeners) {
-                listener(
-                    new CustomEvent('flash', {
-                        detail: { flash: { walkInAlternatives: [] } },
-                    }),
-                );
-            }
-        });
-
-        expect(text('[data-test="booking-detail"] [role="alert"]')).toContain(
-            'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.',
-        );
-        expect(
-            document.querySelector('[data-test="walk-in-alternatives"]'),
-        ).toBeNull();
-    });
+    // "Tidak ada sesi alternatif" (pesan 422 server + kalimat jalan keluar tanpa daftar) tidak diuji di sini: skenarionya butuh kirim ke
+    // sesi yang kuotanya habis, sedangkan pasien yang sudah terdaftar (keadaan test ini) tidak bisa mengirim. Dibuktikan server sungguhan
+    // oleh Browser StaffWalkInCreateTest "BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → alert + tombol sesi
+    // alternatif" dan Feature `WalkInTest` (422 + `alternativeSessions` kosong) [D-402].
 });
 
 describe('staff/walk-in/create — mode ubah jadwal petugas (design/05 §6, D-131, D-143 butir 2–4/6)', () => {

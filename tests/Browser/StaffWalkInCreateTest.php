@@ -225,7 +225,6 @@ it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke a
 it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → alert + tombol sesi alternatif; klik memilih sesi itu dan pendaftaran berhasil', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00', ['capacity' => 1]);
-    $alternative = walkInSession($practice, '09:00', ['capacity' => 3], days: 2);
 
     $page = walkInPage();
     walkInSelectPatient($page, $patient);
@@ -233,6 +232,24 @@ it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → ale
 
     // Kuota habis saat petugas masih mengisi: server tetap memutuskan [DL-35].
     Appointment::factory()->registered()->create(['appointment_session_id' => $session->id, 'queue_number' => 1]);
+    $page->click('@booking-submit');
+
+    // Belum ada sesi lain berkuota: alert memuat pesan 422 server dan kalimat jalan keluar, tanpa daftar alternatif (design/05 §4, "Tidak ada sesi alternatif").
+    $page->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
+        ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.')
+        ->assertScript('document.querySelector(\'[data-test="walk-in-alternatives"]\') === null', true)
+        ->assertScript(walkInSubmitDisabled(), true)
+        ->assertMissing('[data-sonner-toast]');
+    expect(Appointment::query()->where('patient_id', $patient->id)->exists())->toBeFalse();
+
+    // Sesi penuh tidak bisa dipilih lagi. Sesudah itu dokter membuka sesi lain berkuota (besok) dan satu sesi hari ini yang kuotanya
+    // habis saat petugas mengisi; kirim ke sesi hari ini itu kini menawarkan sesi besok. Muat ulang: pasien terbawa lewat patient_id di URL.
+    $alternative = walkInSession($practice, '09:00', ['capacity' => 3], days: 2);
+    $second = walkInSession($practice, '10:00', ['capacity' => 1]);
+    $page->refresh();
+    $page->assertSeeIn('@walk-in-selected-patient', 'Siti Aminah')
+        ->click("@session-card-{$second->id}")->click('#booking-identity-verified');
+    Appointment::factory()->registered()->create(['appointment_session_id' => $second->id, 'queue_number' => 1]);
     $page->click('@booking-submit');
 
     $page->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
