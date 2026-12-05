@@ -794,6 +794,20 @@ describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
         ).toEqual(['nav-approvals']);
     });
 
+    it('D-402, BOOK-17: menu Dashboard staf menuju /staff/dashboard dan aktif di halamannya', () => {
+        mocks.url = '/staff/dashboard';
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['appointments.manage'],
+        });
+
+        const dashboardLink = screen.getByRole('link', { name: 'Dashboard' });
+
+        expect(dashboardLink.getAttribute('data-test')).toBe('nav-dashboard');
+        expect(dashboardLink.getAttribute('href')).toBe('/staff/dashboard');
+        expect(dashboardLink.getAttribute('data-active')).toBe('true');
+    });
+
     it('hitungan 0 tanpa badge dan aria-label tetap "Persetujuan"', () => {
         renderSidebar({
             roles: ['doctor'],
