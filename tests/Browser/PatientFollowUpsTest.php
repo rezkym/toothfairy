@@ -14,14 +14,12 @@ use Carbon\CarbonImmutable;
 
 /**
  * MED-07, PRD §11.1 Tindak lanjut; halaman `patient/follow-ups/index` (design/06 §3) dan kartu "Kontrol berikutnya" Beranda
- * (design/06 §3 butir 4) — MT-T6.8-02 bagian B, D-190: judul/h1 "Jadwal kontrol", baris seluruh keluarga dalam urutan server
- * (nama pasien selalu disebut, design/07 §6), badge, kosong, tombol utama "Daftar ke dokter", jalan masuk dari sidebar
- * desktop dan kartu Beranda (design/03 §2.1/§3), keyboard D-114, K1 390/768/1440. Kontrak HTTP (izin, whitelist, urutan,
- * `nextFollowUp`) sudah dibuktikan `tests/Feature/FollowUps/PatientFollowUpsTest.php`; isi baris per elemen di Vitest
- * `resources/js/components/follow-ups/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]). Waktu nyata (tanpa travelTo).
+ * (design/06 §3 butir 4) — MT-T6.8-02 bagian B, D-190. Isi halaman (judul, h1, baris tabel seluruh keluarga, badge, kosong,
+ * tombol "Daftar ke dokter", kartu Beranda) dibuktikan Vitest `pages/patient/follow-ups/index.test.tsx` dan
+ * `pages/patient/dashboard.test.tsx`; menu sidebar/bottom nav oleh `app-sidebar*.test.tsx` dan `patient-bottom-nav.test.tsx`
+ * [D-402]; kontrak HTTP oleh `tests/Feature/FollowUps/PatientFollowUpsTest.php`. Di sini hanya yang butuh browser: keyboard
+ * D-114 dan K1 390/768/1440. Waktu nyata (tanpa travelTo).
  */
-// D-289: wadah `patient-follow-ups` kini `<table>` (dulu daftar `<ul>`), baris `<tr>`.
-const FOLLOW_UP_LIST = '[data-test="patient-follow-ups"]';
 const FOLLOW_UP_REGISTER = '[data-test="patient-follow-ups-register"]';
 
 /** Pemilik "Budi Pemilik" + anak "Dodi Pemilik"; satu kunjungan per pasien di Cabang Utama (WIB) dengan "drg. Rina Wijaya". */
@@ -52,82 +50,10 @@ function patientFollowUpOf(Visit $visit, ?int $daysAhead, ?string $note, FollowU
     ]);
 }
 
-function followUpLongDate(int $daysAhead): string
-{
-    return CarbonImmutable::now('Asia/Jakarta')->addDays($daysAhead)->locale('id')->translatedFormat('l, j F Y');
-}
-
 function followUpsPage(int $width = 1440): mixed
 {
     return visit('/follow-ups')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
-
-it('MED-07, design/06 §3, design/07 §6 [D-189, D-190 d], D-289: judul, h1, baris tabel seluruh keluarga urut server dengan nama pasien, tanggal, dokter, cabang, saran, badge; "Daftar ke dokter" ke pendaftaran', function () {
-    [, $self, $child, $visits] = followUpsFixture();
-    $later = patientFollowUpOf($visits[$self->id], 14, 'Kontrol tambalan gigi geraham kiri.');
-    $sooner = patientFollowUpOf($visits[$child->id], 3, null);
-    $closed = patientFollowUpOf($visits[$self->id], null, 'Kontrol karang gigi.', FollowUpStatus::Cancelled);
-
-    $page = followUpsPage()
-        ->assertTitleContains('Jadwal kontrol')
-        ->assertScript("document.querySelector('main h1').textContent", 'Jadwal kontrol')
-        ->assertSeeIn("@patient-follow-up-{$sooner->id}", 'Dodi Pemilik')
-        ->assertSeeIn("@patient-follow-up-{$sooner->id}", 'Kontrol '.followUpLongDate(3))
-        // D-289: dokter dan cabang kini dua sel (dulu satu baris "drg. Rina Wijaya · Cabang Utama").
-        ->assertSeeIn("[data-test=\"patient-follow-up-{$sooner->id}\"] td:nth-child(3)", 'drg. Rina Wijaya')
-        ->assertSeeIn("[data-test=\"patient-follow-up-{$sooner->id}\"] td:nth-child(4)", 'Cabang Utama')
-        ->assertSeeIn("[data-test=\"patient-follow-up-{$sooner->id}\"] [data-slot=\"badge\"]", 'Terjadwal')
-        ->assertSeeIn("@patient-follow-up-{$later->id}", 'Budi Pemilik')
-        ->assertSeeIn("@patient-follow-up-{$later->id}", 'Kontrol tambalan gigi geraham kiri.')
-        ->assertSeeIn("@patient-follow-up-{$closed->id}", 'Tanggal kontrol belum ditentukan')
-        ->assertSeeIn("[data-test=\"patient-follow-up-{$closed->id}\"] [data-slot=\"badge\"]", 'Dibatalkan')
-        ->assertSeeIn(FOLLOW_UP_REGISTER, 'Daftar ke dokter')
-        ->assertAttribute(FOLLOW_UP_REGISTER, 'href', '/booking');
-
-    expect($page->script('() => [...document.querySelectorAll(\''.FOLLOW_UP_LIST.' tbody tr\')].map((row) => row.dataset.test)'))
-        ->toBe(["patient-follow-up-{$sooner->id}", "patient-follow-up-{$later->id}", "patient-follow-up-{$closed->id}"])
-        ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
-
-    $page->click(FOLLOW_UP_REGISTER)->assertPathIs('/booking');
-});
-
-it('design/04 §10, design/06 §3 [D-190 d], D-273, D-289: tanpa jadwal → "Belum ada jadwal kontrol." di satu baris tabel, tombol utama tetap', function () {
-    followUpsFixture();
-
-    followUpsPage()
-        ->assertSeeIn(FOLLOW_UP_LIST, 'Belum ada jadwal kontrol.')
-        ->assertScript('() => document.querySelectorAll(\''.FOLLOW_UP_LIST.' tbody tr\').length', 1)
-        ->assertPresent(FOLLOW_UP_LIST.' tbody tr [data-slot="table-empty"]')
-        ->assertSeeIn(FOLLOW_UP_REGISTER, 'Daftar ke dokter');
-});
-
-it('design/03 §2.1/§3, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" di Beranda (ada/tidak ada) membuka halaman Kontrol; item sidebar desktop "Kontrol" aktif di halamannya; bottom nav lima tujuan termasuk Riwayat [D-192 a; harapan lama "tidak bertambah" diubah atas izin D-192]', function () {
-    [, , $child, $visits] = followUpsFixture();
-
-    // Tanpa jadwal: kartu tetap tampil dengan kalimat kosong + tautan.
-    visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('[data-test="next-follow-up"] h2', 'Kontrol berikutnya')
-        ->assertSeeIn('@next-follow-up', 'Belum ada jadwal kontrol berikutnya.')
-        ->assertSeeIn('@next-follow-up-link', 'Lihat jadwal kontrol');
-
-    $next = patientFollowUpOf($visits[$child->id], 5, 'Kontrol tambalan.');
-    $page = visit('/dashboard')->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSeeIn('@next-follow-up', 'Dodi Pemilik')
-        ->assertSeeIn('@next-follow-up', 'Kontrol '.followUpLongDate(5))
-        ->assertSeeIn('[data-test="next-follow-up"] [data-slot="badge"]', 'Terjadwal')
-        ->assertDontSee('Belum ada jadwal kontrol berikutnya.');
-    // Kartu sesudah "Pendaftaran mendatang" (design/06 §3 urutan butir 3 → 4).
-    expect($page->script('() => !!(document.querySelector(\'[data-test="upcoming-appointments"]\').compareDocumentPosition(document.querySelector(\'[data-test="next-follow-up"]\')) & Node.DOCUMENT_POSITION_FOLLOWING)'))->toBeTrue()
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="patient-bottom-nav"] a\')].map((a) => a.textContent.trim())'))
-        ->toBe(['Beranda', 'Daftar', 'Keluarga', 'Riwayat', 'Akun']);
-
-    $page->click('@next-follow-up-link')->assertPathIs('/follow-ups')->assertSeeIn("@patient-follow-up-{$next->id}", 'Dodi Pemilik');
-
-    followUpsPage()
-        // D-262 [lama: selector [data-sidebar="menu-button"] — diubah atas izin D-254 c]: Kontrol anak Riwayat (menu-sub-button).
-        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-patient-follow-ups')
-        ->assertSeeIn('[data-sidebar="sidebar"] [data-test="nav-patient-follow-ups"]', 'Kontrol');
-});
 
 it('08-testing §5A, design/07 §5, D-114 [D-190]: keyboard saja — Tab sampai "Daftar ke dokter" bercincin fokus, Enter membuka pendaftaran; Beranda: Tab ke "Lihat jadwal kontrol" + Enter', function () {
     followUpsFixture();

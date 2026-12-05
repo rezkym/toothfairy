@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -68,6 +74,114 @@ afterEach(() => {
 // bergaris (`PatientFollowUpTable`, bukan daftar baris); D-287: cari otomatis (Enter langsung); D-291, D-294: rentang di baris
 // bawah, paginasi.
 describe('patient/follow-ups/index (D-255)', () => {
+    // Isi halaman dibuktikan di sini, bukan di Browser [D-402]. Tanggal tetap (2036): 18 Nov = Selasa, jadi 21 Nov = Jumat.
+    it('MED-07, design/06 §3, design/07 §6 [D-189, D-190 d], D-289: judul, h1, baris tabel seluruh keluarga urut server dengan nama pasien, tanggal, dokter, cabang, saran, badge; "Daftar ke dokter" ke pendaftaran', () => {
+        render(
+            <FollowUpIndex
+                followUps={singlePage([
+                    patientFollowUp({
+                        id: 21,
+                        patient_name: 'Dodi Pemilik',
+                        doctor_name: 'drg. Rina Wijaya',
+                        due_on: '2036-11-21',
+                        note: null,
+                    }),
+                    patientFollowUp({
+                        id: 22,
+                        patient_name: 'Budi Pemilik',
+                        doctor_name: 'drg. Rina Wijaya',
+                        due_on: '2036-12-02',
+                        note: 'Kontrol tambalan gigi geraham kiri.',
+                    }),
+                    patientFollowUp({
+                        id: 23,
+                        patient_name: 'Budi Pemilik',
+                        doctor_name: 'drg. Rina Wijaya',
+                        due_on: null,
+                        note: 'Kontrol karang gigi.',
+                        status: 'cancelled',
+                        status_label: 'Dibatalkan',
+                    }),
+                ])}
+                filters={{ q: null }}
+            />,
+        );
+
+        expect(document.querySelector('title')!.textContent).toBe(
+            'Jadwal kontrol',
+        );
+        expect(document.querySelector('h1')!.textContent).toBe(
+            'Jadwal kontrol',
+        );
+        expect(document.querySelectorAll('h1')).toHaveLength(1);
+
+        const row = (id: number) =>
+            document.querySelector<HTMLElement>(
+                `[data-test="patient-follow-up-${id}"]`,
+            )!;
+
+        expect(within(row(21)).getByText('Dodi Pemilik')).not.toBeNull();
+        expect(
+            within(row(21)).getByText('Kontrol Jumat, 21 November 2036'),
+        ).not.toBeNull();
+        // D-289: dokter dan cabang dua sel terpisah.
+        expect(row(21).querySelector('td:nth-child(3)')!.textContent).toBe(
+            'drg. Rina Wijaya',
+        );
+        expect(row(21).querySelector('td:nth-child(4)')!.textContent).toBe(
+            'Cabang Utama',
+        );
+        expect(row(21).querySelector('[data-slot="badge"]')!.textContent).toBe(
+            'Terjadwal',
+        );
+        expect(within(row(22)).getByText('Budi Pemilik')).not.toBeNull();
+        expect(
+            within(row(22)).getByText('Kontrol tambalan gigi geraham kiri.'),
+        ).not.toBeNull();
+        expect(
+            within(row(23)).getByText('Tanggal kontrol belum ditentukan'),
+        ).not.toBeNull();
+        expect(row(23).querySelector('[data-slot="badge"]')!.textContent).toBe(
+            'Dibatalkan',
+        );
+
+        expect(
+            [
+                ...document.querySelectorAll<HTMLElement>(
+                    '[data-test="patient-follow-ups"] tbody tr',
+                ),
+            ].map((tr) => tr.dataset.test),
+        ).toEqual([
+            'patient-follow-up-21',
+            'patient-follow-up-22',
+            'patient-follow-up-23',
+        ]);
+
+        const register = document.querySelector<HTMLAnchorElement>(
+            '[data-test="patient-follow-ups-register"]',
+        )!;
+        expect(register.textContent).toBe('Daftar ke dokter');
+        expect(register.getAttribute('href')).toBe('/booking');
+    });
+
+    it('design/04 §10, design/06 §3 [D-190 d], D-273, D-289: tanpa jadwal → "Belum ada jadwal kontrol." di satu baris tabel, tombol utama tetap', () => {
+        render(<FollowUpIndex followUps={singlePage([])} filters={{ q: null }} />);
+
+        const list = document.querySelector<HTMLElement>(
+            '[data-test="patient-follow-ups"]',
+        )!;
+        expect(list.textContent).toContain('Belum ada jadwal kontrol.');
+        expect(list.querySelectorAll('tbody tr')).toHaveLength(1);
+        expect(
+            list.querySelector('tbody tr [data-slot="table-empty"]'),
+        ).not.toBeNull();
+        expect(
+            document.querySelector(
+                '[data-test="patient-follow-ups-register"]',
+            )!.textContent,
+        ).toBe('Daftar ke dokter');
+    });
+
     it('D-287, D-289: kolom cari anggota/dokter/cabang mengirim q (Enter); tombol utama tetap ada', () => {
         render(
             <FollowUpIndex
