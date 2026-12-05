@@ -1,0 +1,107 @@
+import { comparisonValueText } from '@/components/change-requests/change-request-options';
+import type { ChangeRequest } from '@/components/change-requests/change-request-options';
+import { OdontogramDiff } from '@/components/odontogram/odontogram-diff';
+import { cn } from '@/lib/utils';
+
+/** Satu kolom nilai: label teks + isi; latar token status (design/06 §4), teks `--foreground` (kontras ≥ 16:1). */
+function ValueColumn({
+    testId,
+    label,
+    value,
+    tone,
+}: {
+    testId: string;
+    label: 'Sebelum' | 'Sesudah';
+    value: string | null | undefined;
+    tone: 'danger' | 'success';
+}) {
+    const text = comparisonValueText(value);
+
+    return (
+        <div
+            data-test={testId}
+            className={cn(
+                'grid min-w-0 content-start gap-1 rounded-lg p-3',
+                tone === 'danger' ? 'bg-danger-soft' : 'bg-success-soft',
+            )}
+        >
+            <span
+                className={cn(
+                    'text-xs font-medium',
+                    tone === 'danger'
+                        ? 'text-danger-foreground'
+                        : 'text-success-foreground',
+                )}
+            >
+                {label}
+            </span>
+            <p
+                data-test={`${testId}-value`}
+                className={cn(
+                    'text-sm break-words whitespace-pre-wrap',
+                    text === '—' ? 'text-muted-foreground' : 'text-foreground',
+                )}
+            >
+                {text}
+            </p>
+        </div>
+    );
+}
+
+/**
+ * Perbandingan sebelum/sesudah per field yang diubah (design/06 §4, D-176, D-177 c): label field dari server, dua kolom
+ * berdampingan di semua lebar — "Sebelum" `--danger-soft`, "Sesudah" `--success-soft`; nilai kosong "—" abu. Field
+ * `odontogram` memakai `OdontogramDiff` (hanya baris berbeda, D-180 g).
+ */
+export function ChangeRequestComparison({
+    changeRequest,
+}: {
+    changeRequest: ChangeRequest;
+}) {
+    return (
+        <ul data-test="change-request-comparison" className="grid gap-4">
+            {changeRequest.fields.map((field) => {
+                const prefix = `change-request-comparison-${field.value}`;
+
+                return (
+                    <li
+                        key={field.value}
+                        data-test={prefix}
+                        data-field={field.value}
+                        className="grid gap-2"
+                    >
+                        <h4 className="text-sm font-medium">{field.label}</h4>
+                        {field.value === 'odontogram' ? (
+                            <OdontogramDiff
+                                testId={prefix}
+                                before={changeRequest.odontogram?.before ?? []}
+                                after={changeRequest.odontogram?.after ?? []}
+                            />
+                        ) : (
+                            <div className="grid grid-cols-2 gap-2">
+                                <ValueColumn
+                                    testId={`${prefix}-before`}
+                                    label="Sebelum"
+                                    value={
+                                        changeRequest.before_values[field.value]
+                                    }
+                                    tone="danger"
+                                />
+                                <ValueColumn
+                                    testId={`${prefix}-after`}
+                                    label="Sesudah"
+                                    value={
+                                        changeRequest.proposed_values[
+                                            field.value
+                                        ]
+                                    }
+                                    tone="success"
+                                />
+                            </div>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}

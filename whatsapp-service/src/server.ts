@@ -1,0 +1,596 @@
+import { createServer as createHttpServer } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
+import { fileURLToPath } from 'node:url';
+
+import QRCode from 'qrcode';
+
+import { maskPhone } from './mask-phone.ts';
+import { verifySignature } from './signature.ts';
+import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
+
+// Kontrak endpoint: 03-system-design.md §8 [DL-23]. Status HTTP, error_code,
+// batas dan perilaku idempotensi: D-196.
+const DEFAULT_HOST = '127.0.0.1';
+const DEFAULT_PORT = 3001;
+// Alamat bind: IP (v4/v6) atau nama host; tanpa spasi, skema, atau port.
+const HOSTNAME_FORMAT = /^[A-Za-z0-9.-]+$/;
+const MAX_BODY_BYTES = 16 * 1024;
+const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
+const SEND_TIMEOUT_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 10_000;
+
+const PHONE_FORMAT = /^62\d{8,13}$/;
+const UUID_FORMAT =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const SEND_OTP_PATH = '/internal/messages/send-otp';
+const PAIRING_RESET_PATH = '/internal/pairing/reset';
+const ROUTES: ReadonlyMap<string, 'GET' | 'POST'> = new Map([
+    [SEND_OTP_PATH, 'POST'],
+    ['/internal/health', 'GET'],
+    ['/internal/pairing-qr', 'GET'],
+    [PAIRING_RESET_PATH, 'POST'],
+]);
+
+type JsonBody = Record<string, string | boolean | null>;
+type SendResponse = { status: number; body: JsonBody };
+
+type IdempotencyEntry =
+    | { kind: 'done'; expiresAtMs: number; response: SendResponse }
+    | { kind: 'pending'; promise: Promise<SendResponse> };
+
+export type ServerDeps = {
+    secret: string;
+    connection: WhatsappConnection;
+    nowMs: () => number;
+    log: Log;
+    renderQr?: (qr: string) => Promise<string>;
+    sendTimeoutMs?: number;
+};
+
+export type Config =
+    | { ok: true; secret: string; port: number; host: string }
+    | {
+          ok: false;
+          errorCode: 'secret_missing' | 'port_invalid' | 'host_invalid';
+      };
+
+class SendTimeoutError extends Error {
+    constructor() {
+        super('send timeout');
+        this.name = 'SendTimeoutError';
+    }
+}
+
+export function renderQrDataUrl(qr: string): Promise<string> {
+    return QRCode.toDataURL(qr, { margin: 2, width: 320 });
+}
+
+/** Konfigurasi dari environment; secret kosong = menolak start (06 Bagian D). */
+export function readConfig(env: Record<string, string | undefined>): Config {
+    const secret = env.WHATSAPP_SERVICE_SECRET ?? '';
+
+    if (secret.trim() === '') {
+        return { ok: false, errorCode: 'secret_missing' };
+    }
+
+    const rawPort = env.PORT ?? '';
+    const port = rawPort === '' ? DEFAULT_PORT : Number(rawPort);
+
+    if (
+        rawPort !== '' &&
+        (!/^\d+$/.test(rawPort) || port < 1 || port > 65535)
+    ) {
+        return { ok: false, errorCode: 'port_invalid' };
+    }
+
+    // D-394: kosong = bawaan 127.0.0.1; container staging memakai 0.0.0.0.
+    const rawHost = env.HOST ?? '';
+
+    if (
+        rawHost !== '' &&
+        isIP(rawHost) === 0 &&
+        !HOSTNAME_FORMAT.test(rawHost)
+    ) {
+        return { ok: false, errorCode: 'host_invalid' };
+    }
+
+    return {
+        ok: true,
+        secret,
+        port,
+        host: rawHost === '' ? DEFAULT_HOST : rawHost,
+    };
+}
+
+function errorClass(error: unknown): string {
+    return error instanceof Error ? error.name : 'unknown';
+}
+
+function writeJson(
+    res: ServerResponse,
+    status: number,
+    body: unknown,
+    headers: Record<string, string> = {},
+): void {
+    const payload = Buffer.from(JSON.stringify(body));
+
+    res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': payload.length,
+        'Cache-Control': 'no-store',
+        ...headers,
+    });
+    res.end(payload);
+}
+
+function readBody(req: IncomingMessage): Promise<Buffer | 'too_large'> {
+    return new Promise((resolve, reject) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        let settled = false;
+
+        req.on('data', (chunk: Buffer) => {
+            if (settled) {
+                return;
+            }
+
+            size += chunk.length;
+
+            if (size > MAX_BODY_BYTES) {
+                settled = true;
+                resolve('too_large');
+
+                return;
+            }
+
+            chunks.push(chunk);
+        });
+        req.on('end', () => {
+            if (!settled) {
+                settled = true;
+                resolve(Buffer.concat(chunks));
+            }
+        });
+        req.on('error', (error) => {
+            if (!settled) {
+                settled = true;
+                reject(error);
+            }
+        });
+    });
+}
+
+function singleHeader(req: IncomingMessage, name: string): string | undefined {
+    const value = req.headers[name];
+
+    return typeof value === 'string' ? value : undefined;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            reject(new SendTimeoutError());
+        }, ms);
+
+        promise.then(
+            (value) => {
+                clearTimeout(timer);
+                resolve(value);
+            },
+            (error: unknown) => {
+                clearTimeout(timer);
+                reject(
+                    error instanceof Error ? error : new Error('send failed'),
+                );
+            },
+        );
+    });
+}
+
+type ParsedSendOtp =
+    | { ok: true; requestId: string; phone: string; message: string }
+    | { ok: false; status: number; body: JsonBody };
+
+function rejectSendOtp(
+    status: number,
+    errorCode: string,
+    requestId?: string,
+): ParsedSendOtp {
+    return {
+        ok: false,
+        status,
+        body: {
+            ...(requestId === undefined ? {} : { request_id: requestId }),
+            state: 'failed',
+            error_code: errorCode,
+        },
+    };
+}
+
+function parseSendOtp(rawBody: Buffer): ParsedSendOtp {
+    let parsed: unknown;
+
+    try {
+        parsed = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+        return rejectSendOtp(400, 'invalid_json');
+    }
+
+    if (
+        typeof parsed !== 'object' ||
+        parsed === null ||
+        Array.isArray(parsed)
+    ) {
+        return rejectSendOtp(400, 'invalid_json');
+    }
+
+    const requestId: unknown = Reflect.get(parsed, 'request_id');
+    const phone: unknown = Reflect.get(parsed, 'phone');
+    const message: unknown = Reflect.get(parsed, 'message');
+
+    if (typeof requestId !== 'string' || !UUID_FORMAT.test(requestId)) {
+        return rejectSendOtp(422, 'invalid_request_id');
+    }
+
+    if (typeof phone !== 'string' || !PHONE_FORMAT.test(phone)) {
+        return rejectSendOtp(422, 'invalid_phone', requestId);
+    }
+
+    if (typeof message !== 'string' || message.trim() === '') {
+        return rejectSendOtp(422, 'invalid_message', requestId);
+    }
+
+    return { ok: true, requestId, phone, message };
+}
+
+export function createRequestHandler(
+    deps: ServerDeps,
+): (req: IncomingMessage, res: ServerResponse) => void {
+    const {
+        secret,
+        connection,
+        nowMs,
+        log,
+        renderQr = renderQrDataUrl,
+        sendTimeoutMs = SEND_TIMEOUT_MS,
+    } = deps;
+    // Idempotensi in-memory (03 §8): hanya sukses yang disimpan; kegagalan
+    // melepas kunci karena percobaan ulang memakai request_id yang sama.
+    const entries = new Map<string, IdempotencyEntry>();
+
+    const attemptSend = async (
+        requestId: string,
+        phone: string,
+        message: string,
+    ): Promise<SendResponse> => {
+        const state = connection.getState();
+        let response: SendResponse;
+
+        if (state !== 'connected') {
+            response = {
+                status: 503,
+                body: {
+                    request_id: requestId,
+                    state: 'connection_disconnected',
+                    error_code: state,
+                },
+            };
+        } else {
+            try {
+                await withTimeout(
+                    connection.sendText(phone, message),
+                    sendTimeoutMs,
+                );
+                response = {
+                    status: 200,
+                    body: {
+                        request_id: requestId,
+                        state: 'accepted_by_client',
+                    },
+                };
+            } catch (error) {
+                const timedOut = error instanceof SendTimeoutError;
+
+                log('error', 'send_failed', { error_class: errorClass(error) });
+                response = {
+                    status: timedOut ? 504 : 502,
+                    body: {
+                        request_id: requestId,
+                        state: 'failed',
+                        error_code: timedOut ? 'send_timeout' : 'send_failed',
+                    },
+                };
+            }
+        }
+
+        log(response.status === 200 ? 'info' : 'warn', 'send_otp', {
+            request_id: requestId,
+            phone: maskPhone(phone),
+            http_status: response.status,
+            state: response.body.state ?? null,
+            error_code: response.body.error_code ?? null,
+        });
+
+        return response;
+    };
+
+    const sendOnce = async (
+        requestId: string,
+        phone: string,
+        message: string,
+    ): Promise<SendResponse> => {
+        const now = nowMs();
+
+        for (const [key, entry] of entries) {
+            if (entry.kind === 'done' && now >= entry.expiresAtMs) {
+                entries.delete(key);
+            }
+        }
+
+        const key = requestId.toLowerCase();
+        const existing = entries.get(key);
+
+        if (existing?.kind === 'done') {
+            log('info', 'send_otp_replayed', { request_id: requestId });
+
+            return existing.response;
+        }
+
+        if (existing?.kind === 'pending') {
+            log('info', 'send_otp_shared', { request_id: requestId });
+
+            return existing.promise;
+        }
+
+        const promise = attemptSend(requestId, phone, message);
+        entries.set(key, { kind: 'pending', promise });
+
+        const response = await promise;
+
+        if (response.status === 200) {
+            entries.set(key, {
+                kind: 'done',
+                expiresAtMs: nowMs() + IDEMPOTENCY_TTL_MS,
+                response,
+            });
+        } else {
+            entries.delete(key);
+        }
+
+        return response;
+    };
+
+    const handle = async (
+        req: IncomingMessage,
+        res: ServerResponse,
+        knownPath: { value: string },
+    ): Promise<void> => {
+        const path = (req.url ?? '').split('?')[0] ?? '';
+        const expectedMethod = ROUTES.get(path);
+
+        if (expectedMethod === undefined) {
+            writeJson(res, 404, { error_code: 'not_found' });
+
+            return;
+        }
+
+        knownPath.value = path;
+
+        if (req.method !== expectedMethod) {
+            writeJson(
+                res,
+                405,
+                { error_code: 'method_not_allowed' },
+                { Allow: expectedMethod },
+            );
+
+            return;
+        }
+
+        const rawBody = await readBody(req);
+
+        if (rawBody === 'too_large') {
+            writeJson(
+                res,
+                413,
+                { state: 'failed', error_code: 'payload_too_large' },
+                { Connection: 'close' },
+            );
+            res.once('finish', () => {
+                req.destroy();
+            });
+
+            return;
+        }
+
+        const signed = verifySignature({
+            secret,
+            timestamp: singleHeader(req, 'x-timestamp'),
+            signature: singleHeader(req, 'x-signature'),
+            rawBody,
+            nowSeconds: Math.floor(nowMs() / 1000),
+        });
+
+        if (!signed) {
+            log('warn', 'signature_rejected', { path });
+            writeJson(res, 401, { error_code: 'invalid_signature' });
+
+            return;
+        }
+
+        if (path === '/internal/health') {
+            // OPS-02, D-241 butir 2: `account` = {phone, name} bila tersambung, selain itu null.
+            writeJson(res, 200, {
+                connection: connection.getState(),
+                account: connection.getAccount(),
+            });
+
+            return;
+        }
+
+        if (path === '/internal/pairing-qr') {
+            const qr = connection.getQr();
+
+            writeJson(res, 200, {
+                qr: qr === null ? null : await renderQr(qr),
+            });
+
+            return;
+        }
+
+        if (path === PAIRING_RESET_PATH) {
+            // Reset pairing eksplisit Superadmin (D-202); body diabaikan (tetap ikut signature).
+            const result = await connection.resetPairing();
+
+            if (!result.ok) {
+                writeJson(res, 500, { error_code: 'reset_failed' });
+
+                return;
+            }
+
+            writeJson(res, 200, {
+                connection: 'needs_pairing',
+                device_unlinked: result.deviceUnlinked,
+            });
+
+            return;
+        }
+
+        const parsed = parseSendOtp(rawBody);
+
+        if (!parsed.ok) {
+            log('warn', 'send_otp_rejected', {
+                error_code: parsed.body.error_code ?? null,
+            });
+            writeJson(res, parsed.status, parsed.body);
+
+            return;
+        }
+
+        const response = await sendOnce(
+            parsed.requestId,
+            parsed.phone,
+            parsed.message,
+        );
+
+        writeJson(res, response.status, response.body);
+    };
+
+    return (req, res) => {
+        const startedAt = nowMs();
+        const knownPath = { value: 'unknown' };
+
+        res.on('finish', () => {
+            log('info', 'request', {
+                method: req.method ?? '',
+                path: knownPath.value,
+                status: res.statusCode,
+                duration_ms: nowMs() - startedAt,
+            });
+        });
+
+        handle(req, res, knownPath).catch((error: unknown) => {
+            log('error', 'request_failed', { error_class: errorClass(error) });
+
+            if (!res.headersSent) {
+                writeJson(res, 500, {
+                    state: 'failed',
+                    error_code: 'internal_error',
+                });
+            }
+        });
+    };
+}
+
+export function createServer(deps: ServerDeps): Server {
+    return createHttpServer(
+        {
+            requestTimeout: REQUEST_TIMEOUT_MS,
+            headersTimeout: REQUEST_TIMEOUT_MS,
+        },
+        createRequestHandler(deps),
+    );
+}
+
+const consoleLog: Log = (level, event, fields) => {
+    const line = JSON.stringify({
+        time: new Date().toISOString(),
+        level,
+        event,
+        ...fields,
+    });
+
+    if (level === 'info') {
+        console.log(line);
+    } else {
+        console.error(line);
+    }
+};
+
+async function main(): Promise<void> {
+    const config = readConfig(process.env);
+
+    if (!config.ok) {
+        consoleLog('error', 'config_invalid', { error_code: config.errorCode });
+        process.exitCode = 1;
+
+        return;
+    }
+
+    // File sesi dibuat hanya-pemilik (07-security.md §8).
+    process.umask(0o077);
+
+    // Baileys baru dimuat setelah konfigurasi lolos; test server tidak memuatnya.
+    const { startWhatsappConnection } =
+        await import('./whatsapp-connection.ts');
+    const connection = startWhatsappConnection({
+        authDir: fileURLToPath(new URL('../storage/auth', import.meta.url)),
+        log: consoleLog,
+    });
+    const server = createServer({
+        secret: config.secret,
+        connection,
+        nowMs: () => Date.now(),
+        log: consoleLog,
+    });
+
+    server.on('error', (error) => {
+        consoleLog('error', 'server_failed', {
+            error_class: errorClass(error),
+        });
+        process.exitCode = 1;
+        void connection.stop();
+    });
+    server.listen(config.port, config.host, () => {
+        consoleLog('info', 'server_started', { port: config.port });
+    });
+
+    const shutdown = (signal: string): void => {
+        consoleLog('info', 'shutdown', { signal });
+        server.close();
+        server.closeIdleConnections();
+        void connection.stop().then(() => {
+            process.exit(0);
+        });
+    };
+
+    process.once('SIGINT', () => {
+        shutdown('SIGINT');
+    });
+    process.once('SIGTERM', () => {
+        shutdown('SIGTERM');
+    });
+}
+
+if (import.meta.main) {
+    try {
+        await main();
+    } catch (error) {
+        consoleLog('error', 'startup_failed', {
+            error_class: errorClass(error),
+        });
+        process.exitCode = 1;
+    }
+}

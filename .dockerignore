@@ -1,0 +1,24 @@
+# Konteks build grup staging [D-394]: hanya yang dibutuhkan image (kode aplikasi, composer, package, docker/staging).
+# Rahasia, hasil build lokal, dan folder berat tidak ikut.
+.git
+.claude
+.agents
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+whatsapp-service/node_modules
+whatsapp-service/storage
+vendor
+handoff/
+reference/
+project_doc
+tests
+storage/*
+bootstrap/cache/*
+public/build
+public/hot
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder

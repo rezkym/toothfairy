@@ -1,0 +1,161 @@
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+
+import { staffFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { FollowUpSheet } from '@/components/follow-ups/follow-up-sheet';
+
+const post = vi.hoisted(() => vi.fn());
+const patch = vi.hoisted(() => vi.fn());
+
+vi.mock('@inertiajs/react', () => ({ router: { post, patch } }));
+
+// Harapan: kontrak D-188 (POST `staff.visits.follow-ups.store` body {due_on, note}; PATCH `staff.follow-ups.update` {due_on?,
+// note?}; 422 key `due_on` "Tanggal kontrol tidak boleh sebelum hari ini." / "Isi tanggal kontrol atau saran kontrol."; toast
+// dari flash server), design/04 §2.1 (label di atas, "(opsional)", galat di bawah field + aria-invalid/aria-describedby, fokus
+// ke galat pertama), §8.2 (sheet; "Kembali" + "Simpan"), design/07 §3 (zona cabang), keputusan D-190 (b)(d): judul
+// "Tambah/Ubah jadwal kontrol {nama}", input date tanpa `min`, teks bantuan menyebut zona, tanpa validasi klien.
+const onOpenChange = vi.fn();
+
+beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
+});
+
+afterEach(() => {
+    cleanup();
+    post.mockReset();
+    patch.mockReset();
+    onOpenChange.mockReset();
+    vi.unstubAllGlobals();
+});
+
+function renderSheet(followUp: ReturnType<typeof staffFollowUp> | null = null) {
+    return render(
+        <FollowUpSheet
+            visitId={12}
+            patientName="Siti Aminah"
+            branchTimezone="Asia/Makassar"
+            followUp={followUp}
+            open
+            onOpenChange={onOpenChange}
+            onCloseAutoFocus={() => {}}
+        />,
+    );
+}
+
+function field(id: string): HTMLInputElement {
+    return document.getElementById(id) as HTMLInputElement;
+}
+
+describe('FollowUpSheet (D-188, D-190 b/d)', () => {
+    it('tambah: judul menyebut pasien, dua field opsional, teks bantuan berzona, tanpa min, "Kembali" + "Simpan"', () => {
+        renderSheet();
+
+        expect(
+            screen.getByText('Tambah jadwal kontrol Siti Aminah'),
+        ).not.toBeNull();
+        expect(screen.getByLabelText('Tanggal kontrol (opsional)')).toBe(
+            field('due_on'),
+        );
+        expect(field('due_on').type).toBe('date');
+        expect(field('due_on').hasAttribute('min')).toBe(false);
+        expect(screen.getByLabelText('Saran kontrol (opsional)').tagName).toBe(
+            'TEXTAREA',
+        );
+        expect(
+            screen.getByText(
+                'Isi tanggal kontrol, saran kontrol, atau keduanya. Tanggal mengikuti waktu setempat cabang (WITA).',
+            ).id,
+        ).toBe('due_on-help');
+        expect(field('due_on').getAttribute('aria-describedby')).toBe(
+            'due_on-help',
+        );
+        expect(screen.getByRole('button', { name: 'Kembali' })).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Simpan' })).not.toBeNull();
+    });
+
+    it('tambah: kosong dikirim null ke staff.visits.follow-ups.store; isi dikirim apa adanya', () => {
+        renderSheet();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+        expect(post).toHaveBeenCalledWith(
+            '/staff/visits/12/follow-ups',
+            { due_on: null, note: null },
+            expect.anything(),
+        );
+
+        fireEvent.change(field('due_on'), { target: { value: '2036-11-18' } });
+        fireEvent.change(field('note'), {
+            target: { value: 'Kontrol tambalan.' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+        expect(post).toHaveBeenLastCalledWith(
+            '/staff/visits/12/follow-ups',
+            { due_on: '2036-11-18', note: 'Kontrol tambalan.' },
+            expect.anything(),
+        );
+    });
+
+    it('ubah: judul "Ubah jadwal kontrol {nama}", nilai terisi, PATCH staff.follow-ups.update hanya due_on + note', () => {
+        renderSheet(staffFollowUp());
+
+        expect(
+            screen.getByText('Ubah jadwal kontrol Siti Aminah'),
+        ).not.toBeNull();
+        expect(field('due_on').value).toBe('2036-11-18');
+        expect(field('note').value).toBe('Kontrol tambalan gigi geraham kiri.');
+
+        fireEvent.change(field('note'), { target: { value: '' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+        expect(patch).toHaveBeenCalledWith(
+            '/staff/follow-ups/4',
+            { due_on: '2036-11-18', note: null },
+            expect.anything(),
+        );
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it('422: pesan server di bawah field, aria-invalid + aria-describedby ke galat, fokus ke field; sukses menutup sheet', () => {
+        renderSheet();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+        const options = post.mock.calls[0][2];
+        act(() => {
+            options.onStart();
+            options.onError({
+                due_on: 'Tanggal kontrol tidak boleh sebelum hari ini.',
+            });
+            options.onFinish();
+        });
+
+        expect(
+            screen.getByText('Tanggal kontrol tidak boleh sebelum hari ini.'),
+        ).not.toBeNull();
+        expect(field('due_on').getAttribute('aria-invalid')).toBe('true');
+        expect(field('due_on').getAttribute('aria-describedby')).toContain(
+            'due_on-error',
+        );
+        expect(document.activeElement).toBe(field('due_on'));
+
+        act(() => {
+            options.onSuccess();
+        });
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+});

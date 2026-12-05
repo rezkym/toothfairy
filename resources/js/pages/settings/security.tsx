@@ -1,39 +1,63 @@
 import { Form, Head } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useEffect } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { edit } from '@/routes/security';
-import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
-import ManagePasskeys from '@/components/manage-passkeys';
-import type { Props as ManageTwoFactorProps } from '@/components/manage-two-factor';
-import ManageTwoFactor from '@/components/manage-two-factor';
 
-// oxfmt-ignore
 type Props = {
     passwordRules: string;
-} & ManagePasskeysProps &
-    ManageTwoFactorProps;
+};
 
-export default function Security(props: Props) {
-    const passwordInput = useRef<HTMLInputElement>(null);
-    const currentPasswordInput = useRef<HTMLInputElement>(null);
+/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04 §2.1). */
+const FIELD_ORDER = [
+    'current_password',
+    'password',
+    'password_confirmation',
+] as const;
 
+function FocusFirstError({
+    errors,
+    processing,
+}: {
+    errors: Partial<Record<string, string>>;
+    processing: boolean;
+}) {
+    useEffect(() => {
+        if (processing) {
+            return;
+        }
+
+        const field = FIELD_ORDER.find((name) => errors[name]);
+
+        if (field) {
+            document.getElementById(field)?.focus();
+        }
+    }, [errors, processing]);
+
+    return null;
+}
+
+/** Kontrak [D-66/D-73, 03-system-design §2.2]; teks halaman D-67. `errors.throttle` = terkunci, alert warning. */
+export default function Security({ passwordRules }: Props) {
     return (
         <>
-            <Head title="Security settings" />
-
-            <h1 className="sr-only">Security settings</h1>
+            <Head title="Keamanan" />
 
             <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
-                />
+                <header className="space-y-0.5">
+                    {/* Ponsel: h1 ada di top bar (D-46); h1 ini hanya untuk ≥1024px agar tidak ada dua h1. */}
+                    <h1 className="hidden text-xl font-semibold lg:block">
+                        Keamanan
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        Gunakan password yang panjang dan sulit ditebak.
+                    </p>
+                </header>
 
                 <Form
                     {...SecurityController.update.form()}
@@ -46,94 +70,120 @@ export default function Security(props: Props) {
                         'current_password',
                     ]}
                     resetOnSuccess
-                    onError={(errors) => {
-                        if (errors.password) {
-                            passwordInput.current?.focus();
-                        }
-
-                        if (errors.current_password) {
-                            currentPasswordInput.current?.focus();
-                        }
-                    }}
                     className="space-y-6"
                 >
                     {({ errors, processing }) => (
                         <>
+                            <FocusFirstError
+                                errors={errors}
+                                processing={processing}
+                            />
+
+                            {errors.throttle && (
+                                <Alert variant="warning">
+                                    <AlertDescription>
+                                        {errors.throttle}
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Current password
+                                    Password saat ini
                                 </Label>
 
                                 <PasswordInput
                                     id="current_password"
-                                    ref={currentPasswordInput}
                                     name="current_password"
-                                    className="mt-1 block w-full"
+                                    required
+                                    className="block w-full"
                                     autoComplete="current-password"
-                                    placeholder="Current password"
+                                    aria-invalid={
+                                        errors.current_password
+                                            ? true
+                                            : undefined
+                                    }
+                                    aria-describedby={
+                                        errors.current_password
+                                            ? 'current_password-error'
+                                            : undefined
+                                    }
                                 />
 
-                                <InputError message={errors.current_password} />
+                                <InputError
+                                    id="current_password-error"
+                                    message={errors.current_password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">New password</Label>
+                                <Label htmlFor="password">Password baru</Label>
 
                                 <PasswordInput
                                     id="password"
-                                    ref={passwordInput}
                                     name="password"
-                                    className="mt-1 block w-full"
+                                    required
+                                    className="block w-full"
                                     autoComplete="new-password"
-                                    placeholder="New password"
-                                    passwordrules={props.passwordRules}
+                                    passwordrules={passwordRules}
+                                    aria-invalid={
+                                        errors.password ? true : undefined
+                                    }
+                                    aria-describedby={
+                                        errors.password
+                                            ? 'password-error'
+                                            : undefined
+                                    }
                                 />
 
-                                <InputError message={errors.password} />
+                                <InputError
+                                    id="password-error"
+                                    message={errors.password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    Ulangi password
                                 </Label>
 
                                 <PasswordInput
                                     id="password_confirmation"
                                     name="password_confirmation"
-                                    className="mt-1 block w-full"
+                                    required
+                                    className="block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Confirm password"
-                                    passwordrules={props.passwordRules}
+                                    passwordrules={passwordRules}
+                                    aria-invalid={
+                                        errors.password_confirmation
+                                            ? true
+                                            : undefined
+                                    }
+                                    aria-describedby={
+                                        errors.password_confirmation
+                                            ? 'password_confirmation-error'
+                                            : undefined
+                                    }
                                 />
 
                                 <InputError
+                                    id="password_confirmation-error"
                                     message={errors.password_confirmation}
                                 />
                             </div>
 
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-password-button"
-                                >
-                                    Save
-                                </Button>
-                            </div>
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                data-test="update-password-button"
+                            >
+                                {processing && <Spinner />}
+                                Simpan password
+                            </Button>
                         </>
                     )}
                 </Form>
             </div>
-
-            <ManageTwoFactor
-                canManageTwoFactor={props.canManageTwoFactor}
-                requiresConfirmation={props.requiresConfirmation}
-                twoFactorEnabled={props.twoFactorEnabled}
-            />
-
-            <ManagePasskeys
-                canManagePasskeys={props.canManagePasskeys}
-                passkeys={props.passkeys}
-            />
         </>
     );
 }
@@ -141,7 +191,7 @@ export default function Security(props: Props) {
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'Security settings',
+            title: 'Keamanan',
             href: edit(),
         },
     ],

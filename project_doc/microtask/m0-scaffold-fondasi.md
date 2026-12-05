@@ -79,7 +79,7 @@ Catatan milestone:
   5. Setelah commit awal, buat branch tetap `staging` dari `main` (`git branch staging main`). Branch tiket berikutnya dibuat dari `staging`; merge ke `staging` boleh langsung, merge ke `main` hanya atas izin user [D-35].
 - **File boleh diubah/dibuat:** folder `.git/`
 - **Bergantung pada:** MT-T0.1-04
-- **Bukti selesai:** `git log` menunjukkan satu commit awal dari kit asli; `git log --format='%an <%ae>%n%b'` hanya berisi identitas user dan `grep -i "co-authored-by\|claude"` pada keluaran itu kosong; `git branch --show-current` = `main`; `git branch` memuat `main` dan `staging` yang menunjuk commit yang sama; `git status` bersih; `.env` tidak ikut ter-commit (`git ls-files | grep -x .env` kosong).
+- **Bukti selesai:** `git log` menunjukkan satu commit awal dari kit asli; `git log --format='%an <%ae>%n%b'` hanya berisi identitas user dan `grep -i "co-authored-by\|claude"` pada keluaran itu kosong; `git branch --show-current` = `main`; `git branch` memuat `main` dan `staging` yang menunjuk commit yang sama; `git status` bersih; `.env` tidak ikut ter-commit (`git ls-files | grep -x .env` kosong). (catatan: commit awal `d5fdb07` juga memuat dokumen proyek; riwayat tidak diubah)
 - **Blokir:** Siap (D-22 mengizinkan `git init` + commit)
 
 ### MT-T0.3-01 — Timezone UTC, locale `id`, dan pesan validasi bahasa Indonesia
@@ -167,7 +167,7 @@ Catatan milestone:
   3. Hapus fitur 2FA dan passkeys beserta test, route, komponen, migration/kolom sampai bersih (tanpa dead code).
 - **File boleh diubah/dibuat:** file kit terkait 2FA/passkeys (hapus/ubah), test terkait (`tests/Feature/*`, `tests/Browser/*`)
 - **Bergantung pada:** MT-T0.4-03
-- **Bukti selesai:** test sempat merah lalu hijau; `grep -ri "two.factor\|passkey" app resources routes tests database config` kosong; F2 hijau.
+- **Bukti selesai:** test sempat merah lalu hijau; `grep -ri "two.factor\|passkey" app resources routes tests database config` kosong; F2 hijau. (kini tes negatif `RemovedKitFeaturesTest.php` dan `SecurityUpdateTest.php` memang memuat nama itu; lihat 09 T0.5)
 - **Blokir:** Siap
 
 ### MT-T0.5-02 — Hapus verifikasi email dan reset password lewat email
@@ -182,7 +182,7 @@ Catatan milestone:
   4. Kolom `email` di `users` dibuat nullable di T1.2 dan dihapus di T1.6 (MT-T1.6-01) [D-29, D-34], bukan di sini, kecuali penghapusan itu dibutuhkan agar grep di bawah kosong — bila begitu, laporkan dulu.
 - **File boleh diubah/dibuat:** file kit terkait verifikasi email & reset password email, test terkait (`tests/Feature/*`, `tests/Browser/*`)
 - **Bergantung pada:** MT-T0.5-01
-- **Bukti selesai:** test sempat merah lalu hijau; `grep -ri "verify-email\|email_verified" app resources routes tests database config` kosong; F2 hijau.
+- **Bukti selesai:** test sempat merah lalu hijau; `grep -ri "verify-email\|email_verified" app resources routes tests database config` kosong; F2 hijau. (kini tes negatif `RemovedKitFeaturesTest.php` dan `SecurityUpdateTest.php` memang memuat nama itu; lihat 09 T0.5)
 - **Blokir:** Siap
 
 ### MT-T0.5-03 — Hapus fitur hapus akun sendiri dan cek bersih
@@ -196,7 +196,7 @@ Catatan milestone:
   3. Jalankan grep lengkap dari plan.
 - **File boleh diubah/dibuat:** file kit terkait hapus akun, test terkait (`tests/Feature/*`, `tests/Browser/*`)
 - **Bergantung pada:** MT-T0.5-02
-- **Bukti selesai:** test sempat merah lalu hijau; `grep -ri "two.factor\|passkey\|verify-email\|email_verified" app resources routes tests database config` kosong; semua pemeriksaan F2 hijau.
+- **Bukti selesai:** test sempat merah lalu hijau; `grep -ri "two.factor\|passkey\|verify-email\|email_verified" app resources routes tests database config` kosong; semua pemeriksaan F2 hijau. (kini tes negatif `RemovedKitFeaturesTest.php` dan `SecurityUpdateTest.php` memang memuat nama itu; lihat 09 T0.5)
 - **Blokir:** Siap
 
 ### MT-T0.6-01 — `preventLazyLoading` dan `CarbonImmutable` di `AppServiceProvider`
@@ -391,7 +391,7 @@ Catatan milestone:
 - **Requirement / TC:** DL-49; NFR-01
 - **Baca dulu:** [`design/03-layout-navigation.md`](../design/03-layout-navigation.md) §1, §3, §8; [`design/06-screens.md`](../design/06-screens.md) §1 (kerangka auth)
 - **Pekerjaan:**
-  1. Tulis test lebih dulu [08 §0]: Browser test kerangka pasien & auth (`tests/Browser/PatientShellTest.php`, nama ikuti 08 §3): bottom nav tampil di 390px dan hilang di ≥ 768px; kerangka auth berupa kartu di tengah. Jalankan → merah.
+  1. Tulis test lebih dulu [08 §0]: Browser test kerangka pasien & auth (`tests/Browser/PatientShellTest.php`, nama ikuti 08 §3): bottom nav tampil di 390px dan 768px, hilang di ≥ 1024px (design/03 §1, §3; DL-49 — dikoreksi D-47); kerangka auth berupa kartu di tengah. Jalankan → merah. Catatan D-47: kerangka pasien belum dipasang ke halaman mana pun, jadi bagian pasien diuji Vitest dan asersi browser bottom nav dipindah ke MT-T1.9-02.
   2. Kerangka pasien <1024px: top bar 56px + bottom nav 5 tujuan (Beranda, Daftar, Keluarga, Riwayat, Akun) dengan aturan aktif, target sentuh, dan safe-area (§3).
   3. Kerangka auth: kartu putih 440px di tengah layar mint, logo + nama klinik (design/06 §1), memakai layout auth kit dengan token baru.
   4. Tujuan bottom nav yang halamannya belum ada: ikuti aturan yang sama dengan MT-T0.9-06 butir 3 (tanyakan ke orchestrator bila ragu).

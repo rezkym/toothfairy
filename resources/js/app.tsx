@@ -1,27 +1,16 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { initializeTheme } from '@/hooks/use-appearance';
-import AppLayout from '@/layouts/app-layout';
-import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
-
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+import { resolveLayout } from '@/layouts/resolve-layout';
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
-    layout: (name) => {
-        switch (true) {
-            case name === 'welcome':
-                return null;
-            case name.startsWith('auth/'):
-                return AuthLayout;
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
-            default:
-                return AppLayout;
-        }
+    // Judul tab = "{h1} · {nama klinik}" (design/07 §5, D-278 butir 3); nama dari shared prop `name` (= APP_NAME).
+    title: (title, page) => {
+        const clinicName = String(page.props.name);
+
+        return title ? `${title} · ${clinicName}` : clinicName;
     },
+    layout: resolveLayout,
     strictMode: true,
     withApp(app) {
         return (
@@ -32,9 +21,6 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: '#4B5563',
+        color: 'var(--muted-foreground)',
     },
 });
-
-// This will set light / dark mode on load...
-initializeTheme();

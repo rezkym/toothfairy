@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,35 +17,103 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->in('Feature');
+    ->in('Feature', 'Browser');
+
+pest()->extend(TestCase::class)
+    ->use(DatabaseTruncation::class)
+    ->in('Concurrency');
 
 /*
 |--------------------------------------------------------------------------
-| Expectations
+| Cincin fokus keyboard [D-114]
 |--------------------------------------------------------------------------
 |
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
+| Harapan dari design/02 baris 52 (2px, jarak 2px; warna `--ring` = `--primary` oranye #C94500 sejak D-252) dan design/04 aturan
+| fokus. Cincin dibuat dengan outline, sehingga jaraknya transparan di atas latar apa pun.
+| Warna dibaca lewat canvas 1×1 agar format browser (oklch/rgb) tidak berpengaruh.
 |
 */
 
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
+const DESIGN_FOCUS_RING = ['style' => 'solid', 'width' => '2px', 'offset' => '2px', 'color' => '#C94500'];
 
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+/**
+ * Ekspresi JS: apakah warna tulisan elemen `$selector` (warna terhitung) sama dengan token `--danger-foreground`, yaitu tulisan
+ * merah tombol outline pemicu aksi merusak di halaman biasa (`design/04-components.md` §1) [D-404]. Pembanding = elemen probe
+ * sementara berwarna `var(--danger-foreground)`, jadi bukti memakai token, bukan nama kelas. Pakai bersama assertScript, yang
+ * diulang otomatis karena tombol memakai transition-colors: `$page->assertScript(textColorIsDangerForeground('@tombol'), true)`.
+ */
+function textColorIsDangerForeground(string $selector): string
 {
-    // ..
+    return str_replace('__SELECTOR__', json_encode($selector, JSON_THROW_ON_ERROR), <<<'JS'
+        () => {
+            const element = document.querySelector(__SELECTOR__);
+            if (! element) {
+                return null;
+            }
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--danger-foreground)';
+            document.body.append(probe);
+            const expected = getComputedStyle(probe).color;
+            probe.remove();
+
+            return getComputedStyle(element).color === expected;
+        }
+        JS);
+}
+
+/**
+ * Ekspresi JS: gaya outline elemen yang sedang fokus. Pakai bersama assertScript, yang diulang
+ * otomatis sampai nilai akhir, karena sebagian elemen memakai transition-colors (outline-color
+ * ikut beranimasi): `$page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)`.
+ */
+function activeElementFocusRing(): string
+{
+    return <<<'JS'
+        () => {
+            const element = document.activeElement;
+            if (! element || element === document.body) {
+                return null;
+            }
+            const style = getComputedStyle(element);
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            context.fillStyle = style.outlineColor;
+            context.fillRect(0, 0, 1, 1);
+            const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+            const color = alpha === 255
+                ? '#' + [red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('').toUpperCase()
+                : style.outlineColor;
+
+            return { style: style.outlineStyle, width: style.outlineWidth, offset: style.outlineOffset, color };
+        }
+        JS;
+}
+
+/**
+ * Tab dari keadaan fokus sekarang sampai `[data-test="{$dataTest}"]` terfokus, dengan batas atas tetap `$max` penekanan.
+ * Membuktikan sasaran bisa dicapai hanya dengan keyboard (08 §5A, D-114). Deterministik: tidak memakai wait atau timeout,
+ * berhenti begitu sasaran terfokus; bila tidak tercapai, pesan gagal menyebut elemen terakhir yang terfokus.
+ */
+function tabUntilFocused(mixed $page, string $dataTest, int $max = 80): mixed
+{
+    $describe = <<<'JS'
+        () => {
+            const element = document.activeElement;
+            const label = (element.textContent || '').trim().slice(0, 40);
+
+            return {
+                test: element.dataset.test ?? null,
+                description: element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + (element.dataset.test ? '[data-test=' + element.dataset.test + ']' : '') + ' "' + label + '"',
+            };
+        }
+        JS;
+    $focused = $page->script($describe);
+
+    for ($presses = 0; $presses < $max && $focused['test'] !== $dataTest; $presses++) {
+        $page->keys('html > body', ['Tab']);
+        $focused = $page->script($describe);
+    }
+
+    expect($focused['test'])->toBe($dataTest, "Tab {$max} kali tidak mencapai [data-test={$dataTest}]; elemen terakhir yang terfokus: {$focused['description']}");
+
+    return $page;
 }

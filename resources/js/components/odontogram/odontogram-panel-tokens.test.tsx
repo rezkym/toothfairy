@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vite-plus/test';
+
+const css = readFileSync('resources/css/odontogram.css', 'utf8');
+
+/** Nilai token CSS `--nama: nilai;` di `odontogram.css` (spasi berlebih dirapatkan). */
+function cssToken(name: string): string {
+    const match = new RegExp(`${name}:\\s*([^;]+);`).exec(css);
+
+    if (match === null) {
+        throw new Error(`Token ${name} tidak ada di odontogram.css`);
+    }
+
+    return match[1].replace(/\s+/g, ' ').trim();
+}
+
+function source(file: string): string {
+    return readFileSync(`resources/js/components/odontogram/${file}`, 'utf8');
+}
+
+/**
+ * Nilai-nilai ini diambil dari panel eksperimen yang disetujui user (D-252, D-253); ukuran tampilan tidak boleh berubah
+ * ketika angka mentah dipindah ke token.
+ */
+describe('token ukuran panel odontogram (D-252, 06-code-style §C6)', () => {
+    it.each([
+        ['--odo-text-title-lg', '28px'],
+        ['--odo-text-title-md', '22px'],
+        ['--odo-sheet-tooth-mm', '5px'],
+        ['--odo-shared-columns', '21.25rem minmax(0, 1fr)'],
+        [
+            '--odo-probe-cell-height',
+            'clamp(28rem, calc(100svh - 14rem), 36rem)',
+        ],
+        ['--odo-probe-sheet-max-height', 'calc(100svh - 4.5rem)'],
+        ['--odo-detail-columns', '3.5rem minmax(0, 1fr) minmax(17rem, 20rem)'],
+        ['--odo-detail-sticky-top', '4.75rem'],
+        ['--odo-legend-columns', 'repeat(auto-fill, minmax(15rem, 1fr))'],
+        ['--odo-measured-sample-shadow', 'inset 0 -2px 0 var(--info-solid)'],
+    ])('%s bernilai %s', (token, value) => {
+        expect(cssToken(token)).toBe(value);
+    });
+});
+
+describe('berkas panel tanpa ukuran mentah di kelas (06-code-style §C6)', () => {
+    const files = [
+        'tooth-inspector.tsx',
+        'probing-header.tsx',
+        'periodontal-probing-panel.tsx',
+        'odontogram-canvas.tsx',
+        'tooth-detail.tsx',
+        'tooth-detail-header.tsx',
+        'odontogram-legend.tsx',
+        'probing-site-card.tsx',
+    ];
+
+    it.each(files)(
+        '%s tidak memuat angka px/rem dalam kelas arbitrer',
+        (file) => {
+            const rawSizeClass = /[a-z]-\[[^\]]*[0-9.]+(px|rem|svh)[^\]]*\]/;
+
+            expect(source(file)).not.toMatch(rawSizeClass);
+        },
+    );
+
+    it.each(files)('%s tidak menyimpan nilai px sebagai konstanta', (file) => {
+        expect(source(file)).not.toMatch(/=\s*'[0-9.]+px'/);
+    });
+
+    it('judul panel kanan dan panel probing memakai token ukuran judul', () => {
+        expect(source('tooth-inspector.tsx')).toContain(
+            'text-(length:--odo-text-title-lg)',
+        );
+        expect(source('probing-header.tsx')).toContain(
+            'text-(length:--odo-text-title-md)',
+        );
+    });
+});

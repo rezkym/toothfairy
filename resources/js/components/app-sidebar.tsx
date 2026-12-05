@@ -1,65 +1,76 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
-import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
+import { Link, usePage } from '@inertiajs/react';
+import { ClipboardCheck } from 'lucide-react';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
+import { useNavGroups } from '@/components/nav-groups';
+import { isOnboardingPage } from '@/components/onboarding/onboarding-options';
 import {
     Sidebar,
     SidebarContent,
-    SidebarFooter,
+    SidebarGroup,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarTrigger,
+    useSidebar,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import { index as onboarding } from '@/routes/staff/onboarding';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
+/**
+ * Kerangka onboarding (design/03 §8, D-94 A1): selama di `staff/onboarding/show` sidebar hanya berisi
+ * "Onboarding" (selalu aktif, tanpa judul grup); "Keluar" lewat menu avatar (D-262). Gerbang D-92 tetap menjaga
+ * akses di server.
+ */
+function OnboardingNav() {
+    const { setOpenMobile } = useSidebar();
 
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
+    return (
+        <SidebarGroup className="px-4 py-0">
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        asChild
+                        isActive
+                        tooltip={{ children: 'Onboarding' }}
+                    >
+                        <Link
+                            href={onboarding()}
+                            aria-label="Onboarding"
+                            data-test="nav-onboarding"
+                            onClick={() => setOpenMobile(false)}
+                        >
+                            <ClipboardCheck />
+                            <span>Onboarding</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        </SidebarGroup>
+    );
+}
+
+/** Isi menu per grup mengikuti design/03 §2.1 dan pohon D-262 (`nav-groups.ts`). */
+function GroupedNav() {
+    return useNavGroups().map((group) => (
+        <NavMain key={group.label} label={group.label} items={group.items} />
+    ));
+}
 
 export function AppSidebar() {
+    const { isMobile } = useSidebar();
+    const onboardingMode = isOnboardingPage(usePage().component);
+
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarHeader>
+        <Sidebar collapsible="icon">
+            {!isMobile && (
+                <SidebarHeader className="px-3 pt-2 pb-4">
+                    <SidebarTrigger />
+                </SidebarHeader>
+            )}
 
-            <SidebarContent>
-                <NavMain items={mainNavItems} />
+            <SidebarContent className={isMobile ? 'pt-4' : undefined}>
+                {onboardingMode ? <OnboardingNav /> : <GroupedNav />}
             </SidebarContent>
-
-            <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
-            </SidebarFooter>
         </Sidebar>
     );
 }

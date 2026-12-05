@@ -2,37 +2,154 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
+use App\Enums\AssignmentStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Carbon;
-use Laravel\Fortify\Contracts\PasskeyUser;
-use Laravel\Fortify\PasskeyAuthenticatable;
-use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property int $id
  * @property string $name
- * @property string $email
- * @property Carbon|null $email_verified_at
+ * @property string $phone
  * @property string $password
- * @property string|null $two_factor_secret
- * @property string|null $two_factor_recovery_codes
- * @property Carbon|null $two_factor_confirmed_at
+ * @property bool $must_change_password
+ * @property AccountStatus $account_status
+ * @property bool $is_primary_superadmin Penanda Superadmin utama; tidak fillable, diisi eksplisit [D-220 (1), D-221]
+ * @property CarbonImmutable|null $last_login_at
  * @property string|null $remember_token
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+#[Fillable(['name', 'phone', 'password', 'must_change_password', 'account_status', 'last_login_at'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, Notifiable;
+
+    /** @return HasOne<Doctor, $this> */
+    public function doctor(): HasOne
+    {
+        return $this->hasOne(Doctor::class);
+    }
+
+    /**
+     * Penugasan akun ini sebagai asisten dokter (semua status) [MT-T10.4-03: lingkup Admin cabang atas akun asisten].
+     *
+     * @return HasMany<DoctorAssistantAssignment, $this>
+     */
+    public function assistantAssignments(): HasMany
+    {
+        return $this->hasMany(DoctorAssistantAssignment::class, 'assistant_user_id');
+    }
+
+    /** @return BelongsToMany<Branch, $this> */
+    public function adminBranches(): BelongsToMany
+    {
+        return $this->belongsToMany(Branch::class, 'admin_branches', 'admin_user_id', 'branch_id')->withTimestamps();
+    }
+
+    /**
+     * Cabang yang dipegang Admin [D-244 butir 1]. Relasi dimuat sekali dan dipakai ulang oleh setiap pemeriksaan izin
+     * pada instance yang sama (`Gate::before`); `refresh()` memuat ulang relasi yang sudah dimuat.
+     */
+    public function administersBranch(Branch|int $branch): bool
+    {
+        $branchId = $branch instanceof Branch ? $branch->id : $branch;
+
+        return $this->loadMissing('adminBranches')->adminBranches->contains('id', $branchId);
+    }
+
+    /**
+     * Admin tanpa cabang [D-244 butir 3, ACCESS-09]: ber-role `admin`, bukan Superadmin/dokter/asisten, dan tanpa baris
+     * `admin_branches`. Akun seperti ini ditolak semua kemampuan dan menerima daftar izin kosong di frontend.
+     * Role dicek lebih dulu agar pengguna non-Admin tidak pernah menyentuh `admin_branches`.
+     */
+    public function isAdminWithoutBranch(): bool
+    {
+        return $this->hasRole('admin')
+            && ! $this->hasAnyRole(['superadmin', 'doctor', 'assistant'])
+            && $this->loadMissing('adminBranches')->adminBranches->isEmpty();
+    }
+
+    /**
+     * Hak baca klinis tingkat role [03 §4 butir 4, D-244 butir 4]: dokter atau asisten berizin `medical-records.view`, bukan
+     * Superadmin dan bukan Admin (kecuali akun itu juga dokter/asisten). Scope per kunjungan tetap diperiksa Policy/query.
+     */
+    public function mayViewClinicalRecords(): bool
+    {
+        return ! $this->hasRole('superadmin') && $this->hasAnyRole(['doctor', 'assistant']) && $this->can('medical-records.view');
+    }
+
+    /**
+     * Admin yang dibatasi cabang [D-242, D-244]: ber-role `admin` dan bukan Superadmin. Pemegang izin non-Admin (D-244 P4)
+     * dan Superadmin tidak dibatasi.
+     */
+    public function isBranchScopedAdmin(): bool
+    {
+        return $this->hasRole('admin') && ! $this->hasRole('superadmin');
+    }
+
+    /**
+     * Dokter yang hanya mengurus tindakan dan RME [D-266]: ber-role `doctor` tanpa `assistant`, `admin`, atau `superadmin`.
+     * Dokter seperti ini tidak mendaftarkan walk-in dan tidak mengubah jadwal janji pasien. Akun ganda (mis. dokter yang juga
+     * asisten) tetap memegang tugas operasional dari peran lainnya.
+     */
+    public function isClinicalOnlyDoctor(): bool
+    {
+        return $this->hasRole('doctor') && ! $this->hasAnyRole(['assistant', 'admin', 'superadmin']);
+    }
+
+    /**
+     * Kalender dashboard asisten [D-307]: ber-role `assistant` dan bukan dokter, admin, atau Superadmin. Akun ganda [D-133]
+     * tetap memakai `staff/dashboard` lama.
+     */
+    public function usesAssistantCalendar(): bool
+    {
+        return $this->hasRole('assistant') && ! $this->hasAnyRole(['doctor', 'admin', 'superadmin']);
+    }
+
+    public function ownsPatient(Patient $patient): bool
+    {
+        return $patient->account_user_id === $this->id;
+    }
+
+    public function canOperatePractice(Doctor $doctor, Branch $branch): bool
+    {
+        if ($this->hasRole('superadmin')) {
+            return true;
+        }
+
+        if (! $doctor->branches()->whereKey($branch->id)
+            ->wherePivot('is_active', true)->where('branches.is_active', true)->exists()) {
+            return false;
+        }
+
+        if ($doctor->user_id === $this->id) {
+            return true;
+        }
+
+        // Admin cabang [D-242, D-244 butir 4]: praktik aktif di cabang miliknya; Admin tanpa cabang tidak punya baris `admin_branches`.
+        if ($this->hasRole('admin') && $this->administersBranch($branch)) {
+            return true;
+        }
+
+        return $this->hasRole('assistant') && DoctorAssistantAssignment::query()
+            ->where('assistant_user_id', $this->id)
+            ->where('doctor_id', $doctor->id)
+            ->where('branch_id', $branch->id)
+            ->where('status', AssignmentStatus::Active)
+            ->exists();
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -42,9 +159,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'two_factor_confirmed_at' => 'datetime',
+            'must_change_password' => 'boolean',
+            'account_status' => AccountStatus::class,
+            'is_primary_superadmin' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 }

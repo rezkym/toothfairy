@@ -1,0 +1,104 @@
+<?php
+
+use App\Enums\FollowUpStatus;
+use App\Models\Appointment;
+use App\Models\AppointmentSession;
+use App\Models\Branch;
+use App\Models\Doctor;
+use App\Models\DoctorBranch;
+use App\Models\FollowUp;
+use App\Models\Patient;
+use App\Models\User;
+use App\Models\Visit;
+use Carbon\CarbonImmutable;
+
+/**
+ * MED-07, PRD §11.1 Tindak lanjut; halaman `patient/follow-ups/index` (design/06 §3) dan kartu "Kontrol berikutnya" Beranda
+ * (design/06 §3 butir 4) — MT-T6.8-02 bagian B, D-190. Isi halaman (judul, h1, baris tabel seluruh keluarga, badge, kosong,
+ * tombol "Daftar ke dokter", kartu Beranda) dibuktikan Vitest `pages/patient/follow-ups/index.test.tsx` dan
+ * `pages/patient/dashboard.test.tsx`; menu sidebar/bottom nav oleh `app-sidebar*.test.tsx` dan `patient-bottom-nav.test.tsx`
+ * [D-402]; kontrak HTTP oleh `tests/Feature/FollowUps/PatientFollowUpsTest.php`. Di sini hanya yang butuh browser: keyboard
+ * D-114 dan K1 390/768/1440. Waktu nyata (tanpa travelTo).
+ */
+const FOLLOW_UP_REGISTER = '[data-test="patient-follow-ups-register"]';
+
+/** Pemilik "Budi Pemilik" + anak "Dodi Pemilik"; satu kunjungan per pasien di Cabang Utama (WIB) dengan "drg. Rina Wijaya". */
+function followUpsFixture(): array
+{
+    $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Budi Pemilik']);
+    test()->actingAs($owner);
+    $self = Patient::query()->where('account_user_id', $owner->id)->sole();
+    $child = Patient::factory()->create(['account_user_id' => $owner->id, 'name' => 'Dodi Pemilik']);
+    $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
+    $doctor = Doctor::factory()->create(['display_name' => 'drg. Rina Wijaya']);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $session = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $visits = [];
+    foreach ([$self, $child] as $patient) {
+        $appointment = Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $session->id]);
+        $visits[$patient->id] = Visit::factory()->create(['appointment_id' => $appointment->id, 'started_at' => '2036-11-10 03:00:00']);
+    }
+
+    return [$owner, $self, $child, $visits];
+}
+
+function patientFollowUpOf(Visit $visit, ?int $daysAhead, ?string $note, FollowUpStatus $status = FollowUpStatus::Scheduled): FollowUp
+{
+    return FollowUp::factory()->create([
+        'visit_id' => $visit->id, 'note' => $note, 'status' => $status,
+        'due_on' => $daysAhead === null ? null : CarbonImmutable::now('Asia/Jakarta')->addDays($daysAhead)->toDateString(),
+    ]);
+}
+
+function followUpsPage(int $width = 1440): mixed
+{
+    return visit('/follow-ups')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+}
+
+it('08-testing §5A, design/07 §5, D-114 [D-190]: keyboard saja — Tab sampai "Daftar ke dokter" bercincin fokus, Enter membuka pendaftaran; Beranda: Tab ke "Lihat jadwal kontrol" + Enter', function () {
+    followUpsFixture();
+
+    $page = followUpsPage()->assertPresent(FOLLOW_UP_REGISTER);
+    for ($presses = 0; $presses < 60; $presses++) {
+        $page->keys('html > body', ['Tab']);
+        if ($page->script('() => document.activeElement.dataset.test') === 'patient-follow-ups-register') {
+            break;
+        }
+    }
+    $page->assertScript('document.activeElement.dataset.test', 'patient-follow-ups-register')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys(FOLLOW_UP_REGISTER, ['Enter'])->assertPathIs('/booking');
+
+    $home = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent('@next-follow-up-link');
+    for ($presses = 0; $presses < 80; $presses++) {
+        $home->keys('html > body', ['Tab']);
+        if ($home->script('() => document.activeElement.dataset.test') === 'next-follow-up-link') {
+            break;
+        }
+    }
+    $home->assertScript('document.activeElement.dataset.test', 'next-follow-up-link')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $home->keys('@next-follow-up-link', ['Enter'])->assertPathIs('/follow-ups');
+});
+
+it('NFR-01, design/03 §3/§6, design/04 §7.2 (K1) [D-190]: halaman Kontrol dan kartu Beranda rapi di 390/768/1440 tanpa scroll horizontal; tombol utama 44/40px, penuh lebar di ponsel; badge tidak terpotong', function () {
+    [, $self, , $visits] = followUpsFixture();
+    $followUp = patientFollowUpOf($visits[$self->id], 7, str_repeat('Kontrol tambalan gigi geraham kiri dan pembersihan karang gigi. ', 3));
+
+    foreach (['/follow-ups' => FOLLOW_UP_REGISTER, '/dashboard' => '[data-test="next-follow-up-link"]'] as $path => $control) {
+        $page = visit($path);
+        foreach ([390, 768, 1440] as $width) {
+            $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent($control);
+
+            [$controlWidth, $controlHeight] = $page->script("() => { const r = document.querySelector('{$control}').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }");
+            $badge = $path === '/follow-ups' ? "[data-test=\"patient-follow-up-{$followUp->id}\"] [data-slot=\"badge\"]" : '[data-test="next-follow-up"] [data-slot="badge"]';
+
+            expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("{$path} lebar {$width}")
+                ->and($controlHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "{$path} lebar {$width}")
+                ->and($page->script("() => { const b = document.querySelector('{$badge}'); return b.scrollWidth <= b.clientWidth; }"))->toBeTrue("{$path} lebar {$width}");
+            if ($path === '/follow-ups') {
+                expect($width < 768 ? $controlWidth > $width - 80 : $controlWidth < 260)->toBeTrue("{$path} lebar {$width}");
+            }
+        }
+    }
+});

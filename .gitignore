@@ -43,3 +43,8 @@ yarn-error.log
 /opencode.jsonc
 whatsapp-service/storage/
 whatsapp-service/node_modules/
+tests/Browser/Screenshots
+tests/Browser/Traces
+
+# Grup Docker staging [D-394]
+.env.staging

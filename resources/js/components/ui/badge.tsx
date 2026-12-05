@@ -5,7 +5,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex h-6 items-center justify-center rounded-full border px-2 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none outline-none focus-visible:border-ring focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
@@ -14,9 +14,19 @@ const badgeVariants = cva(
         secondary:
           "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "border-transparent bg-destructive text-primary-foreground [a&]:hover:bg-destructive/90",
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+      },
+      // Latar / teks tiap tone = design/04-components.md §5.
+      tone: {
+        neutral: "border-transparent bg-muted text-neutral-foreground",
+        info: "border-transparent bg-info-soft text-info-foreground",
+        success: "border-transparent bg-success-soft text-success-foreground",
+        warning: "border-transparent bg-warning-soft text-warning-foreground",
+        danger: "border-transparent bg-danger-soft text-danger-foreground",
+        brand: "border-transparent bg-primary-soft text-foreground",
+        "brand-solid": "border-transparent bg-primary text-primary-foreground",
       },
     },
     defaultVariants: {
@@ -25,9 +35,12 @@ const badgeVariants = cva(
   }
 )
 
+type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>
+
 function Badge({
   className,
   variant,
+  tone,
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &
@@ -37,10 +50,19 @@ function Badge({
   return (
     <Comp
       data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
+      // Tanda jenis = variant/tone kit yang dirender: tone bila ada, selain itu variant (bawaan "default"; null = tanpa kelas varian, tanpa tanda). Warna yang ditimpa className pemakai tidak terbaca dari tanda.
+      data-tone={tone ?? undefined}
+      data-variant={
+        tone || variant === null ? undefined : (variant ?? "default")
+      }
+      className={cn(
+        // Bila tone dipakai, varian bawaan kit dimatikan (null) agar kelasnya tidak bercampur.
+        badgeVariants({ variant: tone ? null : variant, tone }),
+        className
+      )}
       {...props}
     />
   )
 }
 
-export { Badge, badgeVariants }
+export { Badge, badgeVariants, type BadgeTone }

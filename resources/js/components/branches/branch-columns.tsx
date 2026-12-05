@@ -1,0 +1,82 @@
+import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
+import { ExpandableText } from '@/components/expandable-text';
+import type { Branch } from '@/components/branches/branch-sheet';
+import { useBranchActions } from '@/components/branches/branch-actions-context';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+function BranchEditCell({ branch }: { branch: Branch }) {
+    const { onEdit } = useBranchActions();
+
+    return (
+        <Button
+            type="button"
+            variant="ghost"
+            aria-label={`Ubah ${branch.name}`}
+            data-test={`edit-branch-${branch.id}`}
+            className="h-11 md:h-8"
+            onClick={() => onEdit(branch.id)}
+        >
+            Ubah
+        </Button>
+    );
+}
+
+const columnHelper = createDataTableColumnHelper<Branch>();
+
+/**
+ * Kolom tabel cabang `admin/branches` (design/06 §5, SCHED-01, OPS-07; teks D-77, D-255, D-265): nama, alamat ("Tampilkan
+ * selengkapnya" bila panjang), zona waktu, badge Aktif/Nonaktif, dan satu tombol ghost "Ubah". Tanpa urut kolom. Ponsel:
+ * daftar dua baris (design/03 §6): baris 1 nama + status, baris 2 alamat · zona waktu.
+ */
+export const branchColumns = columnHelper.columns([
+    columnHelper.accessor('name', {
+        id: 'name',
+        header: 'Nama',
+        cell: ({ row }) => (
+            <p className="text-base font-semibold break-words md:text-sm md:font-medium">
+                {row.original.name}
+            </p>
+        ),
+        meta: { cell: 'col-start-1 row-start-1 min-w-0' },
+    }),
+    columnHelper.accessor('address', {
+        id: 'address',
+        header: 'Alamat',
+        cell: ({ row }) =>
+            row.original.address === null ? (
+                '—'
+            ) : (
+                <ExpandableText>{row.original.address}</ExpandableText>
+            ),
+        meta: {
+            cell: 'col-start-1 row-start-2 min-w-0 text-sm text-muted-foreground',
+        },
+    }),
+    columnHelper.accessor('timezone', {
+        id: 'timezone',
+        header: 'Zona waktu',
+        meta: {
+            cell: 'col-start-2 row-start-2 text-sm text-muted-foreground',
+        },
+    }),
+    columnHelper.accessor('is_active', {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => (
+            <Badge tone={row.original.is_active ? 'success' : 'neutral'}>
+                {row.original.is_active ? 'Aktif' : 'Nonaktif'}
+            </Badge>
+        ),
+        meta: { cell: 'col-start-2 row-start-1' },
+    }),
+    columnHelper.display({
+        id: 'actions',
+        header: 'Aksi',
+        cell: ({ row }) => <BranchEditCell branch={row.original} />,
+        meta: {
+            hideHeader: true,
+            cell: 'col-start-3 row-span-2 row-start-1 self-center md:text-right',
+        },
+    }),
+]);

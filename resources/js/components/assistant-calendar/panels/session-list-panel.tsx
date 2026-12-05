@@ -1,0 +1,228 @@
+import { useEffect } from 'react';
+
+import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
+import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import {
+    PendingRow,
+    QueuedRow,
+} from '@/components/assistant-calendar/panels/session-list-rows';
+import { SessionListActions } from '@/components/assistant-calendar/panels/session-list-actions';
+import { SessionReorderForm } from '@/components/assistant-calendar/panels/session-reorder-form';
+import { isReorderable } from '@/components/assistant-calendar/panels/session-reorder-list';
+import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
+import { useSessionReject } from '@/components/assistant-calendar/panels/use-session-reject';
+import { useSessionReorder } from '@/components/assistant-calendar/panels/use-session-reorder';
+import { RejectDialog } from '@/components/appointments/reject-dialog';
+import { formatSessionTime } from '@/components/sessions/session-options';
+import { Badge } from '@/components/ui/badge';
+import { formatLongDate } from '@/lib/format-date';
+import type {
+    CalendarSession,
+    SessionListPanelProps,
+} from '@/types/assistant-calendar';
+
+/**
+ * Tambahan lokal di luar kontrak `SessionListPanelProps` (disetujui orchestrator msg_c1e26aa3134b; kontrak disusulkan
+ * setelah penggabungan): `isFirst` untuk tombol tutup (§16.3) dan `onOpenWalkIn` untuk "Daftarkan pasien".
+ */
+export type SessionListPanelExtraProps = {
+    isFirst: boolean;
+    onOpenWalkIn: (session: CalendarSession, trigger: HTMLElement) => void;
+};
+
+/**
+ * Panel daftar pasien sesi (design/04 §14.12; D-313, D-317 (iv)): isi dari props kalender terbaru (ikut polling, tanpa
+ * endpoint); sesi hilang = panel menutup diri. Daftar penuh kotak berantrean (urut `sort_order` dari server) lalu
+ * kotak menunggu; klik baris membuka detail di atasnya; "Pindahkan {nama}" per baris; Setujui/Tolak pending selalu
+ * tampak; "Daftarkan pasien" atau alasan walk-in; mode "Atur urutan" (salinan urutan, polling dijeda lewat
+ * `onSavingChange`, alasan wajib, `POST staff/queue/{session}/reorder` seluruh id `can_reorder`).
+ */
+export function SessionListPanel({
+    session,
+    isFirst,
+    onOpenAppointment,
+    onOpenWalkIn,
+    onMoveRequest,
+    onChanged,
+    onSavingChange,
+    onClose,
+}: SessionListPanelProps & SessionListPanelExtraProps) {
+    useEffect(() => {
+        if (session === null) {
+            onClose();
+        }
+    }, [session, onClose]);
+
+    if (session === null) {
+        return null;
+    }
+
+    const time = formatSessionTime(session);
+
+    return (
+        <>
+            <PanelHeader
+                title={PANEL_TEXT.sessionList.title(time)}
+                isFirst={isFirst}
+                onClose={onClose}
+            >
+                <SessionMeta session={session} />
+            </PanelHeader>
+            <SessionListBody
+                // Mode urut ulang memakai salinan saat dibuka; sesi lain = isi baru.
+                key={session.id}
+                session={session}
+                time={time}
+                onOpenAppointment={onOpenAppointment}
+                onOpenWalkIn={onOpenWalkIn}
+                onMoveRequest={onMoveRequest}
+                onChanged={onChanged}
+                onSavingChange={onSavingChange}
+            />
+        </>
+    );
+}
+
+function SessionMeta({ session }: { session: CalendarSession }) {
+    return (
+        <div className="mt-1 space-y-2 text-sm text-muted-foreground">
+            <p>
+                {PANEL_TEXT.sessionList.meta(
+                    session.doctor_name,
+                    session.branch_name,
+                    formatLongDate(session.starts_at, session.branch_timezone),
+                )}
+            </p>
+            <p className="flex flex-wrap items-center gap-2">
+                <Badge tone="neutral">{session.state_label}</Badge>
+                {session.is_running && (
+                    <Badge tone="neutral">
+                        {PANEL_TEXT.sessionList.running}
+                    </Badge>
+                )}
+                {session.remaining_capacity === 0 && (
+                    <Badge tone="neutral">{PANEL_TEXT.sessionList.full}</Badge>
+                )}
+                <span className="tabular-nums">
+                    {PANEL_TEXT.sessionList.filled(
+                        session.filled_capacity,
+                        session.capacity,
+                    )}
+                </span>
+            </p>
+        </div>
+    );
+}
+
+function SessionListBody({
+    session,
+    time,
+    onOpenAppointment,
+    onOpenWalkIn,
+    onMoveRequest,
+    onChanged,
+    onSavingChange,
+}: Omit<SessionListPanelProps, 'session' | 'onClose'> &
+    Pick<SessionListPanelExtraProps, 'onOpenWalkIn'> & {
+        session: CalendarSession;
+        time: string;
+    }) {
+    const reorder = useSessionReorder({
+        sessionId: session.id,
+        onChanged,
+        onSavingChange,
+    });
+    const { rejecting, setRejectTarget, returnFocus } =
+        useSessionReject(onSavingChange);
+    const boxes = session.appointments;
+    const pending = session.pending_appointments;
+    const reorderable = boxes.filter(isReorderable);
+    const canReorder = session.can_reorder && reorderable.length >= 2;
+    const approval = useApproveAppointment({ onDone: onChanged });
+    const label = PANEL_TEXT.sessionList.title(time);
+
+    return (
+        <div className="flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-4 md:p-6">
+            {reorder.order === null ? (
+                <ol aria-label={label} className="grid gap-2">
+                    {boxes.map((box) => (
+                        <QueuedRow
+                            key={box.id}
+                            box={box}
+                            onOpen={(trigger) =>
+                                onOpenAppointment(box.id, trigger)
+                            }
+                            onMove={(trigger) => onMoveRequest(box.id, trigger)}
+                        />
+                    ))}
+                    {pending.map((box) => (
+                        <PendingRow
+                            key={box.id}
+                            box={box}
+                            sessionTime={time}
+                            approving={approval.approvingId === box.id}
+                            onOpen={(trigger) =>
+                                onOpenAppointment(box.id, trigger)
+                            }
+                            onApprove={() => approval.approve(box.id)}
+                            onReject={(opener) =>
+                                setRejectTarget({
+                                    target: {
+                                        id: box.id,
+                                        patientName: box.patient_name,
+                                    },
+                                    opener,
+                                })
+                            }
+                        />
+                    ))}
+                </ol>
+            ) : (
+                <SessionReorderForm
+                    boxes={boxes}
+                    order={reorder.order}
+                    label={label}
+                    reason={reorder.reason}
+                    errors={reorder.errors}
+                    processing={reorder.processing}
+                    onOrderChange={reorder.setOrder}
+                    onAnnounce={reorder.setAnnouncement}
+                    onReasonChange={reorder.setReason}
+                    onReload={() => {
+                        reorder.setMode(null);
+                        onChanged();
+                    }}
+                    onBack={() => reorder.setMode(null)}
+                    onSubmit={reorder.save}
+                />
+            )}
+
+            <p aria-live="polite" className="sr-only">
+                {reorder.announcement}
+            </p>
+
+            {reorder.order === null && (
+                <SessionListActions
+                    session={session}
+                    canReorder={canReorder}
+                    onOpenWalkIn={onOpenWalkIn}
+                    onReorder={() =>
+                        reorder.setMode(reorderable.map((box) => box.id))
+                    }
+                />
+            )}
+
+            <RejectDialog
+                target={rejecting?.target ?? null}
+                open={rejecting !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRejectTarget(null);
+                    }
+                }}
+                onRejected={onChanged}
+                onCloseAutoFocus={returnFocus}
+            />
+        </div>
+    );
+}

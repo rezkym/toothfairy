@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Requests\Staff;
+
+use App\Enums\MedicalRecordField;
+use App\Models\MedicalEditDelegationRequest;
+use Closure;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+class RequestMedicalEditDelegationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return Gate::authorize('create', MedicalEditDelegationRequest::class)->allowed();
+    }
+
+    /** @return array<string, list<mixed>> */
+    public function rules(): array
+    {
+        return [
+            'doctor_id' => ['required', 'integer'], 'branch_id' => ['required', 'integer'],
+            'requested_fields' => ['present', 'array', $this->validateRequestedFields(...)],
+            'requested_fields.*' => ['distinct', Rule::enum(MedicalRecordField::class)],
+            'requested_valid_until' => ['required', 'date', 'after:'.now()->toISOString()],
+            'can_manage_visibility' => ['sometimes', 'boolean'], 'reason' => ['required', 'string'],
+        ];
+    }
+
+    private function validateRequestedFields(string $attribute, mixed $fields, Closure $fail): void
+    {
+        if (! is_array($fields)) {
+            return;
+        }
+
+        if (in_array(MedicalRecordField::InternalNote->value, $fields, true)) {
+            $fail(trans('delegations.internal_note_not_allowed'));
+        } elseif ($fields === [] && ! $this->boolean('can_manage_visibility')) {
+            $fail(trans('delegations.fields_required'));
+        }
+    }
+}

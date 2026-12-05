@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Requests\Staff;
+
+use App\Actions\MedicalRecords\SaveMedicalRecord;
+use App\Models\Visit;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+
+class SaveMedicalRecordRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        $visit = $this->route('visit');
+
+        return $visit instanceof Visit && Gate::authorize('updateMedicalRecord', $visit)->allowed();
+    }
+
+    /** @return array<string, list<string>> */
+    public function rules(): array
+    {
+        return array_fill_keys(SaveMedicalRecord::FIELDS, ['sometimes', 'nullable', 'string']);
+    }
+}

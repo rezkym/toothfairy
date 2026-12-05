@@ -1,0 +1,182 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import { StaffAppointmentActions } from '@/components/appointments/staff-appointment-actions';
+import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
+
+// Link asli dipakai tombol "Ubah jadwal" (MT-T4.7-02); hanya router.post yang dipalsukan.
+vi.mock('@inertiajs/react', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@inertiajs/react')>()),
+    router: { post: vi.fn() },
+}));
+
+// Harapan dari design/06 §4 baris `staff/appointments/show` (aksi sekunder "Batalkan pendaftaran" = outline merah →
+// dialog alasan wajib; hanya untuk status yang boleh dibatalkan petugas), design/04 §1 (`destructive` hanya di dalam
+// dialog; pemicu di halaman = outline bertuliskan merah), 03-system-design §2.2 D-141 (`can_cancel`) dan D-142 butir 1
+// (blok setelah kartu info, penuh lebar <768px, tidak sticky).
+afterEach(() => cleanup());
+
+function renderActions(overrides = {}) {
+    return render(
+        <StaffAppointmentActions
+            appointment={staffAppointment(overrides)}
+            contentRef={createRef<HTMLDivElement>()}
+        />,
+    );
+}
+
+describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
+    it('can_cancel → tombol "Batalkan pendaftaran" outline bertuliskan merah, bukan destructive', () => {
+        renderActions();
+
+        const button = screen.getByRole('button', {
+            name: 'Batalkan pendaftaran',
+        });
+
+        expect(button.getAttribute('data-variant')).toBe('outline');
+        // Warna teks merah terhitung: Browser StaffAppointmentShowTest (it "BOOK-10, D-142 butir 1 … tombol outline merah").
+        expect(button.getAttribute('data-test')).toBe(
+            'cancel-appointment-button',
+        );
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('blok aksi penuh lebar di ponsel dan tidak menempel (tanpa sticky)', () => {
+        renderActions();
+
+        const block = document.querySelector(
+            '[data-test="appointment-actions"]',
+        ) as HTMLElement;
+        const button = screen.getByRole('button', {
+            name: 'Batalkan pendaftaran',
+        });
+
+        expect(block.className).not.toContain('sticky');
+        expect(button.className).toContain('w-full');
+        expect(button.className).toContain('md:w-auto');
+    });
+
+    it('klik tombol membuka dialog yang menyebut nama pasien dan memuat field alasan', () => {
+        renderActions();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Batalkan pendaftaran' }),
+        );
+
+        expect(screen.getByRole('dialog')).not.toBeNull();
+        expect(
+            screen.getByText('Batalkan pendaftaran Dodi Pemilik?'),
+        ).not.toBeNull();
+        expect(screen.getByLabelText('Alasan pembatalan')).not.toBeNull();
+    });
+
+    it.each(['completed', 'rejected', 'cancelled', 'no_show', 'in_service'])(
+        'status %s (can_cancel false) → tidak merender apa pun',
+        (status) => {
+            const { container } = renderActions({ status, can_cancel: false });
+
+            expect(container.innerHTML).toBe('');
+        },
+    );
+
+    // MT-T4.7-02, D-143 butir 1: "Ubah jadwal" sekunder (outline, design/06 §4) sebelum "Batalkan pendaftaran", tautan GET
+    // ke walk-in mode ubah jadwal (03-system-design §2.2 D-141/D-131), bila `can_reschedule`.
+    it.each(['registered', 'late'])(
+        '%s + can_reschedule → tautan outline "Ubah jadwal" ke walk-in mode ubah jadwal, sebelum tombol batal',
+        (status) => {
+            renderActions({ status, can_reschedule: true });
+
+            const link = screen.getByRole('link', { name: 'Ubah jadwal' });
+            const cancel = screen.getByRole('button', {
+                name: 'Batalkan pendaftaran',
+            });
+
+            expect(link.getAttribute('href')).toBe(
+                '/staff/walk-in/create?reschedule_appointment_id=7',
+            );
+            expect(link.getAttribute('data-test')).toBe(
+                'reschedule-appointment-link',
+            );
+            expect(link.getAttribute('data-variant')).toBe('outline');
+            // Teks bukan merah (terhitung): Browser StaffAppointmentShowTest (it "BOOK-10, design/06 §4 … tombol outline \"Ubah jadwal\"").
+            expect(link.className).toContain('w-full');
+            expect(link.className).toContain('md:w-auto');
+            expect(
+                link.compareDocumentPosition(cancel) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+        },
+    );
+
+    it('can_reschedule false (ubah jadwal ditahan) → tanpa "Ubah jadwal", tombol batal tetap', () => {
+        renderActions({ can_reschedule: false, has_pending_reschedule: true });
+
+        expect(screen.queryByRole('link', { name: 'Ubah jadwal' })).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Batalkan pendaftaran' }),
+        ).not.toBeNull();
+    });
+});
+
+describe('StaffAppointmentActions "Buka pemeriksaan" (OQ-25, D-241 butir 2)', () => {
+    it('visit_url ada → tautan "Buka pemeriksaan" ke URL server, tombol utama (satu-satunya), sebelum aksi lain', () => {
+        renderActions({ visit_url: '/staff/visits/9', can_reschedule: false });
+
+        const link = screen.getByRole('link', { name: 'Buka pemeriksaan' });
+
+        expect(link.getAttribute('href')).toBe('/staff/visits/9');
+        expect(link.getAttribute('data-test')).toBe('open-visit-link');
+        expect(link.getAttribute('data-variant')).toBe('default');
+        expect(
+            screen
+                .getByRole('button', { name: 'Batalkan pendaftaran' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
+    });
+
+    it('visit_url null → tanpa "Buka pemeriksaan"', () => {
+        renderActions({ visit_url: null });
+
+        expect(
+            screen.queryByRole('link', { name: 'Buka pemeriksaan' }),
+        ).toBeNull();
+    });
+
+    it('visit_url ada walau tak ada aksi lain (tidak bisa dibatalkan) → blok aksi tetap tampil', () => {
+        renderActions({
+            visit_url: '/staff/visits/9',
+            can_cancel: false,
+            can_reschedule: false,
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Buka pemeriksaan' }),
+        ).not.toBeNull();
+    });
+});
+
+describe('StaffAppointmentActions satu tombol utama (design/04 §1, OQ-25)', () => {
+    it('visit_url bersama "Ubah jadwal" dan "Batalkan pendaftaran" → hanya "Buka pemeriksaan" bertombol utama, urutan pertama', () => {
+        renderActions({
+            visit_url: '/staff/visits/9',
+            status: 'late',
+            can_reschedule: true,
+        });
+
+        const container = document.querySelector(
+            '[data-test="appointment-actions"]',
+        ) as HTMLElement;
+        const controls = [...container.querySelectorAll('a, button')];
+
+        expect(controls.map((control) => control.textContent)).toEqual([
+            'Buka pemeriksaan',
+            'Ubah jadwal',
+            'Batalkan pendaftaran',
+        ]);
+        expect(
+            controls.filter(
+                (control) => control.getAttribute('data-variant') === 'default',
+            ),
+        ).toHaveLength(1);
+    });
+});

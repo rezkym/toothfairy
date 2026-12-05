@@ -1,47 +1,48 @@
-import { Link } from '@inertiajs/react';
-import type { PropsWithChildren } from 'react';
-import AppLogoIcon from '@/components/app-logo-icon';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Link, usePage } from '@inertiajs/react';
 import { home } from '@/routes';
+import type { AuthLayoutProps } from '@/types';
+import { Card } from '@/components/ui/card';
 
+/**
+ * Kerangka auth (design/06 §1, D-47 butir 4, D-278 butir 3): merek teks satu nama klinik di atas kartu putih maks 440px
+ * di tengah layar berlatar `bg-app`. Kartu tanpa bayangan; padding 20px (ponsel 16px), gutter layar 16px.
+ */
 export default function AuthCardLayout({
     children,
     title,
     description,
-}: PropsWithChildren<{
-    name?: string;
-    title?: string;
-    description?: string;
-}>) {
+}: AuthLayoutProps) {
+    const { name } = usePage().props;
+
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
-            <div className="flex w-full max-w-md flex-col gap-6">
+        <div
+            data-test="auth-shell"
+            className="flex min-h-svh flex-col items-center justify-center bg-app p-4"
+        >
+            <div className="flex w-full max-w-110 flex-col gap-6">
                 <Link
                     href={home()}
-                    className="flex items-center gap-2 self-center font-medium"
+                    data-test="auth-brand"
+                    className="flex min-h-11 items-center self-center rounded-lg text-center outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid md:min-h-10"
                 >
-                    <div className="flex h-9 w-9 items-center justify-center">
-                        <AppLogoIcon className="size-9 fill-current text-black dark:text-white" />
-                    </div>
+                    <span className="text-base font-semibold text-foreground">
+                        {name}
+                    </span>
                 </Link>
 
-                <div className="flex flex-col gap-6">
-                    <Card className="rounded-xl">
-                        <CardHeader className="px-10 pt-8 pb-0 text-center">
-                            <CardTitle className="text-xl">{title}</CardTitle>
-                            <CardDescription>{description}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="px-10 py-8">
-                            {children}
-                        </CardContent>
-                    </Card>
-                </div>
+                <Card data-test="auth-card" className="gap-6">
+                    <div className="flex flex-col gap-2 text-center">
+                        <h1 className="text-xl font-semibold md:text-2xl">
+                            {title}
+                        </h1>
+                        {description && (
+                            <p className="text-sm text-muted-foreground">
+                                {description}
+                            </p>
+                        )}
+                    </div>
+                    {children}
+                </Card>
             </div>
         </div>
     );
