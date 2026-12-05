@@ -19,6 +19,7 @@ const toneClasses: Record<BadgeTone, string[]> = {
 };
 
 const tones = Object.keys(toneClasses) as BadgeTone[];
+const variants = ['default', 'secondary', 'destructive', 'outline'] as const;
 
 describe('Badge tone (D-37, design/04 §5)', () => {
     it.each(tones)('tone %s menampilkan teks label', (tone) => {
@@ -64,5 +65,33 @@ describe('Badge bentuk (design/04 §5)', () => {
         ]) {
             expect(badge.classList.contains(className)).toBe(true);
         }
+    });
+});
+
+// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis badge terbaca dari `data-tone` (bila tone dipakai) atau `data-variant`
+// (bila tidak), mencerminkan kelas yang dirender; keduanya tidak muncul bersama (varian bawaan dimatikan saat tone ada).
+describe('Badge tanda jenis (D-404)', () => {
+    it.each(tones)('tone %s merender data-tone dan tanpa data-variant', (tone) => {
+        render(<Badge tone={tone}>Label</Badge>);
+        const badge = screen.getByText('Label');
+
+        expect(badge.dataset.tone).toBe(tone);
+        expect(badge.hasAttribute('data-variant')).toBe(false);
+    });
+
+    it.each(variants)('variant %s merender data-variant dan tanpa data-tone', (variant) => {
+        render(<Badge variant={variant}>Label</Badge>);
+        const badge = screen.getByText('Label');
+
+        expect(badge.dataset.variant).toBe(variant);
+        expect(badge.hasAttribute('data-tone')).toBe(false);
+    });
+
+    it('tanpa prop: data-variant="default" dan tanpa data-tone', () => {
+        render(<Badge>Label</Badge>);
+        const badge = screen.getByText('Label');
+
+        expect(badge.dataset.variant).toBe('default');
+        expect(badge.hasAttribute('data-tone')).toBe(false);
     });
 });

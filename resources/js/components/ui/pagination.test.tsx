@@ -99,6 +99,18 @@ describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
         expect(other.classList.contains('hover:bg-accent')).toBe(true);
     });
 
+    // D-404: jenis tombol halaman terbaca dari `data-variant` (aktif = outline, lainnya = ghost), bukan dari kelas warna.
+    it('D-404: halaman aktif data-variant="outline"; lainnya data-variant="ghost"', () => {
+        renderPagination();
+
+        expect(
+            screen.getByRole('button', { name: '1' }).dataset.variant,
+        ).toBe('outline');
+        expect(
+            screen.getByRole('button', { name: '2' }).dataset.variant,
+        ).toBe('ghost');
+    });
+
     it('D-294: PaginationPrevious/PaginationNext berlabel "Ke halaman sebelumnya"/"Ke halaman berikutnya" dengan teks Indonesia "Sebelumnya"/"Berikutnya" (disembunyikan di bawah 640px)', () => {
         renderPagination();
 
