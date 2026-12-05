@@ -7,8 +7,10 @@ use App\Models\User;
  * ODONTO-02, D-12, D-215; halaman `admin/tooth-conditions` (design/06 §5), tabel & daftar design/04 §7.1 + design/03 §6,
  * sheet design/04 §8.2, field design/04 §2.1, kosong design/04 §10, fokus D-114, menu design/03 §2.1.
  * Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/warna terhitung, keyboard.
+ * [D-402] Isi tabel, teks sheet, galat, dan menu dipindah ke Vitest (`pages/admin/tooth-conditions`, `tooth-condition-sheet`,
+ * `tooth-condition-table`, `app-sidebar*`) dan Feature `ToothConditionManagementTest`; menu per peran ada di test menu gabungan.
+ * Warna terhitung kotak (rgb) tetap di sini karena jsdom tidak menghitung variabel CSS.
  */
-const TOOTH_CONDITION_SIDEBAR = '[data-sidebar="sidebar"]';
 const TOOTH_CONDITION_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-tooth-conditions"]';
 const TOOTH_CONDITION_AMBER = 'rgb(217, 119, 6)';
 
@@ -29,65 +31,6 @@ function toothConditionHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
-
-it('ODONTO-02, D-215: h1, judul halaman, tombol utama, kolom, dan isi baris tabel kondisi gigi', function () {
-    toothConditionAdmin();
-    $filled = ToothCondition::factory()->create([
-        'code' => 'caries', 'label' => 'Karies (berlubang)', 'symbol' => 'KRS', 'color' => '#D97706', 'sort_order' => 0,
-    ]);
-    $blank = ToothCondition::factory()->create(['code' => 'filling', 'label' => 'Tambalan', 'sort_order' => 1, 'is_active' => false]);
-
-    toothConditionPage()
-        ->assertTitleContains('Kondisi gigi')
-        ->assertScript('document.querySelector("main h1").textContent', 'Kondisi gigi')
-        ->assertSeeIn('@add-tooth-condition-button', 'Tambah kondisi')
-        ->assertSeeIn('[data-test="tooth-condition-table"] thead', 'Kode')
-        ->assertSeeIn('[data-test="tooth-condition-table"] thead', 'Label')
-        ->assertSeeIn('[data-test="tooth-condition-table"] thead', 'Simbol')
-        ->assertSeeIn('[data-test="tooth-condition-table"] thead', 'Warna')
-        ->assertSeeIn('[data-test="tooth-condition-table"] thead', 'Status')
-        ->assertSeeIn("@tooth-condition-{$filled->id}", 'caries')
-        ->assertSeeIn("@tooth-condition-{$filled->id}", 'Karies (berlubang)')
-        ->assertSeeIn("@tooth-condition-{$filled->id}", 'KRS')
-        ->assertSeeIn("@tooth-condition-{$filled->id}", '#D97706')
-        ->assertSeeIn("[data-test=\"tooth-condition-{$filled->id}\"] [data-slot=\"badge\"]", 'Aktif')
-        ->assertAttribute("@edit-tooth-condition-{$filled->id}", 'aria-label', 'Ubah Karies (berlubang)')
-        ->assertScript("getComputedStyle(document.querySelector('[data-test=\"tooth-condition-{$filled->id}\"] [data-test=\"tooth-condition-swatch\"]')).backgroundColor", TOOTH_CONDITION_AMBER)
-        ->assertScript("document.querySelectorAll('[data-test=\"tooth-condition-{$blank->id}\"] [data-test=\"tooth-condition-swatch\"]').length", 0)
-        ->assertScript("(document.querySelector('[data-test=\"tooth-condition-{$blank->id}\"]').textContent.match(/Belum diatur/g) || []).length", 2)
-        ->assertSeeIn("[data-test=\"tooth-condition-{$blank->id}\"] [data-slot=\"badge\"]", 'Nonaktif')
-        ->assertDontSee('Belum ada kondisi gigi.');
-});
-
-it('ODONTO-02, design/04 §10: daftar kosong menampilkan kalimat state kosong dan tombol utama tetap ada', function () {
-    toothConditionAdmin();
-
-    toothConditionPage()
-        ->assertSee('Belum ada kondisi gigi. Tambah kondisi agar dokter bisa mengisi odontogram.')
-        ->assertSeeIn('@add-tooth-condition-button', 'Tambah kondisi');
-});
-
-it('ODONTO-02, D-215: sheet tambah berisi judul, label, bantuan, status aktif bawaan, Simpan + Kembali, tanpa peringatan surut', function () {
-    toothConditionAdmin();
-
-    toothConditionPage()
-        ->click('@add-tooth-condition-button')
-        ->assertSeeIn('[role="dialog"]', 'Tambah kondisi')
-        ->assertSeeIn('label[for="label"]', 'Label')
-        ->assertDontSeeIn('label[for="label"]', '(opsional)')
-        ->assertSeeIn('label[for="symbol"]', 'Simbol (opsional)')
-        ->assertSeeIn('[role="dialog"]', 'Singkatan di grafik odontogram. Disarankan 3 huruf, maksimal 4.')
-        ->assertAttribute('#symbol', 'maxlength', '4')
-        ->assertSeeIn('label[for="color"]', 'Warna (opsional)')
-        ->assertSeeIn('[role="dialog"]', 'Contoh: #D97706. Kosongkan bila belum diatur.')
-        ->assertSeeIn('label[for="is_active"]', 'Kondisi aktif')
-        ->assertSeeIn('[role="dialog"]', 'Kondisi nonaktif tidak bisa dipilih untuk catatan baru. Catatan lama tetap tampil.')
-        ->assertAttribute('#is_active', 'aria-checked', 'true')
-        ->assertSeeIn('@save-tooth-condition-button', 'Simpan')
-        ->assertSeeIn('@cancel-tooth-condition-button', 'Kembali')
-        ->assertSeeIn('[role="dialog"] button .sr-only', 'Tutup')
-        ->assertDontSee('Perubahan label dan simbol juga tampil pada catatan odontogram lama.');
-});
 
 it('ODONTO-02, D-215: pratinjau warna di sheet mengikuti isian dan hilang bila nilai tidak sah', function () {
     toothConditionAdmin();
@@ -122,31 +65,6 @@ it('ODONTO-02, D-12, D-215: tambah kondisi menampilkan toast bernama kondisi, ba
         ->assertSeeIn("@tooth-condition-{$condition->id}", 'Karies Sekunder')
         ->assertSeeIn("@tooth-condition-{$condition->id}", '#0F766E')
         ->assertDontSee('Belum ada kondisi gigi.');
-});
-
-it('ODONTO-02, design/04 §2.1: galat di bawah field dengan aria-describedby dan fokus ke field galat pertama', function () {
-    toothConditionAdmin();
-    ToothCondition::factory()->create(['label' => 'Tambalan']);
-
-    toothConditionPage()
-        ->click('@add-tooth-condition-button')
-        ->fill('#symbol', 'KSK')
-        ->press('@save-tooth-condition-button')
-        ->assertSeeIn('#label-error', 'Label wajib diisi.')
-        ->assertAttribute('#label', 'aria-invalid', 'true')
-        ->assertAttribute('#label', 'aria-describedby', 'label-error')
-        ->assertScript('document.activeElement.id', 'label')
-        ->fill('#label', 'tambalan')
-        ->fill('#color', 'merah')
-        ->press('@save-tooth-condition-button')
-        ->assertSeeIn('#label-error', 'Label sudah dipakai kondisi lain.')
-        ->assertSeeIn('#color-error', 'Warna harus berformat #RRGGBB, contoh #D97706.')
-        ->assertAttribute('#color', 'aria-describedby', 'color-error')
-        ->assertScript('document.activeElement.id', 'label')
-        ->assertPresent('[role="dialog"]')
-        ->assertNoJavaScriptErrors();
-
-    expect(ToothCondition::query()->count())->toBe(1);
 });
 
 it('ODONTO-02, D-12, D-215: ubah kondisi membuka sheet berisi nilai saat ini dan peringatan surut, menyimpan, toast, code tetap', function () {
@@ -279,18 +197,6 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, kota
     }
 });
 
-it('ODONTO-02, design/03 §2.1, D-215: grup Administrasi memuat Kondisi gigi sesudah Pengaturan sistem dan sebelum WhatsApp, aktif di halamannya', function () {
-    toothConditionAdmin();
-
-    toothConditionPage()
-        ->assertSeeIn(TOOTH_CONDITION_SIDEBAR, 'Administrasi')
-        ->assertSeeIn(TOOTH_CONDITION_NAV, 'Kondisi gigi')
-        ->assertCount(TOOTH_CONDITION_NAV, 1)
-        ->assertAttribute(TOOTH_CONDITION_NAV, 'href', '/admin/tooth-conditions')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-admin-tooth-conditions')
-        ->assertSeeIn(TOOTH_CONDITION_SIDEBAR, 'Audit log');
-});
-
 it('ODONTO-02: menu Kondisi gigi di sidebar membuka halaman kondisi gigi', function () {
     toothConditionAdmin();
 
@@ -301,27 +207,3 @@ it('ODONTO-02: menu Kondisi gigi di sidebar membuka halaman kondisi gigi', funct
         ->assertPathIs('/admin/tooth-conditions')
         ->assertNoJavaScriptErrors();
 });
-
-it('ACCESS-09, D-215: menu Kondisi gigi tampil hanya bila izin settings.manage dimiliki', function (string $role, bool $explicitPermission, bool $visible) {
-    $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole($role);
-
-    if ($explicitPermission) {
-        $user->givePermissionTo('settings.manage');
-    }
-
-    $this->actingAs($user);
-    $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    if ($visible) {
-        $page->assertSeeIn(TOOTH_CONDITION_NAV, 'Kondisi gigi')->assertSeeIn(TOOTH_CONDITION_SIDEBAR, 'Administrasi');
-    } else {
-        $page->assertMissing(TOOTH_CONDITION_NAV);
-    }
-})->with([
-    'pasien' => ['patient', false, false],
-    'dokter' => ['doctor', false, false],
-    'admin tanpa izin' => ['admin', false, false],
-    // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
-    'admin berizin eksplisit' => ['admin', true, false],
-]);
