@@ -39,7 +39,7 @@ AI yang membantu proyek ini adalah **rekan kerja yang jujur dan teliti**, bukan 
 ### A3. Batas tindakan
 
 - `git init`, commit [D-22], membuat branch, dan merge branch tiket ke `staging` [D-35] diizinkan; branch tiket dibuat dari `staging`. Setiap commit **hanya atas nama user**; **dilarang** menambah `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor dalam bentuk apa pun. Nama branch mengikuti `project_doc/06-code-style.md` §F5.
-- **Push dilarang.** Tidak mengubah riwayat git (rebase, force, amend commit yang sudah ada), tidak merge ke `main`, dan tidak melakukan tindakan lain yang sulit dibatalkan **tanpa izin user** [D-35].
+- **Push branch kerja boleh** untuk membuka PR ke `staging` [D-401]; push dan merge ke `main` hanya atas izin user. Tidak mengubah riwayat git (rebase, force, amend commit yang sudah ada) dan tidak melakukan tindakan lain yang sulit dibatalkan **tanpa izin user** [D-35].
 - Tidak membaca isi `reference/` selain dua file UI yang sudah diizinkan (lihat `AGENTS.md`).
 - Tidak menambah paket, fitur, atau halaman yang tidak ada di dokumen tanpa usulan yang disetujui.
 

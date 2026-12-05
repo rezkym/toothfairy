@@ -1,6 +1,10 @@
 name: tests
 
-# Menjalankan pemeriksaan F2 penuh (project_doc/06-code-style.md §F2) [D-397].
+# Menjalankan pemeriksaan F2 penuh (project_doc/06-code-style.md §F2) [D-397],
+# dipecah menjadi beberapa job yang berjalan bersamaan [D-403]: `cek` (gaya, tipe,
+# Vitest, WhatsApp), `php` (Unit, Feature, Concurrency), `browser` (test Browser
+# dibagi 3 shard, tiap shard satu runner), dan `ci` (satu nama status tetap).
+# Suite penuh hanya dijalankan di sini, tidak di laptop [D-401].
 # Urutan dan alasan tiap langkah: project_doc/02-trd.md §4 "CI GitHub Actions".
 
 on:
@@ -19,9 +23,98 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ci:
+  # Pemeriksaan kode: tanpa MySQL. PHPStan hanya menganalisis kode (phpstan.neon
+  # tanpa path migrasi), Vitest dan test WhatsApp tidak memakai database, dan
+  # build/Wayfinder tidak membuka koneksi [VERIFIKASI: terbukti saat run].
+  cek:
+    name: Pemeriksaan kode
     runs-on: ubuntu-latest
-    # Batas awal; waktu jalan sebenarnya dicatat setelah CI pertama (TRD §4).
+    timeout-minutes: 45
+
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pasang PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          # Sama dengan image staging (docker/staging/app.Dockerfile).
+          extensions: pdo_mysql, intl, zip, gd, bcmath, exif, pcntl, sockets
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=1G
+
+      - name: Pasang Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            whatsapp-service/package-lock.json
+
+      - name: Pasang paket Composer
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Pasang paket npm aplikasi
+        run: npm ci
+
+      # Harus sebelum `npm run check`: lint tipe-aware di `npm run check` ikut
+      # memeriksa whatsapp-service/**/*.ts dan memberi peringatan (exit 1) bila
+      # folder node_modules service belum ada. --ignore-scripts mengikuti
+      # whatsapp-service/Dockerfile; .npmrc root tidak berlaku di folder itu.
+      - name: Pasang paket npm service WhatsApp
+        run: npm --prefix whatsapp-service ci --ignore-scripts
+
+      - name: Siapkan .env dan kunci aplikasi
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Cek gaya PHP (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Analisis statis PHP (PHPStan)
+        run: vendor/bin/phpstan analyse --memory-limit=1G
+
+      # Build membuat berkas Wayfinder (resources/js/routes dan sejenisnya) yang
+      # di-gitignore dan dibutuhkan `npm run check` dan `types:check`. Build juga
+      # menghasilkan manifest Vite yang dibutuhkan test yang merender halaman
+      # (Feature dan Browser), jadi Pest dijalankan sesudah langkah ini.
+      - name: Build aset
+        run: npm run build
+
+      - name: Cek format dan lint JS
+        run: npm run check
+
+      - name: Cek tipe TypeScript
+        run: npm run types:check
+
+      # `vp test` menyalakan server Vite, dan laravel-vite-plugin menolaknya bila
+      # env CI ada (ensureCommandShouldRunInEnvironment di
+      # node_modules/laravel-vite-plugin/dist/index.js) kecuali
+      # LARAVEL_BYPASS_ENV_CHECK=1. Server ini hanya dipakai Vitest, bukan server
+      # HMR untuk pengguna, jadi pengecualian cukup di langkah ini saja.
+      - name: Test komponen React (Vitest)
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: '1'
+        run: npm run test
+
+      - name: Cek tipe service WhatsApp
+        run: npm --prefix whatsapp-service run typecheck
+
+      - name: Test service WhatsApp
+        run: npm --prefix whatsapp-service test
+
+  # Unit + Feature (paralel) lalu Concurrency (serial). Data junit run
+  # 47496406665: Unit+Feature = 617 dtk jumlah waktu per test; dibagi 4 proses
+  # ±2,6 menit, jadi satu job cukup [D-403].
+  php:
+    name: Unit, Feature, Concurrency
+    runs-on: ubuntu-latest
     timeout-minutes: 45
 
     services:
@@ -78,20 +171,12 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            whatsapp-service/package-lock.json
 
       - name: Pasang paket Composer
         run: composer install --no-interaction --prefer-dist
 
       - name: Pasang paket npm aplikasi
         run: npm ci
-
-      # Harus sebelum `npm run check`: lint tipe-aware di `npm run check` ikut
-      # memeriksa whatsapp-service/**/*.ts dan memberi peringatan (exit 1) bila
-      # folder node_modules service belum ada. --ignore-scripts mengikuti
-      # whatsapp-service/Dockerfile; .npmrc root tidak berlaku di folder itu.
-      - name: Pasang paket npm service WhatsApp
-        run: npm --prefix whatsapp-service ci --ignore-scripts
 
       - name: Siapkan .env dan kunci aplikasi
         run: |
@@ -109,34 +194,155 @@ jobs:
           mysql -h 127.0.0.1 -P 3306 -u root
           -e "ALTER DATABASE toothfairy_poli_gigi_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
-      - name: Cek gaya PHP (Pint)
-        run: vendor/bin/pint --test
-
-      - name: Analisis statis PHP (PHPStan)
-        run: vendor/bin/phpstan analyse --memory-limit=1G
-
-      # Sebelum check dan types: build membuat berkas Wayfinder (resources/js/routes
-      # dan sejenisnya) yang di-gitignore dan dibutuhkan keduanya. Build juga
-      # menghasilkan manifest Vite yang dibutuhkan test Browser, jadi Pest
-      # dijalankan sesudah langkah JS (urutan §F2 menaruh Pest lebih dulu).
+      # Build membuat berkas Wayfinder (resources/js/routes dan sejenisnya) yang
+      # di-gitignore dan dibutuhkan `npm run check` dan `types:check`. Build juga
+      # menghasilkan manifest Vite yang dibutuhkan test yang merender halaman
+      # (Feature dan Browser), jadi Pest dijalankan sesudah langkah ini.
       - name: Build aset
         run: npm run build
 
-      - name: Cek format dan lint JS
-        run: npm run check
+      # Paralel membuat database toothfairy_poli_gigi_testing_test_N, jadi akun
+      # root dipakai. Runner publik ubuntu-latest punya 4 vCPU dan 16 GB; 4 proses
+      # = jumlah vCPU.
+      - name: Test Unit dan Feature (paralel)
+        run: >-
+          php artisan test --parallel --processes=4 --testsuite=Unit,Feature
+          --log-junit storage/logs/junit-pest.xml
 
-      - name: Cek tipe TypeScript
-        run: npm run types:check
+      # Tidak boleh paralel: test Concurrency mengharuskan nama database persis
+      # toothfairy_poli_gigi_testing (D-110).
+      - name: Test Concurrency (serial)
+        run: >-
+          php artisan test --testsuite=Concurrency
+          --log-junit storage/logs/junit-concurrency.xml
 
-      # `vp test` menyalakan server Vite, dan laravel-vite-plugin menolaknya bila
-      # env CI ada (ensureCommandShouldRunInEnvironment di
-      # node_modules/laravel-vite-plugin/dist/index.js) kecuali
-      # LARAVEL_BYPASS_ENV_CHECK=1. Server ini hanya dipakai Vitest, bukan server
-      # HMR untuk pengguna, jadi pengecualian cukup di langkah ini saja.
-      - name: Test komponen React (Vitest)
+      # Data waktu per test dari runner GitHub (bukan dari laptop) [D-400]. Pest
+      # paralel menggabungkan junit semua prosesnya menjadi satu (Pest
+      # Plugins/Parallel/Paratest/WrapperRunner.php, generateLogs); Concurrency
+      # berjalan serial dan menulis berkasnya sendiri. Nama memuat nama job agar
+      # tidak bentrok dengan artifact job lain [D-403].
+      # Unduh: gh run download <id> -n pest-junit-php-<id>-<attempt>.
+      - name: Simpan laporan junit waktu per test
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pest-junit-php-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            storage/logs/junit-pest.xml
+            storage/logs/junit-concurrency.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Test Browser dibagi 3 shard dengan `--shard=i/3` [D-403]: tiap shard satu job
+  # dengan runner 4 vCPU sendiri dan MySQL sendiri. Pest membagi per berkas test
+  # (kelas), bergilir menurut urutan daftar, dan bisa digabung dengan --parallel
+  # (plugin Shard berjalan sebelum Parallel) bila dijalankan lewat vendor/bin/pest
+  # langsung, BUKAN lewat `php artisan test`: artisan menambah
+  # --runner=\Illuminate\Testing\ParallelRunner (opsi paratest) dan Shard.php
+  # meneruskannya ke proses anak `--list-tests` (Shard.php:191-209) yang memakai Pest
+  # biasa dan menolaknya ("Unknown option --runner"; run 47499183339). Database
+  # per proses (..._test_N) tetap disiapkan Laravel lewat Pest Parallel/Handlers/
+  # Laravel.php. Angka dari junit run 47496406665:
+  # Browser = 2.767 dtk jumlah waktu per test (923 kasus, 92 berkas). Pembagian
+  # bergilir yang sebenarnya (dari `--list-tests`): shard 1/2/3 = 336/302/285
+  # kasus, ±980/809/978 dtk; dibagi P=4 proses ±245/202/245 dtk (±3,4-4,1 menit
+  # test, di luar persiapan job). N=2 jadi ±5,3-6,2 menit (melewati target
+  # ±5 menit), jadi N=3. P=4 = jumlah vCPU runner, satu Chromium per proses.
+  # Mengubah jumlah shard: ubah matrix.shard, angka "/3" di `name` dan di perintah.
+  browser:
+    name: Browser ${{ matrix.shard }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      # Semua shard harus melapor walau satu gagal.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    services:
+      mysql:
+        image: mysql:8.4
         env:
-          LARAVEL_BYPASS_ENV_CHECK: '1'
-        run: npm run test
+          # Password uji ini BUKAN rahasia: hanya untuk container MySQL sementara
+          # di dalam run ini (tidak terbuka ke luar runner). Nilai yang sama ada
+          # di DB_PASSWORD pada env job di bawah.
+          MYSQL_ROOT_PASSWORD: toothfairy-ci-test
+          MYSQL_DATABASE: toothfairy_poli_gigi_testing
+        ports:
+          - 3306:3306
+        # `mysqladmin ping` tetap berstatus 0 selama server hidup, termasuk saat
+        # akses ditolak, jadi tidak perlu menaruh password di opsi.
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      # Variabel environment mengalahkan .env: repository dotenv Laravel dibuat
+      # immutable (Illuminate\Support\Env::getRepository), jadi nilai DB di sini
+      # dipakai tanpa mengubah .env. phpunit.xml hanya mengisi DB_CONNECTION dan
+      # DB_DATABASE (<env> tanpa force, jadi tidak mengalahkan variabel yang sudah
+      # ada): jangan set DB_CONNECTION/DB_DATABASE di env job. Proses anak test
+      # Concurrency mewarisi variabel ini.
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USERNAME: root
+      DB_PASSWORD: toothfairy-ci-test
+
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pasang PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          # Sama dengan image staging (docker/staging/app.Dockerfile).
+          extensions: pdo_mysql, intl, zip, gd, bcmath, exif, pcntl, sockets
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=1G
+
+      - name: Pasang Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+
+      - name: Pasang paket Composer
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Pasang paket npm aplikasi
+        run: npm ci
+
+      - name: Siapkan .env dan kunci aplikasi
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Samakan dengan docker/mysql/init/01-create-testing-database.sql.
+      # Service container GitHub tidak bisa menerima argumen server
+      # (--character-set-server), jadi DATABASE diubah di sini. Kolom tabel sudah
+      # utf8mb4_unicode_ci dari config/database.php.
+      - name: Samakan collation database uji
+        env:
+          MYSQL_PWD: toothfairy-ci-test
+        run: >-
+          mysql -h 127.0.0.1 -P 3306 -u root
+          -e "ALTER DATABASE toothfairy_poli_gigi_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+
+      # Build membuat berkas Wayfinder (resources/js/routes dan sejenisnya) yang
+      # di-gitignore dan dibutuhkan `npm run check` dan `types:check`. Build juga
+      # menghasilkan manifest Vite yang dibutuhkan test yang merender halaman
+      # (Feature dan Browser), jadi Pest dijalankan sesudah langkah ini.
+      - name: Build aset
+        run: npm run build
 
       # .npmrc berisi ignore-scripts=true, jadi `npm ci` tidak mengunduh browser.
       # Pest Browser memakai Chromium secara bawaan (BrowserType::CHROME).
@@ -156,42 +362,22 @@ jobs:
           echo "Jumlah font DejaVu: $(fc-list | grep -ci dejavu || true)"
           fc-list : family | sort -u | head -n 30 || true
 
-      # Paralel membuat database toothfairy_poli_gigi_testing_test_N, jadi akun
-      # root dipakai. Runner publik ubuntu-latest punya 4 vCPU dan 16 GB; 4 proses
-      # = jumlah vCPU, tiap proses menjalankan satu Chromium.
-      - name: Test Unit, Feature, dan Browser (paralel)
+      - name: Test Browser (shard ${{ matrix.shard }}/3, paralel)
         run: >-
-          php artisan test --parallel --processes=4 --testsuite=Unit,Feature,Browser
+          vendor/bin/pest --parallel --processes=4 --testsuite=Browser
+          --shard=${{ matrix.shard }}/3
           --log-junit storage/logs/junit-pest.xml
 
-      # Tidak boleh paralel: test Concurrency mengharuskan nama database persis
-      # toothfairy_poli_gigi_testing (D-110).
-      - name: Test Concurrency (serial)
-        run: >-
-          php artisan test --testsuite=Concurrency
-          --log-junit storage/logs/junit-concurrency.xml
-
-      - name: Cek tipe service WhatsApp
-        run: npm --prefix whatsapp-service run typecheck
-
-      - name: Test service WhatsApp
-        run: npm --prefix whatsapp-service test
-
-      # Data waktu per test dari runner GitHub (bukan dari laptop) untuk perampingan
-      # suite [D-400]: membagi test Browser ke beberapa job dan memilih test Browser
-      # yang bisa turun ke Feature/Vitest. `if: always()` agar laporan ada pada run
-      # yang lulus maupun gagal. Dua berkas: Pest paralel menggabungkan junit semua
-      # prosesnya menjadi satu (Pest Plugins/Parallel/Paratest/WrapperRunner.php,
-      # generateLogs); Concurrency berjalan serial dan menulis berkasnya sendiri.
-      # Unduh: gh run download <id> -n pest-junit-<id>-<attempt>.
+      # Waktu per test dari runner GitHub [D-400]; `if: always()` agar laporan
+      # ada pada run yang lulus maupun gagal.
+      # Unduh: gh run download <id> -n pest-junit-browser-<shard>-<id>-<attempt>.
       - name: Simpan laporan junit waktu per test
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pest-junit-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pest-junit-browser-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             storage/logs/junit-pest.xml
-            storage/logs/junit-concurrency.xml
           if-no-files-found: warn
           retention-days: 14
 
@@ -207,7 +393,29 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-screenshots-${{ github.run_id }}-${{ github.run_attempt }}
+          name: browser-screenshots-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: tests/Browser/Screenshots/
           if-no-files-found: ignore
           retention-days: 14
+
+  # Satu nama status tetap untuk proteksi branch di kemudian hari [D-403]: job
+  # lain boleh diubah nama atau jumlahnya (shard) tanpa mengubah aturan proteksi.
+  # `if: always()` agar tetap jalan dan melapor merah bila job lain gagal atau
+  # dibatalkan; tanpa itu job ini ikut dilewati (skipped), dan status skipped
+  # dianggap lolos oleh proteksi branch GitHub.
+  ci:
+    name: ci
+    if: always()
+    needs: [cek, php, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Periksa hasil semua job
+        env:
+          HASIL: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Hasil job: $HASIL"
+          case " $HASIL " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac

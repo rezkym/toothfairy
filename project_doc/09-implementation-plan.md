@@ -12,7 +12,7 @@
 2. Cek `10-decision-log.md`: usulan berstatus **Diusulkan** yang menyentuh tiket ini harus disetujui user dulu; bila belum, tanyakan.
 3. **TDD wajib [D-36]:** tulis test **lebih dulu**, jalankan dan pastikan **merah**, baru implementasi sampai hijau, lalu rapikan. Test ditulis di tiket yang membuat fiturnya — tidak ada test yang dijadwalkan di tiket sebelum fiturnya dibuat. Harapan test (nilai, status, pesan, akses) diturunkan dari PRD, acceptance criteria, TC, dan dokumen ini, **bukan** dari perilaku kode yang sudah ditulis. Dilarang mengubah harapan test agar cocok dengan kode; bila kode berbeda dari dokumen, kode yang diperbaiki; bila dokumen yang keliru atau tidak jelas, berhenti dan lapor user. File test TC: `08-testing.md` §4; aturan lengkap: `08-testing.md` §0.
 4. Implementasi mengikuti `06-code-style.md`; nama dari `11-glossary.md`; schema dari `05-backend-schema.md`. Tiket yang membuat/mengubah halaman mengikuti `DESIGN.md` + `design/06-screens.md` (halaman terkait) dan hanya memakai token `design/02`.
-5. Jalankan seluruh pemeriksaan `06-code-style.md` F2. Semua harus hijau.
+5. Jalankan pemeriksaan lokal ringan `06-code-style.md` F2 (di Mac hanya test yang berkaitan dengan perubahan; suite penuh hanya di GitHub Actions) [D-401], push branch kerja, buka PR ke `staging`, dan tunggu CI hijau. Semua harus hijau.
 6. Perbarui dokumen bila kontrak berubah (schema, route, enum).
 7. Laporkan ke user: apa yang dibuat, hasil test, usulan/penyimpangan (bila ada). **Tidak ada improve diam-diam.**
 8. Definition of Done per tiket = PRD §19.1.

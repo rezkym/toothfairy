@@ -10,6 +10,9 @@
 | Penyelarasan | 30 Nov 2026 — integrasi Data Table: harapan paginasi, cari, jumlah daftar, pemilih tanggal, dan ukuran baris mengikuti D-285..D-299 (§3b; rincian per test di `microtask/jalur/integrasi-dt-catatan.md`) |
 | Penyelarasan | 30 Nov 2026 — paginasi pindah ke bawah tabel dengan pola bawaan shadcn: harapan letak dan bentuk paginasi mengikuti D-304 (§3c) |
 | Penyelarasan | 4 Des 2026 — enam saran tampilan cek visual: harapan kelas S1/S4/S6 dan urutan S5 tertulis di §3k; satu harapan lama berubah (`px-2` → `px-3`, kalender asisten) [D-392] |
+| Penyelarasan | 5 Des 2026 — §6: test ringan di Mac, suite penuh hanya di GitHub, angka waktu terukur dari CI [D-401] |
+| Penyelarasan | 5 Des 2026 — §0 baris jenis test per pekerjaan dan §3 D-111 butir 1: isi halaman diuji Vitest + Feature, Browser hanya alur/tata letak/fokus/integrasi [D-402] |
+| Penyelarasan | 5 Des 2026 — §6 "CI GitHub Actions": CI dipecah menjadi job `cek`, `php`, `browser` (3 shard) dan `ci` [D-403] |
 
 ## 0. Alur TDD (wajib) [D-36]
 
@@ -26,7 +29,7 @@ Aturan:
 - **Dilarang** mengubah harapan test (nilai, status, pesan, akses) agar cocok dengan kode. Bila test gagal: perbaiki kodenya. Bila spesifikasinya keliru, tidak jelas, atau bertentangan: berhenti dan lapor user; test baru diubah setelah dokumen diperbarui.
 - Dilarang menyalin output kode yang sedang berjalan menjadi nilai harapan (snapshot dari perilaku kode) tanpa dicocokkan dengan dokumen.
 - Test yang lulus sebelum kode fiturnya ditulis = test yang tidak menguji apa-apa → perbaiki test-nya.
-- Jenis test merah per jenis pekerjaan: **migration** → test skema dari tabel `05-backend-schema.md`; **backend** → Feature test (HTTP/Action/Policy); **komponen/hook React** → Vitest + React Testing Library [D-37]; **halaman** → Browser test isi baris `design/06` + Feature `assertInertia` untuk props.
+- Jenis test merah per jenis pekerjaan: **migration** → test skema dari tabel `05-backend-schema.md`; **backend** → Feature test (HTTP/Action/Policy); **komponen/hook React** → Vitest + React Testing Library [D-37]; **halaman** [diganti D-402, 5 Des 2026; semula "Browser test isi baris `design/06` + Feature `assertInertia` untuk props"] → isi halaman (teks, judul, kolom, kalimat kosong, badge, atribut) dibuktikan **Vitest halaman** (halaman dirender dengan props) + **Feature `assertInertia`** untuk props; **Browser hanya** untuk alur kritis ujung-ke-ujung, tata letak/ukuran/warna terhitung (390/768/1440, tanpa gulir samping), keyboard/fokus, dan integrasi yang tidak bisa dibuktikan Feature atau Vitest. Test yang sama tidak ditulis di dua lapisan (§3 "Agar test tidak membengkak" butir 1 dan 5).
 - **Tidak ada pengecualian TDD** [D-37]: komponen dasar tanpa halaman pemakai (mis. `ui/badge` tone, `date-strip`, `usePolling`) diuji lebih dulu dengan Vitest.
 - Langkah persiapan alat (memasang paket, konfigurasi) bukan kode fitur dan boleh mendahului test.
 
@@ -205,6 +208,8 @@ it('BOOK-04: menolak pendaftaran ketika kuota sesi sudah penuh', function () {
 Latar: evaluasi menemukan biaya tetap ±0,29 dtk per test Feature dan 64% kasus berasal dari dataset yang disalin antarfile. Aturan:
 
 1. **Browser hanya untuk** alur ujung-ke-ujung, tampilan terhitung (ukuran, warna, scroll), keyboard/fokus, dan integrasi yang tidak bisa dibuktikan oleh Feature atau Vitest. Hal yang cukup dibuktikan Feature (status, data, otorisasi) atau Vitest (komponen) tidak diulang di Browser.
+
+   **Dipertegas D-402 (5 Des 2026), tidak dilonggarkan:** *isi* halaman (teks, judul, kolom, kalimat kosong, badge, atribut) **bukan** alasan menulis Browser test; itu dibuktikan Vitest halaman + Feature `assertInertia` (props). Baris `design/06` yang berupa isi halaman diuji di dua tempat itu, bukan di Browser. Browser hanya untuk empat hal di atas. Pertentangan lama antara kalimat "halaman → Browser test isi baris `design/06`" di §0 dan butir ini (audit `storage/logs/orca/browser-audit/LAPORAN-{1,2,3}.md`: dari 854 `it()` Browser, 186 duplikat, 142 salah lapisan, 211 terlalu panjang, 74 rawan kadang gagal) diselesaikan dengan menyamakan §0 ke butir ini. Berlaku untuk test **baru** dan test yang **disentuh**; memangkas atau memindahkan test Browser yang sudah ada adalah pekerjaan terpisah (tiket sendiri; "Bila ragu apakah sebuah test boleh digabung atau dihapus: anggap wajib dipertahankan" tetap berlaku).
 2. **Pemeriksaan 390/768/1440 per halaman memakai pola K1:** satu `it()` (tanpa dataset lebar), halaman/fixture dibuat sekali, tiap lebar berurutan `resize(lebar, tinggi)` + `refresh()` lalu seluruh assertion, setiap `expect` menyebut lebar di pesan (`"lebar {$width}"`). State yang terbawa antarlebar (data DB, limiter, dialog/sheet, galat form) dikembalikan atau halaman dibuka ulang. Contoh: `tests/Browser/ResponsiveLayoutTest.php`, `ButtonOutlineTest.php`.
 3. **Daftar nilai yang disebut dokumen satu per satu** (token warna, nomor gigi, role) boleh berupa dataset di **Unit** (murah). Di **Browser** diperiksa dalam satu kunjungan: kumpulkan selisih per nama lalu satu `expect(...)->toBe([])` (contoh: `DesignTokenTest`, 38 token warna sejak tema D-252).
 4. **Gerbang lintas modul** (password sementara, consent, tamu, role/scope) cukup satu kasus per endpoint; matriks lengkapnya di satu file utama: password sementara `Feature/Auth/TemporaryPasswordGateTest.php`, consent `Feature/Consents/ConsentTextVersionTest.php`, role/scope `Feature/Access/IdorTest.php`, `PracticeScopeTest.php`, dan `DoctorWithoutAssistantTest.php`. Kasus tamu tidak punya file utama (satu per endpoint di modulnya).
@@ -3397,17 +3402,23 @@ Tambahan D-400 (5 Des 2026): perintah Pest paralel dan Concurrency di workflow d
 
 ## 6. Menjalankan test
 
+**Dua tempat [D-401, keputusan user 5 Des 2026]:** di Mac hanya test yang berkaitan dengan perubahan, **suite penuh hanya di GitHub Actions**. Alasan terukur (junit run GitHub `47496406665`, jumlah waktu per test, bukan waktu dinding): Browser 923 kasus = 2.767 dtk (±82%, ±46 menit), Feature 5.204 kasus = 613 dtk (±18%), Unit 342 kasus = 4 dtk (±0%); langkah Pest paralel 4 proses di runner ±14,7 menit (07:59:38 → 08:14:21) dan seluruh job ±20 menit (07:54:50 → 08:14:48). Angka ini menggantikan "±1 menit" (D-110, 8 proses, saat suite masih ±1.900 kasus) dan "±3,5 menit" (serial) yang ada di versi sebelumnya; keduanya sudah tidak berlaku untuk suite 6.469 kasus.
+
+Di Mac (ringan; serial atau paling banyak `--processes=2`):
+
 ```bash
 docker compose up -d                                          # pastikan MySQL healthy
-php artisan test --parallel --testsuite=Unit,Feature,Browser  # Unit + Feature + Browser, paralel (±1 menit) [D-110]
-php artisan test --testsuite=Concurrency                      # Concurrency SERIAL, terpisah (berbagi DB testing)
-php artisan test                                              # semua serial (±3,5 menit); untuk debug
-php artisan test --testsuite=Unit
-php artisan test tests/Feature/Appointments
-./vendor/bin/pest tests/Browser                               # browser test serial (butuh Playwright); --headed/--debug hanya serial
-npm run test                                                  # Vitest komponen React [D-37] (script "test": "vp test", diverifikasi MT-T0.4-03)
-npm --prefix whatsapp-service test                            # test Node service
+php artisan test tests/Feature/Appointments                   # folder/berkas test yang ditambah atau diubah + modul terkait
+php artisan test --filter="BOOK-04"                           # atau lewat --filter
+php artisan test --testsuite=Unit                             # murah (±4 dtk di CI)
+php artisan test tests/Browser/NamaHalamanTest.php            # Browser: hanya berkas halaman yang disentuh, serial (butuh Playwright)
+php artisan test --parallel --processes=2 tests/Browser/NamaHalamanTest.php   # bila berkasnya besar; tidak lebih dari 2 proses
+php artisan test --testsuite=Concurrency                      # SERIAL, terpisah (berbagi DB testing); hanya bila menyentuh kuota/penomoran
+npm run test -- resources/js/components/ui/button.test.tsx    # Vitest berkas terkait [D-37]; [VERIFIKASI] meneruskan path lewat `npm run test --` belum dicoba (D-401: tidak ada test dijalankan di Mac)
+npm --prefix whatsapp-service test                            # test Node service, hanya bila menyentuh service
 ```
+
+**Dilarang di Mac [D-401]:** suite penuh (`php artisan test` atau `--parallel` tanpa path/filter, `--testsuite=Browser` penuh, `npm run test` penuh untuk perubahan kecil), lebih dari `--processes=2`, dan beban CPU buatan (mis. `yes > /dev/null`). Suite penuh dijalankan oleh workflow `.github/workflows/tests.yml` (lihat "CI GitHub Actions" di bawah). Perintah suite penuh yang dipakai CI: `php artisan test --parallel --processes=4 --testsuite=Unit,Feature`, `php artisan test --testsuite=Concurrency`, dan `vendor/bin/pest --parallel --processes=4 --testsuite=Browser --shard=i/3` (Pest langsung, bukan `php artisan test`: artisan menyisipkan `--runner` paratest yang ditolak proses `--list-tests` milik `--shard`, `02-trd.md` §4 [D-403]).
 
 Mode paralel membuat database `toothfairy_poli_gigi_testing_test_{1..N}` (N = jumlah inti CPU) dari akun test; izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` wajib ada (diberikan user, D-110). Database ini tertinggal dan dipakai ulang di run berikutnya; hapus dengan menambah `--drop-databases` (atau paksa buat ulang dengan `--recreate-databases`). Folder `tests/Concurrency` **tidak boleh** paralel: test-nya mengharuskan nama DB persis `toothfairy_poli_gigi_testing` dan subprosesnya memakai DB itu (`--parallel tests/Concurrency` gagal pada assertion nama DB). `--headed`, `--diff`, `--debug`, `--slow-mo` Browser tidak didukung paralel. Argumen `--todo/--retry/--notes/--issue/--pr/--flaky` membuat Pest kembali ke serial tanpa pemberitahuan. Mesin dengan RAM/inti kecil dapat memakai `--processes=N` (belum diuji di mesin lain). Bukti dan angka: `storage/logs/orca/opt/E-2.md` [D-110].
 
@@ -3415,7 +3426,7 @@ Test Browser yang gagal dengan `Timeout 5000ms exceeded` hanya saat run paralel 
 
 ### CI GitHub Actions [D-397]
 
-Workflow `.github/workflows/tests.yml` menjalankan perintah yang sama dengan blok di atas dan `06-code-style.md` §F2 pada `ubuntu-latest` dengan service `mysql:8.4` (urutan, versi, dan alasan: `02-trd.md` §4 "CI GitHub Actions"). Pest paralel memakai `--processes=4` (runner 4 vCPU); Concurrency tetap serial dan terpisah (D-110). Browser butuh `npx playwright install --with-deps chromium` karena `.npmrc` `ignore-scripts=true` mencegah unduhan otomatis. Test Browser yang `Timeout 5000ms exceeded` hanya saat paralel diperlakukan seperti aturan di atas: diulang serial dan dilaporkan apa adanya; jangan menghapus atau melewati test agar CI hijau. Langkah "Catat huruf di runner" [D-398] (setelah pemasangan Chromium) hanya mencatat `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu, dan daftar keluarga huruf; langkah itu diagnostik, bukan pemeriksaan, dan tidak boleh menggagalkan job.
+Workflow `.github/workflows/tests.yml` menjalankan suite penuh [D-401] pada `ubuntu-latest` dengan service `mysql:8.4`, dibagi menjadi job `cek`, `php`, `browser` (3 shard `--shard=i/3`), dan `ci` [D-403] (struktur, alasan angka, dan nama artifact: `02-trd.md` §4 "CI GitHub Actions"). Pest paralel memakai `--processes=4` (runner 4 vCPU) di tiap job; Concurrency tetap serial dan terpisah (D-110). Batas waktu test tidak dinaikkan dan tidak ada retry otomatis. Artifact junit per job: `pest-junit-php-…` dan `pest-junit-browser-<shard>-…`; tangkapan layar `browser-screenshots-<shard>-…`. Browser butuh `npx playwright install --with-deps chromium` karena `.npmrc` `ignore-scripts=true` mencegah unduhan otomatis. Test Browser yang `Timeout 5000ms exceeded` hanya saat paralel diperlakukan seperti aturan di atas: diulang serial dan dilaporkan apa adanya; jangan menghapus atau melewati test agar CI hijau. Langkah "Catat huruf di runner" [D-398] (setelah pemasangan Chromium) hanya mencatat `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu, dan daftar keluarga huruf; langkah itu diagnostik, bukan pemeriksaan, dan tidak boleh menggagalkan job.
 
 Nama testsuite `Concurrency` dan `Browser` ditambahkan ke `phpunit.xml` saat tahap M0.
 
