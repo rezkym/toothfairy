@@ -43,6 +43,7 @@ function Alert({
   return (
     <div
       data-slot="alert"
+      data-variant={resolvedVariant}
       // Hanya danger yang diumumkan segera (design/04 §4).
       role={resolvedVariant === "danger" ? "alert" : "status"}
       className={cn(alertVariants({ variant: resolvedVariant }), className)}

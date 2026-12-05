@@ -49,15 +49,18 @@ function PaginationLink({
   size = "icon",
   ...props
 }: PaginationLinkProps) {
+  const variant = isActive ? "outline" : "ghost"
+
   return (
     <button
       type="button"
       aria-current={isActive ? "page" : undefined}
       data-slot="pagination-link"
+      data-variant={variant}
       data-active={isActive}
       className={cn(
         buttonVariants({
-          variant: isActive ? "outline" : "ghost",
+          variant,
           size,
         }),
         "tabular-nums",
