@@ -52,9 +52,8 @@ describe('RescheduleConfirmDialog (design/05 §6, design/04 §8.1, D-143 butir 6
         const confirm = screen.getByRole('button', { name: 'Ubah jadwal' });
 
         expect(document.activeElement).toBe(back);
-        expect(back.getAttribute('class')).toContain('border-input');
-        expect(confirm.getAttribute('class')).toContain('bg-primary');
-        expect(confirm.getAttribute('class')).not.toContain('bg-destructive');
+        expect(back.getAttribute('data-variant')).toBe('outline');
+        expect(confirm.getAttribute('data-variant')).toBe('default');
         expect(back.getAttribute('data-test')).toBe('reschedule-confirm-back');
         expect(confirm.getAttribute('data-test')).toBe(
             'reschedule-confirm-submit',

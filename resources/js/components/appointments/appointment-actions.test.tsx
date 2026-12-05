@@ -60,9 +60,8 @@ describe('AppointmentActions (design/06 §3, D-138, D-140)', () => {
         const button = screen.getByRole('button', {
             name: 'Batalkan pendaftaran',
         });
-        expect(button.className).toContain('border-input');
+        expect(button.getAttribute('data-variant')).toBe('outline');
         expect(button.className).toContain('text-danger-foreground');
-        expect(button.className).not.toContain('bg-destructive');
         expect(button.getAttribute('data-test')).toBe(
             'cancel-appointment-button',
         );
@@ -165,8 +164,7 @@ describe('AppointmentActions (design/06 §3, D-138, D-140)', () => {
         expect(link.getAttribute('data-test')).toBe(
             'reschedule-appointment-link',
         );
-        expect(link.className).toContain('bg-primary');
-        expect(link.className).not.toContain('border-input');
+        expect(link.getAttribute('data-variant')).toBe('default');
         expect(
             link.compareDocumentPosition(cancel) &
                 Node.DOCUMENT_POSITION_FOLLOWING,

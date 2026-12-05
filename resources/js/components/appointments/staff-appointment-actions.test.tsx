@@ -34,9 +34,8 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
             name: 'Batalkan pendaftaran',
         });
 
-        expect(button.className).toContain('border-input');
+        expect(button.getAttribute('data-variant')).toBe('outline');
         expect(button.className).toContain('text-danger-foreground');
-        expect(button.className).not.toContain('bg-destructive');
         expect(button.getAttribute('data-test')).toBe(
             'cancel-appointment-button',
         );
@@ -98,7 +97,7 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
             expect(link.getAttribute('data-test')).toBe(
                 'reschedule-appointment-link',
             );
-            expect(link.className).toContain('border-input');
+            expect(link.getAttribute('data-variant')).toBe('outline');
             expect(link.className).not.toContain('text-danger-foreground');
             expect(link.className).toContain('w-full');
             expect(link.className).toContain('md:w-auto');
@@ -127,11 +126,12 @@ describe('StaffAppointmentActions "Buka pemeriksaan" (OQ-25, D-241 butir 2)', ()
 
         expect(link.getAttribute('href')).toBe('/staff/visits/9');
         expect(link.getAttribute('data-test')).toBe('open-visit-link');
-        expect(link.className).toContain('bg-primary');
+        expect(link.getAttribute('data-variant')).toBe('default');
         expect(
-            screen.getByRole('button', { name: 'Batalkan pendaftaran' })
-                .className,
-        ).toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Batalkan pendaftaran' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
     });
 
     it('visit_url null → tanpa "Buka pemeriksaan"', () => {
@@ -174,8 +174,8 @@ describe('StaffAppointmentActions satu tombol utama (design/04 §1, OQ-25)', () 
             'Batalkan pendaftaran',
         ]);
         expect(
-            controls.filter((control) =>
-                control.className.includes('bg-primary'),
+            controls.filter(
+                (control) => control.getAttribute('data-variant') === 'default',
             ),
         ).toHaveLength(1);
     });

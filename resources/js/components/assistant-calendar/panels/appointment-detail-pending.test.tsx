@@ -147,11 +147,11 @@ describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)'
         const footer = panel.querySelector('footer') as HTMLElement;
 
         const approve = within(footer).getByRole('button', { name: 'Setujui' });
-        expect(approve.className).toContain('bg-primary-gradient');
+        expect(approve.getAttribute('data-variant')).toBe('default');
         expect(approve.className).toContain('w-full');
         expect(approve.className).toContain('h-11');
         const reject = within(footer).getByRole('button', { name: 'Tolak' });
-        expect(reject.className).toContain('border-input');
+        expect(reject.getAttribute('data-variant')).toBe('outline');
         expect(reject.className).toContain('text-danger-foreground');
 
         expect(
@@ -359,7 +359,7 @@ describe('Tombol "Pindahkan…" (D-316 (6), design/04 §17)', () => {
         const panel = await openDetail();
 
         const move = within(panel).getByRole('button', { name: 'Pindahkan…' });
-        expect(move.className).toContain('border-input');
+        expect(move.getAttribute('data-variant')).toBe('outline');
         fireEvent.click(move);
         expect(onMoveRequest).toHaveBeenCalledWith(12, move);
     });

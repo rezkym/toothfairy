@@ -77,7 +77,7 @@ describe('TemporaryAccountNotice (07 §2.1 butir 5, D-145 AUTH19-B)', () => {
         ) as HTMLElement;
         expect(alert).not.toBeNull();
         expect(alert.getAttribute('data-slot')).toBe('alert');
-        expect(alert.className).toContain('bg-warning-soft');
+        expect(alert.getAttribute('data-variant')).toBe('warning');
         expect(alert.textContent).toContain(MESSAGE);
         expect(screen.getByRole('button', { name: 'Tutup' })).not.toBeNull();
     });

@@ -91,12 +91,12 @@ describe('SessionCard — state (design/05 §3.3, D-107 3c)', () => {
 
         expect(card().className).toContain('bg-muted');
         expect(badge()?.textContent).toBe('Penuh');
-        expect(badge()?.className).toContain('bg-muted');
+        expect(badge()?.getAttribute('data-tone')).toBe('neutral');
     });
 
     it.each([
-        ['closed', 'Ditutup', 'bg-muted'],
-        ['cancelled', 'Dibatalkan', 'bg-danger-soft'],
+        ['closed', 'Ditutup', 'neutral'],
+        ['cancelled', 'Dibatalkan', 'danger'],
     ])(
         'Ditutup/dibatalkan (%s): latar muted + badge label server',
         (state, label, tone) => {
@@ -113,7 +113,7 @@ describe('SessionCard — state (design/05 §3.3, D-107 3c)', () => {
 
             expect(card().className).toContain('bg-muted');
             expect(badge()?.textContent).toBe(label);
-            expect(badge()?.className).toContain(tone);
+            expect(badge()?.getAttribute('data-tone')).toBe(tone);
         },
     );
 
@@ -143,14 +143,14 @@ describe('SessionCard — state (design/05 §3.3, D-107 3c)', () => {
 
         expect(card().className).toContain('bg-muted');
         expect(badge()?.textContent).toBe('Selesai');
-        expect(badge()?.className).toContain('bg-muted');
+        expect(badge()?.getAttribute('data-tone')).toBe('neutral');
     });
 
     it('Sedang berjalan: badge brand "Sedang berjalan", tetap tersedia', () => {
         render(<SessionCard session={{ ...OPEN, is_running: true }} />);
 
         expect(badge()?.textContent).toBe('Sedang berjalan');
-        expect(badge()?.className).toContain('bg-primary-soft');
+        expect(badge()?.getAttribute('data-tone')).toBe('brand');
         expect(card().className).toContain('bg-card');
     });
 
