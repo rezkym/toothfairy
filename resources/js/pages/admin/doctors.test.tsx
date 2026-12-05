@@ -158,3 +158,32 @@ describe('admin/doctors — tombol "Tambah dokter" mengikuti can_manage_all', ()
     });
 });
 
+
+// Dipindah dari Browser (D-402): SCHED-02, D-79 — judul halaman "Dokter" dan h1 (h1 halaman hanya ≥1024px, D-46).
+describe('admin/doctors — judul dan h1', () => {
+    it('SCHED-02, D-79: judul halaman dan h1 "Dokter"', () => {
+        page.roles = ['superadmin'];
+        render(
+            <Doctors
+                doctors={{
+                    data: [DOCTOR],
+                    meta: {
+                        current_page: 1,
+                        per_page: 10,
+                        last_page: 1,
+                        from: 1,
+                        to: 1,
+                        total: 1,
+                    },
+                    links: { prev: null, next: null },
+                }}
+                filters={{ q: null }}
+                branches={[]}
+                can_manage_all
+            />,
+        );
+
+        expect(document.querySelector('title')?.textContent).toBe('Dokter');
+        expect(document.querySelector('h1')?.textContent).toBe('Dokter');
+    });
+});

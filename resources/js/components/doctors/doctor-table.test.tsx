@@ -122,6 +122,35 @@ describe('DoctorTable (D-255)', () => {
         ).toBe('—');
     });
 
+    it('SCHED-02, D-79 (dipindah dari Browser, D-402): satu chip per cabang dan jumlah asisten tampil per baris', () => {
+        renderTable({
+            doctors: singlePage([
+                doctor({ assistants_count: 1 }),
+                doctor({
+                    id: 10,
+                    name: 'Akun Dua',
+                    display_name: 'drg. Dua',
+                    branches: [],
+                    assistants_count: 0,
+                }),
+            ]),
+        });
+
+        expect(
+            document.querySelectorAll(
+                '[data-test="doctor-9-branches"] [data-slot="badge"]',
+            ).length,
+        ).toBe(2);
+        expect(
+            document.querySelector('[data-test="doctor-9-assistants"]')
+                ?.textContent,
+        ).toContain('1');
+        expect(
+            document.querySelector('[data-test="doctor-10-assistants"]')
+                ?.textContent,
+        ).toContain('0');
+    });
+
     it('menu baris Admin cabang: "Nonaktifkan di {cabang}" memanggil onPractice dengan sasaran cabang itu', () => {
         const onPractice = vi.fn();
 
