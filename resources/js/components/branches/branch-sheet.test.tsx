@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -89,5 +89,112 @@ describe('BranchSheet mode terbatas (Admin cabang, P2)', () => {
                 'Zona waktu dan status cabang hanya dapat diubah Superadmin.',
             ),
         ).toBeNull();
+    });
+});
+
+function renderAddSheet() {
+    return render(
+        <BranchSheet
+            branch={null}
+            open
+            onOpenChange={() => {}}
+            onCloseAutoFocus={() => {}}
+        />,
+    );
+}
+
+function hiddenValue(name: string): string | undefined {
+    return document.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value;
+}
+
+// Harapan dipindah dari Browser (D-402): SCHED-01, D-77 — sheet tambah: judul, label, bawaan WIB, Simpan + Kembali.
+describe('BranchSheet mode tambah (SCHED-01, D-77)', () => {
+    it('SCHED-01, D-77: sheet tambah berisi judul, label field, bawaan Asia/Jakarta, dan tombol Simpan + Kembali', () => {
+        renderAddSheet();
+
+        expect(
+            document.querySelector('[data-slot="sheet-title"]')?.textContent,
+        ).toBe('Tambah cabang');
+        expect(document.querySelector('label[for="name"]')?.textContent).toBe(
+            'Nama cabang',
+        );
+        expect(
+            document.querySelector('label[for="address"]')?.textContent,
+        ).toBe('Alamat (opsional)');
+        expect(
+            document.querySelector('label[for="timezone"]')?.textContent,
+        ).toBe('Zona waktu (opsional)');
+        expect(document.querySelector('#timezone')?.textContent).toContain(
+            'WIB — Asia/Jakarta',
+        );
+        expect(
+            document.querySelector('label[for="is_active"]')?.textContent,
+        ).toBe('Cabang aktif');
+        expect(
+            document.querySelector('#is_active')?.getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(
+            document.querySelector('[data-test="save-branch-button"]')
+                ?.textContent,
+        ).toBe('Simpan');
+        expect(
+            document.querySelector('[data-test="cancel-branch-button"]')
+                ?.textContent,
+        ).toBe('Kembali');
+        expect(
+            document.querySelector('[role="dialog"] button .sr-only')
+                ?.textContent,
+        ).toBe('Tutup');
+    });
+
+    it('SCHED-01, D-77: zona waktu dipilih dari tiga zona Indonesia dan nilai terpilih dikirim', () => {
+        renderAddSheet();
+
+        fireEvent.keyDown(document.querySelector('#timezone') as HTMLElement, {
+            key: 'Enter',
+        });
+
+        expect(
+            screen.getAllByRole('option').map((option) => option.textContent),
+        ).toEqual([
+            'WIB — Asia/Jakarta',
+            'WITA — Asia/Makassar',
+            'WIT — Asia/Jayapura',
+        ]);
+
+        fireEvent.click(screen.getByRole('option', { name: /WIT —/ }));
+
+        expect(hiddenValue('timezone')).toBe('Asia/Jayapura');
+    });
+});
+
+describe('BranchSheet mode ubah (OPS-07, D-77)', () => {
+    it('OPS-07, D-77: kotak centang Cabang aktif mengirim 0 saat dimatikan dan 1 saat dihidupkan kembali', () => {
+        renderSheet();
+        const checkbox = document.querySelector('#is_active') as HTMLElement;
+
+        expect(hiddenValue('is_active')).toBe('1');
+        fireEvent.click(checkbox);
+        expect(checkbox.getAttribute('aria-checked')).toBe('false');
+        expect(hiddenValue('is_active')).toBe('0');
+        fireEvent.click(checkbox);
+        expect(checkbox.getAttribute('aria-checked')).toBe('true');
+        expect(hiddenValue('is_active')).toBe('1');
+    });
+
+    it('OPS-07, D-77: zona waktu di luar tiga pilihan tetap tampil sebagai opsi dan dikirim apa adanya', () => {
+        render(
+            <BranchSheet
+                branch={{ ...BRANCH, timezone: 'Europe/London' }}
+                open
+                onOpenChange={() => {}}
+                onCloseAutoFocus={() => {}}
+            />,
+        );
+
+        expect(document.querySelector('#timezone')?.textContent).toContain(
+            'Europe/London',
+        );
+        expect(hiddenValue('timezone')).toBe('Europe/London');
     });
 });
