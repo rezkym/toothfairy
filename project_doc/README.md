@@ -77,6 +77,7 @@ File di root repo:
 | 2026-12-05 | Test ringan di laptop, suite penuh hanya di GitHub [D-401]: `AGENTS.md` §3/§4, `SOUL.md` A3, `06` §F2/§F5, `08` §6 (angka terukur CI), `09` §0 butir 5; push branch kerja diizinkan, alur PR → CI hijau → merge `--no-ff` ke `staging` oleh orchestrator. |
 | 2026-12-05 | Lapisan test halaman [D-402]: `08` §0 (baris jenis test per pekerjaan) dan §3 D-111 butir 1 — isi halaman diuji Vitest halaman + Feature `assertInertia`; Browser hanya alur kritis, tata letak terhitung, keyboard/fokus, integrasi. Tidak ada test diubah. |
 | 2026-12-05 | CI dipecah [D-403]: `.github/workflows/tests.yml` menjadi job `cek`, `php`, `browser` (3 shard `--shard=i/3`, `--processes=4`) dan `ci` penutup; artifact junit/tangkapan layar per job; `02` §4 "CI GitHub Actions" dan `08` §6 diselaraskan. |
+| 2026-12-05 | Tanda jenis komponen kit [D-404]: `data-variant` pada `Button`, `Alert`, `PaginationLink`; `data-tone`/`data-variant` pada `Badge`; test Vitest dan Browser membaca tanda itu, bukan kelas warna; `06` §C6/§E, `08` §3 dan §3a butir 6, OQ-110 (RT-S1) diperbarui. |
 
 ## Infrastruktur lokal yang sudah ada
 
