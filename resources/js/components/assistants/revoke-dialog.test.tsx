@@ -105,6 +105,8 @@ describe('RevokeDialog (D-86, D-87, design/04 §8.1)', () => {
         expect(del).toHaveBeenCalledTimes(1);
         expect(del.mock.calls[0][0]).toBe('/staff/assistant-assignments/4');
         expect(del.mock.calls[0][1]).toMatchObject({ preserveScroll: true });
+        // Tanpa body: Inertia mengirim body DELETE lewat `options.data`; kuncinya tidak boleh ada.
+        expect(del.mock.calls[0][1]).not.toHaveProperty('data');
         expect(del.mock.calls[0]).toHaveLength(2);
 
         cleanup();
@@ -115,5 +117,6 @@ describe('RevokeDialog (D-86, D-87, design/04 §8.1)', () => {
         expect(del.mock.calls[0][0]).toBe(
             '/staff/assistant-assignments/4?tab=undangan',
         );
+        expect(del.mock.calls[0][1]).not.toHaveProperty('data');
     });
 });
