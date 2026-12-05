@@ -5,6 +5,7 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from '@testing-library/react';
 import {
     afterEach,
@@ -206,6 +207,18 @@ function pageWith(options: Parameters<typeof pageElement>[0] = {}) {
 
 function tab(name: string): HTMLElement {
     return screen.getByRole('tab', { name });
+}
+
+/** Membuka "Baris per halaman" di panel tab aktif dan memilih opsi (pola `data-table-per-page.test.tsx`). */
+function pickPerPage(option: string): void {
+    const panel = screen.getByRole('tabpanel');
+
+    fireEvent.keyDown(within(panel).getByLabelText('Baris per halaman'), {
+        key: 'Enter',
+    });
+    fireEvent.keyDown(screen.getByRole('option', { name: option }), {
+        key: 'Enter',
+    });
 }
 
 // Harapan: D-333 (user 2 Des 2026) — staff/delegations berupa dua tab bergaris (Delegasi, Permintaan) di semua lebar layar
@@ -529,6 +542,59 @@ describe.each([['doctor'], ['assistant']] as const)(
             expect(params).not.toHaveProperty(delegationsPage);
             expect(params).toHaveProperty(requestsPage, '2');
             expect(params).not.toHaveProperty('q');
+        });
+
+        // D-331, D-333 (dipindah dari `DataTableTopBarTest`, D-402): "Baris per halaman" milik tiap tab memakai kunci daftarnya
+        // sendiri dan mengembalikan daftar itu ke halaman 1; kunci daftar lain dan tab terbawa. Server menerapkan kunci itu:
+        // Feature `DelegationListPaginationTest` (D-286, D-303).
+        it('D-331, D-333: tab Delegasi — memilih Baris per halaman 20 mengirim kunci per-page Delegasi, membuang halaman Delegasi saja, dan membawa cari serta halaman Permintaan', () => {
+            const prefix = audience === 'doctor' ? '' : 'my_';
+            pageState.url = `/staff/delegations?${prefix}delegations_q=Sari&${prefix}delegations_page=2&${prefix}requests_page=3&${prefix}requests_per_page=25`;
+            pageWith();
+
+            pickPerPage('20');
+
+            expect(routerGet).toHaveBeenCalledTimes(1);
+            const [url, params, options] = routerGet.mock.calls[0];
+
+            expect(url).toBe('/staff/delegations');
+            expect(params).toEqual({
+                [`${prefix}delegations_q`]: 'Sari',
+                [`${prefix}delegations_per_page`]: '20',
+                [`${prefix}requests_page`]: '3',
+                [`${prefix}requests_per_page`]: '25',
+            });
+            expect(options).toMatchObject({
+                preserveState: true,
+                preserveScroll: true,
+            });
+        });
+
+        it('D-331, D-333: tab Permintaan — memilih Baris per halaman 20 mengirim kunci per-page Permintaan, membuang halaman Permintaan saja, membawa tab=permintaan; tab Permintaan tetap terpilih dan panelnya memuat pemilih', () => {
+            const prefix = audience === 'doctor' ? '' : 'my_';
+            pageState.url = `/staff/delegations?tab=permintaan&${prefix}requests_page=2&${prefix}delegations_page=3`;
+            pageWith();
+
+            expect(
+                tab('Permintaan, 3 menunggu').getAttribute('aria-selected'),
+            ).toBe('true');
+            expect(
+                within(
+                    screen.getByRole('tabpanel', { name: /^Permintaan/ }),
+                ).getByLabelText('Baris per halaman'),
+            ).not.toBeNull();
+
+            pickPerPage('20');
+
+            expect(routerGet).toHaveBeenCalledTimes(1);
+            const [url, params] = routerGet.mock.calls[0];
+
+            expect(url).toBe('/staff/delegations');
+            expect(params).toEqual({
+                tab: 'permintaan',
+                [`${prefix}requests_per_page`]: '20',
+                [`${prefix}delegations_page`]: '3',
+            });
         });
     },
 );

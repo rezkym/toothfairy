@@ -552,26 +552,6 @@ it('D-331, D-333: staff/delegations — tiap tab punya bar atas sendiri: "Baris 
     }
 })->with(['dokter', 'asisten']);
 
-it('D-331, D-333: staff/delegations — mengganti "Baris per halaman" kembali ke halaman 1 daftar itu (tab Delegasi di 1440) dan di 390 mempertahankan tab=permintaan', function (string $role) {
-    [$delegationsKey, $requestsKey] = topBarDelegations($role);
-    $delegationsPage = $role === 'asisten' ? 'my_delegations_page' : 'delegations_page';
-    $requestsPage = $role === 'asisten' ? 'my_requests_page' : 'requests_page';
-
-    $page = topBarPage(topBarDelegationsUrl('delegasi', "{$delegationsPage}=2"), 1440, '@delegations-tab-delegasi');
-    $page->click(DELEGATIONS_PANEL.' [data-slot="data-table-per-page"] [role="combobox"]')
-        ->click('[role="option"]:has-text("20")')
-        ->assertQueryStringHas($delegationsKey, '20')
-        ->assertQueryStringMissing($delegationsPage);
-
-    $phone = topBarPage(topBarDelegationsUrl('permintaan', "{$requestsPage}=2"), 390, '@delegations-tab-delegasi');
-    $phone->click(DELEGATIONS_PANEL.' [data-slot="data-table-per-page"] [role="combobox"]')
-        ->click('[role="option"]:has-text("20")')
-        ->assertQueryStringHas($requestsKey, '20')
-        ->assertQueryStringHas('tab', 'permintaan')
-        ->assertQueryStringMissing($requestsPage)
-        ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true');
-})->with(['dokter', 'asisten']);
-
 it('D-331, D-333, design/07 §5: staff/delegations 390px (tab Delegasi lalu Permintaan) — urutan Tab cari → "Urutkan menurut" → "Baris per halaman" → perhentian berikutnya di bawah bar atas, cincin fokus di tiap perhentian; tab bercincin fokus', function (string $role) {
     topBarDelegations($role);
 
