@@ -10,6 +10,7 @@
 | Penyelarasan | 30 Nov 2026 — integrasi Data Table: harapan paginasi, cari, jumlah daftar, pemilih tanggal, dan ukuran baris mengikuti D-285..D-299 (§3b; rincian per test di `microtask/jalur/integrasi-dt-catatan.md`) |
 | Penyelarasan | 30 Nov 2026 — paginasi pindah ke bawah tabel dengan pola bawaan shadcn: harapan letak dan bentuk paginasi mengikuti D-304 (§3c) |
 | Penyelarasan | 4 Des 2026 — enam saran tampilan cek visual: harapan kelas S1/S4/S6 dan urutan S5 tertulis di §3k; satu harapan lama berubah (`px-2` → `px-3`, kalender asisten) [D-392] |
+| Penyelarasan | 5 Des 2026 — §6: test ringan di Mac, suite penuh hanya di GitHub, angka waktu terukur dari CI [D-401] |
 
 ## 0. Alur TDD (wajib) [D-36]
 
@@ -3397,17 +3398,23 @@ Tambahan D-400 (5 Des 2026): perintah Pest paralel dan Concurrency di workflow d
 
 ## 6. Menjalankan test
 
+**Dua tempat [D-401, keputusan user 5 Des 2026]:** di Mac hanya test yang berkaitan dengan perubahan, **suite penuh hanya di GitHub Actions**. Alasan terukur (junit run GitHub `47496406665`, jumlah waktu per test, bukan waktu dinding): Browser 923 kasus = 2.767 dtk (±82%, ±46 menit), Feature 5.204 kasus = 613 dtk (±18%), Unit 342 kasus = 4 dtk (±0%); langkah Pest paralel 4 proses di runner ±14,7 menit (07:59:38 → 08:14:21) dan seluruh job ±20 menit (07:54:50 → 08:14:48). Angka ini menggantikan "±1 menit" (D-110, 8 proses, saat suite masih ±1.900 kasus) dan "±3,5 menit" (serial) yang ada di versi sebelumnya; keduanya sudah tidak berlaku untuk suite 6.469 kasus.
+
+Di Mac (ringan; serial atau paling banyak `--processes=2`):
+
 ```bash
 docker compose up -d                                          # pastikan MySQL healthy
-php artisan test --parallel --testsuite=Unit,Feature,Browser  # Unit + Feature + Browser, paralel (±1 menit) [D-110]
-php artisan test --testsuite=Concurrency                      # Concurrency SERIAL, terpisah (berbagi DB testing)
-php artisan test                                              # semua serial (±3,5 menit); untuk debug
-php artisan test --testsuite=Unit
-php artisan test tests/Feature/Appointments
-./vendor/bin/pest tests/Browser                               # browser test serial (butuh Playwright); --headed/--debug hanya serial
-npm run test                                                  # Vitest komponen React [D-37] (script "test": "vp test", diverifikasi MT-T0.4-03)
-npm --prefix whatsapp-service test                            # test Node service
+php artisan test tests/Feature/Appointments                   # folder/berkas test yang ditambah atau diubah + modul terkait
+php artisan test --filter="BOOK-04"                           # atau lewat --filter
+php artisan test --testsuite=Unit                             # murah (±4 dtk di CI)
+php artisan test tests/Browser/NamaHalamanTest.php            # Browser: hanya berkas halaman yang disentuh, serial (butuh Playwright)
+php artisan test --parallel --processes=2 tests/Browser/NamaHalamanTest.php   # bila berkasnya besar; tidak lebih dari 2 proses
+php artisan test --testsuite=Concurrency                      # SERIAL, terpisah (berbagi DB testing); hanya bila menyentuh kuota/penomoran
+npm run test -- resources/js/components/ui/button.test.tsx    # Vitest berkas terkait [D-37]; [VERIFIKASI] meneruskan path lewat `npm run test --` belum dicoba (D-401: tidak ada test dijalankan di Mac)
+npm --prefix whatsapp-service test                            # test Node service, hanya bila menyentuh service
 ```
+
+**Dilarang di Mac [D-401]:** suite penuh (`php artisan test` atau `--parallel` tanpa path/filter, `--testsuite=Browser` penuh, `npm run test` penuh untuk perubahan kecil), lebih dari `--processes=2`, dan beban CPU buatan (mis. `yes > /dev/null`). Suite penuh dijalankan oleh workflow `.github/workflows/tests.yml` (lihat "CI GitHub Actions" di bawah). Perintah suite penuh yang dipakai CI: `php artisan test --parallel --processes=4 --testsuite=Unit,Feature`, `php artisan test --testsuite=Concurrency`, dan `php artisan test --parallel --processes=4 --testsuite=Browser --shard=i/3`.
 
 Mode paralel membuat database `toothfairy_poli_gigi_testing_test_{1..N}` (N = jumlah inti CPU) dari akun test; izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` wajib ada (diberikan user, D-110). Database ini tertinggal dan dipakai ulang di run berikutnya; hapus dengan menambah `--drop-databases` (atau paksa buat ulang dengan `--recreate-databases`). Folder `tests/Concurrency` **tidak boleh** paralel: test-nya mengharuskan nama DB persis `toothfairy_poli_gigi_testing` dan subprosesnya memakai DB itu (`--parallel tests/Concurrency` gagal pada assertion nama DB). `--headed`, `--diff`, `--debug`, `--slow-mo` Browser tidak didukung paralel. Argumen `--todo/--retry/--notes/--issue/--pr/--flaky` membuat Pest kembali ke serial tanpa pemberitahuan. Mesin dengan RAM/inti kecil dapat memakai `--processes=N` (belum diuji di mesin lain). Bukti dan angka: `storage/logs/orca/opt/E-2.md` [D-110].
 

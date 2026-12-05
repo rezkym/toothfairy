@@ -497,19 +497,40 @@ const badgeToneByStatus: Record<AppointmentStatus, BadgeTone> = {
 
 ### F2. Sebelum menyatakan selesai (wajib semua lulus)
 
-Memori proses test diatur **1G** melalui `<ini name="memory_limit" value="1G"/>` di blok `<php>` pada `phpunit.xml` [D-101, keputusan user 9 Nov 2026], setelah suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser. Perintah Pest **dua** [D-110, keputusan user 10 Nov 2026; menggantikan kalimat D-101 "tetap `php artisan test` tanpa opsi tambahan"]: suite paralel, lalu Concurrency serial terpisah (test-nya memakai database `toothfairy_poli_gigi_testing` persis). Paralel butuh izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` dan membuat database `..._test_{1..N}` (cara pakai dan batasan: `08-testing.md` §6). Tidak mengubah `php.ini` global atau kode vendor.
+**Dibagi dua tempat [D-401, keputusan user 5 Des 2026]:** Mac (8 GB) menjadi panas bila menjalankan suite penuh, jadi **di Mac hanya pemeriksaan ringan yang berkaitan dengan perubahan**; **suite penuh hanya di GitHub Actions**. Data terukur dan alasan: `10-decision-log.md` D-401, `08-testing.md` §6.
+
+**1. Di Mac (lokal ringan) — wajib hijau sebelum push:**
 
 ```bash
 vendor/bin/pint --test
 vendor/bin/phpstan analyse --memory-limit=1G
-php artisan test --parallel --testsuite=Unit,Feature,Browser   # Pest, paralel
-php artisan test --testsuite=Concurrency                       # Pest Concurrency, serial terpisah
 npm run check
 npm run types:check
-npm run test                # Vitest komponen React [D-37]
+
+# Pest: hanya test yang berkaitan, serial atau paling banyak --processes=2 [D-401]
+php artisan test tests/Feature/Appointments                          # berkas/folder test yang ditambah atau diubah + modul terkait
+php artisan test --filter="BOOK-04"                                  # atau lewat --filter
+php artisan test --parallel --processes=2 tests/Browser/NamaHalamanTest.php   # Browser: hanya berkas halaman yang disentuh
+php artisan test --testsuite=Concurrency                             # hanya bila menyentuh kuota/penomoran; serial, tidak boleh --parallel (D-110)
+
+# Vitest: hanya berkas terkait [D-401]
+npm run test -- resources/js/components/ui/button.test.tsx           # [VERIFIKASI] meneruskan path lewat `npm run test --` belum dicoba di tiket D-401 (tidak ada test dijalankan di Mac)
+
 npm --prefix whatsapp-service run typecheck   # bila menyentuh service
 npm --prefix whatsapp-service test            # bila menyentuh service
 ```
+
+Larangan di Mac [D-401]: **tidak** menjalankan suite penuh (`php artisan test` tanpa path/filter, `--parallel` tanpa path, `npm run test` tanpa berkas bila perubahannya kecil), tidak melebihi `--processes=2`, dan tidak membebani CPU dengan beban buatan (mis. `yes > /dev/null`). Test yang gagal hanya di GitHub dicari akarnya (log run, artifact junit dan tangkapan layar, D-400), bukan diperlonggar.
+
+**2. Di GitHub Actions (suite penuh) — wajib hijau sebelum orchestrator merge ke `staging`:** workflow `.github/workflows/tests.yml` menjalankan semua pemeriksaan di atas ditambah suite penuh: Pint, PHPStan, build, `npm run check`, `types:check`, Vitest, typecheck + test WhatsApp (job `cek`); Unit + Feature paralel dan Concurrency serial (job `php`); Browser dibagi tiga shard (job `browser`, D-403); dan satu job penutup `ci`. Struktur dan nama artifact: `02-trd.md` §4 "CI GitHub Actions". Perintah suite penuh yang dijalankan CI (jangan dijalankan di Mac):
+
+```bash
+php artisan test --parallel --processes=4 --testsuite=Unit,Feature
+php artisan test --testsuite=Concurrency
+php artisan test --parallel --processes=4 --testsuite=Browser --shard=i/3
+```
+
+Memori proses test diatur **1G** melalui `<ini name="memory_limit" value="1G"/>` di blok `<php>` pada `phpunit.xml` [D-101, keputusan user 9 Nov 2026], setelah suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser. Perintah Pest suite penuh **dua** [D-110, keputusan user 10 Nov 2026; menggantikan kalimat D-101 "tetap `php artisan test` tanpa opsi tambahan"]: suite paralel, lalu Concurrency serial terpisah (test-nya memakai database `toothfairy_poli_gigi_testing` persis). Paralel butuh izin MySQL `toothfairy\_poli\_gigi\_testing\_test\_%` dan membuat database `..._test_{1..N}` (cara pakai dan batasan: `08-testing.md` §6). Tidak mengubah `php.ini` global atau kode vendor.
 
 ### F3. Checklist review
 
@@ -533,7 +554,7 @@ Format: `<tipe>(<modul>): <ringkasan bahasa Indonesia, kalimat perintah>` — ti
 
 ### F5. Nama branch [D-35]
 
-Membuat branch boleh; **push dilarang**.
+Membuat branch boleh; **push branch kerja boleh** [D-401]; push dan merge ke `main` hanya atas izin user.
 
 - Format: `<tipe>/<id-tiket>-<ringkasan-kebab-case>` — tipe sama dengan §F4 (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
 - Titik pada ID tiket diganti tanda hubung, huruf kecil. Contoh: `feat/t1-5-registrasi-hp` (tiket T1.5). Praktik per 16 Nov 2026: 87 branch T0–T8.4 mengikuti aturan ini; 18 branch T8.6 dan T9.1 memakai titik (mis. `docs/t8.6-seeder-sesi-uji`). Git menerima keduanya dan branch lama tidak diganti nama (riwayat tidak diubah); aturan tanda hubung tetap untuk branch baru.
@@ -541,4 +562,5 @@ Membuat branch boleh; **push dilarang**.
 - Satu branch per tiket, dibuat dari `staging`.
 - Merge branch tiket ke `staging` **boleh langsung**, tanpa izin [D-35]. D-380 hanya mengatur penggabungan beberapa workspace sekaligus; tiket biasa tidak wajib lewat `pre-staging`.
 - Alur penggabungan beberapa workspace sekaligus [D-380]: branch fitur/experimental → `pre-staging` (merge `--no-ff` berurutan, gerbang per langkah) → `staging` (`--no-ff`, **hanya atas izin user**) → `main` (hanya atas izin user).
-- Tetap perlu izin user: push (dilarang), mengubah riwayat (rebase, force, amend commit yang sudah ada), merge `pre-staging` ke `staging`, dan merge ke `main` (hanya atas izin user).
+- Alur satu branch kerja menuju `staging` [D-401]: branch kerja di-push → PR ke `staging` → CI GitHub hijau (run dipantau) → orchestrator merge `--no-ff` ke `staging` lalu push `staging`.
+- Tetap perlu izin user: push dan merge ke `main`, mengubah riwayat (rebase, force, amend commit yang sudah ada), dan merge `pre-staging` ke `staging`.

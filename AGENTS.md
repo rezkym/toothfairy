@@ -37,9 +37,10 @@ Ikuti `09-implementation-plan.md` §0. Ringkasnya:
 
 1. Baca → cek decision log → **tulis test lebih dulu dan pastikan merah** (TDD [D-36]). Harapan test diambil dari PRD/dokumen, bukan dari perilaku kode.
 2. Implementasi sesuai code style sampai test hijau. **Dilarang** mengubah harapan test agar cocok dengan kode; bila dokumen keliru/tidak jelas, tanya user (`project_doc/08-testing.md` §0).
-3. Jalankan **semua** pemeriksaan di `06-code-style.md` §F2 sampai hijau. Perintahnya tertulis di sana, tidak disalin ke sini agar tidak berbeda.
+3. Jalankan pemeriksaan lokal ringan di `06-code-style.md` §F2 sampai hijau (di Mac hanya test yang berkaitan dengan perubahan; **suite penuh hanya di GitHub Actions** [D-401]). Perintahnya tertulis di sana, tidak disalin ke sini agar tidak berbeda.
 4. Perbarui dokumen bila kontrak berubah.
-5. Lapor ke user dengan bahasa sederhana.
+5. Dorong (push) branch kerja, buka PR ke `staging`, dan tunggu CI GitHub hijau sebelum orchestrator merge [D-401] (`06-code-style.md` §F5).
+6. Lapor ke user dengan bahasa sederhana.
 
 Pekerjaan UI tambahan:
 
@@ -49,7 +50,7 @@ Pekerjaan UI tambahan:
 
 ## 4. Dilarang tanpa izin user
 
-- **Push** (dilarang), mengubah riwayat git (rebase, force, amend commit yang sudah ada), dan **merge ke `main`** (hanya atas izin user). `git init`, commit [D-22], **membuat branch**, dan **merge branch tiket ke `staging`** [D-35] sudah diizinkan — branch tiket dibuat dari `staging`, nama mengikuti `project_doc/06-code-style.md` §F5 (lihat aturan commit di bawah). Penggabungan beberapa workspace sekaligus dilakukan di branch tetap `pre-staging` (`06-code-style.md` §F5), dan merge `pre-staging` → `staging` **hanya atas izin user** [D-380]; izin D-35 (branch tiket → `staging`) tidak berubah.
+- **Push ke `main`** dan **merge ke `main`** (hanya atas izin user), serta mengubah riwayat git (rebase, force, amend commit yang sudah ada). **Push branch kerja diizinkan** [D-401] untuk membuka PR ke `staging`; alurnya: branch kerja di-push → PR ke `staging` → CI GitHub hijau (run dipantau) → orchestrator merge `--no-ff` ke `staging` lalu push `staging`. **Dilarang** menjalankan suite test penuh di Mac atau membebani CPU dengan beban buatan [D-401]. `git init`, commit [D-22], **membuat branch**, dan **merge branch tiket ke `staging`** [D-35] sudah diizinkan — branch tiket dibuat dari `staging`, nama mengikuti `project_doc/06-code-style.md` §F5 (lihat aturan commit di bawah). Penggabungan beberapa workspace sekaligus dilakukan di branch tetap `pre-staging` (`06-code-style.md` §F5), dan merge `pre-staging` → `staging` **hanya atas izin user** [D-380]; izin D-35 (branch tiket → `staging`) tidak berubah.
 - Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` **boleh** selama tahap pengembangan [D-21]. Contoh variabel ada di `.env.example`.
 - Membaca isi folder `reference/` **selain**:
   - `reference/main_dashboard_ui_reference.png`;
