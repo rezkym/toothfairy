@@ -58,7 +58,7 @@ afterEach(() => {
 /**
  * Isi halaman `patient/visits/show` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3 (header objek,
  * kartu field terlihat, odontogram hanya-baca bila terlihat, lampiran + "Unduh", jadwal kontrol), design/07 §6 (field
- * tersembunyi tidak ada di DOM), D-181, D-191 a, D-192 d/f, D-194 (MED-12). Waktu tetap: 2036-11-10 03:00 UTC = Senin,
+ * tersembunyi: sisi server di `VisitHistoryPrivacyTest`), D-181, D-191 a, D-192 d/f, D-194 (MED-12). Waktu tetap: 2036-11-10 03:00 UTC = Senin,
  * 10 November 2036 10.00 WIB; 24 Nov 2036 = Senin.
  */
 const NOTICE = '[data-test="patient-visit-info-notice"]';
@@ -99,8 +99,8 @@ function renderVisible() {
 }
 
 describe('patient/visits/show (design/06 §3, D-192 d)', () => {
-    it('MED-07, MED-12 batas, FILE-05, ODONTO-07, design/06 §3, design/07 §6 [D-181, D-191 a, D-192 d/f]: detail — judul, h1, breadcrumb, header, kartu field terlihat saja, odontogram hanya-baca, lampiran terlihat + "Unduh", jadwal kontrol; field tersembunyi dan catatan internal tidak ada di DOM', () => {
-        const { container } = renderVisible();
+    it('MED-07, MED-12 batas, FILE-05, ODONTO-07, design/06 §3, design/07 §6 [D-181, D-191 a, D-192 d/f]: detail — judul, h1, breadcrumb, header, kartu field terlihat saja, odontogram hanya-baca, lampiran terlihat + "Unduh", jadwal kontrol', () => {
+        renderVisible();
 
         expect(document.querySelector('title')!.textContent).toBe(
             'Kunjungan Senin, 10 November 2036',
@@ -165,18 +165,9 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
                 .textContent,
         ).toContain('Kontrol Senin, 24 November 2036');
 
-        // design/07 §6: field tersembunyi dan catatan internal tidak pernah ada di DOM.
-        for (const hidden of [
-            'Diagnosis',
-            'Diagnosis rahasia fiktif',
-            'Catatan internal',
-            'Catatan privat fiktif',
-            'Foto rahasia',
-            'Tersembunyi',
-            'Terlihat pasien',
-        ]) {
-            expect(container.innerHTML).not.toContain(hidden);
-        }
+        // design/07 §6 (field tersembunyi dan catatan internal tidak pernah ada di DOM) dibuktikan sisi server oleh
+        // `Feature/Patient/VisitHistoryPrivacyTest` (MED-09, TC-30, D-194): server tidak mengirimnya, dan bentuk props halaman
+        // (`PatientVisit`) tidak punya tempat untuk nilai itu, jadi asersi "tidak ada di DOM" di sini tidak bisa gagal [D-402].
     });
 
     it('ODONTO-07, design/06 §3 [D-36, D-192 d]: odontogram yang tidak ditandai terlihat tidak disebut sama sekali; ponsel memakai judul "Kunjungan" dan tombol Kembali ke Riwayat', () => {
@@ -209,8 +200,8 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
         expect(layout.backHref.url).toBe('/visits');
     });
 
-    it('MED-12, OQ-10, design/06 §3 `patient/visits/show`, design/04 §4, design/07 §5 [D-36, D-194]: alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik." di bawah header, sebelum kartu pertama; role status, tanpa tombol/tautan/alur permintaan data; data tersembunyi tidak ada di DOM', () => {
-        const { container } = renderVisible();
+    it('MED-12, OQ-10, design/06 §3 `patient/visits/show`, design/04 §4, design/07 §5 [D-36, D-194]: alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik." di bawah header, sebelum kartu pertama; role status, tanpa tombol/tautan/alur permintaan data', () => {
+        renderVisible();
 
         const notice = document.querySelector<HTMLElement>(NOTICE)!;
         expect(notice.textContent!.trim()).toBe(
@@ -245,13 +236,5 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
             notice.compareDocumentPosition(first) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
-
-        for (const hidden of [
-            'Diagnosis rahasia fiktif',
-            'Catatan privat fiktif',
-            'Foto rahasia',
-        ]) {
-            expect(container.innerHTML).not.toContain(hidden);
-        }
     });
 });
