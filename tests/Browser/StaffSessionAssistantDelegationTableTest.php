@@ -14,7 +14,7 @@ use App\Support\ListPagination;
 /**
  * D-265 (T13.5, jalur E): tabel sesi, asisten, dan delegasi memakai Data Table. Pola K1 (08 §3 butir 2): 390/768/1440 tanpa
  * scroll horizontal halaman, urut kolom (query dan aria-sort), pilihan urut ponsel, tanpa kotak pilih (D-271 (4)), fokus
- * keyboard, dan potret di tests/Browser/Screenshots (disalin ke storage/logs/orca/m13-e/shots). Isi props, urutan server, dan N+1 dibuktikan Feature; komponen oleh Vitest.
+ * keyboard. Isi props, urutan server, dan N+1 dibuktikan Feature; komponen oleh Vitest.
  */
 const TABLE_E_TOTAL = ListPagination::PER_PAGE + 1;
 const TABLE_E_WIDTHS = [390, 768, 1440];
@@ -44,8 +44,7 @@ it('D-265, D-286, D-287, D-291, D-292, D-294: sesi — urut kolom, filter dan ca
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width}");
         $page->assertSeeIn('[data-test="session-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
-            ->assertMissing('@session-table-selection')
-            ->screenshot(filename: "m13e-sessions-{$width}");
+            ->assertMissing('@session-table-selection');
     }
 
     $page->resize(1440, 900)->refresh()
@@ -101,8 +100,7 @@ it('D-265, D-286, D-287, D-291, D-294: asisten dan undangan — dua tabel, dua k
             $page->assertSeeIn('[data-test="invite-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE);
         }
         $page->assertMissing('@assistant-table-selection')
-            ->assertMissing('@invite-table-selection')
-            ->screenshot(filename: "m13e-assistants-{$width}");
+            ->assertMissing('@invite-table-selection');
     }
 
     visit('/staff/assistants?tab=undangan')->resize(390, 900)->refresh()->assertNoJavaScriptErrors()
@@ -169,8 +167,7 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi dokter — dua tabel, dua kumpul
         $page->click('@delegations-tab-permintaan')->assertQueryStringHas('tab', 'permintaan')
             ->assertSeeIn('[data-test="delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@delegation-request-table-selection')
-            ->assertMissing('@delegation-table')
-            ->screenshot(filename: "m13e-delegations-doctor-{$width}");
+            ->assertMissing('@delegation-table');
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width} (Permintaan)");
     }
 
@@ -246,8 +243,7 @@ it('D-265, D-286, D-287, D-291, D-294: delegasi asisten — delegasi dan permint
         $page->click('@delegations-tab-permintaan')->assertQueryStringHas('tab', 'permintaan')
             ->assertSeeIn('[data-test="my-delegation-request-table-pagination"] [data-slot="pagination-range"]', TABLE_E_FIRST_RANGE)
             ->assertMissing('@my-delegation-request-table-selection')
-            ->assertMissing('@delegation-table')
-            ->screenshot(filename: "m13e-delegations-assistant-{$width}");
+            ->assertMissing('@delegation-table');
         expect($page->script(tableEHorizontalScroll()))->toBeFalse("lebar {$width} (Permintaan)");
     }
 
