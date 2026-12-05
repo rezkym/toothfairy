@@ -283,6 +283,12 @@ it('design/03 §6, design/04 §7.1a [D-265]: kolom pilih baris tidak membuat tab
  * D-114 + K1; isi komponen sudah dibuktikan Vitest.
  */
 const NO_SHOW_DIALOG = '[data-test="mark-no-show-dialog"]';
+// Dialog Tidak Hadir selesai membuka: tepat satu dialog, `data-state` open, dan tidak ada animasi yang masih berjalan di dialog
+// (beserta anak-anaknya) maupun overlay-nya. Tidak memakai `document.getAnimations()` global: toast, spinner, atau
+// `animate-pulse` yang tidak berkaitan tidak boleh menahan penantian. Pola sama dengan ONBOARDING_SHEET_SETTLED.
+const NO_SHOW_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="mark-no-show-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; const overlay = document.querySelector(\'[data-slot="dialog-overlay"]\'); const animations = [...dialog.getAnimations({ subtree: true }), ...(overlay === null ? [] : overlay.getAnimations({ subtree: true }))]; return dialog.dataset.state === "open" && animations.every((animation) => animation.playState !== "running"); }';
+// Dialog menutup tuntas: tidak ada satu pun `[role="dialog"]` tersisa (dialog yang sedang menutup masih ada di DOM).
+const NO_SHOW_DIALOG_CLOSED = '() => document.querySelectorAll(\'[role="dialog"]\').length === 0';
 const RESTORE_DIALOG = '[data-test="restore-dialog"]';
 const REORDER_PANEL = '[data-test="queue-reorder-panel"]';
 
@@ -317,7 +323,7 @@ it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekom
         ->assertScript('document.activeElement.dataset.test', 'mark-no-show-back')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         // Escape saat dialog masih beranimasi tidak menutupnya (D-111 b): tunggu animasi selesai.
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true)
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true)
         ->keys(NO_SHOW_DIALOG, ['Escape'])
         ->assertMissing(NO_SHOW_DIALOG)
         ->assertScript('document.activeElement.dataset.test', "mark-no-show-{$lina->id}");
@@ -326,8 +332,7 @@ it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekom
 
     $page->keys("@mark-no-show-{$lina->id}", ['Enter'])
         ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Lina Marlina tidak hadir?')
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').dataset.state", 'open')
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true);
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true);
     $page->keys('@mark-no-show-back', ['Tab'])
         ->assertScript('document.activeElement.dataset.test', 'mark-no-show-confirm')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -356,15 +361,14 @@ it('QUEUE-05, D-152, D-154 butir 1/2, design/04 §9.4: Tandai Tidak Hadir dari m
         // Dialog Ani harus benar-benar hilang (tanpa animasi tersisa) sebelum dialog Dodi dibuka: dua dialog yang
         // tumpang-tindih membuat klik konfirmasi mengenai dialog yang sedang menutup.
         ->assertMissing(NO_SHOW_DIALOG)
-        ->assertScript('document.getAnimations().length === 0', true);
+        ->assertScript(NO_SHOW_DIALOG_CLOSED, true);
 
     expect($ani->refresh()->status)->toBe(AppointmentStatus::NoShow);
 
     // Petugas lain menyelesaikan Dodi setelah halaman dimuat: Tidak Hadir tidak lagi sah (D-48) → 422 `status`.
     queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')
         ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Dodi Pratama tidak hadir?')
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').dataset.state", 'open')
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true);
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true);
     $dodi->update(['status' => AppointmentStatus::Completed]);
     $page->click('@mark-no-show-confirm')
         ->assertPresent('@mark-no-show-error')
@@ -388,8 +392,7 @@ it('QUEUE-05, D-154 butir 2, design/04 §9.4 [D-166]: galat 422 Tidak Hadir teta
     $page = queuePage();
     queueMenuItem($page, $dodi, 'Tandai Tidak Hadir')
         ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Dodi Pratama tidak hadir?')
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').dataset.state", 'open')
-        ->assertScript("document.querySelector('[data-test=\"mark-no-show-dialog\"]').getAnimations().length === 0", true);
+        ->assertScript(NO_SHOW_DIALOG_SETTLED, true);
     $page->script("() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { send.apply(this, args); fetch('/polling/staff/sessions/{$session->id}/queue', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }); }; return true; }");
     $dodi->update(['status' => AppointmentStatus::Completed]);
     $page->click('@mark-no-show-confirm')
