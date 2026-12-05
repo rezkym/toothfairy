@@ -126,12 +126,15 @@ function reportCards(mixed $page): array
 const REPORT_DATE_POPOVER = '[data-test="report-filter-date-popover"]';
 
 /**
- * Memilih opsi filter setelah pemicu Select terpasang dan tertutup (`data-state="closed"`), tanpa jeda tetap [D-402].
- * `assertScript` mengulang sampai benar, jadi kunjungan Inertia sebelumnya selesai dirender sebelum klik.
+ * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
+ * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
+ * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
+ * kunjungan Inertia dijaga pemanggil lewat `assertQueryStringHas/Missing` sebelum pilihan berikutnya.
  */
 function pickReportOption(mixed $page, string $field, string $label): mixed
 {
-    return $page->assertScript("() => document.querySelector('#{$field}')?.getAttribute('data-state') === 'closed'", true)
+    return $page->assertScript("() => document.querySelector('#{$field}')?.getAttribute('data-state') === 'closed' && document.querySelector('[role=\"listbox\"]') === null", true)
         ->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 

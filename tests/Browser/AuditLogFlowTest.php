@@ -88,12 +88,15 @@ function alfHorizontalScroll(): string
 }
 
 /**
- * Memilih jenis log setelah pemicu Select terpasang dan tertutup (`data-state="closed"`), tanpa jeda tetap [D-402].
- * `assertScript` mengulang sampai benar, jadi kunjungan Inertia sebelumnya selesai dirender sebelum klik.
+ * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
+ * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
+ * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
+ * kunjungan Inertia dijaga pemanggil lewat `assertQueryStringHas/Missing` sebelum pilihan berikutnya.
  */
 function alfPickLogName(mixed $page, string $label): mixed
 {
-    return $page->assertScript('() => document.querySelector("#audit-log-name")?.getAttribute("data-state") === "closed"', true)
+    return $page->assertScript('() => document.querySelector("#audit-log-name")?.getAttribute("data-state") === "closed" && document.querySelector(\'[role="listbox"]\') === null', true)
         ->click('#audit-log-name')->click('[role="option"]:has-text("'.$label.'")');
 }
 
@@ -266,9 +269,11 @@ it('ACCESS-08, ACCESS-09, design/03 §2.1, D-262, D-244 (3): menu Administrasi p
         test()->actingAs($user);
         $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-        // Klik membuka induk di callback terpisah dari pembacaan: React merender ulang di antara keduanya.
-        $page->script($unfold);
-
-        expect($page->script($collect))->toBe($expected, $label);
+        // Menu sudah dirender sebelum dibaca (untuk peran tanpa item Administrasi, daftar kosong sudah benar sejak awal).
+        $page->assertPresent('[data-sidebar="sidebar"] [data-test^="nav-"]');
+        // Membuka induk dan membaca ada di satu ekspresi yang diulang `assertScript`: React merender ulang setelah klik, jadi
+        // pembacaan berikutnya melihat anak yang baru muncul. Aman diulang: hanya induk yang masih tertutup yang diklik. Label peran
+        // ikut di nilai agar pesan gagal menyebut perannya.
+        $page->assertScript('() => { ('.$unfold.')(); return "'.$label.': " + JSON.stringify(('.$collect.')()); }', $label.': '.json_encode($expected));
     }
 });
