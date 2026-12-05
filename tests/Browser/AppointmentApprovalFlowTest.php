@@ -17,12 +17,10 @@ use Carbon\CarbonImmutable;
  * sheet detail design/04 §8.2, dialog tolak design/04 §8.1 + design/07 §4, toast D-120, badge sidebar "Persetujuan N"
  * design/03 §2.1; kontrak D-120/D-121 (03-system-design §2.2). Waktu nyata: browser tidak memakai travelTo.
  */
-const APPROVAL_SIDEBAR_NAV = '[data-sidebar="sidebar"] [data-test="nav-approvals"]';
 const APPROVAL_SHEET = '[data-test="approval-sheet"]';
 const REJECT_DIALOG = '[data-test="reject-dialog"]';
 // D-291, D-294: rentang "1–10 dari N" di baris bawah tabel; tombol paginasi di `approval-pagination`.
 const APPROVAL_RANGE = '[data-test="approval-pagination"] [data-slot="pagination-range"]';
-const APPROVAL_PAGINATION = '[data-test="approval-pagination"]';
 
 /** Dokter pemilik praktik di satu cabang WIB. */
 function approvalDoctor(string $branchName = 'Cabang Cempaka'): User
@@ -77,71 +75,6 @@ function approvalHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('BOOK-14, D-122, D-288, D-291, D-292: judul, h1, filter berlabel di pemicu, rentang di baris bawah, kolom tabel, dan isi baris', function () {
-    $owner = approvalDoctor();
-    $appointment = pendingApproval(approvalSession($owner), 'Siti Aminah', 'RM-2036-00007');
-
-    approvalPage()
-        ->assertTitleContains('Persetujuan pendaftaran')
-        ->assertScript('document.querySelector("main h1").textContent', 'Persetujuan pendaftaran')
-        // D-291: label di dalam pemicu ("Dokter: Semua"), nama aksesibel = label; D-292: tanggal = tombol popover, kosong = semua tanggal.
-        ->assertSeeIn('#filter-doctor', 'Dokter: Semua')
-        ->assertAttribute('#filter-doctor', 'aria-label', 'Dokter')
-        ->assertSeeIn('#filter-branch', 'Cabang: Semua')
-        ->assertAttribute('#filter-branch', 'aria-label', 'Cabang')
-        ->assertSeeIn('#filter-date', 'Tanggal: Semua tanggal')
-        // D-288: teks jumlah "1 pendaftaran" dihapus; total tetap terbaca di rentang baris bawah.
-        ->assertSeeIn(APPROVAL_RANGE, '1–1 dari 1')
-        // D-267 b: judul kolom yang dapat diurutkan tertulis dua kali di DOM (tombol ≥768px, teks <768px), jadi diperiksa lewat teks <thead>.
-        ->assertScript('() => ["Pasien", "Sumber", "Sesi", "Diajukan", "Status"].every((title) => document.querySelector(\'[data-test="approval-table"] thead\').textContent.includes(title))', true)
-        ->assertSeeIn("@approval-{$appointment->id}", 'Siti Aminah')
-        ->assertSeeIn("@approval-{$appointment->id}", 'RM-2036-00007')
-        ->assertSeeIn("@approval-{$appointment->id}", 'Online')
-        ->assertSeeIn("@approval-{$appointment->id}", '10 Nov 2036')
-        ->assertSeeIn("@approval-{$appointment->id}", '08.00–08.30 WIB')
-        ->assertSeeIn("@approval-{$appointment->id}", 'drg. Heidi Mariska · Cabang Cempaka')
-        ->assertSeeIn("@approval-{$appointment->id}", '1 Nov 2036, 09.15 WIB')
-        ->assertSeeIn("[data-test=\"approval-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan')
-        ->assertSeeIn("@approve-approval-{$appointment->id}", 'Setujui')
-        ->assertAttribute("@approve-approval-{$appointment->id}", 'aria-label', 'Setujui pendaftaran Siti Aminah')
-        ->assertAttribute("@view-approval-{$appointment->id}", 'aria-label', 'Lihat pendaftaran Siti Aminah')
-        ->assertMissing('@approval-priority-alert')
-        ->assertMissing('@approval-other-heading');
-});
-
-it('BOOK-17, D-121, D-122, D-288: grup Sesi hari ini/berjalan di atas dengan alert warning, sisanya di bawah judul Sesi lainnya', function () {
-    $owner = approvalDoctor();
-    $later = pendingApproval(approvalSession($owner), 'Budi Santoso', 'RM-2036-00001');
-    $running = pendingApproval(runningApprovalSession($owner), 'Siti Aminah', 'RM-2036-00002');
-
-    $page = approvalPage()
-        ->assertSeeIn('@approval-priority-alert', 'Sesi hari ini/berjalan')
-        ->assertSeeIn('@approval-priority-alert', '1 pendaftaran menunggu untuk sesi hari ini atau yang sedang berjalan. Setujui atau tolak sebelum sesi berakhir.')
-        ->assertAttribute('@approval-priority-alert', 'role', 'status')
-        ->assertSeeIn('@approval-other-heading', 'Sesi lainnya')
-        ->assertSeeIn(APPROVAL_RANGE, '1–2 dari 2');
-
-    expect($page->script('() => document.querySelector(\'[data-test="approval-priority-alert"]\').className'))->toContain('bg-warning-soft')
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="approval-priority-table"] tbody tr\')].map((row) => row.dataset.test)'))
-        ->toBe(["approval-{$running->id}"])
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-test="approval-table"] tbody tr\')].map((row) => row.dataset.test)'))
-        ->toBe(["approval-{$later->id}"])
-        ->and($page->script('() => { const alert = document.querySelector(\'[data-test="approval-priority-alert"]\'); const other = document.querySelector(\'[data-test="approval-other-heading"]\'); return !! (alert.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING); }'))
-        ->toBeTrue();
-});
-
-it('BOOK-14, D-122, D-288, D-290: state kosong persis di dalam tabel, rentang "0 dari 0", paginasi tetap tampil', function () {
-    approvalDoctor();
-
-    approvalPage()
-        ->assertSeeIn('@approval-empty', 'Tidak ada pendaftaran yang menunggu persetujuan.')
-        ->assertPresent('[data-test="approval-table"] tbody tr [data-test="approval-empty"]')
-        ->assertSeeIn(APPROVAL_RANGE, '0 dari 0')
-        ->assertMissing('@approval-priority-alert')
-        ->assertPresent(APPROVAL_PAGINATION)
-        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '');
-});
-
 it('D-121, D-122, D-291, D-292: filter dokter, cabang, dan tanggal (popover kalender) langsung diterapkan lewat URL; "Hapus tanggal" kembali ke semua', function () {
     $owner = approvalDoctor();
     $practice = DoctorBranch::query()->where('doctor_id', $owner->doctor->id)->sole();
@@ -178,64 +111,19 @@ it('D-121, D-122, D-291, D-292: filter dokter, cabang, dan tanggal (popover kale
         ->assertSeeIn(APPROVAL_RANGE, '1–2 dari 2');
 });
 
-it('D-121, D-122, D-286, D-294, design/04 §7.4: rentang 10 per halaman, paginasi membuka halaman berikut dan terakhir', function () {
-    $owner = approvalDoctor();
-    $session = approvalSession($owner, attributes: ['capacity' => 30]);
-
-    foreach (range(1, 21) as $i) {
-        pendingApproval($session, "Pasien {$i}", sprintf('RM-2036-%05d', $i), '2036-11-01 02:'.sprintf('%02d', $i).':00');
-    }
-
-    approvalPage()
-        ->assertSeeIn(APPROVAL_RANGE, '1–10 dari 21')
-        ->assertCount('[data-test="approval-table"] tbody tr', 10)
-        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman sebelumnya"]', 'disabled', '')
-        ->assertSeeIn(APPROVAL_PAGINATION, 'Halaman 1 dari 3')
-        ->click(APPROVAL_PAGINATION.' button[aria-label="Ke halaman berikutnya"]')
-        ->assertQueryStringHas('page', '2')
-        ->assertSeeIn(APPROVAL_RANGE, '11–20 dari 21')
-        ->assertSeeIn(APPROVAL_PAGINATION, 'Halaman 2 dari 3')
-        ->click(APPROVAL_PAGINATION.' button[aria-label="Ke halaman terakhir"]')
-        ->assertQueryStringHas('page', '3')
-        ->assertSeeIn(APPROVAL_RANGE, '21–21 dari 21')
-        ->assertAttribute(APPROVAL_PAGINATION.' button[aria-label="Ke halaman berikutnya"]', 'disabled', '')
-        ->assertSee('Pasien 21');
-});
-
-it('BOOK-14, D-122: klik baris membuka sheet detail berisi pasien, sesi, sisa kuota, riwayat, dan dua aksi', function () {
+it('BOOK-14, D-122: klik baris membuka sheet detail dan tautan "Lihat detail" membuka detail pendaftaran', function () {
     $owner = approvalDoctor();
     $session = approvalSession($owner);
     $appointment = pendingApproval($session, 'Siti Aminah', 'RM-2036-00007');
     Appointment::factory()->registered()->create(['appointment_session_id' => $session->id]);
     AppointmentEvent::factory()->create(['appointment_id' => $appointment->id, 'occurred_at' => '2036-11-01 02:15:00']);
 
+    // Isi sheet (pasien, sesi, sisa kuota, riwayat, aksi, href tautan) dibuktikan Vitest `approval-sheet.test.tsx` [D-402].
     approvalPage()
         ->click("[data-test=\"approval-{$appointment->id}\"] td:nth-child(3)")
         ->assertPresent(APPROVAL_SHEET)
         ->assertSeeIn(APPROVAL_SHEET.' h2', 'Siti Aminah')
-        ->assertSeeIn(APPROVAL_SHEET, $appointment->reference_number.' · Diajukan 1 Nov 2036, 09.15 WIB')
-        ->assertSeeIn(APPROVAL_SHEET.' [data-slot="sheet-header"] [data-slot="badge"]', 'Menunggu Persetujuan')
-        ->assertSeeIn('@approval-sheet-patient', 'Pasien')
-        ->assertSeeIn('@approval-sheet-patient', 'RM-2036-00007')
-        ->assertSeeIn('@approval-sheet-patient', 'Online')
-        ->assertSeeIn('@approval-sheet-session', 'drg. Heidi Mariska')
-        ->assertSeeIn('@approval-sheet-session', 'Cabang Cempaka')
-        ->assertSeeIn('@approval-sheet-session', '10 Nov 2036')
-        ->assertSeeIn('@approval-sheet-session', '08.00–08.30 WIB')
-        ->assertSeeIn('@approval-sheet-session', 'Dibuka')
-        ->assertSeeIn('@approval-sheet-capacity', '3 dari 5')
-        // getByText tidak peka huruf besar: judul "Sisa kuota" juga cocok, jadi label kecil diperiksa lewat teks seksi.
-        ->assertScript('document.querySelector(\'[data-test="approval-sheet-capacity"]\').textContent', 'Sisa kuota3 dari 5sisa kuota')
-        ->assertSeeIn('@approval-sheet-history', 'Riwayat')
-        ->assertSeeIn('@approval-sheet-history', 'Status berubah')
-        ->assertSeeIn('@approval-sheet-history', '— → Menunggu Persetujuan')
-        ->assertSeeIn('@approval-sheet-history', '1 Nov 2036, 09.15 WIB')
-        ->assertSeeIn('@sheet-approve-button', 'Setujui')
-        ->assertSeeIn('@sheet-reject-button', 'Tolak')
-        // MT-T4.6-03 [D-142 butir 6]: tautan "Lihat detail" ke detail pendaftaran petugas (menggantikan assertDontSeeIn lama,
-        // yang menunggu halaman tujuan).
-        ->assertSeeIn('@approval-sheet-detail-link', 'Lihat detail')
-        ->assertAttribute('@approval-sheet-detail-link', 'href', "/staff/appointments/{$appointment->id}")
+        // MT-T4.6-03 [D-142 butir 6]: tautan "Lihat detail" ke detail pendaftaran petugas.
         ->click('@approval-sheet-detail-link')
         ->assertPathIs("/staff/appointments/{$appointment->id}")
         ->assertScript("document.querySelector('main h1').textContent", 'Pendaftaran '.$appointment->reference_number);
@@ -260,23 +148,6 @@ it('BOOK-14, D-120, D-122: Setujui di sheet menyimpan, toast menyebut nama dan n
 
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered)
         ->and($appointment->fresh()->queue_number)->toBe(1);
-});
-
-it('BOOK-14, D-120, D-122: Setujui per baris (outline sm) menyimpan dan menampilkan state kosong', function () {
-    $owner = approvalDoctor();
-    $appointment = pendingApproval(runningApprovalSession($owner), 'Siti Aminah', 'RM-2036-00007');
-
-    $page = approvalPage();
-
-    // ui/button tidak memberi atribut varian: kelas `border-input` = varian outline (design/04 §1).
-    expect($page->script("() => document.querySelector('[data-test=\"approve-approval-{$appointment->id}\"]').className"))->toContain('border-input');
-
-    $page->click("@approve-approval-{$appointment->id}")
-        ->assertSeeIn('[data-sonner-toast]', 'Pendaftaran Siti Aminah disetujui. Nomor antrean 1.')
-        ->assertSeeIn('@approval-empty', 'Tidak ada pendaftaran yang menunggu persetujuan.')
-        ->assertMissing('@nav-approvals-badge');
-
-    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
 it('BOOK-14, D-120, D-122, design/04 §8.1: Tolak membuka dialog alasan wajib; galat di bawah field; sukses toast dan tersimpan', function () {
@@ -423,25 +294,4 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, targ
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="sheet-approve-button"]\').getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
-});
-
-it('design/03 §2.1, D-122: menu Persetujuan di grup Hari ini dengan badge neutral hitungan, aktif di halamannya, dan membuka halaman', function () {
-    $owner = approvalDoctor();
-    $session = approvalSession($owner);
-    pendingApproval($session, 'Siti Aminah', 'RM-2036-00007');
-    pendingApproval($session, 'Budi Santoso', 'RM-2036-00008');
-
-    $page = approvalPage()
-        ->assertSeeIn(APPROVAL_SIDEBAR_NAV, 'Persetujuan')
-        ->assertAttribute(APPROVAL_SIDEBAR_NAV, 'href', '/staff/approvals')
-        ->assertAttribute(APPROVAL_SIDEBAR_NAV, 'aria-label', 'Persetujuan, 2 menunggu')
-        ->assertSeeIn('@nav-approvals-badge', '2')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"]', 'data-test', 'nav-approvals');
-
-    expect($page->script('() => document.querySelector(\'[data-test="nav-approvals-badge"]\').className'))->toContain('bg-muted');
-
-    visit('/dashboard')->resize(1440, 900)->refresh()
-        ->click(APPROVAL_SIDEBAR_NAV)
-        ->assertPathIs('/staff/approvals')
-        ->assertNoJavaScriptErrors();
 });

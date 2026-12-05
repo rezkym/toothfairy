@@ -500,6 +500,35 @@ describe('AppSidebar item aktif dan induk terbuka (D-262)', () => {
         ).toHaveLength(1);
     });
 
+    // D-402 (dulu Browser `StaffChangeRequestsIndexTest` MED-04): menu aktif di halamannya; hitungan 2 ada di item anak.
+    it('/staff/change-requests: Permintaan perubahan aktif, Pasien terbuka (bukan aktif), badge 2 pindah ke item anak', () => {
+        mocks.url = '/staff/change-requests';
+        mocks.pendingMedicalChangeRequestsCount = 2;
+        renderSidebar(DOCTOR);
+
+        expect(
+            navTest('nav-change-requests')?.getAttribute('data-active'),
+        ).toBe('true');
+        expect(navTest('nav-change-requests')?.getAttribute('aria-label')).toBe(
+            'Permintaan perubahan, 2 menunggu',
+        );
+        expect(navTest('nav-change-requests-badge')?.textContent).toBe('2');
+        expect(
+            navTest('nav-patients-toggle')?.getAttribute('aria-expanded'),
+        ).toBe('true');
+        expect(navTest('nav-patients')?.getAttribute('data-active')).toBe(
+            'false',
+        );
+        expect(navTest('nav-patients-badge')).toBeNull();
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-active="true"][data-test^="nav-"]',
+                ),
+            ].map((item) => item.getAttribute('data-test')),
+        ).toEqual(['nav-change-requests']);
+    });
+
     it('/staff/schedules: Jadwal aktif dan terbuka', () => {
         mocks.url = '/staff/schedules';
         renderSidebar(DOCTOR);

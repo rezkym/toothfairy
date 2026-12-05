@@ -10,7 +10,6 @@ use App\Models\Visit;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\Permission\Models\Role;
 
 /**
  * FILE-02, FILE-05; tab Lampiran `staff/visits/show` (design/06 §4) — MT-T6.7-03 bagian B, D-187: tab ber-URL `?tab=files`
@@ -182,23 +181,6 @@ it('FILE-05, design/06 §4 [D-187 c]: switch per lampiran → toast server, stat
     // Tautan unduh terotorisasi bekerja untuk dokter pemilik (FILE-04, D-185).
     $page->assertAttribute("@medical-file-download-{$file->id}", 'href', "/files/{$file->id}/download")
         ->assertScript("fetch('/files/{$file->id}/download').then((r) => r.status)", 200);
-});
-
-it('FILE-03, D-186 c [D-187 b]: asisten tanpa medical-files.manage melihat tab Lampiran dengan alert saja — tanpa unggah, daftar, switch, nama file', function () {
-    [$doctorUser, $visit, $doctor, $branch] = filesVisitFixture();
-    storedMedicalFile($visit, $doctorUser);
-    $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
-    Role::findByName('assistant')->revokePermissionTo('medical-files.manage');
-    test()->actingAs($assistant);
-
-    filesPage($visit)
-        ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Lampiran')
-        ->assertSeeIn('@medical-files-no-permission', 'Anda belum punya izin melihat atau mengelola lampiran medis.')
-        ->assertMissing('@medical-file-upload')
-        ->assertMissing('@medical-file-list')
-        ->assertMissing('[role="switch"]')
-        ->assertDontSee('Rontgen panoramik')
-        ->assertDontSee('Belum ada lampiran');
 });
 
 it('08-testing §5A, design/07 §5, D-114 [D-187]: alur keyboard — Tab ke tab "Lampiran" + Enter, Tab ke field file, tombol nonaktif dilewati, Spasi pada switch menyimpan, Tab ke "Unduh"; fokus terlihat', function () {

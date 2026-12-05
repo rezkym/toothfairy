@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
         can_walk_in?: boolean;
     },
     component: 'dashboard',
+    url: '/dashboard',
     pendingApprovalsCount: 0,
     pendingDelegationRequestsCount: 0,
     pendingMedicalChangeRequestsCount: 0,
@@ -24,7 +25,7 @@ vi.mock('@/hooks/use-mobile', () => ({
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
-        url: '/dashboard',
+        url: mocks.url,
         component: mocks.component,
         props: {
             name: 'Poli Gigi',
@@ -62,6 +63,7 @@ vi.mock('@inertiajs/react', () => ({
 afterEach(() => {
     cleanup();
     mocks.component = 'dashboard';
+    mocks.url = '/dashboard';
     mocks.pendingApprovalsCount = 0;
     mocks.pendingDelegationRequestsCount = 0;
     mocks.pendingMedicalChangeRequestsCount = 0;
@@ -768,6 +770,62 @@ describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
         expect(badge?.className).toContain('bg-muted');
         expect(badge?.className).toContain('text-neutral-foreground');
         expect(badge?.className).toContain('tabular-nums');
+    });
+
+    it('D-402: aktif di halamannya (/staff/approvals) dan satu-satunya item menu yang aktif', () => {
+        mocks.url = '/staff/approvals';
+        mocks.pendingApprovalsCount = 2;
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: ['appointments.manage'],
+        });
+
+        expect(
+            screen
+                .getByRole('link', { name: 'Persetujuan, 2 menunggu' })
+                .getAttribute('data-active'),
+        ).toBe('true');
+        expect(
+            [
+                ...document.querySelectorAll(
+                    '[data-active="true"][data-test^="nav-"]',
+                ),
+            ].map((item) => item.getAttribute('data-test')),
+        ).toEqual(['nav-approvals']);
+    });
+
+    // D-402 (dulu Browser `StaffAppointmentShowTest` BOOK-10): halaman detail pendaftaran tidak ada di menu sidebar
+    // (design/03 §2.1), jadi tidak ada item menu yang aktif di sana.
+    it('BOOK-10, design/03 §2.1: halaman detail pendaftaran (/staff/appointments/7) tidak punya item menu yang aktif', () => {
+        mocks.url = '/staff/appointments/7';
+        mocks.pendingApprovalsCount = 2;
+        renderSidebar({
+            roles: ['assistant'],
+            permissions: ['appointments.manage'],
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Persetujuan, 2 menunggu' }),
+        ).not.toBeNull();
+        expect(
+            document.querySelectorAll(
+                '[data-sidebar="menu-button"][data-active="true"]',
+            ),
+        ).toHaveLength(0);
+    });
+
+    it('D-402, BOOK-17: menu Dashboard staf menuju /staff/dashboard dan aktif di halamannya', () => {
+        mocks.url = '/staff/dashboard';
+        renderSidebar({
+            roles: ['doctor'],
+            permissions: ['appointments.manage'],
+        });
+
+        const dashboardLink = screen.getByRole('link', { name: 'Dashboard' });
+
+        expect(dashboardLink.getAttribute('data-test')).toBe('nav-dashboard');
+        expect(dashboardLink.getAttribute('href')).toBe('/staff/dashboard');
+        expect(dashboardLink.getAttribute('data-active')).toBe('true');
     });
 
     it('hitungan 0 tanpa badge dan aria-label tetap "Persetujuan"', () => {

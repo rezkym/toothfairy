@@ -60,45 +60,6 @@ it('OQ-25: dokter memanggil pasien dari antrean lalu menu "Menu {nama}" → "Buk
     $page->assertPathIs("/staff/visits/{$visit->id}");
 });
 
-it('OQ-25: detail pendaftaran — nama pasien di kartu info menjadi tautan ke halaman pasien', function () {
-    $session = shortcutSession(shortcutPractice());
-    $budi = shortcutWaiting($session, 'Budi Santoso');
-
-    visit("/staff/appointments/{$budi->id}")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertMissing('[data-test="open-visit-link"]')
-        ->click('a[aria-label="Buka halaman pasien Budi Santoso"]')
-        ->assertPathIs("/staff/patients/{$budi->patient_id}");
-});
-
-it('OQ-25: detail pendaftaran berkunjungan — tombol "Buka pemeriksaan" membuka halaman kunjungan', function () {
-    $session = shortcutSession(shortcutPractice());
-    $budi = shortcutWaiting($session, 'Budi Santoso');
-    $budi->update(['status' => AppointmentStatus::InService]);
-    $visit = Visit::factory()->create(['appointment_id' => $budi->id]);
-
-    visit("/staff/appointments/{$budi->id}")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertSee('Buka pemeriksaan')
-        ->click('@open-visit-link')
-        ->assertPathIs("/staff/visits/{$visit->id}");
-});
-
-it('D-241 butir 2: Superadmin tidak melihat "Buka pemeriksaan" di antrean maupun detail pendaftaran', function () {
-    $session = shortcutSession(shortcutPractice());
-    $budi = shortcutWaiting($session, 'Budi Santoso');
-    $budi->update(['status' => AppointmentStatus::InService]);
-    Visit::factory()->create(['appointment_id' => $budi->id]);
-    $superadmin = User::factory()->withCurrentConsent()->create();
-    $superadmin->assignRole('superadmin');
-    test()->actingAs($superadmin);
-
-    visit('/staff/queue?session_id='.$session->id)->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->click("@queue-menu-{$budi->id}")
-        ->assertSeeIn('[role="menu"]', 'Lihat detail')
-        ->assertDontSeeIn('[role="menu"]', 'Buka pemeriksaan');
-    visit("/staff/appointments/{$budi->id}")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
-        ->assertDontSee('Buka pemeriksaan');
-});
-
 it('OQ-25, design/07 §5: tautan nama pasien dan tombol "Buka pemeriksaan" — fokus keyboard terlihat, kontras teks tautan >= 4,5:1, tanpa scroll horizontal di 390/768/1440', function () {
     $session = shortcutSession(shortcutPractice());
     $budi = shortcutWaiting($session, 'Budi Santoso');
@@ -117,8 +78,9 @@ it('OQ-25, design/07 §5: tautan nama pasien dan tombol "Buka pemeriksaan" — f
 }
 JS;
 
+    $page = visit("/staff/appointments/{$budi->id}")->assertNoJavaScriptErrors();
     foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
-        $page = visit("/staff/appointments/{$budi->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+        $page->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
         $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
     }
 

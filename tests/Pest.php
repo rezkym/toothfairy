@@ -62,3 +62,33 @@ function activeElementFocusRing(): string
         }
         JS;
 }
+
+/**
+ * Tab dari keadaan fokus sekarang sampai `[data-test="{$dataTest}"]` terfokus, dengan batas atas tetap `$max` penekanan.
+ * Membuktikan sasaran bisa dicapai hanya dengan keyboard (08 §5A, D-114). Deterministik: tidak memakai wait atau timeout,
+ * berhenti begitu sasaran terfokus; bila tidak tercapai, pesan gagal menyebut elemen terakhir yang terfokus.
+ */
+function tabUntilFocused(mixed $page, string $dataTest, int $max = 80): mixed
+{
+    $describe = <<<'JS'
+        () => {
+            const element = document.activeElement;
+            const label = (element.textContent || '').trim().slice(0, 40);
+
+            return {
+                test: element.dataset.test ?? null,
+                description: element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + (element.dataset.test ? '[data-test=' + element.dataset.test + ']' : '') + ' "' + label + '"',
+            };
+        }
+        JS;
+    $focused = $page->script($describe);
+
+    for ($presses = 0; $presses < $max && $focused['test'] !== $dataTest; $presses++) {
+        $page->keys('html > body', ['Tab']);
+        $focused = $page->script($describe);
+    }
+
+    expect($focused['test'])->toBe($dataTest, "Tab {$max} kali tidak mencapai [data-test={$dataTest}]; elemen terakhir yang terfokus: {$focused['description']}");
+
+    return $page;
+}

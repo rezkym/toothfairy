@@ -123,3 +123,91 @@ describe('ApprovalSheet catatan pendaftaran asal selesai (D-246)', () => {
         ).toBeNull();
     });
 });
+
+// D-402: isi sheet detail dibuktikan di sini (dulu Browser `AppointmentApprovalFlowTest` "BOOK-14, D-122: klik baris membuka
+// sheet detail ..."); di Browser tinggal alur klik baris → sheet → tautan detail.
+describe('ApprovalSheet isi detail (BOOK-14, D-122, D-142 butir 6)', () => {
+    it('pasien, sesi, sisa kuota, riwayat, dua aksi, dan tautan "Lihat detail"', () => {
+        const base = approval();
+
+        renderSheet(
+            approval({
+                patient: {
+                    id: 1,
+                    name: 'Siti Aminah',
+                    medical_record_number: 'RM-2036-00007',
+                },
+                session: {
+                    ...base.session,
+                    capacity: 5,
+                    filled_capacity: 2,
+                    remaining_capacity: 3,
+                },
+                events: [
+                    {
+                        id: 1,
+                        event_type: 'status_changed',
+                        event_type_label: 'Status berubah',
+                        from_status: null,
+                        from_status_label: null,
+                        to_status: 'pending_approval',
+                        to_status_label: 'Menunggu Persetujuan',
+                        from_sort_order: null,
+                        to_sort_order: null,
+                        reason: null,
+                        occurred_at: '2036-11-01T02:15:00.000000Z',
+                    },
+                ],
+            }),
+        );
+
+        const text = (testId: string) =>
+            document.querySelector(`[data-test="${testId}"]`)?.textContent;
+
+        expect(document.querySelector('h2')?.textContent).toBe('Siti Aminah');
+        expect(document.body.textContent).toContain(
+            'BK-20361110-0005 · Diajukan 1 Nov 2036, 09.15 WIB',
+        );
+        expect(
+            document.querySelector(
+                '[data-slot="sheet-header"] [data-slot="badge"]',
+            )?.textContent,
+        ).toBe('Menunggu Persetujuan');
+
+        for (const part of ['Pasien', 'RM-2036-00007', 'Online']) {
+            expect(text('approval-sheet-patient')).toContain(part);
+        }
+
+        for (const part of [
+            'drg. Heidi Mariska',
+            'Cabang Cempaka',
+            '10 Nov 2036',
+            '08.00–08.30 WIB',
+            'Dibuka',
+        ]) {
+            expect(text('approval-sheet-session')).toContain(part);
+        }
+
+        expect(text('approval-sheet-capacity')).toBe(
+            'Sisa kuota3 dari 5sisa kuota',
+        );
+
+        for (const part of [
+            'Riwayat',
+            'Status berubah',
+            '— → Menunggu Persetujuan',
+            '1 Nov 2036, 09.15 WIB',
+        ]) {
+            expect(text('approval-sheet-history')).toContain(part);
+        }
+
+        expect(text('sheet-approve-button')).toBe('Setujui');
+        expect(text('sheet-reject-button')).toBe('Tolak');
+        expect(text('approval-sheet-detail-link')).toContain('Lihat detail');
+        expect(
+            document
+                .querySelector('[data-test="approval-sheet-detail-link"]')
+                ?.getAttribute('href'),
+        ).toBe('/staff/appointments/5');
+    });
+});

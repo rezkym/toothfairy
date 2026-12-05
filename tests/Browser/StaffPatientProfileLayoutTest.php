@@ -89,37 +89,29 @@ function profileBox(mixed $page, string $selector): array
         JS);
 }
 
-it('D-343, design/03 §7a: ≥1280px (1440 dan 1280) panel kiri dan isi kanan berdampingan, sejajar di atas; panel 320px, bukan separuh layar', function () {
+it('D-340 NFR-01, D-343, D-46, design/03 §7a: ≥1280px (1440 dan 1280) panel kiri dan isi kanan berdampingan, sejajar di atas, panel 320px bukan separuh layar; <1280px (1024, 768, dan 390) satu kolom, panel di atas isi, selebar kolom yang sama; di 390/768/1024/1280/1440 tanpa scroll horizontal dan tepat satu h1 terlihat (top bar <1024px, panel ≥1024px)', function () {
     [, $patient] = profileLayoutFixture();
 
     $page = null;
-    foreach ([1440, 1280] as $width) {
-        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-profile-panel')->assertPresent('@patient-content');
+    foreach ([1440, 1280, 1024, 768, 390] as $width) {
+        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-profile-panel')->assertPresent('@patient-content')->assertPresent('@patient-recent-visits');
         $panel = profileBox($page, '[data-test="patient-profile-panel"]');
         $content = profileBox($page, '[data-test="patient-content"]');
 
-        expect($panel['right'])->toBeLessThanOrEqual($content['left'], "lebar {$width}: panel di kiri isi")
-            ->and(abs($panel['top'] - $content['top']))->toBeLessThanOrEqual(2, "lebar {$width}: atas sejajar")
-            ->and($panel['width'])->toBe(320, "lebar {$width}")
-            ->and($panel['width'])->toBeLessThanOrEqual((int) ($width * 0.4), "lebar {$width}")
-            ->and($content['width'])->toBeGreaterThan($panel['width'], "lebar {$width}")
-            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
-    }
-});
+        if ($width >= 1280) {
+            expect($panel['right'])->toBeLessThanOrEqual($content['left'], "lebar {$width}: panel di kiri isi")
+                ->and(abs($panel['top'] - $content['top']))->toBeLessThanOrEqual(2, "lebar {$width}: atas sejajar")
+                ->and($panel['width'])->toBe(320, "lebar {$width}")
+                ->and($panel['width'])->toBeLessThanOrEqual((int) ($width * 0.4), "lebar {$width}")
+                ->and($content['width'])->toBeGreaterThan($panel['width'], "lebar {$width}");
+        } else {
+            expect($panel['bottom'])->toBeLessThanOrEqual($content['top'] + 1, "lebar {$width}: panel di atas isi")
+                ->and($panel['left'])->toBe($content['left'], "lebar {$width}")
+                ->and($panel['width'])->toBe($content['width'], "lebar {$width}");
+        }
 
-it('D-343, design/03 §7a: <1280px (1024, 768, dan 390) satu kolom — panel di atas isi, selebar kolom yang sama, tanpa scroll horizontal', function () {
-    [, $patient] = profileLayoutFixture();
-
-    $page = null;
-    foreach ([1024, 768, 390] as $width) {
-        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-profile-panel');
-        $panel = profileBox($page, '[data-test="patient-profile-panel"]');
-        $content = profileBox($page, '[data-test="patient-content"]');
-
-        expect($panel['bottom'])->toBeLessThanOrEqual($content['top'] + 1, "lebar {$width}: panel di atas isi")
-            ->and($panel['left'])->toBe($content['left'], "lebar {$width}")
-            ->and($panel['width'])->toBe($content['width'], "lebar {$width}")
-            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
     }
 });
 
@@ -168,56 +160,14 @@ it('D-343, design/03 §7a, design/07 §5: menu bagian tegak di ≥1280px (kiri s
     }
 });
 
-it('D-340, D-341, D-343: panel memuat nama (h1 ≥1024px, D-46), badge No. RM, meta "umur · jenis kelamin", blok Identitas dan Kontak & akun yang tidak bisa dilipat', function () {
+it('D-341, D-342: "Lihat semua kunjungan" membuka tab Kunjungan (isi dan urutan kartu Ringkasan dibuktikan Vitest patient-summary)', function () {
     [, $patient] = profileLayoutFixture();
-    $age = CarbonImmutable::parse('1990-01-02', 'Asia/Jakarta')->age;
 
-    $page = profileLayoutPage($patient)
-        ->assertScript("document.querySelector('main h1').textContent", 'Siti Aminah')
-        ->assertSeeIn('@patient-rm-badge', 'RM-2036-00001')
-        ->assertSeeIn('@patient-meta', "{$age} th · Perempuan")
-        ->assertDontSeeIn('@patient-meta', 'Akun')
-        ->assertSeeIn('[data-test="patient-info-identity"] h2', 'Identitas')
-        ->assertSeeIn('[data-test="patient-info-contact"] h2', 'Kontak & akun')
-        ->assertSeeIn('@patient-info-value-nik', '1234567890123456')
-        ->assertSeeIn('@patient-info-value-phone', '0812 3456 7890')
-        ->assertSeeIn('@patient-info-value-account', 'Budi Pemilik Akun')
-        ->assertMissing('[data-test="patient-profile-panel"] details, [data-test="patient-info-identity"] [aria-expanded], [data-test="patient-info-contact"] [aria-expanded]')
-        ->assertSeeIn('@register-session-button', 'Daftarkan ke sesi');
-
-    expect($page->script('() => document.querySelectorAll(\'[data-test="patient-profile-panel"] [data-slot="card"]\').length'))->toBe(0)
-        ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1);
-});
-
-it('D-341, D-342: Ringkasan = "Pendaftaran mendatang" lalu "Kunjungan terakhir" (3 terbaru); "Lihat semua kunjungan" membuka tab Kunjungan', function () {
-    [, $patient, $visits] = profileLayoutFixture();
-
-    $page = profileLayoutPage($patient)
-        ->assertSeeIn('[data-test="patient-upcoming"] h2', 'Pendaftaran mendatang')
-        ->assertSeeIn('@patient-upcoming', 'drg. Rina')
-        ->assertSeeIn('@patient-upcoming', 'Cabang Utama')
-        ->assertSeeIn('@patient-upcoming', 'Terdaftar')
-        ->assertSeeIn('[data-test="patient-recent-visits"] h2', 'Kunjungan terakhir');
-
-    expect($page->script('() => [...document.querySelectorAll(\'[data-test^="patient-recent-visit-"]\')].map((row) => row.dataset.test)'))
-        ->toBe(["patient-recent-visit-{$visits[3]->id}", "patient-recent-visit-{$visits[2]->id}", "patient-recent-visit-{$visits[1]->id}"])
-        ->and($page->script('() => document.querySelector(\'[data-test="patient-upcoming"]\').compareDocumentPosition(document.querySelector(\'[data-test="patient-recent-visits"]\')) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false'))->toBeTrue();
-
-    $page->click('Lihat semua kunjungan')
+    profileLayoutPage($patient)
+        ->click('Lihat semua kunjungan')
         ->assertScript('window.location.search', '?tab=visits')
         ->assertSeeIn('[data-test="patient-tabs"] a[aria-current="page"]', 'Kunjungan')
         ->assertMissing('@patient-upcoming');
-});
-
-it('D-341: baris pendaftaran mendatang membuka detail pendaftaran, baris kunjungan terakhir membuka staff/visits/show', function () {
-    [, $patient, $visits] = profileLayoutFixture();
-
-    $page = profileLayoutPage($patient)->click("[data-test=\"patient-recent-visit-{$visits[3]->id}\"] a")
-        ->assertPathIs("/staff/visits/{$visits[3]->id}");
-
-    $appointmentId = Appointment::query()->where('patient_id', $patient->id)->where('status', AppointmentStatus::Registered)->value('id');
-    $page = profileLayoutPage($patient)->click("[data-test=\"patient-upcoming-{$appointmentId}\"] a")
-        ->assertPathIs("/staff/appointments/{$appointmentId}");
 });
 
 it('08-testing §5A, design/07 §5, D-114, D-340: urutan Tab = urutan visual — "Lainnya", "Daftarkan ke sesi", lalu menu bagian; fokus terlihat', function () {
@@ -235,18 +185,6 @@ it('08-testing §5A, design/07 §5, D-114, D-340: urutan Tab = urutan visual —
     $page->keys('[data-test="patient-tabs"] a[aria-current="page"]', ['Tab'])
         ->assertScript('document.activeElement.textContent.trim()', 'Kunjungan')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-});
-
-it('D-340 NFR-01, D-343, D-46: Ringkasan tanpa scroll horizontal di 390/768/1024/1280/1440 dan tepat satu h1 terlihat di tiap lebar (top bar <1024px, panel ≥1024px)', function () {
-    [, $patient] = profileLayoutFixture();
-
-    $page = null;
-    foreach ([390, 768, 1024, 1280, 1440] as $width) {
-        $page = profileLayoutPage($patient, $width, $page)->assertPresent('@patient-recent-visits');
-
-        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
-            ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}");
-    }
 });
 
 it('D-343, D-340 butir (1), design/03 §6 (temuan W4 W-1): di 1024px tabel Kunjungan muat di bingkainya dan "Lihat kunjungan" terlihat penuh di dalam layar', function () {
@@ -275,7 +213,7 @@ it('D-343, D-340 butir (1), design/03 §6 (temuan W4 W-1): di 1024px tabel Kunju
     expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
 });
 
-it('D-344 butir 1 (temuan W4 S-1): di 1440 dan 1280 garis seksi panel menyentuh tepi dalam kartu (selebar kartu), tiga seksi bergaris penuh', function () {
+it('D-344 butir 1 (temuan W4 S-1): di 1440 dan 1280 garis seksi panel menyentuh tepi dalam kartu (selebar kartu), tiga seksi bergaris penuh; di 768px garis blok informasi ada di wadah grid (utuh selebar kartu), bukan per blok', function () {
     [, $patient] = profileLayoutFixture();
     $lines = <<<'JS'
         () => {
@@ -295,10 +233,34 @@ it('D-344 butir 1 (temuan W4 S-1): di 1440 dan 1280 garis seksi panel menyentuh 
             };
         }
         JS;
+    $grid = <<<'JS'
+        () => {
+            const card = document.querySelector('[data-test="patient-profile-panel"]');
+            const grid = document.querySelector('[data-test="patient-info-identity"]').parentElement;
+
+            return {
+                cardInner: card.clientWidth, gridWidth: Math.round(grid.getBoundingClientRect().width), gridTop: getComputedStyle(grid).borderTopWidth,
+                identityTop: getComputedStyle(document.querySelector('[data-test="patient-info-identity"]')).borderTopWidth,
+                contactTop: getComputedStyle(document.querySelector('[data-test="patient-info-contact"]')).borderTopWidth,
+            };
+        }
+        JS;
 
     $page = null;
-    foreach ([1440, 1280] as $width) {
+    foreach ([1440, 1280, 768] as $width) {
         $page = profileLayoutPage($patient, $width, $page);
+
+        if ($width === 768) {
+            $result = $page->script($grid);
+
+            expect($result['gridTop'])->toBe('1px', "lebar {$width}")
+                ->and(abs($result['gridWidth'] - $result['cardInner']))->toBeLessThanOrEqual(1, "lebar {$width}")
+                ->and($result['identityTop'])->toBe('0px', "lebar {$width}")
+                ->and($result['contactTop'])->toBe('0px', "lebar {$width}");
+
+            continue;
+        }
+
         $result = $page->script($lines);
         // Seksi 1 = profil + aksi (tanpa garis atas); seksi 2 = menu, seksi 3 = blok informasi, keduanya bergaris dan selebar kartu.
         [$profile, $menu, $info] = $result['sections'];
@@ -316,61 +278,40 @@ it('D-344 butir 1 (temuan W4 S-1): di 1440 dan 1280 garis seksi panel menyentuh 
     }
 });
 
-it('D-344 butir 1: di 768px garis blok informasi ada di wadah grid (utuh selebar kartu), bukan per blok', function () {
-    [, $patient] = profileLayoutFixture();
-
-    $result = profileLayoutPage($patient, 768)->script(<<<'JS'
-        () => {
-            const card = document.querySelector('[data-test="patient-profile-panel"]');
-            const grid = document.querySelector('[data-test="patient-info-identity"]').parentElement;
-
-            return {
-                cardInner: card.clientWidth, gridWidth: Math.round(grid.getBoundingClientRect().width), gridTop: getComputedStyle(grid).borderTopWidth,
-                identityTop: getComputedStyle(document.querySelector('[data-test="patient-info-identity"]')).borderTopWidth,
-                contactTop: getComputedStyle(document.querySelector('[data-test="patient-info-contact"]')).borderTopWidth,
-            };
-        }
-        JS);
-
-    expect($result['gridTop'])->toBe('1px')
-        ->and(abs($result['gridWidth'] - $result['cardInner']))->toBeLessThanOrEqual(1)
-        ->and($result['identityTop'])->toBe('0px')
-        ->and($result['contactTop'])->toBe('0px');
-});
-
-it('D-344 butir 2 (temuan W4 S-2): di 1440 dan 1280 avatar ditumpuk di atas nama, dan nama panjang tidak pecah di tengah kata', function () {
+it('D-344 butir 2 (temuan W4 S-2): di 1440 dan 1280 avatar ditumpuk di atas nama, dan nama panjang tidak pecah di tengah kata; di <1280px (1024 dan 390) avatar tetap di samping nama (satu baris profil)', function () {
     [, $patient] = profileLayoutFixture();
     $patient->update(['name' => 'Dewi Kusumaningrum Pratiwi']);
 
     $page = null;
-    foreach ([1440, 1280] as $width) {
+    foreach ([1440, 1280, 1024, 390] as $width) {
         $page = profileLayoutPage($patient, $width, $page);
         $avatar = profileBox($page, '[data-test="patient-avatar"]');
-        $heading = profileBox($page, '[data-test="patient-profile-panel"] h1');
-        $lineHeight = $page->script('() => parseFloat(getComputedStyle(document.querySelector(\'[data-test="patient-profile-panel"] h1\')).lineHeight)');
 
-        expect($avatar['bottom'])->toBeLessThanOrEqual($heading['top'], "lebar {$width}: avatar di atas nama")
-            // Tiga kata → paling banyak tiga baris; pecah di tengah kata akan menambah baris.
-            ->and($heading['height'])->toBeLessThanOrEqual((int) round($lineHeight * 3) + 2, "lebar {$width}: nama tidak pecah di tengah kata");
+        if ($width >= 1280) {
+            $heading = profileBox($page, '[data-test="patient-profile-panel"] h1');
+            $lineHeight = $page->script('() => parseFloat(getComputedStyle(document.querySelector(\'[data-test="patient-profile-panel"] h1\')).lineHeight)');
+
+            expect($avatar['bottom'])->toBeLessThanOrEqual($heading['top'], "lebar {$width}: avatar di atas nama")
+                // Tiga kata → paling banyak tiga baris; pecah di tengah kata akan menambah baris.
+                ->and($heading['height'])->toBeLessThanOrEqual((int) round($lineHeight * 3) + 2, "lebar {$width}: nama tidak pecah di tengah kata");
+
+            continue;
+        }
+
+        // 1024px: h1 panel terlihat (D-46); 390px: h1 di top bar, jadi bandingkan dengan badge No. RM di kolom teks.
+        if ($width === 1024) {
+            $heading = profileBox($page, '[data-test="patient-profile-panel"] h1');
+
+            expect($heading['left'])->toBeGreaterThanOrEqual($avatar['right'], "lebar {$width}: nama di kanan avatar")
+                ->and($heading['top'])->toBeLessThan($avatar['bottom'], "lebar {$width}: sebaris dengan avatar");
+
+            continue;
+        }
+
+        $badge = profileBox($page, '[data-test="patient-rm-badge"]');
+
+        expect($badge['left'])->toBeGreaterThanOrEqual($avatar['right'], "lebar {$width}: badge di kanan avatar");
     }
-});
-
-it('D-344 butir 2: di <1280px (1024 dan 390) avatar tetap di samping nama (satu baris profil)', function () {
-    [, $patient] = profileLayoutFixture();
-
-    // 1024px: h1 panel terlihat (D-46); 390px: h1 di top bar, jadi bandingkan dengan badge No. RM di kolom teks.
-    $page = profileLayoutPage($patient, 1024);
-    $avatar = profileBox($page, '[data-test="patient-avatar"]');
-    $heading = profileBox($page, '[data-test="patient-profile-panel"] h1');
-
-    expect($heading['left'])->toBeGreaterThanOrEqual($avatar['right'], '1024: nama di kanan avatar')
-        ->and($heading['top'])->toBeLessThan($avatar['bottom'], '1024: sebaris dengan avatar');
-
-    $page = profileLayoutPage($patient, 390);
-    $avatar = profileBox($page, '[data-test="patient-avatar"]');
-    $badge = profileBox($page, '[data-test="patient-rm-badge"]');
-
-    expect($badge['left'])->toBeGreaterThanOrEqual($avatar['right'], '390: badge di kanan avatar');
 });
 
 it('D-392 (S4), D-46: di bawah 1024px (390, 768) nama lengkap juga tampil di kotak profil di samping avatar, utuh dan boleh turun baris, h1 hanya di top bar; mulai 1024px (1024, 1440) salinan tersembunyi dan h1 panel tampil', function () {

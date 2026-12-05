@@ -186,6 +186,24 @@ describe('PatientTabContent (D-255)', () => {
                 ),
             ).toBeNull();
 
+            // D-273, D-289 (dulu Browser `StaffPatientShowTest`): kosong = satu baris kalimat di dalam tabel.
+            const table = {
+                visits: 'patient-visit-history-table',
+                'follow-ups': 'staff-follow-up-table',
+                files: null,
+            }[tab];
+
+            if (table !== null) {
+                const rows = document.querySelectorAll(
+                    `[data-test="${table}"] tbody tr`,
+                );
+
+                expect(rows).toHaveLength(1);
+                expect(
+                    rows[0].querySelector('[data-slot="table-empty"]'),
+                ).not.toBeNull();
+            }
+
             cleanup();
             renderTab({
                 tab,
