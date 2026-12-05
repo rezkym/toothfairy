@@ -336,12 +336,11 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         expect(submitDisabled()).toBe(false);
     });
 
-    it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px bertuliskan "Kembali" menuju Beranda dan berupa outline; di ponsel tidak ada', () => {
+    it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px bertuliskan "Kembali" menuju Beranda; di ponsel tidak ada (gaya outline: warna terhitung di Browser K1) ', () => {
         const desktop = render(<BookingCreate {...props()} />);
 
         expect(byTest('booking-back').textContent).toBe('Kembali');
         expect(byTest('booking-back').getAttribute('href')).toBe('/dashboard');
-        expect(byTest('booking-back').className).toContain('border-input');
         desktop.unmount();
 
         mocks.isMobile = true;

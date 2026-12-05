@@ -170,6 +170,31 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
                 ->and($detail[0] - $picker[1])->toBe(16, "lebar {$width}")
                 ->and($page->script("() => getComputedStyle(document.querySelector('".BOOKING_DETAIL."')).position"))->toBe('sticky', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('".BOOKING_DETAIL."').contains(document.querySelector('[data-test=\"booking-submit\"]'))"))->toBeTrue("lebar {$width}");
+
+            // design/05 §2, design/04 §1: tombol Kembali bergaya outline (garis --input, latar kartu), bukan isi primer [D-137].
+            // Warna terhitung dibandingkan dengan probe token (pola `bg-primary` di PatientAppointmentShowTest), bukan nama kelas.
+            $outline = $page->script(<<<'JS'
+                () => {
+                    const probe = (className, property) => {
+                        const element = document.createElement('span');
+                        element.className = className;
+                        document.body.append(element);
+                        const value = getComputedStyle(element)[property];
+                        element.remove();
+
+                        return value;
+                    };
+                    const back = getComputedStyle(document.querySelector('[data-test="booking-back"]'));
+
+                    return [
+                        back.borderTopColor === probe('border border-input', 'borderTopColor'),
+                        back.backgroundColor === probe('bg-card', 'backgroundColor'),
+                        back.backgroundColor === probe('bg-primary', 'backgroundColor'),
+                        back.borderTopWidth,
+                    ];
+                }
+                JS);
+            expect($outline)->toBe([true, true, false, '1px'], "lebar {$width}: tombol Kembali outline");
         } else {
             // design/05 §7: pasien paling atas, lalu sesi, lalu detail; tombol menempel tepat di atas bottom nav (56px)
             // dengan ringkasan pilihan 12px di atasnya.
@@ -187,7 +212,7 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
     }
 });
 
-it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px setinggi ≥40px dan benar-benar membuka Beranda', function () {
+it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px setinggi ≥40px dan benar-benar membuka Beranda (outline terhitung ada di K1 NFR-01)', function () {
     bookingCreateFixture();
 
     $page = bookingCreatePage();
