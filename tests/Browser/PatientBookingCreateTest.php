@@ -14,7 +14,10 @@ use Carbon\CarbonImmutable;
 /**
  * BOOK-01, BOOK-11, BOOK-14, BOOK-19, D-15, DL-50; halaman `patient/booking/create` (design/06 §3) varian pasien
  * design/05 §1–§4, §7, §9; alert design/04 §4; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
- * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (08 §3 [D-111]).
+ * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (08 §3 [D-111]). Isi halaman
+ * (judul, panel, checklist, alert sudah terdaftar/kuota tinggal 1, tombol Kembali, seluruh mode ubah jadwal) dibuktikan
+ * Vitest `pages/patient/booking/create.test.tsx` [D-402]; di sini hanya 422 dari server sungguhan, gagal jaringan,
+ * keyboard, ukuran/posisi terhitung (K1), dan alur kirim sampai server.
  */
 const BOOKING_DETAIL = '[data-test="booking-detail"]';
 
@@ -54,14 +57,6 @@ function bookingCreateSession(DoctorBranch $practice, string $localTime, array $
     ]);
 }
 
-/** "Selasa, 10 November 2026 · 08.00–12.00 WIB" [D-118 butir 8]. */
-function bookingCreateSessionText(string $time): string
-{
-    $date = CarbonImmutable::parse(bookingCreateTomorrow(), 'Asia/Jakarta')->locale('id');
-
-    return $date->translatedFormat('l, j F Y').' · '.$time;
-}
-
 function bookingCreatePage(int $width = 1440): mixed
 {
     return visit('/booking?date='.bookingCreateTomorrow())->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
@@ -71,94 +66,6 @@ function bookingCreateSubmitDisabled(): string
 {
     return "document.querySelector('[data-test=\"booking-submit\"]').disabled";
 }
-
-it('design/06 §3, design/05 §2/§3.4, BOOK-01/14 [D-118 butir 1/2/7/8]: h1, dua panel, pasien default, ringkasan, checklist, "Daftar" nonaktif beralasan', function () {
-    [, $self, , $practice] = bookingCreateFixture();
-    $session = bookingCreateSession($practice, '08:00');
-
-    $page = bookingCreatePage()
-        ->assertTitleContains('Daftar ke dokter')
-        ->assertScript("document.querySelector('main h1').textContent", 'Daftar ke dokter')
-        ->assertSee('Pilih pasien, dokter, dan sesi. Pendaftaran dikirim ke petugas untuk disetujui.')
-        ->assertSeeIn(BOOKING_PICKER.' h2', 'Pilih sesi')
-        ->assertSeeIn(BOOKING_PICKER.' label[for="branch"]', 'Cabang')
-        ->assertSeeIn(BOOKING_PICKER.' #branch', 'Cabang Utama')
-        ->assertSeeIn(BOOKING_PICKER.' [role="radiogroup"][aria-label="Pilih dokter"]', 'drg. Rina Wijaya')
-        ->assertPresent(BOOKING_PICKER.' [role="radiogroup"][aria-label="Pilih sesi"]')
-        ->assertSeeIn("@session-card-{$session->id}", '08.00–12.00 WIB')
-        ->assertSeeIn(BOOKING_DETAIL.' h2', 'Detail pendaftaran')
-        ->assertSeeIn(BOOKING_DETAIL.' label[for="patient"]', 'Pasien')
-        ->assertSeeIn(BOOKING_DETAIL.' #patient', "Siti Aminah (Diri sendiri) · {$self->medical_record_number}")
-        ->assertSeeIn('@booking-summary', 'Dokter')
-        ->assertSeeIn('@booking-summary', 'drg. Rina Wijaya')
-        ->assertSeeIn('@booking-summary', 'Cabang Utama')
-        ->assertSeeIn('@booking-summary-session', '—')
-        ->assertSeeIn('@booking-checklist', 'Sebelum mendaftar')
-        ->assertSeeIn('@booking-checklist', 'Pasien: Siti Aminah')
-        ->assertSeeIn('@booking-checklist', 'Pendaftaran perlu disetujui petugas. Nomor antrean diberikan setelah disetujui')
-        ->assertSeeIn('@booking-checklist', 'Pembatalan paling lambat 60 menit sebelum sesi dimulai')
-        ->assertSeeIn('@booking-submit', 'Daftar')
-        ->assertScript(bookingCreateSubmitDisabled(), true)
-        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu')
-        ->assertDontSee('Add to waitlist');
-
-    // Alasan nonaktif terhubung ke tombol (design/07 §5): pembaca layar mendengar alasannya.
-    expect($page->script("() => document.getElementById(document.querySelector('[data-test=\"booking-submit\"]').getAttribute('aria-describedby'))?.textContent"))
-        ->toBe('Pilih sesi dulu');
-
-    // Memilih sesi: ringkasan mengikuti panel kiri, alasan hilang, tombol aktif.
-    $page->click("@session-card-{$session->id}")
-        ->assertAttribute("@session-card-{$session->id}", 'aria-checked', 'true')
-        ->assertSeeIn('@booking-summary-session', bookingCreateSessionText('08.00–12.00 WIB'))
-        ->assertScript(bookingCreateSubmitDisabled(), false)
-        ->assertMissing('@booking-submit-reason');
-});
-
-it('BOOK-19, design/05 §3.4: memilih anggota keluarga mengganti baris pasien di checklist', function () {
-    [, , $child, $practice] = bookingCreateFixture();
-    bookingCreateSession($practice, '08:00');
-
-    $page = bookingCreatePage();
-    $page->click('#patient')->click('[role="option"]:has-text("Dodi Aminah")');
-
-    $page->assertSeeIn('#patient', "Dodi Aminah (Anak) · {$child->medical_record_number}")
-        ->assertSeeIn('@booking-checklist', 'Pasien: Dodi Aminah')
-        ->assertDontSeeIn('@booking-checklist', 'Siti Aminah');
-});
-
-it('BOOK-03, design/05 §3.3/§4 [D-118 butir 2/4]: pasien terpilih sudah terdaftar → kartu bertanda, alert danger, "Daftar" nonaktif', function () {
-    [, , $child, $practice] = bookingCreateFixture();
-    $session = bookingCreateSession($practice, '08:00');
-    Appointment::factory()->create([
-        'appointment_session_id' => $session->id, 'patient_id' => $child->id, 'status' => AppointmentStatus::PendingApproval,
-    ]);
-
-    $page = bookingCreatePage();
-    $page->click("@session-card-{$session->id}")->assertScript(bookingCreateSubmitDisabled(), false);
-
-    $page->click('#patient')->click('[role="option"]:has-text("Dodi Aminah")');
-
-    $page->assertSeeIn("@session-card-{$session->id}", 'Dodi Aminah sudah terdaftar di sesi ini')
-        ->assertSeeIn(BOOKING_DETAIL.' [role="alert"]', 'Dodi Aminah sudah terdaftar di sesi ini (Menunggu Persetujuan)')
-        ->assertScript(bookingCreateSubmitDisabled(), true)
-        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi lain atau ganti pasien dulu');
-
-    // Ganti pasien kembali → alert hilang, tombol aktif lagi.
-    $page->click('#patient')->click('[role="option"]:has-text("Siti Aminah")');
-    $page->assertMissing(BOOKING_DETAIL.' [role="alert"]')
-        ->assertDontSeeIn("@session-card-{$session->id}", 'sudah terdaftar')
-        ->assertScript(bookingCreateSubmitDisabled(), false);
-});
-
-it('design/05 §4, design/04 §4: kuota tinggal 1 → alert warning yang tidak memblokir', function () {
-    [, , , $practice] = bookingCreateFixture();
-    $session = bookingCreateSession($practice, '08:00', ['capacity' => 1]);
-
-    bookingCreatePage()->click("@session-card-{$session->id}")
-        ->assertSeeIn(BOOKING_DETAIL.' [role="status"]', 'Kuota tinggal 1. Segera kirim pendaftaran.')
-        ->assertMissing(BOOKING_DETAIL.' [role="alert"]')
-        ->assertScript(bookingCreateSubmitDisabled(), false);
-});
 
 it('BOOK-04, DL-35, design/05 §4 [D-118 butir 2/3]: 422 server tampil di tempat tanpa toast; pilih sesi lain menghapusnya', function () {
     [, , , $practice] = bookingCreateFixture();
@@ -280,20 +187,15 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
     }
 });
 
-it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px menuju Beranda; di ponsel tidak ada (menu bawah memuat Beranda)', function () {
+it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px setinggi ≥40px dan benar-benar membuka Beranda', function () {
     bookingCreateFixture();
 
-    $page = bookingCreatePage()
-        ->assertSeeIn('@booking-back', 'Kembali')
-        ->assertAttribute('@booking-back', 'href', '/dashboard');
+    $page = bookingCreatePage();
 
-    expect($page->script('() => Math.round(document.querySelector(\'[data-test="booking-back"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(40)
-        ->and($page->script('() => document.querySelector(\'[data-test="booking-back"]\').className'))->toContain('border-input');
+    expect($page->script('() => Math.round(document.querySelector(\'[data-test="booking-back"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(40);
 
     $page->click('@booking-back')->assertPathIs('/dashboard')
         ->assertSeeIn('[data-test="upcoming-appointments"] h2', 'Pendaftaran mendatang');
-
-    bookingCreatePage(390)->assertMissing('@booking-back');
 });
 
 /*
@@ -321,38 +223,6 @@ function bookingReschedulePage(Appointment $appointment, int $width = 1440): mix
 {
     return visit("/booking?reschedule_appointment_id={$appointment->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
-
-it('design/05 §6, D-131, D-143 butir 2–6: mode ubah jadwal — judul, kartu "Jadwal saat ini", pasien terkunci, dokter/cabang terisi, alert info + "Aturan sementara", tombol "Ubah jadwal"', function () {
-    [$self, $appointment, $old] = bookingRescheduleFixture();
-    $deadlineDate = CarbonImmutable::parse(bookingCreateTomorrow(), 'Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y');
-
-    $page = bookingReschedulePage($appointment)
-        ->assertTitleContains('Ubah jadwal')
-        ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal')
-        ->assertSee('Pilih sesi baru untuk Siti Aminah. Permintaan dikirim ke petugas untuk disetujui.')
-        ->assertSeeIn("nav[aria-label=\"breadcrumb\"] a[href=\"/appointments/{$appointment->id}\"]", "Pendaftaran {$appointment->reference_number}")
-        ->assertSeeIn('nav[aria-label="breadcrumb"] [aria-current="page"]', 'Ubah jadwal')
-        ->assertSeeIn('[data-test="reschedule-current"] h2', 'Jadwal saat ini')
-        ->assertSeeIn('@reschedule-current', 'Siti Aminah')
-        ->assertSeeIn('@reschedule-current', 'drg. Rina Wijaya')
-        ->assertSeeIn('@reschedule-current', 'Cabang Utama')
-        ->assertSeeIn('@reschedule-current', bookingCreateSessionText('08.00–12.00 WIB'))
-        ->assertSeeIn('@reschedule-current', $appointment->reference_number)
-        ->assertSeeIn('@booking-patient-locked', "Siti Aminah (Diri sendiri) · {$self->medical_record_number}")
-        ->assertMissing('#patient')
-        ->assertSeeIn(BOOKING_PICKER.' #branch', 'Cabang Utama')
-        ->assertSeeIn(BOOKING_PICKER.' [role="radiogroup"][aria-label="Pilih dokter"] [aria-checked="true"]', 'drg. Rina Wijaya')
-        ->assertSeeIn("@session-card-{$old->id}", 'Siti Aminah sudah terdaftar di sesi ini')
-        ->assertSeeIn('@reschedule-notice', 'Jadwal lama tetap berlaku sampai jadwal baru disetujui petugas. Bila ditolak, jadwal lama tidak berubah.')
-        ->assertSeeIn('@reschedule-notice', "Aturan sementara: ubah jadwal paling lambat 60 menit sebelum sesi lama dimulai, yaitu {$deadlineDate} · 07.00 WIB.")
-        ->assertSeeIn('@booking-checklist', 'Pasien: Siti Aminah')
-        ->assertSeeIn('@booking-submit', 'Ubah jadwal')
-        ->assertScript(bookingCreateSubmitDisabled(), true)
-        ->assertSeeIn('@booking-submit-reason', 'Pilih sesi dulu')
-        ->assertAttribute('@booking-back', 'href', "/appointments/{$appointment->id}");
-
-    expect($page->script('() => document.querySelector(\'[data-test="reschedule-notice"]\').getAttribute("role")'))->toBe('status');
-});
 
 it('BOOK-09, PRD Q61, design/05 §5/§6, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
     [$self, $appointment, , $target] = bookingRescheduleFixture();
@@ -420,8 +290,10 @@ it('08-testing §5A, design/05 §9, D-114: mode ubah jadwal — keyboard saja, S
 it('NFR-01, design/03 §6, design/05 §6/§7 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1 (top bar "Ubah jadwal" <1024px), kartu jadwal saat ini paling atas, pasien terkunci di atas sesi, tombol menempel', function () {
     [, $appointment, , $target] = bookingRescheduleFixture();
 
+    $page = visit("/booking?reschedule_appointment_id={$appointment->id}");
+
     foreach ([390, 768, 1440] as $width) {
-        $page = bookingReschedulePage($appointment, $width)->click("@session-card-{$target->id}");
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->click("@session-card-{$target->id}");
         $m = $page->script(<<<'JS'
             () => {
                 const box = (selector) => document.querySelector(selector).getBoundingClientRect();
