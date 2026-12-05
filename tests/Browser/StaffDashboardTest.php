@@ -49,16 +49,8 @@ it('D-114, BOOK-17: keyboard saja — Tab sampai Tinjau dengan cincin fokus, Ent
 
     $page = dashboardPage()->assertSeeIn(DASHBOARD_ALERT, '1 pendaftaran menunggu untuk sesi hari ini');
 
-    // Fokus ke elemen tepat sebelum "Tinjau" dalam urutan Tab, lalu satu Tab (tanpa loop Tab buta, 08 §3 butir 6 [D-402]).
-    $page->script(<<<'JS'
-        () => {
-            const focusable = [...document.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-                .filter((element) => element.getClientRects().length > 0);
-            const target = focusable.findIndex((element) => element.dataset.test === 'dashboard-review');
-            focusable[target - 1].focus();
-        }
-        JS);
-    $page->keys('html > body', ['Tab']);
+    // Tab dari awal halaman sampai "Tinjau" terfokus (batas atas 80, berhenti begitu tercapai; 08 §5A, D-114).
+    tabUntilFocused($page, 'dashboard-review');
 
     $page->assertScript('() => document.activeElement.dataset.test', 'dashboard-review')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
