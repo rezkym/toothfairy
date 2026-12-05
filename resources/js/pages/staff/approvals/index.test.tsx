@@ -345,6 +345,7 @@ describe('staff/approvals isi halaman (D-122, D-288, D-291, D-292)', () => {
             '1 pendaftaran menunggu untuk sesi hari ini atau yang sedang berjalan. Setujui atau tolak sebelum sesi berakhir.',
         );
         expect(alert?.getAttribute('role')).toBe('status');
+        // Asersi kelas (`bg-warning-soft` = alert warning, design/04 §4): Alert tanpa atribut varian, jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
         expect(alert?.className).toContain('bg-warning-soft');
         expect(other?.textContent).toBe('Sesi lainnya');
         expect(

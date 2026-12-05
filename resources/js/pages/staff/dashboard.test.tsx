@@ -61,7 +61,7 @@ const byTest = (testId: string) =>
     document.querySelector(`[data-test="${testId}"]`);
 
 describe('staff/dashboard pengingat persetujuan (BOOK-17, D-123, D-124)', () => {
-    it('BOOK-17, D-123, D-124: /dashboard staf dialihkan ke /staff/dashboard; judul, h1', () => {
+    it('BOOK-17, D-123, D-124: judul dan h1 Dashboard (pengalihan /dashboard → /staff/dashboard: Feature DashboardEntryTest)', () => {
         renderDashboard(0);
 
         expect(document.querySelector('title')?.textContent).toBe('Dashboard');
@@ -78,6 +78,7 @@ describe('staff/dashboard pengingat persetujuan (BOOK-17, D-123, D-124)', () => 
             '2 pendaftaran menunggu untuk sesi hari ini',
         );
         expect(alert?.getAttribute('role')).toBe('status');
+        // Asersi kelas (`bg-warning-soft` = alert warning, design/04 §4): Alert tanpa atribut varian, jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
         expect(alert?.className).toContain('bg-warning-soft');
         expect(review?.textContent).toBe('Tinjau');
         expect(review?.getAttribute('href')).toBe('/staff/approvals');
