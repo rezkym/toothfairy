@@ -166,15 +166,14 @@ it('LIVE-04, D-159, design/04 §8.3: tandai satu (tanpa objek) memperbarui angka
     expect($older->refresh()->read_at)->not->toBeNull();
 });
 
-it('D-31, design/04 §8.3: tanpa notifikasi tampil "Belum ada notifikasi."; klik di luar menutup panel dan fokus kembali ke lonceng', function () {
+// Teks kosong "Belum ada notifikasi.", label lonceng tanpa angka, tanpa titik, dan tanpa "Tandai semua dibaca" dibuktikan Vitest
+// `notification-bell.test.tsx` ("kosong") [D-402]; di sini hanya klik di luar dan fokus kembali.
+it('D-31, design/04 §8.3: klik di luar menutup panel dan fokus kembali ke lonceng', function () {
     $this->actingAs(User::factory()->withCurrentConsent()->create());
 
     $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-    $page->assertScript(bellLabel(), 'Notifikasi')->assertMissing('[data-test="notification-bell-dot"]');
 
-    bellOpen($page)
-        ->assertSeeIn(BELL_PANEL, 'Belum ada notifikasi.')
-        ->assertMissing('[data-test="notification-mark-all"]');
+    bellOpen($page);
 
     // Panel modal mematikan pointer di luar panel (Radix), sehingga klik Playwright di luar akan menunggu elemen bisa
     // diklik; urutan kejadian klik mouse (pointerdown lalu click) dikirim langsung ke lembar konten. Radix versi kit

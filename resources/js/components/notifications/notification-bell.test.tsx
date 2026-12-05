@@ -231,6 +231,7 @@ describe('NotificationBell — panel memuat, kosong, gagal (design/04 §8.3 Stat
     });
 
     it('kosong: "Belum ada notifikasi."', () => {
+        mocks.usePolling.mockReturnValue(polling(0));
         render(<NotificationBell />);
 
         openWith([]);
@@ -239,6 +240,15 @@ describe('NotificationBell — panel memuat, kosong, gagal (design/04 §8.3 Stat
         expect(
             document.querySelectorAll('[data-test="notification-skeleton"]'),
         ).toHaveLength(0);
+        // Pengganti Browser NotificationPanelTest "D-31 ... tanpa notifikasi": tanpa titik, label "Notifikasi", dan tanpa
+        // "Tandai semua dibaca" saat tidak ada yang belum dibaca dan daftar kosong.
+        expect(bell().getAttribute('aria-label')).toBe('Notifikasi');
+        expect(
+            document.querySelector('[data-test="notification-bell-dot"]'),
+        ).toBeNull();
+        expect(
+            document.querySelector('[data-test="notification-mark-all"]'),
+        ).toBeNull();
     });
 
     it('gagal (jaringan/HTTP): "Gagal memuat notifikasi." + ghost "Coba lagi" yang memuat ulang', () => {
