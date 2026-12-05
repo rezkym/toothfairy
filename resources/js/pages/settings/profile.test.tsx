@@ -105,4 +105,25 @@ describe('settings/profile (AUTH-14, D-66, D-67, D-69)', () => {
         expect(name.getAttribute('aria-invalid')).toBe('true');
         expect(name.getAttribute('aria-describedby')).toBe('name-error');
     });
+
+    it('DL-01 (TRD §3): halaman profil tidak menampilkan aksi hapus akun', () => {
+        render(<Profile />);
+
+        expect(screen.queryByText(/Delete account/i)).toBeNull();
+        expect(screen.queryByText(/hapus akun/i)).toBeNull();
+        expect(
+            document.querySelector('[data-test="delete-user-button"]'),
+        ).toBeNull();
+    });
+
+    it('D-29, DL-20: halaman profil tidak punya field email karena kolom users.email sudah dihapus', () => {
+        render(<Profile />);
+
+        expect(document.querySelector('input[name="email"]')).toBeNull();
+        expect(screen.queryByText(/Email address/i)).toBeNull();
+        expect(
+            document.querySelector('[data-test="update-profile-button"]')
+                ?.textContent,
+        ).toBe('Simpan');
+    });
 });

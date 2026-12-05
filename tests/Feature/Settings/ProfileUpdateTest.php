@@ -46,6 +46,13 @@ it('AUTH-05, schema §3.1: nama 150 karakter diterima', function () {
     expect($user->refresh()->name)->toBe($name);
 });
 
+it('AUTH-05, D-66, design/04 §2.1: nama 151 karakter ditolak dengan pesan galat bahasa Indonesia di kunci name', function () {
+    $user = User::factory()->withCurrentConsent()->create();
+    $this->actingAs($user)->from(route('profile.edit'))->patch(route('profile.update'), ['name' => str_repeat('a', 151)])
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHasErrors(['name' => 'Nama lengkap tidak boleh lebih dari 150 karakter.']);
+});
+
 it('AUTH-05, D-66: nama tidak valid ditolak tanpa perubahan data', function (mixed $name) {
     $user = User::factory()->withCurrentConsent()->create();
     $before = $user->refresh()->getRawOriginal();
